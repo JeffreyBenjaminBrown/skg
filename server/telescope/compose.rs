@@ -245,32 +245,36 @@ fn compose_ordered (
     let Some (items) = slice_of (s) else { continue; };
     let is_base : bool = ! any_section_yet;
     any_section_yet = true;
+    let members_so_far : HashSet<ID> =
+      effective . iter ()
+      . map ( |m| resolve ( &m . member ) )
+      . collect ();
     let (prepend, queues) : (Vec<ID>, HashMap<ID, Vec<ID>>) =
       prepend_and_anchored_runs (
-        items, &effective, resolve, is_base, warnings );
+        items, &members_so_far, resolve, is_base, warnings );
     effective = splice_section_runs (
-      effective, skgrepo, prepend, queues, resolve, warnings ); }
+      effective, members_so_far, skgrepo, prepend, queues, resolve,
+      warnings ); }
   effective }
 
 /// The compose through one more section: 'effective' (the compose of
-/// the more public sections) with the section's 'prepend' at the front
+/// the more public sections, whose members, resolved, are
+/// 'members_so_far') with the section's 'prepend' at the front
 /// and each run of 'queues' right after its anchor, each new member at
 /// the section's 'skgrepo'. A member already in the compose, or
 /// earlier in this section, is dropped with a 'DuplicateMember'
 /// warning.
 fn splice_section_runs (
-  effective  : Vec<RelPartner<ID>>,
-  skgrepo    : &SkgrepoName,
+  effective      : Vec<RelPartner<ID>>,
+  members_so_far : HashSet<ID>,
+  skgrepo        : &SkgrepoName,
   prepend    : Vec<ID>,
   mut queues : HashMap<ID, Vec<ID>>,
   resolve    : &dyn Fn (&ID) -> ID,
   warnings   : &mut Vec<CompositionWarning>,
 ) -> Vec<RelPartner<ID>> {
   // Dedup against the composition so far and within this section.
-  let mut seen : HashSet<ID> =
-    effective . iter ()
-    . map ( |m| resolve ( &m . member ) )
-    . collect ();
+  let mut seen : HashSet<ID> = members_so_far;
   let mut keep = |gnid : &ID, warnings : &mut Vec<CompositionWarning>|
   -> bool {
     if seen . insert ( resolve (gnid) ) { true }
@@ -297,24 +301,21 @@ fn splice_section_runs (
 
 /// One section's items for an ordered relation, parsed into its
 /// prepend and, for each anchor (resolved) that names a member of
-/// 'effective' (the compose of the more public sections), the run to
+/// 'members_so_far' (the compose of the more public sections, each
+/// member resolved), the run to
 /// insert after that member. Runs sharing an anchor concatenate in
 /// file order; a dangling anchor's run attaches after the preceding
 /// run (or joins the prepend). 'is_base': no more public section
 /// mentions the relation, so every anchor is out of place.
 fn prepend_and_anchored_runs (
-  items     : &[ListItem],
-  effective : &[RelPartner<ID>],
-  resolve   : &dyn Fn (&ID) -> ID,
-  is_base   : bool,
-  warnings  : &mut Vec<CompositionWarning>,
+  items          : &[ListItem],
+  members_so_far : &HashSet<ID>,
+  resolve        : &dyn Fn (&ID) -> ID,
+  is_base        : bool,
+  warnings       : &mut Vec<CompositionWarning>,
 ) -> (Vec<ID>, HashMap<ID, Vec<ID>>) {
   let mut prepend : Vec<ID> = Vec::new ();
   let mut queues : HashMap<ID, Vec<ID>> = HashMap::new ();
-  let known : HashSet<ID> =
-    effective . iter ()
-    . map ( |m| resolve ( &m . member ) )
-    . collect ();
   enum Dest { Prepend, Queue (ID) }
   let mut dest : Dest = Dest::Prepend;
   for item in items {
@@ -326,7 +327,7 @@ fn prepend_and_anchored_runs (
             anchor : a . clone () } );
           // fall through to the dangling handling below
         }
-        if known . contains (&key) {
+        if members_so_far . contains (&key) {
           if ! queues . contains_key (&key) {
             queues . insert ( key . clone (), Vec::new () ); }
           dest = Dest::Queue (key);
