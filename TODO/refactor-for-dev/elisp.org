@@ -92,8 +92,27 @@ slot' warnings remain there ('oref' on magit sections, which are
 unknown when magit is not installed at compile time).
 ** Third pass: 'skg--processed-node-added-p' is in 'skg-change-facts.el'
 Beside 'skg--processed-form', as in 'change_facts.lua'.
+** Fourth pass: herald-styles.json's folder section has one accessor
+'skg-shared-folder-heralds' ('skg-shared.el') serves the heralds,
+'skg--reads-claims-p' and 'skg--diffView-change-of-other-files-p';
+'heralds--relationship-heralds' reads the relationship section.
+** Fourth pass: re-heralding a line is 'heralds-reapply-to-line'
+The folder refresh and the delta redraw share it, and
+'skg--folder-ancestor-starts-on-line' moved to 'skg-metadata.el'.
+** Fourth pass: the headlines below a headline, one function
+'skg--descendant-headline-starts-on-line' ('skg-metadata.el'), twin of
+the ancestor one, serves 'skg-fork-dedup.el' and the delta redraw.
+** Fourth pass: 'skg--rel-at-point' names its folder lookups
+'skg--writable-folder-relation' and
+'skg--relRepo-unsupported-folder-atom' ('skg-request-relRepo-info.el').
+** Fourth pass: 'skg--metadata-string-at-path'
+Six readers of "first value at a path, as a string" (node repo, gnid,
+vnid, relRepo current and requested) call it.
+** Fourth pass: 'skg--editable-occurrence-sexp-p'
+In 'skg-metadata.el'; 'skg--reads-claims-p' and
+'skg--folder-viewparent-editable-p' use it.
 * Candidates left, best first
-** 'skg-metadata.el' (about 1000 lines) still mixes concerns
+** 'skg-metadata.el' (about 1030 lines) still mixes concerns
 Detach and attach, home-skgrepo moves, the merge request, the pending
 detachment, metadata predicates and readers, metadata rewriting (edit
 requests placed by rank) and headline-line text helpers. Its Neovim
@@ -133,3 +152,24 @@ kept on purpose ("dead code kept as reference", "scratch").
 ** Leave 'skg--ghost-sexp-p' in 'skg-metadata.el'
 Its twin is in 'restore_requests.lua', but 'skg--vognode-sexp-p' in
 'skg-metadata.el' needs it; moving it would make a require cycle.
+** Five copies of "delete the overlays tagged P"
+'heralds-clear-overlays-in-region', 'skg-fork-dedup--clear',
+'skg-link-annotations--clear' and two loops in 'skg-readable-ids.el'
+differ only in the tag. Worth it for the PITFALL they share
+('heralds-minor-mode.el', ORPHANED OVERLAYS); left because no file
+all five already require is a fit ('skg-buffer' is kept by
+'skg-reload', and 'skg-fork-dedup' cannot require the heralds). A
+small new file would do; minutes, plus registering it in
+'skg-reload.el'.
+** Two ways to ask "is this a forks folder"
+'skg-request-relRepo-info.el' asks
+'(skg--non-vognode-atom-present-p SEXP 'forksFolder)' (any bare atom),
+'skg-fork-dedup.el' and 'skg-metadata.el' ask
+'(eq (skg--folder-atom SEXP) 'forksFolder)' (the first folder atom).
+They agree while a headline carries one folder atom; check that the
+server never writes two before merging them. Minutes.
+** 'skg--immediate-viewchildren' reads levels through org
+('skg-modify-graph.el', 'org-current-level' and 'org-heading-regexp'),
+where 'skg--descendant-headline-starts-on-line' reads stars. Merging
+them would change what a line of bare stars counts as, so it is not a
+pure refactor; leave unless a behaviour change is wanted.
