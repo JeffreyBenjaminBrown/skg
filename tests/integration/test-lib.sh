@@ -149,13 +149,17 @@ cleanup_tantivy_index() {
   fi
 }
 
-# Function to run Emacs integration test
-run_emacs_test() {
-  local test_file="$1"
+# Run a client's integration test in TEST_DIR, with the test server's
+# port in SKG_TEST_PORT: CLIENT_LABEL ('Emacs', 'Neovim') names the
+# client in the output, and the rest of the arguments are the command.
+# Sets TEST_RESULT to 0 if it passed, else 1.
+run_client_command() {
+  local client_label="$1"
+  shift
   echo ""
-  echo "Running Emacs integration test..."
+  echo "Running $client_label integration test..."
   cd "$TEST_DIR"
-  if SKG_TEST_PORT="$AVAILABLE_PORT" emacs --batch -l "$test_file"; then
+  if SKG_TEST_PORT="$AVAILABLE_PORT" "$@"; then
     echo "✓ Integration test PASSED."
     TEST_RESULT=0
   else
@@ -164,21 +168,16 @@ run_emacs_test() {
   fi
 }
 
+# Function to run Emacs integration test
+run_emacs_test() {
+  run_client_command Emacs emacs --batch -l "$1"
+}
+
 # Function to run an nvim-client integration test, the analog of
 # run_emacs_test. The test file is a Lua script driven headless.
 run_nvim_test() {
-  local test_file="$1"
-  echo ""
-  echo "Running Neovim integration test..."
-  cd "$TEST_DIR"
-  if SKG_TEST_PORT="$AVAILABLE_PORT" SKG_CONFIG_FILE="$TEMP_CONFIG" \
-       nvim --headless -l "$test_file"; then
-    echo "✓ Integration test PASSED."
-    TEST_RESULT=0
-  else
-    echo "✗ Integration test FAILED."
-    TEST_RESULT=1
-  fi
+  SKG_CONFIG_FILE="$TEMP_CONFIG" \
+    run_client_command Neovim nvim --headless -l "$1"
 }
 
 # Dispatch on SKG_TEST_CLIENT: each run-test.sh calls this instead of
