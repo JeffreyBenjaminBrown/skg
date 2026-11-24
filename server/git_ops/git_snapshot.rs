@@ -23,7 +23,7 @@ use git2::{ObjectType, Oid, Repository, TreeWalkMode, TreeWalkResult};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::str::from_utf8;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 static SNAPSHOT_CACHE : OnceLock<Mutex<GitSnapshotCache>> =
@@ -161,10 +161,7 @@ fn git_snapshot_from_cache_or_read (
   read : impl FnOnce () -> Result<GraphSnapshot, String>,
 ) -> Result<GraphSnapshot, String> {
   if let Some (git_snapshot) =
-    git_snapshot_cache ()
-      . lock ()
-      . map_err ( |e| format! (
-        "Git snapshot cache lock failed: {}", e )) ?
+    locked_git_snapshot_cache () ?
       . get (&key)
       . cloned () {
     profile_log ("snapshot cache hit", Duration::from_millis (0));
@@ -172,10 +169,7 @@ fn git_snapshot_from_cache_or_read (
   profile_log ("snapshot cache miss", Duration::from_millis (0));
   let git_snapshot : GraphSnapshot =
     read () ?;
-  git_snapshot_cache ()
-    . lock ()
-    . map_err ( |e| format! (
-      "Git snapshot cache lock failed: {}", e )) ?
+  locked_git_snapshot_cache () ?
     . keep_only (key, git_snapshot . clone ());
   Ok (git_snapshot)
 }
@@ -187,16 +181,17 @@ fn git_snapshot_from_cache_or_read (
 /// stores, which rereads every skgrepo, calls this.
 pub fn forget_cached_git_snapshots (
 ) -> Result<(), String> {
-  git_snapshot_cache ()
-    . lock ()
-    . map_err ( |e| format! (
-      "Git snapshot cache lock failed: {}", e )) ?
+  locked_git_snapshot_cache () ?
     . clear ();
   Ok (( )) }
 
-fn git_snapshot_cache (
-) -> &'static Mutex<GitSnapshotCache> {
+/// The snapshot cache, locked.
+fn locked_git_snapshot_cache (
+) -> Result<MutexGuard<'static, GitSnapshotCache>, String> {
   SNAPSHOT_CACHE . get_or_init ( || Mutex::new (GitSnapshotCache::default ()) )
+    . lock ()
+    . map_err ( |e| format! (
+      "Git snapshot cache lock failed: {}", e ))
 }
 
 fn profile_step<T, F> (
