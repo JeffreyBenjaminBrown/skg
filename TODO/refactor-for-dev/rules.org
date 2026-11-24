@@ -1,0 +1,112 @@
+* Rules for a refactoring agent. The same for every agent of a round.
+Used for the round of 2026-11-24; the orchestrator's brief gives each
+agent this file's path, its PART, its worktree and its test port
+(ports ten apart: the AI reader's suite also takes the port above).
+The owner (Jeff) asked: "TODO/problems.org lists lots of problems you've
+noticed. Look at that, and the codebase, and do all the completely safe
+things you consider most important. The goal is not features, nor working
+through problems.org; it is to make the codebase easier for [an AI agent]
+to work with. Anything that increases the code's clarity (as complex as
+refactoring types, or as simple as improving names) or modularity, or
+decreases its redundancy, is good."
+** What you do
+1. Read 'coding-advice/ORIENTATION.org', 'coding-advice/relax.org',
+   'coding-advice/ai-agents.org', and the handoff file of your part,
+   'TODO/refactor-for-dev/PART.org' (what earlier agents did and left,
+   and warnings about the part).
+2. Survey your part afresh too: the code has changed since the handoff
+   file was written (forks/mirrors work, the '•' herald marker, the
+   fork-restatement messages, push-ancestry). Rank candidates by
+   value to the next agent who must find, read or change this code,
+   over risk. Prefer: duplicated code merged; a name that lies
+   corrected; a long function with real stages given named stages; a
+   file that holds two things split; a type that makes a wrong state
+   unrepresentable; a comment or module header that is stale made
+   true; dead code removed (only if provably unreferenced, tests
+   included). Skip anything the handoff file marks '? ' or
+   "needs Jeff": those wait for him.
+3. Do about five to eight of the best, one commit each, smallest
+   first. Stop earlier if what remains is not clearly worth its risk;
+   say so.
+4. Update the handoff file: move what you did to "Done" (one short
+   entry each, with what and where), strike it from "left", add what
+   you saw and left, each with why it is worth doing, what makes it
+   risky, and roughly how much work. Commit it.
+** "Completely safe" means
+Nothing a user or a running client can see changes. No feature, no bug
+fix. The protocol, file formats, every word skg prints or logs (and the
+'tracing' target a log line is under), exit statuses, key bindings,
+command names and config keys stay exactly as they are, so the owner's
+running server and clients keep working without restart. A bug you find
+goes into 'TODO/problems.org' (one short entry), unfixed. No test is
+weakened or deleted; a test changes only to follow a rename or a moved
+function. Before merging near-duplicates, diff them: they differ in
+exactly the things the tests do not check.
+** Where you work
+- Never edit /home/ubuntu/host directly. Make your worktree:
+  'git -C /home/ubuntu/host worktree add /home/ubuntu/wt-rfd-PART -b rfd-PART main'
+  and build there (its own 'target/', never shared or symlinked; the
+  first build takes several minutes).
+- Never connect to ports 1730 or 1761 (live servers). Never stop,
+  rebuild or touch '/home/ubuntu/host/target/'. Never read or write
+  under '/home/ubuntu/host/data/'. Never run 'git stash', 'pkill' or
+  'killall'; kill only PIDs you started. Never 'rm -rf' a path with
+  '..' or outside your worktree; nobody is there to approve a prompt.
+- Export 'SKG_FOR_AI_TEST_PORT' to the port your brief gives, before
+  any test run.
+- Docs under 'docs/' and 'coding-advice/' are generated from notes in
+  'skg-system/'; to change one follow 'coding-advice/generated-docs.org'.
+- Commit only files you changed, added by name. House style for
+  messages: 'coding-advice/commit-messages.org'. End each message with
+  the line: Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Do not push.
+** Landing your branch (you do this yourself)
+When your commits are done and 'bash/all-tests.sh' is green in your
+worktree, land under the one lock, in a single shell command so the
+lock is held throughout:
+  flock /home/ubuntu/rfd-land.lock bash -c '
+    cd /home/ubuntu/wt-rfd-PART &&
+    git rebase main &&
+    rm -rf target/clean-clone && git clone -q . target/clean-clone &&
+    (cd target/clean-clone && cargo build --tests) &&
+    bash/all-tests.sh &&
+    git -C /home/ubuntu/host merge --ff-only rfd-PART'
+The clean-clone build proves that what git holds compiles: on
+2026-11-24 a '.gitignore' rule ('export/') hid six new files from a
+commit, the worktree's suite stayed green, and main did not build.
+After any commit that adds a file, check 'git show --stat HEAD' names it.
+Run it in the foreground with a ten-minute timeout; if the call times
+out, wait on the same PID, never start a second run. If the rebase
+conflicts or the suite goes red after the rebase, release the lock,
+fix in your worktree, and try again. If you cannot make it green, do
+NOT merge; leave the branch and say so. After a successful merge,
+'git -C /home/ubuntu/host worktree remove /home/ubuntu/wt-rfd-PART'
+(plain, no --force unless only 'target/' is in the way) and delete the
+branch. The owner has untracked files and one modified tracked file
+('tools/team/push-graphs-to-github.sh') in /home/ubuntu/host: a
+fast-forward leaves them alone; do nothing else there.
+** Your report (short, this shape)
+- merged or not, and main's hash after your merge;
+- commits: hash and one line each;
+- suites run with counts; any failure classified;
+- what you left, best first, one line each;
+- bugs found (already written to problems.org);
+- anything surprising about the part that the next agent should know.
+** The owner's own rules for a refactoring AI (from his notes)
+- Read a type's comments before refactoring it.
+- When moving code, leave its whitespace and formatting unchanged.
+- Add type signatures, and update the file's header comment, for
+  anything you touch.
+- When you rename, keep no shim for the old name: there are no other
+  users or clients ('coding-advice/no-legacy-support.org').
+- Move or write the tests for a new function as soon as it exists,
+  not at the end.
+- He likes: a type split so an invalid state cannot be written (his
+  model: one node type that mixed real nodes and scaffolding became
+  TrueNode | Scaffold); code that returns Ok where it should error
+  found and reported (changing it is a behaviour change: report it in
+  problems.org, do not fix); validation and interpretation that are
+  interleaved in one long function pulled apart, when that changes
+  no message and no order of effects.
+- 'TODO/lying-names.org' is mostly stale (two thirds of its names are
+  gone); use it only to check a name you already mean to change.
