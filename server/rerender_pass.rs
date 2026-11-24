@@ -30,7 +30,8 @@ use crate::types::save::ForkSpec;
 use crate::types::tree::forest::ViewForest;
 use crate::types::errors::{HeadlineName, with_org_subheadlines};
 use crate::types::viewnode::{
-  Editability, Folder, FolderRelation, ViewRequest, ViewnodeKind, Vognode};
+  Editability, ViewRequest, ViewnodeKind, Vognode};
+use crate::types::viewnode::folder::{Folder, FolderRelation};
 use crate::types::views_state::{
   DiffViewBufferKind, Perspective, ViewState, ViewforestId, ViewnodeIdRecord,
   pids_from_viewforest};

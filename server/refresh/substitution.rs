@@ -20,7 +20,8 @@ use crate::refresh::visit::{
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::tree::moves::{move_after, move_to_first_child};
 use crate::types::viewnode::{
-  Folder, FolderRelation, ViewRequest, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+  ViewRequest, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+use crate::types::viewnode::folder::{Folder, FolderRelation};
 
 use ego_tree::{NodeId, NodeRef, Tree};
 use std::error::Error;

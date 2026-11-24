@@ -21,7 +21,7 @@ use std::path::Path;
 fn unrestricted () -> SkgrepoRestriction {
   SkgrepoRestriction::unrestricted (
     &SkgConfig::dummyFromSkgrepos (HashMap::new ())) }
-use skg::types::viewnode::Folder;
+use skg::types::viewnode::folder::Folder;
 
 #[test]
 fn test_text_search_org_format (

@@ -45,7 +45,8 @@ use crate::refresh::visit::children_of;
 use crate::types::misc::ID;
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::viewnode::{
-  Editability, Folder, ViewRequest, Viewnode, ViewnodeKind, Vognode, default_occurrence};
+  Editability, ViewRequest, Viewnode, ViewnodeKind, Vognode, default_occurrence};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::Occurrence;
 
 use ego_tree::{NodeId, NodeMut, NodeRef, Tree};

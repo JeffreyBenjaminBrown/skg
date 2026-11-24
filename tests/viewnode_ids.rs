@@ -25,8 +25,9 @@ use skg::test_utils::multi_root_view;
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, TantivyIndex};
 use skg::types::viewnode::{
-  Folder, ViewnodeId, Viewnode, viewforest_root_viewnode,
+  ViewnodeId, Viewnode, viewforest_root_viewnode,
   viewnode_of, ViewnodeKind};
+use skg::types::viewnode::folder::Folder;
 use skg::types::views_state::{
   LARGEST_CARRIED_VIEWNODE_ID_COUNTER, ViewforestId, ViewnodeIdRecord};
 

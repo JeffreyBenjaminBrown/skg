@@ -11,8 +11,9 @@ use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
   FoldAndFocus, GraphnodeStats, ViewnodeStats, NodeEditRequest, ViewRequest,
-  PropertyMember, Folder, Ghost, GnidOnlyKind, GnidOnlyVognode, Editability,
+  PropertyMember, Ghost, GnidOnlyKind, GnidOnlyVognode, Editability,
   RelationshipEditRequest, ViewnodeId, Warrant};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangeFacts, ProcessedRequest, ChangeViewnode};
 use crate::types::viewnode::{

@@ -12,7 +12,8 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::serve::viewnode_metadata::{MetadataKind, OccurrenceMetadata, ViewnodeMetadata};
 use crate::types::misc::{ID, SkgrepoName};
-use crate::types::viewnode::{RelationshipEditRequest, Folder, PropertyMember, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::{RelationshipEditRequest, PropertyMember, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::folder::Folder;
 use ego_tree::NodeRef;
 use std::collections::{HashMap, HashSet};
 use std::iter::once;

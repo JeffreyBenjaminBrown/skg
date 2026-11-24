@@ -9,7 +9,7 @@ use super::*;
 use crate::refresh::ancestry::{
   CompoundFolderParties, ExpectedAncestor, compound_folder_parties, described_node,
   is_unsayable, required_ancestors, required_ancestry};
-use crate::types::viewnode::Folder;
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::ChangesetMarkerKind;
 use indoc::formatdoc;
 

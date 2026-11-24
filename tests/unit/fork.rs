@@ -14,9 +14,10 @@ use crate::types::misc::{members_of, rel_partners_at_relRepo};
 use crate::types::nodes::complete::{
   Flag, empty_graphnode};
 use crate::types::tree::forest::ViewForest;
-use crate::types::viewnode::{Viewnode, ViewnodeKind, Folder,
+use crate::types::viewnode::{Viewnode, ViewnodeKind,
                              mk_editable_viewnode, mk_writeProtected_viewnode,
                              viewnode_of};
+use crate::types::viewnode::folder::Folder;
 use std::collections::HashMap;
 use std::path::PathBuf;
 

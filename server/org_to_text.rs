@@ -10,9 +10,10 @@ use crate::serve::util::sexp_to_client_string;
 use crate::types::misc::SkgrepoName;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
-  Folder, FoldAndFocus, Viewnode, ViewnodeKind, Vognode, PropertyMember,
+  FoldAndFocus, Viewnode, ViewnodeKind, Vognode, PropertyMember,
   Occurrence, Ghost, GnidOnlyVognode, NodeEditRequest,
   RelationshipEditRequest, Warrant};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangeFacts, ProcessedRequest, ChangeViewnode};
 

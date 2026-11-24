@@ -38,8 +38,9 @@ use crate::types::errors::{HeadlineName, with_org_subheadlines};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
-  FORKS_FOLDER_MEMBER_ROLES, Folder, PropertyMember, Viewnode, ViewnodeKind,
+  PropertyMember, Viewnode, ViewnodeKind,
   Vognode};
+use crate::types::viewnode::folder::{FORKS_FOLDER_MEMBER_ROLES, Folder};
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, LeavesFact, ChangeViewnode, DiffObject,
   NodeChange, ProcessedRequest};

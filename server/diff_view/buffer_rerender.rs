@@ -27,8 +27,9 @@ use crate::types::env::RuntimeGeneration;
 use crate::types::misc::ID;
 use crate::types::tree::forest::{ViewForest, editable_gnids, in_content_position};
 use crate::types::viewnode::{
-  Editability, FoldAndFocus, Folder, Viewnode, ViewnodeKind, Vognode,
+  Editability, FoldAndFocus, Viewnode, ViewnodeKind, Vognode,
   mk_editable_viewnode, viewnode_of};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::Existence;
 use crate::types::views_state::{DiffViewBufferKind, Perspective, ViewnodeIdRecord, pids_from_viewforest};
 use crate::rerender_pass::RerenderPassContext;

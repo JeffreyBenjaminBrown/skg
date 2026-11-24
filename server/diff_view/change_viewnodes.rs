@@ -12,7 +12,8 @@ use crate::graph_straddle::types::{GraphStraddle, Partner};
 use crate::types::misc::{ID, SkgrepoChange};
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::viewnode::{
-  Folder, Ghost, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+  Ghost, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode,
   NodeChange, OrderedList, OtherChange};

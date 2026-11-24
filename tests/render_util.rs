@@ -7,7 +7,8 @@ use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
 use skg::serve::viewnode_metadata::{MetadataKind, ViewnodeMetadata};
 use skg::types::misc::{ID, SkgrepoName};
 use skg::types::viewnode::{ Viewnode, ViewnodeKind, Vognode, Occurrence, Editability, ViewnodeStats, default_occurrence };
-use skg::types::viewnode::{Folder, Warrant, viewnode_of};
+use skg::types::viewnode::{Warrant, viewnode_of};
+use skg::types::viewnode::folder::Folder;
 
 #[test]
 fn test_viewnode_to_text_no_metadata () {

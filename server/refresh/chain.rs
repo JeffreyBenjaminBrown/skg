@@ -33,7 +33,8 @@ use crate::refresh::id_rule::{WhereTheHeadlineStands, id_rule, vognode_for_answe
 use crate::refresh::mode::RefreshMode;
 use crate::refresh::visit::add_folders;
 use crate::types::misc::ID;
-use crate::types::viewnode::{Folder, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::folder::Folder;
 
 use ego_tree::{NodeId, Tree};
 use std::collections::HashSet;

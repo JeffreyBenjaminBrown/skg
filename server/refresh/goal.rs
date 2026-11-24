@@ -45,7 +45,8 @@ use crate::types::nodes::complete::Flag;
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::tree::forest::in_content_position;
 use crate::types::viewnode::{
-  Folder, PropertyMember, Viewnode, ViewnodeKind, Vognode, Warrant};
+  PropertyMember, Viewnode, ViewnodeKind, Vognode, Warrant};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::Existence;
 
 use ego_tree::{NodeId, NodeRef, Tree};

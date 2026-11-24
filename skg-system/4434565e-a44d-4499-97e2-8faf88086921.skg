@@ -12,7 +12,8 @@ body: |2-
   parsed) lives in =server/serve/parse_metadata_sexp.rs=. The
   in-memory types those keys correspond to are in
   =server/types/viewnode.rs= (=Viewnode=, =ViewnodeKind=, =Vognode=,
-  =Folder=, =PropertyMember=) and =server/types/viewnode/diff.rs= (the
+  =PropertyMember=), =server/types/viewnode/folder.rs= (=Folder=) and
+  =server/types/viewnode/diff.rs= (the
   diff view's =ChangeViewnode=, and its =ChangeFacts= and
   =ProcessedRequest=, which every =Viewnode= carries).
 

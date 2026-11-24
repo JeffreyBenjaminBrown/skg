@@ -14,7 +14,8 @@ use crate::refresh::ancestry::{
 use crate::refresh::tail::remove_viewnode_transferring_focus;
 use crate::refresh::visit::{children_of, warrant_of_child};
 use crate::types::misc::ID;
-use crate::types::viewnode::{Folder, Viewnode, ViewnodeKind, Warrant};
+use crate::types::viewnode::{Viewnode, ViewnodeKind, Warrant};
+use crate::types::viewnode::folder::Folder;
 
 use ego_tree::{NodeId, NodeRef, Tree};
 use std::error::Error;

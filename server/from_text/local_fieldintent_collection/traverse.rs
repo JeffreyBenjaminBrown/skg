@@ -63,8 +63,9 @@ use crate::types::errors::HeadlineName;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{RelationshipEditRequest, 
-  NodeEditRequest, PropertyMember, Folder, Occurrence, Viewnode,
-  ViewnodeKind, Vognode };
+  NodeEditRequest, PropertyMember, Occurrence, Viewnode,
+  ViewnodeKind, Vognode};
+use crate::types::viewnode::folder::Folder;
 
 use ego_tree::NodeRef;
 use std::collections::HashSet;

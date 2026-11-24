@@ -38,7 +38,8 @@ use crate::types::save::{ForkSpec, NodeInstruction, SaveNode};
 use crate::types::tree::forest::ViewForest;
 use crate::types::tree::moves::move_to_last_child;
 use crate::types::viewnode::{
-  Folder, NodeEditRequest, Occurrence, Viewnode, ViewnodeKind, Vognode};
+  NodeEditRequest, Occurrence, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::folder::Folder;
 
 use ego_tree::{NodeId, NodeRef};
 use std::collections::HashSet;

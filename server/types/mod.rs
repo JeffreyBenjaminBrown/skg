@@ -1,9 +1,10 @@
 //! The types the rest of the server shares, and their small helpers.
 //! Code that works on these types lives with its subsystem.
 //! - 'viewnode': what a view's tree is made of ('Viewnode', 'Vognode',
-//!   'Folder', edit and view requests, view stats); in 'viewnode::diff',
+//!   edit and view requests, view stats); in 'viewnode::diff',
 //!   what the diff view adds (change facts, processed requests, change
-//!   viewnodes).
+//!   viewnodes); in 'viewnode::folder', the folders ('Folder',
+//!   'FolderRelation').
 //! - 'nodes': a node's four shapes (whole, on disk, in the in-Rust
 //!   graph, in Tantivy) and its attribution.
 //! - 'tree': trees and forests of viewnodes ('ViewForest') and

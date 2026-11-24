@@ -47,7 +47,8 @@ use crate::sexp_string::quote_sexp_string;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
-use crate::types::viewnode::{Folder, PropertyMember, Warrant};
+use crate::types::viewnode::{PropertyMember, Warrant};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangesetMarkerKind, OtherChange, ChangeViewnode, DiffObject};
 

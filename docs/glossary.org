@@ -1971,7 +1971,7 @@ does not mean a filesystem directory.  “Role col”, “relation col”,
 and bare “sharing col” are retired names for the general concept.
 
 Each folder is named by its external non-vognode atom. Methods on
-=Folder= (=server/types/viewnode.rs=) give the per-kind rules that the
+=Folder= (=server/types/viewnode/folder.rs=) give the per-kind rules that the
 refresh, the save and the heralds consult, so a new kind cannot
 acquire inconsistent treatment in different layers:
 - =is_editable=: the save reads the folder's membership, so a member

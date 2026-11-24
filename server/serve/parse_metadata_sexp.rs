@@ -71,8 +71,9 @@ use crate::types::sexp::atom_to_string;
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
-  ViewnodeStats, NodeEditRequest, ViewRequest, FolderRelation, Folder,
+  ViewnodeStats, NodeEditRequest, ViewRequest,
   GnidOnlyKind, RelationshipEditRequest, ViewnodeId};
+use crate::types::viewnode::folder::{FolderRelation, Folder};
 use crate::types::viewnode::diff::{
   DiffObject, ProcessedRequest, ChangesetMarkerKind, OtherChange,
   ChangeViewnode};

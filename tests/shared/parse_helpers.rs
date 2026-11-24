@@ -6,7 +6,8 @@ use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewnode_tree;
 use skg::types::misc::ID;
 use skg::types::tree::forest::ViewForest;
-use skg::types::viewnode::{Folder, Viewnode, ViewnodeKind, Vognode, VognodeKind};
+use skg::types::viewnode::{Viewnode, ViewnodeKind, Vognode, VognodeKind};
+use skg::types::viewnode::folder::Folder;
 
 use ego_tree::{NodeId, NodeRef, Tree};
 use std::collections::BTreeSet;

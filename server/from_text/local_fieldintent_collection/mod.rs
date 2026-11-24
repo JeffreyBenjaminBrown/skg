@@ -35,7 +35,8 @@ use crate::types::save::{
   NodeInstruction, PostSkgsaveCommitNoticeCandidate, SaveNode, SkgrepoMove };
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
-  Folder, NodeEditRequest, Viewnode, ViewnodeKind, Vognode};
+  NodeEditRequest, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::folder::Folder;
 use lower::{lower_collected_fieldIntents, nodeMerge_pairs, LoweringOutput};
 use predicates::children_are_its_whole_content;
 use resolve_visibility::resolve_visibility;

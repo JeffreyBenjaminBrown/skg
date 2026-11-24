@@ -23,7 +23,8 @@ use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
   Viewnode, ViewnodeKind, mk_editable_viewnode, mk_unknown_viewnode};
-use crate::types::viewnode::{FolderRelation, Vognode, ViewRequest};
+use crate::types::viewnode::{Vognode, ViewRequest};
+use crate::types::viewnode::folder::FolderRelation;
 
 use ego_tree::Tree;
 use std::collections::HashSet;

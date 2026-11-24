@@ -11,7 +11,8 @@ use crate::heralds::{
   property_and_change_kind_atoms, rules_in_rule_table};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
-  Folder, GraphnodeStats, ViewRequest, ViewnodeStats};
+  GraphnodeStats, ViewRequest, ViewnodeStats};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, DiffChange, HomeSkgrepoMoveFact,
   OtherChange, DiffObject};

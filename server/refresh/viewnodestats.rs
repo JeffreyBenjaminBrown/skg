@@ -22,7 +22,8 @@ use crate::refresh::ancestry::parent_reads_claims;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{
-  GraphnodeStats, Folder, Viewnode, ViewnodeKind, ViewnodeStats, Vognode, Warrant };
+  GraphnodeStats, Viewnode, ViewnodeKind, ViewnodeStats, Vognode, Warrant};
+use crate::types::viewnode::folder::Folder;
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
 use crate::refresh::goal::{

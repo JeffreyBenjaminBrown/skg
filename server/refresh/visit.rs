@@ -37,8 +37,9 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::ID;
 use crate::types::tree::moves::{move_after, move_to_first_child, move_to_last_child};
 use crate::types::viewnode::{
-  FoldAndFocus, Folder, FolderRelation, PropertyMember, ViewRequest, Viewnode,
+  FoldAndFocus, PropertyMember, ViewRequest, Viewnode,
   ViewnodeKind, Vognode, Warrant, viewnode_of};
+use crate::types::viewnode::folder::{Folder, FolderRelation};
 
 use ego_tree::{NodeId, NodeMut, NodeRef, Tree};
 use std::collections::HashMap;

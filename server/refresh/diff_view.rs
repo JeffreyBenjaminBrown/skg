@@ -45,7 +45,8 @@ use crate::types::tree::forest::in_content_position;
 use crate::types::tree::moves::{move_to_first_child, place_created_children_after_their_model_predecessors};
 use crate::types::views_state::DiffViewBufferKind;
 use crate::types::viewnode::{
-  Folder, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+  Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangeViewnode, ChangesetMarkerKind, DiffChange, Existence, NodeChange};
 use crate::refresh::mode::RefreshMode;

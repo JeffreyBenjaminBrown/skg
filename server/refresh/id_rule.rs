@@ -35,9 +35,10 @@ use crate::refresh::goal::{Goal, GoalItem, GoalMember};
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::viewnode::{
-  Editability, Folder, Ghost, GnidOnlyKind, GnidOnlyVognode,
+  Editability, Ghost, GnidOnlyKind, GnidOnlyVognode,
   RelationshipEditRequest, Occurrence, Viewnode, ViewnodeKind, ViewnodeStats,
   Vognode, Warrant, viewnode_of};
+use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::ChangeFacts;
 use crate::refresh::mode::RefreshMode;
 use crate::skgrepo_sets::SkgrepoRestriction;
