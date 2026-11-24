@@ -305,7 +305,7 @@ def write_view_files (connection, view, out_dir, base_name, show_summary,
   os . makedirs (out_dir, exist_ok = True)
   full_path    = os . path . join (out_dir, base_name + ".full.org")
   compact_path = os . path . join (out_dir, base_name + ".compact.org")
-  sidecar_path = os . path . join (out_dir, base_name + ".view.json")
+  sidecar_path = os . path . join (out_dir, base_name + SIDECAR_SUFFIX)
   full_text = view . content
   parsed_view = parse_full_view (full_text)
   link_statuses = fetch_link_statuses (connection, parsed_view)
@@ -354,13 +354,29 @@ def read_text_file (path):
 # ============================================================
 # Reading a view's files back, and its sidecar
 # ============================================================
+
+# A view's sidecar is BASE.view.json, beside BASE.full.org and
+# BASE.compact.org.
+SIDECAR_SUFFIX = ".view.json"
+
+def sidecar_path_of_files_stem (files_stem):
+  """The sidecar of the view whose files FILES_STEM names: their
+  folder joined to their base name."""
+  return files_stem + SIDECAR_SUFFIX
+
+def base_name_of_sidecar (sidecar_path):
+  return os . path . basename (sidecar_path) [ : - len (SIDECAR_SUFFIX) ]
+
+def read_sidecar (sidecar_path):
+  with open (sidecar_path, encoding = "utf-8") as sidecar_file:
+    return json . load (sidecar_file)
+
 class SavedView:
   """The three files a view command wrote, read back."""
   def __init__ (self, sidecar_path):
-    with open (sidecar_path, encoding = "utf-8") as sidecar_file:
-      self . sidecar = json . load (sidecar_file)
+    self . sidecar = read_sidecar (sidecar_path)
     self . directory = os . path . dirname ( os . path . abspath (sidecar_path) )
-    self . base_name = os . path . basename (sidecar_path) [ : - len (".view.json") ]
+    self . base_name = base_name_of_sidecar (sidecar_path)
     self . full_path = os . path . join (
       self . directory, self . sidecar [ "full_view" ] )
     self . compact_path = os . path . join (
@@ -397,19 +413,19 @@ def sidecar_path_of (path):
   if not os . path . isdir (path):
     for suffix in VIEW_ORG_FILE_SUFFIXES:
       if path . endswith (suffix):
-        sidecar = path [ : - len (suffix) ] + ".view.json"
+        sidecar = path [ : - len (suffix) ] + SIDECAR_SUFFIX
         if not os . path . isfile (sidecar):
           raise SkgToolError (
             f"{path} has no {os . path . basename (sidecar)} beside it, "
             "which records the view it shows; " + wanted + "." )
         return sidecar
-    if not path . endswith (".view.json"):
+    if not path . endswith (SIDECAR_SUFFIX):
       raise SkgToolError ( f"{path} is not a view's file; " + wanted + "." )
     if not os . path . isfile (path):
       raise SkgToolError ( f"{path} does not exist; " + wanted + "." )
     return path
   sidecars = sorted ( name for name in os . listdir (path)
-                      if name . endswith (".view.json") )
+                      if name . endswith (SIDECAR_SUFFIX) )
   if len (sidecars) != 1:
     raise SkgToolError (
       f"{path} holds {len (sidecars)} '.view.json' files"
@@ -418,8 +434,7 @@ def sidecar_path_of (path):
   return os . path . join ( path, sidecars [0] )
 
 def mark_sidecar_closed (sidecar_path):
-  with open (sidecar_path, encoding = "utf-8") as sidecar_file:
-    sidecar = json . load (sidecar_file)
+  sidecar = read_sidecar (sidecar_path)
   sidecar [ "closed" ] = True
   write_text_file ( sidecar_path,
                     json . dumps (sidecar, indent = 2, ensure_ascii = False)

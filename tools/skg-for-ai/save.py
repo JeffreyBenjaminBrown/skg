@@ -23,7 +23,8 @@ from full_view import (
 from compact_view import fetch_link_statuses_of_ids, fetch_repo_ownership
 from views import (
   SavedView, load_saved_view, metadata_text_with_part,
-  perspective_of_sidecar, require_port_of_sidecar )
+  perspective_of_sidecar, require_port_of_sidecar,
+  sidecar_path_of_files_stem )
 from edited_compact_view import (
   MERGE_WORD_PREFIX, NEW_NODE_HANDLE_WORD, RELREPO_WORD_PREFIX,
   REPO_WORD_PREFIX, VIEW_REQUEST_TOKENS, WRITE_PROTECT_SUBTREE_REQUEST,
@@ -261,7 +262,7 @@ def refuse_while_held_views_have_edits (connection, what):
   buffer. A command's own connection holds none."""
   for view_id, files_stem in connection . held_views ():
     try:
-      saved_view = SavedView ( files_stem + ".view.json" )
+      saved_view = SavedView ( sidecar_path_of_files_stem (files_stem) )
     except ( OSError, ValueError ):
       continue
     if compact_view_has_edits (saved_view):

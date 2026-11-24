@@ -28,7 +28,8 @@ from server_connection import (
 from full_view import headline_gnid, headline_kind, parse_full_view
 from views import (
   RenderedView, SavedView, close_view_on_server, mark_sidecar_closed,
-  perspective_fields_of_sidecar, write_view_files )
+  perspective_fields_of_sidecar, sidecar_path_of_files_stem,
+  write_view_files )
 from save import compact_view_has_edits, current_buffer_of_edited_view
 from daemon_client import (
   DAEMON_LOG_NAME, DAEMON_SOCKET_NAME, SIDECAR_COMMANDS, daemon_reply,
@@ -394,7 +395,7 @@ class SkgForAiDaemon:
     """The files of the held view VIEW_ID, read back; None, and the
     view closed, when they cannot be read."""
     try:
-      return SavedView ( files_stem + ".view.json" )
+      return SavedView ( sidecar_path_of_files_stem (files_stem) )
     except ( OSError, ValueError ) as error:
       self . log ( f"error: the files of "
                    f"{self . connection . described_view_files (files_stem)} "
@@ -417,7 +418,7 @@ class SkgForAiDaemon:
         try:
           if not self . connection . broken:
             close_view_on_server (self . connection, view_id)
-          mark_sidecar_closed ( files_stem + ".view.json" )
+          mark_sidecar_closed ( sidecar_path_of_files_stem (files_stem) )
         except ( SkgToolError, OSError, ValueError ) as error:
           self . log ( f"error: releasing "
                        f"{self . connection . described_view_files (files_stem)}: "
@@ -644,7 +645,7 @@ class DaemonConnection (SkgConnection):
   def mark_released (self, files_stem):
     """Mark the sidecar of FILES_STEM closed, if it is still there."""
     try:
-      mark_sidecar_closed ( files_stem + ".view.json" )
+      mark_sidecar_closed ( sidecar_path_of_files_stem (files_stem) )
     except ( OSError, ValueError ):
       pass
 
@@ -678,7 +679,7 @@ class DaemonConnection (SkgConnection):
       if view_id == saved_view_id:
         continue
       try:
-        saved_view = SavedView ( files_stem + ".view.json" )
+        saved_view = SavedView ( sidecar_path_of_files_stem (files_stem) )
       except ( OSError, ValueError ):
         saved_view = None
       if saved_view is None or not compact_view_has_edits (saved_view):

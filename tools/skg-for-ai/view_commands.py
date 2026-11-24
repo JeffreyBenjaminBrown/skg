@@ -3,7 +3,6 @@ aliases 'contains' and 'links-here' ('run_view_command'); 'new';
 'perspective'; and 'close', which closes one."""
 
 import contextlib
-import json
 import os
 import re
 import sys
@@ -18,9 +17,10 @@ from server_connection import (
 from full_view import headline_gnid, parse_full_view
 from compact_view import fetch_repo_ownership
 from views import (
-  RenderedView, SEARCH_OPTIONS, close_view_on_server, fetch_forest_view,
-  fetch_search_view, fetch_single_root_view, load_saved_view,
-  mark_sidecar_closed, release_view, require_port_of_sidecar,
+  RenderedView, SEARCH_OPTIONS, SIDECAR_SUFFIX, base_name_of_sidecar,
+  close_view_on_server, fetch_forest_view, fetch_search_view,
+  fetch_single_root_view, load_saved_view, mark_sidecar_closed,
+  read_sidecar, release_view, require_port_of_sidecar,
   require_view_has_headlines, write_view_files )
 from save import (
   compact_view_has_edits, connection_for_saved_view,
@@ -52,7 +52,7 @@ def run_view_command (arguments):
                 f"view's perspective put it there, switch it back with "
                 f"'perspective SIDECAR root homes' to view "
                 f"{already_open . node_id} by itself.", file = sys . stderr )
-        for suffix in ( ".full.org", ".compact.org", ".view.json" ):
+        for suffix in ( ".full.org", ".compact.org", SIDECAR_SUFFIX ):
           print (files_stem + suffix)
         return
     elif arguments . command in FOREST_COMMAND_ALIASES:
@@ -97,11 +97,10 @@ def command_close (arguments):
   connection holds: a daemon's (see "The daemon" in the README), which
   then no longer rewrites the view's files. A view ID the daemon holds
   for other files stays open. It talks to the sidecar's server."""
-  with open (arguments . sidecar, encoding = "utf-8") as sidecar_file:
-    sidecar = json . load (sidecar_file)
+  sidecar = read_sidecar (arguments . sidecar)
   require_port_of_sidecar (arguments . port, sidecar)
   directory = os . path . dirname ( os . path . abspath (arguments . sidecar) )
-  base_name = os . path . basename (arguments . sidecar) [ : - len (".view.json") ]
+  base_name = base_name_of_sidecar (arguments . sidecar)
   connection = connect_to_server ( sidecar [ "port" ] )
   try:
     if not connection . holds_view_for_other_files (

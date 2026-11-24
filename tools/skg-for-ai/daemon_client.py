@@ -9,7 +9,7 @@ import socket
 import sys
 
 from server_connection import SkgToolError
-from views import sidecar_path_of
+from views import read_sidecar, sidecar_path_of
 
 # The daemon's files, in the folder whose views it holds.
 DAEMON_SOCKET_NAME = "skg-for-ai.sock"
@@ -95,9 +95,8 @@ def port_of_sidecar_of_command (arguments):
   if arguments . command not in SIDECAR_COMMANDS:
     return None
   try:
-    with open ( sidecar_path_of ( daemon_sidecar_argument (arguments) ),
-                encoding = "utf-8" ) as sidecar_file:
-      return json . load (sidecar_file) [ "port" ]
+    return read_sidecar ( sidecar_path_of (
+      daemon_sidecar_argument (arguments) )) [ "port" ]
   except ( OSError, ValueError, KeyError, TypeError, SkgToolError ):
     return None
 
