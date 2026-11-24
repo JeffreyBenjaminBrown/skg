@@ -50,6 +50,7 @@
 ;;;
 ;;; Drawing metadata:
 ;;; - 'heralds-minor-mode.el': draw headline metadata as heralds.
+;;; - 'heralds-relationships.el': render the relationship heralds.
 ;;; - 'skg-request-herald-rules.el': fetch the herald rule table.
 ;;; - 'skg-request-describe-heralds.el': explain a headline's heralds.
 ;;; - 'skg-fork-dedup.el': cover what a forks-folder member restates.
