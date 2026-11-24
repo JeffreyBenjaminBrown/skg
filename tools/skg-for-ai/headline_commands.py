@@ -135,11 +135,9 @@ def steps_through_the_original (headline, generation):
   is not its viewparent, or when no one fork joins it to N (a mirror
   reaching N only through other mirrors has no birth fact)."""
   in_place_of = metadata_form (headline . metadata, "inPlaceOf")
-  view = metadata_form (headline . metadata, "view")
   fork_birth = next (
-    ( fact for fact in ( metadata_form (view, "birth") or [] ) [ 1 : ]
-      if isinstance (fact, list) and len (fact) == 2
-      and str ( fact [0] ) == "forks" ),
+    ( fact for fact in birth_facts (headline . metadata)
+      if len (fact) == 2 and str ( fact [0] ) == "forks" ),
     None )
   if in_place_of is None or len (in_place_of) < 2 or fork_birth is None \
      or generation != 1:
@@ -173,10 +171,8 @@ def ancestry_edge (metadata, generation):
   birth fact for GENERATION chooses the relation, else the first of
   ANCESTRY_RELATIONS whose '(rels ...)' sides name GENERATION. None
   if no relation does."""
-  view = metadata_form (metadata, "view")
-  born = next ( ( fact for fact in ( metadata_form (view, "birth") or [] ) [ 1 : ]
-                  if isinstance (fact, list) and len (fact) > 2
-                  and fact [2] == generation ),
+  born = next ( ( fact for fact in birth_facts (metadata)
+                  if len (fact) > 2 and fact [2] == generation ),
                 None )
   relation = str ( born [0] ) if born else next (
     ( name for name in ANCESTRY_RELATIONS
@@ -187,6 +183,14 @@ def ancestry_edge (metadata, generation):
   if relation != "forks":
     sides = [ str ( born [1] ) ] if born else sides [ : 1 ]
   return ( relation, sides )
+
+def birth_facts (metadata):
+  """The facts of the headline's '(view (birth ...))', each a list
+  '(RELATION SIDE [GENERATION])' ('docs/api-and-formats.org', "Stats
+  metadata")."""
+  view = metadata_form (metadata, "view")
+  return [ fact for fact in ( metadata_form (view, "birth") or [] ) [ 1 : ]
+           if isinstance (fact, list) ]
 
 def ancestry_sides (metadata, relation, generation):
   return [ side for side in ( "in", "out" )
