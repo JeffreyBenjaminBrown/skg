@@ -27,12 +27,21 @@ pub struct PreparedImportBatch {
   pub documents : Vec<ParsedDocument>,
   pub nodes : Vec<Graphnode>,
   pub record_id : Option<ID>,
-  pub export_targets : Vec<(PathBuf, String)>,
   config : Arc<SkgConfig>,
   destination_evidence : BTreeMap<PathBuf, Vec<u8>>,
-  /// Each document's path and the ID of its file root, which the import
-  /// record links to.
-  record_documents : Vec<(PathBuf, ID)>,
+  /// One per member of 'documents', in the same order.
+  imported : Vec<ImportedDocument>,
+}
+
+/// What one input document becomes.
+struct ImportedDocument {
+  path : PathBuf,
+  /// The ID of the document's file root, which the import record
+  /// links to.
+  file_root : ID,
+  /// Where its export marker says to export it: relative, without
+  /// '.org'.
+  export_target : String,
 }
 
 pub enum ImportPreparation {
@@ -83,23 +92,21 @@ pub fn prepare_import_batch_with (
     .collect::<Result<_, _>> ()?;
   resolve_document_links (&mut documents, &mut built,
     input_directory, host_root, &existing_gnids);
-  let export_targets : Vec<(PathBuf, String)> = documents . iter ()
+  let imported : Vec<ImportedDocument> = documents . iter ()
     .zip (built . iter ())
-    .map (|(document, built)|
-      (document . path . clone (), built . export_target . clone ()))
+    .map (|(document, built)| ImportedDocument {
+      path          : document . path . clone (),
+      file_root     : built . root_gnid . clone (),
+      export_target : built . export_target . clone () })
     .collect ();
   check_configured_skgrepos_admit_import (
-    &export_targets, &runtime . config, &runtime . graph)?;
-  let record_documents : Vec<(PathBuf, ID)> = documents . iter ()
-    . zip (built . iter ())
-    . map (|(document, built)| (document . path . clone (), built . root_gnid . clone ()))
-    . collect ();
+    &imported, &runtime . config, &runtime . graph)?;
   let mut nodes : Vec<Graphnode> = built . into_iter ()
     .flat_map (|document| document . nodes) . collect ();
   let record_id : Option<ID> = if documents . is_empty () { None } else {
     let record_id : ID = new_id ();
     nodes . push (import_record (
-      record_id . clone (), &record_documents, input_directory,
+      record_id . clone (), &imported, input_directory,
       host_root, destination_skgrepo, "on confirmation"));
     Some (record_id) };
   if ! nodes . is_empty () {
@@ -108,10 +115,10 @@ pub fn prepare_import_batch_with (
     input_directory : input_directory . to_path_buf (),
     host_root : host_root . map (Path::to_path_buf),
     destination_skgrepo : destination_skgrepo . clone (),
-    documents, nodes, record_id, export_targets,
+    documents, nodes, record_id,
     config : runtime . config . clone (),
     destination_evidence,
-    record_documents,
+    imported,
   }))
 }
 
@@ -175,7 +182,7 @@ impl PreparedImportBatch {
     if skgrepo_file_evidence (&runtime . config)? != self . destination_evidence {
       return Err ("Configured repo files changed; preview again" . to_string ()); }
     check_configured_skgrepos_admit_import (
-      &self . export_targets, &runtime . config, &runtime . graph)?;
+      &self . imported, &runtime . config, &runtime . graph)?;
     let record_id : ID = self . record_id . ok_or_else (||
       "An empty import has no approval token or record" . to_string ())?;
     let mut nodes : Vec<Graphnode> = self . nodes;
@@ -184,7 +191,7 @@ impl PreparedImportBatch {
     let record : &mut Graphnode = nodes . iter_mut ()
       .find (|node| node . pid == record_id) .unwrap ();
     record . body = Some (import_record_body (
-      &self . record_documents, &self . input_directory,
+      &self . imported, &self . input_directory,
       self . host_root . as_deref (), &self . destination_skgrepo,
       &execution_time));
     let prepared = prepare_import_swap_in (&nodes, env)?;
@@ -228,17 +235,17 @@ fn configured_identity_map (
 }
 
 /// The configured skgrepos' files still match the runtime graph, and
-/// no export root among them claims a path that one of
-/// 'export_targets' would write. The preview checks this, and the
-/// approval checks it again.
+/// no export root among them claims a path that one of the
+/// 'imported' documents would export to. The preview checks this, and
+/// the approval checks it again.
 fn check_configured_skgrepos_admit_import (
-  export_targets : &[(PathBuf, String)],
+  imported : &[ImportedDocument],
   config : &SkgConfig,
   graph : &InRustGraph,
 ) -> Result<(), String> {
   let existing : Vec<Graphnode> = existing_authoritative_nodes (config)?;
   ensure_runtime_matches_disk (&existing, graph)?;
-  check_export_target_conflicts (export_targets, config, &existing)
+  check_export_target_conflicts (imported, config, &existing)
 }
 
 fn existing_authoritative_nodes (
@@ -296,7 +303,7 @@ fn skgrepo_file_evidence (
 }
 
 fn check_export_target_conflicts (
-  proposed : &[(PathBuf, String)],
+  proposed : &[ImportedDocument],
   config : &SkgConfig,
   existing : &[Graphnode],
 ) -> Result<(), String> {
@@ -304,7 +311,7 @@ fn check_export_target_conflicts (
     .into_iter () . map (|(id, target)|
       (format! ("existing root {}", id), PathBuf::from (format! ("{}.org", target))))
     .collect ();
-  for (source_path, target) in proposed {
+  for ImportedDocument { path : source_path, export_target : target, .. } in proposed {
     let output : PathBuf = PathBuf::from (format! ("{}.org", target));
     for (owner, prior) in &targets {
       if output . starts_with (prior) || prior . starts_with (&output) {
@@ -320,7 +327,7 @@ fn check_export_target_conflicts (
 /// containing it, so viewing the record does not show every document's content.
 fn import_record (
   gnid : ID,
-  documents : &[(PathBuf, ID)],
+  documents : &[ImportedDocument],
   input_directory : &Path,
   host_root : Option<&Path>,
   skgrepo : &SkgrepoName,
@@ -339,7 +346,7 @@ fn import_record (
 /// Labels are paths, not titles: a title can contain a link, which a
 /// link label cannot.
 fn import_record_body (
-  documents : &[(PathBuf, ID)],
+  documents : &[ImportedDocument],
   input_directory : &Path,
   host_root : Option<&Path>,
   skgrepo : &SkgrepoName,
@@ -351,8 +358,8 @@ fn import_record_body (
     host_root . map (|path| path . display () . to_string ())
       .unwrap_or_else (|| "none" . to_string ()),
     skgrepo, time);
-  for (path, root) in documents {
-    body . push_str (&format! ("\n- [[id:{}][{}]]", root, path . display ())); }
+  for ImportedDocument { path, file_root, .. } in documents {
+    body . push_str (&format! ("\n- [[id:{}][{}]]", file_root, path . display ())); }
   body
 }
 
