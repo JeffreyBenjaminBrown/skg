@@ -1,11 +1,12 @@
 // Helpers for tests that drive the server's handlers as a client
 // does: open a content view, keep its text as the view's baseline,
-// and save a buffer with that baseline, on one or more connections
-// ('ViewsState's) sharing one runtime. Declared in
-// 'tests/grouped_saves.rs'.
+// save a buffer with that baseline, and rerender every open view, on
+// one or more connections ('ViewsState's) sharing one runtime.
+// Declared in 'tests/grouped_saves.rs'.
 
 use skg::dbs::init::create_empty_tantivy_index;
 use skg::serve::ViewsState;
+use skg::serve::handlers::rerender_all_views::handle_rerender_all_views_request;
 use skg::serve::handlers::save_buffer::handle_save_buffer_request;
 use skg::serve::handlers::single_root_view::handle_single_root_view_request;
 use skg::skgrepo_sets::SkgrepoRestriction;
@@ -133,6 +134,24 @@ pub fn save_with_other_views (
     &SkgrepoRestriction::unrestricted (&f . config) );
   drop (server_writes);
   read_all_lp_messages (&mut BufReader::new (client_reads)) }
+
+/// Rerender every view 'views_state' holds, as a client asks on a
+/// "repo-files-reloaded" message: the "rerender-view" messages of
+/// the stream.
+pub fn rerender_all_views (
+  f           : &Fixture,
+  views_state : &mut ViewsState,
+) -> Vec<String> {
+  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  handle_rerender_all_views_request (
+    &mut stream, "((request . \"rerender all views\"))",
+    &f . env, views_state,
+    &SkgrepoRestriction::unrestricted (&f . config) );
+  drop (stream);
+  read_all_lp_messages (&mut BufReader::new (read_end))
+    . into_iter ()
+    . filter ( |message| message . starts_with ("((response-type rerender-view)") )
+    . collect () }
 
 /// The text of the collateral view 'view_id' among a save's
 /// 'messages', if the save redrew it.

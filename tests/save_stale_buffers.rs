@@ -10,15 +10,13 @@
 use skg::repo_watch::reload::reload_changed_skg_files;
 use skg::serve::ViewsState;
 use skg::serve::handlers::rebuild_session_lifetime_stores::rebuild_session_lifetime_stores_in_place;
-use skg::serve::handlers::rerender_all_views::handle_rerender_all_views_request;
 use skg::serve::handlers::strip_body_whitespace::handle_strip_body_whitespace_request;
-use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::test_utils::{mk_test_tcp_stream_pair, extract_string_field_from_sexp, read_all_lp_messages};
 use skg::types::views_state::ViewforestId;
 
 use crate::save_handler_helpers::{
   Fixture, errors_of, fixture_from, left_as_the_graph_has_it, new_connection,
-  open_view, save, saved};
+  open_view, rerender_all_views, save, saved};
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs;
@@ -30,23 +28,6 @@ fn fixture (
 ) -> Result<Fixture, Box<dyn Error>> {
   fixture_from ( "tests/save_stale_buffers/fixtures", "save-stale-buffers",
                  &["main", "theirs", "other"] ) }
-
-/// Rerender every view 'views_state' holds: the "rerender-view"
-/// messages of the stream.
-fn rerender_all_views (
-  f           : &Fixture,
-  views_state : &mut ViewsState,
-) -> Vec<String> {
-  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
-  handle_rerender_all_views_request (
-    &mut stream, "((request . \"rerender all views\"))",
-    &f . env, views_state,
-    &SkgrepoRestriction::unrestricted (&f . config) );
-  drop (stream);
-  read_all_lp_messages (&mut BufReader::new (read_end))
-    . into_iter ()
-    . filter ( |message| message . starts_with ("((response-type rerender-view)") )
-    . collect () }
 
 /// Open 'gnid' on a connection of its own, apply 'edit' to the view,
 /// and save it: a change made elsewhere. It must succeed.

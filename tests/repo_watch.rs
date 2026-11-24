@@ -13,29 +13,20 @@ use skg::repo_watch::watcher::{RepoWatcherHandle, start_repo_watcher};
 use skg::serve::ViewsState;
 use skg::serve::handlers::repo_files_reloaded::{
   deliver_repo_change_notices, files_reloaded_per_skgrepo, warnings_of_notice};
-use skg::serve::handlers::rerender_all_views::handle_rerender_all_views_request;
-use skg::serve::handlers::save_buffer::handle_save_buffer_request;
-use skg::serve::handlers::single_root_view::handle_single_root_view_request;
 use skg::skgrepo_sets::SkgrepoRestriction;
-use skg::test_utils::{
-  mk_test_tcp_stream_pair,
-  copy_dir_all, extract_string_field_from_sexp, graph_handle_from_config,
-  load_config_with_overrides, read_all_lp_messages, skg_env_from_parts};
-use skg::dbs::init::create_empty_tantivy_index;
-use skg::types::env::SkgEnv;
-use skg::types::config::SkgConfig;
-use skg::types::misc::{ID, SkgrepoName, TantivyIndex};
+use skg::test_utils::{mk_test_tcp_stream_pair, read_all_lp_messages};
+use skg::types::misc::{ID, SkgrepoName};
 
-use crate::save_handler_helpers::new_connection;
+use crate::save_handler_helpers::{
+  Fixture, fixture_from, new_connection, open_view, rerender_all_views, save};
 use std::error::Error;
 use std::fs;
-use std::io::{BufReader, Write};
+use std::io::BufReader;
 use std::net::TcpStream;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
-use tempfile::TempDir;
 use tokio::sync::broadcast::Receiver;
 use tokio::sync::broadcast::error::TryRecvError;
 
@@ -46,34 +37,15 @@ const NOTICE_TIMEOUT : Duration = Duration::from_secs (15);
 /// times the fixture's quiet interval (150 ms).
 const NO_NOTICE_WAIT : Duration = Duration::from_millis (1500);
 
-struct Fixture {
-  dir      : TempDir,
-  config   : SkgConfig,
-  env      : SkgEnv,
-  _watcher : RepoWatcherHandle,
-}
-
+/// A copy of the fixture, and a repo watcher over it that runs as
+/// long as the test holds its handle.
 fn fixture (
-) -> Result<Fixture, Box<dyn Error>> {
-  let dir : TempDir = TempDir::new () ?;
-  copy_dir_all ( Path::new ("tests/repo_watch/fixtures"), dir . path () ) ?;
-  let root : &Path = dir . path ();
-  let config : SkgConfig = load_config_with_overrides (
-    root . join ("skgconfig.toml") . to_str () . unwrap (),
-    Some ("repo-watch"),
-    &[ ("theirs", root . join ("theirs")),
-       ("mine",   root . join ("mine")) ] ) ?;
-  let config : SkgConfig = SkgConfig {
-    tantivy_folder : root . join ("tantivy"),
-    data_root      : root . to_path_buf (),
-    .. config };
-  let tantivy : TantivyIndex =
-    create_empty_tantivy_index (&config . tantivy_folder) ?;
-  let env : SkgEnv = skg_env_from_parts (
-    &config, &tantivy, &graph_handle_from_config (&config) ?);
-  let watcher : RepoWatcherHandle = start_repo_watcher (env . clone ()) ?;
+) -> Result<(Fixture, RepoWatcherHandle), Box<dyn Error>> {
+  let f : Fixture = fixture_from (
+    "tests/repo_watch/fixtures", "repo-watch", &["theirs", "mine"] ) ?;
+  let watcher : RepoWatcherHandle = start_repo_watcher (f . env . clone ()) ?;
   sleep ( Duration::from_millis (100) ); // the watcher thread starts watching
-  Ok ( Fixture { dir, config, env, _watcher : watcher } ) }
+  Ok (( f, watcher )) }
 
 fn skg_path (
   f       : &Fixture,
@@ -110,57 +82,6 @@ fn assert_no_notice_comes (
     Err (TryRecvError::Empty) => {},
     other => panic! ("an unexpected repo change notice: {:?}", other), }}
 
-/// Open a content view of 'gnid' as 'view_id': its text.
-fn open_view (
-  f           : &Fixture,
-  views_state : &mut ViewsState,
-  gnid        : &str,
-  view_id     : &str,
-) -> String {
-  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
-  handle_single_root_view_request (
-    &mut stream,
-    &format! ( "((request . \"single root content view\") (id . \"{}\") (view-id . \"{}\"))",
-               gnid, view_id ),
-    &f . env, views_state,
-    &SkgrepoRestriction::unrestricted (&f . config) );
-  drop (stream);
-  let messages : Vec<String> = read_all_lp_messages (&mut BufReader::new (read_end));
-  let response : &String = messages . last () . expect ("a content-view response");
-  extract_string_field_from_sexp (response, "content") . expect ("content") }
-
-/// Save 'buffer' as 'view_id', whose baseline is 'baseline': the
-/// terminal save-result message.
-fn save (
-  f           : &mut Fixture,
-  views_state : &mut ViewsState,
-  view_id     : &str,
-  buffer      : &str,
-  baseline    : &str,
-) -> String {
-  let request : String = format! (
-    "((request . \"save buffer\") (view-id . \"{}\"))", view_id );
-  let sexp_string_body = |text : &str| -> String {
-    text . replace ('\\', "\\\\") . replace ('"', "\\\"") };
-  let envelope : String = format! (
-    "((saved-buffer \"{}\") (baseline \"{}\") (other-views ()))",
-    sexp_string_body (buffer), sexp_string_body (baseline) );
-  let (mut client_writes, server_reads) : (TcpStream, TcpStream) =
-    mk_test_tcp_stream_pair ();
-  write! ( client_writes, "Content-Length: {}\r\n\r\n{}",
-           envelope . len (), envelope ) . unwrap ();
-  let (mut server_writes, client_reads) : (TcpStream, TcpStream) =
-    mk_test_tcp_stream_pair ();
-  let restriction : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
-  handle_save_buffer_request (
-    &mut BufReader::new (server_reads), &mut server_writes, &request,
-    &mut f . env, views_state, &restriction );
-  drop (server_writes);
-  read_all_lp_messages (&mut BufReader::new (client_reads))
-    . into_iter ()
-    . find ( |message| message . contains ("save-result") )
-    . expect ("a save-result") }
-
 /// What the connection's loop sends its client, between requests, of
 /// the notices 'receiver' holds.
 fn delivered_messages (
@@ -175,24 +96,6 @@ fn delivered_messages (
   drop (stream);
   read_all_lp_messages (&mut BufReader::new (read_end)) }
 
-/// The client's answer to a "repo-files-reloaded" message: a
-/// rerender of every open view it does not exclude. The rerendered
-/// views' texts.
-fn rerender_views (
-  f           : &Fixture,
-  views_state : &mut ViewsState,
-) -> Vec<String> {
-  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
-  handle_rerender_all_views_request (
-    &mut stream, "((request . \"rerender all views\"))",
-    &f . env, views_state,
-    &SkgrepoRestriction::unrestricted (&f . config) );
-  drop (stream);
-  read_all_lp_messages (&mut BufReader::new (read_end))
-    . into_iter ()
-    . filter ( |message| message . starts_with ("((response-type rerender-view)") )
-    . collect () }
-
 fn title_in_graph (
   f   : &Fixture,
   pid : &str,
@@ -204,10 +107,10 @@ fn title_in_graph (
 #[test]
 fn files_written_into_a_foreign_and_an_owned_repo_are_reloaded
   () -> Result<(), Box<dyn Error>> {
-  let f : Fixture = fixture () ?;
+  let (mut f, _watcher) : (Fixture, RepoWatcherHandle) = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let mut receiver : Receiver<Arc<RepoChangeNotice>> = f . env . runtime . subscribe_to_repo_change_notices ();
-  let a_view : String = open_view (&f, &mut connection, "a", "a-view");
+  let a_view : String = open_view (&mut f, &mut connection, "a", "a-view");
   assert! ( a_view . contains ("b as first written"), "{}", a_view );
   let generation_before : u64 = f . env . runtime_snapshot () . generation;
   write_skg_file_as_another_writer (&f, "theirs", "u", "pid: u\ntitle: u as they wrote it\n");
@@ -224,20 +127,20 @@ fn files_written_into_a_foreign_and_an_owned_repo_are_reloaded
   assert_eq! ( title_in_graph (&f, "b") . as_deref (), Some ("b rewritten on disk") );
   { // A fresh view shows each new node.
     let mut other : ViewsState = new_connection ();
-    let u_view : String = open_view (&f, &mut other, "u", "u-view");
+    let u_view : String = open_view (&mut f, &mut other, "u", "u-view");
     assert! ( u_view . contains ("u as they wrote it"), "{}", u_view );
-    let n_view : String = open_view (&f, &mut other, "n", "n-view");
+    let n_view : String = open_view (&mut f, &mut other, "n", "n-view");
     assert! ( n_view . contains ("n from another writer"), "{}", n_view ); }
   Ok (()) }
 
 #[test]
 fn a_connection_is_told_and_its_open_view_rerenders
   () -> Result<(), Box<dyn Error>> {
-  let f : Fixture = fixture () ?;
+  let (mut f, _watcher) : (Fixture, RepoWatcherHandle) = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let mut receiver : Receiver<Arc<RepoChangeNotice>> = f . env . runtime . subscribe_to_repo_change_notices ();
-  let _a_view : String = open_view (&f, &mut connection, "a", "a-view");
-  let _t_view : String = open_view (&f, &mut connection, "t", "t-view");
+  let _a_view : String = open_view (&mut f, &mut connection, "a", "a-view");
+  let _t_view : String = open_view (&mut f, &mut connection, "t", "t-view");
   let mut receiver_of_connection : Receiver<Arc<RepoChangeNotice>> =
     f . env . runtime . subscribe_to_repo_change_notices ();
   write_skg_file_as_another_writer (&f, "mine", "b", "pid: b\ntitle: b rewritten again\n");
@@ -254,7 +157,7 @@ fn a_connection_is_told_and_its_open_view_rerenders
     assert! ( delivered_messages (&f, &mut receiver_of_connection, &mut connection)
               . is_empty () ); }
   { // The client asks for the rerender; the open view shows the new title.
-    let rerendered : Vec<String> = rerender_views (&f, &mut connection);
+    let rerendered : Vec<String> = rerender_all_views (&f, &mut connection);
     let a_rerendered : &String = rerendered . iter ()
       . find ( |message| message . contains ("a-view") )
       . expect ("a rerender of a-view");
@@ -264,7 +167,7 @@ fn a_connection_is_told_and_its_open_view_rerenders
 #[test]
 fn a_burst_of_files_is_reloaded_once
   () -> Result<(), Box<dyn Error>> {
-  let f : Fixture = fixture () ?;
+  let (f, _watcher) : (Fixture, RepoWatcherHandle) = fixture () ?;
   let mut receiver : Receiver<Arc<RepoChangeNotice>> = f . env . runtime . subscribe_to_repo_change_notices ();
   for index in 0 .. 25 {
     write_skg_file_as_another_writer (
@@ -280,7 +183,7 @@ fn a_burst_of_files_is_reloaded_once
 #[test]
 fn a_bad_file_warns_and_the_old_generation_serves
   () -> Result<(), Box<dyn Error>> {
-  let f : Fixture = fixture () ?;
+  let (f, _watcher) : (Fixture, RepoWatcherHandle) = fixture () ?;
   let mut receiver : Receiver<Arc<RepoChangeNotice>> = f . env . runtime . subscribe_to_repo_change_notices ();
   let generation_before : u64 = f . env . runtime_snapshot () . generation;
   write_skg_file_as_another_writer (&f, "mine", "b", "pid: b\ntitle: [never closed\n");
@@ -314,15 +217,15 @@ fn a_bad_file_warns_and_the_old_generation_serves
 #[test]
 fn the_servers_own_save_is_not_reloaded_again
   () -> Result<(), Box<dyn Error>> {
-  let mut f : Fixture = fixture () ?;
+  let (mut f, _watcher) : (Fixture, RepoWatcherHandle) = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let mut receiver : Receiver<Arc<RepoChangeNotice>> = f . env . runtime . subscribe_to_repo_change_notices ();
-  let a_view : String = open_view (&f, &mut connection, "a", "a-view");
+  let a_view : String = open_view (&mut f, &mut connection, "a", "a-view");
   let result : String = save (
     &mut f, &mut connection, "a-view",
     &a_view . replace ("a as first written", "a saved by the server")
             . replace ("b as first written", "b saved by the server"),
-    &a_view );
+    Some (&a_view) );
   assert! ( result . contains ("a saved by the server"), "{}", result );
   assert! ( fs::read_to_string ( skg_path (&f, "mine", "b") ) ?
             . contains ("b saved by the server") );
@@ -345,17 +248,17 @@ fn the_servers_own_save_is_not_reloaded_again
 #[test]
 fn a_buffer_rendered_before_a_reload_cannot_write_a_reloaded_node
   () -> Result<(), Box<dyn Error>> {
-  let mut f : Fixture = fixture () ?;
+  let (mut f, _watcher) : (Fixture, RepoWatcherHandle) = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let mut receiver : Receiver<Arc<RepoChangeNotice>> = f . env . runtime . subscribe_to_repo_change_notices ();
-  let a_view : String = open_view (&f, &mut connection, "a", "a-view");
+  let a_view : String = open_view (&mut f, &mut connection, "a", "a-view");
   write_skg_file_as_another_writer (&f, "mine", "b", "pid: b\ntitle: b from another writer\n");
   let _notice : Arc<RepoChangeNotice> = next_notice (&mut receiver);
   let result : String = save (
     &mut f, &mut connection, "a-view",
     &a_view . replace ("b as first written", "b from the old buffer")
             . replace ("a as first written", "a from the old buffer"),
-    &a_view );
+    Some (&a_view) );
   assert! ( result . contains ("changed after the buffer was rendered")
             && result . contains ("- ID: b")
             && ! result . contains ("- ID: a"),
