@@ -3,6 +3,9 @@
 //! checker (server/obsidian/vault_check.rs).
 
 use super::*;
+use super::filenames::filename_base;
+use crate::obsidian::org_markup;
+use crate::telescope::types::ListItem;
 use crate::obsidian::vault_check::{VaultCheckReport, check_vault};
 use crate::types::config::{SkgConfig, Skgrepo};
 
