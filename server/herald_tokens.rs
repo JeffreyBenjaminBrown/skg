@@ -130,6 +130,10 @@ pub struct UsersGraphMembers {
   pub hides_it              : bool,
 }
 
+/// The atom that ends an in-side when a note of the user's graph is
+/// among its members ('UsersGraphMembers').
+pub const USERS_GRAPH_ATOM : &str = "usersGraph";
+
 /// One ordinary (non-link) side: `(SIDE COUNT (ancestors ...))`, or None
 /// when the side is empty (count 0 and no ancestors). COUNT is always
 /// present when the side is present -- it is a fact; the client omits it
@@ -144,7 +148,7 @@ fn side_sexp (
   if count == 0 && flags . is_empty () { return None; }
   let mut parts : Vec<String> = vec! [ count . to_string () ];
   if let Some (a) = ancestors_sexp (flags) { parts . push (a); }
-  if users_graph { parts . push ("usersGraph" . to_string ()); }
+  if users_graph { parts . push (USERS_GRAPH_ATOM . to_string ()); }
   Some ( format! ("({} {})", side, parts . join (" ")) ) }
 
 /// One ordinary relation `(KEY (in ...) (out ...))`, or None if both

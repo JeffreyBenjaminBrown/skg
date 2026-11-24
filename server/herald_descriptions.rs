@@ -23,6 +23,7 @@
 //! before them all.
 
 use crate::herald_conformance::emittable_kind_atoms;
+use crate::herald_tokens::USERS_GRAPH_ATOM;
 use crate::heralds::{herald_styles, text_emitting_rule_paths};
 use crate::types::config::SkgConfig;
 use crate::types::misc::SkgrepoName;
@@ -467,7 +468,7 @@ fn side_facts (
     subset : subset_key . and_then ( |key| form_tail (facts, key) )
       . map ( |subset| ( first_number (subset), ancestor_generations (subset) )),
     users_graph : facts . iter () . any (
-      |value| atom_text (value) . as_deref () == Some ("usersGraph") ), } ) }
+      |value| atom_text (value) . as_deref () == Some (USERS_GRAPH_ATOM) ), } ) }
 
 /// The side's text in the token, as the clients render it
 /// ('heralds--rel-side-text'): its count or fraction, then the marker
@@ -536,10 +537,12 @@ fn side_clause (
               if many { verb_many } else { verb_one },
               if ! hides { "" } else if many { " from their forks" }
               else { " from its forks" },
-              if ! facts . users_graph { "" }
-              else if hides { "; a note of yours is among them (•)" }
-              else { "; a note of yours, not the one it stands under, is \
-                      among them: you keep it elsewhere (•)" } )
+              if ! facts . users_graph { String::new () }
+              else if hides { format! ( "; a note of yours is among them ({})",
+                                        USERS_GRAPH_MARKER ) }
+              else { format! ( "; a note of yours, not the one it stands under, is \
+                                among them: you keep it elsewhere ({})",
+                               USERS_GRAPH_MARKER ) } )
   } else {
     format! ( "this note {} {}{}{}",
               verb_one, members,
