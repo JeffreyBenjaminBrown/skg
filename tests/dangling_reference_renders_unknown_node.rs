@@ -71,13 +71,6 @@ async fn test_buffer_with_unknownnode_child_saves_cleanly (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-      buffer_with_unknownnode_child_saves_cleanly_impl (
-        config, tantivy ) . await }
-
-async fn buffer_with_unknownnode_child_saves_cleanly_impl (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
   let input_org_text : &str = indoc! {"
     * (skg node (gnid parent) (skgRepos (nodeRepo main))) parent
     ** (skg unknown (gnid ghost))

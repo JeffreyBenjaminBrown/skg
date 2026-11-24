@@ -40,13 +40,6 @@ async fn test_empty_forks_folder_persists (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-      empty_forks_folder_persists_impl (
-        config, tantivy ) . await }
-
-async fn empty_forks_folder_persists_impl (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
   // s forks nothing (fixture has no forks), but the buffer
   // still shows a forksFolder -- the editable interface the user just emptied.
   let input_org_text : &str = indoc! {"
@@ -78,13 +71,6 @@ async fn empty_forks_folder_persists_impl (
 // hiderFolder -- is removed by the postorder prune sweep, because (unlike the
 // forks folder) it is not an editable interface; an emptied one is just noise.
 async fn test_empty_hider_folder_is_removed (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-      empty_hider_folder_removed_impl (
-        config, tantivy ) . await }
-
-async fn empty_hider_folder_removed_impl (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {

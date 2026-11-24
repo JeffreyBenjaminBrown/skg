@@ -54,14 +54,6 @@ fn all_tests
 
 async fn test_merge_2_into_1 (
   config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-      test_merge_2_into_1_impl(config, tantivy) . await?;
-      Ok(( ))
-    }
-
-async fn test_merge_2_into_1_impl(
-  config : &SkgConfig,
   tantivy: &TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   // Create viewnode viewforest with node 1 requesting to merge node 2
@@ -221,14 +213,6 @@ fn verify_tantivy_after_merge_2_into_1(
 // ============================================================
 
 async fn test_merge_1_into_2 (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-      test_merge_1_into_2_impl(config, tantivy) . await?;
-      Ok(( ))
-    }
-
-async fn test_merge_1_into_2_impl(
   config : &SkgConfig,
   tantivy: &TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -397,13 +381,6 @@ fn verify_tantivy_after_merge_1_into_2(
 // fallback has always returned canonical pids. This test locks in
 // the in-Rust graph path's canonicalized behavior.
 async fn test_inrustgraph_queries_resolve_aliases_after_merge (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-        test_inrustgraph_queries_resolve_aliases_after_merge_impl (
-          config, tantivy ) . await }
-
-async fn test_inrustgraph_queries_resolve_aliases_after_merge_impl (
   config : &SkgConfig,
   tantivy : &TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {

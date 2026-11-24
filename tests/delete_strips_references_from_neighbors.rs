@@ -295,13 +295,6 @@ async fn test_delete_strips_references_from_neighbors (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-      delete_strips_references_impl (
-        config, tantivy ) . await }
-
-async fn delete_strips_references_impl (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
   // Single-root content view of victim with editRequest delete.
   let input_org_text : &str = indoc! {"
     * (skg node (gnid victim) (skgRepos (nodeRepo main)) (editRequest delete)) victim
@@ -385,13 +378,6 @@ async fn test_strip_pass_amends_user_supplied_savenode (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-      strip_pass_amends_user_supplied_savenode_impl (
-        config, tantivy ) . await }
-
-async fn strip_pass_amends_user_supplied_savenode_impl (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
   let main : SkgrepoName = SkgrepoName::from ("main");
   // Build the SaveNode for container by reading the on-disk node
   // verbatim -- contents are still [victim] -- and pair with a
@@ -438,13 +424,6 @@ async fn strip_pass_amends_user_supplied_savenode_impl (
 // ----------------------------------------------------------------
 
 async fn test_strip_pass_handles_extra_ids (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-      strip_pass_handles_extra_ids_impl (
-        config, tantivy ) . await }
-
-async fn strip_pass_handles_extra_ids_impl (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
