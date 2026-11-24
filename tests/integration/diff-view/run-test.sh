@@ -54,15 +54,6 @@ node () { # node FILE PID TITLE [CONTAINED...]
     } > "$file"
 }
 
-init_and_commit () { # init_and_commit DIR
-    ( cd "$1"
-      git init -q
-      git config user.email "test@test.com"
-      git config user.name "Test"
-      git add *.skg
-      git commit -q -m "Initial commit" )
-}
-
 set_up_test_data () {
     echo "=== Generating the gitrepos ==="
     rm -rf "$DATA"
@@ -75,7 +66,7 @@ set_up_test_data () {
     node "$ALPHA/y.skg" y "the acquiree"
     node "$BETA/b.skg" b "beta's root"
     node "$GAMMA/g.skg" g "a foreign node"
-    for repo in "$ALPHA" "$BETA" "$GAMMA"; do init_and_commit "$repo"; done
+    for repo in "$ALPHA" "$BETA" "$GAMMA"; do commit_to_new_gitrepo "$repo" '*.skg'; done
     echo "=== Changing the worktrees ==="
     node "$ALPHA/t.skg" t "a text node, edited"
     rm "$ALPHA/m.skg"

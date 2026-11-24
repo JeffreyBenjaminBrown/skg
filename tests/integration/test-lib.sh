@@ -182,6 +182,20 @@ restore_skg_files_from_backups() {
   done
 }
 
+# Make folder DIR a new gitrepo with one commit, "Initial commit", of
+# what 'git add PATHSPEC...' adds there ('*.skg', or '-A'): the HEAD a
+# diff-view or magit test compares the worktree against.
+commit_to_new_gitrepo() {
+  local dir="$1"
+  shift
+  ( cd "$dir"
+    git init -q
+    git config user.email "test@test.com"
+    git config user.name "Test"
+    git add "$@"
+    git commit -q -m "Initial commit" )
+}
+
 # Delete every .skg file under folder DIR except NAME.skg for each
 # NAME: the nodes a test's saves created (their file names are UUIDs),
 # or an interrupted run left.

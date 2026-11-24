@@ -41,12 +41,7 @@ set_up_test_data () {
     printf 'pid: r2\ntitle: r2\n' > "$MAIN/r2.skg"
     printf 'pid: s\ntitle: s\n' > "$MAIN/s.skg"
     printf 'pid: y\ntitle: y\n' > "$MAIN/y.skg"
-    ( cd "$MAIN"
-      git init -q
-      git config user.email "test@test.com"
-      git config user.name "Test"
-      git add *.skg
-      git commit -q -m "Initial commit" )
+    commit_to_new_gitrepo "$MAIN" '*.skg'
     echo "=== Changing the worktree ==="
     rm "$MAIN/m.skg"
     printf 'pid: r2\ntitle: r2\ncontains:\n- a\n' > "$MAIN/r2.skg"

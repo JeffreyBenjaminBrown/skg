@@ -33,13 +33,8 @@ pid: "y"
 EOF
 
     # Init gitrepo and commit
-    cd "$SKG_DATA"
-    rm -rf .git
-    git init -q
-    git config user.email "test@test.com"
-    git config user.name "Test"
-    git add *.skg
-    git commit -q -m "Initial commit"
+    rm -rf "$SKG_DATA/.git"
+    commit_to_new_gitrepo "$SKG_DATA" '*.skg'
 
     # Modify x.skg (unstaged change)
     cat > "$SKG_DATA/x.skg" << 'EOF'

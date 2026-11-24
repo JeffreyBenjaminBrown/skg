@@ -42,12 +42,7 @@ set_up_diffView_data() {
     find "$repo" -name "*.skg" -delete 2>/dev/null || true
     printf 'pid: dvroot\ntitle: the diff view root\nbody: |-\n  root body line one\n  root body line two\ncontains:\n- dvchild\n' > "$repo/dvroot.skg"
     printf 'pid: dvchild\ntitle: the diff view child\nbody: |-\n  child body line one\n  child body line two\n' > "$repo/dvchild.skg"
-    ( cd "$repo"
-      git init -q
-      git config user.email "test@test.com"
-      git config user.name "Test"
-      git add -A
-      git commit -q -m "Initial commit" )
+    commit_to_new_gitrepo "$repo" -A
     printf 'pid: dvroot\ntitle: the diff view root\nbody: |-\n  root body line one\n  root body line 2\ncontains:\n- dvchild\n' > "$repo/dvroot.skg"
     printf 'pid: dvchild\ntitle: the diff view child, edited\nbody: |-\n  child body line one\n  child body line two\n' > "$repo/dvchild.skg"
     echo "✓ Diff view data ready"

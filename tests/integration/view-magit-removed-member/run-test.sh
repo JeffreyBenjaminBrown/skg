@@ -30,12 +30,7 @@ backup_and_reset_test_data() {
 
     back_up_skg_files "$SKG_DATA" $FIXTURES
 
-    cd "$SKG_DATA"
-    git init -q
-    git config user.email "test@test.com"
-    git config user.name "Test"
-    git add *.skg
-    git commit -q -m "Initial commit"
+    commit_to_new_gitrepo "$SKG_DATA" '*.skg'
 
     # Modify a.skg: remove b from its contains list.
     cat > "$SKG_DATA/a.skg" << 'EOF'
