@@ -14,7 +14,7 @@
 
 use crate::graph_straddle::types::GraphStraddle;
 use crate::serve::ViewsState;
-use crate::serve::handlers::text_release::{
+use crate::telescope::text_release::{
   TextReleaseDecision,
   challenge_response,
   decide as decide_text_release};

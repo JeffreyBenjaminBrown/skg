@@ -30,7 +30,7 @@ use crate::refresh::{Truth, refresh_content_viewforest};
 use crate::types::views_state::Perspective;
 use crate::refresh::prune_childless_tombstones;
 use crate::serve::ViewsState;
-use crate::serve::handlers::text_release::{
+use crate::telescope::text_release::{
   TextReleaseDecision,
   SearchOverPrivateTextChoice,
   decide as decide_text_release,

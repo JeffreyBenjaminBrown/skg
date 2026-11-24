@@ -5,7 +5,7 @@
 use crate::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
 use crate::export_org::{
   export_candidate_pids, export_to_org, ExportReport};
-use crate::serve::handlers::text_release::{
+use crate::telescope::text_release::{
   TextReleaseDecision,
   approved_overPrivateText_pids_from_request,
   challenge_response,

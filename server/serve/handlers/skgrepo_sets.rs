@@ -11,7 +11,7 @@ use crate::serve::rerender_stream::{
   RerenderRequest, RerenderSelector, prepare_rerender_views,
   stream_empty_rerender,
   stream_prepared_rerenders};
-use crate::serve::handlers::text_release::approved_overPrivateText_pids_from_request;
+use crate::telescope::text_release::approved_overPrivateText_pids_from_request;
 use crate::serve::protocol::{RequestType, TcpToClient};
 use crate::serve::util::{
   request_type_from_request,

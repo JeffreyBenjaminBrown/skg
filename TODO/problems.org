@@ -84,7 +84,7 @@
 ** Problems noticed while executing plan 19, slice 12 (2026-10-24)
 *** Two texts with a bare "repo"
   The overPrivateText release warning says "selected below its node's
-  home repo" ('server/serve/handlers/text_release.rs', two messages),
+  home repo" ('server/telescope/text_release.rs', two messages),
   where the glossary asks for "home skgrepo"; 'docs/api-and-formats.org'
   now quotes the code.
 ** Cosmetic: api-and-formats.org says search filters "before grouping" (2026-07-06)

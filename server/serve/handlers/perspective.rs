@@ -12,7 +12,7 @@ use crate::rerender_pass::{
   DiffViewBufferRerender, RerenderMode, RerenderPassContext, RerenderedView,
   refresh_view};
 use crate::serve::ViewsState;
-use crate::serve::handlers::text_release::approved_overPrivateText_pids_from_request;
+use crate::telescope::text_release::approved_overPrivateText_pids_from_request;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::rerender_stream::{
   PreparedRerenders, authorize_prepared_rerenders,

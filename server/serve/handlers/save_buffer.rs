@@ -49,7 +49,7 @@ use crate::save::delete_propagation::{
 use crate::serve::ViewsState;
 use crate::skgrepo_sets::{SkgrepoRestriction, require_unrestricted};
 use crate::serve::protocol::TcpToClient;
-use crate::serve::handlers::telescope_hoist::{
+use crate::telescope::hoist::{
   HoistCandidate,
   approved_hoist_pids_from_request,
   candidates_from_disk as hoist_candidates_from_disk,

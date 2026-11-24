@@ -6,7 +6,7 @@ use crate::types::env::{RuntimeGeneration, SkgEnv};
 use crate::serve::ViewsState;
 use crate::update_buffer::multi_root_view_via_runtime;
 use crate::serve::protocol::TcpToClient;
-use crate::serve::handlers::text_release::{
+use crate::telescope::text_release::{
   TextReleaseDecision,
   approved_overPrivateText_pids_from_request,
   challenge_response,

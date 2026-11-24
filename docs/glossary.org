@@ -1392,7 +1392,7 @@ section, removes the lower copies of the title and body, and keeps
 the lower sections' relationships and aliases where they are. The
 name is the docs' and the wire's (=telescope-hoist-confirmation=,
 =approved-hoist-pids=); the code is
-=server/serve/handlers/telescope_hoist.rs=.
+=server/telescope/hoist.rs=.
 
 The *Hoist confirmation* is how a save offers the repair. After
 validation and before any write, the save rereads every telescope it

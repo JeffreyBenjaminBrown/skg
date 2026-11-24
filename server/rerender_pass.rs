@@ -19,7 +19,7 @@ use crate::graph_straddle::types::GraphStraddle;
 use crate::org_to_text::viewforest_to_string;
 use crate::serve::ViewsState;
 use crate::serve::handlers::save_buffer::response::SaveResponse;
-use crate::serve::handlers::text_release::{TextReleaseDecision, decide};
+use crate::telescope::text_release::{TextReleaseDecision, decide};
 use crate::serve::protocol::TcpToClient;
 use crate::serve::rerender_stream::{
   register_and_send_rerendered_views, write_graph_straddle_back};

@@ -23,6 +23,8 @@ use crate::dbs::in_rust_graph::prepared_update::{
 use crate::save::{PreparedFilesystemUpdate, prepare_fs_update,
                   emit_telescope_warnings,
                   update_tantivy_from_nodeInstructions};
+use crate::telescope::hoist::{
+  HoistCandidate, candidates_from_disk, needs_confirmation};
 use crate::telescope::invariants::{
   TelescopeViolation, affected_telescope_warnings,
 };
@@ -106,10 +108,10 @@ pub(crate) fn error_unless_nodeMerge_hoist_is_approved (
   // wrapper above. Refuse if it would copy text out of an overPrivateText acquiree. The
   // interactive save path first inserts and verifies an acquiree Hoist repair,
   // so a fresh reread here finds no remaining candidate.
-  let candidates =
-    crate::serve::handlers::telescope_hoist::candidates_from_disk (
+  let candidates : Vec<HoistCandidate> =
+    candidates_from_disk (
       &[], nodeMerge_pairs, &config ) ?;
-  if crate::serve::handlers::telescope_hoist::needs_confirmation (
+  if needs_confirmation (
       &candidates, approved_hoist_pids ) {
     return Err (format! (
       "Refusing node merge: it would consume title/body selected below home for {} without exact interactive Hoist approval.",

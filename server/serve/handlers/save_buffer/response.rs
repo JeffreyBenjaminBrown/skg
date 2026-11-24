@@ -6,11 +6,11 @@
 use crate::diff_view::processed_summary::BufferProcessedSummary;
 use crate::from_text::strandeds::StrandedRelationship;
 use crate::serve::protocol::TcpToClient;
-use crate::serve::handlers::telescope_hoist::{
+use crate::telescope::hoist::{
   HoistCandidate,
   confirmation_response as hoist_confirmation_response,
 };
-use crate::serve::handlers::text_release::{
+use crate::telescope::text_release::{
   TextReleaseDecision, save_rerender_challenge_response};
 use crate::serve::util::{
   format_string_list_sexp,

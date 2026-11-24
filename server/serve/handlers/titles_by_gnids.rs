@@ -5,7 +5,7 @@
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
 use crate::dbs::tantivy::{title_and_skgrepo_by_gnid, titles_by_gnids};
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::serve::handlers::text_release::{
+use crate::telescope::text_release::{
   TextReleaseDecision,
   approved_overPrivateText_pids_from_request,
   challenge_response,

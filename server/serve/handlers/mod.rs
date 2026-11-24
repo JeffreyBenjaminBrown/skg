@@ -3,10 +3,11 @@
 //! the request does. Views: 'single_root_view', 'text_search' (and
 //! 'text_search/'), 'close_view', 'rerender_views', 'rerender_all_views',
 //! 'perspective', 'titles_by_gnids'. Saving: 'save_buffer', with its
-//! helpers 'save_dependencies' (what a save touches, and the dirty
-//! views it conflicts with), 'telescope_hoist' and 'text_release'
-//! (text from below a node's home); its stale graphnodes are
-//! 'server/from_text/save_staleness.rs'. The diff view: 'diff_view', 'extend_diff_view',
+//! helper 'save_dependencies' (what a save touches, and the dirty
+//! views it conflicts with); its stale graphnodes are
+//! 'server/from_text/save_staleness.rs', and its rules for text from
+//! below a node's home are 'server/telescope/' ('hoist' and
+//! 'text_release'). The diff view: 'diff_view', 'extend_diff_view',
 //! 'stage_and_commit'. Asking about nodes: 'link_statuses',
 //! 'flag_state', 'relRepo_info', 'get_file_path',
 //! 'investigate_unknown_node', 'describe_heralds'. Skgrepos and the
@@ -35,12 +36,10 @@ pub mod save_buffer;
 pub mod server_warnings;
 pub mod extend_diff_view;
 pub(crate) mod save_dependencies;
-pub mod text_release;
 pub mod single_root_view;
 pub mod skgrepo_sets;
 pub mod stage_and_commit;
 pub mod strip_body_whitespace;
-pub mod telescope_hoist;
 pub mod text_search;
 pub mod titles_by_gnids;
 pub mod diff_view;
