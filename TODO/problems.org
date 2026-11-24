@@ -999,6 +999,10 @@ check the server gap (relationships into a node moved more private).
   description is wrong for it), 'update_buffer::rerender_view' and
   'update_buffer::finish_viewforest'. Following all of them changes
   what the tool prints, so it was left. Small.
+  Since the server2 round of 2026-11-24, 'save::update_tantivy_from_saveinstructions'
+  is wrong in its module too: the function is
+  'dbs::tantivy::write::update_tantivy_from_nodeInstructions' (its
+  spans keep the target 'skg::save').
 ** Two tools read or write paths that are gone (2026-11-24)
 *** 'quick-counts.sh' of the org-roam import check writes into a folder that is gone
   'tools/validate-org-roam-import/quick-counts.sh' writes

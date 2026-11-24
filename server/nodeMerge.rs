@@ -21,8 +21,8 @@ use crate::dbs::in_rust_graph::prepared_update::{
   PreparedGraphUpdate, prepare_graph_update,
 };
 use crate::save::{PreparedFilesystemUpdate, prepare_fs_update,
-                  emit_telescope_warnings,
-                  update_tantivy_from_nodeInstructions};
+                  emit_telescope_warnings};
+use crate::dbs::tantivy::write::update_tantivy_from_nodeInstructions;
 use crate::telescope::hoist::{
   HoistCandidate, candidates_from_disk, needs_confirmation};
 use crate::telescope::invariants::{

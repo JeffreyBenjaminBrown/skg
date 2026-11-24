@@ -12,7 +12,7 @@
 //! failed write the worker logs and moves on: the files hold the
 //! truth, so a 'rebuild session-lifetime stores' recovers the index.
 
-use crate::save::update_tantivy_from_nodeInstructions;
+use crate::dbs::tantivy::write::update_tantivy_from_nodeInstructions;
 use crate::types::misc::{ID, TantivyIndex};
 use crate::types::save::NodeInstruction;
 

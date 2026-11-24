@@ -6,13 +6,14 @@
 //! graph, and queues the Tantivy update, first for the ordinary
 //! instructions, then for the nodeMerges ('server/nodeMerge.rs'). A
 //! delete's cleanup of the references to what it deleted is
-//! 'save/delete_propagation.rs'. The request, and the rerender after,
+//! 'save/delete_propagation.rs'. The search-index write the queue
+//! makes is 'update_tantivy_from_nodeInstructions'
+//! ('dbs/tantivy/write.rs'). The request, and the rerender after,
 //! are 'serve/handlers/save_buffer.rs'.
 
 pub mod delete_propagation;
 
 use delete_propagation::apply_delete_propagation_cleanup;
-use crate::consts::TANTIVY_WRITER_BUFFER_BYTES;
 use crate::prominence::prominence_sources_for_saved_from_inRustGraph;
 use crate::dbs::filesystem::one_node::{
   PreparedTelescopeWrite, prepare_graphnode_telescope,
@@ -28,22 +29,19 @@ use crate::dbs::in_rust_graph::{
   },
 };
 use crate::nodeMerge::nodeMergeInstructionTriple::nodeMerge_instructions_from_pairs;
-use crate::dbs::tantivy::background_writer::{enqueue_tantivy_write, lock_tantivy_writes, TantivyWriteTask};
-use crate::dbs::tantivy::write::{add_documents_to_tantivy_writer, tantivy_commit_with_status, delete_nodes_by_gnid_from_index};
+use crate::dbs::tantivy::background_writer::{enqueue_tantivy_write, TantivyWriteTask};
 use crate::repo_watch::own_writes::remove_skg_file;
 use crate::types::env::MutationGate;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, TantivyIndex};
 use crate::types::errors::{BufferValidationError, SaveError};
-use crate::types::nodes::tantivy::GraphnodeInTantivy;
 use crate::types::save::{NodeInstruction, SaveNode, DeleteNode, NodeMerge, SkgrepoMove};
 
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::io;
 use std::sync::Arc;
-use tantivy::IndexWriter;
 
 fn graph_preparation_save_error (
   error : GraphUpdatePreparationError,
@@ -549,56 +547,3 @@ pub(crate) fn prepare_fs_update (
     deleted_pids,
   } ) }
 
-
-/// Updates the search index with the provided NodeInstructions.
-/// Deletes IDs from the search index for every nodeInstruction,
-/// but only adds documents for nodeInstructions where is_save.
-/// Returns the number of documents processed.
-pub(crate) fn update_tantivy_from_nodeInstructions (
-  instructions  : &[NodeInstruction],
-  tantivy_index : &TantivyIndex,
-  prominence_sources : &HashMap<ID, String>, // pid -> prominence_source label, so each doc is indexed once with its final type (no second context pass needed). Empty for the nodeMerge path.
-) -> Result<usize, Box<dyn Error>> {
-
-  let _wlock = // one IndexWriter per directory; serialize all Tantivy writers
-    lock_tantivy_writes ();
-  let mut writer: IndexWriter =
-    { let _span : tracing::span::EnteredSpan = tracing::info_span!(
-        "tantivy_writer_create" ). entered();
-      tantivy_index . index . writer (
-        TANTIVY_WRITER_BUFFER_BYTES)? };
-  { let _span : tracing::span::EnteredSpan = tracing::info_span!(
-      "tantivy_delete" ). entered();
-    delete_nodes_by_gnid_from_index(
-      // Delete all IDs, be they from Saves or Deletes.
-      // (The entry for each Save is then recreated.)
-      instructions . iter() . map (NodeInstruction::gnid),
-      &mut writer,
-      tantivy_index)? ; }
-  // Add documents only for non-deletion nodeInstructions.
-  // Convert to GraphnodeInTantivy (narrow) at the boundary.
-  let nodes_to_add: Vec<GraphnodeInTantivy> =
-    instructions . iter()
-    . filter_map (NodeInstruction::saved_graphnode)
-    . map (GraphnodeInTantivy::from)
-    . collect();
-  let processed_count: usize =
-    { let _span : tracing::span::EnteredSpan = tracing::info_span!(
-        "tantivy_add" ). entered();
-      add_documents_to_tantivy_writer(
-        & nodes_to_add, &mut writer, tantivy_index,
-        prominence_sources )? };
-  { let _span : tracing::span::EnteredSpan = tracing::info_span!(
-      "tantivy_commit" ). entered();
-    tantivy_commit_with_status(
-      &mut writer, tantivy_index, processed_count, "Updated")? ; }
-  // Wait out the writer's background merge threads before returning, so
-  // the search index is fully quiescent: 'commit()' alone can leave merge
-  // threads writing segment files, which (when this runs on the
-  // background worker) would race a test's search-index directory cleanup, and
-  // makes 'wait_for_tantivy_writes_idle' mean what it says.
-  { let _span : tracing::span::EnteredSpan = tracing::info_span!(
-      "tantivy_wait_merging_threads" ). entered();
-    writer . wait_merging_threads ()
-      . map_err ( |e| -> Box<dyn Error> { e . into () }) ? ; }
-  Ok (processed_count) }
