@@ -94,6 +94,30 @@
    the reverse. 'WRITABLE_FOLDER_RELATIONSHIP_KINDS' moved up within
    'edited_compact_view.py' (beside 'RELREPO_KINDS'), since
    'request_token_problems' reads it.
+** Top-level section banners are '=' everywhere (round of 2026-11-24)
+   The modules split from 'save.py' and 'edited_compact_view.py' had
+   kept '-'; 'daemon.py' gained banners over the log's account of a
+   rerender and over 'DaemonConnection'.
+** A sidecar's suffix and reading are named once
+   'views.py': 'SIDECAR_SUFFIX', 'sidecar_path_of_files_stem',
+   'base_name_of_sidecar', 'read_sidecar'. Message texts keep their
+   literal '.view.json'.
+** Placed nodes and fork prediction left 'save.py'
+   'placed_nodes.py' ('resolve_placed_nodes', 'resolve_merge_acquirees',
+   'assign_placed_view_requests') and 'fork_prediction.py'
+   ('PredictedForks', 'predicted_forks', 'claiming_children_keys'),
+   moved unchanged. 'save.py' is now about 600 lines: the command, the
+   report, the rebuild.
+** 'node_occurrence_metadata' (in 'views.py')
+   The metadata of the node occurrence a handle names, or None; it
+   replaced four copies of that lookup in the two new modules.
+** 'birth_facts' (in 'headline_commands.py')
+   The chain's two readers of '(view (birth ...))' share it.
+** 'change_report_lines' has a nested function per kind of change
+   Order of the report unchanged. The suite never checks a
+   'Reordered:', a 'Repeated:' or a level move, so the old and new
+   functions were compared on 20000 random outlines (a throwaway
+   script stubbing 'request_report_lines' and 'described_handle').
 ** How the splits were made
    A script ('move_section.py', not kept; easy to rebuild) took line
    ranges of a module, wrote them unchanged into a new one, generated
@@ -102,35 +126,50 @@
    import' lines at the new module; qualified uses in the tests
    ('compact_view . herald_text') it listed, to fix by hand.
 * Candidates left, best first
-** Placing and fork prediction out of 'save.py'
-   Its sections "Placing an existing node" and "Forking" (about 265
-   lines: 'resolve_placed_nodes', 'predicted_forks',
-   'changed_parts_of_node_occurrence') are a third concern beside the
-   report and the rebuild. Check that they need nothing of the rest
-   of 'save.py' ('save_report' calls them). Safe as the other splits;
-   under an hour.
 ** The tests' 'context' dict could be a named type
    Every case of 'tests/' takes a dict with string keys ('scratch',
    'daemon_folder', 'main_repo', 'daemon', 'processes', ...), each
    group adding its own; only reading the group's 'failures_of_*'
    says which keys a case may use. A small class per group, or one
    with optional fields, would name them. Test-only, so safe; the
-   keys are read in about 90 places, an hour or two.
+   keys are read in about 110 places, an hour or two. Some keys carry
+   a result from one case to a later one ('new_id', 'reworded_id',
+   'fork_folder', 'clone_id'): the type would name those dependencies.
+   Left in the round of 2026-11-24, whose rules let a test change only
+   to follow a rename.
 ** The test entry's docstring repeats the groups
    'test_skg_for_ai.py' lists the groups, then describes them again
    at length, "In order, it:". Each description could move into its
    module's docstring, leaving the index. Prose only; low value.
-** 'daemon.py' (715 lines) is not surveyed
-   Its sections are few and long; look before splitting.
+** 'daemon.py' (720 lines) was surveyed; no split is clearly worth it
+   'SkgForAiDaemon' (about 370 lines) is one long-lived object whose
+   methods share its state; the module-level helpers below it are
+   small, and now under banners. Splitting the log's account of a
+   rerender ('changed_nodes_text' and its three helpers, about 60
+   lines) into a module would save little.
 ** 'parse_command_line' is 311 lines of argparse
    Declarative and greppable ('add_parser ( "save"'); splitting it per
    command would help little.
-** Sidecar reading is repeated
-   'command_close', 'mark_sidecar_closed', 'SavedView' and the daemon's
-   port lookup each open and 'json.load' a sidecar; 'command_close' and
-   'SavedView' each derive the base name by cutting '.view.json'. The
-   suffix literal appears about a dozen times. A 'read_sidecar' and a
-   suffix constant would save little; low value.
 ** 'write_view_files' then 'release_view' then printing the paths
    Six commands do these three steps in a row. A helper would save two
    lines at each; low value.
+** The tests do not check every kind of line of a save's report
+   No case reaches 'Reordered:', 'Repeated:' or 'Moved: ... from level
+   N to level M'. Adding cases to 'writing_checks' would catch a
+   regression the differential check of this round could not keep
+   watch over. Adds tests, weakens none; an hour. (Not done this round:
+   the rules allowed tests to change only by renames.)
+** A view rewritten from its sidecar is built four times
+   'command_extend', 'command_perspective', the daemon's
+   'rewrite_rerendered_view' and 'rerendered_view_of_save' each build a
+   'RenderedView' whose 'view_id', 'command' and 'request' come from the
+   sidecar. They differ in the rest: 'extend' carries no perspective
+   (the default), 'perspective' the new one, the others the sidecar's.
+   A constructor taking the sidecar would save three lines at each;
+   keep the differences explicit. Low value.
+** Opening a held view's files, or None
+   'refuse_while_held_views_have_edits' ('save.py'),
+   'DaemonConnection . other_views_text' and the daemon's
+   'held_saved_view' each try 'SavedView' on a files stem and catch
+   '( OSError, ValueError )'; the daemon's also logs and closes the
+   view. A 'saved_view_or_none' would serve the first two. Low value.
