@@ -287,6 +287,50 @@ integration_log_name () {
   local name="$2"
   echo "${prefix}-${name%%/*}-${name#*/}.log"; }
 
+# Run the integration test NAME ("CLIENT/DIR-NAME") in its directory,
+# for the client CLIENT ('SKG_TEST_CLIENT'), into the log
+# 'integration_log_name PREFIX NAME'. Returns the test's exit status.
+run_integration_test () {
+  local prefix="$1"
+  local name="$2"
+  (
+    cd "$INTEGRATION_DIR/${name#*/}"
+    SKG_TEST_CLIENT="${name%%/*}" skg_low_priority ./run-test.sh
+  ) >"$RESULTS_DIR/$(integration_log_name "$prefix" "$name")" 2>&1; }
+
+# ALL.org's lines for one pass of the integration tests, failures
+# first: PREFIX as for 'integration_log_name', then the names of the
+# pass's arrays of names, exit statuses and times. When QUOTE is
+# 'quote', each failure's line is followed by the failure lines of its
+# log ('INTEGRATION_FAILURE_LINES').
+org_lines_of_integration_pass () {
+  local prefix="$1"
+  local -n pass_names="$2"
+  local -n pass_exits="$3"
+  local -n pass_elapsed="$4"
+  local quote="$5"
+  local i
+  local name
+  local log_name
+  for i in "${!pass_names[@]}"; do
+    [ ${pass_exits[$i]} -ne 0 ] || continue
+    name="${pass_names[$i]}"
+    log_name="$(integration_log_name "$prefix" "$name")"
+    echo "**** FAIL  $name (${pass_elapsed[$i]}s) [[file:$log_name]]"
+    if [ "$quote" = quote ]; then
+      echo "     #+begin_example"
+      failure_lines_of_log "$RESULTS_DIR/$log_name" \
+                           "$INTEGRATION_FAILURE_LINES" \
+        | sed 's/^/     /'
+      echo "     #+end_example"
+    fi
+  done
+  for i in "${!pass_names[@]}"; do
+    [ ${pass_exits[$i]} -eq 0 ] || continue
+    name="${pass_names[$i]}"
+    echo "**** PASS  $name (${pass_elapsed[$i]}s) [[file:$(integration_log_name "$prefix" "$name")]]"
+  done; }
+
 # Every integration directory runs once per client. The nvim pass is
 # the second half of the wall-clock cost; skip it in a hurry with
 # SKG_SKIP_NVIM_INTEGRATION=1.
@@ -307,10 +351,7 @@ for client in "${INTEGRATION_CLIENTS[@]}"; do
     INTEGRATION_NAMES+=("$name")
     INTEGRATION_STARTED+=($t_integration)
     echo -n "    $name ... "
-    if (
-      cd "$dir"
-      SKG_TEST_CLIENT="$client" skg_low_priority ./run-test.sh
-    ) >"$RESULTS_DIR/$(integration_log_name integration "$name")" 2>&1; then
+    if run_integration_test integration "$name"; then
       rc=0
       echo -e "${GREEN}PASS${NC} ${DIM}($((SECONDS - t_integration))s)${NC}"
     else
@@ -340,15 +381,8 @@ if [ ${#INTEGRATION_FAILED[@]} -gt 0 ]; then
 
   for name in "${INTEGRATION_FAILED[@]}"; do
     echo -n "  $name ... "
-
-    # NAME is "CLIENT/DIR-NAME"; split it back apart.
-    retry_client="${name%%/*}"
-    retry_dir="${name#*/}"
     T_RETRY=$SECONDS
-    (
-      cd "$INTEGRATION_DIR/$retry_dir"
-      SKG_TEST_CLIENT="$retry_client" skg_low_priority ./run-test.sh
-    ) >"$RESULTS_DIR/$(integration_log_name retry "$name")" 2>&1
+    run_integration_test retry "$name"
     rc=$?
     elapsed=$((SECONDS - T_RETRY))
 
@@ -461,16 +495,8 @@ done
   echo "*** primary run"
   echo "    Failures are listed first."
   echo "    Names are CLIENT/DIRECTORY; every directory runs once per client."
-  for i in "${!INTEGRATION_NAMES[@]}"; do
-    [ ${INTEGRATION_EXITS[$i]} -ne 0 ] || continue
-    name="${INTEGRATION_NAMES[$i]}"
-    echo "**** FAIL  $name (${INTEGRATION_ELAPSED[$i]}s) [[file:$(integration_log_name integration "$name")]]"
-  done
-  for i in "${!INTEGRATION_NAMES[@]}"; do
-    [ ${INTEGRATION_EXITS[$i]} -eq 0 ] || continue
-    name="${INTEGRATION_NAMES[$i]}"
-    echo "**** PASS  $name (${INTEGRATION_ELAPSED[$i]}s) [[file:$(integration_log_name integration "$name")]]"
-  done
+  org_lines_of_integration_pass integration \
+    INTEGRATION_NAMES INTEGRATION_EXITS INTEGRATION_ELAPSED no-quote
 
   # *** retry — only if there were primary-run failures
   if [ ${#RETRY_NAMES[@]} -eq 0 ]; then
@@ -478,22 +504,8 @@ done
   else
     echo "*** retry"
     echo "    Failures are listed first."
-    for j in "${!RETRY_NAMES[@]}"; do
-      [ ${RETRY_EXITS[$j]} -ne 0 ] || continue
-      name="${RETRY_NAMES[$j]}"
-      echo "**** FAIL  $name (${RETRY_ELAPSED[$j]}s) [[file:$(integration_log_name retry "$name")]]"
-      echo "     #+begin_example"
-      failure_lines_of_log \
-        "$RESULTS_DIR/$(integration_log_name retry "$name")" \
-        "$INTEGRATION_FAILURE_LINES" \
-        | sed 's/^/     /'
-      echo "     #+end_example"
-    done
-    for j in "${!RETRY_NAMES[@]}"; do
-      [ ${RETRY_EXITS[$j]} -eq 0 ] || continue
-      name="${RETRY_NAMES[$j]}"
-      echo "**** PASS  $name (${RETRY_ELAPSED[$j]}s) [[file:$(integration_log_name retry "$name")]]"
-    done
+    org_lines_of_integration_pass retry \
+      RETRY_NAMES RETRY_EXITS RETRY_ELAPSED quote
   fi
 
 } > "$ORG"
