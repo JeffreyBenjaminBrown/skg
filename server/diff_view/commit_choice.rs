@@ -6,11 +6,11 @@
 //! ('change_leaves.rs').
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::diff_view::change_leaves::{
-  ChangeLeaves, reresolved_extra_ids_of, title_in_straddle};
+use crate::diff_view::change_leaves::ChangeLeaves;
 use crate::diff_view::processed_store::ProcessedStore;
 use crate::graph_straddle::types::GraphStraddle;
-use crate::graph_straddle::union_walk::ROLES_OF_LISTED_MEMBERS;
+use crate::graph_straddle::union_walk::{
+  ROLES_OF_LISTED_MEMBERS, reresolved_extra_ids_of, title_in_straddle};
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
 

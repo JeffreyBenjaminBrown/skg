@@ -6,7 +6,7 @@
 //! Each is save-inert. The kinds of change they show are set here;
 //! whether each is processed is read from the store where they are placed.
 
-use crate::diff_view::change_leaves::title_in_straddle;
+use crate::graph_straddle::union_walk::title_in_straddle;
 use crate::diff_view::other_changes::common_members_in_order;
 use crate::graph_straddle::types::{GraphStraddle, Partner};
 use crate::types::misc::{ID, SkgrepoChange};

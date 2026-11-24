@@ -12,11 +12,11 @@
 //! takes ('docs/diff-view.org', "Stage and commit"), which the processed
 //! summary counts ('processed_summary.rs').
 
-use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::{
   NodeRelation, RelationRole, RelationshipKey};
 use crate::graph_straddle::types::{GraphStraddle, NodeChanges, Partner};
-use crate::graph_straddle::union_walk::ROLES_OF_LISTED_MEMBERS;
+use crate::graph_straddle::union_walk::{
+  ROLES_OF_LISTED_MEMBERS, reresolved_extra_ids_of};
 use crate::diff_view::processed_store::ProcessedStore;
 use crate::diff_view::other_changes::{
   hash_other_changes_values, other_changes_between};
@@ -383,36 +383,6 @@ impl ChangeLeaves {
       . map ( |(_, leaves)| leaves . len () )
       . sum () }
 }
-
-/// The IDs among the extra IDs 'pid' has in one graph only that the
-/// two graphs resolve to different nodes.
-pub(crate) fn reresolved_extra_ids_of (
-  straddle : &GraphStraddle,
-  pid      : &ID,
-) -> Vec<ID> {
-  let extra_ids_in = |graph : &InRustGraph| -> BTreeSet<ID> {
-    graph . get (pid)
-      . map ( |node| node . extra_ids . iter () . cloned () . collect () )
-      . unwrap_or_default () };
-  let member_key_in = |graph : &InRustGraph, gnid : &ID| -> ID {
-    graph . relationship_member_key (gnid) . into_id () };
-  extra_ids_in (&straddle . before)
-    . symmetric_difference ( &extra_ids_in (&straddle . after) )
-    . filter ( |gnid| member_key_in (&straddle . before, gnid)
-                      != member_key_in (&straddle . after, gnid) )
-    . cloned ()
-    . collect () }
-
-/// The node's title, in the after-graph, else the before-graph; its
-/// pid when neither holds it.
-pub fn title_in_straddle (
-  straddle : &GraphStraddle,
-  pid      : &ID,
-) -> String {
-  straddle . after . get (pid)
-    . or ( straddle . before . get (pid) )
-    . map ( |node| node . title . clone () )
-    . unwrap_or_else ( || pid . 0 . clone () ) }
 
 /// The nodes of either graph that the other lacks or holds unequal.
 fn nodes_differing_between_the_two_graphs (

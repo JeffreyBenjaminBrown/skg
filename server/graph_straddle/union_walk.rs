@@ -186,6 +186,36 @@ impl GraphStraddle {
     ChangedPids { out_changed, in_changed } }
 }
 
+/// The IDs among the extra IDs 'pid' has in one graph only that the
+/// two graphs resolve to different nodes.
+pub(crate) fn reresolved_extra_ids_of (
+  straddle : &GraphStraddle,
+  pid      : &ID,
+) -> Vec<ID> {
+  let extra_ids_in = |graph : &InRustGraph| -> BTreeSet<ID> {
+    graph . get (pid)
+      . map ( |node| node . extra_ids . iter () . cloned () . collect () )
+      . unwrap_or_default () };
+  let member_key_in = |graph : &InRustGraph, gnid : &ID| -> ID {
+    graph . relationship_member_key (gnid) . into_id () };
+  extra_ids_in (&straddle . before)
+    . symmetric_difference ( &extra_ids_in (&straddle . after) )
+    . filter ( |gnid| member_key_in (&straddle . before, gnid)
+                      != member_key_in (&straddle . after, gnid) )
+    . cloned ()
+    . collect () }
+
+/// The node's title, in the after-graph, else the before-graph; its
+/// pid when neither holds it.
+pub fn title_in_straddle (
+  straddle : &GraphStraddle,
+  pid      : &ID,
+) -> String {
+  straddle . after . get (pid)
+    . or ( straddle . before . get (pid) )
+    . map ( |node| node . title . clone () )
+    . unwrap_or_else ( || pid . 0 . clone () ) }
+
 pub(crate) fn node_changes_between (
   before : &GraphnodeInRust,
   after  : &GraphnodeInRust,

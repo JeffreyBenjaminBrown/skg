@@ -27,7 +27,7 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::complete_validation::validated_graph;
 use crate::dbs::in_rust_graph::relation_accessors::RelationshipKey;
-use crate::diff_view::change_leaves::{LeafKey, title_in_straddle};
+use crate::diff_view::change_leaves::LeafKey;
 use crate::diff_view::commit_choice::{
   CommitChoice, WaitingNode, processed_commit_choice, whole_commit_choice};
 use crate::diff_view::processed_store::ProcessedStore;
@@ -43,7 +43,8 @@ use crate::git_ops::stage_and_commit::{
   PreparedCommits, commit_prepared, prepare_commits};
 use crate::graph_straddle::build::current_graph_straddle_in_slot;
 use crate::graph_straddle::types::GraphStraddle;
-use crate::graph_straddle::union_walk::ROLES_OF_LISTED_MEMBERS;
+use crate::graph_straddle::union_walk::{
+  ROLES_OF_LISTED_MEMBERS, title_in_straddle};
 use crate::rerender_pass::DiffViewBufferRerender;
 use crate::serve::ViewsState;
 use crate::serve::rerender_stream::{
