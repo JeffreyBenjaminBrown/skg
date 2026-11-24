@@ -8,9 +8,8 @@
 // the parse keeping the kind it read, with that kind's parts.
 
 use skg::org_to_text::viewnode_to_string;
-use skg::serve::parse_metadata_sexp::{
-  GnidOnlyMetadata, METADATA_GRAMMAR, MetadataKind, OccurrenceMetadata,
-  ViewnodeMetadata, parse_metadata_to_viewnodemd, viewnode_from_metadata};
+use skg::serve::parse_metadata_sexp::{METADATA_GRAMMAR, parse_metadata_to_viewnodemd};
+use skg::serve::viewnode_metadata::{GnidOnlyMetadata, MetadataKind, OccurrenceMetadata, ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::misc::{ID, SkgrepoName};
 use skg::types::viewnode::{
   Ghost, GnidOnlyKind, GnidOnlyVognode, PropertyMember, Viewnode, ViewnodeId, ViewnodeKind,

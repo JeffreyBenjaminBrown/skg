@@ -3,7 +3,8 @@
 use skg::assert_metadata_eq;
 use skg::org_to_text::viewnode_to_text;
 use skg::herald_tokens::RelationshipHeralds;
-use skg::serve::parse_metadata_sexp::{MetadataKind, ViewnodeMetadata, parse_metadata_to_viewnodemd};
+use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+use skg::serve::viewnode_metadata::{MetadataKind, ViewnodeMetadata};
 use skg::types::misc::{ID, SkgrepoName};
 use skg::types::viewnode::{ Viewnode, ViewnodeKind, Vognode, Occurrence, Editability, ViewnodeStats, default_occurrence };
 use skg::types::viewnode::{Folder, Warrant, viewnode_of};

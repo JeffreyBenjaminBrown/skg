@@ -695,8 +695,8 @@ fn relrepo_fact_and_request_round_trip_separately (
   // The rendered fact and a requested skgrepo are distinct: the fact
   // remains under viewStats, while only editRequest carries write intent.
   use crate::org_to_text::viewnode_to_string;
-  use crate::serve::parse_metadata_sexp::{
-    MetadataKind, OccurrenceEditRequest, parse_metadata_to_viewnodemd};
+  use crate::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+  use crate::serve::viewnode_metadata::{MetadataKind, OccurrenceEditRequest};
   use crate::types::viewnode::{
     default_occurrence, RelationshipEditRequest, Occurrence, Viewnode, ViewnodeKind, Vognode,
     viewnode_of };
@@ -747,7 +747,7 @@ fn relrepo_requests_are_contextual_and_singular (
               "malformed relRepo metadata was accepted: {}",
               malformed );
   }
-  let (_, error, _) = crate::serve::parse_metadata_sexp::viewnode_from_metadata (
+  let (_, error, _) = crate::serve::viewnode_metadata::viewnode_from_metadata (
     &parse_metadata_to_viewnodemd (
       "(skg node (gnid n) (skgRepos (nodeRepo public)) writeProtected (editRequest (relRepo private)))" )
     . unwrap (), "N" . to_string (), None );
@@ -759,8 +759,8 @@ fn relrepo_requests_are_contextual_and_singular (
 fn flag_requests_parse_round_trip_and_reject_write_protected_flags (
 ) {
   use crate::org_to_text::viewnode_to_string;
-  use crate::serve::parse_metadata_sexp::{
-    MetadataKind, OccurrenceEditRequest, parse_metadata_to_viewnodemd};
+  use crate::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+  use crate::serve::viewnode_metadata::{MetadataKind, OccurrenceEditRequest};
   use crate::types::nodes::complete::Flag;
   use crate::types::viewnode::{
     default_occurrence, Occurrence, NodeEditRequest, Viewnode,
@@ -808,7 +808,8 @@ fn flag_requests_parse_round_trip_and_reject_write_protected_flags (
 fn unknown_relrepo_fact_and_request_round_trip_separately (
 ) {
   use crate::org_to_text::viewnode_to_string;
-  use crate::serve::parse_metadata_sexp::{MetadataKind, parse_metadata_to_viewnodemd};
+  use crate::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+  use crate::serve::viewnode_metadata::MetadataKind;
   use crate::types::viewnode::{mk_unknown_viewnode, RelationshipEditRequest, ViewnodeKind, Vognode};
 
   let mut unknown = mk_unknown_viewnode ( ID::new ("absent-raw") );

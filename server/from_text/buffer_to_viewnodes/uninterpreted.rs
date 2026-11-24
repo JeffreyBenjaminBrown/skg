@@ -9,7 +9,8 @@
 
 use crate::types::sexp::find_sexp_end;
 use crate::types::errors::{BufferValidationError, HeadlineName, with_org_subheadlines};
-use crate::serve::parse_metadata_sexp::{ parse_metadata_to_viewnodemd, default_metadata, viewnode_from_metadata, MetadataKind, ViewnodeMetadata };
+use crate::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+use crate::serve::viewnode_metadata::{default_metadata, viewnode_from_metadata, MetadataKind, ViewnodeMetadata};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{Viewnode, ViewnodeId, ViewnodeKind};

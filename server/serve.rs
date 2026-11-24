@@ -12,6 +12,8 @@
 //! - 'rerender_stream': rerendering open views outside a save, and
 //!   streaming them to the client.
 //! - 'parse_metadata_sexp': reading a headline's '(skg ...)' metadata.
+//! - 'viewnode_metadata': what that metadata says ('ViewnodeMetadata'),
+//!   and the viewnode it makes ('viewnode_from_metadata').
 //! - 'metadata_fields': the table of which headline kind takes which
 //!   field, shared with the clients.
 
@@ -21,6 +23,7 @@ pub mod parse_metadata_sexp;
 pub mod protocol;
 pub mod rerender_stream;
 pub mod util;
+pub mod viewnode_metadata;
 
 use crate::graph_straddle::types::GraphStraddle;
 use crate::serve::handlers::close_view::handle_close_view_request;

@@ -12,9 +12,8 @@
 // in the order the printer ('viewnode_to_string') writes them.
 
 use skg::org_to_text::{viewforest_tree_to_string, viewnode_to_string};
-use skg::serve::parse_metadata_sexp::{
-  MetadataKind, OccurrenceEditRequest, ViewnodeMetadata,
-  parse_metadata_to_viewnodemd, viewnode_from_metadata};
+use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+use skg::serve::viewnode_metadata::{MetadataKind, OccurrenceEditRequest, ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use skg::types::nodes::complete::Flag;
 use skg::types::viewnode::{
