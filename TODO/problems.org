@@ -381,6 +381,16 @@
   'TODO/DONE/semantic-heralds-wire/retire-rule-table.org' and is outside the
   September plan; that future work must update this protocol section.
 * Server: diff view and git ('server/diff_view/', 'server/graph_straddle/', 'server/git_ops/')
+** The before-graph reads a skgrepo's subfolders; the live graph does not (2026-11-24)
+  'read_skgrepo_from_tree' ('server/git_ops/git_snapshot.rs') keeps
+  every '.skg' blob under the skgrepo's folder at any depth
+  ('path_is_skgrepo_skg', 'server/git_ops/paths.rs'), but the live
+  graph ('read_skg_sections_from_folder') and the changed files of a
+  commit ('is_skg_directly_in') read only the folder itself. A '.skg'
+  file committed in a subfolder (or, for a skgrepo at its gitrepo's
+  root, another skgrepo's files in the same gitrepo) is in the
+  before-graph only, so the diff view would show its node deleted.
+  Latent under one skgrepo per gitrepo with no subfolders.
 ** Two Graphnode parses per modified file in 'compute_diff_for_skgrepo' (2026-11-22)
   'server/git_ops/diff.rs', which only 'titles-by-ids' calls, for
   nodes the search index lacks. Only added and deleted files name
