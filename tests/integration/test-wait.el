@@ -44,6 +44,12 @@ the last phase, and exit 1. Returns the timer. The analog of
     (message "Last phase: %s" (symbol-value phase-variable)))
   (kill-emacs 1))
 
+(defun skg-test-fail (format-string &rest args)
+  "Fail the test: say \"✗ FAIL: \" and FORMAT-STRING formatted with
+ARGS, then exit 1. The analog of 'fail' in 'test-nvim-lib.lua'."
+  (message "✗ FAIL: %s" (apply #'format format-string args))
+  (kill-emacs 1))
+
 (defun skg-test-without-viewnode-ids (text)
   "TEXT without its viewnode IDs: every '(vnid X)' atom, and the space
 before it. A literal of expected buffer text does not spell them."

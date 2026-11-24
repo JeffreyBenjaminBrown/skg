@@ -24,10 +24,6 @@
     (message "Last phase: %s" integration-test-phase)
     (kill-emacs 1)))
 
-(defun fail (fmt &rest args)
-  (message "✗ FAIL: %s" (apply 'format fmt args))
-  (kill-emacs 1))
-
 (defun test-root-folded-save ()
   (message "=== PHASE 1: request single-root view from server ===")
   ;; Mirror what skg-open-org-buffer-from-text does, but without going
@@ -72,7 +68,7 @@
           (skg-request-save-buffer)
         (error
          (message "CAUGHT ERROR during save: %S" err)
-         (fail "skg-request-save-buffer raised: %S" err)))
+         (skg-test-fail "skg-request-save-buffer raised: %S" err)))
 
       (skg-test-wait-for-response)
 
@@ -89,9 +85,9 @@
         (message "First line: %s" first-line)
 
         (unless (string-match-p "(gnid rfs-root)" result)
-          (fail "Result lost the root headline. First line: %s" first-line))
+          (skg-test-fail "Result lost the root headline. First line: %s" first-line))
         (unless (string-match-p "^\\* " first-line)
-          (fail "First line is not a level-1 headline: %s" first-line))
+          (skg-test-fail "First line is not a level-1 headline: %s" first-line))
 
         (message "✓ PASS: root survived save round-trip")
         (setq integration-test-completed t)

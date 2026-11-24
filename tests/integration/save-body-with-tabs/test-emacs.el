@@ -9,10 +9,6 @@
 (defvar integration-test-phase "starting")
 (defvar integration-test-completed nil)
 
-(defun fail (fmt &rest args)
-  (message "✗ FAIL: %s" (apply 'format fmt args))
-  (kill-emacs 1))
-
 (defun pass (fmt &rest args)
   (message "✓ PASS: %s" (apply 'format fmt args)))
 
@@ -52,7 +48,7 @@
       (condition-case err
           (skg-request-save-buffer)
         (error
-         (fail "skg-request-save-buffer raised: %S" err)))
+         (skg-test-fail "skg-request-save-buffer raised: %S" err)))
 
       (skg-test-wait-for-response)
 
@@ -70,19 +66,19 @@
 
         ;; Assertion 1: body field must be present.
         (unless (string-match-p "^body:" disk-contents)
-          (fail "body field missing from %s" skg-file))
+          (skg-test-fail "body field missing from %s" skg-file))
 
         ;; Assertion 2: must use block-literal style, not double-quoted.
         (unless (string-match-p "^body: |" disk-contents)
-          (fail "body is not a block literal. Got:\n%s" disk-contents))
+          (skg-test-fail "body is not a block literal. Got:\n%s" disk-contents))
 
         ;; Assertion 3: no literal backslash-n escape sequences anywhere.
         (when (string-match-p "\\\\n" disk-contents)
-          (fail "file contains backslash-n escape(s). Got:\n%s" disk-contents))
+          (skg-test-fail "file contains backslash-n escape(s). Got:\n%s" disk-contents))
 
         ;; Assertion 4: the tab char from the body must be preserved on disk.
         (unless (string-match-p "\t" disk-contents)
-          (fail "expected tab preserved in block-literal body. Got:\n%s" disk-contents))
+          (skg-test-fail "expected tab preserved in block-literal body. Got:\n%s" disk-contents))
 
         (pass "body written as block literal; no \\n escapes; tab preserved")
         (setq integration-test-completed t)

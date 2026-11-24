@@ -10,16 +10,12 @@
 
 (defvar integration-test-phase "starting")
 
-(defun fail (fmt &rest args)
-  (message "✗ FAIL: %s" (apply #'format fmt args))
-  (kill-emacs 1))
-
 (defun open-child-content-view ()
   (message "=== PHASE 1: Requesting content view of `child' ===")
   (skg-request-single-root-content-view-from-id "child")
   (let ((buf (skg-test-wait-for-buffer "*the child*" 15)))
     (unless buf (setq buf (find-skg-content-buffer)))
-    (unless buf (fail "no content view buffer was created"))
+    (unless buf (skg-test-fail "no content view buffer was created"))
     buf))
 
 (defun verify-ancestry-prepended (buf)
@@ -28,31 +24,31 @@
     (let ((text (skg-test-without-viewnode-ids (buffer-string))))
       (message "Buffer:\n%s" text)
       (unless (string-match-p "^\\* (skg node (gnid child)" text)
-        (fail "view-root not as expected; got:\n%s" text))
+        (skg-test-fail "view-root not as expected; got:\n%s" text))
       (let ((root-line (and (string-match "^\\* (skg node (gnid child) .*$" text)
                             (match-string 0 text))))
         (unless root-line
-          (fail "no view-root headline for child; buffer:\n%s" text))
+          (skg-test-fail "no view-root headline for child; buffer:\n%s" text))
         (when (string-match-p "noClaim" root-line)
-          (fail "contained view-root should be content, not false; line: %S"
-                root-line))
+          (skg-test-fail "contained view-root should be content, not false; line: %S"
+                         root-line))
         (when (string-match-p "noClaim writeProtected (view (rels (contains (out 1 (ancestors 1)))) (birth (contains out 1)))" root-line)
-          (fail "contained view-root should be content, not content; line: %S"
-                root-line))
+          (skg-test-fail "contained view-root should be content, not content; line: %S"
+                         root-line))
         (when (string-match-p "noClaim writeProtected (view (rels (linksTo (out (ancestors 1)))) (birth (linksTo out 1)))" root-line)
-          (fail "contained view-root should be content, not line: %S"
-                root-line)))
+          (skg-test-fail "contained view-root should be content, not line: %S"
+                         root-line)))
       (unless (string-match-p "^\\* (skg node (gnid child) .*\n\\*\\* (skg containerFolder" text)
-        (fail "the root's first child is not its containers folder; buffer:\n%s" text))
+        (skg-test-fail "the root's first child is not its containers folder; buffer:\n%s" text))
       (let ((line (and (string-match
                         "^\\*\\*\\* (skg node (gnid parent) .*$" text)
                        (match-string 0 text))))
         (unless line
-          (fail "no level-3 headline for parent; buffer:\n%s" text))
+          (skg-test-fail "no level-3 headline for parent; buffer:\n%s" text))
         (unless (string-match-p "(gnid parent) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 1 (ancestors 2)))) (birth (contains out 2)))" line)
-          (fail "parent is not a write-protected member of the folder; line: %S" line))
+          (skg-test-fail "parent is not a write-protected member of the folder; line: %S" line))
         (unless (string-match-p " writeProtected\\b" line)
-          (fail "parent is not writeProtected; line: %S" line))))))
+          (skg-test-fail "parent is not writeProtected; line: %S" line))))))
 
 (defun run-test ()
   (message "=== SKG content-view-from-non-root Integration Test ===")

@@ -159,10 +159,6 @@
   (re-search-forward regexp)
   (beginning-of-line))
 
-(defun diffView-fail (format-string &rest args)
-  (message "✗ FAIL: %s" (apply #'format format-string args))
-  (kill-emacs 1))
-
 (defun test-diffView-fold-preservation ()
   "The diff view variant: dvroot's old-text line, folded, stays
 folded (its body and its body diff hidden) after the \"all changes\"
@@ -171,7 +167,7 @@ buffer is saved. See run-test.sh for the data."
   (setq integration-test-phase "diffView")
   (skg-diffView-open)
   (let ((buf (skg-test-wait-for #'diffView-all-changes-buffer 20)))
-    (unless buf (diffView-fail "Timeout waiting for the \"all changes\" buffer"))
+    (unless buf (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
     (skg-test-wait-for-response 20)
     (switch-to-buffer buf)
     (diffView-goto-headline "(oldText body)")
@@ -184,12 +180,12 @@ buffer is saved. See run-test.sh for the data."
                   (progn (re-search-forward "bodyDiff")
                          (invisible-p (line-beginning-position)))))))
       (unless (funcall hidden-p)
-        (diffView-fail "The old text did not fold:\n%s" (buffer-string)))
+        (skg-test-fail "The old text did not fold:\n%s" (buffer-string)))
       (skg-request-save-buffer)
       (skg-test-wait-for-response 20)
       (if (funcall hidden-p)
           (message "✓ PASS: The folded old text stays folded after the save")
-        (diffView-fail "The old text unfolded after the save:\n%s"
+        (skg-test-fail "The old text unfolded after the save:\n%s"
                   (buffer-string))))))
 
 (progn ;; Run the test with a timeout in case things hang.

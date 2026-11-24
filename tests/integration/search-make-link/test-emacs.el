@@ -19,10 +19,6 @@
 
 (defvar integration-test-phase "starting")
 
-(defun fail (fmt &rest args)
-  (message "✗ FAIL: %s" (apply #'format fmt args))
-  (kill-emacs 1))
-
 (defun open-parent-content-view ()
   "Open a content view of the parent node and return its buffer."
   (message "=== PHASE 1: Opening content view for parent ===")
@@ -33,14 +29,14 @@
       ;; broader search for any non-search skg content view buffer.
       (setq buf (find-skg-content-buffer)))
     (unless buf
-      (fail "no content view buffer was created"))
+      (skg-test-fail "no content view buffer was created"))
     (with-current-buffer buf
       (unless (derived-mode-p 'skg-content-view-mode)
-        (fail "buffer %s is not in skg-content-view-mode"
-              (buffer-name buf)))
+        (skg-test-fail "buffer %s is not in skg-content-view-mode"
+                       (buffer-name buf)))
       (when (buffer-file-name)
-        (fail "buffer %s unexpectedly visits a file: %s"
-              (buffer-name buf) (buffer-file-name)))
+        (skg-test-fail "buffer %s unexpectedly visits a file: %s"
+                       (buffer-name buf) (buffer-file-name)))
       (message "✓ content view buffer %s open and not file-visiting"
                (buffer-name buf))
       buf)))
@@ -52,15 +48,15 @@ park point on that blank line. Return the point position."
   (goto-char (point-min))
   ;; Find the line ending the parent's headline (level-1).
   (unless (re-search-forward "^\\* " nil t)
-    (fail "no level-1 headline found in source buffer"))
+    (skg-test-fail "no level-1 headline found in source buffer"))
   (end-of-line)
   ;; Sanity-check the next line is the child's headline.
   (save-excursion
     (forward-line 1)
     (unless (looking-at "^\\*\\* ")
-      (fail "expected level-2 child headline after parent, got: %S"
-            (buffer-substring-no-properties
-             (point) (line-end-position)))))
+      (skg-test-fail "expected level-2 child headline after parent, got: %S"
+                     (buffer-substring-no-properties
+                      (point) (line-end-position)))))
   ;; Insert a fresh blank line between the parent's headline and the
   ;; child's headline, then park point on that blank line.
   (insert "\n")
@@ -76,7 +72,7 @@ park point on that blank line. Return the point position."
   (setq integration-test-phase "invoking-search-make-link")
   (condition-case err
       (skg-search-make-link search-terms)
-    (error (fail "skg-search-make-link signalled: %S" err))))
+    (error (skg-test-fail "skg-search-make-link signalled: %S" err))))
 
 (defun pick-target-and-finish (search-terms)
   (message "=== PHASE 3: Picking target result ===")
@@ -84,15 +80,15 @@ park point on that blank line. Return the point position."
   (let* ((search-buf-name (skg-search-buffer-name search-terms))
          (search-buf (skg-test-wait-for-buffer search-buf-name 15)))
     (unless search-buf
-      (fail "search buffer %S never appeared" search-buf-name))
+      (skg-test-fail "search buffer %S never appeared" search-buf-name))
     (with-current-buffer search-buf
       (unless skg-search-make-link-mode
-        (fail "search buffer was not in skg-search-make-link-mode"))
+        (skg-test-fail "search buffer was not in skg-search-make-link-mode"))
       (goto-char (point-min))
       (unless (re-search-forward "(gnid target)" nil t)
-        (fail "target result not present in search buffer; got:\n%s"
-              (buffer-substring-no-properties
-               (point-min) (point-max))))
+        (skg-test-fail "target result not present in search buffer; got:\n%s"
+                       (buffer-substring-no-properties
+                        (point-min) (point-max))))
       (goto-char (match-beginning 0))
       (message "✓ point on target result; calling finish")
       (setq integration-test-phase "calling-finish")
@@ -105,21 +101,21 @@ intact on the next line — i.e. the link did not eat the blank
 line's trailing newline."
   (message "=== PHASE 4: Verifying link landed on the blank line ===")
   (unless (buffer-live-p source-buf)
-    (fail "source buffer was killed"))
+    (skg-test-fail "source buffer was killed"))
   (with-current-buffer source-buf
     (let ((text (buffer-string)))
       (message "Final source buffer:\n%s" text)
       (let ((link-rx "\\[\\[id:target\\]\\[\\([^]]+\\)\\]\\]"))
         (unless (string-match link-rx text)
-          (fail "no [[id:target][LABEL]] link found")))
+          (skg-test-fail "no [[id:target][LABEL]] link found")))
       (let ((bug-rx "\\[\\[id:target\\]\\[[^]]+\\]\\]\\*"))
         (when (string-match bug-rx text)
-          (fail "link is glued to the next headline (the reported bug):\n%s"
-                text)))
+          (skg-test-fail "link is glued to the next headline (the reported bug):\n%s"
+                         text)))
       (let ((good-rx "\\[\\[id:target\\]\\[[^]]+\\]\\]\n\\*\\*"))
         (unless (string-match good-rx text)
-          (fail "link not followed by newline + level-2 headline; got:\n%s"
-                text))))
+          (skg-test-fail "link not followed by newline + level-2 headline; got:\n%s"
+                         text))))
     (message "✓ link is on its own line; ** child node intact on next line")))
 
 (defun run-test ()

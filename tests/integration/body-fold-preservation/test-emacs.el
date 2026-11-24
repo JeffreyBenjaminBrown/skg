@@ -27,10 +27,6 @@
 (defvar integration-test-phase "starting")
 (defvar integration-test-completed nil)
 
-(defun fail (fmt &rest args)
-  (message "✗ FAIL: %s" (apply 'format fmt args))
-  (kill-emacs 1))
-
 (defun pass (fmt &rest args)
   (message "✓ PASS: %s" (apply 'format fmt args)))
 
@@ -94,7 +90,7 @@ Returns a short diagnostic string on failure, nil on success."
     (let ((before (bfp-snapshot)))
       (message "--- snapshot BEFORE save ---\n%s" before)
       (unless (equal before expected-snapshot-before)
-        (fail
+        (skg-test-fail
          "Scenario %s: BEFORE snapshot did not match expectation.
 EXPECTED:
 %s
@@ -106,7 +102,7 @@ ACTUAL:
       (condition-case err
           (skg-request-save-buffer)
         (error
-         (fail "Scenario %s: save raised: %S" name err)))
+         (skg-test-fail "Scenario %s: save raised: %S" name err)))
       (skg-test-wait-for-response)
 
       (let ((after (bfp-snapshot)))
@@ -137,7 +133,7 @@ Returns a short diagnostic string on failure, nil on success."
   (message "=== Scenario diff view : 2 org-cycles on dvroot ===")
   (skg-diffView-open)
   (let ((buf (skg-test-wait-for #'bfp-diffView-all-changes-buffer 20)))
-    (unless buf (fail "Scenario diff view: timeout waiting for the \"all changes\" buffer"))
+    (unless buf (skg-test-fail "Scenario diff view: timeout waiting for the \"all changes\" buffer"))
     (skg-test-wait-for-response 20)
     (switch-to-buffer buf)
     (goto-char (point-min))
@@ -149,11 +145,11 @@ Returns a short diagnostic string on failure, nil on success."
       (dolist (expected '("[H] root body line two\n" ; the old text's body
                           "[V] ** the diff view child, edited\n[H] child body line one\n"))
         (unless (string-match-p (regexp-quote expected) before)
-          (fail "Scenario diff view: BEFORE snapshot lacks %S:\n%s" expected before)))
+          (skg-test-fail "Scenario diff view: BEFORE snapshot lacks %S:\n%s" expected before)))
       (setq integration-test-phase "diffView-saving")
       (condition-case err
           (skg-request-save-buffer)
-        (error (fail "Scenario diff view: save raised: %S" err)))
+        (error (skg-test-fail "Scenario diff view: save raised: %S" err)))
       (skg-test-wait-for-response 20)
       (let ((after (bfp-snapshot)))
         (message "--- snapshot AFTER save ---\n%s" after)
@@ -187,8 +183,8 @@ Returns a short diagnostic string on failure, nil on success."
          (diff-diffView (bfp-run-diffView-scenario))
          (diffs  (delq nil (list diff-a diff-b diff-diffView))))
     (if diffs
-        (fail "Scenarios with broken fold-preservation: %s"
-              (mapconcat #'identity diffs "; "))
+        (skg-test-fail "Scenarios with broken fold-preservation: %s"
+                       (mapconcat #'identity diffs "; "))
       (pass "All fold-preservation scenarios passed"))
     (setq integration-test-completed t)
     (kill-emacs 0)))
