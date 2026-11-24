@@ -595,9 +595,8 @@ not collected at save (the folder recorder is not save-eligible), so
 atoms on their members have no effect."
   (save-excursion
     (and (org-up-heading-safe)
-         (let ((viewparent-sexp (skg--metadata-sexp-at-point-or-nil)))
-           (and (skg--occurrence-sexp-p viewparent-sexp)
-                (not (skg--node-write-protected-p viewparent-sexp)))))))
+         (skg--editable-occurrence-sexp-p
+          (skg--metadata-sexp-at-point-or-nil)))))
 
 (defun skg--non-vognode-atom-present-p (metadata-sexp atom)
   "Non-nil iff METADATA-SEXP is a (skg ...) sexp carrying the bare ATOM."

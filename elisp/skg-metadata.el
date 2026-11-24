@@ -407,16 +407,12 @@ warrants is no detachment."
 GRANDPARENT-SEXP, reads its children's claims: a node that is not
 write-protected, or a folder 'shared/herald-styles.json' does not list
 as write-protected whose viewparent is such a node."
-  (let ((editable-node-p
-         (lambda (sexp)
-           (and (skg--occurrence-sexp-p sexp)
-                (not (skg--node-write-protected-p sexp)))))
-        (folder (skg--folder-atom parent-sexp)))
+  (let ((folder (skg--folder-atom parent-sexp)))
     (if folder
         (and (not (member (symbol-name folder)
                           (skg-shared-folder-heralds 'write_protected)))
-             (funcall editable-node-p grandparent-sexp))
-      (funcall editable-node-p parent-sexp))))
+             (skg--editable-occurrence-sexp-p grandparent-sexp))
+      (skg--editable-occurrence-sexp-p parent-sexp))))
 
 (defun skg--pending-detachment-at-point-p ()
   "`skg--pending-detachment-p' of the headline on the line at point.
@@ -695,6 +691,12 @@ or a restricted viewnode."
   (let ((metadata (skg--metadata-sexp-at-point-or-nil)))
     (when (skg--unknown-headline-p metadata)
       (skg--metadata-gnid metadata))))
+
+(defun skg--editable-occurrence-sexp-p (metadata-sexp)
+  "Non-nil when METADATA-SEXP is an occurrence's that is not
+write-protected."
+  (and (skg--occurrence-sexp-p metadata-sexp)
+       (not (skg--node-write-protected-p metadata-sexp))))
 
 (defun skg--node-write-protected-p (metadata-sexp)
   "Return non-nil if METADATA-SEXP has the bare occurrence writeProtected atom."
