@@ -4,10 +4,12 @@
 -- member's title and body both equal the note's, extmarks show
 -- "<b unchanged>" in place of the title and conceal the lines under
 -- it, up to the member's next headline; where the title alone does,
--- "<b's title unchanged>"; where the body alone does, the title is
--- shown and "<b's body unchanged>" stands in place of the body. Two
--- empty bodies are equal; a body the view does not draw (a
--- write-protected node's 'omittedBody') equals none. The buffer keeps
+-- "<b with a different body>", or "<b, body not shown>" where the view
+-- omits either body, so that whether the bodies differ is unknown;
+-- where the body alone does, the title is shown and "<b's body
+-- unchanged>" stands in place of the body. Two empty bodies are
+-- equal; a body the view does not draw (a write-protected node's
+-- 'omittedBody') equals none, nor differs from any. The buffer keeps
 -- the real text, which a save sends as it is.
 -- 'vim.b.skg_fork_dedup_overlay' (true unless set false) turns the
 -- covers on or off per buffer; 'toggle' (':SkgToggleForkDedupOverlay',
@@ -126,21 +128,24 @@ end
 
 ---Draw what MEMBER, the headline LINES[INDEX], restates of NOTE, each
 ---an 'entry': with its title and body, "<b unchanged>" in place of its
----title, the lines under it concealed; with its title alone, "<b's
----title unchanged>"; with its nonblank body alone, "<b's body
----unchanged>" in place of the body. A blank title restates nothing.
+---title, the lines under it concealed; with its title alone, "<b with
+---a different body>", or "<b, body not shown>" when the view omits
+---either body; with its nonblank body alone, "<b's body unchanged>" in
+---place of the body. A blank title restates nothing.
 local function cover_member (buf, lines, index, member, note)
   local same_title = member.title:match('%S') ~= nil
                      and member.title == note.title
-  local same_body = member.body_known and note.body_known
-                    and member.body == note.body
+  local bodies_known = member.body_known and note.body_known
+  local same_body = bodies_known and member.body == note.body
   if same_title and same_body then
     cover_title(buf, index, member,
                 string.format('<%s unchanged>', M.note_letter))
     conceal_lines(buf, index + 1, member.under_last)
   elseif same_title then
     cover_title(buf, index, member,
-                string.format("<%s's title unchanged>", M.note_letter))
+                string.format(bodies_known and '<%s with a different body>'
+                                or '<%s, body not shown>',
+                              M.note_letter))
   elseif same_body and member.body_first then
     cover_body(buf, lines, member)
   end

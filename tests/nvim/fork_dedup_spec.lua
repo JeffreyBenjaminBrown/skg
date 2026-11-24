@@ -55,7 +55,7 @@ describe('skg.fork_dedup', function ()
     assert.are.same({
       { 4, '<b unchanged>' },
       { 5, 'rows 5-7' },
-      { 8, "<b's title unchanged>" },
+      { 8, "<b with a different body>" },
       { 11, "<b's body unchanged>" },
       { 12, 'rows 12-12' } }, covers(buf))
     assert.are.equal(text, helpers.buffer_text())
@@ -76,7 +76,7 @@ describe('skg.fork_dedup', function ()
       '** (skg forksFolder)',
       '*** (skg node (gnid G) writeProtected (view omittedBody)) Same words' })
     fork_dedup.refresh_buffer(buf)
-    assert.are.same({ { 2, "<b's title unchanged>" } }, covers(buf))
+    assert.are.same({ { 2, '<b, body not shown>' } }, covers(buf))
   end)
 
   it('conceals no line past the body, nor the next headline', function ()
@@ -106,12 +106,12 @@ describe('skg.fork_dedup', function ()
     assert.are.same({
       { 5, "<b's body unchanged>" },
       { 6, 'rows 6-6' },
-      { 8, "<b's title unchanged>" },
+      { 8, "<b with a different body>" },
       { 11, "<b's body unchanged>" },
       { 12, 'rows 12-12' } }, covers(buf))
     vim.api.nvim_buf_set_lines(buf, 2, 3, false, { 'that its forks restate. More.' })
     fork_dedup.refresh_rows(buf, { 2 })
-    assert.are.same({ { 8, "<b's title unchanged>" } }, covers(buf))
+    assert.are.same({ { 8, "<b with a different body>" } }, covers(buf))
   end)
 
   it('covers a whole view written at once, the folder far from its ends',
@@ -130,7 +130,7 @@ describe('skg.fork_dedup', function ()
     assert.are.same({
       { 5, '<b unchanged>' },
       { 6, 'rows 6-8' },
-      { 9, "<b's title unchanged>" },
+      { 9, "<b with a different body>" },
       { 12, "<b's body unchanged>" },
       { 13, 'rows 13-13' } }, covers(view))
     heralds.disable(view)

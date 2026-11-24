@@ -8,11 +8,14 @@
 ;;; as counted from the member (its grandparent, past the folder):
 ;;; - both: the title reads "<b unchanged>", and the lines under it,
 ;;;   up to the member's next headline, are hidden;
-;;; - the title alone: the title reads "<b's title unchanged>";
+;;; - the title alone: the title reads "<b with a different body>",
+;;;   or "<b, body not shown>" where the view omits either body
+;;;   ('omittedBody'), so that whether the bodies differ is unknown;
 ;;; - the body alone: the title is shown, and the body reads
 ;;;   "<b's body unchanged>".
 ;;; Two empty bodies are equal. A body the view does not draw (a
-;;; write-protected node's 'omittedBody') equals none.
+;;; write-protected node's 'omittedBody') equals none, nor differs
+;;; from any.
 ;;; The buffer keeps the real text, which a save sends as it is; the
 ;;; overlays are drawing only. 'skg-fork-dedup-overlay', buffer-local,
 ;;; turns them on (the default) or off; 'skg-toggle-fork-dedup-overlay'
@@ -189,17 +192,19 @@ the headline is no node's."
 (defun skg-fork-dedup--cover-member (member note)
   "Draw what MEMBER restates of NOTE, each a `skg-fork-dedup--entry':
 with its title and body, \"<b unchanged>\" over its title, and nothing
-over the lines under it; with its title alone, \"<b's title
-unchanged>\"; with its nonblank body alone, \"<b's body unchanged>\"
-over the body. A blank title restates nothing."
+over the lines under it; with its title alone, \"<b with a different
+body>\", or \"<b, body not shown>\" when the view omits either body;
+with its nonblank body alone, \"<b's body unchanged>\" over the body.
+A blank title restates nothing."
   (let* ((title (plist-get member :title))
          (title-start (plist-get member :title-start))
          (body (plist-get member :body))
          (under-start (plist-get member :under-start))
          (same-title (and (not (string-blank-p title))
                           (string= title (plist-get note :title))))
-         (same-body (and (plist-get member :body-known)
-                         (plist-get note :body-known)
+         (bodies-known (and (plist-get member :body-known)
+                            (plist-get note :body-known)))
+         (same-body (and bodies-known
                          (string= body (plist-get note :body)))))
     (cond ((and same-title same-body)
            (skg-fork-dedup--overlay title-start (+ title-start (length title))
@@ -209,7 +214,9 @@ over the body. A blank title restates nothing."
              (skg-fork-dedup--overlay under-start (plist-get member :end) nil)))
           (same-title
            (skg-fork-dedup--overlay title-start (+ title-start (length title))
-                                    (format "<%s's title unchanged>"
+                                    (format (if bodies-known
+                                                "<%s with a different body>"
+                                              "<%s, body not shown>")
                                             skg-fork-dedup--note-letter)))
           ((and same-body (not (string-empty-p body)))
            (skg-fork-dedup--overlay under-start (+ under-start (length body))

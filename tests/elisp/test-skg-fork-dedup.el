@@ -56,7 +56,7 @@ unchanged."
    (should (equal (test-skg-fork-dedup--covers)
                   '(("Same words" . "<b unchanged>")
                     ("A long body\nthat its forks restate.\n\n" . "")
-                    ("Same words" . "<b's title unchanged>")
+                    ("Same words" . "<b with a different body>")
                     ("A long body\nthat its forks restate." . "<b's body unchanged>"))))
    (should (equal (buffer-string) test-skg-fork-dedup--buffer))
    (should (eq (get-text-property 0 'face
@@ -81,14 +81,15 @@ member is unchanged, and nothing is hidden."
 
 (ert-deftest test-skg-fork-dedup-an-omitted-body-equals-none ()
   "A write-protected member whose body the view omits ('omittedBody')
-draws none, which says nothing of its body: only its title is said to
-be the note's, though the note has no body either."
+draws none, which says nothing of its body: its title is said to be
+the note's, and its body not shown, though the note has no body
+either."
   (test-skg-fork-dedup--in-buffer
       (concat "* (skg node (gnid F)) Same words\n"
               "** (skg forksFolder)\n"
               "*** (skg node (gnid G) writeProtected (view omittedBody)) Same words\n")
     (should (equal (test-skg-fork-dedup--covers)
-                   '(("Same words" . "<b's title unchanged>"))))))
+                   '(("Same words" . "<b, body not shown>"))))))
 
 (ert-deftest test-skg-fork-dedup-toggles-per-buffer ()
   "The command takes the overlays away and puts them back."
@@ -109,7 +110,7 @@ and L then restate nothing, and K still restates F's title."
    (insert "!")
    (skg-fork-dedup-refresh-lines (list (point)))
    (should (equal (mapcar #'cdr (test-skg-fork-dedup--covers))
-                  '("<b's body unchanged>" "<b's title unchanged>"
+                  '("<b's body unchanged>" "<b with a different body>"
                     "<b's body unchanged>")))
    (goto-char (point-min))
    (forward-line 1)
@@ -117,7 +118,7 @@ and L then restate nothing, and K still restates F's title."
    (insert " More.")
    (skg-fork-dedup-refresh-lines (list (point)))
    (should (equal (mapcar #'cdr (test-skg-fork-dedup--covers))
-                  '("<b's title unchanged>")))))
+                  '("<b with a different body>")))))
 
 (ert-deftest test-skg-fork-dedup-a-whole-view-inserted-at-once-is-covered ()
   "A redraw of the whole view inserts it in one edit, whose change hook
@@ -133,5 +134,5 @@ under a note that is not the view's root, is drawn too."
               "^\\*" "**" test-skg-fork-dedup--buffer)
              "* (skg node (gnid Z)) Last\n"))
     (should (equal (mapcar #'cdr (test-skg-fork-dedup--covers))
-                   '("<b unchanged>" "" "<b's title unchanged>"
+                   '("<b unchanged>" "" "<b with a different body>"
                      "<b's body unchanged>")))))
