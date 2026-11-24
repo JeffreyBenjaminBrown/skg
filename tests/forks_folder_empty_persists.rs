@@ -15,10 +15,7 @@ use indoc::indoc;
 use std::error::Error;
 
 use skg::reset_then_run_subtest;
-use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, run_with_shared_test_stores, graph_handle_from_config};
-use skg::serve::ViewsState;
-
-use skg::dbs::in_rust_graph::InRustGraphHandle;
+use skg::test_utils::{save_from_a_new_connection, run_with_shared_test_stores};
 use skg::types::config::SkgConfig;
 use skg::types::misc::TantivyIndex;
 
@@ -47,12 +44,8 @@ async fn test_empty_forks_folder_persists (
     ** (skg forksFolder)
   "};
 
-  let graph : InRustGraphHandle =
-    graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let response = save_ignoring_streamed_messages (
-    input_org_text, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let response =
+    save_from_a_new_connection (input_org_text, config, tantivy) . await ?;
 
   println!("Rendered buffer:\n{}", response . saved_view);
   if ! response . errors . is_empty () {
@@ -80,12 +73,8 @@ async fn test_empty_hider_folder_is_removed (
     ** (skg hiderFolder)
   "};
 
-  let graph : InRustGraphHandle =
-    graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let response = save_ignoring_streamed_messages (
-    input_org_text, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let response =
+    save_from_a_new_connection (input_org_text, config, tantivy) . await ?;
 
   println!("Rendered buffer:\n{}", response . saved_view);
   assert! ( ! response . saved_view . contains ("hiderFolder"),

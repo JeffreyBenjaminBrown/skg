@@ -14,7 +14,7 @@ use crate::view_and_save_helpers::node_from_disk;
 use indoc::indoc;
 use skg::assert_metadata_eq;
 use skg::reset_then_run_subtest;
-use skg::test_utils::{
+use skg::test_utils::{save_from_a_new_connection, 
   save_ignoring_streamed_messages,
   mk_test_tcp_stream_pair,
   empty_views_state,
@@ -898,15 +898,8 @@ async fn test_forkee_and_compound_partner_folders (
       let modified_view : String =
         initial_view . clone ();
       println!("Saved unchanged:\n{}", modified_view);
-      let graph : InRustGraphHandle =
-        (
-          graph_handle_from_config (config) ?);
-      let mut views_state : ViewsState = empty_views_state ();
-      let response = save_ignoring_streamed_messages (
-          &modified_view, &config, tantivy, &graph,
-
-          &Err ( String::new () ), &mut views_state
-        ) . await ?;
+      let response =
+        save_from_a_new_connection (&modified_view, &config, tantivy) . await ?;
       response . saved_view };
     println!("View from R after an unchanged save:\n{}", extended);
 
@@ -955,15 +948,8 @@ async fn test_hidden_within_but_none_without (
       let modified_view : String =
         initial_view . clone ();
       println!("Saved unchanged:\n{}", modified_view);
-      let graph : InRustGraphHandle =
-        (
-          graph_handle_from_config (config) ?);
-      let mut views_state : ViewsState = empty_views_state ();
-      let response = save_ignoring_streamed_messages (
-          &modified_view, &config, tantivy, &graph,
-
-          &Err ( String::new () ), &mut views_state
-        ) . await ?;
+      let response =
+        save_from_a_new_connection (&modified_view, &config, tantivy) . await ?;
       response . saved_view };
     println!("View from R after an unchanged save:\n{}", extended);
 
@@ -1161,14 +1147,8 @@ async fn test_hidden_without_but_none_within (
       let modified_view : String =
         initial_view . clone ();
       println!("Saved unchanged:\n{}", modified_view);
-      let graph : InRustGraphHandle =
-        (
-          graph_handle_from_config (config) ?);
-      let mut views_state : ViewsState = empty_views_state ();
-      let response = save_ignoring_streamed_messages (
-        &modified_view, &config, tantivy, &graph,
-
-        &Err ( String::new () ), &mut views_state ) . await ?;
+      let response =
+        save_from_a_new_connection (&modified_view, &config, tantivy) . await ?;
       response . saved_view };
     println!("View from R after an unchanged save:\n{}",
              with_forkees_extended);
@@ -1285,14 +1265,8 @@ async fn test_overlapping_hidden_within (
         initial_view . clone ();
       println!("Saved unchanged:\n{}",
                modified_view);
-      let graph : InRustGraphHandle =
-        (
-          graph_handle_from_config (config) ?);
-      let mut views_state : ViewsState = empty_views_state ();
-      let response = save_ignoring_streamed_messages (
-        &modified_view, &config, tantivy, &graph,
-
-        &Err ( String::new () ), &mut views_state ) . await ?;
+      let response =
+        save_from_a_new_connection (&modified_view, &config, tantivy) . await ?;
       response . saved_view };
     println!("View from R after an unchanged save:\n{}", extended);
     assert_metadata_eq!(extended, expected_view,

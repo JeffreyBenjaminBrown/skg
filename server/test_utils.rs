@@ -2,9 +2,9 @@
 //! the server: test stores and their cleanup ('run_with_test_stores',
 //! 'run_with_shared_test_stores', 'TestStoreGuard'), test configs
 //! ('load_config_with_overrides'), saving and rendering a buffer as a
-//! client would ('save_and_rerender', 'single_root_view',
-//! 'multi_root_view'), comparing viewnode trees, and reading the
-//! server's length-prefixed messages ('read_lp_message').
+//! client would ('save_from_a_new_connection', 'save_and_rerender',
+//! 'single_root_view', 'multi_root_view'), comparing viewnode trees,
+//! and reading the server's length-prefixed messages ('read_lp_message').
 
 mod guard;
 pub use guard::TestStoreGuard;
@@ -557,6 +557,21 @@ pub async fn save_and_read_streamed_messages (
     read_all_lp_messages ( &mut BufReader::new (read_end) );
   Ok (( response, messages )) }
 
+/// 'save_ignoring_streamed_messages' as the first request of a
+/// connection that has opened no view, over a graph read from the
+/// config's fixtures on disk; the save names no view.
+pub async fn save_from_a_new_connection (
+  buffer  : &str,
+  config  : &SkgConfig,
+  tantivy : &TantivyIndex,
+) -> Result<SaveResponse, Box<dyn Error>> {
+  let graph : InRustGraphHandle =
+    graph_handle_from_config (config) ?;
+  let mut views_state : ViewsState = empty_views_state ();
+  save_ignoring_streamed_messages (
+    buffer, config, tantivy, &graph,
+    &Err ( String::new () ), &mut views_state ) . await }
+
 /// Save 'buffer' through the full pipeline, as a client's save of a
 /// view no other buffer shares, and return the rerendered saved view.
 /// The save must succeed without errors.
@@ -565,12 +580,8 @@ pub async fn save_and_rerender (
   config  : &SkgConfig,
   tantivy : &TantivyIndex,
 ) -> Result<String, Box<dyn Error>> {
-  let graph : InRustGraphHandle =
-    graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let response : SaveResponse = save_ignoring_streamed_messages (
-    buffer, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let response : SaveResponse =
+    save_from_a_new_connection (buffer, config, tantivy) . await ?;
   assert! ( response . errors . is_empty (),
     "save must not error; got: {:?}", response . errors );
   Ok ( response . saved_view ) }

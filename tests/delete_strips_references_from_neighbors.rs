@@ -33,7 +33,7 @@ use skg::dbs::filesystem::one_node::{
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::save::update_graph_minus_nodeMerges;
 use skg::reset_then_run_subtest;
-use skg::test_utils::{save_ignoring_streamed_messages, mk_test_tcp_stream_pair, empty_views_state, run_with_shared_test_stores, graph_handle_from_config,
+use skg::test_utils::{save_from_a_new_connection, save_ignoring_streamed_messages, mk_test_tcp_stream_pair, empty_views_state, run_with_shared_test_stores, graph_handle_from_config,
                       read_lp_message, extract_string_field_from_sexp,
                       skg_env_from_parts};
 use skg::serve::ViewsState;
@@ -269,17 +269,14 @@ async fn delete_in_foreign_hiddenoutside_rerenders_as_unknown (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let response = save_ignoring_streamed_messages (
+  let response = save_from_a_new_connection (
     indoc! {"
       * (skg node (gnid hide-forker) (skgRepos (nodeRepo foreign))) foreign hide forker
       ** (skg forksFolder)
       *** (skg node (gnid hide-forkee) (skgRepos (nodeRepo foreign))) foreign hide forkee
       *** (skg hiddenOutsideOfForkPartnersFolder)
       **** (skg node (gnid victim) (skgRepos (nodeRepo owned)) (editRequest delete)) victim
-    "}, config, tantivy, &graph,
-    &Err (String::new ()), &mut views_state ) . await ?;
+    "}, config, tantivy ) . await ?;
   assert! (response . errors . is_empty (), "{:?}", response . errors);
   assert! (response . saved_view . contains ("unknown (gnid victim-alt)"),
     "a retained foreign hide must become its raw extra ID immediately: {}",
@@ -300,12 +297,8 @@ async fn test_delete_strips_references_from_neighbors (
     * (skg node (gnid victim) (skgRepos (nodeRepo main)) (editRequest delete)) victim
   "};
 
-  let graph : InRustGraphHandle =
-    graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let _response = save_ignoring_streamed_messages (
-    input_org_text, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let _response =
+    save_from_a_new_connection (input_org_text, config, tantivy) . await ?;
 
   let mut failures : Vec<String> = Vec::new ();
   let main         : SkgrepoName = SkgrepoName::from ("main");
@@ -430,12 +423,8 @@ async fn test_strip_pass_handles_extra_ids (
   let input_org_text : &str = indoc! {"
     * (skg node (gnid aliased) (skgRepos (nodeRepo main)) (editRequest delete)) aliased
   "};
-  let graph : InRustGraphHandle =
-    graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let _response = save_ignoring_streamed_messages (
-    input_org_text, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let _response =
+    save_from_a_new_connection (input_org_text, config, tantivy) . await ?;
   let main       : SkgrepoName = SkgrepoName::from ("main");
   let referencer : Graphnode =
     graphnode_from_pid_and_skgrepo (

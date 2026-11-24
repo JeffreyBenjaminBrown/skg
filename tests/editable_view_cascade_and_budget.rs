@@ -13,7 +13,7 @@ use skg::dbs::in_rust_graph::{
   };
 use skg::assert_metadata_eq;
 use skg::metadata_canon::{viewnode_id_atom_of, with_viewnode_id_atom, without_viewnode_ids};
-use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, run_with_test_stores, graph_handle_from_config};
+use skg::test_utils::{save_from_a_new_connection, save_ignoring_streamed_messages, empty_views_state, run_with_test_stores, graph_handle_from_config};
 use skg::serve::ViewsState;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::org_to_text::viewforest_to_string;
@@ -771,11 +771,8 @@ async fn saved_view_under_initial_node_limit (
 ) -> Result<String, Box<dyn Error>> {
   let mut config : SkgConfig = config . clone ();
   config . initial_node_limit = initial_node_limit;
-  let graph : InRustGraphHandle = graph_handle_from_config (&config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let response : SaveResponse = save_ignoring_streamed_messages (
-    buffer, &config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let response : SaveResponse =
+    save_from_a_new_connection (buffer, &config, tantivy) . await ?;
   Ok (response . saved_view) }
 
 // ===================================================

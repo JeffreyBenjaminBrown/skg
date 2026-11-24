@@ -27,7 +27,7 @@ use skg::org_to_text::viewforest_to_string;
 use skg::serve::ViewsState;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::reset_then_run_subtest;
-use skg::test_utils::{save_ignoring_streamed_messages, mk_test_tcp_stream_pair, empty_views_state, graph_handle_from_config, run_with_shared_test_stores};
+use skg::test_utils::{save_from_a_new_connection, save_ignoring_streamed_messages, mk_test_tcp_stream_pair, empty_views_state, graph_handle_from_config, run_with_shared_test_stores};
 use skg::test_utils::update_from_and_rerender_buffer_with_fork_approval_test;
 use skg::test_utils::update_from_and_rerender_buffer_with_fork_skgrepos_test;
 use skg::test_utils::single_root_view;
@@ -633,12 +633,8 @@ async fn fork_no_owned_ancestor_defaults (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle =
-    ( graph_handle_from_config (config) ? );
-  let mut views_state : ViewsState = empty_views_state ();
-  let response = save_ignoring_streamed_messages (
-    FORK_ROOT_BUFFER, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let response =
+    save_from_a_new_connection (FORK_ROOT_BUFFER, config, tantivy) . await ?;
   assert! ( response . errors . is_empty (),
     "a fork with no owned ancestor must complete: {:?}", response . errors );
   let c : Graphnode = clone_on_disk (config) ?;
@@ -1013,13 +1009,8 @@ async fn fork_fixture_files (
     . path . join ("N.skg");
   let n_before : String = std::fs::read_to_string (&n_path) ?;
 
-  // The save and its coherence check share this fixture-local handle.
-  let graph : InRustGraphHandle =
-    ( graph_handle_from_config (config) ? );
-  let mut views_state : ViewsState = empty_views_state ();
-  let response = save_ignoring_streamed_messages (
-    FORK_BUFFER, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state ) . await ?;
+  let response =
+    save_from_a_new_connection (FORK_BUFFER, config, tantivy) . await ?;
   assert! ( response . errors . is_empty (),
     "fork save must not error: {:?}", response . errors );
 
