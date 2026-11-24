@@ -22,7 +22,7 @@ use crate::refresh::ancestry::parent_reads_claims;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{
-  GraphnodeStats, Folder, Viewnode, ViewnodeKind, Vognode, Warrant };
+  GraphnodeStats, Folder, Viewnode, ViewnodeKind, ViewnodeStats, Vognode, Warrant };
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
 use crate::refresh::goal::{
@@ -249,9 +249,8 @@ fn set_herald_strings_in_viewnode (
   let rel_heralds : RelationshipHeralds = relationship_heralds_sexp (
     &counts, gstats . aliases, gstats . extra_ids, gstats . flags,
     &flags, &birth_facts, unintegrated, &users_graph );
-  if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
-    &mut tree . get_mut (treeid) . unwrap () . value () . kind
-  { t . viewStats . rel_heralds = rel_heralds; } }
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| stats . rel_heralds = rel_heralds ); }
 
 /// For a member as such of a forks folder
 /// ('note_of_member_as_such'), how many nodes its content goal
@@ -593,9 +592,8 @@ fn set_omitted_body (
       && { let pid : ID = graph . pid_else_raw_id (node_pid);
            graph . nodes . get (&pid)
              . map_or ( false, |n| n . body . is_some () ) } };
-  if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
-    &mut tree . get_mut (treeid) . unwrap () . value () . kind
-  { t . viewStats . omitted_body = omitted_body; }}
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| stats . omitted_body = omitted_body ); }
 
 /// Sets relRepo on the occurrence at treeid (see
 /// 'ViewnodeStats::relRepo' for the full contract): compares the
@@ -644,9 +642,8 @@ fn set_relRepo (
           config . default_relRepo (&a, &b),
         _ => break 'compute None, }};
     if skgrepo == default { None } else { Some (skgrepo) } };
-  if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
-    &mut tree . get_mut (treeid) . unwrap () . value () . kind
-  { t . viewStats . relRepo = relRepo; }}
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| stats . relRepo = relRepo ); }
 
 /// The binding relationship the occurrence at 'treeid' represents as
 /// a member of its viewparent, as (recorder, relation, target): for an
@@ -829,9 +826,8 @@ fn set_attribution (
     . and_then ( |pid| graph . nodes . get (&pid) )
     . and_then ( |node| node . attribution . as_ref () )
     . map ( |attribution| attributed_skgrepo (config, attribution) );
-  if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
-    &mut tree . get_mut (treeid) . unwrap () . value () . kind
-  { t . viewStats . attribution = attributed; }}
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| stats . attribution = attributed ); }
 
 /// Whose voice a node's home skgrepo herald names: its home skgrepo,
 /// and, for an attributed fork, the skgrepo it was forked from. The
@@ -864,9 +860,8 @@ fn set_skgrepo_at_boundary (
   let at_boundary : bool =
     ( multi_skgrepo || attribution_involved )
     && ancestor_voice . as_ref () != Some (&node_voice);
-  if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
-    &mut tree . get_mut (treeid) . unwrap () . value () . kind
-  { t . viewStats . repoBoundary = at_boundary; }}
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| stats . repoBoundary = at_boundary ); }
 
 /// Walk rootward from treeid (exclusive) to find
 /// the nearest occurrence ancestor's home voice ('HomeVoice').
@@ -892,9 +887,19 @@ fn detect_and_mark_cycle (
   node_pid        : &ID,
   ancestor_gnids : &HashSet<ID>,
 ) {
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| stats . cycle = ancestor_gnids . contains (node_pid) ); }
+
+/// Apply 'set' to the view stats of the occurrence at 'treeid'; at any
+/// other viewnode, do nothing.
+fn set_viewStats_of_occurrence (
+  tree   : &mut Tree<Viewnode>,
+  treeid : NodeId,
+  set    : impl FnOnce (&mut ViewnodeStats),
+) {
   if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
     &mut tree . get_mut (treeid) . unwrap () . value () . kind
-  { t . viewStats . cycle = ancestor_gnids . contains (node_pid); } }
+  { set (&mut t . viewStats); } }
 
 /// The home skgrepo herald is drawn wherever what it would say differs
 /// from what the node above says ('set_skgrepo_at_boundary').
