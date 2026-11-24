@@ -36,7 +36,7 @@ use skg::test_utils::{
   empty_views_state,
   multi_root_view, multi_root_view_with_skgrepo_set};
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::views_state::ViewforestId;
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, MSV, TantivyIndex, members_of, members_msv};

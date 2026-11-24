@@ -10,7 +10,7 @@ use crate::git_fixture::{Fixture, OwnedSkgrepos, save_view, with_git_fixture};
 use skg::diff_view::change_leaves::{LeafKey, NodeAspect, RelationshipAspect};
 use skg::dbs::in_rust_graph::relation_accessors::{NodeRelation, RelationshipKey};
 use skg::diff_view::processed_store::ProcessedStore;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::misc::ID;
 use skg::types::views_state::ViewforestId;
 

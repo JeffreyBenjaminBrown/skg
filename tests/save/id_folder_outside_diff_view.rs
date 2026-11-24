@@ -11,7 +11,7 @@ use std::error::Error;
 
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::reset_then_run_subtest;
 use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, run_with_shared_test_stores, graph_handle_from_config};
 use skg::types::config::SkgConfig;

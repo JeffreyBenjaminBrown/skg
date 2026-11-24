@@ -15,8 +15,8 @@ use skg::dbs::init::create_empty_tantivy_index;
 use skg::from_text::strandeds::StrandedsReview;
 use skg::save::DeleteFrom;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::{
-  SaveResponse, update_from_and_rerender_buffer_with_approvals};
+use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{
   mk_test_tcp_stream_pair,
   empty_views_state,

@@ -13,7 +13,7 @@ use crate::pruned_change_view::common::{
   line_start_of, node_lines, open_all_changes_buffer, requesting_editable_at, save,
   with_fixture};
 
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::save_ignoring_streamed_messages;
 use skg::test_utils::multi_root_view;
 use skg::types::errors::{BufferValidationError, SaveError};

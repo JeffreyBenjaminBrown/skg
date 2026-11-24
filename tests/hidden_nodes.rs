@@ -27,7 +27,7 @@ use crate::git_fixture::{
 use crate::parse_helpers::{first_folder, kind_and_gnid_of_each_child, viewnode_tree_as_written};
 use crate::pruned_change_view::common::open_all_changes_buffer;
 
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::types::misc::{ID, RelPartner, SkgrepoName, members_of};
 use skg::types::nodes::rust::GraphnodeInRust;

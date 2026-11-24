@@ -12,7 +12,7 @@ use crate::pruned_change_view::common::{
 use crate::git_fixture_helpers::{read_graphnode, without_lines_containing};
 
 use skg::org_to_text::viewforest_to_string;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{
   save_ignoring_streamed_messages,
   save_and_read_streamed_messages,

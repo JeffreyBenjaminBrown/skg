@@ -16,7 +16,7 @@ use crate::git_fixture::{
 use skg::save::DeleteFrom;
 use skg::serve::handlers::delete_references_to_absent_node::
   handle_delete_references_to_absent_node_request;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::mk_test_tcp_stream_pair;
 use skg::test_utils::skg_env_from_parts;
 use skg::types::env::SkgEnv;

@@ -66,8 +66,8 @@ use skg::types::views_state::{Perspective, ViewforestId};
 use skg::serve::handlers::perspective::handle_set_perspective_request;
 use skg::serve::handlers::rerender_views::handle_rerender_views_request;
 use skg::serve::handlers::text_search::handle_text_search_request;
-use skg::serve::handlers::save_buffer::{
-  SaveResponse, update_from_and_rerender_buffer_with_approvals};
+use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::from_text::strandeds::StrandedsReview;
 use skg::save::DeleteFrom;
 use skg::from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;

@@ -34,11 +34,12 @@ use crate::from_text::buffer_to_viewnodes::uninterpreted::{headline_to_triple, H
 use crate::org_to_text::viewforest_to_string;
 use crate::serve::ViewsState;
 use crate::serve::handlers::save_buffer::{
-  ClientViewSnapshot, SaveResponse,
+  ClientViewSnapshot,
   update_from_and_rerender_buffer,
   update_from_and_rerender_buffer_with_approvals,
   update_from_and_rerender_buffer_with_approvals_or_preview,
 };
+use crate::serve::handlers::save_buffer::response::SaveResponse;
 use crate::serve::parse_metadata_sexp::{MetadataKind, ViewnodeMetadata};
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::{OpenViews, Perspective, ViewforestId, ViewnodeIdRecord};

@@ -28,7 +28,7 @@ use std::error::Error;
 
 use crate::view_and_save_helpers::{depth, hides_of, ids, line_of, save, view_of};
 use skg::metadata_canon::without_viewnode_ids;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::reset_then_run_subtest;
 use skg::test_utils::run_with_shared_test_stores;
 use skg::types::config::SkgConfig;

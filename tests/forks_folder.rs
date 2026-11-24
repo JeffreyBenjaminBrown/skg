@@ -27,7 +27,7 @@ use crate::view_and_save_helpers::{
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::metadata_canon::without_viewnode_ids;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::reset_then_run_subtest;
 use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, graph_handle_from_config, run_with_shared_test_stores};
 use skg::types::errors::SaveError;

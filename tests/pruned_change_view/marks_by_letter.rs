@@ -11,7 +11,7 @@ use crate::pruned_change_view::common::{
   open_buffer, save_buffer, with_fixture};
 
 use skg::diff_view::change_leaves::BufferProcessedSummary;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::views_state::DiffViewBufferKind;
 
 use std::error::Error;

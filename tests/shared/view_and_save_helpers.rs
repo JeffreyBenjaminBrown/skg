@@ -12,7 +12,7 @@ use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::dbs::node_lookup::graphnode_by_gnid;
 use skg::metadata_canon::without_viewnode_ids;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, graph_handle_from_config, single_root_view_text};
 use skg::types::errors::SaveError;
 use skg::types::config::SkgConfig;

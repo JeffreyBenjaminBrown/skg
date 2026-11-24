@@ -14,7 +14,7 @@ use crate::pruned_change_view::common::{
   parent_line_of, rerendered_view_content, save, saved_and_rerendered,
   send_stage_and_commit_request, with_fixture};
 
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::skg_env_from_parts;
 use skg::types::env::SkgEnv;
 

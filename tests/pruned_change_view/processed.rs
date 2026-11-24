@@ -14,7 +14,7 @@ use crate::pruned_change_view::common::{
   with_fixture_and_foreign};
 
 use skg::diff_view::change_leaves::{BufferProcessedSummary, ProcessedSummary};
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::serve::util::sexp_to_client_string;
 use skg::types::views_state::DiffViewBufferKind;
 

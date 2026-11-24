@@ -22,7 +22,7 @@ use crate::pruned_change_view::common::{
 use crate::git_fixture::{edit_line, skg_files};
 use crate::parse_helpers::viewnode_tree_as_written;
 
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::errors::SaveError;
 use skg::types::misc::ID;
 use skg::types::errors::format_save_error_as_org;

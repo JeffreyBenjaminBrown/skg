@@ -20,7 +20,7 @@ use skg::test_utils::{
 use skg::test_utils::{
   multi_root_view, single_root_view};
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::views_state::ViewforestId;
 use skg::types::misc::ID;
 use skg::types::viewnode::Viewnode;

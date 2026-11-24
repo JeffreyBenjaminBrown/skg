@@ -15,7 +15,7 @@ use crate::git_fixture::{Fixture, edit_line, skg_files};
 use crate::git_fixture_helpers::commit_all;
 
 use skg::metadata_canon::without_viewnode_ids;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::skg_env_from_parts;
 use skg::types::env::SkgEnv;
 

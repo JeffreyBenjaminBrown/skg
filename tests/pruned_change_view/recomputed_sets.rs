@@ -23,7 +23,7 @@ use skg::graph_straddle::types::GraphStraddle;
 use skg::diff_view::buffer_rerender::ensure_editableOccurrences_exist;
 use skg::diff_view::processed_store::ProcessedStore;
 use skg::serve::handlers::diff_view::diffView_buffer;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::skg_env_from_parts;
 use skg::types::env::{RuntimeGeneration, SkgEnv};
 use skg::types::misc::ID;

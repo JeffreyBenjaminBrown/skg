@@ -15,7 +15,7 @@ use std::path::Path;
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::metadata_canon::without_viewnode_ids;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{
   copy_dir_all, extract_string_field_from_sexp,
   save_and_read_streamed_messages};

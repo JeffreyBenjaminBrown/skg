@@ -35,7 +35,7 @@ use std::error::Error;
 use crate::view_and_save_helpers::{
   contains_of, depth, forks_of, hides_of, ids, line_of, node, refusal_of,
   save, save_cleanly, skg_files, view_of, with_line_after_subtree_of};
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::reset_then_run_subtest;
 use skg::test_utils::run_with_shared_test_stores;
 use skg::types::config::SkgConfig;

@@ -23,7 +23,7 @@ use crate::git_fixture::{
   Fixture, edit_line, list_in, open_content_view, save_under, skg_files, under_public};
 
 use skg::save::DeleteFrom;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::skgrepo_sets::SkgrepoRestriction;
 
 use std::error::Error;

@@ -21,7 +21,7 @@ use crate::git_fixture::{
 
 use skg::metadata_canon::without_viewnode_ids;
 use skg::save::DeleteFrom;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::skgrepo_sets::SkgrepoRestriction;
 
 use std::collections::BTreeMap;

@@ -14,7 +14,7 @@ use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::metadata_canon::{viewnode_id_atom_of, without_viewnode_ids};
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{
   save_ignoring_streamed_messages,
   save_and_read_streamed_messages,

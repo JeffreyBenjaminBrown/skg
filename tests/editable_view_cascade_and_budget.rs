@@ -15,7 +15,7 @@ use skg::assert_metadata_eq;
 use skg::metadata_canon::{viewnode_id_atom_of, with_viewnode_id_atom, without_viewnode_ids};
 use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, run_with_test_stores, graph_handle_from_config};
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::org_to_text::viewforest_to_string;
 use skg::test_utils::multi_root_view;
 use skg::types::config::SkgConfig;

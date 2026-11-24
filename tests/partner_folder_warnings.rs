@@ -22,7 +22,7 @@ use skg::serve::ViewsState;
 use skg::types::views_state::ViewforestId;
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, TantivyIndex};
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::errors::{SaveError, BufferValidationError};
 
 use skg::dbs::in_rust_graph::InRustGraphHandle;

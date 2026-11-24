@@ -28,7 +28,7 @@ use skg::types::misc::{ID, TantivyIndex, members_of};
 use skg::types::nodes::complete::Graphnode;
 
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::views_state::ViewforestId;
 use skg::dbs::in_rust_graph::{
   InRustGraphHandle,

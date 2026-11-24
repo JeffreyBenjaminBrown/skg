@@ -9,7 +9,7 @@ use crate::git_fixture::{
   with_git_fixture, write_unchanged_skgrepos};
 
 use skg::metadata_canon::viewnode_id_atom_of;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::types::viewnode::ViewnodeId;
 use skg::types::views_state::ViewforestId;

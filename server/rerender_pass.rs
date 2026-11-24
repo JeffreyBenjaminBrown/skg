@@ -19,7 +19,7 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::org_to_text::viewforest_to_string;
 use crate::serve::ViewsState;
-use crate::serve::handlers::save_buffer::SaveResponse;
+use crate::serve::handlers::save_buffer::response::SaveResponse;
 use crate::serve::handlers::text_release::{TextReleaseDecision, decide};
 use crate::serve::protocol::TcpToClient;
 use crate::serve::rerender_stream::{

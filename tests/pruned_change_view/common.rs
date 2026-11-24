@@ -11,7 +11,7 @@ use skg::metadata_canon::without_viewnode_ids;
 use skg::graph_straddle::build::current_graph_straddle_in_slot;
 use skg::graph_straddle::types::GraphStraddle;
 use skg::diff_view::processed_store::ProcessedStore;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::serve::handlers::extend_diff_view::handle_extend_diff_view_request;
 use skg::serve::handlers::stage_and_commit::handle_stage_and_commit_request;
 use skg::serve::handlers::repo_files_reloaded::deliver_repo_change_notices;

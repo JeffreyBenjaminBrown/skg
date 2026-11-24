@@ -17,7 +17,7 @@ use crate::parse_helpers::{occurrences_titled, viewnode_tree_as_written};
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, run_with_test_stores, graph_handle_from_config};
 use skg::test_utils::single_root_view;
 use skg::test_utils::single_root_view_text;

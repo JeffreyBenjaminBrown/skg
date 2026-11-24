@@ -14,7 +14,7 @@ use crate::git_fixture::{
   Fixture, OwnedSkgrepos, open_content_view, save_view_under,
   with_git_fixture, write_unchanged_skgrepos};
 
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::types::misc::{ID, SkgrepoName};
 

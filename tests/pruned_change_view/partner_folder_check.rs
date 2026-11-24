@@ -8,7 +8,7 @@
 
 use crate::pruned_change_view::common::{open_all_changes_buffer, save, with_fixture};
 
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 
 use std::error::Error;
 use skg::metadata_canon::without_viewnode_ids;

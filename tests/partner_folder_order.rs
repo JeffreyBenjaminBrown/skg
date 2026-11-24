@@ -24,7 +24,7 @@ use skg::test_utils::{
   empty_views_state, graph_handle_from_config, run_with_test_stores};
 use skg::test_utils::{multi_root_view, single_root_view, single_root_view_text};
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::views_state::ViewforestId;
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, TantivyIndex};

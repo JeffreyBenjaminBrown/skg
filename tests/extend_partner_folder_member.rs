@@ -16,7 +16,7 @@ use skg::dbs::in_rust_graph::{
 use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, run_with_test_stores, graph_handle_from_config};
 use skg::test_utils::multi_root_view;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, TantivyIndex};
 use ego_tree::Tree;

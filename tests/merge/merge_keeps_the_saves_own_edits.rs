@@ -26,7 +26,7 @@ use skg::types::errors::{BufferValidationError, NodeMergeRole, SaveError};
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, SkgrepoName, TantivyIndex, members_of};
 use skg::types::nodes::complete::Graphnode;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 
 const FIXTURES : &str = "tests/merge/merge_keeps_the_saves_own_edits/fixtures";
 

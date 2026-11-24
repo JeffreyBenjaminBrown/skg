@@ -13,7 +13,7 @@ use skg::metadata_canon::viewnode_id_atom_of;
 use skg::serve::ViewsState;
 use skg::serve::handlers::save_buffer::handle_save_buffer_request;
 use skg::test_utils::read_all_lp_messages;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::serve::util::sexp_to_client_string;
 use skg::test_utils::extract_string_field_from_sexp;
 use skg::serve::handlers::close_view::handle_close_view_request;

@@ -20,7 +20,7 @@ use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use skg::org_to_text::{viewforest_to_string, viewforest_tree_to_string};
 use skg::diff_view::processed_store::ProcessedStore;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::diff_view::change_viewnodes::{
   mk_acquired_folder_viewnode, mk_body_diff_viewnode, mk_changeset_marker_viewnode,
   mk_historical_viewnode, mk_old_text_viewnode, mk_relRepo_move_viewnode};

@@ -26,7 +26,7 @@ use crate::view_and_save_helpers::{
   children_of, depth, ids, line_of, moved_after, node, refusal_of, save, save_cleanly,
   skg_files, under, view_of, with_line_after_subtree_of, without_subtree_of};
 use skg::metadata_canon::without_viewnode_ids;
-use skg::serve::handlers::save_buffer::SaveResponse;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::reset_then_run_subtest;
 use skg::test_utils::run_with_shared_test_stores;
 use skg::types::config::SkgConfig;
