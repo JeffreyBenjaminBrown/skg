@@ -289,7 +289,7 @@ fn a_confirmed_resend_commits_and_rerenders_the_open_buffers (
     assert! ( f . views_state . open_views . views
               . get (&viewforest_id_of (DiffViewBufferKind::AllChanges))
               . is_some_and ( |state| ! state . pids . is_empty ()
-                              && state . diffView_buffer_kind == Some (DiffViewBufferKind::AllChanges) ));
+                              && state . diffView_buffer_kind () == Some (DiffViewBufferKind::AllChanges) ));
     Ok (( )) }) }
 
 /// A message of several lines, sent one string per line, is

@@ -89,7 +89,7 @@ pub enum DiffViewBufferRerender {
   /// ('refresh_diffView_buffer_over_current_straddle').
   Extending,
   /// The "rerender all views" request's: 'Extending' for each buffer
-  /// a reload named ('ViewState::extend_at_next_rerender_all'), the
+  /// a reload named ('DiffViewBuffer::extend_at_next_rerender_all'), the
   /// refresh alone for the others.
   ExtendingWhereAReloadAsked,
 }
@@ -105,7 +105,8 @@ impl DiffViewBufferRerender {
       DiffViewBufferRerender::RefreshOnly => false,
       DiffViewBufferRerender::Extending => true,
       DiffViewBufferRerender::ExtendingWhereAReloadAsked =>
-        state . extend_at_next_rerender_all, } }
+        state . diffView_buffer
+        . is_some_and ( |buffer| buffer . extend_at_next_rerender_all ), } }
 }
 
 /// An open view, rerendered in memory: its new text, and the
@@ -153,7 +154,7 @@ pub fn update_views_after_save (
       // A held view is what the connection registered; an unheld one, what the request names.
       match viewforest_id_from_request_result . as_ref () . ok ()
         . and_then ( |viewforest_id| views_state . open_views . views . get (viewforest_id) )
-      { Some (held) => held . diffView_buffer_kind,
+      { Some (held) => held . diffView_buffer_kind (),
         None => named_diffView_buffer_kind, },
     viewnode_id_record :
       // The parsed buffer carries viewnode IDs; the record says which

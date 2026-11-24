@@ -1,8 +1,9 @@
 //! What one connection knows of the views its client has open.
 //! 'OpenViews' maps each buffer ('ViewforestId') to its 'ViewState':
 //! its viewforest, the pids in it, its perspective ('Perspective'), and
-//! its viewnode IDs ('ViewnodeIdRecord'). Also the diff view's buffer
-//! kinds ('DiffViewBufferKind'). The connection that holds it is
+//! its viewnode IDs ('ViewnodeIdRecord'), and, for a buffer of the diff
+//! view, its kind ('DiffViewBufferKind') and whether a reload asked to
+//! extend it ('DiffViewBuffer'). The connection that holds it is
 //! 'serve.rs'.
 
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -53,11 +54,21 @@ pub struct ViewState {
   pub pids       : HashSet<ID>, // the occurrences in the buffer (the
                             // kind this view renders meaningfully; see
                             // pids_from_viewforest)
-  pub diffView_buffer_kind : Option<DiffViewBufferKind>, // Some for a buffer of the diff view
+  pub diffView_buffer : Option<DiffViewBuffer>, // Some for a buffer of the diff view
   pub viewnode_id_record : ViewnodeIdRecord,
-  pub extend_at_next_rerender_all : bool, // for a buffer of the diff view a reload named: the next "rerender all views" that rerenders it extends it ('DiffViewBufferRerender::ExtendingWhereAReloadAsked')
   pub skgrepo_restriction_at_last_render : SkgrepoRestriction, // the skgrepo restriction the view was last rendered (or registered) under. A save of the view is refused while the connection's shows another set of skgrepos ('error_unless_view_was_rendered_under_current_restriction').
   pub perspective : Perspective, // the perspective the view's rerenders substitute by: set by the "set perspective" request and by each save, which names it
+}
+
+/// What the connection knows of an open view that is a buffer of the
+/// diff view.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DiffViewBuffer {
+  pub kind : DiffViewBufferKind,
+  /// Whether a reload named it: the next "rerender all views" that
+  /// rerenders it extends it
+  /// ('DiffViewBufferRerender::ExtendingWhereAReloadAsked').
+  pub extend_at_next_rerender_all : bool,
 }
 
 /// A view's perspective: where a node stands as content, the refresh
@@ -221,7 +232,7 @@ impl OpenViews {
   ) -> bool {
     matches! ( viewforest_id, ViewforestId::ContentView (_) )
       && self . views . get (viewforest_id)
-         . is_some_and ( |state| state . diffView_buffer_kind . is_none () ) }
+         . is_some_and ( |state| state . diffView_buffer . is_none () ) }
 
   pub fn register_view (
     &mut self,
@@ -254,7 +265,7 @@ impl OpenViews {
     rendered_under       : &SkgrepoRestriction,
   ) { self . register_view ( graph, viewforest_id . clone (), viewforest, pids, rendered_under );
       if let Some (state) = self . views . get_mut (&viewforest_id) {
-        state . diffView_buffer_kind = Some (diffView_buffer_kind); }}
+        state . mark_as_diffView_buffer (diffView_buffer_kind); }}
 
   /// Record that the open view 'viewforest_id' is a buffer of the
   /// diff view of kind 'diffView_buffer_kind'.
@@ -264,19 +275,19 @@ impl OpenViews {
     diffView_buffer_kind : DiffViewBufferKind,
   ) {
     if let Some (state) = self . views . get_mut (viewforest_id) {
-      state . diffView_buffer_kind = Some (diffView_buffer_kind); }}
+      state . mark_as_diffView_buffer (diffView_buffer_kind); }}
 
   /// Set whether the next "rerender all views" that rerenders the
   /// open view 'viewforest_id' extends it, if it is a buffer of the
-  /// diff view ('ViewState::extend_at_next_rerender_all').
+  /// diff view ('DiffViewBuffer::extend_at_next_rerender_all').
   pub fn set_extend_at_next_rerender_all (
     &mut self,
     viewforest_id : &ViewforestId,
     extend        : bool,
   ) {
-    if let Some (state) = self . views . get_mut (viewforest_id) {
-      state . extend_at_next_rerender_all =
-        extend && state . diffView_buffer_kind . is_some (); }}
+    if let Some (buffer) = self . views . get_mut (viewforest_id)
+      . and_then ( |state| state . diffView_buffer . as_mut () )
+    { buffer . extend_at_next_rerender_all = extend; }}
 
   /// Record the perspective of the open view 'viewforest_id'.
   pub fn set_perspective (
@@ -301,7 +312,7 @@ impl OpenViews {
   pub fn has_diffView_views (
     &self,
   ) -> bool {
-    self . views . values () . any ( |state| state . diffView_buffer_kind . is_some () ) }
+    self . views . values () . any ( |state| state . diffView_buffer . is_some () ) }
 
   /// The buffer of the diff view that 'viewforest_id' is, if it is one.
   pub fn diffView_buffer_kind_of_view (
@@ -309,7 +320,7 @@ impl OpenViews {
     viewforest_id : &ViewforestId,
   ) -> Option<DiffViewBufferKind> {
     self . views . get (viewforest_id)
-      . and_then ( |state| state . diffView_buffer_kind ) }
+      . and_then ( |state| state . diffView_buffer_kind () ) }
 
   /// A copy of the viewnode IDs of 'viewforest_id', or an empty record when
   /// no such view is open.
@@ -404,11 +415,28 @@ impl ViewState {
     viewnode_id_record : ViewnodeIdRecord,
     rendered_under     : &SkgrepoRestriction,
   ) -> ViewState {
-    ViewState { viewforest, pids, diffView_buffer_kind : None,
+    ViewState { viewforest, pids, diffView_buffer : None,
                 viewnode_id_record,
-                extend_at_next_rerender_all : false,
                 skgrepo_restriction_at_last_render : rendered_under . clone (),
                 perspective : Perspective::default () } }
+
+  /// The buffer of the diff view this view is, if it is one.
+  pub fn diffView_buffer_kind (
+    &self,
+  ) -> Option<DiffViewBufferKind> {
+    self . diffView_buffer . map ( |buffer| buffer . kind ) }
+
+  /// Make this view a buffer of the diff view of kind
+  /// 'diffView_buffer_kind'. Whether a reload asked to extend it
+  /// stays as it was.
+  fn mark_as_diffView_buffer (
+    &mut self,
+    diffView_buffer_kind : DiffViewBufferKind,
+  ) {
+    let extend_at_next_rerender_all : bool = self . diffView_buffer
+      . is_some_and ( |buffer| buffer . extend_at_next_rerender_all );
+    self . diffView_buffer = Some ( DiffViewBuffer {
+      kind : diffView_buffer_kind, extend_at_next_rerender_all } ); }
 }
 
 impl ViewnodeIdRecord {

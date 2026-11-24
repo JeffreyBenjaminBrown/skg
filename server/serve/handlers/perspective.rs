@@ -142,7 +142,7 @@ fn perspective_to_show (
   else { return Err ( format! (
     "The server does not hold the view {} (it was restarted, or the client reconnected, since the view was drawn). Save the buffer, then switch again.",
     viewforest_id . repr_in_client () )); };
-  if state . diffView_buffer_kind . is_some () {
+  if state . diffView_buffer . is_some () {
     return Err ( "The diff view shows no mirror in place of another, so it has no perspective." . to_string () ); }
   let draw = |perspective : &Perspective| -> Result<RerenderedView, String> {
     view_drawn_from (perspective, viewforest_id, state, env, runtime, restriction) };

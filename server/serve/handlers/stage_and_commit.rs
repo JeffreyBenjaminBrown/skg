@@ -162,7 +162,7 @@ fn stream_rerender_diffView_views (
     RerenderRequest {
       restriction : skgrepo_restriction,
       selector    : RerenderSelector::Where ( Box::new (
-        |_, state| state . diffView_buffer_kind . is_some () )),
+        |_, state| state . diffView_buffer . is_some () )),
       diffView_buffer_rerender : DiffViewBufferRerender::RefreshOnly, } );
   stream_prepared_rerenders (stream, views_state, prepared);
 }

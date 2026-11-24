@@ -148,9 +148,8 @@ fn mirror_substitute_across_skgrepo_switch_anonymizes_and_keeps_original (
         viewforest_id . clone (),
         ViewState { viewforest : tree_all . into (),
                     pids       : HashSet::new (),
-                    diffView_buffer_kind : None,
+                    diffView_buffer : None,
                     viewnode_id_record : ViewnodeIdRecord::default (),
-                    extend_at_next_rerender_all : false,
                     skgrepo_restriction_at_last_render : restriction . clone (),
                     perspective : private_perspective });
       let (mut server_stream, _client_stream) : (TcpStream, TcpStream) =
@@ -371,9 +370,8 @@ async fn skgrepo_set_switch_rerenders_views (
         ViewState {
           viewforest : Tree::new (viewforest_root_viewnode ()) . into (),
           pids       : HashSet::from ([ID::from ("active-search-hit")]),
-          diffView_buffer_kind : None,
+          diffView_buffer : None,
           viewnode_id_record : ViewnodeIdRecord::default (),
-          extend_at_next_rerender_all : false,
           skgrepo_restriction_at_last_render : restriction . clone (),
           perspective : Perspective::RootHomes, });
       let (mut server_stream, _client_stream) : (TcpStream, TcpStream) =

@@ -63,7 +63,7 @@ fn a_request_registers_its_buffer_and_the_last_close_drops_the_straddle (
       assert! ( response . contains ("(empty . t)"), "{}", response ); }
     let viewforest_id : ViewforestId = ViewforestId::ContentView ("diff-view-1" . to_string ());
     assert_eq! ( f . views_state . open_views . views . get (&viewforest_id)
-                 . and_then ( |state| state . diffView_buffer_kind ),
+                 . and_then ( |state| state . diffView_buffer_kind () ),
                  Some (DiffViewBufferKind::AllChanges) );
     assert! ( ! f . views_state . open_views . views
               . contains_key (&ViewforestId::ContentView ("diff-view-2" . to_string ())),
@@ -286,7 +286,7 @@ fn request_the_four_buffers (
       let registered : Option<DiffViewBufferKind> =
         f . views_state . open_views . views
         . get (&ViewforestId::ContentView (viewforest_id))
-        . and_then ( |state| state . diffView_buffer_kind );
+        . and_then ( |state| state . diffView_buffer_kind () );
       if expected_nonempty . contains (&diffView_buffer_kind) {
         assert! ( response . contains ("(content"), "{}", response );
         assert_eq! ( registered, Some (diffView_buffer_kind) );

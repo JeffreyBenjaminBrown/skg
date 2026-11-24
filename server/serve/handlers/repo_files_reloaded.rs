@@ -9,7 +9,7 @@
 //! holds no unsaved edits in ("rerender all views", excluding the
 //! others). Each buffer of the diff view the message names is marked
 //! so that that rerender also extends it to the changes it does not
-//! show ('ViewState::extend_at_next_rerender_all'), as the "extend
+//! show ('DiffViewBuffer::extend_at_next_rerender_all'), as the "extend
 //! diff view" request would; under a skgrepo restriction, which that
 //! request refuses, none is marked.
 //!
@@ -128,7 +128,7 @@ fn views_to_rerender (
   let selected : BTreeSet<String> = open_views . views . iter ()
     . filter ( |(_, state)|
       missed_some
-      || ( anything_reloaded && state . diffView_buffer_kind . is_some () )
+      || ( anything_reloaded && state . diffView_buffer . is_some () )
       || notices . iter () . any ( |notice|
            notice . changed_pids . iter ()
            . any ( |pid| state . pids . contains (pid) )) )
