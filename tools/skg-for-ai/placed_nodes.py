@@ -4,8 +4,9 @@ whether it asks for an editable view ('assign_placed_view_requests');
 also a merge's acquiree, looked up as a placed node is
 ('resolve_merge_acquirees')."""
 
-from full_view import headline_gnid, headline_kind, metadata_has_atom
+from full_view import headline_gnid, metadata_has_atom
 from compact_view import fetch_link_statuses_of_ids
+from views import node_occurrence_metadata
 from edited_compact_view import compact_handle_text
 
 # ============================================================
@@ -95,13 +96,10 @@ def buffer_holds_editable_occurrence (edited, headline_of_handle, pid,
       if headline . placed_pid == pid and headline . placed_requests_editable:
         return True
       continue
-    view_line = ( headline_of_handle . get ( headline . handle )
-                  if headline . handle is not None else None )
-    if ( view_line is None or view_line . metadata is None
-         or headline_kind ( view_line . metadata ) != "node"
-         or headline_gnid ( view_line . metadata ) != pid ):
+    metadata = node_occurrence_metadata (headline_of_handle, headline . handle)
+    if metadata is None or headline_gnid (metadata) != pid:
       continue
-    if ( not metadata_has_atom ( view_line . metadata, "writeProtected" )
+    if ( not metadata_has_atom (metadata, "writeProtected")
          or "editable" in headline . view_request_words () ):
       return True
   return False

@@ -16,8 +16,8 @@ from server_connection import (
   request_releasing_overPrivateText, require_response_type,
   response_field, response_text_field, response_type )
 from full_view import (
-  HEADLINE_PATTERN, headline_viewnode_id, metadata_span_of_headline,
-  parse_full_view )
+  HEADLINE_PATTERN, headline_kind, headline_viewnode_id,
+  metadata_span_of_headline, parse_full_view )
 from compact_view import (
   compact_tree_lines, fetch_link_statuses, fetch_repo_ownership,
   summary_lines )
@@ -394,6 +394,16 @@ def headlines_by_viewnode_id (parsed_view):
            for line in parsed_view
            if line . is_headline
            and headline_viewnode_id ( line . metadata ) is not None }
+
+def node_occurrence_metadata (headline_of_handle, handle):
+  """The full view's metadata of the headline HANDLE names, when that
+  headline is a node occurrence; None for no handle (None), a handle
+  the full view lacks, or a headline of another kind."""
+  view_line = headline_of_handle . get (handle)
+  if ( view_line is None or view_line . metadata is None
+       or headline_kind ( view_line . metadata ) != "node" ):
+    return None
+  return view_line . metadata
 
 def load_saved_view (path):
   """PATH is a sidecar, one of the other two files of its view, or a

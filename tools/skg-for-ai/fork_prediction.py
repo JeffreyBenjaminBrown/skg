@@ -2,8 +2,8 @@
 view forks, and where their clones go ('predicted_forks', a
 'PredictedForks'), as the server will detect them."""
 
-from full_view import (
-  headline_gnid, headline_kind, headline_node_repo, metadata_has_atom )
+from full_view import headline_gnid, headline_node_repo, metadata_has_atom
+from views import node_occurrence_metadata
 from outline_words import described_handle
 
 # ============================================================
@@ -50,12 +50,11 @@ def predicted_forks (edited, original, headline_of_handle, ownership,
     if headline . handle is None or headline . handle in seen_handles:
       continue
     seen_handles . add ( headline . handle )
-    view_line = headline_of_handle . get ( headline . handle )
-    if ( view_line is None or view_line . metadata is None
-         or headline_kind ( view_line . metadata ) != "node" ):
+    metadata = node_occurrence_metadata (headline_of_handle, headline . handle)
+    if metadata is None:
       continue
     described = described_handle ( headline . handle, headline_of_handle )
-    gnid = headline_gnid ( view_line . metadata )
+    gnid = headline_gnid (metadata)
     if "fork" in headline . view_request_words ():
       if other_changes:
         forks . error_lines . append (
@@ -66,11 +65,11 @@ def predicted_forks (edited, original, headline_of_handle, ownership,
         f"Fork: {described}, by request: a new clone of it forks it." )
       forks . gnids . append (gnid)
       continue
-    skgrepo = headline_node_repo ( view_line . metadata )
+    skgrepo = headline_node_repo (metadata)
     if ( ownership . get (skgrepo) is not False
          or not in_content_position (edited, index, headline_of_handle) ):
       continue
-    write_protected = metadata_has_atom ( view_line . metadata, "writeProtected" )
+    write_protected = metadata_has_atom (metadata, "writeProtected")
     changed = changed_parts_of_node_occurrence (
       edited, index, original, original_index_of_handle [ headline . handle ],
       headline_of_handle, write_protected )
@@ -131,9 +130,8 @@ def in_content_position (edited, index, headline_of_handle):
   parent = edited [index] . parent
   if parent is None or edited [parent] . handle is None:
     return True
-  view_line = headline_of_handle . get ( edited [parent] . handle )
-  return ( view_line is not None and view_line . metadata is not None
-           and headline_kind ( view_line . metadata ) == "node" )
+  return node_occurrence_metadata (
+    headline_of_handle, edited [parent] . handle ) is not None
 
 def changed_parts_of_node_occurrence (edited, edited_index, original,
                                       original_index, headline_of_handle,
@@ -171,11 +169,10 @@ def claiming_children_keys (outline, index, headline_of_handle):
     if child . handle is None:
       keys . append (( "new", child_index ))
       continue
-    view_line = headline_of_handle . get ( child . handle )
-    if ( view_line is not None and view_line . metadata is not None
-         and headline_kind ( view_line . metadata ) == "node"
+    metadata = node_occurrence_metadata (headline_of_handle, child . handle)
+    if ( metadata is not None
          and ( "attach" in child . claim_words () or
                ( "detach" not in child . claim_words ()
-                 and not metadata_has_atom ( view_line . metadata, "noClaim" )))):
+                 and not metadata_has_atom (metadata, "noClaim") ))):
       keys . append ( child . handle )
   return keys
