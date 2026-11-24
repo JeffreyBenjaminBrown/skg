@@ -31,6 +31,9 @@ In order, it:
 - checks the title normalizer and the fuzzy match of a new headline's
   title with a removed one's on pairs that must match, pairs that must
   not, and pairs at the thresholds;
+- reads edits of a compact view against its full view and checks
+  each report of changes exactly ('Reordered:', 'Repeated:', moves
+  between levels, and the variants of the other kinds of line);
 - renders every rendering case both clients' tests share
   ('tests/shared/herald-rendering-cases.txt') as they render it, with
   the rule table and label table pinned beside it and each case's
@@ -133,7 +136,8 @@ from harness import (
 from daemon_checks import failures_of_daemon
 from more_words_checks import failures_of_more_words
 from no_server_checks import (
-  failures_of_chains, failures_of_commit_result_text,
+  failures_of_chains, failures_of_change_report_lines,
+  failures_of_commit_result_text,
   failures_of_describe_requests, failures_of_forks_folder_claims,
   failures_of_isolated_run, failures_of_link_annotation_round_trip,
   failures_of_link_annotations, failures_of_no_default_port,
@@ -181,6 +185,7 @@ def main (argv):
 def failures_of_checks_needing_no_server ():
   return ( failures_of_isolated_run ()
            + failures_of_title_matching ()
+           + failures_of_change_report_lines ()
            + failures_of_save_envelope ()
            + failures_of_commit_result_text ()
            + failures_of_preview_support ()

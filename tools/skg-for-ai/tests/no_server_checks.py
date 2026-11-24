@@ -2,7 +2,8 @@
 perspective's names, the forks folder's claims, chains, what heralds
 mean, the save envelope, a commit's result text, the preview, no
 default port, 'python3 -I', link annotations, the title matching of
-retyped headlines, and the shared herald rendering cases."""
+retyped headlines, the report of a save's changes, and the shared
+herald rendering cases."""
 
 import json
 import os
@@ -20,6 +21,7 @@ import heralds
 import views
 import edited_compact_view
 import outline_words
+import save
 import save_dialogue
 import retyped_headlines
 import view_commands
@@ -487,6 +489,65 @@ def failures_of_reworded_pairing ():
   if errors != [ "Error: ⟨new⟩ on line 5 of the compact view carries "
                  "'delete'; it takes no other word but one 'repo:NAME'." ]:
     failures . append ( f"the '⟨new⟩' errors are {errors}" )
+  return failures
+
+# ============================================================
+# The report of a save's changes ('change_report_lines'): the kinds
+# of line no save on a scratch server reaches ('Reordered:',
+# 'Repeated:', a move between levels under one parent) and the
+# variants of the others, each edit read against one full view.
+# ============================================================
+
+CHANGE_REPORT_FULL_VIEW = (
+  "* (skg (vnid 0a) node (gnid a)) A\n"
+  "** (skg (vnid 0b) node (gnid b)) B\n"
+  "*** (skg (vnid 0c) node (gnid c)) C\n"
+  "** (skg (vnid 0d) node (gnid d)) D\n"
+  "** (skg (vnid 0e) node (gnid e)) E\n"
+  "* (skg (vnid 0f) node (gnid f)) F\n" )
+
+# (WHAT THE EDIT DOES, THE EDITED COMPACT VIEW, THE REPORT'S LINES)
+CHANGE_REPORT_CASES = [
+  ( "nothing",
+    "* A ⟨0a⟩\n** B ⟨0b⟩\n*** C ⟨0c⟩\n** D ⟨0d⟩\n** E ⟨0e⟩\n* F ⟨0f⟩\n",
+    [] ),
+  ( "C a level deeper under B, D before B, and E again under F",
+    "* A ⟨0a⟩\n** D ⟨0d⟩\n** B ⟨0b⟩\n**** C ⟨0c⟩\n** E ⟨0e⟩\n"
+    "* F ⟨0f⟩\n** E ⟨0e⟩\n",
+    [ "Moved: ⟨0c⟩ 'C', from level 3 to level 4, still under ⟨0b⟩ 'B'.",
+      "Reordered: the children of ⟨0a⟩ 'A'.",
+      "Repeated: ⟨0e⟩ 'E', again under ⟨0f⟩ 'F': a second occurrence "
+      "of the same node." ] ),
+  ( "F before A",
+    "* F ⟨0f⟩\n* A ⟨0a⟩\n** B ⟨0b⟩\n*** C ⟨0c⟩\n** D ⟨0d⟩\n** E ⟨0e⟩\n",
+    [ "Reordered: the top-level headlines." ] ),
+  ( "C under a new headline under F, and B to the top level",
+    "* A ⟨0a⟩\n** D ⟨0d⟩\n** E ⟨0e⟩\n* F ⟨0f⟩\n** New parent\n"
+    "*** C ⟨0c⟩\n* B ⟨0b⟩\n",
+    [ "Moved: ⟨0c⟩ 'C', from under ⟨0b⟩ 'B' to under the new headline "
+      "'New parent'.",
+      "Moved: ⟨0b⟩ 'B', from under ⟨0a⟩ 'A' to the top level.",
+      "New: 'New parent', under ⟨0f⟩ 'F'." ] ),
+  ( "B, with C below it, and D removed, and a new child of F with a body",
+    "* A ⟨0a⟩\n** E ⟨0e⟩\n* F ⟨0f⟩\n** Note\nbody one\nbody two\n",
+    [ "Removed: ⟨0b⟩ 'B', from under ⟨0a⟩ 'A' (and 1 headline below it).",
+      "Removed: ⟨0d⟩ 'D', from under ⟨0a⟩ 'A'.",
+      "New: 'Note', under ⟨0f⟩ 'F' (with a 2-line body)." ] ) ]
+
+def failures_of_change_report_lines ():
+  """Each edit of 'CHANGE_REPORT_CASES' is reported in exactly its
+  lines, in their order."""
+  parsed = full_view . parse_full_view (CHANGE_REPORT_FULL_VIEW)
+  headline_of_handle = views . headlines_by_viewnode_id (parsed)
+  failures = []
+  for what, compact, expected in CHANGE_REPORT_CASES:
+    reported = save . change_report_lines (
+      edited_compact_view . parse_edited_compact_view (compact),
+      edited_compact_view . outline_of_full_view (parsed),
+      headline_of_handle )
+    if reported != expected:
+      failures . append ( f"the report of '{what}' is {reported!r}, "
+                          f"not {expected!r}" )
   return failures
 
 # ============================================================
