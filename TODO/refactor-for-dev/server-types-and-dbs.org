@@ -49,22 +49,69 @@
    once spelled in 'server/from_text/strandeds.rs' and
    'server/diff_view/restore_requests.rs'. (Done by the agent of all of
    'server/'.)
+** Three functions nothing called are gone (2026-11-24)
+   'NodeEditRequest''s 'FromStr' (it read two of four requests),
+   'graphnode_from_telescope_on_disk' ('dbs/filesystem/multiple_nodes.rs'),
+   'MSV::skip_serializing'.
+** A moved-like-an-ancestor letter stands only beside a home skgrepo move
+   'ChangeFacts::home_skgrepo_move' is one 'Option<HomeSkgrepoMoveFact>'
+   ('server/types/viewnode/diff.rs'), where two options stood.
+** A view the connection starts to hold is made by one function
+   'ViewState::newly_held' and 'OpenViews::index_root_gnids'
+   ('server/types/views_state.rs'), once spelled out in 'register_view'
+   and 'update_view'.
+** Only a buffer of the diff view can be marked to extend
+   'ViewState::diffView_buffer' is one 'Option<DiffViewBuffer>' (kind and
+   'extend_at_next_rerender_all'), where a kind and a free flag stood;
+   'ViewState::diffView_buffer_kind' reads the kind.
+** What the diff view adds to a viewnode is in 'server/types/viewnode/diff.rs'
+   The change facts, processed request, 'DiffObject' and the change
+   viewnodes, with their impls, moved unchanged out of 'viewnode.rs'
+   (1700 lines to 1330); about 40 files' imports followed.
+** A viewnode's node shows its existence or its changed properties, never both
+   'DiffChange' is 'node : Option<NodeChange>' and 'rel', where
+   'node : Option<Existence>' and 'properties : bool' stood
+   ('properties' was true only when 'node' was None).
 * Candidates left, best first
-** 'server/types/viewnode.rs' (1702 lines)
-   The biggest file in the territory: the viewnode types, then their
-   impls from line ~773 ('Folder' alone ~190 lines of impl). The diff
-   facts types at its head ('ChangeFacts', 'LeavesFact', 'DiffChange',
-   'Existence', 'DiffObject', 'ProcessedRequest') and the change
-   viewnodes ('ChangeViewnode', 'ChangesetMarkerKind', 'OtherChange',
-   'PropertyMember') could be a 'viewnode/diff.rs'. Safe (a move), but
-   about 45 files import those types, most of them outside this
-   territory (diff_view, refresh, heralds, the parser, tests), so every
-   one needs an import edit; do it when no other agent works in those
-   files.
+** Put 'Folder' in 'server/types/viewnode/folder.rs'
+   'viewnode.rs' (1330 lines) still holds 'Folder', 'FolderRelation' and
+   'FORKS_FOLDER_MEMBER_ROLES' with ~300 lines of their impls. Worth it
+   for the same reason as the diff split, but less: a folder is one
+   kind of viewnode, and the file is otherwise cohesive. A pure move,
+   but about 50 files import 'Folder' from 'viewnode', so do it when no
+   other agent works in 'refresh/', 'from_text/', 'diff_view/' or the
+   tests. The script that did the diff split's imports is easy to redo:
+   parse each 'use ...viewnode::{...};', split the names, rewrite.
+** Change facts and processed requests only on kinds that carry them
+   'Viewnode::change_facts' and 'processed_request' are documented as
+   empty on a folder, the buffer root, a tombstone and 'BodyDiff', but
+   any viewnode can carry them. Moving them into the kinds would make
+   that unwritable; it touches the parser, the printer, the refresh's
+   diff-view passes and many tests. Large, and the riskiest here.
+** 'SharedRuntime::legacy_graph' mirrors 'current.graph'
+   ('server/types/env.rs'). Two stores of the same graph, both set by
+   'swap_in'; 'legacy_graph_handle' is read by the import swap-in and
+   the repo-watch reload. Tests hand 'SkgEnv::new_with_graph_handle' a
+   handle the save path then stores into directly, so the two can
+   differ in tests. Untangling it means making every writer swap
+   through the runtime. Medium work, real risk; read the save path
+   ('server/save.rs', 'prepared_update.rs') first.
+** A gnid-only vognode's warrant is never 'No'
+   ('GnidOnlyVognode::warrant'), but 'Viewnode::set_warrant' can store
+   one. A narrower type would make 'set_warrant' refuse or ignore 'No'
+   there: a behaviour question, so ask Jeff.
 ** 'tests/mutation_gate.rs' keeps a private copy of a 'From' projection
    'complete_from_rust' there duplicates 'From<&GraphnodeInRust> for
    Graphnode' ('server/types/nodes/rust.rs'). Dropping it is a test edit
-   that checks no less; small, but in the tests' territory.
+   that checks no less; small, but in the tests' territory, and the
+   rules let a test change only to follow a rename or a move.
 ** 'identities_in_nodeInstruction' ('server/save.rs')
    Every ID of a Save (pid and extra IDs) or a Delete's gnid; it could
    be a 'NodeInstruction' method beside 'gnid'. Small, little value.
+* Seen and kept
+** 'RelationRole::MENTIONER' and 'HIDER' are unreferenced
+   ('server/dbs/in_rust_graph/relation_accessors.rs'), but they are two
+   of the seven partner roles the comment above them lists as one
+   vocabulary; removing them would leave it with holes.
+** 'SkgConfig::old_readiness_marks_path' is marked TEMPORARY
+   Its removal waits on Jeff's data folders (the comment says when).
