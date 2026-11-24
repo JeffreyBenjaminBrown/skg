@@ -141,7 +141,7 @@ impl<'a> ExportGraph<'a> {
 //
 
 /// Render and write every export root reachable in `nodes` under
-/// `unrestricted`, into `output_base`. Independent of the live graph and Tantivy; does
+/// `restriction`, into `output_base`. Independent of the live graph and Tantivy; does
 /// filesystem writes only under `output_base`.
 pub fn export_to_org (
   restriction : &SkgrepoRestriction,

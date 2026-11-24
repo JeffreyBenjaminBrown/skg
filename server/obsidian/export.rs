@@ -906,7 +906,7 @@ fn render_frontmatter (
   out }
 
 //
-// Manifest and README
+// The README
 //
 
 /// The README: its properties describe the vault (the format, and
