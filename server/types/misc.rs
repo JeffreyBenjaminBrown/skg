@@ -223,13 +223,7 @@ impl<T> MSV<T> {
       *self = MSV::Specified (Vec::new ()); }
     match self {
       MSV::Specified (v) => v,
-      MSV::Unspecified => unreachable! () } }
-  /// For serde skip_serializing_if.
-  /// Skips both Unspecified and Specified([]).
-  pub fn skip_serializing (&self) -> bool {
-    match self {
-      MSV::Unspecified  => true,
-      MSV::Specified (v) => v . is_empty () } } }
+      MSV::Unspecified => unreachable! () } } }
 
 impl<T> Default for MSV<T> {
   fn default () -> Self {

@@ -15,7 +15,6 @@ use crate::dbs::in_rust_graph::relation_accessors::{
 use crate::herald_tokens::RelationshipHeralds;
 use std::collections::{BTreeSet, HashSet};
 use std::fmt;
-use std::str::FromStr;
 
 /// The diff view's change facts about one viewnode, the parts of its
 /// '(diff ...)' form: the three kinds of change ('(node ...)',
@@ -1535,22 +1534,6 @@ impl fmt::Display for NodeEditRequest {
         f, "(flag {} {})", flag . wire_name (), value),
       NodeEditRequest::StripAttribution => write! (f, "stripAttribution"),
     }} }
-
-impl FromStr for NodeEditRequest {
-  type Err = String;
-
-  fn from_str (
-    s : &str
-  ) -> Result<Self, Self::Err> {
-    match s {
-      "toDelete"    => Ok (NodeEditRequest::Delete),
-      _ => {
-        // Try to parse as "merge <id>"
-        if let Some (id_str) = s . strip_prefix ("merge ") {
-          Ok ( NodeEditRequest::NodeMerge ( ID::from (id_str) ) )
-        } else {
-          Err ( format! ( "Unknown NodeEditRequest value: {}", s ))
-        }} }} }
 
 impl fmt::Display for ViewRequest {
   fn fmt (

@@ -157,16 +157,6 @@ fn separate_illegal_telescope_sections (
         TelescopeViolation::IllegalEditToForeignNode { illegal } )); }}
   violations }
 
-/// One telescope, read fresh from disk by pid (all its sections,
-/// composed). Errors if no section exists or no section has a title.
-pub fn graphnode_from_telescope_on_disk (
-  config : &SkgConfig,
-  pid    : &ID,
-) -> io::Result<Graphnode> {
-  crate::dbs::filesystem::one_node::graphnode_from_pid_and_skgrepo (
-    config, pid . clone (),
-    & SkgrepoName::from ("(any)") ) }
-
 /// Compose each telescope (already grouped by pid; sections arrive in
 /// fold order because the caller iterated 'ordered_skgrepos').
 /// Anchors resolve through the extra-id map built from every
