@@ -63,35 +63,21 @@ fn main() -> Result<(), Box<dyn Error>> {
       print! ("{}", usage_text (&running_executable_for_user (), subcommand));
       return Ok (( )); }}
 
-  if args . len() > 1 && args[1] == "import-org-roam" {
-    init_stderr_tracing ();
-    return run_import (&args); }
-
-  if args . len() > 1 && args[1] == "export-org" {
-    init_stderr_tracing ();
-    return run_export_org (&args); }
-
-  if args . len() > 1 && args[1] == "export-obsidian" {
-    return run_export_obsidian (&args); }
-
-  if args . len() > 1 && args[1] == "import-obsidian" {
-    return run_import_obsidian (&args); }
-
-  if args . len() > 1 && args[1] == "check-obsidian-vault" {
-    return run_check_obsidian_vault (&args); }
-
-  if args . len() > 1 && [ "check-attributions", "fix-attributions",
-                           "show-forked-original" ]
-                         . contains (&args[1] . as_str ()) {
-    return run_attribution_command (&args); }
-
-  if args . len() > 1 && args[1] == "check-config" {
-    return run_check_config (&args); }
-
-  let config_path: String =
-    if args . len() > 1 { args[1] . clone() } // config from command line, if given
-    else { DEFAULT_CONFIG_PATH . to_string() }; // default config
-  run_server (&config_path) }
+  match args . get (1) . map ( |arg| arg . as_str () ) {
+    Some ("import-org-roam") => {
+      init_stderr_tracing ();
+      run_import (&args) },
+    Some ("export-org") => {
+      init_stderr_tracing ();
+      run_export_org (&args) },
+    Some ("export-obsidian")      => run_export_obsidian (&args),
+    Some ("import-obsidian")      => run_import_obsidian (&args),
+    Some ("check-obsidian-vault") => run_check_obsidian_vault (&args),
+    Some ( "check-attributions" | "fix-attributions"
+           | "show-forked-original" ) => run_attribution_command (&args),
+    Some ("check-config")         => run_check_config (&args),
+    Some (config_path) => run_server (config_path), // config from command line
+    None               => run_server (DEFAULT_CONFIG_PATH), }}
 
 /// Log to stderr only, at the level RUST_LOG names (by default
 /// "info"): what the subcommands that log use, in place of the
@@ -600,7 +586,7 @@ fn run_check_obsidian_vault (
   if ! report . problems . is_empty () { std::process::exit (1); }
   Ok (( )) }
 
-/// Set up where log output goes. Three destinations:
+/// Set up where log output goes. Four destinations:
 ///
 /// 1. Stderr (always on): human-readable lines like
 ///      2026-03-09T14:00:00 INFO Listening for Emacs connections port=1730
