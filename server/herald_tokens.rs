@@ -30,6 +30,7 @@
 //! See 'docs/heralds.org'.
 
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
+use crate::types::viewnode::RelationCounts;
 
 /// Which side of a node a relation fact is on: 'In' = "N nodes
 /// RELATION it"; 'Out' = "it RELATIONs N nodes".
@@ -66,7 +67,6 @@ impl BirthFact {
         ancestor_generation ),
       None => format! ( "({} {})",
         self . relation . relation_name (), self . side . wire_name () ), } } }
-use crate::types::viewnode::RelationCounts;
 
 /// Per-relation, per-side ancestor generations of the flags (1 = the
 /// viewparent, 2 = grandparent, ...). Transient: computed in the
@@ -117,6 +117,33 @@ fn ancestors_sexp (
   let nums : Vec<String> = g . iter () . map ( |n| n . to_string () ) . collect ();
   Some ( format! ("(ancestors {})", nums . join (" ")) ) }
 
+/// `COUNT (ancestors GEN...)`, the ancestors omitted when there are
+/// none: how a side, or a subset of one, begins.
+fn count_and_ancestors (
+  count : usize,
+  flags : &[usize],
+) -> Vec<String> {
+  let mut parts : Vec<String> = vec! [ count . to_string () ];
+  if let Some (a) = ancestors_sexp (flags) { parts . push (a); }
+  parts }
+
+/// `(HEAD PART...)`, or None when there are no parts.
+fn form (
+  head  : &str,
+  parts : Vec<String>,
+) -> Option<String> {
+  ( ! parts . is_empty () )
+    . then ( || format! ("({} {})", head, parts . join (" ")) ) }
+
+/// `(KEY (in ...) (out ...))` of the sides present, or None when
+/// neither is.
+fn relation_form (
+  key : &str,
+  inb : Option<String>,
+  out : Option<String>,
+) -> Option<String> {
+  form ( key, inb . into_iter () . chain (out) . collect () ) }
+
 /// Which in-sides count a note of the user's graph ('docs/glossary.org',
 /// "integrated, the user's graph, kept elsewhere"): a note homed in an
 /// owned skgrepo, which the skgrepo restriction shows by a record it
@@ -146,8 +173,7 @@ fn side_sexp (
   users_graph : bool,
 ) -> Option<String> {
   if count == 0 && flags . is_empty () { return None; }
-  let mut parts : Vec<String> = vec! [ count . to_string () ];
-  if let Some (a) = ancestors_sexp (flags) { parts . push (a); }
+  let mut parts : Vec<String> = count_and_ancestors (count, flags);
   if users_graph { parts . push (USERS_GRAPH_ATOM . to_string ()); }
   Some ( format! ("({} {})", side, parts . join (" ")) ) }
 
@@ -163,11 +189,7 @@ fn relation_sexp (
 ) -> Option<String> {
   let inb : Option<String> = side_sexp ("in",  in_count,  in_flags, in_users_graph);
   let out : Option<String> = side_sexp ("out", out_count, out_flags, false);
-  if inb . is_none () && out . is_none () { return None; }
-  let mut inner : Vec<String> = Vec::new ();
-  if let Some (s) = inb { inner . push (s); }
-  if let Some (s) = out { inner . push (s); }
-  Some ( format! ("({} {})", key, inner . join (" ")) ) }
+  relation_form (key, inb, out) }
 
 fn contains_sexp (
   counts                : &RelationCounts,
@@ -179,21 +201,15 @@ fn contains_sexp (
     "in", counts . containers, &flags . contains_in, contains_it_elsewhere);
   let out : Option<String> = if let Some (numerator) = unintegrated {
     assert! (numerator <= counts . contents);
-    let mut facts : Vec<String> = vec![counts . contents . to_string ()];
-    if let Some (a) = ancestors_sexp (&flags . contains_out) {
-      facts . push (a); }
-    let mut subset : Vec<String> = vec![numerator . to_string ()];
-    if let Some (a) = ancestors_sexp (&flags . contents_unintegrated_out) {
-      subset . push (a); }
+    let mut facts : Vec<String> =
+      count_and_ancestors (counts . contents, &flags . contains_out);
+    let subset : Vec<String> =
+      count_and_ancestors (numerator, &flags . contents_unintegrated_out);
     facts . push (format! ("(unintegrated {})", subset . join (" ")));
     Some (format! ("(out {})", facts . join (" ")))
   } else {
     side_sexp ("out", counts . contents, &flags . contains_out, false) };
-  if inb . is_none () && out . is_none () { return None; }
-  let mut sides : Vec<String> = Vec::new ();
-  if let Some (s) = inb { sides . push (s); }
-  if let Some (s) = out { sides . push (s); }
-  Some (format! ("(contains {})", sides . join (" "))) }
+  relation_form ("contains", inb, out) }
 
 /// The linksTo relation reports the substantive inbound subset and
 /// distinct resolved outbound targets. All counts are complete facts.
@@ -209,19 +225,12 @@ fn links_sexp (
   let inb : Option<String> = if total == 0 && in_flags . is_empty () {
     None
   } else {
-    let mut parts : Vec<String> = vec! [ total . to_string () ];
-    if let Some (a) = ancestors_sexp (in_flags) { parts . push (a); }
-    let mut subset : Vec<String> = vec! [substantive . to_string ()];
-    if let Some (a) = ancestors_sexp (substantive_flags) {
-      subset . push (a); }
+    let mut parts : Vec<String> = count_and_ancestors (total, in_flags);
+    let subset : Vec<String> = count_and_ancestors (substantive, substantive_flags);
     parts . push (format! ("(substantive {})", subset . join (" ")));
     Some ( format! ("(in {})", parts . join (" ")) ) };
   let out : Option<String> = side_sexp ("out", targets, out_flags, false);
-  if inb . is_none () && out . is_none () { return None; }
-  let mut inner : Vec<String> = Vec::new ();
-  if let Some (s) = inb { inner . push (s); }
-  if let Some (s) = out { inner . push (s); }
-  Some ( format! ("(linksTo {})", inner . join (" ")) ) }
+  relation_form ("linksTo", inb, out) }
 
 /// The three semantic forms of a node's relationship heralds, each
 /// None when it has nothing to say.
@@ -255,9 +264,6 @@ pub fn relationship_heralds_sexp (
   unintegrated : Option<usize>,
   users_graph  : &UsersGraphMembers,
 ) -> RelationshipHeralds {
-  let form = |head : &str, parts : Vec<String>| -> Option<String> {
-    ( ! parts . is_empty () )
-      . then ( || format! ("({} {})", head, parts . join (" ")) ) };
   let mut parts : Vec<String> = Vec::new ();
   if let Some (s) = contains_sexp (
     counts, flags, unintegrated, users_graph . contains_it_elsewhere)
