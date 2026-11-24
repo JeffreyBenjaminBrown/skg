@@ -398,7 +398,7 @@ describe('skg.heralds', function ()
     shows_after(home, metadata.strip_attribution, 'request:strip attribution')
     shows_after(home, function () metadata.set_merge_request('acquiree') end,
                 'merge:acquiree')
-    shows_after(home, metadata.detach, 'detach')
+    shows_after(home, require('skg.detach_attach').detach, 'detach')
     shows_after(home, function ()
       metadata.write_edit_request(sexpr.read('(flag noSearchMatching true)'),
                                   'node') end,

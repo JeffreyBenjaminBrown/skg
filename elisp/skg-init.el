@@ -56,6 +56,7 @@
 ;;;
 ;;; Editing nodes and their metadata:
 ;;; - 'skg-metadata.el': read and edit a headline's (skg ...) metadata.
+;;; - 'skg-detach-attach.el': take a headline out of its parent's list.
 ;;; - 'skg-modify-graph.el': swap a branch and a link; biggest branch.
 ;;; - 'skg-request-relRepo-info.el': choose a relationship's relRepo.
 ;;; - 'skg-request-flag-state.el': stage a node's noSearchMatching flag.

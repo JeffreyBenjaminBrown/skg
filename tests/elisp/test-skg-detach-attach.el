@@ -9,7 +9,7 @@
                              (file-name-directory load-file-name)))
 (require 'ert)
 (require 'org)
-(require 'skg-metadata)
+(require 'skg-detach-attach)
 (require 'skg-keymaps-and-aliases)
 
 (defun test-skg-detach-attach--run (text line command)

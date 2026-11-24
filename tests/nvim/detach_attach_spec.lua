@@ -1,11 +1,12 @@
 -- Mirrors tests/elisp/test-skg-detach-attach.el: under a parent that
--- reads claims, skg.metadata.detach (<localleader>st) writes 'noClaim'
--- on the headline at point and skg.metadata.attach (<localleader>sa)
+-- reads claims, skg.detach_attach.detach (<localleader>st) writes 'noClaim'
+-- on the headline at point and skg.detach_attach.attach (<localleader>sa)
 -- removes it. Both refuse under a parent that reads no claims,
 -- say so when there is nothing to do, and never save.
 
 local helpers = dofile(
   debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')
+local detach_attach = require('skg.detach_attach')
 local keymaps = require('skg.keymaps')
 local metadata = require('skg.metadata')
 
@@ -14,7 +15,7 @@ local buffer_text = helpers.buffer_text
 
 local editable_parent = '* (skg node (gnid p) (skgRepos (nodeRepo r))) p'
 
-describe('skg.metadata detach and attach', function ()
+describe('skg.detach_attach detach and attach', function ()
   local real_notify
   local notified
 
@@ -33,7 +34,7 @@ describe('skg.metadata detach and attach', function ()
   it('detach writes noClaim', function ()
     buffer_with(editable_parent
       .. '\n** (skg node (gnid c) (skgRepos (nodeRepo r))) c', 2)
-    metadata.detach()
+    detach_attach.detach()
     assert.are.equal('** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim) c',
                      metadata.line_text(2))
     assert.is_truthy(notified[1]:match('^Detached'))
@@ -42,7 +43,7 @@ describe('skg.metadata detach and attach', function ()
   it('attach removes noClaim', function ()
     buffer_with(editable_parent
       .. '\n** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim) c', 2)
-    metadata.attach()
+    detach_attach.attach()
     assert.are.equal('** (skg node (gnid c) (skgRepos (nodeRepo r))) c',
                      metadata.line_text(2))
     assert.is_truthy(notified[1]:match('^Attached'))
@@ -52,12 +53,12 @@ describe('skg.metadata detach and attach', function ()
      .. ' puts an unwarranted child', function ()
     buffer_with(editable_parent
       .. '\n** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim) c', 2)
-    metadata.attach()
+    detach_attach.attach()
     vim.api.nvim_buf_delete(vim.api.nvim_get_current_buf(), { force = true })
     buffer_with(editable_parent
       .. '\n** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim'
       .. ' (view noWarrant)) c', 2)
-    metadata.attach()
+    detach_attach.attach()
     assert.are.same({
       "Attached: the detachment is cancelled; the next save keeps this"
         .. " headline in its parent's list.",
@@ -67,7 +68,7 @@ describe('skg.metadata detach and attach', function ()
 
   it('detach gives a headline without metadata the node atom', function ()
     buffer_with(editable_parent .. '\n** a typed child', 2)
-    metadata.detach()
+    detach_attach.detach()
     assert.are.equal('** (skg node noClaim) a typed child',
                      metadata.line_text(2))
   end)
@@ -76,7 +77,7 @@ describe('skg.metadata detach and attach', function ()
     buffer_with(editable_parent
       .. '\n** (skg forksFolder)'
       .. '\n*** (skg node (gnid s) (skgRepos (nodeRepo r))) s', 3)
-    metadata.detach()
+    detach_attach.detach()
     assert.are.equal(
       '*** (skg node (gnid s) (skgRepos (nodeRepo r)) noClaim) s',
       metadata.line_text(3))
@@ -89,7 +90,7 @@ describe('skg.metadata detach and attach', function ()
         { editable_parent .. '\n** (skg hiderFolder)'
           .. '\n*** (skg node (gnid s) (skgRepos (nodeRepo r)) noClaim) s', 3 },
         { editable_parent, 1 } }) do
-      for _, command in ipairs({ metadata.detach, metadata.attach }) do
+      for _, command in ipairs({ detach_attach.detach, detach_attach.attach }) do
         buffer_with(case[1], case[2])
         local ok, err = pcall(command)
         assert.is_false(ok)
@@ -104,9 +105,9 @@ describe('skg.metadata detach and attach', function ()
   it('both say so on a no-op, changing nothing', function ()
     for _, case in ipairs({
         { '** (skg node (gnid c) (skgRepos (nodeRepo r))) c',
-          metadata.attach, 'nothing to attach' },
+          detach_attach.attach, 'nothing to attach' },
         { '** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim) c',
-          metadata.detach, 'nothing to detach' } }) do
+          detach_attach.detach, 'nothing to detach' } }) do
       local text = editable_parent .. '\n' .. case[1]
       buffer_with(text, 2)
       notified = {}
@@ -120,7 +121,7 @@ describe('skg.metadata detach and attach', function ()
 
   it('refuses a kind that claims nothing', function ()
     buffer_with(editable_parent .. '\n** (skg aliasFolder)', 2)
-    local ok, err = pcall(metadata.detach)
+    local ok, err = pcall(detach_attach.detach)
     assert.is_false(ok)
     assert.is_truthy(tostring(err):match('claims no membership'))
   end)
@@ -131,6 +132,7 @@ describe('skg.metadata detach and attach', function ()
       bound[binding[1]] = binding[2] end
     assert.are.equal('Detach', bound.st)
     assert.are.equal('Attach', bound.sa)
+    assert.are.equal('skg.detach_attach', keymaps.commands.Detach.module)
     assert.are.equal('detach', keymaps.commands.Detach.fn)
     assert.are.equal('attach', keymaps.commands.Attach.fn)
   end)
@@ -144,7 +146,7 @@ describe('skg.metadata detach and attach', function ()
     local parent = sexpr.read('(skg forksFolder)')
     local grandparent = sexpr.read('(skg node (gnid n) (skgRepos (nodeRepo r)))')
     local function pending (text)
-      return metadata.pending_detachment_p(sexpr.read(text), parent, grandparent)
+      return detach_attach.pending_detachment_p(sexpr.read(text), parent, grandparent)
     end
     assert.is_true(pending('(skg node (gnid e) noClaim writeProtected'
       .. ' (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2))))'))

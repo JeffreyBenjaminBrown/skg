@@ -11,6 +11,7 @@
 
 local change_facts = require('skg.change_facts')
 local client = require('skg.client')
+local detach_attach = require('skg.detach_attach')
 local metadata = require('skg.metadata')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
@@ -34,7 +35,7 @@ function M.request_at_line (line_number)
   if not split or split.metadata == '' then
     error('This headline carries no skg metadata', 0) end
   local text = split.metadata
-  if metadata.pending_detachment_in_lines(lines, headline) then
+  if detach_attach.pending_detachment_in_lines(lines, headline) then
     text = text:sub(1, -2) .. ' pendingDetachment)' end
   local request = {
     sexpr.pair(sexpr.symbol('request'), 'describe heralds'),

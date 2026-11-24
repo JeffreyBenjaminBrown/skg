@@ -6,9 +6,9 @@
 ;;; after its stars, and the commands that are only such an edit, each
 ;;; asking the next save to do something, none saving: 'skg-delete'
 ;;; (C-c <backspace>; with a prefix argument 'skg-delete-recursive'),
-;;; 'skg-strip-attribution', 'skg-detach' (C-c s t) and 'skg-attach'
-;;; (C-c s a), 'skg-set-repo' (C-c s s) and 'skg-set-repo-recursive'
-;;; (C-c s S), and 'skg-set-merge-request' (C-c s m). Also
+;;; 'skg-strip-attribution', 'skg-set-repo' (C-c s s) and
+;;; 'skg-set-repo-recursive' (C-c s S), and 'skg-set-merge-request'
+;;; (C-c s m). Also
 ;;; 'skg-view-without-metadata' (C-c v w: the region, metadata
 ;;; stripped, in a new buffer), 'skg-beginning-of-line' (C-a: line
 ;;; start or title start), and 'skg--around-org-todo', advice that
@@ -20,12 +20,15 @@
 ;;; ('skg-sexpr-dsl-for-edits.el') into it, each part it adds landing
 ;;; where the server writes it; 'skg--write-edit-request' sets its edit
 ;;; request, and 'skg--metadata-with-processed-request' its processed
-;;; request (for 'skg-processed.el'); 'skg--pending-detachment-p' tells
-;;; the heralds a 'noClaim' child leaves its parent's list at the next
-;;; save; 'skg-strip-fork-requests-in-buffer' serves the save's fork
+;;; request (for 'skg-processed.el');
+;;; 'skg--ancestor-headline-starts-on-line' and
+;;; 'skg--descendant-headline-starts-on-line' find the headlines around
+;;; one; 'skg-strip-fork-requests-in-buffer' serves the save's fork
 ;;; confirmation.
 ;;;
-;;; Elsewhere: reading the '(diff ...)' change facts is
+;;; Elsewhere: detaching and attaching ('skg-detach', 'skg-attach') and
+;;; the pending detachment the heralds draw are
+;;; 'skg-detach-attach.el's; reading the '(diff ...)' change facts is
 ;;; 'skg-change-facts.el's; the diff view's restore requests
 ;;; ('skg-restore-deleted-node', 'skg-restore-removed-membership') are
 ;;; 'skg-restore-requests.el's; the relRepo gestures ('skg-set-relRepo',
@@ -96,66 +99,6 @@ save; call `skg-request-save-buffer' afterward."
     (user-error "Not on a headline"))
   (skg--write-edit-request 'stripAttribution 'node)
   (message "The attribution goes when you save the buffer."))
-
-;;; Detach and attach
-;;; Under a parent that reads claims, to detach a child is to write
-;;; 'noClaim' on it, so that the next save takes it out of the
-;;; parent's list; to attach it is to remove the atom, so that the
-;;; next save puts it in ('docs/glossary.org', "claims membership").
-
-(defun skg-detach ()
-  "Write 'noClaim' on the headline at point, so that the next save
-takes it out of its parent's list. Refuses a headline whose parent
-reads no claims (`skg--reads-claims-p'), and one that claims
-nothing already. Does not save; call `skg-request-save-buffer'
-afterward."
-  (interactive)
-  (message "%s" (skg--set-claim nil)))
-
-(defun skg-attach ()
-  "Remove 'noClaim' from the headline at point, so that the next save
-puts it in its parent's list, or, on a pending detachment
-\(`skg--pending-detachment-p'), keeps it there. Refuses a headline whose parent reads
-no claims (`skg--reads-claims-p'), and one that claims
-membership already. Does not save; call `skg-request-save-buffer'
-afterward."
-  (interactive)
-  (message "%s" (skg--set-claim t)))
-
-(defun skg--set-claim (claims)
-  "Make the headline at point claim membership of its parent's list
-when CLAIMS is non-nil, else claim nothing, by removing or writing
-'noClaim'. Returns the message saying what the next save will do, or
-that nothing changed. Signals `user-error' off a headline, on a
-headline whose kind cannot carry 'noClaim', and under a parent that
-reads no claims."
-  (unless (org-at-heading-p)
-    (user-error "Not on a headline"))
-  (let* ((verb (if claims "attach" "detach"))
-         (metadata-sexp (skg--metadata-sexp-at-point-or-nil))
-         (kind (skg-metadata-fields-kind-of-sexp (or metadata-sexp '(skg))))
-         (ancestors (skg--ancestor-metadata-sexps-on-line 2)))
-    (unless (member "noClaim" (skg-metadata-fields-field-names kind))
-      (user-error "Cannot %s: a headline of this kind (%s) claims no membership"
-                  verb (alist-get 'kind kind)))
-    (unless (skg--reads-claims-p (nth 0 ancestors) (nth 1 ancestors))
-      (user-error "Cannot %s: the parent reads no claims (it is write-protected, or no editable node), so no child claims membership of it"
-                  verb))
-    (cond ((eq claims (skg--claims-membership-p metadata-sexp))
-           (if claims
-               "This headline claims membership already; nothing to attach."
-             "This headline claims nothing already; nothing to detach."))
-          (claims
-           (let ((pending (skg--pending-detachment-p
-                           metadata-sexp (nth 0 ancestors) (nth 1 ancestors))))
-             (skg-edit-metadata-at-point '(skg (DELETE noClaim)))
-             (if pending
-                 "Attached: the detachment is cancelled; the next save keeps this headline in its parent's list."
-               "Attached: the next save puts this headline in its parent's list.")))
-          (t
-           (skg-edit-metadata-at-point
-            (if metadata-sexp '(skg noClaim) '(skg node noClaim)))
-           "Detached: the next save takes this headline out of its parent's list."))))
 
 (defun skg-view-without-metadata ()
   "Copy the active region to a new org buffer, stripping skg metadata.
@@ -331,7 +274,7 @@ Does not save; call `skg-request-save-buffer' afterward."
 ;;; Folders and removed relationships, which the diff view's
 ;;; restore requests ('skg-restore-requests.el') and change facts
 ;;; ('skg-change-facts.el') read, as do the heralds and the pending
-;;; detachment below.
+;;; detachment ('skg-detach-attach.el').
 
 (defun skg--relationship-removed-p (metadata-sexp)
   "Non-nil when METADATA-SEXP's '(diff ...)' says its relationship was
@@ -365,64 +308,7 @@ in 'shared/metadata-fields.json'), else nil."
                  (cdr metadata-sexp))))
 
 
-;;; A pending detachment
-;;; A child the user marked 'noClaim' under an editable parent stays
-;;; in the buffer but leaves the parent's list at the next save. Until
-;;; then it is warranted and claims nothing, which no part of its own
-;;; metadata says, so the heralds ask here and render it as a request.
-
-(defun skg--pending-detachment-p (metadata-sexp parent-sexp grandparent-sexp)
-  "Non-nil when METADATA-SEXP, under a parent with PARENT-SEXP whose own
-parent has GRANDPARENT-SEXP, is a pending detachment: it carries
-'noClaim', the graph warrants it, and its parent is editable. In a
-forks folder, where a forker the viewparent does not fork claims
-nothing too, it must also be a note the viewparent still forks
-\(`skg--forked-by-its-folders-viewparent-p'): a detached forkee or
-mutual."
-  (and (consp metadata-sexp)
-       (memq 'noClaim (cdr metadata-sexp))
-       (skg--warranted-by-the-graph-p metadata-sexp)
-       (skg--reads-claims-p parent-sexp grandparent-sexp)
-       (or (not (eq (skg--folder-atom parent-sexp) 'forksFolder))
-           (skg--forked-by-its-folders-viewparent-p metadata-sexp))))
-
-(defun skg--forked-by-its-folders-viewparent-p (metadata-sexp)
-  "Non-nil when METADATA-SEXP, a member of a folder, names its folder's
-viewparent (ancestor generation 2) among the notes forking it:
-'(view (rels (forks (in N (ancestors ... 2 ...)))))'."
-  (let ((in-side (skg-sexp-cdr-at-path metadata-sexp '(skg view rels forks in))))
-    (memq 2 (cdr (assq 'ancestors in-side)))))
-
-(defun skg--warranted-by-the-graph-p (metadata-sexp)
-  "Non-nil unless METADATA-SEXP's '(view ...)' carries 'noWarrant' or
-'ghostWarrant', or its '(diff ...)' a '(rel removed)': what HEAD alone
-warrants is no detachment."
-  (let ((view (cdr (assq 'view (cdr metadata-sexp)))))
-    (not (or (memq 'noWarrant view)
-             (memq 'ghostWarrant view)
-             (skg--relationship-removed-p metadata-sexp)))))
-
-(defun skg--reads-claims-p (parent-sexp grandparent-sexp)
-  "Non-nil when a parent with PARENT-SEXP, whose own parent has
-GRANDPARENT-SEXP, reads its children's claims: a node that is not
-write-protected, or a folder 'shared/herald-styles.json' does not list
-as write-protected whose viewparent is such a node."
-  (let ((folder (skg--folder-atom parent-sexp)))
-    (if folder
-        (and (not (member (symbol-name folder)
-                          (skg-shared-folder-heralds 'write_protected)))
-             (skg--editable-occurrence-sexp-p grandparent-sexp))
-      (skg--editable-occurrence-sexp-p parent-sexp))))
-
-(defun skg--pending-detachment-at-point-p ()
-  "`skg--pending-detachment-p' of the headline on the line at point.
-Reads headline levels by their stars, so it works in any buffer, and
-looks for the parents only of a headline carrying 'noClaim'."
-  (let ((metadata (skg--metadata-sexp-at-point-or-nil)))
-    (when (memq 'noClaim (cdr-safe metadata))
-      (let ((ancestors (skg--ancestor-metadata-sexps-on-line 2)))
-        (skg--pending-detachment-p metadata (nth 0 ancestors)
-                                   (nth 1 ancestors))))))
+;;; The headlines around a headline, read by their stars
 
 (defun skg--ancestor-metadata-sexps-on-line (count)
   "The metadata of the COUNT nearest ancestor headlines of the headline

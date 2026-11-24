@@ -47,7 +47,8 @@
 ;;; Code:
 
 (require 'cl-lib)
-(require 'skg-metadata) ;; for skg--pending-detachment-at-point-p
+(require 'skg-metadata)
+(require 'skg-detach-attach) ;; for skg--pending-detachment-at-point-p
 (require 'skg-change-facts) ;; for skg--folder-change-processed-at-point
 (require 'skg-sexpr-search)
 (require 'skg-shared)

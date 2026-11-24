@@ -126,6 +126,7 @@ the old one open beside the one it makes on its next request."
      skg-lens
      skg-lock-buffers
      skg-metadata
+     skg-detach-attach
      skg-change-facts
      skg-restore-requests
      skg-modify-graph

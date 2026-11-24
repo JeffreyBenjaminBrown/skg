@@ -19,6 +19,7 @@
 (require 'org)
 (require 'skg-length-prefix)
 (require 'skg-metadata)
+(require 'skg-detach-attach)
 (require 'skg-change-facts)
 
 (defconst skg-describe-buffer-name "*skg describe*"

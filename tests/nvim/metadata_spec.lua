@@ -6,6 +6,7 @@
 local helpers = dofile(
   debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')
 local compare = require('skg.sexpr.compare')
+local detach_attach = require('skg.detach_attach')
 local metadata = require('skg.metadata')
 local picker = require('skg.picker')
 local relRepo_info = require('skg.relRepo_info')
@@ -326,9 +327,9 @@ describe('skg.metadata commands', function ()
       { 'the flag stamp beside a processed request', ' (editRequest (processed node))',
         function () flag._apply(2, true, false) end,
         ' (editRequest (flag noSearchMatching true) (processed node))' },
-      { 'detach', '', metadata.detach, ' noClaim' },
+      { 'detach', '', detach_attach.detach, ' noClaim' },
       { 'detach beside a merge', ' (editRequest (merge y))',
-        metadata.detach, ' noClaim (editRequest (merge y))' } }
+        detach_attach.detach, ' noClaim (editRequest (merge y))' } }
     local real_notify = vim.notify
     vim.notify = function () end
     local ok, err = pcall(function ()

@@ -61,6 +61,12 @@ local function change_facts ()
   return require('skg.change_facts')
 end
 
+---skg.detach_attach, required late, since it requires skg.metadata.
+---@return table
+local function detach_attach ()
+  return require('skg.detach_attach')
+end
+
 M.namespace = vim.api.nvim_create_namespace('skg-heralds')
 
 -- The placeholder token the server's `rels` and `props` rules emit
@@ -542,7 +548,7 @@ end
 ---SEXP, a headline's metadata, as the lens reads it: its
 ---'repoBoundary' labeled (M.with_repoBoundary_label), and, when
 ---PENDING_DETACHMENT says it is a pending detachment
----(skg.metadata.pending_detachment_p), the atom 'pendingDetachment'
+---(skg.detach_attach.pending_detachment_p), the atom 'pendingDetachment'
 ---appended, which the rule table renders as a request.
 ---@param sexp any
 ---@param pending_detachment boolean|nil
@@ -723,7 +729,7 @@ end
 ---depends on its members' metadata
 ---(skg.change_facts.folder_change_processed_in_lines),
 ---and a 'noClaim' headline's on its parents'
----(skg.metadata.pending_detachment_in_lines), read from LINES, BUF's
+---(skg.detach_attach.pending_detachment_in_lines), read from LINES, BUF's
 ---lines, when given.
 ---@param buf integer
 ---@param row integer
@@ -745,7 +751,7 @@ function M.apply_to_line (buf, row, lines)
       buffer_lines(), row + 1) end
   local pending_detachment = false
   if line:find('noClaim', 1, true) then
-    pending_detachment = metadata().pending_detachment_in_lines(
+    pending_detachment = detach_attach().pending_detachment_in_lines(
       buffer_lines(), row + 1) end
   local chunks = M.chunks_from_metadata(
     line:sub(start_index, end_index), folder_change, pending_detachment)

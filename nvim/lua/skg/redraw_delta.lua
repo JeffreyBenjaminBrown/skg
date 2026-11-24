@@ -202,7 +202,7 @@ end
 ---(change_facts.folder_change_processed_in_lines; M.watch_buffer does this
 ---for an edit), and the headlines one or two levels below it, since a
 ---pending detachment reads its parent and grandparent
----(metadata.pending_detachment_in_lines).
+---(skg.detach_attach.pending_detachment_in_lines).
 ---@param buf integer
 ---@param indices integer[]
 function M.reherald_after_rewrites (buf, indices)
