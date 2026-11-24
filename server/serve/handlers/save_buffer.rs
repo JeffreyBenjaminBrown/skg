@@ -392,17 +392,15 @@ pub fn handle_save_buffer_request (
           Err (err) =>
             send_save_refusal_of_pipeline_error (
               stream, &err, &save_point_position ), }}; }
-    (Err (err), _) if preview =>
-      send_preview_refusal (
-        stream,
-        vec! [ format! ( "NOTHING WAS SAVED\n\nError reading save payload: {}", err ) ],
-        Vec::new () ),
     (Err (err), _) => {
       let error_msg : String =
         format! ("NOTHING WAS SAVED\n\nError reading save payload: {}", err );
-      tracing::error! ( "{}", error_msg );
-      send_save_refusal (
-        stream, &error_msg, &[], &save_point_position ); }} }
+      if preview {
+        send_preview_refusal (stream, vec! [ error_msg ], Vec::new ());
+      } else {
+        tracing::error! ( "{}", error_msg );
+        send_save_refusal (
+          stream, &error_msg, &[], &save_point_position ); }}} }
 
 /// Send the early broad lock before reading the buffer, so the client's
 /// one-shot save-lock handler always fires exactly once and balances its
@@ -429,43 +427,42 @@ fn send_preview_refusal_of_pipeline_error (
   stream : &mut TcpStream,
   err    : &Box<dyn Error>,
 ) {
-  let (errors, warnings) : (Vec<String>, Vec<String>) =
-    match err . downcast_ref::<SaveError>() {
-      Some (save_error) => (
-        vec! [ format_save_error_as_org (save_error) ],
-        match save_error {
-          SaveError::BufferValidationErrors { warnings, .. } =>
-            warnings . clone (),
-          _ => Vec::new (), } ),
-      None => ( vec! [ format! (
-        "Error processing buffer content: {}", err ) ],
-                Vec::new () ), };
-  send_preview_refusal (stream, errors, warnings); }
+  let (error, warnings) : (String, Vec<String>) =
+    error_and_warnings_of_pipeline_error (err);
+  send_preview_refusal (stream, vec! [ error ], warnings); }
 
-/// Refuse a save the pipeline failed: a 'SaveError' formatted for the
-/// client, with its warnings; any other error logged and sent as it reads.
+/// Refuse a save the pipeline failed, logging an error that is not a
+/// 'SaveError'.
 fn send_save_refusal_of_pipeline_error (
   stream              : &mut TcpStream,
   err                 : &Box<dyn Error>,
   save_point_position : &Option<SavePointPosition>,
 ) {
-  if let Some (save_error) = err . downcast_ref::<SaveError>() {
-    // Warnings always accompany errors (decided 2026-06-12):
-    // a failed validation carries the parse-time warnings it
-    // collected before aborting.
-    let warnings : &[String] = match save_error {
-      SaveError::BufferValidationErrors { warnings, .. } =>
-        warnings,
-      _ => &[], };
-    send_save_refusal (
-      stream, & format_save_error_as_org (save_error),
-      warnings, save_point_position );
-  } else {
-    let error_msg : String =
-      format!("Error processing buffer content: {}", err);
-    tracing::error!("{}", error_msg);
-    send_save_refusal (
-      stream, &error_msg, &[], save_point_position ); }}
+  let (error, warnings) : (String, Vec<String>) =
+    error_and_warnings_of_pipeline_error (err);
+  if err . downcast_ref::<SaveError>() . is_none () {
+    tracing::error!("{}", error); }
+  send_save_refusal (
+    stream, &error, &warnings, save_point_position ); }
+
+/// What the client is told of an error the pipeline failed with: a
+/// 'SaveError' formatted for the client, with its warnings; any other
+/// error as it reads, with none.
+fn error_and_warnings_of_pipeline_error (
+  err : &Box<dyn Error>,
+) -> (String, Vec<String>) {
+  match err . downcast_ref::<SaveError>() {
+    Some (save_error) => (
+      format_save_error_as_org (save_error),
+      match save_error {
+        // Warnings always accompany errors (decided 2026-06-12):
+        // a failed validation carries the parse-time warnings it
+        // collected before aborting.
+        SaveError::BufferValidationErrors { warnings, .. } =>
+          warnings . clone (),
+        _ => Vec::new (), } ),
+    None => ( format! ( "Error processing buffer content: {}", err ),
+              Vec::new () ), } }
 
 /// Send the answer to a save the pipeline finished: a preview's,
 /// a confirmation the save asks for (each checked in this order),
