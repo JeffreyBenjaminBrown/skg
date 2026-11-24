@@ -203,7 +203,7 @@ async fn test_child_of_writeProtected_occurrence_inherits_its_gnid_skgrepo (
 /// Regression: a forkee
 /// pasted from the link stack arrives as a bare id under a
 /// 'forksFolder' non-vognode, with no skgrepo.
-/// 'inherit_skgrepo_from_nearest_occurrence_ancestor_if_possible'
+/// 'skgrepo_of_nearest_occurrence_ancestor'
 /// would give it the recorder's skgrepo; the parse must resolve the
 /// node's own from the graph by id instead.
 /// Before the fix this node stayed repoless and the save was refused

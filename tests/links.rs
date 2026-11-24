@@ -1,4 +1,4 @@
-// Tests for server/links.rs
+// Tests for server/types/links.rs
 
 use skg::types::links::{
   links_from_node,

@@ -1,4 +1,4 @@
-;;; test-skg-goto-biggest-branch.el --- Tests for skg-goto-biggest-branch
+;;; test-skg-biggest-branch.el --- Tests for skg-goto-biggest-branch
 
 (load-file (expand-file-name "../../elisp/skg-test-utils.el"
                              (file-name-directory load-file-name)))

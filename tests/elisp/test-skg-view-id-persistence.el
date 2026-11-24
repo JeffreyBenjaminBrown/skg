@@ -1,4 +1,4 @@
-;;; test-skg-view-id.el --- Tests for skg-view-id permanent-local behavior
+;;; test-skg-view-id-persistence.el --- Tests for skg-view-id permanent-local behavior
 
 (load-file (expand-file-name "../../elisp/skg-test-utils.el"
                              (file-name-directory load-file-name)))

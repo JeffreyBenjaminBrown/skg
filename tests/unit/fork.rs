@@ -1,7 +1,7 @@
 // Unit tests for fork repo-inference. Wired into the lib's test
 // build from server/from_text/fork.rs via #[path].
 //
-// The rule under test ('owned_ancestor_repos_for_foreign_vognodes'):
+// The rule under test ('owned_ancestor_skgrepos_for_foreign_vognodes'):
 // a foreign node's clone inherits the skgrepo of its nearest vognode
 // ancestor, recorded only if that ancestor is an owned occurrence.
 // The walk skips non-vognodes (folders) but stops at the first vognode -- it
