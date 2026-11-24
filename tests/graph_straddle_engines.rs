@@ -17,7 +17,7 @@ use skg::types::nodes::complete::{Graphnode, empty_graphnode};
 use skg::types::viewnode::{
   Folder, Viewnode, ViewnodeKind, Vognode, mk_editable_viewnode,
   viewforest_root_viewnode, viewnode_of};
-use skg::types::viewnode::diff::{DiffChange, Existence};
+use skg::types::viewnode::diff::{DiffChange, Existence, NodeChange};
 use skg::types::views_state::DiffViewBufferKind;
 use skg::diff_view::processed_store::ProcessedStore;
 use skg::refresh::{Truth, refresh_viewforest};
@@ -114,12 +114,10 @@ fn a_container_folder_from_a_graph_straddle_holds_both_graphs_containers (
   let both : DiffChange = DiffChange::default ();
   assert_eq! ( children_with_change (forest . get (folder) . unwrap ()), vec! [
     ( "c1" . to_string (), both ),
-    ( "c2" . to_string (), DiffChange { node : Some (Existence::Removed),
-                                        rel  : Some (Existence::Removed),
-                                        properties : false } ),
-    ( "c3" . to_string (), DiffChange { node : Some (Existence::Added),
-                                        rel  : Some (Existence::Added),
-                                        properties : false } ) ] );
+    ( "c2" . to_string (), DiffChange { node : Some (NodeChange::Existence (Existence::Removed)),
+                                        rel  : Some (Existence::Removed) } ),
+    ( "c3" . to_string (), DiffChange { node : Some (NodeChange::Existence (Existence::Added)),
+                                        rel  : Some (Existence::Added) } ) ] );
   Ok (( )) }
 
 #[test]

@@ -42,7 +42,7 @@ use crate::types::viewnode::{
   Vognode};
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, LeavesFact, ChangeViewnode, DiffObject,
-  ProcessedRequest};
+  NodeChange, ProcessedRequest};
 
 use ego_tree::{NodeId, NodeMut, NodeRef};
 use std::collections::{BTreeSet, HashSet};
@@ -297,7 +297,8 @@ pub fn set_processed_facts_in_viewforest (
     . filter_map ( |node| {
       let leaves : Option<LeavesFact> = leaves_fact_at (node, forest, &pid_of);
       let properties : bool =
-        node . value () . change_facts . change . properties
+        node . value () . change_facts . change . node
+          == Some (NodeChange::PropertiesChanged)
         && leaves . as_ref () . is_some_and ( |leaves|
           leaves . objects . contains (&DiffObject::Node) );
       let processed : Option<BTreeSet<DiffObject>> =
@@ -322,7 +323,9 @@ pub fn set_processed_facts_in_viewforest (
     let change_facts : &mut ChangeFacts = &mut node_mut . value () . change_facts;
     change_facts . processed = processed;
     change_facts . leaves = leaves;
-    change_facts . change . properties = properties; }}
+    if ! properties
+       && change_facts . change . node == Some (NodeChange::PropertiesChanged)
+    { change_facts . change . node = None; }}}
 
 /// The '(leaves N OBJECT...)' fact of 'node', from 'leaves_named_at':
 /// on an occurrence or a ghost, each of 'node' and 'rel' that names a

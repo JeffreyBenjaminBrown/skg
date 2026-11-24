@@ -15,7 +15,7 @@ use crate::types::viewnode::{
   Folder, Ghost, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode,
-  OrderedList, OtherChange};
+  NodeChange, OrderedList, OtherChange};
 
 use similar::{Algorithm, ChangeTag, TextDiff, capture_diff_slices};
 
@@ -150,8 +150,8 @@ pub fn mk_historical_viewnode (
   let before : &GraphnodeInRust = straddle . before . get (pid) ?;
   Some ( Viewnode {
     change_facts : ChangeFacts {
-      change : DiffChange { node : Some (Existence::Removed), rel,
-                            properties : false },
+      change : DiffChange { node : Some (NodeChange::Existence (Existence::Removed)),
+                            rel },
       processed : None,
       leaves   : None,
       .. ChangeFacts::default () },

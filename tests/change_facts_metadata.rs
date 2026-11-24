@@ -18,7 +18,7 @@ use skg::types::viewnode::{
   ViewnodeKind, Vognode, Warrant, mk_editable_viewnode,
   mk_writeProtected_viewnode, viewnode_of};
 use skg::types::viewnode::diff::{
-  ChangeFacts, DiffChange, Existence, LeavesFact, DiffObject,
+  ChangeFacts, DiffChange, Existence, LeavesFact, DiffObject, NodeChange,
   ProcessedRequest};
 
 use std::collections::BTreeSet;
@@ -36,7 +36,7 @@ fn facts (
   rel   : Option<Existence>,
   processed : Option<&[DiffObject]>,
 ) -> ChangeFacts {
-  ChangeFacts { change : DiffChange { node, rel, properties : false },
+  ChangeFacts { change : DiffChange { node : node . map (NodeChange::Existence), rel },
                 processed : processed . map (objects),
                 leaves : None,
                 .. ChangeFacts::default () } }
@@ -47,7 +47,7 @@ fn modified (
   processed : Option<&[DiffObject]>,
 ) -> ChangeFacts {
   let mut change_facts : ChangeFacts = facts (None, rel, processed);
-  change_facts . change . properties = true;
+  change_facts . change . node = Some (NodeChange::PropertiesChanged);
   change_facts }
 
 fn request (

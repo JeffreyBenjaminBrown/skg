@@ -6,7 +6,7 @@
 // its node is back; change viewnodes are recomputed in place.
 
 use super::*;
-use crate::types::viewnode::diff::Existence;
+use crate::types::viewnode::diff::{Existence, NodeChange};
 use indoc::formatdoc;
 
 fn diff_run_asserting_fixpoint (
@@ -42,7 +42,8 @@ node p
   let d : NodeRef<Viewnode> = run . forest . roots () . next () . unwrap ()
     . children () . nth (2) . unwrap ();
   assert_eq! ( d . value () . viewnode_id, Some ( ViewnodeId ("dd" . into ()) ));
-  assert_eq! ( d . value () . change_facts . change . node, Some (Existence::Removed) );
+  assert_eq! ( d . value () . change_facts . change . node,
+               Some (NodeChange::Existence (Existence::Removed)) );
   assert_eq! ( d . value () . change_facts . change . rel, Some (Existence::Removed) ); }
 
 /// A dangling reference: the worktree deleted d but p still lists it.

@@ -21,7 +21,7 @@ use skg::types::viewnode::{
   RelationshipEditRequest, ViewRequest, Viewnode, ViewnodeKind, Vognode,
   mk_viewnode, viewforest_root_viewnode, viewnode_of};
 use skg::types::viewnode::diff::{
-  ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode};
+  ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode, NodeChange};
 
 use ego_tree::Tree;
 use serde_json::Value;
@@ -506,7 +506,7 @@ fn the_printer_writes_the_parts_in_the_tables_order () {
     = &mut viewnode . kind {
     occurrence . viewStats . cycle = true; }
   viewnode . change_facts . change = DiffChange {
-    node : Some (Existence::Added), rel : None, properties : false };
+    node : Some (NodeChange::Existence (Existence::Added)), rel : None };
   let printed : String = viewnode_to_string (
     &viewnode ) . unwrap ();
   assert_eq! ( parts_printed (&format! ("(skg {})", printed)),

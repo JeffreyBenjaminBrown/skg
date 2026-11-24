@@ -13,7 +13,7 @@ use skg::types::viewnode::{
   mk_writeProtected_viewnode, viewnode_of};
 use skg::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode,
-  OrderedList, OtherChange, DiffObject, ProcessedRequest};
+  NodeChange, OrderedList, OtherChange, DiffObject, ProcessedRequest};
 
 use std::collections::BTreeSet;
 
@@ -142,9 +142,8 @@ fn a_ghost_round_trips () {
           restoreNode_request : false,
           claimsMembership : true, warrant : Warrant::ByGraph } ))),
       ChangeFacts {
-        change   : DiffChange { node : Some (Existence::Removed),
-                                rel  : Some (Existence::Removed),
-                                properties : false },
+        change   : DiffChange { node : Some (NodeChange::Existence (Existence::Removed)),
+                                rel  : Some (Existence::Removed) },
         processed : Some ( [ DiffObject::Node ] . into_iter () . collect () ),
         leaves   : None,
         .. ChangeFacts::default () },
@@ -193,9 +192,8 @@ fn a_ghost_round_trips_with_its_restore_request () {
           restoreNode_request : true,
           claimsMembership : true, warrant : Warrant::ByGraph } ))),
       ChangeFacts {
-        change : DiffChange { node : Some (Existence::Removed),
-                              rel  : None,
-                              properties : false },
+        change : DiffChange { node : Some (NodeChange::Existence (Existence::Removed)),
+                              rel  : None },
         processed : None,
         leaves : None,
         .. ChangeFacts::default () },
@@ -208,8 +206,7 @@ fn a_ghost_round_trips_with_its_restore_request () {
 fn a_removed_membership_round_trips_with_its_restore_request () {
   let removed_rel : ChangeFacts = ChangeFacts {
     change : DiffChange { node : None,
-                          rel  : Some (Existence::Removed),
-                          properties : false },
+                          rel  : Some (Existence::Removed) },
     processed : None,
     leaves : None,
     .. ChangeFacts::default () };

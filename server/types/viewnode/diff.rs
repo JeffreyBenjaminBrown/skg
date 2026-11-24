@@ -1,6 +1,6 @@
 //! What the diff view adds to a viewnode: its change facts
 //! ('ChangeFacts', the '(diff ...)' form, with 'DiffChange',
-//! 'Existence', 'LeavesFact' and 'HomeSkgrepoMoveFact'), the objects
+//! 'NodeChange', 'Existence', 'LeavesFact' and 'HomeSkgrepoMoveFact'), the objects
 //! a processed request names ('DiffObject', 'ProcessedRequest'), and
 //! the change viewnodes it draws to describe a change
 //! ('ChangeViewnode', 'ChangesetMarkerKind', 'OtherChange',
@@ -62,18 +62,29 @@ pub struct LeavesFact {
 /// of its '(diff ...)' form: its node's existence ('(node added)',
 /// '(node removed)'), the existence of its relationship to its
 /// viewparent ('(rel added)', '(rel removed)'), and whether its node's
-/// other properties changed ('(properties changed)'). None on an
-/// existence means the thing is in both graphs of the straddle, or
-/// that it does not apply. A node in only one graph has no other
-/// properties to compare, so 'properties' is true only when 'node' is
-/// None; and in a buffer of the diff view only where the object
-/// 'node' names a leaf ('set_processed_facts_in_viewforest'). On a property member the one existence it shows is 'rel': that
-/// of its membership in its folder.
+/// other properties changed ('(properties changed)'). A node in only
+/// one graph has no other properties to compare, so its node shows
+/// one change or the other ('NodeChange'). None on 'node' means the
+/// node is in both graphs of the straddle and nothing else of it
+/// changed, or that it does not apply; on 'rel', that the
+/// relationship is in both, or that it does not apply. On a property
+/// member the one existence it shows is 'rel': that of its membership
+/// in its folder.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DiffChange {
-  pub node       : Option<Existence>,
+  pub node       : Option<NodeChange>,
   pub rel        : Option<Existence>,
-  pub properties : bool,
+}
+
+/// What changed of a viewnode's node: its existence, when only one
+/// graph of the straddle has it, or else its other properties.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeChange {
+  /// '(node added)' or '(node removed)'.
+  Existence (Existence),
+  /// '(properties changed)': in a buffer of the diff view, only where
+  /// the object 'node' names a leaf ('set_processed_facts_in_viewforest').
+  PropertiesChanged,
 }
 
 /// One step of change between the two graphs of a straddle: 'Added'
@@ -328,9 +339,12 @@ impl DiffChange {
     let existence = |head : &str, existence : Option<Existence>| -> Option<String> {
       existence . map ( |existence|
         format! ( "({} {})", head, existence . wire_name () )) };
-    existence ("node", self . node) . into_iter ()
+    let node_existence : Option<Existence> = match self . node {
+      Some (NodeChange::Existence (existence)) => Some (existence),
+      Some (NodeChange::PropertiesChanged) | None => None, };
+    existence ("node", node_existence) . into_iter ()
       . chain ( existence ("rel", self . rel) )
-      . chain ( self . properties . then ( ||
+      . chain ( ( self . node == Some (NodeChange::PropertiesChanged) ) . then ( ||
         "(properties changed)" . to_string () ))
       . collect () }
 

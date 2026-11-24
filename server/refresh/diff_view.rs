@@ -47,7 +47,7 @@ use crate::types::views_state::DiffViewBufferKind;
 use crate::types::viewnode::{
   Folder, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
 use crate::types::viewnode::diff::{
-  ChangeViewnode, ChangesetMarkerKind, DiffChange, Existence};
+  ChangeViewnode, ChangesetMarkerKind, DiffChange, Existence, NodeChange};
 use crate::refresh::mode::RefreshMode;
 
 use ego_tree::{NodeId, NodeMut, NodeRef, Tree};
@@ -487,9 +487,8 @@ pub(crate) fn tag_children (
           if chain { Some (DiffChange::default ()) }
           else { Some ( straddle . node_change (&occurrence . gnid, rel) ) },
         ViewnodeKind::Vognode (Vognode::Ghost (_)) =>
-          Some ( DiffChange { node : Some (Existence::Removed),
-                              rel  : if is_root { None } else { rel },
-                              properties : false } ),
+          Some ( DiffChange { node : Some (NodeChange::Existence (Existence::Removed)),
+                              rel  : if is_root { None } else { rel } } ),
         ViewnodeKind::Vognode (Vognode::GnidOnly (_))
           | ViewnodeKind::PropertyMember (_) =>
           Some ( DiffChange { rel, .. DiffChange::default () } ),
