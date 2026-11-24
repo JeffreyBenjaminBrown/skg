@@ -780,8 +780,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     what_the_baseline_shows (
       &runtime . graph, &runtime . config, skgrepo_restriction, baseline,
       is_diff_view )
-    . map_err ( |error| Box::new ( SaveError::BufferValidationErrors {
-        errors : vec! [error], warnings : Vec::new (), } ) as Box<dyn Error> ) ?;
+    . map_err ( |error| refusal_with_parse_warnings (vec! [error], &[]) ) ?;
   let ( viewforest, save_plan, parse_warnings )
     : ( ViewForest, SavePlan, Vec<String> ) =
     { let _span : tracing::span::EnteredSpan = tracing::info_span!(
@@ -972,9 +971,8 @@ fn error_unless_unheld_buffer_leaves_room_past_its_viewnode_ids (
     . is_some_and ( |viewforest_id| views_state . open_views . views . contains_key (viewforest_id) );
   if ! held {
     ViewnodeIdRecord::error_unless_carried_viewnode_ids_leave_room (viewforest)
-      . map_err ( |e| Box::new ( SaveError::BufferValidationErrors {
-          errors : vec! [ BufferValidationError::Other (e) ],
-          warnings : parse_warnings . to_vec (), } ) as Box<dyn Error> ) ?; }
+      . map_err ( |e| refusal_with_parse_warnings (
+          vec! [ BufferValidationError::Other (e) ], parse_warnings )) ?; }
   Ok (( )) }
 
 /// A node the buffer would write that changed after the buffer was
@@ -992,8 +990,7 @@ fn error_if_buffer_writes_stale_graphnodes (
       graph, baseline_writes, viewforest,
       nonmerge_nodeInstructions, fork_specs );
   if ! stale_errors . is_empty () {
-    return Err (Box::new (SaveError::BufferValidationErrors {
-      errors : stale_errors, warnings : parse_warnings . to_vec (), })); }
+    return Err ( refusal_with_parse_warnings (stale_errors, parse_warnings) ); }
   Ok (( )) }
 
 /// A save that found forks and was not approved: the write-protected
@@ -1051,9 +1048,8 @@ fn error_unless_unrestricted_for_restore_and_processed_requests (
 ) -> Result<(), Box<dyn Error>> {
   let unrestricted = |what : &str| -> Result<(), Box<dyn Error>> {
     require_unrestricted (what, skgrepo_restriction)
-      . map_err ( |e| Box::new ( SaveError::BufferValidationErrors {
-          errors : vec! [ crate::types::errors::BufferValidationError::Other (e) ],
-          warnings : parse_warnings . to_vec (), } ) as Box<dyn Error> ) };
+      . map_err ( |e| refusal_with_parse_warnings (
+          vec! [ BufferValidationError::Other (e) ], parse_warnings )) };
   if viewforest_has_restore_requests (viewforest) {
     unrestricted ("A restore request") ?; }
   if viewforest_has_processed_requests (viewforest) {
@@ -1076,10 +1072,10 @@ fn add_restore_instructions_if_requested (
   let straddle : Arc<GraphStraddle> =
     current_graph_straddle_in_slot (
       graph_straddle_slot, config, live_graph . clone () )
-    . map_err ( |e| Box::new ( SaveError::BufferValidationErrors {
-        errors : vec! [ crate::types::errors::BufferValidationError::Other (
+    . map_err ( |e| refusal_with_parse_warnings (
+        vec! [ BufferValidationError::Other (
           format! ( "The restore requests could not be applied: {}", e )) ],
-        warnings : parse_warnings . to_vec (), } ) as Box<dyn Error> ) ?;
+        parse_warnings )) ?;
   Ok ( add_restore_instructions (
     viewforest, nonmerge_nodeInstructions, live_graph, &straddle, config )) }
 
@@ -1167,16 +1163,13 @@ fn error_if_dirty_views_conflict (
     other_views, views_state, affected_gnids,
     prepared_save . graph_before_save (),
     prepared_save . final_candidate ())
-    .map_err (|message| -> Box<dyn Error> {
-      Box::new (SaveError::BufferValidationErrors {
-        errors : vec![crate::types::errors::BufferValidationError::Other (
-          message)],
-        warnings : parse_warnings . to_vec (), }) }) ?;
+    .map_err (|message| refusal_with_parse_warnings (
+      vec! [ BufferValidationError::Other (message) ], parse_warnings )) ?;
   if ! dirty_conflicts . is_empty () {
-    return Err (Box::new (SaveError::BufferValidationErrors {
-      errors : vec![crate::types::errors::BufferValidationError::Other (
-        format_conflict_error (&dirty_conflicts))],
-      warnings : parse_warnings . to_vec (), })); }
+    return Err ( refusal_with_parse_warnings (
+      vec! [ BufferValidationError::Other (
+        format_conflict_error (&dirty_conflicts)) ],
+      parse_warnings )); }
   Ok (( )) }
 
 /// Narrow the save's lock to the collateral views and the dirty ones,
@@ -1232,11 +1225,11 @@ fn error_unless_view_was_rendered_under_current_restriction (
     else { return Ok (( )); };
   if rendered_under . skgrepos == skgrepo_restriction . skgrepos {
     return Ok (( )); }
-  Err ( Box::new ( SaveError::BufferValidationErrors {
-    errors : vec! [ BufferValidationError::RenderedUnderAnotherSkgrepoRestriction {
+  Err ( refusal_with_parse_warnings (
+    vec! [ BufferValidationError::RenderedUnderAnotherSkgrepoRestriction {
       skgrepos_then : skgrepos_in_config_order (config, &rendered_under . skgrepos),
       skgrepos_now  : skgrepos_in_config_order (config, &skgrepo_restriction . skgrepos), } ],
-    warnings : Vec::new (), } )) }
+    &[] )) }
 
 /// 'skgrepos' in the config's order ('ordered_skgrepos': the owned ones
 /// most public first), then any the config does not name, by name.
@@ -1310,3 +1303,12 @@ fn viewforest_ids_of_views_to_lock (
     collateral_views . into_iter () . collect ();
   lock_viewforest_ids . sort_by_key (ViewforestId::repr_in_client);
   lock_viewforest_ids }
+
+/// A refused save: 'errors', with the parse-time warnings collected
+/// before them, which always accompany a refusal (decided 2026-06-12).
+fn refusal_with_parse_warnings (
+  errors         : Vec<BufferValidationError>,
+  parse_warnings : &[String],
+) -> Box<dyn Error> {
+  Box::new ( SaveError::BufferValidationErrors {
+    errors, warnings : parse_warnings . to_vec (), } ) }
