@@ -6,7 +6,7 @@
 // its node is back; change viewnodes are recomputed in place.
 
 use super::*;
-use crate::types::viewnode::Existence;
+use crate::types::viewnode::diff::Existence;
 use indoc::formatdoc;
 
 fn diff_run_asserting_fixpoint (

@@ -10,7 +10,7 @@ use crate::diff_view::change_leaves::{
 use crate::dbs::in_rust_graph::relation_accessors::{
   NodeRelation, RelationshipKey};
 use crate::types::misc::ID;
-use crate::types::viewnode::DiffObject;
+use crate::types::viewnode::diff::DiffObject;
 
 use std::collections::BTreeSet;
 

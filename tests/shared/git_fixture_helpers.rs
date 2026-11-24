@@ -28,7 +28,8 @@ use skg::org_to_text::viewnode_to_string;
 use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
 use skg::serve::viewnode_metadata::{ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::viewnode::{
-  ChangeFacts, PropertyMember, ProcessedRequest, Viewnode, ViewnodeKind, Vognode, Warrant};
+  PropertyMember, Viewnode, ViewnodeKind, Vognode, Warrant};
+use skg::types::viewnode::diff::{ChangeFacts, ProcessedRequest};
 
 //
 // Git helpers

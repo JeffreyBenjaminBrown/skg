@@ -29,9 +29,10 @@ use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use skg::types::nodes::rust::GraphnodeInRust;
 use skg::types::tree::moves::{move_before, move_to_first_child};
 use skg::types::viewnode::{
-  ChangesetMarkerKind, Existence, ChangeViewnode, Folder, OrderedList, OtherChange,
-  Viewnode, ViewnodeKind,
-  Vognode, mk_unknown_viewnode, mk_writeProtected_viewnode, viewnode_of};
+  Folder, Viewnode, ViewnodeKind, Vognode, mk_unknown_viewnode,
+  mk_writeProtected_viewnode, viewnode_of};
+use skg::types::viewnode::diff::{
+  ChangesetMarkerKind, Existence, ChangeViewnode, OrderedList, OtherChange};
 use skg::types::views_state::ViewforestId;
 
 use ego_tree::{NodeId, Tree};

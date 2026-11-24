@@ -71,12 +71,11 @@ use crate::types::sexp::atom_to_string;
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
-  DiffObject, ProcessedRequest,
-  ViewnodeStats, NodeEditRequest, ViewRequest, FolderRelation,
-  ChangesetMarkerKind, OtherChange, ChangeViewnode, Folder,
-  GnidOnlyKind,
-  RelationshipEditRequest, ViewnodeId,
-};
+  ViewnodeStats, NodeEditRequest, ViewRequest, FolderRelation, Folder,
+  GnidOnlyKind, RelationshipEditRequest, ViewnodeId};
+use crate::types::viewnode::diff::{
+  DiffObject, ProcessedRequest, ChangesetMarkerKind, OtherChange,
+  ChangeViewnode};
 
 use sexp::Sexp;
 use std::collections::{BTreeSet, HashSet};

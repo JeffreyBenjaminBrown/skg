@@ -18,9 +18,8 @@ use crate::diff_view::change_viewnodes::{
   mk_other_changes_viewnode};
 use crate::types::list::{Diff_Item, interleaved_diff_without_reorders};
 use crate::types::misc::ID;
-use crate::types::viewnode::{
-  ChangesetMarkerKind, Existence, Folder, Viewnode, ViewnodeKind,
-  viewnode_of};
+use crate::types::viewnode::{Folder, Viewnode, ViewnodeKind, viewnode_of};
+use crate::types::viewnode::diff::{ChangesetMarkerKind, Existence};
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;

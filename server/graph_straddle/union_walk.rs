@@ -19,7 +19,7 @@ use crate::types::list::{Diff_Item, interleaved_diff_without_reorders};
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
 use crate::types::nodes::rust::GraphnodeInRust;
-use crate::types::viewnode::{DiffChange, Existence};
+use crate::types::viewnode::diff::{DiffChange, Existence};
 use crate::util::setlike_vector_subtraction;
 
 use std::collections::{BTreeSet, HashMap, HashSet};

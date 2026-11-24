@@ -4,8 +4,10 @@
 
 use crate::types::viewnode::{Viewnode, ViewnodeKind, Occurrence};
 use crate::types::viewnode::{Vognode};
-use crate::types::viewnode::{RelationshipEditRequest, NodeEditRequest, Editability, Folder, PropertyMember, ChangeViewnode};
-use crate::types::viewnode::ChangesetMarkerKind;
+use crate::types::viewnode::{
+  RelationshipEditRequest, NodeEditRequest, Editability, Folder,
+  PropertyMember};
+use crate::types::viewnode::diff::{ChangeViewnode, ChangesetMarkerKind};
 use crate::types::errors::HeadlineName;
 use crate::serve::parse_metadata_sexp::RESTORE_REL_WITHOUT_A_REMOVED_MEMBERSHIP;
 use crate::types::config::SkgConfig;

@@ -38,9 +38,11 @@ use crate::types::errors::{HeadlineName, with_org_subheadlines};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
-  ChangeFacts, ChangesetMarkerKind, FORKS_FOLDER_MEMBER_ROLES, Folder, LeavesFact,
-  PropertyMember, ChangeViewnode, DiffObject, ProcessedRequest, Viewnode, ViewnodeKind,
+  FORKS_FOLDER_MEMBER_ROLES, Folder, PropertyMember, Viewnode, ViewnodeKind,
   Vognode};
+use crate::types::viewnode::diff::{
+  ChangeFacts, ChangesetMarkerKind, LeavesFact, ChangeViewnode, DiffObject,
+  ProcessedRequest};
 
 use ego_tree::{NodeId, NodeMut, NodeRef};
 use std::collections::{BTreeSet, HashSet};

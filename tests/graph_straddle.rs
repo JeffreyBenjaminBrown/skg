@@ -18,7 +18,7 @@ use skg::test_utils::{empty_views_state, copy_dir_all, graph_handle_from_config,
 use skg::types::env::{RuntimeGeneration, SkgEnv};
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, SkgrepoName, TantivyIndex};
-use skg::types::viewnode::Existence;
+use skg::types::viewnode::diff::Existence;
 
 use git2::Repository;
 use std::collections::BTreeSet;

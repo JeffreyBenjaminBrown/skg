@@ -14,9 +14,12 @@ use skg::serve::viewnode_metadata::{MetadataKind, OccurrenceMetadata, ViewnodeMe
 use skg::types::misc::{ID, SkgrepoName};
 use skg::types::nodes::complete::Flag;
 use skg::types::viewnode::{
-  ChangeFacts, DiffChange, Existence, Ghost, GnidOnlyKind, GnidOnlyVognode, LeavesFact, PropertyMember, DiffObject, ProcessedRequest, Viewnode,
+  Ghost, GnidOnlyKind, GnidOnlyVognode, PropertyMember, Viewnode,
   ViewnodeKind, Vognode, Warrant, mk_editable_viewnode,
   mk_writeProtected_viewnode, viewnode_of};
+use skg::types::viewnode::diff::{
+  ChangeFacts, DiffChange, Existence, LeavesFact, DiffObject,
+  ProcessedRequest};
 
 use std::collections::BTreeSet;
 

@@ -8,9 +8,12 @@ use skg::serve::parse_metadata_sexp::{
   RESTORE_REL_WITHOUT_A_REMOVED_MEMBERSHIP, parse_metadata_to_viewnodemd};
 use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use skg::types::viewnode::{
-  ChangeFacts, ChangesetMarkerKind, DiffChange, Existence, Folder, Ghost, ChangeViewnode, OrderedList, OtherChange, PropertyMember, DiffObject, ProcessedRequest, RelationshipEditRequest, Viewnode,
+  Folder, Ghost, PropertyMember, RelationshipEditRequest, Viewnode,
   ViewnodeKind, Vognode, Warrant, mk_editable_viewnode,
   mk_writeProtected_viewnode, viewnode_of};
+use skg::types::viewnode::diff::{
+  ChangeFacts, ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode,
+  OrderedList, OtherChange, DiffObject, ProcessedRequest};
 
 use std::collections::BTreeSet;
 

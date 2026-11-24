@@ -19,8 +19,8 @@ use crate::types::config::Skgrepo;
 use crate::types::misc::{MSV, RelPartner, SkgrepoName, rel_partners_at_relRepo};
 use crate::types::nodes::complete::{Graphnode, empty_graphnode};
 use crate::types::viewnode::{
-  ChangeViewnode, Editability, PropertyMember, ViewnodeId, ViewnodeKind,
-  Vognode, Warrant};
+  Editability, PropertyMember, ViewnodeId, ViewnodeKind, Vognode, Warrant};
+use crate::types::viewnode::diff::ChangeViewnode;
 use crate::types::views_state::DiffViewBufferKind;
 
 use ego_tree::{NodeId, NodeRef};

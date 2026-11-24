@@ -4,7 +4,7 @@ use super::*;
 use crate::diff_view::commit_choice::{CommitChoice, WaitReason, processed_commit_choice};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
-use crate::types::viewnode::{OrderedList, OtherChange};
+use crate::types::viewnode::diff::{OrderedList, OtherChange};
 use crate::diff_view::named_leaf_set::{LeafKinds, NamedLeafSet};
 use crate::diff_view::processed_summary::{ProcessedSummary, processed_summary};
 use crate::diff_view::processed_requests::{

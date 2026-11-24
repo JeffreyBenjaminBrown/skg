@@ -28,7 +28,8 @@ use crate::heralds::{herald_styles, text_emitting_rule_paths};
 use crate::types::config::SkgConfig;
 use crate::types::misc::SkgrepoName;
 use crate::types::nodes::complete::Flag;
-use crate::types::viewnode::{ChangesetMarkerKind, Folder, OtherChange};
+use crate::types::viewnode::Folder;
+use crate::types::viewnode::diff::{ChangesetMarkerKind, OtherChange};
 
 use serde_json::Value;
 use sexp::{Atom, Sexp};

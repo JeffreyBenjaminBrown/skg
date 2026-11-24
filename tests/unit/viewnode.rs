@@ -1,5 +1,7 @@
 use crate::from_text::buffer_to_viewnodes::add_missing_info::WhatTheParseSupplied;
 use super::*;
+use crate::types::viewnode::diff::{DiffObject, ProcessedRequest};
+use std::collections::BTreeSet;
 use crate::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use crate::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use crate::org_to_text::viewnode_to_string;

@@ -2,7 +2,7 @@ title: Other changes to a node's file
 pid: f7cce2b3-871e-446b-bd24-fc1d5b312642
 body: |2-
   A node's files can change in ways no other leaf records
-  ('OtherChange', 'server/types/viewnode.rs'). The change-forest finds,
+  ('OtherChange', 'server/types/viewnode/diff.rs'). The change-forest finds,
   for each node in both graphs that differs between them, what the
   other leaves leave out ('other_changes_between' in
   'server/diff_view/other_changes.rs', which names every field of the

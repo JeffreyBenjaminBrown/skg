@@ -10,12 +10,11 @@ use crate::types::errors::{BufferValidationError, HeadlineName, with_org_subhead
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
-  ChangeFacts, FoldAndFocus, ProcessedRequest,
-  GraphnodeStats, ViewnodeStats, NodeEditRequest, ViewRequest,
-  PropertyMember, ChangeViewnode, Folder,
-  Ghost, GnidOnlyKind, GnidOnlyVognode,
-  Editability, RelationshipEditRequest, ViewnodeId, Warrant,
-};
+  FoldAndFocus, GraphnodeStats, ViewnodeStats, NodeEditRequest, ViewRequest,
+  PropertyMember, Folder, Ghost, GnidOnlyKind, GnidOnlyVognode, Editability,
+  RelationshipEditRequest, ViewnodeId, Warrant};
+use crate::types::viewnode::diff::{
+  ChangeFacts, ProcessedRequest, ChangeViewnode};
 use crate::types::viewnode::{
     Viewnode, ViewnodeKind, Occurrence,
     Vognode,

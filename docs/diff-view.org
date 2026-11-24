@@ -541,7 +541,7 @@ of the processed asks one thing more, which no mark covers ("Changes
 no mark covers").
 ** Other changes to a node's file
 A node's files can change in ways no other leaf records
-('OtherChange', 'server/types/viewnode.rs'). The change-forest finds,
+('OtherChange', 'server/types/viewnode/diff.rs'). The change-forest finds,
 for each node in both graphs that differs between them, what the
 other leaves leave out ('other_changes_between' in
 'server/diff_view/other_changes.rs', which names every field of the

@@ -11,8 +11,10 @@ use crate::heralds::{
   property_and_change_kind_atoms, rules_in_rule_table};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
-  ChangeFacts, ChangesetMarkerKind, DiffChange, Folder, GraphnodeStats,
-  HomeSkgrepoMoveFact, OtherChange, DiffObject, ViewRequest, ViewnodeStats};
+  Folder, GraphnodeStats, ViewRequest, ViewnodeStats};
+use crate::types::viewnode::diff::{
+  ChangeFacts, ChangesetMarkerKind, DiffChange, HomeSkgrepoMoveFact,
+  OtherChange, DiffObject};
 
 use serde_json::Value;
 use std::collections::HashSet;

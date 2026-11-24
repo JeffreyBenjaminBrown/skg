@@ -12,7 +12,7 @@ use crate::diff_view::pruned_change_view::PrunedChangeViewCache;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
-use crate::types::viewnode::Existence;
+use crate::types::viewnode::diff::Existence;
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};

@@ -15,8 +15,9 @@ use skg::types::config::{SkgConfig, Skgrepo};
 use skg::types::misc::{ID, RelPartner, SkgrepoName};
 use skg::types::nodes::complete::{Graphnode, empty_graphnode};
 use skg::types::viewnode::{
-  DiffChange, Existence, Folder, Viewnode, ViewnodeKind,
-  Vognode, mk_editable_viewnode, viewforest_root_viewnode, viewnode_of};
+  Folder, Viewnode, ViewnodeKind, Vognode, mk_editable_viewnode,
+  viewforest_root_viewnode, viewnode_of};
+use skg::types::viewnode::diff::{DiffChange, Existence};
 use skg::types::views_state::DiffViewBufferKind;
 use skg::diff_view::processed_store::ProcessedStore;
 use skg::refresh::{Truth, refresh_viewforest};

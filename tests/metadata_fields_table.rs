@@ -17,10 +17,11 @@ use skg::serve::viewnode_metadata::{MetadataKind, OccurrenceEditRequest, Viewnod
 use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use skg::types::nodes::complete::Flag;
 use skg::types::viewnode::{
-  ChangesetMarkerKind, DiffChange, Editability, Existence, FolderRelation,
-  NodeEditRequest, Folder, PropertyMember, ChangeViewnode, RelationshipEditRequest,
-  ViewRequest, Viewnode, ViewnodeKind, Vognode, mk_viewnode, viewforest_root_viewnode,
-  viewnode_of};
+  Editability, FolderRelation, NodeEditRequest, Folder, PropertyMember,
+  RelationshipEditRequest, ViewRequest, Viewnode, ViewnodeKind, Vognode,
+  mk_viewnode, viewforest_root_viewnode, viewnode_of};
+use skg::types::viewnode::diff::{
+  ChangesetMarkerKind, DiffChange, Existence, ChangeViewnode};
 
 use ego_tree::Tree;
 use serde_json::Value;

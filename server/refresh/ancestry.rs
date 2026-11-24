@@ -16,7 +16,8 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::types::misc::ID;
 use crate::types::viewnode::{
-  ChangeViewnode, Folder, PropertyMember, Viewnode, ViewnodeKind, Vognode};
+  Folder, PropertyMember, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::diff::ChangeViewnode;
 
 use ego_tree::iter::Ancestors;
 use ego_tree::{NodeId, NodeRef, Tree};

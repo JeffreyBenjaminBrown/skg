@@ -2606,8 +2606,9 @@ The metadata grammar (which keys are recognized and how they're
 parsed) lives in =server/serve/parse_metadata_sexp.rs=. The
 in-memory types those keys correspond to are in
 =server/types/viewnode.rs= (=Viewnode=, =ViewnodeKind=, =Vognode=,
-=Folder=, =PropertyMember=, the diff view's =ChangeViewnode=, and its
-=ChangeFacts= and =ProcessedRequest=, which every =Viewnode= carries).
+=Folder=, =PropertyMember=) and =server/types/viewnode/diff.rs= (the
+diff view's =ChangeViewnode=, and its =ChangeFacts= and
+=ProcessedRequest=, which every =Viewnode= carries).
 
 Every headline has one shape:
 #+begin_example

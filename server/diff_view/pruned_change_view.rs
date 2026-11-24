@@ -27,8 +27,8 @@ use crate::diff_view::processed_requests::set_processed_facts_in_viewforest;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::types::misc::{ID, SkgrepoChange};
 use crate::types::tree::forest::{ViewForest, editable_gnids, in_content_position};
-use crate::types::viewnode::{
-  ChangeFacts, HomeSkgrepoMoveFact, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::diff::{ChangeFacts, HomeSkgrepoMoveFact};
 use crate::types::views_state::DiffViewBufferKind;
 
 use ego_tree::{NodeId, NodeRef};

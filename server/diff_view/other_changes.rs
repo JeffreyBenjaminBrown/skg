@@ -27,7 +27,7 @@ use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, RelPartner, SkgrepoName};
 use crate::types::nodes::fs::GraphnodeOnDisk;
 use crate::types::nodes::rust::GraphnodeInRust;
-use crate::types::viewnode::{OrderedList, OtherChange};
+use crate::types::viewnode::diff::{OrderedList, OtherChange};
 
 use git2::{ObjectType, Oid};
 use std::collections::{BTreeMap, BTreeSet, HashMap};

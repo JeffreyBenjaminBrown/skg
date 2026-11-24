@@ -47,9 +47,9 @@ use crate::sexp_string::quote_sexp_string;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
-use crate::types::viewnode::{
-  ChangesetMarkerKind, Folder, OtherChange, PropertyMember,
-  ChangeViewnode, DiffObject, Warrant};
+use crate::types::viewnode::{Folder, PropertyMember, Warrant};
+use crate::types::viewnode::diff::{
+  ChangesetMarkerKind, OtherChange, ChangeViewnode, DiffObject};
 
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
