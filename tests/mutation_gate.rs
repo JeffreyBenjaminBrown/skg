@@ -20,7 +20,6 @@ use skg::dbs::tantivy::search::{SearchOptions, search_index};
 use skg::types::env::new_mutation_gate;
 use skg::types::misc::{ID, RelPartner, SkgrepoName};
 use skg::types::nodes::complete::{Graphnode, empty_graphnode};
-use skg::types::nodes::rust::GraphnodeInRust;
 use skg::types::save::{NodeInstruction, DeleteNode, SaveNode};
 
 use std::collections::HashMap;
@@ -37,22 +36,6 @@ fn node (pid : &str, title : &str, skgrepo : &str) -> Graphnode {
   node . title = title . to_string ();
   node . home_skgrepo = SkgrepoName::from (skgrepo);
   node }
-
-fn complete_from_rust (node : &GraphnodeInRust) -> Graphnode {
-  Graphnode {
-    title : node . title . clone (),
-    overPrivateText_telescope : node . overPrivateText_telescope,
-    aliases : node . aliases . clone (),
-    home_skgrepo : node . home_skgrepo . clone (),
-    pid : node . pid . clone (),
-    extra_ids : node . extra_ids . clone (),
-    body : node . body . clone (),
-    contains : node . contains . clone (),
-    forks : node . forks . clone (),
-    hides : node . hides . clone (),
-    flags : node . flags . clone (),
-    attribution : node . attribution . clone (),
-  } }
 
 fn swap_in_from_snapshot (
   handle : &InRustGraphHandle,
@@ -226,7 +209,7 @@ fn save_plan_captured_after_skgrepo_move_preserves_the_new_skgrepo () {
       // gate is acquired, then alter the field supplied by the edited buffer.
       let graph_snapshot = handle . load_full ();
       let mut edited : Graphnode =
-        complete_from_rust (graph_snapshot . get (&ID::from ("moved")) . unwrap ());
+        Graphnode::from (graph_snapshot . get (&ID::from ("moved")) . unwrap ());
       edited . title = "edited after move" . to_string ();
       swap_in_from_snapshot (
         &handle, &graph_snapshot, &NodeInstruction::Save (SaveNode (edited))); };
@@ -266,7 +249,7 @@ fn rebuild_started_after_a_mutation_swaps_in_a_graph_snapshot_containing_it () {
       // A real rebuild reads disk here.  Its candidate must therefore be
       // based on the state swapped in by every earlier gated mutation.
       let disk_nodes : Vec<Graphnode> = handle . load_full () . nodes
-        . values () . map (complete_from_rust) . collect ();
+        . values () . map (Graphnode::from) . collect ();
       handle . store (Arc::new (InRustGraph::from_graphnodes (&disk_nodes))); };
     join! (mutation, rebuild); });
 
