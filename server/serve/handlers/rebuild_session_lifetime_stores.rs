@@ -11,7 +11,7 @@ use crate::prominence::{
   mentioned_gnids_from_nodes};
 use crate::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos_collecting_violations;
 use crate::dbs::filesystem::not_nodes::load_config;
-use crate::dbs::init::rebuild_tantivy_as_generation;
+use crate::dbs::init::{rebuild_tantivy_as_generation, record_load_violations_then_list_all};
 use crate::git_ops::git_snapshot::forget_cached_git_snapshots;
 use crate::telescope::invariants::{TelescopeViolation, report_telescope_violations};
 use crate::telescope::dependencies_manifest::{
@@ -126,8 +126,9 @@ pub fn rebuild_session_lifetime_stores_in_place (
 
 /// Every '.skg' file of the skgrepos 'fresh_config' lists, read and
 /// validated into a graph that records the files' telescope
-/// violations; all the violations, sorted by pid, are written to the
-/// telescope report. Returns the nodes read (the search index and the
+/// violations; all the violations, sorted by pid
+/// ('record_load_violations_then_list_all', as at startup), are
+/// written to the telescope report. Returns the nodes read (the search index and the
 /// prominence sources are built from them), the graph, and the
 /// fork-rule warnings. The 'Err' is the rebuild's failure message.
 fn validated_graph_from_skg_files (
@@ -137,16 +138,14 @@ fn validated_graph_from_skg_files (
     : (Vec<Graphnode>, Vec<(ID, TelescopeViolation)>) =
     read_all_skg_files_from_skgrepos_collecting_violations (fresh_config)
     . map_err ( |e| format! ("Reading .skg files: {}", e) ) ?;
-  let (mut fresh_graph, mut graph_warnings, fork_rule_warnings) =
+  let (mut fresh_graph, graph_warnings, fork_rule_warnings) =
     validated_graph (fresh_config, &nodes)
     . map_err (|e| format! ("Complete graph validation failed:\n{}", e)) ?;
-  fresh_graph . record_illegal_edits (&load_violations);
-  graph_warnings . extend (load_violations);
-  graph_warnings . sort_by (|(pid_a, a), (pid_b, b)|
-    pid_a . cmp (pid_b)
-      . then_with (|| a . to_string () . cmp (&b . to_string ())));
+  let telescope_violations : Vec<(ID, TelescopeViolation)> =
+    record_load_violations_then_list_all (
+      &mut fresh_graph, graph_warnings, load_violations );
   report_telescope_violations (
-    &graph_warnings, &fresh_config . data_root )
+    &telescope_violations, &fresh_config . data_root )
     . map_err (|e| format! ("Writing telescope warnings: {}", e)) ?;
   Ok ((nodes, fresh_graph, fork_rule_warnings)) }
 

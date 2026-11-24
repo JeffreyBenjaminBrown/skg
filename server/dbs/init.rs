@@ -1,7 +1,8 @@
 //! Building the session-lifetime stores at startup: 'initialize_dbs'
 //! reads every '.skg' file once, validates and builds the in-Rust
 //! graph, builds the Tantivy index from the same nodes, reports
-//! telescope violations and writes the dependencies manifests, and
+//! telescope violations ('record_load_violations_then_list_all', which
+//! the rebuild request shares) and writes the dependencies manifests, and
 //! returns the 'SkgEnv' that holds both stores. The index alone is
 //! remade by 'rebuild_tantivy_from_nodes' (after a nodeMerge) and
 //! 'rebuild_tantivy_as_generation' (for the rebuild request,
@@ -62,17 +63,15 @@ pub fn initialize_dbs (
     . unwrap_or_else (|e| {
       tracing::error! ("Failed to read .skg files: {}", e);
       std::process::exit (1); });
-  let (mut graph, mut graph_warnings, fork_rule_warnings) = validated_graph (config, &nodes)
+  let (mut graph, graph_warnings, fork_rule_warnings) = validated_graph (config, &nodes)
     . unwrap_or_else (|e| {
       tracing::error! ("Complete graph validation failed:\n{}", e);
       std::process::exit (1); });
-  graph . record_illegal_edits (&load_violations);
-  graph_warnings . extend (load_violations);
-  graph_warnings . sort_by (|(pid_a, a), (pid_b, b)|
-    pid_a . cmp (pid_b)
-      . then_with (|| a . to_string () . cmp (&b . to_string ())));
+  let telescope_violations : Vec<(ID, TelescopeViolation)> =
+    record_load_violations_then_list_all (
+      &mut graph, graph_warnings, load_violations );
   if let Err (e) = report_telescope_violations (
-    &graph_warnings, &config . data_root ) {
+    &telescope_violations, &config . data_root ) {
     tracing::warn! (error = %e, "could not write the telescope report"); }
   tracing::info! (
     files = nodes . len (), skgrepos = config . skgrepos . len (),
@@ -86,6 +85,24 @@ pub fn initialize_dbs (
       error = %e, "could not write OTHER_SKGREPO_DEPENDENCIES.toml manifests" ); }
   (env, handoff, nodes, fork_rule_warnings)
 }
+
+/// Record the telescope violations of the files read
+/// ('load_violations') in 'graph', as its illegal edits, and return
+/// them with the graph's own telescope warnings ('validated_graph'),
+/// sorted by pid, then by text: what the telescope report lists.
+/// Startup and the rebuild request load alike.
+pub fn record_load_violations_then_list_all (
+  graph           : &mut InRustGraph,
+  graph_warnings  : Vec<(ID, TelescopeViolation)>,
+  load_violations : Vec<(ID, TelescopeViolation)>,
+) -> Vec<(ID, TelescopeViolation)> {
+  let mut graph_warnings : Vec<(ID, TelescopeViolation)> = graph_warnings;
+  graph . record_illegal_edits (&load_violations);
+  graph_warnings . extend (load_violations);
+  graph_warnings . sort_by (|(pid_a, a), (pid_b, b)|
+    pid_a . cmp (pid_b)
+      . then_with (|| a . to_string () . cmp (&b . to_string ())));
+  graph_warnings }
 
 fn env_and_handoff_from_nodes (
   config        : &SkgConfig,
