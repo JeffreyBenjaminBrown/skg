@@ -53,6 +53,51 @@ refuses the push, naming both notes, and pushes nothing."
       (should (string-match-p "\"m\" to \"a\"" (cadr err))))
     (should (null skg-linkstack))))
 
+(defconst test-skg-push-ancestry-mirror-buffer
+  (concat
+   "* (skg node (gnid r)) r\n"
+   "** (skg node (gnid p) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) p\n"
+   "*** (skg node (gnid n2) (inPlaceOf n) (view (rels (forks (out 1))) (birth (forks out)))) n's fork\n"
+   "**** (skg node (gnid c) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) c\n"
+   "*** (skg node (gnid s) (inPlaceOf t) (view (rels (forks (out 1))))) a sibling of t\n")
+  "r contains p, which contains n. n2, which forks n, is shown in n's
+place, and contains c. s, shown in place of t, is a mirror of t
+joined to it only through other mirrors: it has no birth fact.")
+
+(ert-deftest test-skg-push-ancestry-through-a-mirror-shown-in-place ()
+  "No edge joins n2 to p, but p contains n, which n2 forks: from c
+the chain runs r / p / n ~ n2 / c, n labelled with the title shown
+in its place. From n2 it ends at n2."
+  (let (( skg-linkstack nil ))
+    (test-skg-push-ancestry--from test-skg-push-ancestry-mirror-buffer
+                                  "gnid c")
+    (test-skg-push-ancestry--from test-skg-push-ancestry-mirror-buffer
+                                  "gnid n2")
+    (should (equal skg-linkstack
+                   '(("r" "r" nil
+                      (("p" "p" (contains in)
+                        (("n" "n's fork" (contains in)
+                          (("n2" "n's fork" (forks out))))))))
+                     ("r" "r" nil
+                      (("p" "p" (contains in)
+                        (("n" "n's fork" (contains in)
+                          (("n2" "n's fork" (forks out)
+                            (("c" "c" (contains in)))))))))))))
+    (should (equal (skg--linkstack-tree-text (cadr skg-linkstack) "c")
+                   (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]]"
+                           " ~ [[id:n2][n's fork]] / [[id:c][c]]")))))
+
+(ert-deftest test-skg-push-ancestry-refuses-a-mirror-no-one-fork-joins ()
+  "s stands in t's place, but no one fork joins them, nor any edge s
+to p: the push is refused, naming both."
+  (let (( skg-linkstack nil ))
+    (let (( err (should-error
+                 (test-skg-push-ancestry--from
+                  test-skg-push-ancestry-mirror-buffer "gnid s")
+                 :type 'user-error) ))
+      (should (string-match-p "\"a sibling of t\" to \"p\"" (cadr err))))
+    (should (null skg-linkstack))))
+
 (ert-deftest test-skg-push-ancestry-refuses-a-folder ()
   (let (( skg-linkstack nil ))
     (should-error (test-skg-push-ancestry--from test-skg-push-ancestry-buffer

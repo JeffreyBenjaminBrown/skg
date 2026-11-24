@@ -7,8 +7,11 @@
 ;;; it, each joined to the next by the graph edge that justifies its
 ;;; place in the view ('skg--ancestry-edge', read from the headline's
 ;;; (view (birth ...) (rels ...)) metadata). Folder headlines are
-;;; skipped; it refuses, naming the two notes, when a note has no edge
-;;; to the note above it. 'skg-paste-link' (C-c o l) then pastes the
+;;; skipped. A mirror shown in place of a note (its '(inPlaceOf N)')
+;;; is joined to the note above it through N, which the tree gains
+;;; ('skg--ancestry-steps-through-the-original'). It refuses, naming
+;;; the two notes, when a note has no edge to the note above it.
+;;; 'skg-paste-link' (C-c o l) then pastes the
 ;;; tree as a chain of links joined by those edges. The linkstack's
 ;;; trees, and pasting them, are 'skg-linkstack.el's
 ;;; ('skg--linkstack-tree'). The pushed tree records the graph when it
@@ -36,8 +39,10 @@ a tree whose root is the view's top-level note above it, and whose
 chain runs down through each note above it to the headline's own,
 folder headlines skipped. Each note is joined to the one above it by
 the graph edge its metadata records between them
-\(`skg--ancestry-edge'). Refuses, naming the two notes, when some
-note has no edge to the note above it. Paste it with
+\(`skg--ancestry-edge'); a mirror shown in place of a note N is
+joined to it through N (`skg--ancestry-steps-through-the-original').
+Refuses, naming the two notes, when some note has no edge to the note
+above it. Paste it with
 `skg-paste-link': links joined by those edges, as
 \"[[id:A][a]] / [[id:B][b]] ~ [[id:C][c]]\".
 The pushed tree records the graph when it was pushed; it is not
@@ -62,16 +67,53 @@ kept current."
         ;; each EDGE joins its NOTE to the note before it.
         (while (let (( found (skg--ancestry-nearest-note-above) ))
                  (when found
-                   (let* (( above (car found) )
-                          ( below (caar chain) )
-                          ( edge (skg--ancestry-edge
-                                  (nth 2 below) (cdr found)) ))
-                     (unless edge
-                       (user-error "Cannot push this ancestry: no edge of the graph joins \"%s\" to \"%s\", the note above it in this view"
-                                   (cadr below) (cadr above)))
-                     (setcdr (car chain) edge)
-                     (push (cons above nil) chain) ))))
+                   (setq chain (skg--ancestry-chain-up-to
+                                chain (car found) (cdr found))) )))
         (skg--ancestry-tree-of-chain chain) ))))
+
+(defun skg--ancestry-chain-up-to (chain above generation)
+  "CHAIN extended up to ABOVE, the nearest note above its first note,
+GENERATION levels up (`skg--ancestry-nearest-note-above'): the first
+note gets the edge joining it to ABOVE, or, shown in place of a note,
+the steps through that note (`skg--ancestry-steps-through-the-original');
+then ABOVE, with no edge yet, comes first. Refuses, naming the two
+notes, when nothing joins them."
+  (let* (( below (caar chain) )
+         ( through-the-original
+           (skg--ancestry-steps-through-the-original below generation) )
+         ( edge (or (car through-the-original)
+                    (skg--ancestry-edge (nth 2 below) generation)) ))
+    (unless edge
+      (user-error "Cannot push this ancestry: no edge of the graph joins \"%s\" to \"%s\", the note above it in this view"
+                  (cadr below) (cadr above)))
+    (setcdr (car chain) edge)
+    (cons (cons above nil)
+          (if through-the-original
+              (cons (cdr through-the-original) chain)
+            chain)) ))
+
+(defun skg--ancestry-steps-through-the-original (note generation)
+  "For NOTE (as `skg--ancestry-note-at-point' gives it) shown in place
+of a note N, the steps joining it to its viewparent through N:
+\(EDGE . PAIR), EDGE the fork joining NOTE to N, read from its birth
+fact (`(forks out)' where NOTE forks N, `(forks in)' where N forks
+it), and PAIR (N . (contains in)), N joined to the viewparent, which
+contains it: only content stands in another's place
+\(docs/mirrors.org, \"Mirror substitution\"). N's title is not in the
+buffer, so N is labelled with NOTE's, the title shown where N stands.
+Nil when NOTE stands for itself, when the note above it, GENERATION
+levels up, is not its viewparent, or when no one fork joins NOTE to
+N (a mirror reaching N only through other mirrors has no birth fact)."
+  (let* (( sexp (nth 2 note) )
+         ( original (car (skg-sexp-cdr-at-path sexp '(skg inPlaceOf))) )
+         ( fork-birth
+           (cl-find-if (lambda (fact) (and (eq (car fact) 'forks)
+                                           (null (nth 2 fact))))
+                       (skg-sexp-cdr-at-path sexp '(skg view birth))) ))
+    (when (and original fork-birth (eql generation 1))
+      (cons (list 'forks (cadr fork-birth))
+            (cons (list (format "%s" original) (cadr note) nil)
+                  '(contains in)))) ))
 
 (defun skg--ancestry-note-at-point ()
   "(ID TITLE METADATA-SEXP) of the headline at point, or nil if its
