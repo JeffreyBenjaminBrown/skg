@@ -56,6 +56,7 @@
 (require 'org)
 (require 'seq)
 (require 'skg-metadata)
+(require 'skg-shared) ; for skg-shared-folder-heralds
 (require 'skg-change-facts)
 (require 'skg-modify-graph) ; for skg--immediate-viewchildren
 
@@ -593,9 +594,7 @@ mutual in a forksFolder: the viewparent records that fork."
                                (skg--metadata-sexp-at-point-or-nil)))))
                 (and folder
                      (or (member (symbol-name folder)
-                                 (alist-get 'other_files
-                                            (alist-get 'folder_heralds
-                                                       skg-shared-herald-styles)))
+                                 (skg-shared-folder-heralds 'other_files))
                          (and (eq folder 'forksFolder)
                               (skg--born-only-forking-its-folders-viewparent-p
                                metadata-sexp)))))))))

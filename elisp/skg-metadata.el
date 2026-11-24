@@ -417,9 +417,7 @@ as write-protected whose viewparent is such a node."
         (folder (skg--folder-atom parent-sexp)))
     (if folder
         (and (not (member (symbol-name folder)
-                          (alist-get 'write_protected
-                                     (alist-get 'folder_heralds
-                                                skg-shared-herald-styles))))
+                          (skg-shared-folder-heralds 'write_protected)))
              (funcall editable-node-p grandparent-sexp))
       (funcall editable-node-p parent-sexp))))
 

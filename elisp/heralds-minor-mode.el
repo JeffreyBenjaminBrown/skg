@@ -392,14 +392,10 @@ nodeRepo keeps the bare atom, which renders \"⌂\" alone."
                     part))
                 sexp)))))
 
-(defun heralds--folder-heralds (key)
-  "The entry KEY of `folder_heralds' in 'shared/herald-styles.json'."
-  (alist-get key (alist-get 'folder_heralds skg-shared-herald-styles)))
-
 (defun heralds--changed-folder-label (folder)
   "The label 'shared/herald-styles.json' gives FOLDER, a folder's atom,
 when the diff view shows it because of a change, or nil."
-  (alist-get folder (heralds--folder-heralds 'changed_labels)))
+  (alist-get folder (skg-shared-folder-heralds 'changed_labels)))
 
 (defun heralds--node-herald-style (key)
   "The style 'node_heralds' in 'shared/herald-styles.json' gives KEY."
@@ -410,7 +406,7 @@ when the diff view shows it because of a change, or nil."
 relationship changed: its ☮ when it is write-protected, its changed
 label styled as its ordinary one, then ✓ when FOLDER-CHANGE is `processed'."
   (concat (when (member (symbol-name folder)
-                        (heralds--folder-heralds 'write_protected))
+                        (skg-shared-folder-heralds 'write_protected))
             (concat (heralds--styled "☮" (heralds--node-herald-style
                                          'writeProtected))
                     " "))
@@ -459,24 +455,25 @@ is dropped too."
   (let ((relation (skg-shared-relation (symbol-name rel))))
     (if relation (alist-get 'letter relation) "?")))
 
+(defun heralds--relationship-heralds (key)
+  "The entry KEY of the relationship_heralds section of
+'shared/herald-styles.json'."
+  (alist-get key (alist-get 'relationship_heralds skg-shared-herald-styles)))
+
 (defun heralds--relationship-style (key)
   "The tier or style named at KEY in the relationship_heralds section of
 'shared/herald-styles.json', as a symbol."
-  (intern (alist-get key (alist-get 'relationship_heralds
-                                    skg-shared-herald-styles))))
+  (intern (heralds--relationship-heralds key)))
 
 (defun heralds--side-tier (rel key)
   "The tier of relation REL's side KEY (`in', `out', or a variant such as
 `in_substantive') in the side-tier table."
-  (intern (alist-get key (alist-get rel (alist-get 'side_tiers
-                                                   (alist-get 'relationship_heralds
-                                                              skg-shared-herald-styles))))))
+  (intern (alist-get key (alist-get rel (heralds--relationship-heralds
+                                         'side_tiers)))))
 
 (defun heralds--floor (key)
   "The floor named KEY in 'shared/herald-styles.json'."
-  (intern (alist-get key (alist-get 'floors
-                                    (alist-get 'relationship_heralds
-                                               skg-shared-herald-styles)))))
+  (intern (alist-get key (heralds--relationship-heralds 'floors))))
 
 (defun heralds--max-tier (a b)
   "The greater of tiers A and B, per tier_order."

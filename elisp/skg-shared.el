@@ -60,6 +60,12 @@ atom.")
   "The herald styles: an alist from style name (a symbol) to its look."
   (alist-get 'styles skg-shared-herald-styles))
 
+(defun skg-shared-folder-heralds (key)
+  "The entry KEY of 'folder_heralds' in 'shared/herald-styles.json':
+for instance 'write_protected' or 'other_files', each a list of
+folder atoms as strings."
+  (alist-get key (alist-get 'folder_heralds skg-shared-herald-styles)))
+
 (defconst skg-shared--style-keywords-computed-at-load
   (mapcar (lambda (style) (intern (upcase (symbol-name (car style)))))
           (skg-shared-styles))
