@@ -215,23 +215,34 @@ fn refuse_documents_with_errors (
     HEADLINES_INSIDE_BLOCKS_EXPLANATION, errors . join ("\n")))
 }
 
+/// Each ID a node claims (its PID and its extra IDs), in the runtime
+/// graph or in a configured skgrepo's files, mapped to that node's
+/// PID. Files are read after the graph, so where they disagree a
+/// file's claim wins.
 fn configured_identity_map (
   env : &SkgEnv,
 ) -> Result<HashMap<String, ID>, String> {
   let runtime = env . runtime_snapshot ();
   let mut gnids : HashMap<String, ID> = HashMap::new ();
   for node in runtime . graph . nodes . values () {
-    gnids . insert (node . pid . 0 . clone (), node . pid . clone ());
-    for extra in &node . extra_ids {
-      gnids . insert (extra . 0 . clone (), node . pid . clone ()); } }
+    insert_id_claims (&mut gnids, &node . pid, &node . extra_ids); }
   for skgrepo in runtime . config . ordered_skgrepos () {
     let sections = read_skg_sections_from_folder (&skgrepo, &runtime . config)
       .map_err (|error| format! ("Reading repo {}: {}", skgrepo, error))?;
     for (_, section) in sections {
-      gnids . insert (section . pid . 0 . clone (), section . pid . clone ());
-      for extra in &section . extra_ids {
-        gnids . insert (extra . 0 . clone (), section . pid . clone ()); } } }
+      insert_id_claims (&mut gnids, &section . pid, &section . extra_ids); } }
   Ok (gnids)
+}
+
+/// Map 'pid', and then each of 'extra_ids', to 'pid'.
+fn insert_id_claims (
+  gnids     : &mut HashMap<String, ID>,
+  pid       : &ID,
+  extra_ids : &[ID],
+) {
+  gnids . insert (pid . 0 . clone (), pid . clone ());
+  for extra in extra_ids {
+    gnids . insert (extra . 0 . clone (), pid . clone ()); }
 }
 
 /// The configured skgrepos' files still match the runtime graph, and
