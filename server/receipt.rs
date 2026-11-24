@@ -228,7 +228,7 @@ pub fn mailboxes_of (
 /// The note the receipt goes under, with the receipt as its first
 /// child, and the line that says so: the item itself if the reader
 /// owns it; else the reader's fork of it; else a new fork of it, in
-/// the skgrepo 'fork_skgrepo' gives.
+/// the skgrepo 'default_fork_skgrepo' gives unless the request names one.
 fn receipt_holder (
   graph       : &InRustGraph,
   config      : &SkgConfig,
@@ -243,27 +243,59 @@ fn receipt_holder (
       Some (( item . pid . clone (), "which is yours" ))
     } else { existing_owned_fork_of (config, graph, &item . pid)
              . map ( |fork| ( fork, "your fork of it" )) };
-  if let Some ((pid, which)) = existing {
-    let mut holder : Graphnode = Graphnode::from (
-      graph . nodes . get (&pid) . expect ("an existing fork is a node") );
-    if let Some (named) = &request . fork_into {
-      if named != &holder . home_skgrepo {
-        return Err ( ReceiptRefusal::Plain ( format! (
-          "The receipt goes under '{}' ({}, {}), in '{}', not in '{}' as \
-           --fork-into says; leave --fork-into out.",
-          holder . title, holder . pid, which, holder . home_skgrepo, named ))); }}
-    if ! restriction . contains_skgrepo (&holder . home_skgrepo) {
+  match existing {
+    Some ((pid, which)) =>
+      existing_holder_of_receipt (
+        graph, restriction, &pid, which, request, receipt_pid )
+      . map ( |(holder, line)| ( holder, None, line )),
+    None =>
+      new_fork_holding_receipt (
+        graph, config, restriction, item, mailbox, request, receipt_pid ), }}
+
+/// 'receipt_holder' where the reader owns the item or a fork of it:
+/// that note, 'pid' ('which' says which of the two it is), with the
+/// receipt as its first child, and the line that says so.
+fn existing_holder_of_receipt (
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
+  pid         : &ID,
+  which       : &str,
+  request     : &ReceiptRequest,
+  receipt_pid : &ID,
+) -> Result<(Graphnode, String), ReceiptRefusal> {
+  let mut holder : Graphnode = Graphnode::from (
+    graph . nodes . get (pid) . expect ("an existing fork is a node") );
+  if let Some (named) = &request . fork_into {
+    if named != &holder . home_skgrepo {
       return Err ( ReceiptRefusal::Plain ( format! (
-        "The receipt goes under '{}' ({}, {}), whose skgrepo '{}' the \
-         skgrepo restriction keeps out.",
-        holder . title, holder . pid, which, holder . home_skgrepo ))); }
-    holder . contains . insert ( 0, RelPartner::at_relRepo (
-      holder . home_skgrepo . clone (), receipt_pid . clone () ));
-    let line : String = format! (
-      "Writes the receipt '{}' as the first child of '{}' ({}), {}, in '{}'.",
-      request . title . trim (), holder . title, holder . pid, which,
-      holder . home_skgrepo );
-    return Ok (( holder, None, line )); }
+        "The receipt goes under '{}' ({}, {}), in '{}', not in '{}' as \
+         --fork-into says; leave --fork-into out.",
+        holder . title, holder . pid, which, holder . home_skgrepo, named ))); }}
+  if ! restriction . contains_skgrepo (&holder . home_skgrepo) {
+    return Err ( ReceiptRefusal::Plain ( format! (
+      "The receipt goes under '{}' ({}, {}), whose skgrepo '{}' the \
+       skgrepo restriction keeps out.",
+      holder . title, holder . pid, which, holder . home_skgrepo ))); }
+  holder . contains . insert ( 0, RelPartner::at_relRepo (
+    holder . home_skgrepo . clone (), receipt_pid . clone () ));
+  let line : String = format! (
+    "Writes the receipt '{}' as the first child of '{}' ({}), {}, in '{}'.",
+    request . title . trim (), holder . title, holder . pid, which,
+    holder . home_skgrepo );
+  Ok (( holder, line )) }
+
+/// 'receipt_holder' where the reader holds no fork of the item: a new
+/// fork of it, with the receipt as its first child, the fork's spec,
+/// and the line that says so.
+fn new_fork_holding_receipt (
+  graph       : &InRustGraph,
+  config      : &SkgConfig,
+  restriction : &SkgrepoRestriction,
+  item        : &GraphnodeInRust,
+  mailbox     : Option<&Mailbox>,
+  request     : &ReceiptRequest,
+  receipt_pid : &ID,
+) -> Result<(Graphnode, Option<ForkSpec>, String), ReceiptRefusal> {
   let skgrepo : SkgrepoName = match &request . fork_into {
     Some (named) => named . clone (),
     None => default_fork_skgrepo (graph, config, restriction, item, mailbox) ?, };
