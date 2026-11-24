@@ -2,8 +2,9 @@
   The territory: everything under 'server/from_text/' and
   'server/save/', plus 'server/from_text.rs', 'server/save.rs' and the
   handlers under 'server/serve/handlers/' whose names begin 'save'
-  ('save_buffer.rs' and 'save_buffer/', 'save_staleness.rs',
-  'save_dependencies/'). Earlier rounds also held 'server/nodeMerge/'
+  ('save_buffer.rs' and 'save_buffer/', 'save_dependencies/'; the
+  stale check, once among them, is in 'server/from_text/' now).
+  Earlier rounds also held 'server/nodeMerge/'
   and 'server/nodeMerge.rs'. The focused tests for it are
   'bash/nextest.sh --lib --test grouped_forks --test grouped_saves
   --test grouped_repos --test grouped_unit' (about a minute warm).
@@ -81,6 +82,8 @@
    'unhides_shown_under_member' ('resolve_visibility.rs'). Their
    'drawn_before' differ and stay apart. The module header no longer
    says resolution is async and reads disk.
+** 'save_staleness.rs' is in 'server/from_text/' (2026-11-24)
+   Done by the serve-and-handlers agent; see its handoff file.
 ** A delete's propagation is 'save/delete_propagation.rs' (2026-11-24)
    'DeleteFrom', 'apply_delete_propagation_cleanup',
    'restricted_records_naming_deleted_graphnodes' and helpers moved
@@ -126,17 +129,6 @@
    The "Hides nothing" reasoning for one removed child could be its own
    function, but it reads a dozen locals and closures; worth it only
    when someone next changes that report.
-** 'save_staleness.rs' belongs beside the plan builder
-   'server/serve/handlers/save_staleness.rs' is a planning stage:
-   'from_text.rs' and 'from_text/write_protected_edits.rs' import it,
-   and it imports the parser and extractor of 'from_text/'. So
-   'from_text' depends on 'serve::handlers', backwards. Moving it to
-   'server/from_text/' is a safe move, but three docs cite its path
-   ('api-and-formats.org', 'forks.org', 'glossary.org'; edit their
-   notes through a docs server, 'coding-advice/generated-docs.org'),
-   'repo_watch/reload.rs' cites it in a comment, and it still imports
-   'strip_trailing_whitespace_from_body' from another handler, which
-   would want moving too. Small to moderate work.
 ** 'prepare_fs_update' ignores its 'skgrepo_moves'
    'server/save.rs': the parameter is dropped with 'let _ =', and a
    comment says why moves need no file work. Removing it reaches the

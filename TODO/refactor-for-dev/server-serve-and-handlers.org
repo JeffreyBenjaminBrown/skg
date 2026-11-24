@@ -1,7 +1,8 @@
 * Refactoring for dev: 'server/serve.rs' and 'server/serve/'
   The territory: 'server/serve.rs' and everything under 'server/serve/'
   (the connection loop, 'protocol.rs', 'util.rs', 'rerender_stream.rs',
-  'parse_metadata_sexp.rs' and the handlers). The wire protocol must not
+  'parse_metadata_sexp.rs', 'viewnode_metadata.rs', 'metadata_fields.rs'
+  and the handlers). The wire protocol must not
   change by a byte. Every refactor below was checked by 'bash/nextest.sh'
   (the whole Rust suite, including 'tests/unit/serve_util.rs') and the
   whole suite before merge.
@@ -34,18 +35,61 @@
 ** A diff of every skgrepo is computed in 'server/git_ops/diff.rs'
    'compute_diff_for_every_skgrepo' left the save handler; only
    'titles_by_gnids.rs' calls it.
+** The request type and a single-root view's ID are read by 'value_from_request_sexp' (2026-11-24)
+   'request_type_from_request' ('util.rs') and
+   'node_gnid_from_single_root_view_request' parsed by hand, with the
+   same error text.
+** Response entries are built by util's builders (2026-11-24)
+   Eight answers that spelled out their entries atom by atom
+   (save refusal and point position, search results, import, server
+   warnings, repo-files-reloaded, switch-to-view, the titles request's
+   error, util's own) call 'string_entry_sexp', 'format_string_list_sexp'
+   and the new 'integer_entry_sexp'. The three printed by the 'sexp'
+   crate's 'to_string' still are; util's comment says so, and
+   'TODO/problems.org' has the entry.
+** The two 'approved_pids_from_request' say whose PIDs they read (2026-11-24)
+   'approved_hoist_pids_from_request' ('telescope_hoist.rs') and
+   'approved_overPrivateText_pids_from_request' ('text_release.rs');
+   the save handler's import alias is gone.
+** What a headline's metadata says is 'serve/viewnode_metadata.rs' (2026-11-24)
+   'ViewnodeMetadata', 'MetadataKind', the kinds' parts,
+   'default_metadata' and the builder 'viewnode_from_metadata' moved
+   unchanged out of 'parse_metadata_sexp.rs' (now about 720 lines: the
+   grammar and the parser, where the docs say they are).
+** The stale check is 'server/from_text/save_staleness.rs' (2026-11-24)
+   Moved unchanged from the handlers; 'strip_trailing_whitespace_from_body'
+   moved beside 'normalize_body' ('server/types/nodes/complete.rs'),
+   with its test, so 'from_text' imports nothing from the handlers for
+   it. The three docs' notes were edited through a docs server.
 * Candidates left, best first
 ** Done: split 'update_from_and_rerender_buffer_with_approvals_or_preview'
    Six of its steps are functions of their own, in place and in order;
    'server-longest-functions.org' says which and what is left of it.
-** 'parse_metadata_sexp.rs' (1106 lines)
-   Three seams: the metadata types (to line ~245), the builder
-   'viewnode_from_metadata' (~245-465), and the parser (the rest).
-   'docs/api-and-formats.org' and 'coding-advice/architecture.org' say
-   the grammar and the parser live in this file, so the parser should
-   stay; moving the types or the builder out touches the imports of
-   about eight test files ('rg parse_metadata_sexp:: tests'). Safe,
-   mechanical, moderate gain.
+** 'telescope_hoist.rs' and 'text_release.rs' are policies, not handlers
+   Like 'save_staleness.rs' before them, neither answers a request of
+   its own: 'server/rerender_pass.rs' and 'server/nodeMerge.rs' import
+   them ('nodeMerge.rs' by inline-qualified paths), as do eight
+   handlers. A home outside 'handlers/' (beside 'rerender_pass.rs', or
+   a 'server/text_release/') would say what they are. Safe; one docs
+   note cites 'text_release' ('docs/glossary.org'); about a dozen
+   import sites. Small to moderate work.
+** The metadata parser and its types are not the server's
+   'parse_metadata_sexp.rs' and 'viewnode_metadata.rs' read the buffer
+   format; 'from_text/buffer_to_viewnodes/' and 'test_utils.rs' are
+   their users, so 'from_text' still imports from 'serve'. Moving them
+   beside 'uninterpreted.rs' would end that, but
+   'docs/api-and-formats.org' (twice) and 'coding-advice/architecture.org'
+   cite the parser's path (docs-server edits), and about fifteen
+   imports change. Moderate gain, moderate work.
+** Inline-qualified paths, against the house style
+   'serve.rs' ('handle_verify_connection_request' and
+   'handle_shutdown_request' name 'std::net::TcpStream' and
+   'crate::serve::util::tag_sexp_response' in place),
+   'save_buffer.rs' ('post_skgsave_commit_hiddenoutside_warnings'),
+   'receipt.rs', 'delete_references_to_absent_node.rs',
+   'rerender_all_views.rs', and an in-function 'use' in
+   'text_release.rs' ('search_choice_from_request'). Trivial, safe,
+   small gain; do it when next in those files.
 ** About fifteen 'sexp::parse (request)' walks across the handlers
    Each reads one field its own way ('fork_skgrepos_from_request',
    'strandeds_review_from_request' in 'save_buffer/request.rs' walk the
