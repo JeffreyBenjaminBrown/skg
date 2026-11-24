@@ -216,10 +216,15 @@ fn viewnode_to_string_without_viewnode_id (
 fn foldAndFocus_atoms (
   foldAndFocus : FoldAndFocus,
 ) -> Vec < String > {
-  [ (foldAndFocus . focused,    "focused"),
-    (foldAndFocus . folded,     "folded"),
-    (foldAndFocus . bodyFolded, "bodyFolded") ]
-  . into_iter ()
+  carried_atoms ( [ (foldAndFocus . focused,    "focused"),
+                    (foldAndFocus . folded,     "folded"),
+                    (foldAndFocus . bodyFolded, "bodyFolded") ] ) }
+
+/// Each atom whose flag is true, in the order given.
+fn carried_atoms (
+  atoms : impl IntoIterator < Item = (bool, &'static str) >,
+) -> Vec < String > {
+  atoms . into_iter ()
   . filter ( |(carried, _)| *carried )
   . map ( |(_, atom)| atom . to_string () )
   . collect () }
@@ -244,11 +249,6 @@ fn propertyMember_metadata_to_string (
     PropertyMember::Alias { warrant, .. }
       | PropertyMember::ID { warrant, .. }
       | PropertyMember::Flag { warrant, .. } => *warrant, };
-  let warrant_atom : Option<String> =
-    if warrant == Warrant::ByHead {
-      Some ( "ghostWarrant" . to_string () ) }
-    else if warrant == Warrant::No { Some ( "noWarrant" . to_string () ) }
-    else { None };
   match member {
     PropertyMember::Alias { relRepo, relationshipEditRequest,
                             claimsMembership, .. } => {
@@ -265,7 +265,9 @@ fn propertyMember_metadata_to_string (
     PropertyMember::Flag { flag, .. } => {
       parts . push ( format! ("(flag {})", flag . wire_name ()) );
       parts . extend ( editRequest_form ( None, request )); } }
-  parts . extend ( view_form ( warrant_atom . into_iter () . collect () ));
+  parts . extend ( view_form ( carried_atoms ( [
+    ( warrant == Warrant::ByHead, "ghostWarrant" ),
+    ( warrant == Warrant::No,     "noWarrant" ) ] )));
   parts . extend ( diff_form (change_facts) );
   parts . join (" ") }
 
@@ -431,28 +433,23 @@ fn occurrence_metadata_to_string (
       occurrence : & Occurrence,
     ) -> Vec < String > {
       let stats = &occurrence . viewStats;
-      let atoms = |atoms : Vec<(bool, &str)>| -> Vec<String> {
-        atoms . into_iter ()
-          . filter ( |(carried, _)| *carried )
-          . map ( |(_, atom)| atom . to_string () )
-          . collect () };
       [ // The rendering is hiding a body (herald "B" on the ☮).
-        atoms ( vec! [ ( occurrence . is_writeProtected ()
-                         && stats . omitted_body, "omittedBody" ) ] ),
+        carried_atoms ( [ ( occurrence . is_writeProtected ()
+                            && stats . omitted_body, "omittedBody" ) ] ),
         // The semantic (rels ...), (props ...) and (birth ...) sexps,
         // assembled in the viewnodestats pass
         // (server/herald_tokens.rs); emitted verbatim.
         stats . rel_heralds . forms () . cloned () . collect (),
-        atoms ( vec! [ ( stats . warrant == Warrant::ByHead, "ghostWarrant" ),
-                       ( stats . warrant == Warrant::No, "noWarrant" ),
-                       ( stats . cycle,                       "cycle" ) ] ),
+        carried_atoms ( [ ( stats . warrant == Warrant::ByHead, "ghostWarrant" ),
+                          ( stats . warrant == Warrant::No, "noWarrant" ),
+                          ( stats . cycle,                       "cycle" ) ] ),
         stats . attribution . iter () . map ( |attributed| match attributed {
           AttributedSkgrepo::Loaded (name) => format! (
             "(attribution {})", metadata_value_atom (&name . 0) ),
           AttributedSkgrepo::Unverified (name) => format! (
             "(attribution {} unverified)", metadata_value_atom (&name . 0) ), } )
           . collect (),
-        atoms ( vec! [ ( stats . repoBoundary,                "repoBoundary" ) ] ) ]
+        carried_atoms ( [ ( stats . repoBoundary,                "repoBoundary" ) ] ) ]
         . concat () }
     fn edit_request ( occurrence : & Occurrence
                     ) -> Option < String > {
