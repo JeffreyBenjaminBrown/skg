@@ -333,13 +333,44 @@ fn read_skgrepo_from_tree (
     repo_prefix_in_gitrepo (&gitrepo, skgrepo_path) ?;
   let tree_label : &str =
     if tree . is_some () { "tree to commit" } else { "HEAD" };
-  let tree : git2::Tree = match tree {
+  let tree : git2::Tree =
+    tree_to_read (&gitrepo, tree, skgrepo_name) ?;
+  let (sections, retired)
+    : (Vec<(SkgrepoName, GraphnodeOnDisk)>, Vec<(PathBuf, Vec<&'static str>)>) =
+    sections_and_retired_keys_in_tree (
+      &gitrepo, &tree, &prefix, skgrepo_name ) ?;
+  if ! retired . is_empty () {
+    return Err ( TreeReadError::HoldsRetiredKeys ( tree_holds_retired_keys (
+      skgrepo_name, skgrepo_path, tree_label, &retired ))); }
+  Ok (sections)
+}
+
+/// The tree 'tree' of 'gitrepo', or HEAD's tree when 'tree' is None.
+/// The 'Err' names the tree and the skgrepo.
+fn tree_to_read<'r> (
+  gitrepo      : &'r Repository,
+  tree         : Option<Oid>,
+  skgrepo_name : &SkgrepoName,
+) -> Result<git2::Tree<'r>, String> {
+  match tree {
     Some (tree) => gitrepo . find_tree (tree) . map_err ( |e| format! (
-      "Reading tree {} for repo '{}': {}", tree, skgrepo_name, e )) ?,
+      "Reading tree {} for repo '{}': {}", tree, skgrepo_name, e )),
     None => gitrepo . head ()
       . and_then ( |h| h . peel_to_tree () )
       . map_err ( |e| format! (
-        "Reading HEAD tree for repo '{}': {}", skgrepo_name, e )) ?, };
+        "Reading HEAD tree for repo '{}': {}", skgrepo_name, e )), } }
+
+/// Every '.skg' file of the skgrepo under 'prefix' in 'tree': each
+/// parsed as a section of 'skgrepo_name', or, for one holding a
+/// retired key, its path with the keys it holds. The walk stops at the
+/// first blob it cannot read or parse, whose error is the 'Err'.
+fn sections_and_retired_keys_in_tree (
+  gitrepo      : &Repository,
+  tree         : &git2::Tree,
+  prefix       : &Path,
+  skgrepo_name : &SkgrepoName,
+) -> Result<( Vec<(SkgrepoName, GraphnodeOnDisk)>,
+              Vec<(PathBuf, Vec<&'static str>)> ), TreeReadError> {
   let mut sections : Vec<(SkgrepoName, GraphnodeOnDisk)> = Vec::new ();
   let mut parse_error : Option<String> = None;
   let mut retired : Vec<(PathBuf, Vec<&'static str>)> = Vec::new ();
@@ -351,7 +382,7 @@ fn read_skgrepo_from_tree (
       return TreeWalkResult::Ok; }
     let rel_path : PathBuf =
       PathBuf::from (root) . join (entry . name () . unwrap_or (""));
-    if ! path_is_skgrepo_skg (&rel_path, &prefix) {
+    if ! path_is_skgrepo_skg (&rel_path, prefix) {
       return TreeWalkResult::Ok; }
     let oid : git2::Oid = entry . id ();
     let blob : git2::Blob = match gitrepo . find_blob (oid) {
@@ -377,11 +408,7 @@ fn read_skgrepo_from_tree (
     return Err ( TreeReadError::Other (error) ); }
   walk_result . map_err ( |e| format! (
     "Walking HEAD tree for repo '{}': {}", skgrepo_name, e )) ?;
-  if ! retired . is_empty () {
-    return Err ( TreeReadError::HoldsRetiredKeys ( tree_holds_retired_keys (
-      skgrepo_name, skgrepo_path, tree_label, &retired ))); }
-  Ok (sections)
-}
+  Ok (( sections, retired )) }
 
 /// The refusal of a git tree holding retired keys: the files (the
 /// first few, and how many), and the commit that ends it.
