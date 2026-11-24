@@ -379,7 +379,8 @@ pub struct ViewnodeStats {
   /// True if a root or if its home voice (home skgrepo and
   /// attribution) differs from that of the nearest occurrence
   /// ancestor ('set_skgrepo_at_boundary' in
-  /// 'server/refresh/viewnodestats.rs'). Written '(view repoBoundary)'.
+  /// 'server/refresh/viewnodestats/home_voice.rs'). Written
+  /// '(view repoBoundary)'.
   pub repoBoundary          : bool,
   /// Set by the refresh ('set_warrants' in 'server/refresh/'); written
   /// as '(view noWarrant)' when 'Warrant::No'. A derived fact: the
