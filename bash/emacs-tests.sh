@@ -58,19 +58,11 @@ cat > "$TEMP_TEST_FILE" << 'EOF'
 ;; Add elisp subdirectories to load path
 (add-to-list 'load-path (expand-file-name "../../elisp/skg-sexpr" default-directory))
 
-;; Load test files and collect all tests
-(let ((test-files 
-       (directory-files default-directory t "^test-.*\\.el$"))
-      (total-tests 0)
-      (failed-tests 0))
-  
-  ;; Load all test files
-  (dolist (file test-files)
-    (load file))
-  
-  ;; Run all tests and capture results
-  (let ((ert-batch-backtrace-right-margin 120))
-    (ert-run-tests-batch-and-exit)))
+;; Load every test file, then run all their tests
+(dolist (file (directory-files default-directory t "^test-.*\\.el$"))
+  (load file))
+(let ((ert-batch-backtrace-right-margin 120))
+  (ert-run-tests-batch-and-exit))
 EOF
 
 echo -e "${YELLOW}Running tests...${NC}"
