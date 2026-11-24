@@ -21,8 +21,9 @@ use std::sync::Arc;
 /// ('docs/api-and-formats.org', "Save buffer"). The choice rides one
 /// save request, as '(delete-from . "visible")' or
 /// '(delete-from . "all")', and is never cached.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DeleteFrom {
+  #[default]
   NotChosen,       // the request carries no choice: a save that would strip restricted records stops to ask
   VisibleRecords,  // "visible": strip only the records the skgrepo restriction shows
   AllOwnedRecords, // "all": strip every owned record, restricted ones too

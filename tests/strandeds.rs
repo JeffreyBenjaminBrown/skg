@@ -13,9 +13,9 @@ use skg::dbs::in_rust_graph::{InRustGraph, InRustGraphHandle, new_handle};
 use skg::dbs::in_rust_graph::relation_accessors::{NodeRelation, RelationshipKey};
 use skg::dbs::init::create_empty_tantivy_index;
 use skg::from_text::strandeds::StrandedsReview;
-use skg::save::delete_propagation::DeleteFrom;
 use skg::serve::ViewsState;
-use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
+use skg::serve::handlers::save_buffer::{
+  SaveApprovals, update_from_and_rerender_buffer_with_approvals};
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::test_utils::{
   mk_test_tcp_stream_pair,
@@ -101,9 +101,11 @@ fn save (
       &mut stream, buffer,
       "", // the empty baseline: a hand-written buffer was drawn by no server
       &mut env,  &Ok (viewforest_id . clone ()),
-      &mut f . views_state, &SkgrepoRestriction::unrestricted (&f . config), true, &HashMap::new (),
-      &HashSet::new (), review, DeleteFrom::NotChosen, &[], None,
-      Perspective::RootHomes )) ?;
+      &mut f . views_state, &SkgrepoRestriction::unrestricted (&f . config),
+      &SaveApprovals { approved_forks   : true,
+                       strandeds_review : review . clone (),
+                       .. SaveApprovals::default () },
+      &[], None, Perspective::RootHomes )) ?;
   // The test helper's env holds its own graph handle: carry the
   // swapped-in graph back to the fixture.
   f . graph . store ( env . runtime_snapshot () . graph . clone () );

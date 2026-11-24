@@ -9,7 +9,8 @@
 //! ask for (forks, strandeds, deletes under a skgrepo restriction,
 //! telescope hoists, overPrivateText text). The request's
 //! fields and answers are 'docs/api-and-formats.org', "Save buffer".
-//! The request's fields are read by 'save_buffer/request.rs', and the
+//! The request's fields are read by 'save_buffer/request.rs' (the
+//! answers to the confirmations as one 'SaveApprovals'), and the
 //! answers built and sent by 'save_buffer/response.rs'. Stale
 //! graphnodes are 'from_text/save_staleness.rs'; conflicting dirty views,
 //! 'save_dependencies/'.
@@ -18,15 +19,12 @@ pub mod request;
 pub mod response;
 
 use request::{
-  delete_from_from_request,
-  fork_approved_from_request,
-  fork_skgrepos_from_request,
   named_diffView_buffer_kind_from_request,
   parse_save_request_envelope,
   perspective_from_save_request,
   preview_from_request,
+  save_approvals_from_request,
   save_point_position_from_request,
-  strandeds_review_from_request,
 };
 use response::{
   SaveResponse, send_preview_refusal, send_save_refusal, send_save_response };
@@ -51,7 +49,6 @@ use crate::skgrepo_sets::{SkgrepoRestriction, require_unrestricted};
 use crate::serve::protocol::TcpToClient;
 use crate::telescope::hoist::{
   HoistCandidate,
-  approved_hoist_pids_from_request,
   candidates_from_disk as hoist_candidates_from_disk,
   needs_confirmation as hoist_needs_confirmation,
   repair_saves_for_unwritten_candidates,
@@ -114,6 +111,33 @@ pub struct SaveRequestEnvelope {
   pub other_views  : Vec<ClientViewSnapshot>,
 }
 
+/// The user's answers to the confirmations a save can ask for, as the
+/// request carries them ('save_approvals_from_request'). A save that
+/// carries none ('SaveApprovals::default') asks each question it
+/// meets; the client re-issues it with the answer once the user gives
+/// it.
+#[derive(Clone, Debug, Default)]
+pub struct SaveApprovals {
+  /// Forking is gated on confirmation: the first save returns a
+  /// fork-confirmation buffer, and the client re-issues the save with
+  /// '(approved-forks . "true")' once the user approves (the same
+  /// retry shape used by other request-scoped confirmations).
+  pub approved_forks      : bool,
+  /// The per-fork clone skgrepos the user chose in the confirmation
+  /// buffer (keyed by N's pid), riding back on the approve re-save.
+  /// Empty otherwise.
+  pub fork_skgrepos       : HashMap<ID, SkgrepoName>,
+  /// The PIDs whose title or body text, held in a skgrepo more private
+  /// than the node's home, the user approved writing at home
+  /// ('telescope/hoist.rs').
+  pub approved_hoist_pids : HashSet<ID>,
+  /// Which relationships a home skgrepo move strands the user chose to
+  /// reset, once asked.
+  pub strandeds_review    : StrandedsReview,
+  /// Where the save's deletes may strip the deleted IDs, once asked.
+  pub delete_from         : DeleteFrom,
+}
+
 #[derive(Clone)]
 pub struct SavePointPosition {
   pub point_lines_below_focused_headline    : usize,
@@ -140,22 +164,8 @@ pub fn handle_save_buffer_request (
     viewforest_id_from_request (request);
   let save_point_position : Option<SavePointPosition> =
     save_point_position_from_request (request);
-  let approved_forks : bool =
-    // Forking is gated on confirmation: the first save returns a
-    // fork-confirmation buffer, and the client re-issues the save with
-    // this field once the user approves (the same retry shape used by
-    // other request-scoped confirmations).
-    fork_approved_from_request (request);
-  let fork_skgrepos : HashMap<ID, SkgrepoName> =
-    // The per-fork clone skgrepos the user chose in the confirmation
-    // buffer, riding back on the approve re-save. Empty otherwise.
-    fork_skgrepos_from_request (request);
-  let approved_hoist_pids : HashSet<ID> =
-    approved_hoist_pids_from_request (request);
-  let strandeds_review : StrandedsReview =
-    strandeds_review_from_request (request);
-  let delete_from : DeleteFrom =
-    delete_from_from_request (request);
+  let approvals : SaveApprovals =
+    save_approvals_from_request (request);
   let preview : bool = // only say what the save would hide; write nothing
     preview_from_request (request);
   let named_diffView_buffer_kind_result : Result<Option<DiffViewBufferKind>, String> =
@@ -193,11 +203,7 @@ pub fn handle_save_buffer_request (
             &viewforest_id_from_request_result,
             views_state,
             skgrepo_restriction,
-            approved_forks,
-            &fork_skgrepos,
-            &approved_hoist_pids,
-            &strandeds_review,
-            delete_from,
+            &approvals,
             &envelope . other_views,
             named_diffView_buffer_kind,
             perspective,
@@ -303,9 +309,9 @@ fn backfill_parse_warnings (
     Err (err) => err, } }
 
 /// The pipeline ('update_from_and_rerender_buffer_with_approvals_or_preview')
-/// for a buffer no server drew: an empty baseline, no hoist approval,
-/// no review of strandeds or choice of where deletes strip, no other
-/// views, the root-homes perspective. Tests call it.
+/// for a buffer no server drew: an empty baseline, of the approvals
+/// only the forks' ('SaveApprovals'), no other views, the root-homes
+/// perspective. Tests call it.
 pub async fn update_from_and_rerender_buffer (
   stream                      : &mut TcpStream,
   org_buffer_text             : &str,
@@ -316,15 +322,16 @@ pub async fn update_from_and_rerender_buffer (
   approved_forks              : bool, // true once the user has approved the forks (a re-issued save); false on the first save, which returns a fork-confirmation instead of committing.
   fork_skgrepos               : &HashMap<ID, SkgrepoName>, // per-fork clone skgrepos the user chose in the confirmation buffer (keyed by N's pid); empty otherwise.
 ) -> Result<SaveResponse, Box<dyn Error>> {
-  let no_hoist_approvals : HashSet<ID> = HashSet::new ();
+  let approvals : SaveApprovals = SaveApprovals {
+    approved_forks,
+    fork_skgrepos : fork_skgrepos . clone (),
+    .. SaveApprovals::default () };
   update_from_and_rerender_buffer_with_approvals (
     stream, org_buffer_text,
     "", // the empty baseline: this entry point's buffers were drawn by no server, and an empty baseline writes nothing
     env,
     viewforest_id_from_request_result, views_state, skgrepo_restriction,
-    approved_forks, fork_skgrepos, &no_hoist_approvals,
-    &StrandedsReview::NotReviewed, DeleteFrom::NotChosen,
-    &[], None, Perspective::RootHomes ) . await
+    &approvals, &[], None, Perspective::RootHomes ) . await
 }
 
 /// The pipeline ('update_from_and_rerender_buffer_with_approvals_or_preview')
@@ -337,11 +344,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals (
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                  : &mut ViewsState,
   skgrepo_restriction         : &SkgrepoRestriction,
-  approved_forks              : bool,
-  fork_skgrepos               : &HashMap<ID, SkgrepoName>,
-  approved_hoist_pids         : &HashSet<ID>,
-  strandeds_review          : &StrandedsReview,
-  delete_from               : DeleteFrom,
+  approvals                   : &SaveApprovals,
   other_views               : &[ClientViewSnapshot],
   named_diffView_buffer_kind : Option<DiffViewBufferKind>,
   perspective                : Perspective,
@@ -349,8 +352,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals (
   update_from_and_rerender_buffer_with_approvals_or_preview (
     stream, org_buffer_text, baseline, env,
     viewforest_id_from_request_result, views_state, skgrepo_restriction,
-    approved_forks, fork_skgrepos, approved_hoist_pids, strandeds_review,
-    delete_from, other_views, named_diffView_buffer_kind,
+    approvals, other_views, named_diffView_buffer_kind,
     perspective, false ) . await }
 
 /// PURPOSE: Process the buffer that a user wants to save.
@@ -372,11 +374,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                  : &mut ViewsState,
   skgrepo_restriction         : &SkgrepoRestriction,
-  approved_forks              : bool,
-  fork_skgrepos               : &HashMap<ID, SkgrepoName>,
-  approved_hoist_pids         : &HashSet<ID>,
-  strandeds_review          : &StrandedsReview,
-  delete_from               : DeleteFrom,
+  approvals                   : &SaveApprovals,
   other_views               : &[ClientViewSnapshot],
   named_diffView_buffer_kind : Option<DiffViewBufferKind>, // the request's '(diff-view-buffer . "...")': the buffer of the diff view it saves, for a view the connection does not hold
   perspective                : Perspective, // the request's '(perspective . "...")': the perspective the buffer was drawn from
@@ -414,7 +412,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
           ) . entered();
         buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
           org_buffer_text, &runtime . graph, &runtime . config,
-          skgrepo_restriction, fork_skgrepos, &baseline, perspective . clone (),
+          skgrepo_restriction, &approvals . fork_skgrepos, &baseline, perspective . clone (),
           is_diff_view )
       } . map_err (
         |e| Box::new (e) as Box<dyn Error> ) ?;
@@ -450,7 +448,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   let restricted_records_left : &SkgrepoRestriction =
     match propagate_deletes_unless_asking_where (
       &mut nonmerge_nodeInstructions, &working_graph, &runtime . config,
-      skgrepo_restriction, &unrestricted, delete_from )
+      skgrepo_restriction, &unrestricted, approvals . delete_from )
     { ControlFlow::Continue (restricted_records_left) => restricted_records_left,
       ControlFlow::Break (restricted_count) =>
         return Ok ( SaveResponse::delete_from_confirmation (
@@ -458,7 +456,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   let strandeds_warnings : Vec<String> =
     match reset_strandeds_unless_asking (
       &mut nonmerge_nodeInstructions, &skgrepo_moves, &working_graph,
-      &runtime . config, strandeds_review )
+      &runtime . config, &approvals . strandeds_review )
     { ControlFlow::Continue (strandeds_warnings) => strandeds_warnings,
       ControlFlow::Break (asked) =>
         return Ok ( SaveResponse::strandeds_confirmation (
@@ -467,7 +465,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     hoist_candidates_from_disk (
       &nonmerge_nodeInstructions, &nodeMerge_pairs, &runtime . config ) ?;
   if hoist_needs_confirmation (
-      &hoist_candidates, approved_hoist_pids ) {
+      &hoist_candidates, &approvals . approved_hoist_pids ) {
     return Ok ( SaveResponse::hoist_confirmation (
       parse_warnings, hoist_candidates )); }
   // In particular, make a dirty nodeMerge acquiree clean before the merge
@@ -475,7 +473,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   nonmerge_nodeInstructions . extend (
     repair_saves_for_unwritten_candidates (
       &hoist_candidates, &nonmerge_nodeInstructions, &runtime . config ) ? );
-  if ! fork_specs . is_empty () && ! approved_forks {
+  if ! fork_specs . is_empty () && ! approvals . approved_forks {
     // A save that found forks but was not pre-approved skgsave-commits nothing.
     // Return a write-protected fork-confirmation buffer; the client shows it,
     // and on approval re-issues the save with (approved-forks . "true").
@@ -500,7 +498,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
       &skgrepo_moves,
       &runtime . config,
       &working_graph,
-      approved_hoist_pids,
+      &approvals . approved_hoist_pids,
       restricted_records_left )
     // Warnings always accompany errors: a post-parse validation
     // failure (e.g. the fork rules' check) back-fills the

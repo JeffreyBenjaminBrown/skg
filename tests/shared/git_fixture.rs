@@ -11,9 +11,9 @@ use skg::dbs::init::create_empty_tantivy_index;
 use skg::graph_straddle::types::GraphStraddle;
 use skg::metadata_canon::{viewnode_id_atom_of, with_viewnode_id_atom, without_viewnode_ids};
 use skg::serve::ViewsState;
-use skg::from_text::strandeds::StrandedsReview;
 use skg::save::delete_propagation::DeleteFrom;
-use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
+use skg::serve::handlers::save_buffer::{
+  SaveApprovals, update_from_and_rerender_buffer_with_approvals};
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::serve::handlers::skgrepo_sets::handle_skgrepo_set_request;
 use skg::skgrepo_sets::SkgrepoRestriction;
@@ -32,7 +32,7 @@ use skg::types::views_state::{Perspective, ViewforestId};
 
 use ego_tree::Tree;
 use futures::executor::block_on;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::error::Error;
 use std::fs;
 use std::io::BufReader;
@@ -279,8 +279,8 @@ pub fn save_under (
       &mut env,
       &Ok ( ViewforestId::ContentView (view . into ()) ),
       &mut f . views_state, restriction,
-      approved_forks, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, delete_from, &[], None,
+      &SaveApprovals { approved_forks, delete_from, .. SaveApprovals::default () },
+      &[], None,
       Perspective::RootHomes )) ? ) }
 
 /// The members 'field' lists in the file 'file' ("SKGREPO/PID.skg"),

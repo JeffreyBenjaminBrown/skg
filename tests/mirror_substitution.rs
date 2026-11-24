@@ -66,16 +66,15 @@ use skg::types::views_state::{Perspective, ViewforestId};
 use skg::serve::handlers::perspective::handle_set_perspective_request;
 use skg::serve::handlers::rerender_views::handle_rerender_views_request;
 use skg::serve::handlers::text_search::handle_text_search_request;
-use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
+use skg::serve::handlers::save_buffer::{
+  SaveApprovals, update_from_and_rerender_buffer_with_approvals};
 use skg::serve::handlers::save_buffer::response::SaveResponse;
-use skg::from_text::strandeds::StrandedsReview;
-use skg::save::delete_propagation::DeleteFrom;
 use skg::from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;
 use skg::from_text::save_staleness::WhatTheBaselineShows;
 use skg::test_utils::{
   extract_string_field_from_sexp, read_all_lp_messages, skg_env_from_parts};
 use skg::types::env::SkgEnv;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::BufReader;
 
 use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
@@ -1299,8 +1298,8 @@ async fn next_from_a_perspective_that_left_the_cycle_goes_back_to_the_root_homes
     update_from_and_rerender_buffer_with_approvals (
       &mut stream, &view, &view, &mut env, &Ok ( view_id . clone () ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      true, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &[], None,
       skgrepo ("third") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   assert_eq! ( views_state . open_views . perspective_of_view (&view_id),
@@ -1359,8 +1358,8 @@ async fn a_perspective_replaces_the_root_and_the_root_homes_restore_it (
       &mut stream, &edited, &switched, &mut env,
       &Ok ( ViewforestId::from_client_string ("M" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      true, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &[], None,
       skgrepo ("main") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   assert! ( read_skgrepo_file (config, "main", "U") . contains ("title: U, retitled"),
@@ -1482,8 +1481,8 @@ async fn a_replaced_root_redraws_the_folders_it_was_asked_for (
       &mut stream, &requesting, &view, &mut env,
       &Ok ( ViewforestId::from_client_string ("L" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      true, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &[], None,
       Perspective::RootHomes ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   let asked : String = response . saved_view;
@@ -1596,8 +1595,8 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place (
       &mut stream, &edited, &switched, &mut env,
       &Ok ( ViewforestId::from_client_string ("R" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      true, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &[], None,
       skgrepo ("main") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   let clone : Graphnode = owned_fork_on_disk (config, "K") ?;
@@ -1681,8 +1680,8 @@ async fn a_held_view_follows_whatever_its_save_names (
     update_from_and_rerender_buffer_with_approvals (
       &mut stream, &view, &view, &mut env, &Ok ( view_id . clone () ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      true, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &[], None,
       Perspective::RootHomes ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   assert! ( line_of_gnid (&response . saved_view, "A")
@@ -1724,8 +1723,7 @@ async fn deleting_the_users_fork_in_a_foreign_parent_leaves_the_parent_and_shows
       &mut stream, &edited, &switched, &mut env,
       &Ok ( ViewforestId::from_client_string ("R" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      false, &HashMap::new (), &HashSet::new (),
-      &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+      &SaveApprovals::default (), &[], None,
       skgrepo ("main") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   assert! ( response . fork_confirmation . is_none (),

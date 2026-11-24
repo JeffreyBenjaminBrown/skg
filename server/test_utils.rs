@@ -27,15 +27,14 @@ use crate::refresh::{Truth, Walk, refresh_content_viewforest};
 use crate::refresh::chain::draw_containerward_chain;
 use crate::refresh::mode::RefreshMode;
 use crate::update_buffer::{multi_root_view_via_runtime, stub_of_fresh_content_view};
-use crate::from_text::strandeds::StrandedsReview;
 use crate::save::update_graph_minus_nodeMerges;
-use crate::save::delete_propagation::DeleteFrom;
 use crate::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use crate::from_text::buffer_to_viewnodes::uninterpreted::{headline_to_triple, HeadlineInfo, org_to_viewforest};
 use crate::org_to_text::viewforest_to_string;
 use crate::serve::ViewsState;
 use crate::serve::handlers::save_buffer::{
   ClientViewSnapshot,
+  SaveApprovals,
   update_from_and_rerender_buffer,
   update_from_and_rerender_buffer_with_approvals,
   update_from_and_rerender_buffer_with_approvals_or_preview,
@@ -628,9 +627,8 @@ pub async fn update_from_and_rerender_buffer_with_snapshots_test (
     &mut env,
     viewforest_id_from_request_result, views_state,
     &SkgrepoRestriction::unrestricted (config),
-    true, &HashMap::new (), &std::collections::HashSet::new (),
-    &StrandedsReview::NotReviewed,
-    DeleteFrom::NotChosen, other_views, None, Perspective::RootHomes ) . await
+    &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+    other_views, None, Perspective::RootHomes ) . await
 }
 
 /// Send 'org_buffer_text' as a save with '(preview . "true")': the
@@ -648,8 +646,7 @@ pub async fn save_preview_test (
   update_from_and_rerender_buffer_with_approvals_or_preview (
     stream, org_buffer_text, "", &mut env, &Err ( String::new () ),
     views_state, &SkgrepoRestriction::unrestricted (config),
-    false, &HashMap::new (), &std::collections::HashSet::new (),
-    &StrandedsReview::NotReviewed, DeleteFrom::NotChosen, &[], None,
+    &SaveApprovals::default (), &[], None,
     Perspective::RootHomes, true ) . await }
 
 /// As 'update_from_and_rerender_buffer_test', but lets the test choose

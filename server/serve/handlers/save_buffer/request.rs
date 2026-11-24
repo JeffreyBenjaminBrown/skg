@@ -6,11 +6,12 @@
 //! buffer or perspective has; the handler ('save_buffer.rs') decides
 //! what each means for the save.
 
-use super::{ClientViewSnapshot, SavePointPosition, SaveRequestEnvelope};
+use super::{ClientViewSnapshot, SaveApprovals, SavePointPosition, SaveRequestEnvelope};
 use crate::dbs::in_rust_graph::relation_accessors::{NodeRelation, RelationshipKey};
 use crate::from_text::strandeds::StrandedsReview;
 use crate::save::delete_propagation::DeleteFrom;
 use crate::serve::util::value_from_request_sexp;
+use crate::telescope::hoist::approved_hoist_pids_from_request;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::views_state::{DiffViewBufferKind, Perspective, ViewforestId};
@@ -224,12 +225,25 @@ fn nat_from_request (
 ) -> Option<usize> {
   value_from_request_sexp (key, request) . ok () ? . parse () . ok () }
 
+/// The request's answers to the save's confirmations: its fork
+/// approval and clone skgrepos, its approved hoists, its review of
+/// strandeds and its choice of where deletes strip.
+pub(super) fn save_approvals_from_request (
+  request : &str,
+) -> SaveApprovals {
+  SaveApprovals {
+    approved_forks      : fork_approved_from_request (request),
+    fork_skgrepos       : fork_skgrepos_from_request (request),
+    approved_hoist_pids : approved_hoist_pids_from_request (request),
+    strandeds_review    : strandeds_review_from_request (request),
+    delete_from         : delete_from_from_request (request), } }
+
 /// The request's review of the relationships a home skgrepo move strands:
 /// '(strandeds-reviewed . "true")' marks a re-save after a
 /// strandeds-confirmation, and '(reset-strandeds (RELATION RECORDER
 /// MEMBER) ...)' names the ones the user chose to reset to default. Without
 /// the first, not reviewed.
-pub(super) fn strandeds_review_from_request (
+fn strandeds_review_from_request (
   request : &str,
 ) -> StrandedsReview {
   let reviewed : bool =
@@ -259,7 +273,7 @@ pub(super) fn strandeds_review_from_request (
 /// IDs: '(delete-from . "visible")' or '(delete-from . "all")', present
 /// only on a retry after a 'delete-from-confirmation'. Absent or any
 /// other value, not chosen.
-pub(super) fn delete_from_from_request (
+fn delete_from_from_request (
   request : &str,
 ) -> DeleteFrom {
   match value_from_request_sexp ("delete-from", request) . as_deref () {
@@ -278,7 +292,7 @@ pub(super) fn preview_from_request (
 /// Whether this save request carries '(approved-forks . "true")', set by
 /// the client when the user approves a fork-confirmation. Absent or any
 /// other value means not approved.
-pub(super) fn fork_approved_from_request (
+fn fork_approved_from_request (
   request : &str,
 ) -> bool {
   request_field_is_true ("approved-forks", request) }
@@ -300,7 +314,7 @@ fn request_field_is_true (
 /// the first (unapproved) save -- then every clone skgrepo resolves by
 /// inference-else-default. The chosen skgrepo is validated owned + unrestricted
 /// downstream in 'validate_fork_specs'.
-pub(super) fn fork_skgrepos_from_request (
+fn fork_skgrepos_from_request (
   request : &str,
 ) -> HashMap<ID, SkgrepoName> {
   let mut map : HashMap<ID, SkgrepoName> = HashMap::new ();
