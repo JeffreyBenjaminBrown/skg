@@ -30,18 +30,25 @@ pub struct ChangeFacts {
   pub processed : Option<BTreeSet<DiffObject>>,
   /// None when the viewnode names no change-forest leaf.
   pub leaves   : Option<LeavesFact>,
-  /// Some(OLD to NEW) in the skgrepo-changes buffer of the diff
-  /// view, on an occurrence whose node's home skgrepo moved from OLD
-  /// to NEW since HEAD. The refresh's tail sets it
-  /// ('set_homeSkgrepoMove_facts_in_viewforest'); the printer writes
-  /// it as '(homeSkgrepoMove (old OLD) (new NEW))' in '(diff ...)',
-  /// which the parser skips. Herald "-OLD +NEW".
-  pub home_skgrepo_move   : Option<SkgrepoChange>,
-  /// Some(LETTER) beside 'home_skgrepo_move' when the nearest vognode
-  /// ancestor whose home moved moved the same way. LETTER names that
-  /// ancestor as the relationship heralds name ancestors: a for the
-  /// viewparent, b for the grandparent, and so on. Written, and
-  /// skipped, like 'home_skgrepo_move'. Herald "Δ⌂=LETTER".
+  /// Some in the skgrepo-changes buffer of the diff view, on an
+  /// occurrence whose node's home skgrepo moved since HEAD. The
+  /// refresh's tail sets it ('set_homeSkgrepoMove_facts_in_viewforest').
+  pub home_skgrepo_move : Option<HomeSkgrepoMoveFact>,
+}
+
+/// An occurrence's home skgrepo move, and whether it moved as an
+/// ancestor did. Derived facts: the printer writes them in '(diff
+/// ...)', which the parser skips.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HomeSkgrepoMoveFact {
+  /// From OLD to NEW since HEAD. Written '(homeSkgrepoMove (old OLD)
+  /// (new NEW))'. Herald "-OLD +NEW".
+  pub skgrepo_change      : SkgrepoChange,
+  /// Some(LETTER) when the nearest vognode ancestor whose home moved
+  /// moved the same way. LETTER names that ancestor as the
+  /// relationship heralds name ancestors: a for the viewparent, b for
+  /// the grandparent, and so on. Written '(movedLikeAncestor LETTER)'.
+  /// Herald "Δ⌂=LETTER".
   pub moved_like_ancestor : Option<String>,
 }
 

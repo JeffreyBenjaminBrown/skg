@@ -12,7 +12,7 @@ use crate::heralds::{
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::{
   ChangeFacts, ChangesetMarkerKind, DiffChange, Folder, GraphnodeStats,
-  OtherChange, DiffObject, ViewRequest, ViewnodeStats};
+  HomeSkgrepoMoveFact, OtherChange, DiffObject, ViewRequest, ViewnodeStats};
 
 use serde_json::Value;
 use std::collections::HashSet;
@@ -205,14 +205,18 @@ pub fn when_kinds_in_rule_table (
 /// its head, the heads of its parts and their atoms, and the diff
 /// objects.
 fn change_fact_atoms () -> Vec<&'static str> {
-  fn guard ( facts : ChangeFacts, object : DiffObject ) {
+  fn guard ( facts : ChangeFacts, home_skgrepo_move : HomeSkgrepoMoveFact,
+             object : DiffObject ) {
     let ChangeFacts {
       change : _,   // -> node, rel, properties, with DiffChange::EMITTABLE_ATOMS
       processed : _, // -> processed, with the objects
       leaves : _,   // -> leaves, with the objects
-      home_skgrepo_move : _,   // -> the homeSkgrepoMove atom, below
-      moved_like_ancestor : _, // -> the movedLikeAncestor atom, below
+      home_skgrepo_move : _,   // -> its parts, below
     } = facts;
+    let HomeSkgrepoMoveFact {
+      skgrepo_change : _,      // -> the homeSkgrepoMove atom, below
+      moved_like_ancestor : _, // -> the movedLikeAncestor atom, below
+    } = home_skgrepo_move;
     match object { // compile error here = update DiffObject::ALL
       DiffObject::Node | DiffObject::Rel
         | DiffObject::NewContent | DiffObject::NewOutward => () }}

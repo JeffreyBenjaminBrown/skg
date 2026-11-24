@@ -413,11 +413,11 @@ fn diff_form (
   if let Some (home_skgrepo_move) = &change_facts . home_skgrepo_move {
     parts . push ( format! (
       "(homeSkgrepoMove (old {}) (new {}))",
-      metadata_value_atom (&home_skgrepo_move . old),
-      metadata_value_atom (&home_skgrepo_move . new) )); }
-  if let Some (letter) = &change_facts . moved_like_ancestor {
-    parts . push ( format! (
-      "(movedLikeAncestor {})", metadata_value_atom (letter) )); }
+      metadata_value_atom (&home_skgrepo_move . skgrepo_change . old),
+      metadata_value_atom (&home_skgrepo_move . skgrepo_change . new) ));
+    if let Some (letter) = &home_skgrepo_move . moved_like_ancestor {
+      parts . push ( format! (
+        "(movedLikeAncestor {})", metadata_value_atom (letter) )); }}
   ( ! parts . is_empty () ) . then ( || format! (
     "(diff {})", parts . join (" ") )) }
 

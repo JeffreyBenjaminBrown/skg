@@ -27,7 +27,8 @@ use crate::diff_view::processed_requests::set_processed_facts_in_viewforest;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::types::misc::{ID, SkgrepoChange};
 use crate::types::tree::forest::{ViewForest, editable_gnids, in_content_position};
-use crate::types::viewnode::{ChangeFacts, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::{
+  ChangeFacts, HomeSkgrepoMoveFact, Viewnode, ViewnodeKind, Vognode};
 use crate::types::views_state::DiffViewBufferKind;
 
 use ego_tree::{NodeId, NodeRef};
@@ -214,26 +215,26 @@ pub fn set_homeSkgrepoMove_facts_in_viewforest (
   viewforest : &mut ViewForest,
   straddle   : &GraphStraddle,
 ) {
-  let facts : Vec<(NodeId, Option<SkgrepoChange>, Option<String>)> =
+  let facts : Vec<(NodeId, Option<HomeSkgrepoMoveFact>)> =
     viewforest . nodes ()
     . filter_map ( |node| {
       let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
         &node . value () . kind else { return None; };
-      let home_skgrepo_move : Option<SkgrepoChange> =
-        straddle . node_changes (&t . gnid) . home;
-      let moved_like_ancestor : Option<String> =
-        home_skgrepo_move . as_ref () . and_then ( |home_skgrepo_move|
-          nearest_moved_vognode_ancestor (node, straddle)
-          . filter ( |(_, ancestor_move)| ancestor_move == home_skgrepo_move )
-          . map ( |(generation, _)| ancestor_letter (generation) ));
-      Some (( node . id (), home_skgrepo_move, moved_like_ancestor )) } )
+      let home_skgrepo_move : Option<HomeSkgrepoMoveFact> =
+        straddle . node_changes (&t . gnid) . home
+        . map ( |skgrepo_change| {
+          let moved_like_ancestor : Option<String> =
+            nearest_moved_vognode_ancestor (node, straddle)
+            . filter ( |(_, ancestor_move)| *ancestor_move == skgrepo_change )
+            . map ( |(generation, _)| ancestor_letter (generation) );
+          HomeSkgrepoMoveFact { skgrepo_change, moved_like_ancestor } } );
+      Some (( node . id (), home_skgrepo_move )) } )
     . collect ();
-  for (treeid, home_skgrepo_move, moved_like_ancestor) in facts {
+  for (treeid, home_skgrepo_move) in facts {
     let mut viewnode = // an occurrence, by the filter above
       viewforest . as_internal_tree_mut () . get_mut (treeid) . unwrap ();
     let facts : &mut ChangeFacts = &mut viewnode . value () . change_facts;
-    facts . home_skgrepo_move   = home_skgrepo_move;
-    facts . moved_like_ancestor = moved_like_ancestor; }}
+    facts . home_skgrepo_move = home_skgrepo_move; }}
 
 /// The ancestor generation (1 = viewparent, counting every viewnode
 /// between) and the home skgrepo move of the nearest unrestricted
