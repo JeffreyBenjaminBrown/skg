@@ -76,18 +76,17 @@
 ** 'title_in_straddle' and 'reresolved_extra_ids_of' are in 'server/graph_straddle/union_walk.rs'
    They read the two graphs, not the forest; 'commit_choice.rs' now
    takes only 'ChangeLeaves' from 'change_leaves.rs'.
+** The commit and its check are 'server/diff_view/commit.rs' (server2 round, 2026-11-24)
+   'commit_nodes', 'check_candidate', 'dangling_relationships',
+   'NOT_EXPECTED', 'stems_whose_files_are_not_as_skg_writes_them', and
+   the types 'commit_nodes' returns ('StageAndCommitAnswer',
+   'CommitReport'), out of the handler, which keeps the request, its
+   'CommitScope', the orchestration under the mutation gate
+   ('stage_and_commit', which needs 'ViewsState'), the response and the
+   rerender. The check's two error logs name
+   'target : "skg::serve::handlers::stage_and_commit"'. Two docs and
+   two tests' imports follow.
 * Candidates left, best first
-** The commit's logic out of the stage-and-commit handler
-   'server/serve/handlers/stage_and_commit.rs' (about 500 lines) holds
-   the wire (request, response, rerender stream) and the commit itself
-   ('commit_nodes', 'check_candidate', 'dangling_relationships',
-   'NOT_EXPECTED', 'stems_whose_files_are_not_as_skg_writes_them'),
-   which could join 'commit_choice.rs' in 'server/diff_view/'. Risks:
-   'check_candidate' logs two 'tracing::error!'s whose target must be
-   pinned to 'skg::serve::handlers::stage_and_commit'; 'commit_nodes'
-   returns the handler's 'StageAndCommitAnswer'; tests import both from
-   the handler; 'docs/diff-view.org' cites 'check_candidate' there
-   (note d0c78610). Half a day.
 ** 'commit_nodes' could take the 'CommitChoice' instead of four of its parts
    Nine parameters, four of them fields of one 'CommitChoice'. But
    'a_mismatch_in_the_check_commits_nothing' calls it with 'a' both

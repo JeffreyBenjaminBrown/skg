@@ -50,14 +50,18 @@
 *** Two problems.org entries were obsolete
     Repeated titles in an org export are addressed by CUSTOM_ID now,
     and the docs links were fixed; both moved to 'TODO/DONE/problems.org'.
+** Server2 round (2026-11-24)
+*** 'server/obsidian/export.rs' is split by stage
+    Into 'server/obsidian/export/': 'documents', 'filenames', 'render',
+    'text', 'properties', 'readme'. The parent (343 lines) keeps the
+    report types, the types every stage reads (a child module sees
+    their private fields) and the entry points. The unit test imports
+    'filename_base', 'org_markup' and 'ListItem' itself now.
+*** 'discover_roots' is two stages
+    'markers_with_their_instructions' and 'roots_of_markers'
+    ('server/export_org/discover.rs'), called in the old order, so the
+    warnings keep their order.
 * Candidates left, best first
-** Split 'server/obsidian/export.rs' (950 lines) along its sections
-   Its '//' headings already mark the seams: report types (about 160
-   lines), documents and homes, filenames, rendering a document,
-   text (links and escapes), properties, the README. Moves only, like
-   the 'export_org' split; 'tests/unit/obsidian_export.rs' reaches
-   private items through 'super::*', so a few must become
-   'pub(super)' and the test 'use' them. Medium work, low risk.
 ** 'configured_identity_map' takes its own runtime snapshot
    'server/import_md_and_org/batch.rs': 'prepare_import_batch_with'
    holds a snapshot, then 'configured_identity_map' takes another, so

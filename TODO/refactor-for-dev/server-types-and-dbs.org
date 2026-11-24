@@ -72,16 +72,15 @@
    'DiffChange' is 'node : Option<NodeChange>' and 'rel', where
    'node : Option<Existence>' and 'properties : bool' stood
    ('properties' was true only when 'node' was None).
+** A folder is 'server/types/viewnode/folder.rs' (server2 round, 2026-11-24)
+   'Folder', 'FolderRelation' and 'FORKS_FOLDER_MEMBER_ROLES' with their
+   impls moved unchanged; 'viewnode.rs' is 1000 lines. 43 files' imports
+   (12 of them tests) were split by a script that rewrites each
+   'use ...viewnode::{...};', moving the named items to a second 'use'.
+** A save's search-index write is in 'server/dbs/tantivy/write.rs' (server2 round)
+   'update_tantivy_from_nodeInstructions' left 'server/save.rs'; its
+   spans name 'target : "skg::save"', since span close events are logged.
 * Candidates left, best first
-** Put 'Folder' in 'server/types/viewnode/folder.rs'
-   'viewnode.rs' (1330 lines) still holds 'Folder', 'FolderRelation' and
-   'FORKS_FOLDER_MEMBER_ROLES' with ~300 lines of their impls. Worth it
-   for the same reason as the diff split, but less: a folder is one
-   kind of viewnode, and the file is otherwise cohesive. A pure move,
-   but about 50 files import 'Folder' from 'viewnode', so do it when no
-   other agent works in 'refresh/', 'from_text/', 'diff_view/' or the
-   tests. The script that did the diff split's imports is easy to redo:
-   parse each 'use ...viewnode::{...};', split the names, rewrite.
 ** Change facts and processed requests only on kinds that carry them
    'Viewnode::change_facts' and 'processed_request' are documented as
    empty on a folder, the buffer root, a tombstone and 'BodyDiff', but

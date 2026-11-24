@@ -85,6 +85,10 @@
 *** A receipt's holder: 'existing_holder_of_receipt' or 'new_fork_holding_receipt'
     ('receipt.rs'); and 'ReceiptPlan::written_nodes' serves both
     'node_instructions' and 'written_pids'.
+** Server2 round (2026-11-24)
+*** 'search_choice_from_request' imports at the top of its file
+    ('telescope/text_release.rs'), as do 'receipt.rs' and the other
+    files of inline paths ('server-serve-and-handlers.org').
 * Candidates left, best first
 ** Split 'acquirer_after_nodeMerge'
    'nodeMerge/nodeMergeInstructionTriple.rs', about ninety lines: one
@@ -92,7 +96,8 @@
    hides), each a natural function. Risk: the blocks share the
    closures 'key', 'not_own' and 'combine_rel_partners', which would
    become parameters, and the hides block's filters must keep their
-   order. Moderate work.
+   order. Moderate work. 'server-longest-functions.org' calls it flat
+   ("already reads as a table"); the server2 round agreed and left it.
 ** 'export-org' applies its own copy of the text-release rule
    'run_export_org' ('main.rs') finds the overPrivateText candidates
    and refuses or warns itself, where the TCP export goes through
@@ -121,8 +126,6 @@
    ends with a dozen lines that fill the notice (per-skgrepo counts,
    whether foreign files changed); a function would name them. Safe;
    small.
-** The in-function 'use' in 'search_choice_from_request'
-   ('telescope/text_release.rs'). Trivial.
 ** ? Delete 'server/abandoned/'
    Nothing compiles it ('module-headers.org' says so too), but
    'TODO/delete-this-code-rewriting-tests.org' lists 'server/abandoned/'

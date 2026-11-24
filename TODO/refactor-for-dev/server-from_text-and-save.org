@@ -89,21 +89,25 @@
    'restricted_records_naming_deleted_graphnodes' and helpers moved
    unchanged; the log line keeps 'target: "skg::save"'. The notes of
    'docs/api-and-formats.org' and 'docs/mirrors.org' follow it.
+** Visibility resolution is one file per step (server2 round, 2026-11-24)
+   'resolve_visibility.rs' (250 lines) keeps the orchestrator, the
+   shared helpers (private still: a child module sees them) and
+   'member_it_stands_for', so the receipt's and hide report's imports
+   did not change. The steps are 'resolve_visibility/conflicts.rs',
+   'contains_removals.rs', 'placed_children.rs', 'forkee.rs' (with
+   the forkee policy paragraphs of the old header), 'forker.rs',
+   'forks_folder_removals.rs' and 'hidden_outside.rs'. Five notes
+   behind 'docs/' follow.
+** A save's search-index write left 'save.rs' (server2 round)
+   'update_tantivy_from_nodeInstructions' is in
+   'server/dbs/tantivy/write.rs'; its spans keep 'target : "skg::save"'.
+   'TODO/problems.org' (the profiler entry) notes the key of
+   'how-it-works.toml' this leaves wrong in its module too.
+** 'docs/moving-nodes-across-repos.org' says how a move reaches the files (server2 round)
+   It named 'update_fs_from_saveinstructions' and 'apply_definenodes',
+   and said a move deletes the old file itself; its note now says what
+   the comment in 'prepare_fs_update' says.
 * Candidates left, best first
-** Split 'resolve_visibility.rs' by step
-   'server/from_text/local_fieldintent_collection/resolve_visibility.rs'
-   (about 890 lines) is now one orchestrator ('resolve_visibility') and
-   one function per step: the conflict check, the contains-removal
-   inference (with 'member_it_stands_for', which 'server/receipt.rs' and
-   'hide_report.rs' import), adding children under a member as such,
-   the forkee and forker steps, the forks-folder removals, and the
-   hidden-outside edits. A folder module with one file per step would
-   let an agent changing one step read a fifth of the file. Safe (code
-   moves unchanged), but the shared helpers ('members_with_visible_records',
-   'forks_folder_members_drawn', 'kept_elsewhere_before_save',
-   'owned_notes_containing_after_save', 'refusal_to_change_what_a_foreign_note_hides',
-   'signals_of_role') become 'pub(super)', and the module header's
-   policy text must be divided with the code. Moderate work.
 ** The forkee and forker steps' 'drawn_before'
    'resolve_forkee_visibility' and 'resolve_forker_visibility' still
    compute 'drawn_before' and the refusal alike, with differences that
@@ -135,18 +139,10 @@
    public 'update_fs_from_nodeInstructions' (tests) and
    'update_graph_minus_nodeMerges_with_hoist_approval' (two handlers
    outside this part), which take it only to pass it on. Wide, small
-   gain; the comment would move to where moves are decided.
-** 'save.rs' could also shed its search-index write
-   'update_tantivy_from_nodeInstructions' is called by the background
-   writer and 'nodeMerge.rs', not by the save; it belongs nearer
-   'server/dbs/tantivy/'. Its spans ('tantivy_*') are read by
-   'tools/introspect/profile-with-org-report/', whose keys name
-   'save::...' functions (several already stale, e.g.
-   'save::apply_defineNodes'); check that tool before moving. Small.
-** Stale citations outside the code
-   'docs/moving-nodes-across-repos.org' (its "1. FS" headline) cites
-   'server/save.rs::update_fs_from_saveinstructions', which is
-   'update_fs_from_nodeInstructions'. A docs-note edit.
+   gain; the comment would move to where moves are decided. The
+   server2 round left it: four calls in 'tests/move_repo.rs' would
+   drop an argument, more than following a rename. The save still
+   needs the moves ('identities_the_save_writes').
 ** The test-only entry points in 'server/from_text.rs'
    'buffer_to_validated_saveplan' and
    'buffer_to_validated_saveplan_with_fork_skgrepos' are called only by

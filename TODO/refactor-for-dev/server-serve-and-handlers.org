@@ -1,8 +1,7 @@
 * Refactoring for dev: 'server/serve.rs' and 'server/serve/'
   The territory: 'server/serve.rs' and everything under 'server/serve/'
-  (the connection loop, 'protocol.rs', 'util.rs', 'rerender_stream.rs',
-  'parse_metadata_sexp.rs', 'viewnode_metadata.rs', 'metadata_fields.rs'
-  and the handlers). The wire protocol must not
+  (the connection loop, 'protocol.rs', 'util.rs', 'rerender_stream.rs'
+  and the handlers). The metadata parser left it on 2026-11-24. The wire protocol must not
   change by a byte. Every refactor below was checked by 'bash/nextest.sh'
   (the whole Rust suite, including 'tests/unit/serve_util.rs') and the
   whole suite before merge.
@@ -61,6 +60,19 @@
    moved beside 'normalize_body' ('server/types/nodes/complete.rs'),
    with its test, so 'from_text' imports nothing from the handlers for
    it. The three docs' notes were edited through a docs server.
+** The metadata parser and its types are read where the buffer is (server2 round, 2026-11-24)
+   'parse_metadata_sexp.rs', 'viewnode_metadata.rs' and
+   'metadata_fields.rs' (whose one user is the parser) are in
+   'server/from_text/buffer_to_viewnodes/'; 'from_text' imports nothing
+   from 'serve' now. The two docs, and the comment in
+   'shared/metadata-fields.json', follow.
+** Inline-qualified paths are imported (server2 round)
+   In 'serve.rs', 'save_buffer.rs', 'receipt.rs', the delete-references
+   and rerender-all-views handlers, 'telescope/text_release.rs' (the
+   in-function 'use') and 'save.rs'. 'serve.rs' still writes
+   'std::io::Result' and 'std::io::ErrorKind', a common idiom, left.
+** The diff view's commit is 'server/diff_view/commit.rs' (server2 round)
+   See 'server-diff-view-and-git.org'.
 * Candidates left, best first
 ** Done: split 'update_from_and_rerender_buffer_with_approvals_or_preview'
    Six of its steps are functions of their own, in place and in order;
@@ -69,23 +81,6 @@
    They are 'server/telescope/hoist.rs' and
    'server/telescope/text_release.rs' (2026-11-24; see
    'server-telescope-and-the-rest.org').
-** The metadata parser and its types are not the server's
-   'parse_metadata_sexp.rs' and 'viewnode_metadata.rs' read the buffer
-   format; 'from_text/buffer_to_viewnodes/' and 'test_utils.rs' are
-   their users, so 'from_text' still imports from 'serve'. Moving them
-   beside 'uninterpreted.rs' would end that, but
-   'docs/api-and-formats.org' (twice) and 'coding-advice/architecture.org'
-   cite the parser's path (docs-server edits), and about fifteen
-   imports change. Moderate gain, moderate work.
-** Inline-qualified paths, against the house style
-   'serve.rs' ('handle_verify_connection_request' and
-   'handle_shutdown_request' name 'std::net::TcpStream' and
-   'crate::serve::util::tag_sexp_response' in place),
-   'save_buffer.rs' ('post_skgsave_commit_hiddenoutside_warnings'),
-   'receipt.rs', 'delete_references_to_absent_node.rs',
-   'rerender_all_views.rs', and an in-function 'use' in
-   'telescope/text_release.rs' ('search_choice_from_request'). Trivial, safe,
-   small gain; do it when next in those files.
 ** About fifteen 'sexp::parse (request)' walks across the handlers
    Each reads one field its own way ('fork_skgrepos_from_request',
    'strandeds_review_from_request' in 'save_buffer/request.rs' walk the
