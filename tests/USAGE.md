@@ -19,4 +19,4 @@ The Docker container includes Emacs and Neovim (see `coding-advice/docker.org`),
 
 ## Where a plan run keeps its logs
 
-Agents executing a plan write their logs and one-time scripts under `tests/results/<plan>/sliceN/`, where `<plan>` is the plan's number (`tests/results/06/`). `bash/all-tests.sh` clears `tests/results/` at its start but for the subdirectories whose name is a plan number: those belong to the plan run's agents, and only they delete them.
+Agents executing a plan write their logs and one-time scripts under `tests/results/<plan>/sliceN/`, where `<plan>` is the plan's number (`tests/results/06/`). `bash/all-tests.sh` clears the files directly in `tests/results/` at its start but leaves every subdirectory alone (no suite writes one): those belong to the agents who made them, and only they delete them.
