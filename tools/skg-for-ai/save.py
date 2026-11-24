@@ -371,9 +371,10 @@ def view_requests_text (headline):
 # ============================================================
 
 def change_report_lines (edited, original, headline_of_handle):
-  """One line per change, by kind: deletions, removals, moves,
-  reorderings, new headlines, repeated handles, titles, then a count
-  of changed bodies."""
+  """One line per change, by kind: the requests the handles' words ask
+  for ('request_report_lines'), removals, moves, reorderings, new
+  headlines, placed nodes, repeated handles, titles, then a count of
+  changed bodies."""
   original_index_of_handle = { headline . handle : index
                                for index, headline in enumerate (original) }
   first_edited_index_of_handle = {}
@@ -412,94 +413,109 @@ def change_report_lines (edited, original, headline_of_handle):
     parent = outline [index] . parent
     return outline [index] . level - (
       0 if parent is None else outline [parent] . level )
-  removed_handles = { headline . handle for headline in original
-                      if headline . handle not in first_edited_index_of_handle }
-  lines = request_report_lines (edited, headline_of_handle, described)
-  removal_lines = []
-  for index, headline in enumerate (original):
-    if ( headline . handle not in removed_handles
-         or original_parent_key (index) in removed_handles ):
-      continue
-    removed_below = sum (
-      1 for descendant in descendant_indices (original, index)
-      if original [descendant] . handle in removed_handles )
-    removal_lines . append (
-      "Removed: " + described (headline . handle) + ", from " +
-      place ( original_parent_key (index) ) +
-      ( f" (and {removed_below} headline"
-        f"{'' if removed_below == 1 else 's'} below it)"
-        if removed_below else "" ) + "." )
-  lines += removal_lines
-  for handle, index in first_edited_index_of_handle . items ():
-    original_index = original_index_of_handle [handle]
-    old_key = original_parent_key (original_index)
-    new_key = edited_parent_key (index)
-    if new_key != old_key:
-      lines . append ( "Moved: " + described (handle) + ", from " +
-                       place (old_key) + " to " + place (new_key) + "." )
-    elif ( depth_below_parent (edited, index)
-           != depth_below_parent (original, original_index) ):
+  def removal_lines ():
+    removed_handles = { headline . handle for headline in original
+                        if headline . handle not in first_edited_index_of_handle }
+    lines = []
+    for index, headline in enumerate (original):
+      if ( headline . handle not in removed_handles
+           or original_parent_key (index) in removed_handles ):
+        continue
+      removed_below = sum (
+        1 for descendant in descendant_indices (original, index)
+        if original [descendant] . handle in removed_handles )
       lines . append (
-        "Moved: " + described (handle) +
-        f", from level {original [original_index] . level} to level "
-        f"{edited [index] . level}, still " + place (new_key) + "." )
-  for parent_key in [ None ] + [ headline . handle for headline in original ]:
-    if parent_key is not None and parent_key not in first_edited_index_of_handle:
-      continue
-    old_order = [ original [index] . handle
-                  for index in range ( len (original) )
-                  if original_parent_key (index) == parent_key
-                  and original [index] . handle in first_edited_index_of_handle
-                  and edited_parent_key ( first_edited_index_of_handle [
-                        original [index] . handle ] ) == parent_key ]
-    new_order = [ edited [index] . handle
-                  for index in first_edited_index_of_handle . values ()
-                  if edited_parent_key (index) == parent_key
-                  and original_parent_key ( original_index_of_handle [
-                        edited [index] . handle ] ) == parent_key ]
-    if old_order != new_order:
+        "Removed: " + described (headline . handle) + ", from " +
+        place ( original_parent_key (index) ) +
+        ( f" (and {removed_below} headline"
+          f"{'' if removed_below == 1 else 's'} below it)"
+          if removed_below else "" ) + "." )
+    return lines
+  def move_lines ():
+    lines = []
+    for handle, index in first_edited_index_of_handle . items ():
+      original_index = original_index_of_handle [handle]
+      old_key = original_parent_key (original_index)
+      new_key = edited_parent_key (index)
+      if new_key != old_key:
+        lines . append ( "Moved: " + described (handle) + ", from " +
+                         place (old_key) + " to " + place (new_key) + "." )
+      elif ( depth_below_parent (edited, index)
+             != depth_below_parent (original, original_index) ):
+        lines . append (
+          "Moved: " + described (handle) +
+          f", from level {original [original_index] . level} to level "
+          f"{edited [index] . level}, still " + place (new_key) + "." )
+    return lines
+  def reorder_lines ():
+    lines = []
+    for parent_key in [ None ] + [ headline . handle for headline in original ]:
+      if parent_key is not None and parent_key not in first_edited_index_of_handle:
+        continue
+      old_order = [ original [index] . handle
+                    for index in range ( len (original) )
+                    if original_parent_key (index) == parent_key
+                    and original [index] . handle in first_edited_index_of_handle
+                    and edited_parent_key ( first_edited_index_of_handle [
+                          original [index] . handle ] ) == parent_key ]
+      new_order = [ edited [index] . handle
+                    for index in first_edited_index_of_handle . values ()
+                    if edited_parent_key (index) == parent_key
+                    and original_parent_key ( original_index_of_handle [
+                          edited [index] . handle ] ) == parent_key ]
+      if old_order != new_order:
+        lines . append (
+          "Reordered: " + ( "the top-level headlines" if parent_key is None
+                            else "the children of " + described (parent_key) )
+          + "." )
+    return lines
+  def new_lines ():
+    lines = []
+    for index, headline in enumerate (edited):
+      if headline . handle is not None or headline . is_placed ():
+        continue
+      body_lines = len (headline . body)
       lines . append (
-        "Reordered: " + ( "the top-level headlines" if parent_key is None
-                          else "the children of " + described (parent_key) )
-        + "." )
-  for index, headline in enumerate (edited):
-    if headline . handle is not None or headline . is_placed ():
-      continue
-    body_lines = len (headline . body)
-    lines . append (
-      "New: " + ( "'" + headline . title + "'" if headline . title
-                  else "an untitled headline" ) +
-      ", " + edited_place (index) +
-      ( f" (with a {body_lines}-line body)" if body_lines else "" ) + "." )
-  for index, headline in enumerate (edited):
-    if not headline . is_placed ():
-      continue
-    lines . append (
+        "New: " + ( "'" + headline . title + "'" if headline . title
+                    else "an untitled headline" ) +
+        ", " + edited_place (index) +
+        ( f" (with a {body_lines}-line body)" if body_lines else "" ) + "." )
+    return lines
+  def placed_lines ():
+    return [
       "Placed: " + compact_handle_text (headline) + " '" +
       headline . report_title () + "', " +
       edited_place (index) +
       ( ", write-protected, since the view already holds an editable "
         "occurrence of it"
         if headline . placed_pid is not None
-        and not headline . placed_requests_editable else "" ) + "." )
-  for index in repeated_indices:
-    lines . append (
-      "Repeated: " + described ( edited [index] . handle ) + ", again " +
-      edited_place (index) +
-      ": a second occurrence of the same node." )
-  changed_bodies = []
-  for handle, index in first_edited_index_of_handle . items ():
-    old = original [ original_index_of_handle [handle] ]
-    if edited [index] . title != old . title:
-      lines . append ( f"Title: ⟨{handle}⟩ '{old . title}' → "
-                       f"'{edited [index] . title}'." )
-    if edited [index] . body != old . body:
-      changed_bodies . append (handle)
-  if changed_bodies:
-    lines . append (
-      f"Bodies changed: {len (changed_bodies)} (" +
-      ", " . join ( f"⟨{handle}⟩" for handle in changed_bodies ) + ")." )
-  return lines
+        and not headline . placed_requests_editable else "" ) + "."
+      for index, headline in enumerate (edited)
+      if headline . is_placed () ]
+  def repeated_lines ():
+    return [ "Repeated: " + described ( edited [index] . handle ) + ", again " +
+             edited_place (index) +
+             ": a second occurrence of the same node."
+             for index in repeated_indices ]
+  def title_and_body_lines ():
+    lines = []
+    changed_bodies = []
+    for handle, index in first_edited_index_of_handle . items ():
+      old = original [ original_index_of_handle [handle] ]
+      if edited [index] . title != old . title:
+        lines . append ( f"Title: ⟨{handle}⟩ '{old . title}' → "
+                         f"'{edited [index] . title}'." )
+      if edited [index] . body != old . body:
+        changed_bodies . append (handle)
+    if changed_bodies:
+      lines . append (
+        f"Bodies changed: {len (changed_bodies)} (" +
+        ", " . join ( f"⟨{handle}⟩" for handle in changed_bodies ) + ")." )
+    return lines
+  return ( request_report_lines (edited, headline_of_handle, described)
+           + removal_lines () + move_lines () + reorder_lines ()
+           + new_lines () + placed_lines () + repeated_lines ()
+           + title_and_body_lines () )
 
 def request_report_lines (edited, headline_of_handle, described):
   """The requests the handles' words ask for, by kind, each naming its
