@@ -126,15 +126,36 @@ confirmation require it. 'skg--current-node-repo' and
 which the relRepo and flag gestures also use. 'skg-metadata.el' fell
 from about 1040 to about 770 lines and no longer requires
 'skg-picker'. Twin of 'set_repo.lua'.
-* Candidates left, best first
-** 'skg-metadata.el' (about 770 lines) still holds its linkstack prompt
+** Fifth pass: the linkstack prompt is in 'skg-linkstack.el'
 'skg--read-id-or-link' and 'skg--install-linkstack-minibuffer-bindings'
-serve only 'skg-set-merge-request' but bind 'skg-paste-id' and kin
-from 'skg-linkstack.el', which requires 'skg-metadata', so compiling
-'skg-metadata.el' alone warns that those four are not known to be
-defined. Moving the two to 'skg-linkstack.el' (or a 'declare-function'
-for each) would end the warnings; check 'test-skg-metadata.el', which
-tests the minibuffer bindings. Minutes.
+moved there from 'skg-metadata.el', which declares the one it calls;
+compiling 'skg-metadata.el' alone no longer warns.
+** Fifth pass: 'skg-delete-overlays-tagged' ('skg-overlays.el')
+The heralds, the fork-dedup covers, the link annotations and the two
+readable-ids loops call it. Each feature keeps its own clearing
+function's name. Neovim has no twin: 'nvim_buf_clear_namespace' is it.
+** Fifth pass (with Neovim): the relationship heralds have their own file
+'heralds-relationships.el' holds 'heralds--render-rel-facts', its
+helpers and 'heralds--styled'; 'heralds-minor-mode.el' (about 470
+lines) keeps the drawing, the rule table and the splice. Twin of
+'heralds_relationships.lua'.
+** Fifth pass (with Neovim): the twelve diff-view motions have their own file
+'skg-diff-view-motions.el' holds 'skg-diffView-goto-next-change' and
+kin, 'skg--diffView-change-of-other-files-p' and
+'skg--born-only-forking-its-folders-viewparent-p'; 'skg-client.el'
+loads it beside 'skg-processed', which keeps the gestures and the
+processed summary (about 460 lines). Twin of 'diff_view_motions.lua'.
+Their tests stay in 'test-skg-processed.el', which requires it.
+* Candidates left, best first
+** The motions' tests could have their own test file
+The motions' tests (lines 463 to 771, 'test-skg-diffView-...' and
+their fixtures 'test-skg-processed--headlines-with-change-facts',
+'--goto-changes', '--visited-lines' and kin) sit in
+'test-skg-processed.el', as their Neovim twins sit in
+'processed_spec.lua'. A 'test-skg-diff-view-motions.el' (and a
+'diff_view_motions_spec.lua') would let the next agent find them by
+the file's name. Moves only; check that no gesture test uses those
+fixtures first. Half an hour for both clients.
 ** ? The save's five retry answers travel as positional arguments (waits for Jeff; if he says nothing it stays)
 'skg-request-save-buffer', 'skg--send-save-buffer',
 'skg--save-request-sexp' and every confirmation handler pass
@@ -166,15 +187,6 @@ kept on purpose ("dead code kept as reference", "scratch").
 ** Leave 'skg--ghost-sexp-p' in 'skg-metadata.el'
 Its twin is in 'restore_requests.lua', but 'skg--vognode-sexp-p' in
 'skg-metadata.el' needs it; moving it would make a require cycle.
-** Five copies of "delete the overlays tagged P"
-'heralds-clear-overlays-in-region', 'skg-fork-dedup--clear',
-'skg-link-annotations--clear' and two loops in 'skg-readable-ids.el'
-differ only in the tag. Worth it for the PITFALL they share
-('heralds-minor-mode.el', ORPHANED OVERLAYS); left because no file
-all five already require is a fit ('skg-buffer' is kept by
-'skg-reload', and 'skg-fork-dedup' cannot require the heralds). A
-small new file would do; minutes, plus registering it in
-'skg-reload.el'.
 ** Two ways to ask "is this a forks folder"
 'skg-request-relRepo-info.el' asks
 '(skg--non-vognode-atom-present-p SEXP 'forksFolder)' (any bare atom),

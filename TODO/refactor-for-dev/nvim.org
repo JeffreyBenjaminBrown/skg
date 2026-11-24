@@ -117,15 +117,38 @@ loops in 'fork_dedup.lua'). 'id_search' reads its id through
 ** Fourth pass: 'born_only_forking_its_folders_viewparent_p' is in 'processed.lua'
 Beside its one caller, as its twin is in 'skg-processed.el'; the
 private 'form_at' it shared became 'metadata.form_at_path'.
+** Fifth pass: every headline test is 'metadata.headline_level_on_line'
+'fork_dedup.lua''s private 'headline_p' and the '^%*+%s' matches in
+'heralds.lua', 'metadata.metadata_on_line', 'folds.foldexpr' and
+'receipt.lua' call it (or 'metadata.at_headline_p').
+** Fifth pass (with Emacs): the relationship heralds have their own module
+'nvim/lua/skg/heralds_relationships.lua' holds 'render_rel_facts' and
+its helpers; 'heralds.lua' (about 620 lines) borrows its 'styled'
+and 'assq'. Twin of 'heralds-relationships.el'.
+** Fifth pass (with Emacs): the twelve diff-view motions have their own module
+'nvim/lua/skg/diff_view_motions.lua' holds 'diffView_goto_change' and
+kin, 'diffView_change_of_other_files_p' and
+'born_only_forking_its_folders_viewparent_p'; the ':SkgDiffViewGoto*'
+entries of 'keymaps.lua' name it. It requires 'skg.processed' as
+'skg_processed', since the motions' parameter 'processed' would
+shadow it. 'processed.lua' fell to about 520 lines. The specs stay in
+'processed_spec.lua'.
 * Candidates left, best first
-** 'heralds.lua' (about 860 lines) was not surveyed for seams
-Its relationship-herald rendering ('render_rel_facts',
-'tokens_to_chunks_with_rels', the 'rel_chunks' helpers, about 300
-lines) may be one; it has no Emacs file of its own to twin, so the
-split would be Neovim's alone, or done in both. 'processed.lua'
-(about 710) holds both the processed gestures and the twelve
-diff-view motions, a likely seam, again in both clients. Moves only;
-an hour or two each.
+** The tests of "a headline carrying metadata" differ by a space
+'id_search.lua' ('^(%*+ )%(skg'), 'diff_view_motions.lua' (the same),
+'save.lua' ('^%*+ %(skg') and 'redraw_delta.lua' ('^%*+ ()%(skg[ )]')
+each test for stars, one space and '(skg'; 'metadata.metadata_on_line'
+allows any whitespace and reads the sexp. One
+'metadata.metadata_headline_p' would serve the first three, but
+'redraw_delta' wants the column and 'metadata_on_line' admits a tab,
+so merging all of them changes which lines count. Worth it only with
+each caller's exact pattern kept; half an hour.
+** 'heralds_relationships.assq' and 'metadata.child_with_head' nearly agree
+Both find the child of a list whose head is a name; 'assq' answers
+nil for a non-list and compares the head to the interned symbol,
+'child_with_head' errors on nil and compares the head's text (so a
+string head matches too). Merging would change what a malformed
+'(view ...)' renders; leave unless one is shown never to see one.
 ** The folders above an edit: walk two ancestors, as Emacs does
 'heralds.reapply_to_folder_ancestors' re-heralds the folders among
 every ancestor ('math.huge'); 'redraw_delta.reherald_after_rewrites'
@@ -151,11 +174,6 @@ Its comment near line 473 places 'pending_detachment_in_lines' in
 'nvim/lua/skg/metadata.lua'; it is in 'detach_attach.lua' now. Left
 because 'tools/skg-for-ai/' was another agent's territory this round.
 A one-line comment fix; seconds.
-** Two private headline tests repeat 'metadata.headline_level_on_line'
-'fork_dedup.lua''s 'headline_p' and the '^%*+%s' matches in
-'heralds.lua' ('reapply_to_folder_ancestors') and 'metadata.lua'
-('metadata_on_line') are that test written again. Minutes; the
-pattern is the same, so nothing a user sees changes.
 ** ? The save's five retry answers travel as positional arguments
 'save.request_save_buffer', 'send_save_buffer', 'save_request_sexp'
 and each handler in 'skg.save.confirmations' pass APPROVED_FORKS
