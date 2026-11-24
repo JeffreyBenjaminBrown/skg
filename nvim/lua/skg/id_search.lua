@@ -128,10 +128,7 @@ local function first_atom_at_path_of_id_bearing_kind (sexp, path)
     end
   end
   if not id_bearing then return nil end
-  local values = metadata.sexp_cdr_at_path(sexp, path)
-  if values and values[1] ~= nil then
-    return sexpr.atom_text(values[1]) end
-  return nil
+  return metadata.first_value_at_path(sexp, path)
 end
 
 ---The id from SEXP, accepting the occurrence and ghost
