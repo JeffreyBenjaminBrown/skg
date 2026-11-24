@@ -13,10 +13,13 @@ file and how it joins the account, and that running again neither
 doubles a row, nor loses one whose transcript is gone, nor keeps a row
 from going out of date. It also runs a copy of
 'tools/team/specialist.sh prompt' in the temporary folder, to check
-that the account reads back the kind the prompt prints.
+that the account reads back the kind the prompt prints, and reads
+'tools/team/pacer.sh' to check that its wake prompt starts as the
+account expects.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -292,6 +295,15 @@ class SpendingAccountTest (unittest . TestCase):
                                       capture_output = True, text = True )
     self . assertEqual ( (without_kind . returncode, without_kind . stdout),
                          (2, "") )
+
+  def test_the_pacer_wake_prompt_starts_as_the_account_expects (self):
+    with open ( os . path . join (TEAM_FOLDER, "pacer.sh"),
+                encoding = "utf-8" ) as pacer_file:
+      wake_prompt = re . search ( r"^WAKE_PROMPT='([^']*)'$",
+                                  pacer_file . read (),
+                                  re . MULTILINE ) . group (1)
+    self . assertTrue (
+      wake_prompt . startswith (spending_account . PACER_PROMPT_START) )
 
   def test_running_again_updates_without_doubling_or_losing (self):
     self . run_script ()
