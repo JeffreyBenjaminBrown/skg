@@ -13,7 +13,6 @@ use crate::telescope::types::{
 };
 use crate::git_ops::git_snapshot_types::{GraphSnapshot, GitSnapshotKind};
 use crate::git_ops::paths::{path_is_skgrepo_skg, repo_prefix_in_gitrepo};
-use crate::git_ops::stage_and_commit::skg_paths_differing_from_head;
 use crate::git_ops::read_gitrepo::open_gitrepo;
 use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{ID, SkgrepoName};
@@ -21,7 +20,7 @@ use crate::types::nodes::complete::Graphnode;
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use git2::{ObjectType, Oid, Repository, TreeWalkMode, TreeWalkResult};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::str::from_utf8;
 use std::sync::{Mutex, OnceLock};
@@ -104,32 +103,6 @@ pub fn owned_head_identity (
       "{}:{}:{}", skgrepo_name, skgrepo . path . display (), identity )); }
   Ok (parts . join ("|"))
 }
-
-/// How many nodes of the foreign skgrepos changed between HEAD and
-/// the worktree, found as the owned ones are
-/// ('skg_paths_differing_from_head'): the stems of their changed '.skg' files, each
-/// counted once, so that a node with sections in two foreign
-/// skgrepos counts once. The graph straddle reads foreign skgrepos at
-/// their worktrees, so their changes never reach it; the processed
-/// summary reports this count instead. A foreign skgrepo that is not
-/// in a gitrepo, or has no HEAD commit, counts nothing.
-pub fn foreign_changed_node_count (
-  config : &SkgConfig,
-) -> usize {
-  config . ordered_skgrepos () . into_iter ()
-    . filter ( |skgrepo_name| ! config . skgrepo_is_owned (skgrepo_name) )
-    . filter_map ( |skgrepo_name| {
-      let skgrepo : &Skgrepo = config . skgrepos . get (&skgrepo_name) ?;
-      let skgrepo_path : &Path = Path::new (&skgrepo . path);
-      let gitrepo : Repository = open_gitrepo (skgrepo_path) ?;
-      let prefix : PathBuf =
-        repo_prefix_in_gitrepo (&gitrepo, skgrepo_path) . ok () ?;
-      skg_paths_differing_from_head (&gitrepo, &prefix) . ok () } )
-    . flatten ()
-    . filter_map ( |(path, _)| path . file_stem ()
-                   . map ( |stem| stem . to_string_lossy () . to_string () ))
-    . collect::<BTreeSet<String>> ()
-    . len () }
 
 /// The graph a commit would leave: each owned skgrepo read from the
 /// tree 'trees' gives it (one not there from HEAD), each foreign

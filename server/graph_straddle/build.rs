@@ -5,9 +5,9 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::complete_validation::validated_graph;
+use crate::git_ops::changed_skg_paths::foreign_changed_node_count;
 use crate::git_ops::git_snapshot::{
-  foreign_changed_node_count, owned_head_identity,
-  read_owned_head_graph_snapshot_maybe_cached};
+  owned_head_identity, read_owned_head_graph_snapshot_maybe_cached};
 use crate::git_ops::git_snapshot_types::GraphSnapshot;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::telescope::invariants::TelescopeViolation;

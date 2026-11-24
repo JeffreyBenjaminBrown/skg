@@ -16,7 +16,7 @@ body: |2-
   worktree blob differs from HEAD's (new and untracked, changed, or
   gone), grouped by the
   file's stem, its node's pid ('changed_skg_paths_by_stem',
-  'server/git_ops/stage_and_commit.rs'). A leaf's 'files' are not exact
+  'server/git_ops/changed_skg_paths.rs'). A leaf's 'files' are not exact
   enough to stage from: an alias leaf names the home file wherever the
   alias is recorded. A stem Git lists that the straddle does not count
   changed differs only in bytes the parser does not read. It goes in

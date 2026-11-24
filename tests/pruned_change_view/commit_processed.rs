@@ -14,9 +14,8 @@ use skg::diff_view::change_leaves::{ChangeLeaves, LeafKey, NodeAspect};
 use skg::diff_view::processed_summary::ProcessedSummary;
 use skg::diff_view::commit_choice::WaitReason;
 use skg::graph_straddle::types::GraphStraddle;
-use skg::git_ops::stage_and_commit::{
-  ChangedSkgPath, PreparedCommits, changed_skg_paths_by_stem, commit_prepared,
-  prepare_commits};
+use skg::git_ops::changed_skg_paths::{ChangedSkgPath, changed_skg_paths_by_stem};
+use skg::git_ops::stage_and_commit::{PreparedCommits, commit_prepared, prepare_commits};
 use skg::serve::handlers::stage_and_commit::{
   CommitReport, CommitScope, StageAndCommitAnswer, commit_nodes,
   stage_and_commit, stage_and_commit_response_sexp};

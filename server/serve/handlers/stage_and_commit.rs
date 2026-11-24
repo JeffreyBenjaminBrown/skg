@@ -38,9 +38,9 @@ use crate::diff_view::other_changes::{
   FILE_NOT_AS_SKG_WRITES_IT, files_hold_more_than_their_node};
 use crate::git_ops::git_snapshot::read_candidate_graph_snapshot;
 use crate::git_ops::git_snapshot_types::GraphSnapshot;
+use crate::git_ops::changed_skg_paths::{ChangedSkgPath, changed_skg_paths_by_stem};
 use crate::git_ops::stage_and_commit::{
-  ChangedSkgPath, PreparedCommits, changed_skg_paths_by_stem,
-  commit_prepared, prepare_commits};
+  PreparedCommits, commit_prepared, prepare_commits};
 use crate::graph_straddle::build::current_graph_straddle_in_slot;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::graph_straddle::union_walk::ROLES_OF_LISTED_MEMBERS;

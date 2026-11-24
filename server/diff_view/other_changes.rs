@@ -19,7 +19,7 @@
 //! shows (formatting, say), which no mark covers.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::git_ops::stage_and_commit::{
+use crate::git_ops::changed_skg_paths::{
   ChangedSkgPath, blob_text, blobs_at_head_and_in_worktree};
 use crate::telescope::decompose::{
   DecomposedTelescope, DecompositionInput, decompose_node};

@@ -8,12 +8,14 @@
 //! - 'read_gitrepo': opening a gitrepo, its changed files, a file's
 //!   content at HEAD or in the index, and its remote.
 //! - 'paths': where a skgrepo's '.skg' files are in its gitrepo.
+//! - 'changed_skg_paths': the '.skg' files that differ from HEAD.
 //! - 'stage_and_commit': the commit of the "stage and commit" request.
 //! - 'vanished': what an unknown ID used to be.
 
 pub mod paths;
 pub mod read_gitrepo;
 pub mod diff;
+pub mod changed_skg_paths;
 pub mod stage_and_commit;
 pub mod git_snapshot;
 pub mod git_snapshot_types;
