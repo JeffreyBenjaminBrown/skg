@@ -19,8 +19,9 @@ from full_view import (
 
 # ============================================================
 # Relationship heralds, as the clients render them, styles dropped.
-# The logic mirrors 'render_rel_facts' in 'nvim/lua/skg/heralds.lua'
-# and 'heralds--render-rel-facts' in 'elisp/heralds-minor-mode.el';
+# The logic mirrors 'render_rel_facts' in
+# 'nvim/lua/skg/heralds_relationships.lua' and
+# 'heralds--render-rel-facts' in 'elisp/heralds-relationships.el';
 # 'docs/heralds.org', "Relationship heralds", states the rules.
 # ============================================================
 

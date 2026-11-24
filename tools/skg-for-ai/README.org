@@ -627,8 +627,8 @@ fetched once per command) to each headline's metadata, as the clients'
 lens does ('nvim/lua/skg/sexpr/lens.lua', the port of
 'elisp/skg-sexpr/skg-lens.el'), and renders the relationship heralds
 from the '(view (rels ...) (props ...) (birth ...))' facts, as
-'render_rel_facts' in 'nvim/lua/skg/heralds.lua' does, reading
-'shared/relations.json' for the letters and their order. What one
+'render_rel_facts' in 'nvim/lua/skg/heralds_relationships.lua' does,
+reading 'shared/relations.json' for the letters and their order. What one
 headline's metadata cannot say it reads from the headlines around it,
 as a client reads its buffer: a pending detachment from the parent
 and grandparent, a changed folder from its members
