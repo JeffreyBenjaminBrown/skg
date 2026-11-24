@@ -226,17 +226,8 @@ fn set_herald_strings_in_viewnode (
       container_to_contents, content_to_containers,
       node_pid, anc_pid, *generation ); }
   if ! stands_as_member_here {
-    // A child standing as no member under a member as such: the
-    // content the note hides, retained there claiming nothing,
-    // with its subtree, says so, as the hiddenInForkPartnerFolder's
-    // members do.
-    if let Some (note_pid) =
-      tree . get (treeid) . unwrap () . parent ()
-      . and_then ( |parent| note_of_member_as_such (tree, parent . id ()) )
-    { if relationship_is_visible (
-        graph, restriction, relRepos, node_pid, &note_pid,
-        RelationRole::new (NodeRelation::Hides, BinaryRolePosition::First) )
-      { flags . record (NodeRelation::Hides, true, 3); }}}
+    flag_hidden_by_the_note_above_its_member_as_such (
+      &mut flags, tree, treeid, node_pid, graph, restriction, relRepos ); }
   let unintegrated : Option<usize> = unintegrated_content_count (
     tree, treeid, node_pid, &ancestors, &mut flags,
     graph, config, restriction, is_diff_view );
@@ -252,6 +243,35 @@ fn set_herald_strings_in_viewnode (
     &flags, &birth_facts, unintegrated, &users_graph );
   set_viewStats_of_occurrence (
     tree, treeid, |stats| stats . rel_heralds = rel_heralds ); }
+
+/// The generation, above a child of a member as such, of the note
+/// whose forks folder shows that member: the member is 1, the forks
+/// folder 2, the note 3 (as 'generation_above_a_member' counts above
+/// the member).
+const GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH : usize = 3;
+
+/// A child standing as no member under a member as such: the
+/// content the note hides, retained there claiming nothing,
+/// with its subtree, says so, as the hiddenInForkPartnerFolder's
+/// members do.
+fn flag_hidden_by_the_note_above_its_member_as_such (
+  flags       : &mut AncestorFlags,
+  tree        : &Tree<Viewnode>,
+  treeid      : NodeId,
+  node_pid    : &ID,
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
+  relRepos    : &mut RelRepoLookup,
+) {
+  if let Some (note_pid) =
+    tree . get (treeid) . unwrap () . parent ()
+    . and_then ( |parent| note_of_member_as_such (tree, parent . id ()) )
+  { if relationship_is_visible (
+      graph, restriction, relRepos, node_pid, &note_pid,
+      RelationRole::new (NodeRelation::Hides, BinaryRolePosition::First) )
+    { flags . record (
+        NodeRelation::Hides, true,
+        GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH ); }}}
 
 /// For a member as such of a forks folder
 /// ('note_of_member_as_such'), how many nodes its content goal
