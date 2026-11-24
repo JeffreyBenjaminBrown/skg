@@ -25,6 +25,7 @@ use crate::save_handler_helpers::{
   Fixture, fixture_from, new_connection, open_view, save,
   save_with_other_views_entries, sexp_string_body};
 use skg::serve::ViewsState;
+use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::types::viewnode::ViewnodeId;
 
 use std::error::Error;
@@ -152,9 +153,11 @@ fn a_dirty_view_with_no_clean_baseline_refuses_the_save (
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let b_view : String = open_view (&mut f, &mut connection, "b", "b-view");
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
   let messages : Vec<String> = save_with_other_views_entries (
     &mut f, &mut connection, "b-view", &with_b_body_edited (&b_view), Some (&b_view),
-    "((view-id \"b-dirty\") (dirty true) (baseline unavailable) (current \"an edit\"))" );
+    "((view-id \"b-dirty\") (dirty true) (baseline unavailable) (current \"an edit\"))",
+    &unrestricted );
   assert_eq! (
     messages . last () . expect ("a terminal message"),
     &refusal ( &one_validation_error (
@@ -170,11 +173,13 @@ fn a_dirty_view_showing_what_the_save_changes_refuses_the_save (
   let b_view : String = open_view (&mut f, &mut first, "b", "b-first");
   let mut second : ViewsState = new_connection ();
   let b_second : String = open_view (&mut f, &mut second, "b", "b-second");
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
   let messages : Vec<String> = save_with_other_views_entries (
     &mut f, &mut first, "b-first", &with_b_body_edited (&b_view), Some (&b_view),
     &format! ( "((view-id \"b-second\") (dirty true) (baseline (present \"{}\")) (current \"{}\"))",
                sexp_string_body (&b_second),
-               sexp_string_body (&format! ("{}an edit\n", b_second)) ));
+               sexp_string_body (&format! ("{}an edit\n", b_second)) ),
+    &unrestricted );
   assert_eq! (
     messages . last () . expect ("a terminal message"),
     &refusal ( &one_validation_error (

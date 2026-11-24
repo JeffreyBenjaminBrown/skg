@@ -116,12 +116,14 @@ pub fn save_with_other_views (
   let other_views : String = clean_other_views . iter ()
     . map ( |other| format! ( "((view-id \"{}\") (dirty false))", other ))
     . collect::<Vec<String>> () . join (" ");
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
   save_with_other_views_entries (
-    f, views_state, view_id, buffer, baseline, &other_views ) }
+    f, views_state, view_id, buffer, baseline, &other_views, &unrestricted ) }
 
 /// As 'save_with_other_views', the envelope's '(other-views (...))'
-/// holding 'other_views_entries' as written, dirty ones among them:
-/// every message the save sends, the terminal one last.
+/// holding 'other_views_entries' as written, dirty ones among them,
+/// the connection under 'restriction': every message the save sends,
+/// the terminal one last.
 pub fn save_with_other_views_entries (
   f                   : &mut Fixture,
   views_state         : &mut ViewsState,
@@ -129,6 +131,7 @@ pub fn save_with_other_views_entries (
   buffer              : &str,
   baseline            : Option<&str>,
   other_views_entries : &str,
+  restriction         : &SkgrepoRestriction,
 ) -> Vec<String> {
   let request : String = format! (
     "((request . \"save buffer\") (view-id . \"{}\"))",
@@ -147,8 +150,7 @@ pub fn save_with_other_views_entries (
     mk_test_tcp_stream_pair ();
   handle_save_buffer_request (
     &mut BufReader::new (server_reads), &mut server_writes, &request,
-    &mut f . env, views_state,
-    &SkgrepoRestriction::unrestricted (&f . config) );
+    &mut f . env, views_state, restriction );
   drop (server_writes);
   read_all_lp_messages (&mut BufReader::new (client_reads)) }
 
