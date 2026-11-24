@@ -55,6 +55,11 @@
 (require 'skg-sexpr-search)
 (require 'skg-shared)
 
+;; Defined in skg-linkstack.el, which requires this file, so we cannot
+;; require it back (circular); 'skg-set-merge-request' runs it only
+;; when called, after the client has loaded both.
+(declare-function skg--read-id-or-link "skg-linkstack" (prompt))
+
 (defun skg-delete (&optional recursive)
   "Mark the headline at point for deletion.
 With a prefix argument RECURSIVE, also mark every occurrence
@@ -337,20 +342,6 @@ a ghost, an unknown viewnode or a restricted viewnode."
 HEAD has and the worktree lacks, '(skg ghost (gnid X) ...)'."
   (and (consp metadata-sexp)
        (skg-sexp-subtree-p metadata-sexp '(skg ghost))))
-
-(defun skg--read-id-or-link (prompt)
-  "Read an ID or link with linkstack paste/pop bindings in the minibuffer."
-  (minibuffer-with-setup-hook #'skg--install-linkstack-minibuffer-bindings
-    (read-string prompt)))
-
-(defun skg--install-linkstack-minibuffer-bindings ()
-  "Install linkstack paste/pop bindings in the active minibuffer."
-  (let ((map (copy-keymap (current-local-map))))
-    (define-key map (kbd "C-c o i") #'skg-paste-id)
-    (define-key map (kbd "C-c o l") #'skg-paste-link)
-    (define-key map (kbd "C-c O i") #'skg-pop-id)
-    (define-key map (kbd "C-c O l") #'skg-pop-link)
-    (use-local-map map)))
 
 (defun skg--goto-next-headline-after-subtree ()
   "Move to the next headline after the current subtree."

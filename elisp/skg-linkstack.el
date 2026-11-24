@@ -12,6 +12,9 @@
 ;;; 'skg-pop-node') does the same and pops. 'skg-view-linkstack'
 ;;; (C-c v s) opens the stack as the editable buffer *skg-linkstack*,
 ;;; whose C-x C-s ('skg--save-linkstack-buffer') replaces the stack.
+;;; 'skg--read-id-or-link' reads an ID or link in a minibuffer where
+;;; C-c o and C-c O paste and pop the stack ('skg-set-merge-request',
+;;; in 'skg-metadata.el', prompts with it).
 ;;; Finding the ID or link at point is 'skg-id-search.el's
 ;;; ('skg--point-in-link-p', 'skg--extract-id-from-metadata-sexp').
 ;;; Its Neovim twin is 'nvim/lua/skg/linkstack.lua'.
@@ -348,6 +351,20 @@ title comes from the stack entry."
     (when entry
       (pop skg-linkstack)
       (skg--insert-node-from-entry entry) )))
+
+(defun skg--read-id-or-link (prompt)
+  "Read an ID or link with linkstack paste/pop bindings in the minibuffer."
+  (minibuffer-with-setup-hook #'skg--install-linkstack-minibuffer-bindings
+    (read-string prompt)))
+
+(defun skg--install-linkstack-minibuffer-bindings ()
+  "Install linkstack paste/pop bindings in the active minibuffer."
+  (let ((map (copy-keymap (current-local-map))))
+    (define-key map (kbd "C-c o i") #'skg-paste-id)
+    (define-key map (kbd "C-c o l") #'skg-paste-link)
+    (define-key map (kbd "C-c O i") #'skg-pop-id)
+    (define-key map (kbd "C-c O l") #'skg-pop-link)
+    (use-local-map map)))
 
 (defun skg-replace-linkstack-from-buffer ()
   "Replace `skg-linkstack' with contents parsed from current buffer.
