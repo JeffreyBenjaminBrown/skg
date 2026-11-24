@@ -530,25 +530,22 @@ def dollars_of_request (model, usage):
   """What one request costs at list prices, or None if MODEL is not
   in the price table. A request that used no tokens (Claude Code's
   '<synthetic>' messages) costs nothing, whatever its model."""
-  token_counts = [ usage . get (key) or 0 for key in (
-    "input_tokens", "output_tokens",
-    "cache_read_input_tokens", "cache_creation_input_tokens" ) ]
-  if not any (token_counts):
+  counts = token_counts (usage)
+  if not any ( counts . values () ):
     return 0.0
   prices = PRICES_PER_MILLION_TOKENS . get (model)
   if prices is None:
     return None
   input_price, output_price, read_price, write_5m_price, write_1h_price = (
     prices )
-  input_tokens, output_tokens, read_tokens, write_tokens = token_counts
   write_1h_tokens = ( usage . get ("cache_creation") or {} ) . get (
     "ephemeral_1h_input_tokens") or 0
-  write_5m_tokens = write_tokens - write_1h_tokens # without a breakdown, the API's default, 5 minutes
+  write_5m_tokens = counts ["cache_write"] - write_1h_tokens # without a breakdown, the API's default, 5 minutes
   web_searches = ( usage . get ("server_tool_use") or {} ) . get (
     "web_search_requests") or 0
-  return ( ( input_tokens * input_price
-             + output_tokens * output_price
-             + read_tokens * read_price
+  return ( ( counts ["input"] * input_price
+             + counts ["output"] * output_price
+             + counts ["cache_read"] * read_price
              + write_5m_tokens * write_5m_price
              + write_1h_tokens * write_1h_price ) / 1e6
            + web_searches * DOLLARS_PER_WEB_SEARCH )
