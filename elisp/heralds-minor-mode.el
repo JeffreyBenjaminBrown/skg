@@ -40,7 +40,8 @@
 ;;; attached to the buffer and survive it, still setting 'display'
 ;;; properties on the text. So no list of them is kept: every overlay
 ;;; we create is tagged with (overlay-put ov 'heralds t), and the
-;;; clearing functions find them by that property. Finding them so is
+;;; clearing functions find them by that property
+;;; ('skg-delete-overlays-tagged', 'skg-overlays.el'). Finding them so is
 ;;; also fast: 'overlays-in' reads only the overlays of its region,
 ;;; where a list would be scanned whole at every edit.
 ;;;
@@ -52,6 +53,7 @@
 (require 'skg-change-facts) ;; for skg--folder-change-processed-at-point
 (require 'skg-sexpr-search)
 (require 'skg-shared)
+(require 'skg-overlays)
 (require 'skg-fork-dedup)
 
 ;; Defined in skg-request-herald-rules.el, which requires this file, so
@@ -318,9 +320,7 @@ the PITFALL at the top of this file)."
 
 (defun heralds-clear-overlays-in-region (start end)
   "Delete heralds overlays that overlap [START, END)."
-  (dolist (ov (overlays-in start end))
-    (when (overlay-get ov 'heralds)
-      (delete-overlay ov))))
+  (skg-delete-overlays-tagged 'heralds start end))
 
 (defconst heralds--rels-sentinel "__RELS_SPANS__"
   "Placeholder token the server's `rels' and `props' rules emit

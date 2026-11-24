@@ -36,6 +36,7 @@
 
 (require 'seq)
 (require 'skg-metadata)
+(require 'skg-overlays)
 
 (defvar-local skg-fork-dedup-overlay t
   "Non-nil: in this buffer, overlays say what a forks-folder member
@@ -110,9 +111,7 @@ and of the forks folder under that headline, whose note it is."
 
 (defun skg-fork-dedup--clear (start end)
   "Delete the restatement overlays that overlap [START, END)."
-  (dolist (ov (overlays-in start end))
-    (when (overlay-get ov 'skg-fork-dedup)
-      (delete-overlay ov))))
+  (skg-delete-overlays-tagged 'skg-fork-dedup start end))
 
 (defun skg-fork-dedup--forks-folder-at-point-p ()
   "Non-nil when the headline on the line at point is a forks folder."

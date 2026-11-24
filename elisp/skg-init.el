@@ -53,6 +53,7 @@
 ;;; - 'skg-request-herald-rules.el': fetch the herald rule table.
 ;;; - 'skg-request-describe-heralds.el': explain a headline's heralds.
 ;;; - 'skg-fork-dedup.el': cover what a forks-folder member restates.
+;;; - 'skg-overlays.el': delete the overlays one feature drew.
 ;;;
 ;;; Editing nodes and their metadata:
 ;;; - 'skg-metadata.el': read and edit a headline's (skg ...) metadata.

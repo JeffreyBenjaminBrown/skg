@@ -26,6 +26,7 @@
 (require 'cl-lib)
 (require 'subr-x)
 (require 'heralds-minor-mode)
+(require 'skg-overlays)
 (require 'skg-state)
 
 (defconst skg-link-annotations--regexp
@@ -58,9 +59,7 @@ positions), positions those `skg-link-annotations--scan' found.")
 
 (defun skg-link-annotations--clear ()
   "Remove only this feature's overlays from the current buffer."
-  (dolist (overlay (overlays-in (point-min) (point-max)))
-    (when (overlay-get overlay 'skg-link-annotation)
-      (delete-overlay overlay))))
+  (skg-delete-overlays-tagged 'skg-link-annotation (point-min) (point-max)))
 
 (defun skg-link-annotations--scan ()
   "Return (label-start label-end link-end literal-ID) for this buffer.

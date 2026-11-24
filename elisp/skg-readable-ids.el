@@ -24,6 +24,7 @@
 (require 'skg-id-search)
 (require 'skg-state)
 (require 'skg-length-prefix)
+(require 'skg-overlays)
 
 (defface skg-magit-title-face
   '((t :foreground "cornflower blue"))
@@ -63,9 +64,7 @@ under the old skgrepo restriction were cached as missing)."
 
 (defun skg-readable-ids--clear-overlays ()
   "Remove all skg-magit-title overlays from the buffer."
-  (dolist (ov (overlays-in (point-min) (point-max)))
-    (when (overlay-get ov 'skg-magit-title)
-      (delete-overlay ov))))
+  (skg-delete-overlays-tagged 'skg-magit-title (point-min) (point-max)))
 
 (defun skg-readable-ids--collect-ids ()
   "Scan the buffer for UUID v4 patterns.
@@ -110,9 +109,8 @@ triggers), no request is sent."
 positions, from `skg-readable-ids--title-cache'. Existing
 annotation overlays are removed first, so calling this again after
 a cache update never doubles an annotation."
-  (dolist (ov (overlays-in (point-min) (point-max)))
-    (when (overlay-get ov 'skg-magit-title-annotation)
-      (delete-overlay ov)))
+  (skg-delete-overlays-tagged
+   'skg-magit-title-annotation (point-min) (point-max))
   (dolist (pos skg-readable-ids--positions)
     (let* ((start  (nth 0 pos))
            (end    (nth 1 pos))
