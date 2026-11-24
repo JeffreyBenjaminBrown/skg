@@ -469,8 +469,8 @@ def is_list_headed_by (value, name):
 # ------------------------------------------------------------
 # What a headline's heralds need from the headlines around it, read
 # from the full view as a client reads it from its buffer
-# ('folder_change_processed_in_lines' and
-# 'pending_detachment_in_lines' in 'nvim/lua/skg/metadata.lua').
+# ('folder_change_processed_in_lines' in 'nvim/lua/skg/change_facts.lua'
+# and 'pending_detachment_in_lines' in 'nvim/lua/skg/detach_attach.lua').
 # ------------------------------------------------------------
 
 def herald_contexts (parsed_view):
