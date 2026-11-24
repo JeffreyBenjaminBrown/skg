@@ -146,6 +146,18 @@
   from the matches sorted by adjusted score, so only the order is
   affected. Fixing it changes the order of search results.
 * Server: from_text and save ('server/from_text/', 'server/save.rs', 'server/nodeMerge.rs')
+** A fork's clone hides a child the same save keeps in an owned note (2026-11-24)
+  Found while pinning the hide report ('the_hide_report_names_a_clone_as_the_fork'
+  in 'tests/fork.rs'). Under foreign N (contains N1, N2), a bare new
+  headline takes N1 as its child: the save forks N, and the clone is
+  made hiding N1 ("Hides 'N1' from the fork 'N-original', as content
+  of 'N-original'."), though the new headline, an owned note inside
+  the clone, keeps N1. 'build_fork_clone' ('server/from_text/fork.rs')
+  hides every child the edit removed from N's own content, as its
+  comment says; but the inference for an owned forker
+  ('infer_hides_from_contains_removals') records no hide when a child
+  moves into another owned note. One of the two rules is presumably
+  meant for both. Not changed; the test pins today's line.
 ** IDs compared letter for letter outside every-mirror's diff (2026-11-17)
   Seen during "IDs compared as equivalence classes"
   (TODO/every-mirror/progress.org, plan 4), on lines the branch did

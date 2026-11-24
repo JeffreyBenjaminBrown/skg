@@ -36,6 +36,16 @@
 // One reads a view of x, foreign, instead: what x contains of M's
 // content is x's own, so M draws it neither as content nor in its
 // folder of what the user keeps elsewhere.
+// The last pin the save's report of what it hides
+// ('hide_report_lines', 'server/from_text/hide_report.rs') line for
+// line, one kind of line each that no other test asserts: a
+// "Hides nothing:" line for each rule that can hold (the child, or
+// the original it mirrors, hidden already; one owned note or two
+// keeping it; the save showing it under x); the hides before those
+// lines; and a hide and an unhide of a node no member of the forks
+// folder contains, which name no container. Some add to the fixture
+// first: dm (public), a mirror of d, which it forks; v and w
+// (theirs), which no one contains.
 
 use std::error::Error;
 
@@ -89,7 +99,50 @@ fn all_tests
         a_member_standing_in_the_folder_names_its_new_keeper (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         under_a_foreign_note_what_it_contains_is_not_kept_by_the_user (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES, |root| with_files (root, &[
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- d\n") ]) ),
+        a_child_hidden_already_hides_nothing_when_cut (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES, |root| with_files (root, &[
+          ("public/dm.skg", "pid: dm\ntitle: dm\nforks:\n- d\n"),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- dm\n- z\nforks:\n- x\nhides:\n- d\n") ]) ),
+        a_mirror_of_a_child_hidden_already_hides_nothing_when_cut (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES, |root| with_files (root, &[
+          ("public/dm.skg", "pid: dm\ntitle: dm\nforks:\n- d\n"),
+          ("public/z.skg", "pid: z\ntitle: z\ncontains:\n- d\n"),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- dm\n- z\nforks:\n- x\n") ]) ),
+        a_mirror_cut_whose_original_an_owned_note_keeps_hides_nothing (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES, |root| with_files (root, &[
+          ("private/y.skg", "pid: y\ntitle: y\ncontains:\n- a\n- f2\n- g2\n- d\n") ]) ),
+        a_child_two_owned_notes_keep_hides_nothing_and_both_are_named (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_report_names_the_hides_before_what_hides_nothing (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_child_moved_from_the_note_to_stand_under_x_hides_nothing (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES, |root| with_files (root, &[
+          ("theirs/v.skg", "pid: v\ntitle: v\n"),
+          ("theirs/w.skg", "pid: w\ntitle: w\n"),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- v\n") ]) ),
+        an_unhide_of_what_no_member_contains_names_no_container (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES, |root| with_files (root, &[
+          ("theirs/v.skg", "pid: v\ntitle: v\n"),
+          ("theirs/w.skg", "pid: w\ntitle: w\n"),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- v\n") ]) ),
+        a_hide_of_what_no_member_contains_names_no_container (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
+
+/// Write each (path under the fixture's root, text) of 'files'.
+fn with_files (
+  root  : &std::path::Path,
+  files : &[(&str, &str)],
+) -> Result<(), Box<dyn Error>> {
+  for (path, text) in files { std::fs::write ( root . join (path), text ) ?; }
+  Ok (( )) }
 
 //
 // Helpers
@@ -477,4 +530,128 @@ async fn under_a_foreign_note_what_it_contains_is_not_kept_by_the_user (
   assert_eq! ( members_of_folder_under (&view, "F", "integratedElsewhereFolder"),
                vec! ["f2"], "{}", view );
   is_a_fixpoint (&view, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+//
+// The report of what a save hides, line for line
+//
+
+/// What the save of 'buffer', as a view of M, reports it hides; the
+/// save must succeed.
+async fn hide_report_of_saving (
+  buffer  : &str,
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<Vec<String>, Box<dyn Error>> {
+  let response : SaveResponse = save (buffer, "M", config, tantivy) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  Ok (response . hides) }
+
+/// M contains d and hides it already: cutting d from M's content
+/// hides nothing new, and the save says d was hidden already.
+async fn a_child_hidden_already_hides_nothing_when_cut (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (&without_line_at_depth (&view, "d", 2), config, tantivy) . await ?,
+    vec! [ "Hides nothing: 'd' left 'M', but it was hidden already." ] );
+  Ok (( )) }
+
+/// M contains dm, a mirror of d, and hides d: cutting dm says that d,
+/// which dm stands for, was hidden already.
+async fn a_mirror_of_a_child_hidden_already_hides_nothing_when_cut (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (&without_line_at_depth (&view, "dm", 2), config, tantivy) . await ?,
+    vec! [ "Hides nothing: 'dm' left 'M', but 'd', which it stands for, was hidden already." ] );
+  Ok (( )) }
+
+/// M contains dm, a mirror of d, and z contains d: cutting dm hides
+/// nothing, and the save names z, which keeps d.
+async fn a_mirror_cut_whose_original_an_owned_note_keeps_hides_nothing (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (&without_line_at_depth (&view, "dm", 2), config, tantivy) . await ?,
+    vec! [ "Hides nothing: 'dm' left 'M', but 'z' keeps 'd', which it stands for." ] );
+  Ok (( )) }
+
+/// y contains d too: moving d from M's content to under z hides
+/// nothing, and the save names both keepers, y first.
+async fn a_child_two_owned_notes_keep_hides_nothing_and_both_are_named (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (&moved_under (&view, "d", 2, "z"), config, tantivy) . await ?,
+    vec! [ "Hides nothing: 'd' left 'M', but 'y' and 'z' keep it." ] );
+  Ok (( )) }
+
+/// One save cuts c from under x and moves d from M's content to under
+/// z: the hide of c comes first, then the line saying why d's move
+/// hides nothing.
+async fn the_report_names_the_hides_before_what_hides_nothing (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (
+      &moved_under (&without_subtree_of (&view, "c"), "d", 2, "z"),
+      config, tantivy ) . await ?,
+    vec! [ "Hides 'c' from 'M', as content of 'x'.",
+           "Hides nothing: 'd' left 'M', but 'z' keeps it." ] );
+  Ok (( )) }
+
+/// d removed from M's content, and moved from x's folder of what the
+/// user keeps elsewhere to stand under x itself: the save shows d
+/// under x, hiding nothing, and says so.
+async fn a_child_moved_from_the_note_to_stand_under_x_hides_nothing (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  let edited : String = with_line_after_subtree_of (
+    &without_line_at_depth (&without_line_at_depth (&view, "d", 2), "d", 5),
+    "x", "**** (skg node (gnid d) (skgRepos (nodeRepo theirs))) d" );
+  assert_eq! (
+    hide_report_of_saving (&edited, config, tantivy) . await ?,
+    vec! [ "Hides nothing: 'd' left 'M', but this save shows it under 'x'." ] );
+  Ok (( )) }
+
+/// M hides v, which no member of its forks folder contains: v stands
+/// in the folder of what M hides outside them, and cut from there it
+/// is unhidden, the line naming no container.
+async fn an_unhide_of_what_no_member_contains_names_no_container (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (&without_line_at_depth (&view, "v", 4), config, tantivy) . await ?,
+    vec! [ "Stops hiding 'v' from 'M'." ] );
+  Ok (( )) }
+
+/// M hides v; w, which no member of its forks folder contains, typed
+/// into the folder of what M hides outside them beside v, is hidden,
+/// the line naming no container.
+async fn a_hide_of_what_no_member_contains_names_no_container (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = view_of (config, tantivy, "M") ?;
+  assert_eq! (
+    hide_report_of_saving (
+      &with_line_after_subtree_of (
+        &view, "v", "**** (skg node (gnid w) (skgRepos (nodeRepo theirs))) w" ),
+      config, tantivy ) . await ?,
+    vec! [ "Hides 'w' from 'M'." ] );
   Ok (( )) }

@@ -233,6 +233,8 @@ fn all_tests
         test_a_preview_and_a_save_say_what_they_hide ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/hidden_from_forks/fixtures-fork-of-forkee-content"),
         test_a_save_says_why_a_removal_hides_nothing ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset ("tests/hidden_from_forks/fixtures-clone-edit"),
+        test_an_unhide_names_every_member_containing_what_it_unhides ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/hidden_from_forks/fixtures-fork-of-forkee-content"),
         test_placing_a_fork_of_a_hidden_node_keeps_its_hide ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/hidden_from_forks/fixtures-fork-of-forkee-content"),
@@ -554,6 +556,27 @@ async fn test_a_save_says_why_a_removal_hides_nothing (
       save_and_return_hides (
         replaced, config, tantivy, &graph, &mut views_state ) . await ?,
       vec! [ "Hides nothing: 'r' left 'g', but 'g' still contains 'm', which it stands for." . to_string () ] );
+    Ok (( )) }
+
+/// Owned g forks o and hides c; owned f forks o too, so it is an
+/// indirect member of g's forks folder, and contains c, as o does.
+/// Placing c in g unhides it, and the line names both members that
+/// contain it, joined by "and".
+async fn test_an_unhide_names_every_member_containing_what_it_unhides (
+  config : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+    let graph : InRustGraphHandle =
+      graph_handle_from_config (config) ?;
+    let mut views_state : ViewsState = empty_views_state ();
+    let placed : &str = indoc! {"
+      * (skg node (gnid g) (skgRepos (nodeRepo owned))) g
+      ** (skg node (gnid c) (skgRepos (nodeRepo foreign)) writeProtected) c
+      "};
+    assert_eq! (
+      save_and_return_hides (
+        placed, config, tantivy, &graph, &mut views_state ) . await ?,
+      vec! [ "Stops hiding 'c' from 'g', as content of 'o' and 'f'." . to_string () ] );
     Ok (( )) }
 
 /// Owned h forks j and hides m. Placing r, which forks

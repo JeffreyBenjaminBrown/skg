@@ -162,6 +162,8 @@ fn all_tests
       fork_new_parent_adopts_relationship_skgrepos (
         &s . config ) . await ?;
       reset_then_run_subtest! (s . reset (fixtures),
+        the_hide_report_names_a_clone_as_the_fork ( &s . config ));
+      reset_then_run_subtest! (s . reset (fixtures),
         fork_from_bare_new_child_skgsave_commits ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         explicitly_foreign_new_child_still_rejected ( &s . config ) . await);
@@ -854,6 +856,21 @@ async fn fork_new_parent_adopts_relationship_skgrepos (
            . all (|member| member . relRepo == clone_skgrepo),
     "the new parent's inherited relationships must adopt the clone repo: {:?}",
     new_parent . contains);
+  Ok (( )) }
+
+/// The structural fork gesture's plan reports the hide its clone
+/// is made with, naming the clone, which keeps N's title, as the
+/// fork: N1 left the clone's own content for the new parent.
+/// (Pinned as it is; the hide itself may be wrong, since the new
+/// parent, an owned note, keeps N1: see 'TODO/problems.org', "A fork's
+/// clone hides a child the same save keeps in an owned note".)
+fn the_hide_report_names_a_clone_as_the_fork (
+  config : &SkgConfig,
+) -> Result<(), Box<dyn Error>> {
+  let ( _vf, save_plan, _warnings ) = buffer_to_validated_saveplan (
+    FORK_WITH_NEW_PARENT_FOR_OLD_CHILD_BUFFER, config, &SkgrepoRestriction::unrestricted (config) ) ?;
+  assert_eq! ( save_plan . hide_report,
+    vec! [ "Hides 'N1' from the fork 'N-original', as content of 'N-original'." . to_string () ] );
   Ok (( )) }
 
 /// ('docs/forks.org', "Adding new content under a foreign node"),
