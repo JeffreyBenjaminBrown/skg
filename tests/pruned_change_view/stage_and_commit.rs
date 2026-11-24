@@ -16,8 +16,9 @@ use skg::diff_view::processed_summary::{ProcessedSummary, processed_summary};
 use skg::graph_straddle::types::GraphStraddle;
 use skg::diff_view::processed_store::ProcessedStore;
 use skg::serve::handlers::stage_and_commit::{
-  CommitReport, CommitScope, StageAndCommitAnswer, stage_and_commit,
+  CommitScope, stage_and_commit,
   stage_and_commit_response_sexp};
+use skg::diff_view::commit::{CommitReport, StageAndCommitAnswer};
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::test_utils::{graph_handle_from_config, skg_env_from_parts};
 use skg::types::env::SkgEnv;

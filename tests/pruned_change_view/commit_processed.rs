@@ -17,8 +17,8 @@ use skg::graph_straddle::types::GraphStraddle;
 use skg::git_ops::changed_skg_paths::{ChangedSkgPath, changed_skg_paths_by_stem};
 use skg::git_ops::stage_and_commit::{PreparedCommits, commit_prepared, prepare_commits};
 use skg::serve::handlers::stage_and_commit::{
-  CommitReport, CommitScope, StageAndCommitAnswer, commit_nodes,
-  stage_and_commit, stage_and_commit_response_sexp};
+  CommitScope, stage_and_commit, stage_and_commit_response_sexp};
+use skg::diff_view::commit::{CommitReport, StageAndCommitAnswer, commit_nodes};
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::test_utils::{empty_views_state, cleanup_test_tantivy, graph_handle_from_config, skg_env_from_parts};
 use skg::types::env::SkgEnv;

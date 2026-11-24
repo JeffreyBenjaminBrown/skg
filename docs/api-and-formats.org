@@ -1072,8 +1072,9 @@ keeps them as text ('TODO/problems.org').
       The rerender stream is empty.
   - Logic: =server/serve/handlers/stage_and_commit.rs=,
     =server/git_ops/stage_and_commit.rs=, the changed files in
-    =server/git_ops/changed_skg_paths.rs=, and the choice of nodes in
-    =server/diff_view/commit_choice.rs=.
+    =server/git_ops/changed_skg_paths.rs=, the choice of nodes in
+    =server/diff_view/commit_choice.rs=, and the commit of them and
+    its check in =server/diff_view/commit.rs=.
 ** Extend diff view
   - Request: =((request . "extend diff view") (view-id . "VIEW_ID"))=,
     where VIEW_ID names a buffer of the diff view. The client

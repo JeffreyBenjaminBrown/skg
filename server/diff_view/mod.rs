@@ -11,6 +11,7 @@
 //! - 'change_leaves.rs': the change-forest leaves and whether they are processed;
 //! - 'processed_summary.rs': the changed and processed nodes counted;
 //! - 'commit_choice.rs': which changed nodes a commit takes;
+//! - 'commit.rs': the commit of those nodes, and its check;
 //! - 'other_changes.rs': the changes to a node's files that no other
 //!   leaf records;
 //! - 'processed_store.rs': the marks the user set;
@@ -22,6 +23,7 @@
 pub mod buffer_rerender;
 pub mod change_leaves;
 pub mod change_viewnodes;
+pub mod commit;
 pub mod commit_choice;
 pub mod changes;
 pub mod named_leaf_set;
