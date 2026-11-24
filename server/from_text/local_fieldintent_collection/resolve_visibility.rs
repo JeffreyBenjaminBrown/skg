@@ -47,8 +47,9 @@ use placed_children::add_children_placed_under_members_as_such;
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::mirrors::{Mirrors, mirrors_of};
-use crate::refresh::goal::{
-  forks_folder_members_shown, forker_only_members, owned_notes_containing};
+use crate::refresh::goal::forks_folder::{
+  forks_folder_members_shown, forker_only_members};
+use crate::refresh::goal::users_graph::owned_notes_containing;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::local_fieldintent_collection::types::{
   ForksFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
@@ -128,7 +129,7 @@ fn refusal_to_change_what_a_foreign_note_hides (
 
 /// The notes of the user's graph, but 'excepted', that contain
 /// 'gnid' after this save ('owned_notes_containing' in
-/// 'server/refresh/goal.rs'): a note the save writes by its contains
+/// 'server/refresh/goal/users_graph.rs'): a note the save writes by its contains
 /// as the save leaves them ('LoweredNodeIntents::contains_after_save'),
 /// any other as the graph has it.
 fn owned_notes_containing_after_save (

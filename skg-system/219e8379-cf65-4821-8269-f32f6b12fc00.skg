@@ -12,8 +12,8 @@ body: |2-
   hider keeps the hidden node out of what it shows of every member its
   forks folder shows, a note it forks, one forking it, or an indirect
   member, that it does not hide
-  ('forks_folder_members_shown' in 'server/refresh/goal.rs'; see "the forks
-  folder"). A member that contains the hidden node *explains* the hide:
+  ('forks_folder_members_shown' in
+  'server/refresh/goal/forks_folder.rs'; see "the forks folder"). A member that contains the hidden node *explains* the hide:
   the view draws it there, under that member, and a hide no member
   explains stands in the hidden-outside folder (see "compound partner
   folder"). The save's inference of hides from removals, the edits of

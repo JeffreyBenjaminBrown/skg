@@ -27,8 +27,9 @@ use crate::types::viewnode::{
 use crate::types::viewnode::folder::Folder;
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
-use crate::refresh::goal::{
-  is_a_note_of_the_users_graph, note_of_member_as_such, what_the_member_shows};
+use crate::refresh::goal::forks_folder::note_of_member_as_such;
+use crate::refresh::goal::users_graph::{
+  is_a_note_of_the_users_graph, what_the_member_shows};
 use ego_tree::{Tree, NodeId};
 use std::collections::{HashMap, HashSet};
 use std::iter::once;

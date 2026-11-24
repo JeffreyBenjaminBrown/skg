@@ -216,8 +216,8 @@ and B are mirrors (see "mirror"). =hides= means
 hider keeps the hidden node out of what it shows of every member its
 forks folder shows, a note it forks, one forking it, or an indirect
 member, that it does not hide
-('forks_folder_members_shown' in 'server/refresh/goal.rs'; see "the forks
-folder"). A member that contains the hidden node *explains* the hide:
+('forks_folder_members_shown' in
+'server/refresh/goal/forks_folder.rs'; see "the forks folder"). A member that contains the hidden node *explains* the hide:
 the view draws it there, under that member, and a hide no member
 explains stands in the hidden-outside folder (see "compound partner
 folder"). The save's inference of hides from removals, the edits of
@@ -641,7 +641,7 @@ in the refresh, that the graph warrants). They are not just forkees,
 but they are being shown /as/ forkees. A forkee as such shows its
 content less what the forker contains or hides and what the user
 keeps elsewhere ('what_the_member_shows' in
-'server/refresh/goal.rs'; see "integrated").
+'server/refresh/goal/users_graph.rs'; see "integrated").
 
 In a content view, under an editable forker, the refresh draws a
 forkee as such as it draws content: write-protected, carrying an
@@ -692,7 +692,7 @@ claim alone, as it cannot know a warrant.
 its content that is neither N's own, hidden or contained by N, nor
 integrated, contained by an owned note but the member, by the records
 the skgrepo restriction shows, in the member's order
-('what_the_member_shows' in 'server/refresh/goal.rs';
+('what_the_member_shows' in 'server/refresh/goal/users_graph.rs';
 'note_of_member_as_such'; see "integrated"); the '(unintegrated
 COUNT ...)' part of its view stats counts it, an indirect member's
 too. What the member contains that the user keeps elsewhere stands in
@@ -708,8 +708,8 @@ A child of a member as such S of a note N's forks folder is
 graph is every note homed in an owned skgrepo, as the skgrepo
 restriction shows it: a note the restriction shows, by a record of
 the child it shows ('owned_notes_containing' in
-'server/refresh/goal.rs'). So N counts when the user owns it. What a
-foreign N contains is N's own content, kept by its owner: S does not
+'server/refresh/goal/users_graph.rs'). So N counts when the user
+owns it. What a foreign N contains is N's own content, kept by its owner: S does not
 show it (see "what a member shows"), and it is not integrated. A note
 containing a mirror of the child does not contain the child. S shows
 what is neither integrated nor N's own, contained or hidden by N (see

@@ -25,7 +25,7 @@ use std::error::Error;
 /// note N (it forks N, or it is an indirect member, or N forked it and
 /// the user detached it there). Where the folder showed F before the
 /// save ('forks_folder_members_drawn'), the view drew F's content as
-/// 'what_the_member_shows' ('server/refresh/goal.rs') gives it, by
+/// 'what_the_member_shows' ('server/refresh/goal/users_graph.rs') gives it, by
 /// the records the skgrepo restriction shows (the graph before the
 /// save). Where it did not, F was typed into the folder in this save,
 /// and the view drew nothing under it, so nothing is cut from it: N

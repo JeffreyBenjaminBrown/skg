@@ -7,8 +7,8 @@ body: |2-
   graph is every note homed in an owned skgrepo, as the skgrepo
   restriction shows it: a note the restriction shows, by a record of
   the child it shows ('owned_notes_containing' in
-  'server/refresh/goal.rs'). So N counts when the user owns it. What a
-  foreign N contains is N's own content, kept by its owner: S does not
+  'server/refresh/goal/users_graph.rs'). So N counts when the user
+  owns it. What a foreign N contains is N's own content, kept by its owner: S does not
   show it (see "what a member shows"), and it is not integrated. A note
   containing a mirror of the child does not contain the child. S shows
   what is neither integrated nor N's own, contained or hidden by N (see

@@ -20,7 +20,7 @@ body: |2-
   but they are being shown /as/ forkees. A forkee as such shows its
   content less what the forker contains or hides and what the user
   keeps elsewhere ('what_the_member_shows' in
-  'server/refresh/goal.rs'; see "integrated").
+  'server/refresh/goal/users_graph.rs'; see "integrated").
 
   In a content view, under an editable forker, the refresh draws a
   forkee as such as it draws content: write-protected, carrying an

@@ -6,8 +6,8 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
-use crate::refresh::goal::{
-  Goal, GoalMember, member_of_child, note_forked_by_forker_as_such};
+use crate::refresh::goal::{Goal, GoalMember, member_of_child};
+use crate::refresh::goal::forks_folder::note_forked_by_forker_as_such;
 use crate::refresh::Walk;
 use crate::refresh::ancestry::{
   described_node, parent_reads_claims, view_ancestor_gnids};

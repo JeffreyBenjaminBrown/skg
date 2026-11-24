@@ -18,7 +18,7 @@
 //!   before lowering consumes the map.)
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::refresh::goal::ContainsAfterSave;
+use crate::refresh::goal::users_graph::ContainsAfterSave;
 use crate::from_text::local_fieldintent_collection::types::{
   CollectedFieldIntents, ForksFolderMembers, HiddenOutsideEdit, FieldIntentsForOneId,
   MemberAsSuchVisibility };
@@ -463,7 +463,7 @@ impl LoweredNodeIntents {
 
   /// The notes this save writes, as the question which owned notes
   /// contain a node after it reads them ('owned_notes_containing' in
-  /// 'server/refresh/goal.rs'): each Save nodeIntent whose contains
+  /// 'server/refresh/goal/users_graph.rs'): each Save nodeIntent whose contains
   /// is specified, its contents resolved by 'graph', and each Delete
   /// nodeIntent. A Save that leaves its contains unspecified leaves
   /// them as the graph has them.

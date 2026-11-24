@@ -25,10 +25,16 @@
 //! skgrepo restriction.
 //!
 //! 'partnerFolder_members_in_graph' serves the search's enrichment
-//! too, and 'is_a_note_of_the_users_graph' the viewnode stats.
+//! too. What the graph says the user keeps in their graph, and who
+//! stands in a forks folder and the compound folders beside it, are
+//! 'goal/users_graph.rs' and 'goal/forks_folder.rs'; the viewnode
+//! stats and the save's visibility inference read them too.
+
+pub(crate) mod forks_folder;
+pub(crate) mod users_graph;
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::dbs::in_rust_graph::mirrors::{Mirror, mirrors_of};
+use crate::dbs::in_rust_graph::mirrors::Mirror;
 use crate::dbs::in_rust_graph::relation_accessors::{GnidPresence, NodeRelation, RelationRole};
 use crate::graph_straddle::types::Partner;
 use crate::refresh::Walk;
@@ -37,6 +43,12 @@ use crate::refresh::ancestry::{
   view_ancestor_gnids};
 use crate::refresh::diff_view;
 use crate::refresh::extent::is_chain_parent;
+use crate::refresh::goal::forks_folder::{
+  forker_only_members, forks_folder_members_shown, hidden_in_fork_partner,
+  hidden_outside_of_fork_partners, indirect_members,
+  note_forked_by_forker_as_such, note_of_member_as_such};
+use crate::refresh::goal::users_graph::{
+  integrated_elsewhere, what_the_member_shows};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::telescope::types::IllegalEdit;
 use crate::types::config::SkgConfig;
@@ -51,8 +63,6 @@ use crate::types::viewnode::diff::Existence;
 
 use ego_tree::{NodeId, NodeRef, Tree};
 use std::collections::{HashMap, HashSet};
-use std::iter::once;
-use std::slice::from_ref;
 
 /// What one goal item names.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -303,200 +313,6 @@ fn content_goal (
                    . collect () ),
     &relRepos )) }
 
-/// 'contents', the content of 'member', less what 'note' hides or
-/// contains and, where 'kept_elsewhere_counts', less what an owned
-/// note but 'member' contains ('owned_notes_containing'), as the truth
-/// has it: what a member as such of the note's forks folder shows of
-/// its content ('docs/glossary.org', "what a member shows"),
-/// whichever role the member plays there. All of 'contents' when
-/// there is no note. The restricted members among them are drawn as
-/// Restricted vognodes. The stats pass counts a member's unintegrated
-/// content from it, so that the count is what is drawn. 'contents'
-/// keep their raw IDs; extra IDs are resolved before comparing
-/// membership, without substituting mirrors.
-pub(crate) fn what_the_member_shows (
-  graph                 : &InRustGraph,
-  config                : &SkgConfig,
-  restriction           : &SkgrepoRestriction,
-  member                : &ID,
-  note                  : Option<&ID>,
-  contents              : &[ID],
-  kept_elsewhere_counts : bool,
-) -> Vec<ID> {
-  let Some (note) : Option<&ID> = note
-    else { return contents . to_vec (); };
-  let hidden_or_contained : HashSet<ID> =
-    resolve_all (
-      &graph . outbound_gnids_for_relation_gated (
-        note, NodeRelation::Hides, restriction ), graph )
-    . into_iter ()
-    . chain ( resolve_all (
-      &graph . outbound_gnids_for_relation_gated (
-        note, NodeRelation::Contains, restriction ), graph ))
-    . collect ();
-  resolve_all (contents, graph) . into_iter ()
-    . filter ( |gnid| ! hidden_or_contained . contains (gnid)
-                      && ! ( kept_elsewhere_counts
-                             && ! owned_notes_containing (
-                                    graph, config, restriction, gnid,
-                                    from_ref (member), None ) . is_empty () ))
-    . collect () }
-
-/// The notes a save writes, as the question which owned notes
-/// contain a node after it reads them ('owned_notes_containing'): each
-/// note it saves with its contains specified, by its pid, with its
-/// home and those contents, each resolved
-/// ('InRustGraph::pid_else_raw_id'); and the notes it deletes. A note
-/// it names in neither stands as the graph has it.
-#[derive(Default)]
-pub(crate) struct ContainsAfterSave {
-  pub saved   : Vec<(ID, SkgrepoName, HashSet<ID>)>,
-  pub deleted : HashSet<ID>,
-}
-
-impl ContainsAfterSave {
-  /// The contents the save leaves to 'pid', if it saves that note's
-  /// contains.
-  fn contents_saved_for (
-    &self,
-    pid : &ID,
-  ) -> Option<&HashSet<ID>> {
-    self . saved . iter ()
-      . find ( |(saved, _, _)| saved == pid )
-      . map ( |(_, _, contents)| contents ) }
-}
-
-/// The notes of the user's graph ('docs/glossary.org', "integrated")
-/// that contain 'gnid', but those 'excepted' names: notes homed in an
-/// owned skgrepo, each shown by the skgrepo restriction, whose record
-/// of 'gnid' it shows. As the graph has them, or, given 'after_save',
-/// as that save leaves them: a note it saves by its contains then, a
-/// note it deletes not at all, any other as the graph has it. The
-/// graph's containers first, in its order, then those the save adds.
-/// IDs are compared resolved, without substituting mirrors: a note
-/// containing a mirror of 'gnid' does not contain 'gnid'.
-pub(crate) fn owned_notes_containing (
-  graph       : &InRustGraph,
-  config      : &SkgConfig,
-  restriction : &SkgrepoRestriction,
-  gnid        : &ID,
-  excepted    : &[ID],
-  after_save  : Option<&ContainsAfterSave>,
-) -> Vec<ID> {
-  let target : ID = graph . pid_else_raw_id (gnid);
-  let excepted : HashSet<ID> = resolve_all (excepted, graph) . into_iter () . collect ();
-  let unwritten : ContainsAfterSave = ContainsAfterSave::default ();
-  let save : &ContainsAfterSave = after_save . unwrap_or (&unwritten);
-  let in_the_graph : Vec<ID> =
-    graph . inbound_pids_for_relation_gated (&target, NodeRelation::Contains, restriction)
-    . into_iter ()
-    . filter ( |container| ! excepted . contains (container)
-                           && ! save . deleted . contains (container)
-                           && is_a_note_of_the_users_graph (
-                                graph, config, restriction, container )
-                           && save . contents_saved_for (container)
-                              . is_none_or ( |contents| contents . contains (&target) ) )
-    . collect ();
-  let added_by_the_save : Vec<ID> =
-    save . saved . iter ()
-    . filter ( |(pid, home, contents)|
-               contents . contains (&target)
-               && ! excepted . contains (pid)
-               && ! in_the_graph . contains (pid)
-               && config . skgrepo_is_owned (home)
-               && ! SkgrepoRestriction::node_is_restricted (restriction, home) )
-    . map ( |(pid, _, _)| pid . clone () )
-    . collect ();
-  in_the_graph . into_iter () . chain (added_by_the_save) . collect () }
-
-/// Whether 'pid' names a note of the user's graph ('docs/glossary.org',
-/// "integrated"): a node homed in an owned skgrepo, which the skgrepo
-/// restriction shows.
-pub(crate) fn is_a_note_of_the_users_graph (
-  graph       : &InRustGraph,
-  config      : &SkgConfig,
-  restriction : &SkgrepoRestriction,
-  pid         : &ID,
-) -> bool {
-  graph . node_is_shown (pid, restriction)
-  && graph . get (pid) . is_some_and (
-       |node| config . skgrepo_is_owned (&node . home_skgrepo) ) }
-
-/// What 'member', a member as such of the forks folder of 'note',
-/// contains that the user keeps elsewhere: the goal of its folder
-/// 'Folder::IntegratedElsewhere'. Its content by the records the
-/// skgrepo restriction shows that an owned note but 'member' contains
-/// ('owned_notes_containing': 'note' among them when the user owns
-/// it), less what 'note' hides (which stands in the member's folder of
-/// what the note hides in it instead), in the member's list's order.
-/// What a foreign 'note' contains is its own content, kept by its
-/// owner, not the user: the member shows it neither among its content
-/// nor here.
-pub(crate) fn integrated_elsewhere (
-  member : &ID,
-  note   : &ID,
-  walk   : &Walk,
-) -> Vec<ID> {
-  let graph : &InRustGraph = walk . truth . graph;
-  let restriction : &SkgrepoRestriction = walk . truth . restriction;
-  let contents : Vec<ID> = resolve_all (
-    &graph . outbound_gnids_for_relation_gated (
-      member, NodeRelation::Contains, restriction ),
-    graph );
-  let hidden : HashSet<ID> = resolve_all (
-    &graph . outbound_gnids_for_relation_gated (
-      note, NodeRelation::Hides, restriction ),
-    graph ) . into_iter () . collect ();
-  contents . into_iter ()
-    . filter ( |gnid| ! hidden . contains (gnid) )
-    . filter ( |gnid| ! owned_notes_containing (
-                          graph, walk . truth . config, restriction, gnid,
-                          from_ref (member), None ) . is_empty () )
-    . collect () }
-
-/// When the occurrence at 'treeid' is a member as such of a forks
-/// folder (a member the folder's goal warrants: a forkee as such,
-/// which claims, its viewparent forking it, or a forker as such,
-/// which claims nothing: in a view the refresh draws, a forker-only
-/// or an indirect member, which the viewparent does not fork),
-/// the note whose folder holds it, the folder's viewparent.
-pub(crate) fn note_of_member_as_such (
-  tree   : &Tree<Viewnode>,
-  treeid : NodeId,
-) -> Option<ID> {
-  let node : NodeRef<Viewnode> = tree . get (treeid) ?;
-  let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) : &ViewnodeKind =
-    &node . value () . kind else { return None; };
-  if occurrence . viewStats . warrant != Warrant::ByGraph { return None; }
-  let folder : NodeRef<Viewnode> = node . parent () ?;
-  if ! matches! ( folder . value () . kind,
-                  ViewnodeKind::Folder (Folder::Forks) ) {
-    return None; }
-  folder . parent () ? . value () . occurrence_gnid () . cloned () }
-
-/// When the occurrence at 'treeid' is a forker as such that forks the
-/// note whose forks folder holds it, by a record the skgrepo
-/// restriction shows, that note: where the folder of what it hides of
-/// the note's content ('Folder::HiddenByForker') may stand. An
-/// indirect member claims nothing too, but forks no such note, and
-/// its hides do not apply to the note's content.
-pub(crate) fn note_forked_by_forker_as_such (
-  tree   : &Tree<Viewnode>,
-  treeid : NodeId,
-  walk   : &Walk,
-) -> Option<ID> {
-  let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) : &ViewnodeKind =
-    &tree . get (treeid) ? . value () . kind else { return None; };
-  if occurrence . claimsMembership { return None; } // A forker as such claims nothing; a mutual claims.
-  let note : ID = note_of_member_as_such (tree, treeid) ?;
-  let forker : ID = occurrence . gnid . clone ();
-  let graph : &InRustGraph = walk . truth . graph;
-  let note_pid : ID = graph . pid_else_raw_id (&note);
-  graph . outbound_gnids_for_relation_gated (
-    &forker, NodeRelation::Forks, walk . truth . restriction )
-    . iter () . any ( |forkee| graph . pid_else_raw_id (forkee) == note_pid )
-    . then_some (note) }
-
 /// A folder's goal, by kind.
 fn folder_goal (
   tree   : &Tree<Viewnode>,
@@ -637,99 +453,6 @@ fn forks_folder_goal (
                 . map ( |mirror| claiming_nothing (mirror . pid) ))
       . collect () ) }
 
-/// The forker-only members of the forks folder describing 'described':
-/// the notes that fork it by records the skgrepo restriction shows,
-/// in graph order, less those it forks ('forkees', as its list has
-/// them) and those it hides by such records. A forker it hides stands
-/// in the folder of what it hides outside its fork partners instead.
-pub(crate) fn forker_only_members (
-  graph       : &InRustGraph,
-  restriction : &SkgrepoRestriction,
-  described   : &ID,
-  forkees     : &[ID],
-) -> Vec<ID> {
-  let left_out : HashSet<ID> =
-    resolve_all (forkees, graph) . into_iter ()
-    . chain ( resolve_all (
-      &graph . outbound_gnids_for_relation_gated (
-        described, NodeRelation::Hides, restriction ),
-      graph ))
-    . collect ();
-  graph . inbound_pids_for_relation_gated (described, NodeRelation::Forks, restriction)
-    . into_iter ()
-    . filter ( |forker| ! left_out . contains (forker) )
-    . collect () }
-
-/// The indirect members of the forks folder describing 'described'
-/// ('docs/glossary.org', "the forks folder"): its
-/// mirrors under the skgrepo restriction, were the notes it forks
-/// those 'forkees' names ('mirrors_of'), less itself,
-/// its fork partners (those 'forkees' names and those forking it) and
-/// those it hides by records the skgrepo restriction shows, nearest
-/// first. A mirror reached only through a note it hides is still one:
-/// the hide leaves out that note alone.
-pub(crate) fn indirect_members (
-  graph       : &InRustGraph,
-  restriction : &SkgrepoRestriction,
-  described   : &ID,
-  forkees     : &[ID],
-) -> Vec<Mirror> {
-  let described_pid : ID = graph . pid_else_raw_id (described);
-  let left_out : HashSet<ID> =
-    resolve_all (forkees, graph) . into_iter ()
-    . chain ( graph . inbound_pids_for_relation_gated (
-      described, NodeRelation::Forks, restriction ))
-    . chain ( resolve_all (
-      &graph . outbound_gnids_for_relation_gated (
-        described, NodeRelation::Hides, restriction ),
-      graph ))
-    . chain ( once (described_pid) )
-    . collect ();
-  mirrors_of (graph, restriction, described, Some (forkees))
-    . members . into_iter ()
-    . filter ( |mirror| ! left_out . contains (&mirror . pid) )
-    . collect () }
-
-/// The members of the forks folder of 'note', by the records the
-/// skgrepo restriction shows: the notes it forks ('forkees', which
-/// the caller reads as the view drew them or as a save leaves them),
-/// each resolved to its pid, then its forker-only members
-/// ('forker_only_members'), then its indirect members
-/// ('indirect_members'). These are the members that explain a hide
-/// of the note's ('docs/glossary.org', "hides"): what one of them
-/// contains, the view draws under it, and the note's hide of it
-/// stands there.
-pub(crate) fn forks_folder_members_shown (
-  graph       : &InRustGraph,
-  restriction : &SkgrepoRestriction,
-  note        : &ID,
-  forkees     : &[ID],
-) -> Vec<ID> {
-  let forker_only : Vec<ID> =
-    forker_only_members (graph, restriction, note, forkees);
-  let indirect : Vec<ID> =
-    indirect_members (graph, restriction, note, forkees) . into_iter ()
-    . map ( |mirror| mirror . pid )
-    . collect ();
-  resolve_all (forkees, graph) . into_iter ()
-    . chain (forker_only)
-    . chain (indirect)
-    . collect () }
-
-/// Whether 'pid' has a fork partner, either way, by a record the
-/// skgrepo restriction shows: a note it forks, or one forking it
-/// (hidden or not). Where it has, the forks folder is drawn unasked
-/// ('add_default_folders').
-pub(crate) fn has_a_fork_partner (
-  graph       : &InRustGraph,
-  restriction : &SkgrepoRestriction,
-  pid         : &ID,
-) -> bool {
-  ! graph . outbound_member_keys_for_relation_gated (
-      pid, NodeRelation::Forks, restriction ) . is_empty ()
-  || ! graph . inbound_pids_for_relation_gated (
-         pid, NodeRelation::Forks, restriction ) . is_empty () }
-
 /// The members a folder of this kind under the viewparent should hold,
 /// from 'graph': its partners in the folder's relation whose records
 /// the skgrepo restriction shows, each extra ID resolved to its node's
@@ -770,63 +493,6 @@ pub(crate) fn partnerFolder_members_in_graph (
     } else { graph . other_member_pids_gated (
       viewparent_pid, recorder_role, skgrepo_restriction ) };
   Some (members) }
-
-/// What 'hider' hides in the content of 'container', by the records
-/// the skgrepo restriction shows, in the order of the hides list: the
-/// goal of the compound folder 'HiddenInForkPartner' under a member
-/// as such (the member the container, the note whose forks folder
-/// holds it the hider), and of the folder of what a forker as such
-/// hides of the note's content (the roles swapped).
-pub(crate) fn hidden_in_fork_partner (
-  container  : &ID,
-  hider      : &ID,
-  walk       : &Walk,
-) -> Vec<ID> {
-  let graph : &InRustGraph = walk . truth . graph;
-  let container_contains : HashSet<ID> =
-    resolve_all ( &graph . outbound_gnids_for_relation_gated (
-                    container, NodeRelation::Contains, walk . truth . restriction ),
-                  graph )
-    . into_iter () . collect ();
-  resolve_all ( &graph . outbound_gnids_for_relation_gated (
-                  hider, NodeRelation::Hides, walk . truth . restriction ),
-                graph )
-    . into_iter ()
-    . filter ( |gnid| container_contains . contains (gnid) )
-    . collect () }
-
-/// What 'note' hides that none of its fork partners contains, by the
-/// records the skgrepo restriction shows: the goal of its compound
-/// folder 'HiddenOutsideOfForkPartners', in the order of its hides
-/// list. Its fork partners are the members its forks folder shows,
-/// forkees, forkers and indirect members alike
-/// ('forks_folder_members_shown'): a hide one of
-/// them contains stands under that member instead, in its folder of
-/// what the note hides in it. A partner's content is read by the same
-/// records, so a hide of something a partner contains only by a
-/// restricted record stands here, outside, as it does in the view.
-pub(crate) fn hidden_outside_of_fork_partners (
-  note       : &ID,
-  walk       : &Walk,
-) -> Vec<ID> {
-  let graph : &InRustGraph = walk . truth . graph;
-  let restriction : &SkgrepoRestriction = walk . truth . restriction;
-  let all_partner_content : HashSet<ID> =
-    forks_folder_members_shown (
-      graph, restriction, note,
-      &graph . outbound_gnids_for_relation_gated (
-        note, NodeRelation::Forks, restriction ))
-    . iter ()
-    . flat_map ( |partner| graph . outbound_gnids_for_relation_gated (
-                   &graph . pid_else_raw_id (partner), NodeRelation::Contains, restriction ))
-    . map ( |gnid| graph . pid_else_raw_id (&gnid) )
-    . collect ();
-  resolve_all ( &graph . outbound_gnids_for_relation_gated (
-                  note, NodeRelation::Hides, restriction ),
-                graph )
-    . into_iter ()
-    . filter ( |gnid| ! all_partner_content . contains (gnid) )
-    . collect () }
 
 /// A property folder's goal: the node's aliases whose records the
 /// skgrepo restriction shows (in order, each with its relRepo when

@@ -16,10 +16,11 @@ use crate::refresh::editability::{
   merge_editability};
 use crate::refresh::extent::{Extent, extent_of_parent};
 use crate::refresh::goal::{
-  Goal, GoalMember, goal_of_parent, has_a_fork_partner,
-  hidden_in_fork_partner,
-  integrated_elsewhere, member_of_child, note_forked_by_forker_as_such,
-  note_of_member_as_such, visible_illegal_edits};
+  Goal, GoalMember, goal_of_parent, member_of_child, visible_illegal_edits};
+use crate::refresh::goal::forks_folder::{
+  has_a_fork_partner, hidden_in_fork_partner, note_forked_by_forker_as_such,
+  note_of_member_as_such};
+use crate::refresh::goal::users_graph::integrated_elsewhere;
 use crate::telescope::types::IllegalEdit;
 use crate::refresh::id_rule::{entombstone, rekind_vognode};
 use crate::refresh::Walk;

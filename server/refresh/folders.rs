@@ -6,7 +6,7 @@
 //! reinstate and the containerward chain call them.
 
 use crate::dbs::in_rust_graph::mirrors::mirrors_of;
-use crate::refresh::goal::hidden_outside_of_fork_partners;
+use crate::refresh::goal::forks_folder::hidden_outside_of_fork_partners;
 use crate::refresh::Walk;
 use crate::types::misc::ID;
 use crate::types::tree::moves::move_to_first_child;

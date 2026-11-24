@@ -8,7 +8,7 @@ use super::{
   owned_notes_containing_after_save};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::refresh::goal::forks_folder_members_shown;
+use crate::refresh::goal::forks_folder::forks_folder_members_shown;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::local_fieldintent_collection::types::MemberAsSuchVisibility;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -32,7 +32,7 @@ use std::error::Error;
 /// mirror of a partner's member hides that member, unless the
 /// same save leaves F containing the member. Placing a mirror
 /// drops no hide, as containing it does not integrate the member
-/// ('what_the_member_shows' in 'server/refresh/goal.rs' compares
+/// ('what_the_member_shows' in 'server/refresh/goal/users_graph.rs' compares
 /// IDs): an unhidden member would come back as unintegrated. Details:
 /// - Members whose records the skgrepo restriction keeps out were
 ///   omitted from the buffer, not removed, so they never count as

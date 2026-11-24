@@ -25,7 +25,8 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::from_text::local_fieldintent_collection::resolve_visibility::member_it_stands_for;
-use crate::refresh::goal::{ContainsAfterSave, forks_folder_members_shown, owned_notes_containing};
+use crate::refresh::goal::forks_folder::forks_folder_members_shown;
+use crate::refresh::goal::users_graph::{ContainsAfterSave, owned_notes_containing};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, MSV, RelPartner};

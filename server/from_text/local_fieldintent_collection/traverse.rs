@@ -34,7 +34,7 @@
 //! a member of a write-protected folder, where it is save-eligible for
 //! itself but invisible to the folder's recorder.) An editable member
 //! as such is not save-eligible, since it shows its content in part
-//! ('what_the_member_shows' in 'server/refresh/goal.rs'): an absent
+//! ('what_the_member_shows' in 'server/refresh/goal/users_graph.rs'): an absent
 //! child is integrated or hidden by the note, never removed from the
 //! member. But when the user owns the member, its title and body are
 //! saved, and nothing else of it, and a child typed under it joins its

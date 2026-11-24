@@ -161,7 +161,8 @@ pub fn mirrors_of (
 /// '(forker, forkee)': the relationship's relRepo and the partner's
 /// home skgrepo are both visible. A note's direct partners, as the
 /// walk of 'mirrors_of' follows them; the members of a note's forks
-/// folder are 'forks_folder_members_shown' ('server/refresh/goal.rs').
+/// folder are 'forks_folder_members_shown'
+/// ('server/refresh/goal/forks_folder.rs').
 fn visible_fork_relationships_of (
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,

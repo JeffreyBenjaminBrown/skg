@@ -283,7 +283,7 @@ pub struct Occurrence {
   /// True when its line says 'contentInPart': the view drew it
   /// editable showing its node's content only in part, as a member as
   /// such of a forks folder ('what_the_member_shows' in
-  /// 'server/refresh/goal.rs'). The printer writes the atom by
+  /// 'server/refresh/goal/users_graph.rs'). The printer writes the atom by
   /// position, wherever an editable occurrence stands directly in a
   /// forks folder, so it travels with a headline moved out of the
   /// folder; read only by the save, which never reads what stands

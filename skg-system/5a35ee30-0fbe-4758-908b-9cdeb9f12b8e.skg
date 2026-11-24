@@ -23,7 +23,7 @@ body: |2-
   its content that is neither N's own, hidden or contained by N, nor
   integrated, contained by an owned note but the member, by the records
   the skgrepo restriction shows, in the member's order
-  ('what_the_member_shows' in 'server/refresh/goal.rs';
+  ('what_the_member_shows' in 'server/refresh/goal/users_graph.rs';
   'note_of_member_as_such'; see "integrated"); the '(unintegrated
   COUNT ...)' part of its view stats counts it, an indirect member's
   too. What the member contains that the user keeps elsewhere stands in

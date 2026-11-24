@@ -9,8 +9,8 @@ use crate::dbs::in_rust_graph::mirrors::{
   mirror_shown, perspective_skgrepo_of_tree_containing};
 use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::goal::{
-  Goal, GoalItem, GoalMember, has_a_fork_partner, member_of_child, note_of_member_as_such};
-use crate::refresh::goal::partnerFolder_members_in_graph;
+  Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
+use crate::refresh::goal::forks_folder::{has_a_fork_partner, note_of_member_as_such};
 use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
 use crate::refresh::claims::vanish;
