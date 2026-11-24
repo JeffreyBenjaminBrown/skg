@@ -39,12 +39,12 @@ fn all_tests
         a_mirror_in_place_of_an_extra_id_keeps_its_headline (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_root_in_place_of_an_extra_id_of_what_it_shows_is_unmarked (&s . config, &mut s . tantivy) . await);
-      s . reset_with_fixture_prep (
-        "a_containers_folder_omits_the_original_a_mirror_above_stands_for", FIXTURES,
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES,
         |root| { std::fs::write ( root . join ("owned/base/X.skg"),
                                   "pid: X\ntitle: X\ncontains:\n- W\n" ) ?;
-                 Ok (( )) } ) ?;
-      a_containers_folder_omits_the_original_a_mirror_above_stands_for (&s . config, &mut s . tantivy) . await ?;
+                 Ok (( )) } ),
+        a_containers_folder_omits_the_original_a_mirror_above_stands_for (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //

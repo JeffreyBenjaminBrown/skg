@@ -59,20 +59,20 @@ fn all_tests
         a_member_typed_claiming_nothing_with_some_children_hides_nothing (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_member_typed_claiming_nothing_with_no_children_writes_nothing (&s . config, &mut s . tantivy) . await);
-      s . reset_with_fixture_prep (
-        "a_cut_from_a_member_shown_before_the_save_hides_it", FIXTURES,
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES,
         |root| { std::fs::write (
                    root . join ("main/N.skg"),
                    "pid: N\ntitle: N\ncontains:\n- O\nforks:\n- G\n- E\n" ) ?;
-                 Ok (( )) } ) ?;
-      a_cut_from_a_member_shown_before_the_save_hides_it (&s . config, &mut s . tantivy) . await ?;
-      s . reset_with_fixture_prep (
-        "a_typed_member_says_nothing_of_what_another_member_shows", FIXTURES,
+                 Ok (( )) } ),
+        a_cut_from_a_member_shown_before_the_save_hides_it (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES,
         |root| { std::fs::write (
                    root . join ("main/N.skg"),
                    "pid: N\ntitle: N\ncontains:\n- O\nforks:\n- G\n- H\n" ) ?;
-                 Ok (( )) } ) ?;
-      a_typed_member_says_nothing_of_what_another_member_shows (&s . config, &mut s . tantivy) . await ?;
+                 Ok (( )) } ),
+        a_typed_member_says_nothing_of_what_another_member_shows (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //

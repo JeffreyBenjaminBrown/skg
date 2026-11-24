@@ -59,22 +59,22 @@ fn all_tests
           an_unchanged_save_hides_nothing (&case, &s . config, &mut s . tantivy) . await);
         reset_then_run_subtest! (s . reset (FIXTURES),
           a_cut_hides_what_was_cut_alone (&case, &s . config, &mut s . tantivy) . await);
-        s . reset_with_fixture_prep (
-          "a_hidden_child_moved_back_out_is_unhidden", FIXTURES,
+        reset_then_run_subtest! (s . reset_with_fixture_prep (
+          FIXTURES,
           |root| { std::fs::write (
                      root . join ( format! ("main/{}.skg", case . note) ),
                      format! ( "pid: {}\ntitle: {}\nforks:\n- {}\nhides:\n- {}\n",
                                case . note, case . note, case . forkee, case . extra )) ?;
-                   Ok (( )) } ) ?;
-        a_hidden_child_moved_back_out_is_unhidden (&case, &s . config, &mut s . tantivy) . await ?;
-        s . reset_with_fixture_prep (
-          "a_hidden_child_moved_into_the_note_is_unhidden", FIXTURES,
+                   Ok (( )) } ),
+          a_hidden_child_moved_back_out_is_unhidden (&case, &s . config, &mut s . tantivy) . await);
+        reset_then_run_subtest! (s . reset_with_fixture_prep (
+          FIXTURES,
           |root| { std::fs::write (
                      root . join ( format! ("main/{}.skg", case . note) ),
                      format! ( "pid: {}\ntitle: {}\nforks:\n- {}\nhides:\n- {}\n",
                                case . note, case . note, case . forkee, case . extra )) ?;
-                   Ok (( )) } ) ?;
-        a_hidden_child_moved_into_the_note_is_unhidden (&case, &s . config, &mut s . tantivy) . await ?; }
+                   Ok (( )) } ),
+          a_hidden_child_moved_into_the_note_is_unhidden (&case, &s . config, &mut s . tantivy) . await); }
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_cut_from_one_forkee_of_a_child_another_shows_by_an_extra_id_conflicts (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }

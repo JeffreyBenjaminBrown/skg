@@ -70,13 +70,13 @@ fn all_tests
         a_child_removed_from_the_note_alone_is_hidden (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_child_no_owned_note_keeps_shows_again (&s . config, &mut s . tantivy) . await);
-      s . reset_with_fixture_prep (
-        "an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder", FIXTURES,
+      reset_then_run_subtest! (s . reset_with_fixture_prep (
+        FIXTURES,
         |root| { std::fs::write (
                    root . join ("public/M.skg"),
                    "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- a\n" ) ?;
-                 Ok (( )) } ) ?;
-      an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder (&s . config, &mut s . tantivy) . await ?;
+                 Ok (( )) } ),
+        an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         under_a_narrowing_what_it_keeps_out_shows (&s . config, &s . tantivy));
       reset_then_run_subtest! (s . reset (FIXTURES),
