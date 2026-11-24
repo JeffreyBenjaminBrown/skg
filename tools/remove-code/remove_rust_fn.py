@@ -8,7 +8,7 @@ Brace/string/char/comment aware so delimiters inside literals or
 comments don't fool the scanner.
 
 Usage:
-  python3 tools/remove_fn.py --from-list listfile
+  python3 tools/remove-code/remove_rust_fn.py --from-list listfile
     list lines: FILE<TAB>FN_NAME            (must be unique in file)
                 FILE<TAB>FN_NAME<TAB>ALL    (remove every match)
                 FILE<TAB>FN_NAME<TAB>3      (remove the 3rd, 1-based)

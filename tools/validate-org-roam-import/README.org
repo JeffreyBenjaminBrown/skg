@@ -14,20 +14,20 @@ Compare committed org-roam data against committed Skg import data.
 Run from the repository root:
 
 #+begin_src sh
-cargo run --manifest-path tools/compare-org-roam-import/Cargo.toml --release
+cargo run --manifest-path tools/validate-org-roam-import/Cargo.toml --release
 #+end_src
 
 The default report path is =compare-org-roam-import-report.org=.
 Pass another path as the first argument if desired:
 
 #+begin_src sh
-cargo run --manifest-path tools/compare-org-roam-import/Cargo.toml --release -- temp/import-report.org
+cargo run --manifest-path tools/validate-org-roam-import/Cargo.toml --release -- temp/import-report.org
 #+end_src
 
 For a quick back-of-the-envelope count, run:
 
 #+begin_src sh
-tools/compare-org-roam-import/quick-counts.sh
+tools/validate-org-roam-import/quick-counts.sh
 #+end_src
 
 It writes =tools/compare-org-roam-import/output.org=.

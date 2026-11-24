@@ -3,7 +3,7 @@
 paren-matched, with string/char/comment awareness, including its
 leading contiguous comment block and one trailing blank line.
 
-Usage: python3 tools/remove_elisp_defun.py --from-list listfile
+Usage: python3 tools/remove-code/remove_elisp_defun.py --from-list listfile
        list lines: FILE<TAB>SYMBOL
 """
 import re, sys
