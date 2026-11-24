@@ -111,16 +111,30 @@ vnid, relRepo current and requested) call it.
 ** Fourth pass: 'skg--editable-occurrence-sexp-p'
 In 'skg-metadata.el'; 'skg--reads-claims-p' and
 'skg--folder-viewparent-editable-p' use it.
+** Fourth pass (with Neovim): detach, attach and the pending detachment
+'skg-detach-attach.el' holds 'skg-detach', 'skg-attach',
+'skg--set-claim', 'skg--pending-detachment-p',
+'skg--pending-detachment-at-point-p', 'skg--reads-claims-p' and their
+helpers; the heralds and the herald descriptions require it. Twin of
+'detach_attach.lua', split in the same pass.
+** Fourth pass (with Neovim): the skgrepo moves have their own file
+'skg-set-repo.el' holds 'skg-set-repo', 'skg-set-repo-recursive',
+'skg--populate-minimal-node-metadata' and the walk down to
+'skg--change-repo-at-point'; the metadata editor and the fork
+confirmation require it. 'skg--current-node-repo' and
+'skg--goto-next-headline-after-subtree' stay in 'skg-metadata.el',
+which the relRepo and flag gestures also use. 'skg-metadata.el' fell
+from about 1040 to about 770 lines and no longer requires
+'skg-picker'. Twin of 'set_repo.lua'.
 * Candidates left, best first
-** 'skg-metadata.el' (about 1030 lines) still mixes concerns
-Detach and attach, home-skgrepo moves, the merge request, the pending
-detachment, metadata predicates and readers, metadata rewriting (edit
-requests placed by rank) and headline-line text helpers. Its Neovim
-twin 'metadata.lua' holds the same mix, so split both clients alike
-in one pass: detach, attach and the pending detachment first (Neovim's
-'nvim.org' names the lines), the skgrepo moves second. Moves only, so
-safe; the heralds read the pending detachment, so check the requires
-on both sides. About an hour per client per seam.
+** 'skg-metadata.el' (about 770 lines) still holds its linkstack prompt
+'skg--read-id-or-link' and 'skg--install-linkstack-minibuffer-bindings'
+serve only 'skg-set-merge-request' but bind 'skg-paste-id' and kin
+from 'skg-linkstack.el', which requires 'skg-metadata', so compiling
+'skg-metadata.el' alone warns that those four are not known to be
+defined. Moving the two to 'skg-linkstack.el' (or a 'declare-function'
+for each) would end the warnings; check 'test-skg-metadata.el', which
+tests the minibuffer bindings. Minutes.
 ** ? The save's five retry answers travel as positional arguments (waits for Jeff; if he says nothing it stays)
 'skg-request-save-buffer', 'skg--send-save-buffer',
 'skg--save-request-sexp' and every confirmation handler pass
