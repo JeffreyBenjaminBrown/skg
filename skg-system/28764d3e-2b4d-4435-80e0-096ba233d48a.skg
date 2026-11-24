@@ -6,12 +6,15 @@ body: |2-
   a reply under. The clients say so, mostly in the member's title.
   Where its title and body both equal its note's, they draw
   =<b unchanged>= over its title and hide the lines under it; where only
-  its title does, =<b's title unchanged>= over the title; where only its
+  its title does, =<b with a different body>= over the title, or
+  =<b, body not shown>= where the view omits either body, so that
+  whether they differ is unknown; where only its
   body does, =<b's body unchanged>= over the body, its title shown. They
   draw these in the message style (black on white). b is the note, as
   the heralds name it from the member (its grandparent, past the
   folder). Two empty bodies are equal; a body the view omits (a
-  write-protected node's, herald B) equals none, being unseen. This is
+  write-protected node's, herald B) equals none, nor differs from
+  any, being unseen. This is
   drawing only: the buffer holds the member's real title and body, and a
   save sends them as they are.
 

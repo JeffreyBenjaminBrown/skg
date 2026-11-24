@@ -34,8 +34,25 @@ body: |2-
   hidden by" say themselves. Only the last label, c's, is asked for.
   skg-paste-id and skg-paste-node use the last note, c.
 
+  A mirror shown in place of a note it forks or is forked by (herald
+  ĥ) stands under a note that contains the original, not the mirror;
+  the chain then runs through the original, which it gains: pushed from
+  d in
+
+  : * p
+  : ** n'
+  : *** d
+
+  where p contains n, n' forks n and stands in its place, and n'
+  contains d, it pastes as
+
+  : p / n ~ n' / d
+
+  n labelled with n''s title, the one the view shows where n stands.
+
   If some note is joined to the one above it by no edge of the graph
   (a mirror joined to the folder's note only through other mirrors,
-  say, or a node shown in the place of one it forks), nothing is
-  pushed, and Emacs names the two notes. The stack keeps what the
-  graph was when you pushed; it does not follow later edits.
+  say, or a mirror shown in place of a note it reaches only through
+  other mirrors), nothing is pushed, and Emacs names the two notes.
+  The stack keeps what the graph was when you pushed; it does not
+  follow later edits.

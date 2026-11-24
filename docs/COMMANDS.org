@@ -1519,7 +1519,8 @@ View and maybe edit the set of links you've stored.
 Toggles, in this buffer, the overlays that say what a member of a
 forks folder restates of its note: =<b unchanged>= over the title of
 a member whose title and body equal the note's, its body hidden;
-=<b's title unchanged>= over a title alone equal to the note's;
+=<b with a different body>= over a title alone equal to the note's,
+or =<b, body not shown>= where the view omits either body;
 =<b's body unchanged>= over a body alone equal to it
 (docs/forks.org, "A member that restates its note"). They are on by
 default (the buffer-local variable 'skg-fork-dedup-overlay'); turn
@@ -1614,11 +1615,28 @@ forked by; "->" links to and "<-" is linked to by; "hides" and "is
 hidden by" say themselves. Only the last label, c's, is asked for.
 skg-paste-id and skg-paste-node use the last note, c.
 
+A mirror shown in place of a note it forks or is forked by (herald
+ĥ) stands under a note that contains the original, not the mirror;
+the chain then runs through the original, which it gains: pushed from
+d in
+
+: * p
+: ** n'
+: *** d
+
+where p contains n, n' forks n and stands in its place, and n'
+contains d, it pastes as
+
+: p / n ~ n' / d
+
+n labelled with n''s title, the one the view shows where n stands.
+
 If some note is joined to the one above it by no edge of the graph
 (a mirror joined to the folder's note only through other mirrors,
-say, or a node shown in the place of one it forks), nothing is
-pushed, and Emacs names the two notes. The stack keeps what the
-graph was when you pushed; it does not follow later edits.
+say, or a mirror shown in place of a note it reaches only through
+other mirrors), nothing is pushed, and Emacs names the two notes.
+The stack keeps what the graph was when you pushed; it does not
+follow later edits.
 **** C-c o i : skg-paste-id
 Inserts the ID at the top of the linkstack at the cursor.
 Does not modify the stack.
