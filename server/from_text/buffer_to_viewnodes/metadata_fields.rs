@@ -18,7 +18,7 @@ use std::sync::LazyLock;
 
 /// The file, embedded at compile time.
 const METADATA_FIELDS_JSON : &str =
-  include_str! ("../../shared/metadata-fields.json");
+  include_str! ("../../../shared/metadata-fields.json");
 
 static METADATA_FIELDS_TABLE : LazyLock<MetadataFieldsTable> =
   LazyLock::new ( || serde_json::from_str (METADATA_FIELDS_JSON)

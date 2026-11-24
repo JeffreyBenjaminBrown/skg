@@ -63,5 +63,5 @@ validation. Editability, viewnode kind, and whether a child claims
 membership of its viewparent's list determine how text is interpreted
 on save; not every displayed headline is an instruction to write a
 graphnode. See [[file:../server/types/viewnode.rs][the viewnode types]] and
-[[file:../server/serve/parse_metadata_sexp.rs][the metadata parser]] for the current
+[[file:../server/from_text/buffer_to_viewnodes/parse_metadata_sexp.rs][the metadata parser]] for the current
 representation, and the API document for its wire format.

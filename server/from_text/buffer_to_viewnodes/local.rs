@@ -9,7 +9,7 @@ use crate::types::viewnode::{
 use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{ChangeViewnode, ChangesetMarkerKind};
 use crate::types::errors::HeadlineName;
-use crate::serve::parse_metadata_sexp::RESTORE_REL_WITHOUT_A_REMOVED_MEMBERSHIP;
+use crate::from_text::buffer_to_viewnodes::parse_metadata_sexp::RESTORE_REL_WITHOUT_A_REMOVED_MEMBERSHIP;
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
 use crate::refresh::ancestry::parent_reads_claims;

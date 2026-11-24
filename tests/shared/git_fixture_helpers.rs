@@ -25,8 +25,8 @@ use skg::types::views_state::ViewforestId;
 use skg::types::nodes::complete::Graphnode;
 use skg::types::nodes::fs::GraphnodeOnDisk;
 use skg::org_to_text::viewnode_to_string;
-use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
-use skg::serve::viewnode_metadata::{ViewnodeMetadata, viewnode_from_metadata};
+use skg::from_text::buffer_to_viewnodes::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+use skg::from_text::buffer_to_viewnodes::viewnode_metadata::{ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::viewnode::{
   PropertyMember, Viewnode, ViewnodeKind, Vognode, Warrant};
 use skg::types::viewnode::diff::{ChangeFacts, ProcessedRequest};

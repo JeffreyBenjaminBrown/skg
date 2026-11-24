@@ -3,7 +3,7 @@
 // parser skips.
 
 use crate::git_fixture_helpers::{assert_round_trip, with_facts};
-use skg::serve::parse_metadata_sexp::{
+use skg::from_text::buffer_to_viewnodes::parse_metadata_sexp::{
   RESTORE_NODE_ON_A_NODE_NOT_DELETED, RESTORE_REL_ON_A_DELETED_NODE,
   RESTORE_REL_WITHOUT_A_REMOVED_MEMBERSHIP, parse_metadata_to_viewnodemd};
 use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};

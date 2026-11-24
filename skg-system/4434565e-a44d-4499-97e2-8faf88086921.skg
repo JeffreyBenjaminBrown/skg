@@ -9,7 +9,7 @@ body: |2-
   and right before another whitespace and the node's title.
 
   The metadata grammar (which keys are recognized and how they're
-  parsed) lives in =server/serve/parse_metadata_sexp.rs=. The
+  parsed) lives in =server/from_text/buffer_to_viewnodes/parse_metadata_sexp.rs=. The
   in-memory types those keys correspond to are in
   =server/types/viewnode.rs= (=Viewnode=, =ViewnodeKind=, =Vognode=,
   =PropertyMember=), =server/types/viewnode/folder.rs= (=Folder=) and

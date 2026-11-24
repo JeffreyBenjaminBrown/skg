@@ -1,7 +1,7 @@
 // cargo nextest run --test grouped_unit -E 'test(metadata_fields_table::)'
 //
 // 'shared/metadata-fields.json', which both clients' metadata editors
-// read, against the parser ('server/serve/parse_metadata_sexp.rs'), as
+// read, against the parser ('server/from_text/buffer_to_viewnodes/parse_metadata_sexp.rs'), as
 // 'relations_match_the_shared_relations_file' checks
 // 'shared/relations.json' against 'NodeRelation': the table names
 // every kind the parser knows; each value it offers parses where it
@@ -12,8 +12,8 @@
 // in the order the printer ('viewnode_to_string') writes them.
 
 use skg::org_to_text::{viewforest_to_string, viewnode_to_string};
-use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
-use skg::serve::viewnode_metadata::{MetadataKind, OccurrenceEditRequest, ViewnodeMetadata, viewnode_from_metadata};
+use skg::from_text::buffer_to_viewnodes::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+use skg::from_text::buffer_to_viewnodes::viewnode_metadata::{MetadataKind, OccurrenceEditRequest, ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use skg::types::nodes::complete::Flag;
 use skg::types::viewnode::{

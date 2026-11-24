@@ -2,7 +2,7 @@
 
 use skg::dbs::tantivy::search::{SearchOptions, search_index};
 use skg::from_text::buffer_to_viewnodes::uninterpreted::headline_to_triple;
-use skg::serve::viewnode_metadata::MetadataKind;
+use skg::from_text::buffer_to_viewnodes::viewnode_metadata::MetadataKind;
 use skg::org_to_text::viewforest_to_string;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::types::config::SkgConfig;

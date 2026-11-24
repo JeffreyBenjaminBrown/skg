@@ -10,7 +10,7 @@
 //! 'viewnode_from_metadata'.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::serve::viewnode_metadata::{MetadataKind, OccurrenceMetadata, ViewnodeMetadata};
+use crate::from_text::buffer_to_viewnodes::viewnode_metadata::{MetadataKind, OccurrenceMetadata, ViewnodeMetadata};
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{RelationshipEditRequest, PropertyMember, Viewnode, ViewnodeKind, Vognode};
 use crate::types::viewnode::folder::Folder;

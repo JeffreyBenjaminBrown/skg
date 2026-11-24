@@ -27,7 +27,7 @@ use skg::types::errors::SaveError;
 use skg::types::misc::ID;
 use skg::types::errors::format_save_error_as_org;
 use skg::types::viewnode::{Ghost, ViewnodeKind, Vognode};
-use skg::serve::parse_metadata_sexp::{
+use skg::from_text::buffer_to_viewnodes::parse_metadata_sexp::{
   RESTORE_NODE_ON_A_NODE_NOT_DELETED, RESTORE_REL_ON_A_DELETED_NODE,
   RESTORE_REL_WITHOUT_A_REMOVED_MEMBERSHIP};
 

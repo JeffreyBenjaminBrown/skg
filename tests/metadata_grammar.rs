@@ -1,15 +1,16 @@
 // cargo nextest run --test grouped_unit -E 'test(metadata_grammar::)'
 //
 // The shape of every headline's '(skg ...)' metadata
-// ('METADATA_GRAMMAR' in server/serve/parse_metadata_sexp.rs): the
+// ('METADATA_GRAMMAR' in
+// server/from_text/buffer_to_viewnodes/parse_metadata_sexp.rs): the
 // viewnode ID first, the kind a bare atom, every part beside it at the
 // top level, in any order; the retired spellings refused with a
 // message naming the grammar; each kind taking only its own parts; and
 // the parse keeping the kind it read, with that kind's parts.
 
 use skg::org_to_text::viewnode_to_string;
-use skg::serve::parse_metadata_sexp::{METADATA_GRAMMAR, parse_metadata_to_viewnodemd};
-use skg::serve::viewnode_metadata::{GnidOnlyMetadata, MetadataKind, OccurrenceMetadata, ViewnodeMetadata, viewnode_from_metadata};
+use skg::from_text::buffer_to_viewnodes::parse_metadata_sexp::{METADATA_GRAMMAR, parse_metadata_to_viewnodemd};
+use skg::from_text::buffer_to_viewnodes::viewnode_metadata::{GnidOnlyMetadata, MetadataKind, OccurrenceMetadata, ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::misc::{ID, SkgrepoName};
 use skg::types::viewnode::{
   Ghost, GnidOnlyKind, GnidOnlyVognode, PropertyMember, Viewnode, ViewnodeId, ViewnodeKind,

@@ -1,7 +1,7 @@
 //! Parsing a saved buffer's Org text into a viewforest
 //! ('org_to_viewforest'): each level-1 headline a root, each
 //! headline's '(skg ...)' metadata read ('headline_to_triple',
-//! 'serve/parse_metadata_sexp.rs'), and what a headline leaves out
+//! 'parse_metadata_sexp.rs'), and what a headline leaves out
 //! supplied as the tree is built ('add_missing_info.rs').
 //!
 //! DANGER: This was vibe-coded without much oversight.
@@ -9,8 +9,8 @@
 
 use crate::types::sexp::find_sexp_end;
 use crate::types::errors::{BufferValidationError, HeadlineName, with_org_subheadlines};
-use crate::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
-use crate::serve::viewnode_metadata::{default_metadata, viewnode_from_metadata, MetadataKind, ViewnodeMetadata};
+use crate::from_text::buffer_to_viewnodes::parse_metadata_sexp::parse_metadata_to_viewnodemd;
+use crate::from_text::buffer_to_viewnodes::viewnode_metadata::{default_metadata, viewnode_from_metadata, MetadataKind, ViewnodeMetadata};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{Viewnode, ViewnodeId, ViewnodeKind};

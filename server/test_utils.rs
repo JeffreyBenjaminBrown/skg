@@ -41,7 +41,7 @@ use crate::serve::handlers::save_buffer::{
   update_from_and_rerender_buffer_with_approvals_or_preview,
 };
 use crate::serve::handlers::save_buffer::response::SaveResponse;
-use crate::serve::viewnode_metadata::{MetadataKind, ViewnodeMetadata};
+use crate::from_text::buffer_to_viewnodes::viewnode_metadata::{MetadataKind, ViewnodeMetadata};
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::{OpenViews, Perspective, ViewforestId, ViewnodeIdRecord};
 use crate::types::config::{SkgConfig, Skgrepo};

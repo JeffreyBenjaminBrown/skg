@@ -61,9 +61,9 @@
 //! 'nonMember', 'restrictedNode') is refused with a message naming the
 //! grammar.
 
-use crate::serve::metadata_fields::{
+use crate::from_text::buffer_to_viewnodes::metadata_fields::{
   kind_takes_field, kind_takes_value, values_written_for_a_message};
-use crate::serve::viewnode_metadata::{
+use crate::from_text::buffer_to_viewnodes::viewnode_metadata::{
   AliasMetadata, GhostMetadata, GnidOnlyMetadata, MetadataKind,
   OccurrenceEditRequest, OccurrenceMetadata, ViewnodeMetadata,
   default_metadata};
