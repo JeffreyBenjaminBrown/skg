@@ -53,9 +53,9 @@ def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
   release_view (connection, rerendered . view_id)
   return written_paths
 
-# ------------------------------------------------------------
+# ============================================================
 # The fork confirmation
-# ------------------------------------------------------------
+# ============================================================
 
 # What the server's fork confirmation shows as the skgrepo of a clone
 # whose skgrepo the edit did not settle, which the client must replace
@@ -146,9 +146,9 @@ def approved_fork_skgrepos_of_confirmation (confirmation, forks):
   print ( "Approved: the save is sent again with the forks approved." )
   return approved
 
-# ------------------------------------------------------------
+# ============================================================
 # The save's other questions, and the answers its retries carry
-# ------------------------------------------------------------
+# ============================================================
 
 # The questions a save may ask in place of its result, each answered by
 # a retry of the same save that carries the answer.
@@ -278,9 +278,9 @@ def hoist_answer (question, hoist):
   print ( "Hoist: approved; the save is sent again." )
   return [ pid for pid, _ in telescopes ]
 
-# ------------------------------------------------------------
+# ============================================================
 # The server's answer
-# ------------------------------------------------------------
+# ============================================================
 
 def server_supports (connection, feature):
   """Whether CONNECTION's server names FEATURE among those its answer

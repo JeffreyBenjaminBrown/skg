@@ -269,9 +269,9 @@ def refuse_while_held_views_have_edits (connection, what):
         f"Nothing was sent: {saved_view . compact_path} has unsaved edits, "
         f"which {what} would rerender away; save them, or undo them, first." )
 
-# ------------------------------------------------------------
+# ============================================================
 # Rebuilding the full buffer
-# ------------------------------------------------------------
+# ============================================================
 
 def rebuilt_full_buffer (edited, headline_of_handle, full_text):
   """Each headline at its edited level and title, with the metadata of
@@ -362,9 +362,9 @@ def view_requests_text (headline):
                if word in headline . view_request_words () ]
   return "(viewRequests " + " " . join (requests) + ")" if requests else None
 
-# ------------------------------------------------------------
+# ============================================================
 # The report of changes
-# ------------------------------------------------------------
+# ============================================================
 
 def change_report_lines (edited, original, headline_of_handle):
   """One line per change, by kind: deletions, removals, moves,
@@ -589,9 +589,9 @@ def request_report_lines (edited, headline_of_handle, described):
       " Saving with '--yes' answers yes." )
   return lines
 
-# ------------------------------------------------------------
+# ============================================================
 # Placing an existing node: a headline ending in '⟨node:ID⟩'
-# ------------------------------------------------------------
+# ============================================================
 
 def resolve_placed_nodes (connection, edited):
   """Give each placed node of the edited outline the ID and the title
@@ -687,9 +687,9 @@ def buffer_holds_editable_occurrence (edited, headline_of_handle, pid,
       return True
   return False
 
-# ------------------------------------------------------------
+# ============================================================
 # Forking: an edit of a foreign node, or the word 'fork'
-# ------------------------------------------------------------
+# ============================================================
 
 class PredictedForks:
   """What the report says a save forks: 'error_lines' that stop it,

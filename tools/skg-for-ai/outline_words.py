@@ -21,11 +21,11 @@ from edited_compact_view import (
   edit_request_part_of_word, is_edit_request_word, request_token_problems,
   word_parameter, words_with_a_subtree_form )
 
-# ------------------------------------------------------------
+# ============================================================
 # Words read against the outline: what a 'subtree' gives the
 # headlines below it, and what 'detach', 'attach', 'repo:NAME',
 # 'relRepo:NAME' and the flag words need of where they stand
-# ------------------------------------------------------------
+# ============================================================
 
 # The partner folders whose members' relationships belong to the other
 # end, so that no relRepo can be set from there
@@ -223,9 +223,9 @@ def search_matching_problems (headline, view_line, ownership):
              "matching is set on nodes of owned skgrepos only." ]
   return []
 
-# ------------------------------------------------------------
+# ============================================================
 # 'subtree': the clients' prefix-argument forms
-# ------------------------------------------------------------
+# ============================================================
 
 def expand_subtree_words (edited, headline_of_handle, ownership, check):
   """For each headline whose handle carries 'subtree', give the

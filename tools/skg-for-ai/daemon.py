@@ -485,6 +485,10 @@ def described_command (argv):
   return " " . join ( os . path . basename (token) if os . sep in token else token
                       for token in argv )
 
+# ============================================================
+# What a rerender changed, as the log says it
+# ============================================================
+
 def changed_nodes_text (old_full_text, new_full_text):
   """What a rerender changed, node by node, for the log: each node new
   to the view, gone from it, or changed in its title, body or
@@ -545,6 +549,10 @@ def changed_parts_of_rendering (old, new):
 
 def quoted_title (title):
   return "'" + title + "'"
+
+# ============================================================
+# The daemon's connection, and the views it holds
+# ============================================================
 
 class DaemonConnection (SkgConnection):
   """The daemon's connection, kept until the daemon stops. It holds

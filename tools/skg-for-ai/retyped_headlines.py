@@ -13,10 +13,10 @@ import re
 from edited_compact_view import NEW_NODE_HANDLE_WORD
 from outline_words import described_handle
 
-# ------------------------------------------------------------
+# ============================================================
 # Retyped headlines: a new headline whose title is, or resembles, a
 # removed one's
-# ------------------------------------------------------------
+# ============================================================
 # Words too common to say what a title is about: articles,
 # prepositions, conjunctions, pronouns and the commonest verbs. The
 # fuzzy match ignores them.

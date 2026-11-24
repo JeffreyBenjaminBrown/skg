@@ -632,5 +632,3 @@ def headline_is_processed (metadata):
     return False
   processed_objects = { str (element) for element in processed [ 1 : ] }
   return set ( leaves_fact (metadata) [1] ) <= processed_objects
-
-# ============================================================

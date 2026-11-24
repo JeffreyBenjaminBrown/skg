@@ -227,6 +227,7 @@ def handle_text (view_line, herald_tables, context, restated = ()):
     parts . append ("folded")
   return "⟨" + " " . join (parts) + "⟩"
 
+# ============================================================
 # The summary
 # ============================================================
 
