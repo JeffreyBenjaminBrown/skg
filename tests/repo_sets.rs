@@ -662,6 +662,22 @@ async fn the_containerward_chain_stops_before_a_restricted_container (
         rendered );
       Ok (( )) }
 
+/// The search buffer drawn from 'matches_by_gnid' under
+/// 'restriction', nothing suppressed and overPrivateText excluded.
+fn search_buffer_for_skgrepo_set (
+  graph            : &skg::dbs::in_rust_graph::InRustGraph,
+  config           : &SkgConfig,
+  matches_by_gnid  : &skg::serve::handlers::text_search::MatchGroups,
+  restriction      : &SkgrepoRestriction,
+) -> Result<String, Box<dyn Error>> {
+  let (mut viewforest, search_results)
+    : (skg::types::tree::forest::ViewForest, Vec<ID>) =
+    skg::serve::handlers::text_search::build_search_viewforest (
+      matches_by_gnid, &HashSet::new ());
+  skg::serve::handlers::text_search::draw_search_buffer (
+    &mut viewforest, &mut ViewnodeIdRecord::default (), graph, config,
+    &search_results, restriction, false ) }
+
 /// The enrichment under the skgrepo restriction "public": the hit's
 /// containers folder holds its public container, whose chain stops
 /// before the private container above it, and nothing of the private
@@ -711,12 +727,11 @@ fn search_enrichment_omits_the_restricted_containers (
         score   : 1.0,
         matched : TitleOrAlias::Title ("unrestricted search hit" . to_string ()) } ] } );
   let rendered : String =
-    skg::serve::handlers::text_search
-      ::search_buffer_for_skgrepo_set_for_test (
-        &graph,
-        &config,
-        &matches_by_gnid,
-        &restriction)?;
+    search_buffer_for_skgrepo_set (
+      &graph,
+      &config,
+      &matches_by_gnid,
+      &restriction)?;
   assert! (
     rendered . lines () . any ( |line|
       without_viewnode_ids (line) . starts_with ("** (skg folded containerFolder") ),

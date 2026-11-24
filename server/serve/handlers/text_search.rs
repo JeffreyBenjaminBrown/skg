@@ -104,18 +104,6 @@ impl TitleOrAlias {
     matches! ( self, TitleOrAlias::Alias (_) ) }
 }
 
-pub fn search_buffer_for_skgrepo_set_for_test (
-  graph            : &InRustGraph,
-  config           : &SkgConfig,
-  matches_by_gnid : &MatchGroups,
-  restriction      : &SkgrepoRestriction,
-) -> Result<String, Box<dyn Error>> {
-  let (mut viewforest, search_results) : (ViewForest, Vec<ID>) =
-    build_search_viewforest (matches_by_gnid, &HashSet::new ());
-  draw_search_buffer (
-    &mut viewforest, &mut ViewnodeIdRecord::default (), graph, config,
-    &search_results, restriction, false ) }
-
 /// Answers a text search with one 'search-results' message, whose
 /// content is the search buffer: the hits, and what the enrichment
 /// draws under each ('draw_search_buffer'). The exceptions: a search
