@@ -422,7 +422,7 @@ not perform interactive mirror substitution.
 - [[file:../server/from_text/fork.rs][implicit and explicit fork construction]]
 - [[file:../server/nodeMerge/nodeMergeInstructionTriple.rs][merge list combination]]
 - [[file:../server/dbs/in_rust_graph/prepared_update.rs][the graph validation of a save or a nodeMerge]]
-- [[file:../server/save.rs][delete propagation]]
+- [[file:../server/save/delete_propagation.rs][delete propagation]]
 - [[file:../server/export_org.rs][raw contains-based Org export]]
 - [[file:../server/dbs/in_rust_graph/relation_accessors.rs][relRepo-gated relationship access]]
 - [[file:../server/dbs/in_rust_graph/stats.rs][repo-set-gated herald counts]]

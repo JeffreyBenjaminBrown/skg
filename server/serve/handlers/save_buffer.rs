@@ -40,10 +40,10 @@ use crate::from_text::strandeds::{
   StrandedsReview, StrandedRelationship,
   raised_relationship_warning, reset_to_default_relationships,
   stranded_relationships};
-use crate::save::{
+use crate::save::{PreparedSave, prepare_save_under_mutation_gate};
+use crate::save::delete_propagation::{
   apply_delete_propagation_cleanup,
   DeleteFrom,
-  PreparedSave, prepare_save_under_mutation_gate,
   restricted_records_naming_deleted_graphnodes,
 };
 use crate::serve::ViewsState;

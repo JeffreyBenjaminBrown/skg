@@ -13,7 +13,7 @@
 use crate::git_fixture::{
   edit_line, everything_written, open_content_view, save_under, skg_files, under_public};
 
-use skg::save::DeleteFrom;
+use skg::save::delete_propagation::DeleteFrom;
 use skg::serve::handlers::delete_references_to_absent_node::
   handle_delete_references_to_absent_node_request;
 use skg::serve::handlers::save_buffer::response::SaveResponse;

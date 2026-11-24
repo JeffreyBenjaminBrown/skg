@@ -380,7 +380,7 @@ body: |2-
       update. There is no save-anyway path.
     - Deleting under a skgrepo restriction: a delete's propagation strips
       the deleted IDs from every owned recorder ('apply_delete_propagation
-      _cleanup' in 'server/save.rs'). When records in sections the
+      _cleanup' in 'server/save/delete_propagation.rs'). When records in sections the
       skgrepo restriction keeps out name a deleted graphnode and the request
       lacks =(delete-from ...)=, nothing is skgsave-committed and the
       server replies, before any other decision and in place of

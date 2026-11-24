@@ -69,7 +69,7 @@ use skg::serve::handlers::text_search::handle_text_search_request;
 use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::from_text::strandeds::StrandedsReview;
-use skg::save::DeleteFrom;
+use skg::save::delete_propagation::DeleteFrom;
 use skg::from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;
 use skg::serve::handlers::save_staleness::WhatTheBaselineShows;
 use skg::test_utils::{

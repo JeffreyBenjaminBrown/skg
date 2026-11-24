@@ -12,7 +12,7 @@ use skg::graph_straddle::types::GraphStraddle;
 use skg::metadata_canon::{viewnode_id_atom_of, with_viewnode_id_atom, without_viewnode_ids};
 use skg::serve::ViewsState;
 use skg::from_text::strandeds::StrandedsReview;
-use skg::save::DeleteFrom;
+use skg::save::delete_propagation::DeleteFrom;
 use skg::serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::serve::handlers::skgrepo_sets::handle_skgrepo_set_request;

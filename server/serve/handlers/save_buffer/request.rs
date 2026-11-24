@@ -9,7 +9,7 @@
 use super::{ClientViewSnapshot, SavePointPosition, SaveRequestEnvelope};
 use crate::dbs::in_rust_graph::relation_accessors::{NodeRelation, RelationshipKey};
 use crate::from_text::strandeds::StrandedsReview;
-use crate::save::DeleteFrom;
+use crate::save::delete_propagation::DeleteFrom;
 use crate::serve::util::value_from_request_sexp;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};

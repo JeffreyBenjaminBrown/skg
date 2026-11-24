@@ -13,7 +13,7 @@ use crate::git_fixture::{
   Fixture, OwnedSkgrepos, edit_line, open_content_view, save_under,
   with_git_fixture, write_unchanged_skgrepos};
 
-use skg::save::DeleteFrom;
+use skg::save::delete_propagation::DeleteFrom;
 use skg::serve::handlers::skgrepo_sets::handle_skgrepo_set_request;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::test_utils::{

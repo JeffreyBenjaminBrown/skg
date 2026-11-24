@@ -13,7 +13,7 @@
 use crate::git_fixture::{
   edit_line, list_in, open_content_view, save_under, skg_files, under_public};
 
-use skg::save::DeleteFrom;
+use skg::save::delete_propagation::DeleteFrom;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::errors::SaveError;
 use skg::types::errors::format_save_error_as_org;

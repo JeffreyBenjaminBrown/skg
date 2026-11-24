@@ -20,7 +20,7 @@ use crate::git_fixture::{
   Fixture, edit_line, list_in, open_content_view, save_under, skg_files, under_public};
 
 use skg::metadata_canon::without_viewnode_ids;
-use skg::save::DeleteFrom;
+use skg::save::delete_propagation::DeleteFrom;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::skgrepo_sets::SkgrepoRestriction;
 
