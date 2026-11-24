@@ -25,8 +25,7 @@
   (skg-test-wait-for-buffer "*a*")
   (let ((buf (get-buffer "*a*")))
     (unless buf
-      (message "✗ FAIL [phase 1]: Buffer *a* was not created")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 1" "Buffer *a* was not created"))
     (assert-headline-structure
      buf
      '((1 member "a")
@@ -45,8 +44,7 @@
   (skg-test-wait-for-buffer "*b*")
   (let ((buf (get-buffer "*b*")))
     (unless buf
-      (message "✗ FAIL [phase 2]: Buffer *b* was not created")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 2" "Buffer *b* was not created"))
     (assert-headline-structure
      buf
      '((1 member "b")
@@ -107,8 +105,7 @@
   (setq integration-test-phase "phase-4-verify-saved-buffer")
   (let ((buf (get-buffer "*b*")))
     (unless buf
-      (message "✗ FAIL [phase 4]: Buffer *b* no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 4" "Buffer *b* no longer exists"))
     (assert-headline-titles
      buf
      '((1 member "b")
@@ -133,8 +130,7 @@
                      (error nil)))
              (gnid (skg--extract-id-from-metadata-sexp sexp)))
         (unless (equal title "c")
-          (message "✗ FAIL [phase 4]: line for c had title %S, expected \"c\"" title)
-          (kill-emacs 1))
+          (skg-test-fail-at "phase 4" "line for c had title %S, expected \"c\"" title))
         (unless gnid
           (message "✗ FAIL [phase 4]: line for c has no node id in metadata")
           (message "  Metadata: %S" metadata-str)
@@ -149,8 +145,7 @@ and the new child c."
   (setq integration-test-phase "phase-5-verify-collateral")
   (let ((buf (get-buffer "*a*")))
     (unless buf
-      (message "✗ FAIL [phase 5]: Buffer *a* no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 5" "Buffer *a* no longer exists"))
     (message "Buffer A content: %S"
              (with-current-buffer buf
                (buffer-substring-no-properties (point-min) (point-max))))

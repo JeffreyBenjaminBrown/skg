@@ -54,6 +54,14 @@ prints."
   (message "✗ FAIL: %s" (apply #'format-message format-string args))
   (kill-emacs 1))
 
+(defun skg-test-fail-at (where format-string &rest args)
+  "Fail the test at WHERE (a phase, \"phase 2\", or a section of the
+spec, \"§20.2a\"): say \"✗ FAIL [WHERE]: \" and FORMAT-STRING
+formatted with ARGS as 'skg-test-fail' formats it, then exit 1."
+  (message "✗ FAIL [%s]: %s"
+           where (apply #'format-message format-string args))
+  (kill-emacs 1))
+
 (defun skg-test-without-viewnode-ids (text)
   "TEXT without its viewnode IDs: every '(vnid X)' atom, and the space
 before it. A literal of expected buffer text does not spell them."

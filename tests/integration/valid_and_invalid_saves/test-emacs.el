@@ -116,13 +116,11 @@
   ;; explicitly that no stream-in-progress guard or lock overlay lingers
   ;; after the invalid-then-valid sequence.
   (when skg--stream-in-progress
-    (message "✗ FAIL [§20.2c]: skg--stream-in-progress still set after valid save: %S"
-             skg--stream-in-progress)
-    (kill-emacs 1))
+    (skg-test-fail-at "§20.2c" "skg--stream-in-progress still set after valid save: %S"
+                      skg--stream-in-progress))
   (with-current-buffer "*skg-content-view*"
     (when skg--save-lock-overlay
-      (message "✗ FAIL [§20.2c]: content buffer left save-locked after the valid save")
-      (kill-emacs 1)))
+      (skg-test-fail-at "§20.2c" "content buffer left save-locked after the valid save")))
   (message "✓ PASS [§20.2c]: invalid-then-valid save did not wedge the second save (no leaked lock/stream state)"))
 
 (defun run-all-tests ()

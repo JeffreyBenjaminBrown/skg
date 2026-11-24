@@ -25,8 +25,7 @@
   (skg-test-wait-for-buffer "*a*")
   (let ((buf (get-buffer "*a*")))
     (unless buf
-      (message "✗ FAIL [phase 1]: Buffer *a* was not created")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 1" "Buffer *a* was not created"))
     (assert-headline-structure
      buf
      '((1 member "a")
@@ -45,8 +44,7 @@
   (skg-test-wait-for-buffer "*b*")
   (let ((buf (get-buffer "*b*")))
     (unless buf
-      (message "✗ FAIL [phase 2]: Buffer *b* was not created")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 2" "Buffer *b* was not created"))
     (assert-headline-structure
      buf
      '((1 member "b")
@@ -76,8 +74,7 @@
   (setq integration-test-phase "phase-4-verify-collateral")
   (let ((buf (get-buffer "*a*")))
     (unless buf
-      (message "✗ FAIL [phase 4]: Buffer *a* no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 4" "Buffer *a* no longer exists"))
     (message "Buffer A content after collateral update: %S"
              (with-current-buffer buf
                (buffer-substring-no-properties (point-min) (point-max))))

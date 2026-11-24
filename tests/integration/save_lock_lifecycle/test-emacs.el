@@ -61,8 +61,7 @@
     (skg-request-single-root-content-view-from-id gnid)
     (skg-test-wait-for-buffer (format "*%s*" gnid))
     (unless (get-buffer (format "*%s*" gnid))
-      (message "✗ FAIL [phase 1]: buffer *%s* was not created" gnid)
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 1" "buffer *%s* was not created" gnid))
     (message "✓ opened view *%s*" gnid)))
 
 (defun phase-2-edit-and-save-a ()
@@ -90,9 +89,8 @@ truly-non-collateral view *solo* is genuinely editable."
 
   ;; The streaming guard must be clear -- a wedged guard would block the next op.
   (when skg--stream-in-progress
-    (message "✗ FAIL [§20.2a]: skg--stream-in-progress still set after save: %S"
-             skg--stream-in-progress)
-    (kill-emacs 1))
+    (skg-test-fail-at "§20.2a" "skg--stream-in-progress still set after save: %S"
+                      skg--stream-in-progress))
   (unless (and integration-test-saw-broad-lock
                integration-test-saw-relaxed-lock)
     (skg-test-fail "both intermediate lock messages were not observed"))
@@ -104,12 +102,10 @@ truly-non-collateral view *solo* is genuinely editable."
            (role (cdr spec))
            (buf  (get-buffer name)))
       (unless buf
-        (message "✗ FAIL [§20.2a]: buffer %s (%s) no longer exists" name role)
-        (kill-emacs 1))
+        (skg-test-fail-at "§20.2a" "buffer %s (%s) no longer exists" name role))
       (when (buffer-local-value 'skg--save-lock-overlay buf)
-        (message "✗ FAIL [§20.2a]: %s view %s still save-locked after the stream settled"
-                 role name)
-        (kill-emacs 1))
+        (skg-test-fail-at "§20.2a" "%s view %s still save-locked after the stream settled"
+                          role name))
       (message "✓ %s view %s has no lingering save-lock" role name)))
 
   ;; Prove the non-collateral buffer is genuinely editable: the lock overlay's
@@ -121,8 +117,7 @@ truly-non-collateral view *solo* is genuinely editable."
           (insert "\n;; editable after save")
           (message "✓ PASS [§20.2a]: non-collateral view *solo* is editable after the save settled"))
       (error
-       (message "✗ FAIL [§20.2a]: editing non-collateral view *solo* errored: %S" err)
-       (kill-emacs 1)))))
+       (skg-test-fail-at "§20.2a" "editing non-collateral view *solo* errored: %S" err)))))
 
 (defun run-all-tests ()
   "Main orchestrator."

@@ -51,8 +51,7 @@ Uses headline-titles style parsing. Returns t if found, nil otherwise."
   (skg-test-wait-for-buffer "*1*")
   (let ((buf (get-buffer "*1*")))
     (unless buf
-      (message "✗ FAIL [phase 1]: Buffer *1* was not created")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 1" "Buffer *1* was not created"))
     (message "Buffer 1 initial content:\n%s"
              (with-current-buffer buf
                (buffer-substring-no-properties (point-min) (point-max))))
@@ -157,8 +156,7 @@ which takes priority over subee.skg on disk."
   ;; 'subee' is unchanged
   (let ((buf2 (get-buffer "*skg-test-buf2*")))
     (unless buf2
-      (message "✗ FAIL [phase 5]: Buffer 2 no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 5" "Buffer 2 no longer exists"))
     (message "Buffer 2 after delete:\n%s"
              (with-current-buffer buf2
                (buffer-substring-no-properties (point-min) (point-max))))
@@ -175,8 +173,7 @@ which takes priority over subee.skg on disk."
   ;; drawn there.
   (let ((buf1 (get-buffer "*1*")))
     (unless buf1
-      (message "✗ FAIL [phase 5]: Buffer 1 no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 5" "Buffer 1 no longer exists"))
     (message "Buffer 1 after collateral delete:\n%s"
              (with-current-buffer buf1
                (buffer-substring-no-properties (point-min) (point-max))))
@@ -225,8 +222,7 @@ which takes priority over subee.skg on disk."
   ;; Verify buffer 1: subee-2 appears under the standalone subee root
   (let ((buf1 (get-buffer "*1*")))
     (unless buf1
-      (message "✗ FAIL [phase 7]: Buffer 1 no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 7" "Buffer 1 no longer exists"))
     (message "Buffer 1 after adding subee-2:\n%s"
              (with-current-buffer buf1
                (buffer-substring-no-properties (point-min) (point-max))))
@@ -241,8 +237,7 @@ which takes priority over subee.skg on disk."
   ;; Verify buffer 2: gains subee-2 from collateral update
   (let ((buf2 (get-buffer "*skg-test-buf2*")))
     (unless buf2
-      (message "✗ FAIL [phase 7]: Buffer 2 no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 7" "Buffer 2 no longer exists"))
     (message "Buffer 2 after collateral update:\n%s"
              (with-current-buffer buf2
                (buffer-substring-no-properties
@@ -295,8 +290,7 @@ the headline carries (skgRepos (nodeRepo main))."
   ;; else unchanged from phase 7.
   (let ((buf1 (get-buffer "*1*")))
     (unless buf1
-      (message "✗ FAIL [phase 9]: Buffer 1 no longer exists")
-      (kill-emacs 1))
+      (skg-test-fail-at "phase 9" "Buffer 1 no longer exists"))
     (message "Buffer 1 after new-root save:\n%s"
              (with-current-buffer buf1
                (buffer-substring-no-properties (point-min) (point-max))))
