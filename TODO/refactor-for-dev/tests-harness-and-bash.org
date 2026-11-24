@@ -56,6 +56,24 @@
    The git_diff_view matcher entry is obsolete (that suite is gone);
    the near-duplicate setup entry names today's helpers; a new entry
    says the completion sound never plays.
+** The integration harness lost 'send_shutdown_command'
+   Nothing called it ('tests/integration/test-lib.sh'); 'cleanup'
+   stops a test's server.
+** The Emacs unit tests' runner lost two unused counters
+   'total-tests' and 'failed-tests' in the runner 'emacs-tests.sh'
+   writes; ERT counts.
+** 'all-tests.sh' leaves every subdirectory of 'tests/results/' alone
+   It kept only those named for a plan number, so agents' logs under
+   'review20/' or 'plan19-slice13/' went with each run, against
+   'coding-advice/orchestration.org' (whose note now says what it
+   does). A harness fault, fixed with no change of interface.
+** 'all-tests.sh': 'run_integration_test' and 'org_lines_of_integration_pass'
+   The primary run and the retry share one function to run a test,
+   and ALL.org's FAIL/PASS lines of either pass come from one function
+   (bash namerefs to the pass's arrays) instead of four loops. Stand-in
+   runs, passing and failing, wrote identical ALL.org before and after.
+** 'test-lib.sh': 'run_emacs_test' and 'run_nvim_test' call 'run_client_command'
+   They were one body twice.
 * Candidates left, best first
 ** Give the integration tests' 'run-test.sh' a shared prologue
    Mostly done: see 'client-and-integration-tests.org' ('write_test_config',
@@ -72,6 +90,32 @@
    the diff is wide and the variants (config outside 'data/', custom
    traps, 'import-md-and-org' with no config) need care; run both
    client passes of every directory.
+** Neovim tests' success count reported wrong (559 against 574): not reproduced
+   An agent of this round saw it. The harness prints no total:
+   plenary prints a 'Success:' line per spec file. Two fresh runs gave
+   574 'Success ||' lines and 574 as the sum of the per-file counts,
+   49 files of 49. Interleaving cannot be the cause: plenary's
+   'test_harness.lua' collects each child nvim's output and writes it
+   from the parent, whole, when that child exits. Likelier causes: a
+   count by 'grep' that the color codes defeat ('^Success' does not
+   match '\e[32mSuccess'), or a log from another revision. A summary
+   line of our own would change the suite's output: ask Jeff.
+** Two worktrees can derive the same AI reader port
+   'skg_port_for_this_checkout' hashes the path into 1000 even ports
+   (18000-19998), so two given worktrees collide with chance 1/1000;
+   the suite takes the port and the one above, and since both are
+   even-based, only an exact collision overlaps. When it happens the
+   AI reader's suite fails at once, saying "port N is taken; set
+   SKG_FOR_AI_TEST_PORT" ('tools/skg-for-ai/tests/harness.py'). Any
+   fix (probe and step, or a lock file) makes a worktree's port
+   depend on what else runs, which 'harness.py' run alone would not
+   reproduce; not completely safe. Today's worktrees take 18040,
+   18518 and 19212.
+** 'emacs-tests.sh' and 'nvim-tests.sh' share a prologue
+   Colors, the test-folder check, the file listing and the search for
+   the editor's command ('for cmd in nvim' is a loop of one). A shared
+   helper would cut both; every message they print must stay. Small
+   value, small work.
 ** Unify 'run_with_skgrepo_set_test_db' with 'run_with_test_stores'
    'server/test_utils.rs'. The skgrepo-set runner neither takes
    'TEST_STORE_GROUPS_MUTEX' nor catches a panic to clean up, so its

@@ -37,6 +37,11 @@
 ** A Neovim integration test finds a buffer with 'T.first_buffer_where' or 'T.view_buffer_showing'
    Sixteen loops over 'nvim_list_bufs'; four identical
    'buffer_showing' in the fork tests.
+** An Emacs integration test fails with 'skg-test-fail'
+   'test-wait.el' defines it: say "✗ FAIL: " and the formatted
+   message, exit 1. Six tests had their own copy ('fail',
+   'diffView-fail'); 22 inline 'message'/'kill-emacs' pairs in nine
+   more became calls. Messages unchanged.
 * Candidates left, best first
 ** Back up and restore '.skg' fixtures with two shared helpers
    15 'run-test.sh' ('aliases-view-request', 'containerward-view-request',
@@ -49,12 +54,12 @@
    backup and the reset of a file are interleaved in one loop; keep
    each variant's behaviour, and check the fixture folders are clean
    ('git status') after each run.
-** Give the Emacs integration tests a 'skg-test-fail'
-   133 '(kill-emacs 1)'; 33 directly follow a '(message "✗ FAIL: ...")'.
-   A 'skg-test-fail FORMAT &rest ARGS' in 'test-wait.el' would replace
-   those pairs; the others interleave buffer dumps and would need a
-   variant taking the buffer. 'all-tests.sh' greps 'FAIL' lines into
-   ALL.org, so the printed text must stay the same.
+** Use 'skg-test-fail' for the remaining failures
+   83 '(kill-emacs 1)' remain. Those after "✗ FAIL [phase N]: ..."
+   would need the phase in the helper (a variant, or a prefix
+   argument); others follow a multi-line message or interleave buffer
+   dumps. 'all-tests.sh' greps 'FAIL' lines into ALL.org, so the
+   printed text must stay the same.
 ** Make the remaining irregular Emacs prologues use the helpers
    'fork', 'import-md-and-org' and 'view-magit' set the port in other
    shapes; 'link-annotations' sets it unconditionally; 'visit-link'
