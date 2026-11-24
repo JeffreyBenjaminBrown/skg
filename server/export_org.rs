@@ -255,20 +255,21 @@ pub fn export_candidate_pids (
   candidates
 }
 
-/// All currently valid export-root claims across configured skgrepos. Import
-/// uses this read-only view to reject a new automatic target that would
-/// compete with an existing export root.
+/// All currently valid export-root claims across configured skgrepos,
+/// each a root's PID and its target. Import uses this read-only view
+/// to reject a new automatic target that would compete with an
+/// existing export root.
 pub(crate) fn claimed_export_targets (
   nodes : &[Graphnode],
   config : &SkgConfig,
-) -> Result<Vec<(ID, String)>, String> {
+) -> Vec<(ID, String)> {
   let restriction : SkgrepoRestriction =
     SkgrepoRestriction::unrestricted (config);
   let aliases : HashMap<ID, ID> = pid_of_each_extra_id (nodes);
   let mut warnings : Vec<String> = Vec::new ();
   let (roots, _) = discover_roots (nodes, &aliases, &restriction, &mut warnings);
-  Ok (roots . into_values ()
-    .map (|root| (root . root_pid, root . target)) . collect ())
+  roots . into_values ()
+    .map (|root| (root . root_pid, root . target)) . collect ()
 }
 
 fn write_export_file (

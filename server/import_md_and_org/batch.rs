@@ -300,7 +300,7 @@ fn check_export_target_conflicts (
   config : &SkgConfig,
   existing : &[Graphnode],
 ) -> Result<(), String> {
-  let mut targets : Vec<(String, PathBuf)> = claimed_export_targets (existing, config)?
+  let mut targets : Vec<(String, PathBuf)> = claimed_export_targets (existing, config)
     .into_iter () . map (|(id, target)|
       (format! ("existing root {}", id), PathBuf::from (format! ("{}.org", target))))
     .collect ();
