@@ -15,7 +15,7 @@
 //! truth and with no disk read; the chain goes on only under an
 //! occurrence.
 //! The refresh draws the chain under a member it draws into such a
-//! folder ('after_drawing' in 'server/refresh/visit.rs'), and never
+//! folder ('after_drawing' in 'server/refresh/reinstate.rs'), and never
 //! reinstates a chain node once drawn; no request extends a chain,
 //! and a request on a chain node for its containers draws a
 //! containers folder under it like any other. A chain node carries no

@@ -2029,7 +2029,7 @@ view's forks folder that is no repeat, it puts a containers folder
 under it instead, and registers the folder so that the members its
 own visit draws are drawn folded ('after_drawing' and
 'add_containers_folder_under_member' in
-'server/refresh/visit.rs', 'Walk::folders_whose_drawn_members_are_folded').
+'server/refresh/reinstate.rs', 'Walk::folders_whose_drawn_members_are_folded').
 Since the member was just drawn, the folder is its first child: an
 editable member's integrated-elsewhere folder, added at its visit,
 goes before it, then its hidden-in folder, then a forker's hidden-by

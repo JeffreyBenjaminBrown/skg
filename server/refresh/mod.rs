@@ -10,7 +10,8 @@
 //! ('id_rule.rs'), merge duplicate viewnode siblings, set each
 //! child's warrant against the parent's goal ('goal.rs'), mark the
 //! claims ('claims.rs'), reinstate what the goal names and no child
-//! stands for (as far as the extent allows, 'extent.rs'), reorder,
+//! stands for ('reinstate.rs', as far as the extent allows,
+//! 'extent.rs'), reorder,
 //! substitute mirrors ('substitution.rs'), and fulfill the children's
 //! view requests. In the diff view the goal also holds what HEAD alone
 //! warrants, and change viewnodes are recomputed in place
@@ -40,6 +41,7 @@ pub(crate) mod goal;
 pub mod graphnodestats;
 mod id_rule;
 pub mod mode;
+mod reinstate;
 mod substitution;
 mod tail;
 pub mod viewnodestats;
@@ -133,7 +135,7 @@ pub(crate) struct Walk<'a> {
   pub editable_occurrence_of   : HashMap<ID, NodeId>,
   /// The folders this refresh added to be drawn folded: the compound
   /// folders, and the containers folder under a member of a forks
-  /// folder ('after_drawing' in 'visit.rs'). The members drawn into
+  /// folder ('after_drawing' in 'reinstate.rs'). The members drawn into
   /// them are drawn folded: in the clients' encoding a folder's
   /// collapse lives on its members, since 'folded' on a headline
   /// hides it in its parent.
