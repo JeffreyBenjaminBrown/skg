@@ -71,22 +71,6 @@ where R : ViewForestRenderRoots + ?Sized {
   render_view_roots_to_string (
     viewforest . render_roots () ? ) }
 
-/// Compatibility helper for callers that still hold the old
-/// single-tree representation with an internal BufferRoot.
-pub fn viewforest_tree_to_string (
-  viewforest : &Tree<Viewnode>,
-) -> Result < String, Box<dyn Error> > {
-  let root_ref : NodeRef<Viewnode> = viewforest . root ();
-  let is_viewforest_root : bool =
-    matches! (
-      & root_ref . value () . kind,
-      ViewnodeKind::BufferRoot);
-  if ! is_viewforest_root {
-    return Err (
-      "viewforest_tree_to_string: root is not a BufferRoot" . into() ); }
-  render_view_roots_to_string (
-    root_ref . children () ) }
-
 fn render_view_roots_to_string <'a> (
   roots  : impl Iterator<Item = NodeRef<'a, Viewnode>>,
 ) -> Result < String, Box<dyn Error> > {

@@ -18,7 +18,7 @@ use skg::graph_straddle::types::{GraphStraddle, Partner};
 use skg::dbs::in_rust_graph::InRustGraph;
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
-use skg::org_to_text::{viewforest_to_string, viewforest_tree_to_string};
+use skg::org_to_text::viewforest_to_string;
 use skg::diff_view::processed_store::ProcessedStore;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::diff_view::change_viewnodes::{
@@ -179,7 +179,7 @@ fn buffer_with_every_new_viewnode (
     append_ghost (
       &mut tree, root, &straddle, &ID::from ("acquired"), None )
       . expect ("'acquired' is in the before-graph only"); }
-  Ok ( viewforest_tree_to_string (&tree) ? ) }
+  Ok ( viewforest_to_string (&tree) ? ) }
 
 /// The diff view's viewnodes cross the wire: the buffer parses
 /// without errors, and printing what was parsed gives a text that

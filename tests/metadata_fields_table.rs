@@ -11,7 +11,7 @@
 // edit request and view request the parser knows; and its 'parts' stand
 // in the order the printer ('viewnode_to_string') writes them.
 
-use skg::org_to_text::{viewforest_tree_to_string, viewnode_to_string};
+use skg::org_to_text::{viewforest_to_string, viewnode_to_string};
 use skg::serve::parse_metadata_sexp::parse_metadata_to_viewnodemd;
 use skg::serve::viewnode_metadata::{MetadataKind, OccurrenceEditRequest, ViewnodeMetadata, viewnode_from_metadata};
 use skg::types::misc::{ID, SkgrepoChange, SkgrepoName};
@@ -523,7 +523,7 @@ fn the_printer_writes_the_parts_in_the_tables_order () {
                              HashSet::new () ))
     . append ( viewnode_of ( ViewnodeKind::Folder (Folder::Forks) ))
     . append (viewnode);
-  let rendered : String = viewforest_tree_to_string (&tree) . unwrap ();
+  let rendered : String = viewforest_to_string (&tree) . unwrap ();
   let member_line : &str = rendered . lines () . nth (2) . unwrap ();
   let metadata : &str = // between the stars and the title
     &member_line [ member_line . find ("(skg") . unwrap ()
