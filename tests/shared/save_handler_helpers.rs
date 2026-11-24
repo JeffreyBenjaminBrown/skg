@@ -87,7 +87,9 @@ pub fn open_view (
   extract_string_field_from_sexp (response, "content") . expect ("content") }
 
 /// Save 'buffer' as 'view_id' through the save handler, with the
-/// envelope's '(baseline BASELINE)' when given: the terminal message.
+/// envelope's '(baseline BASELINE)' when given: the terminal message,
+/// which must be a save-result, refused or not (no confirmation the
+/// save asks for).
 pub fn save (
   f           : &mut Fixture,
   views_state : &mut ViewsState,
@@ -97,7 +99,8 @@ pub fn save (
 ) -> String {
   save_with_other_views (f, views_state, view_id, buffer, baseline, &[])
     . pop ()
-    . expect ("a terminal message") }
+    . filter ( |terminal| terminal . starts_with ("((response-type save-result)") )
+    . expect ("a save-result") }
 
 /// As 'save', where the client also holds 'clean_other_views', each
 /// unedited since the server drew it: every message the save sends,
