@@ -663,7 +663,7 @@ moved there from elsewhere -- joins its content, after the sibling it
 follows, when the user owns it; under a foreign one the save is
 refused, saying to make the node one's own first
 ('add_children_placed_under_member_as_such' in
-'server/from_text/local_fieldintent_collection/resolve_visibility.rs';
+'server/from_text/local_fieldintent_collection/resolve_visibility/placed_children.rs';
 'docs/forks.org', "Adding a child under a member as such").
 Its delete, nodeMerge and flag requests are ignored. A member of the
 folder claiming nothing -- a forker-only or an indirect member, or a
@@ -744,7 +744,7 @@ The *forker-visibility step* is the step of the save that, for a
 forker as such F shown editable in the forks folder of a note N,
 reads what the buffer shows of F's content
 ('resolve_forker_visibility' in
-'server/from_text/local_fieldintent_collection/resolve_visibility.rs'):
+'server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs'):
 a child typed there joins F's content (refused under a foreign F); a
 child of F that N hides, shown claiming under F, is unhidden in N, as
 under a forkee; and a child F showed that the buffer no longer shows

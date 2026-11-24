@@ -16,7 +16,8 @@
 // - a hide of the child, as the list names it, moved out of the
 //   forkee's folder of what the note hides in it, is removed;
 // - so is it when the child is moved from that folder into the note's
-//   own content (the contains-removal step, 'resolve_visibility.rs').
+//   own content (the contains-removal step,
+//   'resolve_visibility/contains_removals.rs').
 // And one for the conflict check: in Q's view k2 stands under F2 and
 // under G2; cut from G2 alone, the save is refused as conflicting.
 

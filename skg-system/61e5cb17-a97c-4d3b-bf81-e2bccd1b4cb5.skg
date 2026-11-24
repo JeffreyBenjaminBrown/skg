@@ -59,7 +59,7 @@ body: |2-
   place. A write that acts on the skgrepo restriction's silence is a defect.
   So the forkee-visibility step, which rewrites a forker's
   hides from what an editable forkee as such shows of its content under it
-  (=resolve_visibility.rs=), reads the forkee's content and the
+  (=resolve_visibility/forkee.rs=), reads the forkee's content and the
   forker's hides by their visible records: a hide recorded in a
   restricted section is neither removed nor moved, though the
   forkee's visible record shows the hidden node as its content, and

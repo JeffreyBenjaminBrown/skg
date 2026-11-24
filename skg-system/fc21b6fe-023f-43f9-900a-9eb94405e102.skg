@@ -5,7 +5,7 @@ body: |2-
   forker as such F shown editable in the forks folder of a note N,
   reads what the buffer shows of F's content
   ('resolve_forker_visibility' in
-  'server/from_text/local_fieldintent_collection/resolve_visibility.rs'):
+  'server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs'):
   a child typed there joins F's content (refused under a foreign F); a
   child of F that N hides, shown claiming under F, is unhidden in N, as
   under a forkee; and a child F showed that the buffer no longer shows

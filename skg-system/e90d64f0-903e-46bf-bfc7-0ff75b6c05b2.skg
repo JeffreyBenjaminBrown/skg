@@ -42,7 +42,7 @@ body: |2-
   follows, when the user owns it; under a foreign one the save is
   refused, saying to make the node one's own first
   ('add_children_placed_under_member_as_such' in
-  'server/from_text/local_fieldintent_collection/resolve_visibility.rs';
+  'server/from_text/local_fieldintent_collection/resolve_visibility/placed_children.rs';
   'docs/forks.org', "Adding a child under a member as such").
   Its delete, nodeMerge and flag requests are ignored. A member of the
   folder claiming nothing -- a forker-only or an indirect member, or a

@@ -9,7 +9,7 @@ body: |2-
   sibling it follows, when you own the member; the place it was cut
   from loses it, as any move does
   ('add_children_placed_under_member_as_such' in
-  'server/from_text/local_fieldintent_collection/resolve_visibility.rs').
+  'server/from_text/local_fieldintent_collection/resolve_visibility/placed_children.rs').
   Under a member someone else owns the save is refused: only its owner
   can change its content, and to add a child you must first make the
   node your own, from a view of it as itself.

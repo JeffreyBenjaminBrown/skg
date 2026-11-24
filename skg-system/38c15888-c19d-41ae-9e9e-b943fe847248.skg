@@ -15,7 +15,7 @@ body: |2-
   forker-only members) that would stand in it claiming nothing after
   the save (with N's forkees as the save leaves them), that the folder
   no longer shows, and that N does not hide already
-  (=resolve_forks_folder_removals= in =resolve_visibility.rs=), before
+  (=resolve_forks_folder_removals= in =resolve_visibility/forks_folder_removals.rs=), before
   the edits of the hidden-outside folder, which run last. So a forkee
   whose deletion ends N's fork of it is hidden only where another
   mirror still joins it to N, and an indirect member only that forkee

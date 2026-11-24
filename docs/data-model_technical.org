@@ -387,7 +387,7 @@ neither removed, moved nor rewritten, whatever the buffer shows in its
 place. A write that acts on the skgrepo restriction's silence is a defect.
 So the forkee-visibility step, which rewrites a forker's
 hides from what an editable forkee as such shows of its content under it
-(=resolve_visibility.rs=), reads the forkee's content and the
+(=resolve_visibility/forkee.rs=), reads the forkee's content and the
 forker's hides by their visible records: a hide recorded in a
 restricted section is neither removed nor moved, though the
 forkee's visible record shows the hidden node as its content, and
@@ -637,7 +637,7 @@ view, whose forks folders hold direct partners only, N's forkees and
 forker-only members) that would stand in it claiming nothing after
 the save (with N's forkees as the save leaves them), that the folder
 no longer shows, and that N does not hide already
-(=resolve_forks_folder_removals= in =resolve_visibility.rs=), before
+(=resolve_forks_folder_removals= in =resolve_visibility/forks_folder_removals.rs=), before
 the edits of the hidden-outside folder, which run last. So a forkee
 whose deletion ends N's fork of it is hidden only where another
 mirror still joins it to N, and an indirect member only that forkee
