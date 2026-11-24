@@ -8,9 +8,14 @@
   'receipt.rs', 'metadata_canon.rs', 'org_to_text.rs',
   'update_buffer.rs', 'view_snapshots.rs', 'view_text_delta.rs',
   'delete_references_to_absent_node.rs', 'body_view_escape.rs',
-  'consts.rs', 'sexp_string.rs', 'util.rs'). The import and export
+  'consts.rs', 'sexp_string.rs', 'util.rs', and, since 2026-11-24,
+  'herald_conformance.rs', 'nodeMerge.rs' with 'nodeMerge/', and
+  'abandoned/'). The import and export
   code ('export_org.rs', 'import_org_roam*', 'import_md_and_org/',
   'obsidian/') is not part of it, though 'main.rs' calls into it.
+  'server/telescope/' holds the overPrivateText rules, Hoist and text
+  release, since 2026-11-24; its 'mod.rs' header lists where outside
+  the folder the telescope rules are applied.
   The Rust tests are grouped into five binaries ('grouped_unit',
   'grouped_views', ...), so '--test NAME' with a file's name fails;
   run 'bash/nextest.sh' whole (about fifteen seconds warm, a minute
@@ -50,31 +55,78 @@
    warning constructors; the one loop over sections stays, so the
    warnings still interleave title, then body. (Done by the agent of
    all of 'server/'.)
-* Candidates left, best first
-** ? A search hit is ranked by its first match, not its best
-   'build_search_viewforest' sorts hits by 'matches . first ()', the
-   first document Tantivy returned for the node, while its comment
-   says "best score"; the adjusted score (coverage, prominence) can
-   make another match better. Possibly a bug, so not a refactor: it
-   belongs in 'TODO/problems.org' (not added; another agent held that
-   file). Changing it changes the order of search results, so it needs
-   Jeff's yes; if he says nothing, it stays.
-** Split 'compose_ordered' further
-   Its dedup-and-merge half (the 'keep' closure, the prepend, the
-   queues after their anchors) is the other half of one section's turn.
-   Pure extraction; the closure's mutable 'seen' needs to become a
-   parameter.
-** Split 'group_matches_by_gnid'
-   'text_search.rs': after the field reads moved out it is still about
-   eighty lines; the per-document score (coverage times prominence
-   multiplier) is a natural function.
-** Done: split 'run_server' further
+** 'run_server' split further
    'spawn_busysignal_thread' and 'start_repo_watcher_else_warning' are
    named, called in the same place of the start's one sequence; see
    'server-longest-functions.org'.
-** 'search_buffer_for_skgrepo_set_for_test' is a test helper in production code
-   'text_search.rs'; one test ('tests/repo_sets.rs') calls it. Moving it
-   to that test is safe and small.
+** Round of 2026-11-24
+*** The overPrivateText rules live in 'server/telescope/'
+    'server/serve/handlers/telescope_hoist.rs' is 'telescope/hoist.rs',
+    'text_release.rs' is 'telescope/text_release.rs', moved unchanged;
+    'nodeMerge.rs' imports them by 'use' now. 'telescope/mod.rs' lists
+    where else the rules are applied (Jeff's "four other areas":
+    the files, the checks at load and save, the save's Hoist, the
+    release at every response that draws text, the diff view, and
+    the 'export-org' subcommand's own copy).
+*** An ordered relation's compose splices each section in by one function
+    'splice_section_runs' ('telescope/compose.rs'), the second half of
+    a section's turn in 'compose_ordered'.
+*** A search document's hit is read and scored by one function
+    'search_match_of_document' ('serve/handlers/text_search.rs'), the
+    body of 'group_matches_by_gnid''s loop.
+*** The search buffer's test helper lives in its one test
+    'search_buffer_for_skgrepo_set' ('tests/repo_sets.rs').
+*** 'viewforest_tree_to_string' is gone
+    It repeated the 'Tree<Viewnode>' impl of 'ViewForestRenderRoots';
+    its two test callers call 'viewforest_to_string'.
+*** A headline's flag-like atoms are chosen by 'carried_atoms'
+    ('org_to_text.rs'), replacing a closure copy and an if-chain.
+*** 'main' dispatches by one match on its first argument
+*** A receipt's holder: 'existing_holder_of_receipt' or 'new_fork_holding_receipt'
+    ('receipt.rs'); and 'ReceiptPlan::written_nodes' serves both
+    'node_instructions' and 'written_pids'.
+* Candidates left, best first
+** Split 'acquirer_after_nodeMerge'
+   'nodeMerge/nodeMergeInstructionTriple.rs', about ninety lines: one
+   block per field (search flag, extra IDs, contains, aliases, forks,
+   hides), each a natural function. Risk: the blocks share the
+   closures 'key', 'not_own' and 'combine_rel_partners', which would
+   become parameters, and the hides block's filters must keep their
+   order. Moderate work.
+** 'export-org' applies its own copy of the text-release rule
+   'run_export_org' ('main.rs') finds the overPrivateText candidates
+   and refuses or warns itself, where the TCP export goes through
+   'telescope/text_release.rs'. Its texts differ from the handler's
+   (and the subcommand's are printed, not sent), so a merge must keep
+   both word for word: at most the PID-finding could be shared. Small
+   gain, small to moderate work.
+** 'telescope/' now leans on 'serve/' for its two responses
+   'hoist.rs' and 'text_release.rs' build their wire responses
+   ('confirmation_response', 'search_challenge_response',
+   'challenge_response') with 'serve/util.rs' and 'serve/protocol.rs'.
+   If that dependency matters, those builders could go back to the
+   handlers and the rules stay. Safe; small; only worth it if a
+   layering rule is wanted.
+** A section's known members are collected twice
+   'prepend_and_anchored_runs' and 'splice_section_runs'
+   ('telescope/compose.rs') each build the resolved set of the compose
+   so far. One set, built in 'compose_ordered' and cloned into
+   'seen', would do. Tiny gain; safe.
+** 'metadata_canon.rs' is a test helper in the library
+   About fifty test files import it from 'skg::metadata_canon'. Moving
+   it under 'test_utils/' says what it is, but touches every one of
+   them, in the test harness's territory. Small gain.
+** The notice of a reload is built inline
+   'reload_changed_skg_files' ('repo_watch/reload.rs', ~75 lines)
+   ends with a dozen lines that fill the notice (per-skgrepo counts,
+   whether foreign files changed); a function would name them. Safe;
+   small.
+** The in-function 'use' in 'search_choice_from_request'
+   ('telescope/text_release.rs'). Trivial.
+** ? Delete 'server/abandoned/'
+   Nothing compiles it ('module-headers.org' says so too), but
+   'TODO/delete-this-code-rewriting-tests.org' lists 'server/abandoned/'
+   as protected from deletion. Needs Jeff.
 ** Leads from 'TODO/problems.org' looked at and left
 *** "Graph updates rediscover identity-change facts across several consumers"
     Its code is mostly 'server/dbs/in_rust_graph/' (types and dbs); the

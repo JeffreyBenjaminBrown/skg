@@ -134,6 +134,17 @@
    binary exe=... binary_age=...", server/main.rs, right after
    init_tracing). Open only in case a client-visible version endpoint
    is still wanted.
+* Server: telescope, search, 'main.rs' and the rest (see 'TODO/refactor-for-dev/server-telescope-and-the-rest.org')
+** A search hit is ranked by its first match, not its best (2026-11-24)
+  'build_search_viewforest' ('server/serve/handlers/text_search.rs')
+  orders the hits by 'matches . first ()', the first document Tantivy
+  returned for the node, by raw BM25 order; its comment says "best
+  score". The score each match carries is adjusted after Tantivy ranks
+  ('search_match_of_document': coverage times prominence), so a later
+  match of the same node can score higher, and the node then ranks
+  below where its best match would put it. The title shown is chosen
+  from the matches sorted by adjusted score, so only the order is
+  affected. Fixing it changes the order of search results.
 * Server: from_text and save ('server/from_text/', 'server/save.rs', 'server/nodeMerge.rs')
 ** IDs compared letter for letter outside every-mirror's diff (2026-11-17)
   Seen during "IDs compared as equivalence classes"

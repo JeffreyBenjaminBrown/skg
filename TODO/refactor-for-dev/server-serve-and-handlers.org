@@ -65,14 +65,10 @@
 ** Done: split 'update_from_and_rerender_buffer_with_approvals_or_preview'
    Six of its steps are functions of their own, in place and in order;
    'server-longest-functions.org' says which and what is left of it.
-** 'telescope_hoist.rs' and 'text_release.rs' are policies, not handlers
-   Like 'save_staleness.rs' before them, neither answers a request of
-   its own: 'server/rerender_pass.rs' and 'server/nodeMerge.rs' import
-   them ('nodeMerge.rs' by inline-qualified paths), as do eight
-   handlers. A home outside 'handlers/' (beside 'rerender_pass.rs', or
-   a 'server/text_release/') would say what they are. Safe; one docs
-   note cites 'text_release' ('docs/glossary.org'); about a dozen
-   import sites. Small to moderate work.
+** Done: 'telescope_hoist.rs' and 'text_release.rs' are policies, not handlers
+   They are 'server/telescope/hoist.rs' and
+   'server/telescope/text_release.rs' (2026-11-24; see
+   'server-telescope-and-the-rest.org').
 ** The metadata parser and its types are not the server's
    'parse_metadata_sexp.rs' and 'viewnode_metadata.rs' read the buffer
    format; 'from_text/buffer_to_viewnodes/' and 'test_utils.rs' are
@@ -88,7 +84,7 @@
    'save_buffer.rs' ('post_skgsave_commit_hiddenoutside_warnings'),
    'receipt.rs', 'delete_references_to_absent_node.rs',
    'rerender_all_views.rs', and an in-function 'use' in
-   'text_release.rs' ('search_choice_from_request'). Trivial, safe,
+   'telescope/text_release.rs' ('search_choice_from_request'). Trivial, safe,
    small gain; do it when next in those files.
 ** About fifteen 'sexp::parse (request)' walks across the handlers
    Each reads one field its own way ('fork_skgrepos_from_request',
