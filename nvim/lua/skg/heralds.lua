@@ -785,7 +785,7 @@ end
 function M.reapply_to_folder_ancestors (buf, row, lines)
   local headline_index = math.min(row, #lines - 1) + 1 -- 1-based
   while headline_index >= 1
-        and not lines[headline_index]:match('^%*+%s') do
+        and not metadata().headline_level_on_line(lines[headline_index]) do
     headline_index = headline_index - 1 end
   if headline_index < 1 then return end -- also when ROW < 0
   local indices = metadata().ancestor_headline_indices_in_lines(

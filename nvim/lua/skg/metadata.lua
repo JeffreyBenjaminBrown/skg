@@ -265,7 +265,7 @@ end
 ---@param line string|nil
 ---@return any|nil
 function M.metadata_on_line (line)
-  if not (line and line:match('^%*+%s')) then return nil end
+  if not M.headline_level_on_line(line) then return nil end
   local split = M.split_as_stars_metadata_title(line)
   if not split or split.metadata == '' then return nil end
   local ok, sexp = pcall(sexpr.read, split.metadata)

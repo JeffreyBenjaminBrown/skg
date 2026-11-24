@@ -28,7 +28,7 @@ M.default_text = 'Read.'
 ---@return integer|nil
 local function headline_line_at_or_above (line_number)
   for candidate = line_number, 1, -1 do
-    if metadata.line_text(candidate):match('^%*+%s') then
+    if metadata.at_headline_p(candidate) then
       return candidate end
   end
   return nil

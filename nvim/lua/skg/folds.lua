@@ -149,15 +149,14 @@ end
 ---@param lnum integer
 ---@return string
 function M.foldexpr (lnum)
-  local line = vim.fn.getline(lnum)
-  local stars = line:match('^(%*+)%s')
-  if stars then return '>' .. #stars end
-  local previous = vim.fn.getline(lnum - 1)
-  local previous_stars = previous:match('^(%*+)%s')
-  if previous_stars then
+  local level = metadata.headline_level_on_line(vim.fn.getline(lnum))
+  if level then return '>' .. level end
+  local previous_level =
+    metadata.headline_level_on_line(vim.fn.getline(lnum - 1))
+  if previous_level then
     -- The first body line after a headline opens the body's own fold,
     -- one level deeper than the headline's.
-    return '>' .. (#previous_stars + 1) end
+    return '>' .. (previous_level + 1) end
   return '='
 end
 

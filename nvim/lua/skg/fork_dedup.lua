@@ -50,16 +50,11 @@ end
 ---@param line string
 ---@return boolean is LINE a forks folder's headline?
 local function forks_folder_p (line)
-  if not (line:find('forksFolder', 1, true) and line:match('^%*+%s')) then
+  if not (line:find('forksFolder', 1, true)
+          and metadata.headline_level_on_line(line)) then
     return false end
   return metadata.folder_atom(metadata.metadata_on_line(line))
          == 'forksFolder'
-end
-
----@param line string|nil
----@return boolean is LINE a headline?
-local function headline_p (line)
-  return line ~= nil and line:match('^%*+%s') ~= nil
 end
 
 ---For the node headline LINES[INDEX]: its title and where it starts
@@ -76,7 +71,8 @@ local function entry (lines, index)
   local ok, sexp = pcall(sexpr.read, split.metadata)
   if not (ok and metadata.occurrence_sexp_p(sexp)) then return nil end
   local under_last = index
-  while lines[under_last + 1] and not headline_p(lines[under_last + 1]) do
+  while lines[under_last + 1]
+        and not metadata.headline_level_on_line(lines[under_last + 1]) do
     under_last = under_last + 1 end
   local last = under_last
   while last > index and lines[last]:match('^%s*$') do last = last - 1 end
@@ -159,7 +155,8 @@ local function draw_folder (buf, lines, folder)
   for _, index in ipairs(
         metadata.descendant_headline_indices_in_lines(lines, folder, 1)) do
     local next_headline = index + 1
-    while lines[next_headline] and not headline_p(lines[next_headline]) do
+    while lines[next_headline]
+          and not metadata.headline_level_on_line(lines[next_headline]) do
       next_headline = next_headline + 1 end
     clear_rows(buf, index, next_headline - 1)
     local member = note and entry(lines, index)
@@ -194,7 +191,7 @@ function M.refresh_region (buf, first, last, lines)
   if not M.enabled_p(buf) then return end
   lines = lines or vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   for index = first + 2, math.min(last + 1, #lines) do
-    if headline_p(lines[index]) then
+    if metadata.headline_level_on_line(lines[index]) then
       return M.refresh_buffer(buf, lines) end
   end
   M.refresh_rows(buf, { first }, lines)
@@ -221,7 +218,7 @@ function M.refresh_rows (buf, rows, lines)
   local folders = {}
   for _, row in ipairs(rows) do
     local index = math.min(row + 1, #lines)
-    while index >= 1 and not headline_p(lines[index]) do
+    while index >= 1 and not metadata.headline_level_on_line(lines[index]) do
       index = index - 1 end
     if index >= 1 then
       if forks_folder_p(lines[index]) then folders[index] = true end
