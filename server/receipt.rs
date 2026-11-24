@@ -62,14 +62,20 @@ pub struct ReceiptPlan {
 }
 
 impl ReceiptPlan {
-  /// The writes, in the order the filesystem gets them: the receipt,
-  /// its holder, the fork of the mailbox.
+  /// The nodes the receipt writes, in the order the filesystem gets
+  /// them: the receipt, its holder, the fork of the mailbox.
+  fn written_nodes (
+    &self,
+  ) -> impl Iterator<Item = &Graphnode> {
+    [ Some (&self . receipt), Some (&self . holder),
+      self . mailbox_fork . as_ref () ]
+      . into_iter () . flatten () }
+
+  /// The writes, in the order of 'written_nodes'.
   pub fn node_instructions (
     &self,
   ) -> Vec<NodeInstruction> {
-    [ Some (&self . receipt), Some (&self . holder),
-      self . mailbox_fork . as_ref () ]
-      . into_iter () . flatten ()
+    self . written_nodes ()
       . map ( |node| NodeInstruction::Save ( SaveNode ( node . clone () )) )
       . collect () }
 
@@ -77,9 +83,7 @@ impl ReceiptPlan {
   pub fn written_pids (
     &self,
   ) -> Vec<ID> {
-    [ Some (&self . receipt), Some (&self . holder),
-      self . mailbox_fork . as_ref () ]
-      . into_iter () . flatten ()
+    self . written_nodes ()
       . map ( |node| node . pid . clone () )
       . collect () }
 }
