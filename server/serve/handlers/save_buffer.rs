@@ -3,10 +3,11 @@
 //! ('save.rs'), and the saved view and every other open view it
 //! changed are rerendered and streamed back ('rerender_pass.rs').
 //! 'handle_save_buffer_request' reads the request and sends the early
-//! lock; 'update_from_and_rerender_buffer' and its '_with_*' forms run
-//! the pipeline. Instead of saving, the answer may be a preview or a
-//! confirmation to ask for (forks, strandeds, deletes under a skgrepo
-//! restriction, telescope hoists, overPrivateText text). The request's
+//! lock; 'update_from_and_rerender_buffer_with_approvals_or_preview'
+//! runs the pipeline, and its shorter-named forms run it with defaults.
+//! Instead of saving, the answer may be a preview or a confirmation to
+//! ask for (forks, strandeds, deletes under a skgrepo restriction,
+//! telescope hoists, overPrivateText text). The request's
 //! fields and answers are 'docs/api-and-formats.org', "Save buffer".
 //! The request's fields are read by 'save_buffer/request.rs'. Stale
 //! graphnodes are 'save_staleness.rs'; conflicting dirty views,
@@ -664,14 +665,10 @@ fn backfill_parse_warnings (
       other => Box::new (other), },
     Err (err) => err, } }
 
-/// PURPOSE: Process the buffer that a user wants to save.
-/// - "save": Update dbs and filesystem.
-/// - "rerender": Create a new buffer for the user.
-/// ERRORS: If the buffer is invalid.
-/// COMPLEX:
-/// - Validation must happen at many stages.
-/// - NodeMerges must follow the execution of other nodeInstructions, because the user may have updated one of the nodes to be merged.
-/// - The rerender is a refresh of each view ('refresh_viewforest', 'server/refresh/'): one level-order walk that runs the refresh's rungs at each parent, then a tail that sets the derived facts and prunes the childless tombstones.
+/// The pipeline ('update_from_and_rerender_buffer_with_approvals_or_preview')
+/// for a buffer no server drew: an empty baseline, no hoist approval,
+/// no review of strandeds or choice of where deletes strip, no other
+/// views, the root-homes perspective. Tests call it.
 pub async fn update_from_and_rerender_buffer (
   stream                      : &mut TcpStream,
   org_buffer_text             : &str,
@@ -683,33 +680,18 @@ pub async fn update_from_and_rerender_buffer (
   fork_skgrepos               : &HashMap<ID, SkgrepoName>, // per-fork clone skgrepos the user chose in the confirmation buffer (keyed by N's pid); empty otherwise.
 ) -> Result<SaveResponse, Box<dyn Error>> {
   let no_hoist_approvals : HashSet<ID> = HashSet::new ();
-  update_from_and_rerender_buffer_with_hoist_approval (
-    stream, org_buffer_text, env,
-    viewforest_id_from_request_result, views_state, skgrepo_restriction,
-    approved_forks, fork_skgrepos, &no_hoist_approvals ) . await
-}
-
-pub async fn update_from_and_rerender_buffer_with_hoist_approval (
-  stream                      : &mut TcpStream,
-  org_buffer_text             : &str,
-  env                         : &mut SkgEnv,
-  viewforest_id_from_request_result : &Result<ViewforestId, String>,
-  views_state                  : &mut ViewsState,
-  skgrepo_restriction         : &SkgrepoRestriction,
-  approved_forks              : bool,
-  fork_skgrepos               : &HashMap<ID, SkgrepoName>,
-  approved_hoist_pids         : &HashSet<ID>,
-) -> Result<SaveResponse, Box<dyn Error>> {
   update_from_and_rerender_buffer_with_approvals (
     stream, org_buffer_text,
     "", // the empty baseline: this entry point's buffers were drawn by no server, and an empty baseline writes nothing
     env,
     viewforest_id_from_request_result, views_state, skgrepo_restriction,
-    approved_forks, fork_skgrepos, approved_hoist_pids,
+    approved_forks, fork_skgrepos, &no_hoist_approvals,
     &StrandedsReview::NotReviewed, DeleteFrom::NotChosen,
     &[], None, Perspective::RootHomes ) . await
 }
 
+/// The pipeline ('update_from_and_rerender_buffer_with_approvals_or_preview')
+/// as a save, not a preview. Tests call it.
 pub async fn update_from_and_rerender_buffer_with_approvals (
   stream                      : &mut TcpStream,
   org_buffer_text             : &str,
@@ -734,8 +716,15 @@ pub async fn update_from_and_rerender_buffer_with_approvals (
     delete_from, other_views, named_diffView_buffer_kind,
     perspective, false ) . await }
 
-/// As 'update_from_and_rerender_buffer_with_approvals', but when
-/// 'preview', stop once the plan is built and checked against the
+/// PURPOSE: Process the buffer that a user wants to save.
+/// - "save": Update dbs and filesystem.
+/// - "rerender": Create a new buffer for the user.
+/// ERRORS: If the buffer is invalid.
+/// COMPLEX:
+/// - Validation must happen at many stages.
+/// - NodeMerges must follow the execution of other nodeInstructions, because the user may have updated one of the nodes to be merged.
+/// - The rerender is a refresh of each view ('refresh_viewforest', 'server/refresh/'): one level-order walk that runs the refresh's rungs at each parent, then a tail that sets the derived facts and prunes the childless tombstones.
+/// When 'preview', stop once the plan is built and checked against the
 /// stale buffer, writing nothing and asking nothing, and answer what
 /// the save would hide and stop hiding ('SaveResponse::preview').
 pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
