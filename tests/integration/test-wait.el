@@ -46,8 +46,12 @@ the last phase, and exit 1. Returns the timer. The analog of
 
 (defun skg-test-fail (format-string &rest args)
   "Fail the test: say \"✗ FAIL: \" and FORMAT-STRING formatted with
-ARGS, then exit 1. The analog of 'fail' in 'test-nvim-lib.lua'."
-  (message "✗ FAIL: %s" (apply #'format format-string args))
+ARGS, then exit 1. The analog of 'fail' in 'test-nvim-lib.lua'.
+FORMAT-STRING is formatted as 'message' formats its own (by
+'format-message', which may print a quote as a curved one), so a
+'(message \"✗ FAIL: ...\")' becomes a call without changing what it
+prints."
+  (message "✗ FAIL: %s" (apply #'format-message format-string args))
   (kill-emacs 1))
 
 (defun skg-test-without-viewnode-ids (text)
