@@ -78,9 +78,7 @@ pub fn skg_paths_differing_from_head (
   gitrepo : &Repository,
   prefix  : &Path,
 ) -> Result<Vec<(PathBuf, bool)>, String> {
-  let head_tree : Tree = gitrepo . head ()
-    . and_then ( |head| head . peel_to_tree () )
-    . map_err ( |e| format! ( "it has no HEAD commit: {}", e . message () )) ?;
+  let head_tree : Tree = tree_at_head (gitrepo) ?;
   let workdir : &Path = gitrepo . workdir ()
     . ok_or_else ( || "its gitrepo has no worktree" . to_string () ) ?;
   let at_head : BTreeMap<PathBuf, Oid> = skg_blobs_in_tree (&head_tree, prefix) ?;
@@ -110,9 +108,7 @@ pub fn blobs_at_head_and_in_worktree (
   config : &SkgConfig,
   path   : &ChangedSkgPath,
 ) -> Result<(Option<Oid>, Option<Oid>), String> {
-  let skgrepo : &Skgrepo = config . skgrepo_or_err (&path . skgrepo) ?;
-  let gitrepo : Repository = open_gitrepo ( Path::new (&skgrepo . path) )
-    . ok_or_else ( || format! ( "skgrepo {} is not in a git repository", path . skgrepo )) ?;
+  let gitrepo : Repository = gitrepo_of_skgrepo (config, &path . skgrepo) ?;
   let at_head : Option<Oid> = gitrepo . head ()
     . and_then ( |head| head . peel_to_tree () ) . ok ()
     . and_then ( |tree| tree . get_path (&path . path) . ok () )
@@ -132,13 +128,28 @@ pub fn blob_text (
   skgrepo : &SkgrepoName,
   blob    : Oid,
 ) -> Result<String, String> {
-  let skgrepo_config : &Skgrepo = config . skgrepo_or_err (skgrepo) ?;
-  let gitrepo : Repository = open_gitrepo ( Path::new (&skgrepo_config . path) )
-    . ok_or_else ( || format! ( "skgrepo {} is not in a git repository", skgrepo )) ?;
+  let gitrepo : Repository = gitrepo_of_skgrepo (config, skgrepo) ?;
   let found = gitrepo . find_blob (blob)
     . map_err ( |e| format! ( "reading blob {}: {}", blob, e . message () )) ?;
   String::from_utf8 ( found . content () . to_vec () )
     . map_err ( |e| format! ( "blob {} is not UTF-8: {}", blob, e )) }
+
+/// The gitrepo of the skgrepo 'skgrepo' ('open_gitrepo').
+fn gitrepo_of_skgrepo (
+  config  : &SkgConfig,
+  skgrepo : &SkgrepoName,
+) -> Result<Repository, String> {
+  let skgrepo_config : &Skgrepo = config . skgrepo_or_err (skgrepo) ?;
+  open_gitrepo ( Path::new (&skgrepo_config . path) )
+    . ok_or_else ( || format! ( "skgrepo {} is not in a git repository", skgrepo )) }
+
+/// The tree of the gitrepo's HEAD commit, refused without one.
+fn tree_at_head (
+  gitrepo : &Repository,
+) -> Result<Tree<'_>, String> {
+  gitrepo . head ()
+    . and_then ( |head| head . peel_to_tree () )
+    . map_err ( |e| format! ( "it has no HEAD commit: {}", e . message () )) }
 
 /// Whether 'path' is a '.skg' file directly in the folder 'prefix'.
 fn is_skg_directly_in (
@@ -227,11 +238,7 @@ pub fn prepare_commits (
     gitrepo_of . insert ( skgrepo_name . clone (), root . clone () );
     let parent_tree : Oid = match tree_of_gitrepo . get (&root) {
       Some (tree) => *tree,
-      None => gitrepo . head ()
-        . and_then ( |head| head . peel_to_tree () )
-        . map ( |tree| tree . id () )
-        . map_err ( |e| in_skgrepo ( format! (
-          "it has no HEAD commit: {}", e . message () ))) ?, };
+      None => tree_at_head (&gitrepo) . map_err (in_skgrepo) ? . id (), };
     let mine : Vec<ChangedSkgPath> = paths . iter ()
       . filter ( |path| &path . skgrepo == skgrepo_name )
       . cloned () . collect ();
@@ -320,10 +327,7 @@ fn head_holds_tree (
 ) -> Result<(), String> {
   let gitrepo : Repository = Repository::open (gitrepo)
     . map_err ( |e| format! ( "opening its gitrepo failed: {}", e . message () )) ?;
-  let head_tree : Oid = gitrepo . head ()
-    . and_then ( |head| head . peel_to_tree () )
-    . map ( |tree| tree . id () )
-    . map_err ( |e| format! ( "it has no HEAD commit: {}", e . message () )) ?;
+  let head_tree : Oid = tree_at_head (&gitrepo) ? . id ();
   if head_tree == tree { Ok (( )) }
   else { Err ( "its HEAD moved while the commit was prepared" . to_string () ) }}
 
