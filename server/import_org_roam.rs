@@ -93,8 +93,9 @@ pub fn import_org_roam_directory (
              Merging their content."); }
         else {
           node_map . insert (pid, node); }} }}
+  let config : SkgConfig = one_skgrepo_config (skgrepo, output_dir);
   for (_pid, node) in &node_map {
-    match write_graphnode_to_dir (node, output_dir) {
+    match write_graphnode_to_dir (node, output_dir, &config) {
       Ok (()) => { stats . nodes_written += 1; }
       Err (e) => {
         let msg : String = format! (
@@ -186,9 +187,28 @@ fn merge_into_existing (
     { // Preserve Had_ID_Before_Import from either side.
       existing . flags . push (Flag::Had_ID_Before_Import); }}
 
+/// A config whose one skgrepo, 'skgrepo', is 'output_dir'. Every
+/// imported node's home is 'skgrepo', so this one config serves
+/// 'write_graphnode_to_dir' for all of them.
+fn one_skgrepo_config (
+  skgrepo    : &SkgrepoName,
+  output_dir : &Path,
+) -> SkgConfig {
+  let mut config : SkgConfig = SkgConfig::dummyFromSkgrepos (
+    [ ( skgrepo . clone (), Skgrepo {
+          name         : skgrepo . clone (),
+          abbreviation : None,
+          path         : output_dir . to_path_buf (),
+          owned        : true, } ) ]
+    . into_iter () . collect () );
+  config . skgrepo_order = vec! [skgrepo . clone ()];
+  config }
+
+/// 'config' is 'one_skgrepo_config' of the node's home.
 fn write_graphnode_to_dir (
   node       : &Graphnode,
   output_dir : &Path,
+  config     : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
   let pid : &ID = &node . pid;
   let filename : String =
@@ -200,15 +220,6 @@ fn write_graphnode_to_dir (
     // member relRepo == its home), so the decomposition yields exactly one
     // section. A one-repo config lets the importer use the same
     // checked boundary as the ordinary filesystem writer.
-    let skgrepo_name : SkgrepoName = node . home_skgrepo . clone ();
-    let mut config : SkgConfig = SkgConfig::dummyFromSkgrepos (
-      [ ( skgrepo_name . clone (), Skgrepo {
-            name         : skgrepo_name . clone (),
-            abbreviation : None,
-            path         : output_dir . to_path_buf (),
-            owned        : true, } ) ]
-      . into_iter () . collect () );
-    config . skgrepo_order = vec! [skgrepo_name];
     let decomposed : DecomposedTelescope =
       decompose_node (
         & DecompositionInput {
@@ -225,7 +236,7 @@ fn write_graphnode_to_dir (
             node . forks . or_default (),
           hides :
             node . hides . or_default (), },
-        &config ) ?;
+        config ) ?;
     let (_, node_fs) : (SkgrepoName, GraphnodeOnDisk) =
       decomposed . into_sections () . into_iter () . next ()
       . expect ("an imported node has a home section");
