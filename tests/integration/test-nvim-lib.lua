@@ -150,4 +150,66 @@ function M.check (condition, message)
   print('ok: ' .. message)
 end
 
+---Move the cursor in the current buffer onto the first line that
+---starts with SNIPPET (the analog of an elisp "^..."-anchored search).
+---Fails the test if no line does.
+---@param snippet string
+---@param description string|nil the failure message, if not the default
+---@return integer the line's number
+function M.goto_line_starting_with (snippet, description)
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  for i, line in ipairs(lines) do
+    if line:sub(1, #snippet) == snippet then
+      vim.api.nvim_win_set_cursor(0, { i, 0 })
+      return i
+    end
+  end
+  M.fail(description or ('could not find a line starting with: ' .. snippet))
+end
+
+---Move the cursor in the current buffer onto the first line containing
+---SNIPPET anywhere. Fails the test if no line does.
+---@param snippet string
+---@param description string|nil the failure message, if not the default
+---@return integer the line's number
+function M.goto_line_containing (snippet, description)
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  for i, line in ipairs(lines) do
+    if line:find(snippet, 1, true) then
+      vim.api.nvim_win_set_cursor(0, { i, 0 })
+      return i
+    end
+  end
+  M.fail(description or ('could not find a line containing: ' .. snippet))
+end
+
+---@param buf integer
+---@param needle string
+---@return integer the number of BUF's first line containing NEEDLE
+function M.line_containing (buf, needle)
+  for line_number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    if line:find(needle, 1, true) then return line_number end
+  end
+  M.fail('no line contains ' .. needle)
+  return 0
+end
+
+---A content-view (non-search) buffer, other than any in EXCLUDED. The
+---Lua mirror of elisp's find-skg-content-buffer, which relies on
+---Emacs's most-recently-used buffer-list ordering to prefer the
+---newest view; nvim's buffer list is creation-ordered instead, so we
+---track and exclude buffers we already know about to find the newest
+---one.
+---@param excluded integer[]|nil
+---@return integer|nil
+function M.find_skg_content_buffer (excluded)
+  local excluded_set = {}
+  for _, buf in ipairs(excluded or {}) do excluded_set[buf] = true end
+  return M.first_buffer_where(function (buf)
+    return vim.b[buf].skg_content_view == true
+           and not excluded_set[buf]
+           and not vim.api.nvim_buf_get_name(buf):match('^skg://%?')
+  end)
+end
+
 return M

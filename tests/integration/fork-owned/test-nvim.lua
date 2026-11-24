@@ -24,39 +24,12 @@ local function find_buffer_named (name)
     return vim.api.nvim_buf_get_name(buf) == name end)
 end
 
----Move the cursor in the current buffer onto the first line containing
----SNIPPET anywhere. Fails the test if no line does.
-local function goto_line_containing (snippet, description)
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  for i, line in ipairs(lines) do
-    if line:find(snippet, 1, true) then
-      vim.api.nvim_win_set_cursor(0, { i, 0 })
-      return i
-    end
-  end
-  T.fail(description or ('could not find a line containing: ' .. snippet))
-end
-
 ---Move the cursor onto the headline carrying (gnid ID) (skgRepos (nodeRepo owned)) in
 ---the current buffer. Fails the test if it is not found.
 local function goto_owned_headline (gnid)
-  return goto_line_containing(
+  return T.goto_line_containing(
     string.format('(gnid %s) (skgRepos (nodeRepo owned))', gnid),
     string.format("could not find %s's headline", gnid))
-end
-
----Move the cursor in the current buffer onto the first line that
----starts with SNIPPET (the analog of an elisp "^..."-anchored search).
----Fails the test if no line does.
-local function goto_line_starting_with (snippet, description)
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  for i, line in ipairs(lines) do
-    if line:sub(1, #snippet) == snippet then
-      vim.api.nvim_win_set_cursor(0, { i, 0 })
-      return i
-    end
-  end
-  T.fail(description or ('could not find a line starting with: ' .. snippet))
 end
 
 print('Starting explicit-fork integration test...')
@@ -95,7 +68,7 @@ T.check(not approved_early_ok,
         'approve must be refused until a repo is picked')
 print('approve refused until a repo is picked')
 -- Pick the clone's skgrepo, then approve.
-local clone_line = goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
+local clone_line = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
 set_repo.change_repo_at_line(clone_line, 'owned')
 save_confirmations.approve_fork()

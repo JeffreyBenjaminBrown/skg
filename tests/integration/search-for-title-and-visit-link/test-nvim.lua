@@ -13,23 +13,6 @@ local search = require('skg.text_search')
 local buffer = require('skg.buffer')
 local id_search = require('skg.id_search')
 
----A content-view (non-search) buffer, other than any in EXCLUDED. The
----Lua mirror of elisp's find-skg-content-buffer, which relies on
----Emacs's most-recently-used buffer-list ordering to prefer the
----newest view; nvim's buffer list is creation-ordered instead, so we
----track and exclude buffers we already know about.
----@param excluded integer[]|nil
----@return integer|nil
-local function find_skg_content_buffer (excluded)
-  local excluded_set = {}
-  for _, buf in ipairs(excluded or {}) do excluded_set[buf] = true end
-  return T.first_buffer_where(function (buf)
-    return vim.b[buf].skg_content_view == true
-           and not excluded_set[buf]
-           and not vim.api.nvim_buf_get_name(buf):match('^skg://%?')
-  end)
-end
-
 ---Search for 'apples' and verify search results.
 ---@return integer search_buf
 local function test_title_search ()
@@ -82,7 +65,7 @@ local function test_visit_link (search_buffer)
   id_search.goto_id_near_point()
 
   local content_buffer = T.wait_for(function ()
-    return find_skg_content_buffer({ search_buffer })
+    return T.find_skg_content_buffer({ search_buffer })
   end)
   if not content_buffer then
     T.fail('Content view buffer was not created')

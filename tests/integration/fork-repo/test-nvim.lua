@@ -14,33 +14,6 @@ local set_repo = require('skg.set_repo')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
 
----Move the cursor in the current buffer onto the first line containing
----SNIPPET anywhere. Fails the test if no line does.
-local function goto_line_containing (snippet, description)
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  for i, line in ipairs(lines) do
-    if line:find(snippet, 1, true) then
-      vim.api.nvim_win_set_cursor(0, { i, 0 })
-      return i
-    end
-  end
-  T.fail(description or ('could not find a line containing: ' .. snippet))
-end
-
----Move the cursor in the current buffer onto the first line that
----starts with SNIPPET (the analog of an elisp "^..."-anchored search).
----Fails the test if no line does.
-local function goto_line_starting_with (snippet, description)
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  for i, line in ipairs(lines) do
-    if line:sub(1, #snippet) == snippet then
-      vim.api.nvim_win_set_cursor(0, { i, 0 })
-      return i
-    end
-  end
-  T.fail(description or ('could not find a line starting with: ' .. snippet))
-end
-
 ---Names of the .skg files directly inside DIR (relative to the test's
 ---working directory), or {} if DIR does not exist.
 local function skg_files_in (dir)
@@ -61,7 +34,7 @@ T.check(p_buf, "P's view never appeared")
 vim.api.nvim_set_current_buf(p_buf)
 
 -- 2. Make N editable and edit its title -- the fork gesture.
-local n_line = goto_line_containing('(gnid N) (skgRepos (nodeRepo foreign))',
+local n_line = T.goto_line_containing('(gnid N) (skgRepos (nodeRepo foreign))',
   "could not find N's headline")
 local n_line_text =
   vim.api.nvim_buf_get_lines(p_buf, n_line - 1, n_line, false)[1]
@@ -89,7 +62,7 @@ T.check(confirmation_text:find('Suggested repo for the clone'
         "the inferred repo 'owned' is suggested in the comment")
 -- Move to the clone-to-be parent (the first, level-1 headline) and
 -- rotate its skgrepo -- what <localleader>ss does interactively.
-local clone_line = goto_line_starting_with('* (skg',
+local clone_line = T.goto_line_starting_with('* (skg',
   'could not find the clone-to-be headline')
 set_repo.change_repo_at_line(clone_line, 'owned2')
 T.check(T.buffer_text(confirm_buf):find('(skgRepos (nodeRepo owned2))', 1, true),

@@ -20,17 +20,6 @@ local function diffView_all_changes_buffer ()
   end)
 end
 
----@param buf integer
----@param needle string
----@return integer the number of BUF's first line containing NEEDLE
-local function line_containing (buf, needle)
-  for line_number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-    if line:find(needle, 1, true) then return line_number end
-  end
-  T.fail('no line contains ' .. needle)
-  return 0
-end
-
 print('=== SKG Fold Preservation Integration Test ===')
 
 -- PHASE 1: create the buffer with content.
@@ -108,12 +97,12 @@ local diffView = T.wait_for(diffView_all_changes_buffer, 20)
 if not diffView then T.fail('Timeout waiting for the "all changes" buffer') end
 T.wait_for_response(20)
 vim.api.nvim_set_current_buf(diffView)
-folds.close_fold_at(line_containing(diffView, '(oldText body)'))
+folds.close_fold_at(T.line_containing(diffView, '(oldText body)'))
 local function old_text_folded ()
-  local old_text = line_containing(diffView, '(oldText body)')
+  local old_text = T.line_containing(diffView, '(oldText body)')
   return not folds.line_invisible_p(old_text)
      and folds.line_invisible_p(old_text + 1)
-     and folds.line_invisible_p(line_containing(diffView, 'bodyDiff'))
+     and folds.line_invisible_p(T.line_containing(diffView, 'bodyDiff'))
 end
 T.check(old_text_folded(), 'the old text folded')
 save.request_save_buffer()

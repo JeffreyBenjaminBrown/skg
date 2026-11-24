@@ -19,33 +19,6 @@ local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
 local view_requests = require('skg.views')
 
----Move the cursor in the current buffer onto the first line containing
----SNIPPET anywhere. Fails the test if no line does.
-local function goto_line_containing (snippet, description)
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  for i, line in ipairs(lines) do
-    if line:find(snippet, 1, true) then
-      vim.api.nvim_win_set_cursor(0, { i, 0 })
-      return i
-    end
-  end
-  T.fail(description or ('could not find a line containing: ' .. snippet))
-end
-
----Move the cursor in the current buffer onto the first line that
----starts with SNIPPET (the analog of an elisp "^..."-anchored search).
----Fails the test if no line does.
-local function goto_line_starting_with (snippet, description)
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  for i, line in ipairs(lines) do
-    if line:sub(1, #snippet) == snippet then
-      vim.api.nvim_win_set_cursor(0, { i, 0 })
-      return i
-    end
-  end
-  T.fail(description or ('could not find a line starting with: ' .. snippet))
-end
-
 ---Kill any open P buffer and request a fresh single-root view of P;
 ---wait for and return the new P buffer.
 local function reopen_P ()
@@ -66,7 +39,7 @@ T.check(T.buffer_text(p_buf):find('(gnid N)', 1, true),
         "P's view does not show foreign N")
 
 -- 2. Implicit fork: make N editable and edit its title.
-local n_line = goto_line_containing('(gnid N) (skgRepos (nodeRepo foreign))',
+local n_line = T.goto_line_containing('(gnid N) (skgRepos (nodeRepo foreign))',
   "could not find N's headline")
 local n_line_text =
   vim.api.nvim_buf_get_lines(p_buf, n_line - 1, n_line, false)[1]
@@ -80,7 +53,7 @@ save.request_save_buffer()
 local confirm_buf_1 = T.wait_for_buffer('skg://fork-confirmation', 10)
 T.check(confirm_buf_1, 'no fork-confirmation for N appeared')
 vim.api.nvim_set_current_buf(confirm_buf_1)
-local clone_line_1 = goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
+local clone_line_1 = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
 set_repo.change_repo_at_line(clone_line_1, 'public')
 save_confirmations.approve_fork()
@@ -95,7 +68,7 @@ T.check(shown, "the public clone was not shown in N's place")
 
 -- 5. Explicitly fork the shown substitute C.
 vim.api.nvim_set_current_buf(p_buf)
-goto_line_containing('(inPlaceOf N)',
+T.goto_line_containing('(inPlaceOf N)',
   'could not find the shown substitute')
 view_requests.fork_node()
 
@@ -104,7 +77,7 @@ view_requests.fork_node()
 local confirm_buf_2 = T.wait_for_buffer('skg://fork-confirmation', 10)
 T.check(confirm_buf_2, 'no fork-confirmation for the clone appeared')
 vim.api.nvim_set_current_buf(confirm_buf_2)
-local clone_line_2 = goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
+local clone_line_2 = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
 set_repo.change_repo_at_line(clone_line_2, 'private')
 save_confirmations.approve_fork()

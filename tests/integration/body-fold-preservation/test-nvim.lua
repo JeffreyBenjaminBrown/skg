@@ -145,17 +145,6 @@ local function diffView_all_changes_buffer ()
   end)
 end
 
----@param buf integer
----@param needle string
----@return integer the number of BUF's first line containing NEEDLE
-local function line_containing (buf, needle)
-  for line_number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-    if line:find(needle, 1, true) then return line_number end
-  end
-  T.fail('no line contains ' .. needle)
-  return 0
-end
-
 print('=== SKG Body-Fold-Preservation Integration Test ===')
 
 local diff_a = bfp_run_scenario(
@@ -192,8 +181,8 @@ local function bfp_run_diffView_scenario ()
   if not diffView then T.fail('Scenario diff view: timeout waiting for the "all changes" buffer') end
   T.wait_for_response(20)
   vim.api.nvim_set_current_buf(diffView)
-  folds.hide_entry(line_containing(diffView, '(oldText body)'))
-  folds.hide_entry(line_containing(diffView, '(gnid dvchild)'))
+  folds.hide_entry(T.line_containing(diffView, '(oldText body)'))
+  folds.hide_entry(T.line_containing(diffView, '(gnid dvchild)'))
   local before = bfp_snapshot(diffView)
   print(string.format('--- snapshot BEFORE save ---\n%s', before))
   for _, expected in ipairs({
