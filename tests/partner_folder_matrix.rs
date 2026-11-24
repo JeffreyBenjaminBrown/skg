@@ -293,7 +293,7 @@ async fn write_protected_insert (
   // atom, and there is no claim to correct. The hides folder is the
   // exception: a graphnode its viewparent hides by no record vanishes
   // from it ('unhidden_in_the_hides_folder' in
-  // 'server/refresh/visit.rs').
+  // 'server/refresh/claims.rs').
   if spec . atom == "hiddenFolder" {
     if resp . saved_view . contains (&format! ("(gnid {})", spec . intruder)) {
       fails . record (&scenario, format! (

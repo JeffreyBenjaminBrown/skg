@@ -12,7 +12,7 @@
 //! does the list of the headline's parent name this gnid? Then a
 //! gnid-only vognode of kind Unknown. Otherwise a tombstone; but an
 //! occurrence the rule answers so in a content view, a view root
-//! included, vanishes with its subtree ('vanish' in 'visit.rs'): its
+//! included, vanishes with its subtree ('vanish' in 'claims.rs'): its
 //! node is gone, or restricted, and its viewparent's list does not
 //! name it.
 //!

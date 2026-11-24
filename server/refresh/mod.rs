@@ -141,7 +141,7 @@ pub(crate) struct Walk<'a> {
   /// The skgrepo restriction that keeps nothing out, of the truth's
   /// config: what mirror substitution asks under when it must not
   /// depend on the connection's ('is_raw_where_another_mirror_would_stand'
-  /// in 'visit.rs'). Built once per walk.
+  /// in 'substitution.rs'). Built once per walk.
   pub unrestricted             : SkgrepoRestriction,
   /// The view's perspective
   /// ('perspective_skgrepo_of_tree_containing').

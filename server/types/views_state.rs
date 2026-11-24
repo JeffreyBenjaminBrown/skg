@@ -62,7 +62,7 @@ pub struct ViewState {
 
 /// A view's perspective: where a node stands as content, the refresh
 /// shows the mirror of it that the perspective's skgrepo list ranks
-/// first ('substitute_mirrors' in 'server/refresh/visit.rs';
+/// first ('substitute_mirrors' in 'server/refresh/substitution.rs';
 /// 'server/dbs/in_rust_graph/mirrors.rs'). The client holds the choice
 /// for its buffer and names it in each save; the connection keeps it
 /// for the rerenders it starts ('ViewState::perspective'). A fresh

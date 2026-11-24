@@ -206,7 +206,7 @@ fn view_drawn_from (
 /// the root homes' does: the home of each visible mirror of each
 /// original 'forest' draws at a position where substitution acts
 /// ('substitute_mirrors' and 'substitute_roots' in
-/// 'server/refresh/visit.rs'). A skgrepo with no mirror of any such
+/// 'server/refresh/substitution.rs'). A skgrepo with no mirror of any such
 /// original ranks each one's mirrors by declaration order alone; its
 /// perspective is not offered, since it mostly draws what a candidate
 /// does. A position drawn only beneath a node another perspective puts
