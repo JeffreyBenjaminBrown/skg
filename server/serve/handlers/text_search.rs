@@ -483,55 +483,73 @@ pub fn group_matches_by_gnid (
     match searcher . doc (doc_address) {
       Ok (retrieved_doc) => {
         let retrieved_doc : TantivyDocument = retrieved_doc;
-        let gnid_opt : Option < ID > =
-          string_field ( &retrieved_doc, tantivy_index . id_field )
-            . map (ID::from);
-        // Prefer raw_title (see 'displayed_title_of_document'), so a
-        // link in the title shows as `[[id:X][label]]` in search
-        // results; an alias-doc hit shows its alias.
-        let title_opt : Option < TitleOrAlias > = {
-          let is_title : bool =
-            bool_field_eq_true ( &retrieved_doc, tantivy_index . is_title_field );
-          displayed_title_of_document ( tantivy_index, &retrieved_doc )
-            . map ( |text| if is_title { TitleOrAlias::Title (text) }
-                           else { TitleOrAlias::Alias (text) } ) };
-        // Read title_or_alias separately for coverage counting --
-        // it's the field the search index actually matched against.
-        let searchable_title : String =
-          string_field ( &retrieved_doc, tantivy_index . title_or_alias_field )
-            . unwrap_or_default ();
-        let skgrepo : SkgrepoName =
-          SkgrepoName::from (
-            string_field ( &retrieved_doc, tantivy_index . skgrepo_field )
-              . unwrap_or_default () . as_str () );
-        { // Per-document skgrepo filtering, before grouping: an
-          // alias document carries the alias's relRepo as
-          // its skgrepo, so a restricted search must drop it here
-          // -- a private alias of a public node must neither match
-          // nor shift ranking ('docs/api-and-formats.org', "Text search"). The
-          // group-level filter below survives as a backstop.
-          if ! SkgrepoRestriction::record_is_visible (restriction, &skgrepo) {
-            continue; }}
-        let origin_type : Option < ProminenceSource > =
-          string_field ( &retrieved_doc, tantivy_index . prominence_source_field )
-            . and_then ( |label| ProminenceSource::from_label (&label) );
-        let multiplier : f32 =
-          origin_type . map_or ( 1.0, |t| t . multiplier() );
-        let coverage : f32 =
-          coverage_factor (&matcher, &searchable_title);
-        let adjusted_score : f32 = score * coverage * multiplier;
-        if let (Some (gnid), Some (title)) = (gnid_opt, title_opt) {
-          result_acc
+        if let Some ((gnid, skgrepo, search_match)) =
+          search_match_of_document (
+            &retrieved_doc, score, tantivy_index, &matcher, restriction )
+        { result_acc
             . entry (gnid)
             . or_insert_with ( || MatchGroup {
               skgrepo,
               matches : Vec::new () } )
             . matches
-            . push ( SearchMatch { score   : adjusted_score,
-                                   matched : title } ); }},
+            . push (search_match); }},
       Err (e) => { tracing::error! (
         "Error retrieving document: {}", e ); }} }
   result_acc }
+
+/// One search document's hit, for 'group_matches_by_gnid': the gnid
+/// it stands for, its skgrepo, and its match, the score adjusted as
+/// that function says. None when 'restriction' keeps the document's
+/// skgrepo out, or when it carries no ID or no title to show.
+fn search_match_of_document (
+  retrieved_doc : &TantivyDocument,
+  score         : f32,
+  tantivy_index : &TantivyIndex,
+  matcher       : &CoverageMatcher,
+  restriction   : &SkgrepoRestriction,
+) -> Option<(ID, SkgrepoName, SearchMatch)> {
+  let gnid_opt : Option < ID > =
+    string_field ( retrieved_doc, tantivy_index . id_field )
+      . map (ID::from);
+  // Prefer raw_title (see 'displayed_title_of_document'), so a
+  // link in the title shows as `[[id:X][label]]` in search
+  // results; an alias-doc hit shows its alias.
+  let title_opt : Option < TitleOrAlias > = {
+    let is_title : bool =
+      bool_field_eq_true ( retrieved_doc, tantivy_index . is_title_field );
+    displayed_title_of_document ( tantivy_index, retrieved_doc )
+      . map ( |text| if is_title { TitleOrAlias::Title (text) }
+                     else { TitleOrAlias::Alias (text) } ) };
+  // Read title_or_alias separately for coverage counting --
+  // it's the field the search index actually matched against.
+  let searchable_title : String =
+    string_field ( retrieved_doc, tantivy_index . title_or_alias_field )
+      . unwrap_or_default ();
+  let skgrepo : SkgrepoName =
+    SkgrepoName::from (
+      string_field ( retrieved_doc, tantivy_index . skgrepo_field )
+        . unwrap_or_default () . as_str () );
+  { // Per-document skgrepo filtering, before grouping: an
+    // alias document carries the alias's relRepo as
+    // its skgrepo, so a restricted search must drop it here
+    // -- a private alias of a public node must neither match
+    // nor shift ranking ('docs/api-and-formats.org', "Text search"). The
+    // group-level filter below survives as a backstop.
+    if ! SkgrepoRestriction::record_is_visible (restriction, &skgrepo) {
+      return None; }}
+  let origin_type : Option < ProminenceSource > =
+    string_field ( retrieved_doc, tantivy_index . prominence_source_field )
+      . and_then ( |label| ProminenceSource::from_label (&label) );
+  let multiplier : f32 =
+    origin_type . map_or ( 1.0, |t| t . multiplier() );
+  let coverage : f32 =
+    coverage_factor (matcher, &searchable_title);
+  let adjusted_score : f32 = score * coverage * multiplier;
+  let (Some (gnid), Some (title)) = (gnid_opt, title_opt)
+    else { return None; };
+  Some (( gnid, skgrepo,
+          SearchMatch { score   : adjusted_score,
+                        matched : title } )) }
 
 /// The result ids to drop from the top level because another hit,
 /// owned, is a mirror of them ('server/dbs/in_rust_graph/mirrors.rs')
