@@ -899,3 +899,20 @@ describe('skg.processed moving between headlines with change facts', function ()
     assert.is_nil(processed.toggle_homeSkgrepo_move_processed)
   end)
 end)
+
+describe('a forks-folder member born only of forking its viewparent', function ()
+  it('names (forks out 2) and no (forks in 2) among its birth facts',
+     function ()
+    local function born_only (text)
+      return processed.born_only_forking_its_folders_viewparent_p(
+        sexpr.read(text))
+    end
+    assert.is_true(born_only(
+      '(skg node (gnid f) (view (birth (forks out 2))))'))
+    assert.is_false(born_only(
+      '(skg node (gnid f) (view (birth (forks out 2) (forks in 2))))'))
+    assert.is_false(born_only(
+      '(skg node (gnid f) (view (birth (forks in 2))))'))
+    assert.is_false(born_only('(skg node (gnid f))'))
+  end)
+end)

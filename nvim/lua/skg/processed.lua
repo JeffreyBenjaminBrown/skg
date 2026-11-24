@@ -617,7 +617,7 @@ end
 ---occurrence (☮, not a ghost), its parent a folder
 ---'shared/herald-styles.json' lists in 'folder_heralds.other_files', or
 ---a forksFolder where it is born only of forking the folder's
----viewparent (metadata.born_only_forking_its_folders_viewparent_p),
+---viewparent (M.born_only_forking_its_folders_viewparent_p),
 ---which it records in its own file? Its changes are drawn at its node's
 ---own editable occurrence, so the plain motions skip it there. A ghost
 ---is visited: a deleted forker's fork, say, is drawn nowhere else. So
@@ -637,8 +637,28 @@ function M.diffView_change_of_other_files_p (line_number, metadata_sexp)
          and (vim.tbl_contains(
                 shared.herald_styles.folder_heralds.other_files, folder)
               or (folder == 'forksFolder'
-                  and metadata.born_only_forking_its_folders_viewparent_p(
+                  and M.born_only_forking_its_folders_viewparent_p(
                         metadata_sexp)))
+end
+
+---@param metadata_sexp any
+---@return boolean do METADATA_SEXP's birth facts name '(forks out 2)'
+---and no '(forks in 2)': is it a member of a forks folder that forks
+---the folder's viewparent, which does not fork it? Mirrors
+---skg--born-only-forking-its-folders-viewparent-p.
+function M.born_only_forking_its_folders_viewparent_p (metadata_sexp)
+  local birth = metadata.form_at_path(metadata_sexp, { 'view', 'birth' })
+  local function born_of (side)
+    if not birth then return false end
+    for i = 2, #birth do
+      local fact = birth[i]
+      if metadata.head_name(fact) == 'forks'
+         and vim.deep_equal(metadata.arguments(fact), { side, '2' }) then
+        return true end
+    end
+    return false
+  end
+  return born_of('out') and not born_of('in')
 end
 
 -- ── the processed summary ──────────────────────────────────────────

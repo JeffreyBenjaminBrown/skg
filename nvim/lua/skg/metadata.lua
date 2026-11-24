@@ -88,6 +88,21 @@ function M.arguments (form)
   return result
 end
 
+---The form at PATH (heads after the metadata's own) in METADATA_SEXP,
+---each step the first child with that head (M.child_with_head), or
+---nil.
+---@param metadata_sexp any
+---@param path string[]
+---@return any|nil
+function M.form_at_path (metadata_sexp, path)
+  local form = metadata_sexp
+  for _, key in ipairs(path) do
+    if not sexpr.is_list(form) then return nil end
+    form = M.child_with_head(form, key)
+  end
+  return form
+end
+
 -- ── line-level primitives ──────────────────────────────────────────
 
 ---@return integer the cursor's 1-based line number
@@ -1026,20 +1041,6 @@ function M.pending_detachment_p (metadata_sexp, parent_sexp,
               or M.forked_by_its_folders_viewparent_p(metadata_sexp))
 end
 
----The form at PATH (heads after the metadata's own) in METADATA_SEXP,
----or nil.
----@param metadata_sexp any
----@param path string[]
----@return any|nil
-local function form_at (metadata_sexp, path)
-  local form = metadata_sexp
-  for _, key in ipairs(path) do
-    if not sexpr.is_list(form) then return nil end
-    form = M.child_with_head(form, key)
-  end
-  return form
-end
-
 ---@param metadata_sexp any
 ---@return boolean does METADATA_SEXP, a member of a folder, name its
 ---folder's viewparent (ancestor generation 2) among the notes forking
@@ -1047,29 +1048,9 @@ end
 ---skg--forked-by-its-folders-viewparent-p.
 function M.forked_by_its_folders_viewparent_p (metadata_sexp)
   return vim.tbl_contains(
-    M.arguments(form_at(metadata_sexp,
+    M.arguments(M.form_at_path(metadata_sexp,
                       { 'view', 'rels', 'forks', 'in', 'ancestors' })),
     '2')
-end
-
----@param metadata_sexp any
----@return boolean do METADATA_SEXP's birth facts name '(forks out 2)'
----and no '(forks in 2)': is it a member of a forks folder that forks
----the folder's viewparent, which does not fork it? Mirrors
----skg--born-only-forking-its-folders-viewparent-p.
-function M.born_only_forking_its_folders_viewparent_p (metadata_sexp)
-  local birth = form_at(metadata_sexp, { 'view', 'birth' })
-  local function born_of (side)
-    if not birth then return false end
-    for i = 2, #birth do
-      local fact = birth[i]
-      if M.head_name(fact) == 'forks'
-         and vim.deep_equal(M.arguments(fact), { side, '2' }) then
-        return true end
-    end
-    return false
-  end
-  return born_of('out') and not born_of('in')
 end
 
 ---@param metadata_sexp any
