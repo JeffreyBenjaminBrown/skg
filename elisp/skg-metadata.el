@@ -462,6 +462,18 @@ headline levels by their stars, so it works in any buffer."
           (push nil ancestor-starts)))
       (nreverse ancestor-starts))))
 
+(defun skg--folder-ancestor-starts-on-line ()
+  "Where the folders among the two nearest ancestor headlines of the
+headline on the line at point begin: the folders whose herald reads
+that headline's metadata."
+  (save-excursion
+    (seq-filter
+     (lambda (ancestor-start)
+       (and ancestor-start
+            (progn (goto-char ancestor-start)
+                   (skg--folder-atom (skg--metadata-sexp-at-point-or-nil)))))
+     (skg--ancestor-headline-starts-on-line 2))))
+
 (defun skg--headline-level-on-line ()
   "The number of stars of the headline on the line at point, or nil
 when the line is no headline: a headline is stars and then a space or

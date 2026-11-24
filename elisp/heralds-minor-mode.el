@@ -277,13 +277,9 @@ enclosing the one at POS, since a folder's herald depends on its
 members and on their children."
   (save-excursion
     (goto-char pos)
-    (dolist (ancestor-start (skg--ancestor-headline-starts-on-line 2))
-      (when ancestor-start
-        (goto-char ancestor-start)
-        (when (skg--folder-atom (skg--metadata-sexp-at-point-or-nil))
-          (heralds-clear-overlays-in-region (line-beginning-position)
-                                            (line-end-position))
-          (heralds-apply-to-line))))))
+    (dolist (folder-start (skg--folder-ancestor-starts-on-line))
+      (goto-char folder-start)
+      (heralds-reapply-to-line))))
 
 (defun heralds-apply-to-line ()
   "On the current line, lens only the first (skg ...) occurrence.
@@ -306,6 +302,13 @@ Creates one overlay (at most), tagged with the property `heralds'."
                   (overlay-put ov 'display heralds)
                   (overlay-put ov 'heralds t)
                   (overlay-put ov 'evaporate t))))))))))
+
+(defun heralds-reapply-to-line ()
+  "Redraw the heralds of the current line: delete its herald overlays,
+then `heralds-apply-to-line'."
+  (heralds-clear-overlays-in-region (line-beginning-position)
+                                    (line-end-position))
+  (heralds-apply-to-line))
 
 (defun heralds-clear-overlays ()
   "Remove all heralds overlays from buffer, orphans among them (see

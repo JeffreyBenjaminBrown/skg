@@ -216,21 +216,8 @@ its parent and grandparent (`skg--pending-detachment-at-point-p')."
           (puthash descendant-start t reherald-starts)))
       (maphash (lambda (reherald-start _)
                  (goto-char reherald-start)
-                 (heralds-clear-overlays-in-region
-                  (line-beginning-position) (line-end-position))
-                 (heralds-apply-to-line))
+                 (heralds-reapply-to-line))
                reherald-starts))))
-
-(defun skg--folder-ancestor-starts-on-line ()
-  "Where the folders among the two nearest ancestor headlines of the
-headline on the line at point begin."
-  (save-excursion
-    (cl-remove-if-not
-     (lambda (ancestor-start)
-       (and ancestor-start
-            (progn (goto-char ancestor-start)
-                   (skg--folder-atom (skg--metadata-sexp-at-point-or-nil)))))
-     (skg--ancestor-headline-starts-on-line 2))))
 
 (defun skg--children-and-grandchildren-starts-on-line ()
   "Where the headlines one or two levels below the headline on the line
