@@ -91,6 +91,25 @@
 *** 'flag_hidden_by_the_note_above_its_member_as_such' ('viewnodestats.rs')
     The last inline stage of 'set_herald_strings_in_viewnode'; the
     bare 3 is 'GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH'.
+** Server3 round (2026-11-24)
+*** The viewnode stats are four files
+    'refresh/viewnodestats.rs' (1028 lines, now 279) keeps the walk
+    and what every part reads (whether an occurrence stands as a
+    member and in which forks-folder roles, its parent's kind, the
+    relRepo gate, 'cycle', 'omittedBody'). Under
+    'refresh/viewnodestats/': 'relationship_heralds.rs' (birth facts,
+    ancestor flags, the user's-graph facts), 'relRepo.rs' and
+    'home_voice.rs' (attribution, home skgrepo boundary), each with
+    its tests. Code lines unchanged; the file logs nothing.
+*** The goal's graph queries are two files
+    'refresh/goal/users_graph.rs' ('what_the_member_shows',
+    'owned_notes_containing', 'ContainsAfterSave',
+    'is_a_note_of_the_users_graph', 'integrated_elsewhere') and
+    'refresh/goal/forks_folder.rs' (the note of a member as such, the
+    forks folder's members, what the compound folders hold), out of
+    'refresh/goal.rs' (913 lines, now 579), which keeps the goals and
+    'resolve_all'. Importers name the new modules; four glossary notes
+    citing a moved function were changed and exported.
 * Candidates left, best first
 ** 'relation_sexp' and 'side_sexp' take a bare 'bool' for 'usersGraph'
    Four call sites in 'herald_tokens.rs' pass 'false'. Only the
@@ -114,6 +133,15 @@
    One match from metadata path to sentence, mostly literal text. It is
    long but flat; splitting it would scatter what a reader wants in one
    place. Leave it.
+** The save and the nodeMerge import the refresh's goal queries
+   'from_text/' (visibility inference, hide report, lowering) and
+   'nodeMerge/' import 'refresh::goal::users_graph' and
+   'refresh::goal::forks_folder'. They are graph queries (what the
+   user's graph holds, who stands in a forks folder) more than goals;
+   they could live beside 'dbs/in_rust_graph/mirrors.rs', which they
+   build on, so the save would not reach into the refresh. A layering
+   choice, so Jeff's; the move itself is mechanical (about twenty
+   imports, five comments, four glossary notes).
 ** The herald rule-table retirement
    'TODO/problems.org', "Herald rule-table retirement remains separate":
    a feature change to the protocol, not a refactor.

@@ -89,6 +89,14 @@
 *** 'search_choice_from_request' imports at the top of its file
     ('telescope/text_release.rs'), as do 'receipt.rs' and the other
     files of inline paths ('server-serve-and-handlers.org').
+** Server3 round (2026-11-24)
+*** A section's known members are collected once
+    'compose_ordered' builds them per section, lends them to
+    'prepend_and_anchored_runs' and hands them to
+    'splice_section_runs', which adds to them as before
+    ('telescope/compose.rs').
+*** No in-function 'use' is left in 'telescope/text_release.rs'
+    The brief named one; an earlier round had already moved it.
 * Candidates left, best first
 ** Split 'acquirer_after_nodeMerge'
    'nodeMerge/nodeMergeInstructionTriple.rs', about ninety lines: one
@@ -112,11 +120,6 @@
    If that dependency matters, those builders could go back to the
    handlers and the rules stay. Safe; small; only worth it if a
    layering rule is wanted.
-** A section's known members are collected twice
-   'prepend_and_anchored_runs' and 'splice_section_runs'
-   ('telescope/compose.rs') each build the resolved set of the compose
-   so far. One set, built in 'compose_ordered' and cloned into
-   'seen', would do. Tiny gain; safe.
 ** 'metadata_canon.rs' is a test helper in the library
    About fifty test files import it from 'skg::metadata_canon'. Moving
    it under 'test_utils/' says what it is, but touches every one of

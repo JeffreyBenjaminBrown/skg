@@ -107,6 +107,13 @@
    It named 'update_fs_from_saveinstructions' and 'apply_definenodes',
    and said a move deletes the old file itself; its note now says what
    the comment in 'prepare_fs_update' says.
+** The contains-removal step names its three sets (server3 round, 2026-11-24)
+   'children_the_save_removes', 'hides_of_children_contained_again'
+   and 'members_hidden_by_the_removals'
+   ('resolve_visibility/contains_removals.rs'), each pure, called
+   where its block stood in 'infer_hides_from_contains_removals'.
+** A save's answers to its confirmations are one 'SaveApprovals' (server3 round)
+   See 'server-serve-and-handlers.org'.
 * Candidates left, best first
 ** The forkee and forker steps' 'drawn_before'
    'resolve_forkee_visibility' and 'resolve_forker_visibility' still
@@ -132,7 +139,10 @@
 ** 'hide_report_lines' (157 lines, 'server/from_text/hide_report.rs')
    The "Hides nothing" reasoning for one removed child could be its own
    function, but it reads a dozen locals and closures; worth it only
-   when someone next changes that report.
+   when someone next changes that report. The server3 round left it,
+   and the relRepo choice above, for want of a reason to change either
+   beside the proof (an old-versus-new comparison of the text over
+   generated saves) a split would need.
 ** 'prepare_fs_update' ignores its 'skgrepo_moves'
    'server/save.rs': the parameter is dropped with 'let _ =', and a
    comment says why moves need no file work. Removing it reaches the

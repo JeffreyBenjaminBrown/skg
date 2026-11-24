@@ -83,6 +83,13 @@
 ** 'tests/mutation_gate.rs' projects through its 'From' impl
    Its private 'complete_from_rust' is gone (93d9881b5;
    'rust-tests.org' records it).
+** Startup and the rebuild record the load's violations alike (server3 round, 2026-11-24)
+   'record_load_violations_then_list_all' ('server/dbs/init.rs')
+   records the files' telescope violations in the graph and returns
+   them with the graph's own warnings, sorted, for the report; both
+   'initialize_dbs' and the rebuild handler's
+   'validated_graph_from_skg_files' call it. What each does when the
+   report cannot be written stays in each.
 * Candidates left, best first
 ** Change facts and processed requests only on kinds that carry them
    'Viewnode::change_facts' and 'processed_request' are documented as

@@ -75,6 +75,17 @@
    'std::io::Result' and 'std::io::ErrorKind', a common idiom, left.
 ** The diff view's commit is 'server/diff_view/commit.rs' (server2 round)
    See 'server-diff-view-and-git.org'.
+** A save's answers to its confirmations are one 'SaveApprovals' (server3 round, 2026-11-24)
+   The fork approval, clone skgrepos, approved hoists, review of
+   strandeds and choice of where deletes strip
+   ('save_buffer.rs'), read by 'save_approvals_from_request' (the five
+   readers, in their old order, now private to 'save_buffer/request.rs')
+   and passed as one argument through both '_with_approvals' entry
+   points. 'DeleteFrom' defaults to 'NotChosen'. The tests calling the
+   entry points pass the same values in a 'SaveApprovals'. What is
+   left of the pipeline's arguments: 'server-longest-functions.org'.
+** Startup and the rebuild share 'record_load_violations_then_list_all' (server3 round)
+   See 'server-types-and-dbs.org'.
 * Candidates left, best first
 ** Done: split 'update_from_and_rerender_buffer_with_approvals_or_preview'
    Six of its steps are functions of their own, in place and in order;

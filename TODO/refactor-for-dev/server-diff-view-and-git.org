@@ -86,6 +86,15 @@
    rerender. The check's two error logs name
    'target : "skg::serve::handlers::stage_and_commit"'. Two docs and
    two tests' imports follow.
+** Server3 round (2026-11-24)
+*** A file's text at HEAD and in the index is read by 'blob_text_if_utf8'
+    The tail 'get_file_content_at_head' and '_at_index' shared
+    ('read_gitrepo.rs').
+*** 'read_skgrepo_from_tree' names its stages
+    'tree_to_read' (the tree asked for, or HEAD's) and
+    'sections_and_retired_keys_in_tree' (the walk), in
+    'git_snapshot.rs'; every message kept its text, and the walk's
+    parse error still wins over its git error.
 * Candidates left, best first
 ** 'commit_nodes' could take the 'CommitChoice' instead of four of its parts
    Nine parameters, four of them fields of one 'CommitChoice'. But
@@ -93,18 +102,11 @@
    going in and left out, which a 'CommitChoice' cannot say (its
    'left_out' is derived), so the test would have to change: needs
    Jeff.
-** Stages for 'read_skgrepo_from_tree' ('git_snapshot.rs')
-   About 65 lines: open the gitrepo, resolve the tree, walk it
-   collecting sections and retired keys, refuse. The tree's resolution
-   and the walk could be named. Messages must stay word for word,
-   including the one marked '?' below. An hour.
 ** Two wordings of "the skgrepo is not in a git repository"
    'changed_skg_paths_by_stem' and 'prepare_commits' say "skgrepo X:
    it is not in a git repository", 'gitrepo_of_skgrepo' "skgrepo X is
    not in a git repository". One helper needs one wording: a message
    change, so Jeff's.
-** 'get_file_content_at_head' and '_at_index' share a tail ('read_gitrepo.rs')
-   Each turns a blob into 'Option<String>' the same way. Trivial.
 ** Inline 'relationships_to_viewparent' ('processed_requests.rs')
    It only unwraps 'relationship_keys_to_viewparent', whose Option
    exists for '?'. Trivial.

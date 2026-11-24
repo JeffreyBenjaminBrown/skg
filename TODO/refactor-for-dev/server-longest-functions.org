@@ -60,6 +60,16 @@
    last inline stage). Several functions changed file: the metadata
    parser's two are in 'server/from_text/buffer_to_viewnodes/', the
    visibility steps in 'resolve_visibility/'.
+** The server3 round (2026-11-24)
+   A third pass over 'server/' took, from "left" below: the save's
+   approvals as one struct ('SaveApprovals'), the startup and rebuild
+   copies of the violation recording, the rest of
+   'infer_hides_from_contains_removals', and the two longest files not
+   yet looked at ('refresh/viewnodestats.rs', 'refresh/goal.rs'), each
+   split by what its parts compute; see the entries below. It also
+   took small ones from the other handoff files
+   ('server-diff-view-and-git.org', 'server-telescope-and-the-rest.org').
+   No function was measured again.
 * The measured list
   Lines before; after, for the ones split.
 ** 333 'update_from_and_rerender_buffer_with_approvals_or_preview': seam, done in part (now 220)
@@ -158,12 +168,14 @@
    (what the telescope check reads) and 'identities_the_save_writes'
    ('PreparedSave::final_write_identities'). What is left is the
    preparation of both phases, each step a call with its '?'.
-** 95 'infer_hides_from_contains_removals': seam, done (third round; now 79)
-   'server/from_text/local_fieldintent_collection/resolve_visibility.rs'.
+** 95 'infer_hides_from_contains_removals': seam, done (third round, server3 round; now 34)
+   'resolve_visibility/contains_removals.rs'.
    'forks_folder_members_with_their_content' lists the members of the
-   hider's forks folder with their content. The 'removed' and
-   'inferred_unhides' blocks are units too, but each reads the 'key'
-   closure and four or five locals; see "left".
+   hider's forks folder with their content. The server3 round named
+   the loop body's three sets, each pure and rebuilding 'key' from
+   the graph: 'children_the_save_removes',
+   'hides_of_children_contained_again' and
+   'members_hidden_by_the_removals'.
 ** 94 'resolve_link': seam, done (third round; now 46)
    'server/import_md_and_org/resolve.rs'. 'link_path_and_search'
    splits and decodes what a link names (an undecodable path is its
@@ -328,38 +340,38 @@
 ** 70 'request_token_problems', 69 'expand_relRepo_subtree': not read
    'edited_compact_view.py', 'outline_words.py'.
 * Left, best first
-** The save request's eleven fields as one struct
-   'save_buffer.rs'. 'handle_save_buffer_request' (94 lines) still reads
-   eleven request fields into locals and passes them on; one struct
-   would also shorten the pipeline's seventeen arguments, but touches
-   every test that calls the '_with_approvals' entry points. Medium.
+** The rest of the save request's fields as values
+   'save_buffer.rs'. The server3 round made the five answers to the
+   confirmations one 'SaveApprovals'; the pipeline still takes twelve
+   arguments. The envelope's three (the buffer, its baseline, the
+   other views) could travel as the 'SaveRequestEnvelope' they come
+   from, but the test entry points pass a hand-written buffer and an
+   empty baseline, so each such test would build an envelope. And
+   'update_from_and_rerender_buffer' (test-only) still takes the fork
+   approval and clone skgrepos bare, though five shims in
+   'server/test_utils.rs' pass them through; taking a 'SaveApprovals'
+   would touch those shims and their callers. Small gain each; mechanical.
 ** The functions measured but not read
    Seven in the server of 73 to 79 lines (fourth round), four in the
    clients ('skg--import-md-and-org-send' and Neovim's three), two
    in the AI reader (each "not read" above). Read each before
    splitting; at this length, several will be flat or already named
    calls.
-** 'resolve_forker_visibility' (85 lines) and the rest of 'infer_hides_from_contains_removals' (79)
-   'resolve_visibility/forker.rs', 'contains_removals.rs'. The loop bodies have units ('drawn_before',
-   'inferred_hides' in the first; 'removed', 'inferred_unhides' in the
-   second), but each reads the 'key' closure (a gnid to its pid by the
-   graph) and four to six locals, so a split adds long argument lists.
-   A function taking 'graph' would rebuild 'key' itself. Pure, so
-   safe; worth it only with names that say what each set is, as the
-   comments there do. An hour.
+** 'resolve_forker_visibility' (85 lines)
+   'resolve_visibility/forker.rs'. The server3 round split its twin
+   in 'contains_removals.rs' and left this one: of its units only
+   'drawn_before' (with 'shown_before') is pure, and it reads eight
+   values (graph, config, restriction, 'is_diff_view', both notes from
+   disk, the note's hides and the forker's contains); 'inferred_hides'
+   adds a forkee to the note as it goes. Name 'drawn_before' alone,
+   if anyone, and only beside the forkee step's own (see
+   'server-from_text-and-save.org', "drawn_before"). Half an hour.
 ** 'change_report_lines' (130 lines, 'tools/skg-for-ai/save.py')
    Each kind of change is a loop that appends its lines; its closures
    over 'edited', 'original' and the handle maps would have to become
    a small class (or arguments) for the loops to be functions. The
    lines are the tool's output, read by agents as their manual: they
    must stay byte for byte, and the order of kinds too. Medium.
-** Startup and the rebuild record telescope violations alike
-   'initialize_dbs' ('server/dbs/init.rs') and
-   'validated_graph_from_skg_files' (the rebuild's) both record the
-   load violations in the graph, append them to the graph's warnings
-   and sort those the same way before the report. One function could
-   do those three steps; the report's failure stays different (startup
-   warns, the rebuild fails). Small, safe.
 ** The rest of 'update_from_and_rerender_buffer_with_approvals_or_preview' (220 lines)
    'save_buffer.rs'. Still the longest, but what is left is the
    sequence itself: each step a call, a 'ControlFlow' match or a
@@ -369,6 +381,9 @@
    ('TODO/problems.org', "The save handler's checks depend on their
    position in it"); extract in place, never reorder.
 ** 'hide_report_lines' and 'apply_sticky_relRepos_in_graph_with_prospective_homes'
+   The server3 round left both: each wants an old-versus-new
+   comparison over generated inputs to prove its text unchanged, and
+   neither was being changed for another reason.
    Both are long because their units share closures over many locals.
    Turning the closures into a small struct with methods ('label',
    'visible_members' for the first; 'home_of', 'default_floor_for',
@@ -382,8 +397,12 @@
    'save_buffer.rs' (940), 'refresh/goal.rs' (913), 'heralds.rs'
    (866). 'visit.rs', 'obsidian/export.rs', 'resolve_visibility.rs'
    and 'parse_metadata_sexp.rs' were split or shed parts this round
-   or earlier today. 'viewnodestats.rs' and 'goal.rs' were not looked
-   at for seams.
+   or earlier today. The server3 round split 'viewnodestats.rs' (now
+   279, with 'viewnodestats/relationship_heralds.rs', 'relRepo.rs' and
+   'home_voice.rs') and 'goal.rs' (now 579, with 'goal/users_graph.rs'
+   and 'goal/forks_folder.rs'). 'viewnode.rs', 'herald_descriptions.rs'
+   and 'heralds.rs' are long by their tables and types; not read for
+   seams.
 * Is this vein worked out? Nearly.
   After four rounds, every function of the server, the clients and the
   AI reader longer than about 80 lines has been read. Each one still
