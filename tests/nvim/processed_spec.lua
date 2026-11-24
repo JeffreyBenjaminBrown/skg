@@ -1,8 +1,10 @@
--- Coverage for skg.processed (the processed gestures) and the
--- processed summary a save of a diff-view buffer shows.
+-- Coverage for skg.processed (the processed gestures), the processed
+-- summary a save of a diff-view buffer shows, and the motions between
+-- changes (skg.diff_view_motions).
 -- Mirrors tests/elisp/test-skg-processed.el.
 
 local change_facts = require('skg.change_facts')
+local diff_view_motions = require('skg.diff_view_motions')
 local metadata = require('skg.metadata')
 local picker = require('skg.picker')
 local processed = require('skg.processed')
@@ -602,29 +604,29 @@ describe('skg.processed moving between headlines with change facts', function ()
      function ()
     assert.are.same({ 2, 4, 6, 'No further change' },
       goto_changes(headlines_with_change_facts, 1,
-                   processed.diffView_goto_next_change, 4))
+                   diff_view_motions.diffView_goto_next_change, 4))
     assert.are.same({ 2, 6, 'No further unprocessed change' },
       goto_changes(headlines_with_change_facts, 1,
-                   processed.diffView_goto_next_unprocessed_change, 3))
+                   diff_view_motions.diffView_goto_next_unprocessed_change, 3))
     assert.are.same({ 4, 'No further processed change' },
       goto_changes(headlines_with_change_facts, 1,
-                   processed.diffView_goto_next_processed_change, 2))
+                   diff_view_motions.diffView_goto_next_processed_change, 2))
     assert.are.same({ 6, 4, 2, 'No earlier change' },
       goto_changes(headlines_with_change_facts, 7,
-                   processed.diffView_goto_previous_change, 4))
+                   diff_view_motions.diffView_goto_previous_change, 4))
     assert.are.same({ 6, 2, 'No earlier unprocessed change' },
       goto_changes(headlines_with_change_facts, 7,
-                   processed.diffView_goto_previous_unprocessed_change, 3))
+                   diff_view_motions.diffView_goto_previous_unprocessed_change, 3))
     assert.are.same({ 4, 'No earlier processed change' },
       goto_changes(headlines_with_change_facts, 7,
-                   processed.diffView_goto_previous_processed_change, 2))
+                   diff_view_motions.diffView_goto_previous_processed_change, 2))
     -- From the middle, each direction starts at the cursor.
     assert.are.same({ 2 },
       goto_changes(headlines_with_change_facts, 3,
-                   processed.diffView_goto_previous_change, 1))
+                   diff_view_motions.diffView_goto_previous_change, 1))
     assert.are.same({ 6 },
       goto_changes(headlines_with_change_facts, 3,
-                   processed.diffView_goto_next_unprocessed_change, 1))
+                   diff_view_motions.diffView_goto_next_unprocessed_change, 1))
   end)
 
   it('finds no change where no headline carries a leaves fact',
@@ -632,7 +634,7 @@ describe('skg.processed moving between headlines with change facts', function ()
     assert.are.same({ 'No further change' },
       goto_changes({ '* (skg node (gnid r) (skgRepos (nodeRepo main))) r',
                      '** (skg node (gnid a) (skgRepos (nodeRepo main))) a' }, 1,
-                   processed.diffView_goto_next_change, 1))
+                   diff_view_motions.diffView_goto_next_change, 1))
   end)
 
   it('binds the six commands under <localleader>rn and rp', function ()
@@ -653,9 +655,9 @@ describe('skg.processed moving between headlines with change facts', function ()
     for lhs, names in pairs(expected) do
       assert.are.equal(names[1], by_lhs[lhs], lhs)
       local spec = keymaps.commands[names[1]]
-      assert.are.equal('skg.processed', spec.module, lhs)
+      assert.are.equal('skg.diff_view_motions', spec.module, lhs)
       assert.are.equal(names[2], spec.fn, lhs)
-      assert.is_function(processed[spec.fn], lhs)
+      assert.is_function(diff_view_motions[spec.fn], lhs)
     end
   end)
 
@@ -713,7 +715,7 @@ describe('skg.processed moving between headlines with change facts', function ()
     vim.api.nvim_set_current_buf(buf)
     local visited = {}
     for line_number = 1, #lines do
-      if processed.diffView_change_start_on_line(line_number, nil, anywhere) then
+      if diff_view_motions.diffView_change_start_on_line(line_number, nil, anywhere) then
         table.insert(visited, line_number) end
     end
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -741,7 +743,7 @@ describe('skg.processed moving between headlines with change facts', function ()
     local ok, err = pcall(function ()
       for _, line_number in ipairs(skipped) do
         local sexp = metadata.metadata_sexp_at_line_or_nil(line_number)
-        assert.is_true(processed.diffView_change_of_other_files_p(line_number, sexp))
+        assert.is_true(diff_view_motions.diffView_change_of_other_files_p(line_number, sexp))
         local gnid = lines[line_number]:match('%(gnid ([^)]+)%)')
         local objects = change_facts.processed_leaves(sexp).objects
         local folder_line = metadata.parent_line(line_number)
@@ -783,13 +785,13 @@ describe('skg.processed moving between headlines with change facts', function ()
      function ()
     local lines = complete_diff_view
     assert.are.same({ 2, 11, 12, 15, 17, 20, 22, 'No further change' },
-      goto_changes(lines, 1, processed.diffView_goto_next_change, 8))
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change, 8))
     assert.are.same({ 2, 4, 7, 9, 11, 12, 15, 17, 20, 22, 'No further change' },
-      goto_changes(lines, 1, processed.diffView_goto_next_change_anywhere, 11))
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change_anywhere, 11))
     assert.are.same({ 22, 20, 17, 15, 12, 11, 2, 1 },
-      goto_changes(lines, 25, processed.diffView_goto_previous_change, 8))
+      goto_changes(lines, 25, diff_view_motions.diffView_goto_previous_change, 8))
     assert.are.same({ 22, 20, 17, 15 },
-      goto_changes(lines, 25, processed.diffView_goto_previous_change_anywhere, 4))
+      goto_changes(lines, 25, diff_view_motions.diffView_goto_previous_change_anywhere, 4))
   end)
 
   it('reaches every change of a view extended to every change (Jeff)',
@@ -813,22 +815,22 @@ describe('skg.processed moving between headlines with change facts', function ()
       '** (skg forksFolder)',
       '*** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) e' }
     assert.are.same({ 3, 5, 8, 'No further change' },
-      goto_changes(lines, 1, processed.diffView_goto_next_change, 4))
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change, 4))
     assert.are.same({ 3, 5, 6, 8 },
-      goto_changes(lines, 1, processed.diffView_goto_next_change_anywhere, 4))
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change_anywhere, 4))
   end)
 
   it('names the capital key when only skipped changes are left', function ()
     local lines = { unpack(complete_diff_view, 1, 9) }
     assert.are.same({ 'No further change but ☮ ones in "(other files)" folders; <localleader>rnC visits them' },
-      goto_changes(lines, 3, processed.diffView_goto_next_change, 1))
+      goto_changes(lines, 3, diff_view_motions.diffView_goto_next_change, 1))
     assert.are.same({ 'No further unprocessed change but ☮ ones in "(other files)" folders; <localleader>rnU visits them' },
-      goto_changes(lines, 3, processed.diffView_goto_next_unprocessed_change, 1))
+      goto_changes(lines, 3, diff_view_motions.diffView_goto_next_unprocessed_change, 1))
     assert.are.same({ 'No further processed change' },
-      goto_changes(lines, 3, processed.diffView_goto_next_processed_change, 1))
+      goto_changes(lines, 3, diff_view_motions.diffView_goto_next_processed_change, 1))
     assert.are.same({ 'No earlier change but ☮ ones in "(other files)" folders; <localleader>rpC visits them' },
       goto_changes({ lines[3], lines[4], '' }, 3,
-                   processed.diffView_goto_previous_change, 1))
+                   diff_view_motions.diffView_goto_previous_change, 1))
   end)
 
   it("lists as other files' folders exactly those labelled so", function ()
@@ -860,9 +862,9 @@ describe('skg.processed moving between headlines with change facts', function ()
     for lhs, fn in pairs(expected) do
       local spec = keymaps.commands[by_lhs[lhs]]
       assert.is_not_nil(spec, lhs)
-      assert.are.equal('skg.processed', spec.module, lhs)
+      assert.are.equal('skg.diff_view_motions', spec.module, lhs)
       assert.are.equal(fn, spec.fn, lhs)
-      assert.is_function(processed[spec.fn], lhs)
+      assert.is_function(diff_view_motions[spec.fn], lhs)
     end
   end)
 
@@ -904,7 +906,7 @@ describe('a forks-folder member born only of forking its viewparent', function (
   it('names (forks out 2) and no (forks in 2) among its birth facts',
      function ()
     local function born_only (text)
-      return processed.born_only_forking_its_folders_viewparent_p(
+      return diff_view_motions.born_only_forking_its_folders_viewparent_p(
         sexpr.read(text))
     end
     assert.is_true(born_only(

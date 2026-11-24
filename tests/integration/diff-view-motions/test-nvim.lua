@@ -21,7 +21,7 @@ vim.notify = function (msg) table.insert(notified, tostring(msg)) end
 
 local change_facts = require('skg.change_facts')
 local metadata = require('skg.metadata')
-local processed = require('skg.processed')
+local diff_view_motions = require('skg.diff_view_motions')
 
 ---@return integer|nil the "all changes" buffer
 local function all_changes_buffer ()
@@ -34,11 +34,11 @@ end
 ---change facts when ANYWHERE, and otherwise the plain motion's. Walks
 ---by the commands themselves, from the top.
 local function visited_lines (anywhere)
-  local command = anywhere and processed.diffView_goto_next_change_anywhere
-                            or processed.diffView_goto_next_change
+  local command = anywhere and diff_view_motions.diffView_goto_next_change_anywhere
+                            or diff_view_motions.diffView_goto_next_change
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   local visited = {}
-  if processed.diffView_change_start_on_line(1, nil, anywhere) then
+  if diff_view_motions.diffView_change_start_on_line(1, nil, anywhere) then
     table.insert(visited, 1) end
   while true do
     local before = vim.api.nvim_win_get_cursor(0)[1]
@@ -64,7 +64,7 @@ local function check_skipped_changes_are_drawn_editable (visited, all)
     if not is_visited[line_number] then
       table.insert(skipped, line_number)
       local sexp = metadata.metadata_sexp_at_line_or_nil(line_number)
-      T.check(processed.diffView_change_of_other_files_p(line_number, sexp),
+      T.check(diff_view_motions.diffView_change_of_other_files_p(line_number, sexp),
               'skipped line ' .. line_number .. ' is a ☮ member of an (other files) folder')
       local gnid = lines[line_number]:match('%(gnid ([^)]+)%)')
       local objects = change_facts.processed_leaves(sexp).objects

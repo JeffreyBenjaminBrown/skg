@@ -111,7 +111,8 @@ names the module and function).
 - diff_view.lua -- '<localleader>vd': open the diff view's buffers
 - extend_diff_view.lua -- '<localleader>ru': extend a diff-view buffer to every change
 - change_facts.lua -- what a headline's '(diff ...)' says changed, and whether processed
-- processed.lua -- mark changes processed; jump between changes
+- processed.lua -- mark changes processed
+- diff_view_motions.lua -- '<localleader>rn'/'rp': jump between changes
 - restore_requests.lua -- ask the next save to restore what a change removed
 - stage_and_commit.lua -- '<localleader>rc'/'rC': git-commit changed nodes
 *** Import and export
