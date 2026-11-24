@@ -75,6 +75,7 @@ names the module and function).
 *** The view buffer and what it draws
 - buffer.lua -- the view buffer: opening, setup, baseline, closing
 - heralds.lua -- the colored tokens drawn in place of metadata; '<localleader>vh'
+- heralds_relationships.lua -- render the relationship heralds and property counts
 - herald_rules.lua -- fetch and cache the server's herald rules and skgrepo labels
 - describe_heralds.lua -- '<localleader>v?': what this headline's heralds mean
 - link_annotations.lua -- broken links; '<localleader>vL' skgrepo suffixes
