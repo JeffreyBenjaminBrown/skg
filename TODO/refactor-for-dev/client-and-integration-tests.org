@@ -42,24 +42,47 @@
    message, exit 1. Six tests had their own copy ('fail',
    'diffView-fail'); 22 inline 'message'/'kill-emacs' pairs in nine
    more became calls. Messages unchanged.
+** 'skg-test-fail' formats as 'message' does ('format-message')
+   Through 'format' it printed a quote straight where the inline
+   '(message "✗ FAIL: ...")' it replaced printed it curved (three
+   'fold-preservation' messages had changed). Batch Emacs curves ' and `
+   in a message's format string; any new failure helper must use
+   'format-message' to keep the printed text.
+** Twelve more Emacs tests dropped their 'test-fail' for 'skg-test-fail'
+   Identical copies; continuation lines re-indented. 'visit-link' (no
+   'test-wait.el'), 'forks-meet' and 'restated-forks-members' (dump the
+   buffer), 'repo-cycling' and 'set-relRepo' (plain "FAIL: ") keep theirs.
+** 'skg-test-fail-at WHERE ...' prints "✗ FAIL [WHERE]: ..."
+   'test-wait.el'. 21 message-and-exit pairs tagged "[phase N]" or
+   "[§20.2a]" call it, in the save_collateral tests, 'save_lock_lifecycle'
+   and 'valid_and_invalid_saves'.
+** Fixtures are backed up, restored and swept by helpers in 'test-lib.sh'
+   'back_up_skg_files DIR NAME...', 'restore_skg_files_from_backups DIR
+   NAME...', 'delete_skg_files_except DIR NAME...' (the UUID files a
+   save made). 14 'run-test.sh'. 'aliases-view-request' removes its
+   generated 'test-node.skg' before restoring. Some progress lines
+   gained words; no failure message changed.
+** 'commit_to_new_gitrepo DIR PATHSPEC...' makes a test's HEAD gitrepo
+   'test-lib.sh'; was 'diff-view''s 'init_and_commit' plus six inline
+   copies (the diff-view, fold and view-magit tests).
+** The save_collateral Lua tests share 'save_collateral_break_cycle/test-helpers.lua'
+   The port of 'test-helpers.el' (headline_structure, headline_titles
+   and their assertions), loaded as 'dofile(...)(T)'.
+** 'test-nvim-lib.lua': 'goto_line_starting_with', 'goto_line_containing', 'line_containing', 'find_skg_content_buffer'
+   Ten copies in the fork, fold and link-visiting tests.
 * Candidates left, best first
-** Back up and restore '.skg' fixtures with two shared helpers
-   15 'run-test.sh' ('aliases-view-request', 'containerward-view-request',
-   'save_collateral_*', 'save_lock_lifecycle', ...) each write a
-   'backup_and_reset_test_data' and 'cleanup_test_data' that copy
-   'NAME.skg' to 'NAME.skg.backup.TIMESTAMP' and back. Two helpers
-   ('back_up_skg_file DIR NAME', 'restore_skg_file_from_backup DIR
-   NAME') would shrink each loop body to a call. Risky in the details:
-   some remove the file when there is no backup, some do not, and the
-   backup and the reset of a file are interleaved in one loop; keep
-   each variant's behaviour, and check the fixture folders are clean
-   ('git status') after each run.
 ** Use 'skg-test-fail' for the remaining failures
-   83 '(kill-emacs 1)' remain. Those after "✗ FAIL [phase N]: ..."
-   would need the phase in the helper (a variant, or a prefix
-   argument); others follow a multi-line message or interleave buffer
-   dumps. 'all-tests.sh' greps 'FAIL' lines into ALL.org, so the
-   printed text must stay the same.
+   50 '(kill-emacs 1)' remain: after two or more messages (a
+   failure line, then metadata or a buffer dump), in 'visit-link' (no
+   'test-wait.el'), and in the per-test 'test-fail' copies listed
+   under Done. A variant that dumps the current buffer ('forks-meet',
+   'restated-forks-members' print "Buffer:\n%s") would take two more.
+   Keep 'format-message' semantics (see Done).
+** An Emacs 'skg-test-pass'
+   Five tests define the same 'test-pass' ("✓ PASS: " and the
+   message, no exit), dozens more inline '(message "✓ PASS: ...")'.
+   Small value unless all move; the Lua 'pass' exits, so the name
+   must not suggest it does.
 ** Make the remaining irregular Emacs prologues use the helpers
    'fork', 'import-md-and-org' and 'view-magit' set the port in other
    shapes; 'link-annotations' sets it unconditionally; 'visit-link'
@@ -76,4 +99,22 @@
    32 copies of a 3-second wait and 28 'helpers.connect_to_fake_server'
    set-ups with the same 'before_each'/'after_each' pair; a helper in
    'tests/nvim/helpers.lua' could own both. Read the specs first: the
-   waits' predicates differ.
+   waits' predicates differ, and so do the 'after_each' bodies
+   ('client_spec' resets the config path, 'delete_references_...'
+   also ends a stream, 'command_families' fakes no server at all).
+   Half a day; the specs run in seconds ('bash/nvim-tests.sh').
+** Lua ports of 'test-helpers.el' still apart
+   'save_collateral_delete_then_edit_under_it/test-nvim.lua' holds the
+   port of 'headline-types-and-titles' (and its format and assert);
+   'save_collateral_break_cycle/test-helpers.lua' could take it, so
+   the Lua module mirrors the whole Emacs file. One copy only, so no
+   duplication; a move for symmetry.
+** More pairs of near-identical Lua locals
+   'verify_view' and 'request_on_line' ('aliases-view-request',
+   'mentionerward-view-request'); 'diffView_all_changes_buffer' (the
+   two fold tests, identical); 'find_all_changes_buffer' (the two
+   'view-magit-*' tests, identical); 'all_changes_buffer' ('diff-view',
+   'diff-view-motions', differently written). Diff each pair first.
+** 'body-fold-preservation' and 'fold-preservation' run-test.sh are one script
+   They differ only in comments and echo lines. Merging needs a shared
+   script both call; small win.
