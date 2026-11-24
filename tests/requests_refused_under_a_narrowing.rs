@@ -107,3 +107,49 @@ fn refused_after (
                 "the refusal says why:\n{}", refusal );
       assert_eq! ( skg_files (f) ?, files_before, "no file changed" );
       Ok (( )) } ) }
+
+/// The two refusals above, whole, each with the parse's warnings
+/// after it in order: r's view under "public", r's line carrying a
+/// processed request (and its title edited), or c's a restore
+/// request, with text on two folder headlines, which the parse
+/// discards, warning of each.
+#[test]
+fn the_refusals_read_in_full_with_their_warnings (
+) -> Result<(), Box<dyn Error>> {
+  let folders_with_text : &str = "** (skg aliasFolder) one\n** (skg forksFolder) two\n";
+  let warnings : Vec<String> = vec! [
+    "Headline text on a aliasFolder is not saved; discarded: \"one\"\n*** one\n- not yet saved\n" . to_string (),
+    "Headline text on a forksFolder is not saved; discarded: \"two\"\n*** two\n- not yet saved\n" . to_string () ];
+  let refusal = |what : &str| -> String { format! (
+    "NOTHING WAS SAVED\n\nValidation errors found in buffer.\n\n** Error 1\n{} requires no skgrepo restriction; the skgrepo restriction is public. Switch it to private, the most private skgrepo, with foreign repos shown, first.\n\n",
+    what ) };
+  for (what, edit) in [
+    ( "A processed request",
+      Box::new ( |opened : &str| edit_line ( opened, "* (skg node (gnid r)", |line|
+        line . replacen ( "(skg ", "(skg (editRequest (processed node)) ", 1 )
+        . replacen ( ") r", ") r edited", 1 )) )
+      as Box<dyn Fn (&str) -> String> ),
+    ( "A restore request",
+      Box::new ( |opened : &str| edit_line (
+        opened, "** (skg node (gnid c)", |_|
+        "** (skg (editRequest restoreRel) node (gnid c) noClaim (diff (rel removed))) c"
+        . to_string () )) ) ] {
+    under_public (
+      &[ ("r", "pid: r\ntitle: r\ncontains:\n- c\n"),
+         ("c", "pid: c\ntitle: c\n") ],
+      &[],
+      |f, public| {
+        let opened : String = open_content_view (f, "r", VIEW, public) ?;
+        let saved : Result<SaveResponse, Box<dyn Error>> = save_under (
+          f, VIEW, &format! ("{}{}", edit (&opened), folders_with_text),
+          public, true, DeleteFrom::NotChosen );
+        match saved {
+          Err (e) => match e . downcast_ref::<SaveError> () {
+            Some (save_error @ SaveError::BufferValidationErrors { warnings : got, .. }) => {
+              assert_eq! ( format_save_error_as_org (save_error), refusal (what) );
+              assert_eq! ( got, &warnings ); },
+            _ => panic! ( "not a validation refusal: {}", e ), },
+          Ok (response) => panic! ( "the save must be refused; errors {:?}",
+                                    response . errors ), }
+        Ok (( )) } ) ?; }
+  Ok (( )) }

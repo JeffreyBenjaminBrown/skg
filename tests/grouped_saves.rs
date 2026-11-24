@@ -6,6 +6,7 @@
 //!   save_rerender_release, mutation_gate, file_io;
 //! - stale and conflicting buffers: save_stale_buffers,
 //!   members_as_such_and_stale_buffers, save_dirty_conflicts;
+//! - the text of each refusal of a save: save_refusals;
 //! - deletes and dangling IDs: delete_strips_references_from_neighbors,
 //!   dangling_reference_renders_unknown_node,
 //!   write_protected_should_not_count_as_donotdelete, orphan_warning;
@@ -73,6 +74,9 @@ mod save_dirty_conflicts;
 
 #[path = "save_stale_buffers.rs"]
 mod save_stale_buffers;
+
+#[path = "save_refusals.rs"]
+mod save_refusals;
 
 #[path = "members_as_such_and_stale_buffers.rs"]
 mod members_as_such_and_stale_buffers;

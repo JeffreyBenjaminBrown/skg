@@ -113,18 +113,32 @@ pub fn save_with_other_views (
   baseline          : Option<&str>,
   clean_other_views : &[&str],
 ) -> Vec<String> {
-  let request : String = format! (
-    "((request . \"save buffer\") (view-id . \"{}\"))",
-    view_id );
   let other_views : String = clean_other_views . iter ()
     . map ( |other| format! ( "((view-id \"{}\") (dirty false))", other ))
     . collect::<Vec<String>> () . join (" ");
+  save_with_other_views_entries (
+    f, views_state, view_id, buffer, baseline, &other_views ) }
+
+/// As 'save_with_other_views', the envelope's '(other-views (...))'
+/// holding 'other_views_entries' as written, dirty ones among them:
+/// every message the save sends, the terminal one last.
+pub fn save_with_other_views_entries (
+  f                   : &mut Fixture,
+  views_state         : &mut ViewsState,
+  view_id             : &str,
+  buffer              : &str,
+  baseline            : Option<&str>,
+  other_views_entries : &str,
+) -> Vec<String> {
+  let request : String = format! (
+    "((request . \"save buffer\") (view-id . \"{}\"))",
+    view_id );
   let envelope : String = format! (
     "((saved-buffer \"{}\"){} (other-views ({})))",
     sexp_string_body (buffer),
     baseline . map ( |text| format! (" (baseline \"{}\")", sexp_string_body (text)) )
       . unwrap_or_default (),
-    other_views );
+    other_views_entries );
   let (mut client_writes, server_reads) : (TcpStream, TcpStream) =
     mk_test_tcp_stream_pair ();
   write! ( client_writes, "Content-Length: {}\r\n\r\n{}",
