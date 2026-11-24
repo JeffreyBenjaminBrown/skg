@@ -67,6 +67,36 @@
    'attribution.rs', 'dependencies_manifest.rs', 'types_disk_home.rs',
    'telescope_invariants.rs', 'strandeds.rs' and the body of
    'owned_skgrepos_config_in_order'.
+** 'mutation_gate.rs' projects through 'From<&GraphnodeInRust>'
+   Its 'complete_from_rust' copied the impl in
+   'server/types/nodes/rust.rs' field for field.
+** Nine async sub-tests are their own bodies, not a call of an '_impl'
+   'forks_folder_empty_persists.rs' (two),
+   'delete_strips_references_from_neighbors.rs' (three),
+   'dangling_reference_renders_unknown_node.rs',
+   'merge/merge_nodes.rs' (three). The '_impl' of a synchronous
+   '#[test]' stays: it is the async body the runner's closure awaits.
+** 'save_from_a_new_connection' saves over a graph read from disk, naming no view
+   'server/test_utils.rs'. Twelve sites (and 'save_and_rerender')
+   read a graph handle, made an empty views state and saved once with
+   '&Err (String::new ())', never using either again. Found by a
+   script that required the three statements adjacent and neither
+   name used elsewhere in the function.
+** The parse tests under 'tests/new/' call 'viewnode_tree_as_written'
+   27 sites in 'extraction.rs', 'uninterpreted2.rs',
+   'add_missing_info.rs', 'lower.rs' spelled it out; in
+   'extraction.rs' the parse goes straight into
+   'nodeInstructions_from_tree' or 'visibility_pairs_from_org'.
+** The six fixture-prep resets use 'reset_then_run_subtest!'
+   'mirror_in_place_of_an_extra_id.rs', 'hides_by_integration.rs',
+   'members_typed_into_a_forks_folder.rs' (two),
+   'forkee_content_named_by_an_extra_id.rs' (two).
+** 'repo_watch.rs' drives the handlers through 'save_handler_helpers.rs'
+   Its fixture, 'open_view' and 'save' were copies; its 'fixture'
+   now returns '(Fixture, RepoWatcherHandle)'. 'rerender_all_views'
+   (also copied in 'save_stale_buffers.rs') moved into the shared
+   file. The watcher's handle now drops (telling it to stop) before
+   the temp folder goes, where it used to drop after.
 * Candidates left, best first
 ** ? Make the printed names of 19 sub-tests match their functions
    'fork.rs', 'move_repo.rs', 'repo_sets.rs',
@@ -83,21 +113,6 @@
    'forks_under_search_hits.rs', two in 'tests/merge/',
    'save/extra_id_revocation.rs''s three, 'partner_folder_warnings.rs''s
    '_impl'.)
-** Let 'reset_then_run_subtest!' take the six fixture-prep resets
-   'mirror_in_place_of_an_extra_id.rs',
-   'forkee_content_named_by_an_extra_id.rs' (two),
-   'hides_by_integration.rs', 'members_typed_into_a_forks_folder.rs'
-   (two) call 'reset_with_fixture_prep' with a closure, then the
-   sub-test. The macro already accepts any reset arguments; the
-   closures span lines, so the gain is only the repeated name. Safe;
-   small.
-** Fold 'extraction.rs''s parse-then-extract preamble
-   'tests/new/local_fieldintent_collection/extraction.rs' (15) and
-   'tests/new/buffer_to_viewnodes/uninterpreted2.rs' (8) each repeat
-   'org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap ()
-   . 0' then 'nodeInstructions_from_tree (...) . unwrap ()'. A local
-   helper per file would cut four lines a test. Safe; read each
-   site, since some go on to use the viewforest.
 ** Share the abbreviation-bearing dummy configs
    'tests/unit/repos.rs', 'heralds.rs' and 'herald_descriptions.rs'
    build skgrepos with abbreviations, so 'skgrepos_config_in_order'
@@ -109,3 +124,45 @@
    Left by 'tests-harness-and-bash.org' too: the skgrepo-set runner
    takes neither the group mutex nor a panic guard. Taking them
    changes how a failing test cleans up, so check it is only that.
+** Move 'server/metadata_canon.rs' under 'server/test_utils/'
+   It is test-only ('server/lib.rs' says so) yet sits among the
+   library's modules. The move is mechanical ('skg::metadata_canon'
+   to 'skg::test_utils::metadata_canon' in 45 test files, '$crate'
+   paths in 'assert_metadata_eq!'), but the live plan
+   'TODO/simplify-refresh/04_plan-tentative_rewrite-refresh.org'
+   names the file by its path four times, and the module header
+   already says what it is for. Left as not clearly worth 45 files
+   of churn; do it beside work that touches the plan anyway.
+** Share 'save_cleanly' between the two narrowing tests
+   'hide_inference_under_a_narrowing.rs' and
+   'fork_merge_delete_under_a_narrowing.rs' have the same body over
+   'git_fixture.rs''s 'save_under', but each reads its own 'VIEW'
+   const, so a shared one takes the view id. Small.
+** 'switch' is copied in 'hidden_nodes.rs' and 'viewnode_id_stability.rs'
+   One line over 'switch_skgrepo_set', with each file's 'VIEW'. Small.
+** 'forked' is copied in 'tests/refresh/substitution.rs' and 'viewnode_merge.rs'
+   A three-node graph; 'tests/refresh/mod.rs' could hold it. Small.
+* Notes for the next agent
+** The tests that follow the 2026-11-24 server types are as simple as they get
+   'DiffChange { node : Some (NodeChange::Existence (..)), rel }' is
+   written out at five sites; a shorter form needs a constructor in
+   'server/types/viewnode/diff.rs', which is server code. No test
+   names 'newly_held' or 'HomeSkgrepoMoveFact'.
+** 'SharedRuntime::legacy_graph' and 'current.graph' in tests
+   'skg_env_from_parts' builds a fresh 'SkgEnv' whose 'current.graph'
+   is the handle's graph at that moment; 'swap_in' stores the new
+   graph into both. They drift only if something stores into the
+   handle while an env built from it lives on. The save shims build
+   an env per call, so they cannot see drift; the long-lived envs
+   ('save_handler_helpers::Fixture', the receipt and delete-preview
+   tests) change only through the handlers or an explicit 'swap_in'
+   ('delete_strips_references_from_neighbors.rs' around line 146).
+   A test that hands a handle to 'update_graph_minus_nodeMerges'
+   and then reads 'env . runtime_snapshot ()' of an older env would
+   read the old graph; none was found.
+** Measuring repeats
+   A five-line window now finds mostly test openings (graph handle,
+   empty views state, then several uses of both), which a helper
+   would not shorten. The script that found the twelve one-save
+   sites is the shape to reuse: match adjacent statements and
+   require the bound names unused elsewhere in the function.
