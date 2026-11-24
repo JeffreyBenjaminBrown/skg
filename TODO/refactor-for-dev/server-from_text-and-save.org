@@ -1,7 +1,10 @@
-* Refactoring for dev: 'server/from_text/', 'server/nodeMerge/', 'server/save.rs'
+* Refactoring for dev: 'server/from_text/', 'server/save.rs', the save handlers
   The territory: everything under 'server/from_text/' and
-  'server/nodeMerge/', plus 'server/from_text.rs', 'server/nodeMerge.rs'
-  and 'server/save.rs'. The focused tests for it are
+  'server/save/', plus 'server/from_text.rs', 'server/save.rs' and the
+  handlers under 'server/serve/handlers/' whose names begin 'save'
+  ('save_buffer.rs' and 'save_buffer/', 'save_staleness.rs',
+  'save_dependencies/'). Earlier rounds also held 'server/nodeMerge/'
+  and 'server/nodeMerge.rs'. The focused tests for it are
   'bash/nextest.sh --lib --test grouped_forks --test grouped_saves
   --test grouped_repos --test grouped_unit' (about a minute warm).
 * Done
@@ -51,6 +54,38 @@
    'apply_sticky_relRepos_to_aliases' ('server/from_text/supplement_from_disk.rs')
    is the alias block of 'apply_sticky_relRepos_in_graph_with_prospective_homes',
    moved unchanged; it shares none of that function's closures.
+** Save-planning comments name the identifiers they cite (2026-11-24)
+   The repo-to-skgrepo renames left comments in 'server/from_text.rs',
+   'from_text/fork.rs' and 'from_text/validate.rs' naming things that
+   no longer exist ('CloneRepoInputs', 'ForkRepoRestricted' and kin);
+   the delete-propagation doc counted four list fields.
+** One function builds a refusal with the parse warnings (2026-11-24)
+   'refusal_with_parse_warnings' ('serve/handlers/save_buffer.rs')
+   replaced eight copies of the boxed 'SaveError::BufferValidationErrors'.
+** The pipeline's doc sits on the function the handler calls (2026-11-24)
+   'update_from_and_rerender_buffer_with_approvals_or_preview' holds the
+   PURPOSE doc; the wrappers 'update_from_and_rerender_buffer' and
+   '_with_approvals' (only tests call them) say what they default.
+   '_with_hoist_approval', a wrapper with one caller, is gone.
+** A pipeline error is worded for the client by one function (2026-11-24)
+   'error_and_warnings_of_pipeline_error' serves the save's and the
+   preview's refusal; only the save logs a non-'SaveError', as before.
+** A save's answers are 'save_buffer/response.rs' (2026-11-24)
+   'SaveResponse', its sexp forms, the confirmations' payloads and the
+   senders moved unchanged; 'save_buffer.rs' is about 940 lines. The
+   senders of a pipeline error stayed, since they log under the
+   handler's tracing target. Tests import 'save_buffer::response::SaveResponse'.
+   (This was also a candidate in 'server-longest-functions.org', "The
+   longest files".)
+** The forkee and forker steps share their unhides (2026-11-24)
+   'unhides_shown_under_member' ('resolve_visibility.rs'). Their
+   'drawn_before' differ and stay apart. The module header no longer
+   says resolution is async and reads disk.
+** A delete's propagation is 'save/delete_propagation.rs' (2026-11-24)
+   'DeleteFrom', 'apply_delete_propagation_cleanup',
+   'restricted_records_naming_deleted_graphnodes' and helpers moved
+   unchanged; the log line keeps 'target: "skg::save"'. The notes of
+   'docs/api-and-formats.org' and 'docs/mirrors.org' follow it.
 * Candidates left, best first
 ** Split 'resolve_visibility.rs' by step
    'server/from_text/local_fieldintent_collection/resolve_visibility.rs'
@@ -66,14 +101,12 @@
    'owned_notes_containing_after_save', 'refusal_to_change_what_a_foreign_note_hides',
    'signals_of_role') become 'pub(super)', and the module header's
    policy text must be divided with the code. Moderate work.
-** The forkee and forker steps are near-duplicates
-   'resolve_forkee_visibility' and 'resolve_forker_visibility' compute
-   'drawn_before', the unhides and the refusal the same way, with
-   differences that matter (where the set-aside folder is subtracted;
-   the forker step adds a fork). A shared helper for the unhides
-   ('visible' and in the member's content, as the hides name them) is
-   small and safe; unifying 'drawn_before' is not, without tests aimed
-   at each difference.
+** The forkee and forker steps' 'drawn_before'
+   'resolve_forkee_visibility' and 'resolve_forker_visibility' still
+   compute 'drawn_before' and the refusal alike, with differences that
+   matter (where the set-aside folder is subtracted; the forker step
+   adds a fork). Unifying them is not safe without tests aimed at each
+   difference. Their unhides are shared now.
 ** The rest of 'apply_sticky_relRepos_in_graph_with_prospective_homes'
    Still about 140 lines. The explicit-relRepo checks (unconfigured,
    not owned, more public than home) are written for relations
@@ -93,6 +126,35 @@
    The "Hides nothing" reasoning for one removed child could be its own
    function, but it reads a dozen locals and closures; worth it only
    when someone next changes that report.
+** 'save_staleness.rs' belongs beside the plan builder
+   'server/serve/handlers/save_staleness.rs' is a planning stage:
+   'from_text.rs' and 'from_text/write_protected_edits.rs' import it,
+   and it imports the parser and extractor of 'from_text/'. So
+   'from_text' depends on 'serve::handlers', backwards. Moving it to
+   'server/from_text/' is a safe move, but three docs cite its path
+   ('api-and-formats.org', 'forks.org', 'glossary.org'; edit their
+   notes through a docs server, 'coding-advice/generated-docs.org'),
+   'repo_watch/reload.rs' cites it in a comment, and it still imports
+   'strip_trailing_whitespace_from_body' from another handler, which
+   would want moving too. Small to moderate work.
+** 'prepare_fs_update' ignores its 'skgrepo_moves'
+   'server/save.rs': the parameter is dropped with 'let _ =', and a
+   comment says why moves need no file work. Removing it reaches the
+   public 'update_fs_from_nodeInstructions' (tests) and
+   'update_graph_minus_nodeMerges_with_hoist_approval' (two handlers
+   outside this part), which take it only to pass it on. Wide, small
+   gain; the comment would move to where moves are decided.
+** 'save.rs' could also shed its search-index write
+   'update_tantivy_from_nodeInstructions' is called by the background
+   writer and 'nodeMerge.rs', not by the save; it belongs nearer
+   'server/dbs/tantivy/'. Its spans ('tantivy_*') are read by
+   'tools/introspect/profile-with-org-report/', whose keys name
+   'save::...' functions (several already stale, e.g.
+   'save::apply_defineNodes'); check that tool before moving. Small.
+** Stale citations outside the code
+   'docs/moving-nodes-across-repos.org' (its "1. FS" headline) cites
+   'server/save.rs::update_fs_from_saveinstructions', which is
+   'update_fs_from_nodeInstructions'. A docs-note edit.
 ** The test-only entry points in 'server/from_text.rs'
    'buffer_to_validated_saveplan' and
    'buffer_to_validated_saveplan_with_fork_skgrepos' are called only by
