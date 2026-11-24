@@ -8,6 +8,11 @@ if a provided feature is in neither that list nor
 'skg--reload-kept-features'. A new file's feature goes in the first.
 New functions must not go in the kept files ('skg-log',
 'skg-buffer', 'skg-keymaps-and-aliases').
+'skg-reload' never re-reads 'skg-reload.el', so an Emacs session
+started before the new file was registered keeps the old list: it
+loads the new file on its first reload but never unloads it again,
+so later edits to it are missed until 'skg-reload.el' is loaded again
+(or Emacs restarts).
 ** Some tests fake the handler map in a shorter shape
 Several Emacs tests build 'skg-response-handler-map' with entries
 shaped '(TYPE . HANDLER)', not the real '(TYPE HANDLER . ONE-SHOT-P)'

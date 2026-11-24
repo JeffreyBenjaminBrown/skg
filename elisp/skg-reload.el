@@ -114,6 +114,12 @@ the old one open beside the one it makes on its next request."
         (setq heralds--skgrepo-labels skgrepo-labels))))
   (message "skg: all modules reloaded"))
 
+;; When you add a feature here: 'skg-reload' never re-reads this file,
+;; so an Emacs session that loaded it before the feature was added
+;; keeps the older list. Its first reload loads the new file, but no
+;; later one unloads it, so later edits to that file are not picked
+;; up. Such a session needs this file loaded again ('load-file') or a
+;; restart.
 (defconst skg--reload-unloaded-features
   '( skg-client
      skg-compare-sexpr
