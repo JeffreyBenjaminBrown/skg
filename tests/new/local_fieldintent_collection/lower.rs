@@ -3,17 +3,13 @@
 /// turns CollectedFieldIntents into ordered NodeIntents plus extracted
 /// signals.
 
-use ego_tree::Tree;
+use crate::parse_helpers::viewforest_as_written;
 use indoc::indoc;
-use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
-use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewnode_tree;
 use skg::from_text::local_fieldintent_collection::lower::{
   lower_collected_fieldIntents, nodeMerge_pairs, LoweringOutput };
 use skg::from_text::local_fieldintent_collection::traverse::collect_instructions_locally;
 use skg::from_text::local_fieldintent_collection::types::{
   CollectedFieldIntents, MemberAsSuch };
-use skg::types::viewnode::{
-  Viewnode };
 use skg::types::misc::{ID, MSV, members_of, members_msv};
 use skg::types::nodes::complete::Graphnode;
 use skg::types::save::{NodeInstruction, SaveNode, DeleteNode};
@@ -22,11 +18,7 @@ use skg::types::tree::forest::ViewForest;
 fn collected_from_org (
   input : &str,
 ) -> CollectedFieldIntents {
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
-  let forest : ViewForest =
-    ViewForest::from_internal_tree (
-      viewforest );
+  let forest : ViewForest = viewforest_as_written (input);
   collect_instructions_locally (
     &forest, &|skgrepo| skgrepo . as_str () == "main" ) . unwrap() }
 

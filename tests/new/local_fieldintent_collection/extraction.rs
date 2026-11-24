@@ -9,9 +9,7 @@ use skg::from_text::buffer_to_viewnodes::add_missing_info::WhatTheParseSupplied;
 use indoc::indoc;
 use ego_tree::Tree;
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
-use skg::from_text::buffer_to_viewnodes::uninterpreted::{
-  org_to_viewnode_tree,
-  org_to_viewforest};
+use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use skg::from_text::local_fieldintent_collection::extract_nonmergeSavePlan_locally;
 use skg::from_text::local_fieldintent_collection::lower::{
   lower_collected_fieldIntents, LoweringOutput, NodeIntent };
@@ -130,10 +128,8 @@ fn test_extract_nonmergeSavePlan_basic() {
             Root 2 body
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(instructions . len(), 3, "Should have 3 instructions");
 
@@ -181,10 +177,8 @@ fn test_extract_nonmergeSavePlan_with_aliases() {
             Content body
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   // Should have 2 instructions: main node and content_child
   // AliasFolder and Alias nodes should not appear in output
@@ -220,10 +214,8 @@ fn test_extract_nonmergeSavePlan_no_aliases() {
             Child body
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(instructions . len(), 2);
 
@@ -249,10 +241,8 @@ fn tombstones_emit_neither_savenode_nor_contains () {
             ** (skg tombstone)
             ** (skg node (gnid active-b) (skgRepos (nodeRepo main))) unrestricted B
         "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions : Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap ();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -279,10 +269,8 @@ fn test_extract_nonmergeSavePlan_multiple_alias_folders() {
             ** (skg node (gnid content1) (skgRepos (nodeRepo main))) content node
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let result : Result<Vec<NodeInstruction>, String> =
-    nodeInstructions_from_tree (viewforest);
+    nodeInstructions_from_tree (viewnode_tree_as_written (input));
 
   assert!(result . is_err());
   // The two folders emit conflicting alias intents for one ID.
@@ -302,10 +290,8 @@ fn test_extract_nonmergeSavePlan_mixed_relations() {
             ** (skg node (gnid unrelated2) (skgRepos (nodeRepo main)) noClaim) another unrelated child
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   // Should have instructions for: root, unrelated1, content1, content2, unrelated2
   // AliasFolder and Alias should be skipped
@@ -329,10 +315,8 @@ fn extraction_preserves_content_and_independent_children (
             ** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -354,10 +338,8 @@ fn extraction_skips_alias_and_id_display_nodes (
             ** (skg node (gnid child) (skgRepos (nodeRepo main))) child
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -384,10 +366,8 @@ fn extraction_collects_forkees_without_hidden_branches (
             **** (skg node (gnid hidden-outside) (skgRepos (nodeRepo main))) hidden outside child
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -424,10 +404,8 @@ fn write_protected_folder_members_save_themselves_but_not_their_recorder (
             *** (skg node (gnid hidden) (skgRepos (nodeRepo main))) hidden
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -563,10 +541,8 @@ fn forkee_hiderel_intent_excludes_non_content_delete_and_ghost_children (
             **** (skg node (gnid delete-me) (skgRepos (nodeRepo main)) (editRequest delete)) delete me
             **** (skg ghost (gnid gone) (skgRepos (nodeRepo main)) noClaim) gone
             "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let intents : Vec<(ID, MemberAsSuchVisibility)> =
-    visibility_pairs_from_tree (viewforest);
+    visibility_pairs_from_org (input);
 
   assert_eq!(
     intents,
@@ -625,10 +601,8 @@ fn intent_layer_preserves_mixed_naive_instruction_shape (
             Doomed body
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -668,10 +642,8 @@ fn split_extraction_passes_preserve_mixed_instruction_shape (
             Doomed body
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -974,10 +946,8 @@ fn idfolder_resident_occurrence_saves_itself_but_is_not_content (
             ** (skg node (gnid real-child) (skgRepos (nodeRepo main))) real child
             "};
 
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(
     instruction_gnids (&instructions),
@@ -1100,10 +1070,8 @@ fn test_extract_nonmergeSavePlan_deep_nesting() {
             ** (skg node (gnid level2b) (skgRepos (nodeRepo main))) level 2b
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(instructions . len(), 5);
 
@@ -1139,7 +1107,7 @@ fn test_parse_mints_a_gnid_for_a_headline_without_one() {
             * node without ID
         "};
   let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
   let gnids : Vec<ID> =
     viewforest . root () . children ()
     . filter_map ( |root| root . value () . occurrence_gnid () . cloned () )
@@ -1169,10 +1137,8 @@ fn test_extract_nonmergeSavePlan_only_aliases() {
             *** (skg alias) alias two
         "};
 
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(instructions . len(), 1); // Only main node
 
@@ -1200,10 +1166,8 @@ fn test_extract_nonmergeSavePlan_complex_scenario() {
             * (skg node (gnid doc2) (skgRepos (nodeRepo main))) Document 2
             ** (skg node (gnid ref_section) (skgRepos (nodeRepo main)) noClaim) Reference Section
         "};
-  let viewforest : Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
   let instructions: Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap();
 
   assert_eq!(instructions . len(), 7); // doc1, section1, subsection1a, section2, section3, doc2, ref_section
 
@@ -1250,10 +1214,8 @@ fn toDelete_member_is_excluded_from_forkees (
             *** (skg node (gnid keep) (skgRepos (nodeRepo main))) keep
             *** (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
         "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions : Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap ();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
     members_msv (&saved_node_by_gnid (&instructions, "forker") . forks),
     MSV::Specified (vec![ID::from ("keep")])); }
@@ -1275,10 +1237,8 @@ fn duplicate_members_of_defining_folders_are_silently_deduplicated (
             *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected) s2
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
         "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions : Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap ();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   let recorder : &Graphnode =
     saved_node_by_gnid (&instructions, "recorder");
   assert_eq!(
@@ -1309,10 +1269,8 @@ fn reordering_forkees_reorders_forks (
             *** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             *** (skg node (gnid b) (skgRepos (nodeRepo main))) b
         "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions : Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap ();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
     members_msv (&saved_node_by_gnid (&instructions, "recorder") . forks),
     MSV::Specified (vec![
@@ -1330,10 +1288,8 @@ fn removing_one_forkee_keeps_the_rest (
             *** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             *** (skg node (gnid c) (skgRepos (nodeRepo main))) c
         "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions : Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap ();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
     members_msv (&saved_node_by_gnid (&instructions, "recorder") . forks),
     MSV::Specified (vec![ID::from ("a"), ID::from ("c")])); }
@@ -1353,10 +1309,8 @@ fn deleting_from_hiddenFolder_emits_no_hide_change (
             ** (skg hiddenFolder)
             *** (skg node (gnid hidden) (skgRepos (nodeRepo main))) hidden
         "};
-  let viewforest : Tree<Viewnode> =
-    viewnode_tree_as_written (input);
   let instructions : Vec<NodeInstruction> =
-    nodeInstructions_from_tree (viewforest) . unwrap ();
+    nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
     saved_node_by_gnid (&instructions, "recorder")
       . hides,

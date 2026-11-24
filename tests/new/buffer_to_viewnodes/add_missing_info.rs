@@ -1,10 +1,9 @@
 // cargo test test_add_missing_info_comprehensive
 
+use crate::parse_helpers::viewnode_tree_as_written;
 use indoc::indoc;
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
-use skg::from_text::buffer_to_viewnodes::uninterpreted::{
-  org_to_viewnode_tree,
-  org_to_viewforest};
+use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use skg::from_text::buffer_to_viewnodes::validate_tree::find_buffer_errors_for_saving;
 use skg::types::errors::BufferValidationError;
 use skg::reset_then_run_subtest;
@@ -277,7 +276,7 @@ async fn test_add_missing_info_logic (
   let after_adding_missing_info : ViewForest =
     org_to_viewforest (with_missing_info, IdResolution::ThroughGraph (&graph_from_config (config) ?)) . unwrap() . 0;
   let expected_viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (without_missing_info, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (without_missing_info);
   assert_eq!(
     tree_forest_root_gnids (&expected_viewforest) . len(),
     1,
@@ -340,7 +339,7 @@ async fn test_skgrepo_inheritance_logic (
   let actual_viewforest : ViewForest =
     org_to_viewforest (input, IdResolution::ThroughGraph (&graph_from_config (config) ?)) . unwrap() . 0;
   let expected_viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (expected, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (expected);
 
   assert!(
     compare_viewnode_trees(

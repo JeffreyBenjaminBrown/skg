@@ -1,5 +1,6 @@
 // cargo test uninterpreted2
 
+use crate::parse_helpers::viewnode_tree_as_written;
 use indoc::indoc;
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewnode_tree;
@@ -27,7 +28,7 @@ fn test_org_to_uninterpreted_nodes2() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
 
   let viewforest_roots: Vec<_> = viewforest . root() . children() . collect();
   assert_eq!(viewforest_roots . len(), 2, "Should have exactly 2 tree roots");
@@ -79,7 +80,7 @@ fn test_org_to_uninterpreted_nodes2_with_metadata() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
 
   // Get tree roots (children of BufferRoot)
   let tree_roots: Vec<_> = viewforest . root() . children() . collect();
@@ -124,7 +125,7 @@ fn test_org_to_uninterpreted_nodes2_default_values() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
 
   let tree_roots: Vec<_> = viewforest . root() . children() . collect();
   assert_eq!(tree_roots . len(), 2);
@@ -169,7 +170,7 @@ fn test_org_to_uninterpreted_nodes2_body_spacing() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
   let tree_roots: Vec<_> = viewforest . root() . children() . collect();
 
   assert_eq!(tree_roots . len(), 2);
@@ -196,7 +197,7 @@ fn test_org_to_uninterpreted_nodes2_indented_star_is_body_text() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
   let tree_roots: Vec<_> = viewforest . root() . children() . collect();
   let root = tree_roots[0] . value();
   let root_children: Vec<_> = tree_roots[0] . children() . collect();
@@ -221,7 +222,7 @@ fn test_org_to_uninterpreted_nodes2_basic_metadata() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
 
   // Get tree roots (children of BufferRoot)
   let tree_roots: Vec<_> = viewforest . root() . children() . collect();
@@ -249,13 +250,13 @@ fn test_org_to_uninterpreted_nodes2_basic_metadata() {
 fn test_org_to_uninterpreted_nodes2_empty_input() {
   let input = "";
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
   // BufferRoot should have no children
   assert_eq!(viewforest . root() . children() . count(), 0);
 
   let input2 = "   \n  \n  ";
   let trees2: Tree<Viewnode> =
-    org_to_viewnode_tree (input2, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input2);
   assert_eq!(trees2 . root() . children() . count(), 0);
 }
 
@@ -269,7 +270,7 @@ fn test_org_to_uninterpreted_nodes2_only_text() {
         "};
 
   let viewforest: Tree<Viewnode> =
-    org_to_viewnode_tree (input, IdResolution::AsWritten) . unwrap() . 0;
+    viewnode_tree_as_written (input);
   assert_eq!(viewforest . root() . children() . count(), 0,
              "Should have no tree roots when there are no headlines");
 }
