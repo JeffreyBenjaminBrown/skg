@@ -153,23 +153,17 @@ end
 
 ---Redraw the covers of the members of the forks folder LINES[FOLDER].
 local function draw_folder (buf, lines, folder)
-  local level = metadata.headline_level_on_line(lines[folder])
   local note_index =
     metadata.ancestor_headline_indices_in_lines(lines, folder, 1)[1]
   local note = note_index and entry(lines, note_index)
-  local index = folder + 1
-  while lines[index] do
-    local member_level = metadata.headline_level_on_line(lines[index])
-    if member_level and member_level <= level then break end
-    if member_level == level + 1 then
-      local next_headline = index + 1
-      while lines[next_headline] and not headline_p(lines[next_headline]) do
-        next_headline = next_headline + 1 end
-      clear_rows(buf, index, next_headline - 1)
-      local member = note and entry(lines, index)
-      if member then cover_member(buf, lines, index, member, note) end
-    end
-    index = index + 1
+  for _, index in ipairs(
+        metadata.descendant_headline_indices_in_lines(lines, folder, 1)) do
+    local next_headline = index + 1
+    while lines[next_headline] and not headline_p(lines[next_headline]) do
+      next_headline = next_headline + 1 end
+    clear_rows(buf, index, next_headline - 1)
+    local member = note and entry(lines, index)
+    if member then cover_member(buf, lines, index, member, note) end
   end
 end
 
@@ -208,16 +202,9 @@ end
 
 ---The forks folder among the children of the headline LINES[INDEX].
 local function forks_folder_child (lines, index)
-  local level = metadata.headline_level_on_line(lines[index])
-  if not level then return nil end
-  for child = index + 1, #lines do
-    local child_level = lines[child]:byte(1) == 42 -- '*'
-                        and metadata.headline_level_on_line(lines[child])
-    if child_level then
-      if child_level <= level then return nil end
-      if child_level == level + 1 and forks_folder_p(lines[child]) then
-        return child end
-    end
+  for _, child in ipairs(
+        metadata.descendant_headline_indices_in_lines(lines, index, 1)) do
+    if forks_folder_p(lines[child]) then return child end
   end
   return nil
 end

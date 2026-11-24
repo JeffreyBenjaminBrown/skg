@@ -1100,3 +1100,38 @@ describe('a line of bare stars', function ()
     assert.are.equal(3, metadata.headline_level_on_line('***\tthree'))
   end)
 end)
+
+describe('the headlines around a headline, read from lines', function ()
+  local lines = {
+    '* root',
+    '** child',
+    'body',
+    '*** grandchild',
+    '**** great-grandchild',
+    '** second child',
+    '***',
+    '* next root' }
+
+  it('descendants: those at most DEPTH below, until its subtree ends',
+     function ()
+    assert.are.same({ 2, 6 },
+      metadata.descendant_headline_indices_in_lines(lines, 1, 1))
+    assert.are.same({ 2, 4, 6 },
+      metadata.descendant_headline_indices_in_lines(lines, 1, 2))
+    assert.are.same({ 4, 5 },
+      metadata.descendant_headline_indices_in_lines(lines, 2, 3))
+    assert.are.same({},
+      metadata.descendant_headline_indices_in_lines(lines, 6, 1))
+    assert.are.same({},
+      metadata.descendant_headline_indices_in_lines(lines, 3, 1))
+  end)
+
+  it('ancestors: the COUNT nearest, nearest first', function ()
+    assert.are.same({ 4, 2 },
+      metadata.ancestor_headline_indices_in_lines(lines, 5, 2))
+    assert.are.same({ 4, 2, 1 },
+      metadata.ancestor_headline_indices_in_lines(lines, 5, math.huge))
+    assert.are.same({},
+      metadata.ancestor_headline_indices_in_lines(lines, 8, 2))
+  end)
+end)

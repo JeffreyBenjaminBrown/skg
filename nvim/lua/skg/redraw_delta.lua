@@ -216,7 +216,7 @@ function M.reherald_after_rewrites (buf, indices)
         reherald_indices[ancestor_index] = true end
     end
     for _, descendant_index in ipairs(
-          M.children_and_grandchildren_indices_in_lines(lines, index)) do
+          metadata.descendant_headline_indices_in_lines(lines, index, 2)) do
       reherald_indices[descendant_index] = true end
   end
   for index in pairs(reherald_indices) do
@@ -225,28 +225,6 @@ function M.reherald_after_rewrites (buf, indices)
   local rows = {}
   for _, index in ipairs(indices) do table.insert(rows, index - 1) end
   require('skg.fork_dedup').refresh_rows(buf, rows, lines)
-end
-
----The indices in LINES of the headlines one or two levels below the
----headline LINES[INDEX].
----@param lines string[]
----@param index integer
----@return integer[]
-function M.children_and_grandchildren_indices_in_lines (lines, index)
-  local descendant_indices = {}
-  local level = metadata.headline_level_on_line(lines[index])
-  if not level then return descendant_indices end
-  for descendant_index = index + 1, #lines do
-    local line = lines[descendant_index]
-    local line_level = line:byte(1) == 42 -- '*'
-                       and metadata.headline_level_on_line(line)
-    if line_level then
-      if line_level <= level then break end
-      if line_level <= level + 2 then
-        table.insert(descendant_indices, descendant_index) end
-    end
-  end
-  return descendant_indices
 end
 
 -- ── the stripped form ────────────────────────────────────────────────

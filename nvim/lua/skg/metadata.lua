@@ -1151,6 +1151,33 @@ function M.ancestor_headline_indices_in_lines (lines, index, count)
   return ancestor_indices
 end
 
+---The indices in LINES of the headlines at most DEPTH levels below the
+---headline LINES[INDEX], in order: those of its subtree, which ends at
+---the next headline of its level or above. Empty when LINES[INDEX] is
+---no headline. LINES are a buffer's lines, 1-based. The twin of
+---M.ancestor_headline_indices_in_lines; mirrors
+---skg--descendant-headline-starts-on-line.
+---@param lines string[]
+---@param index integer
+---@param depth integer
+---@return integer[]
+function M.descendant_headline_indices_in_lines (lines, index, depth)
+  local descendant_indices = {}
+  local level = M.headline_level_on_line(lines[index])
+  if not level then return descendant_indices end
+  for descendant_index = index + 1, #lines do
+    local line = lines[descendant_index]
+    local line_level = line:byte(1) == 42 -- '*'
+                       and M.headline_level_on_line(line)
+    if line_level then
+      if line_level <= level then break end
+      if line_level <= level + depth then
+        table.insert(descendant_indices, descendant_index) end
+    end
+  end
+  return descendant_indices
+end
+
 ---@param metadata_sexp any
 ---@return boolean is it a gnid-only vognode's, one that shows only
 ---its gnid: an unknown viewnode or a restricted viewnode?
