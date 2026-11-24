@@ -22,6 +22,7 @@ local messages = require('skg.messages')
 local metadata = require('skg.metadata')
 local payload = require('skg.payload')
 local save = require('skg.save')
+local set_repo = require('skg.set_repo')
 local sexpr = require('skg.sexpr.parse')
 
 local M = {}
@@ -350,7 +351,7 @@ function M.fork_choose_placeholder_repos (buf)
               require_match = true })
           local chosen = (choice and choice ~= '') and choice or default
           if chosen then
-            metadata.change_repo_at_line(line, chosen) end
+            set_repo.change_repo_at_line(line, chosen) end
         end
       end
     end

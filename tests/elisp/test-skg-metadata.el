@@ -10,6 +10,7 @@
 (require 'skg-metadata)
 (require 'skg-change-facts)
 (require 'skg-restore-requests)
+(require 'skg-set-repo)
 (require 'skg-request-views)
 (require 'skg-id-search)
 (require 'skg-linkstack)

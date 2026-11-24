@@ -374,14 +374,14 @@ describe('skg.heralds', function ()
   end
 
   it('shows a pending home skgrepo move', function ()
-    local metadata = require('skg.metadata')
+    local set_repo = require('skg.set_repo')
     local picker = require('skg.picker')
     local original = picker.prompt_for_repo_change
     picker.prompt_for_repo_change = function () return 'pub' end
     local child_before, child_after = last_line_display_after(
-      { editable_root, child_at_home }, function () metadata.set_repo() end)
+      { editable_root, child_at_home }, function () set_repo.set_repo() end)
     local root_before, root_after = last_line_display_after(
-      { editable_root }, function () metadata.set_repo() end)
+      { editable_root }, function () set_repo.set_repo() end)
     picker.prompt_for_repo_change = original
     assert.is_nil(child_before)
     assert.are.equal('⌂:public', child_after)

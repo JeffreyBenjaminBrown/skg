@@ -5,6 +5,7 @@
 (require 'skg-request-herald-rules) ;; self-heal: skg-herald-rules-ensure
 (require 'skg-request-views)      ;; the view-request gestures
 (require 'skg-request-flag-state) ;; skg--stamp-search-matching-request
+(require 'skg-set-repo)           ;; skg-set-repo, skg-set-repo-recursive
 (skg-test-install-herald-rules)
 
 ;; (NAME METADATA TEXT STYLES CONTEXT) for each case in the file, which

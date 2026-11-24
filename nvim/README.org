@@ -85,7 +85,8 @@ names the module and function).
 - perspective.lua -- '<localleader>vo': redraw the view from the next perspective
 - messages.lua -- 'skg://messages/' buffers of server errors and warnings
 *** Editing a view's metadata and structure
-- metadata.lua -- read and edit a headline's metadata; delete, set-repo, merge
+- metadata.lua -- read and edit a headline's metadata; delete, merge
+- set_repo.lua -- '<localleader>ss'/'sS': move a node (and its subtree) to another skgrepo
 - detach_attach.lua -- '<localleader>st'/'sa': take a headline out of its parent's list, or put it back
 - relRepo_info.lua -- '<localleader>sr'/'sR': the skgrepo that records a relationship
 - views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests, 'mf' fork

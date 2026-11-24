@@ -27,6 +27,7 @@
 (require 'skg-config)
 (require 'skg-lens)
 (require 'skg-metadata)
+(require 'skg-set-repo)
 (require 'skg-sexpr-org-bijection)
 (require 'skg-metadata-fields)
 (require 'skg-shared)

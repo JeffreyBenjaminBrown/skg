@@ -3,9 +3,8 @@
 -- edit, each asking the next save to do something, none saving:
 -- 'delete' (':SkgDelete', <localleader>dd), 'delete_recursive'
 -- (':SkgDeleteRecursive', dR), 'strip_attribution'
--- (':SkgStripAttribution'), 'set_repo' (':SkgSetRepo', ss) and
--- 'set_repo_recursive' (':SkgSetRepoRecursive', sS), and
--- 'set_merge_request' (':SkgSetMergeRequest', sm). Also
+-- (':SkgStripAttribution') and 'set_merge_request'
+-- (':SkgSetMergeRequest', sm). Also
 -- 'view_without_metadata' (':SkgViewWithoutMetadata', vw: the
 -- selection, metadata stripped, in a new buffer), 'beginning_of_line'
 -- ('^': line start or title start) and 'todo_cycle' ('cit', 'ciT').
@@ -21,8 +20,9 @@
 --
 -- Elsewhere: detaching and attaching (':SkgDetach', ':SkgAttach') and
 -- the pending detachment the heralds draw are skg.detach_attach's;
--- reading the '(diff ...)' change facts is
--- skg.change_facts'; the diff view's restore requests
+-- moving a node to another skgrepo (':SkgSetRepo',
+-- ':SkgSetRepoRecursive') is skg.set_repo's; reading the '(diff ...)'
+-- change facts is skg.change_facts'; the diff view's restore requests
 -- (':SkgRestoreDeletedNode', ':SkgRestoreRemovedMembership') are
 -- skg.restore_requests'; the relRepo gestures (':SkgSetRelRepo',
 -- ':SkgSetRelRepoRecursive') are skg.relRepo_info's. Marking a change
@@ -43,7 +43,6 @@
 local compare = require('skg.sexpr.compare')
 local edit_dsl = require('skg.sexpr.edit_dsl')
 local metadata_fields = require('skg.sexpr.metadata_fields')
-local picker = require('skg.picker')
 local sexpr = require('skg.sexpr.parse')
 local shared = require('skg.shared')
 
@@ -729,164 +728,6 @@ function M.strip_metadata_from_org_text (org_text)
       table.insert(lines, line) end
   end
   return table.concat(lines, '\n')
-end
-
----Write minimal occurrence metadata onto the metadata-less headline
----at point, prompting for an owned skgrepo (no prompt when only one).
----@return string|nil the chosen skgrepo
-function M.populate_minimal_node_metadata ()
-  local skgrepo = picker.prompt_for_owned_repo()
-  if not skgrepo then return nil end
-  M.edit_metadata_at_point(
-    sexpr.read(string.format('(skg node (skgRepos (nodeRepo %s)))',
-                             skgrepo)))
-  return skgrepo
-end
-
----Prompt for and change the skgrepo of the node at point (S-arrows
----cycle owned skgrepos; typed names accepted). With RECURSIVE, also
----changes every true content descendant whose skgrepo matches. On
----a metadata-less headline, populates it minimally instead.
----Write-protected occurrences are not changed -- the save would
----refuse their skgrepo edits -- and produce a loud warning, with the
----full ID list in :messages. Does not save.
----@param recursive boolean|nil
-function M.set_repo (recursive)
-  if M.headline_metadata_empty_p() then
-    M.populate_minimal_node_metadata()
-    return end
-  local metadata = M.current_headline_metadata_sexp()
-  local current_skgrepo = M.node_repo(metadata)
-  if not current_skgrepo then error('Node has no repo') end
-  local new_skgrepo =
-    picker.prompt_for_repo_change(current_skgrepo)
-  if not new_skgrepo then return end
-  new_skgrepo = vim.trim(new_skgrepo)
-  if new_skgrepo == '' then return end
-  if new_skgrepo:match('%s') then
-    error('Repo names cannot contain whitespace') end
-  if new_skgrepo == current_skgrepo then
-    vim.notify('Repo unchanged: ' .. current_skgrepo)
-    return end
-  M.change_repo_and_report(current_skgrepo, new_skgrepo, recursive)
-end
-
-function M.set_repo_recursive ()
-  M.set_repo(true)
-end
-
----The body of set_repo once a real move is requested: retarget the
----skgrepos (skipping write-protected occurrences) and report --
----loudly, when write-protected occurrences were skipped: one
----message per skipped ID, then the summary.
----@param old_skgrepo string
----@param new_skgrepo string
----@param recursive boolean|nil
-function M.change_repo_and_report (old_skgrepo, new_skgrepo, recursive)
-  local changed_count, writeProtected_gnids
-  if recursive then
-    changed_count, writeProtected_gnids =
-      M.change_repo_recursive(old_skgrepo, new_skgrepo)
-  else
-    changed_count, writeProtected_gnids =
-      M.change_repo_at_line_unless_write_protected(
-        M.current_line_number(), new_skgrepo) end
-  for _, gnid in ipairs(writeProtected_gnids) do
-    vim.notify(
-      'SkgSetRepo: write-protected occurrence not changed '
-        .. '(the save would refuse its edit): ' .. gnid,
-      vim.log.levels.WARN) end
-  local summary = string.format(
-    'Repo changed from %s to %s on %d node%s. Save to apply.',
-    old_skgrepo, new_skgrepo, changed_count,
-    changed_count == 1 and '' or 's')
-  if #writeProtected_gnids == 0 then
-    vim.notify(summary)
-  else
-    vim.notify(summary .. string.format(
-      '  WARNING: %d write-protected node%s not changed -- the save '
-        .. 'would refuse their edits. See :messages for the ID list.',
-      #writeProtected_gnids,
-      #writeProtected_gnids == 1 and '' or 's'),
-      vim.log.levels.WARN) end
-end
-
----Set the skgrepo at LINE_NUMBER to NEW_SKGREPO, unless the occurrence
----is write-protected -- the save would refuse that edit.
----@param line_number integer
----@param new_skgrepo string
----@return integer changed node count
----@return string[] the skipped write-protected IDs
-function M.change_repo_at_line_unless_write_protected (line_number,
-                                                       new_skgrepo)
-  local metadata = M.metadata_sexp_at_line_or_nil(line_number)
-  if M.node_write_protected_p(metadata) then
-    return 0, { M.node_id(metadata) or '(no id)' } end
-  return M.change_repo_at_line(line_number, new_skgrepo), {}
-end
-
----Change OLD_SKGREPO to NEW_SKGREPO in this content subtree (root
----inclusive; only member descendants (no noClaim atom) are
----traversed).
----A write-protected occurrence is not edited -- the save would
----refuse its skgrepo edit -- and its ID is returned instead, for the
----caller to warn about, unless the walk also changed that ID's
----editable occurrence: that one carries the move, and the rerender
----after the save shows it everywhere. Its viewdescendants are still
----traversed: they are self-writers, so their skgrepo edits take
----effect even under a write-protected parent.
----@param old_skgrepo string
----@param new_skgrepo string
----@return integer changed node count
----@return string[] the skipped write-protected IDs
-function M.change_repo_recursive (old_skgrepo, new_skgrepo)
-  local changed_count = 0
-  local changed_gnids = {}
-  local writeProtected_gnids = {}
-  local function change_or_skip (line)
-    local metadata = M.metadata_sexp_at_line_or_nil(line)
-    if M.node_write_protected_p(metadata) then
-      table.insert(writeProtected_gnids,
-                   M.node_id(metadata) or '(no id)')
-    else
-      local gnid = M.node_id(metadata)
-      if gnid then changed_gnids[gnid] = true end
-      changed_count = changed_count
-        + M.change_repo_at_line(line, new_skgrepo) end
-  end
-  local start_line = M.current_line_number()
-  local start_level = M.outline_level(start_line)
-  change_or_skip(start_line)
-  local line = M.next_headline_line(start_line)
-  while line and (M.outline_level(line) or 0) > start_level do
-    local metadata = M.metadata_sexp_at_line_or_nil(line)
-    if not (M.occurrence_sexp_p(metadata)
-            and M.claims_membership_p(metadata)) then
-      line = M.next_headline_after_subtree(line)
-    else
-      if M.node_repo(metadata) == old_skgrepo then
-        change_or_skip(line) end
-      line = M.next_headline_line(line) end
-  end
-  return changed_count,
-         vim.tbl_filter(function (gnid)
-                          return not changed_gnids[gnid] end,
-                        writeProtected_gnids)
-end
-
----Set the skgrepo at LINE_NUMBER to NEW_SKGREPO, and mark the headline a
----home skgrepo boundary ('(view repoBoundary)'), so that until the save
----its herald shows the pending move as "⌂:NEW". The server skips
----'(view ...)' when it reads a buffer, and the save redraws the
----headline with the boundary it computes.
----@param line_number integer
----@param new_skgrepo string
----@return integer 1
-function M.change_repo_at_line (line_number, new_skgrepo)
-  M.edit_metadata_at_line(line_number, sexpr.read(string.format(
-    '(skg (skgRepos (ENSURE (nodeRepo %s))) (view) (view (ENSURE repoBoundary)))',
-    new_skgrepo)))
-  return 1
 end
 
 ---Mark the node at point to merge ACQUIREE_ID_OR_LINK (a bare id or

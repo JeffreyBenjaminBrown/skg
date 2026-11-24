@@ -12,6 +12,7 @@ local picker = require('skg.picker')
 local relRepo_info = require('skg.relRepo_info')
 local restore_requests = require('skg.restore_requests')
 local sexpr = require('skg.sexpr.parse')
+local set_repo = require('skg.set_repo')
 local sexpr_cycling = require('skg.sexpr_edit.sexpr_cycling')
 
 local buffer_with = helpers.buffer_with
@@ -141,7 +142,7 @@ describe('skg.metadata commands', function ()
       assert.are.equal('public', current)
       return 'private'
     end
-    metadata.set_repo()
+    set_repo.set_repo()
     picker.prompt_for_repo_change = original
     local result = first_metadata_sexp()
     assert.is_true(subtree_p(result,
@@ -171,7 +172,7 @@ describe('skg.metadata commands', function ()
       assert.are.equal('public', current)
       return 'private'
     end
-    metadata.set_repo_recursive()
+    set_repo.set_repo_recursive()
     picker.prompt_for_repo_change = original
     for _, gnid in ipairs({ 'root', 'content-child',
                           'content-grandchild',
@@ -201,7 +202,7 @@ describe('skg.metadata commands', function ()
     local original_notify = vim.notify
     picker.prompt_for_repo_change = function () return new_skgrepo end
     vim.notify = function (text) table.insert(notices, text) end
-    local ok, err = pcall(metadata.set_repo, recursive)
+    local ok, err = pcall(set_repo.set_repo, recursive)
     picker.prompt_for_repo_change = original_prompt
     vim.notify = original_notify
     assert(ok, err)

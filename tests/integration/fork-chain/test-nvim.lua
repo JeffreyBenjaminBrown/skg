@@ -13,7 +13,7 @@ T.arm_timeout(90)
 
 local content_view = require('skg.single_root_content_view')
 local lock = require('skg.lock')
-local metadata = require('skg.metadata')
+local set_repo = require('skg.set_repo')
 local perspective = require('skg.perspective')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
@@ -82,7 +82,7 @@ T.check(confirm_buf_1, 'no fork-confirmation for N appeared')
 vim.api.nvim_set_current_buf(confirm_buf_1)
 local clone_line_1 = goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
-metadata.change_repo_at_line(clone_line_1, 'public')
+set_repo.change_repo_at_line(clone_line_1, 'public')
 save_confirmations.approve_fork()
 print('foreign N forked into a public clone')
 
@@ -106,7 +106,7 @@ T.check(confirm_buf_2, 'no fork-confirmation for the clone appeared')
 vim.api.nvim_set_current_buf(confirm_buf_2)
 local clone_line_2 = goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
-metadata.change_repo_at_line(clone_line_2, 'private')
+set_repo.change_repo_at_line(clone_line_2, 'private')
 save_confirmations.approve_fork()
 print('the public clone was forked into a private clone (skgRepos (nodeRepo rotated))')
 

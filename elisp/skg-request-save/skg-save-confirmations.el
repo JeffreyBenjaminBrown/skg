@@ -28,6 +28,7 @@
 (require 'skg-length-prefix) ; for skg-tell-answer-not-applied
 (require 'skg-buffer)
 (require 'skg-metadata)
+(require 'skg-set-repo)          ; for skg--change-repo-at-point
 (require 'skg-config)        ; for skg--owned-repos
 (require 'skg-picker)        ; for skg--completing-read-with-cycle
 ;; skg-request-save requires this file, so these are defined by the
