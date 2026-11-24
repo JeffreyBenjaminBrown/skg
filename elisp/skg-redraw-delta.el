@@ -212,31 +212,12 @@ its parent and grandparent (`skg--pending-detachment-at-point-p')."
         (dolist (ancestor-start (skg--folder-ancestor-starts-on-line))
           (puthash ancestor-start t reherald-starts))
         (dolist (descendant-start
-                 (skg--children-and-grandchildren-starts-on-line))
+                 (skg--descendant-headline-starts-on-line 2))
           (puthash descendant-start t reherald-starts)))
       (maphash (lambda (reherald-start _)
                  (goto-char reherald-start)
                  (heralds-reapply-to-line))
                reherald-starts))))
-
-(defun skg--children-and-grandchildren-starts-on-line ()
-  "Where the headlines one or two levels below the headline on the line
-at point begin."
-  (save-excursion
-    (let ((level (skg--headline-level-on-line))
-          (case-fold-search nil)
-          (starts nil)
-          (done nil))
-      (when level
-        (end-of-line)
-        (while (and (not done)
-                    (re-search-forward
-                     (format "^\\*\\{1,%d\\}[ \t]" (+ level 2)) nil t))
-          (if (<= (skg--headline-level-on-line) level)
-              (setq done t)
-            (push (line-beginning-position) starts)
-            (end-of-line))))
-      starts)))
 
 ;;; The stripped form
 

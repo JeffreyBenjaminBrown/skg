@@ -34,6 +34,7 @@
 ;;;
 ;;; Code:
 
+(require 'seq)
 (require 'skg-metadata)
 
 (defvar-local skg-fork-dedup-overlay t
@@ -120,43 +121,29 @@ and of the forks folder under that headline, whose note it is."
 (defun skg-fork-dedup--forks-folder-child ()
   "Where the forks folder among the children of the headline at point
 begins, or nil."
-  (save-excursion
-    (let ((level (skg--headline-level-on-line))
-          (found nil))
-      (when level
-        (end-of-line)
-        (while (and (not found)
-                    (re-search-forward
-                     (format "^\\*\\{1,%d\\}[ \t]" (1+ level)) nil t)
-                    (> (skg--headline-level-on-line) level))
-          (beginning-of-line)
-          (if (skg-fork-dedup--forks-folder-at-point-p)
-              (setq found (point))
-            (end-of-line))))
-      found)))
+  (seq-find (lambda (child-start)
+              (save-excursion
+                (goto-char child-start)
+                (skg-fork-dedup--forks-folder-at-point-p)))
+            (skg--descendant-headline-starts-on-line 1)))
 
 (defun skg-fork-dedup--draw-folder ()
   "Redraw the restatement overlays of the members of the forks folder
 whose headline is on the line at point."
   (save-excursion
     (beginning-of-line)
-    (let* ((level (skg--headline-level-on-line))
-           (note-start (car (skg--ancestor-headline-starts-on-line 1)))
+    (let* ((note-start (car (skg--ancestor-headline-starts-on-line 1)))
            (note (and note-start
                       (save-excursion (goto-char note-start)
                                       (skg-fork-dedup--entry)))))
-      (end-of-line)
-      (while (and (re-search-forward
-                   (format "^\\*\\{1,%d\\}[ \t]" (1+ level)) nil t)
-                  (> (skg--headline-level-on-line) level))
-        (beginning-of-line)
+      (dolist (member-start (skg--descendant-headline-starts-on-line 1))
+        (goto-char member-start)
         (let ((member (skg-fork-dedup--entry)))
           (skg-fork-dedup--clear (line-beginning-position)
                                  (if member (plist-get member :end)
                                    (line-end-position)))
           (when (and note member)
-            (skg-fork-dedup--cover-member member note)))
-        (end-of-line)))))
+            (skg-fork-dedup--cover-member member note)))))))
 
 (defun skg-fork-dedup--entry ()
   "For the node headline on the line at point, a plist: :title-start

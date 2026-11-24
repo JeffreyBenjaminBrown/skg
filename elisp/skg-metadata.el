@@ -474,6 +474,27 @@ that headline's metadata."
                    (skg--folder-atom (skg--metadata-sexp-at-point-or-nil)))))
      (skg--ancestor-headline-starts-on-line 2))))
 
+(defun skg--descendant-headline-starts-on-line (depth)
+  "Where the headlines at most DEPTH levels below the headline on the
+line at point begin, in buffer order: those of its subtree, which ends
+at the next headline of its level or above. Nil when the line is no
+headline. Reads headline levels by their stars, so it works in any
+buffer."
+  (save-excursion
+    (let ((level (skg--headline-level-on-line))
+          (starts '())
+          (subtree-ended nil))
+      (when level
+        (end-of-line)
+        (while (and (not subtree-ended)
+                    (re-search-forward
+                     (format "^\\*\\{1,%d\\}[ \t]" (+ level depth)) nil t))
+          (if (<= (skg--headline-level-on-line) level)
+              (setq subtree-ended t)
+            (push (line-beginning-position) starts)
+            (end-of-line))))
+      (nreverse starts))))
+
 (defun skg--headline-level-on-line ()
   "The number of stars of the headline on the line at point, or nil
 when the line is no headline: a headline is stars and then a space or
