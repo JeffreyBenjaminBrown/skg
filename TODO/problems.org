@@ -622,6 +622,14 @@
    so the save.rs line numbers above are stale. An offline scan lives
    in 'tools/find-danglers/'.
 * Server: import and export
+** The org-roam importer panics on a property line cut mid-letter (2026-11-24)
+  'extract_property' ('server/import_org_roam/parse.rs') slices the
+  trimmed line at the property name's length, 'line[..prefix.len()]',
+  which panics when that byte falls inside a multi-byte letter: a
+  drawer line ':IDé' (for ':ID:') or ':ROAM_ALIASESé'. Its twin in the
+  Markdown/Org importer, 'org_property' ('server/import_md_and_org/parse.rs'),
+  uses 'line.get(..)' and does not. Merging the two into the safe one
+  would fix it. Rare (it takes a malformed drawer line).
 ** Org-roam import clears its destination before validating input (2026-09-24)
   'import_org_roam_directory' in [[file:../server/import_org_roam.rs][server/import_org_roam.rs]] removes
   existing immediate '.skg' files before scanning the input. Traversal errors
