@@ -144,8 +144,7 @@
                   (message "✓ PASS: Stripped buffer-content matches expected structure")
                   (message "✓ PASS: The containers folder of node 12 holds 2, with the chain [0] under it"))
               (progn
-                (message "✗ FAIL: Stripped buffer-content does not match expected without metadata")
-                (kill-emacs 1))))
+                (skg-test-fail "Stripped buffer-content does not match expected without metadata"))))
         (progn
           (message "✗ FAIL: Buffer-Content does not match expected (with metadata)")
           (message "Expected the containers folder of node 12 to hold 2, with the chain [0]")

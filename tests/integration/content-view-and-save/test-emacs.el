@@ -48,8 +48,7 @@
                            (length expected-content) (length content))
                   (kill-emacs 1))))))
       (progn
-        (message "✗ FAIL: No *skg-content-view* buffer was created")
-        (kill-emacs 1)))))
+        (skg-test-fail "No *skg-content-view* buffer was created")))))
 
 (defun test-save-content ()
   "Test saving modified buffer content."
@@ -112,8 +111,7 @@
                 (message "Got: %s" updated-content)
                 (kill-emacs 1)))))
       (progn
-        (message "✗ FAIL: Content view buffer not found for save test")
-        (kill-emacs 1)))))
+        (skg-test-fail "Content view buffer not found for save test")))))
 
 (defun run-all-tests ()
   "Main orchestrator function that runs all integration tests."

@@ -50,8 +50,7 @@
               (if (string-match-p "NOTHING WAS SAVED" error-content)
                   (message "✓ PASS: Error buffer contains expected error message")
                 (progn
-                  (message "✗ FAIL: Error buffer does not contain expected content")
-                  (kill-emacs 1)))))
+                  (skg-test-fail "Error buffer does not contain expected content")))))
 
           ;; Check that buffer has no focused atom. Focus and fold information is sent to the server but not shown to the user.
           (if content-buffer
@@ -67,8 +66,7 @@
                       (message "Got: %S" content)
                       (kill-emacs 1)))))
             (progn
-              (message "✗ FAIL: Original *skg-content-view* buffer was lost")
-              (kill-emacs 1))))
+              (skg-test-fail "Original *skg-content-view* buffer was lost"))))
       (progn
         (message "✗ FAIL: No error buffer was created")
         (message "Available buffers:")

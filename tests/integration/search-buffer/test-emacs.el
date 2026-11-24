@@ -21,14 +21,11 @@
       (message "Buffer content:\n%s" content)
       (kill-emacs 1))
     (when (string-match-p "noClaim" line)
-      (message "✗ FAIL: leaf-b search root is false: %S" line)
-      (kill-emacs 1))
+      (skg-test-fail "leaf-b search root is false: %S" line))
     (when (string-match-p "noClaim writeProtected (view (rels (contains (out 1 (ancestors 1)))) (birth (contains out 1)))" line)
-      (message "✗ FAIL: leaf-b search root is content: %S" line)
-      (kill-emacs 1))
+      (skg-test-fail "leaf-b search root is content: %S" line))
     (when (string-match-p "noClaim writeProtected (view (rels (linksTo (out (ancestors 1)))) (birth (linksTo out 1)))" line)
-      (message "✗ FAIL: leaf-b search root is linksToParent: %S" line)
-      (kill-emacs 1))))
+      (skg-test-fail "leaf-b search root is linksToParent: %S" line))))
 
 (defun integration-test-search-buffer ()
   (message "=== SKG Search In One Message Integration Test ===")
@@ -42,16 +39,14 @@
   (let ((buf (skg-test-wait-for-buffer
               (skg-search-buffer-name "bravo"))))
     (unless buf
-      (message "✗ FAIL: search buffer never created")
-      (kill-emacs 1))
+      (skg-test-fail "search buffer never created"))
     (setq integration-test-phase "buffer-created")
     (let ((content (with-current-buffer buf
                      (buffer-substring-no-properties
                       (point-min) (point-max)))))
       (assert-leaf-b-root-is-content content)
       (unless (string-match-p "(skgRepos (nodeRepo \"Mr Cheese\"))" content)
-        (message "✗ FAIL: spaced repo name was not quoted")
-        (kill-emacs 1))
+        (skg-test-fail "spaced repo name was not quoted"))
       (unless (string-match-p
                "^\\* (skg node (gnid leaf-b) .*\n\\*\\* (skg folded containerFolder.*\n\\*\\*\\* (skg node (gnid container-a) (skgRepos (nodeRepo \"Mr Cheese\")) writeProtected "
                (skg-test-without-viewnode-ids content))

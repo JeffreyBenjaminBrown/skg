@@ -36,8 +36,7 @@
                 (message "Got: %s" content)
                 (kill-emacs 1)))))
       (progn
-        (message "✗ FAIL: No skg search buffer was created")
-        (kill-emacs 1)))))
+        (skg-test-fail "No skg search buffer was created")))))
 
 (defun test-visit-link ()
   "Visit the apples node from search results."
@@ -82,16 +81,14 @@
                               (message "Got: %s" content)
                               (kill-emacs 1)))))
                     (progn
-                      (message "✗ FAIL: Content view buffer was not created")
-                      (kill-emacs 1)))))
+                      (skg-test-fail "Content view buffer was not created")))))
             (progn
               (message "✗ FAIL: Could not find apples metadata in search buffer")
               (message "Buffer content:")
               (message "%s" (buffer-substring-no-properties (point-min) (point-max)))
               (kill-emacs 1))))
       (progn
-        (message "✗ FAIL: No skg search buffer found")
-        (kill-emacs 1)))))
+        (skg-test-fail "No skg search buffer found")))))
 
 (defun integration-test-title-matches ()
   "Main orchestrator function."

@@ -66,8 +66,7 @@
         (if (string= current-line "** d")
             (message "✓ Confirmed on line with '** d'")
           (progn
-            (message "✗ FAIL: Expected to be on '** d', but on: %s" current-line)
-            (kill-emacs 1))))
+            (skg-test-fail "Expected to be on '** d', but on: %s" current-line))))
 
       ;; Fold the headline (this should hide d1 and d2)
       (org-cycle)
@@ -79,8 +78,7 @@
         (if (invisible-p (point))
             (message "✓ Confirmed that d1 is invisible after folding")
           (progn
-            (message "✗ FAIL: d1 should be invisible but is visible")
-            (kill-emacs 1))))
+            (skg-test-fail "d1 should be invisible but is visible"))))
 
       (setq integration-test-phase "buffer-created-and-folded")
 
@@ -100,8 +98,7 @@
         (if (= current-line-num 4)
             (message "✓ PASS: Point is on line 4 after save")
           (progn
-            (message "✗ FAIL: Point should be on line 4 but is on line %d" current-line-num)
-            (kill-emacs 1))))
+            (skg-test-fail "Point should be on line 4 but is on line %d" current-line-num))))
 
       ;; Verify we're still on ** d (may have skg metadata added by server)
       (let ((current-line (buffer-substring-no-properties
@@ -110,8 +107,7 @@
         (if (string-match-p "\\*\\* .* d" current-line)
             (message "✓ PASS: Still on line with '** d'")
           (progn
-            (message "✗ FAIL: Expected to be on line with '** d', but on: %s" current-line)
-            (kill-emacs 1))))
+            (skg-test-fail "Expected to be on line with '** d', but on: %s" current-line))))
 
       ;; Move to next line
       (message "=== PHASE 4: Testing next-line behavior ===")
@@ -136,8 +132,7 @@
         (if (string-match-p "\\*\\* .* e" current-line)
             (message "✓ PASS: Now on line with '** e'")
           (progn
-            (message "✗ FAIL: Expected to be on line with '** e', but on: %s" current-line)
-            (kill-emacs 1))))
+            (skg-test-fail "Expected to be on line with '** e', but on: %s" current-line))))
 
       (message "✓ PASS: Integration test successful!")))
   (test-diffView-fold-preservation)

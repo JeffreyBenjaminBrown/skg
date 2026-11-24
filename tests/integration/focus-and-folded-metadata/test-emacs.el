@@ -84,8 +84,7 @@
       (let ((current-line (buffer-substring-no-properties (line-beginning-position) (line-end-position))))
         (message "Current line: %s" current-line)
         (unless (string-match-p "(gnid 2)" current-line)
-          (message "✗ FAIL: Not on headline 2")
-          (kill-emacs 1)))
+          (skg-test-fail "Not on headline 2")))
 
       ;; Debug: Check invisibility of each headline
       (message "=== Checking invisibility status ===")

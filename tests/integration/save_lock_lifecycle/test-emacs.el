@@ -28,8 +28,7 @@
   (funcall original payload)
   (dolist (name '("*a*" "*b*" "*solo*"))
     (unless (buffer-local-value 'skg--save-lock-overlay (get-buffer name))
-      (message "✗ FAIL: %s unlocked at broad save-lock" name)
-      (kill-emacs 1)))
+      (skg-test-fail "%s unlocked at broad save-lock" name)))
   (setq integration-test-saw-broad-lock t)
   (message "✓ broad save-lock retained every local view"))
 
@@ -96,8 +95,7 @@ truly-non-collateral view *solo* is genuinely editable."
     (kill-emacs 1))
   (unless (and integration-test-saw-broad-lock
                integration-test-saw-relaxed-lock)
-    (message "✗ FAIL: both intermediate lock messages were not observed")
-    (kill-emacs 1))
+    (skg-test-fail "both intermediate lock messages were not observed"))
 
   (dolist (spec '(("*solo*" . "non-collateral")
                   ("*a*"    . "saved")

@@ -28,8 +28,7 @@
                 (message "Content: %s" content)
                 (kill-emacs 1)))))
       (progn
-        (message "✗ FAIL: no search buffer for query %S" query)
-        (kill-emacs 1)))))
+        (skg-test-fail "no search buffer for query %S" query)))))
 
 (defun integration-test-escape-chars ()
   "Run each of the three escape-character literal searches."
