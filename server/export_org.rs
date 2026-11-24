@@ -163,6 +163,40 @@ struct Ev {
   kind  : EvKind,
 }
 
+/// The lookup tables that every stage of an export reads: the nodes
+/// by PID, the PID of each extra ID, the export roots and markers
+/// ('discover_roots'), and the skgrepo restriction.
+struct ExportGraph<'a> {
+  by_pid       : HashMap<ID, &'a Graphnode>,
+  alias_to_pid : HashMap<ID, ID>,
+  roots_by_pid : HashMap<ID, ExportRoot>,
+  marker_pids  : HashSet<ID>,
+  restriction  : &'a SkgrepoRestriction,
+}
+
+impl<'a> ExportGraph<'a> {
+  /// Discovery's warnings go to 'warnings'.
+  fn new (
+    restriction : &'a SkgrepoRestriction,
+    nodes       : &'a [Graphnode],
+    warnings    : &mut Vec<String>,
+  ) -> ExportGraph<'a> {
+    let by_pid : HashMap<ID, &Graphnode> = nodes_by_pid (nodes);
+    let alias_to_pid : HashMap<ID, ID> = pid_of_each_extra_id (nodes);
+    let (roots_by_pid, marker_pids) : (HashMap<ID, ExportRoot>,
+                                       HashSet<ID>) =
+      discover_roots (
+        nodes, &alias_to_pid, restriction, warnings );
+    ExportGraph { by_pid, alias_to_pid, roots_by_pid, marker_pids,
+                  restriction } }
+
+  fn resolve_pid (
+    &self,
+    gnid : &ID,
+  ) -> ID {
+    resolve_pid (gnid, &self . alias_to_pid) }
+}
+
 //
 // Entry point
 //
@@ -176,34 +210,26 @@ pub fn export_to_org (
   output_base : &Path,
 ) -> Result<ExportReport, Box<dyn Error>> {
   let mut warnings : Vec<String> = Vec::new ();
-  let by_pid : HashMap<ID, &Graphnode> = nodes_by_pid (nodes);
-  let alias_to_pid : HashMap<ID, ID> = pid_of_each_extra_id (nodes);
-
-  let (roots_by_pid, marker_pids) : (HashMap<ID, ExportRoot>,
-                                     HashSet<ID>) =
-    discover_roots (
-      nodes, &alias_to_pid, restriction, &mut warnings );
+  let graph : ExportGraph = ExportGraph::new (
+    restriction, nodes, &mut warnings );
 
   // Process roots in a deterministic order (by target), so that the
   // canonical home of a multiply-contained node is stable.
   let mut roots : Vec<&ExportRoot> =
-    roots_by_pid . values () . collect ();
+    graph . roots_by_pid . values () . collect ();
   roots . sort_by ( |a, b| a . target . cmp (&b . target) );
 
   // One event stream per root, reused for both home-building and
   // rendering so anchors are guaranteed consistent.
   let root_events : Vec<(&ExportRoot, Vec<Ev>)> =
     roots . iter ()
-    . map ( |r| ( *r,
-                  collect_events (
-                    &r . root_pid, &by_pid, &alias_to_pid,
-                    &roots_by_pid, &marker_pids, restriction ) ) )
+    . map ( |r| ( *r, collect_events (&r . root_pid, &graph) ) )
     . collect ();
 
   let homes : HashMap<ID, Home> =
-    build_homes (&roots, &root_events, &by_pid);
+    build_homes (&roots, &root_events, &graph);
   let custom_id_targets : HashSet<ID> =
-    custom_id_link_targets (&root_events, &homes, &by_pid, &alias_to_pid);
+    custom_id_link_targets (&root_events, &homes, &graph);
 
   let mut report : ExportReport = ExportReport {
     output_base   : output_base . display () . to_string (),
@@ -215,7 +241,7 @@ pub fn export_to_org (
   for (root, events) in &root_events {
     let content : String = export_header (&root . root_pid) +
       &render_root (
-        root, events, &homes, &custom_id_targets, &by_pid, &alias_to_pid,
+        root, events, &homes, &custom_id_targets, &graph,
         &mut report . broken_links, &mut report . warnings );
     let rel : String = format! ("{}.org", root . target);
     let path : std::path::PathBuf = output_base . join (&rel);
@@ -237,17 +263,13 @@ pub fn export_candidate_pids (
   restriction : &SkgrepoRestriction,
   nodes  : &[Graphnode],
 ) -> Vec<ID> {
-  let by_pid : HashMap<ID, &Graphnode> = nodes_by_pid (nodes);
-  let alias_to_pid : HashMap<ID, ID> = pid_of_each_extra_id (nodes);
   let mut ignored_warnings : Vec<String> = Vec::new ();
-  let (roots_by_pid, marker_pids) = discover_roots (
-    nodes, &alias_to_pid, restriction, &mut ignored_warnings );
-  let mut candidates : HashSet<ID> = marker_pids . clone ();
-  for root in roots_by_pid . values () {
+  let graph : ExportGraph = ExportGraph::new (
+    restriction, nodes, &mut ignored_warnings );
+  let mut candidates : HashSet<ID> = graph . marker_pids . clone ();
+  for root in graph . roots_by_pid . values () {
     candidates . extend (
-      collect_events (
-        &root . root_pid, &by_pid, &alias_to_pid,
-        &roots_by_pid, &marker_pids, restriction )
+      collect_events (&root . root_pid, &graph)
       . into_iter ()
       . map ( |event| event . pid ) ); }
   let mut candidates : Vec<ID> = candidates . into_iter () . collect ();
@@ -265,10 +287,9 @@ pub(crate) fn claimed_export_targets (
 ) -> Vec<(ID, String)> {
   let restriction : SkgrepoRestriction =
     SkgrepoRestriction::unrestricted (config);
-  let aliases : HashMap<ID, ID> = pid_of_each_extra_id (nodes);
   let mut warnings : Vec<String> = Vec::new ();
-  let (roots, _) = discover_roots (nodes, &aliases, &restriction, &mut warnings);
-  roots . into_values ()
+  ExportGraph::new (&restriction, nodes, &mut warnings) . roots_by_pid
+    . into_values ()
     .map (|root| (root . root_pid, root . target)) . collect ()
 }
 
@@ -469,23 +490,20 @@ fn parse_root_headline (
 /// its content exported again -- so a wide DAG cannot blow up and content is not
 /// duplicated within a file.
 fn collect_events (
-  root_pid     : &ID,
-  by_pid       : &HashMap<ID, &Graphnode>,
-  alias_to_pid : &HashMap<ID, ID>,
-  roots_by_pid : &HashMap<ID, ExportRoot>,
-  marker_pids  : &HashSet<ID>,
-  restriction  : &SkgrepoRestriction,
+  root_pid : &ID,
+  graph    : &ExportGraph,
 ) -> Vec<Ev> {
+  let restriction : &SkgrepoRestriction = graph . restriction;
   let mut out : Vec<Ev> = Vec::new ();
   let mut rendered : HashSet<ID> = HashSet::new ();
   // (pid, depth, is_root)
   let mut stack : Vec<(ID, usize, bool)> =
     vec! [ (root_pid . clone (), 1, true) ];
   while let Some ((pid, depth, is_root)) = stack . pop () {
-    let node : &Graphnode = match by_pid . get (&pid) {
+    let node : &Graphnode = match graph . by_pid . get (&pid) {
       Some (n) => n,
       None     => continue, };
-    if ( ! is_root && roots_by_pid . contains_key (&pid) )
+    if ( ! is_root && graph . roots_by_pid . contains_key (&pid) )
        || rendered . contains (&pid) {
       out . push ( Ev { pid, depth, kind : EvKind::LinkLeaf } );
       continue; }
@@ -498,9 +516,9 @@ fn collect_events (
       if ! SkgrepoRestriction::record_is_visible (restriction, &member . relRepo) { continue; } // the relationship's
         // skgrepo is restricted: the visible composition omits it, even when
         // the child's home is unrestricted.
-      let cpid : ID = resolve_pid (&member . member, alias_to_pid);
-      if marker_pids . contains (&cpid) { continue; } // markers never render
-      let child : &Graphnode = match by_pid . get (&cpid) {
+      let cpid : ID = graph . resolve_pid (&member . member);
+      if graph . marker_pids . contains (&cpid) { continue; } // markers never render
+      let child : &Graphnode = match graph . by_pid . get (&cpid) {
         Some (c) => c,
         None     => continue, }; // dangling contains entry: silently skip
       if SkgrepoRestriction::node_is_restricted (restriction, &child . home_skgrepo) { continue; } // omit restricted (recursive)
@@ -516,8 +534,9 @@ fn collect_events (
 fn build_homes (
   roots       : &[&ExportRoot],
   root_events : &[(&ExportRoot, Vec<Ev>)],
-  by_pid      : &HashMap<ID, &Graphnode>,
+  graph       : &ExportGraph,
 ) -> HashMap<ID, Home> {
+  let by_pid : &HashMap<ID, &Graphnode> = &graph . by_pid;
   let mut homes : HashMap<ID, Home> = HashMap::new ();
   // A node that is itself a root always homes to its own file.
   for r in roots {
@@ -564,9 +583,9 @@ fn build_homes (
 fn custom_id_link_targets (
   root_events  : &[(&ExportRoot, Vec<Ev>)],
   homes        : &HashMap<ID, Home>,
-  by_pid       : &HashMap<ID, &Graphnode>,
-  alias_to_pid : &HashMap<ID, ID>,
+  graph        : &ExportGraph,
 ) -> HashSet<ID> {
+  let by_pid : &HashMap<ID, &Graphnode> = &graph . by_pid;
   let sink_pid : ID = ID::from (BROKEN_LINK_SINK_ID);
   let mut targets : HashSet<ID> = HashSet::new ();
   for (root, events) in root_events {
@@ -584,7 +603,7 @@ fn custom_id_link_targets (
           for text in texts {
             for (_, link) in
               links_with_wrapped_labels_and_ranges_from_text (text) {
-              let pid : ID = resolve_pid (&link . gnid, alias_to_pid);
+              let pid : ID = graph . resolve_pid (&link . gnid);
               linked . push (
                 if homes . contains_key (&pid) { pid }
                 else { sink_pid . clone () } ); }} }, }}
@@ -602,15 +621,14 @@ fn render_root (
   events       : &[Ev],
   homes        : &HashMap<ID, Home>,
   custom_id_targets : &HashSet<ID>,
-  by_pid       : &HashMap<ID, &Graphnode>,
-  alias_to_pid : &HashMap<ID, ID>,
+  graph        : &ExportGraph,
   broken       : &mut usize,
   warnings     : &mut Vec<String>,
 ) -> String {
   let target : &str = &root . target;
   let mut out : String = String::new ();
   for ev in events {
-    let node : &Graphnode = match by_pid . get (&ev . pid) {
+    let node : &Graphnode = match graph . by_pid . get (&ev . pid) {
       Some (n) => n,
       None     => continue, };
     let depth : usize = // the root, at depth 1, may have no headline
@@ -627,7 +645,7 @@ fn render_root (
         if depth > 0 {
           let headline : String = // keeps its links, rewritten like body links
             rewrite_links ( &node . title, target, homes,
-                            alias_to_pid, broken, warnings );
+                            graph, broken, warnings );
           out . push_str ( & format! ( // leading spaces, as in "*   x", are kept
             "{} {}\n", stars, headline . trim_end () ) );
           if custom_id_targets . contains (&node . pid) {
@@ -637,7 +655,7 @@ fn render_root (
           if ! body . trim () . is_empty () {
             let body : String = defuse_headline_lines (
               & rewrite_links ( body, target, homes,
-                                alias_to_pid, broken, warnings ));
+                                graph, broken, warnings ));
             out . push_str ( body . trim_end_matches ('\n') );
             out . push ('\n'); }} }, }}
   out }
@@ -648,7 +666,7 @@ fn rewrite_links (
   text           : &str,
   current_target : &str,
   homes          : &HashMap<ID, Home>,
-  alias_to_pid   : &HashMap<ID, ID>,
+  graph          : &ExportGraph,
   broken         : &mut usize,
   warnings       : &mut Vec<String>,
 ) -> String {
@@ -659,7 +677,7 @@ fn rewrite_links (
     out . push_str (&text [copied_up_to .. range . start]);
     copied_up_to = range . end;
     let label : &str = &link . label;
-    let pid : ID = resolve_pid (&link . gnid, alias_to_pid);
+    let pid : ID = graph . resolve_pid (&link . gnid);
     out . push_str (& match homes . get (&pid) {
       Some (home) => org_link_for_home (home, current_target, label),
       None => {
