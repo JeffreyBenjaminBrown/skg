@@ -51,7 +51,48 @@
 ** The test binaries' headers list their modules by behaviour
    'tests/grouped_*.rs'. 'grouped_unit.rs' says why tests are grouped
    and that 'tests/unit/' holds the library's own unit tests.
+** After the 2026-11-24 refactoring round (about 135 commits)
+   Every file that round added, renamed or emptied by more than 100
+   lines was read: its header, and its parent's list of children, were
+   already true ('lib.rs', 'skg-init.el', 'nvim/README.org' and the
+   module list in 'tools/skg-for-ai/skg_for_ai.py' agree with the
+   files). Fixed: two parents that did not name every child
+   ('local_fieldintent_collection/mod.rs', 'test_utils.rs'); eight
+   server comments, five test comments and three generated-doc lines
+   citing a name or path the code no longer has; pointers in four
+   'TODO/refactor-for-dev/' files. 'coding-advice/ORIENTATION.org'
+   (its note) now names the four indexes an agent reads first.
+** Checking pointers across the repository
+   Four checks, each a short Python script over 'git ls-files',
+   reading only comments (Rust '//', Lisp ';' and docstrings, Lua
+   '--', Python and shell '#' and docstrings) and whole '.org'/'.md'
+   files, skipping 'data/', 'skg-system/' and 'abandoned/':
+   - a path-like token ending '.rs', '.el', '.lua', '.py', '.sh' or
+     '.org' that matches no tracked file (by path, relative to the
+     citing file or to 'server/', 'elisp/', 'nvim/lua/skg/', 'tests/',
+     or as a basename or path suffix anywhere);
+   - "'f' in/of/from 'path'", "'f' ('path')" and "path's 'f'" where
+     the path's code lines never mention 'f';
+   - a quoted identifier (holding '_', a 'skg-' prefix or camelCase)
+     that no code line of the repository mentions;
+   - names whose defining file changed between two commits (definition
+     regexes per language), and every comment that cites such a name
+     within three lines of its old file's name.
+   Most hits are false: example names ('FILE.el', 'BASE.full.org'),
+   generated outputs ('ALL.org', 'telescope-warnings.org') and the
+   history in 'TODO/' plans and handoffs' "Done" entries.
 * Left, best first
+** 'docs/setup.org' and 'docs/usage.org' cite 'bash/docker.sh'
+   It is '_burying/not_using/obsolete/docker.sh'; the image is now
+   built from 'docker.nix' in another repository
+   ('coding-advice/docker.org'). What a new user should be pointed to
+   is Jeff's call. ('tests/import_md_and_org_samples/docs/' cites it
+   too, but that is fixture text.)
+** Comments that tell history by a gone name
+   'server/telescope/types.rs' ('repo_from_disk'), 'tests/fork.rs'
+   ('ForkRepoUnresolved'), 'elisp/skg-change-facts.el'
+   ('folder_change_facts'): each says what the code used to do. True,
+   but history; could be dropped. Safe, minutes.
 ** One header per test file in 'tests/'
    About 110 top-level test files have no '//!' header; most open
    with a 'cargo nextest' line and a '//' paragraph saying what they
