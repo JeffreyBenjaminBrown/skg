@@ -1,11 +1,12 @@
 //! Reading a gitrepo with git2: 'open_gitrepo', its staged and unstaged
 //! '.skg' changes (each a 'PathDiffStatus', 'diff_delta_to_entry'), a
-//! file's content at HEAD or in the index, and the remote a receiver
+//! file's content at HEAD or in the index (each read from its blob by
+//! 'blob_text_if_utf8'), and the remote a receiver
 //! would fetch it from ('skgrepo_git_remote').
 
 use crate::types::git::{GitDiffStatus, PathDiffStatus};
 
-use git2::{Repository, Delta, Diff, DiffDelta, DiffOptions, Error, ErrorCode, ObjectType};
+use git2::{Repository, Delta, Diff, DiffDelta, DiffOptions, Error, ErrorCode, ObjectType, Oid};
 use std::path::Path;
 use std::str::from_utf8;
 
@@ -130,13 +131,7 @@ pub fn get_file_content_at_head (
     Ok (entry) => {
       if entry . kind() != Some (ObjectType::Blob) {
         return Ok (None); }
-      let blob : git2::Blob =
-        gitrepo . find_blob ( entry . id() ) ?;
-      let content : Option<String> =
-        from_utf8 ( blob . content() )
-          . map ( |s| s . to_string() )
-          . ok();
-      Ok (content) },
+      blob_text_if_utf8 (gitrepo, entry . id ()) },
     Err (e) if e . code() == ErrorCode::NotFound => {
       Ok (None) },
     Err (e) => Err (e) }}
@@ -151,12 +146,16 @@ pub fn get_file_content_at_index (
   let index : git2::Index =
     gitrepo . index () ?;
   match index . get_path ( rel_path, 0 ) {
-    Some (entry) => {
-      let blob : git2::Blob =
-        gitrepo . find_blob ( entry . id ) ?;
-      let content : Option<String> =
-        from_utf8 ( blob . content () )
-          . map ( |s| s . to_string () )
-          . ok ();
-      Ok (content) },
+    Some (entry) => blob_text_if_utf8 (gitrepo, entry . id),
     None => Ok (None) }}
+
+/// The text of the blob 'oid' in 'gitrepo'; None if it is not UTF-8.
+fn blob_text_if_utf8 (
+  gitrepo : &Repository,
+  oid     : Oid,
+) -> Result<Option<String>, Error> {
+  let blob : git2::Blob =
+    gitrepo . find_blob (oid) ?;
+  Ok ( from_utf8 ( blob . content () )
+       . map ( |s| s . to_string () )
+       . ok () ) }
