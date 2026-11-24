@@ -204,11 +204,8 @@ If there is no active region, do nothing."
 
 (defun skg--current-node-repo ()
   "Return the repo string for the occurrence headline at point."
-  (let* ((sexp (skg--current-headline-metadata-sexp))
-         (repo-values (skg-sexp-cdr-at-path sexp '(skg skgRepos nodeRepo))))
-    (unless repo-values
-      (user-error "Node has no repo"))
-    (format "%s" (car repo-values))))
+  (or (skg--node-repo (skg--current-headline-metadata-sexp))
+      (user-error "Node has no repo")))
 
 (defun skg--headline-metadata-empty-p ()
   "Return non-nil if the headline at point has no skg metadata."
@@ -640,26 +637,26 @@ whether the headline claims membership of its parent's list, where
 its parent reads claims (`skg--reads-claims-p')."
   (not (skg-sexp-subtree-p metadata-sexp '(skg noClaim))))
 
+(defun skg--metadata-string-at-path (metadata-sexp path)
+  "The first value at PATH (as for `skg-sexp-cdr-at-path') in
+METADATA-SEXP, as a string, or nil when there is none."
+  (let ((values (skg-sexp-cdr-at-path metadata-sexp path)))
+    (when values
+      (format "%s" (car values)))))
+
 (defun skg--node-repo (metadata-sexp)
   "Return METADATA-SEXP's node repo as a string, or nil."
-  (let ((repo-values (skg-sexp-cdr-at-path metadata-sexp
-                                             '(skg skgRepos nodeRepo))))
-    (when repo-values
-      (format "%s" (car repo-values)))))
+  (skg--metadata-string-at-path metadata-sexp '(skg skgRepos nodeRepo)))
 
 (defun skg--metadata-gnid (metadata-sexp)
   "Return METADATA-SEXP's '(gnid X)' value as a string, whatever the
 headline's kind, or nil."
-  (let ((id-values (skg-sexp-cdr-at-path metadata-sexp '(skg gnid))))
-    (when id-values
-      (format "%s" (car id-values)))))
+  (skg--metadata-string-at-path metadata-sexp '(skg gnid)))
 
 (defun skg--metadata-vnid (metadata-sexp)
   "Return METADATA-SEXP's '(vnid X)' value (its viewnode ID) as a
 string, or nil."
-  (let ((id-values (skg-sexp-cdr-at-path metadata-sexp '(skg vnid))))
-    (when id-values
-      (format "%s" (car id-values)))))
+  (skg--metadata-string-at-path metadata-sexp '(skg vnid)))
 
 (defun skg--node-id (metadata-sexp)
   "Return METADATA-SEXP's node ID as a string, or nil (also when

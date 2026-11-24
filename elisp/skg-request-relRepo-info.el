@@ -246,19 +246,15 @@ an ID missing."
 
 (defun skg--relRepo-current-value ()
   "Return the displayed `(skgRepos (relRepo NAME))' fact at point, if any."
-  (let ((values (skg-sexp-cdr-at-path
-                 (or (skg--metadata-sexp-at-point-or-nil) '(skg))
-                 '(skg skgRepos relRepo))))
-    (when values
-      (format "%s" (car values)))))
+  (skg--metadata-string-at-path
+   (or (skg--metadata-sexp-at-point-or-nil) '(skg))
+   '(skg skgRepos relRepo)))
 
 (defun skg--relRepo-requested-value ()
   "Return the pending `(editRequest (relRepo NAME))' value at point."
-  (let ((values (skg-sexp-cdr-at-path
-                 (or (skg--metadata-sexp-at-point-or-nil) '(skg))
-                 '(skg editRequest relRepo))))
-    (when values
-      (format "%s" (car values)))))
+  (skg--metadata-string-at-path
+   (or (skg--metadata-sexp-at-point-or-nil) '(skg))
+   '(skg editRequest relRepo)))
 
 (defun skg--node-edit-request-at-point-p ()
   "Whether the headline at point holds an edit request
