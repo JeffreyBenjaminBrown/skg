@@ -232,22 +232,15 @@ impl OpenViews {
     rendered_under : &SkgrepoRestriction,
   ) { let viewforest : ViewForest =
         viewforest . into ();
-      let rids : HashSet<ID> =
-        root_gnids_from_viewforest ( graph, &viewforest );
-      for rid in &rids {
-        self . root_gnids . insert (
-          rid . clone (), viewforest_id . clone () ); }
+      self . index_root_gnids ( graph, &viewforest_id, &viewforest );
       let pids : HashSet<ID> =
         pids . iter () . cloned () . collect ();
       let viewnode_id_record : ViewnodeIdRecord =
         ViewnodeIdRecord::of_viewforest (&viewforest);
       crate::view_snapshots::record_sent (&viewforest_id, &viewforest);
       let state : ViewState =
-        ViewState { viewforest, pids, diffView_buffer_kind : None,
-                    viewnode_id_record,
-                    extend_at_next_rerender_all : false,
-                    skgrepo_restriction_at_last_render : rendered_under . clone (),
-                    perspective : Perspective::default () };
+        ViewState::newly_held ( viewforest, pids, viewnode_id_record,
+                                rendered_under );
       self . views . insert ( viewforest_id, state ); }
 
   /// 'register_view' for a buffer of the diff view.
@@ -360,11 +353,7 @@ impl OpenViews {
       let pids : HashSet<ID> =
         pids_from_viewforest ( &new_viewforest );
       self . root_gnids . remove_right (viewforest_id);
-      let rids : HashSet<ID> =
-        root_gnids_from_viewforest ( graph, &new_viewforest );
-      for rid in &rids {
-        self . root_gnids . insert (
-          rid . clone (), viewforest_id . clone () ); }
+      self . index_root_gnids ( graph, viewforest_id, &new_viewforest );
       if let Some (vs)
         = self . views . get_mut (viewforest_id)
         { vs . viewforest = new_viewforest;
@@ -373,12 +362,22 @@ impl OpenViews {
           vs . skgrepo_restriction_at_last_render = rendered_under . clone (); }
       else { self . views . insert (
                viewforest_id . clone (),
-               ViewState { viewforest : new_viewforest,
-                           pids, diffView_buffer_kind : None,
-                           viewnode_id_record,
-                           extend_at_next_rerender_all : false,
-                           skgrepo_restriction_at_last_render : rendered_under . clone (),
-                           perspective : Perspective::default () } ); }}
+               ViewState::newly_held ( new_viewforest, pids, viewnode_id_record,
+                                       rendered_under ) ); }}
+
+  /// Record every root ID of 'viewforest' ('root_gnids_from_viewforest')
+  /// as a root of 'viewforest_id'.
+  fn index_root_gnids (
+    &mut self,
+    graph         : &InRustGraph,
+    viewforest_id : &ViewforestId,
+    viewforest    : &ViewForest,
+  ) {
+    let rids : HashSet<ID> =
+      root_gnids_from_viewforest ( graph, viewforest );
+    for rid in &rids {
+      self . root_gnids . insert (
+        rid . clone (), viewforest_id . clone () ); }}
 
   pub fn unregister_view (
     &mut self,
@@ -394,6 +393,22 @@ impl OpenViews {
       . filter ( |(_, vs)| vs . pids . contains (pid) )
       . map ( |(viewforest_id, _)| viewforest_id . clone () )
       . collect () }
+}
+
+impl ViewState {
+  /// The state of a view the connection starts to hold: no buffer of
+  /// the diff view, not to be extended, drawn from its root homes.
+  fn newly_held (
+    viewforest         : ViewForest,
+    pids               : HashSet<ID>,
+    viewnode_id_record : ViewnodeIdRecord,
+    rendered_under     : &SkgrepoRestriction,
+  ) -> ViewState {
+    ViewState { viewforest, pids, diffView_buffer_kind : None,
+                viewnode_id_record,
+                extend_at_next_rerender_all : false,
+                skgrepo_restriction_at_last_render : rendered_under . clone (),
+                perspective : Perspective::default () } }
 }
 
 impl ViewnodeIdRecord {
