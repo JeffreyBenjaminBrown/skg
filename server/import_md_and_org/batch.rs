@@ -370,7 +370,8 @@ mod tests {
   use crate::dbs::in_rust_graph::InRustGraph;
   use crate::dbs::tantivy::background_writer::wait_for_tantivy_writes_idle;
   use crate::dbs::tantivy::search::{SearchOptions, search_index};
-  use crate::export_org::{export_header_length, export_to_org};
+  use crate::export_org::export_to_org;
+  use crate::export_org::header::export_header_length;
   use crate::skgrepo_sets::SkgrepoRestriction;
   use crate::types::config::Skgrepo;
   use std::fs;

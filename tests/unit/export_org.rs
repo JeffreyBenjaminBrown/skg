@@ -1,8 +1,12 @@
-//! DB-free unit tests for server/export_org.rs.
+//! DB-free unit tests for server/export_org.rs and its submodules.
 //! Included via `#[path = "../tests/unit/export_org.rs"] mod tests;`,
-//! so `super::*` reaches the module's private items.
+//! so `super::*` reaches the module's private items, and the
+//! submodules' 'pub(super)' items are in reach.
 
 use super::*;
+use super::discover::{parse_root_headline, parse_target_filepath};
+use super::header::export_header_length;
+use super::homes::relpath;
 use crate::types::misc::RelPartner;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::{ID, SkgrepoName, rel_partners_at_relRepo};

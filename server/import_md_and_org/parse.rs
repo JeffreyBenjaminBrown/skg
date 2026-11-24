@@ -2,7 +2,7 @@
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 use yaml_serde::Value;
-use crate::export_org::export_header_length;
+use crate::export_org::header::export_header_length;
 use crate::types::links::org_literal_ranges::{
   HeadlineInsideBlock, headlines_inside_blocks,
   org_literal_ranges_and_unclosed_block};
@@ -639,7 +639,7 @@ mod tests {
   #[test]
   fn skg_export_header_is_not_content () {
     let header : String =
-      crate::export_org::export_header (&crate::types::misc::ID::from ("abc"));
+      crate::export_org::header::export_header (&crate::types::misc::ID::from ("abc"));
     let exported : ParsedDocument = parse_document (Path::new ("doc.org"),
       format! ("{}* Only\nbody\n", header));
     assert_eq! (exported . sections . len (), 1);
