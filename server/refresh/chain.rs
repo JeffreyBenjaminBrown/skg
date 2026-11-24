@@ -31,7 +31,7 @@ use crate::refresh::editability::{DrawnEditability, EditabilityAndClaim};
 use crate::refresh::goal::{Goal, GoalItem, GoalMember, chain_goal, has_a_fork_partner};
 use crate::refresh::id_rule::{WhereTheHeadlineStands, id_rule, vognode_for_answer};
 use crate::refresh::mode::RefreshMode;
-use crate::refresh::visit::add_folders;
+use crate::refresh::folders::add_folders;
 use crate::types::misc::ID;
 use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
 use crate::types::viewnode::folder::Folder;

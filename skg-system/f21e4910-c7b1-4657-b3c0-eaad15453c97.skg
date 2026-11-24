@@ -10,7 +10,7 @@ body: |2-
   - [[file:../server/types/views_state.rs][open-view root registration]]
   - [[file:../server/types/viewnode/folder.rs][folder rules]]
   - [[file:../server/types/viewnode.rs][=inPlaceOf= collection]]
-  - [[file:../server/refresh/visit.rs][on-demand folder construction ('fulfill_view_requests')]]
+  - [[file:../server/refresh/requests.rs][on-demand folder construction ('fulfill_view_requests')]]
   - [[file:../server/serve/handlers/text_search.rs][search suppression]]
   - [[file:../server/serve/handlers/text_search.rs][the search results' folders ('draw_search_buffer')]]
   - [[file:../server/from_text/fork.rs][implicit and explicit fork construction]]

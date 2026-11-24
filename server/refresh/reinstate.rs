@@ -20,7 +20,7 @@ use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
 use crate::refresh::id_rule::{
   IdRuleAnswer, WhereTheHeadlineStands, id_rule, vognode_for_answer};
-use crate::refresh::visit::child_folder;
+use crate::refresh::folders::child_folder;
 use crate::types::misc::ID;
 use crate::types::tree::moves::{move_after, move_to_first_child};
 use crate::types::viewnode::{

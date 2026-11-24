@@ -15,8 +15,8 @@ use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
 use crate::refresh::claims::vanish;
 use crate::refresh::reinstate::{after_drawing, draw_item};
-use crate::refresh::visit::{
-  add_hidden_outside_folder, children_of, folders_of_relation, warrant_of_child};
+use crate::refresh::folders::{add_hidden_outside_folder, folders_of_relation};
+use crate::refresh::visit::{children_of, warrant_of_child};
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::tree::moves::{move_after, move_to_first_child};
 use crate::types::viewnode::{

@@ -4,20 +4,20 @@
 //! 'docs/data-model_technical.org', "The walk and the refresh's
 //! rungs". The claims, the fourth rung, are 'claims.rs'; reinstate,
 //! the fifth, is 'reinstate.rs'; mirror substitution, the seventh, is
-//! 'substitution.rs'.
+//! 'substitution.rs'; the requests, the eighth, are 'requests.rs'. The
+//! folders the visit's steps add are 'folders.rs'.
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
-use crate::dbs::in_rust_graph::mirrors::mirrors_of;
 use crate::refresh::editability::{
   carries_editableView_request,
   consume_editableView_request,
   drop_editableView_request, extend_requested_content,
-  merge_editability, write_protect_occurrence};
+  merge_editability};
 use crate::refresh::extent::{Extent, extent_of_parent};
 use crate::refresh::goal::{
   Goal, GoalMember, goal_of_parent, has_a_fork_partner,
-  hidden_in_fork_partner, hidden_outside_of_fork_partners,
+  hidden_in_fork_partner,
   integrated_elsewhere, member_of_child, note_forked_by_forker_as_such,
   note_of_member_as_such, visible_illegal_edits};
 use crate::telescope::types::IllegalEdit;
@@ -33,18 +33,20 @@ use crate::refresh::claims::{
 use crate::refresh::reinstate::{
   add_containers_folder_to_a_standing_member, reinstate};
 use crate::refresh::substitution::substitute_mirrors;
+use crate::refresh::folders::{
+  add_folders, add_hidden_outside_folder, child_folder};
+use crate::refresh::requests::fulfill_view_requests;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::ID;
 use crate::types::tree::moves::{move_after, move_to_first_child, move_to_last_child};
 use crate::types::viewnode::{
-  FoldAndFocus, PropertyMember, ViewRequest, Viewnode,
+  FoldAndFocus, PropertyMember, Viewnode,
   ViewnodeKind, Vognode, Warrant, viewnode_of};
-use crate::types::viewnode::folder::{Folder, FolderRelation};
+use crate::types::viewnode::folder::Folder;
 
 use ego_tree::{NodeId, NodeMut, NodeRef, Tree};
 use std::collections::HashMap;
 use std::error::Error;
-use std::mem::discriminant;
 
 /// Run the refresh's rungs at 'parent', whose own kind is settled.
 pub(crate) fn visit_parent (
@@ -518,159 +520,8 @@ fn keep_hidden_outside_folder_last (
 //
 
 //
-// 8. requests
+// 8. requests: 'requests.rs'
 //
-
-/// Fulfill and drop each child's view requests: a write-protect
-/// request write-protects the occurrence (and, for the subtree form,
-/// its content subtree); a folder or flags request adds the folders,
-/// which their own visits fill from their goals. An editable-view
-/// request stays for the child's own visit to consume
-/// ('consume_editableView_request'), and a fork request is the save's:
-/// it stays too.
-fn fulfill_view_requests (
-  tree   : &mut Tree<Viewnode>,
-  parent : NodeId,
-  walk   : &mut Walk,
-) -> Result<(), Box<dyn Error>> {
-  for child in children_of (tree, parent) {
-    let requests : Vec<ViewRequest> =
-      match &tree . get (child) . unwrap () . value () . kind {
-        ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =>
-          occurrence . view_requests . iter () . copied ()
-          . filter ( |request| ! request_stays (request) )
-          . collect (),
-        _ => continue, };
-    if requests . is_empty () { continue; }
-    let mut requests : Vec<ViewRequest> = requests;
-    requests . sort_by_key (folder_request_rank);
-    let mut folders : Vec<Folder> = Vec::new ();
-    for request in &requests {
-      match request {
-        ViewRequest::WriteProtected =>
-          write_protect_occurrence (tree, child, walk),
-        ViewRequest::WriteProtectedSubtree =>
-          write_protect_content_subtree (tree, child, walk),
-        ViewRequest::Folder (relation) =>
-          folders . extend ( folders_of_relation (*relation) ),
-        ViewRequest::Flags => folders . push (Folder::flags ()),
-        ViewRequest::Editable | ViewRequest::Fork => {}, }}
-    add_folders (tree, child, &folders, walk);
-    if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
-      &mut tree . get_mut (child) . unwrap () . value () . kind
-    { occurrence . view_requests . retain (request_stays); }}
-  Ok (( )) }
-
-fn request_stays (
-  request : &ViewRequest,
-) -> bool {
-  matches! ( request, ViewRequest::Editable | ViewRequest::Fork ) }
-
-/// Where the folders a request adds stand among those added at one
-/// visit, first first: the containers folder, the mentioners, the
-/// aliases, then the forks and hiding folders, the
-/// flags last. (A node's view requests are a set.)
-fn folder_request_rank (
-  request : &ViewRequest,
-) -> usize {
-  match request {
-    ViewRequest::Folder (FolderRelation::Containers)    => 0,
-    ViewRequest::Folder (FolderRelation::Mentioners)    => 1,
-    ViewRequest::Folder (FolderRelation::Aliases)       => 2,
-    ViewRequest::Folder (FolderRelation::Forks)         => 3,
-    ViewRequest::Folder (FolderRelation::Hides) => 4,
-    ViewRequest::Flags                                  => 5,
-    ViewRequest::Editable | ViewRequest::WriteProtected
-      | ViewRequest::WriteProtectedSubtree
-      | ViewRequest::Fork                               => 6, } }
-
-/// The folders a '(folder RELNAME)' request adds: both of the
-/// relation's, or the one whose other side the node shows without a
-/// folder (its content, its links).
-pub(super) fn folders_of_relation (
-  relation : FolderRelation,
-) -> Vec<Folder> {
-  match relation {
-    FolderRelation::Aliases       => vec! [ Folder::Alias ],
-    FolderRelation::Hides => vec! [ Folder::Hider, Folder::Hidden ],
-    FolderRelation::Forks         => vec! [ Folder::Forks ],
-    FolderRelation::Containers    => vec! [ Folder::Container ],
-    FolderRelation::Mentioners    => vec! [ Folder::Mentioner ], } }
-
-/// Add each of 'folders' the occurrence at 'treeid' lacks, ahead of
-/// its other children, in the order given, and to a forks folder its
-/// hidden-outside folder ('add_hidden_outside_folder'). A forks folder
-/// lists the mirrors of the occurrence's node
-/// ('Walk::pids_whose_mirrors_are_listed').
-pub(crate) fn add_folders (
-  tree    : &mut Tree<Viewnode>,
-  treeid  : NodeId,
-  folders : &[Folder],
-  walk    : &mut Walk,
-) {
-  let mut added : Vec<NodeId> = Vec::new ();
-  for folder in folders {
-    let folder_treeid : NodeId = match child_folder (tree, treeid, folder) {
-      Some (present) => present,
-      None => {
-        let new : NodeId = tree . get_mut (treeid) . unwrap ()
-          . append ( viewnode_of ( ViewnodeKind::Folder (folder . clone ()) )) . id ();
-        added . push (new);
-        new }, };
-    if matches! ( folder, Folder::Forks ) {
-      let forker : Option<ID> =
-        tree . get (treeid) . unwrap () . value () . occurrence_gnid () . cloned ();
-      if let Some (forker) = forker {
-        walk . pids_whose_mirrors_are_listed . extend ( mirrors_of (
-          walk . truth . graph, walk . truth . restriction, &forker, None ) . pids () );
-        add_hidden_outside_folder (tree, folder_treeid, &forker, walk); }}}
-  for folder_treeid in added . into_iter () . rev () {
-    move_to_first_child (tree, treeid, folder_treeid)
-      . expect ("add_folders: the folder was just added"); }}
-
-/// In the forks folder at 'forks_folder', of 'hider', the
-/// compound folder of what it hides outside its fork partners, when it
-/// hides something there and the folder lacks one; new, its members
-/// are drawn folded ('Walk::folders_whose_drawn_members_are_folded').
-pub(super) fn add_hidden_outside_folder (
-  tree              : &mut Tree<Viewnode>,
-  forks_folder      : NodeId,
-  hider             : &ID,
-  walk              : &mut Walk,
-) {
-  if child_folder (tree, forks_folder, &Folder::HiddenOutsideOfForkPartners) . is_none ()
-     && ! hidden_outside_of_fork_partners (hider, walk) . is_empty ()
-  { let hidden_outside : NodeId = tree . get_mut (forks_folder) . unwrap ()
-      . append ( viewnode_of (
-        ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners) )) . id ();
-    walk . folders_whose_drawn_members_are_folded . insert (hidden_outside); }}
-
-/// The child of 'under' that is a folder of the kind of 'folder' (a
-/// flags folder whatever its text), if any.
-pub(super) fn child_folder (
-  tree   : &Tree<Viewnode>,
-  under  : NodeId,
-  folder : &Folder,
-) -> Option<NodeId> {
-  tree . get (under) . unwrap () . children ()
-    . find ( |child| matches! (
-      &child . value () . kind,
-      ViewnodeKind::Folder (present)
-        if discriminant (present) == discriminant (folder) ))
-    . map ( |child| child . id () ) }
-
-fn write_protect_content_subtree (
-  tree   : &mut Tree<Viewnode>,
-  treeid : NodeId,
-  walk   : &mut Walk,
-) {
-  let mut pending : Vec<NodeId> = vec! [ treeid ];
-  while let Some (occurrence) = pending . pop () {
-    write_protect_occurrence (tree, occurrence, walk);
-    pending . extend (
-      tree . get (occurrence) . unwrap () . children ()
-      . filter ( |child| child . value () . is_occurrence () )
-      . map ( |child| child . id () )); }}
 
 //
 // after the rungs

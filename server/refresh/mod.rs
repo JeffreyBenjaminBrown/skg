@@ -13,7 +13,7 @@
 //! stands for ('reinstate.rs', as far as the extent allows,
 //! 'extent.rs'), reorder,
 //! substitute mirrors ('substitution.rs'), and fulfill the children's
-//! view requests. In the diff view the goal also holds what HEAD alone
+//! view requests ('requests.rs'). In the diff view the goal also holds what HEAD alone
 //! warrants, and change viewnodes are recomputed in place
 //! ('diff_view.rs'). After the
 //! walk, the tail ('tail.rs') computes the derived facts, prunes the
@@ -28,7 +28,8 @@
 //! The files not named above: 'mode.rs' (content view or diff view),
 //! 'editability.rs' (which occurrence of a node is editable),
 //! 'ancestry.rs' (where each kind of folder may stand), 'chain.rs'
-//! (the containerward chain under a partner folder's members), and
+//! (the containerward chain under a partner folder's members),
+//! 'folders.rs' (the folders the walk adds), and
 //! 'graphnodestats.rs' and 'viewnodestats.rs' (the stats the tail sets).
 
 pub mod ancestry;
@@ -37,11 +38,13 @@ mod claims;
 mod diff_view;
 mod editability;
 mod extent;
+mod folders;
 pub(crate) mod goal;
 pub mod graphnodestats;
 mod id_rule;
 pub mod mode;
 mod reinstate;
+mod requests;
 mod substitution;
 mod tail;
 pub mod viewnodestats;
@@ -150,7 +153,7 @@ pub(crate) struct Walk<'a> {
   pub perspective              : Perspective,
   /// The pid of every mirror of every note whose forks folder the
   /// view holds: what the buffer held when the walk began, and each
-  /// forks folder the walk adds ('add_folders' in 'visit.rs'). A note
+  /// forks folder the walk adds ('add_folders' in 'folders.rs'). A note
   /// of the containerward chain whose mirrors are not among them gets
   /// a forks folder of its own ('list_mirrors_of_chain_occurrence' in
   /// 'chain.rs'), so that each class of mirrors is listed once.
