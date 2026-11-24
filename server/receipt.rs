@@ -29,6 +29,8 @@ use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::save::{ForkSpec, NodeInstruction, SaveNode};
 
 use std::collections::{BTreeSet, HashSet};
+use std::iter::once;
+use std::slice::from_ref;
 
 /// The receipt's title when the request names none.
 pub const DEFAULT_RECEIPT_TITLE : &str = "Read.";
@@ -308,7 +310,7 @@ fn new_fork_holding_receipt (
     &buffer_node, &item . title, &item . contains, skgrepo . clone (),
     true, config, restriction );
   let errors : Vec<BufferValidationError> = validate_fork_specs_in_graph (
-    std::slice::from_ref (&spec), graph, config, restriction );
+    from_ref (&spec), graph, config, restriction );
   if ! errors . is_empty () {
     return Err ( ReceiptRefusal::Plain (
       errors . iter () . map ( |e| e . to_string () )
@@ -409,7 +411,7 @@ fn mailbox_fork_hiding (
     mailbox . member . clone () );
   fork . hides = MSV::Specified (
     fork . hides . or_default () . iter () . cloned ()
-      . chain ( std::iter::once (record) ) . collect () );
+      . chain ( once (record) ) . collect () );
   let lines : Vec<String> = hide_report_lines (
     graph, config, restriction,
     &[ NodeInstruction::Save ( SaveNode ( fork . clone () )) ], &[] );

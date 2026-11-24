@@ -15,8 +15,11 @@ use crate::serve::rerender_stream::{
   stream_empty_rerender_with_error, stream_prepared_rerenders};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::env::SkgEnv;
+use crate::types::misc::ID;
+use crate::types::sexp::extract_string_list_from_sexp;
 use crate::types::views_state::ViewforestId;
 
+use sexp::{Atom, Sexp};
 use std::net::TcpStream;
 use std::collections::HashSet;
 
@@ -42,13 +45,13 @@ fn excluded_viewforest_ids_from_request (
 ) -> Result<HashSet<ViewforestId>, String> {
   let parsed = sexp::parse (request) . map_err (|error| error . to_string ())?;
   let present : bool = match &parsed {
-    sexp::Sexp::List (items) => items . iter () . any (|item|
-      matches! (item, sexp::Sexp::List (fields)
-        if matches! (fields . first (), Some (sexp::Sexp::Atom (
-          sexp::Atom::S (name))) if name == "exclude-view-ids"))),
+    Sexp::List (items) => items . iter () . any (|item|
+      matches! (item, Sexp::List (fields)
+        if matches! (fields . first (), Some (Sexp::Atom (
+          Atom::S (name))) if name == "exclude-view-ids"))),
     _ => false, };
   if ! present { return Ok (HashSet::new ()); }
-  crate::types::sexp::extract_string_list_from_sexp (
+  extract_string_list_from_sexp (
     &parsed, "exclude-view-ids")
     .map (|viewforest_ids| viewforest_ids . into_iter ()
       .map (ViewforestId::from_client_string) . collect ())
@@ -76,7 +79,7 @@ fn stream_rerender_views_excluding (
   env : &SkgEnv,
   views_state : &mut ViewsState,
   skgrepo_restriction : &SkgrepoRestriction,
-  approved_pids : &HashSet<crate::types::misc::ID>,
+  approved_pids : &HashSet<ID>,
   excluded : &HashSet<ViewforestId>,
 ) {
   let mut prepared : PreparedRerenders = prepare_rerender_views (

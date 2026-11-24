@@ -31,6 +31,7 @@ use crate::dbs::in_rust_graph::{
 use crate::nodeMerge::nodeMergeInstructionTriple::nodeMerge_instructions_from_pairs;
 use crate::dbs::tantivy::background_writer::{enqueue_tantivy_write, TantivyWriteTask};
 use crate::repo_watch::own_writes::remove_skg_file;
+use crate::util::path_from_pid_and_skgrepo;
 use crate::types::env::MutationGate;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
@@ -41,6 +42,8 @@ use crate::types::save::{NodeInstruction, SaveNode, DeleteNode, NodeMerge, Skgre
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::io;
+use std::iter::once;
+use std::path::Path;
 use std::sync::Arc;
 
 fn graph_preparation_save_error (
@@ -431,7 +434,7 @@ fn identities_in_nodeInstruction (
 ) -> Vec<ID> {
   match nodeInstruction {
     NodeInstruction::Save (SaveNode (node)) =>
-      std::iter::once (node . pid . clone ())
+      once (node . pid . clone ())
         .chain (node . extra_ids . iter () . cloned ())
         .collect (),
     NodeInstruction::Delete (delete) => vec![delete . gnid . clone ()], }
@@ -488,7 +491,7 @@ impl PreparedFilesystemUpdate {
     // Mutation starts only after the whole batch has passed ownership and
     // serialization preflight.
     for path in self . deletions {
-      remove_skg_file ( std::path::Path::new (&path) ) ?; }
+      remove_skg_file ( Path::new (&path) ) ?; }
     for telescope in &self . writes {
       telescope . apply (config) ?; }
     for telescope in &self . writes {
@@ -526,10 +529,10 @@ pub(crate) fn prepare_fs_update (
   for DeleteNode { gnid, .. } in &to_delete {
     for skgrepo in config . ordered_skgrepos () {
       if ! config . skgrepo_is_owned (&skgrepo) { continue; }
-      let path : String = crate::util::path_from_pid_and_skgrepo (
+      let path : String = path_from_pid_and_skgrepo (
         config, &skgrepo, gnid . clone () )
         . map_err ( |e| io::Error::new (io::ErrorKind::NotFound, e) ) ?;
-      if std::path::Path::new (&path) . is_file () {
+      if Path::new (&path) . is_file () {
         deleted_pids . insert ( gnid . clone () ); }
       prepared_deletions . push (path); }}
 

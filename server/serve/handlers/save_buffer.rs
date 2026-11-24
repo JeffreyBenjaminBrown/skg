@@ -86,6 +86,7 @@ use crate::types::save::{
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::{DiffViewBufferKind, Perspective, ViewforestId, ViewnodeIdRecord};
 use crate::rerender_pass::update_views_after_save;
+use crate::view_snapshots::record_received;
 
 use futures::executor::block_on;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -179,7 +180,7 @@ pub fn handle_save_buffer_request (
     (Ok (envelope), Ok ((named_diffView_buffer_kind, perspective))) => {
       if let (Ok (viewforest_id), false) =
         (&viewforest_id_from_request_result, preview) {
-        crate::view_snapshots::record_received (
+        record_received (
           viewforest_id, &envelope . saved_buffer ); }
       { let _span : tracing::span::EnteredSpan = tracing::info_span!(
           "update_from_and_rerender_buffer" ). entered();
@@ -874,7 +875,7 @@ fn skgrepos_in_config_order (
 /// intentionally downstream of graph/filesystem mutation: failure and every
 /// confirmation return leave the candidate silent.
 fn post_skgsave_commit_hiddenoutside_warnings (
-  graph      : &crate::dbs::in_rust_graph::InRustGraph,
+  graph      : &InRustGraph,
   candidates : &[PostSkgsaveCommitNoticeCandidate],
 ) -> Vec<String> {
   let key = |gnid : &ID| -> ID {

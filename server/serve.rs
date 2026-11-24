@@ -50,7 +50,7 @@ use crate::serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with
 use crate::serve::handlers::diff_view::handle_diffView_request;
 use crate::serve::handlers::link_statuses::handle_link_statuses_request;
 use crate::serve::protocol::{RequestType, TcpToClient};
-use crate::serve::util::{ request_type_from_request, send_response_with_length_prefix, tag_text_response};
+use crate::serve::util::{ request_type_from_request, send_response_with_length_prefix, tag_sexp_response, tag_text_response};
 use crate::types::env::{RuntimeGeneration, SkgEnv};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::views_state::OpenViews;
@@ -321,10 +321,10 @@ fn dispatch_request (
 /// use with one: "save preview", the '(preview . "true")' field of a
 /// save, which an older server ignores, saving for real.
 fn handle_verify_connection_request (
-  stream: &mut std::net::TcpStream) {
+  stream: &mut TcpStream) {
   send_response_with_length_prefix (
     stream,
-    & crate::serve::util::tag_sexp_response (
+    & tag_sexp_response (
       TcpToClient::VerifyConnection,
       & format! ( "((content \"{}\") (supports (\"save preview\")))",
                   "This is the skg server verifying the connection." ))); }
@@ -332,7 +332,7 @@ fn handle_verify_connection_request (
 /// Finish the process. Authoritative files are already durable and derived
 /// stores require no shutdown-time cleanup.
 fn handle_shutdown_request (
-  stream : &mut std::net::TcpStream,
+  stream : &mut TcpStream,
 ) {
   send_response_with_length_prefix (
     stream,

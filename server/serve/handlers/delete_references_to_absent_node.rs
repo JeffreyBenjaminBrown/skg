@@ -108,8 +108,8 @@ fn stream_rerender_views_after_absent_reference_cleanup (
   env        : &SkgEnv,
   views_state : &mut ViewsState,
   skgrepo_restriction : &SkgrepoRestriction,
-  raw_gnid     : &crate::types::misc::ID,
-  affected_recorder_pids : &HashSet<crate::types::misc::ID>,
+  raw_gnid     : &ID,
+  affected_recorder_pids : &HashSet<ID>,
 ) {
   let prepared : PreparedRerenders = prepare_rerender_views (
     env, env . runtime_snapshot (), views_state,

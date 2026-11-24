@@ -11,7 +11,8 @@ use crate::serve::util::{
   sexp_to_client_string, string_atom_sexp, string_entry_sexp};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::ID;
-use crate::types::sexp::extract_string_list_from_sexp;
+use crate::types::sexp::{
+  extract_string_list_from_sexp, extract_v_from_kv_pair_in_sexp};
 use crate::types::views_state::ViewforestId;
 use crate::types::viewnode::{
   Viewnode, ViewnodeKind, Vognode};
@@ -60,7 +61,6 @@ pub fn approved_overPrivateText_pids_from_request (
 pub fn search_choice_from_request (
   parsed : &Sexp,
 ) -> Result<Option<SearchOverPrivateTextChoice>, String> {
-  use crate::types::sexp::extract_v_from_kv_pair_in_sexp;
   match extract_v_from_kv_pair_in_sexp (parsed, "overPrivateText-telescopes") {
     Ok (choice) => match choice . as_str () {
       "include" => Ok (Some (SearchOverPrivateTextChoice::Include)),
@@ -199,7 +199,7 @@ pub fn exclude_overPrivateText_nodes_from_viewforest (
       . map ( |node| node . overPrivateText_telescope )
       . unwrap_or (false);
     if should_convert {
-      let mut node : NodeMut<crate::types::viewnode::Viewnode> =
+      let mut node : NodeMut<Viewnode> =
         viewforest . get_mut (treeid) . unwrap ();
       node . value () . replace_kind ( ViewnodeKind::Tombstone ); }}
 }
