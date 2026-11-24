@@ -20,14 +20,7 @@ SKG_FILES=(1 11 12 l-11)
 backup_and_reset_test_data() {
     echo "=== Backing up and preparing test data ==="
 
-    for file in "${SKG_FILES[@]}"; do
-        local path="$TEST_DIR/data/owned/skg-data/$file.skg"
-        if [ -f "$path" ]; then
-            local backup="$path.backup.$(date +%s)"
-            cp "$path" "$backup"
-            echo "✓ Backed up $file.skg to $(basename "$backup")"
-        fi
-    done
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" "${SKG_FILES[@]}"
 
     cat > "$TEST_DIR/data/owned/skg-data/1.skg" <<'DATA'
 title: '1'
@@ -63,14 +56,7 @@ cleanup_test_data() {
 
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 
-    for file in "${SKG_FILES[@]}"; do
-        local backup=$(find "$TEST_DIR/data/owned/skg-data" -name "$file.skg.backup.*" | head -1)
-        if [ -n "$backup" ] && [ -f "$backup" ]; then
-            cp "$backup" "$TEST_DIR/data/owned/skg-data/$file.skg"
-            echo "✓ Restored $file.skg from backup"
-        fi
-        find "$TEST_DIR/data/owned/skg-data" -name "$file.skg.backup.*" -delete
-    done
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" "${SKG_FILES[@]}"
 }
 
 enhanced_cleanup() {

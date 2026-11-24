@@ -149,6 +149,56 @@ cleanup_tantivy_index() {
   fi
 }
 
+# Back up each NAME.skg in folder DIR that exists, to
+# NAME.skg.backup.SECONDS, before the test overwrites it; the test's
+# cleanup puts it back with 'restore_skg_files_from_backups'.
+back_up_skg_files() {
+  local dir="$1"
+  shift
+  local name backup
+  for name in "$@"; do
+    if [ -f "$dir/$name.skg" ]; then
+      backup="$dir/$name.skg.backup.$(date +%s)"
+      cp "$dir/$name.skg" "$backup"
+      echo "✓ Backed up $name.skg to $(basename "$backup")"
+    fi
+  done
+}
+
+# For each NAME, copy a backup that 'back_up_skg_files' made over
+# NAME.skg in folder DIR, then delete every backup of it (stale ones
+# from an interrupted run too). A NAME with no backup is left alone.
+restore_skg_files_from_backups() {
+  local dir="$1"
+  shift
+  local name backup
+  for name in "$@"; do
+    backup=$(find "$dir" -name "$name.skg.backup.*" | head -1)
+    if [ -n "$backup" ] && [ -f "$backup" ]; then
+      cp "$backup" "$dir/$name.skg"
+      echo "✓ Restored $name.skg from backup"
+    fi
+    find "$dir" -name "$name.skg.backup.*" -delete 2>/dev/null || true
+  done
+}
+
+# Delete every .skg file under folder DIR except NAME.skg for each
+# NAME: the nodes a test's saves created (their file names are UUIDs),
+# or an interrupted run left.
+delete_skg_files_except() {
+  local dir="$1"
+  shift
+  local exceptions=() name file
+  for name in "$@"; do
+    exceptions+=(! -name "$name.skg")
+  done
+  find "$dir" -name "*.skg" "${exceptions[@]}" 2>/dev/null |
+    while read -r file; do
+      rm -f "$file"
+      echo "✓ Deleted UUID file: $(basename "$file")"
+    done
+}
+
 # Run a client's integration test in TEST_DIR, with the test server's
 # port in SKG_TEST_PORT: CLIENT_LABEL ('Emacs', 'Neovim') names the
 # client in the output, and the rest of the arguments are the command.

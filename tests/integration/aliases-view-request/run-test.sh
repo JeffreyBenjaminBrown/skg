@@ -25,24 +25,17 @@ backup_and_reset_test_data() {
     # Create skg-data directory if it doesn't exist
     mkdir -p "$TEST_DIR/data/owned/skg-data"
 
-    # Backup and reset test files
-    for file in test-node; do
-        if [ -f "$TEST_DIR/data/owned/skg-data/$file.skg" ]; then
-            BACKUP_FILE="$TEST_DIR/data/owned/skg-data/$file.skg.backup.$(date +%s)"
-            cp "$TEST_DIR/data/owned/skg-data/$file.skg" "$BACKUP_FILE"
-            echo "✓ Backed up $file.skg to $(basename "$BACKUP_FILE")"
-        fi
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" test-node
 
-        # Create a test node with aliases
-        cat > "$TEST_DIR/data/owned/skg-data/$file.skg" << EOF
+    # Create a test node with aliases
+    cat > "$TEST_DIR/data/owned/skg-data/test-node.skg" << EOF
 title: 'Test Node'
-pid: '$file'
+pid: 'test-node'
 aliases:
 - 'first alias'
 - 'second alias'
 EOF
-        echo "✓ Created $file.skg with test aliases"
-    done
+    echo "✓ Created test-node.skg with test aliases"
 }
 
 cleanup_test_data() {
@@ -51,19 +44,9 @@ cleanup_test_data() {
     # Clean up Tantivy index contents but keep the directory
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 
-    # Restore original files if backups exist
-    for file in test-node; do
-        BACKUP_FILE=$(find "$TEST_DIR/data/owned/skg-data" -name "$file.skg.backup.*" | head -1)
-        if [ -n "$BACKUP_FILE" ] && [ -f "$BACKUP_FILE" ]; then
-            cp "$BACKUP_FILE" "$TEST_DIR/data/owned/skg-data/$file.skg"
-            echo "✓ Restored $file.skg from backup"
-        else
-            # If no backup, remove the test file
-            rm -f "$TEST_DIR/data/owned/skg-data/$file.skg"
-            echo "✓ Removed test file $file.skg"
-        fi
-        find "$TEST_DIR/data/owned/skg-data" -name "$file.skg.backup.*" -delete
-    done
+    # The test made test-node.skg; put back the one it replaced, if any.
+    rm -f "$TEST_DIR/data/owned/skg-data/test-node.skg"
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" test-node
 }
 
 # Enhanced cleanup function

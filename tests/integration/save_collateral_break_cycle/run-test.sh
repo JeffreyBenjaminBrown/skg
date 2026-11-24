@@ -24,19 +24,7 @@ echo "Project root: $PROJECT_ROOT"
 backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
-    # Backup original a.skg
-    if [ -f "$TEST_DIR/data/owned/skg-data/a.skg" ]; then
-        BACKUP_A="$TEST_DIR/data/owned/skg-data/a.skg.backup.$(date +%s)"
-        cp "$TEST_DIR/data/owned/skg-data/a.skg" "$BACKUP_A"
-        echo "✓ Backed up a.skg to $(basename "$BACKUP_A")"
-    fi
-
-    # Backup original b.skg
-    if [ -f "$TEST_DIR/data/owned/skg-data/b.skg" ]; then
-        BACKUP_B="$TEST_DIR/data/owned/skg-data/b.skg.backup.$(date +%s)"
-        cp "$TEST_DIR/data/owned/skg-data/b.skg" "$BACKUP_B"
-        echo "✓ Backed up b.skg to $(basename "$BACKUP_B")"
-    fi
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" a b
 
     # Reset a.skg to clean state
     cat > "$TEST_DIR/data/owned/skg-data/a.skg" << 'EOF'
@@ -63,21 +51,7 @@ cleanup_test_data() {
     # Clean up Tantivy index contents but keep the directory
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 
-    # Restore original a.skg if backup exists
-    BACKUP_A=$(find "$TEST_DIR/data/owned/skg-data" -name "a.skg.backup.*" | head -1)
-    if [ -n "$BACKUP_A" ] && [ -f "$BACKUP_A" ]; then
-        cp "$BACKUP_A" "$TEST_DIR/data/owned/skg-data/a.skg"
-        echo "✓ Restored a.skg from backup"
-    fi
-    find "$TEST_DIR/data/owned/skg-data" -name "a.skg.backup.*" -delete
-
-    # Restore original b.skg if backup exists
-    BACKUP_B=$(find "$TEST_DIR/data/owned/skg-data" -name "b.skg.backup.*" | head -1)
-    if [ -n "$BACKUP_B" ] && [ -f "$BACKUP_B" ]; then
-        cp "$BACKUP_B" "$TEST_DIR/data/owned/skg-data/b.skg"
-        echo "✓ Restored b.skg from backup"
-    fi
-    find "$TEST_DIR/data/owned/skg-data" -name "b.skg.backup.*" -delete
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" a b
 }
 
 # Enhanced cleanup function

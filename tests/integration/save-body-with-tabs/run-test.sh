@@ -23,27 +23,13 @@ FIXTURES="bwt-root"
 
 backup_and_reset_test_data() {
     echo "=== Backing up test data ==="
-    for f in $FIXTURES; do
-        local src="$TEST_DIR/data/owned/skg-data/$f.skg"
-        if [ -f "$src" ]; then
-            cp "$src" "$src.backup.$(date +%s)"
-            echo "✓ Backed up $f.skg"
-        fi
-    done
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" $FIXTURES
 }
 
 cleanup_test_data() {
     echo "=== Cleaning up test data ==="
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
-    for f in $FIXTURES; do
-        local bak
-        bak=$(find "$TEST_DIR/data/owned/skg-data" -name "$f.skg.backup.*" 2>/dev/null | head -1)
-        if [ -n "$bak" ] && [ -f "$bak" ]; then
-            cp "$bak" "$TEST_DIR/data/owned/skg-data/$f.skg"
-            echo "✓ Restored $f.skg"
-        fi
-        find "$TEST_DIR/data/owned/skg-data" -name "$f.skg.backup.*" -delete 2>/dev/null || true
-    done
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" $FIXTURES
 }
 
 enhanced_cleanup() { cleanup_test_data; cleanup; }

@@ -23,13 +23,7 @@ echo "Project root: $PROJECT_ROOT"
 
 backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
-    for file in a b solo; do
-        if [ -f "$TEST_DIR/data/owned/skg-data/$file.skg" ]; then
-            BACKUP_FILE="$TEST_DIR/data/owned/skg-data/$file.skg.backup.$(date +%s)"
-            cp "$TEST_DIR/data/owned/skg-data/$file.skg" "$BACKUP_FILE"
-            echo "✓ Backed up $file.skg to $(basename "$BACKUP_FILE")"
-        fi
-    done
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" a b solo
 
     # a contains b (so a view of b shows a as containerward -> b is collateral
     # to saving a). solo is standalone (truly non-collateral to saving a).
@@ -59,14 +53,7 @@ EOF
 cleanup_test_data() {
     echo "=== Cleaning up test data ==="
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
-    for file in a b solo; do
-        BACKUP_FILE=$(find "$TEST_DIR/data/owned/skg-data" -name "$file.skg.backup.*" | head -1)
-        if [ -n "$BACKUP_FILE" ] && [ -f "$BACKUP_FILE" ]; then
-            cp "$BACKUP_FILE" "$TEST_DIR/data/owned/skg-data/$file.skg"
-            echo "✓ Restored $file.skg from backup"
-        fi
-        find "$TEST_DIR/data/owned/skg-data" -name "$file.skg.backup.*" -delete
-    done
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" a b solo
 }
 
 enhanced_cleanup() {

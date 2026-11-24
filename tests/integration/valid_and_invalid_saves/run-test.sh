@@ -24,15 +24,10 @@ backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
     # Clean up any existing UUID files from previous test runs
-    find "$TEST_DIR/data/owned/skg" -name "*.skg" ! -name "1.skg" -delete 2>/dev/null || true
+    delete_skg_files_except "$TEST_DIR/data/owned/skg" 1
     echo "✓ Cleaned up existing UUID files"
 
-    # Backup original 1.skg file
-    if [ -f "$TEST_DIR/data/owned/skg/1.skg" ]; then
-        BACKUP_FILE="$TEST_DIR/data/owned/skg/1.skg.backup.$(date +%s)"
-        cp "$TEST_DIR/data/owned/skg/1.skg" "$BACKUP_FILE"
-        echo "✓ Backed up 1.skg to $(basename "$BACKUP_FILE")"
-    fi
+    back_up_skg_files "$TEST_DIR/data/owned/skg" 1
 
     # Reset 1.skg to clean state
     cat > "$TEST_DIR/data/owned/skg/1.skg" << 'EOF'
@@ -46,24 +41,12 @@ cleanup_test_data() {
     echo "=== Cleaning up test data ==="
 
     # Clean up any UUID files created during test
-    UUID_FILES=$(find "$TEST_DIR/data/owned/skg" -name "*.skg" ! -name "1.skg" 2>/dev/null || true)
-    if [ -n "$UUID_FILES" ]; then
-        echo "$UUID_FILES" | while read -r file; do
-            rm -f "$file"
-            echo "✓ Deleted UUID file: $(basename "$file")"
-        done
-    fi
+    delete_skg_files_except "$TEST_DIR/data/owned/skg" 1
 
     # Clean up Tantivy index contents but keep the directory
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 
-    # Restore original 1.skg if backup exists
-    BACKUP_FILE=$(find "$TEST_DIR/data/owned/skg" -name "1.skg.backup.*" | head -1)
-    if [ -n "$BACKUP_FILE" ] && [ -f "$BACKUP_FILE" ]; then
-        cp "$BACKUP_FILE" "$TEST_DIR/data/owned/skg/1.skg"
-        echo "✓ Restored 1.skg from backup"
-    fi
-    find "$TEST_DIR/data/owned/skg" -name "1.skg.backup.*" -delete
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg" 1
 }
 
 # Enhanced cleanup function

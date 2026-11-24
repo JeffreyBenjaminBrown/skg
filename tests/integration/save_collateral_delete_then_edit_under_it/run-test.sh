@@ -28,26 +28,10 @@ backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
     # Clean up any UUID files from previous test runs
-    for f in "${FIXTURE_FILES[@]}"; do
-        true  # fixture files are handled below
-    done
-    find "$TEST_DIR/data/owned/skg-data" -name "*.skg" \
-        ! -name "1.skg" \
-        ! -name "11.skg" \
-        ! -name "subee.skg" \
-        ! -name "subee-1.skg" \
-        ! -name "also-hidden.skg" \
-        -delete 2>/dev/null || true
+    delete_skg_files_except "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
     echo "✓ Cleaned up existing UUID files"
 
-    # Backup and reset each fixture file
-    for f in "${FIXTURE_FILES[@]}"; do
-        if [ -f "$TEST_DIR/data/owned/skg-data/$f.skg" ]; then
-            cp "$TEST_DIR/data/owned/skg-data/$f.skg" \
-               "$TEST_DIR/data/owned/skg-data/$f.skg.backup.$(date +%s)"
-            echo "✓ Backed up $f.skg"
-        fi
-    done
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
 
     # Reset 1.skg
     cat > "$TEST_DIR/data/owned/skg-data/1.skg" << 'EOF'
@@ -97,33 +81,12 @@ cleanup_test_data() {
     echo "=== Cleaning up test data ==="
 
     # Clean up any UUID files created during test
-    UUID_FILES=$(find "$TEST_DIR/data/owned/skg-data" -name "*.skg" \
-        ! -name "1.skg" \
-        ! -name "11.skg" \
-        ! -name "subee.skg" \
-        ! -name "subee-1.skg" \
-        ! -name "also-hidden.skg" \
-        ! -name "*.backup.*" \
-        2>/dev/null || true)
-    if [ -n "$UUID_FILES" ]; then
-        echo "$UUID_FILES" | while read -r file; do
-            rm -f "$file"
-            echo "✓ Deleted UUID file: $(basename "$file")"
-        done
-    fi
+    delete_skg_files_except "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
 
     # Clean up Tantivy index contents but keep the directory
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 
-    # Restore each fixture file from backup
-    for f in "${FIXTURE_FILES[@]}"; do
-        BACKUP=$(find "$TEST_DIR/data/owned/skg-data" -name "$f.skg.backup.*" | head -1)
-        if [ -n "$BACKUP" ] && [ -f "$BACKUP" ]; then
-            cp "$BACKUP" "$TEST_DIR/data/owned/skg-data/$f.skg"
-            echo "✓ Restored $f.skg from backup"
-        fi
-        find "$TEST_DIR/data/owned/skg-data" -name "$f.skg.backup.*" -delete
-    done
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
 }
 
 # Enhanced cleanup function

@@ -34,7 +34,7 @@ source "$TEST_DIR/../test-lib.sh"
 echo "=== SKG View-Magit-Ghost-Deleted-File Integration Test ==="
 
 SKG_DATA="$TEST_DIR/data/owned/skg-data"
-FIXTURE_FILES="a.skg b.skg"
+FIXTURES="a b"
 TEMP_CONFIG="$TEST_DIR/data/skgconfig.toml.test"
 
 backup_and_reset_test_data() {
@@ -42,11 +42,7 @@ backup_and_reset_test_data() {
 
     rm -rf "$SKG_DATA/.git"
 
-    for f in $FIXTURE_FILES; do
-        cp "$SKG_DATA/$f" "$SKG_DATA/$f.backup"
-    done
-
-    restore_fixtures
+    back_up_skg_files "$SKG_DATA" $FIXTURES
 
     cd "$SKG_DATA"
     git init -q
@@ -66,20 +62,9 @@ EOF
     echo "✓ Git repo ready: a.skg modified; b.skg deleted (both unstaged)"
 }
 
-restore_fixtures() {
-    for f in $FIXTURE_FILES; do
-        if [ -f "$SKG_DATA/$f.backup" ]; then
-            cp "$SKG_DATA/$f.backup" "$SKG_DATA/$f"
-        fi
-    done
-}
-
 cleanup_test_data() {
     rm -rf "$SKG_DATA/.git"
-    restore_fixtures
-    for f in $FIXTURE_FILES; do
-        rm -f "$SKG_DATA/$f.backup"
-    done
+    restore_skg_files_from_backups "$SKG_DATA" $FIXTURES
     rm -f "$TEMP_CONFIG"
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 }

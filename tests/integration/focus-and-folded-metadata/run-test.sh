@@ -23,14 +23,9 @@ echo "Project root: $PROJECT_ROOT"
 backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
-    # Backup and reset each of the 6 files
-    for i in 1 2 3 4 5 6; do
-        if [ -f "$TEST_DIR/data/owned/skg-data/$i.skg" ]; then
-            BACKUP_FILE="$TEST_DIR/data/owned/skg-data/$i.skg.backup.$(date +%s)"
-            cp "$TEST_DIR/data/owned/skg-data/$i.skg" "$BACKUP_FILE"
-            echo "✓ Backed up $i.skg to $(basename "$BACKUP_FILE")"
-        fi
+    back_up_skg_files "$TEST_DIR/data/owned/skg-data" 1 2 3 4 5 6
 
+    for i in 1 2 3 4 5 6; do
         # Reset to clean state
         cat > "$TEST_DIR/data/owned/skg-data/$i.skg" << EOF
 title: "$i"
@@ -47,15 +42,7 @@ cleanup_test_data() {
     # Clean up Tantivy index contents but keep the directory
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 
-    # Restore original files if backups exist
-    for i in 1 2 3 4 5 6; do
-        BACKUP_FILE=$(find "$TEST_DIR/data/owned/skg-data" -name "$i.skg.backup.*" | head -1)
-        if [ -n "$BACKUP_FILE" ] && [ -f "$BACKUP_FILE" ]; then
-            cp "$BACKUP_FILE" "$TEST_DIR/data/owned/skg-data/$i.skg"
-            echo "✓ Restored $i.skg from backup"
-        fi
-        find "$TEST_DIR/data/owned/skg-data" -name "$i.skg.backup.*" -delete
-    done
+    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" 1 2 3 4 5 6
 }
 
 # Enhanced cleanup function
