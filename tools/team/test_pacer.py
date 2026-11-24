@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """PURPOSE: test that 'pacer.sh run' refuses to start while another
 pacer lives, or while a session a killed pacer started still runs, and
-that a pid file left by a pacer that is gone stops nothing.
+that a pid file left by a pacer that is gone stops nothing; and what
+'hold', 'holds' and 'release' write and print.
 
 Run from anywhere: 'python3 tools/team/test_pacer.py'. It spends
 nothing and touches nothing real: it copies the pacer into a temporary
 folder, whose 'tools/team/' and 'bash/' hold stand-ins for the scripts
 the pacer calls, and puts a fake 'claude', which only sleeps, first on
 PATH. The pacer finds its root from its own path, so its folder, log
-and pid file are all in the temporary folder.
+and pid file are all in the temporary folder. A sleeping process
+stands in for each Claude session that holds something ('HOLDER_PID').
 """
 import os
 import shutil
@@ -178,6 +180,82 @@ class PacerTest (unittest . TestCase):
       os . killpg (pacer . pid, signal . SIGKILL)
       pacer . wait (timeout = PATIENCE_SECONDS)
       self . end_sessions ()
+
+  def holds_command (self, holder, *args, pacer_session = None):
+    """Runs 'pacer.sh ARGS' as the session whose Claude process is HOLDER
+    (a Popen; None leaves the pacer to look above its shell, where a
+    Claude running the tests may be)."""
+    env = dict (self . env)
+    if holder is not None: env ["HOLDER_PID"] = str (holder . pid)
+    if pacer_session is not None: env ["PACER_SESSION"] = pacer_session
+    return subprocess . run ( [ "bash", self . pacer ] + list (args), cwd = self . root,
+                              env = env, capture_output = True, text = True,
+                              timeout = PATIENCE_SECONDS )
+
+  def stand_in_session (self):
+    """A process that stands in for a Claude session; it ends with the test."""
+    process = subprocess . Popen ( [ "sleep", "300" ] )
+    self . addCleanup (process . wait)
+    self . addCleanup (process . kill)
+    return process
+
+  def hold_file (self, holder):
+    return read ( os . path . join (self . dir, "holds", str (holder . pid)) ) . splitlines ()
+
+  def test_hold_holds_and_release (self):
+    a = self . stand_in_session ()
+    b = self . stand_in_session ()
+    run = self . holds_command
+    nobody = run (None, "holds")
+    self . assertEqual ( (nobody . returncode, nobody . stdout), (0, "nobody holds anything\n") )
+
+    held = run (a, "hold", "graph", "code")
+    self . assertEqual ( (held . returncode, held . stdout),
+                         (0, "this session (pid %d) holds: graph code\n" % a . pid) )
+    a_file = self . hold_file (a)
+    since = a_file [1]
+    self . assertEqual ( a_file [0] . split () [0], str (a . pid) )
+    self . assertEqual ( a_file [2:], [ "a session the pacer did not start", "graph code" ] )
+    again = run (a, "hold", "graph", "mail")
+    self . assertEqual ( again . stdout, "this session (pid %d) holds: graph code mail\n" % a . pid )
+    self . assertEqual ( self . hold_file (a) [1], since )
+
+    refused = run (b, "hold", "mario", "code", pacer_session = "STAMP")
+    self . assertEqual ( (refused . returncode, refused . stdout), (1, "") )
+    self . assertEqual ( refused . stderr,
+                         "'code' is held by a session the pacer did not start (pid %d, since %s)\n"
+                         "nothing was held\n" % (a . pid, since) )
+    self . assertFalse ( os . path . exists ( os . path . join (self . dir, "holds", str (b . pid)) ) )
+    held = run (b, "hold", "mario", pacer_session = "STAMP")
+    self . assertEqual ( held . stdout, "this session (pid %d) holds: mario\n" % b . pid )
+    self . assertEqual ( self . hold_file (b) [2], "pacer session STAMP" )
+
+    listed = run (a, "holds") . stdout . splitlines ()
+    self . assertEqual ( sorted (listed), sorted ( [
+      "a session the pacer did not start (pid %d), since %s, holds: graph code mail   <- this session"
+      % (a . pid, since),
+      "pacer session STAMP (pid %d), since %s, holds: mario" % (b . pid, self . hold_file (b) [1]) ] ) )
+
+    released = run (a, "release", "graph", "mail")
+    self . assertEqual ( (released . returncode, released . stdout),
+                         (0, "this session (pid %d) holds: code\n" % a . pid) )
+    self . assertEqual ( self . hold_file (a) [1:], [ since, "a session the pacer did not start", "code" ] )
+    for _ in range (2): # the second time it holds nothing already
+      released = run (a, "release")
+      self . assertEqual ( (released . returncode, released . stdout), (0, "this session holds nothing\n") )
+    self . assertFalse ( os . path . exists ( os . path . join (self . dir, "holds", str (a . pid)) ) )
+
+    # A hold lapses when its process ends; whoever next reads the holds deletes it.
+    b . kill ()
+    b . wait ()
+    self . assertEqual ( run (None, "holds") . stdout, "nobody holds anything\n" )
+    self . assertIn ( "lapsed, as its process is gone: the hold of pacer session STAMP (pid %d) on: mario"
+                      % b . pid, self . log () )
+    self . assertFalse ( os . path . exists ( os . path . join (self . dir, "holds", str (b . pid)) ) )
+
+    usage = run (a, "hold")
+    self . assertEqual ( (usage . returncode, usage . stderr),
+                         (2, "usage: tools/team/pacer.sh hold WHAT...\n") )
 
 if __name__ == "__main__":
   unittest . main ()
