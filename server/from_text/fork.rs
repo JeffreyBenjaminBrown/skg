@@ -135,27 +135,27 @@ pub fn new_foreign_nodes_adopting_clone_skgrepos (
 /// Everything clone-repo resolution can use, in priority order
 /// (user_set > explicit_child > inferred_ancestor > default). The
 /// first two are user specifications: a skgrepo resolved from them is
-/// 'repo_confirmed', and the confirmation buffer shows it as
+/// 'skgrepo_confirmed', and the confirmation buffer shows it as
 /// settled. The last two are guesses: the buffer then shows the
 /// PICK-A-REPO placeholder plus the guess as a suggestion, and the
 /// client asks the user to choose before approving.
 pub struct CloneSkgrepoInputs {
   pub user_set          : HashMap<ID, SkgrepoName>, // What the user chose in the confirmation buffer, riding back on the approve re-save's fork-repos field.
-  pub explicit_child    : HashMap<ID, SkgrepoName>, // What the saved metadata already specified, via explicit skgrepos on N's new children ('explicit_new_child_repos_for_foreign_vognodes').
-  pub inferred_ancestor : HashMap<ID, SkgrepoName>, // N's nearest owned ancestor in the view ('owned_ancestor_repos_for_foreign_vognodes') -- always unrestricted.
+  pub explicit_child    : HashMap<ID, SkgrepoName>, // What the saved metadata already specified, via explicit skgrepos on N's new children ('explicit_new_child_skgrepos_for_foreign_vognodes').
+  pub inferred_ancestor : HashMap<ID, SkgrepoName>, // N's nearest owned ancestor in the view ('owned_ancestor_skgrepos_for_foreign_vognodes') -- always unrestricted.
   pub default           : Option<SkgrepoName>,      // The caller's active-aware first-declared owned skgrepo.
 }
 
 /// Build the ForkSpec for a fork of the foreign buffer node N,
-/// resolving C's owned repo per 'CloneRepoInputs'. Every fork
+/// resolving C's owned repo per 'CloneSkgrepoInputs'. Every fork
 /// carries a concrete owned skgrepo unless the user owns no skgrepo at
-/// all -- only then does 'ForkRepoUnresolved' fire. (The chosen
+/// all -- only then does 'ForkSkgrepoUnresolved' fire. (The chosen
 /// skgrepo is validated owned + unrestricted later, in
 /// 'validate_fork_specs'; resolution here only fills it. The default
 /// is active-aware so that, under a skgrepo restriction with both
 /// a restricted and an unrestricted owned skgrepo, the fork still reaches the
 /// confirmation buffer rather than dead-ending on
-/// 'ForkRepoRestricted'.)
+/// 'ForkSkgrepoRestricted'.)
 pub fn fork_spec_from_buffer_node (
   buffer_node         : &Graphnode,
   disk_title          : &str, // N's original title (before the edit), for the confirmation buffer's child line.
@@ -189,7 +189,7 @@ pub fn fork_spec_from_buffer_node (
 /// ask again. Per foreign node N, this records the one owned skgrepo
 /// its new explicit-repo immediate occurrence children agree on;
 /// nothing is recorded when they disagree (ambiguous -- the flow then
-/// asks) or when there are none. 'new_nodes_with_explicit_repos' is
+/// asks) or when there are none. 'new_nodes_with_explicit_skgrepos' is
 /// the parse's new-nodes set minus its inherited-repo set
 /// ('WhatTheParseSupplied'): only a skgrepo the user actually typed counts
 /// as a specification.
@@ -241,7 +241,7 @@ pub const FORK_SKGREPO_PLACEHOLDER : &str = "PICK-A-REPO";
 ///
 ///   * <edited title>     -- the clone-to-be C: the user's edited title,
 ///                           no gnid (none yet). Its nodeRepo is the
-///                           resolved skgrepo when repo_confirmed, else
+///                           resolved skgrepo when skgrepo_confirmed, else
 ///                           the PICK-A-REPO placeholder, preceded by a
 ///                           one-line suggestion comment the client
 ///                           offers as the prompt's default.
@@ -332,11 +332,11 @@ fn forked_original_headline (
 /// - *owned*: the clone's resolved skgrepo must be one the user owns.
 ///   Inference and the default only ever yield owned skgrepos, but a
 ///   user-set skgrepo (typed, or hand-edited) might not be -- reject with
-///   'ForkRepoNotOwned'.
+///   'ForkSkgrepoNotOwned'.
 /// - *skgrepo restriction*: the clone's owned skgrepo must be unrestricted under the
 ///   skgrepo restriction. Under a restricted set the user is not meant to
 ///   touch restricted skgrepos, and an invisible clone is never created
-///   silently; reject with 'ForkRepoRestricted'.
+///   silently; reject with 'ForkSkgrepoRestricted'.
 ///
 /// The already-forked check reads the explicit save-planning graph.
 pub fn validate_fork_specs_in_graph (
@@ -423,7 +423,7 @@ pub fn build_fork_clone (
   disk_title          : &str, // N's original (pre-edit) title, kept for the confirmation buffer's child line.
   disk_contains       : &[RelPartner<ID>], // N's original (pre-edit) contains records.
   clone_skgrepo       : SkgrepoName,
-  skgrepo_confirmed   : bool, // whether clone_repo was user-specified (vs inferred or defaulted)
+  skgrepo_confirmed   : bool, // whether clone_skgrepo was user-specified (vs inferred or defaulted)
   config              : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
 ) -> ForkSpec {

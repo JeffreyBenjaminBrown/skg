@@ -1,7 +1,6 @@
 //! A save's first half: from the text of a buffer the user saves to a
 //! validated plan ('SavePlan'), with nothing written.
-//! 'buffer_to_validated_saveplan_in_graph' (and its '_with_fork_skgrepos'
-//! form) parses the buffer into a viewforest, validates it, extracts one
+//! 'buffer_to_validated_saveplan_with_fork_skgrepos_in_graph' parses the buffer into a viewforest, validates it, extracts one
 //! instruction per node, supplements it from disk, applies the foreign
 //! write policy (which turns an edit of a foreign node into a fork),
 //! and checks the plan as a whole; its doc lists the stages. Carrying
@@ -95,14 +94,14 @@ pub fn buffer_to_validated_saveplan_in_graph (
 ) -> Result<(ViewForest, SavePlan, Vec<String>), SaveError> {
   // No user-set clone skgrepos: every fork's skgrepo resolves by
   // inference-else-default. The fork-confirmation re-save uses the
-  // _with_fork_repos entry below. No baseline: nothing is stale.
+  // '_with_fork_skgrepos_in_graph' entry below. No baseline: nothing is stale.
   buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     buffer_text, graph, config, skgrepo_restriction, &HashMap::new (),
     &WhatTheBaselineShows::default (), Perspective::RootHomes, false )
     }
 
-/// As 'buffer_to_validated_saveplan', but with the per-fork clone
-/// skgrepos the user chose in the confirmation buffer ('fork_repos',
+/// As 'buffer_to_validated_saveplan_in_graph', but with the per-fork clone
+/// skgrepos the user chose in the confirmation buffer ('fork_skgrepos',
 /// keyed by each forked node N's pid). These take priority over the
 /// inferred/default skgrepo when each clone's skgrepo is resolved.
 /// 'baseline' is what the saved buffer's baseline shows
@@ -375,11 +374,11 @@ fn clone_skgrepo_inputs_from_viewforest (
 /// user-set nor inferred: prefer the first-declared owned skgrepo that
 /// is unrestricted under the restricted set, so the fork reaches the
 /// confirmation buffer (where the user can rotate it) instead of
-/// dead-ending on ForkRepoRestricted when a restricted owned skgrepo
+/// dead-ending on ForkSkgrepoRestricted when a restricted owned skgrepo
 /// happens to sort first. Falls back to the first-declared owned skgrepo
-/// -- then ForkRepoRestricted fires only when the user owns no unrestricted
+/// -- then ForkSkgrepoRestricted fires only when the user owns no unrestricted
 /// skgrepo at all (the genuine "activate one first" case), and
-/// ForkRepoUnresolved only when the user owns no skgrepo at all.
+/// ForkSkgrepoUnresolved only when the user owns no skgrepo at all.
 fn default_clone_skgrepo (
   config              : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
@@ -392,7 +391,8 @@ fn default_clone_skgrepo (
     . cloned ();
   unrestricted_owned . or_else ( || owned_in_order . into_iter () . next () ) }
 
-/// Transitional compatibility for callers not yet carrying a generation.
+/// For tests: 'buffer_to_validated_saveplan_in_graph' on a graph read
+/// from the config's skgrepos on disk.
 pub fn buffer_to_validated_saveplan (
   buffer_text        : &str,
   config             : &SkgConfig,
@@ -405,7 +405,8 @@ pub fn buffer_to_validated_saveplan (
   buffer_to_validated_saveplan_in_graph (
     buffer_text, &graph, config, skgrepo_restriction ) }
 
-/// Transitional compatibility for the fork-confirmation surface.
+/// For tests: 'buffer_to_validated_saveplan_with_fork_skgrepos_in_graph'
+/// on a graph read from the config's skgrepos on disk, with no baseline.
 pub fn buffer_to_validated_saveplan_with_fork_skgrepos (
   buffer_text        : &str,
   config             : &SkgConfig,
@@ -459,10 +460,10 @@ fn dead_link_warnings (
 /// built from N's current disk/graph snapshot (not the buffer): the
 /// client refuses to fork a dirty buffer, so disk == what the user sees,
 /// and N's own owned save proceeds separately. The clone skgrepo resolves
-/// user-set-else-first-declared-owned: the shared 'CloneRepoInputs'
+/// user-set-else-first-declared-owned: the shared 'CloneSkgrepoInputs'
 /// carries the explicit-child and inferred-ancestor maps too, but both
 /// are keyed by foreign pids, so an owned fork target never hits them.
-/// D2's 'validate_fork_view_requests' has already rejected an unsaved
+/// 'validate_fork_view_requests' has already rejected an unsaved
 /// or already-forked target, and a second request for one, so this
 /// only builds.
 fn explicit_fork_specs_from_viewforest (

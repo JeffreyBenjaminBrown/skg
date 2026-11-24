@@ -477,7 +477,7 @@ pub enum DeleteFrom {
 /// The ID-stripping pass: for every Save in NODE_DEFS regardless of
 /// origin (which could be the recorder-collection pass or the save
 /// itself),
-/// remove every id in 'deleted_id_set' from the four
+/// remove every id in 'deleted_id_set' from the three
 /// outbound list fields (contains, forks, hides).
 ///
 /// 'deleted_id_set' includes both the primary pid of each delete
@@ -487,7 +487,7 @@ pub enum DeleteFrom {
 /// list is whatever the buffer that wrote it had); we want all of
 /// them gone.
 ///
-/// 'restricted_records_left', when given, is the skgrepo restriction
+/// 'restricted_records_left' is the skgrepo restriction
 /// whose restricted records the cleanup leaves as they are: the user
 /// chose, in the delete-from confirmation, to delete from the visible
 /// records only. A referencer none of whose records naming a deleted ID

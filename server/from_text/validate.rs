@@ -46,7 +46,7 @@ pub fn validate_and_filter_foreign_instructions(
   nodeMerge_pairs    : &[(ID, ID)], // (acquirer pid, acquiree pid)
   graph              : &InRustGraph,
   clone_skgrepo_inputs : &CloneSkgrepoInputs, // everything clone-repo resolution can use, in priority order
-  adopt_clone_skgrepo : &HashMap<ID, ID>, // new node -> forked N whose clone's repo it adopts (see 'new_foreign_nodes_adopting_clone_repos')
+  adopt_clone_skgrepo : &HashMap<ID, ID>, // new node -> forked N whose clone's repo it adopts (see 'new_foreign_nodes_adopting_clone_skgrepos')
   config             : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction, // the clones copy only the records it shows ('build_fork_clone')
 ) -> Result<(Vec<NodeInstruction>, Vec<ForkSpec>),
