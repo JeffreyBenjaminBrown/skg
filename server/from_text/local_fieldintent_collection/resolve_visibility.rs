@@ -1,7 +1,6 @@
 //! This file defines visibility resolution, which consumes the
 //! visibility signals ('MemberAsSuchVisibility') that collection put
 //! in the map.
-//! It is async because it consults disk.
 //! .
 //! The policy of the forkee-visibility step, for forker R
 //! viewing forkee E, is:
@@ -57,7 +56,7 @@
 //! 'resolve_forks_folder_removals'.
 //! .
 //! Resolution cannot run during collection, even in principle: it
-//! needs disk (the forkee's contains, the forker's hides)
+//! needs the graph (the forkee's contains, the forker's hides)
 //! and the forker's own post-save contains -- a finished entry
 //! elsewhere in the same map.
 
@@ -316,13 +315,9 @@ fn resolve_forkee_visibility<'a> (
                           graph, config, skgrepo_restriction ) . is_empty () )
       . cloned()
       . collect();
-    let inferred_unhides : Vec<ID> = { // as the forker's hides name them
-      let forkee_contains_keys : HashSet<ID> =
-        forkee_contains . iter () . map (key) . collect ();
-      forker_hides . iter ()
-        . filter ( |gnid| visible_content . contains (&key (gnid))
-                          && forkee_contains_keys . contains (&key (gnid)) )
-        . cloned () . collect () };
+    let inferred_unhides : Vec<ID> =
+      unhides_shown_under_member (
+        &forker_hides, &forkee_contains, &visible_content, key );
     if inferred_hides . is_empty() && inferred_unhides . is_empty()
       { continue; }
     if ! config . skgrepo_is_owned (&forker_from_disk . home_skgrepo) {
@@ -414,13 +409,9 @@ fn resolve_forker_visibility<'a> (
         . filter ( |gnid| ! visible . contains (&key (gnid))
                           && ! set_aside . contains (&key (gnid)) )
         . collect () };
-    let inferred_unhides : Vec<ID> = {
-      let forker_contains_keys : HashSet<ID> =
-        forker_contains . iter () . map (key) . collect ();
-      note_hides . iter ()
-        . filter ( |gnid| visible . contains (&key (gnid))
-                          && forker_contains_keys . contains (&key (gnid)) )
-        . cloned () . collect () };
+    let inferred_unhides : Vec<ID> =
+      unhides_shown_under_member (
+        &note_hides, &forker_contains, &visible, key );
     if cut . is_empty () && inferred_unhides . is_empty () { continue; }
     if ! config . skgrepo_is_owned (&note_from_disk . home_skgrepo) {
       return Err ( Box::new ( BufferValidationError::Other (
@@ -448,6 +439,23 @@ fn resolve_forker_visibility<'a> (
     lowered . apply_hiderel_delta_to_hider (
       note_from_disk, &inferred_hides, &inferred_unhides ); }
   Ok (( )) }
+
+/// What a hider stops hiding of a member as such of its forks folder:
+/// each of 'hider_hides' the buffer shows claiming under the member
+/// ('visible', by pid) that is among 'member_contains'. As the hider's
+/// hides name them. The forkee and forker steps share it.
+fn unhides_shown_under_member (
+  hider_hides     : &[ID],
+  member_contains : &[ID],
+  visible         : &HashSet<ID>,
+  key             : &dyn Fn (&ID) -> ID,
+) -> Vec<ID> {
+  let member_contains_keys : HashSet<ID> =
+    member_contains . iter () . map (key) . collect ();
+  hider_hides . iter ()
+    . filter ( |gnid| visible . contains (&key (gnid))
+                      && member_contains_keys . contains (&key (gnid)) )
+    . cloned () . collect () }
 
 /// A note N's forks folder shows each member N does not fork claiming
 /// nothing (a forker-only or an indirect member) and each mutual
