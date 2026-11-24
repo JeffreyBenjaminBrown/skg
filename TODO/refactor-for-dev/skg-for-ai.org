@@ -118,6 +118,11 @@
    'Reordered:', a 'Repeated:' or a level move, so the old and new
    functions were compared on 20000 random outlines (a throwaway
    script stubbing 'request_report_lines' and 'described_handle').
+** The suite checks each kind of line of a save's report
+   'failures_of_change_report_lines' ('tests/no_server_checks.py')
+   compares the report of edits against one full view exactly:
+   'Reordered:', 'Repeated:', a move between levels, and the variants
+   of the other kinds (round of 2026-11-24, 'rfd-added-tests').
 ** How the splits were made
    A script ('move_section.py', not kept; easy to rebuild) took line
    ranges of a module, wrote them unchanged into a new one, generated
@@ -153,12 +158,6 @@
 ** 'write_view_files' then 'release_view' then printing the paths
    Six commands do these three steps in a row. A helper would save two
    lines at each; low value.
-** The tests do not check every kind of line of a save's report
-   No case reaches 'Reordered:', 'Repeated:' or 'Moved: ... from level
-   N to level M'. Adding cases to 'writing_checks' would catch a
-   regression the differential check of this round could not keep
-   watch over. Adds tests, weakens none; an hour. (Not done this round:
-   the rules allowed tests to change only by renames.)
 ** A view rewritten from its sidecar is built four times
    'command_extend', 'command_perspective', the daemon's
    'rewrite_rerendered_view' and 'rerendered_view_of_save' each build a
