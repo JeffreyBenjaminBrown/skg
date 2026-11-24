@@ -28,7 +28,8 @@
 //! - Text release: 'rerender_pass.rs', 'serve/rerender_stream.rs' and
 //!   the view handlers ('single_root_view', 'titles_by_gnids',
 //!   'export_to_org', 'text_search'; search also excludes such nodes
-//!   in 'dbs/tantivy/search.rs').
+//!   in 'dbs/tantivy/search.rs'); the 'export-org' subcommand applies
+//!   its own copy of the rule ('main.rs', 'run_export_org').
 //! - The graph at HEAD: 'git_ops/git_snapshot.rs'; the diff view's
 //!   overPrivateText change: 'diff_view/other_changes.rs'.
 
