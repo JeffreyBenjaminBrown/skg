@@ -833,6 +833,27 @@ describe('skg.processed moving between headlines with change facts', function ()
                    diff_view_motions.diffView_goto_previous_change, 1))
   end)
 
+  it('says what a motion that finds nothing says, in every variant', function ()
+    -- Mirrors test-skg-diffView-no-change-message-in-every-variant.
+    local others = ' change but ☮ ones in "(other files)" folders; <localleader>r'
+    for _, case in ipairs({
+        { 'next', nil, false, 'No further change' },
+        { 'next', 'unprocessed', false, 'No further unprocessed change' },
+        { 'next', 'processed', false, 'No further processed change' },
+        { 'previous', nil, false, 'No earlier change' },
+        { 'previous', 'unprocessed', false, 'No earlier unprocessed change' },
+        { 'previous', 'processed', false, 'No earlier processed change' },
+        { 'next', nil, true, 'No further' .. others .. 'nC visits them' },
+        { 'next', 'unprocessed', true, 'No further unprocessed' .. others .. 'nU visits them' },
+        { 'next', 'processed', true, 'No further processed' .. others .. 'nP visits them' },
+        { 'previous', nil, true, 'No earlier' .. others .. 'pC visits them' },
+        { 'previous', 'unprocessed', true, 'No earlier unprocessed' .. others .. 'pU visits them' },
+        { 'previous', 'processed', true, 'No earlier processed' .. others .. 'pP visits them' } }) do
+      assert.are.equal(case[4], diff_view_motions.diffView_no_change_message(
+        case[1], case[2], case[3]))
+    end
+  end)
+
   it("lists as other files' folders exactly those labelled so", function ()
     local shared = require('skg.shared')
     local folder_heralds = shared.herald_styles.folder_heralds

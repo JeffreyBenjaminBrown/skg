@@ -269,6 +269,48 @@ describe('skg.metadata commands', function ()
       '(skg node (skgRepos (nodeRepo public)))'))
   end)
 
+  it('set_repo says each message word for word', function ()
+    -- Mirrors test-set-repo-messages-word-for-word. Run as a key runs
+    -- it (keymaps.call_showing_refusal), so that a refusal shows as
+    -- the user reads it.
+    local keymaps = require('skg.keymaps')
+    local function shown (text, new_skgrepo, recursive)
+      buffer_with(text)
+      local notices = {}
+      local original_prompt = picker.prompt_for_repo_change
+      local original_notify = vim.notify
+      picker.prompt_for_repo_change = function () return new_skgrepo end
+      vim.notify = function (message) table.insert(notices, message) end
+      keymaps.call_showing_refusal(set_repo.set_repo, recursive)
+      picker.prompt_for_repo_change = original_prompt
+      vim.notify = original_notify
+      return notices
+    end
+    assert.are.same({
+        'SkgSetRepo: write-protected occurrence not changed (the save would'
+          .. ' refuse its edit): e',
+        'Repo changed from private to public on 2 nodes. Save to apply.'
+          .. '  WARNING: 1 write-protected node not changed -- the save'
+          .. ' would refuse their edits. See :messages for the ID list.' },
+      shown(table.concat({
+        '* (skg node (gnid r) (skgRepos (nodeRepo private))) r',
+        '** (skg node (gnid e) (skgRepos (nodeRepo private)) writeProtected) e',
+        '*** (skg node (gnid f) (skgRepos (nodeRepo private))) f' }, '\n'),
+        'public', true))
+    assert.are.same(
+      { 'Repo changed from private to public on 1 node. Save to apply.' },
+      shown('* (skg node (gnid r) (skgRepos (nodeRepo private))) r',
+            'public', false))
+    assert.are.same({ 'Repo unchanged: private' },
+      shown('* (skg node (gnid r) (skgRepos (nodeRepo private))) r',
+            'private', false))
+    assert.are.same({ 'Repo names cannot contain whitespace' },
+      shown('* (skg node (gnid r) (skgRepos (nodeRepo private))) r',
+            'pub lic', false))
+    assert.are.same({ 'Node has no repo' },
+      shown('* (skg node (gnid r)) r', 'public', false))
+  end)
+
   it('set_merge_request accepts a bare id', function ()
     buffer_with('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title')
     metadata.set_merge_request('acquiree')

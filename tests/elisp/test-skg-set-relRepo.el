@@ -867,4 +867,47 @@ the node does move."
      (should-not (string-match-p "(skgRepos (nodeRepo public))"
                                  (test--line-of-id "x"))))))
 
+(ert-deftest test-set-repo-messages-word-for-word ()
+  "Each message `skg-set-repo' shows, whole and in order: a move's
+summary, singular and plural, with the write-protected ID and the
+WARNING; a repo left as it was; and the refusals of a repo name with
+whitespace and of a node with no repo."
+  (let ((moved-with (lambda (text recursive answer)
+                      (let (msgs)
+                        (test--with-skg-content-view
+                         text test--config-public-private-trusted
+                         (lambda ()
+                           (goto-char (point-min))
+                           (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
+                                      (lambda (_current) answer)))
+                             (setq msgs (condition-case err
+                                            (cdr (test--messages-during
+                                                  (lambda () (skg-set-repo recursive))))
+                                          (user-error (list 'error (cadr err))))))))
+                        msgs))))
+    (should (equal (funcall moved-with
+                            (concat
+                             "* (skg node (gnid r) (skgRepos (nodeRepo private))) r\n"
+                             "** (skg node (gnid e) (skgRepos (nodeRepo private)) writeProtected) e\n"
+                             "*** (skg node (gnid f) (skgRepos (nodeRepo private))) f\n")
+                            t "public")
+                   '("skg-set-repo: write-protected occurrence not changed (the save would refuse its edit): e"
+                     "Repo changed from private to public on 2 nodes. Save to apply.  WARNING: 1 write-protected node not changed -- the save would refuse their edits. See *Messages* for the ID list.")))
+    (should (equal (funcall moved-with
+                            "* (skg node (gnid r) (skgRepos (nodeRepo private))) r\n"
+                            nil "public")
+                   '("Repo changed from private to public on 1 node. Save to apply.")))
+    (should (equal (funcall moved-with
+                            "* (skg node (gnid r) (skgRepos (nodeRepo private))) r\n"
+                            nil "private")
+                   '("Repo unchanged: private")))
+    (should (equal (funcall moved-with
+                            "* (skg node (gnid r) (skgRepos (nodeRepo private))) r\n"
+                            nil "pub lic")
+                   '(error "Repo names cannot contain whitespace")))
+    (should (equal (funcall moved-with
+                            "* (skg node (gnid r)) r\n"
+                            nil "public")
+                   '(error "Node has no repo")))))
+
 (provide 'test-skg-set-relRepo)

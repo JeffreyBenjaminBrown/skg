@@ -746,6 +746,27 @@ and names the capital's key."
                     #'skg-diffView-goto-previous-change 1)
                    '("No earlier change but ☮ ones in \"(other files)\" folders; C-c r p C visits them")))))
 
+(ert-deftest test-skg-diffView-no-change-message-in-every-variant ()
+  "What a motion that finds nothing says, word for word, in each
+direction, for each kind, with and without skipped changes its
+'-anywhere' command would visit."
+  (dolist (case
+           '((next nil nil "No further change")
+             (next unprocessed nil "No further unprocessed change")
+             (next processed nil "No further processed change")
+             (previous nil nil "No earlier change")
+             (previous unprocessed nil "No earlier unprocessed change")
+             (previous processed nil "No earlier processed change")
+             (next nil t "No further change but ☮ ones in \"(other files)\" folders; C-c r n C visits them")
+             (next unprocessed t "No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c r n U visits them")
+             (next processed t "No further processed change but ☮ ones in \"(other files)\" folders; C-c r n P visits them")
+             (previous nil t "No earlier change but ☮ ones in \"(other files)\" folders; C-c r p C visits them")
+             (previous unprocessed t "No earlier unprocessed change but ☮ ones in \"(other files)\" folders; C-c r p U visits them")
+             (previous processed t "No earlier processed change but ☮ ones in \"(other files)\" folders; C-c r p P visits them")))
+    (should (equal (skg--diffView-no-change-message
+                    (nth 0 case) (nth 1 case) (nth 2 case))
+                   (nth 3 case)))))
+
 (ert-deftest test-skg-diffView-other-files-folders-are-those-labelled-so ()
   "'folder_heralds.other_files' names exactly the folders whose
 changed label says \"(other files)\"."

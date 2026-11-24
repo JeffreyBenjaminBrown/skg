@@ -145,6 +145,49 @@ parent at all, both refuse and change nothing."
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c s a"))
               #'skg-attach)))
 
+(ert-deftest test-skg-detach-and-attach-messages-word-for-word ()
+  "Each message `skg--set-claim' shows, whole: for each verb, the
+refusals off a headline, on a kind that claims nothing and under a
+parent that reads no claims; the two no-ops; and the detachment."
+  (dolist (verb-and-command (list (cons "detach" #'skg-detach)
+                                  (cons "attach" #'skg-attach)))
+    (let ((verb (car verb-and-command))
+          (command (cdr verb-and-command)))
+      (should (equal (test-skg-detach-attach--run
+                      (concat test-skg-detach-attach--editable-parent
+                              "a line of body\n")
+                      2 command)
+                     '(error . "Not on a headline")))
+      (should (equal (test-skg-detach-attach--run
+                      (concat test-skg-detach-attach--editable-parent
+                              "** (skg aliasFolder)\n")
+                      2 command)
+                     (cons 'error
+                           (format "Cannot %s: a headline of this kind (folder) claims no membership"
+                                   verb))))
+      (should (equal (test-skg-detach-attach--run
+                      (concat "* (skg node (gnid p) (skgRepos (nodeRepo r)) writeProtected) p\n"
+                              "** (skg node (gnid c) (skgRepos (nodeRepo r))) c\n")
+                      2 command)
+                     (cons 'error
+                           (format "Cannot %s: the parent reads no claims (it is write-protected, or no editable node), so no child claims membership of it"
+                                   verb))))))
+  (should (equal (car (test-skg-detach-attach--run
+                       (concat test-skg-detach-attach--editable-parent
+                               "** (skg node (gnid c) (skgRepos (nodeRepo r))) c\n")
+                       2 #'skg-attach))
+                 "This headline claims membership already; nothing to attach."))
+  (should (equal (car (test-skg-detach-attach--run
+                       (concat test-skg-detach-attach--editable-parent
+                               "** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim) c\n")
+                       2 #'skg-detach))
+                 "This headline claims nothing already; nothing to detach."))
+  (should (equal (car (test-skg-detach-attach--run
+                       (concat test-skg-detach-attach--editable-parent
+                               "** (skg node (gnid c) (skgRepos (nodeRepo r))) c\n")
+                       2 #'skg-detach))
+                 "Detached: the next save takes this headline out of its parent's list.")))
+
 (provide 'test-skg-detach-attach)
 
 (ert-deftest test-skg-pending-detachment-in-a-forks-folder ()

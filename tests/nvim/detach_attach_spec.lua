@@ -126,6 +126,48 @@ describe('skg.detach_attach detach and attach', function ()
     assert.is_truthy(tostring(err):match('claims no membership'))
   end)
 
+  it('says each message word for word', function ()
+    for _, verb_and_command in ipairs({
+        { 'detach', detach_attach.detach },
+        { 'attach', detach_attach.attach } }) do
+      local verb, command = verb_and_command[1], verb_and_command[2]
+      for _, case in ipairs({
+          { editable_parent .. '\na line of body', 2,
+            'Not on a headline' },
+          { editable_parent .. '\n** (skg aliasFolder)', 2,
+            'Cannot ' .. verb .. ': a headline of this kind (folder)'
+            .. ' claims no membership' },
+          { '* (skg node (gnid p) (skgRepos (nodeRepo r)) writeProtected) p'
+            .. '\n** (skg node (gnid c) (skgRepos (nodeRepo r))) c', 2,
+            'Cannot ' .. verb .. ': the parent reads no claims (it is'
+            .. ' write-protected, or no editable node), so no child claims'
+            .. ' membership of it' } }) do
+        buffer_with(case[1], case[2])
+        local ok, err = pcall(command)
+        assert.is_false(ok)
+        assert.are.equal(case[3], err)
+        vim.api.nvim_buf_delete(0, { force = true })
+      end
+    end
+    for _, case in ipairs({
+        { '** (skg node (gnid c) (skgRepos (nodeRepo r))) c',
+          detach_attach.attach,
+          'This headline claims membership already; nothing to attach.' },
+        { '** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim) c',
+          detach_attach.detach,
+          'This headline claims nothing already; nothing to detach.' },
+        { '** (skg node (gnid c) (skgRepos (nodeRepo r))) c',
+          detach_attach.detach,
+          "Detached: the next save takes this headline out of its parent's list." } }) do
+      buffer_with(editable_parent .. '\n' .. case[1], 2)
+      notified = {}
+      case[2]()
+      assert.are.same({ case[3] }, notified)
+      vim.api.nvim_buf_delete(0, { force = true })
+    end
+    buffer_with('* placeholder', 1)
+  end)
+
   it('is bound to <localleader>st and <localleader>sa', function ()
     local bound = {}
     for _, binding in ipairs(keymaps.content_view_bindings) do
