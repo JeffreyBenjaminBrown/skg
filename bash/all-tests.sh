@@ -9,9 +9,9 @@
 #   lines of each failed suite and integration test (and of a failed
 #   build, after which nothing else runs)
 # - tests/results/*.log: individual test results
-# It clears tests/results/ at its start, except the subdirectories
-# named for a plan number (tests/results/06/), which hold the logs of
-# that plan's run and belong to its agents.
+# It clears tests/results/ at its start, except its subdirectories,
+# which no suite writes: agents keep their own logs there
+# (tests/results/<plan>/sliceN/, coding-advice/orchestration.org).
 #
 # Integration tests are run sequentially.  This script is intended to
 # keep an interactive machine usable, not to minimize wall-clock time.
@@ -79,10 +79,7 @@ DIM='\033[2m'
 NC='\033[0m'
 
 mkdir -p "$RESULTS_DIR"
-find "$RESULTS_DIR" -mindepth 1 -maxdepth 1 \
-  ! \( -type d -regextype posix-extended \
-       -regex '.*/[0-9]+([._][0-9]+)*' \) \
-  -exec rm -rf {} +
+find "$RESULTS_DIR" -mindepth 1 -maxdepth 1 ! -type d -exec rm -f {} +
 
 # ── ALL.org ─────────────────────────────────────────────────
 

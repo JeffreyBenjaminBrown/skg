@@ -87,12 +87,10 @@ that no agent investigates it again; each report then cites it
 as pre-existing.
 * Where a run keeps its logs
 Agents write their logs and one-time conversion scripts under
-'tests/results/<plan>/sliceN/'. 'bash/all-tests.sh' wipes
-'tests/results/' at its start; it is to leave such subdirectories
-alone, and until it does, copy what 'progress.org' cites before
-a full run. The review keeps the reviewers' reports beside it
-('05_1_review-reports/' next to '05_review.org') for the same
-reason.
+'tests/results/<plan>/sliceN/'. 'bash/all-tests.sh' deletes the
+files at the top of 'tests/results/' at its start and leaves its
+subdirectories alone. The review keeps the reviewers' reports beside
+it ('05_1_review-reports/' next to '05_review.org').
 * After a session break
 The harness can report a session ended while its agent still
 works. Before resuming a run, check 'ps' for the old session and
