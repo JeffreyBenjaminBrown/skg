@@ -205,19 +205,12 @@ an ID missing."
         (user-error
          "Root headline: there is no relationship here to set"))
       (let ((write-protected-atom
-             (and (consp parent-sexp)
-                  (seq-find (lambda (atom)
-                              (memq atom (cdr parent-sexp)))
-                            skg--relRepo-unsupported-folder-atoms))))
+             (skg--relRepo-unsupported-folder-atom parent-sexp)))
         (when write-protected-atom
           (user-error
            "Cannot set the relationship's repo from this write-protected %s position"
            write-protected-atom)))
-      (let ((writable-folder
-             (and (consp parent-sexp)
-                  (seq-find (lambda (entry)
-                              (memq (car entry) (cdr parent-sexp)))
-                            skg--writable-folder-relations))))
+      (let ((writable-folder (skg--writable-folder-relation parent-sexp)))
         (cond
          ((and writable-folder
                (not (skg--claims-membership-p member-sexp)))
@@ -618,10 +611,23 @@ atoms on their members have no effect."
 (defun skg--writable-folder-sexp-p (metadata-sexp)
   "Non-nil iff METADATA-SEXP is a writable-folder's metadata:
 it carries one of the `skg--writable-folder-relations' atoms."
+  (and (skg--writable-folder-relation metadata-sexp)
+       t))
+
+(defun skg--writable-folder-relation (metadata-sexp)
+  "The entry (ATOM . RELATION-NAME) of `skg--writable-folder-relations'
+whose ATOM METADATA-SEXP carries, or nil."
   (and (consp metadata-sexp)
        (seq-find (lambda (entry)
                    (memq (car entry) (cdr metadata-sexp)))
-                 skg--writable-folder-relations)
-       t))
+                 skg--writable-folder-relations)))
+
+(defun skg--relRepo-unsupported-folder-atom (metadata-sexp)
+  "The atom of `skg--relRepo-unsupported-folder-atoms' METADATA-SEXP
+carries, or nil."
+  (and (consp metadata-sexp)
+       (seq-find (lambda (atom)
+                   (memq atom (cdr metadata-sexp)))
+                 skg--relRepo-unsupported-folder-atoms)))
 
 (provide 'skg-request-relRepo-info)
