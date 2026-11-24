@@ -33,7 +33,7 @@ use std::sync::Arc;
 use tantivy::Index;
 
 /// One-shot init handoff. Holds derived data needed exactly once
-/// after startup: it is fed to 'compute_prominence_sources' and
+/// after startup: it is fed to 'compute_and_store_prominence_sources' and
 /// then dropped. Keeping these out of 'SkgEnv' makes it impossible
 /// to keep the init-derived sets around past their freshness
 /// window.

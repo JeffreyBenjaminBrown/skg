@@ -204,7 +204,7 @@ pub fn when_kinds_in_rule_table (
     . flat_map ( |rule| rule . when )
     . collect () }
 
-/// The diff view's form, from org_to_text.rs's 'change_fact_forms':
+/// The diff view's form, from org_to_text.rs's 'diff_form':
 /// its head, the heads of its parts and their atoms, and the diff
 /// objects.
 fn change_fact_atoms () -> Vec<&'static str> {
@@ -280,8 +280,8 @@ fn claim_emitted_atoms () -> Vec<&'static str> {
 /// Folder and Property atoms, via the same repr_in_client constants the
 /// serializer uses.
 fn property_and_folder_atoms () -> Vec<&'static str> {
-  // The arguments the diff view's properties take in match
-  // position (org_to_text.rs's 'property_metadata_to_string').
+  // The arguments the diff view's change viewnodes take in match
+  // position (org_to_text.rs's 'changeViewnode_metadata_to_string').
   let property_argument_atoms : Vec<&'static str> =
     [ vec! [ "titleAndBody", "title", "body", "old", "new" ],
       ChangesetMarkerKind::ALL . into_iter ()

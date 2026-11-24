@@ -1,6 +1,6 @@
 //! Helpers for the tests in 'tests/' and the unit tests, not called by
 //! the server: test stores and their cleanup ('run_with_test_stores',
-//! 'run_with_shared_test_stores', 'TestStoreGuard'), test configs
+//! 'run_with_shared_test_stores', and 'TestStoreGuard' in 'guard.rs'), test configs
 //! ('load_config_with_overrides'), saving and rendering a buffer as a
 //! client would ('save_from_a_new_connection', 'save_and_rerender',
 //! 'single_root_view', 'multi_root_view'), comparing viewnode trees,

@@ -420,8 +420,9 @@ pub(super) fn validate_pid_matches_filename (
 
 /// Effectively private.
 ///
-/// Returns a GraphnodeOnDisk (on-disk shape, no skgrepo). Callers attach
-/// skgrepo via 'GraphnodeOnDisk::into_complete' based on file location.
+/// Returns a GraphnodeOnDisk (on-disk shape, no skgrepo). Callers pair
+/// it with the skgrepo the file is in, as one section of the node's
+/// telescope ('compose_telescope').
 /// A file holding a retired key ('retired_keys.rs') is unreadable: its
 /// error carries a 'RetiredKeysInFiles'.
 pub(super) fn read_graphnode

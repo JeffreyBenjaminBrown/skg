@@ -282,7 +282,7 @@ fn graphnode_from_section_tree (
   lines : &[String],
 ) -> Graphnode {
   // All sections have IDs after the phase that assigns missing IDs
-  // ('assign_missing_ids').
+  // ('assign_missing_gnids').
   let id_str : &str =
     tree . section . id . as_ref() . unwrap();
   let contained_gnids : Vec<ID> =

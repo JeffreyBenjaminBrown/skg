@@ -176,8 +176,7 @@ pub fn prominence_sources_for_saved_from_inRustGraph (
     . collect () }
 
 /// True when 'start' lies on a containerward cycle: following
-/// 'contained_by' relationships from 'start' can return to 'start'. The in-Rust
-/// analogue of the 'cycles' flag from 'containerward_path_stats_bulk'.
+/// 'contained_by' relationships from 'start' can return to 'start'.
 fn node_is_in_containerward_cycle (
   graph : &InRustGraph,
   start : &ID,

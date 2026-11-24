@@ -11,7 +11,10 @@
 //! order: text-claim validation ('validate_text_claims'), lowering
 //! ('lower'), visibility resolution ('resolve_visibility'), disk
 //! supplementation (from 'super::supplement_from_disk'), and finally
-//! the noop filter (defined below).
+//! the noop filter (defined below). The pipeline's types, and the
+//! instructionMerge that accumulates emissions, are 'types'; which
+//! buffer positions count as members of their parent's folder,
+//! 'predicates'.
 
 pub mod predicates;
 pub mod types;

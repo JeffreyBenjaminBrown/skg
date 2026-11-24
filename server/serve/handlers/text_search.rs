@@ -563,7 +563,7 @@ fn search_match_of_document (
 /// "boring" foreign fork does not hide the node it forks. A suppressed
 /// hit reappears in its suppressor's forks folder, which holds every
 /// mirror (the API doc's "Text search").
-/// Only search hits ('matches_by_id' keys) are ever suppressed. An
+/// Only search hits ('matches_by_gnid' keys) are ever suppressed. An
 /// owned hit that matched the query but ranks past the
 /// display limit could suppress another without itself being shown
 /// (rare; suppression frees slots, so the anchor usually fits).
