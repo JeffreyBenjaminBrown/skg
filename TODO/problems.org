@@ -853,6 +853,19 @@ check the server gap (relationships into a node moved more private).
    strands (0fcd22704). The two policy tables are now copied into
    'nvim/lua/skg/relRepo_info.lua' ("Mirrors ...").
 * Tests, harness and bash ('tests/', 'bash/', 'windows/')
+** The Neovim unit tests' log sometimes lacks the end of a spec's report (2026-11-24)
+  About one 'bash/nvim-tests.sh' run in ten, under a load of 9, one or
+  two spec files' blocks in the log stop early: some 'Success ||'
+  lines and the 'Success:'/'Failed :'/'Errors :' summary are missing
+  (seen: 47 summaries of 49, 562 'Success' lines of 574). Every spec
+  ran and the verdict, from exit statuses, is right; but a total
+  counted from the log comes out low, and a failure's lines could be
+  the ones lost. Not interleaving: plenary's 'test_harness.lua' writes
+  each child's collected output whole. Not the child's stdio buffer:
+  'io.stdout:setvbuf("line")' in 'tests/nvim/minimal_init.lua' left the
+  rate unchanged (4 of 36 runs). Next suspects: plenary 'Job''s
+  output reader at the child's exit ('job.lua' 'on_output',
+  '_shutdown').
 ** all-tests.sh never plays its completion sound (2026-11-22)
   'bash/all-tests.sh' sets 'BEEP' to a path and an argument in one
   string ("$PROJECT_ROOT/../sound/play-beep.sh beep-soothing") and then

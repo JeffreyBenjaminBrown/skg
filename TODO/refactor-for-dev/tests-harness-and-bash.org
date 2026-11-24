@@ -90,16 +90,14 @@
    the diff is wide and the variants (config outside 'data/', custom
    traps, 'import-md-and-org' with no config) need care; run both
    client passes of every directory.
-** Neovim tests' success count reported wrong (559 against 574): not reproduced
-   An agent of this round saw it. The harness prints no total:
-   plenary prints a 'Success:' line per spec file. Two fresh runs gave
-   574 'Success ||' lines and 574 as the sum of the per-file counts,
-   49 files of 49. Interleaving cannot be the cause: plenary's
-   'test_harness.lua' collects each child nvim's output and writes it
-   from the parent, whole, when that child exits. Likelier causes: a
-   count by 'grep' that the color codes defeat ('^Success' does not
-   match '\e[32mSuccess'), or a log from another revision. A summary
-   line of our own would change the suite's output: ask Jeff.
+** Neovim tests' success count reported wrong (559 against 574): reproduced, cause unknown
+   problems.org, "The Neovim unit tests' log sometimes lacks the end
+   of a spec's report". Not interleaving, and not the child nvim's
+   stdout buffering (tried; no change). The suite's verdict is right.
+   A fix belongs in how the specs are run (each spec through its own
+   'nvim --headless', or plenary's 'sequential'), which changes the
+   log's shape and timing: ask Jeff. Worth it because ALL.org quotes
+   a failed suite's 'Fail' lines from this log.
 ** Two worktrees can derive the same AI reader port
    'skg_port_for_this_checkout' hashes the path into 1000 even ports
    (18000-19998), so two given worktrees collide with chance 1/1000;
