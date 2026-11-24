@@ -18,7 +18,7 @@
 use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{ID, SkgrepoName};
 
-use super::git_snapshot::{path_is_skgrepo_skg, repo_prefix_in_gitrepo};
+use super::paths::{is_skg_directly_in, repo_prefix_in_gitrepo};
 use super::read_gitrepo::open_gitrepo;
 
 use git2::build::TreeUpdateBuilder;
@@ -150,13 +150,6 @@ fn tree_at_head (
   gitrepo . head ()
     . and_then ( |head| head . peel_to_tree () )
     . map_err ( |e| format! ( "it has no HEAD commit: {}", e . message () )) }
-
-/// Whether 'path' is a '.skg' file directly in the folder 'prefix'.
-fn is_skg_directly_in (
-  path   : &Path,
-  prefix : &Path,
-) -> bool {
-  path . parent () == Some (prefix) && path_is_skgrepo_skg (path, prefix) }
 
 /// The blob ID of each '.skg' file directly in the folder 'prefix' in
 /// 'tree', by its path relative to the gitrepo's root.

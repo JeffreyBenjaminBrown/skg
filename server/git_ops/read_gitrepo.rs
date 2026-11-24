@@ -1,14 +1,13 @@
 //! Reading a gitrepo with git2: 'open_gitrepo', its staged and unstaged
-//! '.skg' changes, a file's content at HEAD or in the index, and the
-//! remote a receiver would fetch it from ('skgrepo_git_remote').
+//! '.skg' changes (each a 'PathDiffStatus', 'diff_delta_to_entry'), a
+//! file's content at HEAD or in the index, and the remote a receiver
+//! would fetch it from ('skgrepo_git_remote').
 
-use crate::types::git::PathDiffStatus;
+use crate::types::git::{GitDiffStatus, PathDiffStatus};
 
-use git2::{Repository, Diff, DiffOptions, Error, ErrorCode, ObjectType};
+use git2::{Repository, Delta, Diff, DiffDelta, DiffOptions, Error, ErrorCode, ObjectType};
 use std::path::Path;
 use std::str::from_utf8;
-
-use super::misc::diff_delta_to_entry;
 
 
 /// Get the list of staged changes: files whose contents in the git index
@@ -54,6 +53,25 @@ fn diff_to_entries (
     if let Some (e) = entry {
       entries . push (e); }}
   Ok (entries) }
+
+/// Convert a git2 DiffDelta to our PathDiffStatus type.
+fn diff_delta_to_entry (
+  delta : &DiffDelta
+) -> Option<PathDiffStatus> {
+  let status : GitDiffStatus =
+    match delta . status() {
+      Delta::Added | Delta::Untracked => GitDiffStatus::Added,
+      Delta::Modified => GitDiffStatus::Modified,
+      Delta::Deleted => GitDiffStatus::Deleted,
+      Delta::Renamed | Delta::Copied => GitDiffStatus::Modified, // For renamed/copied, the new_file path is what we care about
+      _ => return None, }; // Ignore other status types (Ignored, Typechange, etc.)
+  let path : Option<&Path> = // Get the path from the appropriate file based on status
+    match status {
+      GitDiffStatus::Deleted => delta . old_file() . path(),
+      _ => delta . new_file() . path(), };
+  path . map ( |p| PathDiffStatus {
+    path   : p . to_path_buf(),
+    status }) }
 
 /// Open the repository containing the given path.
 /// Returns None if the path is not in a gitrepo.

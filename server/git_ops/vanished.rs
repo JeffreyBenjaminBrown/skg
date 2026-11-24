@@ -7,8 +7,8 @@
 //! vanished and what it was connected to (in every possible way,
 //! links included) when last present.
 
-use crate::git_ops::git_snapshot::{
-  parse_blob_node, path_is_skgrepo_skg, repo_prefix_in_gitrepo};
+use crate::git_ops::git_snapshot::parse_blob_node;
+use crate::git_ops::paths::{path_is_skgrepo_skg, repo_prefix_in_gitrepo};
 use crate::git_ops::read_gitrepo::open_gitrepo;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, MSV, SkgrepoName, members_msv, members_of};

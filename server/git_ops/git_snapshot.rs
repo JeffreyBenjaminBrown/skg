@@ -12,7 +12,7 @@ use crate::telescope::types::{
   Telescope, separate_illegal_sections,
 };
 use crate::git_ops::git_snapshot_types::{GraphSnapshot, GitSnapshotKind};
-use crate::git_ops::misc::path_relative_to_gitrepo;
+use crate::git_ops::paths::{path_is_skgrepo_skg, repo_prefix_in_gitrepo};
 use crate::git_ops::stage_and_commit::skg_paths_differing_from_head;
 use crate::git_ops::read_gitrepo::open_gitrepo;
 use crate::types::config::{SkgConfig, Skgrepo};
@@ -22,7 +22,6 @@ use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use git2::{ObjectType, Oid, Repository, TreeWalkMode, TreeWalkResult};
 use std::collections::{BTreeSet, HashMap};
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::from_utf8;
 use std::sync::{Mutex, OnceLock};
@@ -440,27 +439,6 @@ fn tree_holds_retired_keys (
     "The {} of skgrepo '{}' holds keys retired in November 2026, in {} file(s): {}{}. If you have run {} over the worktree, commit the migration first: git -C {} commit -am 'Migrate to forks'",
     tree_label, skgrepo_name, retired . len (), named . join ("; "), more,
     migration_tools_for (&keys), skgrepo_path . display () ) }
-
-pub(crate) fn repo_prefix_in_gitrepo (
-  gitrepo        : &Repository,
-  skgrepo_path   : &Path,
-) -> Result<PathBuf, String> {
-  let canonical_skgrepo_path : PathBuf =
-    fs::canonicalize (skgrepo_path)
-      . unwrap_or_else ( |_| skgrepo_path . to_path_buf () );
-  path_relative_to_gitrepo (gitrepo, &canonical_skgrepo_path)
-    . ok_or_else ( || format! (
-      "Skg repo path {:?} is not inside its Git repository", skgrepo_path ))
-}
-
-pub(crate) fn path_is_skgrepo_skg (
-  rel_path : &Path,
-  prefix   : &Path,
-) -> bool {
-  rel_path . starts_with (prefix) &&
-    rel_path . extension () . map_or (
-      false, |ext| ext == "skg" )
-}
 
 /// One file's contents as a section (pid-checked against the file
 /// stem). The snapshot composes same-pid sections into one telescope.

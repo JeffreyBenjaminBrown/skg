@@ -11,7 +11,7 @@ use crate::types::misc::SkgrepoName;
 use crate::types::nodes::fs::GraphnodeOnDisk;
 use crate::types::nodes::complete::Graphnode;
 
-use super::misc::path_relative_to_gitrepo;
+use super::paths::path_relative_to_gitrepo;
 use super::read_gitrepo::{ get_file_content_at_head, get_file_content_at_index, get_staged_changed_skg_files, get_unstaged_changed_skg_files, open_gitrepo, };
 
 use std::collections::HashMap;

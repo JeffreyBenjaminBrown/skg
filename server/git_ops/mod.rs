@@ -7,11 +7,11 @@
 //! - 'diff': the nodes a skgrepo's changed files add or delete.
 //! - 'read_gitrepo': opening a gitrepo, its changed files, a file's
 //!   content at HEAD or in the index, and its remote.
+//! - 'paths': where a skgrepo's '.skg' files are in its gitrepo.
 //! - 'stage_and_commit': the commit of the "stage and commit" request.
 //! - 'vanished': what an unknown ID used to be.
-//! - 'misc': path and diff-entry conversions.
 
-pub mod misc;
+pub mod paths;
 pub mod read_gitrepo;
 pub mod diff;
 pub mod stage_and_commit;
