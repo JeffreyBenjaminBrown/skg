@@ -8,6 +8,7 @@
 //!   members_as_such_and_stale_buffers, save_dirty_conflicts;
 //! - the text of each refusal of a save: save_refusals;
 //! - responses the 'sexp' crate prints: responses_printed_by_the_sexp_crate;
+//! - the tracing targets pinned where code moved: tracing_targets;
 //! - deletes and dangling IDs: delete_strips_references_from_neighbors,
 //!   dangling_reference_renders_unknown_node,
 //!   write_protected_should_not_count_as_donotdelete, orphan_warning;
@@ -30,6 +31,10 @@ mod view_and_save_helpers;
 #[path = "shared/parse_helpers.rs"]
 #[allow(dead_code)] // This target uses only some of the helpers.
 mod parse_helpers;
+
+#[path = "shared/tracing_capture.rs"]
+#[allow(dead_code)] // Each test file uses only some of the helpers.
+mod tracing_capture;
 
 #[path = "dangling_reference_renders_unknown_node.rs"]
 mod dangling_reference_renders_unknown_node;
@@ -81,6 +86,9 @@ mod save_refusals;
 
 #[path = "responses_printed_by_the_sexp_crate.rs"]
 mod responses_printed_by_the_sexp_crate;
+
+#[path = "tracing_targets.rs"]
+mod tracing_targets;
 
 #[path = "members_as_such_and_stale_buffers.rs"]
 mod members_as_such_and_stale_buffers;

@@ -22,6 +22,10 @@ mod parse_helpers;
 #[path = "shared/git_fixture.rs"]
 mod git_fixture;
 
+#[path = "shared/tracing_capture.rs"]
+#[allow(dead_code)] // Each test file uses only some of the helpers.
+mod tracing_capture;
+
 #[path = "graph_straddle.rs"]
 mod graph_straddle;
 

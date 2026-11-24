@@ -18,7 +18,8 @@ use skg::git_ops::changed_skg_paths::{ChangedSkgPath, changed_skg_paths_by_stem}
 use skg::git_ops::stage_and_commit::{PreparedCommits, commit_prepared, prepare_commits};
 use skg::serve::handlers::stage_and_commit::{
   CommitScope, stage_and_commit, stage_and_commit_response_sexp};
-use skg::diff_view::commit::{CommitReport, StageAndCommitAnswer, commit_nodes};
+use skg::diff_view::commit::{CommitReport, StageAndCommitAnswer, check_candidate, commit_nodes};
+use crate::tracing_capture::{record_tracing, targets_of_events_starting};
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::test_utils::{empty_views_state, cleanup_test_tantivy, graph_handle_from_config, skg_env_from_parts};
 use skg::types::env::SkgEnv;
@@ -801,4 +802,50 @@ fn a_section_of_a_foreign_node_in_an_owned_skgrepo_never_goes_in () -> TestResul
       let answer : StageAndCommitAnswer = commit_processed (f, env);
       assert_eq! ( report (&answer) . committed_nodes, 1, "{:?}", answer );
       assert_eq! ( head_files (f, "main") ? . keys () . collect::<Vec<_>> (), vec! ["a.skg"] );
+      Ok (( )) }) }
+
+/// The check before committing ('check_candidate'), given b's new
+/// content, c, but not c's new file: it refuses, naming the node b
+/// would name that the commit lacks, and logs that under the target
+/// it had before it moved to 'server/diff_view/commit.rs'.
+#[test]
+fn a_candidate_naming_a_node_it_lacks_logs_under_stage_and_commit () -> TestResult {
+  record_tracing ();
+  with_scratch ( MAIN, &[
+    ("main", "b", Some (&yaml ("b", "b", &[])), Some (&yaml ("b", "b", &["c"]))),
+    ("main", "c", None, Some (&yaml ("c", "c", &[]))), ],
+    |f, _env| {
+      let straddle : GraphStraddle = graph_straddle (f) ?;
+      let paths : Vec<ChangedSkgPath> = changed_skg_paths_by_stem (&f . config) ?
+        . remove (&ID::from ("b")) . expect ("b's file changed");
+      let prepared : PreparedCommits = prepare_commits (&f . config, &paths) ?;
+      let refusal : String = check_candidate (
+        &f . config, &straddle, &prepared,
+        &BTreeSet::from ([ ID::from ("c") ]) ) . unwrap_err ();
+      assert! ( refusal . starts_with ("Nothing was committed: the commit would leave b naming c, which it lacks."),
+                "{}", refusal );
+      assert_eq! (
+        targets_of_events_starting ("a commit of processed nodes would name nodes it lacks"),
+        vec! [ "skg::serve::handlers::stage_and_commit" . to_string () ] );
+      Ok (( )) }) }
+
+/// As 'a_mismatch_in_the_check_commits_nothing': the refusal is logged
+/// under the target it had before it moved to
+/// 'server/diff_view/commit.rs'.
+#[test]
+fn a_mismatch_in_the_check_logs_under_stage_and_commit () -> TestResult {
+  record_tracing ();
+  with_scratch ( MAIN, &[
+    ("main", "a", Some (&yaml ("a", "a", &[])), Some (&yaml ("a", "a2", &[]))), ],
+    |f, _env| {
+      let straddle : GraphStraddle = graph_straddle (f) ?;
+      let a : BTreeSet<ID> = BTreeSet::from ([ ID::from ("a") ]);
+      let paths_by_stem = changed_skg_paths_by_stem (&f . config) ?;
+      let answer : StageAndCommitAnswer = commit_nodes (
+        &f . config, &straddle, &paths_by_stem, &a, &a, &[], &[], &BTreeSet::new (),
+        "the message" );
+      assert! ( matches! ( &answer, StageAndCommitAnswer::Refused (_) ), "{:?}", answer );
+      assert_eq! (
+        targets_of_events_starting ("a commit would not leave exactly the changes of the nodes left out"),
+        vec! [ "skg::serve::handlers::stage_and_commit" . to_string () ] );
       Ok (( )) }) }
