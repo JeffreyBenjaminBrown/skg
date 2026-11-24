@@ -39,7 +39,11 @@
           (skg-test-fail "contained view-root should be content, not line: %S"
                          root-line)))
       (unless (string-match-p "^\\* (skg node (gnid child) .*\n\\*\\* (skg containerFolder" text)
-        (skg-test-fail "the root's first child is not its containers folder; buffer:\n%s" text))
+        ;; The apostrophe is in an argument, which 'format-message'
+        ;; leaves straight; in the format string it would curve it.
+        (skg-test-fail "%s; buffer:\n%s"
+                       "the root's first child is not its containers folder"
+                       text))
       (let ((line (and (string-match
                         "^\\*\\*\\* (skg node (gnid parent) .*$" text)
                        (match-string 0 text))))
