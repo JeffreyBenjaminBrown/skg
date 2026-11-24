@@ -236,50 +236,81 @@ fn set_herald_strings_in_viewnode (
         graph, restriction, relRepos, node_pid, &note_pid,
         RelationRole::new (NodeRelation::Hides, BinaryRolePosition::First) )
       { flags . record (NodeRelation::Hides, true, 3); }}}
-  let unintegrated : Option<usize> =
-    // A member as such counts the nodes its content goal
-    // ('content_goal') draws as occurrences: nodes the skgrepo
-    // restriction shows, as the count of its contents is ('RelationCounts').
-    note_of_member_as_such (tree, treeid) . map ( |note| {
-      let contents : Vec<ID> =
-        graph . outbound_member_keys_for_relation_gated (
-          node_pid, NodeRelation::Contains, restriction )
-        . iter () . map ( |member| member . member . id () . clone () )
-        . collect ();
-      let members : HashSet<ID> = what_the_member_shows (
-        graph, config, restriction, node_pid,
-        Some (&note), &contents, ! is_diff_view )
-        . into_iter ()
-        . filter ( |gnid| graph . node_is_shown (gnid, restriction) )
-        . collect ();
-      for (gnid, generation) in &ancestors {
-        if members . contains (gnid)
-          && flags . contains_out . contains (generation) {
-          flags . contents_unintegrated_out . push (*generation); } }
-      members . len () });
+  let unintegrated : Option<usize> = unintegrated_content_count (
+    tree, treeid, node_pid, &ancestors, &mut flags,
+    graph, config, restriction, is_diff_view );
   let side_of_mirror : Option<Side> = // shown in another's place: which side of it
     in_place_of . as_ref () . and_then ( |original|
       side_of_mirror_shown (graph, restriction, node_pid, original) );
   let birth_facts : Vec<BirthFact> =
     birth_facts (tree, &parent_kind, stands_as_member_here, fork_roles, &flags, side_of_mirror);
-  let users_graph : UsersGraphMembers = {
-    // The note it stands under is no other place the user keeps it.
-    let nearest_occurrence_above : Option<ID> =
-      tree . get (treeid) . unwrap () . ancestors ()
-      . find_map ( |above| above . value () . occurrence_gnid () . cloned () );
-    UsersGraphMembers {
-      contains_it_elsewhere : a_users_graph_note_plays_the_first_role (
-        graph, config, restriction, relRepos, node_pid,
-        NodeRelation::Contains, nearest_occurrence_above . as_ref () ),
-      hides_it : a_users_graph_note_plays_the_first_role (
-        graph, config, restriction, relRepos, node_pid,
-        NodeRelation::Hides, None ), }};
+  let users_graph : UsersGraphMembers = users_graph_members (
+    tree, treeid, node_pid, graph, config, restriction, relRepos );
   let rel_heralds : RelationshipHeralds = relationship_heralds_sexp (
     &counts, gstats . aliases, gstats . extra_ids, gstats . flags,
     &flags, &birth_facts, unintegrated, &users_graph );
   if let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
     &mut tree . get_mut (treeid) . unwrap () . value () . kind
   { t . viewStats . rel_heralds = rel_heralds; } }
+
+/// For a member as such of a forks folder
+/// ('note_of_member_as_such'), how many nodes its content goal
+/// ('content_goal') draws as occurrences: nodes the skgrepo
+/// restriction shows, as the count of its contents is
+/// ('RelationCounts'). Each tracked ancestor among them that it
+/// contains is flagged in 'contents_unintegrated_out'. None for any
+/// other occurrence.
+fn unintegrated_content_count (
+  tree         : &Tree<Viewnode>,
+  treeid       : NodeId,
+  node_pid     : &ID,
+  ancestors    : &[(ID, usize)], // 'tracked_ancestors'
+  flags        : &mut AncestorFlags,
+  graph        : &InRustGraph,
+  config       : &SkgConfig,
+  restriction  : &SkgrepoRestriction,
+  is_diff_view : bool,
+) -> Option<usize> {
+  note_of_member_as_such (tree, treeid) . map ( |note| {
+    let contents : Vec<ID> =
+      graph . outbound_member_keys_for_relation_gated (
+        node_pid, NodeRelation::Contains, restriction )
+      . iter () . map ( |member| member . member . id () . clone () )
+      . collect ();
+    let members : HashSet<ID> = what_the_member_shows (
+      graph, config, restriction, node_pid,
+      Some (&note), &contents, ! is_diff_view )
+      . into_iter ()
+      . filter ( |gnid| graph . node_is_shown (gnid, restriction) )
+      . collect ();
+    for (gnid, generation) in ancestors {
+      if members . contains (gnid)
+        && flags . contains_out . contains (generation) {
+        flags . contents_unintegrated_out . push (*generation); } }
+    members . len () }) }
+
+/// Which in-sides of the occurrence at 'treeid' count a note of the
+/// user's graph ('UsersGraphMembers').
+fn users_graph_members (
+  tree        : &Tree<Viewnode>,
+  treeid      : NodeId,
+  node_pid    : &ID,
+  graph       : &InRustGraph,
+  config      : &SkgConfig,
+  restriction : &SkgrepoRestriction,
+  relRepos    : &mut RelRepoLookup,
+) -> UsersGraphMembers {
+  // The note it stands under is no other place the user keeps it.
+  let nearest_occurrence_above : Option<ID> =
+    tree . get (treeid) . unwrap () . ancestors ()
+    . find_map ( |above| above . value () . occurrence_gnid () . cloned () );
+  UsersGraphMembers {
+    contains_it_elsewhere : a_users_graph_note_plays_the_first_role (
+      graph, config, restriction, relRepos, node_pid,
+      NodeRelation::Contains, nearest_occurrence_above . as_ref () ),
+    hides_it : a_users_graph_note_plays_the_first_role (
+      graph, config, restriction, relRepos, node_pid,
+      NodeRelation::Hides, None ), } }
 
 /// Whether a note of the user's graph ('docs/glossary.org',
 /// "integrated, the user's graph, kept elsewhere") but 'excepted'
