@@ -643,8 +643,7 @@ function M.folder_viewparent_editable_p (line_number)
   local viewparent = metadata.parent_line(line_number)
   local viewparent_sexp = viewparent
     and metadata.metadata_sexp_at_line_or_nil(viewparent)
-  return metadata.occurrence_sexp_p(viewparent_sexp)
-         and not metadata.node_write_protected_p(viewparent_sexp)
+  return metadata.editable_occurrence_sexp_p(viewparent_sexp)
 end
 
 return M

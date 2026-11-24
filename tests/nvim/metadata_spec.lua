@@ -46,6 +46,17 @@ describe('skg.metadata parsing', function ()
     assert.are.equal('(skg node (gnid 1))', with_meta.metadata)
     assert.are.equal('some title', with_meta.title)
   end)
+
+  it('an editable occurrence is a node that is not write-protected',
+     function ()
+    assert.is_true(metadata.editable_occurrence_sexp_p(
+      sexpr.read('(skg node (gnid 1))')))
+    assert.is_false(metadata.editable_occurrence_sexp_p(
+      sexpr.read('(skg node writeProtected (gnid 1))')))
+    assert.is_false(metadata.editable_occurrence_sexp_p(
+      sexpr.read('(skg aliasFolder)')))
+    assert.is_false(metadata.editable_occurrence_sexp_p(nil))
+  end)
 end)
 
 describe('skg.metadata commands', function ()

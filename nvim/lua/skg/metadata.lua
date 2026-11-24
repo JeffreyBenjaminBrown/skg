@@ -374,6 +374,14 @@ function M.node_write_protected_p (metadata_sexp)
     { SKG, sexpr.symbol('writeProtected') })
 end
 
+---@param metadata_sexp any|nil
+---@return boolean is it an occurrence's that is not write-protected?
+---Mirrors skg--editable-occurrence-sexp-p.
+function M.editable_occurrence_sexp_p (metadata_sexp)
+  return M.occurrence_sexp_p(metadata_sexp)
+         and not M.node_write_protected_p(metadata_sexp)
+end
+
 ---@param metadata_sexp any
 ---@return boolean does the view omit a body the node has: does
 ---METADATA_SEXP carry '(view omittedBody)'?
@@ -1075,13 +1083,6 @@ function M.warranted_by_the_graph_p (metadata_sexp)
               or M.relationship_removed_p(metadata_sexp))
 end
 
----@param sexp any|nil
----@return boolean is it a node that is not write-protected?
-local function editable_node_p (sexp)
-  return M.occurrence_sexp_p(sexp)
-         and not M.node_write_protected_p(sexp)
-end
-
 ---@param parent_sexp any|nil
 ---@param grandparent_sexp any|nil
 ---@return boolean does a parent with PARENT_SEXP, whose own parent has
@@ -1093,8 +1094,8 @@ function M.reads_claims_p (parent_sexp, grandparent_sexp)
   if folder then
     return not vim.tbl_contains(
              shared.herald_styles.folder_heralds.write_protected, folder)
-           and editable_node_p(grandparent_sexp) end
-  return editable_node_p(parent_sexp)
+           and M.editable_occurrence_sexp_p(grandparent_sexp) end
+  return M.editable_occurrence_sexp_p(parent_sexp)
 end
 
 ---M.pending_detachment_p of the headline LINES[INDEX], LINES being a
