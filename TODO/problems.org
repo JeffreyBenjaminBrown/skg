@@ -973,6 +973,32 @@ check the server gap (relationships into a node moved more private).
    and cargo-watch runs only with '--hot-reload', watching server/;
    the rerun loop rereads the config only when the server restarts.
 * Tools ('tools/')
+** The save profiler reads names the server renamed on 2026-10-05 (2026-11-24)
+  'tools/introspect/profile-with-org-report/' did not follow
+  "Homogenize vocabulary" (b97ae20d1) and its neighbours, so a rerun
+  reports zeros and "TODO: Explain" where it once had numbers and
+  descriptions. 'generate_report.py' reads the spans
+  'apply_ordinary_defineNodes' and 'apply_nodeMerge_defineNodes' (now
+  '..._nodeInstructions', 'server/save.rs'), the log fields
+  'normalized_definitions', 'owners_reindexed' and
+  'telescope_owners_checked' (now 'normalized_nodeInstructions',
+  'recorders_reindexed', 'telescope_recorders_checked') and the
+  Callgrind symbol 'apply_definenodes_to_inRustGraph'. Seven keys of
+  'how-it-works.toml' name a function by its old name or module, its
+  description still true: 'save::apply_defineNodes',
+  'save::update_tantivy_from_saveinstructions',
+  'dbs::in_rust_graph::apply_definenodes_to_inRustGraph' ('nodeInstructions'
+  for each), 'from_text::..._with_fork_sources_in_graph'
+  ('_skgrepos_'), 'dbs::tantivy::write::commit_with_status'
+  ('tantivy_commit_with_status'),
+  'telescope::invariants::derive_affected_telescope_owners'
+  ('_recorders') and 'update_buffer::update_views_after_save' (now in
+  'rerender_pass'). Three name functions that are gone:
+  'org_to_uninterpreted_viewforest' (its successor 'org_to_viewforest'
+  also fills in what a headline omits from the graph, so the old
+  description is wrong for it), 'update_buffer::rerender_view' and
+  'update_buffer::finish_viewforest'. Following all of them changes
+  what the tool prints, so it was left. Small.
 ** Problems noticed while refactoring tools/ (2026-11-22)
 *** 'skg_filenames_match_pids' reads a key no '.skg' file has
   'tools/introspect/skg_filenames_match_pids.rs' takes a file's IDs
