@@ -40,15 +40,29 @@ pub(super) fn discover_roots (
   restriction  : &SkgrepoRestriction,
   warnings     : &mut Vec<String>,
 ) -> (HashMap<ID, ExportRoot>, HashSet<ID>) {
-  let marker_gnid : ID = ID::from (EXPORT_MARKER_ID);
   // Sorted, so warnings and "first wins" are deterministic.
   let mut sorted : Vec<&Graphnode> = nodes . iter () . collect ();
   sorted . sort_by ( |a, b| a . pid . cmp (&b . pid) );
+  let (marker_pids, marker_instructions)
+    : (HashSet<ID>, HashMap<ID, MarkerInstructions>) =
+    markers_with_their_instructions (&sorted, alias_to_pid, warnings);
+  let roots : HashMap<ID, ExportRoot> = roots_of_markers (
+    &sorted, &marker_instructions, alias_to_pid, restriction, warnings );
+  (roots, marker_pids) }
 
+/// The markers among 'sorted', each by its pid, and the instructions
+/// of each well-formed one: a broken marker is among the pids, and
+/// warned about, but has no instructions.
+fn markers_with_their_instructions (
+  sorted       : &[&Graphnode],
+  alias_to_pid : &HashMap<ID, ID>,
+  warnings     : &mut Vec<String>,
+) -> (HashSet<ID>, HashMap<ID, MarkerInstructions>) {
+  let marker_gnid : ID = ID::from (EXPORT_MARKER_ID);
   let mut marker_pids   : HashSet<ID> = HashSet::new ();
   let mut marker_instructions : HashMap<ID, MarkerInstructions> =
     HashMap::new ();
-  for n in &sorted {
+  for n in sorted {
     if ! title_links_to (n, &marker_gnid, alias_to_pid) { continue; }
     match parse_target_filepath (n . body . as_deref ()) {
       Ok (Some (target)) => {
@@ -71,10 +85,23 @@ pub(super) fn discover_roots (
            target_filepath is invalid: {}; it will not mark a \
            parent for export",
           n . pid, e ) ); }, }}
+  (marker_pids, marker_instructions) }
 
+/// Each node of 'sorted' with a marker child among the records the
+/// skgrepo restriction shows, as an export root: the first such
+/// child's target and headline choice. A root the restriction keeps
+/// out, or whose target an earlier root claimed, is warned about and
+/// skipped.
+fn roots_of_markers (
+  sorted              : &[&Graphnode],
+  marker_instructions : &HashMap<ID, MarkerInstructions>,
+  alias_to_pid        : &HashMap<ID, ID>,
+  restriction         : &SkgrepoRestriction,
+  warnings            : &mut Vec<String>,
+) -> HashMap<ID, ExportRoot> {
   let mut roots : HashMap<ID, ExportRoot> = HashMap::new ();
   let mut target_owner : HashMap<String, ID> = HashMap::new ();
-  for parent in &sorted {
+  for parent in sorted {
     let marker_children : Vec<&MarkerInstructions> =
       parent . contains . iter ()
       . filter ( |m| SkgrepoRestriction::record_is_visible (restriction, &m . relRepo) )
@@ -111,7 +138,7 @@ pub(super) fn discover_roots (
         root_pid : parent . pid . clone (),
         target,
         root_headline, } ); }
-  (roots, marker_pids) }
+  roots }
 
 /// True if any link in `node`'s title points (after alias
 /// resolution) at `id`. Alias resolution matches the rewriting and
