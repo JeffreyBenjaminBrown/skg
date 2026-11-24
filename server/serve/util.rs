@@ -85,12 +85,8 @@ pub fn send_response_with_length_prefix (
 pub fn request_type_from_request (
   request : &str
 ) -> Result<RequestType, String> {
-  let sexp : Sexp =
-    sexp::parse (request)
-    . map_err ( |e| format! (
-      "Failed to parse S-expression: {}", e ) ) ?;
   let request_value : String =
-    extract_v_from_kv_pair_in_sexp ( &sexp, "request" ) ?;
+    value_from_request_sexp ( "request", request ) ?;
   RequestType::from_client_string (&request_value) }
 
 pub fn viewforest_id_from_request (

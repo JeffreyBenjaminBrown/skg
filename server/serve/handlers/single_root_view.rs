@@ -17,8 +17,8 @@ use crate::serve::util::{
   format_buffer_response_sexp,
   sexp_to_client_string,
   tag_sexp_response,
-  tag_text_response};
-use crate::types::sexp::extract_v_from_kv_pair_in_sexp;
+  tag_text_response,
+  value_from_request_sexp};
 use crate::types::misc::ID;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
@@ -182,11 +182,4 @@ fn draw_and_register_single_root_view (
 pub fn node_gnid_from_single_root_view_request (
   request : &str
 ) -> Result<ID, String> {
-  extract_v_from_kv_pair_in_sexp (
-    & { let sexp : Sexp =
-          sexp::parse (request)
-          . map_err ( |e| format! (
-            "Failed to parse S-expression: {}", e ) ) ?;
-        sexp },
-    "id"
-  ) . map (ID) }
+  value_from_request_sexp ("id", request) . map (ID) }
