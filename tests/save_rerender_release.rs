@@ -5,7 +5,7 @@
 // withheld: the challenge names the views withheld, and the "rerender
 // views" request releases them ('server/serve/handlers/rerender_views.rs').
 // The save itself is never sent again, since a save that made a node
-// is stale once written ('server/serve/handlers/save_staleness.rs').
+// is stale once written ('server/from_text/save_staleness.rs').
 //
 // Fixture: 'tele' is homed in 'main', which records its content; its
 // title sits only in 'private', more private than 'main', so it is an

@@ -43,7 +43,7 @@ body: |2-
   from a copy unlike the baseline's, or forks) or deletes: writing the
   buffer's copy would undo a change the user never saw. A save with an
   edited stale graphnode is refused whole
-  ('server/serve/handlers/save_staleness.rs'). Staleness is decided by
+  ('server/from_text/save_staleness.rs'). Staleness is decided by
   content, not by time: a restart, a rebuild or a whitespace strip makes
   nothing stale by itself, and a graphnode changed and changed back is
   not stale. "Stale" applies to a graphnode; by extension, a buffer or

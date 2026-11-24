@@ -11,7 +11,7 @@
 //! fields and answers are 'docs/api-and-formats.org', "Save buffer".
 //! The request's fields are read by 'save_buffer/request.rs', and the
 //! answers built and sent by 'save_buffer/response.rs'. Stale
-//! graphnodes are 'save_staleness.rs'; conflicting dirty views,
+//! graphnodes are 'from_text/save_staleness.rs'; conflicting dirty views,
 //! 'save_dependencies/'.
 
 pub mod request;
@@ -65,7 +65,7 @@ use crate::graph_straddle::types::GraphStraddle;
 use crate::serve::handlers::save_dependencies::{
   SaveAffectedIds, dirty_view_conflicts, format_conflict_error,
 };
-use crate::serve::handlers::save_staleness::{
+use crate::from_text::save_staleness::{
   WhatTheBaselineShows, left_as_the_graph_has_it_warning, stale_write_errors,
   what_the_baseline_shows};
 use crate::serve::util::{

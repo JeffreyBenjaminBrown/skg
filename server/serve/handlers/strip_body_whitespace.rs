@@ -17,7 +17,7 @@ use crate::serve::util::{send_response_with_length_prefix, tag_text_response};
 use crate::types::env::SkgEnv;
 use crate::types::config::SkgConfig;
 use crate::types::misc::SkgrepoName;
-use crate::types::nodes::complete::Graphnode;
+use crate::types::nodes::complete::{Graphnode, strip_trailing_whitespace_from_body};
 use crate::types::nodes::tantivy::GraphnodeInTantivy;
 
 use std::collections::BTreeMap;
@@ -118,23 +118,6 @@ pub fn strip_body_whitespace_on_disk (
         node . pid . as_str (), node . home_skgrepo, e) ) ?;
     changed . push ( node . clone () ); }
   Ok (( all_nodes, changed )) }
-
-/// Strips trailing whitespace (spaces, tabs, '\r') from each line,
-/// then any trailing newlines from the whole body. Interior empty
-/// lines survive; only the body's tail is trimmed. The tail trim
-/// matches the canonical on-disk form: the YAML writer emits bodies
-/// as strip-chomped block scalars, which cannot carry trailing
-/// newlines, so keeping one here would make the returned node (and
-/// hence the refreshed caches) disagree with the file just written.
-pub fn strip_trailing_whitespace_from_body (
-  text : &str,
-) -> String {
-  text . split ('\n')
-    . map (str::trim_end)
-    . collect::<Vec<&str>> ()
-    . join ("\n")
-    . trim_end ()
-    . to_string () }
 
 #[cfg(test)]
 #[allow(non_snake_case)]

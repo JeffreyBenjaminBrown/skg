@@ -247,7 +247,7 @@ body: |2-
     - A save from a stale buffer is refused only if the buffer edited one
       of its stale graphnodes, before anything is written and before any
       confirmation is asked ('stale_write_errors' in
-      'server/serve/handlers/save_staleness.rs'). A save writes a
+      'server/from_text/save_staleness.rs'). A save writes a
       graphnode either from the buffer's copy of it, the Save
       instruction its saved text yields, or from the graph as it stands
       at save time; only the buffer's copy can be older than the graph,

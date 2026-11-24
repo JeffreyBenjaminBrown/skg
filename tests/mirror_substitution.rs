@@ -71,7 +71,7 @@ use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::from_text::strandeds::StrandedsReview;
 use skg::save::delete_propagation::DeleteFrom;
 use skg::from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;
-use skg::serve::handlers::save_staleness::WhatTheBaselineShows;
+use skg::from_text::save_staleness::WhatTheBaselineShows;
 use skg::test_utils::{
   extract_string_field_from_sexp, read_all_lp_messages, skg_env_from_parts};
 use skg::types::env::SkgEnv;

@@ -1,6 +1,6 @@
 use super::{
   Flag, Graphnode, empty_graphnode,
-  flag_is_true, set_flag};
+  flag_is_true, set_flag, strip_trailing_whitespace_from_body};
 use crate::types::misc::ID;
 
 fn node_with_gnids (
@@ -97,3 +97,17 @@ fn no_search_matching_has_the_exact_persisted_yaml_spelling () {
   assert_eq! (yaml_serde::from_str::<Flag> ("NoSearchMatching")
               . unwrap (), Flag::NoSearchMatching);
 }
+
+#[test]
+fn strip_preserves_interior_structure_and_trims_the_tail () {
+  assert_eq! ( strip_trailing_whitespace_from_body ("a  \nb\t\r\n\n c"),
+               "a\nb\n\n c" );
+  assert_eq! ( // a final newline is trimmed (the canonical on-disk
+               // block scalar cannot carry one)
+    strip_trailing_whitespace_from_body ("x \n"), "x" );
+  assert_eq! ( // trailing blank lines are trimmed, interior ones kept
+    strip_trailing_whitespace_from_body ("x\n\ny\n\n \n"), "x\n\ny" );
+  assert_eq! ( // already-clean text is a fixed point
+    strip_trailing_whitespace_from_body ("x\ny"), "x\ny" );
+  assert_eq! ( // a whitespace-only body strips to nothing
+    strip_trailing_whitespace_from_body ("   "), "" ); }

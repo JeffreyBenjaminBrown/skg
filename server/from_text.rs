@@ -15,6 +15,8 @@
 //! - 'validate': the foreign write policy and the cross-plan checks.
 //! - 'fork': turning an edit of a foreign node into a fork.
 //! - 'write_protected_edits': edits on write-protected occurrences.
+//! - 'save_staleness': what the saved buffer's baseline shows, and the
+//!   graphnodes the graph changed under the buffer.
 //! - 'strandeds': what moving a node between skgrepos strands.
 //! - 'weave': keeping list members a restricted view could not show.
 //! - 'hide_report': what a save hides, in words.
@@ -26,6 +28,7 @@ pub mod fork;
 pub mod hide_report;
 pub mod write_protected_edits;
 pub mod local_fieldintent_collection;
+pub mod save_staleness;
 pub mod strandeds;
 pub mod supplement_from_disk;
 pub mod weave;
@@ -36,8 +39,7 @@ use crate::types::errors::{BufferValidationError, SaveError};
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
 use crate::types::save::{NodeInstruction, SavePlan, SkgrepoMove, UneditedStaleGraphnode};
-use crate::serve::handlers::save_staleness::{
-  WhatTheBaselineShows, without_unedited_stale_saves};
+use save_staleness::{WhatTheBaselineShows, without_unedited_stale_saves};
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::Perspective;
 
@@ -106,7 +108,7 @@ pub fn buffer_to_validated_saveplan_in_graph (
 /// inferred/default skgrepo when each clone's skgrepo is resolved.
 /// 'baseline' is what the saved buffer's baseline shows
 /// ('what_the_baseline_shows' in
-/// 'server/serve/handlers/save_staleness.rs'): of its writes, the
+/// 'server/from_text/save_staleness.rs'): of its writes, the
 /// copies of the graphnodes the graph changed after the buffer was
 /// rendered, the plan leaves out the ones the buffer did not edit; and
 /// the write-protected check excuses an occurrence that shows a title

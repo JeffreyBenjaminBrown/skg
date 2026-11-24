@@ -61,14 +61,13 @@ use crate::types::errors::{
 use crate::types::list::{Diff_Item, interleaved_diff_without_reorders};
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName};
-use crate::types::nodes::complete::Graphnode;
+use crate::types::nodes::complete::{Graphnode, strip_trailing_whitespace_from_body};
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::save::{
   ForkSpec, NodeInstruction, SaveNode, SkgrepoMove,
   UneditedStaleGraphnode};
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{ViewnodeKind, Vognode};
-use crate::serve::handlers::strip_body_whitespace::strip_trailing_whitespace_from_body;
 
 use std::collections::{BTreeMap, BTreeSet};
 

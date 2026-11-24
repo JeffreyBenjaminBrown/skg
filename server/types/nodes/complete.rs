@@ -5,7 +5,8 @@
 //! a 'GraphnodeOnDisk' ('fs.rs'), composed by 'telescope/compose.rs'
 //! and split by 'telescope/decompose.rs'. The in-Rust graph holds it as
 //! a 'GraphnodeInRust' ('rust.rs'). Also 'Flag', 'flag_is_true',
-//! 'set_flag' and 'empty_graphnode'.
+//! 'set_flag', the body's normal forms ('normalize_body',
+//! 'strip_trailing_whitespace_from_body') and 'empty_graphnode'.
 
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName};
@@ -175,6 +176,26 @@ pub fn normalize_body (
   match (first, last) {
     (Some (a), Some (b)) => Some ( lines [a ..= b] . join ("\n") ),
     _ => None, }}
+
+/// Strips trailing whitespace (spaces, tabs, '\r') from each line,
+/// then any trailing newlines from the whole body. Interior empty
+/// lines survive; only the body's tail is trimmed. The tail trim
+/// matches the canonical on-disk form: the YAML writer emits bodies
+/// as strip-chomped block scalars, which cannot carry trailing
+/// newlines, so keeping one would make the nodes the "strip body
+/// whitespace" request returns ('strip_body_whitespace_on_disk', and
+/// hence the refreshed caches) disagree with the files just written.
+/// The stale check ('from_text/save_staleness.rs') trims a body with
+/// it as a view reads the body back.
+pub fn strip_trailing_whitespace_from_body (
+  text : &str,
+) -> String {
+  text . split ('\n')
+    . map (str::trim_end)
+    . collect::<Vec<&str>> ()
+    . join ("\n")
+    . trim_end ()
+    . to_string () }
 
 /// Useful for making tests more readable.
 pub fn empty_graphnode () -> Graphnode {

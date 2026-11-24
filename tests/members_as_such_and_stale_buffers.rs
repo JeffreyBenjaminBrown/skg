@@ -3,7 +3,7 @@
 // Members as such of a forks folder ('docs/glossary.org', "member as
 // such") in views saved with their baselines, as a client saves
 // them, so that the stale-buffer check
-// ('server/serve/handlers/save_staleness.rs') judges each save:
+// ('server/from_text/save_staleness.rs') judges each save:
 // - An indirect member ('docs/glossary.org', "the forks folder")
 //   stands in the note's flat forks folder, editable,
 //   claiming nothing: a fresh view saves unchanged with no warning,

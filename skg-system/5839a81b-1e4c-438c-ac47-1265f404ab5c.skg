@@ -18,4 +18,4 @@ body: |2-
   member: the view's baseline shows that child under the member too, so
   the member, which the graph changed under the view, is left as the
   graph has it, with a warning; and if the view edits the member, the
-  save is refused ('server/serve/handlers/save_staleness.rs').
+  save is refused ('server/from_text/save_staleness.rs').

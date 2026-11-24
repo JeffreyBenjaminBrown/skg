@@ -1,8 +1,8 @@
-//! Unit tests for the "strip body whitespace" request's core:
-//! the line transform, and the on-disk pass over every skgrepo.
+//! Unit tests for the "strip body whitespace" request's core: the
+//! on-disk pass over every skgrepo. The line transform's test is
+//! 'tests/unit/graphnode.rs'.
 
-use super::{strip_body_whitespace_on_disk,
-            strip_trailing_whitespace_from_body};
+use super::strip_body_whitespace_on_disk;
 use crate::dbs::filesystem::one_node::graphnode_from_pid_and_skgrepo;
 use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{ID, SkgrepoName};
@@ -11,20 +11,6 @@ use crate::types::nodes::complete::Graphnode;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
-
-#[test]
-fn strip_preserves_interior_structure_and_trims_the_tail () {
-  assert_eq! ( strip_trailing_whitespace_from_body ("a  \nb\t\r\n\n c"),
-               "a\nb\n\n c" );
-  assert_eq! ( // a final newline is trimmed (the canonical on-disk
-               // block scalar cannot carry one)
-    strip_trailing_whitespace_from_body ("x \n"), "x" );
-  assert_eq! ( // trailing blank lines are trimmed, interior ones kept
-    strip_trailing_whitespace_from_body ("x\n\ny\n\n \n"), "x\n\ny" );
-  assert_eq! ( // already-clean text is a fixed point
-    strip_trailing_whitespace_from_body ("x\ny"), "x\ny" );
-  assert_eq! ( // a whitespace-only body strips to nothing
-    strip_trailing_whitespace_from_body ("   "), "" ); }
 
 #[test]
 fn strips_on_disk_only_where_needed () {

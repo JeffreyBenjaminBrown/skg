@@ -79,7 +79,7 @@ pub struct SavePlan {
   pub post_skgsave_commit_notice_candidates : Vec<PostSkgsaveCommitNoticeCandidate>,
   /// The graphnodes the saved buffer shows stale but did not edit,
   /// whose Saves the plan left out ('without_unedited_stale_saves'
-  /// in 'server/serve/handlers/save_staleness.rs'). The save handler
+  /// in 'server/from_text/save_staleness.rs'). The save handler
   /// warns of each once the save succeeds.
   pub unedited_stale_graphnodes : Vec<UneditedStaleGraphnode>,
   /// What the plan hides and stops hiding, and each removal from a

@@ -6,7 +6,7 @@
 //! buffer that showed a node so reloaded is then stale: its baseline's
 //! copy no longer matches the graph. Its save is refused only if it
 //! edited that node, and otherwise leaves the node as the graph has it
-//! ('server/serve/handlers/save_staleness.rs').
+//! ('server/from_text/save_staleness.rs').
 //!
 //! Nothing is written to disk: the files are already what the graph
 //! should say. A file that cannot be read leaves its node as the graph

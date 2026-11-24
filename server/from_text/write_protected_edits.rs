@@ -9,7 +9,7 @@
 use crate::types::errors::{BufferValidationError, HeadlineName};
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::{Flag, Graphnode};
-use crate::serve::handlers::save_staleness::OccurrenceInTheBaseline;
+use crate::from_text::save_staleness::OccurrenceInTheBaseline;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{RelationshipEditRequest, Folder, PropertyMember, Occurrence, Viewnode, ViewnodeKind, Vognode};
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -37,7 +37,7 @@ pub fn errors_for_writeProtected_occurrences (
   viewforest      : &ViewForest,
   graph           : &InRustGraph,
   restriction     : &SkgrepoRestriction,
-  baseline_occurrences : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>, // by pid ('WhatTheBaselineShows::occurrences' in 'server/serve/handlers/save_staleness.rs')
+  baseline_occurrences : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>, // by pid ('WhatTheBaselineShows::occurrences' in 'server/from_text/save_staleness.rs')
 ) -> Vec<BufferValidationError> {
   let mut errors : Vec<BufferValidationError> =
     flags_surface_errors_against_graph (viewforest, graph);

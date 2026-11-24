@@ -2,7 +2,7 @@
 //
 // A save is refused when the buffer edited a graphnode whose copy in
 // its baseline no longer matches the graph, and leaves out one the
-// buffer did not edit (server/serve/handlers/save_staleness.rs).
+// buffer did not edit (server/from_text/save_staleness.rs).
 // Each save sends the text the view was opened with as its baseline.
 // Two connections share one runtime, as Emacs and skg-for-ai do: each
 // holds its own views, so neither's save rerenders the other's buffers.
