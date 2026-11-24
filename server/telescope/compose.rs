@@ -23,7 +23,7 @@ use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName};
 use crate::types::nodes::complete::{Flag, Graphnode};
 use crate::types::nodes::attribution::Attribution;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 
 /// The compose of one node's sections, as effective lists of relation partners plus
@@ -72,7 +72,7 @@ pub fn compose_telescope_collecting_warnings (
   node . normalize_gnids ();
   Ok (( node, warnings )) }
 
-/// 'fold_telescope_collecting_warnings', with the warnings logged
+/// 'compose_telescope_collecting_warnings', with the warnings logged
 /// rather than returned -- for callers with no way to report them.
 pub fn compose_telescope (
   telescope : Telescope,
@@ -215,8 +215,8 @@ fn compose_aliases (
 ) -> Option<Vec<RelPartner<String>>> {
   if ! sections . iter () . any ( |(_, s)| s . aliases . is_some () ) {
     return None; }
-  let mut seen : std::collections::HashSet<String> =
-    std::collections::HashSet::new ();
+  let mut seen : HashSet<String> =
+    HashSet::new ();
   let mut out : Vec<RelPartner<String>> = Vec::new ();
   for (skgrepo, s) in sections {
     if let Some (aliases) = &s . aliases {
@@ -245,38 +245,55 @@ fn compose_ordered (
     let Some (items) = slice_of (s) else { continue; };
     let is_base : bool = ! any_section_yet;
     any_section_yet = true;
-    let (prepend, mut queues) : (Vec<ID>, HashMap<ID, Vec<ID>>) =
+    let (prepend, queues) : (Vec<ID>, HashMap<ID, Vec<ID>>) =
       prepend_and_anchored_runs (
         items, &effective, resolve, is_base, warnings );
-    // Dedup against the composition so far and within this section.
-    let mut seen : std::collections::HashSet<ID> =
-      effective . iter ()
-      . map ( |m| resolve ( &m . member ) )
-      . collect ();
-    let mut keep = |gnid : &ID, warnings : &mut Vec<CompositionWarning>|
-    -> bool {
-      if seen . insert ( resolve (gnid) ) { true }
-      else {
-        warnings . push ( CompositionWarning::DuplicateMember {
-          member : gnid . clone () } );
-        false }};
-    let mut next : Vec<RelPartner<ID>> =
-      Vec::with_capacity ( effective . len ()
-                           + prepend . len () );
-    for gnid in prepend {
-      if keep (&gnid, warnings) {
-        next . push ( RelPartner::at_relRepo (
-          skgrepo . clone (), gnid )); }}
-    for m in effective {
-      let key : ID = resolve ( &m . member );
-      next . push (m);
-      if let Some (queue) = queues . remove (&key) {
-        for gnid in queue {
-          if keep (&gnid, warnings) {
-            next . push ( RelPartner::at_relRepo (
-              skgrepo . clone (), gnid )); }} }}
-    effective = next; }
+    effective = splice_section_runs (
+      effective, skgrepo, prepend, queues, resolve, warnings ); }
   effective }
+
+/// The compose through one more section: 'effective' (the compose of
+/// the more public sections) with the section's 'prepend' at the front
+/// and each run of 'queues' right after its anchor, each new member at
+/// the section's 'skgrepo'. A member already in the compose, or
+/// earlier in this section, is dropped with a 'DuplicateMember'
+/// warning.
+fn splice_section_runs (
+  effective  : Vec<RelPartner<ID>>,
+  skgrepo    : &SkgrepoName,
+  prepend    : Vec<ID>,
+  mut queues : HashMap<ID, Vec<ID>>,
+  resolve    : &dyn Fn (&ID) -> ID,
+  warnings   : &mut Vec<CompositionWarning>,
+) -> Vec<RelPartner<ID>> {
+  // Dedup against the composition so far and within this section.
+  let mut seen : HashSet<ID> =
+    effective . iter ()
+    . map ( |m| resolve ( &m . member ) )
+    . collect ();
+  let mut keep = |gnid : &ID, warnings : &mut Vec<CompositionWarning>|
+  -> bool {
+    if seen . insert ( resolve (gnid) ) { true }
+    else {
+      warnings . push ( CompositionWarning::DuplicateMember {
+        member : gnid . clone () } );
+      false }};
+  let mut next : Vec<RelPartner<ID>> =
+    Vec::with_capacity ( effective . len ()
+                         + prepend . len () );
+  for gnid in prepend {
+    if keep (&gnid, warnings) {
+      next . push ( RelPartner::at_relRepo (
+        skgrepo . clone (), gnid )); }}
+  for m in effective {
+    let key : ID = resolve ( &m . member );
+    next . push (m);
+    if let Some (queue) = queues . remove (&key) {
+      for gnid in queue {
+        if keep (&gnid, warnings) {
+          next . push ( RelPartner::at_relRepo (
+            skgrepo . clone (), gnid )); }} }}
+  next }
 
 /// One section's items for an ordered relation, parsed into its
 /// prepend and, for each anchor (resolved) that names a member of
@@ -294,7 +311,7 @@ fn prepend_and_anchored_runs (
 ) -> (Vec<ID>, HashMap<ID, Vec<ID>>) {
   let mut prepend : Vec<ID> = Vec::new ();
   let mut queues : HashMap<ID, Vec<ID>> = HashMap::new ();
-  let known : std::collections::HashSet<ID> =
+  let known : HashSet<ID> =
     effective . iter ()
     . map ( |m| resolve ( &m . member ) )
     . collect ();
@@ -336,8 +353,8 @@ fn compose_unordered (
   resolve  : &dyn Fn (&ID) -> ID,
   warnings : &mut Vec<CompositionWarning>,
 ) -> Vec<RelPartner<ID>> {
-  let mut seen : std::collections::HashSet<ID> =
-    std::collections::HashSet::new ();
+  let mut seen : HashSet<ID> =
+    HashSet::new ();
   let mut out : Vec<RelPartner<ID>> = Vec::new ();
   for (skgrepo, s) in sections {
     let Some (members) = slice_of (s) else { continue; };
