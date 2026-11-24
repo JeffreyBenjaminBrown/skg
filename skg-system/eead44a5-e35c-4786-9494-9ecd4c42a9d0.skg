@@ -6,7 +6,11 @@ body: |2-
   The Rust server is in
   'server/', with Emacs Lisp and Neovim clients in 'elisp/' and 'nvim/'. A
   server retains one interactive user and admits one interactive client at a
-  time.
+  time. To find code, read an index first: the module list of
+  'server/lib.rs', the Commentary of 'elisp/skg-init.el', "Where things
+  live" in 'nvim/README.org', or the module list in
+  'tools/skg-for-ai/skg_for_ai.py'. Each module's header then says what
+  it holds and, for a parent, what each child holds.
 
   For a task, start with the smallest relevant local source:
 contains:

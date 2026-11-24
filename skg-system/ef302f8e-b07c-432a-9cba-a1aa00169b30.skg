@@ -57,7 +57,7 @@ body: |2-
   keeps out, nor act on the buffer's silence about such a record, since
   what the user could not see the user did not edit. A save under a
   skgrepo restriction therefore keeps every restricted record as it was
-  ('preserve_invisible_members' in 'server/from_text/weave.rs') and asks
+  ('preserve_invisible_members' in 'server/from_text/supplement_from_disk.rs') and asks
   a record's visibility ('record_is_visible') before any decision that a
   record's absence from the buffer would drive. It refuses a save that
   would create or move a record into a restricted section, naming the

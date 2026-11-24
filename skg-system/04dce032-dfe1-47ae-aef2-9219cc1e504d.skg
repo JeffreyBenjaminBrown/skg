@@ -1,7 +1,7 @@
 title: The Tantivy search index is updated in the background, after a save.
 pid: 04dce032-dfe1-47ae-aef2-9219cc1e504d
 body: |2-
-  A save (the save-buffer pipeline, 'update_graph_minus_merges', etc.)
+  A save (the save-buffer pipeline, 'update_graph_minus_nodeMerges', etc.)
   returns BEFORE its Tantivy search-index update has committed. The index
   update is handed to a single background worker
   ('server/dbs/tantivy/background_writer.rs') so the save can respond
@@ -17,7 +17,7 @@ body: |2-
   every save that finished before it.
 
   In TESTS this bites you directly: a test that saves and then reads
-  Tantivy (via 'search_index' or a helper like 'tantivy_repo_for_id')
+  Tantivy (via 'search_index' or a helper like 'tantivy_contains_gnid')
   must call 'wait_for_tantivy_writes_idle' between the save and the read.
   Otherwise the read races the background commit and the test flakes ---
   typically a Tantivy read that returns 'None' or stale data
