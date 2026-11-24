@@ -44,7 +44,7 @@ pub enum SearchOverPrivateTextChoice {
 /// Its wire shape is '(approved-overPrivateText-pids "PID" ...)'. Absence means no
 /// approval. A malformed list is also treated as no approval: malformed
 /// authority must fail closed, and the resulting challenge is actionable.
-pub fn approved_pids_from_request (
+pub fn approved_overPrivateText_pids_from_request (
   request : &str,
 ) -> HashSet<ID> {
   sexp::parse (request) . ok ()

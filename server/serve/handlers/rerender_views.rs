@@ -9,7 +9,7 @@
 
 use crate::rerender_pass::DiffViewBufferRerender;
 use crate::serve::ViewsState;
-use crate::serve::handlers::text_release::approved_pids_from_request;
+use crate::serve::handlers::text_release::approved_overPrivateText_pids_from_request;
 use crate::serve::rerender_stream::{
   PreparedRerenders, RerenderRequest, RerenderSelector,
   authorize_prepared_rerenders, prepare_rerender_views,
@@ -52,7 +52,7 @@ pub fn handle_rerender_views_request (
         viewforest_id . repr_in_client () )); }}
   if ! authorize_prepared_rerenders (
     stream, &mut prepared, skgrepo_restriction,
-    "rerender-views", &approved_pids_from_request (request) ) {
+    "rerender-views", &approved_overPrivateText_pids_from_request (request) ) {
     return; }
   stream_prepared_rerenders (stream, views_state, prepared); }
 

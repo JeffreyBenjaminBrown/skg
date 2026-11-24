@@ -8,7 +8,7 @@
 
 use crate::rerender_pass::DiffViewBufferRerender;
 use crate::serve::ViewsState;
-use crate::serve::handlers::text_release::approved_pids_from_request;
+use crate::serve::handlers::text_release::approved_overPrivateText_pids_from_request;
 use crate::serve::rerender_stream::{
   PreparedRerenders, authorize_prepared_rerenders,
   RerenderRequest, RerenderSelector, prepare_rerender_views,
@@ -35,7 +35,7 @@ pub fn handle_rerender_all_views_request (
         return; } };
   stream_rerender_views_excluding (
     stream, env, views_state, skgrepo_restriction,
-    &approved_pids_from_request (request), &excluded); }
+    &approved_overPrivateText_pids_from_request (request), &excluded); }
 
 fn excluded_viewforest_ids_from_request (
   request : &str,

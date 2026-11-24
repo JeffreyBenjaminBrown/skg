@@ -11,7 +11,7 @@ use crate::serve::rerender_stream::{
   RerenderRequest, RerenderSelector, prepare_rerender_views,
   stream_empty_rerender,
   stream_prepared_rerenders};
-use crate::serve::handlers::text_release::approved_pids_from_request;
+use crate::serve::handlers::text_release::approved_overPrivateText_pids_from_request;
 use crate::serve::protocol::{RequestType, TcpToClient};
 use crate::serve::util::{
   request_type_from_request,
@@ -95,7 +95,7 @@ fn set_skgrepo_restriction (
   if ! authorize_prepared_rerenders (
     stream, &mut prepared, &restriction,
     "repo-set-switch-rerender",
-    &approved_pids_from_request (request) ) {
+    &approved_overPrivateText_pids_from_request (request) ) {
     return; }
   *skgrepo_restriction = restriction;
   send_skgrepo_restriction_response (stream, skgrepo_restriction);

@@ -12,7 +12,7 @@ use crate::rerender_pass::{
   DiffViewBufferRerender, RerenderMode, RerenderPassContext, RerenderedView,
   refresh_view};
 use crate::serve::ViewsState;
-use crate::serve::handlers::text_release::approved_pids_from_request;
+use crate::serve::handlers::text_release::approved_overPrivateText_pids_from_request;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::rerender_stream::{
   PreparedRerenders, authorize_prepared_rerenders,
@@ -93,7 +93,7 @@ pub fn handle_set_perspective_request (
     runtime . clone (), skgrepo_restriction, drawn );
   if ! authorize_prepared_rerenders (
     stream, &mut prepared, skgrepo_restriction,
-    "perspective-switch", &approved_pids_from_request (request) ) {
+    "perspective-switch", &approved_overPrivateText_pids_from_request (request) ) {
     return; }
   views_state . open_views . set_perspective (
     &viewforest_id, requested . clone ());

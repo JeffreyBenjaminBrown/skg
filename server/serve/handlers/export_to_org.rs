@@ -7,7 +7,7 @@ use crate::export_org::{
   export_candidate_pids, export_to_org, ExportReport};
 use crate::serve::handlers::text_release::{
   TextReleaseDecision,
-  approved_pids_from_request,
+  approved_overPrivateText_pids_from_request,
   challenge_response,
   decide_for_overPrivateText_pids};
 use crate::serve::protocol::TcpToClient;
@@ -72,7 +72,7 @@ pub fn handle_export_to_org_request (
     . collect ();
   let release = decide_for_overPrivateText_pids (
     "export-to-org", &restriction, overPrivateText_pids,
-    &approved_pids_from_request (request) );
+    &approved_overPrivateText_pids_from_request (request) );
   if matches! (release, TextReleaseDecision::Challenge { .. }) {
     send_response_with_length_prefix (
       stream, &challenge_response (&release) . unwrap () );

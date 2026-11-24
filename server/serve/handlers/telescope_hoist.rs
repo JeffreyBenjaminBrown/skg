@@ -27,7 +27,7 @@ pub struct HoistCandidate {
 
 /// Exact approvals have their own field because permission to release overPrivateText
 /// text from the server is not permission to publish it on disk.
-pub fn approved_pids_from_request (
+pub fn approved_hoist_pids_from_request (
   request : &str,
 ) -> HashSet<ID> {
   let values : Vec<String> = sexp::parse (request) . ok ()
@@ -193,11 +193,11 @@ mod tests {
   #[test]
   fn approvals_are_exact_pids_and_malformed_authority_fails_closed () {
     assert_eq! (
-      approved_pids_from_request (
+      approved_hoist_pids_from_request (
         "((request . \"save buffer\") (approved-hoist-pids \"A\" \"B\"))" ),
       [ID::from ("A"), ID::from ("B")]
       . into_iter () . collect () );
-    assert! ( approved_pids_from_request (
+    assert! ( approved_hoist_pids_from_request (
       "((approved-hoist-pids . \"all\"))" ) . is_empty () );
   }
 

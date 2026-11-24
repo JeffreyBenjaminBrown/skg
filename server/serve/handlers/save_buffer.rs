@@ -51,7 +51,7 @@ use crate::skgrepo_sets::{SkgrepoRestriction, require_unrestricted};
 use crate::serve::protocol::TcpToClient;
 use crate::serve::handlers::telescope_hoist::{
   HoistCandidate,
-  approved_pids_from_request as hoist_approved_pids_from_request,
+  approved_hoist_pids_from_request,
   candidates_from_disk as hoist_candidates_from_disk,
   needs_confirmation as hoist_needs_confirmation,
   repair_saves_for_unwritten_candidates,
@@ -150,7 +150,7 @@ pub fn handle_save_buffer_request (
     // buffer, riding back on the approve re-save. Empty otherwise.
     fork_skgrepos_from_request (request);
   let approved_hoist_pids : HashSet<ID> =
-    hoist_approved_pids_from_request (request);
+    approved_hoist_pids_from_request (request);
   let strandeds_review : StrandedsReview =
     strandeds_review_from_request (request);
   let delete_from : DeleteFrom =

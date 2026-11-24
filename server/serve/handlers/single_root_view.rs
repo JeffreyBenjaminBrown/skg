@@ -8,7 +8,7 @@ use crate::update_buffer::multi_root_view_via_runtime;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::handlers::text_release::{
   TextReleaseDecision,
-  approved_pids_from_request,
+  approved_overPrivateText_pids_from_request,
   challenge_response,
   decide as decide_text_release};
 use crate::serve::util::{
@@ -77,7 +77,7 @@ pub fn handle_single_root_view_request (
               & switch_to_view_sexp (&existing_viewforest_id) ));
           return; }
       let approved_overPrivateText_pids =
-        approved_pids_from_request (request);
+        approved_overPrivateText_pids_from_request (request);
       let response : String =
       { let _span : tracing::span::EnteredSpan =
           tracing::info_span!( "single_root_view" ). entered();

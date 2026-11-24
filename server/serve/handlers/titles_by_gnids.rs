@@ -7,7 +7,7 @@ use crate::dbs::tantivy::{title_and_skgrepo_by_gnid, titles_by_gnids};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::serve::handlers::text_release::{
   TextReleaseDecision,
-  approved_pids_from_request,
+  approved_overPrivateText_pids_from_request,
   challenge_response,
   decide_for_overPrivateText_pids};
 use crate::git_ops::diff::compute_diff_for_every_skgrepo;
@@ -73,7 +73,7 @@ pub fn handle_titles_by_gnids_request_with_skgrepo_set (
     overPrivateText_pids_requested (graph, &gnids, &skgrepo_diffs);
   let release = decide_for_overPrivateText_pids (
     "titles-by-ids", restriction, overPrivateText_pids,
-    &approved_pids_from_request (request) );
+    &approved_overPrivateText_pids_from_request (request) );
   if matches! (release, TextReleaseDecision::Challenge { .. }) {
     send_response_with_length_prefix (
       stream, &challenge_response (&release) . unwrap () );
