@@ -1,12 +1,11 @@
-title: 1. FS (=server/save.rs::update_fs_from_saveinstructions=)
+title: 1. FS (=server/save.rs::update_fs_from_nodeInstructions=)
 pid: 2171ff4a-d19f-4992-82d5-3a96a870c6b8
 body: |2-
-  The new =.skg= file is written to the new skgrepo directory first
-  (via =write_all_nodes_to_fs=). Then, for each =RepoMove=, the
-  *old* file is removed via =std::fs::remove_file=. "Write first,
-  then delete" is intentional: if the process crashes between these
-  two steps, the data still exists, just at the new location, and the
-  old location's file is at worst stale.
-
-  If the old file is already missing (=ErrorKind::NotFound=), the
-  removal is a silent no-op rather than an error.
+  A move needs no file work of its own ('prepare_fs_update'): the
+  ordinary =SaveNode= writes the node as its telescope
+  (=prepare_graphnode_telescope= in =server/dbs/filesystem/one_node.rs=),
+  which places every section in its skgrepo and deletes the owned
+  section files whose skgrepo lost its last member. Deleting the old
+  file explicitly would even be wrong for a private-to-public home
+  move, where the old, more private skgrepo keeps a section holding
+  the node's private memberships.

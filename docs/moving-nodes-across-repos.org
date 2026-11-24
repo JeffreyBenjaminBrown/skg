@@ -105,17 +105,16 @@ is always resolved to the primary ID before the move is applied
 The save pipeline collects =RepoMove= records alongside the
 ordinary =NodeInstruction= saves and deletes. The applied
 order is:
-**** 1. FS (=server/save.rs::update_fs_from_saveinstructions=)
-The new =.skg= file is written to the new skgrepo directory first
-(via =write_all_nodes_to_fs=). Then, for each =RepoMove=, the
-*old* file is removed via =std::fs::remove_file=. "Write first,
-then delete" is intentional: if the process crashes between these
-two steps, the data still exists, just at the new location, and the
-old location's file is at worst stale.
-
-If the old file is already missing (=ErrorKind::NotFound=), the
-removal is a silent no-op rather than an error.
-**** 2. In-memory graph (=apply_definenodes=)
+**** 1. FS (=server/save.rs::update_fs_from_nodeInstructions=)
+A move needs no file work of its own ('prepare_fs_update'): the
+ordinary =SaveNode= writes the node as its telescope
+(=prepare_graphnode_telescope= in =server/dbs/filesystem/one_node.rs=),
+which places every section in its skgrepo and deletes the owned
+section files whose skgrepo lost its last member. Deleting the old
+file explicitly would even be wrong for a private-to-public home
+move, where the old, more private skgrepo keeps a section holding
+the node's private memberships.
+**** 2. In-memory graph (=apply_nodeInstructions_to_inRustGraph=)
 The new skgrepo is reflected in the in-memory =GraphnodeInRust= via the
 ordinary =SaveNode=, which carries the new skgrepo field. There is
 no separate move step in memory — the save is sufficient.
