@@ -18,13 +18,13 @@ FIXTURES="rfs-root rfs-c1 rfs-c2 rfs-c3 rfs-g1"
 
 backup_and_reset_test_data() {
     echo "=== Backing up test data ==="
-    back_up_skg_files "$TEST_DIR/data/owned/skg-data" $FIXTURES
+    back_up_skg_files --brief "$TEST_DIR/data/owned/skg-data" $FIXTURES
 }
 
 cleanup_test_data() {
     echo "=== Cleaning up test data ==="
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
-    restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" $FIXTURES
+    restore_skg_files_from_backups --brief "$TEST_DIR/data/owned/skg-data" $FIXTURES
 }
 
 enhanced_cleanup() { cleanup_test_data; cleanup; }

@@ -22,9 +22,9 @@ echo "Project root: $PROJECT_ROOT"
 backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
-    back_up_skg_files "$TEST_DIR/data/owned/skg-data" 0 1 11 12 121 13 2
-
     for file in 0 1 11 12 121 13 2; do
+        back_up_skg_files "$TEST_DIR/data/owned/skg-data" "$file"
+
         # Reset to clean state (no containment)
         cat > "$TEST_DIR/data/owned/skg-data/$file.skg" << EOF
 title: '$file'

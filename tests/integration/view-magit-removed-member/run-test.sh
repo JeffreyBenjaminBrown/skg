@@ -28,7 +28,7 @@ backup_and_reset_test_data() {
 
     rm -rf "$SKG_DATA/.git"
 
-    back_up_skg_files "$SKG_DATA" $FIXTURES
+    back_up_skg_files --quiet "$SKG_DATA" $FIXTURES
 
     commit_to_new_gitrepo "$SKG_DATA" '*.skg'
 
@@ -43,7 +43,7 @@ EOF
 
 cleanup_test_data() {
     rm -rf "$SKG_DATA/.git"
-    restore_skg_files_from_backups "$SKG_DATA" $FIXTURES
+    restore_skg_files_from_backups --quiet "$SKG_DATA" $FIXTURES
     cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 }
 

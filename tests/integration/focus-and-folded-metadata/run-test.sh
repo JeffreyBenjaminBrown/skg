@@ -23,9 +23,9 @@ echo "Project root: $PROJECT_ROOT"
 backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
-    back_up_skg_files "$TEST_DIR/data/owned/skg-data" 1 2 3 4 5 6
-
     for i in 1 2 3 4 5 6; do
+        back_up_skg_files "$TEST_DIR/data/owned/skg-data" "$i"
+
         # Reset to clean state
         cat > "$TEST_DIR/data/owned/skg-data/$i.skg" << EOF
 title: "$i"

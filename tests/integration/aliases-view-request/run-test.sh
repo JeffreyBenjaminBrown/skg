@@ -46,6 +46,9 @@ cleanup_test_data() {
 
     # The test made test-node.skg; put back the one it replaced, if any.
     rm -f "$TEST_DIR/data/owned/skg-data/test-node.skg"
+    if [ -z "$(find "$TEST_DIR/data/owned/skg-data" -name "test-node.skg.backup.*" | head -1)" ]; then
+        echo "✓ Removed test file test-node.skg"
+    fi
     restore_skg_files_from_backups "$TEST_DIR/data/owned/skg-data" test-node
 }
 

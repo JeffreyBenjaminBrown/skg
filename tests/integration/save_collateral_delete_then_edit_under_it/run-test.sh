@@ -28,10 +28,10 @@ backup_and_reset_test_data() {
     echo "=== Backing up and resetting test data ==="
 
     # Clean up any UUID files from previous test runs
-    delete_skg_files_except "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
+    delete_skg_files_except --quiet "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
     echo "✓ Cleaned up existing UUID files"
 
-    back_up_skg_files "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
+    back_up_skg_files --brief "$TEST_DIR/data/owned/skg-data" "${FIXTURE_FILES[@]}"
 
     # Reset 1.skg
     cat > "$TEST_DIR/data/owned/skg-data/1.skg" << 'EOF'

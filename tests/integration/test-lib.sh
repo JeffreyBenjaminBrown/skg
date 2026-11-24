@@ -149,10 +149,21 @@ cleanup_tantivy_index() {
   fi
 }
 
+# The three fixture helpers 'back_up_skg_files',
+# 'restore_skg_files_from_backups' and 'delete_skg_files_except' take
+# an optional first argument that chooses their progress lines, so
+# that each test prints what it printed before it used them: '--quiet'
+# prints none, and '--brief' (for the first two) names only the file
+# ("✓ Backed up X.skg", "✓ Restored X.skg"). Without it they print
+# the long form.
+
 # Back up each NAME.skg in folder DIR that exists, to
 # NAME.skg.backup.SECONDS, before the test overwrites it; the test's
 # cleanup puts it back with 'restore_skg_files_from_backups'.
+# Usage: back_up_skg_files [--quiet|--brief] DIR NAME...
 back_up_skg_files() {
+  local style=""
+  case "$1" in --quiet|--brief) style="$1"; shift ;; esac
   local dir="$1"
   shift
   local name backup
@@ -160,7 +171,11 @@ back_up_skg_files() {
     if [ -f "$dir/$name.skg" ]; then
       backup="$dir/$name.skg.backup.$(date +%s)"
       cp "$dir/$name.skg" "$backup"
-      echo "✓ Backed up $name.skg to $(basename "$backup")"
+      case "$style" in
+        --quiet) ;;
+        --brief) echo "✓ Backed up $name.skg" ;;
+        *) echo "✓ Backed up $name.skg to $(basename "$backup")" ;;
+      esac
     fi
   done
 }
@@ -168,7 +183,10 @@ back_up_skg_files() {
 # For each NAME, copy a backup that 'back_up_skg_files' made over
 # NAME.skg in folder DIR, then delete every backup of it (stale ones
 # from an interrupted run too). A NAME with no backup is left alone.
+# Usage: restore_skg_files_from_backups [--quiet|--brief] DIR NAME...
 restore_skg_files_from_backups() {
+  local style=""
+  case "$1" in --quiet|--brief) style="$1"; shift ;; esac
   local dir="$1"
   shift
   local name backup
@@ -176,7 +194,11 @@ restore_skg_files_from_backups() {
     backup=$(find "$dir" -name "$name.skg.backup.*" | head -1)
     if [ -n "$backup" ] && [ -f "$backup" ]; then
       cp "$backup" "$dir/$name.skg"
-      echo "✓ Restored $name.skg from backup"
+      case "$style" in
+        --quiet) ;;
+        --brief) echo "✓ Restored $name.skg" ;;
+        *) echo "✓ Restored $name.skg from backup" ;;
+      esac
     fi
     find "$dir" -name "$name.skg.backup.*" -delete 2>/dev/null || true
   done
@@ -199,7 +221,10 @@ commit_to_new_gitrepo() {
 # Delete every .skg file under folder DIR except NAME.skg for each
 # NAME: the nodes a test's saves created (their file names are UUIDs),
 # or an interrupted run left.
+# Usage: delete_skg_files_except [--quiet] DIR NAME...
 delete_skg_files_except() {
+  local quiet=""
+  if [ "$1" = "--quiet" ]; then quiet=1; shift; fi
   local dir="$1"
   shift
   local exceptions=() name file
@@ -209,7 +234,9 @@ delete_skg_files_except() {
   find "$dir" -name "*.skg" "${exceptions[@]}" 2>/dev/null |
     while read -r file; do
       rm -f "$file"
-      echo "✓ Deleted UUID file: $(basename "$file")"
+      if [ -z "$quiet" ]; then
+        echo "✓ Deleted UUID file: $(basename "$file")"
+      fi
     done
 }
 
