@@ -371,3 +371,54 @@ b22b3b5c3 ('suppress_nodeMerges_of_restricted_nodes'), e3179bca5
 ('handle_import_md_and_org_request') and fa323a303
 ('foreign_section_warnings'). Not read: the plan 383b3dd7e. Nothing
 was built or run.
+* outputs the tests now pin
+The reviews and the refactoring agents named outputs no test checked,
+so that a refactor bound to keep every printed word had to prove it by
+hand. These are now pinned word for word (or byte for byte), current
+behaviour as it is; branch 'rfd-added-tests', round of 2026-11-24.
+** pinned
+*** The hide report
+Every kind of line of 'hide_report_lines', each "Hides nothing:" rule
+among them, and the hides before the "Hides nothing:" lines:
+'tests/hides_by_integration.rs' (its header lists them),
+'tests/hidden_from_forks.rs' (two containers joined by "and"),
+'tests/fork.rs' ("the fork" naming a clone).
+*** skg-for-ai's report of a save's changes
+'Reordered:', 'Repeated:', a move between levels, and the variants of
+the other kinds: 'failures_of_change_report_lines' in
+'tools/skg-for-ai/tests/no_server_checks.py'.
+*** The refusals of a save
+The handler's whole answer to each refusal
+'refusal_with_parse_warnings' makes (eight kinds) and to an error that
+is no 'SaveError', each with two parse warnings in order:
+'tests/save_refusals.rs', and for the two under a skgrepo restriction
+'tests/requests_refused_under_a_narrowing.rs'.
+*** The responses the 'sexp' crate prints
+Search results (a quote, a backslash, a newline and 'ë'), the strandeds
+confirmation and the delete-from confirmation:
+'tests/responses_printed_by_the_sexp_crate.rs'.
+*** The tracing targets pinned by hand
+The delete propagation's line and the search index writer's spans
+("skg::save"), 'tests/tracing_targets.rs'; the commit check's two
+error logs ("skg::serve::handlers::stage_and_commit"),
+'pruned_change_view/commit_processed.rs'. The recorder is
+'tests/shared/tracing_capture.rs', usable for any other target.
+*** Client messages
+Both clients: every message of detach and attach, of set-repo, and of
+a motion between changes that finds none ('test-skg-detach-attach.el',
+'test-skg-set-relRepo.el', 'test-skg-processed.el' and their Neovim
+specs).
+** gaps left
+*** IDs with a quote, a backslash or a newline in the strandeds confirmation
+Its atoms are IDs and skgrepo names, which reach the server through a
+buffer's metadata, where such characters cannot stand; the test uses
+an ID beyond ASCII only. Pinning the printer itself would need the
+private response functions made visible.
+*** Neovim's set-repo on a headline without metadata
+'No owned skg repos found' and 'Not a valid choice: %s'
+('nvim/lua/skg/picker.lua') are still untested; they need the
+picker's prompt driven, which the specs do not do yet.
+*** Other hand-pinned tracing targets
+Only the three sites named were checked. A grep for 'target' in
+'tracing::' calls lists the rest; each is a few lines with the
+recorder.
