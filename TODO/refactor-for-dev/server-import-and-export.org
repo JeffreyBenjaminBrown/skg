@@ -85,8 +85,9 @@
    problems.org), so merging is a bug fix: needs Jeff. Its
    'parse_properties_block' also mirrors 'org_drawer_metadata'.
 ** 'LINK_PATTERN' in 'server/export_org.rs' is a second link reader
-   'title_links_to' and 'title_has_link' match titles with a regex;
-   'rewrite_links' and 'custom_id_link_targets' use
+   'title_links_to' ('export_org/discover.rs') and 'title_has_link'
+   ('export_org/homes.rs') match titles with a regex; 'rewrite_links'
+   and 'custom_id_link_targets' ('export_org/render.rs') use
    'links_with_wrapped_labels_and_ranges_from_text'. A title has no
    newline, so they agree today; diff the two on labels with brackets
    before merging. Small.

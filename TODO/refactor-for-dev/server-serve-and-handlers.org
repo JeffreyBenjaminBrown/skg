@@ -49,12 +49,14 @@
 ** The two 'approved_pids_from_request' say whose PIDs they read (2026-11-24)
    'approved_hoist_pids_from_request' ('telescope_hoist.rs') and
    'approved_overPrivateText_pids_from_request' ('text_release.rs');
-   the save handler's import alias is gone.
+   the save handler's import alias is gone. Both files are now in
+   'server/telescope/' ('hoist.rs', 'text_release.rs').
 ** What a headline's metadata says is 'serve/viewnode_metadata.rs' (2026-11-24)
    'ViewnodeMetadata', 'MetadataKind', the kinds' parts,
    'default_metadata' and the builder 'viewnode_from_metadata' moved
    unchanged out of 'parse_metadata_sexp.rs' (now about 720 lines: the
-   grammar and the parser, where the docs say they are).
+   grammar and the parser, where the docs say they are). Both are now
+   in 'server/from_text/buffer_to_viewnodes/'.
 ** The stale check is 'server/from_text/save_staleness.rs' (2026-11-24)
    Moved unchanged from the handlers; 'strip_trailing_whitespace_from_body'
    moved beside 'normalize_body' ('server/types/nodes/complete.rs'),

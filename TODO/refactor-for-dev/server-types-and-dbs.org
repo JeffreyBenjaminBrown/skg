@@ -80,6 +80,9 @@
 ** A save's search-index write is in 'server/dbs/tantivy/write.rs' (server2 round)
    'update_tantivy_from_nodeInstructions' left 'server/save.rs'; its
    spans name 'target : "skg::save"', since span close events are logged.
+** 'tests/mutation_gate.rs' projects through its 'From' impl
+   Its private 'complete_from_rust' is gone (93d9881b5;
+   'rust-tests.org' records it).
 * Candidates left, best first
 ** Change facts and processed requests only on kinds that carry them
    'Viewnode::change_facts' and 'processed_request' are documented as
@@ -99,11 +102,6 @@
    ('GnidOnlyVognode::warrant'), but 'Viewnode::set_warrant' can store
    one. A narrower type would make 'set_warrant' refuse or ignore 'No'
    there: a behaviour question, so ask Jeff.
-** 'tests/mutation_gate.rs' keeps a private copy of a 'From' projection
-   'complete_from_rust' there duplicates 'From<&GraphnodeInRust> for
-   Graphnode' ('server/types/nodes/rust.rs'). Dropping it is a test edit
-   that checks no less; small, but in the tests' territory, and the
-   rules let a test change only to follow a rename or a move.
 ** 'identities_in_nodeInstruction' ('server/save.rs')
    Every ID of a Save (pid and extra IDs) or a Delete's gnid; it could
    be a 'NodeInstruction' method beside 'gnid'. Small, little value.

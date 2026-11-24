@@ -181,7 +181,7 @@
    forks, hides), each a few lines over the shared 'key',
    'combine_rel_partners' and 'not_own'; it already reads as a table.
 ** 85 'resolve_forker_visibility': seam, left (third round)
-   'resolve_visibility.rs'. One loop over the member-as-such signals;
+   'resolve_visibility/forker.rs'. One loop over the member-as-such signals;
    see "left".
 ** 84 'rebuild_session_lifetime_stores_in_place': seam, done (third round; now 62)
    'server/serve/handlers/rebuild_session_lifetime_stores.rs'.
