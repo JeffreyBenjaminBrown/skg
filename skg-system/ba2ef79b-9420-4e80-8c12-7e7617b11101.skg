@@ -18,7 +18,7 @@ body: |2-
   recorder the buffer does not make editable (see "What counts as
   editable here"), with the command that extends the buffer to them.
   The diff view's answer, a save and C-c r u compute it alike
-  ('buffer_processed_summary_for', 'server/diff_view/processed_requests.rs',
-  over 'buffer_processed_summary', 'server/diff_view/change_leaves.rs').
+  ('buffer_processed_summary_for' over 'buffer_processed_summary', both
+  in 'server/diff_view/processed_summary.rs').
   The waiting count costs no Git and no check: it is the commit's rule
   over the straddle the save already has.

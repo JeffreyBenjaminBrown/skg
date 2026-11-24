@@ -13,7 +13,7 @@ use crate::pruned_change_view::common::{
   open_all_changes_buffer, open_buffer, save_buffer, with_fixture,
   with_fixture_and_foreign};
 
-use skg::diff_view::change_leaves::{BufferProcessedSummary, ProcessedSummary};
+use skg::diff_view::processed_summary::{BufferProcessedSummary, ProcessedSummary};
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::serve::util::sexp_to_client_string;
 use skg::types::views_state::DiffViewBufferKind;

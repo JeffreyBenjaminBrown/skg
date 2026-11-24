@@ -1,6 +1,6 @@
-//! Processed requests, '(processed ...)' change facts and a buffer's processed
-//! summary ('docs/diff-view.org', "Processed marks"), the places where the
-//! processed store meets a viewforest. The first two rest on one
+//! Processed requests and '(processed ...)' change facts
+//! ('docs/diff-view.org', "Processed marks"), the places where the
+//! processed store meets a viewforest. Both rest on one
 //! rule, 'leaves_named_at': which change-forest leaves a headline
 //! names.
 //!
@@ -21,18 +21,12 @@
 //! '(leaves ...)' facts, which tell the clients what a request on a
 //! headline may name, from the same rule
 //! ('set_processed_facts_in_viewforest').
-//!
-//! A save of a buffer of the diff view, and the "extend diff view"
-//! request, answer with the processed summary of the buffer
-//! they rerendered ('buffer_processed_summary_for').
 
 use crate::types::tree::forest::stands_in_containerward_chain;
 use crate::diff_view::change_leaves::{
-  BufferProcessedSummary, ChangeLeaves, LeafKey, NewNodeWalk, NodeAspect,
-  RelationshipAspect, buffer_processed_summary};
+  ChangeLeaves, LeafKey, NewNodeWalk, NodeAspect, RelationshipAspect};
 use crate::diff_view::named_leaf_set::{
   LeafKinds, NamedLeafSet, NamedLeaves, RelationshipsNamedElsewhere};
-use crate::diff_view::pruned_change_view::nodes_editable_in_diffView;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::{
   RelationRole, RelationshipKey};
@@ -466,18 +460,3 @@ fn grandparent_pid (
   match &node . parent () ? . parent () ? . value () . kind {
     ViewnodeKind::Vognode (vognode) => Some ( vognode . gnid () . clone () ),
     _ => None, } }
-
-/// The processed summary of a buffer of the diff view, from
-/// 'straddle' and the marks in the store: the changeset's counts, and
-/// how many leaves are recorded by a node that 'viewforest' does not
-/// make editable ('nodes_editable_in_diffView').
-pub fn buffer_processed_summary_for (
-  env        : &SkgEnv,
-  straddle   : &GraphStraddle,
-  viewforest : &ViewForest,
-) -> BufferProcessedSummary {
-  let store : MutexGuard<ProcessedStore> =
-    env . runtime . lock_processed_store ();
-  buffer_processed_summary (
-    &env . runtime_snapshot () . config, straddle, &store,
-    &nodes_editable_in_diffView (viewforest) ) }

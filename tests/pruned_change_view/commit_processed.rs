@@ -10,8 +10,8 @@ use crate::git_fixture_helpers::configure_git_user;
 use crate::pruned_change_view::common::{all_changes_view, open_all_changes_buffer};
 
 use skg::dbs::init::create_empty_tantivy_index;
-use skg::diff_view::change_leaves::{
-  ChangeLeaves, LeafKey, NodeAspect, ProcessedSummary};
+use skg::diff_view::change_leaves::{ChangeLeaves, LeafKey, NodeAspect};
+use skg::diff_view::processed_summary::ProcessedSummary;
 use skg::diff_view::commit_choice::WaitReason;
 use skg::graph_straddle::types::GraphStraddle;
 use skg::git_ops::stage_and_commit::{

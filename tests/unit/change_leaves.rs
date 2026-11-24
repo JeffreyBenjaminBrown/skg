@@ -1,11 +1,12 @@
 // Unit tests for the change-forest, over graph straddles built in memory.
 
 use super::*;
-use crate::diff_view::commit_choice::WaitReason;
+use crate::diff_view::commit_choice::{CommitChoice, WaitReason, processed_commit_choice};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::types::viewnode::{OrderedList, OtherChange};
 use crate::diff_view::named_leaf_set::{LeafKinds, NamedLeafSet};
+use crate::diff_view::processed_summary::{ProcessedSummary, processed_summary};
 use crate::diff_view::processed_requests::{
   RequestedProcessed, apply_processed_requests};
 use crate::types::errors::HeadlineName;

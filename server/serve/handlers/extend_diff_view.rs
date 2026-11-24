@@ -11,8 +11,8 @@
 //! as a save's does, and is followed by a rerender stream: the one
 //! view, or nothing when the request was refused.
 
-use crate::diff_view::change_leaves::{BufferProcessedSummary, processed_response_sexp};
-use crate::diff_view::processed_requests::buffer_processed_summary_for;
+use crate::diff_view::processed_summary::{
+  BufferProcessedSummary, buffer_processed_summary_for, processed_response_sexp};
 use crate::graph_straddle::types::GraphStraddle;
 use crate::serve::ViewsState;
 use crate::serve::rerender_stream::{

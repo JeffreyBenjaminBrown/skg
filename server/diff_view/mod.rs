@@ -9,6 +9,7 @@
 //!   that say it;
 //! - 'change_viewnodes.rs': the diff view's own viewnodes;
 //! - 'change_leaves.rs': the change-forest leaves and whether they are processed;
+//! - 'processed_summary.rs': the changed and processed nodes counted;
 //! - 'commit_choice.rs': which changed nodes a commit takes;
 //! - 'other_changes.rs': the changes to a node's files that no other
 //!   leaf records;
@@ -27,5 +28,6 @@ pub mod named_leaf_set;
 pub mod pruned_change_view;
 pub mod processed_requests;
 pub mod processed_store;
+pub mod processed_summary;
 pub mod restore_requests;
 pub mod other_changes;

@@ -3,7 +3,7 @@
 //! finishes, and the functions that send it, a refusal, or a preview's
 //! answer, choosing among the confirmations a save may ask for.
 
-use crate::diff_view::change_leaves::BufferProcessedSummary;
+use crate::diff_view::processed_summary::BufferProcessedSummary;
 use crate::from_text::strandeds::StrandedRelationship;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::handlers::telescope_hoist::{

@@ -13,8 +13,7 @@
 //! view ('server/diff_view/buffer_rerender.rs').
 
 use crate::diff_view::buffer_rerender::refresh_diffView_buffer_over_current_straddle;
-use crate::diff_view::change_leaves::BufferProcessedSummary;
-use crate::diff_view::processed_requests::buffer_processed_summary_for;
+use crate::diff_view::processed_summary::{BufferProcessedSummary, buffer_processed_summary_for};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::org_to_text::viewforest_to_string;

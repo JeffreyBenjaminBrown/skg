@@ -4,8 +4,8 @@
 //! one the server does not answer with '(empty . t)'. A buffer's answer
 //! carries its processed summary, as a save's does.
 
-use crate::diff_view::change_leaves::{BufferProcessedSummary, processed_response_sexp};
-use crate::diff_view::processed_requests::buffer_processed_summary_for;
+use crate::diff_view::processed_summary::{
+  BufferProcessedSummary, buffer_processed_summary_for, processed_response_sexp};
 use crate::graph_straddle::build::current_graph_straddle_in_slot;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::diff_view::buffer_rerender::{

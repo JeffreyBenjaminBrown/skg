@@ -11,7 +11,8 @@ use crate::pruned_change_view::common::{
   retitle_in_a_content_view, send_stage_and_commit_request, viewforest_id_of,
   with_fixture, with_fixture_and_foreign};
 
-use skg::diff_view::change_leaves::{ChangeLeaves, LeafKey, ProcessedSummary, processed_summary};
+use skg::diff_view::change_leaves::{ChangeLeaves, LeafKey};
+use skg::diff_view::processed_summary::{ProcessedSummary, processed_summary};
 use skg::graph_straddle::types::GraphStraddle;
 use skg::diff_view::processed_store::ProcessedStore;
 use skg::serve::handlers::stage_and_commit::{
