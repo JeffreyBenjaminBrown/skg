@@ -25,7 +25,7 @@
 //! skgrepo restriction.
 //!
 //! 'partnerFolder_members_in_graph' serves the search's enrichment
-//! too.
+//! too, and 'is_a_note_of_the_users_graph' the viewnode stats.
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::mirrors::{Mirror, mirrors_of};
@@ -390,9 +390,8 @@ pub(crate) fn owned_notes_containing (
     . into_iter ()
     . filter ( |container| ! excepted . contains (container)
                            && ! save . deleted . contains (container)
-                           && graph . node_is_shown (container, restriction)
-                           && graph . get (container) . is_some_and (
-                                |node| config . skgrepo_is_owned (&node . home_skgrepo) )
+                           && is_a_note_of_the_users_graph (
+                                graph, config, restriction, container )
                            && save . contents_saved_for (container)
                               . is_none_or ( |contents| contents . contains (&target) ) )
     . collect ();
@@ -407,6 +406,19 @@ pub(crate) fn owned_notes_containing (
     . map ( |(pid, _, _)| pid . clone () )
     . collect ();
   in_the_graph . into_iter () . chain (added_by_the_save) . collect () }
+
+/// Whether 'pid' names a note of the user's graph ('docs/glossary.org',
+/// "integrated"): a node homed in an owned skgrepo, which the skgrepo
+/// restriction shows.
+pub(crate) fn is_a_note_of_the_users_graph (
+  graph       : &InRustGraph,
+  config      : &SkgConfig,
+  restriction : &SkgrepoRestriction,
+  pid         : &ID,
+) -> bool {
+  graph . node_is_shown (pid, restriction)
+  && graph . get (pid) . is_some_and (
+       |node| config . skgrepo_is_owned (&node . home_skgrepo) ) }
 
 /// What 'member', a member as such of the forks folder of 'note',
 /// contains that the user keeps elsewhere: the goal of its folder

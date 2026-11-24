@@ -25,7 +25,8 @@ use crate::types::viewnode::{
   GraphnodeStats, Folder, Viewnode, ViewnodeKind, Vognode, Warrant };
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
-use crate::refresh::goal::{note_of_member_as_such, what_the_member_shows};
+use crate::refresh::goal::{
+  is_a_note_of_the_users_graph, note_of_member_as_such, what_the_member_shows};
 use ego_tree::{Tree, NodeId, NodeRef};
 use std::collections::{HashMap, HashSet};
 use std::iter::once;
@@ -283,8 +284,8 @@ fn set_herald_strings_in_viewnode (
 /// Whether a note of the user's graph ('docs/glossary.org',
 /// "integrated, the user's graph, kept elsewhere") but 'excepted'
 /// plays the first role of 'relation' to 'node_pid' -- contains it,
-/// say -- by a record the skgrepo restriction shows: a note homed in
-/// an owned skgrepo, which the restriction shows. It reads the
+/// say -- by a record the skgrepo restriction shows
+/// ('is_a_note_of_the_users_graph'). It reads the
 /// recorderward index ('inbound_pids_for_relation_gated_memoized'),
 /// as the stats pass's counts do, so a long list's members do not each
 /// scan it.
@@ -303,9 +304,8 @@ fn a_users_graph_note_plays_the_first_role (
     node_pid, relation, restriction )
   . iter ()
   . any ( |partner| Some (partner) != excepted . as_ref ()
-                    && graph . node_is_shown (partner, restriction)
-                    && graph . get (partner) . is_some_and (
-                         |node| config . skgrepo_is_owned (&node . home_skgrepo) )) }
+                    && is_a_note_of_the_users_graph (
+                         graph, config, restriction, partner )) }
 
 fn parent_kind_of (
   tree   : &Tree<Viewnode>,
