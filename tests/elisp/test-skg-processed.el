@@ -6,6 +6,7 @@
 (require 'ert)
 (require 'org)
 (require 'skg-processed)
+(require 'skg-diff-view-motions)
 (require 'skg-request-save) ; for skg-handle-save-sexp
 (require 'skg-keymaps-and-aliases)
 

@@ -41,6 +41,7 @@
 (require 'skg-request-import-md-and-org)
 (require 'skg-request-diff-view)
 (require 'skg-processed)
+(require 'skg-diff-view-motions)
 (require 'skg-request-rebuild-session-lifetime-stores)
 (require 'skg-request-rerender-all-views)
 (require 'skg-request-perspective)

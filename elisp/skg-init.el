@@ -88,7 +88,9 @@
 ;;; - 'skg-request-diff-view.el': open the diff view's buffers.
 ;;; - 'skg-request-extend-diff-view.el': extend a diff-view buffer.
 ;;; - 'skg-change-facts.el': read a headline's change facts.
-;;; - 'skg-processed.el': mark changes processed, and move between them.
+;;; - 'skg-processed.el': mark changes processed.
+;;; - 'skg-diff-view-motions.el': move between the headlines with change
+;;;   facts.
 ;;; - 'skg-restore-requests.el': ask a save to restore what was removed.
 ;;; - 'skg-request-stage-and-commit.el': git-commit the changed nodes.
 ;;;

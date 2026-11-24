@@ -146,6 +146,7 @@ the old one open beside the one it makes on its next request."
      skg-request-import-md-and-org
      skg-request-diff-view
      skg-processed
+     skg-diff-view-motions
      skg-request-rebuild-session-lifetime-stores
      skg-request-rerender-all-views
      skg-request-save
