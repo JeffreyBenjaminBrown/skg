@@ -196,6 +196,27 @@ describe('skg.heralds', function ()
     assert.are.equal(1, #herald_extmarks(buf))
   end)
 
+  it('reapply_to_line replaces the one line\'s herald', function ()
+    -- Mirrors heralds-reapply-to-line: an edit the watcher leaves
+    -- alone is drawn by it, the old herald gone.
+    local buf = helpers.buffer_with({
+      '* (skg node (gnid 9) (view (rels (contains (out 2))))) one',
+      '* (skg node (gnid 8) (view (rels (contains (out 1))))) two' })
+    heralds.enable(buf)
+    assert.are.equal(2, #herald_extmarks(buf))
+    heralds.call_without_watching(buf, function ()
+      vim.api.nvim_buf_set_lines(buf, 0, 1, false, {
+        '* (skg node (gnid 9) (view (rels (contains (out 3))))) one' }) end)
+    heralds.reapply_to_line(buf, 0)
+    local marks = vim.api.nvim_buf_get_extmarks(
+      buf, heralds.namespace, { 0, 0 }, { 0, -1 }, { details = true })
+    assert.are.equal(1, #marks)
+    assert.is_truthy(heralds.chunks_text(marks[1][4].virt_text)
+                       :find('C3', 1, true))
+    assert.are.equal(2, #herald_extmarks(buf))
+    heralds.disable(buf)
+  end)
+
   it('renders a folder changed by its members, and keeps it current',
      function ()
     local buf = helpers.buffer_with({

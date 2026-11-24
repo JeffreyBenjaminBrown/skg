@@ -220,8 +220,7 @@ function M.reherald_after_rewrites (buf, indices)
       reherald_indices[descendant_index] = true end
   end
   for index in pairs(reherald_indices) do
-    vim.api.nvim_buf_clear_namespace(buf, heralds.namespace, index - 1, index)
-    heralds.apply_to_line(buf, index - 1, lines)
+    heralds.reapply_to_line(buf, index - 1, lines)
   end
   local rows = {}
   for _, index in ipairs(indices) do table.insert(rows, index - 1) end

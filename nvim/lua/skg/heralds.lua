@@ -3,7 +3,8 @@
 -- current while the user edits. skg.buffer turns them on in every
 -- view ('enable'); ':SkgHeraldsToggle' ('<localleader>vh', 'toggle')
 -- turns them off and on. 'apply_to_line' draws one headline's heralds
--- from 'chunks_from_metadata'; 'watch_buffer' redraws the lines an
+-- from 'chunks_from_metadata', and 'reapply_to_line' clears and
+-- redraws them; 'watch_buffer' redraws the lines an
 -- edit touches, and the folders above them. The view faces (the
 -- colors of the view's own text) are defined here too.
 -- The rule table, which skg.herald_rules fetches from the server
@@ -757,6 +758,17 @@ function M.apply_to_line (buf, row, lines)
     right_gravity = false })
 end
 
+---Redraw the heralds of 0-based line ROW of BUF: clear its extmarks,
+---then M.apply_to_line. LINES, BUF's lines, as there. Mirrors
+---heralds-reapply-to-line.
+---@param buf integer
+---@param row integer
+---@param lines string[]|nil
+function M.reapply_to_line (buf, row, lines)
+  vim.api.nvim_buf_clear_namespace(buf, M.namespace, row, row + 1)
+  M.apply_to_line(buf, row, lines)
+end
+
 ---Re-render the heralds of the folder headlines among the headline
 ---at or above 0-based line ROW of LINES (BUF's lines) and its
 ---ancestors: a folder's herald depends on the lines below it, so an
@@ -775,8 +787,7 @@ function M.reapply_to_folder_ancestors (buf, row, lines)
   table.insert(indices, 1, headline_index)
   for _, index in ipairs(indices) do
     if lines[index]:find('Folder', 1, true) then
-      vim.api.nvim_buf_clear_namespace(buf, M.namespace, index - 1, index)
-      M.apply_to_line(buf, index - 1, lines) end
+      M.reapply_to_line(buf, index - 1, lines) end
   end
 end
 
