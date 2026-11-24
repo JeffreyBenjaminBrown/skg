@@ -52,24 +52,58 @@
    For a one-line citation, editing the note's text directly, then
    'bash/export-docs.sh' and 'bash/check-docs-exported.sh', needs no
    server ('rg' the old path in 'skg-system/' to find the notes).
+** Round of 2026-11-24
+*** Comments citing moved rung functions name their files
+    Five comments (in 'id_rule.rs', 'refresh/mod.rs',
+    'types/views_state.rs', 'serve/handlers/perspective.rs',
+    'tests/partner_folder_matrix.rs') still sent the reader to
+    'visit.rs' for functions now in 'claims.rs' or 'substitution.rs'.
+*** 'USERS_GRAPH_ATOM' ('herald_tokens.rs')
+    The wire atom 'usersGraph' is spelled once, for the stats and
+    describe-heralds; describe-heralds' sentences use
+    'USERS_GRAPH_MARKER' for the '•'.
+*** One helper assembles each relation form of '(rels ...)'
+    'relation_form', 'count_and_ancestors' and 'form' in
+    'herald_tokens.rs' replace the tails 'relation_sexp',
+    'contains_sexp' and 'links_sexp' each spelled out.
+*** 'is_a_note_of_the_users_graph' ('refresh/goal.rs')
+    Shown by the restriction and homed in an owned skgrepo: was
+    spelled out in 'owned_notes_containing' and in the viewnode stats.
+*** 'set_herald_strings_in_viewnode' names two stages
+    'unintegrated_content_count' and 'users_graph_members', moved
+    unchanged out of it ('refresh/viewnodestats.rs').
+*** 'set_viewStats_of_occurrence' ('refresh/viewnodestats.rs')
+    The six setters' shared three lines.
+*** Reinstate, the fifth rung, has its own file
+    'server/refresh/reinstate.rs': 'reinstate', 'draw_item',
+    'after_drawing', 'stands_drawn_folded' and the containers-folder
+    functions. 'visit.rs' is 715 lines. The glossary note citing
+    'after_drawing' was changed in the same commit.
 * Candidates left, best first
-** Split more rungs off 'server/refresh/visit.rs' (953 lines)
-   Requests ("8. requests", about 160 lines, 'fulfill_view_requests'
-   on) and reinstate ("5. reinstate", about 230 lines with
-   'after_drawing' and the containers-folder functions) are the next
-   seams. Each is a mechanical move, but 'docs/mirrors.org' links
-   'fulfill_view_requests' to 'visit.rs', and 'docs/glossary.org'
-   cites 'after_drawing', 'add_containers_folder_under_member' and
-   'folder_goes_when_empty' there; change those notes in the same
-   commit. The rungs call back into 'visit.rs' helpers
-   ('children_of', 'draw_item', 'folders_of_relation'), so expect a few
-   more 'pub(super)'.
-** One setter for an occurrence's view stats in 'viewnodestats.rs'
-   Six setters end with the same three lines, 'if let Occurrence (t)
-   = &mut tree . get_mut (treeid) ... { t . viewStats . X = Y; }'.
-   A helper taking a closure would make each one line. ego_tree 0.11
-   has no 'NodeMut::into_value', so a helper cannot return the
-   '&mut ViewnodeStats'. Safe; small gain.
+** Split the folder helpers, then the requests, off 'visit.rs' (715 lines)
+   The "8. requests" section is not one rung: 'add_folders',
+   'add_hidden_outside_folder', 'folders_of_relation' and
+   'child_folder' are folder-adding helpers that 'chain.rs',
+   'substitution.rs', 'reinstate.rs' and the visit's own pre-rung
+   steps call. Moving them as "requests.rs" would mislead; a
+   'folders.rs' for those four, leaving 'fulfill_view_requests',
+   'request_stays' and 'folder_request_rank' to a 'requests.rs',
+   is the honest seam. 'docs/mirrors.org' links
+   'fulfill_view_requests' to 'visit.rs', and 'refresh/mod.rs' cites
+   'add_folders' there; change those in the same commit. Mechanical;
+   about an hour with the docs export.
+** The hidden-by-the-note flag in 'set_herald_strings_in_viewnode'
+   'flags . record (NodeRelation::Hides, true, 3)' hard-codes the
+   note's generation above a child of a member as such (member 1,
+   forks folder 2, note 3). 'generation_above_a_member' or a named
+   constant would say why. It is also the one stage left inline
+   there; extracting it with the name would finish the function's
+   staging. Small; safe.
+** 'relation_sexp' and 'side_sexp' take a bare 'bool' for 'usersGraph'
+   Four call sites in 'herald_tokens.rs' pass 'false'. Only the
+   in-sides of contains and hides can carry it; an 'Option' of the
+   in-side's extra atom, or a per-relation field of
+   'UsersGraphMembers', would read better. Small gain.
 ** PARTNER_ROLE_VOCAB's glyph column and 'RelationRole::glyph()'
    'TODO/problems.org' calls these vestigial: only a self-consistency
    test reads 'glyph()'. They are in 'server/dbs/in_rust_graph/relation_accessors.rs',
