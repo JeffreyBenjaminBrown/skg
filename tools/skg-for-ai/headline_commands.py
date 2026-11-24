@@ -84,8 +84,10 @@ def command_chain (arguments):
   """Print the chain of the headline whose handle is HANDLE in VIEW:
   the notes from the view's top-level one down to it, folder
   headlines skipped, each a link '[[id:ID][TITLE]]', joined by the
-  edge the metadata records between them ('ancestry_edge'). Refuses,
-  naming the two notes, where no edge joins a note to the one above."""
+  edge the metadata records between them ('ancestry_edge'); a mirror
+  shown in place of a note is joined to it through that note
+  ('steps_through_the_original'). Refuses, naming the two notes, where
+  no edge joins a note to the one above."""
   parsed_view = load_saved_view (arguments . view_files) . parsed_view
   headlines = [ line for line in parsed_view if line . is_headline ]
   index = next ( ( i for i, line in enumerate (headlines)
@@ -107,6 +109,11 @@ def chain_text (headlines, index):
     if found is None:
       return " " . join ( reversed (pieces) )
     above, generation = found
+    through_the_original = steps_through_the_original (below, generation)
+    if through_the_original is not None:
+      pieces += through_the_original + [ "/", chain_link (above) ]
+      below = above
+      continue
     edge = ancestry_edge ( below . metadata, generation )
     if edge is None:
       raise SkgToolError (
@@ -115,6 +122,31 @@ def chain_text (headlines, index):
     relation, sides = edge
     pieces += [ ANCESTRY_EDGE_TEXTS [relation] [ sides [0] ], chain_link (above) ]
     below = above
+
+def steps_through_the_original (headline, generation):
+  """For HEADLINE shown in place of a note N ('(inPlaceOf N)'), its
+  viewparent GENERATION levels up: the fork joining it to N, as its
+  birth fact '(forks SIDE)' records it, and N's link, as
+  'skg--ancestry-steps-through-the-original' reads them. Its
+  viewparent contains N: only content stands in another's place
+  (docs/mirrors.org, "Mirror substitution"). N's title is not in the
+  view, so N is labelled with HEADLINE's, the title shown where N
+  stands. None when HEADLINE stands for itself, when the note above
+  is not its viewparent, or when no one fork joins it to N (a mirror
+  reaching N only through other mirrors has no birth fact)."""
+  in_place_of = metadata_form (headline . metadata, "inPlaceOf")
+  view = metadata_form (headline . metadata, "view")
+  fork_birth = next (
+    ( fact for fact in ( metadata_form (view, "birth") or [] ) [ 1 : ]
+      if isinstance (fact, list) and len (fact) == 2
+      and str ( fact [0] ) == "forks" ),
+    None )
+  if in_place_of is None or len (in_place_of) < 2 or fork_birth is None \
+     or generation != 1:
+    return None
+  original = sexp_to_text ( in_place_of [1] )
+  return [ ANCESTRY_EDGE_TEXTS [ "forks" ] [ str ( fork_birth [1] ) ],
+           f"[[id:{original}][{headline . title}]]" ]
 
 def chain_link (headline):
   return f"[[id:{headline_gnid (headline . metadata)}][{headline . title}]]"

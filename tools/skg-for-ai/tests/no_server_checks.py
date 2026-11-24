@@ -123,8 +123,9 @@ def failures_of_forks_folder_claims ():
 
 # Jeff's example: a contains b, whose forks folder holds c, which b
 # forks; a mentioner folder's member, born of its link though it also
-# contains the note; and a mirror joined to its folder's note by no
-# edge.
+# contains the note; a mirror joined to its folder's note by no edge;
+# n2, shown in place of n, which b contains and n2 forks, and k under
+# it; and s, shown in place of t, which no one fork joins it to.
 CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ** (skg (vnid 0b) node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b
 *** (skg (vnid 0c) forksFolder)
@@ -133,6 +134,9 @@ CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 *** (skg (vnid 0f) mentionerFolder)
 **** (skg (vnid 0g) node (gnid r) (view (rels (contains (out 1 (ancestors 2))) (linksTo (out 1 (ancestors 2)))) (birth (linksTo out 2)))) r
 ***** (skg (vnid 0h) node (gnid h) (view (rels (hides (out 1 (ancestors 1)))))) h
+*** (skg (vnid 0m) node (gnid n2) (inPlaceOf n) (view (rels (forks (out 1))) (birth (forks out)))) n's fork
+**** (skg (vnid 0n) node (gnid k) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) k
+*** (skg (vnid 0o) node (gnid s) (inPlaceOf t) (view (rels (forks (out 1))))) s
 """
 
 def failures_of_chains ():
@@ -155,6 +159,10 @@ def failures_of_chains ():
       ( "0g", "[[id:a][a]] / [[id:b][b]] <- [[id:r][r]]" ),
       ( "0h", "[[id:a][a]] / [[id:b][b]] <- [[id:r][r]] is hidden by [[id:h][h]]" ),
       ( "0e", "refused: No edge of the graph joins 'm' to 'b', the note above "
+              "it in this view, so no chain runs through them." ),
+      ( "0n", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's fork]] ~ "
+              "[[id:n2][n's fork]] / [[id:k][k]]" ),
+      ( "0o", "refused: No edge of the graph joins 's' to 'b', the note above "
               "it in this view, so no chain runs through them." ) ]:
     if chain_of (handle) != expected:
       failures . append ( f"the chain of {handle} is {chain_of (handle)!r}, not {expected!r}" )

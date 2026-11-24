@@ -388,9 +388,15 @@ linked to by, 'hides', 'is hidden by'. So '[[id:A][a]] / [[id:B][b]] ~
 [[id:C][c]]' says a contains b, and c is a fork partner of b, in b's
 forks folder. The edge is the relation that put the note there (its
 '(birth ...)'), else the first of contains, forks, links to and hides
-whose '(rels ...)' names the note above among its ancestors. Where no
-edge joins a note to the one above (an indirect member of a forks
-folder, say), it refuses, naming both. It needs no server, and keeps
+whose '(rels ...)' names the note above among its ancestors. A
+mirror shown in place of a note N ('(inPlaceOf N)') is joined to the
+note above through N, which that note contains and the mirror forks
+or is forked by: '[[id:P][p]] / [[id:N][n]] ~ [[id:M][n]]', N
+labelled with the mirror's title, the one the view shows where N
+stands. Where no edge joins a note to the one above (an indirect
+member of a forks folder, or a mirror shown in place of a note it
+reaches only through other mirrors, say), it refuses, naming both.
+It needs no server, and keeps
 no stack: write what it prints where the chain is wanted.
 
 'describe VIEW HANDLE' prints, a sentence a line, what the headline
