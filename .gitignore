@@ -59,6 +59,8 @@ tools/introspect/profile-with-org-report/result.org
 tools/md-to-org/.org-id-db.json
 
 export/
+# The Obsidian exporter's stage modules are source, not an export.
+!server/obsidian/export/
 # bash/docs-server.sh: its config, index and logs
 /.skg-system-server/
 # skg rewrites it at each start, from the config of the server
