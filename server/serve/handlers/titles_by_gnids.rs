@@ -12,7 +12,7 @@ use crate::serve::handlers::text_release::{
   decide_for_overPrivateText_pids};
 use crate::git_ops::diff::compute_diff_for_every_skgrepo;
 use crate::serve::protocol::TcpToClient;
-use crate::serve::util::{send_response_with_length_prefix, sexp_to_client_string};
+use crate::serve::util::{send_response_with_length_prefix, tag_text_response};
 use crate::sexp_string::quote_sexp_string;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::disk_home::home_from_disk;
@@ -21,7 +21,7 @@ use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
 use crate::types::sexp::extract_string_list_from_sexp;
 
-use sexp::{Sexp, Atom};
+use sexp::Sexp;
 use std::collections::{HashMap, HashSet};
 use std::net::TcpStream;
 
@@ -209,18 +209,5 @@ fn send_error_response (
   stream : &mut TcpStream,
   msg    : &str,
 ) {
-  let response : String =
-    sexp_to_client_string ( &Sexp::List ( vec! [
-      Sexp::List ( vec! [
-        Sexp::Atom ( Atom::S (
-          "response-type" . to_string () )),
-        Sexp::Atom ( Atom::S (
-          TcpToClient::Error
-          . repr_in_client () . to_string () )), ] ),
-      Sexp::List ( vec! [
-        Sexp::Atom ( Atom::S (
-          "content" . to_string () )),
-        Sexp::Atom ( Atom::S (
-          msg . to_string () )), ] ),
-    ] ));
-  send_response_with_length_prefix (stream, &response); }
+  send_response_with_length_prefix (
+    stream, & tag_text_response (TcpToClient::Error, msg) ); }

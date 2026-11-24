@@ -1,8 +1,8 @@
 //! The wire's plumbing, shared by every handler: reading a request's
 //! fields ('request_type_from_request', 'value_from_request_sexp',
 //! 'viewforest_id_from_request'), building an answer's s-expressions
-//! ('tag_sexp_response', 'tag_text_response', the 'format_*_sexp' and
-//! '*_entry_sexp' builders), and sending it length-prefixed
+//! ('tag_sexp_response', 'tag_text_response', 'string_atom_sexp', the
+//! 'format_*_sexp' and '*_entry_sexp' builders), and sending it length-prefixed
 //! ('send_response_with_length_prefix').
 
 use crate::serve::protocol::{RequestType, TcpToClient};
@@ -14,8 +14,11 @@ use std::error::Error;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 
-/// Print a Sexp bound for the client. Every response the server sends
-/// is printed by this, never by the 'sexp' crate's 'to_string', which
+/// Print a Sexp bound for the client. Every response the server builds
+/// as a Sexp is printed by this, not by the 'sexp' crate's 'to_string', except
+/// three that still are ('mk_search_results_sexp' in 'text_search.rs',
+/// and the strandeds and delete-from confirmations in
+/// 'save_buffer/response.rs'). The crate's 'to_string'
 /// quotes a string atom only when it holds a quote, whitespace or a
 /// number, and so prints an empty one as nothing ('(content )'). This
 /// prints an empty string atom as '""', and every other atom as the
@@ -166,11 +169,11 @@ pub(crate) fn format_lock_views_sexp (
 ) -> String {
   let viewforest_id_sexps : Vec<Sexp> =
     viewforest_ids . iter ()
-    . map ( |u| Sexp::Atom ( Atom::S ( u . repr_in_client () )) )
+    . map ( |u| string_atom_sexp ( &u . repr_in_client () ) )
     . collect ();
   sexp_to_client_string ( &Sexp::List ( vec! [
     Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "lock-views" . to_string () )),
+      string_atom_sexp ("lock-views"),
       Sexp::List ( viewforest_id_sexps ) ] ) ] )) }
 
 /// The "rerender-done" message: ((errors ("e1" ...)) (warnings ("w1"
@@ -197,13 +200,20 @@ pub(crate) fn string_entry_sexp (
 ) -> Sexp {
   Sexp::List ( vec! [ string_atom_sexp (key), string_atom_sexp (value) ] ) }
 
+/// Format: (KEY N)
+pub(crate) fn integer_entry_sexp (
+  key   : &str,
+  value : i64,
+) -> Sexp {
+  Sexp::List ( vec! [ string_atom_sexp (key), Sexp::Atom ( Atom::I (value) ) ] ) }
+
 /// Format: (KEY . t)
 pub(crate) fn true_entry_sexp (
   key : &str,
 ) -> Sexp {
-  Sexp::List ( vec! [ Sexp::Atom ( Atom::S ( key . to_string () )),
-                      Sexp::Atom ( Atom::S ( "." . to_string () )),
-                      Sexp::Atom ( Atom::S ( "t" . to_string () )) ] ) }
+  Sexp::List ( vec! [ string_atom_sexp (key),
+                      string_atom_sexp ("."),
+                      string_atom_sexp ("t") ] ) }
 
 /// Format: (KEY ("v1" ...))
 pub(crate) fn format_string_list_sexp (
@@ -211,10 +221,10 @@ pub(crate) fn format_string_list_sexp (
   values : &[String],
 ) -> Sexp {
   Sexp::List ( vec! [
-    Sexp::Atom ( Atom::S ( key . to_string () )),
+    string_atom_sexp (key),
     Sexp::List (
       values . iter ()
-        . map ( |value| Sexp::Atom ( Atom::S ( value . clone () )) )
+        . map ( |value| string_atom_sexp (value) )
         . collect () ) ] ) }
 
 

@@ -16,6 +16,7 @@ use crate::serve::util::{
   format_string_list_sexp,
   buffer_response_entries,
   format_fork_confirmation_response_sexp,
+  integer_entry_sexp,
   send_response_with_length_prefix,
   sexp_to_client_string,
   string_atom_sexp,
@@ -26,7 +27,7 @@ use crate::types::views_state::ViewforestId;
 use crate::view_text_delta::{changed_headlines, changed_headlines_entry};
 use super::SavePointPosition;
 
-use sexp::{Sexp, Atom};
+use sexp::Sexp;
 use std::net::TcpStream;
 
 /// The ordinary terminal message in the save protocol. Hoist, fork, and
@@ -282,21 +283,9 @@ fn empty_response_sexp (
   save_point_position   : &Option<SavePointPosition>,
 ) -> Sexp {
   let mut items : Vec<Sexp> = vec! [
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "content" . to_string () )),
-      Sexp::Atom ( Atom::S ( "nil" . to_string () )) ] ),
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "errors" . to_string () )),
-      Sexp::List ( vec! [
-        Sexp::Atom ( Atom::S (
-          error_buffer_content . to_string () )) ] ) ] ),
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "warnings" . to_string () )),
-      Sexp::List (
-        warnings . iter ()
-          . map ( |warning| Sexp::Atom (
-            Atom::S ( warning . clone () )) )
-          . collect () ) ] ) ];
+    string_entry_sexp ("content", "nil"),
+    format_string_list_sexp ("errors", &[ error_buffer_content . to_string () ]),
+    format_string_list_sexp ("warnings", warnings) ];
   if let Some (point_position) = save_point_position {
     push_save_point_position_to_sexp_items (
       &mut items, point_position ); }
@@ -306,27 +295,15 @@ fn push_save_point_position_to_sexp_items (
   items          : &mut Vec<Sexp>,
   point_position : &SavePointPosition,
 ) {
-  items . push (
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S (
-        "point-lines-below-focused-headline" . to_string () )),
-      Sexp::Atom ( Atom::I (
-        point_position . point_lines_below_focused_headline
-        as i64 )), ] ));
-  items . push (
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S (
-        "point-column" . to_string () )),
-      Sexp::Atom ( Atom::I (
-        point_position . point_column
-        as i64 )), ] ));
-  items . push (
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S (
-        "point-screen-lines-below-window-start" . to_string () )),
-      Sexp::Atom ( Atom::I (
-        point_position . point_screen_lines_below_window_start
-        as i64 )), ] )); }
+  items . push ( integer_entry_sexp (
+    "point-lines-below-focused-headline",
+    point_position . point_lines_below_focused_headline as i64 ));
+  items . push ( integer_entry_sexp (
+    "point-column",
+    point_position . point_column as i64 ));
+  items . push ( integer_entry_sexp (
+    "point-screen-lines-below-window-start",
+    point_position . point_screen_lines_below_window_start as i64 )); }
 
 /// The strandeds-confirmation payload: each stranded relationship (its
 /// relation, recorder and member IDs, where the save would leave it
@@ -365,8 +342,8 @@ fn delete_from_confirmation_response (
     "{} record{} in skgrepos the skgrepo restriction keeps out name{} a graphnode this save deletes. Nothing was saved.",
     count, if count == 1 { "" } else { "s" }, if count == 1 { "s" } else { "" } );
   Sexp::List ( vec! [
-    Sexp::List ( vec! [ string_atom_sexp ("count"), Sexp::Atom ( Atom::I (count as i64) ) ] ),
-    Sexp::List ( vec! [ string_atom_sexp ("prompt"), string_atom_sexp (&prompt) ] ), ] ) . to_string () }
+    integer_entry_sexp ("count", count as i64),
+    string_entry_sexp ("prompt", &prompt), ] ) . to_string () }
 
 /// Answer a preview whose save would be refused: 'save-preview' with
 /// no hides and the refusal's errors and warnings.

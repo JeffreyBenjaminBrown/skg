@@ -16,6 +16,7 @@ use crate::serve::util::{
   send_response_with_length_prefix,
   format_buffer_response_sexp,
   sexp_to_client_string,
+  string_entry_sexp,
   tag_sexp_response,
   tag_text_response,
   value_from_request_sexp};
@@ -26,7 +27,7 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::views_state::ViewforestId;
 
 use futures::executor::block_on;
-use sexp::{Sexp, Atom};
+use sexp::Sexp;
 use std::collections::HashSet;
 use std::net::TcpStream; // handles two-way communication
 
@@ -115,11 +116,7 @@ fn switch_to_view_sexp (
   viewforest_id : &ViewforestId,
 ) -> String {
   sexp_to_client_string ( &Sexp::List ( vec! [
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S (
-        "switch-to-view" . to_string () )),
-      Sexp::Atom ( Atom::S (
-        viewforest_id . repr_in_client () )) ] ) ] )) }
+    string_entry_sexp ("switch-to-view", &viewforest_id . repr_in_client ()) ] )) }
 
 /// Draw the view rooted at 'gnid' and answer it as a content view,
 /// registering it under 'viewforest_id_result' if the request named

@@ -14,7 +14,10 @@
 * Server: serve and handlers ('server/serve.rs', 'server/serve/')
 ** The search-results response is printed by the 'sexp' crate (2026-11-22)
   'mk_search_results_sexp' ('server/serve/handlers/text_search.rs')
-  prints its Sexp with the crate's 'to_string', which prints an empty
+  prints its Sexp with the crate's 'to_string', as do
+  'strandeds_confirmation_response' and 'delete_from_confirmation_response'
+  ('server/serve/handlers/save_buffer/response.rs', 2026-11-24, whose
+  atoms are IDs, skgrepo names and a prompt). It prints an empty
   string atom as nothing; 'server/serve/util.rs' says every response
   is printed by 'sexp_to_client_string', which prints it as '""'. So a
   search whose rendered content, or one of whose warnings, were empty

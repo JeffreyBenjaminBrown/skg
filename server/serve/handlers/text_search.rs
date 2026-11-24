@@ -38,7 +38,9 @@ use crate::serve::handlers::text_release::{
   search_challenge_response,
   search_choice_from_request};
 use crate::serve::protocol::TcpToClient;
-use crate::serve::util::{ send_response_with_length_prefix, tag_text_response};
+use crate::serve::util::{
+  format_string_list_sexp, send_response_with_length_prefix, string_entry_sexp,
+  tag_text_response};
 use crate::types::views_state::{ViewforestId, ViewnodeIdRecord, pids_from_viewforest};
 use crate::types::config::SkgConfig;
 use crate::types::misc::{TantivyIndex, ID, SkgrepoName};
@@ -50,7 +52,7 @@ use crate::types::viewnode::{Folder, FolderRelation, ViewRequest, Vognode, viewn
 use crate::refresh::goal::partnerFolder_members_in_graph;
 
 use ego_tree::{NodeId, NodeMut};
-use sexp::{Sexp, Atom};
+use sexp::Sexp;
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::net::TcpStream;
@@ -454,23 +456,9 @@ fn mk_search_results_sexp (
   warnings    : &[String],
 ) -> String {
   Sexp::List ( vec! [
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ("response-type" . to_string ()) ),
-      Sexp::Atom ( Atom::S (
-        TcpToClient::SearchResults . repr_in_client () . to_string ()) ),
-    ] ),
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ("content" . to_string ()) ),
-      Sexp::Atom ( Atom::S (content . to_string ()) ),
-    ] ),
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ("warnings" . to_string ()) ),
-      Sexp::List (
-        warnings . iter ()
-        . map ( |warning|
-          Sexp::Atom ( Atom::S (warning . clone ()) ) )
-        . collect () ),
-    ] ),
+    string_entry_sexp ("response-type", TcpToClient::SearchResults . repr_in_client ()),
+    string_entry_sexp ("content", content),
+    format_string_list_sexp ("warnings", warnings),
   ] ) . to_string ()
 }
 

@@ -8,12 +8,13 @@ use crate::import_md_and_org::batch::{
 use crate::serve::protocol::TcpToClient;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::serve::util::{
-  send_response_with_length_prefix, sexp_to_client_string,
-  tag_sexp_response, value_from_request_sexp};
+  format_string_list_sexp, send_response_with_length_prefix,
+  sexp_to_client_string, string_entry_sexp, tag_sexp_response,
+  value_from_request_sexp};
 use crate::types::env::SkgEnv;
 use crate::types::misc::SkgrepoName;
 use futures::executor::block_on;
-use sexp::{Atom, Sexp};
+use sexp::Sexp;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -158,16 +159,6 @@ fn refuse (
     error, None, None, &[error . to_string ()], &[]);
 }
 
-fn string_entry (
-  name : &str,
-  value : &str,
-) -> Sexp {
-  Sexp::List (vec! [
-    Sexp::Atom (Atom::S (name . to_string ())),
-    Sexp::Atom (Atom::S (value . to_string ())),
-  ])
-}
-
 fn send_import_response (
   stream : &mut TcpStream,
   kind : TcpToClient,
@@ -177,18 +168,12 @@ fn send_import_response (
   errors : &[String],
   warnings : &[String],
 ) {
-  let mut fields : Vec<Sexp> = vec! [string_entry ("content", content)];
-  if let Some (token) = token { fields . push (string_entry ("approval-token", token)); }
+  let mut fields : Vec<Sexp> = vec! [string_entry_sexp ("content", content)];
+  if let Some (token) = token { fields . push (string_entry_sexp ("approval-token", token)); }
   if let Some (record_id) = record_id {
-    fields . push (string_entry ("record-id", record_id)); }
-  fields . push (Sexp::List (vec! [
-    Sexp::Atom (Atom::S ("errors" . to_string ())),
-    Sexp::List (errors . iter () . map (|error|
-      Sexp::Atom (Atom::S (error . clone ()))) . collect ()) ]));
-  fields . push (Sexp::List (vec! [
-    Sexp::Atom (Atom::S ("warnings" . to_string ())),
-    Sexp::List (warnings . iter () . map (|warning|
-      Sexp::Atom (Atom::S (warning . clone ()))) . collect ()) ]));
+    fields . push (string_entry_sexp ("record-id", record_id)); }
+  fields . push (format_string_list_sexp ("errors", errors));
+  fields . push (format_string_list_sexp ("warnings", warnings));
   let response : String = tag_sexp_response (kind,
     &sexp_to_client_string ( &Sexp::List (fields) ));
   send_response_with_length_prefix (stream, &response);

@@ -22,12 +22,14 @@
 use crate::repo_watch::reload::RepoChangeNotice;
 use crate::serve::ViewsState;
 use crate::serve::protocol::TcpToClient;
-use crate::serve::util::{send_response_with_length_prefix, sexp_to_client_string, tag_sexp_response};
+use crate::serve::util::{
+  format_string_list_sexp, integer_entry_sexp, send_response_with_length_prefix,
+  sexp_to_client_string, string_atom_sexp, tag_sexp_response};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::SkgrepoName;
 use crate::types::views_state::{OpenViews, ViewforestId};
 
-use sexp::{Atom, Sexp};
+use sexp::Sexp;
 use std::collections::BTreeSet;
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -143,21 +145,16 @@ pub fn repo_files_reloaded_response (
 ) -> String {
   let payload : Sexp = Sexp::List ( vec! [
     Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "reloaded" . to_string () )),
+      string_atom_sexp ("reloaded"),
       Sexp::List ( reloaded . iter ()
-                   . map ( |(skgrepo, count)| Sexp::List ( vec! [
-                     Sexp::Atom ( Atom::S ( skgrepo . 0 . clone () )),
-                     Sexp::Atom ( Atom::I ( *count as i64 )), ] ))
+                   . map ( |(skgrepo, count)|
+                     integer_entry_sexp ( &skgrepo . 0, *count as i64 ))
                    . collect () ), ] ),
+    format_string_list_sexp ("warnings", warnings),
     Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "warnings" . to_string () )),
-      Sexp::List ( warnings . iter ()
-                   . map ( |warning| Sexp::Atom ( Atom::S ( warning . clone () )) )
-                   . collect () ), ] ),
-    Sexp::List ( vec! [
-      Sexp::Atom ( Atom::S ( "view-ids" . to_string () )),
+      string_atom_sexp ("view-ids"),
       Sexp::List ( view_ids . iter ()
-                   . map ( |view_id| Sexp::Atom ( Atom::S ( view_id . repr_in_client () )) )
+                   . map ( |view_id| string_atom_sexp ( &view_id . repr_in_client () ))
                    . collect () ), ] ), ] );
   tag_sexp_response (
     TcpToClient::RepoFilesReloaded,
