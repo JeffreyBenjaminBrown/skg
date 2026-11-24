@@ -26,10 +26,6 @@
                 (push (apply #'format format-string args) test-messages))
               (apply original format-string args)))
 
-(defun test-fail (message &rest args)
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun test-pass (message &rest args)
   (apply #'message (concat "✓ PASS: " message) args))
 
@@ -78,8 +74,8 @@ viewparent. The skipped lines."
                         (org-up-heading-safe) (org-up-heading-safe)
                         (format "%s" (cadr (assq 'gnid (cdr (skg--metadata-sexp-at-point-or-nil))))))))
         (unless (skg--diffView-change-of-other-files-p sexp)
-          (test-fail "Skipped line %d is no ☮ member of an (other files) folder: %s"
-                     line (line-text line)))
+          (skg-test-fail "Skipped line %d is no ☮ member of an (other files) folder: %s"
+                         line (line-text line)))
         (goto-char (point-min))
         (unless
             (cl-loop
@@ -105,8 +101,8 @@ viewparent. The skipped lines."
                                    (format "(gnid %s)" (regexp-quote partner))
                                    (line-text v))))
                            visited))))))
-          (test-fail "Skipped line %d (%s) has no editable occurrence with a visited change:\n%s"
-                     line gnid (buffer-string)))))
+          (skg-test-fail "Skipped line %d (%s) has no editable occurrence with a visited change:\n%s"
+                         line gnid (buffer-string)))))
     skipped))
 
 (defun phase-1-open-the-diff-view ()
@@ -121,11 +117,11 @@ viewparent. The skipped lines."
                     (with-current-buffer buf
                       (string-match-p "forksFolder" (buffer-string)))
                     (skg-test-wait-for-response 1)))))
-    (test-fail "Timeout waiting for the \"all changes\" buffer"))
+    (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
   (set-buffer (all-changes-buffer))
   (dolist (folder '("containerFolder" "mentionerFolder" "forksFolder"))
     (unless (string-match-p folder (buffer-string))
-      (test-fail "The buffer lacks a %s:\n%s" folder (buffer-string))))
+      (skg-test-fail "The buffer lacks a %s:\n%s" folder (buffer-string))))
   (test-pass "The diff view shows a's three folders of other files"))
 
 (defun phase-2-plain-and-capital-motions ()
@@ -141,10 +137,10 @@ viewparent. The skipped lines."
                                       skipped)
                               #'string<)))
     (unless (equal skipped-gnids '("r2" "s" "y"))
-      (test-fail "Expected r2, s and y skipped, got %S in:\n%s"
-                 skipped-gnids (buffer-string)))
+      (skg-test-fail "Expected r2, s and y skipped, got %S in:\n%s"
+                     skipped-gnids (buffer-string)))
     (unless (> (length visited) 3)
-      (test-fail "The plain motion visited too little: %S" visited))
+      (skg-test-fail "The plain motion visited too little: %S" visited))
     (test-pass "C-c r n c skips r2, s and y in a's folders, each drawn editable elsewhere")))
 
 (defun phase-3-an-editable-member ()
@@ -171,8 +167,8 @@ viewparent. The skipped lines."
                              (and old-text next-folder
                                   (< old-text next-folder))))))))
            20)
-    (test-fail "y's old text never moved into the mentioners folder:\n%s"
-               (with-current-buffer (all-changes-buffer) (buffer-string))))
+    (skg-test-fail "y's old text never moved into the mentioners folder:\n%s"
+                   (with-current-buffer (all-changes-buffer) (buffer-string))))
   (set-buffer (all-changes-buffer))
   (let* ((visited (visited-lines #'skg-diffView-goto-next-change))
          (all (visited-lines #'skg-diffView-goto-next-change-anywhere))
@@ -187,8 +183,8 @@ viewparent. The skipped lines."
                    (line-number-at-pos))))
     (check-skipped-changes-are-drawn-editable visited all)
     (unless (and (memq old-text-line visited) (memq y-line visited))
-      (test-fail "The plain motion missed y (line %d) or its old text (line %d), visiting %S in:\n%s"
-                 y-line old-text-line visited (buffer-string)))
+      (skg-test-fail "The plain motion missed y (line %d) or its old text (line %d), visiting %S in:\n%s"
+                     y-line old-text-line visited (buffer-string)))
     (test-pass "C-c r n c visits y, made editable in the mentioners folder, and its old text there")))
 
 (defun run-integration-test ()
@@ -199,6 +195,6 @@ viewparent. The skipped lines."
         (phase-3-an-editable-member)
         (message "✓ All phases passed")
         (kill-emacs 0))
-    (error (test-fail "Error in %s: %S" integration-test-phase err))))
+    (error (skg-test-fail "Error in %s: %S" integration-test-phase err))))
 
 (run-integration-test)

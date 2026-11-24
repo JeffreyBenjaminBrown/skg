@@ -19,11 +19,6 @@
 
 (defvar integration-test-phase "starting")
 
-(defun test-fail (message &rest args)
-  "Report test failure and exit."
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun test-pass (message &rest args)
   "Report test success."
   (apply #'message (concat "✓ PASS: " message) args))
@@ -52,7 +47,7 @@
                    (string-match-p "(gnid a)"
                                    (buffer-substring-no-properties
                                     (point-min) (point-max))))))))
-    (test-fail "Timeout waiting for the \"all changes\" buffer"))
+    (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
   (test-pass "The \"all changes\" buffer loaded"))
 
 (defun phase-2-verify-removed-member-b ()
@@ -61,7 +56,7 @@
                    (buffer-substring-no-properties
                     (point-min) (point-max)))))
     (unless (string-match-p test-removed-member-line-regexp content)
-      (test-fail "No removed member b found. Buffer: %S" content))
+      (skg-test-fail "No removed member b found. Buffer: %S" content))
     (test-pass "removed member b present")))
 
 (defun phase-3-call-view-magit-on-removed-member-b ()
@@ -69,14 +64,14 @@
   (switch-to-buffer (find-all-changes-buffer))
   (goto-char (point-min))
   (unless (re-search-forward test-removed-member-line-regexp nil t)
-    (test-fail "Could not find the removed member's line"))
+    (skg-test-fail "Could not find the removed member's line"))
   (beginning-of-line)
   (message "  Positioned on: %s"
            (buffer-substring-no-properties
             (line-beginning-position) (line-end-position)))
   (skg-goto-in-magit-parent)
   (unless (skg-test-wait-for-response 20)
-    (test-fail "Timeout waiting for skg-goto-in-magit-parent response"))
+    (skg-test-fail "Timeout waiting for skg-goto-in-magit-parent response"))
   (sleep-for 1)
   (test-pass "skg-goto-in-magit-parent completed on the removed member"))
 
@@ -89,7 +84,7 @@
               (lambda (b) (string-match-p "magit:" (buffer-name b)))
               (buffer-list)))
            5)
-    (test-fail "No magit buffer appeared"))
+    (skg-test-fail "No magit buffer appeared"))
   (test-pass "Magit buffer opened")
   (let ((magit-buf (cl-find-if
                     (lambda (b)
@@ -109,7 +104,7 @@
                (line-beginning-position) (line-end-position))))
     (message "  Magit line at point: %s" line)
     (unless (string-match-p "^-- b$" line)
-      (test-fail "Expected point on deletion line for b, got: %s" line))
+      (skg-test-fail "Expected point on deletion line for b, got: %s" line))
     (test-pass "Point is on the deletion line for b in a.skg's diff")))
 
 (defun run-all-tests ()

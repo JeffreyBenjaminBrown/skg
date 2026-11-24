@@ -19,10 +19,6 @@
 
 (defvar integration-test-phase "starting")
 
-(defun test-fail (message &rest args)
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun test-pass (message &rest args)
   (apply #'message (concat "✓ PASS: " message) args))
 
@@ -50,7 +46,7 @@
                    (string-match-p "(gnid a)"
                                    (buffer-substring-no-properties
                                     (point-min) (point-max))))))))
-    (test-fail "Timeout waiting for the \"all changes\" buffer"))
+    (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
   (test-pass "The \"all changes\" buffer loaded"))
 
 (defun phase-2-verify-ghost-b ()
@@ -59,7 +55,7 @@
                    (buffer-substring-no-properties
                     (point-min) (point-max)))))
     (unless (string-match-p "ghost (gnid b)" content)
-      (test-fail "No ghost b in buffer. Content:\n%s" content))
+      (skg-test-fail "No ghost b in buffer. Content:\n%s" content))
     (test-pass "Ghost b present")))
 
 (defun phase-3-call-view-magit-on-ghost-b ()
@@ -68,14 +64,14 @@
     (switch-to-buffer buf)
     (goto-char (point-min))
     (unless (re-search-forward "ghost (gnid b)" nil t)
-      (test-fail "Could not find ghost b line"))
+      (skg-test-fail "Could not find ghost b line"))
     (beginning-of-line)
     (message "  Positioned on: %s"
              (buffer-substring-no-properties
               (line-beginning-position) (line-end-position)))
     (skg-goto-in-magit)
     (unless (skg-test-wait-for-response 20)
-      (test-fail "Timeout waiting for skg-goto-in-magit response"))
+      (skg-test-fail "Timeout waiting for skg-goto-in-magit response"))
     (sleep-for 1)
     (test-pass "skg-goto-in-magit request completed")))
 
@@ -87,7 +83,7 @@
               (lambda (b) (string-match-p "magit:" (buffer-name b)))
               (buffer-list)))
            5)
-    (test-fail "No magit buffer appeared"))
+    (skg-test-fail "No magit buffer appeared"))
   (test-pass "Magit buffer opened")
   (let* ((magit-buf
           (cl-find-if
@@ -106,7 +102,7 @@
            (file-truename
             (directory-file-name (magit-toplevel)))))
       (unless (string-equal expected-skgrepo actual-skgrepo)
-        (test-fail
+        (skg-test-fail
          "magit opened on wrong repo.\n  Expected: %s\n  Got:      %s"
          expected-skgrepo actual-skgrepo))
       (test-pass "magit rooted at the skg-data repo (%s)" actual-skgrepo))
@@ -117,7 +113,7 @@
                  (line-beginning-position) (line-end-position))))
       (message "  Magit line at point: %s" line)
       (unless (string-match-p "b\\.skg" line)
-        (test-fail "Expected point on b.skg line, got: %s" line))
+        (skg-test-fail "Expected point on b.skg line, got: %s" line))
       (test-pass "Point is on the b.skg line in magit"))))
 
 (defun run-all-tests ()

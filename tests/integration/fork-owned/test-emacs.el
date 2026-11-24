@@ -10,11 +10,6 @@
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
 
-(defun test-fail (message &rest args)
-  "Report test failure and exit."
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun fork-test--buffer-showing (gnid)
   "Return a live skg view buffer whose text mentions (gnid ID)."
   (seq-find
@@ -33,7 +28,7 @@ Fails the test if it is not found."
   (goto-char (point-min))
   (unless (re-search-forward
            (regexp-quote (format "(gnid %s) (skgRepos (nodeRepo owned))" gnid)) nil t)
-    (test-fail "could not find %s's headline:\n%s" gnid (buffer-string))))
+    (skg-test-fail "could not find %s's headline:\n%s" gnid (buffer-string))))
 
 (defun integration-test-fork-owned ()
   "Drive the explicit fork: dirty-refusal, approve, and decline."
@@ -43,17 +38,17 @@ Fails the test if it is not found."
   ;; 1. Open the owned container Q; its content is the owned node M.
   (skg-request-single-root-content-view-from-id "Q")
   (let ((q-buf (skg-test-wait-for (lambda () (fork-test--buffer-showing "Q")) 10)))
-    (unless q-buf (test-fail "Q's view never appeared"))
+    (unless q-buf (skg-test-fail "Q's view never appeared"))
     (with-current-buffer q-buf
       (unless (string-match-p "(gnid M)" (buffer-string))
-        (test-fail "Q's view does not show its content M:\n%s" (buffer-string)))
+        (skg-test-fail "Q's view does not show its content M:\n%s" (buffer-string)))
 
       ;; 2. Forking a dirty buffer is refused: no confirmation appears.
       (set-buffer-modified-p t)
       (fork-test--goto-headline "M")
       (skg-fork-node)
       (when (get-buffer "*SKG Fork Confirmation*")
-        (test-fail "a dirty buffer must not produce a fork confirmation"))
+        (skg-test-fail "a dirty buffer must not produce a fork confirmation"))
       (message "✓ forking a dirty buffer was refused")
       (set-buffer-modified-p nil)
 
@@ -64,15 +59,15 @@ Fails the test if it is not found."
   ;; 4. The confirmation buffer appears and lists M; APPROVE it.
   (let ((confirm-buf (skg-test-wait-for
                       (lambda () (get-buffer "*SKG Fork Confirmation*")) 10)))
-    (unless confirm-buf (test-fail "no fork-confirmation buffer appeared"))
+    (unless confirm-buf (skg-test-fail "no fork-confirmation buffer appeared"))
     (with-current-buffer confirm-buf
       (unless (string-match-p "(gnid M)" (buffer-string))
-        (test-fail "confirmation buffer does not list M:\n%s" (buffer-string)))
+        (skg-test-fail "confirmation buffer does not list M:\n%s" (buffer-string)))
       (message "✓ skg-fork-node produced a fork-confirmation listing M")
       ;; Approving before picking a skgrepo is refused.
       (condition-case nil
           (progn (skg-approve-fork)
-                 (test-fail "approve must be refused until a repo is picked"))
+                 (skg-test-fail "approve must be refused until a repo is picked"))
         (error nil))
       (message "✓ approve refused until a repo is picked")
       ;; Pick the clone's skgrepo, then approve.
@@ -99,50 +94,50 @@ Fails the test if it is not found."
                 10)))
     (unless shown
       (let ((q-buf (fork-test--buffer-showing "Q")))
-        (test-fail "the clone was not shown in M's forks folder on reopen:\n%s"
-                   (if q-buf (with-current-buffer q-buf (buffer-string)) "<no Q buffer>"))))
+        (skg-test-fail "the clone was not shown in M's forks folder on reopen:\n%s"
+                       (if q-buf (with-current-buffer q-buf (buffer-string)) "<no Q buffer>"))))
     (message "✓ approve: M stands as itself, the clone in its forks folder"))
 
   ;; 6. DECLINE on a second node M2 (in Q2): the lingering fork atom is
   ;;    stripped and nothing is committed.
   (skg-request-single-root-content-view-from-id "Q2")
   (let ((q2-buf (skg-test-wait-for (lambda () (fork-test--buffer-showing "Q2")) 10)))
-    (unless q2-buf (test-fail "Q2's view never appeared"))
+    (unless q2-buf (skg-test-fail "Q2's view never appeared"))
     (with-current-buffer q2-buf
       (fork-test--goto-headline "M2")
       (skg-fork-node)))
   (let ((confirm-buf (skg-test-wait-for
                       (lambda () (get-buffer "*SKG Fork Confirmation*")) 10)))
-    (unless confirm-buf (test-fail "no fork-confirmation buffer for M2 appeared"))
+    (unless confirm-buf (skg-test-fail "no fork-confirmation buffer for M2 appeared"))
     (with-current-buffer confirm-buf
       (skg-decline-fork)))
   ;; The source buffer's M2 headline no longer carries a fork request.
   (let ((q2-buf (fork-test--buffer-showing "Q2")))
-    (unless (buffer-live-p q2-buf) (test-fail "Q2's buffer vanished after decline"))
+    (unless (buffer-live-p q2-buf) (skg-test-fail "Q2's buffer vanished after decline"))
     (with-current-buffer q2-buf
       (when (string-match-p "(viewRequests" (buffer-string))
-        (test-fail "decline must strip the (viewRequests fork) atom:\n%s"
-                   (buffer-string))))
+        (skg-test-fail "decline must strip the (viewRequests fork) atom:\n%s"
+                       (buffer-string))))
     (message "✓ decline stripped the lingering fork atom"))
   ;; Reopen Q2 fresh: no clone forks M2 (decline committed nothing).
   (let ((q2-buf (fork-test--buffer-showing "Q2")))
     (when (buffer-live-p q2-buf) (kill-buffer q2-buf)))
   (skg-request-single-root-content-view-from-id "Q2")
   (let ((q2-buf (skg-test-wait-for (lambda () (fork-test--buffer-showing "Q2")) 10)))
-    (unless q2-buf (test-fail "Q2's view never reappeared"))
+    (unless q2-buf (skg-test-fail "Q2's view never reappeared"))
     ;; Give the view a beat, then assert no fork of M2 is drawn.
     (skg-test-wait-for (lambda () nil) 1)
     (with-current-buffer q2-buf
       (when (string-match-p "(birth (forks out 2))" (buffer-string))
-        (test-fail "decline must not commit a clone forking M2:\n%s"
-                   (buffer-string))))
+        (skg-test-fail "decline must not commit a clone forking M2:\n%s"
+                       (buffer-string))))
     (message "✓ decline committed nothing (no clone forks M2)"))
 
   ;; 7. Killing the confirmation buffer directly (not via C-c C-k) must
   ;;    also strip the lingering fork atom from the source buffer.
   (skg-request-single-root-content-view-from-id "Q3")
   (let ((q3-buf (skg-test-wait-for (lambda () (fork-test--buffer-showing "Q3")) 10)))
-    (unless q3-buf (test-fail "Q3's view never appeared"))
+    (unless q3-buf (skg-test-fail "Q3's view never appeared"))
     (with-current-buffer q3-buf
       (fork-test--goto-headline "M3")
       (skg-fork-node)))
@@ -156,16 +151,16 @@ Fails the test if it is not found."
                                  (string-match-p "(gnid M3)" (buffer-string)))
                                b)))
                       10)))
-    (unless confirm-buf (test-fail "no fork-confirmation for M3 appeared"))
+    (unless confirm-buf (skg-test-fail "no fork-confirmation for M3 appeared"))
     ;; Dismiss by killing the buffer directly -- no approve, no decline.
     (let ((kill-buffer-query-functions nil))
       (kill-buffer confirm-buf)))
   (let ((q3-buf (fork-test--buffer-showing "Q3")))
-    (unless (buffer-live-p q3-buf) (test-fail "Q3's buffer vanished after kill"))
+    (unless (buffer-live-p q3-buf) (skg-test-fail "Q3's buffer vanished after kill"))
     (with-current-buffer q3-buf
       (when (string-match-p "(viewRequests" (buffer-string))
-        (test-fail "killing the confirmation must strip the fork atom:\n%s"
-                   (buffer-string))))
+        (skg-test-fail "killing the confirmation must strip the fork atom:\n%s"
+                       (buffer-string))))
     (message "✓ killing the confirmation buffer stripped the fork atom"))
 
   (message "PASS: Explicit-fork integration test successful!")

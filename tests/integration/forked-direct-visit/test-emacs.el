@@ -7,11 +7,6 @@
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
 
-(defun test-fail (message &rest args)
-  "Report test failure and exit."
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun integration-test-forked-direct-visit ()
   "Keep same-title raw views distinct, then revisit Z."
   (message "Starting forked direct-visit integration test...")
@@ -30,16 +25,16 @@
               (buffer-list)))
            10))
     (unless public-buf
-      (test-fail "raw public view of Z did not open"))
+      (skg-test-fail "raw public view of Z did not open"))
     (with-current-buffer public-buf
       (let ((content (buffer-substring-no-properties
                       (point-min) (point-max))))
         (unless (string-match-p (regexp-quote "(gnid Z)") content)
-          (test-fail "raw view lacks requested root Z:\n%s" content))
+          (skg-test-fail "raw view lacks requested root Z:\n%s" content))
         (when (string-match-p
                "^\\*\\* (skg node (gnid R) .*noClaim"
                content)
-          (test-fail
+          (skg-test-fail
            "ordinary visit injected the fork R as an independent sibling:\n%s"
            content))))
     ;; Opening same-titled R must not overwrite Z's raw view.
@@ -56,18 +51,18 @@
               (buffer-list)))
            10))
     (unless cheese-buf
-      (test-fail "same-titled Cheese view did not open"))
+      (skg-test-fail "same-titled Cheese view did not open"))
     (unless (equal (buffer-name public-buf) "*cooking* <public>")
-      (test-fail "unexpected public buffer name: %s" (buffer-name public-buf)))
+      (skg-test-fail "unexpected public buffer name: %s" (buffer-name public-buf)))
     (unless (equal (buffer-name cheese-buf) "*cooking* <Cheese>")
-      (test-fail "unexpected Cheese buffer name: %s" (buffer-name cheese-buf)))
+      (skg-test-fail "unexpected Cheese buffer name: %s" (buffer-name cheese-buf)))
     ;; A repeat visit receives switch-to-view and displays the old raw view.
     (skg-request-single-root-content-view-from-id "Z")
     (unless (skg-test-wait-for
              (lambda ()
                (eq (window-buffer (selected-window)) public-buf))
              10)
-      (test-fail "revisiting Z did not display its existing raw buffer"))
+      (skg-test-fail "revisiting Z did not display its existing raw buffer"))
     (message "✓ same-title views remained distinct and Z was revisited")
 
     ;; Killing both views must close both server registrations.
@@ -86,7 +81,7 @@
               (buffer-list)))
            10))
     (unless (and reopened-public (not (eq reopened-public public-buf)))
-      (test-fail "Z's raw view did not reopen after both views were closed"))
+      (skg-test-fail "Z's raw view did not reopen after both views were closed"))
     (kill-buffer reopened-public)
     (message "✓ close-view lifecycle allowed the raw view to reopen"))
   (message "PASS: Integration test successful!")

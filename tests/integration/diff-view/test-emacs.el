@@ -33,10 +33,6 @@
                 (push (apply #'format format-string args) test-messages))
               (apply original format-string args)))
 
-(defun test-fail (message &rest args)
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun test-pass (message &rest args)
   (apply #'message (concat "✓ PASS: " message) args))
 
@@ -70,7 +66,7 @@
                     (with-current-buffer buf
                       (string-match-p "(gnid r)" (buffer-string)))
                     (skg-test-wait-for-response 1)))))
-    (test-fail "Timeout waiting for the \"all changes\" buffer"))
+    (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
   ;; The sequence opens each nonempty buffer in turn.
   (skg-test-wait-for
    (lambda () (>= (length (diff-view-buffers)) 3)) 10)
@@ -80,15 +76,15 @@
                        (buffer-string))))
     (unless (and (cl-some (lambda (n) (string-match-p "merges" n)) names)
                  (cl-some (lambda (n) (string-match-p "skgrepo changes" n)) names))
-      (test-fail "Expected the merges and skgrepo-changes buffers, got %S" names))
+      (skg-test-fail "Expected the merges and skgrepo-changes buffers, got %S" names))
     (dolist (expected '("(oldText title)"        ; t's text edit
                         "(homeSkgrepoMove (old alpha) (new beta))" ; m's move
                         "ghost (gnid d)"        ; d's deletion
                         "acquiredFolder"         ; x's nodeMerge
                         "(gnid n3)"))            ; new content, three deep
       (unless (string-match-p (regexp-quote expected) all-changes)
-        (test-fail "The \"all changes\" buffer lacks %s:\n%s"
-                   expected all-changes)))
+        (skg-test-fail "The \"all changes\" buffer lacks %s:\n%s"
+                       expected all-changes)))
     (test-pass "The diff view opened: %S" names)))
 
 (defun root-headline-positions ()
@@ -105,7 +101,7 @@
   (save-excursion
     (goto-char (point-min))
     (unless (re-search-forward regexp nil t)
-      (test-fail "No line matches %S:\n%s" regexp (buffer-string)))
+      (skg-test-fail "No line matches %S:\n%s" regexp (buffer-string)))
     (buffer-substring (line-beginning-position) (line-end-position))))
 
 (defun mark-at (regexp command &optional prefix)
@@ -123,7 +119,7 @@ save."
              (cl-some (lambda (m) (string-match-p "changed nodes are processed" m))
                       test-messages))
            20)
-    (test-fail "No processed summary after %s at %S" command regexp)))
+    (skg-test-fail "No processed summary after %s at %S" command regexp)))
 
 (defun expect-processed (regexp processed-regexp what)
   "Fail unless the headline matching REGEXP matches PROCESSED-REGEXP,
@@ -132,7 +128,7 @@ or, when that is nil, carries no '(processed ...)'."
     (unless (if processed-regexp
                 (string-match-p processed-regexp line)
               (not (string-match-p "(processed" line)))
-      (test-fail "After %s: %s" what line))
+      (skg-test-fail "After %s: %s" what line))
     (test-pass "%s" what)))
 
 (defun phase-2-mark-and-unmark ()
@@ -169,7 +165,7 @@ or, when that is nil, carries no '(processed ...)'."
                   (lambda (m) (string-match-p "changed nodes are processed" m))
                   test-messages)))
     (unless (and summary (string-match-p regexp summary))
-      (test-fail "%s: the summary is %S" what summary))
+      (skg-test-fail "%s: the summary is %S" what summary))
     (test-pass "%s: %s" what summary)))
 
 (defvar test-prompts nil
@@ -192,7 +188,7 @@ and return the line reporting what was committed."
                  (cl-some (lambda (m) (string-match-p "^Committed " m))
                           test-messages))
                20)
-        (test-fail "No commit reported. Messages: %S" test-messages))))
+        (skg-test-fail "No commit reported. Messages: %S" test-messages))))
   (skg-test-wait-for-response 20)
   (cl-find-if (lambda (m) (string-match-p "^Committed " m)) test-messages))
 
@@ -216,26 +212,26 @@ last written, so a left-out file of unchanged size looks clean there."
     (unless (string-match-p
              "^Committed 4 nodes, in alpha ([0-9a-f]+), beta ([0-9a-f]+)\\. 5 changed nodes are left\\.$"
              line)
-      (test-fail "The commit of the processed reported %S" line))
+      (skg-test-fail "The commit of the processed reported %S" line))
     (when test-prompts
-      (test-fail "The commit of the processed asked %S" test-prompts))
+      (skg-test-fail "The commit of the processed asked %S" test-prompts))
     (test-pass "%s" line))
   (dolist (skgrepo '("owned/alpha" "owned/beta"))
     (unless (string= (git-head-summary skgrepo) "integration commit of the processed")
-      (test-fail "%s was not committed: HEAD is %S"
-                 skgrepo (git-head-summary skgrepo))))
+      (skg-test-fail "%s was not committed: HEAD is %S"
+                     skgrepo (git-head-summary skgrepo))))
   (dolist (left '("t.skg" "r.skg" "x.skg"))
     (unless (git-modified-p "owned/alpha" left)
-      (test-fail "%s, not processed, was committed" left)))
+      (skg-test-fail "%s, not processed, was committed" left)))
   (when (git-modified-p "owned/alpha" "n3.skg")
-    (test-fail "n3, processed, was not committed"))
+    (skg-test-fail "n3, processed, was not committed"))
   (with-current-buffer (all-changes-buffer)
     (unless (skg-test-wait-for
              (lambda ()
                (not (string-match-p "homeSkgrepoMove" (buffer-string))))
              10)
-      (test-fail "The buffer was not rerendered after the commit:\n%s"
-                 (buffer-string)))
+      (skg-test-fail "The buffer was not rerendered after the commit:\n%s"
+                     (buffer-string)))
     (expect-processed "^\\*\\* .*(gnid n)" "(processed rel))"
                       "r keeps its mark on its new child n after the commit"))
   (test-pass "Committed the processed nodes; the rest are left, with their marks"))
@@ -254,13 +250,13 @@ last written, so a left-out file of unchanged size looks clean there."
                (cl-some (lambda (m) (string-match-p "changed nodes are processed" m))
                         test-messages))
              20)
-      (test-fail "No processed summary after the gesture on root %d" i)))
+      (skg-test-fail "No processed summary after the gesture on root %d" i)))
   (let ((summary (cl-find-if
                   (lambda (m) (string-match-p "changed nodes are processed" m))
                   test-messages)))
     (unless (string-match-p "^Commit ready\\." summary)
-      (test-fail "Not all processed after marking every root: %s\n%s"
-                 summary (buffer-string)))
+      (skg-test-fail "Not all processed after marking every root: %s\n%s"
+                     summary (buffer-string)))
     (test-pass "%s" summary))
   (mark-at "(gnid t)" #'skg-mark-both-unprocessed)
   (expect-summary "^4 of 5 changed nodes are processed, 1 node changed in foreign skgrepos$" "C-c m b u on t"))
@@ -270,18 +266,18 @@ last written, so a left-out file of unchanged size looks clean there."
   (let ((line (commit-from-the-message-buffer
                #'skg-stage-and-commit-everything "integration commit of the rest")))
     (unless (string-match-p "^Committed 5 nodes, in alpha ([0-9a-f]+)\\.$" line)
-      (test-fail "The commit of everything reported %S" line))
+      (skg-test-fail "The commit of everything reported %S" line))
     (unless (equal test-prompts
                    '("4 of 5 changed nodes are processed, 1 node changed in foreign skgrepos. Type yes to commit anyway: "))
-      (test-fail "The commit of everything asked %S" test-prompts))
+      (skg-test-fail "The commit of everything asked %S" test-prompts))
     (test-pass "%s, after asking" line))
   (unless (string= (git-head-summary "owned/alpha") "integration commit of the rest")
-    (test-fail "alpha was not committed: HEAD is %S" (git-head-summary "owned/alpha")))
+    (skg-test-fail "alpha was not committed: HEAD is %S" (git-head-summary "owned/alpha")))
   (unless (string= (git-head-summary "owned/beta") "integration commit of the processed")
-    (test-fail "beta, with nothing left, was committed again: HEAD is %S"
-               (git-head-summary "owned/beta")))
+    (skg-test-fail "beta, with nothing left, was committed again: HEAD is %S"
+                   (git-head-summary "owned/beta")))
   (unless (string= (git-head-summary "foreign/gamma") "Initial commit")
-    (test-fail "The foreign skgrepo was committed"))
+    (skg-test-fail "The foreign skgrepo was committed"))
   (unless (skg-test-wait-for
            (lambda ()
              (cl-every (lambda (b)
@@ -292,10 +288,10 @@ last written, so a left-out file of unchanged size looks clean there."
                                       text)))))
                        (diff-view-buffers)))
            10)
-    (test-fail "The buffers of the diff view did not keep their roots without their changes: %S"
-               (mapcar (lambda (b) (cons (buffer-name b)
-                                         (with-current-buffer b (buffer-string))))
-                       (diff-view-buffers))))
+    (skg-test-fail "The buffers of the diff view did not keep their roots without their changes: %S"
+                   (mapcar (lambda (b) (cons (buffer-name b)
+                                             (with-current-buffer b (buffer-string))))
+                           (diff-view-buffers))))
   (test-pass "Committed the rest in alpha, and the buffers keep their roots, unchanged"))
 
 (defvar test-rerender-all-views-sent nil
@@ -318,12 +314,12 @@ last written, so a left-out file of unchanged size looks clean there."
              (cl-some (lambda (m) (string-match-p "rebuilt successfully" m))
                       test-messages))
            30)
-    (test-fail "Timeout waiting for the rebuild"))
+    (skg-test-fail "Timeout waiting for the rebuild"))
   (unless (skg-test-wait-for
            (lambda () (and test-rerender-all-views-sent
                            (not skg--stream-in-progress)))
            30)
-    (test-fail "Timeout waiting for the rerender of every view after the rebuild"))
+    (skg-test-fail "Timeout waiting for the rerender of every view after the rebuild"))
   (advice-remove 'skg-request-rerender-all-views
                  #'test-note-rerender-all-views-sent)
   ;; The buffers of the diff view survive the rebuild, and r is a root
@@ -339,9 +335,9 @@ last written, so a left-out file of unchanged size looks clean there."
                            (not (string-match-p "diff-view: " (buffer-name b)))
                            (string-match-p "unknown (gnid d)" (buffer-string)))))
                   (buffer-list))))))
-    (unless view (test-fail "Timeout waiting for a view of r showing d as unknown"))
+    (unless view (skg-test-fail "Timeout waiting for a view of r showing d as unknown"))
     (unless (diff-view-buffers)
-      (test-fail "The buffers of the diff view closed when the view of r opened"))
+      (skg-test-fail "The buffers of the diff view closed when the view of r opened"))
     (test-pass "A content view of r opened beside the buffers of the diff view")
     (switch-to-buffer view)
     (goto-char (point-min))
@@ -349,7 +345,7 @@ last written, so a left-out file of unchanged size looks clean there."
     (beginning-of-line)
     (skg-investigate-unknown-node))
   (let ((answer (skg-test-wait-for-buffer "*skg unknown node*" 20)))
-    (unless answer (test-fail "No investigation buffer"))
+    (unless answer (skg-test-fail "No investigation buffer"))
     (skg-test-wait-for
      (lambda () (with-current-buffer answer
                   (string-match-p "vanished at commit" (buffer-string)))))
@@ -360,7 +356,7 @@ last written, so a left-out file of unchanged size looks clean there."
                           "integration commit"
                           "r (via contains)"))
         (unless (string-match-p (regexp-quote expected) text)
-          (test-fail "The investigation lacks %S:\n%s" expected text)))
+          (skg-test-fail "The investigation lacks %S:\n%s" expected text)))
       (test-pass "d's history:\n%s" text))))
 
 (defun run-all-tests ()

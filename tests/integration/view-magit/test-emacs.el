@@ -10,11 +10,6 @@
 
 (defvar integration-test-phase "starting")
 
-(defun test-fail (message &rest args)
-  "Report test failure and exit."
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun test-pass (message &rest args)
   "Report test success."
   (apply #'message (concat "✓ PASS: " message) args))
@@ -42,7 +37,7 @@
                    (string-match-p "(gnid x)"
                                    (buffer-substring-no-properties
                                     (point-min) (point-max)) ))))) )
-    (test-fail "Timeout waiting for content view of x"))
+    (skg-test-fail "Timeout waiting for content view of x"))
   (test-pass "Content view of x loaded"))
 
 (defun phase-1-magit-from-x ()
@@ -59,7 +54,7 @@
              (buffer-substring-no-properties (point-min) (point-max)))
     (skg-goto-in-magit)
     (unless (skg-test-wait-for-response)
-      (test-fail "Timeout waiting for file path response"))
+      (skg-test-fail "Timeout waiting for file path response"))
     ;; Give magit a moment to render
     (sleep-for 1)
     ;; Check that we're in a magit buffer
@@ -69,7 +64,7 @@
                 (lambda (b) (string-match-p "magit:" (buffer-name b)))
                 (buffer-list)))
              5)
-      (test-fail "No magit buffer appeared"))
+      (skg-test-fail "No magit buffer appeared"))
     (test-pass "Magit buffer opened for x")
     (let (( magit-buf (cl-find-if
                        (lambda (b)
@@ -86,9 +81,9 @@
                   (line-beginning-position) (line-end-position)) ))
       (message "Magit line at point: %s" line)
       (unless (string-match-p "x\\.skg" line)
-        (test-fail "Expected point on x.skg line, got: %s" line))
+        (skg-test-fail "Expected point on x.skg line, got: %s" line))
       (unless (string-match-p "modified" line)
-        (test-fail "Expected 'modified' on x.skg line, got: %s" line))
+        (skg-test-fail "Expected 'modified' on x.skg line, got: %s" line))
       (test-pass "Point is on 'modified x.skg' line"))))
 
 (defun phase-2-magit-from-y ()
@@ -109,7 +104,7 @@
               (line-beginning-position) (line-end-position)))
     (skg-goto-in-magit)
     (unless (skg-test-wait-for-response)
-      (test-fail "Timeout waiting for file path response for y"))
+      (skg-test-fail "Timeout waiting for file path response for y"))
     ;; Give magit a moment
     (sleep-for 1)
     (test-pass "skg-goto-in-magit completed for y")))

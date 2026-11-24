@@ -7,11 +7,6 @@
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
 
-(defun test-fail (message &rest args)
-  "Report test failure and exit."
-  (apply #'message (concat "✗ FAIL: " message) args)
-  (kill-emacs 1))
-
 (defun fork-test--buffer-showing (gnid)
   "Return a live skg view buffer whose text mentions (gnid ID)."
   (seq-find
@@ -62,19 +57,19 @@
     (setq fork-buffer
            (skg-test-wait-for
             (lambda () (fork-test--root-buffer "F")) 10))
-    (unless fork-buffer (test-fail "F's root view never appeared"))
+    (unless fork-buffer (skg-test-fail "F's root view never appeared"))
     (with-current-buffer fork-buffer
       (unless (string-match-p "(gnid O)" (buffer-string))
-        (test-fail "F's view does not expose its existing child O:\n%s"
-                   (buffer-string))))
+        (skg-test-fail "F's view does not expose its existing child O:\n%s"
+                       (buffer-string))))
 
     ;; 2. Insert bare N under F, and move the existing O headline from
     ;; F to N.  The bare node must inherit the eventual clone skgrepo.
     (with-current-buffer fork-buffer
       (goto-char (point-min))
       (unless (re-search-forward "^\\*\\* .*?(gnid O).*$" nil t)
-        (test-fail "could not find O directly under F:\n%s"
-                   (buffer-string)))
+        (skg-test-fail "could not find O directly under F:\n%s"
+                       (buffer-string)))
       (let ((o-line (buffer-substring-no-properties
                      (line-beginning-position) (line-end-position))))
         (delete-region (line-beginning-position)
@@ -92,15 +87,15 @@
     (let ((confirm-buf
            (skg-test-wait-for
             (lambda () (get-buffer "*SKG Fork Confirmation*")) 10)))
-      (unless confirm-buf (test-fail "no fork-confirmation buffer appeared"))
+      (unless confirm-buf (skg-test-fail "no fork-confirmation buffer appeared"))
       (with-current-buffer confirm-buf
         (unless (string-match-p "(gnid F)" (buffer-string))
-          (test-fail "confirmation buffer does not list F:\n%s"
-                     (buffer-string)))
+          (skg-test-fail "confirmation buffer does not list F:\n%s"
+                         (buffer-string)))
         (goto-char (point-min))
         (unless (re-search-forward "^\\* (skg node (skgRepos (nodeRepo " nil t)
-          (test-fail "could not find clone-to-be repo headline:\n%s"
-                     (buffer-string)))
+          (skg-test-fail "could not find clone-to-be repo headline:\n%s"
+                         (buffer-string)))
         (beginning-of-line)
         (skg--change-repo-at-point "owned")
         (skg-approve-fork)))
@@ -113,16 +108,16 @@
                (with-current-buffer fork-buffer
                  (null skg--pending-fork-result)))
              10)
-      (test-fail "fork approval produced no terminal result"))
+      (skg-test-fail "fork approval produced no terminal result"))
     (when (get-buffer "*SKG Fork Result*")
-      (test-fail "Emacs opened a fork-result buffer"))
+      (skg-test-fail "Emacs opened a fork-result buffer"))
     (when (get-buffer "*SKG Fork Confirmation*")
-      (test-fail "the fork-confirmation buffer survived approval"))
+      (skg-test-fail "the fork-confirmation buffer survived approval"))
     (let ((error-buf
            (get-buffer "*SKG Save Errors - Inconsistencies Found*")))
       (when error-buf
-        (test-fail "Emacs displayed a save-error buffer:\n%s"
-                   (with-current-buffer error-buf (buffer-string)))))
+        (skg-test-fail "Emacs displayed a save-error buffer:\n%s"
+                       (with-current-buffer error-buf (buffer-string)))))
 
     ;; 5. The exact buffer used for the gesture is immediately re-rooted at
     ;; K, which stands for nothing (no inPlaceOf).  K contains N, and N
@@ -141,10 +136,10 @@
                            (string-match-p "(forks (out 1))" root-line)
                            (string-match-p "N-new" (buffer-string))))))))
          10)
-      (test-fail "F's original buffer did not replace root F with K:\n%s"
-                 (if (buffer-live-p fork-buffer)
-                     (with-current-buffer fork-buffer (buffer-string))
-                   "<buffer was killed>")))
+      (skg-test-fail "F's original buffer did not replace root F with K:\n%s"
+                     (if (buffer-live-p fork-buffer)
+                         (with-current-buffer fork-buffer (buffer-string))
+                       "<buffer was killed>")))
     (with-current-buffer fork-buffer
       (goto-char (point-min))
       (let ((k-line (buffer-substring-no-properties
@@ -153,19 +148,19 @@
                        (string-match "(gnid \\([^ )]+\\))" k-line)
                        (not (string-match-p "inPlaceOf" k-line))
                        (string-match-p "(forks (out 1))" k-line))
-            (test-fail "K lacks its expected F relationships:\n%s"
-                       (buffer-string)))
+            (skg-test-fail "K lacks its expected F relationships:\n%s"
+                           (buffer-string)))
         (setq k-gnid (match-string 1 k-line)))
       (unless (re-search-forward
                "^\\*\\* .*?(gnid \\([^ )]+\\)).* N-new$" nil t)
-        (test-fail "K does not contain the new N:\n%s" (buffer-string)))
+        (skg-test-fail "K does not contain the new N:\n%s" (buffer-string)))
       (setq n-gnid (match-string 1))
       (unless (re-search-forward "^\\*\\*\\* .*?(gnid O).* O-original$"
                                  nil t)
-        (test-fail "N does not contain O:\n%s" (buffer-string)))
+        (skg-test-fail "N does not contain O:\n%s" (buffer-string)))
       (goto-char (point-min))
       (when (re-search-forward "^\\*\\* .*?(gnid O).* O-original$" nil t)
-        (test-fail "K still contains O directly:\n%s" (buffer-string))))
+        (skg-test-fail "K still contains O directly:\n%s" (buffer-string))))
 
     ;; 6. Fresh graph-derived views verify all three nodes independently:
     ;; F still contains O and now has one incoming forker;
@@ -173,38 +168,38 @@
     (skg-request-single-root-content-view-from-id "F")
     (let ((f-buf
            (skg-test-wait-for (lambda () (fork-test--root-buffer "F")) 10)))
-      (unless f-buf (test-fail "fresh F view never appeared"))
+      (unless f-buf (skg-test-fail "fresh F view never appeared"))
       (with-current-buffer f-buf
         (let ((f-line (buffer-substring-no-properties
                        (line-beginning-position) (line-end-position))))
           (unless (and (string-match-p "(forks (in 1))" f-line)
                        (string-match-p "(contains (out 1))" f-line))
-            (test-fail "F's post-fork graph relationships are wrong:\n%s"
-                       (buffer-string))))))
+            (skg-test-fail "F's post-fork graph relationships are wrong:\n%s"
+                           (buffer-string))))))
 
     ;; The original buffer is now K's registered root view; reuse it rather
     ;; than issuing a request which would merely switch back to the same view.
     (let ((k-buf fork-buffer))
       (unless (and (buffer-live-p k-buf)
                    (eq k-buf (fork-test--root-buffer k-gnid)))
-        (test-fail "the fork buffer is not registered as K's root view"))
+        (skg-test-fail "the fork buffer is not registered as K's root view"))
       (with-current-buffer k-buf
         (unless (and (string-match-p "F-original" (buffer-string))
                      (string-match-p "^\\*\\* .* N-new$" (buffer-string))
                      (not (string-match-p "^\\*\\* .*?(gnid O).* O-original$"
                                           (buffer-string))))
-          (test-fail "K is not F-with-N-in-place-of-O:\n%s"
-                     (buffer-string)))))
+          (skg-test-fail "K is not F-with-N-in-place-of-O:\n%s"
+                         (buffer-string)))))
 
     (skg-request-single-root-content-view-from-id n-gnid)
     (let ((n-buf
            (skg-test-wait-for (lambda () (fork-test--root-buffer n-gnid)) 10)))
-      (unless n-buf (test-fail "fresh N view never appeared"))
+      (unless n-buf (skg-test-fail "fresh N view never appeared"))
       (with-current-buffer n-buf
         (unless (string-match-p "^\\*\\* .*?(gnid O).* O-original$"
                                 (buffer-string))
-          (test-fail "N's graph view does not contain O:\n%s"
-                     (buffer-string)))))
+          (skg-test-fail "N's graph view does not contain O:\n%s"
+                         (buffer-string)))))
 
     (message "PASS: Structural fork integration test successful!")
     (kill-emacs 0)))
