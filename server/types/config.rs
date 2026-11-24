@@ -470,8 +470,7 @@ impl SkgConfig {
       . unwrap_or ( declared . len () ) }
 
   /// The first owned skgrepo in declaration order (the most public:
-  /// the user's first-declared owned skgrepo, matching the Emacs
-  /// client's 'skg--default-repo', which is TOML-first), else the
+  /// the user's first-declared owned skgrepo), else the
   /// first skgrepo declared, else none (an empty name, holding
   /// nothing): the home a view reads for a root the graph does not know
   /// ('perspective_skgrepo_of_tree_containing'), and the skgrepo whose
