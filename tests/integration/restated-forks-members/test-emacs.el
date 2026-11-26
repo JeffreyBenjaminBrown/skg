@@ -33,10 +33,14 @@
   (beginning-of-line))
 
 (defun restated-covers ()
-  "Each cover in the buffer, in order, as (COVERED-TEXT . SHOWN)."
+  "Each cover in the buffer, in order, as (COVERED-TEXT . SHOWN). SHOWN
+is the string drawn where no fold hides the cover: the lines a member
+restates are hidden by a (when CONDITION . \"\") display spec."
   (mapcar (lambda (ov)
-            (cons (buffer-substring-no-properties (overlay-start ov) (overlay-end ov))
-                  (substring-no-properties (overlay-get ov 'display))))
+            (let ((display (overlay-get ov 'display)))
+              (cons (buffer-substring-no-properties (overlay-start ov) (overlay-end ov))
+                    (substring-no-properties
+                     (if (eq (car-safe display) 'when) (cddr display) display)))))
           (sort (seq-filter (lambda (ov) (overlay-get ov 'skg-fork-dedup))
                             (overlays-in (point-min) (point-max)))
                 (lambda (a b) (< (overlay-start a) (overlay-start b))))))

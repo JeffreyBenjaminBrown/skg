@@ -9,8 +9,10 @@
 ;;; - both: the title reads "<b unchanged>", and the lines under it,
 ;;;   up to the member's next headline, are hidden; the newline hidden
 ;;;   with them is the headline's own, the last one being left to end
-;;;   the line, which a fold of the folder leaves shown
-;;;   ('skg-fork-dedup--hide-under-title');
+;;;   the line, which a fold of the folder leaves shown; where a fold
+;;;   of the member hides those lines, the fold draws them, as Org's
+;;;   ellipsis ('skg-fork-dedup--hide-under-title'); unfolded, no
+;;;   ellipsis shows, since "<b unchanged>" says what is hidden;
 ;;; - the title alone: the title reads "<b with a different body>",
 ;;;   or "<b, body not shown>" where the view omits either body
 ;;;   ('omittedBody'), so that whether the bodies differ is unknown;
@@ -213,16 +215,24 @@ A blank title restates nothing."
                                     (format "<%s's body unchanged>"
                                             skg-fork-dedup--note-letter))))))
 
-(defun skg-fork-dedup--overlay (start end message &optional front-advance)
-  "A restatement overlay over [START, END) showing MESSAGE in the
-message face, or nothing when MESSAGE is nil. FRONT-ADVANCE non-nil:
+(defun skg-fork-dedup--overlay (start end display &optional front-advance)
+  "A restatement overlay over [START, END) drawn as DISPLAY: a string,
+shown in the message face, or a `display' spec. FRONT-ADVANCE non-nil:
 text inserted at START goes before the overlay."
   (let ((ov (make-overlay start end nil front-advance)))
     (overlay-put ov 'display
-                 (if message (propertize message 'face 'heralds-message-face)
-                   ""))
+                 (if (stringp display)
+                     (propertize display 'face 'heralds-message-face)
+                   display))
     (overlay-put ov 'skg-fork-dedup t)
     (overlay-put ov 'evaporate t)))
+
+(defconst skg-fork-dedup--hidden-unless-folded
+  '(when (not (invisible-p position)) . "")
+  "The `display' spec of the lines a member restates: nothing, unless a
+fold hides them already. Redisplay draws a display string in place of
+invisible text that begins where it does, so a plain \"\" would draw
+nothing in place of the fold, and its ellipsis would be lost.")
 
 (defun skg-fork-dedup--hide-under-title (under-start end)
   "Hide the lines of a member from UNDER-START, where the line after its
@@ -232,9 +242,11 @@ before END, and the one hidden is the headline's own: a fold of the
 forks folder hides all of the folder but its last newline, which must
 therefore be shown, or the next headline would be drawn on the
 folder's line. Text typed at the end of the headline goes before the
-overlay, not into it."
+overlay, not into it. Where a fold of the member hides these lines
+\(its entry or its subtree), the fold, not the overlay, draws them, as
+Org's ellipsis (`skg-fork-dedup--hidden-unless-folded')."
   (skg-fork-dedup--overlay (1- under-start)
                            (if (eq (char-before end) ?\n) (1- end) end)
-                           nil t))
+                           skg-fork-dedup--hidden-unless-folded t))
 
 (provide 'skg-fork-dedup)
