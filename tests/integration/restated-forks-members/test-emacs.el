@@ -61,7 +61,10 @@
       (let ((covers (restated-covers)))
         (unless (and (equal (mapcar #'cdr covers) '("<b unchanged>" ""))
                      (equal (car (car covers)) "Same words")
-                     (string-prefix-p restated-body (car (cadr covers))))
+                     ;; The hidden run begins at the newline ending
+                     ;; G's headline's line.
+                     (string-prefix-p (concat "\n" restated-body)
+                                      (car (cadr covers))))
           (test-fail "G is not covered as expected: %S" covers)))
       (restated-goto-line-showing "G")
       (unless (string-suffix-p " Same words"

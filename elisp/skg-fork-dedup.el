@@ -7,7 +7,10 @@
 ;;; say it in the member's title, b being the note's ancestor letter
 ;;; as counted from the member (its grandparent, past the folder):
 ;;; - both: the title reads "<b unchanged>", and the lines under it,
-;;;   up to the member's next headline, are hidden;
+;;;   up to the member's next headline, are hidden; the newline hidden
+;;;   with them is the headline's own, the last one being left to end
+;;;   the line, which a fold of the folder leaves shown
+;;;   ('skg-fork-dedup--hide-under-title');
 ;;; - the title alone: the title reads "<b with a different body>",
 ;;;   or "<b, body not shown>" where the view omits either body
 ;;;   ('omittedBody'), so that whether the bodies differ is unknown;
@@ -197,7 +200,8 @@ A blank title restates nothing."
                                     (format "<%s unchanged>"
                                             skg-fork-dedup--note-letter))
            (when (< under-start (plist-get member :end))
-             (skg-fork-dedup--overlay under-start (plist-get member :end) nil)))
+             (skg-fork-dedup--hide-under-title under-start
+                                               (plist-get member :end))))
           (same-title
            (skg-fork-dedup--overlay title-start (+ title-start (length title))
                                     (format (if bodies-known
@@ -209,14 +213,28 @@ A blank title restates nothing."
                                     (format "<%s's body unchanged>"
                                             skg-fork-dedup--note-letter))))))
 
-(defun skg-fork-dedup--overlay (start end message)
+(defun skg-fork-dedup--overlay (start end message &optional front-advance)
   "A restatement overlay over [START, END) showing MESSAGE in the
-message face, or nothing when MESSAGE is nil."
-  (let ((ov (make-overlay start end)))
+message face, or nothing when MESSAGE is nil. FRONT-ADVANCE non-nil:
+text inserted at START goes before the overlay."
+  (let ((ov (make-overlay start end nil front-advance)))
     (overlay-put ov 'display
                  (if message (propertize message 'face 'heralds-message-face)
                    ""))
     (overlay-put ov 'skg-fork-dedup t)
     (overlay-put ov 'evaporate t)))
+
+(defun skg-fork-dedup--hide-under-title (under-start end)
+  "Hide the lines of a member from UNDER-START, where the line after its
+headline begins, to END, where the next headline begins, leaving one
+newline to end the headline's line. The newline left is the last one,
+before END, and the one hidden is the headline's own: a fold of the
+forks folder hides all of the folder but its last newline, which must
+therefore be shown, or the next headline would be drawn on the
+folder's line. Text typed at the end of the headline goes before the
+overlay, not into it."
+  (skg-fork-dedup--overlay (1- under-start)
+                           (if (eq (char-before end) ?\n) (1- end) end)
+                           nil t))
 
 (provide 'skg-fork-dedup)

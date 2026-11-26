@@ -47,15 +47,101 @@ the folder.")
      (skg-fork-dedup-refresh-buffer)
      ,@body))
 
+(defun test-skg-fork-dedup--visible-text ()
+  "The buffer's text as a window draws it, read as redisplay reads it:
+where a `display' string begins, that string is drawn once and the
+text under it skipped; else an invisible run is skipped whole (a
+display string beginning inside it is not drawn), and drawn as
+\"...\" when its invisibility has an ellipsis, as an Org fold's does."
+  (let ((pos (point-min))
+        (out '()))
+    (while (< pos (point-max))
+      (let ((display (get-char-property pos 'display))
+            (invisible (invisible-p pos)))
+        (cond ((stringp display)
+               (push (substring-no-properties display) out)
+               (setq pos (next-single-char-property-change pos 'display)))
+              (invisible
+               (unless (eq invisible t) (push "..." out))
+               (setq pos (next-single-char-property-change pos 'invisible)))
+              (t (push (buffer-substring-no-properties pos (1+ pos)) out)
+                 (setq pos (1+ pos))))))
+    (apply #'concat (nreverse out))))
+
+(defconst test-skg-fork-dedup--folded-buffer
+  (concat
+   "* (skg node (gnid A)) a move would record a hide\n"
+   "Up to now it has recorded none.\n"
+   "** (skg forksFolder) Its mirrors are these.\n"
+   "*** (skg node (gnid B) contentInPart) a move would record a hide\n"
+   "Up to now it has recorded none.\n"
+   "** (skg node (gnid X)) There might be multiple justifications.\n"
+   "There might be several.\n"
+   "*** (skg forksFolder) Its mirrors are these.\n"
+   "**** (skg node (gnid C) contentInPart) Its own title\n"
+   "There might be several.\n"
+   "* (skg node (gnid Y)) a reason in a view\n")
+  "A, whose forks folder holds B (its title and body), and X, whose
+forks folder, the last thing under X, holds C (its body).")
+
+(ert-deftest test-skg-fork-dedup-a-folded-folder-keeps-its-own-line ()
+  "Fold a forks folder whose member restates its note's title and body:
+the folder's line still ends, and the next headline is drawn on its own
+line. Unfolded, the member's line is followed by the next headline,
+with no blank line between. A member restating the body alone, and a
+member folded itself, end their lines too."
+  (test-skg-fork-dedup--in-buffer test-skg-fork-dedup--folded-buffer
+    (org-mode)
+    (should (equal (test-skg-fork-dedup--visible-text)
+                   (concat
+                    "* (skg node (gnid A)) a move would record a hide\n"
+                    "Up to now it has recorded none.\n"
+                    "** (skg forksFolder) Its mirrors are these.\n"
+                    "*** (skg node (gnid B) contentInPart) <b unchanged>\n"
+                    "** (skg node (gnid X)) There might be multiple justifications.\n"
+                    "There might be several.\n"
+                    "*** (skg forksFolder) Its mirrors are these.\n"
+                    "**** (skg node (gnid C) contentInPart) Its own title\n"
+                    "<b's body unchanged>\n"
+                    "* (skg node (gnid Y)) a reason in a view\n")))
+    (goto-char (point-min))
+    (while (search-forward "(skg node (gnid " nil t)
+      (when (member (char-after) '(?B ?C))
+        (org-fold-hide-subtree)))
+    (should (equal (test-skg-fork-dedup--visible-text)
+                   (concat
+                    "* (skg node (gnid A)) a move would record a hide\n"
+                    "Up to now it has recorded none.\n"
+                    "** (skg forksFolder) Its mirrors are these.\n"
+                    "*** (skg node (gnid B) contentInPart) <b unchanged>\n"
+                    "** (skg node (gnid X)) There might be multiple justifications.\n"
+                    "There might be several.\n"
+                    "*** (skg forksFolder) Its mirrors are these.\n"
+                    "**** (skg node (gnid C) contentInPart) Its own title...\n"
+                    "* (skg node (gnid Y)) a reason in a view\n")))
+    (goto-char (point-min))
+    (while (search-forward "(skg forksFolder)" nil t)
+      (org-fold-hide-subtree))
+    (should (equal (test-skg-fork-dedup--visible-text)
+                   (concat
+                    "* (skg node (gnid A)) a move would record a hide\n"
+                    "Up to now it has recorded none.\n"
+                    "** (skg forksFolder) Its mirrors are these....\n"
+                    "** (skg node (gnid X)) There might be multiple justifications.\n"
+                    "There might be several.\n"
+                    "*** (skg forksFolder) Its mirrors are these....\n"
+                    "* (skg node (gnid Y)) a reason in a view\n")))))
+
 (ert-deftest test-skg-fork-dedup-says-what-members-restate ()
   "G restates F's title and body: its title says so, and the lines
-under it, up to K, are hidden. K restates the title alone, L the body
+under it, up to K, are hidden, the newline ending its headline's line
+hidden with them and the last one before K left. K restates the title alone, L the body
 alone; M, and C outside the folder, restate nothing. The text is
 unchanged."
   (test-skg-fork-dedup--in-buffer test-skg-fork-dedup--buffer
    (should (equal (test-skg-fork-dedup--covers)
                   '(("Same words" . "<b unchanged>")
-                    ("A long body\nthat its forks restate.\n\n" . "")
+                    ("\nA long body\nthat its forks restate.\n" . "")
                     ("Same words" . "<b with a different body>")
                     ("A long body\nthat its forks restate." . "<b's body unchanged>"))))
    (should (equal (buffer-string) test-skg-fork-dedup--buffer))
