@@ -1144,7 +1144,7 @@ text" stating the reading and the save's rules; 'docs/glossary.org':
 *followed text*, *unreachable*, *the followed-text step*.
 Size: about 14 files; risk high (the save pipeline; stale views).
 
-** TODO Slice 3: views draw followed text, with its herald and the text-release question
+** DONE Slice 3: views draw followed text, with its herald and the text-release question
 What a user could see change, the exact condition: none, unless a file
 lists 'follows'. Each switched site gets the stored text for a note that
 follows nothing; the view fact, the herald, the release's fork-chain pids

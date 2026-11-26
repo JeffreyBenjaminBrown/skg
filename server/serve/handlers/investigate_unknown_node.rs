@@ -3,6 +3,7 @@
 //! doc's "Investigate unknown node"; the glossary's "unknown node,
 //! dangling ID").
 
+use crate::followed_text::title_of_note_under;
 use crate::git_ops::vanished::{
   investigate_vanished_gnids, vanished_node_report_as_org};
 use crate::serve::protocol::TcpToClient;
@@ -53,7 +54,10 @@ fn investigation_as_org (
     let node : &GraphnodeInRust = runtime . graph . get (&pid)
       . ok_or_else ( || format! ( "{} resolves to {}, which has no node", gnid, pid )) ?;
     return Ok ( format! ( "{} resolves to node {} ({}) in {}\n",
-                          gnid, node . title, pid, node . home_skgrepo )); }
+                          gnid,
+                          title_of_note_under (&runtime . graph, &pid, Some (restriction))
+                            . unwrap_or_else ( || node . title . clone () ),
+                          pid, node . home_skgrepo )); }
   let reports = investigate_vanished_gnids (
     &runtime . config, &BTreeSet::from ([ gnid ]) );
   Ok ( reports . iter () . map (vanished_node_report_as_org) . collect () ) }

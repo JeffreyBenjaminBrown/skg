@@ -27,8 +27,12 @@ body: |2-
         overPrivateText node might match. The retry uses ="include"= or ="exclude"=.
         Exclusion is applied inside the Tantivy query, before matching,
         and to what the enrichment draws, after it: the occurrences of
-        overPrivateText nodes there become tombstones, and childless
-        tombstones are pruned. The choice
+        overPrivateText nodes there become tombstones, and so do those
+        of notes whose fork chain reads through one ('docs/forks.org',
+        "A fork that has not changed its text"), and childless
+        tombstones are pruned. An include choice approves the text of
+        the hits and of the notes their fork chains read through. The
+        choice
         is request-scoped. An unrestricted connection needs no choice
         and returns a warning if the results include overPrivateText
         telescopes.
@@ -44,7 +48,12 @@ body: |2-
       =search:TERMS=.
       - The hits are the roots of the search buffer, ordinary
         write-protected occurrences (not special non-vognode kinds),
-        best first. Each shows its node's title.
+        best first. Each shows its node's title; a note that follows its
+        title shows the title it reads through its fork chain. The
+        search index holds a note's kept text only, so a following fork
+        is found by the text it keeps, never by the text it follows: a
+        fork that keeps no field is found by no word, and stands in its
+        original's forks folder.
       - The search draws the enrichment by a refresh of a stub built
         from the hits ('build_search_viewforest', then
         'draw_search_buffer'), the same code every view is drawn

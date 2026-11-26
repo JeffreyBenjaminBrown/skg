@@ -27,6 +27,7 @@ use skg::subcommands::{
   Subcommand, asks_for_help, running_executable_for_user, subcommand_named,
   usage_text, usage_text_of_every_form};
 use skg::telescope::dependencies_manifest::foreign_section_warnings;
+use skg::telescope::text_release::overPrivateText_pids_an_export_releases;
 use skg::dbs::init::{InitContextHandoff, initialize_dbs};
 use skg::types::env::SkgEnv;
 use skg::import_org_roam::{ImportStats, import_org_roam_directory};
@@ -502,14 +503,9 @@ fn run_export_org (
     else { "org-exports" . to_string() };
   let nodes : Vec<Graphnode> =
     read_all_skg_files_from_skgrepos (&config) ?;
-  let candidates : HashSet<ID> =
-    export_candidate_pids (&restriction, &nodes) . into_iter () . collect ();
-  let mut overPrivateText_pids : Vec<ID> = nodes . iter ()
-    . filter ( |node| node . overPrivateText_telescope
-      && candidates . contains (&node . pid) )
-    . map ( |node| node . pid . clone () )
-    . collect ();
-  overPrivateText_pids . sort ();
+  let overPrivateText_pids : Vec<ID> =
+    overPrivateText_pids_an_export_releases (
+      &export_candidate_pids (&restriction, &nodes), &nodes, &restriction );
   if ! overPrivateText_pids . is_empty () {
     let pids : String = overPrivateText_pids . iter ()
       . map ( |pid| pid . as_str () )

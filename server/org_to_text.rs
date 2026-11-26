@@ -12,7 +12,7 @@ use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
   FoldAndFocus, Viewnode, ViewnodeKind, Vognode, PropertyMember,
   Occurrence, Ghost, GnidOnlyVognode, NodeEditRequest,
-  RelationshipEditRequest, Warrant};
+  RelationshipEditRequest, ViewnodeStats, Warrant};
 use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::diff::{
   ChangeFacts, ProcessedRequest, ChangeViewnode};
@@ -413,7 +413,7 @@ fn diff_form (
 ///   [contentInPart] [(inPlaceOf X)] [(editRequest ...)] [(viewRequests ...)]
 ///   [(view [omittedBody] [(rels ...)] [(props ...)] [(birth ...)]
 ///          [noWarrant] [cycle] [(attribution NAME [unverified])]
-///          [repoBoundary])]
+///          [repoBoundary] [(followed [title] [body] [unreachable])])]
 ///   [(diff ...)]
 fn occurrence_metadata_to_string (
   foldAndFocus    : FoldAndFocus,
@@ -450,8 +450,23 @@ fn occurrence_metadata_to_string (
           AttributedSkgrepo::Unverified (name) => format! (
             "(attribution {} unverified)", metadata_value_atom (&name . 0) ), } )
           . collect (),
-        carried_atoms ( [ ( stats . repoBoundary,                "repoBoundary" ) ] ) ]
+        carried_atoms ( [ ( stats . repoBoundary,                "repoBoundary" ) ] ),
+        followed_form (stats) . into_iter () . collect () ]
         . concat () }
+    // The fields the node follows, and whether their text is
+    // unreachable here (herald "≡", or "≡?"); None for a node that
+    // follows neither.
+    fn followed_form (
+      stats : & ViewnodeStats,
+    ) -> Option < String > {
+      if stats . followed_fields . is_none () { return None; }
+      let parts : Vec<&str> =
+        [ ( stats . followed_fields . title,     "title" ),
+          ( stats . followed_fields . body,      "body" ),
+          ( stats . followed_text_unreachable,   "unreachable" ) ]
+        . into_iter () . filter ( |(applies, _)| *applies )
+        . map ( |(_, atom)| atom ) . collect ();
+      Some ( format! ( "(followed {})", parts . join (" ") )) }
     fn edit_request ( occurrence : & Occurrence
                     ) -> Option < String > {
       if let Some (request) = &occurrence . relationshipEditRequest {

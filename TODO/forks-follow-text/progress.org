@@ -294,3 +294,150 @@ end-to-end test through an extra ID could not reach the seeding;
 the agent recorded why and what stands instead.
 Jeff has not answered Q2 and Q3; slices 3 and 4 do not depend on
 them.
+** Slice 3
+Launched 2026-11-26T12:48:07Z; reported 2026-11-26T13:16:31Z (both 'date -u').
+Headline DONE.
+*** Commits
+- One commit, "forks-follow-text plan 1 slice 3: views draw followed
+  text, with its herald and the text-release question": the code, its
+  tests, the integration test, the docs (notes and exports), this
+  record and the DONE flip. Its hash is in the run's report (a rebase
+  at landing changes it).
+*** Suites
+- Narrow: 'followed_text::' (29 of 29: the 20 of slices 1 and 2 and
+  9 new); 'render_util::' (9 of 9, one new); the Emacs herald tests
+  and the Neovim herald spec (15 of 15) with the new shared rendering
+  cases; the new integration test 'followed-text' through each client.
+  Each new release and redraw test was checked to fail with the piece
+  it tests taken out (the fork chains in 'decide', in the search's
+  exclusion, in its include approval, in "titles by ids"; the pull's
+  additions).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py': PASS.
+- 'bash/all-tests.sh' (which runs the integration suite, now 86 tests,
+  as step 3 of the plan's sequence asks): all passed. Nextest 1432 of
+  1432; Emacs unit 588 of 588; Neovim unit 584 passed, 0 failed or
+  errored; team tools, AI reader, doctests, generated docs: pass.
+  Rerun at landing.
+- Failures on the way, each a new expectation of this slice, fixed
+  before the run above: 'heralds::tests::elisp_fixture_matches_the_live_table'
+  (the pinned rule table, regenerated) and three slice-2 save tests
+  that asserted views draw the placeholder (expected fixture
+  adaptation, below). No pre-existing failure, no flake.
+*** Deviations from the plan's "how"
+- The pull redraw's additions are computed where the batch is
+  reloaded, not in 'views_to_rerender', which holds no graph.
+  'RepoChangeNotice' gains 'notes_reading_through_changed_pids': the
+  notes that follow a field and whose fork chain, under no
+  restriction, passes through a changed pid, in the graph before the
+  batch or after it ('notes_reading_through_any_of',
+  'server/repo_watch/reload.rs'); 'views_to_rerender' reads it beside
+  'changed_pids'. The graph before the batch counts because a deleted
+  original lies on the fork chain only there. A note that follows
+  nothing is never among them.
+- Step 5's premise does not hold at the code: the search buffer's root
+  title taken from the matched document (an alias, where only an alias
+  matched) is the stub's only; the refresh retitles every hit from the
+  graph ('point_occurrence_at'), so an alias-only hit of an ordinary
+  note shows its node's title today ('tests/search_buffer.rs' pins
+  it). The stub now takes 'title_of_note_under' for a hit that follows
+  its title ('stub_root_of_hit'), as step 5 says, which the refresh,
+  now reading through 'text_of_note_under' too, makes redundant but
+  never contradicts. The test of an alias-only hit of a note that
+  follows nothing asserts what it shows today, its node's title, not
+  the alias.
+- The search's release check before the draw, under the exclusion
+  choice, judges the hits by their own flags
+  ('release_decision_before_the_draw'), as the query's exclusion
+  already did. Counted through fork chains, a hit reading an
+  overPrivateText note would answer the exclusion choice with the
+  challenge again; this way it reaches the draw and is entombed
+  there, as the plan's test asks. Under the include choice, and after
+  the draw, the fork chains count, and the include choice approves
+  their pids.
+- 'omittedBody' ('set_omitted_body') reads the body as it reads, so a
+  write-protected following fork whose followed body is reachable
+  carries "B". Not named by the plan; it is the view's body herald.
+- The export's release check (handler and subcommand) reads fork
+  chains through 'overPrivateText_pids_an_export_releases', which
+  builds a graph from the files read only when one of them follows a
+  field. Slice 4's test ("Org export through an overPrivateText N:
+  challenged") is still to be written there.
+- The titles-by-ids test sits in 'tests/followed_text.rs', not
+  'tests/titles_by_ids.rs': it uses the views fixture.
+- The discriminating view-release and pull tests use containers (kfs,
+  k, ko) under a node budget of 1, so that the fork is drawn
+  write-protected, without its forks folder. A view rooted at either
+  kind of fork draws its forks folder, which shows the original: such
+  a view is challenged, and redrawn after a pull, today. The views
+  rooted at the following fork the plan names are tested too.
+- 'stub_of_fresh_content_view' gains the restriction and
+  'replace_saved_view_fork_roots' the graph and restriction, to read
+  through 'text_of_note_under' (the refresh that follows does too).
+- Herald: one style key, 'followed' ("normal"); the "?" of "≡?" is an
+  unstyled sub-rule of the 'followed' rule, so it takes that style.
+- Grep of the other view sites: 'mk_editable_viewnode',
+  'mk_writeProtected_viewnode', 'default_occurrence' are called, beside
+  the sites switched, only in tests ('delete_references_to_absent_node',
+  'viewnodestats/{home_voice,relRepo}.rs'), the constructors themselves
+  ('types/viewnode.rs') and the diff view's stub
+  ('buffer_rerender.rs', slice 4). Stored-title hits in the slice's
+  files: 'investigate_unknown_node.rs' switched (the same text for a
+  note that follows nothing); the titles 'titles_by_gnids.rs' takes
+  from the git diff for added or deleted nodes stay (no graph; a
+  following fork there reads as the placeholder); the rest are tests
+  or the switched sites.
+*** Fixtures changed
+- New: 'tests/followed_text/views/fixtures' (main and private: n, f,
+  k, q, kq, d with a section in private, kd, s with its title below
+  its home, fs, kfs, o, ko, p), swept by the idempotence test;
+  'tests/integration/followed-text/' (N, C).
+- 'tests/shared/herald-rules.sexp' regenerated; three cases added to
+  'tests/shared/herald-rendering-cases.txt' ("≡", "≡" alone, "≡?"),
+  which both clients and skg-for-ai render.
+- Expected fixture adaptation: the slice-2 save tests of
+  'tests/followed_text.rs' that sent f "as views draw it now" (the
+  placeholder) asserted the view drew the placeholder; views now draw
+  the original's text. Their two cases are now the view as the server
+  draws it and the same view with the placeholder and no body
+  ('with_the_placeholder_drawn'), as its own baseline. 'with_headline_of'
+  replaces a headline's body only where a body is given, and places
+  children after the body, since a drawn following fork now has one.
+  No expectation about a file changed.
+*** Names removed or changed
+None removed or renamed. New: in 'server/followed_text.rs',
+'title_and_body_of_note_under', 'pids_a_note_reads_through',
+'notes_reading_through_any_of'; in 'server/telescope/text_release.rs',
+'with_the_pids_they_read_through',
+'overPrivateText_pids_an_export_releases', and
+'canonical_overPrivateText_pids' made public; 'ViewnodeStats' fields
+'followed_fields' and 'followed_text_unreachable'; 'set_followed_fields'
+('viewnodestats/home_voice.rs'); 'followed_sentence'
+('herald_descriptions.rs'); 'RepoChangeNotice::notes_reading_through_changed_pids';
+'release_decision_before_the_draw' ('text_search.rs');
+'read_followed_titles_through_their_fork_chains' ('titles_by_gnids.rs').
+Wire: the view fact '(followed [title] [body] [unreachable])', the
+herald atoms 'followed' and 'unreachable' (with 'title' and 'body'),
+the style key 'followed'. Changed signatures:
+'exclude_overPrivateText_nodes_from_viewforest' (gains the
+restriction), 'stub_of_fresh_content_view' (the restriction),
+'replace_saved_view_fork_roots' (the graph and restriction),
+'set_omitted_body' and 'overPrivateText_pids_requested' (the
+restriction).
+*** Left unfinished
+Nothing of slice 3.
+*** For the next slices
+- Neovim reuses a view buffer by name ('open_org_buffer_from_text' in
+  'nvim/lua/skg/buffer.lua'), and a view is named after its root's
+  title. A following fork shows its original's title, so opening a
+  view of it while the original's view is open replaces the original's
+  view in that buffer (the server still holds the old view). Emacs
+  gives the second a buffer of its own. It is so today for any two
+  notes with the same title; following forks, once slice 5 makes them,
+  will meet it routinely. Left unchanged (a fix changes what a user
+  sees without 'follows'); the Neovim integration test renames N's
+  buffer before opening C's. A decision for Jeff before slice 5.
+- Slice 4: the export's release check already reads fork chains; only
+  its test is left. 'titles by ids' for a node added or deleted in the
+  git diff still names a following fork by the placeholder.
+- Views now draw followed text, so a hand-written test buffer should
+  start from a view the server drew.

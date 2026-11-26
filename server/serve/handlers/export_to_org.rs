@@ -9,7 +9,8 @@ use crate::telescope::text_release::{
   TextReleaseDecision,
   approved_overPrivateText_pids_from_request,
   challenge_response,
-  decide_for_overPrivateText_pids};
+  decide_for_overPrivateText_pids,
+  overPrivateText_pids_an_export_releases};
 use crate::serve::protocol::TcpToClient;
 use crate::serve::util::{
   format_buffer_response_sexp,
@@ -18,7 +19,7 @@ use crate::serve::util::{
   value_from_request_sexp};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
-use crate::types::misc::SkgrepoName;
+use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 
 use std::net::TcpStream;
@@ -66,10 +67,8 @@ pub fn handle_export_to_org_request (
       send_export_result (stream, Err (error));
       return; }};
   let candidate_pids = export_candidate_pids (&restriction, &nodes);
-  let overPrivateText_pids = candidate_pids . into_iter ()
-    . filter ( |pid| nodes . iter () . any (
-      |node| node . pid == *pid && node . overPrivateText_telescope ) )
-    . collect ();
+  let overPrivateText_pids : Vec<ID> =
+    overPrivateText_pids_an_export_releases (&candidate_pids, &nodes, &restriction);
   let release = decide_for_overPrivateText_pids (
     "export-to-org", &restriction, overPrivateText_pids,
     &approved_overPrivateText_pids_from_request (request) );

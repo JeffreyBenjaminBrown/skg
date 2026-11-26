@@ -37,6 +37,7 @@
 //! is the extent's ('extent.rs').
 
 use crate::diff_view::pruned_change_view::prunedChangeView_sets_of_buffer;
+use crate::followed_text::title_and_body_of_note_under;
 use crate::refresh::{Walk, id_rule};
 use crate::refresh::ancestry::parent_reads_claims;
 use crate::refresh::extent::children_are_editable_content;
@@ -320,7 +321,9 @@ pub(crate) struct EditabilityAndClaim {
 
 /// An occurrence of 'pid' as the truth has it: editable (with its
 /// body), write-protected, or write-protected carrying an
-/// editable-view request, which its visit consumes.
+/// editable-view request, which its visit consumes. Its title and body
+/// are the text it reads as under the view's restriction
+/// ('title_and_body_of_note_under').
 pub(crate) fn occurrence_from_truth (
   pid                   : &ID,
   editability_and_claim : EditabilityAndClaim,
@@ -328,15 +331,18 @@ pub(crate) fn occurrence_from_truth (
 ) -> Result<Occurrence, Box<dyn Error>> {
   let node : &GraphnodeInRust = walk . truth . graph . get (pid)
     . ok_or ("occurrence_from_truth: the truth lacks the node") ?;
+  let (title, body) : (String, Option<String>) = // as it reads under the view's restriction
+    title_and_body_of_note_under (
+      walk . truth . graph, node, Some (walk . truth . restriction) );
   let mut occurrence : Occurrence = Occurrence {
     claimsMembership : editability_and_claim . claims,
     editability      : match editability_and_claim . editability {
       DrawnEditability::Editable =>
-        Editability::Editable { body : node . body . clone (), edit_request : None },
+        Editability::Editable { body, edit_request : None },
       DrawnEditability::WriteProtected | DrawnEditability::WriteProtectedRequested =>
         Editability::WriteProtected, },
     .. default_occurrence (
-      pid . clone (), node . home_skgrepo . clone (), node . title . clone () ) };
+      pid . clone (), node . home_skgrepo . clone (), title ) };
   if editability_and_claim . editability == DrawnEditability::WriteProtectedRequested {
     occurrence . view_requests . insert (ViewRequest::Editable); }
   Ok (occurrence) }
@@ -364,9 +370,10 @@ pub(crate) fn consume_editableView_request (
   if requested_and_writeProtected
      && ( walk . node_budget > 0 || in_the_diffViews_u (&pid, walk) )
      && walk . hold_editability (&pid, parent) {
-    let body : Option<String> =
+    let body : Option<String> = // as it reads under the view's restriction
       walk . truth . graph . get (&pid)
-      . and_then ( |node : &GraphnodeInRust| node . body . clone () );
+      . and_then ( |node : &GraphnodeInRust| title_and_body_of_note_under (
+        walk . truth . graph, node, Some (walk . truth . restriction) ) . 1 );
     if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &mut tree . get_mut (parent) . unwrap () . value () . kind
     { occurrence . editability = Editability::Editable { body, edit_request : None }; }}

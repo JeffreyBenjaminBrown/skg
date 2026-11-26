@@ -13,6 +13,7 @@
 //! 'server/diff_view/buffer_rerender.rs'.
 
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::title_and_body_of_note_under;
 use crate::org_to_text::viewforest_to_string;
 use crate::refresh::{Truth, refresh_content_viewforest};
 use crate::rerender_pass::RerenderPassContext;
@@ -62,7 +63,7 @@ pub fn render_initial_view (
   restriction : &SkgrepoRestriction,
 ) -> Result<(ViewForest, String), Box<dyn Error>> {
   let mut viewforest : ViewForest = stub_of_fresh_content_view (
-    root_gnids, &runtime . graph );
+    root_gnids, &runtime . graph, restriction );
   refresh_content_viewforest ( // a fresh view is drawn from its root homes
     &mut viewforest, &mut ViewnodeIdRecord::default (),
     &Truth::of_runtime (runtime, restriction),
@@ -79,8 +80,9 @@ pub fn render_initial_view (
 /// its first root only. A gnid no node answers to is an unknown, which
 /// the refresh entombstones.
 pub(crate) fn stub_of_fresh_content_view (
-  root_gnids : &[ID],
+  root_gnids  : &[ID],
   graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
 ) -> ViewForest {
   let mut viewforest : ViewForest = ViewForest::new ();
   let mut editable : HashSet<ID> = HashSet::new ();
@@ -89,9 +91,10 @@ pub(crate) fn stub_of_fresh_content_view (
       match graph . pid_of (gnid) . and_then ( |pid| graph . get (&pid) ) {
         None => mk_unknown_viewnode ( gnid . clone () ),
         Some (node) => {
+          let (title, body) : (String, Option<String>) = // as it reads under the view's restriction
+            title_and_body_of_note_under (graph, node, Some (restriction));
           let mut root : Viewnode = mk_editable_viewnode (
-            node . pid . clone (), node . home_skgrepo . clone (),
-            node . title . clone (), node . body . clone () );
+            node . pid . clone (), node . home_skgrepo . clone (), title, body );
           if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
             &mut root . kind
           { occurrence . view_requests . insert (

@@ -21,6 +21,7 @@
 //! An edit request its new kind has no slot for is dropped.
 
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
+use crate::followed_text::title_and_body_of_note_under;
 use crate::diff_view::change_viewnodes::mk_historical_viewnode;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::refresh::Walk;
@@ -350,7 +351,9 @@ pub(crate) fn entombstone (
     . replace_kind (ViewnodeKind::Tombstone); }
 
 /// Point the occurrence at 'child' at the node 'pid' as the truth has
-/// it: its pid, title and home skgrepo, and, when editable, its body.
+/// it: its pid, title and home skgrepo, and, when editable, its body,
+/// the text as it reads under the view's restriction
+/// ('title_and_body_of_note_under').
 /// It keeps where it stands, its fold state and its requests. When it
 /// was editable as another gnid (one that became an extra ID, or the
 /// original a mirror is shown in place of), the gnid's one
@@ -374,11 +377,14 @@ pub(crate) fn point_occurrence_at (
       write_protect_occurrence (tree, child, walk); }}
   if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
     &mut tree . get_mut (child) . unwrap () . value () . kind
-  { occurrence . gnid         = pid . clone ();
-    occurrence . title        = node . title . clone ();
+  { let (title, text_of_body) : (String, Option<String>) = // as it reads under the view's restriction
+      title_and_body_of_note_under (
+        walk . truth . graph, node, Some (walk . truth . restriction) );
+    occurrence . gnid         = pid . clone ();
+    occurrence . title        = title;
     occurrence . home_skgrepo = node . home_skgrepo . clone ();
     if let Editability::Editable { body, .. } = &mut occurrence . editability
-    { *body = node . body . clone (); }}
+    { *body = text_of_body; }}
   Ok (( )) }
 
 /// A ghost HEAD still has, with HEAD's title, body and home skgrepo.

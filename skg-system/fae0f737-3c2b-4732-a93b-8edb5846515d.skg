@@ -9,8 +9,9 @@ body: |2-
   nothing. A headline with none carries no =(view ...)=, and =(view)=
   is never written. On a node, in the order written:
 
-  - =omittedBody= — on a write-protected node whose graphnode has a
-    body, one the rendering hides. Herald "B", hugging the ☮.
+  - =omittedBody= — on a write-protected node that has a body, as it
+    reads under the view's skgrepo restriction (a followed body reads
+    its forkee's), one the rendering hides. Herald "B", hugging the ☮.
   - =(rels ...)=, =(props ...)=, =(birth ...)= — the relationship
     facts, below.
   - =noWarrant= — the graph does not relate the node to its viewparent
@@ -33,6 +34,15 @@ body: |2-
     (one of the two attributed, or both, naming different skgrepos).
     Written only when the config has more than one skgrepo, or an
     attribution is on either side. Herald "⌂".
+  - =(followed [title] [body] [unreachable])= — the node follows its
+    forkee's title, body or both, naming those it follows, and the
+    headline shows the text it reads through its fork chain under the
+    view's skgrepo restriction ('text_of_note_under';
+    =docs/forks.org=, "A fork that has not changed its text").
+    =unreachable= where that text is unreachable: a followed title is
+    then drawn as the unreachable-text placeholder, a followed body as
+    none. Absent on a node that follows nothing. Herald "≡", or "≡?"
+    with =unreachable=, beside the home skgrepo herald.
 
   On an alias, an ID or a flag member, =(view ...)= holds at most one
   atom: =noWarrant= when the node above its folder lacks it, or

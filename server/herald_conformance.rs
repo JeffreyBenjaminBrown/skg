@@ -261,6 +261,8 @@ fn viewstats_atoms () -> Vec<&'static str> {
       omitted_body : _,     // -> the omittedBody atom
       relRepo : _,          // -> the relRepo atom and herald
       attribution : _,      // -> the attribution form, folded into repoBoundary's herald
+      followed_fields : _,  // -> the followed form and its title and body atoms
+      followed_text_unreachable : _, // -> the unreachable atom inside the followed form
     } = v; }
   let _ = guard;
   vec! [ "cycle", "repoBoundary", "noWarrant", "omittedBody",
@@ -268,6 +270,10 @@ fn viewstats_atoms () -> Vec<&'static str> {
          // The attribution form; its 'unverified' rides inside it,
          // which the form's rule consumes whole.
          "attribution",
+         // The followed form: the fields a note follows, and whether
+         // their text is unreachable ('title' and 'body' are also
+         // property arguments, 'property_and_folder_atoms').
+         "followed", "title", "body", "unreachable",
          // A ghost warrant ('Warrant::ByHead').
          "ghostWarrant" ] }
 

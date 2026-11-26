@@ -3,7 +3,7 @@
 //! explain its place (its birth), which relations it has with its
 //! ancestors, whether a note of the user's graph hides it or keeps it
 //! elsewhere ('UsersGraphMembers'), 'cycle', 'repoBoundary',
-//! 'omittedBody' and its relRepo.
+//! 'omittedBody', its relRepo and the fields its node follows.
 //! Each relation shown only where the skgrepo restriction shows its
 //! record. The heralds draw these; the graph's own stats are
 //! 'graphnodestats.rs'.
@@ -20,10 +20,11 @@ mod home_voice;
 mod relRepo;
 mod relationship_heralds;
 
-use home_voice::{set_attribution, set_skgrepo_at_boundary};
+use home_voice::{set_attribution, set_followed_fields, set_skgrepo_at_boundary};
 use relRepo::set_relRepo;
 use relationship_heralds::set_herald_strings_in_viewnode;
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::title_and_body_of_note_under;
 use crate::dbs::in_rust_graph::relation_accessors::{
   NodeRelation, RelRepoLookup, RelationRole };
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -88,6 +89,7 @@ fn set_viewnodestats_recursive (
         tree, treeid, &node_pid, ancestor_gnids );
       set_attribution (tree, treeid, &node_pid, pass . graph, pass . config);
       set_skgrepo_at_boundary (tree, treeid, pass . multi_skgrepo);
+      set_followed_fields (tree, treeid, &node_pid, pass . graph, pass . restriction);
       let fork_roles : Option<ForksFolderMemberRoles> =
         forks_folder_member_roles (
           tree, treeid, pass . graph, pass . restriction, pass . relRepos );
@@ -97,7 +99,7 @@ fn set_viewnodestats_recursive (
       set_herald_strings_in_viewnode (
         tree, treeid, &node_pid, stands_as_member_here, fork_roles . as_ref (),
         pass );
-      set_omitted_body (tree, treeid, &node_pid, pass . graph);
+      set_omitted_body (tree, treeid, &node_pid, pass . graph, pass . restriction);
       set_relRepo (tree, treeid, stands_as_member_here, fork_roles . as_ref (),
                    pass . graph, pass . relRepos, pass . config);
       Some (node_pid)
@@ -237,13 +239,15 @@ fn record_of_relationship_is_visible (
        restriction, &relRepo )) }
 
 /// Sets omitted_body on the occurrence at treeid: true iff the node
-/// is shown WRITE_PROTECTED here while its graphnode has a body -- one
-/// the rendering hides. Herald "B" on the ☮.
+/// is shown WRITE_PROTECTED here while it has a body, as it reads
+/// under 'restriction' ('title_and_body_of_note_under') -- one the
+/// rendering hides. Herald "B" on the ☮.
 fn set_omitted_body (
-  tree     : &mut Tree<Viewnode>,
-  treeid   : NodeId,
-  node_pid : &ID,
-  graph    : &InRustGraph,
+  tree        : &mut Tree<Viewnode>,
+  treeid      : NodeId,
+  node_pid    : &ID,
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
 ) {
   let omitted_body : bool = {
     let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
@@ -252,7 +256,8 @@ fn set_omitted_body (
     t . is_writeProtected ()
       && { let pid : ID = graph . pid_else_raw_id (node_pid);
            graph . nodes . get (&pid)
-             . map_or ( false, |n| n . body . is_some () ) } };
+             . map_or ( false, |n| title_and_body_of_note_under (
+                          graph, n, Some (restriction) ) . 1 . is_some () ) } };
   set_viewStats_of_occurrence (
     tree, treeid, |stats| stats . omitted_body = omitted_body ); }
 

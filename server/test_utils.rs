@@ -1199,7 +1199,7 @@ pub fn multi_root_view_from_perspective (
 ) -> Result < (String, Tree<Viewnode>), Box<dyn Error> > {
   let graph : InRustGraph = graph_from_config (config) ?;
   let mut viewforest : ViewForest =
-    stub_of_fresh_content_view (root_gnids, &graph);
+    stub_of_fresh_content_view (root_gnids, &graph, skgrepo_restriction);
   refresh_content_viewforest (
     &mut viewforest, &mut ViewnodeIdRecord::default (),
     &Truth { graph : &graph, config, restriction : skgrepo_restriction },

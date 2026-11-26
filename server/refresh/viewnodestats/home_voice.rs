@@ -1,11 +1,16 @@
 //! The home skgrepo herald's facts of an occurrence: its node's
 //! attribution ('set_attribution'), and whether its home voice
 //! differs from that of the occurrence above it
-//! ('set_skgrepo_at_boundary').
+//! ('set_skgrepo_at_boundary'); and, drawn beside that herald, the
+//! fields its node follows and whether their text is unreachable here
+//! ('set_followed_fields').
 
 use super::set_viewStats_of_occurrence;
 use crate::attribution::{AttributedSkgrepo, attributed_skgrepo};
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::text_of_note_under;
+use crate::skgrepo_sets::SkgrepoRestriction;
+use crate::types::nodes::complete::FollowedFields;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
@@ -25,6 +30,31 @@ pub(super) fn set_attribution (
     . map ( |attribution| attributed_skgrepo (config, attribution) );
   set_viewStats_of_occurrence (
     tree, treeid, |stats| stats . attribution = attributed ); }
+
+/// Sets the followed fields of the occurrence at treeid, from its
+/// node's, and whether the text of one of them is unreachable under
+/// 'restriction' ('text_of_note_under'). Nothing to read for a node
+/// that follows neither field.
+pub(super) fn set_followed_fields (
+  tree        : &mut Tree<Viewnode>,
+  treeid      : NodeId,
+  node_pid    : &ID,
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
+) {
+  let followed_fields : FollowedFields = graph . pid_of (node_pid)
+    . and_then ( |pid| graph . nodes . get (&pid) )
+    . map ( |node| node . followed_fields )
+    . unwrap_or_default ();
+  let unreachable : bool =
+    ! followed_fields . is_none ()
+    && text_of_note_under (graph, node_pid, Some (restriction))
+       . is_some_and ( |note| ( note . title . followed && note . title . unreachable )
+                              || ( note . body . followed && note . body . unreachable ));
+  set_viewStats_of_occurrence (
+    tree, treeid, |stats| {
+      stats . followed_fields = followed_fields;
+      stats . followed_text_unreachable = unreachable; } ); }
 
 /// Whose voice a node's home skgrepo herald names: its home skgrepo,
 /// and, for an attributed fork, the skgrepo it was forked from. The

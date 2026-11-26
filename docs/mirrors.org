@@ -130,7 +130,11 @@ The other traversals:
 - Org export follows the stored =contains=.
 ** Mirror substitution
 Substitution is a recursive-content rendering rule, not a navigation
-rule ('server/dbs/in_rust_graph/mirrors.rs').
+rule ('server/dbs/in_rust_graph/mirrors.rs'). The mirror shown shows
+its own text as it reads it: a fork that follows its original's title
+or body, shown in the original's place, shows the original's text as
+the original has it now, marked "≡" ('docs/forks.org', "A fork that
+has not changed its text").
 *** Mirrors
 A /fork/ of a note =N= is a note that forks =N=.  The /mirrors/
 of =N= are =N= and every note joined to it by a path of =forks=

@@ -22,6 +22,7 @@ use crate::dbs::tantivy::background_writer::wait_for_tantivy_writes_idle;
 use crate::dbs::tantivy::search::{
   SearchOptions, has_overPrivateText_telescope, search_index};
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::title_of_note_under;
 use crate::dbs::in_rust_graph::mirrors::{
   Mirror, Mirrors, first_ranked_mirrors, mirrors_of};
 use crate::types::env::SkgEnv;
@@ -33,8 +34,11 @@ use crate::serve::ViewsState;
 use crate::telescope::text_release::{
   TextReleaseDecision,
   SearchOverPrivateTextChoice,
+  canonical_overPrivateText_pids,
   decide as decide_text_release,
+  decide_for_overPrivateText_pids,
   exclude_overPrivateText_nodes_from_viewforest,
+  with_the_pids_they_read_through,
   search_challenge_response,
   search_choice_from_request};
 use crate::serve::protocol::TcpToClient;
@@ -177,7 +181,7 @@ fn text_search_response (
       &matches_by_gnid,
       &suppressed );
   if matches! (
-    release_decision (
+    release_decision_before_the_draw (
       &search_results, restriction, &runtime . graph,
       include_overPrivateText_telescopes ),
     TextReleaseDecision::Challenge { .. } ) {
@@ -305,9 +309,10 @@ fn search_results_text (
 ) -> String {
   tag_text_response (TcpToClient::SearchResults, text) }
 
-/// Whether the search may release the text of 'pids': each of them
-/// approved when the search includes overPrivateText telescopes,
-/// none otherwise.
+/// Whether the search may release the text of 'pids', each with the
+/// pids its fork chains read through ('with_the_pids_they_read_through'):
+/// each of those approved when the search includes overPrivateText
+/// telescopes, none otherwise.
 fn release_decision (
   pids        : &[ID],
   restriction : &SkgrepoRestriction,
@@ -316,9 +321,30 @@ fn release_decision (
 ) -> TextReleaseDecision {
   let approved : HashSet<ID> =
     if include_overPrivateText_telescopes {
-      pids . iter () . cloned () . collect ()
+      with_the_pids_they_read_through (pids, graph, restriction)
+        . into_iter () . collect ()
     } else { HashSet::new () };
   decide_text_release ("text-search", restriction, pids, graph, &approved) }
+
+/// The release decision on the hits, before the search buffer is
+/// drawn. Where the search includes overPrivateText telescopes, as
+/// 'release_decision' says. Where it excludes them, by the hits' own
+/// flags, which the query's exclusion already left out: a hit whose
+/// fork chain reads through an overPrivateText note is not refused
+/// here but entombed when the buffer is drawn ('draw_search_buffer'),
+/// as every occurrence the exclusion covers is.
+fn release_decision_before_the_draw (
+  hits        : &[ID],
+  restriction : &SkgrepoRestriction,
+  graph       : &InRustGraph,
+  include_overPrivateText_telescopes : bool,
+) -> TextReleaseDecision {
+  if include_overPrivateText_telescopes {
+    release_decision (hits, restriction, graph, true)
+  } else {
+    decide_for_overPrivateText_pids (
+      "text-search", restriction,
+      canonical_overPrivateText_pids (hits, graph), &HashSet::new () ) }}
 
 /// Read a boolean axis flag from the request sexp. Absent, empty, or
 /// any non-"true" string is treated as false.
@@ -383,7 +409,7 @@ pub fn draw_search_buffer (
     fold_what_was_drawn_under_hit (viewforest, *hit); }
   if ! include_overPrivateText_telescopes {
     exclude_overPrivateText_nodes_from_viewforest (
-      viewforest . as_internal_tree_mut (), graph);
+      viewforest . as_internal_tree_mut (), graph, restriction );
     prune_childless_tombstones (viewforest . as_internal_tree_mut ()) ?; }
   viewforest_to_string (viewforest) }
 
@@ -406,6 +432,16 @@ fn stub_root_of_hit (
     occurrence . write_protect ();
     occurrence . view_requests . insert (
       ViewRequest::Folder (FolderRelation::Containers) );
+    { // A hit on a note that follows its title shows what it reads as
+      // ('text_of_note_under'); every other keeps the title of its
+      // best match.
+      let follows_its_title : bool =
+        graph . pid_of (&occurrence . gnid) . and_then ( |pid| graph . get (&pid) )
+        . is_some_and ( |node| node . followed_fields . title );
+      if follows_its_title {
+        if let Some (title) = title_of_note_under (
+             graph, &occurrence . gnid, Some (restriction) ) {
+          occurrence . title = title; }}}
     occurrence . gnid . clone () };
   if partnerFolder_members_in_graph (graph, &gnid, &Folder::Forks, restriction)
      . is_some_and ( |members| ! members . is_empty () ) {

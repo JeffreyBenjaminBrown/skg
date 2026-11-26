@@ -18,7 +18,7 @@ use super::misc::{ID, SkgrepoName};
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangeViewnode, ProcessedRequest};
 use crate::types::viewnode::folder::{Folder, FolderRelation};
-use super::nodes::complete::Flag;
+use super::nodes::complete::{Flag, FollowedFields};
 use crate::herald_tokens::RelationshipHeralds;
 use std::collections::HashSet;
 use std::fmt;
@@ -427,6 +427,17 @@ pub struct ViewnodeStats {
   /// 'repoBoundary' true wherever the node above it says otherwise.
   /// Herald "⌂:<HOME/NAME>".
   pub attribution        : Option<AttributedSkgrepo>,
+  /// The fields the node follows ('docs/glossary.org', "follows,
+  /// followed field, following fork, kept, unreachable-text
+  /// placeholder"), whose text the occurrence shows as it reads
+  /// through the node's fork chain ('text_of_note_under'). Written
+  /// '(view (followed title body))', with the fields that apply;
+  /// nothing for a node that follows neither. Herald "≡".
+  pub followed_fields    : FollowedFields,
+  /// Whether the text of a field the node follows is unreachable under
+  /// the view's skgrepo restriction ('text_of_note_under'). Written as
+  /// the last part of '(followed ...)', 'unreachable'. Herald "≡?".
+  pub followed_text_unreachable : bool,
 }
 
 /// A member of a property folder: one alias, extra ID or true flag
@@ -934,6 +945,8 @@ impl Default for ViewnodeStats {
       omitted_body      : false,
       relRepo        : None,
       attribution    : None,
+      followed_fields : FollowedFields::default (),
+      followed_text_unreachable : false,
     }} }
 
 //

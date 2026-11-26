@@ -86,6 +86,15 @@ body: |2-
   that relationship's skgrepo on save. The home skgrepo belongs to the
   node; relRepo belongs to a relationship.
 
+  =≡= stands beside the home skgrepo herald on a note that follows its
+  forkee's title, its body or both (the form =(followed [title] [body]
+  [unreachable])= in =(view ...)=; =docs/forks.org=, "A fork that has not
+  changed its text"): the note stores no text for that field, and the
+  headline shows the text it reads through its fork chain. =≡?= marks
+  one whose followed text is unreachable here, so it shows the
+  unreachable-text placeholder for a followed title and no body for a
+  followed body.
+
   Folder labels, =alias=, =ID= and the flag rows describe their view
   positions. The flags folder spells out =had ID before import=, =was
   overloaded during org-roam import=, and =no search matching= when true.

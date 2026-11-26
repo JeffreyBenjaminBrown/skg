@@ -50,6 +50,7 @@
     "cycle":                           "medium",
     "relRepo":                         "ugly",
     "repoBoundary":                    "normal",
+    "followed":                        "normal",
     "processed":                       "go",
     "existence":                       "nonstandard",
     "properties":                      "nonstandard",

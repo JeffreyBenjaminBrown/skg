@@ -134,9 +134,33 @@ unreachable title reads as the unreachable-text placeholder, an
 unreachable body as no body. ('text_of_note_under' in
 =server/followed_text.rs=.)
 
-Views draw a followed title as the unreachable-text placeholder and a
-followed body as none. The save's messages name a note by what it
-reads as under the connection's skgrepo restriction.
+A view draws a following fork with the text it reads as under the
+view's skgrepo restriction, wherever it stands: as content, as a root,
+in a forks folder, or as the mirror shown in another note's place. Its
+headline carries the view fact =(followed title body)=, naming the
+fields it follows, and the herald =≡= beside its home skgrepo herald;
+where the text is unreachable, =unreachable= too, and =≡?=, with the
+unreachable-text placeholder for a followed title and no body for a
+followed body ('docs/heralds.org', "Other heralds"). "Titles by ids"
+and the search buffer read a followed title so too, but a search finds
+a following fork by its kept text only: the search index holds no text
+a note follows. The save's messages name a note by what it reads as
+under the connection's skgrepo restriction.
+
+When the note a fork reads changes, the fork's file does not. A save
+of that note redraws the open views of its mirrors, the fork's among
+them; a pull that changes a note redraws, besides the open views that
+show it, those that show a note whose fork chain passes through it
+('docs/api-and-formats.org', "Repo files reloaded").
+
+Showing a following fork's text releases the text of the note it
+reads it from. So a view, a search, "titles by ids" or an org export
+that would show text a fork reads from an overPrivateText note (one
+whose title or body sits below its home) asks the text-release
+question that note's own text asks, naming that note's pid, and
+approving it releases the fork's text too. A search that excludes
+overPrivateText telescopes leaves a tombstone where such a fork would
+stand; one that includes them draws it.
 *** What a save does with a followed field
 A save settles each followed field of a note whose title and body come
 from the buffer. The field stays followed when the buffer shows what

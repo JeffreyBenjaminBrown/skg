@@ -114,7 +114,9 @@ pub fn warnings_of_notice (
     . collect () }
 
 /// The connection's open views a rerender should bring up to date:
-/// those that show a changed node, and every buffer of the diff view
+/// those that show a changed node, or a note whose followed text a
+/// changed node may have changed ('notes_reading_through_changed_pids':
+/// only notes that follow a field), and every buffer of the diff view
 /// when anything was reloaded (what the diff view shows depends on
 /// every file); every open view if notices were missed. Sorted.
 fn views_to_rerender (
@@ -131,6 +133,7 @@ fn views_to_rerender (
       || ( anything_reloaded && state . diffView_buffer . is_some () )
       || notices . iter () . any ( |notice|
            notice . changed_pids . iter ()
+           . chain ( notice . notes_reading_through_changed_pids . iter () )
            . any ( |pid| state . pids . contains (pid) )) )
     . map ( |(viewforest_id, _)| viewforest_id . repr_in_client () )
     . collect ();

@@ -1,0 +1,8 @@
+follows:
+- title
+- body
+aliases:
+- forked alias words
+pid: fs
+forks:
+- s

@@ -26,6 +26,7 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::{ID, RelPartner};
 use crate::types::nodes::complete::{
   FollowedField, FollowedFields, Graphnode, strip_trailing_whitespace_from_body};
+use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::save::{NodeInstruction, SaveNode};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -112,6 +113,51 @@ pub fn title_of_note_under_else_gnid (
 ) -> String {
   title_of_note_under (graph, gnid, restriction)
     . unwrap_or_else ( || gnid . to_string () ) }
+
+/// The title and body 'node' reads as under 'restriction'
+/// ('text_of_note_under'), as a view draws them: its stored text where
+/// it follows neither field, read without walking anything.
+pub fn title_and_body_of_note_under (
+  graph       : &InRustGraph,
+  node        : &GraphnodeInRust,
+  restriction : Option<&SkgrepoRestriction>,
+) -> (String, Option<String>) {
+  if node . followed_fields . is_none () {
+    return ( node . title . clone (), node . body . clone () ); }
+  match text_of_note_under (graph, &node . pid, restriction) {
+    Some (note) => ( note . title . text, note . body . text ),
+    None => ( node . title . clone (), node . body . clone () ), }}
+
+/// The pids whose stored text the note 'gnid' names reads through its
+/// fork chains under 'restriction' ('NoteAsItReads::pids_read_through'):
+/// none for a note that follows no field, or that the graph lacks.
+pub fn pids_a_note_reads_through (
+  graph       : &InRustGraph,
+  gnid        : &ID,
+  restriction : Option<&SkgrepoRestriction>,
+) -> Vec<ID> {
+  let follows_a_field : bool =
+    graph . pid_of (gnid) . and_then ( |pid| graph . get (&pid) )
+    . is_some_and ( |node| ! node . followed_fields . is_none () );
+  if ! follows_a_field { return Vec::new (); }
+  text_of_note_under (graph, gnid, restriction)
+    . map ( |note| note . pids_read_through () )
+    . unwrap_or_default () }
+
+/// Each note of 'graph' that follows a field and whose fork chain,
+/// under no restriction, passes through a pid of 'pids': the notes
+/// whose followed text a change of those pids may change. A note that
+/// follows nothing is never among them.
+pub fn notes_reading_through_any_of (
+  graph : &InRustGraph,
+  pids  : &HashSet<ID>,
+) -> HashSet<ID> {
+  graph . nodes . values ()
+    . filter ( |node| ! node . followed_fields . is_none () )
+    . filter ( |node| pids_a_note_reads_through (graph, &node . pid, None)
+                      . iter () . any ( |pid| pids . contains (pid) ))
+    . map ( |node| node . pid . clone () )
+    . collect () }
 
 /// 'body' as a view drawn from it reads it back: without the trailing
 /// whitespace the parser trims ('strip_trailing_whitespace_from_body'),

@@ -15,6 +15,7 @@
 use crate::diff_view::buffer_rerender::refresh_diffView_buffer_over_current_straddle;
 use crate::diff_view::processed_summary::{BufferProcessedSummary, buffer_processed_summary_for};
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::title_and_body_of_note_under;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::org_to_text::viewforest_to_string;
 use crate::serve::ViewsState;
@@ -166,7 +167,8 @@ pub fn update_views_after_save (
     viewforest : saved_view,
     perspective, };
   saved . viewnode_id_record . drop_unknown_viewnode_ids_in_parsed_viewforest (&mut saved . viewforest);
-  replace_saved_view_fork_roots (&mut saved . viewforest, fork_specs) ?;
+  replace_saved_view_fork_roots (
+    &mut saved . viewforest, fork_specs, &context . runtime . graph, skgrepo_restriction ) ?;
   // The skgsave-commit has happened, so every `(editRequest ...)` in the
   // submitted view is now consumed input. Clear all request carriers at this
   // one boundary before the refresh can echo any of them into the response.
@@ -340,8 +342,10 @@ fn register_saved_view (
 /// edit attempt another fork.  Replace only roots named by this save's exact
 /// ForkSpecs; content occurrences are substituted by the refresh.
 fn replace_saved_view_fork_roots (
-  viewforest : &mut ViewForest,
-  fork_specs : &[ForkSpec],
+  viewforest  : &mut ViewForest,
+  fork_specs  : &[ForkSpec],
+  graph       : &InRustGraph, // after the save, holding the clones
+  restriction : &SkgrepoRestriction,
 ) -> Result<(), Box<dyn Error>> {
   if fork_specs . is_empty () { return Ok (()); }
   let root_gnids : Vec<NodeId> = viewforest . root_gnids ();
@@ -357,15 +361,19 @@ fn replace_saved_view_fork_roots (
       . find (|spec| spec . original_gnid == original)
     else { continue; };
     let clone = & spec . clone . 0;
+    let (title, text_of_body) : (String, Option<String>) = // as the clone reads under the view's restriction
+      match graph . get (&clone . pid) {
+        Some (node) => title_and_body_of_note_under (graph, node, Some (restriction)),
+        None => ( clone . title . clone (), clone . body . clone () ), };
     let mut root = viewforest . get_mut (root_gnid)
       . ok_or ("replace_saved_view_fork_roots: root not found") ?;
     if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &mut root . value () . kind
     { occurrence . gnid = clone . pid . clone ();
       occurrence . home_skgrepo = clone . home_skgrepo . clone ();
-      occurrence . title = clone . title . clone ();
+      occurrence . title = title;
       if let Editability::Editable { body, .. } = &mut occurrence . editability
-      { *body = clone . body . clone (); }
+      { *body = text_of_body; }
       occurrence . view_requests . remove (&ViewRequest::Fork);
       // The view is re-rooted at the clone, which stands for nothing:
       // marked '(inPlaceOf F)', it would be read as a perspective's

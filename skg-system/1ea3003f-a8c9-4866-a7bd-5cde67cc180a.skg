@@ -9,6 +9,12 @@ body: |2-
     - IDs not found in Tantivy are simply absent from the response, except
       that deleted =.skg= files visible in the current git diff can also
       supply titles.
+    - A note that follows its title has the title it reads through its
+      fork chain under the connection's skgrepo restriction
+      ('text_of_note_under'; =docs/forks.org=, "A fork that has not
+      changed its text"), or the unreachable-text placeholder where that
+      is unreachable; the search index holds no title for it. Every
+      other title is the search index's.
     - Restricted-skgrepo IDs are omitted from the title map, even if they
       exist in Tantivy or on disk. =skg-readable-ids-mode= may still
       shorten UUIDs uniformly, but it must not title-annotate restricted
@@ -16,6 +22,8 @@ body: |2-
     - Used by =skg-readable-ids-mode= to annotate UUIDs in magit buffers with their titles.
     - Under a restricted skgrepo-set, requested titles involving overPrivateText
       telescopes instead return LP =overPrivateText-telescope-confirmation= with
-      =(operation titles-by-ids)= and the exact PIDs. An approved retry
+      =(operation titles-by-ids)= and the exact PIDs: those of the
+      requested nodes, and of the notes a requested note's fork chain
+      reads through. An approved retry
       carries those PIDs in =approved-overPrivateText-pids=; an unrestricted
       connection receives the ordinary map with the shared warning.

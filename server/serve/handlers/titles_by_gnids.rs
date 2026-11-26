@@ -1,15 +1,18 @@
 //! The "titles by ids" request: the title of each ID, from Tantivy,
 //! and for a node the diff view shows as deleted or added, from the
-//! git diff.
+//! git diff; for a note that follows its title, what it reads as
+//! through its fork chain ('text_of_note_under').
 
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
 use crate::dbs::tantivy::{title_and_skgrepo_by_gnid, titles_by_gnids};
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::title_of_note_under;
 use crate::telescope::text_release::{
   TextReleaseDecision,
   approved_overPrivateText_pids_from_request,
   challenge_response,
-  decide_for_overPrivateText_pids};
+  decide_for_overPrivateText_pids,
+  with_the_pids_they_read_through};
 use crate::git_ops::diff::compute_diff_for_every_skgrepo;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::util::{send_response_with_length_prefix, tag_text_response};
@@ -58,6 +61,8 @@ pub fn handle_titles_by_gnids_request_with_skgrepo_set (
         return; } };
   let mut title_map : HashMap<ID, String> =
     titles_by_gnids (tantivy_index, &gnids);
+  read_followed_titles_through_their_fork_chains (
+    &mut title_map, &gnids, graph, restriction );
   let skgrepo_diffs : Option<HashMap<SkgrepoName, SkgrepoDiff>> =
     if title_map . len () < gnids . len () {
       Some (compute_diff_for_every_skgrepo (config))
@@ -70,7 +75,7 @@ pub fn handle_titles_by_gnids_request_with_skgrepo_set (
   retain_titles_the_restriction_shows (
     &mut title_map, graph, tantivy_index, config, restriction );
   let overPrivateText_pids : Vec<ID> =
-    overPrivateText_pids_requested (graph, &gnids, &skgrepo_diffs);
+    overPrivateText_pids_requested (graph, &gnids, &skgrepo_diffs, restriction);
   let release = decide_for_overPrivateText_pids (
     "titles-by-ids", restriction, overPrivateText_pids,
     &approved_overPrivateText_pids_from_request (request) );
@@ -129,16 +134,37 @@ fn retain_titles_the_restriction_shows (
            . is_some_and ( |home| ! SkgrepoRestriction::node_is_restricted (
              restriction, &home )), }} ); }
 
-/// The pids of the overPrivateText nodes among those requested: in
-/// the graph, then among the nodes the git diff shows added or
-/// deleted, when it was read.
+/// The title of each of 'gnids' whose node follows its title is what
+/// it reads as under 'restriction' ('title_of_note_under'), not the
+/// empty string the search index holds for it. Every other title stays
+/// as the search index gave it.
+fn read_followed_titles_through_their_fork_chains (
+  title_map   : &mut HashMap<ID, String>,
+  gnids       : &[ID],
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
+) {
+  for gnid in gnids {
+    let follows_its_title : bool =
+      graph . pid_of (gnid) . and_then ( |pid| graph . get (&pid) )
+      . is_some_and ( |node| node . followed_fields . title );
+    if ! follows_its_title { continue; }
+    if let Some (read) = title_of_note_under (graph, gnid, Some (restriction)) {
+      title_map . insert ( gnid . clone (), read ); }}}
+
+/// The pids of the overPrivateText nodes among those requested, and
+/// among the pids their fork chains read through under 'restriction'
+/// ('with_the_pids_they_read_through'): in the graph, then among the
+/// nodes the git diff shows added or deleted, when it was read.
 fn overPrivateText_pids_requested (
   graph         : &InRustGraph,
   gnids         : &[ID],
   skgrepo_diffs : &Option<HashMap<SkgrepoName, SkgrepoDiff>>,
+  restriction   : &SkgrepoRestriction,
 ) -> Vec<ID> {
   let requested : HashSet<ID> = gnids . iter () . cloned () . collect ();
-  let mut overPrivateText_pids : Vec<ID> = gnids . iter ()
+  let mut overPrivateText_pids : Vec<ID> =
+    with_the_pids_they_read_through (gnids, graph, restriction) . iter ()
     . filter_map ( |gnid| graph . pid_of (gnid) )
     . filter ( |pid| graph . get (pid)
       . map ( |node| node . overPrivateText_telescope )

@@ -7,10 +7,13 @@
 // note reads as ('text_of_note_under'), and how a save keeps a field
 // followed or makes it kept (the followed-text step,
 // 'server/followed_text.rs'; 'docs/forks.org', "A fork that has not
-// changed its text"). Views draw a followed title as the
-// unreachable-text placeholder until they read through the fork chain,
-// so the save tests send both: the placeholder, as views draw it now,
-// and the original's text, as they will.
+// changed its text"). Views draw a following note with the text it
+// reads as; the save tests send that, and also the unreachable-text
+// placeholder with no body, as a baseline drawn where the text was
+// unreachable shows it ('with_the_placeholder_drawn'). How views draw
+// it: the text it reads as, the view fact '(followed ...)', the text
+// release through a fork chain, search, "titles by ids", and the redraw
+// after a pull.
 //
 // The fixture 'tests/followed_text/fixtures' holds an original n, a
 // fork f of it that follows its title and body, a fork g that follows
@@ -44,13 +47,22 @@ use skg::dbs::tantivy::search::{SearchOptions, search_index};
 use skg::git_ops::git_snapshot::{owned_head_identity, read_owned_head_graph_snapshot_maybe_cached};
 use skg::git_ops::git_snapshot_types::GraphSnapshot;
 use skg::reset_then_run_subtest;
-use skg::serve::handlers::text_search::{MatchGroups, group_matches_by_gnid};
+use skg::repo_watch::reload::RepoChangeNotice;
+use skg::repo_watch::watcher::{RepoWatcherHandle, start_repo_watcher};
+use skg::serve::handlers::repo_files_reloaded::deliver_repo_change_notices;
+use skg::serve::handlers::single_root_view::handle_single_root_view_request;
+use skg::serve::handlers::text_search::{
+  MatchGroups, group_matches_by_gnid, handle_text_search_request};
+use skg::serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with_skgrepo_set;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::telescope::invariants::TelescopeViolation;
 use skg::telescope::types::CompositionWarning;
 use skg::test_utils::{
-  IndexFolderForThisProcess, copy_dir_all, run_with_shared_test_stores,
-  save_from_a_new_connection, skgrepos_config_in_order};
+  IndexFolderForThisProcess, copy_dir_all, extract_string_field_from_sexp,
+  graph_handle_from_config, mk_test_tcp_stream_pair, read_all_lp_messages,
+  run_with_shared_test_stores, save_from_a_new_connection, skg_env_from_parts,
+  skgrepos_config_in_order};
+use skg::types::env::SkgEnv;
 use skg::types::config::SkgConfig;
 use skg::types::errors::{BufferValidationError, SaveError, format_save_error_as_org};
 use skg::types::misc::{ID, MSV, RelPartner, SkgrepoName, TantivyIndex};
@@ -58,15 +70,21 @@ use skg::types::nodes::complete::{FollowedFields, Graphnode, empty_graphnode};
 
 use crate::git_fixture_helpers::{commit_all, configure_git_user};
 use crate::save_handler_helpers::{
-  Fixture, errors_of, fixture_from, new_connection, open_view, save,
-  save_with_other_views_entries, saved};
+  Fixture, errors_of, fixture_from, new_connection, open_view, rerender_all_views,
+  save, save_with_other_views_entries, saved};
 
 use git2::Repository;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::error::Error;
 use std::fs;
+use std::io::BufReader;
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 use tempfile::TempDir;
+use tokio::sync::broadcast::Receiver;
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -522,8 +540,9 @@ fn file_text (
     . unwrap_or_else ( |e| panic! ( "{}/{}.skg: {}", skgrepo, pid, e )) }
 
 /// 'view' with the line of 'pid''s headline, whatever its title, given
-/// the title 'title' and the body lines 'body', and the lines
-/// 'children' (each a whole headline line) right after them.
+/// the title 'title' (where Some), its body lines replaced by 'body'
+/// (where it is not empty), and the lines 'children' (each a whole
+/// headline line) right after its body.
 fn with_headline_of (
   view     : &str,
   pid      : &str,
@@ -533,17 +552,24 @@ fn with_headline_of (
 ) -> String {
   let marker : String = format! ("(gnid {})", pid);
   let mut lines : Vec<String> = Vec::new ();
+  let mut in_its_body : bool = false;
+  let end_its_body = |lines : &mut Vec<String>| {
+    lines . extend ( body . iter () . map ( |b| b . to_string () ));
+    lines . extend ( children . iter () . map ( |c| c . to_string () )); };
   for line in view . lines () {
-    if line . starts_with ('*') && line . contains (&marker) {
-      let line : String = match title {
-        Some (title) => {
-          let close : usize = metadata_end (line);
-          format! ("{} {}", &line [.. close], title) },
-        None => line . to_string (), };
-      lines . push (line);
-      lines . extend ( body . iter () . map ( |b| b . to_string () ));
-      lines . extend ( children . iter () . map ( |c| c . to_string () ));
-    } else { lines . push ( line . to_string () ); }}
+    if line . starts_with ('*') {
+      if in_its_body { end_its_body (&mut lines); }
+      in_its_body = line . contains (&marker);
+      if in_its_body {
+        lines . push ( match title {
+          Some (title) => {
+            let close : usize = metadata_end (line);
+            format! ("{} {}", &line [.. close], title) },
+          None => line . to_string (), } );
+        continue; }
+    } else if in_its_body && ! body . is_empty () { continue; }
+    lines . push ( line . to_string () ); }
+  if in_its_body { end_its_body (&mut lines); }
   lines . join ("\n") + "\n" }
 
 /// The byte offset just past the '(skg ...)' metadata of a headline line.
@@ -559,6 +585,37 @@ fn metadata_end (
                if depth == 0 { return start + at + 1; } },
       _ => {}, }}
   panic! ("unbalanced metadata in {}", line) }
+
+/// 'view' with the headline of 'pid' titled with the unreachable-text
+/// placeholder and its body lines left out, as a view drawn where the
+/// text 'pid' follows was unreachable shows it.
+fn with_the_placeholder_drawn (
+  view : &str,
+  pid  : &str,
+) -> String {
+  let marker : String = format! ("(gnid {})", pid);
+  let mut lines : Vec<String> = Vec::new ();
+  let mut in_its_body : bool = false;
+  for line in view . lines () {
+    if line . starts_with ('*') {
+      in_its_body = line . contains (&marker);
+      if in_its_body {
+        let close : usize = metadata_end (line);
+        lines . push ( format! ("{} {}", &line [.. close], UNREACHABLE_FOLLOWED_TITLE ));
+        continue; }
+    } else if in_its_body { continue; }
+    lines . push ( line . to_string () ); }
+  lines . join ("\n") + "\n" }
+
+/// 'drawn' as the server drew it, and, where 'with_the_placeholder',
+/// with 'pid' shown as 'with_the_placeholder_drawn' says.
+fn as_drawn_or_with_the_placeholder (
+  drawn                : &str,
+  pid                  : &str,
+  with_the_placeholder : bool,
+) -> String {
+  if with_the_placeholder { with_the_placeholder_drawn (drawn, pid) }
+  else { drawn . to_string () } }
 
 /// Retitle 'pid' from a connection of its own, as a change made after
 /// another connection's view was drawn.
@@ -593,21 +650,20 @@ fn child_stars (
 
 /// A save of a view of k adding a child under the following fork f:
 /// f's file gains the child and still holds no title or body, whether
-/// the buffer shows f as views draw it now (the placeholder) or as they
-/// will (its original's text).
+/// the view shows f as the server draws it (its original's text) or
+/// with the unreachable-text placeholder (a baseline drawn where the
+/// text was unreachable).
 #[test]
 fn adding_a_child_to_a_following_fork_keeps_it_following () -> TestResult {
-  for shows_the_original in [false, true] {
+  for with_the_placeholder in [false, true] {
     let mut f : Fixture = save_fixture ("followed-text-child") ?;
     let mut connection : ViewsState = new_connection ();
     let drawn : String = open_view (&mut f, &mut connection, "k", "k");
-    assert! ( headline_of (&drawn, "f") . ends_with (UNREACHABLE_FOLLOWED_TITLE), "{}", drawn );
-    let (title, body) : (Option<&str>, &[&str]) =
-      if shows_the_original { (Some ("The original title"), &["The original body."]) }
-      else { (None, &[]) };
-    let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+    assert! ( headline_of (&drawn, "f") . ends_with ("The original title"), "{}", drawn );
+    let baseline : String =
+      as_drawn_or_with_the_placeholder (&drawn, "f", with_the_placeholder);
     let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
-    let buffer : String = with_headline_of (&drawn, "f", title, body, &[&child]);
+    let buffer : String = with_headline_of (&baseline, "f", None, &[], &[&child]);
     let result : String = save (&mut f, &mut connection, "k", &buffer, Some (&baseline));
     assert! ( saved (&result), "{}", result );
     let f_file : String = file_text (&f, "main", "f");
@@ -633,22 +689,20 @@ fn editing_a_followed_title_makes_it_kept () -> TestResult {
 
 /// A stale view: n's title changed after the view of k was drawn. A
 /// child added under f in that view saves; f stays following and
-/// nothing is refused as stale, as drawn now and as views will draw it
-/// (where n, shown in f's forks folder with its old title, is left as
-/// the graph has it).
+/// nothing is refused as stale, as the server drew it and as drawn with
+/// the placeholder (where n, shown in f's forks folder with its old
+/// title, is left as the graph has it).
 #[test]
 fn a_stale_view_of_a_following_fork_saves_and_keeps_it_following () -> TestResult {
-  for shows_the_original in [false, true] {
+  for with_the_placeholder in [false, true] {
     let mut f : Fixture = save_fixture ("followed-text-stale") ?;
     let mut connection : ViewsState = new_connection ();
     let drawn : String = open_view (&mut f, &mut connection, "k", "k");
-    let (title, body) : (Option<&str>, &[&str]) =
-      if shows_the_original { (Some ("The original title"), &["The original body."]) }
-      else { (None, &[]) };
-    let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+    let baseline : String =
+      as_drawn_or_with_the_placeholder (&drawn, "f", with_the_placeholder);
     retitle_elsewhere (&mut f, "n", "A retitled original");
     let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
-    let buffer : String = with_headline_of (&drawn, "f", title, body, &[&child]);
+    let buffer : String = with_headline_of (&baseline, "f", None, &[], &[&child]);
     let result : String = save (&mut f, &mut connection, "k", &buffer, Some (&baseline));
     assert! ( saved (&result), "{}", result );
     let f_file : String = file_text (&f, "main", "f");
@@ -661,18 +715,18 @@ fn a_stale_view_of_a_following_fork_saves_and_keeps_it_following () -> TestResul
 /// The foreign following fork r, drawn as a forker as such in o's
 /// forks folder, whose original o changed after the view was drawn: the
 /// save of that view is not refused by the text claims, which accept
-/// what was drawn, as drawn now and as views will draw it.
+/// what was drawn, as the server drew it and as drawn with the
+/// placeholder.
 #[test]
 fn a_foreign_following_forks_text_claim_accepts_what_was_drawn () -> TestResult {
-  for shows_the_original in [false, true] {
+  for with_the_placeholder in [false, true] {
     let mut f : Fixture = save_fixture ("followed-text-claims") ?;
     let mut connection : ViewsState = new_connection ();
     let drawn : String = open_view (&mut f, &mut connection, "o", "o");
     assert! ( headline_of (&drawn, "r") . contains ("noClaim"), "{}", drawn );
+    assert! ( headline_of (&drawn, "r") . ends_with ("An owned original"), "{}", drawn );
     let view : String =
-      if shows_the_original {
-        with_headline_of (&drawn, "r", Some ("An owned original"), &["An owned body."], &[]) }
-      else { drawn . clone () };
+      as_drawn_or_with_the_placeholder (&drawn, "r", with_the_placeholder);
     retitle_elsewhere (&mut f, "o", "A retitled original");
     let result : String = save (&mut f, &mut connection, "o", &view, Some (&view));
     assert! ( saved (&result), "{}", result );
@@ -711,23 +765,22 @@ fn under_a_restriction_keeping_out_the_original_the_placeholder_stays_followed (
 /// The following fork f pasted into m's forks folder by its extra ID
 /// f2, with a child placed under it, saved through the save handler:
 /// the save succeeds, and f's file gains the child and holds no title,
-/// as drawn now and as views will draw it. (The handler's parse
-/// resolves f2 to f, 'replace_gnid_with_pid', so the buffer's entry is
-/// f's own and nothing is seeded from the graph; the next test reaches
-/// the seeding through a parse that keeps IDs as written.)
+/// as the server drew it and as drawn with the placeholder. (The
+/// handler's parse resolves f2 to f, 'replace_gnid_with_pid', so the
+/// buffer's entry is f's own and nothing is seeded from the graph; the
+/// next test reaches the seeding through a parse that keeps IDs as
+/// written.)
 #[test]
 fn a_following_fork_pasted_by_an_extra_id_saves_following () -> TestResult {
-  for shows_the_original in [false, true] {
+  for with_the_placeholder in [false, true] {
     let mut f : Fixture = save_fixture ("followed-text-extra-id") ?;
     let mut connection : ViewsState = new_connection ();
     let drawn : String = open_view (&mut f, &mut connection, "m", "m");
-    let (title, body) : (Option<&str>, &[&str]) =
-      if shows_the_original { (Some ("The original title"), &["The original body."]) }
-      else { (None, &[]) };
-    let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+    let baseline : String =
+      as_drawn_or_with_the_placeholder (&drawn, "f", with_the_placeholder);
     let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
     let buffer : String =
-      with_headline_of (&drawn, "f", title, body, &[&child])
+      with_headline_of (&baseline, "f", None, &[], &[&child])
       . replacen ("(gnid f)", "(gnid f2)", 1);
     assert! ( buffer . contains ("(gnid f2)") );
     let result : String = save (&mut f, &mut connection, "m", &buffer, Some (&baseline));
@@ -753,12 +806,10 @@ fn a_save_seeded_beside_a_buffer_save_of_the_same_pid_stays_following () -> Test
   let mut f : Fixture = save_fixture ("followed-text-seeded") ?;
   let mut connection : ViewsState = new_connection ();
   let drawn : String = open_view (&mut f, &mut connection, "m", "m");
-  let (title, body) : (Option<&str>, &[&str]) =
-    (Some ("The original title"), &["The original body."]);
-  let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+  let baseline : String = drawn . clone ();
   let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
   let buffer : String =
-    with_headline_of (&drawn, "f", title, body, &[&child])
+    with_headline_of (&drawn, "f", None, &[], &[&child])
     . replacen ("(gnid f)", "(gnid f2)", 1);
   let nodes : Vec<Graphnode> = read_all_skg_files_from_skgrepos (&f . config) ?;
   let graph : InRustGraph = InRustGraph::from_graphnodes (&nodes);
@@ -785,4 +836,338 @@ fn a_save_seeded_beside_a_buffer_save_of_the_same_pid_stays_following () -> Test
   assert! ( f_file . starts_with ("follows:\n- title\n- body\npid: f\n")
             && ! f_file . contains ("title:") && f_file . contains ("contains:"),
             "{}", f_file );
+  Ok (( )) }
+
+//
+// How views draw a following note
+//
+// The fixture 'tests/followed_text/views/fixtures' has the owned
+// skgrepos main and, more private, private. In main: an original n; f,
+// which follows n's title and body; k, containing f; q, which follows
+// p (in private); kq, containing q; d, which follows both, whose
+// 'forks' lists p first (a record in its section in private) and then
+// n (in its home), and kd, containing d; s, whose title sits in its
+// section in private, below its home (overPrivateText); fs, which
+// follows s and has the alias "forked alias words"; kfs, containing
+// fs; o, an ordinary fork of n that keeps its title and body, and ko,
+// containing o.
+//
+
+const VIEW_FIXTURES : &str = "tests/followed_text/views/fixtures";
+
+/// A copy of the views fixture, its search index holding every note,
+/// drawing at most 'initial_node_limit' editable occurrences in a new
+/// view: past that, a note is drawn write-protected, without the
+/// folders an editable occurrence shows (its forks folder among them).
+fn views_fixture (
+  name               : &str,
+  initial_node_limit : usize,
+) -> Result<Fixture, Box<dyn Error>> {
+  let f : Fixture = fixture_from (VIEW_FIXTURES, name, &["main", "private"]) ?;
+  let config : SkgConfig = SkgConfig { initial_node_limit, .. f . config };
+  let nodes : Vec<Graphnode> = read_all_skg_files_from_skgrepos (&config) ?;
+  let (tantivy, _) : (TantivyIndex, usize) =
+    wipe_then_init_tantivy_db (&nodes, &config . tantivy_folder) ?;
+  let env : SkgEnv = skg_env_from_parts (
+    &config, &tantivy, &graph_handle_from_config (&config) ?);
+  Ok ( Fixture { dir : f . dir, config, env } ) }
+
+/// The skgrepo restriction that shows main only.
+fn main_only (
+  f : &Fixture,
+) -> SkgrepoRestriction {
+  SkgrepoRestriction::named (&f . config, SkgrepoName::from ("main"))
+    . expect ("main is configured") }
+
+/// The one message answering a content view of 'gnid' as 'view_id',
+/// requested under 'restriction', approving the text of 'approved'.
+fn view_response_under (
+  f           : &Fixture,
+  views_state : &mut ViewsState,
+  gnid        : &str,
+  view_id     : &str,
+  restriction : &SkgrepoRestriction,
+  approved    : &[&str],
+) -> String {
+  let approval : String =
+    if approved . is_empty () { String::new () }
+    else { format! ( " (approved-overPrivateText-pids {})",
+                     approved . iter () . map ( |pid| format! ("\"{}\"", pid) )
+                     . collect::<Vec<String>> () . join (" ") ) };
+  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  handle_single_root_view_request (
+    &mut stream,
+    &format! ( "((request . \"single root content view\") (id . \"{}\") (view-id . \"{}\"){})",
+               gnid, view_id, approval ),
+    &f . env, views_state, restriction );
+  drop (stream);
+  read_all_lp_messages (&mut BufReader::new (read_end))
+    . pop () . expect ("a response") }
+
+/// The content of a content view's response.
+fn content_of_view (
+  response : &str,
+) -> String {
+  extract_string_field_from_sexp (response, "content")
+    . unwrap_or_else ( || panic! ( "no content in:\n{}", response )) }
+
+/// The lines of the headline of 'pid' in 'view' and its body, up to
+/// the next headline.
+fn headline_and_body_of (
+  view : &str,
+  pid  : &str,
+) -> Vec<String> {
+  let marker : String = format! ("(gnid {})", pid);
+  let mut lines : Vec<String> = Vec::new ();
+  let mut in_it : bool = false;
+  for line in view . lines () {
+    if line . starts_with ('*') {
+      if in_it { break; }
+      in_it = line . contains (&marker); }
+    if in_it { lines . push ( line . to_string () ); }}
+  assert! ( ! lines . is_empty (), "no headline of {} in:\n{}", pid, view );
+  lines }
+
+/// A view of k shows its following fork f with n's title and body, and
+/// the view fact '(followed title body)'; saved unchanged, it writes
+/// nothing.
+#[test]
+fn a_view_draws_a_following_fork_with_the_text_it_reads_as () -> TestResult {
+  let mut f : Fixture = views_fixture ("followed-text-view", 100) ?;
+  let mut connection : ViewsState = new_connection ();
+  let drawn : String = open_view (&mut f, &mut connection, "k", "k");
+  let fork : Vec<String> = headline_and_body_of (&drawn, "f");
+  assert! ( fork [0] . ends_with (") The original title")
+            && fork [0] . contains ("(followed title body)")
+            && ! fork [0] . contains ("unreachable"), "{}", drawn );
+  assert_eq! ( fork [1 ..], [ "The original body." . to_string () ], "{}", drawn );
+  let files_before : BTreeMap<String, String> = skg_files ( &f . dir . path () . join ("main") ) ?;
+  let result : String = save (&mut f, &mut connection, "k", &drawn, Some (&drawn));
+  assert! ( saved (&result), "{}", result );
+  assert_eq! ( skg_files ( &f . dir . path () . join ("main") ) ?, files_before );
+  Ok (( )) }
+
+/// Under a skgrepo restriction keeping out q's original p, homed in
+/// private, a view of kq shows q with the unreachable-text
+/// placeholder, no body, and 'unreachable'; with no restriction, p's
+/// text.
+#[test]
+fn a_view_under_a_restriction_keeping_out_the_original_shows_the_placeholder () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-view-restricted", 100) ?;
+  let restricted : String = content_of_view ( &view_response_under (
+    &f, &mut new_connection (), "kq", "kq", &main_only (&f), &[] ));
+  let fork : Vec<String> = headline_and_body_of (&restricted, "q");
+  assert! ( fork [0] . ends_with ( &format! (") {}", UNREACHABLE_FOLLOWED_TITLE ))
+            && fork [0] . contains ("(followed title body unreachable)"), "{}", restricted );
+  assert_eq! ( fork . len (), 1, "no body: {}", restricted );
+  assert! ( ! restricted . contains ("A private"), "{}", restricted );
+  let unrestricted : String = content_of_view ( &view_response_under (
+    &f, &mut new_connection (), "kq", "kq",
+    &SkgrepoRestriction::unrestricted (&f . config), &[] ));
+  let fork : Vec<String> = headline_and_body_of (&unrestricted, "q");
+  assert! ( fork [0] . ends_with (") A private original")
+            && fork [0] . contains ("(followed title body)"), "{}", unrestricted );
+  assert_eq! ( fork [1 ..], [ "A private body." . to_string () ] );
+  Ok (( )) }
+
+/// d's first forkee is p, recorded in d's section in private; then n.
+/// Under a restriction keeping out that record, a view of kd shows d
+/// with the text of the next visible forkee, n; with no restriction,
+/// p's.
+#[test]
+fn a_view_reads_through_the_next_visible_forkee_where_the_first_record_is_kept_out () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-view-next-forkee", 100) ?;
+  let restricted : String = content_of_view ( &view_response_under (
+    &f, &mut new_connection (), "kd", "kd", &main_only (&f), &[] ));
+  let fork : Vec<String> = headline_and_body_of (&restricted, "d");
+  assert! ( fork [0] . ends_with (") The original title")
+            && fork [0] . contains ("(followed title body)"), "{}", restricted );
+  assert_eq! ( fork [1 ..], [ "The original body." . to_string () ] );
+  let unrestricted : String = content_of_view ( &view_response_under (
+    &f, &mut new_connection (), "kd", "kd",
+    &SkgrepoRestriction::unrestricted (&f . config), &[] ));
+  assert! ( headline_and_body_of (&unrestricted, "d") [0] . ends_with (") A private original"),
+            "{}", unrestricted );
+  Ok (( )) }
+
+/// fs follows s, whose title sits below its home (overPrivateText).
+/// Under a restriction that shows s's home: a view of kfs, which draws
+/// fs write-protected (so neither its forks folder nor s), is
+/// challenged, the challenge naming s, and is drawn, showing s's title
+/// on fs, once s is approved; so is a view of fs itself.
+#[test]
+fn a_view_of_a_fork_reading_overPrivateText_is_challenged () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-release-view", 1) ?;
+  let main : SkgrepoRestriction = main_only (&f);
+  for (root, view_id) in [ ("kfs", "kfs"), ("fs", "fs") ] {
+    let challenged : String =
+      view_response_under (&f, &mut new_connection (), root, view_id, &main, &[]);
+    assert! ( challenged . contains ("overPrivateText-telescope-confirmation")
+              && challenged . contains ("(pids (s))")
+              && ! challenged . contains ("A secret title"), "{}", challenged );
+    let approved : String = content_of_view ( &view_response_under (
+      &f, &mut new_connection (), root, view_id, &main, &["s"] ));
+    assert! ( headline_and_body_of (&approved, "fs") [0] . ends_with (") A secret title"),
+              "{}", approved ); }
+  Ok (( )) }
+
+/// The one message answering a text search for 'terms' under
+/// 'restriction', with the choice 'choice' about overPrivateText
+/// telescopes if given.
+fn search_response_under (
+  f           : &Fixture,
+  terms       : &str,
+  restriction : &SkgrepoRestriction,
+  choice      : Option<&str>,
+) -> String {
+  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  handle_text_search_request (
+    &mut stream,
+    &format! ( "((request . \"text search\") (terms . \"{}\") (regex . \"false\") (body . \"false\") (operators . \"false\"){})",
+               terms,
+               choice . map ( |choice| format! (" (overPrivateText-telescopes . \"{}\")", choice) )
+               . unwrap_or_default () ),
+    &f . env, &mut new_connection (), restriction );
+  drop (stream);
+  read_all_lp_messages (&mut BufReader::new (read_end))
+    . pop () . expect ("a response") }
+
+/// A search finding fs (by its alias) under a restriction that shows
+/// s's home: with the exclusion choice, fs, which reads s's title, is
+/// entombed as s is, and s's title appears nowhere; with the include
+/// choice, fs is drawn, unchallenged, with s's title.
+#[test]
+fn a_search_excludes_or_includes_a_fork_reading_overPrivateText () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-release-search", 100) ?;
+  let main : SkgrepoRestriction = main_only (&f);
+  let unchosen : String = search_response_under (&f, "forked alias", &main, None);
+  assert! ( unchosen . contains ("overPrivateText-telescope-confirmation"), "{}", unchosen );
+  let excluded : String = search_response_under (&f, "forked alias", &main, Some ("exclude"));
+  assert! ( excluded . starts_with ("((response-type search-results)"), "{}", excluded );
+  assert! ( ! excluded . contains ("(gnid fs)") && ! excluded . contains ("A secret title"),
+            "{}", excluded );
+  let included : String = search_response_under (&f, "forked alias", &main, Some ("include"));
+  assert! ( included . starts_with ("((response-type search-results)"), "{}", included );
+  let content : String = extract_string_field_from_sexp (&included, "content")
+    . expect ("a search buffer");
+  assert! ( headline_and_body_of (&content, "fs") [0] . ends_with (") A secret title"),
+            "{}", content );
+  Ok (( )) }
+
+/// The answer to "titles by ids" for 'gnids' under 'restriction',
+/// approving the text of 'approved'.
+fn titles_response_under (
+  f           : &Fixture,
+  gnids       : &[&str],
+  restriction : &SkgrepoRestriction,
+  approved    : &[&str],
+) -> String {
+  let quoted = |pids : &[&str]| -> String {
+    pids . iter () . map ( |pid| format! ("\"{}\"", pid) )
+      . collect::<Vec<String>> () . join (" ") };
+  let request : String = format! (
+    "((request . \"titles by ids\") (ids {}){})",
+    quoted (gnids),
+    if approved . is_empty () { String::new () }
+    else { format! (" (approved-overPrivateText-pids {})", quoted (approved)) } );
+  let runtime = f . env . runtime_snapshot ();
+  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  handle_titles_by_gnids_request_with_skgrepo_set (
+    &mut stream, &request, &runtime . tantivy_index, &f . config, restriction,
+    &runtime . graph );
+  drop (stream);
+  read_all_lp_messages (&mut BufReader::new (read_end))
+    . pop () . expect ("a response") }
+
+/// "Titles by ids" for fs, under a restriction that shows s's home, is
+/// challenged, naming s; approved, it answers with s's title.
+#[test]
+fn titles_by_ids_for_a_fork_reading_overPrivateText_is_challenged () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-release-titles", 100) ?;
+  let main : SkgrepoRestriction = main_only (&f);
+  let challenged : String = titles_response_under (&f, &["fs"], &main, &[]);
+  assert! ( challenged . contains ("overPrivateText-telescope-confirmation")
+            && challenged . contains ("(pids (s))")
+            && ! challenged . contains ("A secret title"), "{}", challenged );
+  let approved : String = titles_response_under (&f, &["fs"], &main, &["s"]);
+  assert! ( approved . contains ("(\"fs\" . \"A secret title\")"), "{}", approved );
+  Ok (( )) }
+
+/// "Titles by ids": a following fork's title is what it reads as, its
+/// original's; under a restriction keeping out the original, the
+/// unreachable-text placeholder. A note that follows nothing has its
+/// own title.
+#[test]
+fn titles_by_ids_read_a_followed_title_through_the_fork_chain () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-titles", 100) ?;
+  let unrestricted : String = titles_response_under (
+    &f, &["f", "q", "o"], &SkgrepoRestriction::unrestricted (&f . config), &[] );
+  for pair in [ "(\"f\" . \"The original title\")",
+                "(\"q\" . \"A private original\")",
+                "(\"o\" . \"An ordinary fork\")" ] {
+    assert! ( unrestricted . contains (pair), "{}: {}", pair, unrestricted ); }
+  let restricted : String = titles_response_under (&f, &["q"], &main_only (&f), &[]);
+  assert! ( restricted . contains (
+              &format! ("(\"q\" . \"{}\")", UNREACHABLE_FOLLOWED_TITLE )),
+            "{}", restricted );
+  Ok (( )) }
+
+/// A pull (a file another writer changed, reloaded by the repo
+/// watcher) retitles n. The open view rooted at the following fork f,
+/// and the open view of k, which draws f write-protected and so shows
+/// neither its forks folder nor n, are named for a rerender, and the
+/// rerender shows n's new title on f; the open view of ko, which draws
+/// the ordinary fork o likewise, is not.
+#[test]
+fn a_pull_redraws_the_views_of_following_forks_only () -> TestResult {
+  let mut f : Fixture = views_fixture ("followed-text-pull", 1) ?;
+  let _watcher : RepoWatcherHandle = start_repo_watcher (f . env . clone ()) ?;
+  sleep ( Duration::from_millis (100) ); // the watcher thread starts watching
+  let mut connection : ViewsState = new_connection ();
+  for (root, view_id) in [ ("f", "f-view"), ("k", "k-view"), ("ko", "ko-view") ] {
+    open_view (&mut f, &mut connection, root, view_id); }
+  let mut notices : Receiver<Arc<RepoChangeNotice>> =
+    f . env . runtime . subscribe_to_repo_change_notices ();
+  fs::write ( f . dir . path () . join ("main/n.skg"),
+              "title: A retitled original\npid: n\nbody: |2-\n  The original body.\n" ) ?;
+  { let started : Instant = Instant::now ();
+    while f . env . runtime_snapshot () . graph . get (&ID::from ("n"))
+            . is_some_and ( |n| n . title != "A retitled original" ) {
+      assert! ( started . elapsed () < Duration::from_secs (15), "n was not reloaded" );
+      sleep ( Duration::from_millis (20) ); }}
+  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  deliver_repo_change_notices (
+    &mut stream, &mut notices, &mut connection,
+    &SkgrepoRestriction::unrestricted (&f . config) );
+  drop (stream);
+  let told : Vec<String> = read_all_lp_messages (&mut BufReader::new (read_end));
+  assert_eq! ( told . len (), 1, "{:?}", told );
+  assert! ( told [0] . contains ("(view-ids (f-view k-view))"), "{}", told [0] );
+  let rerendered : Vec<String> = rerender_all_views (&f, &mut connection);
+  let k_rerendered : &String = rerendered . iter ()
+    . find ( |message| message . contains ("k-view") )
+    . expect ("a rerender of k-view");
+  assert! ( k_rerendered . contains ("A retitled original"), "{}", k_rerendered );
+  Ok (( )) }
+
+/// A search hit that matched only an alias of a note that follows
+/// nothing, o, shows as its root title what it shows without
+/// 'follows': its node's title (the refresh titles every hit from the
+/// graph, 'point_occurrence_at', as 'tests/search_buffer.rs' pins). A
+/// hit on fs, which follows its title, found by its alias, shows the
+/// title it reads as.
+#[test]
+fn a_search_hit_found_by_an_alias_shows_the_title_it_reads_as () -> TestResult {
+  let f : Fixture = views_fixture ("followed-text-search-titles", 100) ?;
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
+  let search_buffer = |terms : &str| -> String {
+    extract_string_field_from_sexp (
+      &search_response_under (&f, terms, &unrestricted, None), "content")
+      . expect ("a search buffer") };
+  let ordinary : String = search_buffer ("ordinary alias");
+  assert! ( headline_and_body_of (&ordinary, "o") [0] . ends_with (") An ordinary fork"),
+            "{}", ordinary );
+  let following : String = search_buffer ("forked alias");
+  assert! ( headline_and_body_of (&following, "fs") [0] . ends_with (") A secret title"),
+            "{}", following );
   Ok (( )) }

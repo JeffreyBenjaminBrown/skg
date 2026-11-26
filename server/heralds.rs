@@ -613,7 +613,17 @@ pub fn herald_rule_table () -> HeraldRule {
           // when unverified; the form itself shows nothing.
           vac ("attribution"),
           crule ("repoBoundary", vec! [ any (vec! [ s ("⌂"), RuleChild::It ]) ]),
-          leaf ("repoBoundary", "⌂") ]),
+          leaf ("repoBoundary", "⌂"),
+          // Beside it: the node follows its forkee's title or body
+          // (or both), and shows the text it reads through its fork
+          // chain, "≡"; "≡?" where that text is unreachable here, so
+          // it shows the unreachable-text placeholder or no body. The
+          // prefix "≡" stands alone unless 'unreachable' adds its "?".
+          crule ("followed", vec! [
+            s ("≡"),
+            vac ("title"),
+            vac ("body"),
+            rule ("unreachable", vec! [ s ("?") ]) ]) ]),
         rule ("diff", vec! [
           // The skgrepo-changes buffer of the diff view: the
           // node's home skgrepo move, "-OLD +NEW", then "Δ⌂=a" when its

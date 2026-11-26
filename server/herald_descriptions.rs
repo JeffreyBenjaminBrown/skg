@@ -168,6 +168,7 @@ fn sentences_for_path (
     "view/cycle" => one ( "⟳: it repeats a note above it in this view, so its \
                            content is not drawn again here." . to_string () ),
     "view/repoBoundary" => one ( home_skgrepo_sentence (context) ),
+    "view/followed" => one ( followed_sentence (&words) ),
     // Read by the home skgrepo and relationship sentences.
     "view/attribution" | "view/birth" => Some ( vec! [] ),
     "view/rels" => Some ( relationship_sentences (values, context) ),
@@ -378,6 +379,30 @@ fn home_skgrepo_sentence (
                 if *unverified {
                   ", though no loaded skgrepo is known to be the one it records"
                 } else { "" } ) }}}
+
+/// The sentence of '(view (followed [title] [body] [unreachable]))':
+/// which fields the note follows, and whether their text can be read
+/// here.
+fn followed_sentence (
+  words : &[String],
+) -> String {
+  let has = |word : &str| -> bool { words . iter () . any ( |w| w == word ) };
+  let fields : &str = match ( has ("title"), has ("body") ) {
+    (true,  true)  => "title and body",
+    (true,  false) => "title",
+    (false, true)  => "body",
+    (false, false) => "text", };
+  if has ("unreachable") {
+    format! ( "≡?: it follows its forkee's {0}, storing no copy, \
+               but the note it reads them from cannot be read here (not \
+               loaded, deleted, a loop, or kept out by the skgrepo \
+               restriction), so it shows the unreachable-text placeholder \
+               where it follows the title, and no body where it follows the \
+               body.", fields )
+  } else {
+    format! ( "≡: it follows its forkee's {0}, storing no copy, \
+               so it shows that note's {0} as that note has it now; editing \
+               it here makes the note keep the edited text.", fields ) }}
 
 /// The label the heralds show for the skgrepo REPO: its
 /// 'herald_label', or REPO when the config lacks it.

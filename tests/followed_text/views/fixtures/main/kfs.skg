@@ -1,0 +1,4 @@
+title: A container of fs
+pid: kfs
+contains:
+- fs

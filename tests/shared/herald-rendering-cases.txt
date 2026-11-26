@@ -288,6 +288,18 @@
 (skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution oldname unverified) repoBoundary))
 ---- text: ⌂:<public/oldname?>
 ---- styles: normal*19
+==== node: a following fork shows "≡" beside its home herald
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (followed title body)))
+---- text: ⌂:public ≡
+---- styles: normal*8 -*1 normal*1
+==== node: a following fork with no home herald shows "≡" alone
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view (followed body)))
+---- text: ≡
+---- styles: normal*1
+==== node: a following fork whose followed text is unreachable shows "≡?"
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (followed title unreachable)))
+---- text: ⌂:public ≡?
+---- styles: normal*8 -*1 normal*2
 ==== node: a strip-attribution request
 (skg node (gnid x) (editRequest stripAttribution))
 ---- text: request:strip attribution

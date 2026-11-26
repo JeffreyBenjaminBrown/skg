@@ -1,0 +1,12 @@
+tantivy_folder = "tantivy"
+port = 1730
+beep_when_server_becomes_available = false
+repo_watch_quiet_ms = 150
+
+[[repos]]
+name = "main"
+path = "main"
+
+[[repos]]
+name = "private"
+path = "private"

@@ -18,7 +18,11 @@ body: |2-
       serving the previous version. A connection is not told of a
       skgrepo its skgrepo restriction keeps out, nor of a problem
       concerning one. The view IDs are the
-      connection's open views that show a node the batch changed, and
+      connection's open views that show a node the batch changed, or a
+      note that follows its forkee's title or body and whose fork chain,
+      under no skgrepo restriction, passes through such a node, before
+      the batch or after it ('docs/forks.org', "A fork that has not
+      changed its text"; no other mirror of a changed node counts), and
       every buffer of the diff view it holds; every open view, with a
       warning saying so, when the connection fell too far behind to
       hear every batch. No message is sent when there is nothing to
