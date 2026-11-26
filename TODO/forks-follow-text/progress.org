@@ -573,3 +573,13 @@ in the live graph and reads through, from slice 3).
   "otherChanges" beside its old text; the tests pin that.
 - The export reads followed text from the nodes it was given, so a
   fork made by slice 5 exports correctly with no change there.
+** Orchestrator's notes after slice 4
+2026-11-26T13:48:23Z. Read the report and the diffstat of 8e07182df.
+Slices 1 to 4 are DONE. No file in real data lists 'follows', and
+nothing writes one yet. The run stops here: slice 5 makes new forks
+follow, and it and slice 7 hold the two questions that are Jeff's
+(Q2, Q3). It resumes when he has answered or said to go on.
+Left open by slice 4, outside its text: "titles by ids" names a
+following fork that the git diff shows deleted by the
+unreachable-text placeholder. It goes into slice 5's brief as a
+thing to weigh, not as a correction.
