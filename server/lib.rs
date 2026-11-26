@@ -35,6 +35,9 @@
 //! - 'receipt': a read receipt.
 //! - 'fork_empty': an empty fork, which takes nothing of its original's content.
 //! - 'attribution': what a fork records of its original.
+//! - 'followed_text': what a note that follows its forkee's title or
+//!   body reads as, and the save's step that keeps such a field
+//!   followed or makes it kept.
 //! - 'delete_references_to_absent_node': removing links to an ID no
 //!   node answers to.
 //!
@@ -59,6 +62,7 @@ pub mod consts;
 pub mod prominence;
 pub mod receipt;
 pub mod fork_empty;
+pub mod followed_text;
 pub mod delete_references_to_absent_node;
 pub mod dbs;
 pub mod diff_view;

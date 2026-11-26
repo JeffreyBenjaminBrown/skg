@@ -55,6 +55,8 @@ impl NodeInstructions_with_Repomoves {
       self . skgrepo_moves . push (sm); }}
 }
 
+/// One instruction per nodeIntent, in the nodeIntents' order (the
+/// followed-text step relies on it), with the home skgrepo moves.
 pub fn build_diskSupplemented_nodeInstructions (
   intents                : Vec<NodeIntent>,
   graph                  : &InRustGraph,
@@ -680,11 +682,15 @@ pub fn detect_skgrepo_move (
         disk_skgrepo . clone(),
         buffer_skgrepo . clone() )) ) }}
 
-/// Fill buffer fields that the buffer left unspecified.
+/// Fill buffer fields that the buffer left unspecified. Which fields
+/// the note follows a buffer never says, so they always come from
+/// disk; the followed-text step then settles them
+/// ('settle_followed_fields').
 pub fn supplement_unspecified_fields_from_disk (
   mut from_buffer : Graphnode,
   disk_node       : &Graphnode,
 ) -> Graphnode {
+  from_buffer . followed_fields = disk_node . followed_fields;
   if from_buffer . aliases . is_unspecified() {
     from_buffer . aliases = disk_node . aliases . clone(); }
   if from_buffer . forks . is_unspecified() {

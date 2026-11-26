@@ -1057,7 +1057,7 @@ placeholder*.
 Size: about 25 files, most of them one-line literals; risk medium (load
 and write of every node).
 
-** TODO Slice 2: 'text_of_note_under', and the save that keeps a field followed
+** DONE Slice 2: 'text_of_note_under', and the save that keeps a field followed
 What a user could see change, the exact condition: none, unless a file
 lists 'follows'. For a note that follows no field, 'text_of_note_under'
 returns its stored text (rule 1), the step does nothing, and

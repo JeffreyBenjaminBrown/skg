@@ -1,0 +1,13 @@
+title: A fork that has not changed its text
+pid: dd82804d-5052-4be5-b32e-be14970a2c1f
+body: |2-
+  A note can follow its forkee's title, its body, or both
+  ([[id:d5c0a61c-878d-46cf-8ad7-5d56827d44a1][the glossary]], "follows,
+  followed field, following fork, kept, unreachable-text placeholder"):
+  its file stores no text for a field it follows, and the field reads as
+  its first forkee's, whatever that note says now. The fork operation
+  does not make such a fork; a file lists =follows= only where someone
+  wrote it.
+contains:
+- 60dd5054-112f-4386-9dc0-479ee5da3050
+- 7278a74e-f512-4b99-95c9-bd80bea22cc7

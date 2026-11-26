@@ -32,6 +32,7 @@ use crate::dbs::in_rust_graph::{
   InRustGraph, InRustGraphHandle,
   in_rust_graph_coherent_with_nodeInstructions_in, new_handle };
 use crate::dbs::node_lookup::graphnode_from_graph;
+use crate::followed_text::title_of_note_under;
 use crate::from_text
   ::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;
 use crate::from_text::strandeds::{
@@ -432,7 +433,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     hide_report }
     = save_plan;
   error_if_buffer_writes_stale_graphnodes (
-    &runtime . graph, &baseline . writes, &viewforest,
+    &runtime . graph, skgrepo_restriction, &baseline . writes, &viewforest,
     &nonmerge_nodeInstructions, &fork_specs, &parse_warnings ) ?;
   error_unless_unrestricted_for_restore_and_processed_requests (
     &viewforest, skgrepo_restriction, &parse_warnings ) ?;
@@ -578,7 +579,8 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
         parse_warnings, response . warnings, strandeds_warnings,
         &unedited_stale_graphnodes, restore_warnings, processed_warnings,
         post_skgsave_commit_hiddenoutside_warnings (
-          &swapped_in . graph, &post_skgsave_commit_notice_candidates ));
+          &swapped_in . graph, skgrepo_restriction,
+          &post_skgsave_commit_notice_candidates ));
     response . hides = hide_report;
     Ok (response) } }
 
@@ -603,6 +605,7 @@ fn error_unless_unheld_buffer_leaves_room_past_its_viewnode_ids (
 /// rendered refuses the whole save, before any confirmation is asked.
 fn error_if_buffer_writes_stale_graphnodes (
   graph                     : &InRustGraph,
+  skgrepo_restriction       : &SkgrepoRestriction,
   baseline_writes           : &BTreeMap<ID, Graphnode>,
   viewforest                : &ViewForest,
   nonmerge_nodeInstructions : &[NodeInstruction],
@@ -611,7 +614,7 @@ fn error_if_buffer_writes_stale_graphnodes (
 ) -> Result<(), Box<dyn Error>> {
   let stale_errors : Vec<BufferValidationError> =
     stale_write_errors (
-      graph, baseline_writes, viewforest,
+      graph, skgrepo_restriction, baseline_writes, viewforest,
       nonmerge_nodeInstructions, fork_specs );
   if ! stale_errors . is_empty () {
     return Err ( refusal_with_parse_warnings (stale_errors, parse_warnings) ); }
@@ -873,15 +876,17 @@ fn skgrepos_in_config_order (
 /// intentionally downstream of graph/filesystem mutation: failure and every
 /// confirmation return leave the candidate silent.
 fn post_skgsave_commit_hiddenoutside_warnings (
-  graph      : &InRustGraph,
-  candidates : &[PostSkgsaveCommitNoticeCandidate],
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction, // the save's: each node is named by the title it reads as under it
+  candidates  : &[PostSkgsaveCommitNoticeCandidate],
 ) -> Vec<String> {
   let key = |gnid : &ID| -> ID {
     graph . pid_else_raw_id (gnid) };
   let label = |gnid : &ID| -> String {
-    match graphnode_from_graph (graph, gnid) {
-      Some (node) => format! ("{} ({})", node . title, node . pid),
-      None => gnid . to_string (), } };
+    match ( graph . pid_of (gnid),
+            title_of_note_under (graph, gnid, Some (restriction)) ) {
+      ( Some (pid), Some (title) ) => format! ("{} ({})", title, pid),
+      _ => gnid . to_string (), } };
   let mut warnings : Vec<String> = Vec::new ();
   for candidate in candidates {
     let PostSkgsaveCommitNoticeCandidate::HiddenOutsideAdded {

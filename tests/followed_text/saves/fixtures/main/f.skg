@@ -1,0 +1,8 @@
+follows:
+- title
+- body
+pid: f
+extra_ids:
+- f2
+forks:
+- n

@@ -1,0 +1,19 @@
+title: What a following fork reads as
+pid: 60dd5054-112f-4386-9dc0-479ee5da3050
+body: |2-
+  A followed field reads as the note's first forkee reads it: the first
+  member of its =forks= list whose record the skgrepo restriction shows.
+  That forkee may follow the field too, and so on to the end of the fork
+  chain: if =D= follows =C=, which follows =N=, =D= reads as =N= until
+  =C= keeps the field, and from then on as =C=. The text is
+  /unreachable/ when there is no such record, when the record names no
+  note, when the skgrepo restriction keeps that note out, or when the
+  fork chain comes back to a note it passed (two notes that follow each
+  other); an unreachable forkee is never skipped for the next one. An
+  unreachable title reads as the unreachable-text placeholder, an
+  unreachable body as no body. ('text_of_note_under' in
+  =server/followed_text.rs=.)
+
+  Views draw a followed title as the unreachable-text placeholder and a
+  followed body as none. The save's messages name a note by what it
+  reads as under the connection's skgrepo restriction.

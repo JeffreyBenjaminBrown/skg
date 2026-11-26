@@ -123,3 +123,151 @@ reaches a test from 'save_from_a_new_connection' as an 'Err' holding
 the 'SaveError'; the search index stores a followed title as an
 empty string. Jeff has not answered Q2 and Q3; slices 2 to 4 do not
 depend on them.
+** Slice 2
+Launched 2026-11-26T12:13:20Z; reported 2026-11-26T12:40:50Z (both
+'date -u'). Headline DONE.
+*** Commits
+- One commit, "forks-follow-text plan 1 slice 2: 'text_of_note_under',
+  and the save that keeps a field followed": the code, its tests, the
+  docs (notes and exports), this record and the DONE flip. Its hash is
+  in the run's report (a rebase at landing changes it).
+*** Suites
+- Narrow: 'followed_text::' (20 of 20: the 6 of slice 1 and 14 new);
+  'save_stale_buffers::' and 'members_as_such_and_stale_buffers::'
+  (with followed_text, 54 of 54); the lib unit tests of
+  'write_protected_edits' (12 of 12, one new). Each new save test was
+  checked to fail with the piece it tests taken out (the step run on
+  seeded Saves too; supplementation not copying 'followed_fields'; the
+  rule "B equals D" in the step and in the text claims).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py': PASS.
+- 'bash/all-tests.sh' (which runs the integration suite, 84 tests, as
+  step 3 of the plan's sequence asks): all passed. Nextest 1422 of
+  1422; Emacs unit 588 of 588; Neovim unit 584 passed, 0 failed or
+  errored (50 spec files); team tools (4), AI reader, doctests,
+  generated docs: pass. Rerun at landing.
+- Failures: none, so none to classify.
+*** Deviations from the plan's "how"
+- The step knows the Saves it settles by where each came from, not by
+  pid. 'NodeSaveIntent' carries 'title_and_body_from_the_buffer' (true
+  from lowering, false from 'graph_save_from_graphnode'), read off the
+  nodeIntents just before supplementation, which makes one instruction
+  per nodeIntent in order. Matching the collected entries to Saves by
+  pid, as step 4 says, settles a seeded Save too wherever it shares a
+  pid with a Save from the buffer: an entry keyed by an extra ID
+  canonicalizes to the pid the seeded Save carries. The test
+  'a_save_seeded_beside_a_buffer_save_of_the_same_pid_stays_following'
+  is that case, and fails with pid matching.
+- The end-to-end test through the extra-ID route cannot reach
+  'graph_save_from_graphnode' through the save handler. The handler's
+  parse resolves every occurrence's gnid to its pid
+  ('replace_gnid_with_pid', 'IdResolution::ThroughGraph',
+  'server/from_text/buffer_to_viewnodes/add_missing_info.rs'), so a
+  following fork pasted by its extra ID has an entry under its pid, and
+  nothing is seeded for it. The search for a gesture: every caller of
+  the seeding ('set_contains_of_member_as_such', 'add_forkee_to_note',
+  'apply_hiderel_delta_to_hider') targets either the note of a forks
+  folder, whose signals exist only when its occurrence is editable and
+  which then emits its own title and body, or an owned member as such,
+  which emits its own too; a foreign target is refused before any
+  seeding. None found. What stands instead: the unit test
+  ('the_step_leaves_a_save_seeded_from_the_graph_followed'); the
+  handler test of the paste
+  ('a_following_fork_pasted_by_an_extra_id_saves_following': it saves,
+  and f's file holds no title); and an extraction test that parses
+  with the IDs as written ('IdResolution::AsWritten', as the dirty-view
+  scan and some tests do), which does seed a Save of f beside the
+  buffer's Save of f2, and checks the seeded one stays following and
+  writes no title.
+- The loop rule as the model words it: the step settles a forkee
+  before its forker, recursively, and a note it meets while still
+  settling it counts as the graph has it. So of two Saves that follow
+  each other, the one settled first (the forkee reached from the
+  other) reads the other as the graph has it, and the other then reads
+  it as settled. The plan's test sentence "each reads the other as the
+  graph has it" holds for the first only; the test pins the model's
+  version.
+- 'prepared_update.rs:92, 427' (the extra-ID revocation's message)
+  still names the node by its stored title. The skgrepo restriction is
+  not in reach of 'prepare_graph_update', whose other callers (the
+  reload, the import, nodeMerge) have no connection's restriction;
+  for a following fork the stored title is the unreachable-text
+  placeholder, which carries no text, and the message names the pid.
+- Messages switched beyond step 8's list, in files of the slice's code
+  map: 'validate_no_simultaneous_delete_and_nodeMerge' (it gained the
+  restriction) and the flags-surface refusal's recorder title.
+  'UneditedStaleGraphnode' keeps its title as the buffer shows it for a
+  kept title, as before, and takes what the note reads as only for a
+  followed title, so that nothing changes for a note that follows
+  nothing.
+- 'text_of_note_under' takes 'Option<&SkgrepoRestriction>' (None: no
+  restriction, as dredge will want). Beside it: 'title_of_note_under',
+  'title_of_note_under_else_gnid', and 'body_as_a_view_reads_it_back',
+  which 'save_staleness.rs' now uses too.
+- The followed fields of a note that follows nothing are passed over
+  without copying its Save, so the step costs a lookup per Save.
+- Classification of the stored-title hits in the slice's files: text
+  to a client, switched: 'save_staleness.rs' (the unedited stale
+  warning's title, the stale refusal's title and "now" title),
+  'write_protected_edits.rs' (the comparison and both refusals),
+  'hide_report.rs' (the labels), 'save_buffer.rs:883' (the hidden
+  outside warning), 'validate.rs' (the delete-and-merge refusal).
+  Comparison, handled by the step: 'buffernode_differs_from_disknode',
+  'validate_text_claims'. Internal or buffer text, unchanged:
+  'errors_for_reserved_titles' and its fallback name (a kept title),
+  'supplement_from_disk.rs:128' (the buffer's own title), the stale
+  refusal's "then" title (the baseline's copy), 'types/errors.rs'
+  (formatters only; their field comments now say what the titles are).
+  Left to slice 5: the original's title handed to the fork's
+  confirmation buffer ('validate.rs:85', 'from_text.rs:547').
+*** Fixtures changed
+- New: 'tests/followed_text/saves/fixtures' (skgrepos main, private
+  and the foreign theirs: n, f with the extra ID f2, k, m, o, kq, q in
+  main; p in private; r in theirs). It is a folder named 'fixtures', so
+  the idempotence sweep reads it.
+- Expected fixture adaptation: 'a_save_refuses_the_reserved_words_as_a_title'
+  (slice 1's test) sent its following fork f with the unreachable-text
+  placeholder in a buffer with an empty baseline. That is now neither
+  what was drawn nor what f reads as, so f's title becomes kept,
+  holding the reserved words, and is refused beside the headline the
+  test means. The test now shows f with its original's title and body,
+  as views will draw it; its expectation (one refusal) is unchanged.
+  This is the interim behaviour slice 1's report foresaw.
+*** Names removed or changed
+None removed or renamed. Changed signatures:
+'extract_nonmergeSavePlan_locally_in_graph' (gains
+'baseline_occurrences'), 'validate_text_claims' (gains the restriction
+and the baseline's occurrences), 'without_unedited_stale_saves' and
+'stale_write_errors' (gain the restriction),
+'validate_no_simultaneous_delete_and_nodeMerge' (gains the
+restriction). 'OccurrenceInTheBaseline' gains 'editable' and 'body'.
+'buffernode_differs_from_disknode' compares 'followed_fields', and the
+text of a field only where one side keeps it. New: the module
+'server/followed_text.rs' ('text_of_note_under', 'NoteAsItReads' with
+'pids_read_through', 'FieldAsItReads', 'title_of_note_under',
+'title_of_note_under_else_gnid', 'body_as_a_view_reads_it_back',
+'settle_followed_fields'); 'NodeSaveIntent::title_and_body_from_the_buffer'
+and 'NodeIntent::title_and_body_came_from_the_buffer'.
+*** Left unfinished
+Nothing of slice 2.
+*** For the next slices
+- Slice 5's "becomes followed": 'FollowedTextStep::settle' returns at
+  once for a note the graph has following nothing; that branch goes
+  there, for owned notes.
+- Slice 5: 'build_fork_clone' copies the buffer node, which the step
+  has settled. A foreign following fork whose body is edited and whose
+  title stays followed reaches it with the placeholder as title and no
+  'followed_fields', which the writer refuses with an internal error;
+  reachable only with 'follows' in a foreign file. 'hide_report.rs'
+  names a clone by its title from the plan; a clone that follows its
+  title will need what its original reads as.
+- A buffer saved with an empty baseline (hand-written, as many tests
+  send) that shows a reachable followed field as views draw it now
+  (the placeholder, no body) makes that field kept: a title is then
+  refused as reserved words, but a body silently becomes kept and
+  empty. Every client sends its baseline, so a drawn view always
+  matches D; slice 3, which draws the followed text, makes a view match
+  F as well. Tests of later slices that hand-write buffers of following
+  forks should show the original's text, or send a baseline.
+- Views still draw the placeholder; the step and the text claims accept
+  both what was drawn and what the field reads as, so nothing needs
+  changing in them when slice 3 switches the views.

@@ -146,7 +146,8 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     : ( NonmergeSavePlan, Vec<(ID, ID)> )
     = crate::from_text::local_fieldintent_collection
       ::extract_nonmergeSavePlan_locally_in_graph (
-        &viewforest, graph, config, skgrepo_restriction, is_diff_view )
+        &viewforest, graph, config, skgrepo_restriction, is_diff_view,
+        &baseline . occurrences )
  . map_err (SaveError::DatabaseError) ?;
   let ( nonmerge_plan, unedited_stale_graphnodes )
     : ( NonmergeSavePlan, Vec<UneditedStaleGraphnode> ) =
@@ -155,7 +156,7 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     let (node_instructions, skgrepo_moves, unedited)
       : (Vec<NodeInstruction>, Vec<SkgrepoMove>, Vec<UneditedStaleGraphnode>) =
       without_unedited_stale_saves (
-        graph, &baseline . writes,
+        graph, skgrepo_restriction, &baseline . writes,
         nonmerge_plan . node_instructions, nonmerge_plan . skgrepo_moves );
     ( NonmergeSavePlan { node_instructions, skgrepo_moves, .. nonmerge_plan },
       unedited ) };
@@ -218,7 +219,7 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     &nonmerge_plan . skgrepo_moves, &nodeMerge_pairs )
     . map_err (refusal) ?;
   validate_no_simultaneous_delete_and_nodeMerge (
-    &node_instructions, &nodeMerge_pairs, graph )
+    &node_instructions, &nodeMerge_pairs, graph, skgrepo_restriction )
     . map_err (refusal) ?;
   let fork_specs : Vec<ForkSpec> = {
     // Explicit 'skg-fork-node' gesture: a node carrying ViewRequest::Fork

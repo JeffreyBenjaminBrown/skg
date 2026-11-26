@@ -3,7 +3,14 @@
 // Notes that follow their forkee's title or body
 // ('docs/api-and-formats.org', "The .skg file format"): how their
 // files load, compose and are written back, and the save's refusal of
-// the reserved words, the unreachable-text placeholder's.
+// the reserved words, the unreachable-text placeholder's; what such a
+// note reads as ('text_of_note_under'), and how a save keeps a field
+// followed or makes it kept (the followed-text step,
+// 'server/followed_text.rs'; 'docs/forks.org', "A fork that has not
+// changed its text"). Views draw a followed title as the
+// unreachable-text placeholder until they read through the fork chain,
+// so the save tests send both: the placeholder, as views draw it now,
+// and the original's text, as they will.
 //
 // The fixture 'tests/followed_text/fixtures' holds an original n, a
 // fork f of it that follows its title and body, a fork g that follows
@@ -11,8 +18,25 @@
 // 'holds_and_follows' holds h, whose home lists its title under
 // 'follows' and holds one too, and a following note f with no forkee.
 // 'titleless' holds t, with no title and no 'follows'.
+// 'saves/fixtures' has the owned skgrepos main and, more private,
+// private, and the foreign one theirs. In main: an original n; f,
+// which follows n's title and body and has the extra ID f2; k,
+// containing f; m, forking f; o, an original that theirs' r follows;
+// q, which follows p, in private; kq, containing q.
 
 use skg::consts::UNREACHABLE_FOLLOWED_TITLE;
+use skg::dbs::in_rust_graph::InRustGraph;
+use skg::followed_text::{
+  FieldAsItReads, NoteAsItReads, settle_followed_fields, text_of_note_under};
+use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
+use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
+use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
+use skg::from_text::local_fieldintent_collection::extract_nonmergeSavePlan_locally_in_graph;
+use skg::from_text::local_fieldintent_collection::lower::NodeIntent;
+use skg::from_text::save_staleness::{WhatTheBaselineShows, what_the_baseline_shows};
+use skg::from_text::supplement_from_disk::build_diskSupplemented_nodeInstructions;
+use skg::serve::ViewsState;
+use skg::types::save::{NodeInstruction, SaveNode};
 use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos_collecting_violations;
 use skg::dbs::filesystem::one_node::write_graphnode_telescope;
 use skg::dbs::init::wipe_then_init_tantivy_db;
@@ -29,10 +53,13 @@ use skg::test_utils::{
   save_from_a_new_connection, skgrepos_config_in_order};
 use skg::types::config::SkgConfig;
 use skg::types::errors::{BufferValidationError, SaveError, format_save_error_as_org};
-use skg::types::misc::{ID, SkgrepoName, TantivyIndex};
+use skg::types::misc::{ID, MSV, RelPartner, SkgrepoName, TantivyIndex};
 use skg::types::nodes::complete::{FollowedFields, Graphnode, empty_graphnode};
 
 use crate::git_fixture_helpers::{commit_all, configure_git_user};
+use crate::save_handler_helpers::{
+  Fixture, errors_of, fixture_from, new_connection, open_view, save,
+  save_with_other_views_entries, saved};
 
 use git2::Repository;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -211,7 +238,13 @@ fn search_finds_a_following_fork_by_its_kept_text_only () -> TestResult {
 
 /// A save that would write a note that does not follow its title with
 /// the reserved words, as a new note's title or as an existing note's
-/// new title, is refused, naming the headline, and writes nothing.
+/// new title, is refused, naming the headline, and writes nothing. The
+/// following fork f beside them shows its original's text, which it
+/// reads as, so it stays following and is not refused. (Shown with the
+/// unreachable-text placeholder and no baseline, as a hand-written
+/// buffer is sent, f's title would become kept, holding those words,
+/// and be refused too: they are neither what was drawn nor what it
+/// reads as.)
 #[test]
 fn a_save_refuses_the_reserved_words_as_a_title () -> TestResult {
   run_with_shared_test_stores (
@@ -220,11 +253,11 @@ fn a_save_refuses_the_reserved_words_as_a_title () -> TestResult {
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_reserved_words_are_refused (
           &s . config, &s . tantivy,
-          "* (skg node (gnid k) (skgRepos (nodeRepo main))) An ordinary note\n** (skg node (gnid f) (skgRepos (nodeRepo main))) The title this note follows cannot be read here\n** The title this note follows cannot be read here\n" ) . await);
+          "* (skg node (gnid k) (skgRepos (nodeRepo main))) An ordinary note\n** (skg node (gnid f) (skgRepos (nodeRepo main))) The original title\nThe original body.\n** The title this note follows cannot be read here\n" ) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_reserved_words_are_refused (
           &s . config, &s . tantivy,
-          "* (skg node (gnid k) (skgRepos (nodeRepo main))) The title this note follows cannot be read here\n** (skg node (gnid f) (skgRepos (nodeRepo main))) The title this note follows cannot be read here\n" ) . await);
+          "* (skg node (gnid k) (skgRepos (nodeRepo main))) The title this note follows cannot be read here\n** (skg node (gnid f) (skgRepos (nodeRepo main))) The original title\nThe original body.\n" ) . await);
       Ok (( )) } )) }
 
 async fn the_reserved_words_are_refused (
@@ -250,4 +283,506 @@ async fn the_reserved_words_are_refused (
             && message . contains ( &format! ("*** {}\n", UNREACHABLE_FOLLOWED_TITLE) ),
             "{}", message );
   assert_eq! ( skg_files (&folder) ?, before );
+  Ok (( )) }
+
+
+//
+// What a note reads as: 'text_of_note_under'
+//
+
+/// A note homed in 'home' whose title is 'title', or which follows
+/// its title where 'title' is None, and which forks 'forks', each
+/// (member, the skgrepo its record stands in).
+fn note_in (
+  home  : &str,
+  pid   : &str,
+  title : Option<&str>,
+  forks : &[(&str, &str)],
+) -> Graphnode {
+  let mut node : Graphnode = empty_graphnode ();
+  node . pid = ID::from (pid);
+  node . home_skgrepo = SkgrepoName::from (home);
+  node . title = title . unwrap_or (UNREACHABLE_FOLLOWED_TITLE) . to_string ();
+  node . followed_fields . title = title . is_none ();
+  node . forks = MSV::Specified (
+    forks . iter ()
+    . map ( |(member, relRepo)| RelPartner {
+      member  : ID::from (*member),
+      relRepo : SkgrepoName::from (*relRepo), } )
+    . collect () );
+  node }
+
+/// The owned skgrepos public and, more private, private.
+fn public_and_private_config (
+) -> SkgConfig {
+  skgrepos_config_in_order (&[ ("public",  "/nonexistent/public",  true),
+                               ("private", "/nonexistent/private", true) ]) }
+
+fn reads_as (
+  graph       : &InRustGraph,
+  pid         : &str,
+  restriction : Option<&SkgrepoRestriction>,
+) -> NoteAsItReads {
+  text_of_note_under (graph, &ID::from (pid), restriction)
+    . expect ("the graph has it") }
+
+fn pids (
+  names : &[&str],
+) -> Vec<ID> {
+  names . iter () . map ( |name| ID::from (*name) ) . collect () }
+
+/// A fork chain D→C→N reads as N, to its end; once C keeps its title,
+/// D reads as C. A kept title reads as itself.
+#[test]
+fn a_fork_chain_reads_as_the_note_at_its_end () {
+  let n : Graphnode = note_in ("public", "N", Some ("N's title"), &[]);
+  let c : Graphnode = note_in ("public", "C", None, &[ ("N", "public") ]);
+  let d : Graphnode = note_in ("public", "D", None, &[ ("C", "public") ]);
+  let graph : InRustGraph = InRustGraph::from_graphnodes (
+    &[ n . clone (), c . clone (), d . clone () ]);
+  let d_reads : NoteAsItReads = reads_as (&graph, "D", None);
+  assert_eq! ( d_reads . title . text, "N's title" );
+  assert! ( d_reads . title . followed && ! d_reads . title . unreachable );
+  assert_eq! ( d_reads . title . fork_chain, pids (&["C", "N"]) );
+  assert_eq! ( reads_as (&graph, "N", None) . title,
+               FieldAsItReads { text : "N's title" . to_string (), followed : false,
+                                unreachable : false, fork_chain : Vec::new () } );
+  let c_keeps : Graphnode = note_in ("public", "C", Some ("C's title"), &[ ("N", "public") ]);
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&[ n, c_keeps, d ]);
+  let d_reads : NoteAsItReads = reads_as (&graph, "D", None);
+  assert_eq! ( d_reads . title . text, "C's title" );
+  assert_eq! ( d_reads . title . fork_chain, pids (&["C"]) ); }
+
+/// A followed body reads its forkee's body, and its title, kept, reads
+/// as itself.
+#[test]
+fn a_followed_body_reads_its_forkees_body () {
+  let mut n : Graphnode = note_in ("public", "N", Some ("N's title"), &[]);
+  n . body = Some ("N's body" . to_string ());
+  let mut d : Graphnode = note_in ("public", "D", Some ("D's title"), &[ ("N", "public") ]);
+  d . followed_fields . body = true;
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&[ n, d ]);
+  let d_reads : NoteAsItReads = reads_as (&graph, "D", None);
+  assert_eq! ( d_reads . title . text, "D's title" );
+  assert_eq! ( d_reads . body . text . as_deref (), Some ("N's body") );
+  assert! ( d_reads . body . followed && ! d_reads . title . followed );
+  assert_eq! ( d_reads . pids_read_through (), pids (&["N"]) ); }
+
+/// Two notes that follow each other read as the unreachable-text
+/// placeholder.
+#[test]
+fn a_loop_reads_as_the_placeholder () {
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&[
+    note_in ("public", "A", None, &[ ("B", "public") ]),
+    note_in ("public", "B", None, &[ ("A", "public") ]) ]);
+  for pid in ["A", "B"] {
+    let reads : NoteAsItReads = reads_as (&graph, pid, None);
+    assert_eq! ( reads . title . text, UNREACHABLE_FOLLOWED_TITLE );
+    assert! ( reads . title . unreachable ); }}
+
+/// A first forkee that names no note makes the text unreachable; the
+/// second forkee is not read instead. With several forkees, the first
+/// is read.
+#[test]
+fn the_first_forkee_is_read_and_a_dangling_one_is_not_skipped () {
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&[
+    note_in ("public", "N", Some ("N's title"), &[]),
+    note_in ("public", "M", Some ("M's title"), &[]),
+    note_in ("public", "D", None, &[ ("gone", "public"), ("N", "public") ]),
+    note_in ("public", "E", None, &[ ("N", "public"), ("M", "public") ]) ]);
+  let d_reads : NoteAsItReads = reads_as (&graph, "D", None);
+  assert_eq! ( d_reads . title . text, UNREACHABLE_FOLLOWED_TITLE );
+  assert! ( d_reads . title . unreachable && d_reads . title . fork_chain . is_empty () );
+  assert_eq! ( reads_as (&graph, "E", None) . title . text, "N's title" ); }
+
+/// Under a skgrepo restriction: a first record the restriction keeps
+/// out is skipped for the next visible one; a forkee whose node it
+/// keeps out makes the text unreachable.
+#[test]
+fn a_restriction_skips_records_it_keeps_out_and_stops_at_nodes_it_keeps_out () {
+  let config : SkgConfig = public_and_private_config ();
+  let public : SkgrepoRestriction =
+    SkgrepoRestriction::named (&config, SkgrepoName::from ("public")) . unwrap ();
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&[
+    note_in ("public",  "N", Some ("N's title"), &[]),
+    note_in ("public",  "M", Some ("M's title"), &[]),
+    note_in ("private", "P", Some ("P's title"), &[]),
+    note_in ("public",  "D", None, &[ ("M", "private"), ("N", "public") ]),
+    note_in ("public",  "E", None, &[ ("P", "public") ]) ]);
+  assert_eq! ( reads_as (&graph, "D", Some (&public)) . title . text, "N's title" );
+  assert_eq! ( reads_as (&graph, "D", None) . title . text, "M's title" );
+  let e_reads : NoteAsItReads = reads_as (&graph, "E", Some (&public));
+  assert_eq! ( e_reads . title . text, UNREACHABLE_FOLLOWED_TITLE );
+  assert! ( e_reads . title . unreachable );
+  assert_eq! ( reads_as (&graph, "E", None) . title . text, "P's title" ); }
+
+//
+// The followed-text step, by itself
+//
+
+/// The graph of 'tests/followed_text/fixtures', read as the skgrepo
+/// main, and its config.
+fn fixture_graph (
+) -> Result<(TempDir, SkgConfig, InRustGraph), Box<dyn Error>> {
+  let (root, config) = copied_fixture (FIXTURES) ?;
+  let (nodes, _) : (Vec<Graphnode>, Vec<(ID, TelescopeViolation)>) =
+    read_all_skg_files_from_skgrepos_collecting_violations (&config) ?;
+  Ok (( root, config, InRustGraph::from_graphnodes (&nodes) )) }
+
+fn saved_node (
+  instruction : &NodeInstruction,
+) -> &Graphnode {
+  match instruction {
+    NodeInstruction::Save (SaveNode (node)) => node,
+    NodeInstruction::Delete (_) => panic! ("a Delete"), }}
+
+/// A Save seeded from the graph ('graph_save_from_graphnode') for the
+/// following fork f, as visibility resolution seeds one for a note no
+/// buffer entry names by its pid: supplementation gives it the graph's
+/// followed fields, the step leaves it alone, and the writer writes it
+/// with no title. Had the step settled it as a Save from the buffer,
+/// with nothing drawn, its title (the placeholder) would have become
+/// kept, which neither the save nor the writer accepts.
+#[test]
+fn the_step_leaves_a_save_seeded_from_the_graph_followed () -> TestResult {
+  let (root, config, graph) = fixture_graph () ?;
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&config);
+  let seed = || -> Result<Vec<NodeInstruction>, Box<dyn Error>> {
+    let intent : NodeIntent = NodeIntent::graph_save_from_graphnode (
+      Graphnode::from ( graph . get (&ID::from ("f")) . unwrap () ));
+    assert! ( ! intent . title_and_body_came_from_the_buffer () );
+    Ok ( build_diskSupplemented_nodeInstructions (
+           vec! [intent], &graph, &config, &unrestricted ) ? . instructions ) };
+  let settled : Vec<NodeInstruction> = settle_followed_fields (
+    seed () ?, &[false], &graph, &unrestricted, &BTreeMap::new () );
+  let f : &Graphnode = saved_node (&settled [0]);
+  assert_eq! ( f . followed_fields, FollowedFields { title : true, body : true } );
+  assert_eq! ( f . title, UNREACHABLE_FOLLOWED_TITLE );
+  write_graphnode_telescope (f, &config) ?;
+  assert_eq! ( fs::read_to_string ( root . path () . join ("main/f.skg") ) ?,
+               "follows:\n- title\n- body\npid: f\nforks:\n- n\n" );
+  let as_if_from_the_buffer : Vec<NodeInstruction> = settle_followed_fields (
+    seed () ?, &[true], &graph, &unrestricted, &BTreeMap::new () );
+  assert! ( ! saved_node (&as_if_from_the_buffer [0]) . followed_fields . title );
+  assert! ( write_graphnode_telescope (
+              saved_node (&as_if_from_the_buffer [0]), &config ) . is_err () );
+  Ok (( )) }
+
+/// Two Saves of one save that follow each other in a loop: the step
+/// ends. Shown as drawn, both stay following. Where the buffer gives
+/// both the title "New A": the step, settling A, settles its forkee B
+/// first, and B reads A, not yet settled, as the graph has it
+/// (following B: a loop, unreachable), so B keeps "New A"; A then
+/// reads B as settled, "New A", and stays following.
+#[test]
+fn saves_that_follow_each_other_in_a_loop_settle () {
+  let config : SkgConfig = public_and_private_config ();
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&config);
+  let a : Graphnode = note_in ("public", "A", None, &[ ("B", "public") ]);
+  let b : Graphnode = note_in ("public", "B", None, &[ ("A", "public") ]);
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&[ a . clone (), b . clone () ]);
+  let saves = |a_title : &str, b_title : &str| -> Vec<NodeInstruction> {
+    [ (&a, a_title), (&b, b_title) ] . iter ()
+      . map ( |(node, title)| NodeInstruction::Save (SaveNode (
+        Graphnode { title : title . to_string (), .. (*node) . clone () } )))
+      . collect () };
+  let as_drawn : Vec<NodeInstruction> = settle_followed_fields (
+    saves (UNREACHABLE_FOLLOWED_TITLE, UNREACHABLE_FOLLOWED_TITLE),
+    &[true, true], &graph, &unrestricted, &BTreeMap::new () );
+  for settled in &as_drawn {
+    assert! ( saved_node (settled) . followed_fields . title ); }
+  let retitled : Vec<NodeInstruction> = settle_followed_fields (
+    saves ("New A", "New A"),
+    &[true, true], &graph, &unrestricted, &BTreeMap::new () );
+  let (a_settled, b_settled) : (&Graphnode, &Graphnode) =
+    ( saved_node (&retitled [0]), saved_node (&retitled [1]) );
+  assert! ( a_settled . followed_fields . title );
+  assert_eq! ( a_settled . title, UNREACHABLE_FOLLOWED_TITLE );
+  assert! ( ! b_settled . followed_fields . title );
+  assert_eq! ( b_settled . title, "New A" ); }
+
+//
+// The followed-text step, through the save handler
+//
+
+const SAVE_FIXTURES : &str = "tests/followed_text/saves/fixtures";
+
+fn save_fixture (
+  name : &str,
+) -> Result<Fixture, Box<dyn Error>> {
+  fixture_from ( SAVE_FIXTURES, name, &["main", "private", "theirs"] ) }
+
+fn file_text (
+  f       : &Fixture,
+  skgrepo : &str,
+  pid     : &str,
+) -> String {
+  fs::read_to_string (
+    f . dir . path () . join (skgrepo) . join ( format! ("{}.skg", pid) ))
+    . unwrap_or_else ( |e| panic! ( "{}/{}.skg: {}", skgrepo, pid, e )) }
+
+/// 'view' with the line of 'pid''s headline, whatever its title, given
+/// the title 'title' and the body lines 'body', and the lines
+/// 'children' (each a whole headline line) right after them.
+fn with_headline_of (
+  view     : &str,
+  pid      : &str,
+  title    : Option<&str>,
+  body     : &[&str],
+  children : &[&str],
+) -> String {
+  let marker : String = format! ("(gnid {})", pid);
+  let mut lines : Vec<String> = Vec::new ();
+  for line in view . lines () {
+    if line . starts_with ('*') && line . contains (&marker) {
+      let line : String = match title {
+        Some (title) => {
+          let close : usize = metadata_end (line);
+          format! ("{} {}", &line [.. close], title) },
+        None => line . to_string (), };
+      lines . push (line);
+      lines . extend ( body . iter () . map ( |b| b . to_string () ));
+      lines . extend ( children . iter () . map ( |c| c . to_string () ));
+    } else { lines . push ( line . to_string () ); }}
+  lines . join ("\n") + "\n" }
+
+/// The byte offset just past the '(skg ...)' metadata of a headline line.
+fn metadata_end (
+  line : &str,
+) -> usize {
+  let start : usize = line . find ("(skg") . expect ("a metadata header");
+  let mut depth : i32 = 0;
+  for (at, ch) in line [start ..] . char_indices () {
+    match ch {
+      '(' => depth += 1,
+      ')' => { depth -= 1;
+               if depth == 0 { return start + at + 1; } },
+      _ => {}, }}
+  panic! ("unbalanced metadata in {}", line) }
+
+/// Retitle 'pid' from a connection of its own, as a change made after
+/// another connection's view was drawn.
+fn retitle_elsewhere (
+  f     : &mut Fixture,
+  pid   : &str,
+  title : &str,
+) {
+  let mut elsewhere : ViewsState = new_connection ();
+  let view_id : String = format! ("{}-elsewhere", pid);
+  let view : String = open_view (f, &mut elsewhere, pid, &view_id);
+  let result : String = save (
+    f, &mut elsewhere, &view_id,
+    &with_headline_of (&view, pid, Some (title), &[], &[]), Some (&view) );
+  assert! ( saved (&result), "{}", result ); }
+
+/// The first headline line in 'view' showing 'pid'.
+fn headline_of<'a> (
+  view : &'a str,
+  pid  : &str,
+) -> &'a str {
+  view . lines ()
+    . find ( |line| line . starts_with ('*') && line . contains (&format! ("(gnid {})", pid)) )
+    . unwrap_or_else ( || panic! ( "no headline of {} in:\n{}", pid, view )) }
+
+/// The stars of a child of the headline of 'pid' in 'view'.
+fn child_stars (
+  view : &str,
+  pid  : &str,
+) -> String {
+  "*" . repeat ( headline_of (view, pid) . chars () . take_while ( |c| *c == '*' ) . count () + 1 ) }
+
+/// A save of a view of k adding a child under the following fork f:
+/// f's file gains the child and still holds no title or body, whether
+/// the buffer shows f as views draw it now (the placeholder) or as they
+/// will (its original's text).
+#[test]
+fn adding_a_child_to_a_following_fork_keeps_it_following () -> TestResult {
+  for shows_the_original in [false, true] {
+    let mut f : Fixture = save_fixture ("followed-text-child") ?;
+    let mut connection : ViewsState = new_connection ();
+    let drawn : String = open_view (&mut f, &mut connection, "k", "k");
+    assert! ( headline_of (&drawn, "f") . ends_with (UNREACHABLE_FOLLOWED_TITLE), "{}", drawn );
+    let (title, body) : (Option<&str>, &[&str]) =
+      if shows_the_original { (Some ("The original title"), &["The original body."]) }
+      else { (None, &[]) };
+    let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+    let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
+    let buffer : String = with_headline_of (&drawn, "f", title, body, &[&child]);
+    let result : String = save (&mut f, &mut connection, "k", &buffer, Some (&baseline));
+    assert! ( saved (&result), "{}", result );
+    let f_file : String = file_text (&f, "main", "f");
+    assert! ( f_file . starts_with ("follows:\n- title\n- body\npid: f\n")
+              && ! f_file . contains ("title:") && ! f_file . contains ("body:")
+              && f_file . contains ("contains:"),
+              "{}", f_file ); }
+  Ok (( )) }
+
+/// A save editing a following fork's title: its file holds the new
+/// title and follows the body alone.
+#[test]
+fn editing_a_followed_title_makes_it_kept () -> TestResult {
+  let mut f : Fixture = save_fixture ("followed-text-retitle") ?;
+  let mut connection : ViewsState = new_connection ();
+  let drawn : String = open_view (&mut f, &mut connection, "k", "k");
+  let buffer : String = with_headline_of (&drawn, "f", Some ("My own title"), &[], &[]);
+  let result : String = save (&mut f, &mut connection, "k", &buffer, Some (&drawn));
+  assert! ( saved (&result), "{}", result );
+  assert_eq! ( file_text (&f, "main", "f"),
+               "title: My own title\nfollows:\n- body\npid: f\nextra_ids:\n- f2\nforks:\n- n\n" );
+  Ok (( )) }
+
+/// A stale view: n's title changed after the view of k was drawn. A
+/// child added under f in that view saves; f stays following and
+/// nothing is refused as stale, as drawn now and as views will draw it
+/// (where n, shown in f's forks folder with its old title, is left as
+/// the graph has it).
+#[test]
+fn a_stale_view_of_a_following_fork_saves_and_keeps_it_following () -> TestResult {
+  for shows_the_original in [false, true] {
+    let mut f : Fixture = save_fixture ("followed-text-stale") ?;
+    let mut connection : ViewsState = new_connection ();
+    let drawn : String = open_view (&mut f, &mut connection, "k", "k");
+    let (title, body) : (Option<&str>, &[&str]) =
+      if shows_the_original { (Some ("The original title"), &["The original body."]) }
+      else { (None, &[]) };
+    let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+    retitle_elsewhere (&mut f, "n", "A retitled original");
+    let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
+    let buffer : String = with_headline_of (&drawn, "f", title, body, &[&child]);
+    let result : String = save (&mut f, &mut connection, "k", &buffer, Some (&baseline));
+    assert! ( saved (&result), "{}", result );
+    let f_file : String = file_text (&f, "main", "f");
+    assert! ( f_file . starts_with ("follows:\n- title\n- body\npid: f\n")
+              && ! f_file . contains ("title:") && f_file . contains ("contains:"),
+              "{}", f_file );
+    assert! ( file_text (&f, "main", "n") . starts_with ("title: A retitled original\n") ); }
+  Ok (( )) }
+
+/// The foreign following fork r, drawn as a forker as such in o's
+/// forks folder, whose original o changed after the view was drawn: the
+/// save of that view is not refused by the text claims, which accept
+/// what was drawn, as drawn now and as views will draw it.
+#[test]
+fn a_foreign_following_forks_text_claim_accepts_what_was_drawn () -> TestResult {
+  for shows_the_original in [false, true] {
+    let mut f : Fixture = save_fixture ("followed-text-claims") ?;
+    let mut connection : ViewsState = new_connection ();
+    let drawn : String = open_view (&mut f, &mut connection, "o", "o");
+    assert! ( headline_of (&drawn, "r") . contains ("noClaim"), "{}", drawn );
+    let view : String =
+      if shows_the_original {
+        with_headline_of (&drawn, "r", Some ("An owned original"), &["An owned body."], &[]) }
+      else { drawn . clone () };
+    retitle_elsewhere (&mut f, "o", "A retitled original");
+    let result : String = save (&mut f, &mut connection, "o", &view, Some (&view));
+    assert! ( saved (&result), "{}", result );
+    assert! ( ! result . contains ("Cannot edit title/body"), "{}", result ); }
+  Ok (( )) }
+
+/// Under a skgrepo restriction keeping out q's original p (homed in
+/// private): q, shown with the unreachable-text placeholder in a
+/// hand-written buffer (its baseline empty, as no server drew it),
+/// stays following, for that is
+/// what it reads as there. With no restriction it reads as p, so the
+/// same buffer makes its title kept, holding the reserved words, and is
+/// refused.
+#[test]
+fn under_a_restriction_keeping_out_the_original_the_placeholder_stays_followed () -> TestResult {
+  let buffer : String = format! (
+    "* (skg node (gnid kq) (skgRepos (nodeRepo main))) A container of q\n** (skg node (gnid q) (skgRepos (nodeRepo main))) {}\n*** A reply to q\n",
+    UNREACHABLE_FOLLOWED_TITLE );
+  let mut f : Fixture = save_fixture ("followed-text-restricted") ?;
+  let main_only : SkgrepoRestriction =
+    SkgrepoRestriction::named (&f . config, SkgrepoName::from ("main")) ?;
+  let mut connection : ViewsState = new_connection ();
+  let result : String = save_with_other_views_entries (
+    &mut f, &mut connection, "kq", &buffer, Some (""), "", &main_only )
+    . pop () . expect ("a terminal message");
+  assert! ( saved (&result), "{}", result );
+  let q_file : String = file_text (&f, "main", "q");
+  assert! ( q_file . starts_with ("follows:\n- title\n- body\npid: q\n")
+            && q_file . contains ("contains:"), "{}", q_file );
+  let mut f : Fixture = save_fixture ("followed-text-unrestricted") ?;
+  let mut connection : ViewsState = new_connection ();
+  let result : String = save (&mut f, &mut connection, "kq", &buffer, Some (""));
+  assert! ( errors_of (&result) . contains ("reserved"), "{}", result );
+  Ok (( )) }
+
+/// The following fork f pasted into m's forks folder by its extra ID
+/// f2, with a child placed under it, saved through the save handler:
+/// the save succeeds, and f's file gains the child and holds no title,
+/// as drawn now and as views will draw it. (The handler's parse
+/// resolves f2 to f, 'replace_gnid_with_pid', so the buffer's entry is
+/// f's own and nothing is seeded from the graph; the next test reaches
+/// the seeding through a parse that keeps IDs as written.)
+#[test]
+fn a_following_fork_pasted_by_an_extra_id_saves_following () -> TestResult {
+  for shows_the_original in [false, true] {
+    let mut f : Fixture = save_fixture ("followed-text-extra-id") ?;
+    let mut connection : ViewsState = new_connection ();
+    let drawn : String = open_view (&mut f, &mut connection, "m", "m");
+    let (title, body) : (Option<&str>, &[&str]) =
+      if shows_the_original { (Some ("The original title"), &["The original body."]) }
+      else { (None, &[]) };
+    let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+    let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
+    let buffer : String =
+      with_headline_of (&drawn, "f", title, body, &[&child])
+      . replacen ("(gnid f)", "(gnid f2)", 1);
+    assert! ( buffer . contains ("(gnid f2)") );
+    let result : String = save (&mut f, &mut connection, "m", &buffer, Some (&baseline));
+    assert! ( saved (&result), "{}", result );
+    let f_file : String = file_text (&f, "main", "f");
+    assert! ( f_file . starts_with ("follows:\n- title\n- body\npid: f\n")
+              && ! f_file . contains ("title:") && f_file . contains ("contains:"),
+              "{}", f_file ); }
+  Ok (( )) }
+
+/// As above, parsed with the IDs as written ('IdResolution::AsWritten')
+/// and extracted: the buffer's entry is keyed by f2, so visibility
+/// resolution, adding the child to f's content, seeds a Save of f from
+/// the graph ('graph_save_from_graphnode') beside the buffer's Save of
+/// f2, both with the pid f once supplemented. The step settles the
+/// buffer's (it stays following, and the noop filter drops it) and
+/// leaves the seeded one following, holding the placeholder, which the
+/// writer writes as no title. Matched by pid, the seeded Save would
+/// have been settled too: its title, the placeholder, is neither what
+/// was drawn nor what f reads as, so it would have become kept.
+#[test]
+fn a_save_seeded_beside_a_buffer_save_of_the_same_pid_stays_following () -> TestResult {
+  let mut f : Fixture = save_fixture ("followed-text-seeded") ?;
+  let mut connection : ViewsState = new_connection ();
+  let drawn : String = open_view (&mut f, &mut connection, "m", "m");
+  let (title, body) : (Option<&str>, &[&str]) =
+    (Some ("The original title"), &["The original body."]);
+  let baseline : String = with_headline_of (&drawn, "f", title, body, &[]);
+  let child : String = format! ("{} A reply", child_stars (&drawn, "f"));
+  let buffer : String =
+    with_headline_of (&drawn, "f", title, body, &[&child])
+    . replacen ("(gnid f)", "(gnid f2)", 1);
+  let nodes : Vec<Graphnode> = read_all_skg_files_from_skgrepos (&f . config) ?;
+  let graph : InRustGraph = InRustGraph::from_graphnodes (&nodes);
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
+  let drawn_there : WhatTheBaselineShows =
+    what_the_baseline_shows (&graph, &f . config, &unrestricted, &baseline, false)
+    . map_err ( |e| e . to_string () ) ?;
+  let (forest, parse_errors, _warnings, _supplied) =
+    org_to_viewforest (&buffer, IdResolution::AsWritten) ?;
+  assert! ( parse_errors . is_empty (), "{:?}", parse_errors );
+  let (plan, _nodeMerges) = extract_nonmergeSavePlan_locally_in_graph (
+    &forest, &graph, &f . config, &unrestricted, false, &drawn_there . occurrences ) ?;
+  let saves_of_f : Vec<&Graphnode> = plan . node_instructions . iter ()
+    . filter_map (NodeInstruction::saved_graphnode)
+    . filter ( |node| node . pid == ID::from ("f") )
+    . collect ();
+  assert_eq! ( saves_of_f . len (), 1, "{:?}", plan . node_instructions );
+  let seeded : &Graphnode = saves_of_f [0];
+  assert_eq! ( seeded . followed_fields, FollowedFields { title : true, body : true } );
+  assert_eq! ( seeded . title, UNREACHABLE_FOLLOWED_TITLE );
+  assert_eq! ( seeded . contains . len (), 1 );
+  write_graphnode_telescope (seeded, &f . config) ?;
+  let f_file : String = file_text (&f, "main", "f");
+  assert! ( f_file . starts_with ("follows:\n- title\n- body\npid: f\n")
+            && ! f_file . contains ("title:") && f_file . contains ("contains:"),
+            "{}", f_file );
   Ok (( )) }

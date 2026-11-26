@@ -47,6 +47,7 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
+use crate::followed_text::{body_as_a_view_reads_it_back, title_of_note_under};
 use crate::from_text::buffer_to_viewnodes::add_missing_info::{
   IdResolution, WhatTheParseSupplied};
 use crate::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
@@ -61,7 +62,7 @@ use crate::types::errors::{
 use crate::types::list::{Diff_Item, interleaved_diff_without_reorders};
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName};
-use crate::types::nodes::complete::{Graphnode, strip_trailing_whitespace_from_body};
+use crate::types::nodes::complete::Graphnode;
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::save::{
   ForkSpec, NodeInstruction, SaveNode, SkgrepoMove,
@@ -77,6 +78,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// what changed.
 pub fn stale_write_errors (
   graph            : &InRustGraph,
+  restriction      : &SkgrepoRestriction, // the save's: each graphnode is named by the title it reads as under it
   baseline_writes  : &BTreeMap<ID, Graphnode>,
   viewforest       : &ViewForest,
   nodeInstructions : &[NodeInstruction],
@@ -88,7 +90,7 @@ pub fn stale_write_errors (
     . filter_map ( |pid| {
       let then : &Graphnode = baseline_writes . get (&pid) ?;
       Some ( BufferValidationError::ChangedSinceRendered {
-        change    : change_since_rendered (graph, &pid, then),
+        change    : change_since_rendered (graph, restriction, &pid, then),
         headlines : occurrence_headlines_of (graph, viewforest, &pid),
         gnid      : pid, } ) } )
     . collect () }
@@ -102,17 +104,22 @@ pub struct WhatTheBaselineShows {
   /// and as a view reads it back ('as_a_view_reads_it_back').
   pub writes : BTreeMap<ID, Graphnode>,
   /// The title and home skgrepo of each occurrence in the baseline,
-  /// editable or write-protected, by its graphnode's pid. A
-  /// write-protected occurrence writes nothing, so a graphnode the
-  /// baseline shows only write-protected is among these alone.
+  /// editable or write-protected, by its graphnode's pid, and the body
+  /// of an editable one. A write-protected occurrence writes nothing,
+  /// so a graphnode the baseline shows only write-protected is among
+  /// these alone.
   pub occurrences : BTreeMap<ID, Vec<OccurrenceInTheBaseline>>,
 }
 
-/// An occurrence's title and home skgrepo as the baseline shows them.
+/// An occurrence as the baseline shows it: its title and home
+/// skgrepo, whether it is editable, and, if so, its body (what the
+/// followed-text step and the text claims call D, the text drawn).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OccurrenceInTheBaseline {
   pub title        : String,
   pub home_skgrepo : SkgrepoName,
+  pub editable     : bool,
+  pub body         : Option<String>, // none on a write-protected occurrence
 }
 
 /// The baseline, parsed and extracted as the saved text is
@@ -146,9 +153,14 @@ fn what_the_baseline_shows_else_why_not (
   if ! parsing_errors . is_empty () {
     return Err ( parsing_errors . iter () . map (ToString::to_string)
                  . collect::<Vec<String>> () . join ("; ") ); }
+  let occurrences : BTreeMap<ID, Vec<OccurrenceInTheBaseline>> =
+    occurrences_in_the_baseline (graph, &viewforest);
   let (nonmerge_plan, _nodeMerge_pairs) : (NonmergeSavePlan, Vec<(ID, ID)>) =
+    // The baseline settles its followed fields against itself: each
+    // drawn text is its own D, so it stays followed.
     extract_nonmergeSavePlan_locally_in_graph (
-      &viewforest, graph, config, skgrepo_restriction, is_diff_view )
+      &viewforest, graph, config, skgrepo_restriction, is_diff_view,
+      &occurrences )
     . map_err ( |error| error . to_string () ) ?;
   let writes : BTreeMap<ID, Graphnode> =
     nonmerge_plan . node_instructions . into_iter ()
@@ -167,12 +179,10 @@ fn what_the_baseline_shows_else_why_not (
       Some (as_read_back) => buffernode_differs_from_disknode (node, &as_read_back),
       None => true, } )
     . collect ();
-  Ok ( WhatTheBaselineShows {
-    writes,
-    occurrences : occurrences_in_the_baseline (graph, &viewforest), } ) }
+  Ok ( WhatTheBaselineShows { writes, occurrences } ) }
 
-/// The title and home skgrepo of every occurrence in 'viewforest', by
-/// its graphnode's pid.
+/// Every occurrence in 'viewforest', as 'OccurrenceInTheBaseline'
+/// keeps it, by its graphnode's pid.
 fn occurrences_in_the_baseline (
   graph      : &InRustGraph,
   viewforest : &ViewForest,
@@ -186,7 +196,9 @@ fn occurrences_in_the_baseline (
       . or_default ()
       . push ( OccurrenceInTheBaseline {
         title        : occurrence . title . clone (),
-        home_skgrepo : occurrence . home_skgrepo . clone (), } ); }
+        home_skgrepo : occurrence . home_skgrepo . clone (),
+        editable     : ! occurrence . is_writeProtected (),
+        body         : occurrence . body () . cloned (), } ); }
   occurrences }
 
 /// The buffer's Saves of unedited stale graphnodes removed, with
@@ -196,9 +208,12 @@ fn occurrences_in_the_baseline (
 /// and noop-filtered) equals the baseline's copy, compared as a view
 /// reads a graphnode back. Writing it would only undo what changed in
 /// the graph; left out, it stays as the graph has it. A Delete is an
-/// edit, and is kept.
+/// edit, and is kept. Each is named by its title as the buffer shows
+/// it; one that follows its title, by the title it reads as under the
+/// save's 'restriction' ('text_of_note_under').
 pub fn without_unedited_stale_saves (
   graph            : &InRustGraph,
+  restriction      : &SkgrepoRestriction,
   baseline_writes  : &BTreeMap<ID, Graphnode>,
   nodeInstructions : Vec<NodeInstruction>,
   skgrepo_moves    : Vec<SkgrepoMove>,
@@ -218,7 +233,10 @@ pub fn without_unedited_stale_saves (
     if is_unedited {
       unedited . push ( UneditedStaleGraphnode {
         deleted_from_the_graph : graph_lacks (graph, &pid),
-        title                  : node . title . clone (),
+        title                  :
+          if ! node . followed_fields . title { node . title . clone () }
+          else { title_of_note_under (graph, &pid, Some (restriction))
+                 . unwrap_or_else ( || node . title . clone () ) },
         pid, } );
     } else { kept . push (nodeInstruction); }}
   let skgrepo_moves : Vec<SkgrepoMove> = skgrepo_moves . into_iter ()
@@ -266,9 +284,7 @@ fn as_a_view_reads_it_back (
   node  : Graphnode,
 ) -> Graphnode {
   with_relationships_by_distinct_pid ( graph, Graphnode {
-    body : node . body . as_deref ()
-           . map (strip_trailing_whitespace_from_body)
-           . filter ( |body| ! body . is_empty () ),
+    body : body_as_a_view_reads_it_back ( node . body . as_deref () ),
     .. node } ) }
 
 /// 'node' with each member of its relationship lists ('contains',
@@ -316,23 +332,28 @@ fn buffer_written_pids (
 
 /// How the graph's graphnode 'pid' differs from 'then', the
 /// baseline's copy of it, compared as the diff view compares two
-/// graphnodes ('node_changes_between').
+/// graphnodes ('node_changes_between'). The graphnode is named, and
+/// its title now given, as it reads under 'restriction'.
 fn change_since_rendered (
-  graph : &InRustGraph,
-  pid   : &ID,
-  then  : &Graphnode,
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
+  pid         : &ID,
+  then        : &Graphnode,
 ) -> StaleGraphnodeReport {
   let Some (now) : Option<Graphnode> = graphnode_as_read_back_from_a_view (graph, pid)
     else { return StaleGraphnodeReport::Deleted; }; // 'graph_lacks' it
   let (then, now) : (GraphnodeInRust, GraphnodeInRust) =
     ( GraphnodeInRust::from (then), GraphnodeInRust::from (&now) );
   let changes : NodeChanges = node_changes_between (&then, &now);
+  let title_now : String =
+    title_of_note_under (graph, pid, Some (restriction))
+    . unwrap_or_else ( || now . title . clone () );
   let mut aspects : Vec<StaleAspect> = Vec::new ();
   if changes . title_changed {
     aspects . push ( StaleAspect {
       name : "title",
       detail : Some ( format! ( "then \"{}\", now \"{}\"",
-                                then . title, now . title )) } ); }
+                                then . title, title_now )) } ); }
   if changes . body_changed {
     aspects . push ( StaleAspect { name : "body", detail : None } ); }
   if then . contains != now . contains {
@@ -359,7 +380,7 @@ fn change_since_rendered (
       name : "home skgrepo",
       detail : Some ( format! ( "then {}, now {}", home . old, home . new )) } ); }
   StaleGraphnodeReport::Changed {
-    title      : now . title . clone (),
+    title      : title_now,
     aspects,
     body_lines : if changes . body_changed {
                    body_line_diff ( then . body . as_deref (), now . body . as_deref () )

@@ -62,6 +62,7 @@ pub struct NodeSaveIntent {
   pub flag_request  : Option<(Flag, bool)>,
   pub attribution        : Option<Attribution>, // None from a buffer, which never shows it; the save supplements it from disk
   pub strip_attribution  : bool, // the '(editRequest stripAttribution)' request
+  pub title_and_body_from_the_buffer : bool, // true when lowered from an entry whose title and body the buffer gave; false when seeded from the graph ('graph_save_from_graphnode'). The followed-text step settles only the former ('settle_followed_fields').
 }
 
 /// Repos the buffer explicitly requested via '(editRequest
@@ -167,7 +168,18 @@ impl NodeIntent {
       flag_request             : None,
       attribution                   : node . attribution,
       strip_attribution             : false,
+      title_and_body_from_the_buffer : false,
     }) }
+
+  /// Whether this is a Save whose title and body came from the
+  /// buffer: one lowered from an entry that holds them, not one seeded
+  /// from the graph ('graph_save_from_graphnode').
+  pub fn title_and_body_came_from_the_buffer (
+    &self,
+  ) -> bool {
+    match self {
+      NodeIntent::Save (intent) => intent . title_and_body_from_the_buffer,
+      NodeIntent::Delete (_) => false, }}
 
   pub fn save_intent (
     self,
@@ -404,6 +416,7 @@ fn lower_one_entry (
         flag_request             : entry . flag,
         attribution              : None,
         strip_attribution        : entry . strip_attribution,
+        title_and_body_from_the_buffer : true,
       })) }} }
 
 fn msv_from_slot<T> (

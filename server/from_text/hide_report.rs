@@ -24,6 +24,7 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
+use crate::followed_text::title_of_note_under_else_gnid;
 use crate::from_text::local_fieldintent_collection::resolve_visibility::member_it_stands_for;
 use crate::refresh::goal::forks_folder::forks_folder_members_shown;
 use crate::refresh::goal::users_graph::{ContainsAfterSave, owned_notes_containing};
@@ -54,16 +55,16 @@ pub fn hide_report_lines (
     . filter_map (NodeInstruction::deleted_gnid)
     . map ( |gnid| graph . pid_else_raw_id (gnid) )
     . collect ();
-  let titles : HashMap<ID, String> = // the plan's titles, which a new clone has only here
+  let titles : HashMap<ID, String> = // the plan's kept titles, which a new clone has only here
     saved . iter ()
+    . filter ( |node| ! node . followed_fields . title )
     . map ( |node| ( node . pid . clone (), node . title . clone () ))
     . collect ();
-  let label = |gnid : &ID| -> String {
+  let label = |gnid : &ID| -> String { // else the title it reads as under the restriction
     let pid : ID = graph . pid_else_raw_id (gnid);
     let title : String = titles . get (&pid) . cloned ()
-      . or_else ( || graphnode_from_graph (graph, &pid)
-                     . map ( |node| node . title ))
-      . unwrap_or_else ( || gnid . to_string () );
+      . unwrap_or_else ( || title_of_note_under_else_gnid (
+                              graph, gnid, Some (restriction) ));
     format! ("'{}'", title) };
   let clones : HashSet<ID> =
     fork_specs . iter () . map ( |spec| spec . clone . 0 . pid . clone () ) . collect ();

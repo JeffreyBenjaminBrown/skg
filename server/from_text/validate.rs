@@ -7,6 +7,7 @@
 //! ('refuse_records_landing_restricted'). The tree's own validation is
 //! 'buffer_to_viewnodes/validate_tree.rs'.
 
+use crate::followed_text::title_of_note_under;
 use crate::from_text::fork::{CloneSkgrepoInputs, fork_spec_from_buffer_node};
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -254,8 +255,10 @@ fn rehome_inherited_new_node (
 }
 
 /// Returns true if the buffer node differs from the disk node
-/// in any editable field (title, body, contains), any flag, or
-/// any non-editable field that the buffer expresses an opinion on.
+/// in any editable field (title, body, contains), any flag, which
+/// fields it follows, or any non-editable field that the buffer
+/// expresses an opinion on. A field both follow holds no text of its
+/// own, so only a field one of them keeps compares its text.
 ///
 /// For *editable* fields (title, body, contains):
 /// Some([]) and None are equivalent, so we normalize them for comparison.
@@ -274,14 +277,21 @@ pub(crate) fn buffernode_differs_from_disknode(
               || flatten_ms (buffer) == flatten_ms (disk)
             }
 
-  let title_matches: bool = buffer_node . title == disk_node . title;
-  let body_matches: bool = buffer_node . body == disk_node . body;
+  let followed_matches: bool =
+    buffer_node . followed_fields == disk_node . followed_fields;
+  let title_matches: bool =
+    ( buffer_node . followed_fields . title && disk_node . followed_fields . title )
+    || buffer_node . title == disk_node . title;
+  let body_matches: bool =
+    ( buffer_node . followed_fields . body && disk_node . followed_fields . body )
+    || buffer_node . body == disk_node . body;
   let skgrepo_matches: bool = buffer_node . home_skgrepo == disk_node . home_skgrepo;
   let contains_matches: bool =
     buffer_node . contains == disk_node . contains;
   let flags_match: bool = buffer_node . flags == disk_node . flags;
   let attribution_matches: bool = buffer_node . attribution == disk_node . attribution;
-  !( title_matches
+  !( followed_matches
+     && title_matches
      && body_matches
      && skgrepo_matches
      && contains_matches
@@ -335,10 +345,13 @@ pub(super) fn validate_no_simultaneous_move_and_nodeMerge (
 /// writes leave it, so it could not acquire, or preserve the text of,
 /// a graphnode the same save deletes. Only the buffer's own Deletes
 /// count; delete propagation comes later and never deletes a graphnode.
+/// Each refusal names the graphnode by the title it reads as under the
+/// save's 'restriction'.
 pub(super) fn validate_no_simultaneous_delete_and_nodeMerge (
   node_instructions : &[NodeInstruction],
   nodeMerge_pairs   : &[(ID, ID)], // (acquirer pid, acquiree pid)
   graph             : &InRustGraph,
+  restriction       : &SkgrepoRestriction,
 ) -> Result<(), Vec<BufferValidationError>> {
   if nodeMerge_pairs . is_empty() { return Ok (()); }
   let deleted_pids : HashSet<ID> =
@@ -352,8 +365,8 @@ pub(super) fn validate_no_simultaneous_delete_and_nodeMerge (
                           (acquiree, NodeMergeRole::Acquiree) ] {
       let pid : ID = graph . pid_else_raw_id (gnid);
       if deleted_pids . contains (&pid) {
-        let title : String = graph . get (&pid)
-          . map ( |node| node . title . clone () )
+        let title : String =
+          title_of_note_under (graph, &pid, Some (restriction))
           . unwrap_or_default ();
         errors . push (
           BufferValidationError::CannotDeleteAndMergeSimultaneously {

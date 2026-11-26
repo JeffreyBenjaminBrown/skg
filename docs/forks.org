@@ -112,6 +112,50 @@ all. (The inference takes =N='s /immediate/ owned container, never a
 distant owned node reached by skipping a foreign ancestor.)
 
 =N= itself is left completely untouched on disk.
+** A fork that has not changed its text
+A note can follow its forkee's title, its body, or both
+([[./glossary.org][the glossary]], "follows,
+followed field, following fork, kept, unreachable-text placeholder"):
+its file stores no text for a field it follows, and the field reads as
+its first forkee's, whatever that note says now. The fork operation
+does not make such a fork; a file lists =follows= only where someone
+wrote it.
+*** What a following fork reads as
+A followed field reads as the note's first forkee reads it: the first
+member of its =forks= list whose record the skgrepo restriction shows.
+That forkee may follow the field too, and so on to the end of the fork
+chain: if =D= follows =C=, which follows =N=, =D= reads as =N= until
+=C= keeps the field, and from then on as =C=. The text is
+/unreachable/ when there is no such record, when the record names no
+note, when the skgrepo restriction keeps that note out, or when the
+fork chain comes back to a note it passed (two notes that follow each
+other); an unreachable forkee is never skipped for the next one. An
+unreachable title reads as the unreachable-text placeholder, an
+unreachable body as no body. ('text_of_note_under' in
+=server/followed_text.rs=.)
+
+Views draw a followed title as the unreachable-text placeholder and a
+followed body as none. The save's messages name a note by what it
+reads as under the connection's skgrepo restriction.
+*** What a save does with a followed field
+A save settles each followed field of a note whose title and body come
+from the buffer. The field stays followed when the buffer shows what
+the server drew for it there (the buffer's baseline), or what it would
+read as. Otherwise the save makes it kept, holding what the buffer
+shows. A body is compared as a view reads it back, without trailing
+whitespace. So adding children to a following fork leaves it
+following, and so does saving a view drawn before its original
+changed; editing its title makes the title kept, and the body stays
+followed. A field the note keeps stays kept, and a note the save
+creates keeps its text. A note the save writes from the graph rather
+than from the buffer (a note given a hide by an edit elsewhere in the
+view, say) keeps its fields as the graph has them. (The followed-text
+step, 'settle_followed_fields'.)
+
+A foreign following fork shown in a forks folder, whose text a save
+does not write, may show what was drawn or what it reads as: neither
+is an edit. Nor is a write-protected occurrence of a following fork
+that shows what it reads as.
 ** The explicit gesture: forking a node you own
 Editing a foreign node forks it implicitly. To fork a node you *already
 own* — for example a public clone =C= you made above, which you now want

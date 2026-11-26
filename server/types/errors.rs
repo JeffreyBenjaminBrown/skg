@@ -39,7 +39,7 @@ pub enum NodeMergeRole {
 pub enum StaleGraphnodeReport {
   Deleted, // the graph no longer has the graphnode
   Changed {
-    title      : String, // the graph's title of it now
+    title      : String, // the title it reads as now, under the save's skgrepo restriction ('text_of_note_under')
     aspects    : Vec<StaleAspect>, // only those that differ
     body_lines : Vec<String>, // the body's changed lines, baseline against graph, each prefixed "- " or "+ "; empty when the body did not change
   }, }
@@ -94,7 +94,7 @@ pub enum BufferValidationError {
   CannotMoveAndMergeSimultaneously (ID),
   CannotDeleteAndMergeSimultaneously {
     pid   : ID,            // the pid of the merge node the buffer deletes
-    title : String,        // its title in the graph
+    title : String,        // the title it reads as, under the save's skgrepo restriction ('text_of_note_under')
     role  : NodeMergeRole, // which merge node of its merge pair it is
   }, // The buffer deletes the acquirer or the acquiree of one of its own merge requests.
   SkgrepoNotInConfig              (ID, SkgrepoName),
@@ -136,13 +136,13 @@ pub enum BufferValidationError {
   EditRequestOnWriteProtectedOccurrence      (ID, HeadlineName), // Write-protected nodes -- ghosts and unknowns in particular -- cannot carry write instructions like (editRequest delete) or (editRequest (merge X)). The user must visit an editable view of the node first.
   EditedWriteProtectedOccurrence {
     gnid    : ID,
-    title    : String,
+    title    : String, // the title the node reads as, under the save's skgrepo restriction ('text_of_note_under')
     changes  : Vec<String>,
     headline : HeadlineName,
   }, // This occurrence differs from the graph, but a write-protected occurrence emits no fieldIntent for the differing data.
   FlagsSurfaceEdited {
     recorder_gnid : ID,
-    recorder_title : String,
+    recorder_title : String, // the title the recorder reads as, under the save's skgrepo restriction
     changes        : Vec<String>,
     headline       : HeadlineName, // the recorder's occurrence
   },

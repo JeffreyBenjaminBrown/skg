@@ -10,8 +10,9 @@
 //! the traversal ('traverse'), and then the downstream stages in
 //! order: text-claim validation ('validate_text_claims'), lowering
 //! ('lower'), visibility resolution ('resolve_visibility'), disk
-//! supplementation (from 'super::supplement_from_disk'), and finally
-//! the noop filter (defined below). The pipeline's types, and the
+//! supplementation (from 'super::supplement_from_disk'), the
+//! followed-text step ('crate::followed_text::settle_followed_fields'),
+//! and finally the noop filter (defined below). The pipeline's types, and the
 //! instructionMerge that accumulates emissions, are 'types'; which
 //! buffer positions count as members of their parent's folder,
 //! 'predicates'.
@@ -25,6 +26,8 @@ pub mod validate_text_claims;
 
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::followed_text::settle_followed_fields;
+use crate::from_text::save_staleness::OccurrenceInTheBaseline;
 use crate::from_text::supplement_from_disk::{
   build_diskSupplemented_nodeInstructions,
   NodeInstructions_with_Repomoves,
@@ -49,7 +52,7 @@ use validate_text_claims::validate_text_claims;
 
 use ego_tree::NodeRef;
 use std::error::Error;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 pub struct NonmergeSavePlan {
   pub node_instructions : Vec<NodeInstruction>,
@@ -63,7 +66,11 @@ pub struct NonmergeSavePlan {
 /// local fieldIntent collection. It returns the plan, plus the
 /// (acquirer, acquiree) pairs that the nodeMerge half consumes.
 /// 'is_diff_view' says whether 'viewforest' is a buffer of the diff
-/// view ('resolve_visibility').
+/// view ('resolve_visibility'). 'baseline_occurrences' are the
+/// occurrences of the saved buffer's baseline, by pid
+/// ('WhatTheBaselineShows::occurrences'): what the server drew, which
+/// the text claims and the followed-text step compare the buffer with.
+/// The baseline's own extraction passes its own.
 #[allow(non_snake_case)]
 pub fn extract_nonmergeSavePlan_locally_in_graph (
   viewforest             : &ViewForest,
@@ -71,6 +78,7 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
   config                 : &SkgConfig,
   skgrepo_restriction    : &SkgrepoRestriction,
   is_diff_view           : bool,
+  baseline_occurrences   : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>,
 ) -> Result<(NonmergeSavePlan, Vec<(ID, ID)>), Box<dyn Error>> {
   let _span : tracing::span::EnteredSpan = tracing::info_span!(
     "extract_nonmergeSavePlan_locally" ). entered();
@@ -78,7 +86,8 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
     collect_instructions_locally (
       viewforest, & |skgrepo| config . skgrepo_is_owned (skgrepo) )
     . map_err ( |e| -> Box<dyn Error> { e . into() } ) ?;
-  validate_text_claims (&collected, graph) ?;
+  validate_text_claims (
+    &collected, graph, skgrepo_restriction, baseline_occurrences ) ?;
   let flag_targets : HashSet<ID> = collected . by_pid . iter ()
     . filter_map ( |(pid, entry)|
       entry . flag . map ( |_| pid . clone () ) )
@@ -95,12 +104,24 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
       intents, &member_as_such_visibility,
       &hidden_outside, &forks_folder_members,
       graph, config, skgrepo_restriction, is_diff_view ) ? };
-  let with_disk : NodeInstructions_with_Repomoves =
-    build_diskSupplemented_nodeInstructions (
-      resolved . into_ordered_intents(),
-      graph, config, skgrepo_restriction ) ?;
+  let (with_disk, title_and_body_from_the_buffer)
+    : (NodeInstructions_with_Repomoves, Vec<bool>) = {
+    let intents : Vec<lower::NodeIntent> = resolved . into_ordered_intents ();
+    let from_the_buffer : Vec<bool> = // in step with the supplemented instructions, one per nodeIntent
+      intents . iter ()
+      . map ( lower::NodeIntent::title_and_body_came_from_the_buffer )
+      . collect ();
+    ( build_diskSupplemented_nodeInstructions (
+        intents, graph, config, skgrepo_restriction ) ?,
+      from_the_buffer ) };
+  let settled : Vec<NodeInstruction> =
+    // Before the noop filter, and every later comparison that judges
+    // an edit, so that each sees the settled node.
+    settle_followed_fields (
+      with_disk . instructions, &title_and_body_from_the_buffer,
+      graph, skgrepo_restriction, baseline_occurrences );
   let sans_noops : Vec<NodeInstruction> =
-    filter_wouldbe_noop_nodeInstructions (graph, with_disk . instructions);
+    filter_wouldbe_noop_nodeInstructions (graph, settled);
   let (node_instructions, skgrepo_moves, suppressed_writes)
     : (Vec<NodeInstruction>, Vec<SkgrepoMove>, bool)
     = suppress_writes_to_restricted_nodes (
@@ -222,7 +243,8 @@ pub fn extract_nonmergeSavePlan_locally (
     ::read_all_skg_files_from_skgrepos (config)?;
   let graph = InRustGraph::from_graphnodes (&nodes);
   extract_nonmergeSavePlan_locally_in_graph (
-    viewforest, &graph, config, skgrepo_restriction, false ) }
+    viewforest, &graph, config, skgrepo_restriction, false,
+    &BTreeMap::new () ) }
 
 /// Filters out Save instructions that would be no-ops,
 /// because they match the pre-save in-Rust graph entry

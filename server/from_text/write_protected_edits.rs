@@ -15,6 +15,7 @@ use crate::types::viewnode::{RelationshipEditRequest, PropertyMember, Occurrence
 use crate::types::viewnode::folder::Folder;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
+use crate::followed_text::title_of_note_under_else_gnid;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::nodes::complete::flag_is_true;
 
@@ -22,7 +23,10 @@ use ego_tree::NodeRef;
 use std::collections::BTreeMap;
 
 /// Every write-protected occurrence of the saved view must agree with
-/// the graph: its title and home skgrepo equal the node's (or those of
+/// the graph: its title equals what the node reads as under the skgrepo
+/// 'restriction' ('text_of_note_under': its stored title, unless it
+/// follows its title), its home skgrepo the node's (or, for either,
+/// those of
 /// an occurrence of it in the baseline, editable or write-protected:
 /// an occurrence still showing what the server drew is no edit), and its
 /// alias folder, when present, shows the node's aliases whose records
@@ -41,43 +45,47 @@ pub fn errors_for_writeProtected_occurrences (
   baseline_occurrences : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>, // by pid ('WhatTheBaselineShows::occurrences' in 'server/from_text/save_staleness.rs')
 ) -> Vec<BufferValidationError> {
   let mut errors : Vec<BufferValidationError> =
-    flags_surface_errors_against_graph (viewforest, graph);
+    flags_surface_errors_against_graph (viewforest, graph, restriction);
   for node in viewforest . nodes () {
     let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &node . value () . kind else { continue; };
     if ! occurrence . is_writeProtected () { continue; }
     if let Some (graphnode) = graphnode_from_graph (graph, &occurrence . gnid) {
+      let title_as_it_reads : String =
+        title_of_note_under_else_gnid (graph, &graphnode . pid, Some (restriction));
       let differences : Vec<String> =
         writeProtected_differences_from_graph (
-          node, occurrence, &graphnode,
+          node, occurrence, &graphnode, &title_as_it_reads,
           baseline_occurrences . get ( &graph . pid_else_raw_id (&occurrence . gnid) )
             . map (Vec::as_slice) . unwrap_or_default (),
           restriction );
       if ! differences . is_empty () {
         errors . push (BufferValidationError::EditedWriteProtectedOccurrence {
           gnid    : occurrence . gnid . clone (),
-          title    : graphnode . title . clone (),
+          title    : title_as_it_reads,
           changes  : differences,
           headline : node . value () . headline_name (), }); }}}
   errors }
 
-/// What the occurrence says that the graph does not. A title or home
-/// skgrepo equal to an occurrence's of the same graphnode in the
-/// baseline is not counted.
+/// What the occurrence says that the graph does not. Its title is
+/// compared with 'title_as_it_reads', what the node reads as. A title
+/// or home skgrepo equal to an occurrence's of the same graphnode in
+/// the baseline is not counted.
 fn writeProtected_differences_from_graph (
   node                 : NodeRef<Viewnode>,
   occurrence           : &Occurrence,
   graphnode            : &Graphnode,
+  title_as_it_reads    : &str,
   baseline_occurrences : &[OccurrenceInTheBaseline],
   restriction          : &SkgrepoRestriction,
 ) -> Vec<String> {
   let mut differences : Vec<String> = Vec::new ();
-  if occurrence . title != graphnode . title
+  if occurrence . title != title_as_it_reads
     && ! baseline_occurrences . iter () . any (
       |drawn| drawn . title == occurrence . title ) {
     differences . push (format! (
       "title {:?} differs from the graph's {:?}",
-      occurrence . title, graphnode . title )); }
+      occurrence . title, title_as_it_reads )); }
   if occurrence . home_skgrepo != graphnode . home_skgrepo
     && ! baseline_occurrences . iter () . any (
       |drawn| drawn . home_skgrepo == occurrence . home_skgrepo ) {
@@ -176,10 +184,12 @@ fn collect_flags_surfaces (
 
 /// Validate every present flags folder against graph state. Absence is
 /// fine (it expresses no opinion); presence must be canonical, up to the
-/// order of the flags.
+/// order of the flags. A refusal names the recorder by the title it
+/// reads as under 'restriction'.
 fn flags_surface_errors_against_graph (
-  current : &ViewForest,
-  graph   : &InRustGraph,
+  current     : &ViewForest,
+  graph       : &InRustGraph,
+  restriction : &SkgrepoRestriction,
 ) -> Vec<BufferValidationError> {
   let mut errors : Vec<BufferValidationError> = Vec::new ();
   for surface in flags_surfaces_in (current) {
@@ -200,7 +210,8 @@ fn flags_surface_errors_against_graph (
     if surface . folders != expected {
       errors . push (BufferValidationError::FlagsSurfaceEdited {
         recorder_gnid : node . pid . clone (),
-        recorder_title : node . title . clone (),
+        recorder_title : title_of_note_under_else_gnid (
+                           graph, &node . pid, Some (restriction) ),
         changes        : flags_surface_changes (
           &expected, &surface . folders),
         headline       : surface . recorder_headline . clone (), }); }
@@ -291,7 +302,8 @@ mod tests {
   use crate::types::config::SkgConfig;
   use crate::types::misc::{MSV, rel_partners_at_relRepo};
   use std::collections::HashMap;
-  use crate::types::nodes::complete::empty_graphnode;
+  use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+  use crate::types::nodes::complete::{FollowedFields, empty_graphnode};
   use indoc::indoc;
 
   fn forest (text : &str) -> ViewForest {
@@ -397,7 +409,9 @@ mod tests {
         ID::from ("recorder"),
         vec! [ OccurrenceInTheBaseline {
           title        : "recorder as drawn" . to_string (),
-          home_skgrepo : SkgrepoName::from ("main"), } ] ) ]);
+          home_skgrepo : SkgrepoName::from ("main"),
+          editable     : true,
+          body         : None, } ] ) ]);
     let errors_in_with_baseline = |text : &str| -> Vec<BufferValidationError> {
       errors_for_writeProtected_occurrences (
         &forest (text), &graph (),
@@ -409,6 +423,42 @@ mod tests {
     assert_eq! (errors_in_with_baseline (
       "* (skg node (gnid recorder) (skgRepos (nodeRepo main)) writeProtected) a third title\n") . len (),
       1);
+  }
+
+  /// A write-protected occurrence of a note that follows its title is
+  /// compared with what the note reads as: its original's title passes,
+  /// and another title is refused, the refusal naming the note by what
+  /// it reads as.
+  #[test]
+  fn a_following_notes_title_is_compared_with_what_it_reads_as () {
+    let main : SkgrepoName = SkgrepoName::from ("main");
+    let graph : InRustGraph = InRustGraph::from_graphnodes (&[
+      Graphnode { pid          : ID::from ("n"),
+                  title        : "the original" . to_string (),
+                  home_skgrepo : main . clone (),
+                  .. empty_graphnode () },
+      Graphnode { pid             : ID::from ("f"),
+                  title           : UNREACHABLE_FOLLOWED_TITLE . to_string (),
+                  followed_fields : FollowedFields { title : true, body : true },
+                  home_skgrepo    : main . clone (),
+                  forks           : MSV::Specified ( rel_partners_at_relRepo (
+                                      &main, vec! [ID::from ("n")] )),
+                  .. empty_graphnode () } ]);
+    let errors_in_following = |text : &str| -> Vec<BufferValidationError> {
+      errors_for_writeProtected_occurrences (
+        &forest (text), &graph,
+        &SkgrepoRestriction::unrestricted (&SkgConfig::dummyFromSkgrepos (HashMap::new ())),
+        &BTreeMap::new () ) };
+    assert_eq! ( errors_in_following (
+      "* (skg node (gnid f) (skgRepos (nodeRepo main)) writeProtected) the original\n"),
+      vec! [] );
+    let errors : Vec<BufferValidationError> = errors_in_following (
+      "* (skg node (gnid f) (skgRepos (nodeRepo main)) writeProtected) another title\n");
+    assert! ( matches! ( &errors[..],
+      [BufferValidationError::EditedWriteProtectedOccurrence { title, changes, .. }]
+        if title == "the original"
+           && changes == &vec! ["title \"another title\" differs from the graph's \"the original\"" . to_string ()] ),
+      "{:?}", errors );
   }
 
   /// The alias folder must show the node's aliases, in order, and take

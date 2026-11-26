@@ -96,7 +96,7 @@ pub struct SavePlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UneditedStaleGraphnode {
   pub pid                    : ID,
-  pub title                  : String, // as the buffer shows it
+  pub title                  : String, // as the buffer shows it; for a note that follows its title, what it reads as
   pub deleted_from_the_graph : bool, // else changed in it
 }
 
