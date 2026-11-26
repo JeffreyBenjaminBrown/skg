@@ -1681,8 +1681,12 @@ tool says which.
 
 The clone copies the original's title, body and content list (the
 IDs, not the subtree) with the edit applied, and forks it; a child
-the edit removed becomes one the clone hides from its forks. The original is not written. A node may have
-one clone you own; forking it again is refused, naming the clone.
+the edit removed becomes one the clone hides from its forks. The original is not written. If a note
+you own already forks the node, the save is refused, naming that fork:
+edit it instead. This guard keeps a second fork from being made by
+accident; to make another fork of the node on purpose, use
+'fork-empty ID --into REPO' ("The empty fork"), which the guard does
+not stop.
 The clone also records where it was forked from, its attribution
 ('docs/forks.org', "Attribution"), so that a reply in a dialog does
 not read as the forker's own words: its handle carries

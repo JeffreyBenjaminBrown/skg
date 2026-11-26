@@ -21,6 +21,8 @@ body: |2-
   approve with =C-c C-c=, or decline with =C-c C-k=.
 
   The clone forks the node, and the original
-  keeps its own (owned) content. A node may have at most one clone
-  you own; forking an already-forked node is rejected, naming the
-  existing clone. See =docs/forks.org=.
+  keeps its own (owned) content. If a note you own already forks
+  the node, the save is rejected, naming that fork: edit it instead.
+  This guard keeps a second fork from being made by accident; to make
+  another fork of the node on purpose, use =C-c m e= (=skg-fork-empty=),
+  which the guard does not stop. See =docs/forks.org=.
