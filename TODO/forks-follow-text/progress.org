@@ -441,3 +441,21 @@ Nothing of slice 3.
   git diff still names a following fork by the placeholder.
 - Views now draw followed text, so a hand-written test buffer should
   start from a view the server drew.
+** Orchestrator's notes after slice 3
+2026-11-26T13:22:53Z. Read the report and the diffstat of 414517b98.
+No correction is carried into slice 4. Carried into its brief: the
+export's release check already counts fork chains
+('overPrivateText_pids_an_export_releases'), so only its test is
+left; "titles by ids" for a node added or deleted in the git diff
+still names a following fork by the unreachable-text placeholder;
+a test buffer should start from a view the server drew.
+The agent raised one thing as a decision for Jeff: in Neovim a
+view's buffer is named after its root's title, so a following
+fork's view takes over its original's buffer when that is open.
+My reading: it is not new and not this plan's. Two notes with one
+title have collided so all along, and a fork has had its
+original's title from the day it was made, since the fork
+operation copied it. It goes to Jeff as a problem of Neovim's
+buffer naming, apart from this run, and does not hold slice 5.
+Jeff has not answered Q2 and Q3; slice 4 does not depend on them.
+After slice 4 the run stops until he has, or says to go on.
