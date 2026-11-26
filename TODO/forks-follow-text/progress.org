@@ -1,0 +1,18 @@
+#+title: forks-follow-text: the record of the run
+
+The plan is '1_plan.org'; its two reviews are '2_review.org' and
+'3_rereview.org'. The orchestrator is Claude (session of
+2026-11-26). Times are from 'date -u'.
+
+* Plan 1
+** Orchestrator's notes before slice 1
+2026-11-26T11:46Z. The plan was written by one agent, reviewed
+twice by a second, and corrected after each review; both reports
+are beside it. Jeff has agreed to the design (nothing stored in a
+following fork, the unreachable-text placeholder, dredge) and has
+not read the plan. Two open questions, Q2 and Q3, are with him;
+they touch only slices 7 and 5, and the plan is written with the
+recommended answers. Slices 1 to 4 run first: by the plan they
+change nothing for a file that does not list 'follows', but for
+the refusal of the reserved title words in slice 1. Slice 5 does
+not start before Jeff has answered Q2 and Q3 or said to go on.

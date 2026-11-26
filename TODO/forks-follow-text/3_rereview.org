@@ -1,0 +1,279 @@
+Reviews 1_plan.org as rewritten (1402 lines), at code commit 6d0d6aac5.
+#+title: forks-follow-text plan 1: second review
+#+startup: overview
+
+* Summary
+The rewritten '1_plan.org' (1402 lines) was checked against the
+code at 6d0d6aac5; no file was changed. Slices 1 to 4 can run
+after six small edits. Slices 5 to 8 need four more edits first.
+
+* Are findings 1 to 11 closed?
+| #                    | State   | Where the plan closes it, and what is left       |
+|----------------------+---------+--------------------------------------------------|
+| HIGH 1               | PARTLY  | The step skips Saves seeded from the graph       |
+|                      |         | (l.327-333, 974-978), and the writer gains a     |
+|                      |         | third refusal (l.366-371). Left: N1, N2, N5.     |
+| HIGH 2               | PARTLY  | Text release counts the fork chain (l.311-325,   |
+|                      |         | 712-719, slice 3 step 4). The five places cover  |
+|                      |         | every caller of 'decide': 'rerender_pass.rs:252',|
+|                      |         | 'single_root_view.rs:139',                       |
+|                      |         | 'rerender_stream.rs:144' and '174', and          |
+|                      |         | 'text_search.rs:321' all go through              |
+|                      |         | 'canonical_overPrivateText_pids'. Left: the      |
+|                      |         | search include choice now loops (N3). Messages   |
+|                      |         | and the fork-confirmation buffer that name text  |
+|                      |         | read through a chain still pass no challenge;    |
+|                      |         | today's messages already show stored text        |
+|                      |         | without one, so this is not new in kind.         |
+| HIGH 3               | CLOSED  | l.353-358 and 372-381, test l.1155-1156. Each    |
+|                      |         | case checked: a foreign note keeping "Z"         |
+|                      |         | retitled to "A" gives a clone keeping "A"; an    |
+|                      |         | unchanged following note gives a following       |
+|                      |         | clone; an edited following note gives a clone    |
+|                      |         | keeping the edit. D is no longer needed in       |
+|                      |         | validate.rs.                                     |
+| MED 4                | PARTLY  | Basic case closed (l.395-402, test l.1166-1168). |
+|                      |         | The new rule has a false claim and opens a new   |
+|                      |         | privacy path (N6).                               |
+| MED 5                | PARTLY  | Slice 3 step 6 (l.1052-1053) fixes pulls, but    |
+|                      |         | also changes behaviour for data with no          |
+|                      |         | 'follows' (N4).                                  |
+| MED 6                | CLOSED  | l.605-615 and 899-900, test l.936-937.           |
+| MED 7                | CLOSED  | l.233-238 and 591-604. Dredge skips a blob it    |
+|                      |         | cannot parse (l.1243-1244).                      |
+| MED 8                | CLOSED  | l.958-960 and 1142-1144. Slice 2 is now a no-op  |
+|                      |         | for notes that follow nothing, so its claim at   |
+|                      |         | l.1020-1022 is true.                             |
+| MED-LOW 9            | CLOSED  | l.289-298, which matches 'visible_records'.      |
+| MED-LOW 10           | CLOSED  | l.44-46 and 462-475; F as the save leaves the    |
+|                      |         | chain at l.340-345. Its ordering rule has a gap  |
+|                      |         | (N5).                                            |
+| LOW 11: git clone    | CLOSED  | l.567-578 and 1329-1332.                         |
+| LOW 11: quoting      | CLOSED  | l.1318 is now valid shell.                       |
+| LOW 11: slice 8 test | CLOSED  | l.1320-1321.                                     |
+| LOW 11: home section | CLOSED  | l.1287-1292, matching 'telescope_from_disk',     |
+|                      |         | 'one_node.rs:72-85'.                             |
+| LOW 11: adaptation   | CLOSED  | l.104-109 and 1342-1343.                         |
+| LOW 11: title sites  | CLOSED  | l.689-690, 697-711, 747-750, 512-515, 915-917.   |
+| LOW 11: counts       | CLOSED  | 50 call lines besides 'node_lookup.rs:18', and   |
+|                      |         | 63 files; both check out.                        |
+| LOW 11: wording      | CLOSED  | l.157-158 and 628-637; 'delete_propagation.rs:112'|
+|                      |         | spot-checked, it writes from the graph.          |
+| LOW 11: negatives    | CLOSED  | l.241-246, 545-551, 557-559, 561-566. The        |
+|                      |         | 'COMMANDS.org:190-192' citation is right.        |
+| LOW 11: dredge dup.  | CLOSED  | l.431-437 and 1238-1240.                         |
+| LOW 11: ambiguities  | PARTLY  | The Obsidian heading rule (N7) and dredge's      |
+|                      |         | "home only" with a wrong citation (N9) are left. |
+| Vocab: follows       | CLOSED  | l.185-194                                        |
+| Vocab: own / kept    | CLOSED  | l.197-199; no leftover "own" said of a field.    |
+| Vocab: fork chain    | CLOSED  | l.177-181                                        |
+| Vocab: FollowedFields| CLOSED  | l.216-218                                        |
+| Vocab: the reader    | CLOSED  | l.135, 306                                       |
+| Vocab: placeholder   | CLOSED  | Every grep hit is "unreachable-text" with        |
+|                      |         | "placeholder" wrapped onto the next line.        |
+
+* New defects the rewrite introduced
+** MEDIUM N1 (slices 2 and 5): the step is keyed on what the buffer shows, not on where the Save came from
+- Answer to (a). Yes, "shows X editable" can be decided at that
+  point: the viewforest is in hand ('mod.rs:69'). But it is a
+  property of the pid, while seeding is a property of the Save.
+  'graph_save_from_graphnode' seeds a Save only when 'by_pid'
+  has no entry under the graph's pid ('lower.rs:532-544,
+  568-572, 596-608'). The buffer's entries are keyed by the
+  occurrence's raw gnid ('traverse.rs:205, 266').
+- Failure. A user pastes a note by one of its extra IDs (the
+  case covered by 'tests/forkee_content_named_by_an_extra_id.rs').
+  The pid is then both shown editable and seeded. The step runs
+  on the seeded Save, turns the placeholder into a kept title,
+  and the writer's third refusal fails the user's save with an
+  "internal error". This rests on reading the code, not on a
+  test.
+- User-typed edits arriving another way: none found.
+  - A foreign member as such emits only a text claim
+    ('traverse.rs:215-221').
+  - Write-protected text is judged by
+    'errors_for_writeProtected_occurrences'.
+  - skg-for-ai saves through a buffer.
+- Fix (replacement for l.327-328 and slice 2 step 4): "The step
+  runs on exactly the Saves lowered from an entry whose
+  'title_and_body' is Some ('FieldIntentsForOneId',
+  'local_fieldintent_collection/types.rs:177'), whose title and
+  body came from the buffer, compared by pid ('pid_else_raw_id').
+  It never runs on a Save from 'graph_save_from_graphnode'."
+
+** MEDIUM N2 (slice 2): the end-to-end test at l.1003-1006 cannot be built as written
+- A cut from a forker as such hides the child in the folder's
+  note N, not in the forker F ('forker.rs:117, 129').
+- The folder only emits signals when N's occurrence is editable
+  ('traverse.rs:224-231'), and an editable N already has its own
+  entry, so nothing is seeded.
+- The same holds for every seeding caller read: 'forkee.rs:138',
+  'contains_removals.rs:94', 'forks_folder_removals.rs:75',
+  'hidden_outside.rs:113'.
+- The slice-2 agent would stop or fake the test.
+- Fix (replace the bullet): "End to end, through the extra-ID
+  route of N1 if the agent can reach 'graph_save_from_graphnode'
+  for a following fork; otherwise the unit test alone, and the
+  search for a gesture is recorded."
+
+** HIGH N3 (slice 3): the search's include choice can never be satisfied
+- 'release_decision' approves exactly the candidate pids it is
+  given ('text_search.rs:317-321').
+- Once 'canonical_overPrivateText_pids' adds the chain pid N, N
+  is not among the approved pids. So after the user chooses to
+  include, 'text_search.rs:181-184' returns
+  'search_challenge_response ()' again, and keeps doing so.
+- Fix (add to l.321-325): "In the search, an include choice also
+  approves the pids the fork chains bring in
+  ('release_decision', 'text_search.rs:311-321')." Add to slice
+  3's tests: "a search with the include choice draws the fork,
+  unchallenged".
+
+** MEDIUM N4 (slice 3): slices 1 to 4 are not invisible for data with no 'follows'
+- Answer to (e). This is the one path found by which slices 1 to
+  4 change behaviour for files without the key.
+- Slice 3 step 6 widens 'views_to_rerender' by the whole mirror
+  closure. After every pull, every open view of any fork or
+  forkee of a changed note is then redrawn, which moves point
+  and fold state in views that are not affected. That
+  contradicts l.867-869.
+- Fix (replacement for l.1052-1053 and l.734-736):
+  "'views_to_rerender' adds to the changed pids each note that
+  follows a field and whose fork chain, under no restriction,
+  passes through a changed pid. A note that follows nothing is
+  never added, so without 'follows' the set is today's."
+- The other conditions for slices 1 to 4 hold:
+  - The suite should pass after each slice: every test uses
+    fixtures written by hand, and slice 2 tests send buffer
+    texts directly.
+  - Existing files write back byte-identically:
+    'skip_serializing_if' leaves the key out.
+  - Slice 2's step does nothing to notes that follow nothing.
+  - Slice 4's diff view and export change only for following
+    forks.
+  - The only other exception is the writer's third refusal,
+    which applies to any note titled with the placeholder's
+    exact words. That is negligible, and N8 handles it.
+
+** LOW N5 (slice 2): the settle order is undefined on a loop
+- F reads a forkee "with the text the step settles for it (the
+  step settles a forkee before its forkers)" (l.342-344). Two
+  Saves in one save that follow each other have no such order,
+  so an agent may loop forever.
+- Fix (add after l.345): "Where Saves of one save follow each
+  other in a loop, a note not yet settled counts as the graph
+  has it."
+
+** MEDIUM N6 (slices 5 and 6, from the narrowed decisions): the merge rule
+- (i) A false claim at l.400-402. "The merged note gains N's
+  forkees, and reads through them" is wrong when A has other
+  forkees. The merged 'forks' list puts A's remaining partners
+  first ('nodeMergeInstructionTriple.rs:184-189').
+  - Failure: A forks [N, P], and N follows M. After merging N
+    into A, A reads P's text, not M's.
+- (ii) An unstated loop. Say A follows C and C follows N, and N
+  is merged into A. C's record for N now resolves to A. The
+  chain A->C->A loops, so both A and C read as the placeholder.
+- (iii) A privacy regression. Today no merge moves the
+  acquiree's text into the acquirer's home: the preserver is
+  homed in N's skgrepo ('create_acquiree_text_preserver',
+  l.287). The new rule writes N's kept text into A's home, and
+  only warns afterwards (l.403-407), once the file is already
+  written.
+  - Failure: owned private N, public explicit fork X. Merging N
+    into X puts N's private title into X's public file. Slice
+    6's test at l.1222-1224 even asserts this as intended.
+  - If N's title sits below N's home, Hoist approval still
+    applies, because 'hoist.rs:62-66' counts the acquiree as a
+    touched telescope. A plainly private N has no such gate.
+- Fix:
+  - (i) and (ii): replace l.400-402 with "...stays followed and
+    reads through the merged 'forks' list, A's remaining
+    forkees before N's (lines 184-189), so it may read another
+    note than before, and a fork chain from A that passed
+    through N after its first forkee becomes a loop; the save's
+    warning says either."
+  - (iii): this is the user's decision, so this is a
+    recommendation. Replace l.403-407 with "Where N is homed in
+    an owned skgrepo more private than A's, the save refuses
+    the nodeMerge, naming both skgrepos and suggesting that A's
+    field be made kept first." Then drop the warning test at
+    l.1222-1224, or turn it into a refusal test.
+
+** MEDIUM-LOW N7 (slice 1): the Obsidian import rule is unconditional
+- Step 7 says "the import reads it back to no title" without a
+  condition. A note with the placeholder heading and no
+  'follows' property would then get no title, and a missing
+  title is a hard error that stops the server at startup
+  ('compose.rs:66-71').
+- Fix (append to step 7): "...only where the note's 'follows'
+  property lists the title; elsewhere the heading is a kept
+  title, whatever its words."
+
+** LOW N8 (slice 1; answer to (c)): the third writer refusal can refuse legitimate content
+- It applies to any note whose kept title equals the
+  placeholder's words:
+  - a title a user types by hand;
+  - a following fork's headline (shown unreachable) copied
+    without its ID;
+  - an imported heading;
+  - a vault note whose 'follows' property was removed, which the
+    Obsidian import writes without going through the writer and
+    which then can never be saved.
+- Each of these surfaces as an "internal error naming the pid".
+- Merges are not affected: the preserver is titled "MERGED:
+  ...", and a kept field holds N's stored text.
+- Fix (add to l.366-371 and slice 2): "A save that gives a note
+  that does not follow its title the title 'The title this note
+  follows cannot be read here' is refused with a
+  BufferValidationError naming the headline: the words are
+  reserved. The writer's third refusal then catches only bugs."
+
+** LOW N9 (slices 6 and 7)
+- The "kept from a more private skgrepo" warning (l.553-559):
+  - "The note it read through" is ambiguous for a chain. Name
+    the note whose stored text the field read, which is the end
+    of the chain.
+  - It misses text that sits below its own home
+    (overPrivateText) while that home is public.
+  - Like N6, it is a warning issued after the write.
+  - Fix: "...and the note whose stored text the field read
+    before the save (the end of its fork chain) is homed in an
+    owned skgrepo more private than the fork's home, or is
+    overPrivateText."
+- Dredge's citation is wrong. 'docs/api-and-formats.org:2505-2520'
+  is about processed marks; the "home section only" text is at
+  '2548'. It is also a convention, not a rule: an original whose
+  title sits below its home holds no title in its home file, so
+  dredge says "none" while a lower file holds the text.
+  - Fix l.420-422: "...the section files of the pid, the home
+    first, a lower one where it holds the text the home lacks
+    ('TitleBelowHome')."
+- Minor: the merge rule's "first forkee" should say under which
+  restriction: the save's, as in 'text_of_note_under'.
+
+* Verdict
+** Slices 1 to 4: READY after these edits
+All are given above as replacement text:
+1. N4, slice 3 step 6 and the pitfall at l.734-736: widen the
+   pull redraw by following forks only.
+2. N3, l.321-325 plus one slice-3 test: the search's include
+   choice also approves chain pids.
+3. N1, l.327-328 and slice 2 step 4: key the step on
+   'title_and_body' being Some.
+4. N2: replace the end-to-end test at l.1003-1006.
+5. N5: add the loop sentence after l.345.
+6. N7 (slice 1 step 7) and N8 (l.366-371): the Obsidian
+   condition and the reserved-title refusal.
+
+** Slices 5 to 8: NOT READY until N6 and N9 are settled
+N6 (iii) is a privacy decision for the user, the same kind as
+the two open questions.
+- N6 (i) and (ii): replacement text for l.400-402.
+- N6 (iii): refuse, or keep the warning, then adjust l.403-407
+  and the test at l.1222-1224.
+- N9: the warning's definition and dredge's lower-section rule,
+  with the corrected citation.
+After those, slices 5 to 8 are ready. Whatever the answers to Q2
+and Q3, they touch only slices 5 and 7 as the plan says, and
+nothing in slices 1 to 4 depends on them.

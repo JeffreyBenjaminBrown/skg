@@ -1,0 +1,403 @@
+Reviews 1_plan.org as it stood when read, at code commit 6d0d6aac5.
+#+title: forks-follow-text plan 1: review
+#+startup: overview
+
+* Verdict
+The plan should not run as written. Three of its rules can, on
+concrete paths, write the placeholder as a note's own title,
+lose an edit the user typed, or show text from below its note's
+home without the challenge skg asks today. All three can be
+fixed with small changes to the plan, listed below. Line numbers
+refer to 'TODO/forks-follow-text/1_plan.org'; code citations are
+at 6d0d6aac5. Nothing else was changed.
+
+* Findings, most severe first
+** HIGH 1: the save's new step would write the placeholder as a note's own title
+- What is wrong. The model applies the step to each node "that a
+  save writes from the buffer" (l.263). Slice 2 step 4
+  (l.735-738) puts it after supplementation, "on owned and
+  foreign Saves alike". At that point the list also holds Saves
+  built from the graph, which have no buffer text at all.
+  'NodeIntent::graph_save_from_graphnode' creates them at
+  'server/from_text/local_fieldintent_collection/lower.rs:539,
+  572, 604'. Its callers are 'set_contains_of_member_as_such'
+  (placed_children.rs:92), 'add_forkee_to_note'
+  (forker.rs:117) and 'apply_hiderel_delta_to_hider'
+  (forker.rs:129, forkee.rs:138, forks_folder_removals.rs:75,
+  hidden_outside.rs:113, contains_removals.rs:94).
+- Failure. Take a following fork F that gets such a Save (a hide
+  or a forkee inferred on a note with no editable occurrence in
+  the buffer). Its title arrives as the placeholder and its body
+  as none, from the graph. There is no baseline text D for it,
+  and the followed text is reachable. So the rule "B equals D or
+  B equals F" fails, and "f becomes X's own, holding B" applies.
+  F's file then gets
+  'title: The title this note follows cannot be read here', and
+  its followed body becomes an owned empty body. F stops
+  following for good.
+- The pitfall at l.445-455 ("they stay correct only because a
+  node value never holds followed text") is false for these
+  Saves. The writer check at l.440-444 only checks /followed/
+  fields, so it misses this.
+- The code paths were traced but the exact gesture was not built
+  end to end. Slice 2 should do that as a test.
+- Fix. The step settles a field only for a pid with an editable
+  occurrence in the saved buffer. Every other Save keeps the
+  graph's 'followed_text' and stored text as supplemented. Also
+  make the writer refuse an owned title equal to
+  'UNREACHABLE_FOLLOWED_TITLE'. Add a unit test of the step with
+  a Save seeded from the graph.
+
+** HIGH 2: followed text bypasses the text-release challenge
+- What is wrong. Today a text-releasing request collects its
+  candidate pids from the nodes it draws: 'release_candidates'
+  (rerender_pass.rs:430-435), 'canonical_overPrivateText_pids'
+  (text_release.rs:192-207),
+  'exclude_overPrivateText_nodes_from_viewforest'
+  (text_release.rs:181-190), 'export_candidate_pids'
+  (export_to_org.rs), and titles-by-ids
+  (titles_by_gnids.rs:69-75). The reader (l.237-254) checks only
+  that the record and the node are visible.
+- Failure. X follows N, and N's title sits in a section more
+  private than N's home. Under a restriction that shows N's
+  home, a view, search hit, export or titles-by-ids of X releases
+  N's below-home text with no challenge. The candidate is X,
+  which is not flagged, and l.669 sets X's flag false. A search
+  that excludes such notes also keeps X. The privacy rule at
+  l.405-412 misses this.
+- Fix. 'text_of_note_under' should also return the pids on the
+  fork chain. Every candidate list above, and the search
+  exclusion, should include them: a chain through a node with
+  text below its home is challenged like that node. Add a test
+  to slice 3 and to the export test in slice 6.
+
+** HIGH 3: an implicit fork can lose the user's edit, and slice 4 lacks the inputs its rule needs
+- What is wrong. The step's branch "if X owns f: f becomes
+  followed when B differs, B equals F" (l.279-281) also applies
+  to foreign nodes (l.263, 737). It replaces B with the
+  placeholder before 'validate_and_filter_foreign_instructions'
+  builds 'ForkCandidate(buffer_node, disk_node)'
+  (validate.rs:81-88, 128-136). Slice 4 step 2 (l.828-830) then
+  decides "B equals D, or B equals what N reads as". But by then
+  the raw B is gone, and D is threaded only into extraction
+  (slice 2 step 2), not into validate.rs.
+- Failure. A foreign note X owns the title "Z" and forks M,
+  titled "A". The user retitles X to "A". The step makes X
+  follow, the edit forks X, and the clone C is built from a node
+  whose title is the placeholder. C either owns the placeholder
+  string, or follows X and reads "Z". Either way the user's "A"
+  is lost.
+- Fix. The "becomes followed" branch should apply to owned nodes
+  only. For a foreign node the step only keeps followed fields
+  followed. Slice 4 should then state its rule over what the
+  step leaves: the clone follows a field if the settled foreign
+  node follows it, or if it owns the field with text equal to
+  the disk node's. That needs no D in validate.rs.
+
+** MEDIUM 4: a merge into a following fork leaves the merged note titleless
+- What is wrong. When merged, the forks list drops the merged
+  note's own IDs ('combined.retain(not_own)',
+  nodeMergeInstructionTriple.rs:182-189). Slice 5 says only "a
+  nodeMerge whose acquirer follows: the merged node still
+  follows" (l.874-876, 891-892).
+- Failure. The user owns N and an explicit fork X of N, which
+  follows both fields. They merge N into X. N's ID becomes X's
+  own, so N leaves X's forks and X forks nothing. X reads as the
+  placeholder, while its first child is the preserver "MERGED:
+  N's title". (A merge in the other direction, X into N, is
+  fine.)
+- Fix. Slice 5 should state and test this case. The smallest
+  rule is to refuse such a merge, with a message to make the
+  field kept first. The alternative is that the merged note
+  keeps the text it read as, which is the user's own note's
+  text, since a merge refuses foreign notes.
+
+** MEDIUM 5: the claim that collateral redraws cover pulls is false
+- What is wrong. The pitfall at l.535-537 says nothing new is
+  needed. But after a reload, 'views_to_rerender'
+  ('server/serve/handlers/repo_files_reloaded.rs:120-137')
+  redraws only views whose 'pids' contain a changed pid, with no
+  mirror closure. Saves do include the mirror closure
+  (relation_accessors.rs:275), so the claim holds for saves
+  only.
+- Failure. A pull changes N's title. A view rooted at F, which
+  follows N, is not redrawn and shows the old text. Slice 5's
+  test at l.888-889 will fail, and the slice-5 agent would have
+  to design machinery the plan says is not needed.
+- Fix. State the gap in the pitfall. Give slice 5 the change:
+  widen 'changed_pids' by 'mirror_pids_ignoring_restriction' in
+  'views_to_rerender'.
+
+** MEDIUM 6: a second copy of the writer is missing from slice 1
+- What is wrong. 'blobs_skg_writes'
+  ('server/diff_view/other_changes.rs:283-307') builds its own
+  'DecompositionInput' with 'title: Some(&node.title)'.
+  'files_hold_more_than_their_node' and the diff view's commit
+  use it to decide which nodes to withhold
+  ('commit.rs:64-74').
+- Slice 1 names other_changes.rs only for lines 54 and 64, and
+  step 10 says to default new fields. An agent that defaults or
+  omits 'followed_text' here makes the expected blob carry a
+  placeholder title.
+- Failure. Every changed following fork is withheld from the
+  diff view's commit as "its file changed in a way the diff view
+  does not show".
+- Fix. Name other_changes.rs:289 in slice 1 step 4: pass
+  'node.followed_text'. Test that committing a following fork
+  through the diff view goes in. The 'DecompositionInput' at
+  'import_org_roam.rs:225' defaults correctly.
+
+** MEDIUM 7: the new file check makes the blob parser stop being total
+- What is wrong. Slice 1 step 2 (l.658-660) adds the "follows
+  plus title" check to 'parse_blob_section'. One error there
+  aborts the whole skgrepo's tree read
+  ('git_snapshot.rs:399-405'). The code says blob parsers "must
+  be total" (fs.rs:96-101), and the compose says "junk degrades
+  to warnings".
+- Failure.
+  - A malformed file that is committed, or pulled from someone
+    else's skgrepo, breaks the HEAD snapshot and so the diff view
+    for that whole skgrepo.
+  - Dredge, which reuses this parser, errors instead of skipping
+    the file.
+  - At startup the same file stops the server, through
+    'read_graphnode' in multiple_nodes.rs:271-278.
+- Fix. Make the case a composition warning in every parser: the
+  stored title wins and 'follows' is ignored for that field. Or
+  at least keep 'parse_blob_section' total.
+
+** MEDIUM 8: slice 2 alone writes 'follows' while views still draw the placeholder
+- What is wrong. Slice 2 implements "an owned field becomes
+  followed", but views switch only in slice 3 (l.719-723). Its
+  claim "the step touches only nodes that follow" (l.774) is
+  false by its own rule at l.279-281.
+- Failure. After slice 2 lands, a user who retitles an existing
+  fork to its original's title loses the title from the file and
+  sees the placeholder.
+- Fix. Slice 2 implements only "stays followed" and "becomes
+  kept". The "becomes followed" branch, and its test at
+  l.761-762, move to slice 3.
+
+** MEDIUM-LOW 9: the plan's "first forkee" ignores the glossary's visible composition
+- What is wrong. The glossary says a restricted view renders the
+  /visible composition/ (glossary.org:2270-2276). The plan says
+  the first record of the full composition counts, and a hidden
+  one "is never skipped" (l.241-248).
+- Failure. The user's public fork X gets a private 'forks'
+  record prepended in a private section. Under the public
+  restriction the owner sees the placeholder, while anyone
+  reading only the public skgrepo sees X's public forkee's text.
+  Neither leaks anything, but the two are inconsistent.
+- Fix. Under restriction R, skip records that R keeps out. Do
+  not skip forkees that are dangling, looped, or whose node R
+  keeps out.
+
+** MEDIUM-LOW 10: two cases the agreed behavior does not state
+- Detach or delete the source. Detaching the only forkee
+  (forks_folder_removals.rs: "a forkee the deletion unforks"),
+  or deleting one's own original, leaves the user's own note
+  showing the placeholder. Only the warning says so (l.295-303,
+  884-885). This is consistent with Jeff's decision, but should
+  be stated in "What a user sees" and tested from the user's
+  side, or decided otherwise.
+- Equal edits in one save. F, the text the field would follow,
+  is computed against "the graph before the save" (l.269-271).
+  If a buffer retitles N and also retitles its following fork X
+  to the same new text, X ends up keeping a copy. Using the
+  original's text after the save would keep X following.
+
+** LOW 11: smaller problems
+- The git-clone claim is false for migrated forks (l.406-409).
+  After the one-time tool, git history still holds old copies,
+  and l.316-317 relies on that. Qualify the claim to the
+  worktree, and say so in the tool's README.
+- Slice 8's printed command is broken shell (l.997):
+  ='Follow the originals' text'= has unbalanced quotes.
+- Slice 8's test is not in any suite. 'bash/all-tests.sh:194'
+  runs only 'tools/team/test_*.py' and 'bash/test_*.py'. The
+  Python test comparing against Rust-generated fixtures will
+  drift unnoticed. Add it to a suite or say it runs only in
+  slice 8.
+- Slice 8 does not say how it finds a home section. The tool it
+  copies, migrate-attributions, finds a home by "it carries
+  'title'" (migrate.py:74), which a following home no longer
+  does.
+- Slice 4's test-expectation rule will force a stop. "No
+  expectation changed but those named" (l.1013) conflicts with
+  tests slice 4 does not name. For example,
+  'tools/skg-for-ai/tests/fork_empty_checks.py:59' asserts
+  ="title: the box"= in the fork's file. Give a general clause:
+  adapt any test that reads a clone's file or finds a clone by
+  its original's words, and record each.
+- Places that show a stored title, missing from every slice's
+  file list:
+  - 'serve/handlers/investigate_unknown_node.rs:56'
+  - 'telescope/dependencies_manifest.rs:355'
+  - 'serve/handlers/save_buffer.rs:883'
+  - 'graph_straddle/union_walk.rs:217' ('title_in_straddle')
+  - 'diff_view/change_viewnodes.rs:37, 162'
+  - 'dbs/in_rust_graph/prepared_update.rs:92, 427'
+  - 'export_org/homes.rs:16-60' (link addressing by title, or
+    links to following forks break)
+  - 'obsidian/export/filenames.rs:23-25'
+  - 'tools/find-danglers/find.py'
+- Wrong counts. The grep at l.446 gives 51 calls in 30 files,
+  not 49 in 29. The '.title' grep at l.511 hits 63 files, not
+  62.
+- "Nothing ever writes a following fork's file but ..." (l.141)
+  is incomplete. Receipts (holder and mailbox fork), flag_state,
+  strip_body_whitespace, Hoist repair, delete-references and
+  diff-view restore also write such files. All are safe because
+  they write from graph values, so the fix is to reword.
+- Report channels missing their negatives. 'FollowsBelowHome'
+  and slice 5 step 3's delete-references report don't say what
+  they must not report. The latter is unrestricted-only, so it
+  has no privacy issue.
+- Slice 4 cannot compute D in validate.rs (l.828-830). Finding 3
+  removes the need.
+- Dredge duplicates 'show-forked-original'. Both read the
+  original from git ('attribution.rs:314-360' reads the
+  attribution's commit). Have dredge reuse
+  'forked_original_at_fork_time' for its attribution source.
+- Ambiguities.
+  - Dredge's "that note's file" (l.315) does not say which file
+    when the note has several sections.
+  - The Obsidian import "drops" the placeholder title
+    (l.683-684), but does not say what happens when the vault's
+    H1 differs from the placeholder while the 'follows' property
+    lists the title.
+  - Editing one character of a followed body writes the whole
+    body, mostly the original's text, into the fork's possibly
+    more public skgrepo, with no check like Hoist's. This is by
+    design; consider a warning when the original is homed more
+    privately than the fork.
+
+* Readers and writers checked
+- Handled, or safe from graph values: composition
+  (multiple_nodes, reload, git_snapshot, hoist), the writer,
+  'into_complete_as_single_section' (diff.rs, vanished.rs,
+  git_fixture_helpers), tantivy, titles-by-ids, text claims,
+  write-protected checks, staleness, the receipt, fork-empty,
+  nodeMerge, delete propagation, delete-references, flag_state,
+  strip_body_whitespace, restore_requests, the import batch
+  comparison, 'attribution.rs' (round-trips 'GraphnodeOnDisk'),
+  public-leak-check, and the Obsidian and org exports.
+- Missed by the plan: the items in findings 1, 2, 5, 6 and 11.
+
+* Sequences tried against the model
+- Fork, original edited, stale view of the fork saved with a
+  child added. B equals D, so the fork keeps following. Correct.
+- The graph changes X between followed and kept under an open
+  buffer. The baseline's own extraction makes X stale, and it is
+  left out as "unedited stale". No undo. Correct.
+- Reordering forkees. X keeps following and now reads the new
+  first forkee, with a warning. Nothing is lost.
+- Detaching the only forkee. X reads as the placeholder
+  (finding 10).
+- A cycle arriving by pull. Both notes read as the placeholder,
+  and saving either keeps it following. Fine.
+- A restriction hides the first forkee. The placeholder shows
+  and saving keeps it followed. Consistent, apart from
+  finding 9.
+- A fork of a following fork. The clone follows and reads
+  through to the end of the chain. Fine.
+- Editing text back to equality. Works for owned nodes. Breaks
+  for foreign nodes (finding 3).
+- A followed title with a kept body. Consistent.
+- Graph-seeded Saves and the merge into a following fork are the
+  two sequences that lose text or write the placeholder
+  (findings 1 and 4).
+
+* Vocabulary
+- "follow / follows / following" collides with the docs'
+  list-order sense ("the sibling it follows", forks.org:394,
+  diff-view.org:375). This plan is about the order of a forks
+  list, so "M follows N" becomes ambiguous. It also collides
+  with the local variable 'follows' in placed_children.rs:83-91,
+  which the plan does not list next to change_leaves.rs:98.
+  Prefer a qualified word, or define it at first use with that
+  warning.
+- "own / owns / owned" is used both for a field the note keeps
+  and for a skgrepo the user owns, in the same sentences ("an
+  owned following fork that owns its title", l.263, 279). Use
+  Jeff's word, "kept".
+- Bare "chain" clashes with the glossary's "containerward chain"
+  and "chain node" (glossary.org:833-874). Say "fork chain", as
+  glossary.org:1519 already does.
+- 'FollowedText' is a pair of booleans, while "followed text" is
+  defined as text. Call the type 'FollowedFields'.
+- "The reader" also means a person in receipt.rs and in the plan
+  itself (l.408). Name the function instead.
+- Bare "placeholder" appears repeatedly (l.30, 253, 302 and
+  others), despite the plan's own rule that it is always
+  qualified.
+- No clash: "dredge", "first forkee", "unreachable", the glyph
+  "≡", the key 'follows' (not among the retired keys), and
+  "detach", which matches the glossary's sense.
+
+* The plan's open questions
+** Q1 (search hits for the original's words): no, as the plan says
+Indexing followed text needs re-indexing on every change to an
+original, and a per-hit check of the whole chain. Mirror
+grouping still puts the fork in the hit's forks folder. Add a
+note that a fork with no kept field is then findable by nothing,
+including for link completion.
+
+** Q2 (dredge from a skgrepo the restriction keeps out): no; refuse
+Refuse, naming the skgrepo and the restriction command. A
+placeholder caused by the restriction goes away when the
+restriction is lifted, which shows the live text, so dredge is
+not needed there. 'decide_for_overPrivateText_pids' hard-codes a
+prompt about text below a note's home (text_release.rs:124-127),
+so "a prompt of its own" would mean a new code path. Slice 7 is
+already the widest slice.
+
+** Q3 (the merge's text preserver for a following acquiree): copy nothing
+A followed field holds none of the acquiree's own text, so the
+merge loses nothing of it. The merge already adds the acquiree's
+forkees to the merged note's forks
+(nodeMergeInstructionTriple.rs:182-189), so the original stays
+reachable.
+- Create a preserver only for fields the acquiree keeps.
+- Where its title is followed, title the preserver "MERGED: "
+  plus an ID link to the former first forkee.
+- The plan's choice would copy the original's text into the
+  acquiree's home without an edit, which may be more public than
+  the original. That is the exact leak the plan otherwise
+  forbids.
+
+* Checked and sound
+- Files. 'GraphnodeOnDisk' field order, and 'to_yaml' plus
+  'skip_serializing_if' keeping existing files byte-identical.
+  compose.rs:66-71 and 113, 'MissingTitle', the hard load error
+  in multiple_nodes.rs:164-198, and
+  'error_unless_home_is_writable' (one_node.rs:360-397). The
+  title in 'prepare_graphnode_telescope' (one_node.rs:255) and
+  decompose.rs:125-130. 'read_graphnode''s empty-title refusal.
+- Index and save comparisons. The title document carrying the
+  body (tantivy/write.rs). 'buffernode_differs_from_disknode'
+  has exactly the three readers the plan names. Text claims run
+  before supplementation, and the extraction order at
+  mod.rs:81-103 matches. 'OccurrenceInTheBaseline' holds only a
+  title and a home, and the baseline goes through the same
+  extraction.
+- Views and saves.
+  - The '(view ...)' part is skipped whole by the save parser
+    (parse_metadata_sexp.rs:370), so a new view fact cannot
+    break saves.
+  - Saves redraw the mirror closure. A save under a different
+    restriction is refused ('skgrepo_restriction_at_last_render').
+  - Receipts and fork-empty write through
+    'update_graph_minus_nodeMerges_with_hoist_approval',
+    bypassing the step.
+  - Delete-references requires an unrestricted connection.
+  - Stale-buffer interplay is correct (walked through above).
+- Other code citations. The destructurings at
+  other_changes.rs:53-63 and herald_conformance.rs:254-264.
+  Protocol and dispatch lines. 'C-c t d' and '<localleader>td'
+  are free. 'FORK_SKGREPO_PLACEHOLDER' at fork.rs:234 and
+  'build_fork_clone' at fork.rs:444-450. The Obsidian export
+  reads one skgrepo's folder only. 'show-forked-original' is at
+  attribution.rs:314-360.
+- Process. Every slice runs the integration suite, and the save
+  warning is defined with its negatives.
