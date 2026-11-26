@@ -112,3 +112,14 @@ Nothing of slice 1.
   it.
 - In memory a followed title is the placeholder, and the search index
   holds it as "". 'GraphnodeInTantivy' carries no 'followed_fields'.
+** Orchestrator's notes after slice 1
+2026-11-26T12:12:56Z. Read the report and the diffstat of 1907eeb2c
+(50 files, 1209 insertions, 70 deletions; server code in 26 files).
+No correction is carried into slice 2. Three facts from slice 1's
+report go into slice 2's brief as context: a hand-written following
+fork edited in a buffer is refused with 'ReservedTitle' until
+supplementation copies 'followed_fields'; a validation refusal
+reaches a test from 'save_from_a_new_connection' as an 'Err' holding
+the 'SaveError'; the search index stores a followed title as an
+empty string. Jeff has not answered Q2 and Q3; slices 2 to 4 do not
+depend on them.
