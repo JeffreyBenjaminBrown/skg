@@ -64,6 +64,7 @@
 ;;; - 'skg-request-relRepo-info.el': choose a relationship's relRepo.
 ;;; - 'skg-request-flag-state.el': stage a node's noSearchMatching flag.
 ;;; - 'skg-request-receipt.el': write a read receipt for a mailed item.
+;;; - 'skg-request-fork-empty.el': fork a node, taking none of its content.
 ;;; - 'skg-request-strip-body-whitespace.el': strip trailing body
 ;;;   whitespace.
 ;;; - 'skg-sexpr-edit.el': edit a headline's metadata as an org tree.
