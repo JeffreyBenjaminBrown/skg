@@ -271,3 +271,26 @@ Nothing of slice 2.
 - Views still draw the placeholder; the step and the text claims accept
   both what was drawn and what the field reads as, so nothing needs
   changing in them when slice 3 switches the views.
+** Orchestrator's notes after slice 2
+2026-11-26T12:47:45Z. Read the report and the diffstat of 346943fea.
+No correction is carried into slice 3. Carried into the briefs:
+- slice 3: the save step and the text claims already accept both
+  what a view drew and what the field reads as, so switching the
+  views should need no change to them; tests that hand-write a
+  buffer must show the original's text or send a baseline, since
+  a buffer with no baseline that shows a reachable followed field
+  as the unreachable-text placeholder makes that field kept (a
+  title is then refused as reserved words; a body becomes kept and
+  empty, silently). Real clients send their baseline.
+- slice 5: the "becomes followed" branch goes where the step now
+  returns at once for a note the graph has following nothing;
+  'build_fork_clone' must give a clone of a foreign following
+  fork its 'followed_fields'; a clone that follows its title needs
+  a name in 'hide_report.rs' and in the confirmation buffer.
+The step picks its Saves by a flag on 'NodeSaveIntent'
+('title_and_body_from_the_buffer'), not by pid: a deviation the
+agent justified with a failing test under pid matching. The
+end-to-end test through an extra ID could not reach the seeding;
+the agent recorded why and what stands instead.
+Jeff has not answered Q2 and Q3; slices 3 and 4 do not depend on
+them.
