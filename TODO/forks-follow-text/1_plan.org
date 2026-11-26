@@ -1225,7 +1225,7 @@ following fork is found by its kept text only; "Repo files reloaded").
 Size: about 18 files; risk medium (every view; text release;
 integration).
 
-** TODO Slice 4: the diff view and the exports
+** DONE Slice 4: the diff view and the exports
 What a user could see change, the exact condition: none, unless a file
 lists 'follows'. For a note that follows nothing, 'text_of_note_under'
 returns the same stored text the diff view and the exports read today,

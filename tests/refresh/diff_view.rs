@@ -6,6 +6,8 @@
 // its node is back; change viewnodes are recomputed in place.
 
 use super::*;
+use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::types::nodes::complete::FollowedFields;
 use crate::types::viewnode::diff::{Existence, NodeChange};
 use indoc::formatdoc;
 
@@ -597,3 +599,181 @@ node p
   changesetMarker content",
     "c is left out; the changeset marker of p's content stays, though \
      the change it tells of is a restricted record's" ); }
+
+//
+// A following fork ('docs/diff-view.org', "text"): the
+// diff view compares what the files hold, so it reports a following
+// fork's text only where its file changed, and draws every text as it
+// reads (through the fork chain) in the graph it belongs to.
+//
+
+/// 'node (pid)' following its first forkee 'forkee''s title and body:
+/// in the graph, the unreachable-text placeholder and no body.
+fn following (
+  pid    : &str,
+  forkee : &str,
+) -> Graphnode {
+  Graphnode { title           : UNREACHABLE_FOLLOWED_TITLE . to_string (),
+              followed_fields : FollowedFields { title : true, body : true },
+              forks           : msv_ids (&[forkee]),
+              .. node (pid) } }
+
+/// The original n, with 'title' and 'body'.
+fn original (
+  title : &str,
+  body  : &str,
+) -> Graphnode {
+  Graphnode { title : title . to_string (),
+              body  : Some ( body . to_string () ),
+              .. node ("n") } }
+
+/// The lines of the headline in 'text' whose metadata holds 'atom', and
+/// of its body, up to the next headline.
+fn headline_and_body_holding (
+  text : &str,
+  atom : &str,
+) -> Vec<String> {
+  let mut lines : Vec<String> = Vec::new ();
+  let mut in_it : bool = false;
+  for line in text . lines () {
+    if line . starts_with ('*') {
+      if in_it { break; }
+      in_it = line . contains (atom); }
+    if in_it { lines . push ( line . to_string () ); }}
+  assert! ( ! lines . is_empty (), "no headline holding {} in:\n{}", atom, text );
+  lines }
+
+/// HEAD holds n and its following fork f, both in p; the worktree
+/// changed n's title and body only. The diff view reports n's old text,
+/// and nothing on f, which shows n's new text.
+#[test]
+fn a_following_fork_whose_original_changed_shows_no_change () {
+  let straddle : GraphStraddle = straddle (
+    &[ Graphnode { contains : ids (&["n", "f"]), .. node ("p") },
+       original ("n at HEAD", "the body at HEAD\n"), following ("f", "n") ],
+    &[ Graphnode { contains : ids (&["n", "f"]), .. node ("p") },
+       original ("n now", "the body now\n"), following ("f", "n") ] );
+  let input : String = formatdoc! ("
+    * {} p
+    ** {} n
+    ** {} f
+    ", occurrence_metadata ("p", ""), occurrence_metadata ("n", ""),
+       occurrence_metadata ("f", "") );
+  let run : Run = diff_run_asserting_fixpoint (&input, &straddle);
+  assert_eq! ( run . outline (), "\
+node p
+  node n
+    oldText
+      bodyDiff
+  node f" );
+  assert_eq! ( headline_and_body_holding (&run . text, "(oldText titleAndBody)"),
+               [ "*** (skg (vnid 0c) (oldText titleAndBody) (diff (leaves 1))) n at HEAD",
+                 "the body at HEAD" ] );
+  let f : Vec<String> = headline_and_body_holding (&run . text, "(gnid f)");
+  assert! ( f [0] . ends_with (") n now") && ! f [0] . contains ("(diff "), "{}", run . text );
+  assert_eq! ( f [1 ..], [ "the body now" . to_string () ] ); }
+
+/// F's title and body made kept, while n changed too: f's old text is
+/// what f read as at HEAD (n's text there), its body diff runs from
+/// that to f's new body, and f shows its new text.
+#[test]
+fn a_followed_field_made_kept_shows_what_head_read_as_its_old_text () {
+  let straddle : GraphStraddle = straddle (
+    &[ Graphnode { contains : ids (&["f"]), .. node ("p") },
+       original ("n at HEAD", "the body at HEAD\n"), following ("f", "n") ],
+    &[ Graphnode { contains : ids (&["f"]), .. node ("p") },
+       original ("n now", "the body now\n"),
+       Graphnode { title : "f's own title" . to_string (),
+                   body  : Some ( "f's own body\n" . to_string () ),
+                   forks : msv_ids (&["n"]),
+                   .. node ("f") } ] );
+  let input : String = formatdoc! ("
+    * {} p
+    ** {} f
+    ", occurrence_metadata ("p", ""), occurrence_metadata ("f", "") );
+  let run : Run = diff_run_asserting_fixpoint (&input, &straddle);
+  assert_eq! ( run . outline (), "\
+node p
+  node f
+    oldText
+      bodyDiff
+    otherChanges",
+    "what f follows changed in its file too ('OtherChange::OtherInGraph')" );
+  let f : Vec<String> = headline_and_body_holding (&run . text, "(gnid f)");
+  assert! ( f [0] . ends_with (") f's own title"), "{}", run . text );
+  assert_eq! ( f [1 ..], [ "f's own body" . to_string () ] );
+  assert_eq! ( headline_and_body_holding (&run . text, "(oldText titleAndBody)") [1 ..],
+               [ "the body at HEAD" . to_string () ] );
+  assert! ( headline_and_body_holding (&run . text, "(oldText titleAndBody)") [0]
+            . ends_with (") n at HEAD"), "{}", run . text );
+  assert_eq! ( headline_and_body_holding (&run . text, "bodyDiff") [1 ..],
+               [ "-the body at HEAD" . to_string (), "+f's own body" . to_string () ] );
+  assert! ( ! run . text . contains (UNREACHABLE_FOLLOWED_TITLE), "{}", run . text ); }
+
+/// F's title, kept at HEAD, became followed: its old text is the title
+/// it kept, and it shows n's.
+#[test]
+fn a_kept_field_made_followed_shows_its_old_kept_text () {
+  let straddle : GraphStraddle = straddle (
+    &[ Graphnode { contains : ids (&["f"]), .. node ("p") },
+       original ("n's title", "n's body\n"),
+       Graphnode { title           : "f's old title" . to_string (),
+                   followed_fields : FollowedFields { title : false, body : true },
+                   forks           : msv_ids (&["n"]),
+                   .. node ("f") } ],
+    &[ Graphnode { contains : ids (&["f"]), .. node ("p") },
+       original ("n's title", "n's body\n"), following ("f", "n") ] );
+  let input : String = formatdoc! ("
+    * {} p
+    ** {} f
+    ", occurrence_metadata ("p", ""), occurrence_metadata ("f", "") );
+  let run : Run = diff_run_asserting_fixpoint (&input, &straddle);
+  assert_eq! ( run . outline (), "\
+node p
+  node f
+    oldText
+    otherChanges" );
+  assert! ( headline_and_body_holding (&run . text, "(oldText title)") [0]
+            . ends_with (") f's old title"), "{}", run . text );
+  assert! ( headline_and_body_holding (&run . text, "(gnid f)") [0]
+            . ends_with (") n's title"), "{}", run . text ); }
+
+/// The worktree deleted f, which followed n, private. Its ghost shows
+/// what f read as at HEAD: n's title, with no skgrepo restriction;
+/// narrowed to main, which keeps n out, the unreachable-text
+/// placeholder, and n's title appears nowhere.
+#[test]
+fn the_ghost_of_a_following_fork_reads_as_head_read_it_under_the_restriction () {
+  let n : Graphnode = Graphnode { home_skgrepo : SkgrepoName::from ("private"),
+                                  .. original ("n's secret title", "n's secret body\n") };
+  let straddle : GraphStraddle = straddle (
+    &[ Graphnode { contains : ids (&["f", "c"]), .. node ("p") },
+       n . clone (), following ("f", "n"), node ("c") ],
+    &[ Graphnode { contains : ids (&["c"]), .. node ("p") }, n, node ("c") ] );
+  let (opened, narrowed, _) : (String, String, ViewForest) =
+    diff_view_narrowed_by_a_switch (
+      &format! ("* {} p\n", occurrence_metadata ("p", "")), &straddle );
+  let ghost : Vec<String> = headline_and_body_holding (&opened, "ghost (gnid f)");
+  assert! ( ghost [0] . ends_with (") n's secret title"), "{}", opened );
+  assert_eq! ( ghost [1 ..], [ "n's secret body" . to_string () ] );
+  let ghost : Vec<String> = headline_and_body_holding (&narrowed, "ghost (gnid f)");
+  assert! ( ghost [0] . ends_with ( &format! (") {}", UNREACHABLE_FOLLOWED_TITLE )),
+            "{}", narrowed );
+  assert! ( ! narrowed . contains ("secret"), "{}", narrowed ); }
+
+/// p's content was reordered, f, a following fork of n, among it: the
+/// order diff names f by the title it reads as.
+#[test]
+fn an_order_diff_names_a_following_fork_by_the_title_it_reads_as () {
+  let straddle : GraphStraddle = straddle (
+    &[ Graphnode { contains : ids (&["f", "c"]), .. node ("p") },
+       original ("n's title", "n's body\n"), following ("f", "n"), node ("c") ],
+    &[ Graphnode { contains : ids (&["c", "f"]), .. node ("p") },
+       original ("n's title", "n's body\n"), following ("f", "n"), node ("c") ] );
+  let run : Run = diff_run_asserting_fixpoint (
+    &format! ("* {} p\n", occurrence_metadata ("p", "")), &straddle );
+  let other_changes : Vec<String> =
+    headline_and_body_holding (&run . text, "(otherChanges");
+  assert_eq! ( other_changes [1 ..],
+               [ "The order of its content (- at HEAD, + now):", "+c", " n's title", "-c" ] );
+  assert! ( ! run . text . contains (UNREACHABLE_FOLLOWED_TITLE), "{}", run . text ); }

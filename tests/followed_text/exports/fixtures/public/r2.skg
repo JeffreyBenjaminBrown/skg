@@ -1,0 +1,5 @@
+title: The second exported root
+pid: r2
+contains:
+- mr2
+- fs

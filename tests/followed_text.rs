@@ -13,7 +13,11 @@
 // unreachable shows it ('with_the_placeholder_drawn'). How views draw
 // it: the text it reads as, the view fact '(followed ...)', the text
 // release through a fork chain, search, "titles by ids", and the redraw
-// after a pull.
+// after a pull. The exports: org export reads followed text under its
+// skgrepo restriction, and its release check counts fork chains; an
+// Obsidian vault holds none of the text a note follows. (The diff
+// view's tests of a following fork are with the refresh's, in
+// 'tests/refresh/diff_view.rs'.)
 //
 // The fixture 'tests/followed_text/fixtures' holds an original n, a
 // fork f of it that follows its title and body, a fork g that follows
@@ -54,6 +58,8 @@ use skg::serve::handlers::single_root_view::handle_single_root_view_request;
 use skg::serve::handlers::text_search::{
   MatchGroups, group_matches_by_gnid, handle_text_search_request};
 use skg::serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with_skgrepo_set;
+use skg::serve::handlers::export_to_org::handle_export_to_org_request;
+use skg::obsidian::export::export_skgrepo_to_vault;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::telescope::invariants::TelescopeViolation;
 use skg::telescope::types::CompositionWarning;
@@ -1170,4 +1176,143 @@ fn a_search_hit_found_by_an_alias_shows_the_title_it_reads_as () -> TestResult {
   let following : String = search_buffer ("forked alias");
   assert! ( headline_and_body_of (&following, "fs") [0] . ends_with (") A secret title"),
             "{}", following );
+  Ok (( )) }
+
+//
+// The exports
+//
+// The fixture 'tests/followed_text/exports/fixtures' has the owned
+// skgrepos public and, more private, private. The export root r
+// (target "exported", its marker mr) contains f, which follows n's
+// title and body, n being homed in private, and l, whose body links to
+// f. The export root r2 (target "second", its marker mr2) contains fs,
+// which follows s, whose title sits in its section in private, below
+// its home in public (overPrivateText). Neither n nor s is in any
+// export root.
+//
+
+const EXPORT_FIXTURES : &str = "tests/followed_text/exports/fixtures";
+
+fn exports_fixture (
+  name : &str,
+) -> Result<Fixture, Box<dyn Error>> {
+  fixture_from (EXPORT_FIXTURES, name, &["public", "private"]) }
+
+/// The one message answering an "export to org" request for the
+/// skgrepo restriction 'repo_set' into 'output_dir', approving the text
+/// of 'approved'.
+fn export_response (
+  f          : &Fixture,
+  repo_set   : &str,
+  output_dir : &Path,
+  approved   : &[&str],
+) -> String {
+  let approval : String =
+    if approved . is_empty () { String::new () }
+    else { format! ( " (approved-overPrivateText-pids {})",
+                     approved . iter () . map ( |pid| format! ("\"{}\"", pid) )
+                     . collect::<Vec<String>> () . join (" ") ) };
+  let (mut stream, read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  handle_export_to_org_request (
+    &mut stream, &f . config,
+    &format! ( "((request . \"export to org\") (repo-set . \"{}\") (output-dir . \"{}\"){})",
+               repo_set, output_dir . display (), approval ));
+  drop (stream);
+  read_all_lp_messages (&mut BufReader::new (read_end))
+    . pop () . expect ("a response") }
+
+/// The text of each file under 'folder', by its path below it.
+fn files_under (
+  folder : &Path,
+) -> Result<BTreeMap<String, String>, Box<dyn Error>> {
+  let mut files : BTreeMap<String, String> = BTreeMap::new ();
+  if ! folder . exists () { return Ok (files); }
+  for entry in fs::read_dir (folder) ? {
+    let path : PathBuf = entry ? . path ();
+    if path . is_dir () {
+      for (below, text) in files_under (&path) ? {
+        files . insert ( format! ( "{}/{}", path . file_name () . unwrap () . to_string_lossy (), below ),
+                         text ); }}
+    else {
+      files . insert ( path . file_name () . unwrap () . to_string_lossy () . to_string (),
+                       fs::read_to_string (&path) ? ); }}
+  Ok (files) }
+
+/// Whether any of 'files' holds 'words', in its name or its text.
+fn any_file_holds (
+  files : &BTreeMap<String, String>,
+  words : &str,
+) -> bool {
+  files . iter () . any ( |(name, text)| name . contains (words) || text . contains (words) ) }
+
+/// Org export under a skgrepo restriction keeping out n's skgrepo: f's
+/// headline is the unreachable-text placeholder, no body, and n's text
+/// appears nowhere in the output; l's link to f addresses that
+/// headline. With no skgrepo restriction: f's headline and body are
+/// n's, and l's link to f addresses n's title, which is f's headline.
+/// (fs, which reads overPrivateText, is approved, so that the export
+/// goes through.)
+#[test]
+fn org_export_shows_followed_text_only_where_its_restriction_reads_it () -> TestResult {
+  let f : Fixture = exports_fixture ("followed-text-org-export") ?;
+  let restricted_out : PathBuf = f . dir . path () . join ("out-public");
+  let response : String = export_response (&f, "public", &restricted_out, &["s"]);
+  let restricted : BTreeMap<String, String> = files_under (&restricted_out) ?;
+  let exported : &String = restricted . get ("exported.org")
+    . unwrap_or_else ( || panic! ( "no exported.org: {}", response ));
+  assert! ( exported . contains ( &format! ( "\n** {}\n** A note linking to the fork\n",
+                                             UNREACHABLE_FOLLOWED_TITLE )),
+            "{}", exported );
+  assert! ( exported . contains ( &format! ( "It links to [[*{}][the fork]].",
+                                             UNREACHABLE_FOLLOWED_TITLE )),
+            "{}", exported );
+  assert! ( ! any_file_holds (&restricted, "A private"), "{:?}", restricted );
+  let unrestricted_out : PathBuf = f . dir . path () . join ("out-private");
+  let response : String = export_response (&f, "private", &unrestricted_out, &[]);
+  let unrestricted : BTreeMap<String, String> = files_under (&unrestricted_out) ?;
+  let exported : &String = unrestricted . get ("exported.org")
+    . unwrap_or_else ( || panic! ( "no exported.org: {}", response ));
+  assert! ( exported . contains ( "\n** A private original\nA private body.\n** A note linking" ),
+            "{}", exported );
+  assert! ( exported . contains ( "It links to [[*A private original][the fork]]." ),
+            "{}", exported );
+  assert! ( ! any_file_holds (&unrestricted, UNREACHABLE_FOLLOWED_TITLE), "{:?}", unrestricted );
+  Ok (( )) }
+
+/// fs, in an export root, follows s, whose title sits below its home
+/// (overPrivateText); s is in no export root. An org export under a
+/// skgrepo restriction that shows s's home is challenged, the challenge
+/// naming s, and writes nothing; approving s, it writes s's title as
+/// fs's headline.
+#[test]
+fn org_export_through_a_fork_chain_reading_overPrivateText_is_challenged () -> TestResult {
+  let f : Fixture = exports_fixture ("followed-text-org-export-release") ?;
+  let out : PathBuf = f . dir . path () . join ("out");
+  let challenge : String = export_response (&f, "public", &out, &[]);
+  assert! ( challenge . contains ("overPrivateText-telescope-confirmation")
+            && challenge . contains ("(pids (s))"), "{}", challenge );
+  assert! ( files_under (&out) ? . is_empty () );
+  let response : String = export_response (&f, "public", &out, &["s"]);
+  let second : String = files_under (&out) ? . get ("second.org") . cloned ()
+    . unwrap_or_else ( || panic! ( "no second.org: {}", response ));
+  assert! ( second . contains ("\n** A secret title\nThe body of a note whose title is private.\n"),
+            "{}", second );
+  Ok (( )) }
+
+/// The Obsidian vault of public, f's skgrepo, which reads public's
+/// files only: f is headed, and its file named, by the unreachable-text
+/// placeholder, and neither n's text nor s's title is anywhere in it.
+#[test]
+fn an_obsidian_vault_of_a_following_forks_skgrepo_holds_no_text_it_follows () -> TestResult {
+  let f : Fixture = exports_fixture ("followed-text-vault") ?;
+  let vault_dir : PathBuf = f . dir . path () . join ("vault");
+  export_skgrepo_to_vault (&f . config, &SkgrepoName::from ("public"), &vault_dir) ?;
+  let vault : BTreeMap<String, String> = files_under (&vault_dir) ?;
+  let (name, text) : (&String, &String) = vault . iter ()
+    . find ( |(name, _)| name . starts_with (
+      &format! ( "public/{} (f", UNREACHABLE_FOLLOWED_TITLE )))
+    . unwrap_or_else ( || panic! ( "no file named after f's placeholder: {:?}", vault . keys () ));
+  assert! ( text . contains ( &format! ( "# {}", UNREACHABLE_FOLLOWED_TITLE )), "{}: {}", name, text );
+  assert! ( ! any_file_holds (&vault, "A private"), "{:?}", vault );
+  assert! ( ! any_file_holds (&vault, "secret"), "{:?}", vault );
   Ok (( )) }

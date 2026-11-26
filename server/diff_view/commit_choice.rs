@@ -277,12 +277,13 @@ fn recorders_listing (
             . contains (gnid) ) )
     . collect () }
 
-/// Of 'pids', the first by title (in the after-graph, else the
-/// before-graph), then by pid.
+/// Of 'pids', the first by the title each reads as with no skgrepo
+/// restriction, which stage and commit requires (in the after-graph,
+/// else the before-graph), then by pid.
 fn first_by_title (
   straddle : &GraphStraddle,
   pids     : impl Iterator<Item = ID>,
 ) -> Option<ID> {
   pids . min_by ( |a, b|
-    ( title_in_straddle (straddle, a), a )
-      . cmp (&( title_in_straddle (straddle, b), b )) ) }
+    ( title_in_straddle (straddle, a, None), a )
+      . cmp (&( title_in_straddle (straddle, b, None), b )) ) }

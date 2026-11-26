@@ -387,7 +387,8 @@ pub(crate) fn point_occurrence_at (
     { *body = text_of_body; }}
   Ok (( )) }
 
-/// A ghost HEAD still has, with HEAD's title, body and home skgrepo.
+/// A ghost HEAD still has, with HEAD's home skgrepo and the title and
+/// body it reads as there ('ghost_from_head').
 fn refresh_ghost_in_place (
   tree  : &mut Tree<Viewnode>,
   child : NodeId,
@@ -443,15 +444,17 @@ pub(crate) fn vognode_for_answer (
           kind, gnid . clone (), item . relRepo . clone (), claims, item . warrant ))))),
     IdRuleAnswer::Tombstone => None, } ) }
 
-/// The ghost of 'pid', from HEAD. None outside the diff view, or if
-/// HEAD lacks the node.
+/// The ghost of 'pid', from HEAD, with the text it reads as there under
+/// the view's restriction. None outside the diff view, or if HEAD lacks
+/// the node.
 pub(crate) fn ghost_from_head (
   pid  : &ID,
   walk : &Walk,
 ) -> Option<Ghost> {
   let RefreshMode::DiffView { straddle, .. } : RefreshMode = walk . mode
     else { return None; };
-  match mk_historical_viewnode (straddle, pid, None) ? . kind {
+  match mk_historical_viewnode (
+    straddle, pid, None, Some (walk . truth . restriction) ) ? . kind {
     ViewnodeKind::Vognode (Vognode::Ghost (ghost)) => Some (ghost),
     _ => None, } }
 

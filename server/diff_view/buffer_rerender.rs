@@ -18,6 +18,7 @@ use crate::diff_view::pruned_change_view::{
   prunedChangeView_sets_of_buffer, union_containers};
 use crate::diff_view::change_viewnodes::mk_historical_viewnode;
 use crate::diff_view::processed_store::ProcessedStore;
+use crate::followed_text::title_and_body_of_note_under;
 use crate::org_to_text::viewforest_to_string;
 use crate::graph_straddle::build::current_graph_straddle_in_slot;
 use crate::graph_straddle::types::GraphStraddle;
@@ -96,7 +97,8 @@ pub fn refresh_diffView_buffer_over_current_straddle (
     let new_roots : Vec<ID> = contentOrigins_missing_from_buffer (
       &straddle, diffView_buffer_kind, viewforest, &standing_roots );
     append_contentOrigins_to_buffer (
-      runtime, &straddle, diffView_buffer_kind, viewforest, &new_roots ) ?; }
+      runtime, &straddle, diffView_buffer_kind, restriction,
+      viewforest, &new_roots ) ?; }
   let store : MutexGuard<ProcessedStore> = context . env . runtime . lock_processed_store ();
   refresh_diffView_viewforest (
     runtime, &straddle, diffView_buffer_kind, &store, restriction,
@@ -121,11 +123,12 @@ pub fn diffView_buffer_viewforest (
   store                : &ProcessedStore,
   roots                : &[ID],
 ) -> Result<RenderedDiffViewBuffer, Box<dyn Error>> {
-  let mut viewforest : ViewForest =
-    stub_viewforest_of_roots (runtime, straddle, diffView_buffer_kind, roots) ?;
+  let restriction : SkgrepoRestriction = // the diff view opens unrestricted
+    SkgrepoRestriction::unrestricted (&runtime . config);
+  let mut viewforest : ViewForest = stub_viewforest_of_roots (
+    runtime, straddle, diffView_buffer_kind, &restriction, roots) ?;
   refresh_diffView_viewforest (
-    runtime, straddle, diffView_buffer_kind, store,
-    &SkgrepoRestriction::unrestricted (&runtime . config), // the diff view opens unrestricted
+    runtime, straddle, diffView_buffer_kind, store, &restriction,
     &mut viewforest,
     // A new buffer's first viewnode IDs; 'register_view' reads the record
     // back from the forest.
@@ -141,12 +144,14 @@ fn stub_viewforest_of_roots (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  restriction          : &SkgrepoRestriction,
   roots                : &[ID],
 ) -> Result<ViewForest, Box<dyn Error>> {
   let mut viewforest : ViewForest = ViewForest::new ();
   for root in roots {
     append_stub_root (
-      runtime, straddle, diffView_buffer_kind, &mut viewforest, root ) ?; }
+      runtime, straddle, diffView_buffer_kind, restriction,
+      &mut viewforest, root ) ?; }
   Ok (viewforest) }
 
 /// Append 'root' to the viewforest as a stub: an editable occurrence,
@@ -157,23 +162,26 @@ fn stub_viewforest_of_roots (
 /// view, a multiply-contained root gets a folded container folder,
 /// which the refresh fills with its containers in either graph and
 /// their containerward chains. The order-only buffer, a flat list,
-/// gets none. Returns the root's treeid.
+/// gets none. Each shows the text its node reads as under
+/// 'restriction'. Returns the root's treeid.
 fn append_stub_root (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  restriction          : &SkgrepoRestriction,
   viewforest           : &mut ViewForest,
   root                 : &ID,
 ) -> Result<NodeId, Box<dyn Error>> {
   let buffer_root : NodeId = viewforest . internal_root_gnid ();
   let stub : Viewnode = match runtime . graph . get (root) {
-    None => mk_historical_viewnode (straddle, root, None)
+    None => mk_historical_viewnode (straddle, root, None, Some (restriction))
       . ok_or_else ( || format! (
         "diffView_buffer_viewforest: root {} is in neither graph", root )) ?,
     Some (node) => {
+      let (title, body) : (String, Option<String>) =
+        title_and_body_of_note_under (&runtime . graph, node, Some (restriction));
       let mut stub : Viewnode = mk_editable_viewnode (
-        node . pid . clone (), node . home_skgrepo . clone (),
-        node . title . clone (), node . body . clone () );
+        node . pid . clone (), node . home_skgrepo . clone (), title, body );
       stub . foldAndFocus . bodyFolded =
         ! prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind)
           . c . contains (root);
@@ -222,12 +230,14 @@ pub fn append_contentOrigins_to_buffer (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  restriction          : &SkgrepoRestriction,
   viewforest           : &mut ViewForest,
   content_origins      : &[ID],
 ) -> Result<(), Box<dyn Error>> {
   for content_origin in content_origins {
     append_stub_root (
-      runtime, straddle, diffView_buffer_kind, viewforest, content_origin ) ?; }
+      runtime, straddle, diffView_buffer_kind, restriction,
+      viewforest, content_origin ) ?; }
   Ok (( )) }
 
 /// The IDs of the buffer's roots, whatever kind of vognode each is.

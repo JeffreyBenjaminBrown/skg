@@ -2114,6 +2114,13 @@ everywhere else. A bullet's metadata rides in a comment,
 Links become =[[File#^ID|label]]=. A link to a note outside the vault
 points to the note "Some links might be broken." when the vault has
 it, else to the README, and keeps the ID in a comment after it.
+A following fork, which stores no text for the title or body it
+follows ('docs/forks.org', "A fork that has not changed its text"),
+lists what it follows in the property =skg-follows=, and a followed
+title is written as the unreachable-text placeholder, "The title this
+note follows cannot be read here", which also names the file of a
+document it roots. Since the vault holds one skgrepo's files only, it
+holds none of the text a following fork reads from its original.
 Titles and bodies are Org, and their markup is written as the
 Markdown that shows it: bold and italic, verbatim and code as code
 spans, links to web pages as Markdown links, =#+begin_src= and

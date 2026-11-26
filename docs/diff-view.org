@@ -248,6 +248,20 @@ viewnode labelled "old title and body", "old title" or "old body"
 diff" change viewnode under it holding the line diff when the body
 changed. The text change is one
 leaf, marked on the old-text headline.
+
+A following fork (one that follows its title or body,
+'docs/forks.org', "A fork that has not changed its text") stores no
+text for what it follows, and the diff view compares what the files
+hold. So a following fork whose original changed shows no change:
+the change is reported on the original alone. Its text is reported
+only where its own file changed: a field that became followed shows
+the text it kept as its old text; one that became kept shows, as its
+old text, what it read through its fork chain at HEAD. Every text the
+diff view draws (an occurrence, an old text and its body diff, a
+ghost, a member named in an order diff) is what the note reads as in
+the graph it comes from, HEAD's or the worktree's, under the view's
+skgrepo restriction; where that keeps out the fork chain, the
+unreachable-text placeholder.
 *** content
 Content has no folder. The members are the node's children, each
 tagged ∃+ / ∃- for its node's existence, M for its other properties

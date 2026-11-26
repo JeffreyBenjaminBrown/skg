@@ -22,7 +22,8 @@
 //! change; the tail reads the '(processed ...)' change facts from the store.
 
 use crate::diff_view::change_viewnodes::{
-  mk_body_diff_viewnode, mk_relRepo_move_viewnode};
+  mk_body_diff_viewnode, mk_relRepo_move_viewnode, new_text_in_straddle,
+  old_text_in_straddle};
 use crate::diff_view::changes::{
   ChangedAspects, changed_partner_folder_kinds,
   model_of_front_change_viewnodes, union_with_existence};
@@ -372,7 +373,7 @@ fn expected_change_viewnodes (
           ChangedAspects::of_node (straddle . change_leaves (), pid) }
         else { ChangedAspects::default () };
       let fronts : Vec<Viewnode> = model_of_front_change_viewnodes (
-        straddle, pid, &aspects, shows_its_changes );
+        straddle, pid, &aspects, shows_its_changes, walk . truth . restriction );
       let is_marker : &dyn Fn (&Viewnode) -> bool = // or its other changes
         &|viewnode : &Viewnode| -> bool {
         matches! ( change_key (viewnode),
@@ -393,9 +394,16 @@ fn expected_change_viewnodes (
           Some ( occurrence . gnid . clone () ),
         _ => None, } ) else { return Vec::new (); };
       match ( straddle . before . get (&pid), straddle . after . get (&pid) ) {
-        (Some (before), Some (after)) if before . body != after . body =>
-          vec! [ mk_body_diff_viewnode (
-            before . body . as_deref (), after . body . as_deref () ) ],
+        (Some (before), Some (after)) if before . body != after . body => {
+          // From the old text to the new, each as it reads under the
+          // view's restriction, as the old text and the occurrence show
+          // them.
+          let restriction : Option<&SkgrepoRestriction> = Some (walk . truth . restriction);
+          let (_, old_body) : (String, Option<String>) =
+            old_text_in_straddle (straddle, before, restriction);
+          let (_, new_body) : (String, Option<String>) =
+            new_text_in_straddle (straddle, after, restriction);
+          vec! [ mk_body_diff_viewnode ( old_body . as_deref (), new_body . as_deref () ) ] },
         _ => Vec::new (), } },
     ViewnodeKind::Vognode (Vognode::Ghost (ghost)) if in_content_position (node) =>
       straddle . acquirer_of (&ghost . gnid) . into_iter ()

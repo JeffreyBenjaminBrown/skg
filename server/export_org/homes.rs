@@ -39,7 +39,7 @@ pub(super) fn build_homes (
   // A node that is itself a root always homes to its own file.
   for r in roots {
     let search : String = match by_pid . get (&r . root_pid) {
-      Some (n) if r . root_headline => org_search_for_heading (n),
+      Some (n) if r . root_headline => org_search_for_heading (graph, n),
       _ => String::new (), }; // no headline to search for
     homes . insert (
       r . root_pid . clone (),
@@ -57,13 +57,13 @@ pub(super) fn build_homes (
         Some (n) => n,
         None     => continue, };
       let anchor_is_repeat : bool =
-        ! title_has_link (node) // such a headline never matches a '*' search
-        && ! earlier_anchors . insert ( anchor_text (node) );
+        ! title_has_link (graph, node) // such a headline never matches a '*' search
+        && ! earlier_anchors . insert ( anchor_text (graph, node) );
       if homes . contains_key (&ev . pid) { continue; }
       let search : String =
-        if anchor_is_repeat && own_custom_id (node) . is_none () {
+        if anchor_is_repeat && own_custom_id (graph, node) . is_none () {
           format! ("#{}", node . pid) }
-        else { org_search_for_heading (node) };
+        else { org_search_for_heading (graph, node) };
       homes . insert (
         ev . pid . clone (),
         Home { target : root . target . clone (),
@@ -150,29 +150,34 @@ pub(super) fn relpath (
   let joined : String = parts . join ("/");
   if ups == 0 { format! ("./{}", joined) } else { joined } }
 
+/// Whether the title the export shows for 'node' has a link.
 fn title_has_link (
-  node : &Graphnode,
+  graph : &ExportGraph,
+  node  : &Graphnode,
 ) -> bool {
-  LINK_PATTERN . is_match (&node . title) }
+  LINK_PATTERN . is_match ( graph . title_shown (node) ) }
 
 /// A headline's own CUSTOM_ID, declared in a property drawer that
 /// begins its body (as in an imported document), addresses it best;
-/// failing that, its PID does when its title has a link.
+/// failing that, its PID does when its title has a link. Each from the
+/// text the export shows ('ExportGraph::title_shown', 'body_shown').
 fn org_search_for_heading (
-  node : &Graphnode,
+  graph : &ExportGraph,
+  node  : &Graphnode,
 ) -> String {
-  if let Some (custom_id) = own_custom_id (node) {
+  if let Some (custom_id) = own_custom_id (graph, node) {
     format! ("#{}", custom_id) }
-  else if title_has_link (node) { format! ("#{}", node . pid) }
-  else { format! ("*{}", anchor_text (node)) }}
+  else if title_has_link (graph, node) { format! ("#{}", node . pid) }
+  else { format! ("*{}", anchor_text (graph, node)) }}
 
-/// The CUSTOM_ID in the property drawer that begins 'node''s body, if
-/// any. Exported right after the headline, that drawer is the
-/// headline's.
+/// The CUSTOM_ID in the property drawer that begins the body the export
+/// shows for 'node', if any. Exported right after the headline, that
+/// drawer is the headline's.
 pub(super) fn own_custom_id (
-  node : &Graphnode,
+  graph : &ExportGraph,
+  node  : &Graphnode,
 ) -> Option<String> {
-  let mut lines = node . body . as_deref () ? . lines ()
+  let mut lines = graph . body_shown (node) ? . lines ()
     . skip_while ( |line| line . trim () . is_empty () );
   if ! lines . next () ? . trim () . eq_ignore_ascii_case (":PROPERTIES:") {
     return None; }
@@ -185,8 +190,11 @@ pub(super) fn own_custom_id (
     if ! value . is_empty () { return Some (value . to_string ()); }}
   None }
 
+/// The title the export shows for 'node', each link replaced by its
+/// label: its headline as Org's '*' search matches it.
 pub(super) fn anchor_text (
-  node : &Graphnode,
+  graph : &ExportGraph,
+  node  : &Graphnode,
 ) -> String {
-  replace_each_link_with_its_label (&node . title)
+  replace_each_link_with_its_label ( graph . title_shown (node) )
     . trim () . to_string () }

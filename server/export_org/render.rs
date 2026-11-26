@@ -37,8 +37,8 @@ pub(super) fn custom_id_link_targets (
           let title_is_shown : bool =
             root . root_headline || ev . pid != root . root_pid;
           let texts : [&str; 2] = [
-            if title_is_shown { &node . title } else { "" },
-            node . body . as_deref () . unwrap_or ("") ];
+            if title_is_shown { graph . title_shown (node) } else { "" },
+            graph . body_shown (node) . unwrap_or ("") ];
           for text in texts {
             for (_, link) in
               links_with_wrapped_labels_and_ranges_from_text (text) {
@@ -49,7 +49,7 @@ pub(super) fn custom_id_link_targets (
     for pid in linked {
       if let Some (home) = homes . get (&pid) {
         let drawer_declares_it : bool = by_pid . get (&pid)
-          . is_some_and ( |node| own_custom_id (node) . is_some () );
+          . is_some_and ( |node| own_custom_id (graph, node) . is_some () );
         if link_uses_pid_as_custom_id (home, &root . target, &pid)
            && ! drawer_declares_it {
           targets . insert (pid); }}}}
@@ -73,7 +73,7 @@ pub(super) fn render_root (
     let depth : usize = // the root, at depth 1, may have no headline
       if root . root_headline { ev . depth } else { ev . depth - 1 };
     let stars : String = "*" . repeat (depth);
-    let label : String = anchor_text (node);
+    let label : String = anchor_text (graph, node);
     match ev . kind {
       EvKind::LinkLeaf => {
         let link : String = match homes . get (&ev . pid) {
@@ -83,14 +83,14 @@ pub(super) fn render_root (
       EvKind::Normal => {
         if depth > 0 {
           let headline : String = // keeps its links, rewritten like body links
-            rewrite_links ( &node . title, target, homes,
+            rewrite_links ( graph . title_shown (node), target, homes,
                             graph, broken, warnings );
           out . push_str ( & format! ( // leading spaces, as in "*   x", are kept
             "{} {}\n", stars, headline . trim_end () ) );
           if custom_id_targets . contains (&node . pid) {
             out . push_str ( & format! (
               ":PROPERTIES:\n:CUSTOM_ID: {}\n:END:\n", node . pid ) ); }}
-        if let Some (body) = node . body . as_deref () {
+        if let Some (body) = graph . body_shown (node) {
           if ! body . trim () . is_empty () {
             let body : String = defuse_headline_lines (
               & rewrite_links ( body, target, homes,

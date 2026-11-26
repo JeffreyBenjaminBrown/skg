@@ -87,8 +87,10 @@ pub fn stems_whose_files_are_not_as_skg_writes_them (
 /// goes in. 'left_out' are the changed nodes that do not go in: the
 /// commit is checked to leave exactly their changes
 /// ('check_candidate'), and nothing is committed otherwise. 'waiting'
-/// and 'unmarkable' are reported as they are. The caller holds the
-/// mutation gate, and 'straddle' is current.
+/// and 'unmarkable' are reported as they are, each node by the title
+/// it reads as with no skgrepo restriction ('title_in_straddle'), which
+/// stage and commit requires. The caller holds the mutation gate, and
+/// 'straddle' is current.
 pub fn commit_nodes (
   config        : &SkgConfig,
   straddle      : &GraphStraddle,
@@ -122,15 +124,15 @@ pub fn commit_nodes (
     left_nodes      : left_out . len () + byte_only_withheld . len (),
     waiting         : waiting . iter ()
       . map ( |node| ( node . clone (),
-                       title_in_straddle (straddle, &node . pid),
-                       title_in_straddle (straddle, &node . waits_for) ))
+                       title_in_straddle (straddle, &node . pid, None),
+                       title_in_straddle (straddle, &node . waits_for, None) ))
       . collect (),
     unmarkable      : {
       let mut unmarkable : Vec<(ID, String)> =
         unmarkable . iter () . cloned ()
         . chain ( byte_only_withheld )
         . map ( |pid| {
-          let title : String = title_in_straddle (straddle, &pid);
+          let title : String = title_in_straddle (straddle, &pid, None);
           (pid, title) } )
         . collect ();
       unmarkable . sort_by ( |a, b| a . 0 . cmp (&b . 0) );

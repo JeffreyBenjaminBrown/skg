@@ -459,3 +459,117 @@ operation copied it. It goes to Jeff as a problem of Neovim's
 buffer naming, apart from this run, and does not hold slice 5.
 Jeff has not answered Q2 and Q3; slice 4 does not depend on them.
 After slice 4 the run stops until he has, or says to go on.
+** Slice 4
+Launched 2026-11-26T13:23:12Z; reported 2026-11-26T13:41:53Z (both 'date -u').
+Headline DONE.
+*** Commits
+- One commit, "forks-follow-text plan 1 slice 4: the diff view and
+  the exports read followed text": the code, its tests, the docs
+  (notes and exports), this record and the DONE flip. Its hash is in
+  the run's report (a rebase at landing changes it).
+*** Suites
+- Narrow: the refresh's unit suite with the diff view's
+  ('refresh::tests::', 5 new) and the export's unit tests (179 of
+  179); 'followed_text::' (32 of 32: the 29 of slices 1 to 3 and 3
+  new); the diff view, graph straddle and pruned change view tests of
+  'grouped_repos' (231 of 231). Each new test but two was checked to
+  fail with the piece it tests taken out (the reading in the old text,
+  the body diff, the ghost and 'title_in_straddle'; the export's
+  'followed_text_under'; the fork chains in the export's release
+  check). The two that pass either way are guards: the diff view of a
+  following fork whose original changed (no change on the fork, which
+  comparing stored values already gives), and the Obsidian vault (its
+  privacy came with slice 1).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py': PASS.
+- 'bash/all-tests.sh' (which runs the integration suite, 86 tests, as
+  step 3 of the plan's sequence asks): all passed. Nextest 1440 of
+  1440; Emacs unit 588 of 588; Neovim unit 584 passed, 0 failed or
+  errored (50 spec files); team tools, AI reader, doctests, generated
+  docs: pass. Rerun at landing.
+- Byte-identity without 'follows', checked once and not committed: a
+  temporary dump in the diff-view sweep of 'tests/idempotence.rs'
+  wrote every buffer of every git fixture case, as first drawn and as
+  refreshed under each skgrepo restriction (86 buffers), at the base
+  and after the change: identical. 'bash/export-docs.sh', run with
+  the new binary, wrote every document of 'skg-system/' again, and
+  only the three notes this slice edited differ; the export unit
+  tests pass unchanged.
+- Failures: none, so none to classify.
+*** Deviations from the plan's "how"
+- Whether a following fork's text changed is still judged from what
+  the files hold (stored values, as 'node_changes_between' and the
+  text leaf judge it); only the text drawn reads through. So the old
+  text appears exactly where it did, and a field that became followed
+  shows its kept text with no reading needed.
+- Beyond step 1's list, the body diff under an old text (in
+  'server/refresh/diff_view.rs') reads through too, from the old text
+  as HEAD reads it to the text the worktree reads, as the old text
+  and the occurrence show them; its condition stays the stored bodies
+  differing. 'title_in_straddle' reads through, so the order diff
+  names a following member by the title it reads as, and so do the
+  commit report and 'first_by_title' (stage and commit, which requires
+  an unrestricted connection, passes no restriction).
+- The diff view reads each graph under the view's restriction
+  ('walk . truth . restriction'); the stubs of a first rendering under
+  the unrestricted one it opens with, those appended by "extend" under
+  the context's. The refresh that follows draws over every stub, so
+  the stubs' text matters only until then.
+- Org export: no 'Graphnode' carries followed text. 'ExportGraph'
+  gains 'followed_text' (what each note that follows a field reads as
+  under the export's restriction, from a graph built from the nodes
+  only when one follows a field), read through 'title_shown' and
+  'body_shown'; rendering, 'custom_id_link_targets' and the link
+  addressing ('anchor_text', 'title_has_link', 'own_custom_id',
+  'org_search_for_heading', which now take the 'ExportGraph') read
+  through those. Discovery reads the markers' stored text: a marker is
+  what its own file holds, so a following fork of a marker is no
+  marker. The release check builds its own graph, as slice 3 left it;
+  both are built only where a note follows a field.
+- The diff view's tests are unit tests of the refresh over an
+  in-memory straddle ('tests/refresh/diff_view.rs'), not git fixtures;
+  the diff view's HEAD is exactly the straddle's before-graph. Beyond
+  the plan's two: a kept title made followed, the ghost of a deleted
+  following fork (n's text with no restriction; the unreachable-text
+  placeholder, and n's text nowhere, narrowed to keep n out), and an
+  order diff naming a following member.
+- The export tests sit in 'tests/followed_text.rs' with their own
+  fixture: the release test needs the original out of every export
+  root, so that only the fork chain brings it in.
+- Docs: the diff view's rule is a paragraph of "text" in
+  'docs/diff-view.org', not a section of its own; the Obsidian export's
+  properties are documented in 'docs/COMMANDS.org' ("what the vault
+  holds"), where the paragraph went.
+*** Fixtures changed
+- New: 'tests/followed_text/exports/fixtures' (public: r, mr, f, l,
+  r2, mr2, fs, s's home; private: n, s's titled section), swept by the
+  idempotence tests.
+- 'tests/diff_view/roundtrip/view.rs' passes the new restriction
+  argument ('None') to 'mk_historical_viewnode' and
+  'mk_old_text_viewnode'; no expectation changed.
+*** Names removed or changed
+None removed or renamed. Changed signatures: 'title_in_straddle',
+'mk_old_text_viewnode', 'mk_other_changes_viewnode' and
+'mk_historical_viewnode' gain 'restriction : Option<&SkgrepoRestriction>';
+'model_of_front_change_viewnodes', 'append_contentOrigins_to_buffer'
+and the private 'stub_viewforest_of_roots' and 'append_stub_root' gain
+'restriction : &SkgrepoRestriction'; in 'server/export_org/homes.rs',
+'anchor_text', 'own_custom_id', 'title_has_link' and
+'org_search_for_heading' take the 'ExportGraph' before the node. New:
+'old_text_in_straddle', 'new_text_in_straddle'
+('server/diff_view/change_viewnodes.rs'); 'ExportGraph::followed_text',
+'title_shown', 'body_shown', and 'followed_text_under'
+('server/export_org.rs').
+*** Left unfinished
+Nothing of slice 4. Not covered by slice 4 as written, so recorded and
+left: "titles by ids" for a node the git diff shows deleted still
+names a following fork by the unreachable-text placeholder (there is
+no HEAD graph to read through in that handler; a node shown added is
+in the live graph and reads through, from slice 3).
+*** For the next slices
+- No visible difference without 'follows' was found.
+- Slice 5: a field that becomes followed or kept also changes
+  'followed_fields', which slice 1 reports as an other change
+  ('OtherChange::OtherInGraph'), so the diff view of such a fork shows
+  "otherChanges" beside its old text; the tests pin that.
+- The export reads followed text from the nodes it was given, so a
+  fork made by slice 5 exports correctly with no change there.

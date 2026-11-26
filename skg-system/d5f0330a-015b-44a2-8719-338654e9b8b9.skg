@@ -38,6 +38,16 @@ body: |2-
       the config's most private owned skgrepo (no skgrepo restriction), or an
       approved restricted export, returns the ordinary export response
       with the shared warning.
+      A note that follows its title or body (=follows=) shows the text
+      it reads as under =NAME=, through its fork chain: its original's,
+      where =NAME= shows every note and record on the fork chain, and
+      the unreachable-text placeholder (and no body) where it keeps one
+      out. Links address its headline by that text. So an export that
+      keeps out a following fork's original holds none of that
+      original's text. Text read through a fork chain from an
+      overPrivateText note counts as that note's: the challenge names
+      that note's PID. Export markers are read from what their own files
+      hold.
     - An *export root* is a node one of whose =contains= children, its
       *export marker*, has a title linking to the export instruction node
       =3d9aa9be-d95a-48bc-b362-33f9e7ebdf6f= and a body yielding a

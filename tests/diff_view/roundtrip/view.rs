@@ -78,7 +78,7 @@ fn append_ghost (
   rel      : Option<Existence>,
 ) -> Option<NodeId> {
   let ghost : NodeId = tree . get_mut (parent) ? . append (
-    mk_historical_viewnode (straddle, pid, rel) ? ) . id ();
+    mk_historical_viewnode (straddle, pid, rel, None) ? ) . id ();
   append_old_content (tree, ghost, straddle, pid) ?;
   let deleted_members : Vec<(NodeId, ID)> =
     tree . get (ghost) ? . children ()
@@ -111,7 +111,7 @@ fn append_old_content (
   for partner in straddle . partners (pid, RelationRole::CONTENT) {
     let member : Viewnode =
       if straddle . node_existence (&partner . id) == Some (Existence::Removed) {
-        mk_historical_viewnode (straddle, &partner . id, Some (Existence::Removed)) ?
+        mk_historical_viewnode (straddle, &partner . id, Some (Existence::Removed), None) ?
       } else {
         let mut member : Viewnode = match straddle . after . get (&partner . id) {
           Some (node) => mk_writeProtected_viewnode (
@@ -149,7 +149,7 @@ fn buffer_with_every_new_viewnode (
                           ( straddle . before . get (&ID::from ("a")) . unwrap (),
                             straddle . after  . get (&ID::from ("a")) . unwrap () );
     let old_text : NodeId = tree . get_mut (a) . unwrap () . append (
-      mk_old_text_viewnode (&straddle, &ID::from ("a"))
+      mk_old_text_viewnode (&straddle, &ID::from ("a"), None)
         . expect ("a's text changed") ) . id ();
     tree . get_mut (old_text) . unwrap () . append ( mk_body_diff_viewnode (
       before . body . as_deref (), after . body . as_deref () )); }
@@ -172,7 +172,7 @@ fn buffer_with_every_new_viewnode (
         . expect ("acq acquired 'acquired'") ) . id ();
     for acquiree in straddle . acquirees_of (&ID::from ("acq")) {
       tree . get_mut (folder) . unwrap () . append (
-        mk_historical_viewnode (&straddle, &acquiree, None)
+        mk_historical_viewnode (&straddle, &acquiree, None, None)
           . expect ("an acquiree is in the before-graph") ); }
     move_to_first_child (&mut tree, acq, folder) ?; }
   { // The acquiree, a second root.

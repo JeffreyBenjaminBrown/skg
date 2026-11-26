@@ -10,6 +10,7 @@
 
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::graph_straddle::types::GraphStraddle;
+use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::diff_view::change_leaves::{
   ChangeLeaves, LeafKey, NodeAspect, RelationshipAspect};
 use crate::diff_view::change_viewnodes::{
@@ -100,17 +101,19 @@ impl ChangedAspects {
 /// move, its "it acquired" folder, its alias, ID and flags folders
 /// that changed, its content and relRepo changeset markers, and its
 /// other changes, each as 'aspects' says. Each is one viewnode; the
-/// refresh draws what lies under it at its own visit.
+/// refresh draws what lies under it at its own visit. Text is as it
+/// reads under 'restriction'.
 pub(crate) fn model_of_front_change_viewnodes (
   straddle   : &GraphStraddle,
   pid        : &ID,
   aspects    : &ChangedAspects,
   shows_its_changes : bool,
+  restriction       : &SkgrepoRestriction,
 ) -> Vec<Viewnode> {
   let mut model : Vec<Viewnode> = Vec::new ();
   if shows_its_changes {
     if aspects . text {
-      model . extend ( mk_old_text_viewnode (straddle, pid) ); }
+      model . extend ( mk_old_text_viewnode (straddle, pid, Some (restriction)) ); }
     if aspects . home_skgrepo {
       model . extend ( mk_homeSkgrepoMove_viewnode (straddle, pid) ); }
     model . extend ( mk_acquired_folder_viewnode (straddle, pid) );
@@ -124,7 +127,7 @@ pub(crate) fn model_of_front_change_viewnodes (
       model . push (
         mk_changeset_marker_viewnode (ChangesetMarkerKind::RelRepo) ); }
     if aspects . other_changes {
-      model . extend ( mk_other_changes_viewnode (straddle, pid) ); }}
+      model . extend ( mk_other_changes_viewnode (straddle, pid, Some (restriction)) ); }}
   model }
 
 /// The kinds of the node's partner folders whose membership changed,

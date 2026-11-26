@@ -12,9 +12,11 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::{
   NodeRelation, RelationRole};
 use crate::diff_view::change_leaves::ChangeLeaves;
+use crate::followed_text::title_of_note_under;
 use crate::graph_straddle::types::{
   ChangedPids, GraphStraddle, NodeChanges, Partner,
   existence_across_straddle};
+use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::list::{Diff_Item, interleaved_diff_without_reorders};
 use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
@@ -206,15 +208,17 @@ pub(crate) fn reresolved_extra_ids_of (
     . cloned ()
     . collect () }
 
-/// The node's title, in the after-graph, else the before-graph; its
-/// pid when neither holds it.
+/// The title the node reads as under 'restriction'
+/// ('title_of_note_under'), in the after-graph, else the before-graph;
+/// its pid when neither holds it.
 pub fn title_in_straddle (
-  straddle : &GraphStraddle,
-  pid      : &ID,
+  straddle    : &GraphStraddle,
+  pid         : &ID,
+  restriction : Option<&SkgrepoRestriction>,
 ) -> String {
-  straddle . after . get (pid)
-    . or ( straddle . before . get (pid) )
-    . map ( |node| node . title . clone () )
+  [ &straddle . after, &straddle . before ] . into_iter ()
+    . find ( |graph| graph . get (pid) . is_some () )
+    . and_then ( |graph| title_of_note_under (graph, pid, restriction) )
     . unwrap_or_else ( || pid . 0 . clone () ) }
 
 pub(crate) fn node_changes_between (
