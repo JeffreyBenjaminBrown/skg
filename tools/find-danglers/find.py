@@ -35,7 +35,11 @@ REFERENCE_FIELDS = (
     'forks',
     'hides',
 )
-LIST_FIELDS = OWNERSHIP_FIELDS + REFERENCE_FIELDS + ('aliases', 'flags')
+LIST_FIELDS = OWNERSHIP_FIELDS + REFERENCE_FIELDS + ('aliases', 'flags', 'follows')
+
+# What the report shows for the title of a file whose 'follows' lists
+# 'title': it holds no title, and its node shows its forkee's.
+FOLLOWED_TITLE_LABEL = '(follows its forkee)'
 
 
 # ============================================================
@@ -72,7 +76,8 @@ def parse_skg (text):
           'forks'                        : [],
           'hides'                        : [],
           'aliases'                      : [],
-          'flags'                        : [], }
+          'flags'                        : [],
+          'follows'                      : [], }
   lines = text . split ('\n')
   i = 0
   n = len (lines)
@@ -287,7 +292,9 @@ def title_lookup (paths_to_check):
     if not os . path . exists (p):
       continue
     with open (p, 'r', encoding = 'utf-8') as fh:
-      out [fname] = parse_skg (fh . read ()) ['title']
+      parsed = parse_skg (fh . read ())
+    out [fname] = ( FOLLOWED_TITLE_LABEL if 'title' in parsed ['follows']
+                    else parsed ['title'] )
   return out
 
 

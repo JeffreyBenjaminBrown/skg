@@ -630,6 +630,33 @@ fn marked_other_changes_go_in_and_formatting_waits_for_everything () -> TestResu
       assert! ( statuses (f, "public") ? . is_empty () && statuses (f, "private") ? . is_empty () );
       Ok (( )) }) }
 
+/// A note that follows its forkee's text is written as skg writes it,
+/// so a commit of the processed takes it once marked, rather than
+/// leaving it out as one whose file holds more than its node: f, which
+/// follows its title and body, gained a member; e's title became
+/// followed.
+#[test]
+fn a_changed_following_fork_goes_in_once_marked () -> TestResult {
+  let following : &str = "follows:\n- title\n- body\npid: f\nforks:\n- n\n";
+  let following_with_a_member : &str =
+    "follows:\n- title\n- body\npid: f\ncontains:\n- k\nforks:\n- n\n";
+  with_scratch ( MAIN, &[
+    ("main", "n", Some (&yaml ("n", "n", &[])), Some (&yaml ("n", "n", &[]))),
+    ("main", "k", Some (&yaml ("k", "k", &[])), Some (&yaml ("k", "k", &[]))),
+    ("main", "f", Some (following), Some (following_with_a_member)),
+    ("main", "e", Some ("title: e\npid: e\nforks:\n- n\n"),
+                  Some ("follows:\n- title\npid: e\nforks:\n- n\n")), ],
+    |f, env| {
+      mark_nodes (f, env, &["f", "e"]) ?;
+      let answer : StageAndCommitAnswer = commit_processed (f, env);
+      let committed : &CommitReport = report (&answer);
+      assert_eq! ( ( committed . committed_nodes, committed . left_nodes ), (2, 0),
+                   "{:?}", committed );
+      assert! ( unmarkable_of (committed) . is_empty (), "{:?}", committed );
+      assert_eq! ( head_files (f, "main") ? ["f.skg"], following_with_a_member );
+      assert! ( statuses (f, "main") ? . is_empty () );
+      Ok (( )) }) }
+
 /// Without '(processed-only . t)': while a changed node is not
 /// processed the request asks; confirmed, it commits every changed
 /// node, and a file staged by hand is neither committed nor unstaged.

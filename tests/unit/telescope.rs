@@ -14,7 +14,7 @@ use super::types::{CompositionWarning, ListItem, SectionSlices, Telescope};
 use super::decompose::{DecompositionInput, decompose_node};
 use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{ID, RelPartner, SkgrepoName};
-use crate::types::nodes::complete::Flag;
+use crate::types::nodes::complete::{Flag, FollowedFields};
 
 use proptest::prelude::*;
 use std::collections::HashMap;
@@ -82,6 +82,7 @@ fn composed_from_lists (
   ComposedNode {
     title                        : Some ("t" . to_string ()),
     title_skgrepo                : Some (home . clone ()),
+    followed_fields              : FollowedFields::default (),
     body                         : None,
     body_skgrepo                 : None,
     home                         : Some ( home . clone () ),
@@ -106,6 +107,7 @@ fn decompose_then_compose (
         attribution : None,
         title    : composed . title . as_deref (),
         body     : composed . body . as_deref (),
+        followed_fields : composed . followed_fields,
         home     : &home,
         aliases  : composed . aliases . as_deref ()
                    . unwrap_or (&[]),
@@ -128,7 +130,8 @@ fn flags_write_at_home_and_compose_defensively_from_all_sections () {
     private . clone (), ID::from ("child"))];
   let mut sections = decompose_node (&DecompositionInput {
     pid: &ID::from ("p"), extra_ids: &[], flags: &misc, attribution: None,
-    title: Some ("title"), body: None, home: &home,
+    title: Some ("title"), body: None,
+    followed_fields: FollowedFields::default (), home: &home,
     aliases: &[], contains: &contains, forks: &[],
     hides: &[],
   }, &telescope_config ()) . unwrap () . into_sections ();
@@ -212,7 +215,7 @@ proptest! {
         & DecompositionInput {
           pid : &ID::new ("p"), extra_ids : &[], flags : &[], attribution : None,
           title : composed . title . as_deref (),
-          body : None, home : &home,
+          body : None, followed_fields : FollowedFields::default (), home : &home,
           aliases : &[], contains : &composed . contains,
           forks : &[],
           hides : &[], } );
@@ -221,7 +224,7 @@ proptest! {
         & DecompositionInput {
           pid : &ID::new ("p"), extra_ids : &[], flags : &[], attribution : None,
           title : recomposed . title . as_deref (),
-          body : None, home : &home,
+          body : None, followed_fields : FollowedFields::default (), home : &home,
           aliases : &[], contains : &recomposed . contains,
           forks : &[],
           hides : &[], } );
@@ -521,3 +524,106 @@ fn pre_october_2026_hides_and_flags_keys_still_load () {
     assert! (yaml . contains (new_key), "missing {}:\n{}", new_key, yaml); }
   for old_key in ["hides_from_its", "misc"] {
     assert! (! yaml . contains (old_key), "still writes {}:\n{}", old_key, yaml); } }
+
+/// A home that follows its title and body, and holds neither,
+/// composes with the unreachable-text placeholder, no body and its
+/// followed fields set, at home (so not overPrivateText), with no
+/// warning.
+#[test]
+fn a_following_home_composes_with_the_placeholder () {
+  use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+  let public = SkgrepoName::from ("public");
+  let (node, warnings) = text_node (vec! [
+    ( public . clone (), SectionSlices {
+        follows : FollowedFields { title : true, body : true },
+        .. SectionSlices::default () } ) ]);
+  assert_eq! ( node . title, UNREACHABLE_FOLLOWED_TITLE );
+  assert_eq! ( node . body, None );
+  assert_eq! ( node . followed_fields, FollowedFields { title : true, body : true } );
+  assert! ( ! node . overPrivateText_telescope );
+  assert! ( warnings . is_empty (), "{:?}", warnings );
+  let (body_kept, warnings) = text_node (vec! [
+    ( public, SectionSlices {
+        follows : FollowedFields { title : true, body : false },
+        body    : Some ("its own body" . to_string ()),
+        .. SectionSlices::default () } ) ]);
+  assert_eq! ( body_kept . title, UNREACHABLE_FOLLOWED_TITLE );
+  assert_eq! ( body_kept . body . as_deref (), Some ("its own body") );
+  assert_eq! ( body_kept . followed_fields, FollowedFields { title : true, body : false } );
+  assert! ( warnings . is_empty (), "{:?}", warnings );
+}
+
+/// The malformed shapes of 'follows' compose, with a warning each:
+/// a home that lists a field it holds keeps the held text
+/// ('FollowsAndHolds'); a lower section's list is ignored
+/// ('FollowsBelowHome'); a lower section's title under a following
+/// home is not selected ('NonHomeTitle'). A home with no title and no
+/// 'follows' composes to no node, as before.
+#[test]
+fn malformed_follows_compose_with_warnings () {
+  use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+  let public = SkgrepoName::from ("public");
+  let private = SkgrepoName::from ("private");
+  let (held, warnings) = text_node (vec! [
+    ( public . clone (), SectionSlices {
+        title   : Some ("held" . to_string ()),
+        follows : FollowedFields { title : true, body : true },
+        body    : Some ("held body" . to_string ()),
+        .. SectionSlices::default () } ) ]);
+  assert_eq! ( held . title, "held" );
+  assert_eq! ( held . body . as_deref (), Some ("held body") );
+  assert! ( held . followed_fields . is_none () );
+  assert_eq! ( warnings, vec! [ CompositionWarning::FollowsAndHolds {
+    skgrepo : public . clone (),
+    fields  : FollowedFields { title : true, body : true } } ] );
+  let (_, warnings) = text_node (vec! [
+    ( public . clone (), SectionSlices {
+        title : Some ("t" . to_string ()), .. SectionSlices::default () } ),
+    ( private . clone (), SectionSlices {
+        follows : FollowedFields { title : true, body : false },
+        contains : Some ( vec! [ ListItem::Member ( ID::new ("C") ) ] ),
+        .. SectionSlices::default () } ) ]);
+  assert_eq! ( warnings, vec! [ CompositionWarning::FollowsBelowHome {
+    home : public . clone (), skgrepo : private . clone () } ] );
+  let (following, warnings) = text_node (vec! [
+    ( public . clone (), SectionSlices {
+        follows : FollowedFields { title : true, body : false },
+        .. SectionSlices::default () } ),
+    ( private . clone (), SectionSlices {
+        title : Some ("lower" . to_string ()), .. SectionSlices::default () } ) ]);
+  assert_eq! ( following . title, UNREACHABLE_FOLLOWED_TITLE );
+  assert! ( ! following . overPrivateText_telescope );
+  assert_eq! ( warnings, vec! [ CompositionWarning::NonHomeTitle {
+    skgrepo : private . clone (), selected_at : public . clone () } ] );
+  let (composed, warnings) = compose_sections (
+    &[ ( public, SectionSlices {
+           follows : FollowedFields { title : false, body : true },
+           .. SectionSlices::default () } ) ],
+    &identity_resolve );
+  assert_eq! ( warnings, vec! [ CompositionWarning::MissingTitle ] );
+  assert! ( graphnode_from_composition (
+    ID::new ("x"), Vec::new (), Vec::new (), None, composed ) . is_none () );
+}
+
+/// The decomposition writes a followed field as nothing, and lists it
+/// under 'follows' in the home only.
+#[test]
+fn decomposition_writes_a_followed_field_as_nothing () {
+  let home = SkgrepoName::from ("S0");
+  let private = SkgrepoName::from ("S2");
+  let contains = vec! [ RelPartner::at_relRepo ( private . clone (), ID::from ("child") ) ];
+  let sections = decompose_node (&DecompositionInput {
+    pid : &ID::from ("p"), extra_ids : &[], flags : &[], attribution : None,
+    title : Some ("whatever the graph holds"), body : Some ("nor this"),
+    followed_fields : FollowedFields { title : true, body : true },
+    home : &home, aliases : &[], contains : &contains, forks : &[], hides : &[],
+  }, &telescope_config ()) . unwrap () . into_sections ();
+  let (home_skgrepo, home_section) = &sections [0];
+  assert_eq! ( home_skgrepo, &home );
+  assert_eq! ( home_section . title, None );
+  assert_eq! ( home_section . body, None );
+  assert_eq! ( home_section . follows,
+               FollowedFields { title : true, body : true } . to_list () );
+  assert! ( sections . iter () . skip (1)
+            . all ( |(_, section)| section . follows . is_empty () ));
+}

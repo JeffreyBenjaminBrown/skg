@@ -24,7 +24,7 @@ use crate::types::config::SkgConfig;
 use crate::types::misc::{
   ID, MSV, RelPartner, SkgrepoName, members_of, rel_partners_at_relRepo};
 use crate::types::nodes::complete::{
-  Flag, Graphnode, flag_is_true};
+  Flag, FollowedFields, Graphnode, flag_is_true};
 use crate::types::save::{ForkSpec, SaveNode};
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
@@ -443,6 +443,7 @@ pub fn build_fork_clone (
     members_of (&buffer_contains);
   let clone : Graphnode = Graphnode {
     title         : buffer_node . title . clone (),
+    followed_fields : FollowedFields::default (),
     overPrivateText_telescope : false,
     aliases       : MSV::Unspecified,
     pid           : ID ( uuid::Uuid::new_v4 () . to_string () ),

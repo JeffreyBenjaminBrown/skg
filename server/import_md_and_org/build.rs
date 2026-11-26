@@ -6,7 +6,7 @@ use crate::types::misc::{
   rel_partners_at_relRepo_msv,
 };
 use crate::types::nodes::complete::{
-  Flag, Graphnode, normalize_body,
+  Flag, FollowedFields, Graphnode, normalize_body,
 };
 use super::parse::{ParsedDocument, ParsedSection, rendered_range};
 use std::path::{Component, Path, PathBuf};
@@ -105,6 +105,7 @@ fn node_for_section (
   let body : String = rendered_range (document, section . body . clone ());
   Graphnode {
     title : section . title . clone (),
+    followed_fields : FollowedFields::default (),
     overPrivateText_telescope : false,
     aliases : rel_partners_at_relRepo_msv (
       skgrepo, MSV::Specified (section . aliases . clone ())),

@@ -17,7 +17,7 @@ use crate::types::config::SkgConfig;
 use crate::types::misc::{
   MSV, RelPartner, SkgrepoName, ID, members_of, rel_partners_at_relRepo};
 use crate::types::nodes::complete::{
-  Flag, Graphnode, flag_is_true, set_flag};
+  Flag, FollowedFields, Graphnode, flag_is_true, set_flag};
 use crate::types::list::dedup_vector;
 use crate::types::tree::forest::ViewForest;
 
@@ -283,6 +283,7 @@ fn acquiree_text_preserver_title (
 fn create_acquiree_text_preserver(acquiree: &Graphnode) -> Graphnode {
   Graphnode {
     title: acquiree_text_preserver_title (&acquiree . title),
+    followed_fields: FollowedFields::default (),
     overPrivateText_telescope: false,
     aliases: MSV::Unspecified,
     home_skgrepo: acquiree . home_skgrepo . clone(),

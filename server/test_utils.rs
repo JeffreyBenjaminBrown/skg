@@ -47,7 +47,7 @@ use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{
   MSV, ID, TantivyIndex, SkgrepoName, rel_partners_at_relRepo, rel_partners_at_relRepo_msv, RelPartner};
 use crate::types::save::{DeleteNode, NodeInstruction, SaveNode};
-use crate::types::nodes::complete::{Graphnode, empty_graphnode};
+use crate::types::nodes::complete::{FollowedFields, Graphnode, empty_graphnode};
 use crate::types::viewnode::{ Viewnode, ViewnodeKind };
 use crate::types::viewnode::{Vognode};
 
@@ -1038,6 +1038,7 @@ pub fn graphnode_example () -> Graphnode {
   let skgrepo : SkgrepoName = SkgrepoName::from ("main");
   Graphnode {
     title: "This text gets indexed." . to_string(),
+    followed_fields: FollowedFields::default (),
     overPrivateText_telescope: false,
     aliases: MSV::Unspecified,
     home_skgrepo: skgrepo . clone (),

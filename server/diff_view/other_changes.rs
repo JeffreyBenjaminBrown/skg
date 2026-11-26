@@ -43,7 +43,9 @@ pub const FILE_NOT_AS_SKG_WRITES_IT : &str =
 /// The other leaves record its text, its home skgrepo, which aliases,
 /// extra IDs and flags it has, and each relationship of its three
 /// lists that was added, removed or moved to another skgrepo;
-/// 'linksTo' follows from its text. Everything else is here.
+/// 'linksTo' follows from its text. Everything else is here: which of
+/// its title and body it follows, recorded in its file and nowhere
+/// else, counts as 'OtherChange::OtherInGraph'.
 pub fn other_changes_between (
   before_graph : &InRustGraph,
   after_graph  : &InRustGraph,
@@ -52,6 +54,7 @@ pub fn other_changes_between (
 ) -> Vec<OtherChange> {
   let GraphnodeInRust {
     pid : _, home_skgrepo : _, title : _, body : _, linksTo : _,
+    followed_fields : followed_before,
     extra_ids : extra_ids_before,
     overPrivateText_telescope : overPrivateText_before,
     aliases : aliases_before,
@@ -62,6 +65,7 @@ pub fn other_changes_between (
     attribution : attribution_before, } = before;
   let GraphnodeInRust {
     pid : _, home_skgrepo : _, title : _, body : _, linksTo : _,
+    followed_fields : followed_after,
     extra_ids : extra_ids_after,
     overPrivateText_telescope : overPrivateText_after,
     aliases : aliases_after,
@@ -75,6 +79,8 @@ pub fn other_changes_between (
     changes . insert (OtherChange::TextSection); }
   if attribution_before != attribution_after {
     changes . insert (OtherChange::Attribution); }
+  if followed_before != followed_after {
+    changes . insert (OtherChange::OtherInGraph); }
   { // aliases: which texts it has is the alias leaves'
     let (old, new) : (&[RelPartner<String>], &[RelPartner<String>]) =
       ( aliases_before . or_default (), aliases_after . or_default () );
@@ -141,12 +147,18 @@ pub fn hash_other_changes_values<H : Hasher> (
             ( text, relRepos, other ) . hash (state); }} },
       OtherChange::Order (list) =>
         common_members_in_order (*list, before, after) . hash (state),
-      OtherChange::OtherInGraph =>
+      OtherChange::OtherInGraph => {
         format! ( "{:?}", ( &before . aliases, &before . contains,
                             &before . forks, &before . hides,
                             &after . aliases, &after . contains,
                             &after . forks, &after . hides ) )
-        . hash (state), }} }
+        . hash (state);
+        if ! ( before . followed_fields . is_none ()
+               && after . followed_fields . is_none () ) {
+          // Only then, so that a fingerprint of a node that follows
+          // nothing stays what it was before 'follows' existed.
+          ( before . followed_fields, after . followed_fields )
+            . hash (state); }}, }} }
 
 /// The members of the list 'list' of 'node', in order, each by its
 /// key: an ID, an alias's text, a flag's wire name.
@@ -293,6 +305,7 @@ fn blobs_skg_writes (
       attribution : node . attribution . as_ref (),
       title       : Some ( &node . title ),
       body        : node . body . as_deref (),
+      followed_fields : node . followed_fields,
       home        : &node . home_skgrepo,
       aliases     : node . aliases . or_default (),
       contains    : &node . contains,

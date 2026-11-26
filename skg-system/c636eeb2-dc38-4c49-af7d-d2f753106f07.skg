@@ -12,14 +12,38 @@ body: |2-
   every skgrepo. The node's *home* is its most public section, and
   that section carries the =title= — an invariant, not a search rule.
   A titleless section more public than the title still loads (the
-  composition reports it) but cannot be rewritten by a save. A field a
-  section omits is a field that section has no opinion about.
+  composition reports it) but cannot be rewritten by a save, unless the
+  home follows its title (=follows=, below). A field a section omits is
+  a field that section has no opinion about.
   Pre-telescope single-file nodes parse unchanged (one section, title
   present, no anchors).
 
   Fields:
 
-  - =title=: A string, no newlines. Present in the home section only.
+  - =title=: A string, no newlines. Present in the home section only,
+    unless the home follows its title.
+  - =follows=: Optional list of =title=, =body= or both, in that order,
+    home section only, written right after where =title= would stand.
+    The note *follows* each field the list names: it stores no text for
+    it, and its file has no key for it; its text is its first forkee's
+    (see =docs/glossary.org=, "follows, followed field, following fork,
+    kept, unreachable-text placeholder"). The node in memory holds the
+    *unreachable-text placeholder*, "The title this note follows cannot
+    be read here", for a followed title, and no body for a followed body,
+    and that is what a view of it shows. A home that lists a field and also holds its text
+    keeps the text (the composition warning "follows and holds"); a
+    =follows= in a section below the home is ignored (the warning
+    "follows below the home"); both are reported in
+    =DATA_ROOT/telescope-warnings.org=, and neither refuses the file. A
+    home with no =title= and no =follows: [title]= is a load error, as
+    before. The placeholder's words are reserved: a save that would
+    write them as the title of a note that does not follow its title is
+    refused, naming the headline, and the writer refuses them as a kept
+    title. The search index holds a followed title as no text, so a
+    following note is found by its kept text only. An Obsidian vault
+    carries the list as the property =skg-follows=, and writes a
+    followed title as the placeholder, which the import reads back as
+    no title only where =skg-follows= lists the title.
   - =pid=: The node's primary ID. Must equal the filename stem. Present
     in every section.
   - =extra_ids=: Optional list of additional IDs (from nodeMerges).

@@ -1,0 +1,7 @@
+follows:
+- title
+pid: g
+body: |2-
+  A body g keeps.
+forks:
+- n

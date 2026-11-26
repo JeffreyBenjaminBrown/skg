@@ -15,7 +15,7 @@ use crate::telescope::types::{
 };
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, RelPartner, SkgrepoName};
-use crate::types::nodes::complete::Flag;
+use crate::types::nodes::complete::{Flag, FollowedFields};
 use crate::types::nodes::attribution::Attribution;
 use crate::types::nodes::fs::{GraphnodeOnDisk, graphnode_on_disk_from_section};
 
@@ -30,6 +30,7 @@ pub struct DecompositionInput<'a> {
   pub attribution                  : Option<&'a Attribution>,
   pub title                        : Option<&'a str>,
   pub body                         : Option<&'a str>,
+  pub followed_fields              : FollowedFields, // a followed field is written as nothing
   pub home                         : &'a SkgrepoName,
   pub aliases                      : &'a [RelPartner<String>],
   pub contains                     : &'a [RelPartner<ID>],
@@ -122,12 +123,19 @@ pub fn decompose_node (
     for m in input . hides
                                        { note ( &m . relRepo ); }
     for m in input . aliases           { note ( &m . relRepo ); }}
-  { // title/body text live in the home section
+  { // title/body text live in the home section, and so does the
+    // list of the fields followed, which hold no text
     let home : &mut SectionSlices =
       sections . get_mut ( input . home )
       . expect ("home section was just noted");
-    home . title = input . title . map ( str::to_string );
-    home . body  = input . body  . map ( str::to_string ); }
+    let followed : FollowedFields = input . followed_fields;
+    home . follows = followed;
+    home . title =
+      if followed . title { None }
+      else { input . title . map ( str::to_string ) };
+    home . body =
+      if followed . body { None }
+      else { input . body . map ( str::to_string ) }; }
   let rank = |skgrepo : &SkgrepoName| -> usize {
     config . skgrepo_position (skgrepo) . unwrap_or (usize::MAX) };
   for (skgrepo, section) in sections . iter_mut () {

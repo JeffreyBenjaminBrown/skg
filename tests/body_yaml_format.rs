@@ -15,6 +15,7 @@ fn node_with_body (
 ) -> GraphnodeOnDisk {
   GraphnodeOnDisk {
     title                        : Some ("t" . to_string ()),
+    follows                      : vec! [],
     aliases                      : vec! [],
     pid                          : ID::new ("p"),
     extra_ids                    : vec! [],
@@ -87,6 +88,7 @@ fn field_order_places_body_between_extra_ids_and_contains () {
   // a custom path for 'body'.
   let node : GraphnodeOnDisk = GraphnodeOnDisk {
     title                        : Some ("t" . to_string ()),
+    follows                      : vec! [],
     aliases                      : vec! [],
     pid                          : ID::new ("p"),
     extra_ids                    : vec! [ ID::new ("x1"),

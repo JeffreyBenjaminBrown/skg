@@ -18,7 +18,7 @@ use serde::{Serialize, Deserialize};
 
 use crate::types::config::{SkgConfig, SkgrepoOwner};
 use crate::types::misc::{ID, SkgrepoName};
-use crate::types::nodes::complete::Flag;
+use crate::types::nodes::complete::{Flag, FollowedFields};
 use crate::types::nodes::attribution::Attribution;
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
@@ -359,6 +359,7 @@ impl<'de> Deserialize<'de> for ListItem {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SectionSlices {
   pub title                        : Option<String>,
+  pub follows                      : FollowedFields, // what the section's 'follows' lists; only the home's counts
   pub body                         : Option<String>,
   pub aliases                      : Option<Vec<String>>,
   pub contains                     : Option<Vec<ListItem>>,
@@ -409,6 +410,18 @@ pub enum CompositionWarning {
   },
   /// No section carried a title.
   MissingTitle,
+  /// The home lists under 'follows' a field it also holds ('fields'):
+  /// the held text was kept, and the field is not followed.
+  FollowsAndHolds {
+    skgrepo : crate::types::misc::SkgrepoName,
+    fields  : FollowedFields,
+  },
+  /// A section below the home lists fields under 'follows', which
+  /// only the home may; it was ignored.
+  FollowsBelowHome {
+    home    : crate::types::misc::SkgrepoName,
+    skgrepo : crate::types::misc::SkgrepoName,
+  },
 }
 
 impl std::fmt::Display for CompositionWarning {
@@ -446,7 +459,15 @@ impl std::fmt::Display for CompositionWarning {
           "section '{}' carried a later body; the more public body selected from '{}' won",
           skgrepo, selected_at ),
       CompositionWarning::MissingTitle =>
-        write! ( f, "no section carried a title" ), }}}
+        write! ( f, "no section carried a title" ),
+      CompositionWarning::FollowsAndHolds { skgrepo, fields } =>
+        write! ( f,
+          "the home '{}' lists its {} under 'follows' and also holds it, so the held text was kept and nothing was followed for it. Repair the file by hand: delete the held text to follow the original's, or the entry under 'follows' to keep it.",
+          skgrepo, fields . in_words () ),
+      CompositionWarning::FollowsBelowHome { home, skgrepo } =>
+        write! ( f,
+          "section '{}' lists fields under 'follows', which only the home '{}' may; it was ignored. Delete the key from that section by hand.",
+          skgrepo, home ), }}}
 
 #[cfg(test)]
 mod telescope_construction_tests {
@@ -468,6 +489,7 @@ mod telescope_construction_tests {
   ) -> GraphnodeOnDisk {
     GraphnodeOnDisk {
       title                        : Some ("title" . to_string ()),
+      follows                      : Vec::new (),
       aliases                      : Vec::new (),
       pid                          : ID::from (pid),
       extra_ids                    : Vec::new (),

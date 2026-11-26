@@ -122,6 +122,69 @@ fn the_import_reads_the_folders_the_readme_lists_in_its_format () {
   assert! (error . contains ("skg-obsidian 0"), "{}", error); }
 
 //
+// Notes that follow their forkee's text
+//
+
+/// A following fork: its home lists what it follows and holds no text
+/// for it; 'body' a body it keeps, if any.
+fn following_fork (
+  n       : u32,
+  follows : &[FollowedField],
+  body    : Option<&str>,
+) -> GraphnodeOnDisk {
+  let mut s : GraphnodeOnDisk = section (n, "unused");
+  s . title = None;
+  s . follows = follows . to_vec ();
+  s . body = body . map (String::from);
+  s . forks = vec! [ ListItem::Member (id (ROOT)) ];
+  s }
+
+/// Following forks round-trip: the heading of a followed title is
+/// the unreachable-text placeholder, and 'skg-follows' says what it
+/// follows. A note whose heading is the placeholder's words, with no
+/// 'skg-follows', keeps them as its title.
+#[test]
+fn following_forks_round_trip () {
+  let mut kept : GraphnodeOnDisk = section (12, UNREACHABLE_FOLLOWED_TITLE);
+  kept . body = Some ("A kept title with the reserved words." . to_string ());
+  let sections : Vec<GraphnodeOnDisk> = vec! [
+    section (ROOT, "The original"),
+    following_fork (10, &[ FollowedField::Title, FollowedField::Body ], None),
+    following_fork (11, &[ FollowedField::Title ], Some ("Its own body.")),
+    kept ];
+  round_trip (&sections) . unwrap_or_else ( |e| panic! ("{}", e) );
+  let vault : RenderedVault = render_vault (
+    &SkgrepoName::from ("main"), &sections, &SkgrepoGitFacts::default () ) . unwrap ();
+  let fork_file : &String = vault . files . iter ()
+    . find ( |(_, text)| text . contains (id (10) . as_str ()) && text . contains ("skg-follows") )
+    . map ( |(_, text)| text ) . expect ("the fork has a file");
+  assert! ( fork_file . contains ( &format! ("\n# {}\n", UNREACHABLE_FOLLOWED_TITLE) ), "{}", fork_file );
+  assert! ( fork_file . contains ("skg-follows:\n  - \"title\"\n  - \"body\"\n"), "{}", fork_file );
+  let imported : ImportedVault = read_vault_files (&vault . files) . unwrap ();
+  let kept_again : &GraphnodeOnDisk = imported ["main"] . iter ()
+    . find ( |s| s . pid == id (12) ) . unwrap ();
+  assert_eq! ( kept_again . title . as_deref (), Some (UNREACHABLE_FOLLOWED_TITLE) );
+  assert! ( kept_again . follows . is_empty () ); }
+
+/// Where 'skg-follows' lists the title, a heading other than the
+/// unreachable-text placeholder stops the import, naming the file.
+#[test]
+fn a_changed_heading_of_a_followed_title_stops_the_import () {
+  let sections : Vec<GraphnodeOnDisk> = vec! [
+    section (ROOT, "The original"),
+    following_fork (10, &[ FollowedField::Title ], None) ];
+  let mut vault : RenderedVault = render_vault (
+    &SkgrepoName::from ("main"), &sections, &SkgrepoGitFacts::default () ) . unwrap ();
+  let path : String = vault . files . iter ()
+    . find ( |(_, text)| text . contains ("skg-follows") )
+    . map ( |(path, _)| path . clone () ) . unwrap ();
+  let edited : String = vault . files [&path] . replacen (
+    &format! ("# {}", UNREACHABLE_FOLLOWED_TITLE), "# A title typed in Obsidian", 1);
+  vault . files . insert (path . clone (), edited);
+  let error : String = read_vault_files (&vault . files) . err () . unwrap () . to_string ();
+  assert! ( error . contains (&path) && error . contains ("skg-follows"), "{}", error ); }
+
+//
 // Random skgrepos
 //
 
@@ -176,9 +239,14 @@ prop_compose! {
     hides in prop::collection::vec (prop::sample::select (vec! [ "a1", "gone", EXTRA ]), 0 .. 2),
     flags in prop::sample::subsequence (Flag::ALL . to_vec (), 0 ..= 2),
     attribution in prop::option::weighted (0.2, (any::<bool> (), any::<bool> ())),
+    follows in prop::option::weighted (0.15, prop::sample::subsequence (
+      vec! [ FollowedField::Title, FollowedField::Body ], 1 ..= 2 )),
   ) -> GraphnodeOnDisk {
+    let follows : Vec<FollowedField> = follows . unwrap_or_default ();
     GraphnodeOnDisk {
-      title, aliases, pid : ID::from (pid), extra_ids : Vec::new (), body, contains, forks,
+      // A followed title is written as no title.
+      title : if follows . contains (&FollowedField::Title) { None } else { title },
+      follows, aliases, pid : ID::from (pid), extra_ids : Vec::new (), body, contains, forks,
       hides : hides . into_iter () . map (ID::from) . collect (), flags,
       attribution : attribution . map ( |(has_hash, uncommitted)| Attribution {
         original : ID::from ("gone"), skgrepo : SkgrepoName::from ("elsewhere"),

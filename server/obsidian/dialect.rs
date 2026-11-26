@@ -79,6 +79,10 @@ const ENCODED_BLOCK_ID_PREFIX : &str = "skgid-";
 // Property keys (a document's root) and '%%skg%%' keys (a bullet).
 pub const KEY_ID                  : &str = "skg-id";
 pub const KEY_TITLE               : &str = "skg-title";
+/// The fields the note follows ('follows' in its '.skg' file), as a
+/// list of "title" and "body". A followed title's heading is
+/// 'UNREACHABLE_FOLLOWED_TITLE'.
+pub const KEY_FOLLOWS             : &str = "skg-follows";
 pub const KEY_ALIASES             : &str = "aliases";
 pub const KEY_EXTRA_IDS           : &str = "skg-extra-ids";
 pub const KEY_FORKS               : &str = "skg-forks";

@@ -16,3 +16,99 @@ recommended answers. Slices 1 to 4 run first: by the plan they
 change nothing for a file that does not list 'follows', but for
 the refusal of the reserved title words in slice 1. Slice 5 does
 not start before Jeff has answered Q2 and Q3 or said to go on.
+** Slice 1
+Launched 2026-11-26T11:46:10Z; reported 2026-11-26T12:05:57Z (both
+'date -u'). Headline DONE.
+*** Commits
+- One commit, "forks-follow-text plan 1 slice 1: the 'follows' key,
+  the unreachable-text placeholder, and every reader and writer of
+  files": the code, its tests, the docs (notes and exports), this
+  record and the DONE flip. Its hash is in the run's report (a rebase
+  at landing changes it).
+*** Suites
+- Narrow: the lib unit tests of composition, decomposition, the
+  parser and the Obsidian import (87 run, 87 passed);
+  'followed_text::' (6 of 6); 'commit_processed::' (28 of 28);
+  'python3 tools/team/test_public_leak_check.py' (1 of 1).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py': PASS.
+- 'bash/all-tests.sh' (which runs the integration suite, 84 tests,
+  as step 3 of the plan's sequence asks): all passed. Nextest 1407
+  of 1407; Emacs unit 588 of 588; Neovim unit 584 passed, 0 failed
+  or errored (50 spec files); team tools,
+  AI reader, doctests, generated docs: pass. Rerun at landing.
+- Failures: none, so none to classify.
+*** Deviations from the plan's "how"
+- The reserved-words refusal ('BufferValidationError::ReservedTitle')
+  is checked on the plan's Saves, not on the buffer's tree: in
+  'buffer_to_validated_saveplan_with_fork_skgrepos_in_graph'
+  ('errors_for_reserved_titles', 'server/from_text.rs'), after the
+  unedited stale saves are left out and before the foreign-write
+  policy, on every Save whose own 'followed_fields' does not follow its
+  title. It names the note's editable occurrence (else any occurrence,
+  else the node). So it judges exactly what the writer would be handed
+  (a note saved unchanged, which the noop filter drops, is not
+  refused), and it will judge what the followed-text step of slice 2
+  settles with no change.
+- A change of 'followed_fields' is classified as
+  'OtherChange::OtherInGraph' ("something else in its file changed"),
+  not a new wire atom, so no client or herald changes. Its fingerprint
+  hashes the followed fields only when either side follows something,
+  so that the marks of every other node keep their fingerprints.
+- 'SectionSlices.follows' is a 'FollowedFields' (two booleans), not a
+  list; 'GraphnodeOnDisk.follows' is the list. A list naming a field
+  twice, or body before title, reads as the same fields and is written
+  back title first.
+- Pulled forward from slice 4: the Obsidian export names the file of a
+  document whose root follows its title after the unreachable-text
+  placeholder, as its heading is ('assign_filenames').
+- The 'DecompositionInput' of 'server/import_org_roam.rs' passes
+  'node . followed_fields' (always the default there) rather than a
+  literal default.
+- The HEAD-snapshot half of the 'FollowsAndHolds' test checks the held
+  title (and a following note's placeholder); the snapshot composes
+  through 'compose_telescope', which logs its warnings rather than
+  returning them, so the warning itself is asserted at startup and in
+  the composition's unit test.
+- 'docs/telescopes.org' lists no composition warnings, so it is
+  unchanged. The glossary's five words share one new entry, "follows,
+  followed field, following fork, kept, unreachable-text placeholder",
+  after "clone, and the fork operation".
+*** Fixtures changed
+- New: 'tests/followed_text/' ('fixtures/' n, f, g, k;
+  'holds_and_follows/' h, f; 'titleless/' t). The idempotence sweep
+  picks up 'tests/followed_text/fixtures' (every folder named
+  'fixtures'), and passes.
+- The literal fixtures of 'tests/unit/obsidian_fixture.rs',
+  'tests/unit/telescope.rs', 'tests/body_yaml_format.rs' and
+  'tests/file_io.rs' gained the new field (the default). The random
+  skgrepos of 'tests/unit/obsidian_import.rs' now sometimes follow a
+  field. 'tools/team/test_public_leak_check.py' gained a following
+  fork's file. No expectation changed.
+*** Names removed or changed
+None removed or renamed. New: 'FollowedField' ('Title', 'Body'),
+'FollowedFields' ('from_list', 'to_list', 'is_none', 'includes',
+'in_words'), the field 'followed_fields' of 'Graphnode',
+'GraphnodeInRust', 'ComposedNode' and 'DecompositionInput', the field
+'follows' of 'GraphnodeOnDisk' (a list) and 'SectionSlices' (a
+'FollowedFields'), 'UNREACHABLE_FOLLOWED_TITLE' ('server/consts.rs'),
+'CompositionWarning::FollowsAndHolds { skgrepo, fields }' and
+'::FollowsBelowHome { home, skgrepo }',
+'BufferValidationError::ReservedTitle (ID, HeadlineName)',
+'error_unless_followed_fields_hold_no_text' (the writer's three
+refusals, 'one_node.rs'), 'errors_for_reserved_titles', the Obsidian
+property 'skg-follows' ('KEY_FOLLOWS').
+*** Left unfinished
+Nothing of slice 1.
+*** For the next slices
+- Supplementation does not yet copy 'followed_fields' (slice 2, step
+  3). Until it does, a hand-written following fork saved from a buffer
+  with a change (a child added, say) reaches the save as a node that
+  does not follow its title and holds the placeholder, and is refused
+  with 'ReservedTitle'. Saved unchanged it is dropped by the noop
+  filter and not refused. Slice 2 needs no change to the refusal.
+- The test helper 'save_from_a_new_connection' returns a validation
+  refusal as an 'Err' holding the 'SaveError', not as
+  'SaveResponse . errors'; 'tests/followed_text.rs' shows how to read
+  it.
+- In memory a followed title is the placeholder, and the search index
+  holds it as "". 'GraphnodeInTantivy' carries no 'followed_fields'.

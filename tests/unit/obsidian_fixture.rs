@@ -40,6 +40,7 @@ pub fn section (
 ) -> GraphnodeOnDisk {
   GraphnodeOnDisk {
     title       : Some (title . to_string ()),
+    follows     : Vec::new (),
     aliases     : Vec::new (),
     pid         : id (n),
     extra_ids   : Vec::new (),

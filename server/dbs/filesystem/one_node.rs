@@ -14,6 +14,7 @@ use crate::telescope::types::{
 use crate::telescope::decompose::{
   DecompositionInput, DecomposedTelescope, decompose_node,
 };
+use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName, members_msv};
 use crate::types::nodes::fs::GraphnodeOnDisk;
@@ -242,6 +243,7 @@ pub(crate) fn prepare_graphnode_telescope (
   allow_hoist  : bool,
 ) -> io::Result<PreparedTelescopeWrite> {
   let pid : &ID = &graphnode . pid;
+  error_unless_followed_fields_hold_no_text (graphnode) ?;
   let verify_as_hoist : bool =
     error_unless_home_is_writable (
       graphnode, config, allow_hoist ) ?;
@@ -254,6 +256,7 @@ pub(crate) fn prepare_graphnode_telescope (
         attribution : graphnode . attribution . as_ref (),
         title    : Some ( & graphnode . title ),
         body     : graphnode . body . as_deref (),
+        followed_fields : graphnode . followed_fields,
         home     : & graphnode . home_skgrepo,
         aliases  : graphnode . aliases . or_default (),
         contains : & graphnode . contains,
@@ -277,6 +280,34 @@ pub(crate) fn prepare_graphnode_telescope (
     deletions       : prepared_deletions,
     verify_as_hoist,
   } ) }
+
+/// The three shapes of a node with followed fields that only a bug
+/// would hand the writer, each refused, before anything is written,
+/// with an internal error naming the pid: a followed title holding
+/// anything but the unreachable-text placeholder, or a followed body
+/// holding a body (code that would publish text read through a fork
+/// chain), and a kept title equal to the placeholder (a save that
+/// turned the placeholder into a title; the save's own check of the
+/// reserved words, 'errors_for_reserved_titles', refuses that first).
+fn error_unless_followed_fields_hold_no_text (
+  graphnode : &Graphnode,
+) -> io::Result<()> {
+  let refusal = |what : &str| -> io::Result<()> {
+    Err ( io::Error::new (
+      io::ErrorKind::InvalidData,
+      format! (
+        "Internal error: refusing to write '{}': {}. No files were changed.",
+        graphnode . pid, what ))) };
+  let followed_title : bool = graphnode . followed_fields . title;
+  let is_placeholder : bool =
+    graphnode . title == UNREACHABLE_FOLLOWED_TITLE;
+  if followed_title && ! is_placeholder {
+    return refusal ("it follows its title, yet holds a title other than the unreachable-text placeholder"); }
+  if graphnode . followed_fields . body && graphnode . body . is_some () {
+    return refusal ("it follows its body, yet holds a body"); }
+  if ! followed_title && is_placeholder {
+    return refusal ("its kept title is the unreachable-text placeholder, whose words are reserved"); }
+  Ok (( )) }
 
 /// Refused, before anything is written, when a section of the
 /// decomposed telescope would land in a skgrepo the user does not own.

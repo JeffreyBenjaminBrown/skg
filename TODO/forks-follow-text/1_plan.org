@@ -960,7 +960,7 @@ Slices 3 and 4 change what the server writes into a buffer for a
 following fork (the view fact, the text); slices 1 and 2 run the
 integration suite to prove they change nothing.
 
-** TODO Slice 1: the 'follows' key, the unreachable-text placeholder, and every reader and writer of files
+** DONE Slice 1: the 'follows' key, the unreachable-text placeholder, and every reader and writer of files
 What a user could see change, the exact condition: a save that would
 write a note that does not follow its title with the title "The title
 this note follows cannot be read here" is refused. Nothing else differs

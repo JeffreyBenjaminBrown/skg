@@ -8,12 +8,13 @@
 //! only the dialect the exporter writes, and stops at the first line
 //! it cannot place, naming it.
 
+use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
 use crate::obsidian::dialect::*;
 use crate::obsidian::read_text::{id_of_link_target, unrender_text};
 use crate::telescope::types::ListItem;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::attribution::Attribution;
-use crate::types::nodes::complete::Flag;
+use crate::types::nodes::complete::{Flag, FollowedField};
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use serde_json::{Map, Value};
@@ -369,8 +370,15 @@ fn collect_sections (
     Some (exact) => Some (exact . to_string ()),
     None         => title, };
   let in_note = |e : String| -> String { format! ("note {}: {}", pid . as_str (), e) };
+  let follows : Vec<FollowedField> = texts_of (&meta, KEY_FOLLOWS) . map_err (in_note) ? . into_iter ()
+    . map ( |name| serde_json::from_value::<FollowedField> (Value::String (name . clone ()))
+            . map_err ( |_| format! ("{} lists {:?}, which is neither title nor body", KEY_FOLLOWS, name) ) )
+    . collect::<Result<Vec<FollowedField>, String>> () . map_err (in_note) ?;
+  let title : Option<String> =
+    title_given_what_it_follows (title, &follows) . map_err (in_note) ?;
   out . push ( GraphnodeOnDisk {
     title,
+    follows,
     aliases     : texts_of (&meta, KEY_ALIASES) . map_err (in_note) ?,
     pid         : pid . clone (),
     extra_ids   : texts_of (&meta, KEY_EXTRA_IDS) . map_err (in_note) ?
@@ -391,6 +399,22 @@ fn collect_sections (
       . collect::<Result<Vec<Flag>, String>> () . map_err (in_note) ?,
     attribution : attribution_of (&meta) . map_err (in_note) ?, } );
   Ok (( )) }
+
+/// The title of a note whose 'skg-follows' lists 'follows': none,
+/// where it lists the title and the heading is the unreachable-text
+/// placeholder, as the export writes a followed title; an error, where
+/// it lists the title and the heading says anything else; else the
+/// heading's title, whatever its words.
+fn title_given_what_it_follows (
+  title   : Option<String>,
+  follows : &[FollowedField],
+) -> Result<Option<String>, String> {
+  if ! follows . contains (&FollowedField::Title) { return Ok (title); }
+  match title . as_deref () {
+    Some (UNREACHABLE_FOLLOWED_TITLE) => Ok (None),
+    _ => Err ( format! (
+      "its {} lists the title, but its heading is not {:?}",
+      KEY_FOLLOWS, UNREACHABLE_FOLLOWED_TITLE )), }}
 
 /// A 'skg-forks' or 'skg-hides' entry: a link to a note of the vault,
 /// or an ID.

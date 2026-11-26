@@ -25,7 +25,7 @@ use crate::from_text::local_fieldintent_collection::types::{
 use crate::types::misc::{
   ID, MSV, RelPartner, SkgrepoName, members_msv, members_of,
   rel_partners_at_relRepo, rel_partners_at_relRepo_msv };
-use crate::types::nodes::complete::{Flag, Graphnode};
+use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
 use crate::types::nodes::attribution::Attribution;
 use crate::types::save::{NodeInstruction, SaveNode, DeleteNode};
 
@@ -230,6 +230,7 @@ impl NodeSaveIntent {
     let skgrepo  : SkgrepoName = self . home_skgrepo . clone();
     let mut node : Graphnode = Graphnode {
       title                        : self . title,
+      followed_fields              : FollowedFields::default (),
       overPrivateText_telescope               : false,
       aliases                      :
         rel_partners_at_relRepo_msv (

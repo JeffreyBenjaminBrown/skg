@@ -8,7 +8,7 @@ use crate::obsidian::dialect::*;
 use crate::telescope::types::ListItem;
 use crate::types::misc::ID;
 use crate::types::nodes::attribution::Attribution;
-use crate::types::nodes::complete::Flag;
+use crate::types::nodes::complete::{Flag, FollowedField};
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use serde_json::Value;
@@ -39,6 +39,9 @@ pub(super) fn note_properties (
   as_links  : bool,
 ) -> Vec<(String, PropertyValue)> {
   let mut out : Vec<(String, PropertyValue)> = Vec::new ();
+  if ! section . follows . is_empty () {
+    out . push ((KEY_FOLLOWS . to_string (), PropertyValue::List (
+      section . follows . iter () . map (followed_field_name) . collect () ))); }
   let id_entry = |raw : &ID| -> String {
     match addresses . index . resolve (raw) {
       Some (pid) if as_links && pid == *raw => wikilink_target (&pid, addresses),
@@ -63,6 +66,14 @@ pub(super) fn note_properties (
   if let Some (attribution) = &section . attribution {
     out . extend (attribution_properties (attribution)); }
   out }
+
+/// A followed field as its '.skg' file names it: "title" or "body".
+pub fn followed_field_name (
+  field : &FollowedField,
+) -> String {
+  match serde_json::to_value (field) {
+    Ok (Value::String (name)) => name,
+    _ => unreachable! ("a FollowedField serializes as its name"), }}
 
 pub fn flag_name (
   flag : &Flag,

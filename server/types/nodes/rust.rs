@@ -11,7 +11,7 @@
 
 use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName, members_msv};
 use crate::types::nodes::attribution::Attribution;
-use crate::types::nodes::complete::{Flag, Graphnode};
+use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
 use crate::types::links::links_from_node;
 use crate::skgrepo_sets::SkgrepoRestriction;
 
@@ -21,6 +21,7 @@ pub struct GraphnodeInRust {
   pub home_skgrepo                 : SkgrepoName,
   pub extra_ids                    : Vec<ID>,
   pub title                        : String,
+  pub followed_fields              : FollowedFields,
   pub overPrivateText_telescope               : bool,
   pub aliases                      : MSV<RelPartner<String>>,
   pub body                         : Option<String>,
@@ -49,6 +50,7 @@ impl From<&Graphnode> for GraphnodeInRust {
       home_skgrepo                 : c . home_skgrepo . clone (),
       extra_ids                    : c . normalized_extra_ids (),
       title                        : c . title . clone (),
+      followed_fields              : c . followed_fields,
       overPrivateText_telescope               : c . overPrivateText_telescope,
       aliases                      : unspecified_if_empty (&c . aliases),
       body                         : c . body . clone (),
@@ -71,6 +73,7 @@ impl From<&GraphnodeInRust> for Graphnode {
       home_skgrepo                 : rust . home_skgrepo . clone (),
       extra_ids                    : rust . extra_ids . clone (),
       title                        : rust . title . clone (),
+      followed_fields              : rust . followed_fields,
       overPrivateText_telescope               : rust . overPrivateText_telescope,
       aliases                      : rust . aliases . clone (),
       body                         : rust . body . clone (),

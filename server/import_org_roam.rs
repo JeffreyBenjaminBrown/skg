@@ -229,6 +229,7 @@ fn write_graphnode_to_dir (
           attribution : node . attribution . as_ref (),
           title    : Some ( & node . title ),
           body     : node . body . as_deref (),
+          followed_fields : node . followed_fields,
           home     : & node . home_skgrepo,
           aliases  : node . aliases . or_default (),
           contains : & node . contains,

@@ -3,7 +3,8 @@
 //! One node = one ID = one privacy telescope: same-ID .skg files, at
 //! most one per skgrepo, each a "telescope section" holding the
 //! slice of the node recorded at that privacy level. The most public
-//! section (the home) alone carries title and body. Ordered
+//! section (the home) alone carries title and body, and 'follows', the
+//! list of those two fields the node follows and stores no text for. Ordered
 //! relations are one flat sequence of 'ListItem's -- members render
 //! as bare "- ID" lines in every section and anchors as
 //! "- anchor: ID" lines, so a membership moving between sections
@@ -27,8 +28,9 @@ use serde::{Serialize, Deserialize};
 
 use crate::telescope::types::{ListItem, SectionSlices};
 use crate::types::misc::{ID, MSV, SkgrepoName, rel_partners_at_relRepo, rel_partners_at_relRepo_msv};
+use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
 use crate::types::nodes::complete::Graphnode;
-use crate::types::nodes::complete::Flag;
+use crate::types::nodes::complete::{Flag, FollowedField, FollowedFields};
 use crate::types::nodes::attribution::Attribution;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
@@ -43,6 +45,11 @@ pub struct GraphnodeOnDisk {
 
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub title: Option<String>, // Some in the home section only.
+
+  // Home section only. The fields the node follows, title before
+  // body; a field listed here has no key of its own.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub follows: Vec<FollowedField>,
 
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub aliases: Vec<String>,
@@ -82,6 +89,8 @@ impl GraphnodeOnDisk {
       if v . is_empty () { None } else { Some (v) }};
     SectionSlices {
       title                        : self . title,
+      follows                      :
+        FollowedFields::from_list ( &self . follows ),
       body                         : self . body,
       aliases                      :
         if self . aliases . is_empty () { None }
@@ -98,7 +107,9 @@ impl GraphnodeOnDisk {
   /// behavior (see the module comment). A titleless section gets an
   /// empty title rather than erroring, since blob-parsers must be
   /// total; the telescope validators, not this conversion, own
-  /// missing-title reporting.
+  /// missing-title reporting. A section that follows its title, and
+  /// holds none, gets the unreachable-text placeholder; one that
+  /// follows its body, and holds none, gets no body.
   pub fn into_complete_as_single_section (
     self,
     skgrepo : SkgrepoName,
@@ -112,9 +123,18 @@ impl GraphnodeOnDisk {
     let msv_gnids = |gnids : Vec<ID>| -> MSV<ID> {
       if gnids . is_empty () { MSV::Unspecified }
       else { MSV::Specified (gnids) }};
+    let listed : FollowedFields =
+      FollowedFields::from_list ( &self . follows );
+    let followed_fields : FollowedFields = FollowedFields {
+      // A field held is kept, whatever 'follows' lists.
+      title : listed . title && self . title . is_none (),
+      body  : listed . body  && self . body  . is_none (), };
     Graphnode {
       title                        :
-        self . title . unwrap_or_default (),
+        if followed_fields . title {
+          UNREACHABLE_FOLLOWED_TITLE . to_string () }
+        else { self . title . unwrap_or_default () },
+      followed_fields,
       overPrivateText_telescope               : false,
       aliases                      : rel_partners_at_relRepo_msv (
         &skgrepo,
@@ -180,7 +200,8 @@ impl GraphnodeOnDisk {
 
 /// The unfold-side inverse of 'into_section_slices': one section's
 /// on-disk shape. 'pid' names the telescope; 'is_home' decides
-/// whether extra_ids ride along (they live in the home only).
+/// whether extra_ids and 'follows' ride along (they live in the home
+/// only).
 pub fn graphnode_on_disk_from_section (
   pid       : &ID,
   extra_ids : &[ID],
@@ -191,6 +212,8 @@ pub fn graphnode_on_disk_from_section (
 ) -> GraphnodeOnDisk {
   GraphnodeOnDisk {
     title                        : slices . title,
+    follows                      :
+      if is_home { slices . follows . to_list () } else { Vec::new () },
     aliases                      :
       slices . aliases . unwrap_or_default (),
     pid                          : pid . clone (),

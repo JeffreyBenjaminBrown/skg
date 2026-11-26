@@ -1,7 +1,7 @@
 //! 'Graphnode': one whole node, its telescope's sections composed:
-//! title, body, aliases, ids, relations, flags, attribution, and
-//! 'home_skgrepo', which comes from where its files are, not from
-//! any file. It is not Serialize: on disk a node is its sections, each
+//! title, body, which of them it follows ('FollowedFields'), aliases,
+//! ids, relations, flags, attribution, and 'home_skgrepo', which comes
+//! from where its files are, not from any file. It is not Serialize: on disk a node is its sections, each
 //! a 'GraphnodeOnDisk' ('fs.rs'), composed by 'telescope/compose.rs'
 //! and split by 'telescope/decompose.rs'. The in-Rust graph holds it as
 //! a 'GraphnodeInRust' ('rust.rs'). Also 'Flag', 'flag_is_true',
@@ -14,6 +14,70 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::nodes::attribution::Attribution;
 
 use std::collections::HashSet;
+
+/// A field a note can follow ('docs/glossary.org', "follows"): on
+/// disk, an entry of its home section's 'follows' list.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FollowedField {
+  Title,
+  Body,
+}
+
+/// Which of its title and body a note follows. A followed field
+/// stores no text: the node holds the unreachable-text placeholder
+/// ('UNREACHABLE_FOLLOWED_TITLE') for a followed title and no body for
+/// a followed body, and reads the text through its first forkee.
+/// The default follows neither, as every note did before 'follows'.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub struct FollowedFields {
+  pub title : bool,
+  pub body  : bool,
+}
+
+impl FollowedFields {
+  /// The fields a 'follows' list names; a repeated entry counts once.
+  pub fn from_list (
+    list : &[FollowedField],
+  ) -> FollowedFields {
+    FollowedFields {
+      title : list . contains (&FollowedField::Title),
+      body  : list . contains (&FollowedField::Body), }}
+
+  /// The 'follows' list that says these fields, title before body,
+  /// as the writer writes it.
+  pub fn to_list (
+    &self,
+  ) -> Vec<FollowedField> {
+    let mut list : Vec<FollowedField> = Vec::new ();
+    if self . title { list . push (FollowedField::Title); }
+    if self . body  { list . push (FollowedField::Body); }
+    list }
+
+  /// True when it follows neither field.
+  pub fn is_none (
+    &self,
+  ) -> bool {
+    ! self . title && ! self . body }
+
+  pub fn includes (
+    &self,
+    field : FollowedField,
+  ) -> bool {
+    match field {
+      FollowedField::Title => self . title,
+      FollowedField::Body  => self . body, }}
+
+  /// "title", "body", or "title and body"; "nothing" for neither.
+  pub fn in_words (
+    &self,
+  ) -> &'static str {
+    match (self . title, self . body) {
+      (true,  true)  => "title and body",
+      (true,  false) => "title",
+      (false, true)  => "body",
+      (false, false) => "nothing", }}
+}
 
 /// This could be extended.
 /// A .skg file can have any number of associated Flags.
@@ -84,7 +148,10 @@ pub struct Graphnode {
   // receives the searchable subset. The filesystem remains authoritative.
   // PITFALL: 'MSV<T>' (Maybe-Specified Vector; see types/misc.rs) distinguishes 'Unspecified' ("user didn't mention this field") from 'Specified(vec![...])' ("user wants it to be this value, even if empty"). This matters when combining several Graphnodes (e.g. an instructionMerge, 'instructionMerge_fieldIntent', and 'supplement_unspecified_fields_from_disk'). PITFALL: since telescopes, the distinction is meaningful on disk too: a section that omits a field has no opinion about it (Unspecified), while under decompose each section records exactly the relationships recorded there -- so what a given section file shows is not the node's whole list, and an absent field in one section says nothing about the composition.
 
-  pub title: String,
+  pub title: String, // For a followed title, the unreachable-text placeholder ('UNREACHABLE_FOLLOWED_TITLE'): never text read through a fork chain.
+  /// Which of title and body the node follows. A followed body is
+  /// None. Copied from the home section's 'follows' list.
+  pub followed_fields: FollowedFields,
   /// True when the selected title or body came from below the home.
   /// Precise title/body-text skgrepos remain a composition/save-time fact; runtime
   /// release decisions intentionally use this coarse flag.
@@ -201,6 +268,7 @@ pub fn strip_trailing_whitespace_from_body (
 pub fn empty_graphnode () -> Graphnode {
   Graphnode {
     title                        : String::new (),
+    followed_fields              : FollowedFields::default (),
     overPrivateText_telescope               : false,
     aliases                      : MSV::Unspecified,
     home_skgrepo                 : SkgrepoName::from ("main"),

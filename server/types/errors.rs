@@ -7,6 +7,7 @@
 //! file). Finding buffer errors is 'from_text/validate.rs' and the
 //! rest of 'from_text/'.
 
+use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
 use super::misc::{ID, SkgrepoName};
 use crate::diff_view::named_leaf_set::NamedLeafSet;
 use super::viewnode::ViewnodeId;
@@ -130,6 +131,7 @@ pub enum BufferValidationError {
   MultipleEditableViewRequestsForSameId    (ID, Vec<HeadlineName>), // Multiple editable view requests for the same ID
   WriteProtectAndEditableViewRequestsOnOneOccurrence (ID, HeadlineName), // One occurrence asks to become both write-protected and the editable one. (On different occurrences of a node, the two requests move editability, and are allowed.)
   EmptyTitle                             (ID),
+  ReservedTitle                          (ID, HeadlineName), // The save would write a note that does not follow its title with the title 'UNREACHABLE_FOLLOWED_TITLE', whose words are reserved. The headline is the note's occurrence.
   LocalStructureViolation        (String, ID, HeadlineName), // (error message, nearest ancestor ID, the headline violating)
   EditRequestOnWriteProtectedOccurrence      (ID, HeadlineName), // Write-protected nodes -- ghosts and unknowns in particular -- cannot carry write instructions like (editRequest delete) or (editRequest (merge X)). The user must visit an editable view of the node first.
   EditedWriteProtectedOccurrence {
@@ -345,6 +347,8 @@ impl std::fmt::Display for BufferValidationError {
         write!(f, "An occurrence of node {:?} ({}) requests both write-protection and an editable view. Request one; to move editability, request write-protection on one occurrence (C-c s w) and an editable view on another (C-c s e).", gnid, headline),
       BufferValidationError::EmptyTitle(gnid) =>
         write!(f, "Node {:?} has an empty title. Every editable node must have a non-empty title.", gnid),
+      BufferValidationError::ReservedTitle (gnid, headline) =>
+        write!(f, "Node {:?} ({}) would be saved with the title \"{}\", whose words skg reserves for a note that follows its original's title and cannot read it. Give it another title.", gnid, headline, UNREACHABLE_FOLLOWED_TITLE),
       BufferValidationError::LocalStructureViolation(msg, gnid, headline) =>
         write!(f, "Local structure violation at ID {:?} ({}): {}", gnid, headline, msg),
       BufferValidationError::IDFolder_Edited(recorder, buffer_gnids, real_gnids, headline) =>
@@ -397,6 +401,7 @@ impl BufferValidationError {
         | BufferValidationError::EditedWriteProtectedOccurrence { headline, .. }
         | BufferValidationError::FlagsSurfaceEdited { headline, .. }
         | BufferValidationError::IDFolder_Edited (_, _, _, headline)
+        | BufferValidationError::ReservedTitle (_, headline)
         | BufferValidationError::InPlaceOf_Mismatch (_, _, _, headline) =>
         vec! [ headline ],
       BufferValidationError::Multiple_Defining_Viewnodes (_, headlines)
@@ -594,6 +599,9 @@ fn buffer_validation_error_text (
     BufferValidationError::EmptyTitle(gnid) => {
       format!("Node has an empty title:\n- ID: {}\n- Every editable node must have a non-empty title.\n",
               gnid . 0) },
+    BufferValidationError::ReservedTitle (gnid, _) => {
+      format!("A title whose words are reserved:\n- ID: {}\n- Title: {}\n- Skg shows these words in place of a title that a note follows from its original and cannot read here, so no note may hold them as its own title. Give the headline another title.\n",
+              gnid . 0, UNREACHABLE_FOLLOWED_TITLE) },
     BufferValidationError::LocalStructureViolation(msg, gnid, _) => {
       format!("Local structure violation:\n- ID: {}\n- {}\n",
               gnid . 0, msg) },

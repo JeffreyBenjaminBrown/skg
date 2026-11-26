@@ -14,7 +14,8 @@
 //!   write_protected_should_not_count_as_donotdelete, orphan_warning;
 //! - merges: merge;
 //! - moving between skgrepos: strandeds;
-//! - reloading: rebuild, reload_config, repo_watch.
+//! - reloading: rebuild, reload_config, repo_watch;
+//! - notes that follow their forkee's text: followed_text.
 
 #[path = "shared/git_fixture_helpers.rs"]
 #[allow(dead_code)] // This target uses only some of the helpers.
@@ -44,6 +45,9 @@ mod delete_strips_references_from_neighbors;
 
 #[path = "file_io.rs"]
 mod file_io;
+
+#[path = "followed_text.rs"]
+mod followed_text;
 
 #[path = "write_protected_should_not_count_as_donotdelete.rs"]
 mod write_protected_should_not_count_as_donotdelete;

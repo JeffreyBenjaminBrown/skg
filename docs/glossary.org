@@ -1522,6 +1522,30 @@ Forking spans two gestures, foreign and owned:
   buffer.
 
 See =docs/forks.org= and =docs/sharing-model.org=.
+*** follows, followed field, following fork, kept, unreachable-text placeholder
+A note *follows* a field, its title or its body, when its home
+section lists that field under the key =follows=
+(=docs/api-and-formats.org=, "The .skg file format"): it stores no
+text for that field, and its text is that of its *first forkee*, the
+first member of its =forks= list, which may itself follow the field,
+and so on along the *fork chain*. A field a note follows is a
+*followed field*; a note with at least one is a *following fork*.
+Title and body are each followed or kept by itself. A field a note
+holds itself, as every field of a note that lists no =follows= is,
+is *kept*. ('FollowedField', 'FollowedFields' and the field
+'followed_fields' in =server/types/nodes/complete.rs=.)
+
+WARNING: "follows" here never means list order. Of a list, say that
+one member stands after another, not that it follows it.
+
+A graphnode in memory holds only the text its files store: for a
+followed title, the *unreachable-text placeholder*, the title "The
+title this note follows cannot be read here"
+('UNREACHABLE_FOLLOWED_TITLE' in =server/consts.rs=), and for a
+followed body, no body. Always say "the unreachable-text
+placeholder" in full: a bare "placeholder" is the fork confirmation's
+=PICK-A-REPO=. Its words are reserved: a save refuses them as the
+title of a note that does not follow its title.
 *** nodeMerge ("merge" is always qualified)
 A /nodeMerge/ joins two graphnodes: the acquirer takes the
 acquiree's content and IDs, and the acquiree's text is kept in a

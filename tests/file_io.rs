@@ -173,6 +173,7 @@ pub fn reverse_some_of_node(node: &Graphnode) -> Graphnode {
     forks             : reversed_forks,
 
     title             : node . title             . clone(),
+    followed_fields   : node . followed_fields,
     overPrivateText_telescope    : node . overPrivateText_telescope,
     aliases           : node . aliases           . clone(),
     home_skgrepo      : node . home_skgrepo            . clone(),

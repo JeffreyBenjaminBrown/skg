@@ -35,7 +35,8 @@ pub mod weave;
 pub mod validate;
 
 use crate::skgrepo_sets::SkgrepoRestriction;
-use crate::types::errors::{BufferValidationError, SaveError};
+use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::types::errors::{BufferValidationError, HeadlineName, SaveError};
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
 use crate::types::save::{NodeInstruction, SavePlan, SkgrepoMove, UneditedStaleGraphnode};
@@ -63,6 +64,7 @@ use validate::{
 use crate::dbs::node_lookup::graphnode_by_gnid;
 use crate::types::nodes::complete::Graphnode;
 use crate::types::viewnode::{ViewnodeKind, Vognode, ViewRequest};
+use ego_tree::iter::Edge;
 use std::collections::{HashMap, HashSet};
 use crate::types::misc::SkgrepoName;
 use crate::types::save::ForkSpec;
@@ -162,6 +164,11 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     // Validate while its side-channel identity is still available; the
     // ordinary foreign-write filter below sees only supplemented SaveNodes.
     errors_for_flag_edits (&nonmerge_plan . flag_targets, graph, config) ) ?;
+  refuse_unless_empty (
+    // Before the foreign-write policy, so that a fork's clone, which
+    // takes the title of the foreign node's Save, is judged too.
+    errors_for_reserved_titles (
+      &viewforest, graph, &nonmerge_plan . node_instructions )) ?;
   let nodeMerge_pairs : Vec<(ID, ID)> =
     // A merge request only plans mutations; it does not mutate the saved
     // viewforest. After a successful skgsave-commit, the common edit-request
@@ -324,6 +331,48 @@ fn errors_for_flag_edits (
             target . clone (), skgrepo )),
       Some (_) => {}, }}
   errors }
+
+/// A 'ReservedTitle' error for each Save that would write a note that
+/// does not follow its title with the title 'UNREACHABLE_FOLLOWED_TITLE',
+/// whose words are reserved: the writer would refuse it
+/// ('prepare_graphnode_telescope'), and this names the headline
+/// instead. The Saves are those the noop filter left, so a note
+/// already holding those words, saved unchanged, is not refused.
+fn errors_for_reserved_titles (
+  viewforest        : &ViewForest,
+  graph             : &crate::dbs::in_rust_graph::InRustGraph,
+  node_instructions : &[NodeInstruction],
+) -> Vec<BufferValidationError> {
+  node_instructions . iter ()
+    . filter_map ( |instruction| match instruction {
+      NodeInstruction::Save (save) => Some (&save . 0),
+      NodeInstruction::Delete (_)  => None, } )
+    . filter ( |node| ! node . followed_fields . title
+                      && node . title == UNREACHABLE_FOLLOWED_TITLE )
+    . map ( |node| BufferValidationError::ReservedTitle (
+      node . pid . clone (),
+      headline_of_pid (viewforest, graph, node) ))
+    . collect () }
+
+/// The name of the buffer's occurrence of 'node', an editable one if
+/// any; else a name made from the node itself.
+fn headline_of_pid (
+  viewforest : &ViewForest,
+  graph      : &crate::dbs::in_rust_graph::InRustGraph,
+  node       : &Graphnode,
+) -> HeadlineName {
+  let mut first : Option<HeadlineName> = None;
+  for edge in viewforest . root () . traverse () {
+    let Edge::Open (node_ref) = edge else { continue; };
+    let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
+      &node_ref . value () . kind else { continue; };
+    if graph . pid_else_raw_id (&occurrence . gnid) != node . pid { continue; }
+    if ! occurrence . is_writeProtected () {
+      return node_ref . value () . headline_name (); }
+    if first . is_none () {
+      first = Some ( node_ref . value () . headline_name () ); }}
+  first . unwrap_or_else ( || HeadlineName::of (
+    None, Some (&node . pid), &node . title )) }
 
 /// What decides each fork clone's skgrepo, and which bare new
 /// headlines ride a foreign node's fork, adopting its clone's skgrepo

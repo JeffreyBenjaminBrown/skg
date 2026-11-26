@@ -59,7 +59,10 @@ VANISHED      = uuid (6)
 
 def note (pid, title, body = None, contains = (), forks = (),
           extra_ids = (), attribution = None):
-  lines = [ "title: " + title, "pid: " + pid ]
+  """A '.skg' file's text. A 'title' of None writes the file of a
+  note that follows its forkee's title and body."""
+  lines = ( [ "title: " + title ] if title is not None
+            else [ "follows:", "- title", "- body" ] ) + [ "pid: " + pid ]
   if extra_ids:
     lines += [ "extra_ids:" ] + [ "- " + i for i in extra_ids ]
   if body is not None:
@@ -100,6 +103,8 @@ CLAUDE_PUBLIC = {
                             attribution = (VANISHED, "jeff-pers-i"))),
   uuid (108): (False, note (uuid (108), "contains public",
                             contains = [ JEFF_PUBLIC, uuid (100) ])),
+  uuid (109): (True,  note (uuid (109), None, forks = [ PERSONAL ],
+                            attribution = (PERSONAL, "jeff-pers-i"))),
 }
 
 def write (folder, pid, text):
@@ -145,6 +150,14 @@ class PublicLeakCheckTest (unittest . TestCase):
                  if leaks }
     self . assertEqual (flagged, expected, result . stdout)
     self . assertEqual (result . returncode, 1)
+    # A following fork's file holds no title, so the check says so.
+    following = [ line for line in result . stdout . splitlines ()
+                  if line . startswith (uuid (109)) ]
+    self . assertTrue (following, result . stdout)
+    for line in following:
+      self . assertTrue (
+        line . startswith (uuid (109) + ".skg (follows its forkee) "),
+        line)
 
 if __name__ == "__main__":
   unittest . main ()

@@ -97,7 +97,19 @@ named_ids () {
         line = substr(line, RSTART + RLENGTH) } }' | sort -u
 }
 
-label () { echo "$(basename "$1") ($(sed -n 's/^title: //p' "$1" | cut -c1-40))"; }
+# FILE's name and title. A file whose 'follows' lists 'title' holds no
+# title (its node shows its forkee's), so it says so instead.
+label () {
+  local title
+  if awk '/^[a-z_]+:/ { key = $1 }
+          key == "follows:" && $0 == "- title" { found = 1 }
+          END { exit !found }' "$1"; then
+    title="follows its forkee"
+  else
+    title="$(sed -n 's/^title: //p' "$1" | cut -c1-40)"
+  fi
+  echo "$(basename "$1") ($title)"
+}
 
 found=0
 while read -r file kind id; do
