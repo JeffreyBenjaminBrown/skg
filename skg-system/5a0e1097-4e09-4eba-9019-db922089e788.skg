@@ -1,7 +1,8 @@
 title: What is recorded, and when
 pid: 5a0e1097-4e09-4eba-9019-db922089e788
 body: |2-
-  Only the fork operation writes it, once, when it makes the clone, and
+  Only the fork operation writes it (and the empty fork, which records
+  the same), once, when it makes the clone, and
   only when the original's home skgrepo is not the clone's: a fork
   within one skgrepo has nothing to attribute. It records the note
   actually forked: forking a fork records the fork, and its skgrepo,

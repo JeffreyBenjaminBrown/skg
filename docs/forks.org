@@ -555,6 +555,35 @@ nobody wrote, which the next save of that view would carry out.
 What the server cannot tell from a detachment is text you send back
 yourself: undoing past a save and saving the old text again, where
 the forker claimed nothing, ends the fork, as any detachment does.
+** The empty fork
+To take someone's note one child at a time, fork it without its
+content: =skg-fork-empty= (=C-c m e=, on the note's headline; in
+Neovim =<localleader>me=, =:SkgForkEmpty=; in skg-for-ai
+=fork-empty ID --into REPO=). It makes a new note =F= in a skgrepo you
+own, which forks the note =N=, has =N='s title and body, and contains
+and hides nothing; then it shows =F=. So =N= stands in =F='s forks
+folder, and all of =N='s content you keep nowhere stands under it, as
+unintegrated content, to take a child at a time as above: write in
+it, or move it out of the folder. =N= may be yours or someone else's.
+
+That is the state a new note reaches when you type =N= into its
+forks folder and save (see "Typing a note into the folder"), which
+hides none of =N='s content, and it records the attribution the fork
+operation records (see "Attribution"), which a save of a typed note
+does not. The clone the fork operation makes, by contrast, contains
+what =N= contains, so nothing of =N='s is unintegrated.
+
+The skgrepo is asked for as the fork confirmation asks it, with the
+suggestion the fork operation would make: for someone else's note,
+that of the owned note above it in the view, else your first-declared
+owned skgrepo the skgrepo restriction shows. Asking is the approval:
+no fork confirmation follows. The fork operation's guard does not
+apply (see "Once forked"): forking =N= already, you are told so, and
+=F= is another fork of it.
+
+The server makes =F= in one write ('server/fork_empty.rs'), as the
+request "fork-empty" ('docs/api-and-formats.org'), then redraws the
+views that show =N= or a mirror of it, but those with unsaved edits.
 ** Editing the clone: deletions become hides
 Suppose the clone =C= and the original =N= both contain a child =X=,
 and you delete =X= from =C= (or move it out of your notes). Without more, =X=
@@ -691,7 +720,8 @@ drawn under it, with no attribution of the same skgrepo, says its own
 ('docs/heralds.org', "Other heralds"). A fork of Claude's note into Jeff's skgrepo =jeff-decid=
 reads =⌂:<jeff-decid/claude-public>=.
 *** What is recorded, and when
-Only the fork operation writes it, once, when it makes the clone, and
+Only the fork operation writes it (and the empty fork, which records
+the same), once, when it makes the clone, and
 only when the original's home skgrepo is not the clone's: a fork
 within one skgrepo has nothing to attribute. It records the note
 actually forked: forking a fork records the fork, and its skgrepo,
@@ -758,7 +788,8 @@ with a message naming your fork of it — edit that fork instead. This
 guards the gesture, not the data: an edit that silently made a second
 clone would more often be an accident. Any number of notes, yours
 among them, may fork one note; to fork it a second time deliberately,
-make another note of yours fork it.
+make another note of yours fork it, or make an empty fork of it
+(see "The empty fork"), which this guard does not stop.
 
 A note may not fork itself, nor contain a note it forks or a note that
 forks it: a fork is the same note, and containing it is like containing

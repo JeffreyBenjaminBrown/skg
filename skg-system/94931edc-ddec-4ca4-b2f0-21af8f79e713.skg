@@ -1,0 +1,25 @@
+title: 'C-c m e : skg-fork-empty'
+pid: 94931edc-ddec-4ca4-b2f0-21af8f79e713
+body: |2-
+  Fork the node at point (yours or someone else's) into a new note of
+  yours that takes none of its content: the new note has the node's
+  title and body, forks it, and contains and hides nothing. So all of
+  the node's content that you keep nowhere stands under it in the new
+  note's forks folder, as unintegrated content, to take one child at a
+  time: write in a child there, or move it out of the folder. It is
+  what typing the node into a new note's forks folder and saving makes,
+  with the attribution an ordinary fork records.
+
+  It asks for the skgrepo as the fork confirmation does: "Repo for the
+  clone "TITLE" (default SKGREPO): ", over the owned skgrepos the
+  skgrepo restriction shows, the default the one the fork operation
+  would suggest (for someone else's node, that of the owned node above
+  it in the view; else your first-declared owned skgrepo). No fork
+  confirmation follows: the command is the approval. The server makes
+  the fork in one write, the echo area says what it made, the views
+  that show the node are redrawn, and then a view of the new note opens.
+
+  Already forking the node is no bar, unlike C-c m f: it says so, and
+  makes another fork. Refuses while the buffer has unsaved edits, which
+  the redraw would replace; other buffers with unsaved edits are not
+  redrawn. See =docs/forks.org=, "The empty fork".

@@ -1,0 +1,31 @@
+title: The empty fork
+pid: 24ebfcb9-f2d4-4d96-8afd-15c6396b10da
+body: |2-
+  To take someone's note one child at a time, fork it without its
+  content: =skg-fork-empty= (=C-c m e=, on the note's headline; in
+  Neovim =<localleader>me=, =:SkgForkEmpty=; in skg-for-ai
+  =fork-empty ID --into REPO=). It makes a new note =F= in a skgrepo you
+  own, which forks the note =N=, has =N='s title and body, and contains
+  and hides nothing; then it shows =F=. So =N= stands in =F='s forks
+  folder, and all of =N='s content you keep nowhere stands under it, as
+  unintegrated content, to take a child at a time as above: write in
+  it, or move it out of the folder. =N= may be yours or someone else's.
+
+  That is the state a new note reaches when you type =N= into its
+  forks folder and save (see "Typing a note into the folder"), which
+  hides none of =N='s content, and it records the attribution the fork
+  operation records (see "Attribution"), which a save of a typed note
+  does not. The clone the fork operation makes, by contrast, contains
+  what =N= contains, so nothing of =N='s is unintegrated.
+
+  The skgrepo is asked for as the fork confirmation asks it, with the
+  suggestion the fork operation would make: for someone else's note,
+  that of the owned note above it in the view, else your first-declared
+  owned skgrepo the skgrepo restriction shows. Asking is the approval:
+  no fork confirmation follows. The fork operation's guard does not
+  apply (see "Once forked"): forking =N= already, you are told so, and
+  =F= is another fork of it.
+
+  The server makes =F= in one write ('server/fork_empty.rs'), as the
+  request "fork-empty" ('docs/api-and-formats.org'), then redraws the
+  views that show =N= or a mirror of it, but those with unsaved edits.

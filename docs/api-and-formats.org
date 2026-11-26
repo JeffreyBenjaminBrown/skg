@@ -1565,6 +1565,39 @@ one automatically.
     written. The clients ask for the choice and send the request
     again with it.
   - =server/serve/handlers/receipt.rs=.
+** Fork empty
+  - Request: =((request . "fork-empty") (id . ID) (into . SKGREPO)
+    (context . ID) (preview . "true") (exclude-view-ids "VIEW_ID"
+    ...))=. =id= is required, the rest optional. =context= names the
+    nearest node above ID in the client's view, whose skgrepo is
+    suggested when ID is foreign. =exclude-view-ids= names the
+    client's views with unsaved edits, which the rerender leaves
+    alone.
+  - Makes an empty fork ('docs/forks.org', "The empty fork";
+    'server/fork_empty.rs'): a new note in =into=, an owned skgrepo
+    the skgrepo restriction shows, with ID's title and body, forking
+    ID, containing and hiding nothing, built as the fork operation
+    builds a clone ('build_fork_clone') and so attributed as it is.
+    No fork confirmation is asked, and the fork operation's guard
+    does not apply: a user who already forks ID is told so. Planned
+    and written under the mutation gate.
+  - Response: =((response-type fork-empty) (preview true|false)
+    (lines ("..." ...)) (fork-id ID))=, with no =fork-id= for a
+    preview: =lines= say what it makes, its attribution, and the
+    user's other fork of ID, if any. A preview writes nothing, and an
+    empty rerender stream follows; otherwise a rerender stream (see
+    "Rerender all views") of every open view, but those excluded,
+    that shows ID, the fork, or a mirror of either. The clients then
+    open a view of the fork.
+  - Refusals: =((response-type fork-empty) (refusal "..."))=, with
+    =(choose-skgrepo ("SKGREPO" ...)) (suggested-skgrepo "SKGREPO")=
+    where =into= is absent: the owned skgrepos the restriction shows,
+    in declaration order, and the one the fork operation would suggest
+    (the owned skgrepo of =context=, for a foreign ID; else the first
+    of them). An empty rerender stream follows; nothing is written.
+    The clients ask, the suggestion the default, and send the request
+    again with =into=.
+  - =server/serve/handlers/fork_empty.rs=.
 ** skgrepo-sets
   - Skgrepo-sets are the prefixes of the config's privacy ladder, the
     owned skgrepos (see "skgconfig.toml > skgrepo-sets" below): each
