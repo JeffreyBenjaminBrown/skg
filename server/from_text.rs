@@ -381,7 +381,8 @@ fn clone_skgrepo_inputs_from_viewforest (
 /// -- then ForkSkgrepoRestricted fires only when the user owns no unrestricted
 /// skgrepo at all (the genuine "activate one first" case), and
 /// ForkSkgrepoUnresolved only when the user owns no skgrepo at all.
-fn default_clone_skgrepo (
+/// The empty fork ('server/fork_empty.rs') suggests it too.
+pub fn default_clone_skgrepo (
   config              : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
 ) -> Option<SkgrepoName> {

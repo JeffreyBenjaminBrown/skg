@@ -1,0 +1,6 @@
+pid: n
+title: their note
+body: Their words.
+contains:
+- c1
+- c2

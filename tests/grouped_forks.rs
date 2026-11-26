@@ -1,6 +1,6 @@
 //! Test binary (see 'grouped_unit.rs' for why tests are grouped):
 //! forks, mirrors and partner folders, and the views a save redraws.
-//! - forking: fork, fork_attribution, receipt, forks_meet,
+//! - forking: fork, fork_attribution, receipt, fork_empty, forks_meet,
 //!   cuts_from_forkers, hides_by_integration,
 //!   hides_apply_to_every_fork_partner;
 //! - forks folders and their members: forks_folder, flat_forks_folders,
@@ -124,3 +124,6 @@ mod mirror_in_place_of_an_extra_id;
 
 #[path = "receipt.rs"]
 mod receipt;
+
+#[path = "fork_empty.rs"]
+mod fork_empty;

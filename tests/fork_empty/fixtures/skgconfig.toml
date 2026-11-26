@@ -1,0 +1,14 @@
+tantivy_folder = "/tmp/placeholder"
+
+[[repos]]
+name = "mine"
+path = "mine"
+
+[[repos]]
+name = "mine-private"
+path = "mine-private"
+
+[[repos]]
+name = "theirs"
+path = "theirs"
+foreign = true

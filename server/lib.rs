@@ -33,6 +33,7 @@
 //! - 'save': carrying the plan out.
 //! - 'nodeMerge': merging two nodes.
 //! - 'receipt': a read receipt.
+//! - 'fork_empty': an empty fork, which takes nothing of its original's content.
 //! - 'attribution': what a fork records of its original.
 //! - 'delete_references_to_absent_node': removing links to an ID no
 //!   node answers to.
@@ -57,6 +58,7 @@ pub mod attribution;
 pub mod consts;
 pub mod prominence;
 pub mod receipt;
+pub mod fork_empty;
 pub mod delete_references_to_absent_node;
 pub mod dbs;
 pub mod diff_view;
