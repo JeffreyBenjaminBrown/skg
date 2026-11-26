@@ -19,6 +19,7 @@ this order:
   between skgrepos, on the seventh.
 - 'perspective_checks': 'perspective', on the eighth.
 - 'receipts_checks': 'receipt', on the ninth.
+- 'fork_empty_checks': 'fork-empty', on the tenth.
 'tests/harness.py' holds what they share: the scratch servers,
 'run_tool', the 'require_*' checks, starting a daemon.
 
@@ -115,7 +116,9 @@ In order, it:
   roots are all owned, and checks that a save, a daemon's rewrite and
   the daemon's stop keep the choice;
 - on a ninth scratch server, over mail, writes read receipts with
-  'receipt'.
+  'receipt';
+- on a tenth, over the same mail, makes an empty fork with
+  'fork-empty', and checks the view it writes.
 '--update-expected' rewrites the expected files instead of comparing.
 Given the names of groups ('daemon_checks reviewing_checks'), it runs
 only those, in the order above.
@@ -150,6 +153,7 @@ from placing_and_forking_checks import failures_of_placing_and_forking
 from reading_checks import failures_of_reading
 from receipts_checks import (
   failures_of_receipts, write_receipt_fixture )
+from fork_empty_checks import failures_of_fork_empty
 from reviewing_checks import failures_of_reviewing
 from two_owned_skgrepos_checks import failures_of_two_owned_skgrepos
 from writing_checks import failures_of_writing
@@ -210,8 +214,9 @@ def failures_of_checks_needing_no_server ():
 # those of two owned skgrepos on a seventh, those three with their
 # owned skgrepos gitrepos; each on its own copy of the fixture. Then
 # the checks of a view's perspective, on an eighth, over a copy of
-# the perspective integration test's data. Last, the receipts', on a
-# ninth, over mail ('RECEIPT_FIXTURE_FILES').
+# the perspective integration test's data. Then the receipts', on a
+# ninth, over mail ('RECEIPT_FIXTURE_FILES'). Last, the empty fork's,
+# on a tenth, over the same mail.
 SCRATCH_SERVER_GROUPS = [
   ( "reading_checks",
     lambda update_expected : failures_on_a_scratch_server (
@@ -239,7 +244,10 @@ SCRATCH_SERVER_GROUPS = [
       failures_of_perspective, make_data_root = copy_perspective_fixture )),
   ( "receipts_checks",
     lambda update_expected : failures_on_a_scratch_server (
-      failures_of_receipts, make_data_root = write_receipt_fixture )) ]
+      failures_of_receipts, make_data_root = write_receipt_fixture )),
+  ( "fork_empty_checks",
+    lambda update_expected : failures_on_a_scratch_server (
+      failures_of_fork_empty, make_data_root = write_receipt_fixture )) ]
 GROUP_NAMES = ( [ "no_server_checks" ]
                 + [ name for name, _ in SCRATCH_SERVER_GROUPS ] )
 

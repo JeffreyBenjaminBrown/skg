@@ -96,7 +96,10 @@ in a handle").
 
 To mark a mailed item handled, 'receipt ITEM TEXT --yes' writes the
 note TEXT under your fork of ITEM and hides ITEM from your fork of its
-mailbox, in one write ("Read receipts").
+mailbox, in one write ("Read receipts"). To take someone's note one
+child at a time, 'fork-empty ID --into REPO --yes' makes a note of
+yours that forks it and contains nothing, and writes its view, where
+the note's children stand in the forks folder ("The empty fork").
 
 Then save with the report: 'save DIR/view_ID.view.json' prints, line
 by line, what the save would do, and changes nothing. Read it. For
@@ -347,6 +350,10 @@ removed reference.
 'skg-receipt' ('C-c m a') does; see "Read receipts" under
 "Writing".
 
+'fork-empty ID --into REPO' makes an empty fork of ID, as the Emacs
+command 'skg-fork-empty' ('C-c m e') does, and writes its view; see
+"The empty fork" under "Writing".
+
 'restrict' prints the connection's skgrepo restriction and the rungs
 it may take, as the clients' 'skg-list-repo-sets' does: 'Skgrepo
 restriction: main; available: main, private (no restriction).'.
@@ -413,9 +420,10 @@ Options, after the command: '--port N' for every command ('save',
 command run through a daemon's folder talks to the daemon's server
 unless it names one);
 '--yes' for
-'save', 'commit', 'delete-references' and 'receipt'; '--keep-ids' or '--all-new'
+'save', 'commit', 'delete-references', 'receipt' and 'fork-empty'; '--keep-ids' or '--all-new'
 for 'save' (see "Retyped headlines"); '--fork-into REPO' for 'save'
-(see "Forking") and 'receipt'; '--title TITLE', '--mailbox ID' and
+(see "Forking") and 'receipt'; '--into REPO' for 'fork-empty' (see
+"The empty fork"); '--title TITLE', '--mailbox ID' and
 '--no-hide' for 'receipt' (see "Read receipts"); '--hoist', '--delete-from visible|all' and
 '--strandeds reset|keep' for 'save', answering the server's questions
 (see "The server's answer"); '--show-overPrivateText' for the view
@@ -423,7 +431,7 @@ commands, 'save', 'restrict' and 'perspective' (see "The skgrepo
 restriction and overPrivateText"); '--regex', '--body' and '--operators' for
 'search'; '--host-root PATH' for 'import'; '--leave-links' for
 'delete-references'; '--foreign shown|hidden' for 'restrict'; for the
-view commands also '--out-dir DIR', '--name BASE' to name the files
+view commands and 'fork-empty' also '--out-dir DIR', '--name BASE' to name the files
 'BASE.full.org' and so on instead of 'COMMAND_ARGUMENT', and
 '--no-summary' to leave the summary out of the compact view;
 '--out-dir DIR' for 'linkstack' (its file's folder), and for
@@ -1203,6 +1211,13 @@ for 'letter' goes under the same fork and says 'boxfork' already hides
 it; 'loner' asks for '--fork-into', and with it hides nothing; 'aside'
 asks for '--mailbox', and with 'boxfork2' is hidden there.
 
+On a tenth server over the same mail, it checks 'fork-empty': without
+'--yes' it prints what it would make, saying 'boxfork' already forks
+'box', and writes nothing; without '--into' it names the choices and
+the suggestion; with both, the new note in 'mine' forks 'box', has its
+title and an attribution, contains and hides nothing, and the view it
+writes shows 'letter' and 'aside' under 'box' in the forks folder.
+
 It prints PASS or each failure, and keeps the scratch files when
 something fails. '--update-expected' rewrites the expected
 files instead of comparing; read the difference before keeping it.
@@ -1728,6 +1743,30 @@ the existing fork's is refused.
 The writes are one batch, in the order receipt, fork, fork of the
 mailbox; a failure says which files were written. Refused while a
 view the daemon holds has unsaved edits.
+** The empty fork
+'fork-empty ID --into REPO' makes a new note in the owned skgrepo REPO
+that forks ID, with ID's title and body, and contains and hides
+nothing, as the clients' 'skg-fork-empty' does ('docs/forks.org', "The
+empty fork"). So all of ID's content that you keep nowhere stands
+under ID in the new note's forks folder, as unintegrated content, to
+take one child at a time: edit or reply under a child there, or move
+it into your note ("Unintegrated content: the forks folder" there).
+It records the attribution an ordinary fork records. Already forking
+ID is no bar: it says so, and makes another.
+
+Without '--yes' it asks the server what it would do, prints that, and
+writes nothing:
+
+: Not written. The empty fork would do this; run again with '--yes':
+: Makes an empty fork of 'the box' (box, of 'fred') in 'mine': a new note with its title and body, which contains nothing and hides nothing, so its content stands under it in the new note's forks folder.
+: Records, as a fork does, that it came from 'fred' (its attribution).
+
+With '--yes' it prints 'Server: made the empty fork ID.', the same
+lines, and the paths of the new note's view, written as 'view' writes
+it ('--out-dir', '--name' and '--no-summary' as there), and the daemon
+rewrites the views that show ID. Without '--into' it is refused,
+naming your skgrepos and the one the fork operation would suggest.
+Refused while a view the daemon holds has unsaved edits.
 ** Handles across saves
 The server keeps a view per connection, and without a daemon the
 tool's connection ends with each command, so a save names a view the

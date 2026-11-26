@@ -59,7 +59,11 @@ which previews and applies a Markdown and Org import;
 'delete-references ID', which removes the owned structured references
 to an absent node; 'receipt ITEM TEXT', which writes a read receipt
 under your fork of a mailed item and hides the item from your fork of
-its mailbox, printing first what it would do, and with '--yes' doing it; 'restrict [NAME]', which prints or (through a
+its mailbox, printing first what it would do, and with '--yes' doing it;
+'fork-empty ID --into REPO', which makes a new note in REPO that forks
+ID, with its title and body, containing and hiding nothing, printing
+first what it would do, and with '--yes' doing it and writing the new
+note's view as 'view' would; 'restrict [NAME]', which prints or (through a
 daemon) sets the skgrepo restriction; 'linkstack ACTION', the clients'
 linkstack kept in a file.
 The port is '--port', else SKG_PORT; there is no default. A command
@@ -114,6 +118,7 @@ from daemon import command_daemon
 #       answered, its rerender written).
 #     'diff_and_commit': 'diff', 'extend', 'commit'.
 #     'receipts': 'receipt'.
+#     'fork_empty': 'fork-empty'.
 #     'request_commands': 'raw', 'import', 'delete-references',
 #       'restrict'.
 #     'headline_commands': 'chain', 'describe', 'linkstack'.

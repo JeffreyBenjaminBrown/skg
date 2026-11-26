@@ -11,6 +11,7 @@ from view_commands import (
   command_close, command_new, command_perspective, run_view_command )
 from diff_and_commit import command_commit, command_diff, command_extend
 from receipts import command_receipt
+from fork_empty import command_fork_empty
 from request_commands import (
   command_delete_references, command_import, command_raw,
   command_restrict )
@@ -37,6 +38,7 @@ def run_command (arguments):
     "perspective"       : command_perspective,
     "delete-references" : command_delete_references,
     "receipt"           : command_receipt,
+    "fork-empty"        : command_fork_empty,
     "restrict"          : command_restrict,
     "linkstack"         : command_linkstack,
     "chain"             : command_chain,
@@ -282,6 +284,20 @@ def parse_command_line (argv):
     help = "the folder whose daemon to run through, if one runs there" )
   receipt_parser . add_argument (
     "--yes", action = "store_true", help = "write the receipt and the hide" )
+  fork_empty_parser = commands . add_parser (
+    "fork-empty",
+    help = ( "make a new note in the owned skgrepo '--into' that forks ID, "
+             "with its title and body, containing and hiding nothing, so "
+             "that ID's content stands under it in its forks folder; with "
+             "'--yes', write its view; without, print what it would do" ),
+    parents = [ common_options ] )
+  fork_empty_parser . add_argument ( "id", help = "the ID of the note to fork" )
+  fork_empty_parser . add_argument (
+    "--into", metavar = "REPO", default = None,
+    help = ( "the owned skgrepo of the new note (without it, the refusal "
+             "names the choices and the one the fork operation suggests)" ))
+  fork_empty_parser . add_argument (
+    "--yes", action = "store_true", help = "make the fork and write its view" )
   restrict_parser = commands . add_parser (
     "restrict",
     help = ( "show the daemon's skgrepo restriction and the rungs, or set "
