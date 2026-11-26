@@ -92,7 +92,7 @@ you own. =C=:
   without =N='s containers being rewritten to point at =C=. (Not in a
   view of a note in =N='s skgrepo: that is drawn from =N='s skgrepo,
   where =N= itself stands, so =N= stays there, unedited, until you
-  switch the view to =C='s skgrepo's perspective, =C-c v o=, as the
+  switch the view to =C='s skgrepo's perspective, =C-c v p=, as the
   save's warning says; see
   [[./mirrors.org][mirrors.org]], "Mirror substitution");
 - *hides* any child of =N= that your forking edit /deleted/, so what
@@ -384,7 +384,7 @@ filed, and if your edit forked something there, the view, drawn from
 that note's skgrepo, goes on drawing the mirror that skgrepo's list
 ranks first, usually the original; the save warns that it does, and
 that switching the view to your fork's skgrepo's perspective
-(=C-c v o=) shows the fork.
+(=C-c v p=) shows the fork.
 *** Adding a child under a member as such
 A member as such of the forks folder, forkee or forker, shows its
 content in part, so the save never reads what stands under it as its
@@ -631,7 +631,7 @@ buffer").
 ** Taking back a fork
 Where your clone =C= of =N= is drawn in =N='s place, the list it stands
 in still names =N=, not =C=. Under someone else's note, in a view
-switched to your fork's skgrepo's perspective (=C-c v o=), that is how your reply to
+switched to your fork's skgrepo's perspective (=C-c v p=), that is how your reply to
 one of their messages looks: your fork of the message, with your reply
 under it, in the message's place. Deleting =C= there (=C-c <backspace>=
 in Emacs, =<localleader>dd= in Neovim, =delete= in its handle for

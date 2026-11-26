@@ -20,7 +20,7 @@ body: |2-
     without =N='s containers being rewritten to point at =C=. (Not in a
     view of a note in =N='s skgrepo: that is drawn from =N='s skgrepo,
     where =N= itself stands, so =N= stays there, unedited, until you
-    switch the view to =C='s skgrepo's perspective, =C-c v o=, as the
+    switch the view to =C='s skgrepo's perspective, =C-c v p=, as the
     save's warning says; see
     [[id:e6bc021f-1cb8-4ab0-9a5f-53874e60e14b][mirrors.org]], "Mirror substitution");
   - *hides* any child of =N= that your forking edit /deleted/, so what

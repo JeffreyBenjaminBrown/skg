@@ -438,7 +438,7 @@ M.content_view_bindings = {
   { 'vL', 'ToggleRepoOverlayOnLinks' }, -- C-c v L
   { 'vm', 'ViewMetadata' },              -- C-c v m
   { 'va', 'ViewAncestry' },           -- C-c v a
-  { 'vo', 'CyclePerspective' },       -- C-c v o
+  { 'vp', 'CyclePerspective' },       -- C-c v p
   { 'vr', 'ReadableIdsToggle' },         -- C-c v r
   { 'vR', 'ReadableIdsRefresh' },        -- C-c v R
   { 'vs', 'ViewLinkstack' },               -- C-c v s

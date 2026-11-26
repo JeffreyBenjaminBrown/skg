@@ -373,7 +373,7 @@ or go to the content view of it that was already open if that exists
 
 The requested node itself is the root, as itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
-perspective switch (=<localleader>vo=) may show another mirror there.
+perspective switch (=<localleader>vp=) may show another mirror there.
 Content below it substitutes. Fork facts remain
 visible in its heralds (the K token).
 
@@ -1440,7 +1440,7 @@ this brings you to a new view showing only that ancestry,
 with heralds if the view you called it from shows them.
 This actually works in org-mode outside of skg.
 (skg uses org-mode, but org-mode can be used without skg.)
-*** <localleader>vo : :SkgCyclePerspective
+*** <localleader>vp : :SkgCyclePerspective
 Show this view from the next perspective: the skgrepo whose list of
 skgrepos ranks the mirrors it shows. Each switch names the
 perspective it shows; it redraws the

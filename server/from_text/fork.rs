@@ -531,7 +531,7 @@ pub fn forks_the_view_will_not_show (
       == spec . clone . 0 . pid;
     let how_to_see_it : &str =
       if shown_from_the_clones_home {
-        "To see your fork, switch the view's perspective (C-c v o)." }
+        "To see your fork, switch the view's perspective (C-c v p)." }
       else { "No perspective shows your fork there: its skgrepo holds \
               another of the mirrors, which stands there. It stands in \
               the forks folder of what is shown." };

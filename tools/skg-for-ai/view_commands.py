@@ -115,7 +115,7 @@ def command_close (arguments):
 def command_perspective (arguments):
   """Switch a view's perspective: to the
   next in the view's cycle, as the clients' 'skg-cycle-perspective'
-  ('C-c v o' in Emacs) does, which the server computes afresh; or to
+  ('C-c v p' in Emacs) does, which the server computes afresh; or to
   the one named ('perspective_of_argument'). The server switches the
   view it holds and rerenders it; the rerendered view is written over
   the three files, its sidecar records the perspective, which every

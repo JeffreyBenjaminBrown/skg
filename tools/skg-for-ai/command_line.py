@@ -126,7 +126,7 @@ def parse_command_line (argv):
   perspective_parser . add_argument (
     "perspective", nargs = "*",
     help = ( "'next' (the default: the next in the view's cycle, as the "
-             "clients' 'C-c v o' does), 'root homes' (each tree's root's "
+             "clients' 'C-c v p' does), 'root homes' (each tree's root's "
              "home skgrepo, as a fresh view shows), or 'skgrepo NAME' "
              "(that skgrepo's, owned or foreign, in every tree); the "
              "words may be given apart or quoted together" ))

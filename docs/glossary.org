@@ -1180,7 +1180,7 @@ occurrence's top-level tree, ties broken as 'docs/mirrors.org',
 'server/dbs/in_rust_graph/mirrors.rs'). That perspective is the root
 homes', the tree's root's home skgrepo
 ('perspective_skgrepo_of_tree_containing'), or one skgrepo's in every
-tree of a view switched to it ('Perspective'; Emacs 'C-c v o'). The
+tree of a view switched to it ('Perspective'; Emacs 'C-c v p'). The
 mirror shown may be in any skgrepo: where the perspective's holds no
 mirror of N, the first declared that holds one stands. In its own
 skgrepo N itself stands, however many of its mirrors are there; so when
@@ -1224,8 +1224,8 @@ top-level tree is drawn from the perspective of the home skgrepo of
 the node its root stands for; on the wire "root homes"), or one
 skgrepo's in every tree, owned or foreign, its roots included (on the
 wire "skgrepo NAME"). So a
-private and a public fork of one note can each be chosen. 'C-c v o'
-(Neovim '<localleader>vo') cycles a view through the root homes and
+private and a public fork of one note can each be chosen. 'C-c v p'
+(Neovim '<localleader>vp') cycles a view through the root homes and
 then each skgrepo home to a mirror in the view whose perspective
 would draw it differently, in declaration order
 ('skg-cycle-perspective'; 'docs/api-and-formats.org', "Set

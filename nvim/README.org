@@ -83,7 +83,7 @@ names the module and function).
 - readable_ids.lua -- titles after UUIDs in .skg files and git buffers
 - folds.lua -- view folds, '<localleader>vb', folds kept across saves
 - focus.lua -- keep the cursor's headline across a save
-- perspective.lua -- '<localleader>vo': redraw the view from the next perspective
+- perspective.lua -- '<localleader>vp': redraw the view from the next perspective
 - messages.lua -- 'skg://messages/' buffers of server errors and warnings
 *** Editing a view's metadata and structure
 - metadata.lua -- read and edit a headline's metadata; delete, merge

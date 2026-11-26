@@ -9,8 +9,8 @@ body: |2-
   the node its root stands for; on the wire "root homes"), or one
   skgrepo's in every tree, owned or foreign, its roots included (on the
   wire "skgrepo NAME"). So a
-  private and a public fork of one note can each be chosen. 'C-c v o'
-  (Neovim '<localleader>vo') cycles a view through the root homes and
+  private and a public fork of one note can each be chosen. 'C-c v p'
+  (Neovim '<localleader>vp') cycles a view through the root homes and
   then each skgrepo home to a mirror in the view whose perspective
   would draw it differently, in declaration order
   ('skg-cycle-perspective'; 'docs/api-and-formats.org', "Set

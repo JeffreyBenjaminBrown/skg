@@ -3,7 +3,7 @@ pid: 37854136-c547-4316-bf13-6d14a0d6e06a
 body: |2-
   Where your clone =C= of =N= is drawn in =N='s place, the list it stands
   in still names =N=, not =C=. Under someone else's note, in a view
-  switched to your fork's skgrepo's perspective (=C-c v o=), that is how your reply to
+  switched to your fork's skgrepo's perspective (=C-c v p=), that is how your reply to
   one of their messages looks: your fork of the message, with your reply
   under it, in the message's place. Deleting =C= there (=C-c <backspace>=
   in Emacs, =<localleader>dd= in Neovim, =delete= in its handle for

@@ -10,7 +10,7 @@ body: |2-
   'server/dbs/in_rust_graph/mirrors.rs'). That perspective is the root
   homes', the tree's root's home skgrepo
   ('perspective_skgrepo_of_tree_containing'), or one skgrepo's in every
-  tree of a view switched to it ('Perspective'; Emacs 'C-c v o'). The
+  tree of a view switched to it ('Perspective'; Emacs 'C-c v p'). The
   mirror shown may be in any skgrepo: where the perspective's holds no
   mirror of N, the first declared that holds one stands. In its own
   skgrepo N itself stands, however many of its mirrors are there; so when

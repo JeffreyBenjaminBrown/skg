@@ -1,4 +1,4 @@
-title: 'C-c v o : skg-cycle-perspective'
+title: 'C-c v p : skg-cycle-perspective'
 pid: e8febeec-2866-43ba-aaf2-b4d7d631ce7c
 body: |2-
   Shows this view from the next perspective: the skgrepo whose list of

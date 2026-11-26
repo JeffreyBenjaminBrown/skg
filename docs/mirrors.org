@@ -194,8 +194,8 @@ from its own skgrepo's perspective.  Editing the foreign root itself
 forks it, and the saved buffer's root becomes the clone (see below),
 so that tree then is drawn from the clone's skgrepo.
 
-A view can be switched among perspectives (Emacs 'C-c v o', Neovim
-'<localleader>vo'; =docs/api-and-formats.org=, "Set
+A view can be switched among perspectives (Emacs 'C-c v p', Neovim
+'<localleader>vp'; =docs/api-and-formats.org=, "Set
 perspective"): the root homes, a fresh view's, and each skgrepo home
 to a visible mirror of some original the view draws where
 substitution acts, whose list would show some position of the view

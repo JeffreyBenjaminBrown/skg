@@ -48,7 +48,7 @@ question, answered by '--keep-ids' or '--all-new' or on the headline.
 does not make editable, as the clients' 'C-c r u' does, and writes the
 buffer again.
 'perspective SIDECAR [PERSPECTIVE]' switches a view to the
-next perspective, as the clients' 'C-c v o'
+next perspective, as the clients' 'C-c v p'
 does, or to the one named, and writes the view again; the sidecar
 records it, which every later save names.
 'commit MESSAGE' stages and git-commits every change in the owned

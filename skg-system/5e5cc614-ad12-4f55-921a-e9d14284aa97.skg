@@ -11,7 +11,7 @@ body: |2-
 
   The requested node itself is the root, as itself: a fresh view is
   drawn from the root homes, where the root's own skgrepo decides. A
-  perspective switch (=C-c v o=) may show another mirror there.
+  perspective switch (=C-c v p=) may show another mirror there.
   Content below it substitutes. Fork facts remain
   visible in its heralds (the K token).
 

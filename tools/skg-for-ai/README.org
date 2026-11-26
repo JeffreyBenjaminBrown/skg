@@ -255,7 +255,7 @@ the buffer again; see "Reviewing and committing".
 
 'perspective SIDECAR' shows a view from the next perspective,
 as the clients' 'skg-cycle-perspective'
-('C-c v o' in Emacs) does, and writes the view again;
+('C-c v p' in Emacs) does, and writes the view again;
 'perspective SIDECAR PERSPECTIVE' switches to the one named, by the
 server's name: 'root homes', or 'skgrepo NAME' for any configured
 skgrepo (the words may be given apart or quoted together).
@@ -2074,7 +2074,7 @@ round and its answer reads as it is.
 | C-c v b                    | skg-org-body-toggle                              | Emacs-only by nature                                                                                                                                          |
 | C-c v m                    | skg-view-metadata                                | Emacs-only by nature: the full view shows the metadata; its requests are handle words                                                                         |
 | C-c v a                    | skg-view-ancestry                                | Emacs-only by nature: the compact view's nesting                                                                                                              |
-| C-c v o                    | skg-cycle-perspective                            | 'perspective SIDECAR [PERSPECTIVE]'; the sidecar keeps the perspective, which each save names                                                                 |
+| C-c v p                    | skg-cycle-perspective                            | 'perspective SIDECAR [PERSPECTIVE]'; the sidecar keeps the perspective, which each save names                                                                 |
 | C-c v d                    | skg-diffView-open                                | 'diff'                                                                                                                                                        |
 | C-c v e                    | skg-view-new-empty                               | 'new TITLE REPO'                                                                                                                                              |
 | C-c v h                    | skg-view-heralds-mode                            | needs nothing: the compact view shows heralds, the full view metadata                                                                                         |

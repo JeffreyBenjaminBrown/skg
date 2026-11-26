@@ -20,7 +20,7 @@
 ;;; its perspective ('skg--set-perspective', shown in the mode line).
 ;;; Redrawing an open view is 'skg-redraw-whole-view.el's and
 ;;; 'skg-redraw-delta.el's; the keys (C-x C-s saves) are
-;;; 'skg-keymaps-and-aliases.el's; cycling the perspective (C-c v o)
+;;; 'skg-keymaps-and-aliases.el's; cycling the perspective (C-c v p)
 ;;; is 'skg-request-perspective.el's.
 ;;;
 ;;; 'skg-view-id' and the other view variables are permanent-local, to

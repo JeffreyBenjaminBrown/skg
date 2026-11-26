@@ -1,5 +1,5 @@
 -- PURPOSE: 'cycle_perspective' (':SkgCyclePerspective',
--- '<localleader>vo'): cycle the perspective of the current view: the
+-- '<localleader>vp'): cycle the perspective of the current view: the
 -- skgrepo whose list of skgrepos ranks the mirrors it shows in a
 -- note's place. A fresh view is drawn from each root's home skgrepo;
 -- the cycle then holds each skgrepo home to a mirror in the view

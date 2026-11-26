@@ -24,4 +24,4 @@ body: |2-
   that note's skgrepo, goes on drawing the mirror that skgrepo's list
   ranks first, usually the original; the save warns that it does, and
   that switching the view to your fork's skgrepo's perspective
-  (=C-c v o=) shows the fork.
+  (=C-c v p=) shows the fork.

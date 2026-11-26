@@ -382,7 +382,7 @@ or go to the content view of it that was already open if that exists
 
 The requested node itself is the root, as itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
-perspective switch (=C-c v o=) may show another mirror there.
+perspective switch (=C-c v p=) may show another mirror there.
 Content below it substitutes. Fork facts remain
 visible in its heralds (the K token).
 
@@ -1471,7 +1471,7 @@ the skgrepo-sets available, and =M-x skg-show-skgrepo-restriction=
 shows the skgrepo restriction alone, each marking the most private
 skgrepo " (no restriction)": "Skgrepo restriction: public; available:
 public, private (no restriction)".
-*** C-c v o : skg-cycle-perspective
+*** C-c v p : skg-cycle-perspective
 Shows this view from the next perspective: the skgrepo whose list of
 skgrepos ranks the mirrors it shows. Each switch names the
 perspective it shows; it redraws the

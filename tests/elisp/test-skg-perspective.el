@@ -109,9 +109,9 @@ the sent requests (newest first) and the handlers."
       (should (equal (cdr (assq 'perspective (skg--save-request-sexp "r" position)))
                      "skgrepo tracy")))))
 
-(ert-deftest test-perspective-is-on-C-c-v-o-and-C-c-v-p-is-free ()
-  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v o"))
+(ert-deftest test-perspective-is-on-C-c-v-p-and-C-c-v-o-is-free ()
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v p"))
               #'skg-cycle-perspective))
-  (should-not (lookup-key skg-content-view-mode-map (kbd "C-c v p"))))
+  (should-not (lookup-key skg-content-view-mode-map (kbd "C-c v o"))))
 
 (provide 'test-skg-perspective)

@@ -196,14 +196,14 @@ describe('skg.perspective', function ()
     assert.is_nil(vim.b[again].skg_perspective_name)
   end)
 
-  it('is on <localleader>vo and :SkgCyclePerspective, and vp is free',
+  it('is on <localleader>vp and :SkgCyclePerspective, and vo is free',
      function ()
-    local found, vp = nil, nil
+    local found, vo = nil, nil
     for _, binding in ipairs(keymaps.content_view_bindings) do
-      if binding[1] == 'vo' then found = binding[2] end
-      if binding[1] == 'vp' then vp = binding[2] end end
+      if binding[1] == 'vp' then found = binding[2] end
+      if binding[1] == 'vo' then vo = binding[2] end end
     assert.are.equal('CyclePerspective', found)
-    assert.is_nil(vp)
+    assert.is_nil(vo)
     local spec = keymaps.commands.CyclePerspective
     assert.are.equal('skg.perspective', spec.module)
     assert.are.equal('cycle_perspective', spec.fn)
@@ -212,9 +212,10 @@ describe('skg.perspective', function ()
     local buf = view('r')
     local key = vim.api.nvim_replace_termcodes(
       vim.g.maplocalleader or '\\', true, false, true)
-    assert.is_truthy(vim.fn.maparg('<localleader>vo', 'n', false, true).desc)
+    assert.is_truthy(vim.fn.maparg('<localleader>vp', 'n', false, true).desc)
+    assert.are.same({}, vim.fn.maparg('<localleader>vo', 'n', false, true))
     vim.bo[buf].modified = true
-    vim.api.nvim_feedkeys(key .. 'vo', 'x', false)
+    vim.api.nvim_feedkeys(key .. 'vp', 'x', false)
     assert.is_truthy(shown[#shown]:find('Save or revert this buffer first',
                                         1, true))
   end)
