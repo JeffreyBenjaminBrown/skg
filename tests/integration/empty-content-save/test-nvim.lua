@@ -10,7 +10,7 @@ print('Starting integration test...')
 
 print('open-empty-buffer')
 require('skg.view_new_empty').view_new_empty()
-local content_buffer = T.wait_for_buffer('skg://empty')
+local content_buffer = T.wait_for_buffer('skg://skg-empty')
 if not content_buffer or not vim.api.nvim_buf_is_valid(content_buffer) then
   T.fail('skg content buffer was not created')
 end

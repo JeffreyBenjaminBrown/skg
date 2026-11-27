@@ -428,6 +428,8 @@ describe('skg.view_ancestry and view_new_empty', function ()
     helpers.reset_client_state()
     local buf = vim.api.nvim_get_current_buf()
     assert.are_not.equal(before, buf)
+    -- Emacs's '*skg-empty*'
+    assert.are.equal('skg://skg-empty', vim.api.nvim_buf_get_name(buf))
     assert.are.equal('', buffer_text())
     assert.is_truthy(vim.b[buf].skg_view_id)
     assert.is_true(vim.b[buf].skg_content_view)

@@ -16,9 +16,9 @@ local state = require('skg.state')
 
 local M = {}
 
----The buffer that shows the server's startup warnings, beside the
----save warnings' 'skg://messages/save-warnings'.
-M.buffer_name = 'skg://messages/server-warnings'
+---The buffer that shows the server's startup warnings: Emacs's
+---'*SKG Server Warnings*'.
+M.buffer_name = 'skg://SKG Server Warnings'
 
 ---Ask the server on TCP for its startup warnings. A one-shot handler
 ---shows a non-empty answer. No lp_reset here: this is sent from

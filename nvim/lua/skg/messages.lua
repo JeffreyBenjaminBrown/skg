@@ -1,4 +1,4 @@
--- PURPOSE: The 'skg://messages/...' buffers in which the client shows
+-- PURPOSE: The message buffers in which the client shows
 -- what the server reported -- a save's or a rerender's errors and
 -- warnings, say -- shown where Emacs's 'display-buffer' would show
 -- them ('display_buffer'), without taking the cursor
