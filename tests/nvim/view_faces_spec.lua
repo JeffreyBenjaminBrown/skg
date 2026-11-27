@@ -107,6 +107,15 @@ describe('the view faces', function ()
       assert.is_truthy(vim.wo.concealcursor:find(mode, 1, true)) end
   end)
 
+  it('colour the hidden stars black, as org-hide is', function ()
+    local buf = view_buffer()
+    heralds.enable(buf)
+    assert.is_truthy(vim.wo.winhighlight:find(
+      '@org.leading_stars:SkgViewHiddenStars', 1, true))
+    assert.are.equal(0x000000, vim.api.nvim_get_hl(
+      0, { name = 'SkgViewHiddenStars' }).fg)
+  end)
+
   it('survive a colorscheme, as Emacs\'s faces survive load-theme',
      function ()
     require('skg.link_annotations')

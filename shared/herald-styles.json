@@ -37,7 +37,7 @@
     {"name": "done", "emacs": ["org-done"], "nvim": ["@org.keyword.done"], "foreground": "#98fb98", "weight": "bold", "what_it_looks_like": "pale green, bold"},
     {"name": "tag", "emacs": ["org-tag"], "nvim": ["@org.tag"], "foreground": "white", "weight": "bold", "what_it_looks_like": "white, bold"},
     {"name": "ellipsis", "emacs": ["org-ellipsis"], "nvim": ["Folded"], "foreground": "#eedd82", "underline": true, "what_it_looks_like": "light goldenrod, underlined"},
-    {"name": "hidden_stars", "emacs": ["org-hide"], "nvim": [], "foreground": "black", "what_it_looks_like": "black on black (invisible)"}
+    {"name": "hidden_stars", "emacs": ["org-hide"], "nvim": ["@org.leading_stars"], "foreground": "black", "what_it_looks_like": "black on black (invisible)"}
   ],
   "tier_order": [ "normal", "low", "medium", "high", "crucial" ],
   "node_heralds": {
