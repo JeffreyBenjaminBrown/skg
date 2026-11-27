@@ -12,6 +12,7 @@ local buffer = require('skg.buffer')
 local folds = require('skg.folds')
 local lock = require('skg.lock')
 local messages = require('skg.messages')
+local redraw_whole_view = require('skg.redraw_whole_view')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
 local set_repo = require('skg.set_repo')
@@ -49,6 +50,17 @@ describe('skg.save request strings', function ()
     assert.is_truthy(line:find(
       '(fork-repos (("id-a" . "src-1") ("id-b" . "src-2")))',
       1, true))
+  end)
+
+  -- Mirrors test-save-request-sexp-omits-fork-repos-by-default.
+  it('sends no fork-repos for approved forks with no skgrepos chosen',
+     function ()
+    local line = save.save_request_sexp('view_id-1', {
+      lines_below_focused_headline = 0,
+      column = 0,
+      screen_lines_below_window_start = 0 }, true)
+    assert.is_truthy(line:find('(approved-forks . "true")', 1, true))
+    assert.is_falsy(line:find('fork-repos', 1, true))
   end)
 
   it('adds exact approved-hoist pids when given', function ()
@@ -107,6 +119,23 @@ describe('skg.save strandeds review requests', function ()
       save_confirmations.strandeds_review_from_choice(strandeds, 'choose', function (question)
         return question:find('^Reset r ') ~= nil end))
     assert.is_nil(save_confirmations.strandeds_review_from_choice(strandeds, nil))
+  end)
+
+  -- Mirrors test-strandeds-from-response.
+  it('reads each stranded relationship of a strandeds confirmation',
+     function ()
+    local strandeds = save_confirmations.strandeds_from_response(sexpr.read(
+      '((response-type strandeds-confirmation)'
+      .. ' (strandeds (((relation "contains") (recorder "q") (member "n")'
+      .. ' (relRepo "private") (default "public"))'
+      .. ' ((relation "contains") (recorder "r") (member "n")'
+      .. ' (relRepo "private") (default "public"))))'
+      .. ' (prompt "Reset them to default? "))'))
+    assert.are.same({
+      { relation = 'contains', recorder = 'q', member = 'n',
+        relRepo = 'private', default = 'public' },
+      { relation = 'contains', recorder = 'r', member = 'n',
+        relRepo = 'private', default = 'public' } }, strandeds)
   end)
 end)
 
@@ -185,6 +214,60 @@ describe('skg.save strandeds confirmation', function ()
     vim.wait(3000, function ()
       return lock.stream_in_progress == nil end, 10)
     assert.are.equal(0, state.lp_pending_count)
+  end)
+
+  local strandeds_response = sexpr.read(
+    '((response-type strandeds-confirmation)'
+    .. ' (strandeds (((relation "contains") (recorder "q") (member "n")'
+    .. ' (relRepo "private") (default "public"))'
+    .. ' ((relation "contains") (recorder "r") (member "n")'
+    .. ' (relRepo "private") (default "public"))))'
+    .. ' (prompt "Reset them to default? "))')
+
+  ---Run the strandeds handler on STRANDEDS_RESPONSE for a fresh view,
+  ---answering BUTTON, with APPROVED_FORKS, FORK_SKGREPOS,
+  ---APPROVED_HOIST_PIDS and DELETE_FROM as the attempt's answers;
+  ---return the arguments it re-saved with, or nil.
+  local function strandeds_resave_args (button, approved_forks, fork_skgrepos,
+                                        approved_hoist_pids, delete_from)
+    local save_buf = open_view(
+      '* (skg node (gnid n) (skgRepos (nodeRepo public))) n',
+      'skg://strandeds-handler', 'view_id-strandeds-handler')
+    local real_request_save_buffer = save.request_save_buffer
+    local resave_args = nil
+    save.request_save_buffer = function (...) resave_args = { ... } end
+    vim.api.nvim_list_uis = function () return { {} } end
+    vim.fn.confirm = function () return button end
+    local ok, err = pcall(save_confirmations.strandeds_confirmation_handler,
+      save_buf, strandeds_response, approved_forks, fork_skgrepos,
+      approved_hoist_pids, delete_from)
+    save.request_save_buffer = real_request_save_buffer
+    assert(ok, err)
+    return resave_args
+  end
+
+  -- Mirrors test-strandeds-confirmation-carries-the-delete-from-choice
+  -- (tests/elisp/test-skg-delete-from-confirmation.el).
+  it('re-saves with the delete-from choice the attempt carried', function ()
+    assert.are.same({ nil, nil, nil, {}, 'visible' },
+                    strandeds_resave_args(2, nil, nil, nil, 'visible'))
+  end)
+
+  -- Mirrors test-strandeds-confirmation-resaves-with-the-review-and-approvals.
+  it('ends the attempt, and re-saves with the review and the attempt\'s'
+     .. ' approvals', function ()
+    state.register_response_handler('save-result', function () end, true)
+    state.register_response_handler('collateral-view', function () end, false)
+    state.register_response_handler('telescope-hoist-confirmation',
+                                    function () end, false)
+    local args = strandeds_resave_args(1, true, { { 'n', 'public' } }, { 'h' })
+    assert.is_nil(state.response_handler_map['save-result'])
+    assert.is_nil(state.response_handler_map['telescope-hoist-confirmation'])
+    assert.are.equal(0, state.lp_pending_count)
+    assert.are.same({ true, { { 'n', 'public' } }, { 'h' },
+                      { { 'contains', 'q', 'n' }, { 'contains', 'r', 'n' } } },
+                    args)
+    assert.is_nil(args[5])
   end)
 end)
 
@@ -364,6 +447,51 @@ describe('skg.save delete-from confirmation', function ()
     local requests = resaves_after_choosing(1)
     assert.are.equal(1, #requests)
   end)
+
+  ---Run the delete-from handler for a fresh view, answering BUTTON, with
+  ---the attempt's approvals approved forks, fork skgrepo n -> public,
+  ---hoist pid h and a strandeds review that resets nothing; return the
+  ---arguments it re-saved with, or nil, and the questions asked.
+  local function delete_from_resave_args (button)
+    local save_buf = open_view(
+      '* (skg node (gnid n) (skgRepos (nodeRepo public))) n',
+      'skg://delete-from-handler', 'view_id-delete-from-handler')
+    state.register_response_handler('save-result', function () end, true)
+    state.register_response_handler('collateral-view', function () end, false)
+    state.register_response_handler('strandeds-confirmation',
+                                    function () end, false)
+    local real_request_save_buffer = save.request_save_buffer
+    local resave_args, asked = nil, {}
+    save.request_save_buffer = function (...) resave_args = { ... } end
+    vim.api.nvim_list_uis = function () return { {} } end
+    vim.fn.confirm = function (message, choices)
+      table.insert(asked, { message, choices })
+      return button end
+    local ok, err = pcall(save_confirmations.delete_from_confirmation_handler,
+      save_buf, sexpr.read(
+        '((response-type delete-from-confirmation) (count 2)'
+        .. ' (prompt "2 records in skgrepos the skgrepo restriction keeps'
+        .. ' out name a graphnode this save deletes. Nothing was saved."))'),
+      true, { { 'n', 'public' } }, { 'h' }, {})
+    save.request_save_buffer = real_request_save_buffer
+    assert(ok, err)
+    assert.is_nil(state.response_handler_map['save-result'])
+    assert.is_nil(state.response_handler_map['strandeds-confirmation'])
+    assert.are.equal(0, state.lp_pending_count)
+    return resave_args, asked
+  end
+
+  -- Mirrors test-delete-from-confirmation-resaves-with-the-choice-and-approvals.
+  it('ends the attempt, and re-saves with the choice and the attempt\'s'
+     .. ' approvals', function ()
+    local args, asked = delete_from_resave_args(2)
+    assert.is_truthy(asked[1][1]:find('Delete from:', 1, true))
+    assert.are.equal('&cancel\n&visible records only\n&all owned records',
+                     asked[1][2])
+    assert.are.same({ true, { { 'n', 'public' } }, { 'h' }, {}, 'visible' },
+                    args)
+    assert.are.equal('all', (delete_from_resave_args(3))[5])
+  end)
 end)
 
 describe('skg.save pipeline', function ()
@@ -426,6 +554,107 @@ describe('skg.save pipeline', function ()
     -- Unlocked, unmodified.
     assert.is_true(vim.bo[buf].modifiable)
     assert.is_false(vim.bo[buf].modified)
+  end)
+
+  -- Mirrors test-save-response-with-folded-children-preserves-root.
+  it('keeps the root of a folded single-root view on a whole redraw',
+     function ()
+    local buf = open_view('* (skg node (gnid root)) root',
+                          'skg://folded-root', 'view_id-folded-root')
+    redraw_whole_view.replace_buffer_with_new_content(buf,
+      '* (skg focused node (gnid root)) root\n'
+      .. 'root body\n'
+      .. '** (skg folded node (gnid c1)) c1\n'
+      .. 'c1 body\n'
+      .. '** (skg folded node (gnid c2)) c2\n'
+      .. 'c2 body\n', nil)
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    local text = table.concat(lines, '\n')
+    assert.is_truthy(lines[1]:find('^%* .*%(gnid root%)'))
+    assert.is_truthy(text:find('(gnid c1)', 1, true))
+    assert.is_truthy(text:find('(gnid c2)', 1, true))
+  end)
+
+  -- Mirrors test-save-response-no-focused-preserves-root.
+  it('keeps the root of a folded single-root view with no focus atom',
+     function ()
+    local buf = open_view('* (skg node (gnid root)) root',
+                          'skg://folded-root-nofocus',
+                          'view_id-folded-root-nofocus')
+    redraw_whole_view.replace_buffer_with_new_content(buf,
+      '* (skg node (gnid root)) root\n'
+      .. 'root body\n'
+      .. '** (skg folded node (gnid c1)) c1\n'
+      .. 'c1 body\n'
+      .. '** (skg folded node (gnid c2)) c2\n'
+      .. 'c2 body\n', nil)
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    local text = table.concat(lines, '\n')
+    assert.is_truthy(lines[1]:find('^%* .*%(gnid root%)'))
+    assert.is_truthy(text:find('(gnid c1)', 1, true))
+    assert.is_truthy(text:find('(gnid c2)', 1, true))
+  end)
+
+  -- Mirrors test-save-response-leaves-point-on-focused-headline-when-body-line-vanishes.
+  it('leaves the cursor on the focused headline when the saved body line'
+     .. ' is gone', function ()
+    local buf = open_view('* (skg node (gnid root)) root',
+                          'skg://vanished-body', 'view_id-vanished-body')
+    redraw_whole_view.replace_buffer_with_new_content(buf,
+      '* (skg focused node (gnid root)) root\n'
+      .. '** (skg node (gnid child)) child\n',
+      { lines_below_focused_headline = 2, column = 0,
+        screen_lines_below_window_start = 0 })
+    assert.is_truthy(vim.api.nvim_get_current_line():find('^%* .*root$'))
+    assert.are.equal(1, vim.api.nvim_win_get_cursor(0)[1])
+  end)
+
+  -- Mirrors test-save-response-clamps-column-to-end-of-shortened-line.
+  it('clamps the column to the end of a line that got shorter', function ()
+    local buf = open_view('* (skg node (gnid root)) root',
+                          'skg://clamp-column', 'view_id-clamp-column')
+    redraw_whole_view.replace_buffer_with_new_content(buf,
+      '* (skg focused node (gnid root)) root\n'
+      .. 'ab\n'
+      .. '** (skg node (gnid child)) child\n',
+      { lines_below_focused_headline = 1, column = 10,
+        screen_lines_below_window_start = 0 })
+    assert.are.equal('ab', vim.api.nvim_get_current_line())
+    -- Normal mode cannot sit past the last character, so the line's
+    -- end is its last character.
+    assert.are.same({ 2, 1 }, vim.api.nvim_win_get_cursor(0))
+  end)
+
+  -- Mirrors test-save-response-clamps-line-to-last-line-of-entry.
+  it('clamps the line to the last line of the focused entry', function ()
+    local buf = open_view('* (skg node (gnid root)) root',
+                          'skg://clamp-line', 'view_id-clamp-line')
+    redraw_whole_view.replace_buffer_with_new_content(buf,
+      '* (skg focused node (gnid root)) root\n'
+      .. 'only body line\n'
+      .. '** (skg node (gnid child)) child\n',
+      { lines_below_focused_headline = 5, column = 0,
+        screen_lines_below_window_start = 0 })
+    assert.are.equal('only body line', vim.api.nvim_get_current_line())
+  end)
+
+  -- Mirrors test-save-response-failure-with-errors-and-warnings-shows_both.
+  it('shows errors and warnings together, leaving the buffer, when a save'
+     .. ' draws nothing', function ()
+    local buf = open_view('* (skg node (gnid a)) a\nunsaved body',
+                          'skg://errors-warnings', 'view_id-errors-warnings')
+    save.handle_save_sexp(buf, sexpr.read(
+      '((content nil) (errors ("fatal save error"))'
+      .. ' (warnings ("audit warning")))'))
+    assert.are.same({ '* (skg node (gnid a)) a', 'unsaved body' },
+                    vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    local found = vim.fn.bufnr('skg://SKG Save Errors and Warnings')
+    assert.are_not.equal(-1, found)
+    local text = table.concat(
+      vim.api.nvim_buf_get_lines(found, 0, -1, false), '\n')
+    assert.is_truthy(text:find('* errors\n** fatal save error', 1, true))
+    assert.is_truthy(text:find('* warnings\n** audit warning', 1, true))
+    vim.api.nvim_buf_delete(found, { force = true })
   end)
 
   it('save atoms leave a clean buffer clean, so nothing asks to confirm',
@@ -1220,6 +1449,118 @@ describe('skg.save fork confirmation', function ()
     -- The confirmation buffer stays open for reference, beside the view.
     assert.are.equal(1, #vim.fn.win_findbuf(confirm))
     assert.are.equal(source, vim.api.nvim_get_current_buf())
+  end)
+
+  -- Mirrors test-hoist-confirmation-balances-save-and-retries-exact-pids.
+  it('approving a hoist ends the attempt, and re-saves with its exact pids'
+     .. ' and the fork approval', function ()
+    local source = open_view('* (skg node (gnid N)) N',
+                             'skg://hoist-origin', 'view_id-hoist-origin')
+    state.register_response_handler('save-result', function () end, true)
+    state.register_response_handler('collateral-view', function () end, false)
+    state.register_response_handler('save-relax-lock', function () end, false)
+    state.register_response_handler('fork-confirmation', function () end, false)
+    state.register_response_handler('telescope-hoist-confirmation',
+                                    function () end, false)
+    vim.api.nvim_list_uis = function () return { {} } end
+    require('skg.picker').yes_or_no = function () return true end -- Yes
+    local real_request_save_buffer = save.request_save_buffer
+    local called = nil
+    save.request_save_buffer = function (...) called = { ... } end
+    local ok, err = pcall(
+      save_confirmations.telescope_hoist_confirmation_handler,
+      source, sexpr.read(
+        '((response-type telescope-hoist-confirmation)'
+        .. ' (telescopes (((pid "A") (home "public"))'
+        .. ' ((pid "B") (home "private"))))'
+        .. ' (prompt "Hoist?"))'),
+      true, { { 'N', 'owned' } }, nil, nil)
+    save.request_save_buffer = real_request_save_buffer
+    assert(ok, err)
+    assert.are.same({ true, { { 'N', 'owned' } }, { 'A', 'B' } }, called)
+    assert.is_nil(called[4])
+    assert.is_nil(called[5])
+    assert.are.equal(0, state.lp_pending_count)
+    assert.is_nil(state.response_handler_map['save-result'])
+  end)
+
+  -- Mirrors test-show-fork-confirmation-builds-editable-navigable-buffer.
+  it('records the source on the confirmation, whose \'<localleader>ck\''
+     .. ' declines', function ()
+    local source = open_view(
+      '* (skg node (gnid N) (viewRequests fork)) N edited',
+      'skg://fork-origin', 'view_id-fork-origin')
+    local confirm = save_confirmations.show_fork_confirmation(
+      '# FORK CONFIRMATION\n'
+      .. '* (skg node (skgRepos (nodeRepo owned))) N-edited\n'
+      .. '** (skg node (gnid N) (skgRepos (nodeRepo foreign)) noClaim'
+      .. ' writeProtected (view (rels "aO"))) N-original\n', source)
+    assert.are.equal(source, vim.b[confirm].skg_fork_source)
+    assert.is_true(vim.bo[confirm].modifiable)
+    assert.is_nil(vim.b[confirm].skg_view_id)
+    assert.is_truthy(table.concat(
+      vim.api.nvim_buf_get_lines(confirm, 0, -1, false), '\n')
+      :find('(gnid N)', 1, true))
+    go_to(confirm)
+    vim.api.nvim_feedkeys((vim.g.maplocalleader or '\\') .. 'ck', 'x', false)
+    assert.are.equal('Fork declined; nothing was saved. This buffer is left'
+                     .. ' open for reference.', notified[#notified])
+    assert.is_falsy(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1]
+                      :find('fork', 1, true))
+    assert.is_true(vim.api.nvim_buf_is_valid(confirm))
+  end)
+
+  -- Mirrors test-fork-choose-placeholder-repos-prompts-with-suggestion.
+  it('writes the suggested skgrepo over the placeholder, keeping'
+     .. ' (view repoBoundary)', function ()
+    local config = require('skg.config')
+    local real_owned_repos = config.owned_repos
+    config.owned_repos = function () return { 'owned', 'owned2' } end
+    local offered = {}
+    picker.completing_read_with_cycle = function (_prompt, _owned, opts)
+      table.insert(offered, opts.default)
+      return '' end -- the user accepts the default
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      '* Fork confirmation -- what this buffer is',
+      'Some explanation.',
+      '# Suggested repo for the clone below: owned2',
+      '* (skg node (skgRepos (nodeRepo PICK-A-REPO)) (view repoBoundary))'
+        .. ' N-edited',
+      '** (skg node (gnid N) (skgRepos (nodeRepo foreign)) noClaim'
+        .. ' writeProtected) N-original' })
+    local ok, result = pcall(save_confirmations.fork_choose_placeholder_repos,
+                             buf)
+    config.owned_repos = real_owned_repos
+    assert(ok, result)
+    local text = table.concat(
+      vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n')
+    vim.api.nvim_buf_delete(buf, { force = true })
+    assert.is_true(result)
+    assert.are.same({ 'owned2' }, offered)
+    assert.is_truthy(text:find(
+      '(skgRepos (nodeRepo owned2)) (view repoBoundary)', 1, true))
+    assert.is_falsy(text:find('PICK-A-REPO', 1, true))
+  end)
+
+  -- Mirrors test-fork-choose-placeholder-repos-skips-specified-clones.
+  it('asks nothing for a clone whose skgrepo is already chosen', function ()
+    picker.completing_read_with_cycle = function ()
+      error('must not prompt for a specified repo') end
+    local lines = {
+      '* (skg node (skgRepos (nodeRepo owned2)) (view repoBoundary))'
+        .. ' N-edited',
+      '** (skg node (gnid N) (skgRepos (nodeRepo foreign)) noClaim'
+        .. ' writeProtected) N-original' }
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    local ok, result = pcall(save_confirmations.fork_choose_placeholder_repos,
+                             buf)
+    local after = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    vim.api.nvim_buf_delete(buf, { force = true })
+    assert(ok, result)
+    assert.is_true(result)
+    assert.are.same(lines, after)
   end)
 end)
 
