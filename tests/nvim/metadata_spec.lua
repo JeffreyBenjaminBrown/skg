@@ -1106,46 +1106,65 @@ describe('skg.metadata relRepo gesture', function ()
     assert.are.same({ 'content', 'forkee' }, kinds)
   end)
 
+  ---In the relationship-kind menu, put the cursor on the line that is
+  ---LINE and choose it.
+  local function choose_menu_line (line)
+    for row, text in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+      if text == line then
+        vim.api.nvim_win_set_cursor(0, { row, 0 })
+        return relRepo_info.relationship_kind_menu_choose() end
+    end
+    error('no menu line ' .. line)
+  end
+
   it('chooses a settable kind and refuses the others', function ()
+    -- Mirrors test-relationship-kind-menu-choose: the menu is an org
+    -- buffer that explains each role; choosing a relation does
+    -- nothing, a role that cannot be set refuses and keeps the menu,
+    -- and a settable one closes it.
+    local view = buffer_with('* (skg node (gnid r)) r')
     local chosen = nil
-    local notified = {}
+    relRepo_info.select_relationship_kind(function (kind) chosen = kind end)
+    local menu = vim.api.nvim_get_current_buf()
+    assert.are_not.equal(view, menu)
+    assert.are.equal(relRepo_info.relationship_kind_menu_name,
+                     vim.api.nvim_buf_get_name(menu))
+    assert.are.equal('org', vim.bo[menu].filetype)
+    local lines = vim.api.nvim_buf_get_lines(menu, 0, -1, false)
+    assert.is_true(vim.tbl_contains(lines, '** forker (not settable here)'))
+    assert.is_true(vim.tbl_contains(lines,
+      relRepo_info.relationship_role_menu_prose.forker.description))
     local original_notify = vim.notify
+    local notified = {}
     vim.notify = function (message) table.insert(notified, message) end
-    relRepo_info.relationship_kind_menu_choose(nil, function (kind)
-      chosen = kind end)
-    relRepo_info.relationship_kind_menu_choose(
-      { role = 'forker', kind = false,
-        description = relRepo_info.relationship_role_menu_prose
-                        .forker.description },
-      function (kind) chosen = kind end)
+    choose_menu_line('* forks')
     vim.notify = original_notify
     assert.is_nil(chosen)
-    assert.are.equal(1, #notified)
-    assert.is_truthy(notified[1]:find("child's position", 1, true))
-    relRepo_info.relationship_kind_menu_choose(
-      { role = 'content', kind = 'content' },
-      function (kind) chosen = kind end)
+    assert.are.same({ 'Pick a role: a level-2 headline' }, notified)
+    local ok, err = pcall(choose_menu_line, '** forker (not settable here)')
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):find("child's position", 1, true))
+    assert.are.equal(menu, vim.api.nvim_get_current_buf())
+    choose_menu_line('** content')
     assert.are.equal('content', chosen)
+    assert.is_false(vim.api.nvim_buf_is_valid(menu))
+    assert.are.equal(view, vim.api.nvim_get_current_buf())
   end)
 
   it('runs the whole recursive gesture', function ()
     -- Mirrors test-set-relRepo-recursive-end-to-end.
     buffer_with(recursive_content_tree)
-    local original_select = vim.ui.select
     local original_read = picker.completing_read_with_cycle
     local original_notify = vim.notify
     local seen_choices = nil
-    vim.ui.select = function (items, _opts, on_choice)
-      for _, item in ipairs(items) do
-        if item.role == 'content' then return on_choice(item) end end
-    end
     picker.completing_read_with_cycle = function (_prompt, choices)
       seen_choices = choices
       return 'trusted' end
     local notified = {}
     vim.notify = function (message) table.insert(notified, message) end
-    local ok, err = pcall(relRepo_info.set_relRepo_recursive)
-    vim.ui.select = original_select
+    local ok, err = pcall(function ()
+      relRepo_info.set_relRepo_recursive()
+      choose_menu_line('** content') end)
     picker.completing_read_with_cycle = original_read
     vim.notify = original_notify
     assert.is_true(ok, tostring(err))

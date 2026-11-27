@@ -23,6 +23,8 @@ local state = require('skg.state')
 
 local M = {}
 
+-- The marks of the headline a relRepo gesture asks about, while the
+-- server answers (metadata.set_headline_extmark).
 local namespace = vim.api.nvim_create_namespace('skg-relRepo-request')
 
 ---Set the relRepo of the relationship or alias at point. With
@@ -67,18 +69,18 @@ function M.set_relRepo_at_line (line_number)
       metadata.metadata_sexp_at_line_or_nil(owner))
     if not default then error('Node has no repo', 0) end
     local current = M.relRepo_current_value(line_number)
-    local mark = vim.api.nvim_buf_set_extmark(
-      buf, namespace, line_number - 1, 0, {})
+    local mark = metadata.set_headline_extmark(buf, namespace, line_number)
     M.set_relRepo_from_info(buf, mark, sexpr.read(string.format(
       '((response-type relRepo-info) (default %q)%s)', default,
       current and string.format(' (current %q)', current) or '')))
     return end
   local relationship = M.rel_at_line(line_number)
-  local mark = vim.api.nvim_buf_set_extmark(
-    buf, namespace, line_number - 1, 0, {})
+  local mark = metadata.set_headline_extmark(buf, namespace, line_number)
   state.register_response_handler('relRepo-info',
     function (_payload_text, response)
-      M.set_relRepo_from_info(buf, mark, response) end, true)
+      require('skg.keymaps').call_showing_refusal(function ()
+        M.set_relRepo_from_info(buf, mark, response) end)
+    end, true)
   state.lp_reset()
   client.send_string(sexpr.to_string({
     sexpr.pair(sexpr.symbol('request'), 'relRepo info'),
@@ -108,7 +110,7 @@ function M.set_relRepo_from_info (buf, mark, response)
   if #position == 0 then
     vim.notify('skg: headline vanished before the relRepo prompt')
     return end
-  vim.api.nvim_buf_call(buf, function ()
+  metadata.call_in_buffer(buf, function ()
     local line = position[1] + 1
     if err then
       vim.notify(string.format(
@@ -135,9 +137,7 @@ function M.set_relRepo_from_info (buf, mark, response)
       initial_input = prefill, cycle_values = choices,
       require_match = true })
     if not choice then return end
-    local ok, message = pcall(M.apply_relRepo_choice, line, choice)
-    vim.notify(tostring(message),
-               ok and vim.log.levels.INFO or vim.log.levels.ERROR)
+    vim.notify(M.apply_relRepo_choice(line, choice))
   end)
 end
 
@@ -437,16 +437,15 @@ local relRepo_namespace =
 function M.set_relRepo_recursive ()
   if not metadata.at_headline_p() then error('Not on a headline', 0) end
   local buf = vim.api.nvim_get_current_buf()
-  local mark = vim.api.nvim_buf_set_extmark(
-    buf, relRepo_namespace, metadata.current_line_number() - 1, 0, {})
+  local mark = metadata.set_headline_extmark(
+    buf, relRepo_namespace, metadata.current_line_number())
   M.select_relationship_kind(function (kind)
     if not vim.api.nvim_buf_is_valid(buf) then
-      vim.notify('skg: buffer vanished before the relRepo prompt')
-      return end
+      error('skg: buffer vanished before the relRepo prompt', 0) end
     local position = vim.api.nvim_buf_get_extmark_by_id(
       buf, relRepo_namespace, mark, {})
     pcall(vim.api.nvim_buf_del_extmark, buf, relRepo_namespace, mark)
-    vim.api.nvim_buf_call(buf, function ()
+    metadata.call_in_buffer(buf, function ()
       local choices = vim.list_extend(
         { unpack(require('skg.config').repo_names() or {}) },
         { M.relRepo_no_override })
@@ -455,11 +454,8 @@ function M.set_relRepo_recursive ()
           .. " cycle; the save validates each relationship's floor): ",
         kind), choices, { require_match = true, cycle_values = choices })
       if not choice then return end
-      local ok, count = pcall(M.set_relRepo_recursive_walk,
-                              position[1] + 1, kind, choice)
-      if not ok then
-        vim.notify(tostring(count), vim.log.levels.ERROR)
-        return end
+      local count = M.set_relRepo_recursive_walk(position[1] + 1, kind,
+                                                 choice)
       local plural = count == 1 and '' or 's'
       if choice == M.relRepo_no_override then
         vim.notify(string.format(
@@ -474,42 +470,90 @@ function M.set_relRepo_recursive ()
   end)
 end
 
----Ask, with vim.ui.select, which relation role the view-children
----should play toward their view-parents; call CONTINUATION with the
----chosen role's kind (M.relationship_kind_menu_choose). Mirrors
----skg--select-relationship-kind, whose menu is an org buffer.
+-- The relationship-kind menu buffer's name, and, per menu buffer, the
+-- role each role headline's line offers and the continuation to call
+-- with the chosen kind.
+M.relationship_kind_menu_name = 'skg://relationship-kinds'
+local relationship_kind_menus = {}
+
+---Show the menu of relation roles, an org buffer in another window:
+---each relation a level-1 headline, each of its roles a level-2
+---headline, followed by what choosing it does or why it cannot be
+---set from the child's position. <CR> on a role headline chooses it
+---(M.relationship_kind_menu_choose), which calls CONTINUATION with a
+---settable role's kind; q leaves. Mirrors
+---skg--select-relationship-kind.
 ---@param continuation fun(kind: string)
 function M.select_relationship_kind (continuation)
-  local items = {}
+  local buf = vim.fn.bufnr(M.relationship_kind_menu_name)
+  if buf == -1 then
+    buf = vim.api.nvim_create_buf(true, true)
+    vim.api.nvim_buf_set_name(buf, M.relationship_kind_menu_name) end
+  local lines = {
+    '# What kind of relationships to the view-parent should qualify?',
+    '# Each level-2 headline is a role the view-child would play toward',
+    '# its view-parent. <CR> on one picks it; q aborts.' }
+  local roles_by_line = {}
   for _, relation in ipairs(M.relationship_kind_menu_tree()) do
+    table.insert(lines, '* ' .. relation.relation)
     for _, role in ipairs(relation.roles) do
-      table.insert(items, { relation = relation.relation, role = role.role,
-                            kind = role.kind,
-                            description = role.description }) end
+      table.insert(lines, string.format('** %s%s', role.role,
+        role.kind and '' or ' (not settable here)'))
+      roles_by_line[#lines] = role
+      table.insert(lines, role.description)
+    end
   end
-  vim.ui.select(items, {
-    prompt = 'What kind of relationships to the view-parent should'
-             .. ' qualify? (the role the view-child would play)',
-    format_item = function (item)
-      return string.format('%s: %s%s', item.relation, item.role,
-                           item.kind and '' or ' (not settable here)')
-    end },
-    function (item) M.relationship_kind_menu_choose(item, continuation) end)
+  vim.bo[buf].modifiable = true
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].modified = false
+  vim.bo[buf].filetype = 'org'
+  relationship_kind_menus[buf] = { roles_by_line = roles_by_line,
+                                   continuation = continuation }
+  local call_showing_refusal = require('skg.keymaps').call_showing_refusal
+  vim.keymap.set('n', '<CR>', function ()
+    call_showing_refusal(M.relationship_kind_menu_choose) end,
+    { buffer = buf, desc = 'Choose the role on this line' })
+  vim.keymap.set('n', 'q', function () M.close_relationship_kind_menu(buf) end,
+    { buffer = buf, desc = 'Leave the menu' })
+  local window = vim.fn.bufwinid(buf)
+  if window == -1 then
+    vim.cmd('split')
+    vim.api.nvim_win_set_buf(0, buf)
+  else
+    vim.api.nvim_set_current_win(window) end
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
 end
 
----Act on ITEM, the menu entry chosen (nil when the menu was left):
----call CONTINUATION with a settable role's kind, or explain why the
----role cannot be set from the child's position. Mirrors
+---Choose the role headline at the cursor in the relationship-kind
+---menu: on a settable role, close the menu and call its continuation
+---with the role's kind; on another role, refuse, saying why, and keep
+---the menu; elsewhere, say to pick a role. Mirrors
 ---skg--relationship-kind-menu-choose.
----@param item table|nil
----@param continuation fun(kind: string)
-function M.relationship_kind_menu_choose (item, continuation)
-  if not item then return end
-  if not item.kind then
-    vim.notify("Cannot set that kind of relationship from the child's"
-               .. ' position: ' .. item.description, vim.log.levels.ERROR)
+function M.relationship_kind_menu_choose ()
+  local buf = vim.api.nvim_get_current_buf()
+  local menu = relationship_kind_menus[buf]
+  local role = menu and menu.roles_by_line[vim.api.nvim_win_get_cursor(0)[1]]
+  if not role then
+    vim.notify('Pick a role: a level-2 headline')
     return end
-  continuation(item.kind)
+  if not role.kind then
+    error("Cannot set that kind of relationship from the child's"
+          .. ' position: ' .. role.description, 0) end
+  M.close_relationship_kind_menu(buf)
+  menu.continuation(role.kind)
+end
+
+---Close the relationship-kind menu BUF: its window, unless it is the
+---last one, and the buffer, as Emacs's 'quit-window' with KILL does.
+---@param buf integer
+function M.close_relationship_kind_menu (buf)
+  relationship_kind_menus[buf] = nil
+  local window = vim.fn.bufwinid(buf)
+  if window ~= -1 and #vim.api.nvim_tabpage_list_wins(0) > 1 then
+    vim.api.nvim_win_close(window, true) end
+  if vim.api.nvim_buf_is_valid(buf) then
+    vim.api.nvim_buf_delete(buf, { force = true }) end
 end
 
 ---Apply CHOICE (a repo name, or M.relRepo_no_override) to every

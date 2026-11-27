@@ -116,6 +116,51 @@ describe('skg.flag_state staging', function ()
     assert.is_true(has_request(2, 'true'))
   end)
 
+  it('refuses off a headline', function ()
+    -- Mirrors test-skg-flag-refuses-off-a-headline.
+    local sent = nil
+    client.send_string = function (text) sent = text end
+    buffer_with({ '* (skg node (gnid root) (skgRepos (nodeRepo main))) root',
+                  'body' }, 2)
+    local ok, err = pcall(flag._request, false)
+    assert.is_false(ok)
+    assert.are.equal('Not on a headline',
+                     require('skg.keymaps').refusal_line(err))
+    assert.is_nil(sent)
+  end)
+
+  it("keeps to its headline when that headline's line is rewritten meanwhile",
+     function ()
+    client.send_string = function () end
+    picker.completing_read_with_cycle = function () return 'no search matching' end
+    local buf = buffer_with({
+      '* (skg node (gnid root) (skgRepos (nodeRepo main))) root',
+      '** (skg node (gnid next) (skgRepos (nodeRepo main))) next' })
+    flag._request(false)
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false,
+      { '* (skg node (gnid root) (skgRepos (nodeRepo main))) root, retitled' })
+    state.response_handler_map['flag-state'].handler('', sexpr.read(
+      '((response-type flag-state) (id "root") (flag "noSearchMatching")'
+      .. ' (value "false") (repo "main") (owned "true"))'))
+    assert.is_true(has_request(1, 'true'))
+    assert.is_false(has_request(2, 'true'))
+  end)
+
+  it("shows a refusal after the server's answer as a refusal", function ()
+    -- Emacs signals these as 'user-error's from its timer.
+    client.send_string = function () end
+    local shown = {}
+    vim.notify = function (message, level)
+      table.insert(shown, { message, level }) end
+    buffer_with({ '* (skg node (gnid root) (skgRepos (nodeRepo main))) root' })
+    flag._request(false)
+    state.response_handler_map['flag-state'].handler('', sexpr.read(
+      '((response-type flag-state) (id "root") (flag "noSearchMatching")'
+      .. ' (value "false") (repo "other") (owned "false"))'))
+    assert.are.same({ { 'Cannot set search matching on a foreign node',
+                        vim.log.levels.ERROR } }, shown)
+  end)
+
   it('says when it replaced a pending relRepo request', function ()
     -- Mirrors test-skg-flag-says-it-replaced-a-pending-relRepo-request:
     -- once for the one headline, counted for the recursive form, and

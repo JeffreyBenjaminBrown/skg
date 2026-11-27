@@ -79,6 +79,36 @@ describe('skg.relRepo_info', function ()
     assert.is_truthy(metadata.line_text(2):find('(relRepo private)', 1, true))
   end)
 
+  it("writes on its headline when that headline's line is rewritten meanwhile",
+     function ()
+    -- An Emacs marker holds the headline while the server answers.
+    helpers.buffer_with({ content_child[1], content_child[2],
+      '** (skg node (gnid next) (skgRepos (nodeRepo public))) next' }, 2)
+    answer = 'private'
+    relRepo_info.set_relRepo_at_line(2)
+    vim.api.nvim_buf_set_lines(0, 1, 2, false, { content_child[2] .. ', retitled' })
+    require('skg.length_prefix').dispatch_by_type(
+      '((response-type relRepo-info) (default "public"))')
+    assert.is_truthy(metadata.line_text(2):find('(relRepo private)', 1, true))
+    assert.is_falsy(metadata.line_text(3):find('relRepo', 1, true))
+  end)
+
+  it("shows a refusal after the server's answer as a refusal", function ()
+    helpers.buffer_with({ content_child[1],
+      '** (skg node (gnid kid) (skgRepos (nodeRepo public))) kid' }, 2)
+    answer = 'private'
+    local shown = {}
+    vim.notify = function (message, level)
+      table.insert(shown, { message, level }) end
+    relRepo_info.set_relRepo_at_line(2)
+    metadata.write_edit_request_at_line(2, sexpr.symbol('delete'), 'node')
+    require('skg.length_prefix').dispatch_by_type(
+      '((response-type relRepo-info) (default "public"))')
+    assert.are.same({ { 'Cannot request a relRepo where a delete, merge or'
+                          .. ' flag request is pending',
+                        vim.log.levels.ERROR } }, shown)
+  end)
+
   it('starts at the default when the current is more public', function ()
     -- Mirrors test-relRepo-handler-more-public-current-prefills-default.
     helpers.buffer_with(content_child, 2)

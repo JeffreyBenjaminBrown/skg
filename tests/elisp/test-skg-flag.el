@@ -98,6 +98,17 @@
         "((id \"root\") (value \"false\") (owned \"true\"))")
        :type 'user-error))))
 
+(ert-deftest test-skg-flag-refuses-off-a-headline ()
+  "From a body line the flag command refuses, sending nothing."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid root) (skgRepos (nodeRepo main))) root\nbody")
+    (cl-letf (((symbol-function 'process-send-string)
+               (lambda (&rest _) (error "Sent a request"))))
+      (should (equal (cadr (should-error (skg-set-flag-search-matching)
+                                         :type 'user-error))
+                     "Not on a headline")))))
+
 (ert-deftest test-skg-flag-root-refusals-and-key-bindings ()
   (dolist (metadata
            '((skg node (skgRepos (nodeRepo main)))

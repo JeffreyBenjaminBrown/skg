@@ -13,7 +13,6 @@
 
 local client = require('skg.client')
 local config = require('skg.config')
-local focus = require('skg.focus')
 local metadata = require('skg.metadata')
 local payload = require('skg.payload')
 local picker = require('skg.picker')
@@ -119,55 +118,69 @@ local function apply (root_line, desired, recursive)
 end
 
 local function request (recursive)
+  if not metadata.at_headline_p() then error('Not on a headline', 0) end
   local buf = vim.api.nvim_get_current_buf()
-  local line = focus.owning_headline_line()
-  if not line then error('Not on a headline') end
+  local line = metadata.current_line_number()
   local expected_gnid = flag_eligible_root_id(line)
-  local mark = vim.api.nvim_buf_set_extmark(
-    buf, request_namespace, line - 1, 0, { right_gravity = true })
+  local mark = metadata.set_headline_extmark(buf, request_namespace, line)
   state.register_response_handler('flag-state',
     function (_payload_text, response)
-      if not vim.api.nvim_buf_is_valid(buf) then
-        vim.notify('skg: buffer vanished before the search-matching prompt')
-        return end
-      local position = vim.api.nvim_buf_get_extmark_by_id(
-        buf, request_namespace, mark, {})
-      pcall(vim.api.nvim_buf_del_extmark, buf, request_namespace, mark)
-      if #position == 0 then
-        vim.notify('skg: headline vanished before the search-matching prompt')
-        return
-      end
-      local err = payload.field_text(response, 'error')
-      if err then vim.notify('flag state: ' .. err) return end
-      local canonical_gnid = payload.field_text(response, 'id')
-      local value = payload.field_text(response, 'value')
-      local owned = payload.field_text(response, 'owned')
-      if owned ~= 'true' then
-        vim.notify('Cannot set search matching on a foreign node') return end
-      if not vim.api.nvim_buf_is_loaded(buf) then return end
-      vim.api.nvim_buf_call(buf, function ()
-        local current_line = position[1] + 1
-        local current_meta = metadata.metadata_sexp_at_line_or_nil(current_line)
-        local current_gnid = current_meta and metadata.node_id(current_meta)
-        if current_gnid ~= expected_gnid and current_gnid ~= canonical_gnid then
-          vim.notify('The headline changed while flag state was loading') return end
-        -- Re-run the local refusal after the network round trip.
-        local ok, refusal = pcall(flag_eligible_root_id, current_line)
-        if not ok then vim.notify(tostring(refusal)) return end
-        local initial = value == 'true'
-          and 'no search matching' or 'search matching'
-        local choice = picker.completing_read_with_cycle(
-          'Search behavior (S-left/right cycle): ', choices, {
-            initial_input = initial, cycle_values = choices,
-            require_match = true })
-        if not choice then return end
-        apply(current_line, choice == 'no search matching', recursive)
-      end)
+      require('skg.keymaps').call_showing_refusal(function ()
+        M.set_flag_search_matching_from_state(
+          buf, mark, expected_gnid, recursive, response) end)
     end, true)
   state.lp_reset()
   client.send_string(string.format(
     '((request . "flag state") (id . %q) (flag . "noSearchMatching"))\n',
     expected_gnid))
+end
+
+---Handle RESPONSE, the parsed flag-state answer, for the request made
+---at the headline MARK (an extmark) holds in BUF: refuse, as Emacs
+---does, when the buffer or the headline is gone, the server answered
+---an error, the headline now holds another node, the node is foreign,
+---or it no longer takes the flag; else prompt, and stage the choice.
+---Mirrors skg--set-flag-search-matching-from-state.
+---@param buf integer
+---@param mark integer
+---@param expected_gnid string
+---@param recursive boolean
+---@param response any
+function M.set_flag_search_matching_from_state (buf, mark, expected_gnid,
+                                                recursive, response)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    error('skg: buffer vanished before the search-matching prompt', 0) end
+  local position = vim.api.nvim_buf_get_extmark_by_id(
+    buf, request_namespace, mark, {})
+  pcall(vim.api.nvim_buf_del_extmark, buf, request_namespace, mark)
+  if #position == 0 then
+    error('skg: headline vanished before the search-matching prompt', 0) end
+  local err = payload.field_text(response, 'error')
+  local canonical_gnid = payload.field_text(response, 'id')
+  local value = payload.field_text(response, 'value')
+  local owned = payload.field_text(response, 'owned')
+  metadata.call_in_buffer(buf, function ()
+    local current_line = position[1] + 1
+    local current_meta = metadata.metadata_sexp_at_line_or_nil(current_line)
+    local current_gnid = current_meta and metadata.node_id(current_meta)
+    if err then error('flag state: ' .. err, 0) end
+    if not (current_gnid
+            and (current_gnid == expected_gnid
+                 or current_gnid == canonical_gnid)) then
+      error('The headline changed while flag state was loading', 0) end
+    if owned ~= 'true' then
+      error('Cannot set search matching on a foreign node', 0) end
+    -- Re-run the local refusal after the network round trip.
+    flag_eligible_root_id(current_line)
+    local initial = value == 'true'
+      and 'no search matching' or 'search matching'
+    local choice = picker.completing_read_with_cycle(
+      'Search behavior (S-left/right cycle): ', choices, {
+        initial_input = initial, cycle_values = choices,
+        require_match = true })
+    if not choice then return end
+    apply(current_line, choice == 'no search matching', recursive)
+  end)
 end
 
 function M.set_flag_search_matching () request(false) end

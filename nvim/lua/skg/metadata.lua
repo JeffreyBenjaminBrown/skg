@@ -159,6 +159,31 @@ function M.replace_line (line_number, new_content)
                              { new_content })
 end
 
+---Set, in NAMESPACE, a mark on the headline at LINE_NUMBER of BUF that
+---stays with that headline while a server answers or a menu waits, as
+---an Emacs marker does: just after its first star, with left gravity,
+---so that lines inserted above move it down, and a rewrite of the
+---headline's line keeps it on that line. Returns the mark's ID.
+---@param buf integer
+---@param namespace integer
+---@param line_number integer
+---@return integer
+function M.set_headline_extmark (buf, namespace, line_number)
+  return vim.api.nvim_buf_set_extmark(buf, namespace, line_number - 1, 1,
+                                      { right_gravity = false })
+end
+
+---Call FN with BUF the current buffer, raising what FN raises as FN
+---raised it: 'nvim_buf_call' alone would turn a refusal into a
+---"Lua: ..." error with a traceback.
+---@param buf integer
+---@param fn function
+function M.call_in_buffer (buf, fn)
+  local ok, err
+  vim.api.nvim_buf_call(buf, function () ok, err = pcall(fn) end)
+  if not ok then error(err, 0) end
+end
+
 ---The 1-based line of the next headline after LINE_NUMBER, or nil.
 ---The stand-in for outline-next-heading.
 ---@param line_number integer
