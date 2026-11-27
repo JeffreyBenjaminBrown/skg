@@ -90,11 +90,17 @@ function M.read_title_length_threshold ()
   end
 end
 
+---The repo root, derived from this file's location.
+---@return string
+function M.repo_root ()
+  local this_file = debug.getinfo(1, 'S').source:sub(2)
+  return vim.fn.fnamemodify(this_file, ':h:h:h:h')
+end
+
 ---Open docs/COMMANDS-nvim.org (falling back to docs/COMMANDS.org),
 ---with the cursor on the search-interactive documentation.
 function M.search_interactive_help ()
-  local this_file = debug.getinfo(1, 'S').source:sub(2)
-  local repo_root = vim.fn.fnamemodify(this_file, ':h:h:h:h')
+  local repo_root = M.repo_root()
   local doc = repo_root .. '/docs/COMMANDS-nvim.org'
   if vim.fn.filereadable(doc) == 0 then
     doc = repo_root .. '/docs/COMMANDS.org' end

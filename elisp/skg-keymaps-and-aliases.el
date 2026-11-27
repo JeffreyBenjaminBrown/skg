@@ -4,7 +4,7 @@
 ;;;
 ;;; Every skg key, and which command it runs; what each command does
 ;;; is its own file's. The global keys (C-c f RET, C-c f i, C-c f l,
-;;; C-c g i, C-c v l), the keys in magit, the minibuffer and shell
+;;; C-c f d, C-c g i, C-c v l), the keys in magit, the minibuffer and shell
 ;;; buffers, and the maps of the skg modes: 'skg-content-view-mode-map'
 ;;; (a view), 'skg-file-minor-mode-map' (a .skg file),
 ;;; 'skg-report-mode-map' (a report buffer), 'skg-linkstack-mode-map'
@@ -52,6 +52,7 @@ and hide INTERNAL from M-x completion."
   (global-set-key (kbd "C-c f RET") #'skg-search)
   (global-set-key (kbd "C-c f i")   #'skg-search-interactive)
   (global-set-key (kbd "C-c f l")   #'skg-search-make-link)
+  (global-set-key (kbd "C-c f d")   #'skg-define) ;; Global because a term is met in any buffer: messages, other docs.
   (global-set-key (kbd "C-c g i")   #'skg-goto-by-id) ;; Global because it works from any buffer: it only reads a typed/pasted ID.
   (global-set-key (kbd "C-c v l")   #'skg-restrict-repo-set))
 

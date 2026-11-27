@@ -170,6 +170,7 @@ the old one open beside the one it makes on its next request."
      skg-request-stage-and-commit
      skg-request-strip-body-whitespace
      skg-request-text-search
+     skg-define
      skg-request-verify-connection
      skg-search-make-link
      skg-request-views

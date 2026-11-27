@@ -430,6 +430,19 @@ buffer you started in, at the position you were at; and a
 The label is the result's title with any inline links inside
 it reduced to their labels (so the new link's label is plain
 text, never another link inside a link).
+*** C-c f d   : skg-define
+Goes to where the docs define a term. It asks for a term,
+completing over every term the docs define: each name in a headline
+of =docs/glossary.org=, each term set in bold there, and each key
+and command name in a headline of this file. Each candidate shows
+its file. Choosing one opens that file at the line that defines it,
+its folds opened.
+
+Text typed that is no candidate is matched ignoring case: a term
+equal to it, or else every term containing it. One match is
+visited, several are offered again, and none is said.
+
+Bound globally, since a term is met in any buffer.
 ** C-c g : going to a node
 *** C-c g RET : skg-goto
 Also bound to =C-c C-o=, in place of org's =org-open-at-point=,
@@ -1889,7 +1902,8 @@ follows a link (C-c C-o), and <backspace> marks a node for deletion
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere:
 - Anywhere, in any buffer: C-c f RET, C-c f i and C-c f l (search),
-  C-c g i (go to a typed ID) and C-c v l (switch the skgrepo restriction).
+  C-c f d (go to where the docs define a term), C-c g i (go to a
+  typed ID) and C-c v l (switch the skgrepo restriction).
 - In magit: C-c g RET and C-c G RET (go to the node whose ID is at
   point), and C-c i n and C-c i p (move among IDs). Magit buffers
   cannot be written to, so the linkstack keys are absent.

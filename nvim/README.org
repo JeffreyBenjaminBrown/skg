@@ -67,6 +67,7 @@ names the module and function).
 - id_search.lua -- find, hop between, and open views of IDs
 - text_search.lua -- '<localleader>ff'/'fi': text search and its results buffer
 - search_make_link.lua -- '<localleader>fl': search, pick a result, insert a link
+- define.lua -- '<localleader>fd': go to where the docs define a term
 - linkstack.lua -- push, paste and pop links; edit the linkstack
 - view_new_empty.lua -- '<localleader>ve': open a blank view for new nodes
 - view_ancestry.lua -- '<localleader>va': a buffer of point's outline ancestry

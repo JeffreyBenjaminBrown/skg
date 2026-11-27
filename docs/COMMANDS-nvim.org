@@ -424,6 +424,21 @@ and a =[[id:X][LABEL]]= link is inserted at point.
 The label is the result's title with any inline links inside
 it reduced to their labels (so the new link's label is plain
 text, never another link inside a link).
+*** <localleader>fd : :SkgDefine
+Goes to where the docs define a term. It asks for a term,
+completing over every term the docs define: each name in a headline
+of =docs/glossary.org=, each term set in bold there, and each key
+and command name in a headline of this file (or, when it is
+missing, of =docs/COMMANDS.org=). Each candidate shows its file.
+Choosing one opens that file at the line that defines it, its folds
+opened.
+
+Text typed that is no candidate is matched ignoring case: a term
+equal to it, or else every term containing it. One match is
+visited, several are offered again, and none is said.
+
+Bound in views, in read-only reports and in buffers reading a .skg
+file; ':SkgDefine' works anywhere.
 ** <localleader>g : going to a node
 *** <localleader>gg : :SkgGoto
 Calling this when the cursor is on a link, a node's metadata,
@@ -1722,12 +1737,12 @@ headline's level is not read, since this stack holds single notes.
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere; every ':Skg' command works
 anywhere.
-- In a buffer reading a .skg file: <localleader>gg and
-  <localleader>GG, ]i and [i (also <localleader>in and
-  <localleader>ip), and the linkstack's paste and pop keys
-  (<localleader>oi, ol, on, Oi, Ol, On).
+- In a buffer reading a .skg file: <localleader>fd (go to where the
+  docs define a term), <localleader>gg and <localleader>GG, ]i and
+  [i (also <localleader>in and <localleader>ip), and the linkstack's
+  paste and pop keys (<localleader>oi, ol, on, Oi, Ol, On).
 - In a read-only report (an unknown graphnode's investigation, the import
-  result): <localleader>ff and fi, the <localleader>g / G keys but
+  result): <localleader>ff, fi and fd, the <localleader>g / G keys but
   gb and gv, <localleader>ve, vl and vs, <localleader>in and ip, and
   the linkstack keys (<localleader>u, oi, ol, on, Oi, Ol, On).
 - In a command-line prompt: <C-x>i, <C-x>l, <C-x>I and <C-x>L (see

@@ -42,6 +42,7 @@
 ;;;   the stack.
 ;;; - 'skg-request-text-search.el': text search and its results buffer.
 ;;; - 'skg-search-make-link.el': search, then insert a link to a hit.
+;;; - 'skg-define.el': go to where the docs define a term.
 ;;; - 'skg-request-file-path.el': show a node's .skg file in magit.
 ;;; - 'skg-readable-ids.el': titles beside IDs in magit and .skg files.
 ;;; - 'skg-file-minor-mode.el': skg ID keys in buffers visiting .skg files.
@@ -160,6 +161,7 @@
   (require 'skg-linkstack)
   (require 'skg-push-ancestry)
   (require 'skg-request-text-search)
+  (require 'skg-define)
   (require 'skg-request-views)
   (require 'skg-sexpr-edit)
   (require 'skg-sexpr-search)

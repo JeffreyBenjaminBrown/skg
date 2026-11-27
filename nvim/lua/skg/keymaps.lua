@@ -58,6 +58,8 @@ M.commands = {
                         desc = 'Text search choosing r/b/t/n options' },
   SearchMakeLink = { module = 'skg.search_make_link', fn = 'search_make_link',
                      desc = 'Search, pick a result, insert a link to it' },
+  Define = { module = 'skg.define', fn = 'define',
+             desc = 'Go to where the docs define a term' },
   Goto = { module = 'skg.id_search', fn = 'goto_id_near_point',
            desc = 'Open a view of the id at point' },
   GotoAndCloseThis = { module = 'skg.id_search', fn = 'goto_and_close_this',
@@ -421,6 +423,7 @@ M.content_view_bindings = {
   { 'ff', 'Search' },                    -- C-c f RET
   { 'fi', 'SearchInteractive' },         -- C-c f i
   { 'fl', 'SearchMakeLink' },            -- C-c f l
+  { 'fd', 'Define' },                    -- C-c f d
   { 'gg', 'Goto' },                      -- C-c g RET
   { 'GG', 'GotoAndCloseThis' },          -- C-c G RET
   { 'gb', 'GotoBiggestBranch' },         -- C-c g b
@@ -528,6 +531,7 @@ M.fork_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
 M.file_bindings = {
+  { 'fd', 'Define' },
   { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
   { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
@@ -537,7 +541,7 @@ M.file_bindings = {
 ---The subset used by read-only report buffers: an unknown node's
 ---investigation and the import result.
 M.report_bindings = {
-  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' },
+  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'fd', 'Define' },
   { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
   { 'gi', 'GotoById' }, { 'Gi', 'GotoByIdAndCloseThis' },
   { 'gm', 'GotoInGit' }, { 'Gm', 'GotoInGitAndCloseThis' },
