@@ -184,3 +184,170 @@ forks_folder_goal's, and that tests/shared/herald-rules.sexp is
 regenerated whenever the rule table changes.
 Slice 2 was held until the usage window reset (about 11:40 UTC on
 2026-11-27).
+** Slice 2
+Begun 2026-11-27T11:42Z; the whole suite green at 2026-11-27T12:20Z.
+Built from the plan as it stands after 968c58ee1, on main at
+bf8226e42, rebased onto d4b145ce2 at landing. The slice's headline
+in '1_plan.org' is flipped to DONE in this commit.
+*** Commits
+- One commit, "flat-fork-view plan 1 slice 2: a save refuses every
+  change in the mirrored-content folders but a member moved directly
+  under their note": the code, its tests, the docs (notes and
+  exports), this record. Its hash is in the run's report (the rebase
+  at landing changes it).
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E
+  "test(mirrored_content_saves::) | test(mirrored_content_folder::)"'
+  (2 of 2, 22 and 13 sub-tests); then the grouped_forks and
+  grouped_saves binaries and the lib tests (854 of 854).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py': PASS.
+- 'bash/all-tests.sh' (port 2120), before the rebase: all passed (nextest 1460 of 1460; Emacs unit 657 of 657; Neovim unit 0 failed or errored; doctests, team tools, AI reader, generated docs: pass; integration 89 of 89).
+  After the rebase: all passed (nextest: 1461 tests run: 1461 passed, 0 skipped; Emacs unit: Ran 660 tests; Neovim unit 0 failed or errored; doctests, team tools, AI reader, generated docs: pass; integration 89 of 89).
+- Failures: before 'tests/mirrored_content_folder.rs' carried
+  baselines, its four fixpoints were refused by rule A0 (no
+  baseline), an expected fixture adaptation the plan names (item 5).
+  None other.
+*** Deviations from the plan's "how"
+- The refusals are one 'BufferValidationError' variant,
+  'MirroredContentEdit', whose payload, the enum 'MirroredContentEdit'
+  ('server/types/errors.rs'), names the six cases (a member left, a
+  headline not drawn there, a viewnode changed, a node moved out, a
+  folder not drawn there, the hidden subfolder dismissed alone), each
+  with its text: three match arms where six variants would need
+  eighteen.
+- What the baseline shows of the folders, 'MirroredContentFolders'
+  ('WhatTheBaselineShows::mirrored_content'), is gathered for the
+  saved buffer too, by the same function ('mirrored_content_folders_in'):
+  the folders, each with its subtree as compared, keyed by the pid of
+  the occurrence above it and its editability; and each node standing
+  directly in one, with the folders it stands in, the notes it may be
+  integrated into (where it stood as an occurrence in a
+  mirrored-content folder), and its places outside the two folders.
+- Rule A's comparison: the direct children of either folder kind are
+  paired in any order, by pid (a vognode), by kind (a folder), or
+  whole; below a member, children are compared in order, since an
+  editable member's order is its content's. A child new anywhere names
+  itself ("was not drawn in ..."), not its parent; a child removed or
+  reordered marks its parent changed. A member that left a folder but
+  stands deeper in the same folder is named only by the error that
+  names it there; one rule B refuses is named only by rule B; so each
+  headline gets one error.
+- A place, for a folder's child, is the folder's atom with the pid of
+  the nearest vognode above the folder; a child of a property, change
+  viewnode or tombstone stands "elsewhere".
+- A hidden subfolder present in a matched folder whose baseline
+  counterpart has none is refused as a folder not drawn there (rule
+  A0, as the plan's D30 has it for either kind).
+- A restricted or unknown viewnode that left the folder is not told
+  to move itself under x, and one moved out is told that only a note
+  the folder shows may move (D29).
+- The tests are a new module, 'tests/mirrored_content_saves.rs' (in
+  'tests/grouped_forks.rs'), not more of 'tests/mirrored_content_folder.rs',
+  whose helpers and constants it reuses, now public. Each saves as a
+  client does, carrying the view it was drawn with as its baseline;
+  the gestures run both on views without viewnode IDs and on views as
+  the server sends them, with them.
+- Fixture: z contains zc (new 'other/zc.skg'), so that an editable
+  member with content stands below another member, for T1 (an
+  editable member's line deleted alone, its child falling under the
+  member above). Nothing of slice 1's tests changed for it.
+- The foreign case runs in T's view (T foreign, forked by no note of
+  the user's): the save asks to fork T, and approved, T's clone
+  contains the member. In N's view, as the plan has it, x already
+  forks N, so the fork guard refuses the gesture, as it refuses any
+  edit of N's content ("Cannot fork a node you already fork"); that is
+  tested too.
+- "y2 demoted under y": y2 follows z, so a demote lands it under z;
+  the test demotes z, under y write-protected and editable.
+- In x's view the hidden subfolder always stands last, so "z
+  outdented with y2 and F after it" and "the folder's line deleted
+  alone" land it outside its folder, and the existing structural
+  validation refuses them first ("HiddenMirroredContentFolder must
+  have a MirroredContentFolder parent"). Both edits also run in R's
+  view (the forks-meet fixture, no hidden subfolder), where rule B
+  refuses each member that fell. The folder's headline outdented with
+  its subtree (T4) at x, a root, is refused structurally ("View roots
+  must be ..."); rule A0 is met by a folder pasted under a.
+- "In a buffer where the containers folder stands above it": no
+  fixture note holding the folder has containers, so R's baseline is
+  written with an empty 'containerFolder' above the folder; deleting
+  the folder's line alone puts its members there, refused by rule B.
+- "Under another owned note": x2 as a second root of x's view.
+- A relRepo request on a write-protected member is refused by the
+  check before this one ('writeProtected_relRepo_request_errors');
+  on an editable member, as each other request, by this one.
+- The restricted viewnode is written by hand,
+  '(skg restricted (gnid G))', in both baseline and buffer.
+- Folding: the view keeps fold atoms, so the folded view redraws
+  folded; the test checks that, and that unfolding again passes.
+- skg-for-ai's preview is tested at the server's preview path
+  ('save_with_baseline_ignoring_streamed_messages' with 'preview'),
+  not through the Python tool.
+- Added: the folder under a write-protected occurrence of x (x
+  write-protected in N's forks folder, x also a root of the view): a
+  member deleted there is refused, and one moved from there directly
+  under the editable x is integrated, as slice 3's request on a search
+  hit will need.
+- Docs: besides the three the slice names, the glossary's "mirrored
+  content" entry and the atoms paragraph of
+  'docs/api-and-formats.org' ("Content view") now say what a save
+  accepts.
+- Main moved since the plan's base: 'parse_and_validate_buffer' is at
+  'server/from_text.rs:274-330'; and the plan's hazard that Emacs
+  sends the narrowed text is obsolete: a save reads the buffer widened
+  (366026b6c, 106bc8b3f).
+*** Fixtures changed
+- 'tests/mirrored_content_folder/fixtures/other/z.skg' (contains zc)
+  and new 'other/zc.skg' (above).
+- 'tests/mirrored_content_folder.rs': its four saves of a view holding
+  the folder carry the view as their baseline
+  ('is_a_fixpoint_with_its_baseline'), as item 5 asks.
+*** Names removed or changed
+None removed or renamed. New: 'server/from_text/mirrored_content_edits.rs'
+with 'errors_for_mirrored_content_edits', 'mirrored_content_folders_in',
+'MirroredContentFolders', 'FolderUnderANote', 'MemberInTheBaseline',
+'Subtree', 'Identity', 'Place'; 'WhatTheBaselineShows::mirrored_content';
+'BufferValidationError::MirroredContentEdit', the enum
+'MirroredContentEdit' and 'MirroredContentFolderName'
+('server/types/errors.rs'); 'save_with_baseline_ignoring_streamed_messages'
+('server/test_utils.rs'); 'save_with_baseline',
+'save_cleanly_with_baseline' and 'is_a_fixpoint_with_its_baseline'
+('tests/shared/view_and_save_helpers.rs'). Made public in
+'tests/mirrored_content_folder.rs': its constants and 'refreshed_from',
+'refreshed', 'members_of', 'gnid_of', 'lines_under', 'member_line',
+'with_view_request'.
+*** Left unfinished
+Nothing of slice 2.
+*** For the next slices
+- Every save of a buffer holding either folder must carry its
+  baseline, or rule A0 refuses it: in tests, 'save_with_baseline' and
+  'is_a_fixpoint_with_its_baseline', or the helpers of
+  'tests/mirrored_content_saves.rs' ('saves_writing', 'refused',
+  'drawn', which saves a view once to get it as the server sends it,
+  viewnode IDs and all).
+- A view the server sends writes '(skg (vnid 0g) mirroredContentFolder)':
+  find the folders by " mirroredContentFolder)" and
+  " hiddenMirroredContentFolder)", as 'tests/mirrored_content_saves.rs'
+  does, not by "(skg mirroredContentFolder)".
+- Slice 3's request on a write-protected occurrence needs nothing more
+  here: folders are matched by the pid and editability of the
+  occurrence above them, those under write-protected occurrences of
+  one note as a multiset, and the gesture reads x's editable
+  occurrence wherever it stands (tested from N's forks folder).
+- Two roots of one node in a buffer are merged by the refresh, the
+  second's folders joining the first's: a buffer of x twice, each with
+  the folder, was drawn with two forks folders and two
+  mirrored-content folders under one x. Seen while writing a test,
+  with a contrived buffer; whether its save is then refused (two
+  folders of one kind among siblings) was not checked.
+*** What the plan got wrong
+- The foreign-x test in N's view cannot fork N: x, the user's, forks
+  N already, and the fork guard refuses (see the deviations).
+- "y2 demoted under y": y2 is not y's neighbour.
+- Two of the outline-edit tests in x's view meet the structural
+  validation first, since the hidden subfolder always stands last
+  there; the plan's T-cases need a folder without one to reach rule B.
+- The fixture had no member with content below another member, which
+  T1 needs.
+- "Emacs sends the narrowed text when the view is narrowed": no longer
+  so on main.

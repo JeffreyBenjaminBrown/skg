@@ -1487,7 +1487,7 @@ the forks folder beside a mirrored-content folder);
 Size: about 20 files, many of them one match arm; risk medium (the
 refresh's editability rule, and claims under a new editable folder).
 
-** TODO Slice 2: what a save accepts in the two folders
+** DONE Slice 2: what a save accepts in the two folders
 What a user could see change: nothing. (A buffer holding the atom by hand
 would reach it.)
 What: "What a save would do", whole (D27 to D31). Nothing of "The full

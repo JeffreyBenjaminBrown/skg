@@ -694,6 +694,43 @@ folder shows contains, forkee, forker or indirect
 same members ('apply_hiddenoutside_edits'), so a hide of what only a
 forker contains, unhidden under that forker as such, is not hidden
 again by a buffer that keeps the hidden-outside folder.
+
+No save reads the mirrored-content folder or the folder of mirrored
+content its note hides ('docs/glossary.org', "mirrored content"): the
+traversal visits each as a write-protected folder, its members
+self-writers. One gesture leaves them: a member moved directly under
+the editable occurrence of the folder's note N, claiming, which N's
+contents then read as any claiming child of N. Every other change
+there is refused before extraction, in 'parse_and_validate_buffer',
+by 'errors_for_mirrored_content_edits'
+('server/from_text/mirrored_content_edits.rs'), which compares the
+parsed buffer with the parsed baseline (the folders
+'what_the_baseline_shows' gathers into
+'WhatTheBaselineShows::mirrored_content'; nothing of them reaches the
+baseline's extraction):
+- every folder of either kind in the buffer must match one the
+  baseline held under an occurrence of the same note, editable in
+  both or write-protected in both, the hidden subfolder inside its
+  folder, the folders under write-protected occurrences of one note
+  matched as a multiset; a folder with no match (typed, pasted,
+  outdented, or saved with an empty baseline) is refused;
+- each matched folder must show the baseline's direct children, in
+  any order, each the same subtree with its children in order, once
+  four things that write nothing are set aside: the fold and focus
+  atoms, the viewnode IDs, the stats, and the view requests but
+  'Fork'; a direct occurrence member of the mirrored-content folder
+  that the buffer shows as the gesture moves it may be absent; a
+  folder the buffer lacks is dismissed, but the hidden subfolder not
+  apart from its folder;
+- a node the baseline showed directly in either folder may stand
+  outside the two folders only as often, at each place, as the
+  baseline showed it there, a place being a parent's pid, a folder's
+  kind with its note's pid, or the buffer root; once more directly
+  under N's editable occurrence is the gesture.
+So whatever the parser makes of an outline edit's stars, no save
+writes through the two folders, and a stale view whose folders the
+user left alone saves its other edits, settled as any stale view's
+are.
 *** The extent and the node budget
 The *extent* is how much of P's goal the refresh draws
 (=server/refresh/extent.rs=): all of it for a folder and for an

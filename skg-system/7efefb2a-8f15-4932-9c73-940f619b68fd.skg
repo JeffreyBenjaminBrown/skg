@@ -70,7 +70,9 @@ body: |2-
   puts either elsewhere, or two of one kind in one place, is refused.
   Each member claims as the graph says: the refresh redraws one written
   claiming nothing claiming, where the folder lists it, and drops it
-  where the folder does not. No save reads their membership. Beside a
+  where the folder does not. No save reads their membership, and a save
+  refuses every change in them but a member moved directly under the
+  note (see "Save buffer"). Beside a
   =mirroredContentFolder= every member of the =forksFolder= is drawn
   write-protected, its content standing in that folder. The server
   draws neither folder unless the buffer holds it.

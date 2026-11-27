@@ -156,7 +156,63 @@ pub enum BufferValidationError {
                                   ID,         // the original the fact claims
                                   Option<ID>, // the mirror the graph says stands for that original; None if the graph was unavailable
                                   HeadlineName), // the headline bearing the fact
+  MirroredContentEdit            (MirroredContentEdit), // A change in a mirrored-content folder, or in the folder of mirrored content its note hides, which no save reads ('errors_for_mirrored_content_edits').
   Other                          (String),
+}
+
+/// A change the save refuses in a mirrored-content folder or in the
+/// folder of mirrored content its note hides
+/// ('server/from_text/mirrored_content_edits.rs'). Each names the
+/// headline, or, for one that left a folder, the node, by the title it
+/// reads as under the save's skgrepo restriction.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MirroredContentEdit {
+  /// A node the folder showed directly is gone from the buffer.
+  MemberLeft {
+    title    : String,
+    folder   : MirroredContentFolderName,
+    may_move : bool, // whether it stood there as a note the folder shows, which may move directly under the folder's note
+  },
+  /// A headline stands in the folder, directly or deeper, where the
+  /// view did not draw it.
+  NotDrawnThere {
+    headline : HeadlineName,
+    title    : String,
+    folder   : MirroredContentFolderName, },
+  /// A viewnode in the folder was changed in place, or its children
+  /// were removed or reordered.
+  Changed {
+    headline : HeadlineName,
+    title    : String,
+    holder   : Option<String>, // the direct member holding it, if it is deeper
+    folder   : MirroredContentFolderName, },
+  /// A node the folder showed directly stands somewhere else, which no
+  /// gesture there reads.
+  MovedOut {
+    member                   : ID, // its pid
+    headline                 : HeadlineName, // where it stands now
+    title                    : String,
+    folder                   : MirroredContentFolderName, // where it came from
+    now_stands               : String, // its new place, in words
+    shown_outside_too        : bool, // whether the view also drew it outside the folders
+    only_an_occurrence_moves : bool, // whether it stood in a mirrored-content folder as a restricted or unknown viewnode
+  },
+  /// A folder of either kind that the view did not draw there.
+  FolderNotDrawnThere {
+    headline : HeadlineName,
+    folder   : MirroredContentFolderName, },
+  /// The folder of mirrored content a note hides, deleted while its
+  /// mirrored-content folder stands.
+  HiddenSubfolderDismissed {
+    folder : MirroredContentFolderName, },
+}
+
+/// Which of the two folders a message speaks of, and the title of the
+/// note x it stands under.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MirroredContentFolderName {
+  pub hidden : bool, // the folder of mirrored content x hides, else the mirrored-content folder
+  pub note   : String,
 }
 
 
@@ -274,6 +330,98 @@ fn viewnode_ids_of_all (
     . collect::<Option<Vec<&str>>> () ?;
   Some ( viewnode_ids . join (", ") ) }
 
+impl fmt::Display for MirroredContentFolderName {
+  /// "the mirrored-content folder of 'x'", or "the folder of mirrored
+  /// content 'x' hides".
+  fn fmt (
+    &self,
+    f : &mut fmt::Formatter<'_>
+  ) -> fmt::Result {
+    if self . hidden {
+      write! (f, "the folder of mirrored content '{}' hides", self . note)
+    } else {
+      write! (f, "the mirrored-content folder of '{}'", self . note) }}}
+
+impl MirroredContentEdit {
+  /// The headline the error names, if it still stands in the buffer.
+  pub fn headline (
+    &self
+  ) -> Option<&HeadlineName> {
+    match self {
+      MirroredContentEdit::NotDrawnThere { headline, .. }
+        | MirroredContentEdit::Changed { headline, .. }
+        | MirroredContentEdit::MovedOut { headline, .. }
+        | MirroredContentEdit::FolderNotDrawnThere { headline, .. } =>
+        Some (headline),
+      MirroredContentEdit::MemberLeft { .. }
+        | MirroredContentEdit::HiddenSubfolderDismissed { .. } =>
+        None, }}
+
+  /// What the user is told: what changed, and what is allowed.
+  pub fn text (
+    &self
+  ) -> String {
+    match self {
+      MirroredContentEdit::MemberLeft { title, folder, .. } if folder . hidden =>
+        format! ( "'{}' left {}. The save does not read changes there yet. To dismiss the folder, delete the mirrored-content folder's headline with everything under it.",
+                  title, folder ),
+      MirroredContentEdit::MemberLeft { title, folder, may_move } => {
+        let integrate : String =
+          if *may_move { format! ( " To integrate '{}', move it directly under '{}'.",
+                                   title, folder . note ) }
+          else { String::new () };
+        format! ( "'{}' left {}. The save does not read deletions there yet.{} To dismiss the folder, delete its headline with everything under it. To hide '{}', open the mirror holding it in the forks folder (C-c s e) and delete it there.",
+                  title, folder, integrate, title ) },
+      MirroredContentEdit::NotDrawnThere { title, folder, .. } =>
+        format! ( "'{}' was not drawn in {}. Nothing typed or moved into these folders is saved.",
+                  title, folder ),
+      MirroredContentEdit::Changed { title, folder, .. } if folder . hidden =>
+        format! ( "'{}' in {} was changed; edits there are not saved.",
+                  title, folder ),
+      MirroredContentEdit::Changed { title, holder : None, folder, .. } =>
+        format! ( "'{}' in {} was changed; edits there are not saved. Move '{}' directly under '{}' first, then edit it there.",
+                  title, folder, title, folder . note ),
+      MirroredContentEdit::Changed { title, holder : Some (holder), folder, .. } =>
+        format! ( "'{}' in {} was changed; edits there are not saved. Move '{}', which holds it, directly under '{}' first, then edit it there.",
+                  title, folder, holder, folder . note ),
+      MirroredContentEdit::MovedOut {
+        title, folder, now_stands, shown_outside_too,
+        only_an_occurrence_moves, .. } => {
+        let allowed : String =
+          if folder . hidden {
+            "Nothing may move out of that folder for now." . to_string ()
+          } else if *only_an_occurrence_moves {
+            format! ( "Only a note the folder shows may move out of it, directly under '{}'; a restricted or unknown viewnode may not.",
+                      folder . note )
+          } else {
+            format! ( "It may move only directly under '{}' for now.", folder . note ) };
+        let another : String =
+          if *shown_outside_too {
+            format! ( " If you moved another occurrence of '{}', dismiss the folder and save first, then move it.",
+                      title )
+          } else { String::new () };
+        format! ( "'{}' came from {} and now stands {}. {} If you deleted or outdented a headline alone, the headlines below it moved with it: undo, and delete the folder with everything under it, or move the member with its subtree.{}",
+                  title, folder, now_stands, allowed, another ) },
+      MirroredContentEdit::FolderNotDrawnThere { folder, .. } if folder . hidden =>
+        format! ( "{} stands where this view did not draw it: typed, pasted, or saved without the view's baseline. Nothing in it is saved; delete it.",
+                  capitalized (&folder . to_string ()) ),
+      MirroredContentEdit::FolderNotDrawnThere { folder, .. } =>
+        format! ( "A mirrored-content folder under '{}' that this view did not draw there: typed, pasted, outdented, or saved without the view's baseline. Nothing in it is saved; delete it with everything under it.",
+                  folder . note ),
+      MirroredContentEdit::HiddenSubfolderDismissed { folder } =>
+        format! ( "{} is drawn again at every save; it cannot be dismissed apart from the mirrored-content folder.",
+                  capitalized (&folder . to_string ()) ), }}
+}
+
+/// 'text' with its first letter in capitals.
+fn capitalized (
+  text : &str,
+) -> String {
+  let mut chars : std::str::Chars = text . chars ();
+  match chars . next () {
+    Some (first) => first . to_uppercase () . chain (chars) . collect (),
+    None => String::new (), }}
+
 impl std::fmt::Display for LinkParseError {
   fn fmt (
     &self,
@@ -383,6 +531,8 @@ impl std::fmt::Display for BufferValidationError {
         skgrepos_then, skgrepos_now } =>
         write!(f, "{}", rendered_under_another_skgrepo_restriction_text (
           skgrepos_then, skgrepos_now )),
+      BufferValidationError::MirroredContentEdit (edit) =>
+        write!(f, "{}", edit . text ()),
       BufferValidationError::Other (msg) =>
         write!(f, "{}", msg), }} }
 
@@ -430,7 +580,9 @@ impl BufferValidationError {
         | BufferValidationError::FlagEditOnUnknownNode (_)
         | BufferValidationError::RenderedUnderAnotherSkgrepoRestriction { .. }
         | BufferValidationError::Other (_) =>
-        Vec::new (), }}
+        Vec::new (),
+      BufferValidationError::MirroredContentEdit (edit) =>
+        edit . headline () . into_iter () . collect (), }}
 }
 
 /// The refusal of a save of a view rendered under another skgrepo
@@ -629,6 +781,8 @@ fn buffer_validation_error_text (
       skgrepos_then, skgrepos_now } => {
       format!("{}\n", rendered_under_another_skgrepo_restriction_text (
         skgrepos_then, skgrepos_now )) },
+    BufferValidationError::MirroredContentEdit (edit) => {
+      format!("{}\n", edit . text ()) },
     BufferValidationError::Other (msg) => {
       format!("{}\n", msg) }, }}
 

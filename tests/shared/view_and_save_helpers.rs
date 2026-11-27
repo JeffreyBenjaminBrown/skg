@@ -13,7 +13,9 @@ use skg::dbs::node_lookup::graphnode_by_gnid;
 use skg::metadata_canon::without_viewnode_ids;
 use skg::serve::ViewsState;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
-use skg::test_utils::{save_ignoring_streamed_messages, empty_views_state, graph_handle_from_config, single_root_view_text};
+use skg::test_utils::{
+  save_ignoring_streamed_messages, save_with_baseline_ignoring_streamed_messages,
+  empty_views_state, graph_handle_from_config, single_root_view_text};
 use skg::types::errors::SaveError;
 use skg::types::config::SkgConfig;
 use skg::types::misc::{ID, TantivyIndex, members_of};
@@ -68,6 +70,48 @@ pub async fn is_a_fixpoint (
   let saved : String = save_cleanly (view, root, config, tantivy) . await ?;
   assert_eq! ( skg_files (config) ?, before, "an unchanged save writes nothing" );
   assert_eq! ( saved, view, "and draws the view again as it was" );
+  Ok (( )) }
+
+/// Save 'buf' as a view of 'root' as a client saves it, carrying
+/// 'baseline', the text the server drew for it, the forks approved.
+pub async fn save_with_baseline (
+  buf      : &str,
+  baseline : &str,
+  root     : &str,
+  config   : &SkgConfig,
+  tantivy  : &mut TantivyIndex,
+) -> Result<SaveResponse, Box<dyn Error>> {
+  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  let mut views_state : ViewsState = empty_views_state ();
+  save_with_baseline_ignoring_streamed_messages (
+    buf, baseline, config, tantivy, &graph,
+    &Ok ( ViewforestId::ContentView ( format! ("view of {}", root) )),
+    &mut views_state, true, false ) . await }
+
+/// As 'save_cleanly', 'buf' carrying 'baseline'.
+pub async fn save_cleanly_with_baseline (
+  buf      : &str,
+  baseline : &str,
+  root     : &str,
+  config   : &SkgConfig,
+  tantivy  : &mut TantivyIndex,
+) -> Result<String, Box<dyn Error>> {
+  let response : SaveResponse = save_with_baseline (buf, baseline, root, config, tantivy) . await ?;
+  assert! ( response . errors . is_empty (), "save errors: {:?}", response . errors );
+  Ok ( without_viewnode_ids (&response . saved_view) ) }
+
+/// As 'is_a_fixpoint', 'view' saved as a client saves a view the
+/// server drew, carrying 'view' as its baseline.
+pub async fn is_a_fixpoint_with_its_baseline (
+  view    : &str,
+  root    : &str,
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let saved : String = save_cleanly_with_baseline (view, view, root, config, tantivy) . await ?;
+  assert_eq! ( skg_files (config) ?, before, "an unchanged save writes nothing" );
+  assert_eq! ( saved, without_viewnode_ids (view), "and draws the view again as it was" );
   Ok (( )) }
 
 /// What the save of 'buf' says, which must refuse it.

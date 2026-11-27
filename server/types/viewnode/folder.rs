@@ -160,8 +160,10 @@ impl Folder {
   /// ('parent_reads_claims'), its label carrying no ☮: the folders
   /// whose membership the save reads, so that a member typed or
   /// removed there edits the graph, and the mirrored-content folder and
-  /// its hidden subfolder, whose membership no save reads (the save
-  /// visits each as a write-protected folder). Every other
+  /// its hidden subfolder, whose membership no save reads: the save
+  /// visits each as a write-protected folder, and refuses every change
+  /// in them but a member moved directly under the folder's viewparent
+  /// ('errors_for_mirrored_content_edits'). Every other
   /// folder is write-protected: its members are edited from the other
   /// side of the relationship, or derived. (In the forks folder only a
   /// claiming member is the note's record: a forker-only member, which

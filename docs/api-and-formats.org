@@ -562,6 +562,33 @@ So far there are these endpoints:
     rerenders only its own views, this is what protects a buffer from
     another connection's save (another client, or 'tools/skg-for-ai'),
     and from files reloaded after another writer changed them.
+  - A buffer holding a =mirroredContentFolder= is judged against its
+    baseline ('docs/forks.org', "Mirrored content, in one folder";
+    'errors_for_mirrored_content_edits' in
+    'server/from_text/mirrored_content_edits.rs'). The save reads
+    nothing from that folder, nor from the =hiddenMirroredContentFolder=
+    in it, and accepts one change there: a member moved directly under
+    the editable occurrence of the folder's note, claiming, which that
+    note's content then reads. Every other change there refuses the
+    save, before anything is asked or written, a preview's answer
+    included: one =** Error N= per headline, naming it as a
+    subheadline (a node that left the folder, by its title alone), in
+    one of these texts, each followed by what is allowed:
+    "'Y' left the mirrored-content folder of 'X'. The save does not
+    read deletions there yet."; "'H' was not drawn in the
+    mirrored-content folder of 'X'." (or "in the folder of mirrored
+    content 'X' hides"; a headline typed there, or standing deeper
+    than drawn); "'Y' in the mirrored-content folder of 'X' was
+    changed; edits there are not saved."; "'Y' came from the
+    mirrored-content folder of 'X' and now stands under 'Z'."; "A
+    mirrored-content folder under 'P' that this view did not draw
+    there"; "The folder of mirrored content 'X' hides is drawn again
+    at every save; it cannot be dismissed apart from the
+    mirrored-content folder." The fold and focus atoms, the viewnode
+    IDs, the view facts and the view requests but =fork= are no
+    change. So a buffer holding either folder needs the baseline the
+    server drew it with: with an empty one, its folder is refused as
+    one the view did not draw there.
   - A save of a view the connection holds is refused, before the
     stale-buffer check and before anything is written, when the view
     was last drawn under a skgrepo restriction showing another set of
@@ -1868,7 +1895,9 @@ folder of the mirrored content the note hides ('docs/glossary.org',
 puts either elsewhere, or two of one kind in one place, is refused.
 Each member claims as the graph says: the refresh redraws one written
 claiming nothing claiming, where the folder lists it, and drops it
-where the folder does not. No save reads their membership. Beside a
+where the folder does not. No save reads their membership, and a save
+refuses every change in them but a member moved directly under the
+note (see "Save buffer"). Beside a
 =mirroredContentFolder= every member of the =forksFolder= is drawn
 write-protected, its content standing in that folder. The server
 draws neither folder unless the buffer holds it.

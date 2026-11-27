@@ -6,14 +6,17 @@
 // and the forks folder beside them. No request draws the folder yet,
 // so each buffer here is written with its atom under x, then
 // refreshed through the content-view path, as a save's rerender
-// refreshes it ('refreshed'); a save of such a buffer reads nothing
-// from either folder, so 'is_a_fixpoint' checks that it writes nothing.
+// refreshes it ('refreshed'). A save of such a buffer reads nothing
+// from either folder; saved unchanged, carrying the view as its
+// baseline as a client's save does ('is_a_fixpoint_with_its_baseline'),
+// it writes nothing. What a save accepts there is
+// 'tests/mirrored_content_saves.rs''s.
 //
 // The fixture: skgrepos "main" (owned, most public), "private"
 // (owned), "theirs" and "other" (foreign).
 // - x (main) forks N, contains a, hides w.
 // - N (theirs) contains a and y; y (theirs) has a body and contains yc.
-// - T (other) forks N, contains y, z and w.
+// - T (other) forks N, contains y, z and w; z contains zc (other).
 // - U (theirs) forks T, contains z, v, y2 and F.
 // - y2 (other) forks y. F (other) follows its title, forking G
 //   (private).
@@ -30,7 +33,7 @@ use std::collections::BTreeMap;
 use std::error::Error;
 
 use crate::view_and_save_helpers::{
-  children_of, content_of, depth, is_a_fixpoint, line_containing, line_of,
+  children_of, content_of, depth, is_a_fixpoint_with_its_baseline, line_containing, line_of,
   refusal_of, skg_files, under, view_of};
 use skg::dbs::in_rust_graph::InRustGraph;
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
@@ -45,14 +48,14 @@ use skg::types::config::SkgConfig;
 use skg::types::misc::{SkgrepoName, TantivyIndex};
 use skg::types::views_state::{Perspective, ViewnodeIdRecord};
 
-const FIXTURES : &str = "tests/mirrored_content_folder/fixtures";
-const FORKS_MEET_FIXTURES : &str = "tests/forkers_drawn_editable/fixtures";
+pub const FIXTURES : &str = "tests/mirrored_content_folder/fixtures";
+pub const FORKS_MEET_FIXTURES : &str = "tests/forkers_drawn_editable/fixtures";
 
-const MIRRORED : &str = "(skg mirroredContentFolder)";
-const HIDDEN_MIRRORED : &str = "(skg hiddenMirroredContentFolder)";
+pub const MIRRORED : &str = "(skg mirroredContentFolder)";
+pub const HIDDEN_MIRRORED : &str = "(skg hiddenMirroredContentFolder)";
 
 /// x, its forks folder bare, and the mirrored-content folder after it.
-const X_WITH_THE_FOLDER : &str = "\
+pub const X_WITH_THE_FOLDER : &str = "\
 * (skg node (gnid x) (skgRepos (nodeRepo main))) x
 ** (skg forksFolder)
 ** (skg mirroredContentFolder)
@@ -99,7 +102,7 @@ fn all_tests
 /// 'buffer', parsed over the fixture's graph, refreshed through the
 /// content-view path under 'restriction' and 'perspective', rendered
 /// without viewnode IDs.
-fn refreshed_from (
+pub fn refreshed_from (
   config      : &SkgConfig,
   buffer      : &str,
   restriction : &SkgrepoRestriction,
@@ -117,7 +120,7 @@ fn refreshed_from (
 
 /// 'buffer' refreshed with no restriction, from its roots' homes;
 /// refreshed again, it is the same.
-fn refreshed (
+pub fn refreshed (
   config : &SkgConfig,
   buffer : &str,
 ) -> Result<String, Box<dyn Error>> {
@@ -129,7 +132,7 @@ fn refreshed (
 
 /// The gnids of the vognodes directly under the first headline that
 /// contains 'folder_atom', in order.
-fn members_of (
+pub fn members_of (
   view        : &str,
   folder_atom : &str,
 ) -> Vec<String> {
@@ -143,14 +146,14 @@ fn members_of (
     . collect () }
 
 /// The gnid a headline shows, if any.
-fn gnid_of (
+pub fn gnid_of (
   line : &str,
 ) -> Option<String> {
   line . split ("(gnid ") . nth (1)
     . map ( |rest| rest . split (')') . next () . unwrap () . to_string () ) }
 
 /// The lines under the first headline that contains 'fragment'.
-fn lines_under<'a> (
+pub fn lines_under<'a> (
   view     : &'a str,
   fragment : &str,
 ) -> Vec<&'a str> {
@@ -163,7 +166,7 @@ fn lines_under<'a> (
 
 /// The line showing 'gnid' directly in the folder whose atom is
 /// 'folder_atom'.
-fn member_line<'a> (
+pub fn member_line<'a> (
   view        : &'a str,
   folder_atom : &str,
   gnid        : &str,
@@ -179,7 +182,7 @@ fn member_line<'a> (
 
 /// 'view' with 'request' among the view requests of the first line
 /// showing 'gnid'.
-fn with_view_request (
+pub fn with_view_request (
   view    : &str,
   gnid    : &str,
   request : &str,
@@ -243,7 +246,7 @@ async fn the_folder_lists_the_mirrored_content_once_each (
             "w is drawn folded, born of x hiding it:\n{}", view );
   assert! ( ! view . contains ("hiddenOutsideOfForkPartnersFolder"),
             "a hide some mirror contains stands in no hidden-outside folder:\n{}", view );
-  is_a_fixpoint (&view, "x", config, tantivy) . await ?;
+  is_a_fixpoint_with_its_baseline (&view, "x", config, tantivy) . await ?;
   Ok (( )) }
 
 /// Beside the folder, x's forks folder lists N, x2, T and U, each
@@ -306,7 +309,7 @@ async fn a_member_made_editable_takes_its_content_from_the_folder (
   assert_eq! ( members_of (&t_protected, MIRRORED), vec! ["y", "z", "y2", "F"],
                "{}", t_protected );
   assert_eq! ( members_of (&t_protected, HIDDEN_MIRRORED), vec! ["w"], "{}", t_protected );
-  is_a_fixpoint (&t_protected, "x", config, tantivy) . await ?;
+  is_a_fixpoint_with_its_baseline (&t_protected, "x", config, tantivy) . await ?;
   Ok (( )) }
 
 /// A buffer that put the hidden subfolder first in the folder is
@@ -443,7 +446,7 @@ async fn the_folder_stays_empty_and_the_hidden_subfolder_goes (
             "the folder stays, empty, last:\n{}", view );
   assert! ( ! view . contains ("hiddenMirroredContentFolder"),
             "the empty hidden subfolder goes:\n{}", view );
-  is_a_fixpoint (&view, "G", config, tantivy) . await ?;
+  is_a_fixpoint_with_its_baseline (&view, "G", config, tantivy) . await ?;
   Ok (( )) }
 
 /// Switched to the perspective of 'other', the root x stands as T, its
@@ -522,5 +525,5 @@ async fn owned_mirrors_show_their_content_in_the_folder (
   assert_eq! ( members_of (&view, "(skg forksFolder)"), vec! ["N", "K", "T", "FF"], "{}", view );
   assert_eq! ( members_of (&view, MIRRORED), vec! ["X4", "k1", "Y", "Z", "f1"], "{}", view );
   assert! ( ! view . contains ("hiddenMirroredContentFolder"), "{}", view );
-  is_a_fixpoint (&view, "R", config, tantivy) . await ?;
+  is_a_fixpoint_with_its_baseline (&view, "R", config, tantivy) . await ?;
   Ok (( )) }

@@ -534,6 +534,34 @@ pub async fn save_ignoring_streamed_messages (
     &mut stream, org_buffer_text, config, tantivy_index, graph,
     viewforest_id_from_request_result, views_state ) . await }
 
+/// Save 'org_buffer_text' as a client saves a view the server drew:
+/// carrying 'baseline', the text the server last drew for it, with no
+/// skgrepo restriction, the forks approved iff 'approved_forks', and
+/// as a preview iff 'preview'. The response; the messages the save
+/// streams before it (collateral views, the lock's release) are
+/// ignored.
+pub async fn save_with_baseline_ignoring_streamed_messages (
+  org_buffer_text                   : &str,
+  baseline                          : &str,
+  config                            : &SkgConfig,
+  tantivy_index                     : &TantivyIndex,
+  graph                             : &InRustGraphHandle,
+  viewforest_id_from_request_result : &Result<ViewforestId, String>,
+  views_state                       : &mut ViewsState,
+  approved_forks                    : bool,
+  preview                           : bool,
+) -> Result<SaveResponse, Box<dyn Error>> {
+  let (mut stream, _read_end) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  let mut env : SkgEnv =
+    skg_env_from_parts (config, tantivy_index, graph);
+  update_from_and_rerender_buffer_with_approvals_or_preview (
+    &mut stream, org_buffer_text, baseline, &mut env,
+    viewforest_id_from_request_result, views_state,
+    &SkgrepoRestriction::unrestricted (config),
+    &SaveApprovals { approved_forks, .. SaveApprovals::default () },
+    &[], None, Perspective::RootHomes, preview ) . await }
+
 /// 'update_from_and_rerender_buffer_test' over a stream pair of its
 /// own, returning the response and every message the save streamed
 /// before it (collateral views, the lock's release), in order.

@@ -126,8 +126,9 @@ fn visit (
       visit_aliasFolder (node_ref, context, collected, owned),
     // The two arms below, with the alias folder's above, are the
     // editable folders ('Folder::is_editable') whose membership the
-    // save reads. The catch-all folder arm after them covers the
-    // write-protected ones.
+    // save reads. The arm after them covers the two editable folders
+    // whose membership it does not read, and the catch-all folder arm
+    // the write-protected ones.
     ViewnodeKind::Folder (Folder::Forks) =>
       visit_forks_folder (node_ref, context, collected, owned),
     ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners) =>
@@ -135,7 +136,10 @@ fn visit (
     ViewnodeKind::Folder (Folder::MirroredContent | Folder::HiddenMirroredContent) =>
       // Editable folders whose membership the save does not read:
       // each emits nothing, and a vognode found inside one is a
-      // self-writer, as in a write-protected folder.
+      // self-writer, as in a write-protected folder. Every change in
+      // them was refused before extraction, but a member moved
+      // directly under the folder's viewparent, which that note's
+      // content reads ('errors_for_mirrored_content_edits').
       recurse_with_uniform_context (
         node_ref, &LocalContext::UnderWriteProtectedFolder, collected, owned),
     ViewnodeKind::Folder (Folder::ID)

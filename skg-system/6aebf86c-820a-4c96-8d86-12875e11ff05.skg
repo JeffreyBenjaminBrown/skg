@@ -1,0 +1,72 @@
+title: Mirrored content, in one folder
+pid: 6aebf86c-820a-4c96-8d86-12875e11ff05
+body: |2-
+  What your note's mirrors show, taken together, can stand in one
+  folder under the note, after its forks folder: the /mirrored-content
+  folder/, "Its mirrors contain these, which you have not integrated."
+  ('docs/glossary.org', "mirrored content"). It lists every node the
+  members of the forks folder show (see "What you keep elsewhere"),
+  each once: mirror by mirror in the forks folder's order, each
+  mirror's content in its own order, each node at its first place, its
+  home herald (⌂) naming its author where that is not your note's. Last
+  in it, when your note hides some of them, stands the folder of the
+  mirrored content your note hides, "b hides these, which its mirrors
+  contain." Beside it the forks folder lists the mirrors bare:
+  write-protected, with their counts and no content. The server draws
+  the folder only where a buffer holds it.
+
+  Say your note x forks N, a teammate's note containing a, which x
+  contains too, and y; another teammate's T forks N and contains y, z
+  and w, which x hides; and a third note U forks T and contains z, y2
+  and F. Then x's view, with the folder, reads:
+  #+begin_example
+  x
+    Its mirrors are these.
+      N
+      T
+      U
+    Its mirrors contain these, which you have not integrated.
+      y   ⌂:theirs
+      z   ⌂:other
+      y2  ⌂:other
+      F   ⌂:other
+      b hides these, which its mirrors contain.
+        w
+    a
+  #+end_example
+  Each member is drawn write-protected. =C-c s e= on one draws it
+  editable, its body and content under it; =C-c i c C-c s e= on the
+  folder's headline marks every member, and one save makes them all
+  editable.
+
+  A save reads nothing from either folder but one gesture: a member
+  moved directly under your note, claiming (cut and pasted, copied, or
+  outdented when nothing follows it in the folder), is integrated: your note contains
+  it, as it contains any child you place there. A write-protected member
+  stays so, its own text as it was; an editable one carries what stands
+  under it, which writes nothing unless you edit it. Under a note you do
+  not own, that is an edit of its content, which forks it, as any such
+  edit does. To integrate a member elsewhere, move it under your note,
+  save, and move it on.
+
+  Every other change in the two folders is refused, before anything is
+  written, each refused headline named, with what is allowed:
+  deleting or detaching a member, typing a headline there, editing a
+  member or what stands under it, moving one anywhere but directly
+  under your note (under a child of it, into the forks folder, into the
+  folder of what your note hides), demoting one under another,
+  outdenting one so that those after it fall under it, deleting a
+  folder's headline alone so that its members fall into the headline
+  above, and any change to the folder of what your note hides. To hide
+  a member, do as before: =C-c s e= on the mirror holding it, in the
+  forks folder, and delete it there. Deleting the folder's headline
+  with everything under it dismisses the folder, and writes nothing.
+  Reordering the members, folding them, and view requests on them
+  (=C-c s e=, =C-c s w=, =C-c l c=) write nothing and pass; the refresh
+  puts the members back in their order.
+
+  The save judges this against the view's baseline, the text the
+  server last drew, which every client sends with a save. A buffer that
+  holds either folder and comes with an empty baseline, or holds one
+  where the view did not draw it (pasted under another note, say), is
+  refused.

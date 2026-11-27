@@ -15,6 +15,8 @@
 //! - 'validate': the foreign write policy and the cross-plan checks.
 //! - 'fork': turning an edit of a foreign node into a fork.
 //! - 'write_protected_edits': edits on write-protected occurrences.
+//! - 'mirrored_content_edits': the one change a save accepts in the
+//!   mirrored-content folder, and the refusal of every other.
 //! - 'save_staleness': what the saved buffer's baseline shows, and the
 //!   graphnodes the graph changed under the buffer.
 //! - 'strandeds': what moving a node between skgrepos strands.
@@ -26,6 +28,7 @@ pub mod buffer_to_viewnodes;
 pub mod file_what_is_written_in;
 pub mod fork;
 pub mod hide_report;
+pub mod mirrored_content_edits;
 pub mod write_protected_edits;
 pub mod local_fieldintent_collection;
 pub mod save_staleness;
@@ -268,8 +271,9 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
         warnings )) }
 
 /// The first stages of save preparation: parse the raw buffer, then
-/// refuse it if its structure, or an edit of a write-protected
-/// occurrence, makes saving impossible. Returns the parsed viewforest,
+/// refuse it if its structure, an edit of a write-protected
+/// occurrence, or a change in a mirrored-content folder that the save
+/// does not read makes saving impossible. Returns the parsed viewforest,
 /// the parse's nonfatal warnings, and what the parse supplied.
 fn parse_and_validate_buffer (
   buffer_text         : &str,
@@ -307,6 +311,16 @@ fn parse_and_validate_buffer (
   { let errors : Vec<BufferValidationError> =
       write_protected_edits::errors_for_writeProtected_occurrences (
         &viewforest, graph, skgrepo_restriction, &baseline . occurrences );
+    if ! errors . is_empty () {
+      return Err ( SaveError::BufferValidationErrors {
+        errors,
+        warnings : parsing_warnings, } ); }}
+  { // Nothing is read from the mirrored-content folders: one gesture
+    // leaves them, and every other change there is refused, judged
+    // against the baseline.
+    let errors : Vec<BufferValidationError> =
+      mirrored_content_edits::errors_for_mirrored_content_edits (
+        &viewforest, graph, skgrepo_restriction, &baseline . mirrored_content );
     if ! errors . is_empty () {
       return Err ( SaveError::BufferValidationErrors {
         errors,

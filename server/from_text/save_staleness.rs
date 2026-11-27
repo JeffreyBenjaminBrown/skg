@@ -51,6 +51,8 @@ use crate::followed_text::{body_as_a_view_reads_it_back, title_of_note_under};
 use crate::from_text::buffer_to_viewnodes::add_missing_info::{
   IdResolution, WhatTheParseSupplied};
 use crate::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
+use crate::from_text::mirrored_content_edits::{
+  MirroredContentFolders, mirrored_content_folders_in};
 use crate::from_text::local_fieldintent_collection::{
   NonmergeSavePlan, extract_nonmergeSavePlan_locally_in_graph};
 use crate::from_text::validate::{buffernode_differs_from_disknode, flatten_ms};
@@ -109,6 +111,13 @@ pub struct WhatTheBaselineShows {
   /// so a graphnode the baseline shows only write-protected is among
   /// these alone.
   pub occurrences : BTreeMap<ID, Vec<OccurrenceInTheBaseline>>,
+  /// Its mirrored-content folders, each with its subtree as parsed and
+  /// the hidden subfolder within it, and where it shows each node that
+  /// stands directly in one of them, for the check that refuses every
+  /// change there but one ('errors_for_mirrored_content_edits').
+  /// Gathered from the parsed baseline only; its extraction reads
+  /// nothing of them.
+  pub mirrored_content : MirroredContentFolders,
 }
 
 /// An occurrence as the baseline shows it: its title and home
@@ -155,6 +164,8 @@ fn what_the_baseline_shows_else_why_not (
                  . collect::<Vec<String>> () . join ("; ") ); }
   let occurrences : BTreeMap<ID, Vec<OccurrenceInTheBaseline>> =
     occurrences_in_the_baseline (graph, &viewforest);
+  let mirrored_content : MirroredContentFolders =
+    mirrored_content_folders_in (graph, &viewforest);
   let (nonmerge_plan, _nodeMerge_pairs) : (NonmergeSavePlan, Vec<(ID, ID)>) =
     // The baseline settles its followed fields against itself: each
     // drawn text is its own D, so it stays followed.
@@ -179,7 +190,7 @@ fn what_the_baseline_shows_else_why_not (
       Some (as_read_back) => buffernode_differs_from_disknode (node, &as_read_back),
       None => true, } )
     . collect ();
-  Ok ( WhatTheBaselineShows { writes, occurrences } ) }
+  Ok ( WhatTheBaselineShows { writes, occurrences, mirrored_content } ) }
 
 /// Every occurrence in 'viewforest', as 'OccurrenceInTheBaseline'
 /// keeps it, by its graphnode's pid.
