@@ -18,7 +18,7 @@
 -- elisp/skg-link-annotations.el.
 
 local client = require('skg.client')
-require('skg.heralds') -- defines the SkgHerald* highlight groups used here
+local heralds = require('skg.heralds') -- defines the SkgHerald* groups used here
 local payload = require('skg.payload')
 local sexpr = require('skg.sexpr.parse')
 local shared = require('skg.shared')
@@ -32,9 +32,15 @@ M.requests = {}
 M.epoch = 0
 M.next_request = 0
 
-vim.api.nvim_set_hl(0, 'SkgBrokenLink',
-  { fg = shared.herald_styles.styles.ugly.foreground, underline = true,
-    default = true })
+---Define the highlight group of a broken link's label.
+function M.define_highlight_groups ()
+  vim.api.nvim_set_hl(0, 'SkgBrokenLink',
+    { fg = shared.herald_styles.styles.ugly.foreground, underline = true,
+      default = true })
+end
+M.define_highlight_groups()
+heralds.define_again_after_colorscheme(
+  'skg_link_annotations_highlights', M.define_highlight_groups)
 
 local function valid (buf)
   return vim.api.nvim_buf_is_valid(buf)

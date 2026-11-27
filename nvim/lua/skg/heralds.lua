@@ -98,6 +98,18 @@ function M.define_highlight_groups ()
 end
 M.define_highlight_groups()
 
+---Call DEFINE, which defines highlight groups, again after each
+---':colorscheme', which clears every group, so that skg's colours
+---survive a colorscheme, as Emacs's faces survive 'load-theme'. NAME
+---names the autocmd's group, which loading the module again replaces.
+---@param name string
+---@param define fun()
+function M.define_again_after_colorscheme (name, define)
+  vim.api.nvim_create_autocmd('ColorScheme', {
+    group = vim.api.nvim_create_augroup(name, { clear = true }),
+    callback = define })
+end
+
 -- ── view faces ──────────────────────────────────────────────────────
 -- Skg dictates every face in a view: the view_faces of
 -- shared/herald-styles.json (which the Emacs client reads too) define
@@ -128,6 +140,11 @@ function M.define_view_face_groups ()
   end
 end
 M.define_view_face_groups()
+
+M.define_again_after_colorscheme('skg_heralds_highlights', function ()
+  M.define_highlight_groups()
+  M.define_view_face_groups()
+end)
 
 ---The 'winhighlight' value for a view window.
 M.view_winhighlight = (function ()

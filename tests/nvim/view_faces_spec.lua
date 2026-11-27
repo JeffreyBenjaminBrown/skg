@@ -106,4 +106,16 @@ describe('the view faces', function ()
     for _, mode in ipairs({ 'n', 'v', 'i', 'c' }) do
       assert.is_truthy(vim.wo.concealcursor:find(mode, 1, true)) end
   end)
+
+  it('survive a colorscheme, as Emacs\'s faces survive load-theme',
+     function ()
+    require('skg.link_annotations')
+    require('skg.readable_ids')
+    vim.cmd('colorscheme default')
+    for _, group in ipairs({ 'SkgHeraldCrucial', 'SkgViewDefault',
+                             'SkgViewHeadlineLevel1', 'SkgBrokenLink',
+                             'SkgTitle' }) do
+      assert.is_not_nil(vim.api.nvim_get_hl(0, { name = group }).fg, group)
+    end
+  end)
 end)

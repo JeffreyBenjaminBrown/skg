@@ -28,8 +28,14 @@ M.namespace = vim.api.nvim_create_namespace('skg-readable-ids')
 ---again never doubles one and leaves the concealed tails alone.
 M.title_namespace = vim.api.nvim_create_namespace('skg-readable-ids-titles')
 
-vim.api.nvim_set_hl(0, 'SkgTitle',
-                    { fg = '#6495ed', default = true }) -- cornflower
+---Define the highlight group of the titles and the ellipses.
+function M.define_highlight_groups ()
+  vim.api.nvim_set_hl(0, 'SkgTitle',
+                      { fg = '#6495ed', default = true }) -- cornflower
+end
+M.define_highlight_groups()
+require('skg.heralds').define_again_after_colorscheme(
+  'skg_readable_ids_highlights', M.define_highlight_groups)
 
 ---FIFO queue of pending titles-by-ids requests, each {generation,
 ---buf, gnids}, the gnids it asked for. The server responds on the one connection in request order,
