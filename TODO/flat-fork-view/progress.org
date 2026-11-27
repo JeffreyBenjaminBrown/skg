@@ -351,3 +351,19 @@ Nothing of slice 2.
   T1 needs.
 - "Emacs sends the narrowed text when the view is narrowed": no longer
   so on main.
+** Orchestrator's notes after slice 2
+Slice 2 landed as 26b7d45dd on main (after d4b145ce2, a sweep of small
+review findings in the linkstack and the search). Nothing a user sees
+has changed: no client can ask for the folder yet. Slice 3's builder
+takes from the entry above: every save of a buffer that holds the
+folder carries its baseline ('save_with_baseline',
+'is_a_fixpoint_with_its_baseline'); a served view writes
+'(skg (vnid ..) mirroredContentFolder)', so the folder is found by
+'" mirroredContentFolder)"'; the request on a write-protected
+occurrence needs nothing more from the save.
+One thing slice 2's builder saw and did not check goes to slice 3: a
+contrived buffer with x twice as a root was drawn with two forks
+folders and two mirrored-content folders under one x. Slice 3 is to
+find out whether that predates this plan (the forks folder alone),
+whether a save of it is refused, and to mend it if the request can
+produce it, or record it as a pitfall if it cannot.
