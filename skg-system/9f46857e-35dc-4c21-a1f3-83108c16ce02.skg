@@ -10,7 +10,7 @@ body: |2-
   (see "what a save does to other views" below).
   You may edit several views at once, but Neovim asks when an edit
   first dirties a view while another view already has unsaved edits;
-  choosing Cancel restores the view's last clean text. On save, Skg checks the other dirty
+  answering No restores the view's last clean text. On save, Skg checks the other dirty
   views' last clean text and current text against every graph identity the
   prepared save can affect, except through a link: a node that only links
   to a saved node, or that a saved node only links to, does not count, since
@@ -73,7 +73,7 @@ body: |2-
   changes it did not show, as <localleader>ru would extend it.
   When something could not be reloaded (a file it could not read,
   say), the whole notice goes instead to the server-warnings buffer
-  (=skg://messages/server-warnings=), under "Repo changes", which is
+  (=skg://SKG Server Warnings=), under "Repo changes", which is
   shown. A view with unsaved edits keeps them, and its save
   is refused if you edited a changed node in it. No rebuild is needed after
   a 'git pull'. A changed config still needs one (':SkgRebuildSessionLifetimeStores').

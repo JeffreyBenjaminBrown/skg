@@ -21,7 +21,7 @@ saving one open view can change another
 (see "what a save does to other views" below).
 You may edit several views at once, but Neovim asks when an edit
 first dirties a view while another view already has unsaved edits;
-choosing Cancel restores the view's last clean text. On save, Skg checks the other dirty
+answering No restores the view's last clean text. On save, Skg checks the other dirty
 views' last clean text and current text against every graph identity the
 prepared save can affect, except through a link: a node that only links
 to a saved node, or that a saved node only links to, does not count, since
@@ -84,7 +84,7 @@ A buffer of the diff view so rerendered is also extended to the
 changes it did not show, as <localleader>ru would extend it.
 When something could not be reloaded (a file it could not read,
 say), the whole notice goes instead to the server-warnings buffer
-(=skg://messages/server-warnings=), under "Repo changes", which is
+(=skg://SKG Server Warnings=), under "Repo changes", which is
 shown. A view with unsaved edits keeps them, and its save
 is refused if you edited a changed node in it. No rebuild is needed after
 a 'git pull'. A changed config still needs one (':SkgRebuildSessionLifetimeStores').
@@ -1741,8 +1741,9 @@ unless the buffer variable 'skg_fork_dedup_overlay' is false. The
 buffer always holds the real text, and a save sends it.
 *** <localleader>vw : :SkgViewWithoutMetadata
 If a Visual-mode selection is active (or was just left, via the
-='<,'>= marks), opens a new org buffer containing that region,
-but with the '(skg ...)' metadata stripped from every headline.
+='<,'>= marks), opens a new org buffer, 'skg://skg-without-metadata',
+containing exactly that selection, as Emacs copies the region, but
+with the '(skg ...)' metadata stripped from every headline.
 Otherwise it does nothing.
 This is useful for copying a read-only projection of some data
 into another application.
@@ -1750,8 +1751,10 @@ into another application.
 As C-c v ? does in Emacs: says in plain sentences what the headline
 at point is, when it is a folder, then what each herald it shows
 means, the most informative first, with its own numbers and letters
-read out. Two screen lines or fewer show as a message, more in a
-scratch window below, which q closes. It changes nothing.
+read out. Two screen lines or fewer show as a message, more in the
+buffer 'skg://skg describe', a sentence to a paragraph, shown as Emacs
+shows a help window, without taking the cursor; q there closes it. It
+changes nothing.
 ** <localleader>ic, <localleader>is : run a command at each child or sibling
 *** <localleader>ic : :SkgIterateOverChildren
 <localleader>ic, then another '<localleader>' key of a view, runs that
@@ -2139,8 +2142,9 @@ Rewrites exactly the .skg files whose bodies change;
 the derived caches are refreshed to match.
 Open views stay valid: their saves are not refused for it.
 *** :SkgCloseAllSkgBuffers
-Kills every skg view buffer (each triggers a close-view notice to
-the server first).
+Kills every skg view buffer, the fork confirmation included (each
+triggers a close-view notice to the server first). No window closes:
+each window that showed one shows another buffer.
 *** :SkgReload
 Unloads the skg Lua modules and loads every one again from disk,
 so a module that fails to load fails the reload at once.

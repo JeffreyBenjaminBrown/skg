@@ -4,5 +4,7 @@ body: |2-
   As C-c v ? does in Emacs: says in plain sentences what the headline
   at point is, when it is a folder, then what each herald it shows
   means, the most informative first, with its own numbers and letters
-  read out. Two screen lines or fewer show as a message, more in a
-  scratch window below, which q closes. It changes nothing.
+  read out. Two screen lines or fewer show as a message, more in the
+  buffer 'skg://skg describe', a sentence to a paragraph, shown as Emacs
+  shows a help window, without taking the cursor; q there closes it. It
+  changes nothing.

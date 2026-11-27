@@ -1,6 +1,12 @@
 title: Small semantic notes
 pid: 706de6b3-3e9a-412e-b397-3f401eeac87f
 body: |2-
+  - Editing a view while another holds unsaved edits: Emacs refuses
+    the edit before it happens ("Edit paused: another skg buffer has
+    unsaved edits"), asks, and replays it on yes. Neovim has no hook
+    that can refuse an edit, so it asks the same question right after
+    the edit, and on no restores the view's clean text ("Edit
+    cancelled").
   - The Lua sexp printer renders the empty list as '()' where elisp
     prints 'nil'; the server's parser accepts both, and the reader maps
     both to the same value.

@@ -28,5 +28,5 @@ body: |2-
       ('skg-tcp-connect-to-rust', 'client.connect'). A non-empty answer
       is appended to a buffer, keeping what it holds, under a level-1
       headline "Startup warnings", each warning a level-2 headline:
-      =*SKG Server Warnings*= in Emacs, =skg://messages/server-warnings=
+      =*SKG Server Warnings*= in Emacs, =skg://SKG Server Warnings=
       in Neovim. An empty answer opens nothing.

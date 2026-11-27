@@ -7,7 +7,7 @@ body: |2-
   spelling such as =max_role_tree_depth= for =max_roleTree_depth=) does
   not stop it: the script prints a warning naming the key, and once the
   client connects, it shows the same warnings in a buffer
-  (=*SKG Server Warnings*= in Emacs, =skg://messages/server-warnings=
+  (=*SKG Server Warnings*= in Emacs, =skg://SKG Server Warnings=
   in Neovim).
 
   It takes the config's path and two options, both off by default:

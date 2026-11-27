@@ -2545,7 +2545,7 @@ returns warnings beside the config, 'main' records them once on the
 runtime ('record_startup_warnings' in 'server/types/env.rs'), the
 server serves them on request ("server warnings"), and each client
 appends them on connect to its warnings buffer ('*SKG Server
-Warnings*' in Emacs, 'skg://messages/server-warnings' in Neovim),
+Warnings*' in Emacs, 'skg://SKG Server Warnings' in Neovim),
 under a headline "Startup warnings", erasing nothing the buffer
 holds.
 *** hot reload
