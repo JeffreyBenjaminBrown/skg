@@ -1,0 +1,9 @@
+skg server: 47717 code lines, 400217 tokens, 8.39 tokens per code line
+syn-2.0.119: 41955 code lines, 8.23 tokens per code line
+serde-1.0.229: 11508 code lines, 7.28 tokens per code line
+regex-automata-0.4.18: 25705 code lines, 7.07 tokens per code line
+tokio-1.53.3: 43574 code lines, 7.36 tokens per code line
+tantivy-0.27.0: 51890 code lines, 6.42 tokens per code line
+toml_edit-0.25.17+spec-1.1.0: 7280 code lines, 7.42 tokens per code line
+git2-0.21.0: 15566 code lines, 7.17 tokens per code line
+signatures: 2357 fns, 10048 lines as written, about 7324 lines as rustfmt would lay them; style spends 2724

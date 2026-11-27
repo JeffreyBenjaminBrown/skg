@@ -1,0 +1,86 @@
+total production lines 41853; reached 40172; unreached 1681
+ 40172 (own 0) ROOT (all functionalities)
+   10383 (own 0) functionality: save
+     10383 (own 151) serve::handlers::save_buffer::handle_save_buffer_request [fn, server/serve/handlers/save_buffer.rs:206]
+        9216 (own 248) serve::handlers::save_buffer::update_from_and_rerender_buffer_with_approvals [fn, server/serve/handlers/save_buffer.rs:748]
+          5637 (own 189) from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph [fn, server/from_text.rs:71]
+            2430 (own 72) from_text::local_fieldintent_collection::extract_nonmergeSavePlan_locally_in_graph [fn, server/from_text/local_fieldintent_collection/mod.rs:57]
+               796 (own 9) from_text::local_fieldintent_collection::traverse::collect_instructions_locally [fn, server/from_text/local_fieldintent_collection/traverse.rs:60]
+                 690 (own 59) from_text::local_fieldintent_collection::traverse::visit [fn, server/from_text/local_fieldintent_collection/traverse.rs:69]
+                   631 in 13 smaller subtrees
+                  97 in 12 smaller subtrees
+               657 (own 17) from_text::supplement_from_disk::build_diskSupplemented_nodeInstructions [fn, server/from_text/supplement_from_disk.rs:55]
+                 618 (own 24) from_text::supplement_from_disk::supplement_nodeIntent_from_disk [fn, server/from_text/supplement_from_disk.rs:87]
+                   515 (own 76) from_text::supplement_from_disk::supplement_nodeSaveIntent_from_disk [fn, server/from_text/supplement_from_disk.rs:111]
+                     439 in 8 smaller subtrees
+                    79 in 4 smaller subtrees
+                  22 in 2 smaller subtrees
+               905 in 30 smaller subtrees
+            1708 (own 80) from_text::buffer_to_viewnodes::validate_tree::find_buffer_errors_for_saving_in_graph [fn, server/from_text/buffer_to_viewnodes/validate_tree.rs:23]
+               904 (own 76) from_text::buffer_to_viewnodes::local::validate_local_structure [fn, server/from_text/buffer_to_viewnodes/local.rs:34]
+                 828 in 47 smaller subtrees
+               724 in 38 smaller subtrees
+            1310 in 27 smaller subtrees
+          1448 (own 103) from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest [fn, server/from_text/buffer_to_viewnodes/uninterpreted.rs:52]
+             775 (own 41) from_text::buffer_to_viewnodes::uninterpreted::divide_into_viewNodeLineCols [fn, server/from_text/buffer_to_viewnodes/uninterpreted.rs:189]
+               726 (own 61) from_text::buffer_to_viewnodes::uninterpreted::headline_to_triple [fn, server/from_text/buffer_to_viewnodes/uninterpreted.rs:293]
+                 609 (own 52) serve::parse_metadata_sexp::parse_metadata_to_viewnodemd [fn, server/serve/parse_metadata_sexp.rs:471]
+                   557 in 8 smaller subtrees
+                  56 in 5 smaller subtrees
+                 8 in 1 smaller subtrees
+             570 in 26 smaller subtrees
+          1883 in 93 smaller subtrees
+        1016 in 42 smaller subtrees
+    4996 (own 28) refresh::refresh_viewforest [fn, server/refresh/mod.rs:91]
+      3245 (own 15) refresh::walk_in_level_order [fn, server/refresh/mod.rs:215]
+        3230 (own 28) refresh::visit::visit_parent [fn, server/refresh/visit.rs:66]
+          3202 in 103 smaller subtrees
+      1397 (own 11) refresh::tail::finish [fn, server/refresh/tail.rs:27]
+        1210 (own 19) refresh::tail::set_derived_facts [fn, server/refresh/tail.rs:38]
+           699 (own 28) refresh::viewnodestats::set_viewnodestats_in_viewforest [fn, server/refresh/viewnodestats.rs:54]
+             671 (own 51) refresh::viewnodestats::set_viewnodestats_recursive [fn, server/refresh/viewnodestats.rs:82]
+               620 in 8 smaller subtrees
+           492 in 12 smaller subtrees
+         176 in 17 smaller subtrees
+       326 in 32 smaller subtrees
+    3612 (own 0) functionality: import/export
+      1952 (own 70) serve::handlers::import_md_and_org::handle_import_md_and_org_request [fn, server/serve/handlers/import_md_and_org.rs:21]
+         838 (own 13) import_md_and_org::batch::prepare_import_batch [fn, server/import_md_and_org/batch.rs:43]
+           825 (own 65) import_md_and_org::batch::prepare_import_batch_with [fn, server/import_md_and_org/batch.rs:56]
+             760 in 24 smaller subtrees
+         542 (own 33) import_md_and_org::discover_documents [fn, server/import_md_and_org/mod.rs:12]
+           502 (own 70) import_md_and_org::parse::parse_document [fn, server/import_md_and_org/parse.rs:80]
+             432 in 15 smaller subtrees
+             7 in 1 smaller subtrees
+         502 in 29 smaller subtrees
+       682 (own 24) main::run_import [fn, server/main.rs:311]
+         638 (own 57) import_org_roam::import_org_roam_directory [fn, server/import_org_roam.rs:45]
+           581 in 5 smaller subtrees
+          20 in 1 smaller subtrees
+       978 in 36 smaller subtrees
+    1312 (own 0) functionality: text search
+      1312 (own 152) serve::handlers::text_search::handle_text_search_request [fn, server/serve/handlers/text_search.rs:106]
+        1160 in 59 smaller subtrees
+    1074 (own 0) functionality: startup and serve loop
+       861 (own 142) main::main [fn, server/main.rs:37]
+         719 in 17 smaller subtrees
+       213 in 2 smaller subtrees
+     996 (own 0) functionality: views (draw, refresh, close)
+       577 (own 93) serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with_skgrepo_set [fn, server/serve/handlers/titles_by_gnids.rs:53]
+         484 in 11 smaller subtrees
+       419 in 19 smaller subtrees
+     801 (own 0) functionality: node queries and heralds
+       801 in 7 smaller subtrees
+     728 (own 108) dbs::in_rust_graph::prepared_update::prepare_graph_update [fn, server/dbs/in_rust_graph/prepared_update.rs:198]
+       620 in 13 smaller subtrees
+     661 (own 0) functionality: diff view and git
+       661 in 6 smaller subtrees
+     545 (own 207) heralds::herald_rule_table [fn, server/heralds.rs:393]
+       338 in 22 smaller subtrees
+     528 (own 8) org_to_text::viewforest_to_string [fn, server/org_to_text.rs:61]
+       500 (own 11) org_to_text::render_view_roots_to_string [fn, server/org_to_text.rs:86]
+         489 in 1 smaller subtrees
+        20 in 2 smaller subtrees
+     511 (own 0) functionality: bulk edits, receipts, empty forks
+       511 in 2 smaller subtrees
+   14025 in 1527 smaller subtrees

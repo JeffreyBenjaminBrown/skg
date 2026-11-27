@@ -1,0 +1,65 @@
+module,total,exclusive,shared_2_4,shared_5plus,unreached,exclusive_to
+server/serve/handlers,5396,5180,120,49,47,"views (draw, refresh, close)=960 | save=900 | text search=784 | bulk edits, receipts, empty forks=637 | repos, config, server state=507 | diff view and git=483 | node queries and heralds=482 | import/export=263 | startup and serve loop=164"
+server/refresh,5207,0,0,5202,5,
+server/types,4739,969,1032,2598,140,"save=636 | startup and serve loop=155 | views (draw, refresh, close)=93 | import/export=49 | text search=14 | diff view and git=12 | repo watcher=10"
+server/from_text,4149,3709,379,49,12,save=3709
+server/diff_view,3787,947,440,2373,27,diff view and git=467 | save=461 | startup and serve loop=19
+server/from_text/buffer_to_viewnodes,3182,2961,0,196,25,save=2961
+server/dbs/in_rust_graph,2505,94,561,1726,124,save=80 | node queries and heralds=14
+server/obsidian,2340,2067,218,55,0,import/export=2067
+server/from_text/local_fieldintent_collection,2310,2055,93,135,27,save=2055
+server/telescope,2300,252,724,1324,0,save=162 | text search=65 | import/export=25
+server/import_md_and_org,1993,1843,149,0,1,import/export=1843
+server/git_ops,1588,874,15,699,0,"diff view and git=318 | node queries and heralds=282 | views (draw, refresh, close)=274"
+server/dbs/tantivy,1438,921,178,303,36,text search=921
+server/dbs/filesystem,1369,47,716,532,74,"bulk edits, receipts, empty forks=24 | import/export=23"
+server/herald_descriptions.rs,1019,1001,0,0,18,node queries and heralds=1001
+server/dbs,944,302,372,261,9,"views (draw, refresh, close)=124 | startup and serve loop=117 | save=41 | repos, config, server state=20"
+server/from_text/local_fieldintent_collection/resolve_visibility,884,884,0,0,0,save=884
+server/heralds.rs,879,89,9,781,0,node queries and heralds=77 | startup and serve loop=12
+server/types/tree,847,166,5,330,346,"save=162 | views (draw, refresh, close)=4"
+server/types/nodes,784,26,161,597,0,save=26
+server/serve,735,115,282,338,0,"save=50 | bulk edits, receipts, empty forks=29 | views (draw, refresh, close)=28 | diff view and git=8"
+server/types/viewnode,734,23,10,677,24,save=23
+server/serve/handlers/save_buffer,702,702,0,0,0,save=702
+server/obsidian/export,694,694,0,0,0,import/export=694
+server/export_org,686,686,0,0,0,import/export=686
+server/main.rs,662,577,81,0,4,"startup and serve loop=382 | import/export=135 | attribution subcommands=41 | repos, config, server state=19"
+server/refresh/viewnodestats,620,0,0,620,0,
+server/refresh/goal,612,0,0,612,0,
+server/repo_watch,602,363,135,97,7,repo watcher=363
+server/org_to_text.rs,589,0,0,565,24,
+server/from_text.rs,576,415,22,73,66,save=415
+server/graph_straddle,559,0,0,545,14,
+server/save.rs,552,227,236,0,89,"save=194 | bulk edits, receipts, empty forks=33"
+server/import_org_roam,505,505,0,0,0,import/export=505
+server/rerender_pass.rs,493,261,9,223,0,save=261
+server/serve/handlers/text_search,464,464,0,0,0,text search=464
+server/nodeMerge,457,435,0,0,22,save=435
+server/prominence.rs,436,16,275,145,0,text search=16
+server/followed_text.rs,434,216,10,208,0,save=201 | repo watcher=15
+server/receipt.rs,418,364,0,54,0,"bulk edits, receipts, empty forks=364"
+server/attribution.rs,353,102,100,151,0,attribution subcommands=93 | startup and serve loop=9
+server/serve.rs,350,272,0,78,0,"startup and serve loop=247 | repos, config, server state=25"
+server/export_org.rs,319,229,90,0,0,import/export=229
+server/herald_conformance.rs,302,108,21,0,173,startup and serve loop=100 | node queries and heralds=8
+server/herald_tokens.rs,295,0,0,295,0,
+server/skgrepo_sets.rs,270,52,21,177,20,startup and serve loop=41 | save=11
+server/serve/handlers/save_dependencies,248,248,0,0,0,save=248
+server/import_org_roam.rs,247,247,0,0,0,import/export=247
+server/delete_references_to_absent_node.rs,215,150,38,27,0,"bulk edits, receipts, empty forks=150"
+server/view_text_delta.rs,212,212,0,0,0,save=212
+server/save,203,45,158,0,0,save=45
+server/fork_empty.rs,183,135,0,48,0,"bulk edits, receipts, empty forks=135"
+server/from_text/buffer_to_viewnodes/validate_tree,174,174,0,0,0,save=174
+server/nodeMerge.rs,174,24,90,0,60,save=24
+server/subcommands.rs,171,20,151,0,0,startup and serve loop=20
+server/types/links,149,50,0,99,0,import/export=50
+server/update_buffer.rs,121,75,0,46,0,"views (draw, refresh, close)=75"
+server/view_snapshots.rs,110,8,0,90,12,save=8
+server/lib.rs,97,0,0,97,0,
+server/consts.rs,66,48,4,11,3,text search=39 | startup and serve loop=6 | import/export=3
+server/util.rs,36,0,0,36,0,
+server/body_view_escape.rs,30,8,0,22,0,save=8
+server/sexp_string.rs,26,0,0,26,0,
+server/abandoned,5,0,0,0,5,

@@ -1,0 +1,160 @@
+family,copies,max_copy_code_lines,excess_code_lines,all_copies_code_lines,places
+0,58,48,634,682,server/dbs/in_rust_graph/mirrors.rs:22-36 ; server/dbs/tantivy/search.rs:36-41 ; server/delete_references_to_absent_node.rs:27-36 ; server/delete_references_to_absent_node.rs:42-56 ; server/diff_view/change_leaves.rs:57-75 ; server/diff_view/commit_choice.rs:40-75 ; server/diff_view/named_leaf_set.rs:42-54 ; server/diff_view/processed_requests.rs:89-95 ; server/diff_view/processed_summary.rs:30-47 ; server/diff_view/pruned_change_view.rs:39-44 ; server/fork_empty.rs:34-41 ; server/from_text/buffer_to_viewnodes/viewnode_metadata.rs:30-55 ; server/from_text/buffer_to_viewnodes/viewnode_metadata.rs:62-81 ; server/from_text/buffer_to_viewnodes/viewnode_metadata.rs:112-135 ; server/from_text/local_fieldintent_collection/lower.rs:63-82 ; server/from_text/local_fieldintent_collection/mod.rs:57-77 ; server/from_text/local_fieldintent_collection/types.rs:33-46 ; server/from_text/local_fieldintent_collection/types.rs:97-123 ; server/from_text/local_fieldintent_collection/types.rs:151-166 ; server/from_text/local_fieldintent_collection/types.rs:186-194 ; server/from_text/mirrored_content_edits.rs:88-99 ; server/from_text/save_staleness.rs:120-149 ; server/from_text/save_staleness.rs:157-162 ; server/from_text/strandeds.rs:41-57 ; server/git_ops/stage_and_commit.rs:32-45 ; server/graph_straddle/types.rs:48-77 ; server/graph_straddle/types.rs:145-153 ; server/import_md_and_org/parse.rs:12-68 ; server/obsidian/export.rs:123-140 ; server/obsidian/vault_check.rs:54-62 ; server/receipt.rs:39-66 ; server/serve/handlers/save_buffer.rs:99-127 ; server/serve/handlers/save_buffer/response.rs:40-57 ; server/serve/handlers/text_search.rs:88-96 ; server/serve/handlers/text_search.rs:114-135 ; server/telescope/types.rs:72-87 ; server/telescope/types.rs:100-112 ; server/types/config.rs:140-156 ; server/types/errors.rs:23-28 ; server/types/errors.rs:242-261 ; server/types/misc.rs:190-200 ; server/types/nodes/rust.rs:20-25 ; server/types/nodes/tantivy.rs:13-19 ; server/types/save.rs:21-35 ; server/types/save.rs:68-101 ; server/types/save.rs:115-120 ; server/types/viewnode.rs:31-48 ; server/types/viewnode.rs:68-73 ; server/types/viewnode.rs:83-100 ; server/types/viewnode.rs:171-193 ; server/types/viewnode.rs:206-321 ; server/types/viewnode.rs:328-368 ; server/types/viewnode.rs:371-436 ; server/types/viewnode/diff.rs:23-77 ; server/types/viewnode/diff.rs:112-144 ; server/types/viewnode/diff.rs:172-202 ; server/types/views_state.rs:52-87 ; server/types/views_state.rs:91-110
+1,18,48,228,276,server/from_text/buffer_to_viewnodes/local.rs:131-157 ; server/from_text/buffer_to_viewnodes/local.rs:167-176 ; server/from_text/buffer_to_viewnodes/local.rs:188-195 ; server/from_text/buffer_to_viewnodes/local.rs:248-301 ; server/from_text/buffer_to_viewnodes/local.rs:303-308 ; server/from_text/buffer_to_viewnodes/local.rs:313-326 ; server/from_text/buffer_to_viewnodes/local.rs:328-341 ; server/from_text/buffer_to_viewnodes/local.rs:343-363 ; server/from_text/buffer_to_viewnodes/local.rs:408-417 ; server/from_text/buffer_to_viewnodes/local.rs:431-444 ; server/from_text/buffer_to_viewnodes/local.rs:448-460 ; server/from_text/buffer_to_viewnodes/local.rs:467-473 ; server/from_text/buffer_to_viewnodes/local.rs:504-514 ; server/from_text/buffer_to_viewnodes/local.rs:520-534 ; server/from_text/buffer_to_viewnodes/local.rs:539-545 ; server/from_text/buffer_to_viewnodes/local.rs:568-579 ; server/from_text/buffer_to_viewnodes/local.rs:583-621 ; server/from_text/buffer_to_viewnodes/local.rs:623-654
+2,12,35,133,168,server/dbs/in_rust_graph/relation_accessors.rs:84-92 ; server/serve/protocol.rs:145-152 ; server/serve/protocol.rs:161-195 ; server/types/viewnode/diff.rs:251-263 ; server/types/viewnode/diff.rs:282-297 ; server/types/viewnode/diff.rs:306-315 ; server/types/viewnode/diff.rs:322-329 ; server/types/viewnode/diff.rs:359-366 ; server/types/viewnode/diff.rs:376-396 ; server/types/viewnode/folder.rs:100-112 ; server/types/viewnode/folder.rs:225-240 ; server/types/views_state.rs:113-146
+3,12,13,83,96,server/refresh/graphnodestats.rs:65-70 ; server/serve/handlers/diff_view.rs:40-47 ; server/serve/handlers/extend_diff_view.rs:33-38 ; server/serve/handlers/link_statuses.rs:42-47 ; server/serve/handlers/perspective.rs:51-58 ; server/serve/handlers/rerender_all_views.rs:26-38 ; server/serve/handlers/rerender_views.rs:26-38 ; server/serve/handlers/single_root_view.rs:42-47 ; server/serve/handlers/stage_and_commit.rs:73-78 ; server/serve/handlers/text_search.rs:159-164 ; server/serve/handlers/titles_by_gnids.rs:35-40 ; server/serve/handlers/titles_by_gnids.rs:48-59
+4,7,10,45,55,server/from_text/local_fieldintent_collection/resolve_visibility/conflicts.rs:38-43 ; server/from_text/local_fieldintent_collection/resolve_visibility/contains_removals.rs:63-69 ; server/from_text/local_fieldintent_collection/resolve_visibility/forkee.rs:71-79 ; server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs:51-60 ; server/from_text/local_fieldintent_collection/resolve_visibility/forks_folder_removals.rs:37-46 ; server/from_text/local_fieldintent_collection/resolve_visibility/hidden_outside.rs:39-44 ; server/from_text/local_fieldintent_collection/resolve_visibility/placed_children.rs:24-30
+5,4,30,43,73,server/serve/handlers/delete_references_to_absent_node.rs:33-39 ; server/serve/handlers/fork_empty.rs:37-68 ; server/serve/handlers/receipt.rs:37-68 ; server/serve/handlers/save_buffer.rs:159-164
+6,7,7,36,43,server/dbs/filesystem/retired_keys.rs:80-86 ; server/dbs/in_rust_graph/prepared_update.rs:74-80 ; server/import_org_roam.rs:37-43 ; server/telescope/decompose.rs:60-67 ; server/telescope/invariants.rs:95-100 ; server/telescope/types.rs:168-173 ; server/types/links/org_literal_ranges.rs:80-86
+7,3,24,36,60,server/obsidian/dialect.rs:42-76 ; server/obsidian/dialect.rs:80-103 ; server/obsidian/org_markup.rs:40-63
+8,5,9,28,37,server/fork_empty.rs:135-141 ; server/receipt.rs:234-242 ; server/receipt.rs:292-300 ; server/receipt.rs:333-338 ; server/refresh/goal/users_graph.rs:34-39
+9,4,13,27,40,server/serve/handlers/delete_references_to_absent_node.rs:106-118 ; server/serve/handlers/fork_empty.rs:142-151 ; server/serve/handlers/receipt.rs:183-193 ; server/serve/handlers/stage_and_commit.rs:121-126
+10,5,7,25,32,server/from_text/local_fieldintent_collection/traverse.rs:89-94 ; server/from_text/local_fieldintent_collection/traverse.rs:348-355 ; server/from_text/local_fieldintent_collection/traverse.rs:358-365 ; server/from_text/local_fieldintent_collection/traverse.rs:398-403 ; server/from_text/local_fieldintent_collection/traverse.rs:444-449
+11,5,6,24,30,server/attribution.rs:121-126 ; server/dbs/in_rust_graph/mirrors.rs:204-209 ; server/diff_view/other_changes.rs:49-54 ; server/receipt.rs:203-208 ; server/serve/handlers/text_search.rs:765-770
+12,3,15,24,39,server/dbs/filesystem/one_node.rs:254-266 ; server/diff_view/other_changes.rs:301-311 ; server/import_org_roam.rs:225-239
+13,4,10,22,32,server/dbs/in_rust_graph/relation_accessors.rs:118-129 ; server/diff_view/change_leaves.rs:76-94 ; server/diff_view/named_leaf_set.rs:65-74 ; server/types/nodes/complete.rs:25-36
+14,3,15,21,36,server/refresh/claims.rs:173-187 ; server/refresh/claims.rs:227-241 ; server/refresh/visit.rs:202-207
+15,4,7,20,27,server/refresh/chain.rs:166-171 ; server/refresh/viewnodestats.rs:245-251 ; server/refresh/viewnodestats/home_voice.rs:20-26 ; server/refresh/viewnodestats/home_voice.rs:38-44
+16,4,7,19,26,server/from_text/buffer_to_viewnodes/local.rs:680-685 ; server/refresh/diff_view.rs:241-246 ; server/refresh/goal.rs:321-327 ; server/refresh/goal/mirrored_content.rs:133-139
+17,4,12,19,31,server/types/errors.rs:942-947 ; server/types/errors.rs:951-956 ; server/types/errors.rs:990-996 ; server/types/errors.rs:998-1009
+18,4,7,18,25,server/from_text/file_what_is_written_in.rs:98-104 ; server/from_text/local_fieldintent_collection/resolve_visibility/contains_removals.rs:202-207 ; server/from_text/mirrored_content_edits.rs:415-420 ; server/serve/handlers/perspective.rs:184-189
+19,4,7,18,25,server/refresh/editability.rs:296-301 ; server/refresh/id_rule.rs:314-323 ; server/refresh/reinstate.rs:206-216 ; server/refresh/visit.rs:251-264
+20,2,28,16,44,server/dbs/in_rust_graph/relation_accessors.rs:309-350 ; server/dbs/in_rust_graph/relation_accessors.rs:367-390
+21,3,10,16,26,server/serve/handlers/import_md_and_org.rs:29-34 ; server/serve/handlers/import_md_and_org.rs:56-65 ; server/serve/handlers/import_md_and_org.rs:90-99
+22,3,10,15,25,server/refresh/substitution.rs:143-155 ; server/refresh/visit.rs:85-99 ; server/refresh/visit.rs:169-177
+23,3,7,14,21,server/from_text/local_fieldintent_collection/lower.rs:464-470 ; server/from_text/local_fieldintent_collection/lower.rs:507-513 ; server/from_text/local_fieldintent_collection/lower.rs:523-529
+24,2,26,14,40,server/heralds.rs:475-503 ; server/heralds.rs:512-525
+25,3,7,14,21,server/org_to_text.rs:242-248 ; server/org_to_text.rs:531-537 ; server/org_to_text.rs:562-568
+26,3,8,14,22,server/refresh/goal/forks_folder.rs:74-80 ; server/refresh/goal/forks_folder.rs:90-105 ; server/refresh/goal/forks_folder.rs:120-137
+27,3,23,13,36,server/dbs/tantivy/search.rs:262-286 ; server/dbs/tantivy/search.rs:313-319 ; server/dbs/tantivy/search.rs:385-390
+28,3,7,13,20,server/from_text/supplement_from_disk.rs:92-98 ; server/from_text/supplement_from_disk.rs:115-121 ; server/from_text/supplement_from_disk.rs:180-185
+29,3,7,13,20,server/refresh/id_rule.rs:213-228 ; server/refresh/id_rule.rs:388-397 ; server/refresh/substitution.rs:285-300
+30,2,13,13,26,server/serve/handlers/fork_empty.rs:154-166 ; server/serve/handlers/receipt.rs:197-209
+31,3,7,13,20,server/types/errors.rs:674-679 ; server/types/errors.rs:688-695 ; server/types/errors.rs:854-861
+32,3,8,12,20,server/dbs/tantivy/search.rs:578-583 ; server/dbs/tantivy/search.rs:594-602 ; server/dbs/tantivy/search.rs:606-612
+33,2,12,12,24,server/fork_empty.rs:75-88 ; server/receipt.rs:111-124
+34,3,9,12,21,server/from_text/fork.rs:58-63 ; server/from_text/fork.rs:104-112 ; server/from_text/fork.rs:196-201
+35,3,6,12,18,server/from_text/fork.rs:553-558 ; server/from_text/local_fieldintent_collection/resolve_visibility.rs:136-141 ; server/receipt.rs:261-266
+36,3,8,12,20,server/refresh/id_rule.rs:251-263 ; server/refresh/id_rule.rs:276-291 ; server/refresh/viewnodestats/relationship_heralds.rs:48-53
+37,2,12,12,24,server/serve/handlers/save_buffer.rs:341-352 ; server/serve/handlers/save_buffer.rs:371-382
+38,3,7,12,19,server/serve/handlers/skgrepo_sets.rs:160-165 ; server/serve/handlers/skgrepo_sets.rs:177-182 ; server/serve/handlers/skgrepo_sets.rs:197-203
+39,3,7,12,19,server/types/errors.rs:353-362 ; server/types/viewnode.rs:897-904 ; server/types/viewnode.rs:912-917
+40,2,10,10,20,server/dbs/filesystem/multiple_nodes.rs:172-181 ; server/git_ops/git_snapshot.rs:246-255
+41,2,10,10,20,server/from_text/buffer_to_viewnodes/local.rs:75-84 ; server/from_text/buffer_to_viewnodes/local.rs:90-99
+42,2,10,10,20,server/types/config.rs:327-336 ; server/types/config.rs:350-359
+43,2,13,10,23,server/types/viewnode.rs:565-576 ; server/types/viewnode/diff.rs:205-223
+44,2,9,9,18,server/from_text/buffer_to_viewnodes/local.rs:762-771 ; server/from_text/buffer_to_viewnodes/local.rs:798-807
+45,2,9,9,18,server/from_text/local_fieldintent_collection/predicates.rs:18-33 ; server/from_text/local_fieldintent_collection/predicates.rs:60-78
+46,2,9,9,18,server/types/views_state.rs:303-313 ; server/types/views_state.rs:327-342
+47,2,8,8,16,server/dbs/filesystem/not_nodes.rs:83-90 ; server/dbs/filesystem/not_nodes.rs:112-119
+48,2,8,8,16,server/dbs/in_rust_graph/fork_rules.rs:80-87 ; server/telescope/invariants.rs:185-192
+49,2,8,8,16,server/dbs/in_rust_graph/prepared_update.rs:118-127 ; server/from_text/buffer_to_viewnodes/metadata_fields.rs:30-41
+50,2,8,8,16,server/from_text.rs:509-517 ; server/from_text/hide_report.rs:45-52
+51,2,8,8,16,server/obsidian/export/render.rs:60-67 ; server/obsidian/export/render.rs:84-91
+52,2,8,8,16,server/serve/handlers/fork_empty.rs:71-78 ; server/serve/handlers/receipt.rs:71-78
+53,2,8,8,16,server/serve/handlers/fork_empty.rs:94-101 ; server/serve/handlers/receipt.rs:96-103
+54,2,8,8,16,server/telescope/dependencies_manifest.rs:250-262 ; server/telescope/dependencies_manifest.rs:286-298
+55,2,8,8,16,server/view_snapshots.rs:42-51 ; server/view_snapshots.rs:54-63
+56,2,7,7,14,server/dbs/filesystem/multiple_nodes.rs:296-303 ; server/dbs/filesystem/multiple_nodes.rs:360-367
+57,2,7,7,14,server/dbs/tantivy/write.rs:97-103 ; server/dbs/tantivy/write.rs:110-116
+58,2,7,7,14,server/diff_view/change_leaves.rs:225-231 ; server/diff_view/change_leaves.rs:342-348
+59,2,7,7,14,server/diff_view/other_changes.rs:55-61 ; server/diff_view/other_changes.rs:66-72
+60,2,7,7,14,server/from_text/buffer_to_viewnodes/uninterpreted.rs:398-404 ; server/from_text/buffer_to_viewnodes/uninterpreted.rs:412-418
+61,2,7,7,14,server/from_text/local_fieldintent_collection/resolve_visibility/forkee.rs:93-99 ; server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs:70-76
+62,2,7,7,14,server/from_text/local_fieldintent_collection/resolve_visibility/forkee.rs:113-119 ; server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs:88-94
+63,2,7,7,14,server/from_text/local_fieldintent_collection/traverse.rs:215-221 ; server/from_text/local_fieldintent_collection/traverse.rs:275-281
+64,2,7,7,14,server/from_text/strandeds.rs:217-223 ; server/from_text/supplement_from_disk.rs:594-600
+65,2,7,7,14,server/import_md_and_org/build.rs:95-102 ; server/import_md_and_org/build.rs:174-181
+66,2,7,7,14,server/import_md_and_org/parse.rs:179-186 ; server/import_md_and_org/parse.rs:321-328
+67,2,7,7,14,server/import_md_and_org/resolve.rs:84-90 ; server/import_md_and_org/resolve.rs:126-132
+68,2,7,7,14,server/org_to_text.rs:121-127 ; server/org_to_text.rs:171-177
+69,2,7,7,14,server/refresh/diff_view.rs:85-94 ; server/refresh/diff_view.rs:98-106
+70,2,7,7,14,server/refresh/diff_view.rs:326-332 ; server/refresh/extent.rs:53-59
+71,2,7,7,14,server/refresh/folders.rs:149-155 ; server/refresh/visit.rs:150-156
+72,2,7,7,14,server/refresh/goal/mirrored_content.rs:54-60 ; server/refresh/goal/mirrored_content.rs:119-125
+73,2,7,7,14,server/serve/handlers/fork_empty.rs:85-91 ; server/serve/handlers/receipt.rs:87-93
+74,2,7,7,14,server/serve/handlers/rebuild_session_lifetime_stores.rs:49-55 ; server/serve/handlers/strip_body_whitespace.rs:35-41
+75,2,7,7,14,server/types/config.rs:339-347 ; server/types/config.rs:362-369
+76,2,24,6,30,server/dbs/in_rust_graph/query.rs:11-16 ; server/serve/handlers/save_dependencies/mod.rs:64-97
+77,2,6,6,12,server/dbs/in_rust_graph/relation_accessors.rs:212-217 ; server/dbs/in_rust_graph/relation_accessors.rs:224-229
+78,2,6,6,12,server/dbs/in_rust_graph/relation_accessors.rs:514-523 ; server/dbs/in_rust_graph/relation_accessors.rs:565-571
+79,2,6,6,12,server/dbs/in_rust_graph/stats.rs:156-161 ; server/dbs/in_rust_graph/stats.rs:164-169
+80,2,6,6,12,server/dbs/tantivy/search.rs:660-665 ; server/dbs/tantivy/search.rs:667-672
+81,2,6,6,12,server/diff_view/buffer_rerender.rs:120-125 ; server/diff_view/buffer_rerender.rs:144-149
+82,2,6,6,12,server/diff_view/change_leaves.rs:320-325 ; server/diff_view/change_leaves.rs:331-336
+83,2,6,6,12,server/diff_view/commit_choice.rs:82-87 ; server/diff_view/processed_summary.rs:116-121
+84,2,6,6,12,server/diff_view/pruned_change_view.rs:255-260 ; server/herald_descriptions.rs:657-662
+85,2,6,6,12,server/followed_text.rs:171-176 ; server/followed_text.rs:230-235
+86,2,6,6,12,server/fork_empty.rs:157-162 ; server/refresh/goal/users_graph.rs:153-158
+87,2,6,6,12,server/from_text.rs:278-283 ; server/from_text.rs:545-550
+88,2,6,6,12,server/from_text.rs:476-481 ; server/from_text.rs:491-496
+89,2,6,6,12,server/from_text/buffer_to_viewnodes/local.rs:370-382 ; server/from_text/buffer_to_viewnodes/local.rs:483-491
+90,2,6,6,12,server/from_text/local_fieldintent_collection/resolve_visibility/contains_removals.rs:107-112 ; server/from_text/local_fieldintent_collection/resolve_visibility/contains_removals.rs:137-142
+91,2,6,6,12,server/from_text/local_fieldintent_collection/resolve_visibility/forkee.rs:106-111 ; server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs:82-87
+92,2,6,6,12,server/from_text/local_fieldintent_collection/resolve_visibility/forks_folder_removals.rs:47-52 ; server/from_text/local_fieldintent_collection/resolve_visibility/hidden_outside.rs:53-59
+93,2,6,6,12,server/from_text/local_fieldintent_collection/traverse.rs:208-213 ; server/from_text/local_fieldintent_collection/traverse.rs:262-267
+94,2,6,6,12,server/from_text/mirrored_content_edits.rs:75-82 ; server/types/git.rs:24-31
+95,2,6,6,12,server/from_text/save_staleness.rs:82-87 ; server/serve/handlers/save_buffer.rs:611-616
+96,2,6,6,12,server/from_text/write_protected_edits.rs:51-56 ; server/from_text/write_protected_edits.rs:91-96
+97,2,6,6,12,server/from_text/write_protected_edits.rs:248-253 ; server/serve/handlers/perspective.rs:215-220
+98,2,6,6,12,server/git_ops/changed_skg_paths.rs:22-29 ; server/types/viewnode.rs:53-58
+99,2,6,6,12,server/git_ops/git_snapshot.rs:381-386 ; server/git_ops/vanished.rs:178-183
+100,2,6,6,12,server/herald_conformance.rs:237-242 ; server/herald_conformance.rs:254-259
+101,2,6,6,12,server/import_md_and_org/batch.rs:52-57 ; server/import_md_and_org/batch.rs:65-70
+102,2,6,6,12,server/import_md_and_org/batch.rs:341-346 ; server/import_md_and_org/batch.rs:360-365
+103,2,6,6,12,server/import_md_and_org/build.rs:154-159 ; server/import_md_and_org/build.rs:164-169
+104,2,6,6,12,server/import_md_and_org/parse.rs:72-80 ; server/obsidian/vault_check.rs:80-87
+105,2,6,6,12,server/import_md_and_org/parse.rs:234-239 ; server/import_md_and_org/parse.rs:300-305
+106,2,6,6,12,server/import_org_roam/parse.rs:227-232 ; server/import_org_roam/parse.rs:242-247
+107,2,6,6,12,server/nodeMerge/validate_nodeMerge.rs:94-99 ; server/nodeMerge/validate_nodeMerge.rs:102-107
+108,2,6,6,12,server/obsidian/org_markup.rs:261-266 ; server/obsidian/org_markup.rs:336-341
+109,2,6,6,12,server/refresh/ancestry.rs:114-119 ; server/refresh/ancestry.rs:179-184
+110,2,6,6,12,server/refresh/claims.rs:92-97 ; server/refresh/substitution.rs:50-55
+111,2,6,6,12,server/refresh/editability.rs:444-449 ; server/refresh/editability.rs:469-474
+112,2,6,6,12,server/refresh/goal/forks_folder.rs:168-173 ; server/refresh/goal/users_graph.rs:173-178
+113,2,6,6,12,server/refresh/goal/users_graph.rs:131-136 ; server/refresh/goal/users_graph.rs:143-148
+114,2,6,6,12,server/save.rs:190-195 ; server/save.rs:209-214
+115,2,6,6,12,server/save.rs:237-243 ; server/save.rs:257-263
+116,2,6,6,12,server/save/delete_propagation.rs:164-172 ; server/save/delete_propagation.rs:176-186
+117,2,14,6,20,server/serve.rs:197-202 ; server/serve.rs:246-259
+118,2,6,6,12,server/serve/handlers/export_to_org.rs:74-79 ; server/serve/handlers/titles_by_gnids.rs:81-86
+119,2,6,6,12,server/serve/handlers/fork_empty.rs:104-112 ; server/serve/handlers/receipt.rs:110-117
+120,2,6,6,12,server/serve/handlers/get_file_path.rs:26-31 ; server/serve/handlers/get_file_path.rs:36-41
+121,2,25,6,31,server/serve/handlers/save_buffer/response.rs:100-137 ; server/serve/handlers/save_buffer/response.rs:141-149
+122,2,6,6,12,server/serve/handlers/text_search/long_titles.rs:24-30 ; server/types/links.rs:37-48
+123,2,6,6,12,server/serve/handlers/titles_by_gnids.rs:99-104 ; server/serve/handlers/titles_by_gnids.rs:107-112
+124,2,6,6,12,server/telescope/compose.rs:298-303 ; server/telescope/compose.rs:413-418
+125,2,6,6,12,server/telescope/types.rs:185-190 ; server/telescope/types.rs:441-446
+126,2,6,6,12,server/types/errors.rs:708-713 ; server/types/errors.rs:723-728
+127,2,6,6,12,server/types/errors.rs:969-974 ; server/types/errors.rs:1024-1029
+128,2,6,6,12,server/types/misc.rs:174-181 ; server/types/save.rs:50-62
+129,2,15,6,21,server/types/nodes/attribution.rs:25-44 ; server/types/nodes/fs.rs:46-69
+130,2,6,6,12,server/types/nodes/complete.rs:163-175 ; server/types/nodes/rust.rs:27-32
+131,2,6,6,12,server/types/nodes/rust.rs:65-73 ; server/types/nodes/tantivy.rs:27-37
+132,2,6,6,12,server/types/nodes/rust.rs:82-87 ; server/types/nodes/tantivy.rs:42-47
+133,2,6,6,12,server/types/tree/forest.rs:62-75 ; server/types/tree/forest.rs:85-93
+134,2,6,6,12,server/types/tree/viewnode_graphnode.rs:32-37 ; server/types/tree/viewnode_graphnode.rs:48-53
+135,2,6,6,12,server/types/viewnode.rs:787-792 ; server/types/viewnode.rs:806-811
+136,2,6,6,12,server/types/views_state.rs:237-242 ; server/types/views_state.rs:258-263
+137,2,6,6,12,server/types/views_state.rs:272-277 ; server/types/views_state.rs:293-298
+138,1,36,0,36,server/dbs/in_rust_graph.rs:171-213
+139,1,12,0,12,server/dbs/in_rust_graph/query.rs:47-58
+140,1,24,0,24,server/dbs/in_rust_graph/relation_accessors.rs:163-186
+141,1,16,0,16,server/dbs/in_rust_graph/relation_accessors.rs:647-662
+142,1,22,0,22,server/dbs/tantivy.rs:49-70
+143,1,21,0,21,server/dbs/tantivy.rs:123-143
+144,1,13,0,13,server/diff_view/change_viewnodes.rs:52-70
+145,1,14,0,14,server/from_text.rs:419-439
+146,1,12,0,12,server/from_text/local_fieldintent_collection/types.rs:266-277
+147,1,15,0,15,server/git_ops/diff.rs:145-161
+148,1,16,0,16,server/nodeMerge/validate_nodeMerge.rs:127-142
+149,1,12,0,12,server/obsidian/export/properties.rs:71-83
+150,1,28,0,28,server/serve/handlers/titles_by_gnids.rs:204-232
+151,1,32,0,32,server/serve/protocol.rs:52-83
+152,1,12,0,12,server/types/viewnode/folder.rs:302-313
+153,1,12,0,12,server/telescope/compose.rs:190-201
+154,1,21,0,21,server/telescope/types.rs:252-278
+155,1,16,0,16,server/telescope/types.rs:390-410
+156,1,12,0,12,server/types/config.rs:119-136
+157,1,12,0,12,server/types/misc.rs:282-296
+158,1,57,0,57,server/types/tree/moves.rs:13-83

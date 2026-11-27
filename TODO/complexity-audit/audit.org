@@ -1,0 +1,458 @@
+#+title: Complexity audit of server/, 2026-11-27
+Measured at commit e72bc0752 (main, 2026-11-27 17:25 UTC). "The month"
+is 2026-10-28 to 2026-11-27: from fe3328110 (the last commit of
+2026-10-27) to e72bc0752. Line counts are of server/*.rs unless said
+otherwise. Production lines exclude '#[cfg(test)]' and '#[test]' items
+and the test-support files ('test_utils*', 'metadata_canon.rs').
+Everything here is reproduced by 'scripts/run_all.sh' (about three
+minutes); "Method and limits" says how each number is made.
+
+* The answers
+** Why is it blowing up now?
+Your numbers are right. server/ held 49,608 lines on 2026-11-12, its
+last day under 50k, and 68,188 on 2026-11-27: 18,580 more (37%) in 15
+days. Over the month it grew from 45,297 to 68,188 lines (51%).
+
+It is growing because features are being built faster, not because
+each feature costs more. In the month 1,122 commits landed on main,
+against 595 in the 39 days before. 1,107 of the 1,125 commits of the
+month carry a Claude co-author line. The whole repo grew at the same
+rate: tests/ 54%, elisp/ 44%, nvim/ 54%, tools/ 187%. tests/ grew by
+41,466 lines, nearly twice as much as server/.
+
+By commit, first builds of features added 17,851 production lines.
+Repairs after reviews added 2,763 (12% of the production growth).
+Restructuring added 1,833, renames and comment edits 410, and
+simplification removed 1,205.
+
+New code is not wordier per function than old code. A function
+written in the month has 20.6 lines on average, against 20.2 for older
+ones, and the code holds 8.4 tokens per code line, as before. What did
+rise is documentation. New code carries 0.46 doc-comment lines per
+code line; the code of 2026-10-27 carried 0.20. Doc comments are 27%
+of the month's growth: 5,761 lines.
+
+** What is responsible for how much code: functionalities
+I built a call graph of the server (by name, with syn) and counted
+from each request handler, subcommand, the startup and the repo
+watcher what code each reaches.
+
+Saving dominates. The save request reaches 42,036 of the 63,546
+production lines (66%). 15,088 lines (24%) serve only the save:
+reading the buffer, validating it, and turning it into writes.
+Import and export own 6,819 lines (Obsidian 3,037 of them). Text
+search owns 2,303, heralds' descriptions and other node queries
+1,864, views 1,558, receipts and empty forks 1,372, the diff view
+and git 1,288.
+
+The rest, 29,475 lines (46%), is shared by two or more of these. One
+big core is the view refresh, 'refresh_viewforest': 7,268 lines that
+six functionalities use (saving, views, search, the diff view and
+others redraw through it). It grew from 4,996 lines in the month. The
+other shared lines fall into about 2,180 small pieces: types, graph
+and file access, the telescope, diff-view helpers.
+
+In the month, code only the save uses grew by 4,705 lines and shared
+code by 9,022. Import and export grew by 3,207 (the Obsidian
+exporter).
+
+** What is responsible for how much code: kinds of work
+Of the 63,618 production lines I classified, about 15,100 (24%) are
+the core logic: the work each function exists to do. The rest:
+- doc comments 12,065 (19%) and plain comments 1,419 (2%);
+- function signatures 10,048 (16%); the one-argument-per-line style
+  spends about 2,700 of them;
+- plumbing between representations, about 6,300 (10%);
+- validation and refusal, about 4,000 lines of checks (6%), with 1,498
+  lines of message text, 566 of building errors, and the error types;
+  functions and types named for checking or refusing hold 7,405 lines
+  (12%);
+- types and constants 3,633, imports 3,223, blank lines 3,592;
+- special cases for one feature inside general code, about 840 (1%);
+- checks for states that cannot occur, about 330;
+- logging 330; code no entry point reaches 1,414, of it 952 lines
+  that only tests call.
+Exact duplicates are rare: 312 lines would go if every exact clone
+family were merged. Tests inside server/ are 4,504 lines (7%).
+
+The month's growth has the same shape as the older code. The one
+kind that grew much faster than the rest is documentation, as above.
+Special cases inside general code may be growing: 4.5% of new body
+lines against 1.5% of old ones, a weak signal (9 against 3 lines of
+the sample).
+
+** What could come out
+The simplification candidates surveyed this morning (TODO/simplify/)
+would remove roughly 1,700 to 2,100 production lines of server/.
+Merging clones, deleting unreachable code, folding special cases into
+general mechanisms and shortening messages would remove roughly
+another 1,600 to 3,200. Together that is 3,300 to 5,300 lines, 5% to
+8% of server/.
+
+Larger cuts would be choices, not simplifications. Dropping the
+Obsidian line would remove about 3,100 lines, and the org-roam
+importer about 800. Bringing doc comments back to their density of
+October would remove about 2,900. Letting signatures fit on one line
+where they can would remove about 2,700.
+
+So simplification of the kind surveyed would not bring the server
+back to 50k. Most of the growth is the features built this month.
+
+* Tables
+** 1. Growth, dated
+server/, at the last first-parent commit of each date ('csv/daily_summary.csv'
+has every day from 2026-06-01).
+| date       | commit     |  total | prod code | prod comment+doc | prod blank | prod total | tests in server | test support | prod tokens |
+|------------+------------+--------+-----------+------------------+------------+------------+-----------------+--------------+-------------|
+| 2026-09-18 | e4abb89b5d | 41,519 |    30,222 |            7,315 |      2,043 |     39,580 |             820 |        1,090 |     236,898 |
+| 2026-09-25 | ed6b1b808a | 46,278 |    33,561 |            7,364 |      2,234 |     43,159 |           1,975 |        1,115 |     267,547 |
+| 2026-10-02 | fb6cdebe69 | 46,583 |    33,695 |            7,410 |      2,247 |     43,352 |           2,087 |        1,115 |     268,802 |
+| 2026-10-09 | 165e9a5ef9 | 47,000 |    33,896 |            7,523 |      2,269 |     43,688 |           2,168 |        1,115 |     271,308 |
+| 2026-10-16 | 4b7f415ede | 47,091 |    33,948 |            7,558 |      2,273 |     43,779 |           2,168 |        1,115 |     271,771 |
+| 2026-10-23 | f0397627af | 51,439 |    36,427 |            8,772 |      2,539 |     47,738 |           2,507 |        1,165 |     294,842 |
+| 2026-10-27 | fe33281108 | 45,297 |    31,954 |            7,605 |      2,378 |     41,937 |           2,042 |        1,289 |     259,719 |
+| 2026-11-06 | 45fb4960e4 | 49,158 |    34,101 |            8,756 |      2,561 |     45,418 |           2,200 |        1,511 |     278,046 |
+| 2026-11-12 | 03ad174fe6 | 49,608 |    34,399 |            8,862 |      2,586 |     45,847 |           2,221 |        1,511 |     280,425 |
+| 2026-11-20 | eed7d388ce | 55,695 |    38,317 |           10,442 |      2,823 |     51,582 |           2,523 |        1,561 |     317,781 |
+| 2026-11-27 | e72bc07525 | 68,188 |    46,542 |           13,521 |      3,592 |     63,655 |           2,724 |        1,780 |     390,903 |
+The drop from 2026-10-23 to 2026-10-27 is simplify-refresh, which
+replaced the old refresh walk and the old diff view (-4,651
+production lines over ten weeks).
+
+Other directories, all files (code, comments, blank and prose):
+| date       | server |   tests | elisp |   nvim |  tools | docs + skg-system |
+|------------+--------+---------+-------+--------+--------+-------------------|
+| 2026-09-18 | 41,519 |  62,747 | 10,147 |  9,086 | 10,966 |             3,518 |
+| 2026-10-27 | 45,297 |  77,336 | 12,348 | 12,003 | 10,949 |            10,008 |
+| 2026-11-27 | 68,188 | 118,802 | 17,811 | 18,471 | 31,386 |            38,733 |
+| month      |   +51% |    +54% |  +44% |   +54% |  +187% |             +287% |
+tools/ grew mostly by skg-for-ai and its tests. docs/ and skg-system/
+grew mostly in skg-system/ and in the reference files
+'docs/api-and-formats.org' and 'docs/glossary.org'.
+
+The style does not inflate the line count overall. Production code
+of server/ holds 8.39 tokens per code line. Crates formatted by
+rustfmt's defaults hold fewer: syn 8.23, tokio 7.36, serde 7.28,
+regex-automata 7.07, git2 7.17, tantivy 6.42 ('csv/style.txt'). Closing
+brackets on the last line save what one-argument-per-line signatures
+spend. The signatures alone spend about 2,724 lines: 10,048 as
+written, about 7,324 as rustfmt would lay them. Tokens grew 50% in
+the month (259,719 to 390,903), as lines did.
+
+** 2. Growth by plan, the month
+Non-merge commits dated 2026-10-28 or later ('csv/plans_month.csv'; ten
+weeks in 'csv/plans_tenweeks.csv'). Added and removed: raw lines of
+server/*.rs; nets: production and test lines. The plan of each commit
+comes from its message, the TODO/ files it touches, the progress
+records and its neighbours ('csv/commit_labels.csv'); 59 of 652
+labels rest on judgement. Phases split the production net.
+| plan                                          | commits | dates       | added | removed | prod net | test net | build | repair | simplify | other |
+|-----------------------------------------------+---------+-------------+-------+---------+----------+----------+-------+--------+----------+-------|
+| export-obsidian                               |       6 | 11-21       |  3181 |     180 |     2992 |        9 |  2992 |      0 |        0 |     0 |
+| team (repo watcher, stale saves, foreign repos) |    14 | 11-01..11-02 | 3389 |     823 |     2488 |       91 |  2482 |      0 |        0 |     6 |
+| refactor-for-dev                              |     154 | 11-22..11-24 | 15079 |  12579 |     2258 |      242 |     0 |      9 |     -119 |  2368 |
+| flat-fork-view                                |       6 | 11-27       |  2381 |     317 |     1958 |      106 |  1319 |    639 |        0 |     0 |
+| diff-view processed marks                     |      10 | 11-13..11-20 | 2548 |     794 |     1808 |        0 |  1371 |    438 |        0 |    -1 |
+| every-mirror                                  |      49 | 11-16..11-22 | 6819 |    5081 |     1689 |       49 |  1766 |    427 |     -510 |     6 |
+| forks-follow-text                             |       4 | 11-26       |  1679 |     311 |     1327 |       41 |  1327 |      0 |        0 |     0 |
+| mailbox, receipts and hides                   |       3 | 11-14..11-21 | 1273 |      18 |     1235 |       20 |  1235 |      0 |        0 |     0 |
+| heralds (describe-heralds and counts)         |       6 | 11-15..11-27 | 1391 |     179 |     1208 |        4 |  1207 |      1 |        0 |     0 |
+| search                                        |       8 | 11-15..11-27 | 1596 |     509 |     1072 |       15 |  1060 |     12 |        0 |     0 |
+| override-perspectives                         |      11 | 11-12..11-15 | 1532 |     550 |      897 |       85 |   897 |      0 |        0 |     0 |
+| fork-attribution                              |       5 | 11-19..11-21 | 1006 |      95 |      801 |      110 |   798 |      3 |        0 |     0 |
+| simplify-refresh (its last days)              |      52 | 10-29..10-31 | 7176 |    6563 |      345 |      267 |     0 |    782 |     -330 |  -107 |
+| merge-save-refused                            |      21 | 11-05..11-06 | 1525 |     926 |      580 |       19 |   468 |    321 |     -246 |    37 |
+| misc-unplanned                                |       3 | 11-12..11-26 |   544 |       9 |      514 |       21 |   514 |      0 |        0 |     0 |
+| general-fast-diffView                         |       4 | 11-06..11-12 |   463 |      42 |      415 |        6 |   415 |      0 |        0 |     0 |
+| import-md-and-org                             |       5 | 11-20       |   273 |      54 |      131 |       88 |     0 |    131 |        0 |     0 |
+|-----------------------------------------------+---------+-------------+-------+---------+----------+----------+-------+--------+----------+-------|
+| all                                           |     361 |             | 51855 |   29030 |    21718 |     1173 | 17851 |   2763 |    -1205 |  2309 |
+'other' is restructuring (2,309 = 1,833 'other' + 410 renames and
+comment edits + 66 in test-only commits): mostly refactor-for-dev,
+which split long functions into named stages and gave every module a
+header (1,275 of its 2,258 lines are doc comments).
+
+By phase, the month:
+| phase                                 | commits | added | removed | prod net | test net | of which doc comments |
+|---------------------------------------+---------+-------+---------+----------+----------+-----------------------|
+| build                                 |      94 | 25465 |    7184 |    17851 |      497 |                  3832 |
+| repair (mending a review or a bug)    |      61 |  4811 |    1861 |     2763 |      187 |                   801 |
+| restructuring ('other')               |      76 | 12338 |   10452 |     1833 |       53 |                   644 |
+| renames, comments, formatting         |      34 |  1963 |    1391 |      410 |      162 |                   536 |
+| tests only                            |      15 |   405 |      64 |       66 |      275 |                    18 |
+| simplify                              |      81 |  6873 |    8078 |    -1205 |       -1 |                   -85 |
+
+Repair after review, over ten weeks, was larger: 7,175 production
+lines, against 27,044 of first builds. Most of it (3,401) is the
+total-diff-view plans of October, which were written from reviews.
+In the month the share of repair varies by plan: 33% of
+flat-fork-view's production lines, 25% of every-mirror's, 55% of
+merge-save-refused's, nothing for most others. A review's findings
+that were mended in the plan before the build are in the build's
+lines; I cannot separate them.
+
+Is each feature costing more than earlier ones of similar scope? The
+scopes differ too much to compare plan by plan. Per function, no: the
+functions written in the month average 20.6 lines (4.4 signature, 3.6
+doc, 11.3 body), the older ones 20.2 (4.1, 2.6, 11.8). The difference
+is one more doc line per function, plus module headers.
+
+** 3. Functionalities
+Each request handler, subcommand, the startup with the serve loop,
+and the repo watcher is an entry; the entries are grouped as below.
+Reached: production lines reachable from the group; exclusive: lines
+no other group reaches; shared: the rest. Start is 2026-10-27.
+| functionality                      | reached | exclusive | shared | exclusive at start | exclusive, month | reached at start |
+|------------------------------------+---------+-----------+--------+--------------------+------------------+------------------|
+| save                               |  42,036 |    15,088 | 26,948 |             10,383 |           +4,705 |           28,890 |
+| import/export                      |  17,572 |     6,819 | 10,753 |              3,612 |           +3,207 |           11,629 |
+| text search                        |  21,010 |     2,303 | 18,707 |              1,312 |             +991 |           13,588 |
+| node queries and heralds           |   7,921 |     1,864 |  6,057 |                801 |           +1,063 |            5,050 |
+| views (draw, refresh, close)       |  22,834 |     1,558 | 21,276 |                996 |             +562 |           16,538 |
+| bulk edits, receipts, empty forks  |  27,922 |     1,372 | 26,550 |                511 |             +861 |           18,654 |
+| diff view and git                  |  23,009 |     1,288 | 21,721 |                661 |             +627 |           15,817 |
+| startup and serve loop             |  11,840 |     1,272 | 10,568 |              1,074 |             +198 |            8,844 |
+| repos, config, server state        |  24,096 |       571 | 23,525 |                369 |             +202 |           17,360 |
+| repo watcher                       |   8,165 |       388 |  7,777 |                  0 |             +388 |                0 |
+| attribution subcommands            |   4,518 |       134 |  4,384 |                  0 |             +134 |                0 |
+|------------------------------------+---------+-----------+--------+--------------------+------------------+------------------|
+| exclusive to one                   |         |    32,657 |        |             19,719 |          +12,938 |                  |
+| shared by 2 to 4                   |   6,905 |           |        |              4,742 |           +2,163 |                  |
+| shared by 5 or more                |  22,570 |           |        |             15,711 |           +6,859 |                  |
+| reached by none                    |   1,414 |           |        |              1,681 |             -267 |                  |
+| production lines owned by items    |  63,546 |           |        |             41,853 |          +21,693 |                  |
+Groups: save = 'save_buffer'; views = 'single_root_view',
+'rerender_views', 'rerender_all_views', 'close_view', 'perspective',
+'titles_by_gnids'; diff view = 'diff_view', 'extend_diff_view',
+'stage_and_commit' ('integrate_unshown_changes' at the start); node
+queries = 'link_statuses', 'flag_state', 'relRepo_info',
+'get_file_path', 'investigate_unknown_node', 'describe_heralds',
+'herald_rules'; repos = 'repos', 'skgrepo_sets', 'server_warnings',
+'rebuild_session_lifetime_stores', 'verify_connection', 'shutdown',
+the 'check-config' subcommand; bulk = 'delete_references_to_absent_node',
+'strip_body_whitespace', 'receipt', 'fork_empty'; import/export =
+'export_to_org', 'import_md_and_org' and the import-org-roam,
+export-org, export-obsidian, import-obsidian and check-obsidian-vault
+subcommands. Per entry: 'csv/fx_end_entries_reach.csv'.
+
+Where the shared code grew in the month (production lines shared by
+two or more groups, by module): refresh/ +2,071 (to 6,434), types/
++1,741 (to 5,509), diff_view/ +1,013, telescope/ +850, from_text/
++604, dbs/ +514, obsidian/ +273, attribution.rs +251, repo_watch/
++232, rerender_pass.rs +232, followed_text.rs +218. Code only the
+save uses grew most in from_text/ (+4,238: buffer parsing, validation,
+the mirrored-content and fork rules). Per module:
+'csv/fx_end_shared_cores.csv'.
+
+The call tree. Each node's number is the production lines that only
+it reaches (what would go with it: the lines it dominates in the call
+graph under a root that calls every functionality). Shown down to
+nodes under 500 lines. Nodes directly under the root are shared.
+#+begin_example
+62132 ROOT: production lines some entry reaches (1,414 more reached by none)
+  15088 functionality: save
+    15088 handle_save_buffer_request
+      13358 update_from_and_rerender_buffer_with_approvals_or_preview
+         4033 from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph
+           2761 from_text::parse_and_validate_buffer
+             1803 validate_tree::find_buffer_errors_for_saving_in_graph
+                966 buffer_to_viewnodes::local::validate_local_structure
+              540 mirrored_content_edits::errors_for_mirrored_content_edits
+         3766 local_fieldintent_collection::extract_nonmergeSavePlan_locally_in_graph
+           1312 resolve_visibility::resolve_visibility
+            904 traverse::collect_instructions_locally
+            690 supplement_from_disk::build_diskSupplemented_nodeInstructions
+         1669 buffer_to_viewnodes::uninterpreted::org_to_viewforest
+            964 divide_into_viewNodeLineCols (798 of it the metadata sexp parser)
+          502 save::prepare_save_under_mutation_gate
+         3157 in 165 smaller subtrees
+       1648 in 124 smaller subtrees
+   7268 refresh::refresh_viewforest (shared by 6)
+     4739 refresh::walk_in_level_order, refresh::visit::visit_parent
+     1881 refresh::tail::finish
+       1219 viewnodestats::set_viewnodestats_in_viewforest
+          699 relationship_heralds::set_herald_strings_in_viewnode
+   6819 functionality: import/export
+     2055 handle_import_md_and_org_request
+       1015 preview_import (917 of it import_md_and_org::batch)
+        537 import_md_and_org::discover_documents
+     1418 main::run_export_obsidian (render_vault 1251)
+      698 main::run_import (import_org_roam 655)
+     2648 in 121 smaller subtrees
+   2303 functionality: text search
+     2284 text_search_response (visible_match_groups_else_response 1481)
+   1864 functionality: node queries and heralds
+     1075 describe_heralds (herald_descriptions 1025)
+      789 in 6 smaller subtrees
+   1558 functionality: views (titles_by_gnids 640, 918 in 25 smaller)
+   1372 functionality: bulk edits (receipt 545, 827 in 12 smaller)
+   1288 functionality: diff view and git (stage_and_commit 983)
+   1272 functionality: startup and serve loop (run_server 741)
+    604 dbs::in_rust_graph::prepared_update::prepare_graph_update (shared by 4)
+    574 heralds::herald_rule_table (shared by 5)
+    571 functionality: repos, config, server state
+    546 org_to_text::viewforest_to_string (shared by 6)
+  21005 in 2180 smaller subtrees (shared code, and the repo watcher's 388
+        and the attribution subcommands' 134 lines)
+#+end_example
+The full tree, with each node's file and line, is in
+'csv/fx_end_domtree.txt'; the start's in 'csv/fx_start_domtree.txt'.
+
+** 4. Kinds of work
+Production lines by kind at both ends of the month
+('csv/kind_tables.txt'). The first eleven rows are measured by
+pattern and syntax on every line; the body row is then divided by the
+labelled sample (estimates, with 95% intervals).
+| kind                                  | 2026-10-27 | 2026-11-27 | month   | share now | share of growth |
+|---------------------------------------+------------+------------+---------+-----------+-----------------|
+| doc comments                          |      6,304 |     12,065 |  +5,761 |     19.0% |           26.5% |
+| plain comments                        |      1,266 |      1,419 |    +153 |      2.2% |            0.7% |
+| blank                                 |      2,378 |      3,592 |  +1,214 |      5.6% |            5.6% |
+| imports and module lines              |      1,970 |      3,223 |  +1,253 |      5.1% |            5.8% |
+| types, consts, impl headers           |      2,486 |      3,633 |  +1,147 |      5.7% |            5.3% |
+| attributes before a fn                |         12 |         12 |       0 |      0.0% |            0.0% |
+| function signatures                   |      6,304 |     10,048 |  +3,744 |     15.8% |           17.2% |
+| logging and timing                    |        294 |        330 |     +36 |      0.5% |            0.2% |
+| message text (literals of 3+ words)   |        863 |      1,498 |    +635 |      2.4% |            2.9% |
+| building and converting errors        |        390 |        566 |    +176 |      0.9% |            0.8% |
+| function bodies, the rest             |     19,635 |     27,232 |  +7,597 |     42.8% |           35.0% |
+| - core logic                          |            | ~15,100 (±1,300) | ~+4,200 | 23.8% | ~19% |
+| - plumbing between representations    |            |  ~6,300 (±1,100) | ~+1,700 |  9.8% |  ~8% |
+| - validation and refusal checks       |            |  ~4,000 (±950)   | ~+1,100 |  6.3% |  ~5% |
+| - special case for one feature        |            |    ~840 (±460)   |   ~+340 |  1.3% | ~1.6% |
+| - checks for impossible states        |            |    ~330 (±290)   |    ~+40 |  0.5% | ~0.2% |
+| - control, other                      |            |    ~680 (±420)   |   ~+200 |  1.1% | ~0.9% |
+|---------------------------------------+------------+------------+---------+-----------+-----------------|
+| production lines classified           |     41,902 |     63,618 | +21,716 |      100% |            100% |
+Doc comments grew in every place: module headers +1,633 (to 2,806),
+functions +2,912 (to 6,291), methods +440, types and fields +776.
+
+Kinds measured across the others:
+| kind                                                    | now                         | at start | month |
+|---------------------------------------------------------+-----------------------------+----------+-------|
+| items named for checking or refusing (fns, types)       | 7,405 (11.6%)               |    4,835 | +2,570 (11.8% of growth) |
+| code no entry reaches                                   | 1,414 (952 named by tests)  |    1,681 |  -267 |
+| exact clones, 6-line window: lines in clones / excess   | 553 / 312 (34 families)     |          |       |
+| exact clones, 4-line window                             | 814 / 484 (70 families)     |          |       |
+| clones with names and literals abstracted, 6 lines      | 4,093 / 2,418 (159 families) |         |       |
+| tests inside server/ ('cfg(test)' items + test support) | 4,504 (6.6% of server/)     |    3,331 | +1,173 (5.1% of growth) |
+The name pattern for checking items is in 'scripts/kind_tables.py'.
+The largest exact clone family is nine copies of one check in
+'from_text/buffer_to_viewnodes/local.rs' (lines 252 to 357 and on);
+the next, the same six-line request preamble in four handlers
+('delete_references_to_absent_node', 'fork_empty', 'receipt',
+'save_buffer'). Families: 'csv/clones_exact_w6.csv',
+'csv/clones_renamed_w6.csv'. The abstracted families chain unrelated
+code through common shapes (one family has 58 copies), so 2,418 is an
+upper bound, not a merge target. Unreached items: 'csv/fx_end_unreached.csv'.
+
+** 5. What could come out
+Production lines of server/ (63,655 now; 68,188 with tests). The
+estimates overlap a little: the async wrappers are both a listed
+candidate and unreached code.
+| remedy                                                       | lines, rough  | source |
+|--------------------------------------------------------------+---------------+--------|
+| simplify candidates, server core (async gate, retired .skg keys, index self-check, titles-by-ids git diff, strip-whitespace request, retired config keys, shutdown, skgrepo order, small ones) | 1,200 to 1,300 | TODO/simplify/server-core.org |
+| simplify candidates, views (empty folders, home move drawn twice, herald tiers, diff-view forks folder, four diff buffers, dependencies file, small bits) | about 300 | TODO/simplify/server-views.org |
+| simplify candidates, import and export, server side (host-root mapping, deep links, migrations' guard, abandoned/) | 200 to 500 | TODO/simplify/import-export-tools.org |
+| unreachable code nothing names                               | about 450 | csv/fx_end_unreached.csv |
+| test-only wrappers moved to test_utils (leaves production, not server/) | about 950 | same |
+| exact clone families merged                                  | 300 to 500 | csv/clones_exact_w6.csv |
+| near-clones parameterized (a fraction of 2,418)              | 300 to 1,000 | csv/clones_renamed_w6.csv |
+| special cases folded into general mechanisms (half of ~840)  | 200 to 600 | the sample |
+| messages shortened or tabulated (a third of 1,498 text lines, the repeated checks of local.rs) | 400 to 700 | kinds |
+|--------------------------------------------------------------+---------------+--------|
+| subtotal, simplifications                                    | 3,300 to 5,300 | |
+| choices: drop the Obsidian line (server/obsidian/ and its subcommands) | about 3,100 | modules |
+| choices: drop the org-roam importer                          | about 800 | modules |
+| choices: doc comments back to 0.20 lines per code line       | about 2,900 | kinds |
+| choices: signatures on one line where they fit               | about 2,700 | csv/style.txt |
+Getting back to 50k would take about 18,000 lines out. The
+simplifications would take a fifth to under a third of that; all of the
+above together, about three quarters. The rest, and most of the
+month's growth, is the features built: 17,851 production lines of
+first builds. Code built in the month has the same mix of core
+logic, plumbing and checks as the code before it. The features cost
+what features cost here; there were more of them.
+
+* Method and limits
+** Counting lines ('scripts/rsclass.py', 'history.py')
+A lexical Rust tokenizer (strings, raw strings, nested block comments,
+lifetimes) classes each line as code (any token, or inside a
+multi-line string), doc comment, plain comment or blank. Lines inside
+an item marked '#[cfg(test)]' (not 'cfg(not(test))') or '#[test]' are
+test lines. Tokens: identifiers, literals (a whole string is one),
+lifetimes, punctuation with two- and three-character operators as one.
+History counts every blob of each commit's tree with 'git cat-file'.
+Other directories count by extension: '.el' ';', '.lua' '--', '.py'
+'.sh' '.toml' '#' comments; '.org', '.md', '.txt' prose. No counter
+(tokei, scc, cloc) is installed. Daily figures take the last
+first-parent commit of the day (UTC). For commits, delta = commit
+minus first parent; non-merge deltas from 2026-10-28 sum exactly to
+the month's net (+22,891).
+** Plans ('scripts/label_commits.py', 'plans.py')
+A helper agent wrote rules on commit messages, TODO/ paths touched
+and progress records, plus 56 overrides with notes
+('csv/commit_label_overrides.csv'). 59 of 652 labels rest on
+judgement; a hand check of 40 found three wrong, since fixed. Phases
+are coarse: 'repair' means the commit mends a review's findings or a
+bug in recent work. Merges are left out (their deltas repeat their
+branches' commits). Code moved from server/ to tests/ shows only as a
+loss to server/.
+** Call graph ('scripts/skgscan/', 'callgraph.py', 'functionalities.py')
+'skgscan' parses every file with syn 2 and lists items, their line
+spans, 'use' imports, and the names each body calls or mentions.
+'callgraph.py' resolves names: a single name by the caller's module,
+then its imports, then glob imports; a path by its prefix ('crate',
+'self', 'super', an import, a type's associated item); a method call
+'.f()' to every crate method named 'f'. A reached type reaches its
+trait impls; a reached item reaches its file's imports and its
+module's declaration. Each line belongs to the innermost item that
+spans it; lines between items to the next item. Imprecision: method
+calls over-connect (all same-named methods), calls the compiler makes
+for you (Display through format!, From through .into(), serde's
+'deserialize_with') are missed, closures stored and called later are
+missed, and a path into another entry's root is cut so each entry's
+own code stays its own. With a method call resolved only when at
+most 1 (or 3) crate methods share the name, exclusive lines change by
+under 2% ('csv/fx_end_functionalities_methodmax1.csv', 'methodmax3').
+2,794 lines go unreached at the strictest setting, against 1,414.
+The dominator tree uses Cooper, Harvey and Kennedy's algorithm.
+** Kinds ('scripts/kinds.py', 'kind_tables.py', 'style.py', 'clones.py')
+The kinds are defined in 'kinds.py''s header, first match wins. A
+line is 'new' if 'git blame -w -M e72bc0752' names a commit after
+2026-10-27; code moved between files counts as new, so the new/old
+split of the sample overstates new code (refactor-for-dev moved
+much), but the start/end differences of the pattern kinds are exact.
+The style estimate lays a signature on one line if it fits in 100
+columns with single spaces, else one line per parameter plus two.
+Clones: windows of 4, 6 or 10 code lines with at least 30 tokens,
+whitespace-normalized ('exact') or with identifiers and literals
+abstracted ('renamed'); matches at consecutive offsets join; places
+that overlap join one family (union-find).
+** The sample ('scripts/sample.py', 'sample_summary.py', 'sample/')
+400 body lines, 200 blamed to the month and 200 older (seed
+20261127), labelled by two helper agents from 8 lines of context each,
+without knowing which were new. 40 lines were labelled by both: they
+agreed on 34 (85%); the six disagreements were core against plumbing
+(three), validation against defensive (two), other against plumbing.
+Categories and their definitions are in the labelling sheets' brief,
+copied here: core, the work the function exists to do; plumbing,
+moving or converting data between representations or layers without
+deciding anything; validation, checking against a rule where failing
+leads to an error, refusal or warning; special case, handling one
+named feature inside code whose job is general; defensive, a check
+or fallback for a state the code's own invariants exclude; control,
+structure with no purpose of its own.
+** What I could not measure
+- Whether a feature cost more than an earlier one of the same scope:
+  scope has no measure here. I compared function shape and kinds
+  instead.
+- Review findings mended in a plan before its build: they are in the
+  build's lines.
+- Code reached only through calls the compiler inserts, through
+  function values stored and called later, or by the clients'
+  requests that no handler names: such code shows as shared or
+  unreached when it is not.
+- Lines in clients, tests/ and tools/ by functionality or kind: the
+  audit was of server/.

@@ -1,0 +1,11 @@
+[package]
+name = "skgscan"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+syn = { version = "=2.0.119", features = ["full", "visit", "parsing", "printing"] }
+proc-macro2 = { version = "=1.0.107", features = ["span-locations"] }
+quote = "=1.0.47"
+
+[workspace]

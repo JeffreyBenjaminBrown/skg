@@ -1,0 +1,35 @@
+family,copies,max_copy_code_lines,excess_code_lines,all_copies_code_lines,places
+0,9,7,55,62,server/from_text/buffer_to_viewnodes/local.rs:252-258 ; server/from_text/buffer_to_viewnodes/local.rs:289-295 ; server/from_text/buffer_to_viewnodes/local.rs:320-326 ; server/from_text/buffer_to_viewnodes/local.rs:351-357 ; server/from_text/buffer_to_viewnodes/local.rs:468-473 ; server/from_text/buffer_to_viewnodes/local.rs:507-513 ; server/from_text/buffer_to_viewnodes/local.rs:528-534 ; server/from_text/buffer_to_viewnodes/local.rs:588-594 ; server/from_text/buffer_to_viewnodes/local.rs:606-612
+1,4,6,18,24,server/serve/handlers/delete_references_to_absent_node.rs:34-39 ; server/serve/handlers/fork_empty.rs:38-43 ; server/serve/handlers/receipt.rs:38-43 ; server/serve/handlers/save_buffer.rs:159-164
+2,3,8,13,21,server/from_text/local_fieldintent_collection/resolve_visibility/forkee.rs:72-78 ; server/from_text/local_fieldintent_collection/resolve_visibility/forker.rs:52-59 ; server/from_text/local_fieldintent_collection/resolve_visibility/forks_folder_removals.rs:40-45
+3,3,6,12,18,server/serve/handlers/import_md_and_org.rs:29-34 ; server/serve/handlers/import_md_and_org.rs:57-62 ; server/serve/handlers/import_md_and_org.rs:91-96
+4,2,11,11,22,server/diff_view/other_changes.rs:301-311 ; server/import_org_roam.rs:225-235
+5,2,11,11,22,server/serve/handlers/fork_empty.rs:154-164 ; server/serve/handlers/receipt.rs:197-207
+6,2,11,11,22,server/serve/handlers/save_buffer.rs:342-352 ; server/serve/handlers/save_buffer.rs:372-382
+7,2,10,10,20,server/dbs/filesystem/multiple_nodes.rs:172-181 ; server/git_ops/git_snapshot.rs:246-255
+8,2,10,10,20,server/types/config.rs:327-336 ; server/types/config.rs:350-359
+9,2,9,9,18,server/from_text/buffer_to_viewnodes/local.rs:762-771 ; server/from_text/buffer_to_viewnodes/local.rs:798-807
+10,2,8,8,16,server/obsidian/export/render.rs:60-67 ; server/obsidian/export/render.rs:84-91
+11,2,8,8,16,server/receipt.rs:235-242 ; server/receipt.rs:293-300
+12,2,7,7,14,server/dbs/in_rust_graph.rs:172-178 ; server/dbs/in_rust_graph.rs:197-203
+13,2,7,7,14,server/from_text/buffer_to_viewnodes/local.rs:146-152 ; server/from_text/buffer_to_viewnodes/local.rs:189-195
+14,2,7,7,14,server/from_text/local_fieldintent_collection/traverse.rs:215-221 ; server/from_text/local_fieldintent_collection/traverse.rs:275-281
+15,2,7,7,14,server/serve/handlers/titles_by_gnids.rs:205-211 ; server/serve/handlers/titles_by_gnids.rs:220-226
+16,2,6,6,12,server/from_text/buffer_to_viewnodes/local.rs:263-268 ; server/from_text/buffer_to_viewnodes/local.rs:330-335
+17,2,6,6,12,server/from_text/local_fieldintent_collection/resolve_visibility/contains_removals.rs:64-69 ; server/from_text/local_fieldintent_collection/resolve_visibility/placed_children.rs:25-30
+18,2,6,6,12,server/git_ops/git_snapshot.rs:381-386 ; server/git_ops/vanished.rs:178-183
+19,2,6,6,12,server/refresh/claims.rs:173-178 ; server/refresh/claims.rs:227-232
+20,2,6,6,12,server/refresh/folders.rs:149-154 ; server/refresh/visit.rs:150-155
+21,2,6,6,12,server/refresh/goal/mirrored_content.rs:55-60 ; server/refresh/goal/mirrored_content.rs:120-125
+22,2,6,6,12,server/refresh/viewnodestats.rs:246-251 ; server/refresh/viewnodestats/home_voice.rs:39-44
+23,2,6,6,12,server/refresh/visit.rs:92-97 ; server/refresh/visit.rs:170-175
+24,2,6,6,12,server/save.rs:190-195 ; server/save.rs:209-214
+25,2,6,6,12,server/serve/handlers/fork_empty.rs:56-61 ; server/serve/handlers/receipt.rs:56-61
+26,2,6,6,12,server/serve/handlers/fork_empty.rs:63-68 ; server/serve/handlers/receipt.rs:63-68
+27,2,6,6,12,server/serve/handlers/fork_empty.rs:71-76 ; server/serve/handlers/receipt.rs:71-76
+28,2,6,6,12,server/serve/handlers/delete_references_to_absent_node.rs:113-118 ; server/serve/handlers/stage_and_commit.rs:121-126
+29,2,6,6,12,server/serve/handlers/diff_view.rs:42-47 ; server/serve/handlers/perspective.rs:53-58
+30,2,6,6,12,server/serve/handlers/fork_empty.rs:94-99 ; server/serve/handlers/receipt.rs:96-101
+31,2,6,6,12,server/telescope/dependencies_manifest.rs:257-262 ; server/telescope/dependencies_manifest.rs:293-298
+32,2,6,6,12,server/types/config.rs:339-344 ; server/types/config.rs:362-367
+33,2,6,6,12,server/types/nodes/complete.rs:163-175 ; server/types/nodes/rust.rs:27-32

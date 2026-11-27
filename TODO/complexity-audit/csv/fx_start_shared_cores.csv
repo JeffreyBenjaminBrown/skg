@@ -1,0 +1,45 @@
+module,total,exclusive,shared_2_4,shared_5plus,unreached,exclusive_to
+server/refresh,4376,13,0,4363,0,"repos, config, server state=7 | save=6"
+server/serve/handlers,4207,3847,161,125,74,"save=1099 | text search=669 | views (draw, refresh, close)=458 | node queries and heralds=421 | diff view and git=407 | repos, config, server state=304 | bulk edits, receipts, empty forks=261 | import/export=228"
+server/types,3851,854,188,2636,173,"save=659 | views (draw, refresh, close)=72 | startup and serve loop=64 | import/export=24 | diff view and git=16 | text search=14 | node queries and heralds=5"
+server/dbs/in_rust_graph,2567,125,822,1446,174,save=94 | import/export=17 | node queries and heralds=14
+server/diff_view,2428,601,123,1677,27,save=503 | diff view and git=89 | startup and serve loop=9
+server/from_text,2009,1951,0,46,12,save=1951
+server/from_text/local_fieldintent_collection,1936,1790,0,120,26,save=1790
+server/import_md_and_org,1872,1747,124,0,1,import/export=1747
+server/from_text/buffer_to_viewnodes,1753,1646,0,82,25,save=1646
+server/serve,1602,1056,257,289,0,"save=1032 | views (draw, refresh, close)=16 | diff view and git=8"
+server/telescope,1412,191,296,902,23,startup and serve loop=189 | import/export=2
+server/git_ops,1218,684,4,530,0,"node queries and heralds=283 | views (draw, refresh, close)=217 | diff view and git=135 | startup and serve loop=35 | repos, config, server state=14"
+server/dbs/filesystem,1185,47,620,294,224,"bulk edits, receipts, empty forks=24 | import/export=23"
+server/heralds.rs,999,198,637,0,164,startup and serve loop=120 | node queries and heralds=78
+server/dbs/tantivy,903,494,182,227,0,text search=494
+server/dbs,883,330,299,245,9,"views (draw, refresh, close)=150 | startup and serve loop=116 | save=44 | repos, config, server state=20"
+server/types/tree,844,168,5,309,362,"save=164 | views (draw, refresh, close)=4"
+server/export_org.rs,773,703,70,0,0,import/export=703
+server/save.rs,662,165,325,88,84,"save=131 | bulk edits, receipts, empty forks=34"
+server/org_to_text.rs,585,0,0,543,42,
+server/types/nodes,548,15,205,328,0,save=15
+server/graph_straddle,516,0,0,502,14,
+server/import_org_roam,504,504,0,0,0,import/export=504
+server/main.rs,459,420,35,0,4,startup and serve loop=337 | import/export=83
+server/update_buffer.rs,445,248,0,197,0,"save=169 | views (draw, refresh, close)=73 | diff view and git=6"
+server/nodeMerge,443,423,0,0,20,save=423
+server/prominence.rs,432,16,274,142,0,text search=16
+server/from_text.rs,366,269,0,42,55,save=269
+server/serve.rs,271,216,0,55,0,"startup and serve loop=192 | repos, config, server state=24"
+server/herald_tokens.rs,264,0,0,264,0,
+server/import_org_roam.rs,228,228,0,0,0,import/export=228
+server/delete_references_to_absent_node.rs,220,192,0,28,0,"bulk edits, receipts, empty forks=192"
+server/serve/handlers/save_dependencies,198,198,0,0,0,save=198
+server/skgrepo_sets.rs,173,12,18,39,104,"startup and serve loop=6 | views (draw, refresh, close)=6"
+server/from_text/buffer_to_viewnodes/validate_tree,158,158,0,0,0,save=158
+server/nodeMerge.rs,156,24,76,0,56,save=24
+server/types/links,147,50,0,97,0,import/export=50
+server/serve/handlers/text_search,91,91,0,0,0,text search=91
+server/consts.rs,47,37,4,3,3,text search=28 | startup and serve loop=6 | import/export=3
+server/util.rs,34,0,17,17,0,
+server/body_view_escape.rs,30,8,0,22,0,save=8
+server/lib.rs,27,0,0,27,0,
+server/sexp_string.rs,26,0,0,26,0,
+server/abandoned,5,0,0,0,5,

@@ -1,0 +1,653 @@
+commit,date,plan,phase,basis,server_net,subject
+22992dfe61,2026-11-27T16:59:30Z,search,build,judgement,257,"In the default search every balanced pair of double quotes is a phrase, wherever it stands: '""love and happiness"" OR ""sex and drugs""' finds the titles holding either phrase, and '""love and happiness"" -diet' excludes the diet."
+5c2f6a405f,2026-11-27T15:07:25Z,flat-fork-view,repair,subject,412,"flat-fork-view plan 1: the final review's F2, F3, F5, F6 and F9 mended: the folders' refusals say what works in the view, and a dismissal draws the forks folder afresh"
+f73fcb9dbc,2026-11-27T14:45:40Z,search,build,judgement,102,"The default search reads terms wrapped whole in double quotes as one phrase, searched literally and only so: ""love and happiness"" finds the titles holding those words adjacent and in order."
+1fdf1afc52,2026-11-27T14:45:40Z,search,build,judgement,138,"The search index stores each title's and alias's word count, and the title-length threshold reads it: long titles are left out by a range condition in the query, and the IDs of those left out come from fast fields, not from loading each document."
+b591440ea1,2026-11-27T14:31:53Z,heralds-nov,build,judgement,17,"Heralds: the container and hider counts read foreign over total (f/n), replacing the ""•"" usersGraph marker."
+3118dde949,2026-11-27T14:03:15Z,flat-fork-view,repair,judgement,82,Every save refuses an occurrence drawn write-protected that the buffer holds editable
+410b865d3c,2026-11-27T13:19:36Z,flat-fork-view,repair,subject,223,"flat-fork-view plan 1: the review of slice 2 mended (R1 to R5): the gesture integrates a member only as the folder drew it, and under the folder's note a mark removed by hand is refused."
+77fb769c1e,2026-11-27T12:40:53Z,flat-fork-view,build,subject,71,flat-fork-view plan 1 slice 3: '(folder mirroredContent)' draws the forks folder afresh and the mirrored-content folder right after it.
+26b7d45dd7,2026-11-27T12:20:59Z,flat-fork-view,build,subject,799,flat-fork-view plan 1 slice 2: a save refuses every change in the mirrored-content folders but a member moved directly under their note.
+4aca43bf49,2026-11-27T11:56:16Z,search,repair,subject,6,"Search hits rank by the best adjusted score among a node's matches; they ranked by the first match's, which is first by Tantivy's raw score, so a node whose alias scored higher after coverage and prominence could rank too low."
+fea86b306b,2026-11-27T08:14:38Z,search,build,judgement,302,"The server's default text search answers with the literal search's hits, then the other hits of the pattern search (regex with Tantivy syntax), so that what the literal default found is found again first."
+720ec3c559,2026-11-27T08:02:18Z,flat-fork-view,build,subject,477,"flat-fork-view plan 1 slice 1: the mirrored-content folder and its hidden subfolder, their goals, and the forks folder beside them drawn write-protected."
+75434c8e2c,2026-11-27T06:48:50Z,search,build,judgement,29,"Regex search ignores case, so a pattern typed with capitals finds what its lowercase form finds."
+02865b4ae3,2026-11-27T06:28:56Z,search,build,judgement,247,"Text search leaves out hits whose titles are long, and says how many."
+8e07182df4,2026-11-26T13:42:23Z,forks-follow-text,build,subject,125,forks-follow-text plan 1 slice 4: the diff view and the exports read followed text
+414517b980,2026-11-26T13:16:38Z,forks-follow-text,build,subject,306,"forks-follow-text plan 1 slice 3: views draw followed text, with its herald and the text-release question"
+346943feab,2026-11-26T12:41:35Z,forks-follow-text,build,subject,571,"forks-follow-text plan 1 slice 2: 'text_of_note_under', and the save that keeps a field followed"
+1907eeb2cd,2026-11-26T12:06:56Z,forks-follow-text,build,subject,366,"forks-follow-text plan 1 slice 1: the 'follows' key, the unreachable-text placeholder, and every reader and writer of files"
+be11ce4fae,2026-11-26T10:15:14Z,misc-unplanned,build,judgement,365,"The server answers ""fork-empty"": a new owned note that forks a note, taking none of its content"
+50533fd696,2026-11-24T09:38:08Z,refactor-for-dev,other,neighbours,27,Reading a skgrepo from a git tree names its two stages
+1a86276af4,2026-11-24T09:38:08Z,refactor-for-dev,other,neighbours,58,The contains-removal step names the three sets it computes per note
+8a1697e5b3,2026-11-24T09:38:08Z,refactor-for-dev,other,neighbours,10,A save's answers to its confirmations travel as one 'SaveApprovals'
+e61bb8b9b8,2026-11-24T09:38:08Z,refactor-for-dev,other,neighbours,60,The goal module's graph queries are two files of their own
+bac8cf00bd,2026-11-24T09:38:08Z,refactor-for-dev,other,neighbours,69,The viewnode stats are split by the herald each part feeds
+ffb6a61c5d,2026-11-24T09:38:08Z,refactor-for-dev,simplify,neighbours,1,An ordered relation's compose collects each section's known members once
+bac4a25f7d,2026-11-24T09:38:08Z,refactor-for-dev,simplify,neighbours,16,Startup and the rebuild record the load's telescope violations through one function
+ac4b0cee43,2026-11-24T09:38:08Z,refactor-for-dev,simplify,neighbours,-1,A file's text at HEAD and in the index is read from its blob by one function
+89c9b25c8f,2026-11-24T09:32:05Z,refactor-for-dev,rename-docs,neighbours,-1,'first_owned_else_first_declared_skgrepo''s doc cites no gone Emacs function
+96a4df2910,2026-11-24T09:32:05Z,refactor-for-dev,rename-docs,neighbours,3,"Server comments name functions that exist, and two parents list every child"
+060731dff9,2026-11-24T08:55:24Z,refactor-for-dev,other,neighbours,665,"The Obsidian exporter's six stage files, which '.gitignore' kept out of b8943d4ec"
+a32e6e41dc,2026-11-24T08:47:17Z,refactor-for-dev,other,neighbours,27,"The org exporter finds its markers, then their roots, in two functions"
+f1b866a6f0,2026-11-24T08:46:27Z,refactor-for-dev,other,neighbours,157,Visibility resolution is one file per step under resolve_visibility/
+7da1f0d7b3,2026-11-24T08:36:36Z,refactor-for-dev,rename-docs,judgement,20,The viewnode stats name the note above a child of a member as such
+2eaca17ea6,2026-11-24T08:36:36Z,refactor-for-dev,rename-docs,judgement,9,Seven server files import the names they wrote out in full
+bf41219469,2026-11-24T08:36:36Z,refactor-for-dev,other,neighbours,1,A save's search-index write is in 'server/dbs/tantivy/write.rs'
+b8943d4ecc,2026-11-24T08:36:36Z,refactor-for-dev,other,neighbours,-606,The Obsidian exporter is one file per stage under server/obsidian/export/
+316d40838d,2026-11-24T08:36:36Z,refactor-for-dev,other,neighbours,26,The diff view's commit and its check are 'server/diff_view/commit.rs'
+d0b0a4df02,2026-11-24T08:36:36Z,refactor-for-dev,other,neighbours,36,The refresh's requests rung and the folders it adds have their own files
+38c128ed0f,2026-11-24T08:36:36Z,refactor-for-dev,other,neighbours,2,The metadata parser and its types are read where the buffer is
+4c3aa54649,2026-11-24T08:36:36Z,refactor-for-dev,other,neighbours,40,A folder and its per-kind rules are 'server/types/viewnode/folder.rs'
+4bc8529a08,2026-11-24T08:28:16Z,refactor-for-dev,tests,neighbours,11,"'save_from_a_new_connection' saves over a graph read from disk, naming no view"
+aabefc41ff,2026-11-24T08:04:46Z,refactor-for-dev,other,neighbours,17,"A viewnode's node shows its existence or its changed properties, never both"
+fcc9392d73,2026-11-24T07:52:12Z,refactor-for-dev,rename-docs,judgement,1,The telescope module's map names export-org's copy of the release rule
+92f8ee6de7,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,32,"A receipt's holder is an existing note or a new fork, one function each"
+691f381ff7,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,4,A receipt plan's writes and written pids read one list of nodes
+d71fae3da5,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,-14,skg's main dispatches on its first argument with one match
+6d45363a24,2026-11-24T07:52:12Z,refactor-for-dev,other,neighbours,26,"The overPrivateText rules, Hoist and text release, live in server/telescope/"
+2264413c21,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,18,A search document's hit is read and scored by one function
+01a39f6e17,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,17,An ordered relation's compose splices each section in by one function
+fb26afea34,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,-3,A headline's flag-like metadata atoms are chosen by one function
+e0d676e3cf,2026-11-24T07:52:12Z,refactor-for-dev,simplify,neighbours,-16,viewforest_to_string renders a BufferRoot tree; its copy is gone
+19ac9eddf9,2026-11-24T07:52:12Z,refactor-for-dev,other,neighbours,-12,The search buffer's test helper lives in the one test that calls it
+d76a72a3d0,2026-11-24T07:42:32Z,refactor-for-dev,other,neighbours,31,What the diff view adds to a viewnode is in types/viewnode/diff.rs
+5aa5eea52e,2026-11-24T07:42:32Z,refactor-for-dev,other,neighbours,29,Only a buffer of the diff view can be marked to extend
+8304a8e3d8,2026-11-24T07:42:32Z,refactor-for-dev,simplify,neighbours,15,A view the connection starts to hold is made by one function
+4487093f09,2026-11-24T07:42:32Z,refactor-for-dev,other,neighbours,12,A moved-like-an-ancestor letter can stand only beside a home skgrepo move
+c0b57106d0,2026-11-24T07:42:32Z,refactor-for-dev,simplify,neighbours,-33,Three functions nothing called are gone
+734cd3dc89,2026-11-24T07:26:06Z,refactor-for-dev,simplify,neighbours,11,configured_identity_map inserts a node's ID claims through one helper
+595d160c9c,2026-11-24T07:26:06Z,refactor-for-dev,other,neighbours,50,The org exporter is one file per stage under server/export_org/
+49e3206422,2026-11-24T07:26:06Z,refactor-for-dev,other,neighbours,18,The org exporter's lookup tables travel together as an ExportGraph
+b0957043e5,2026-11-24T07:26:06Z,refactor-for-dev,other,neighbours,7,An import batch says what each document becomes in one named type
+6cba56d011,2026-11-24T07:26:06Z,refactor-for-dev,simplify,neighbours,1,"claimed_export_targets returns its claims, not a Result that is always Ok"
+2628565163,2026-11-24T07:26:06Z,refactor-for-dev,simplify,neighbours,11,"The org-roam importer builds its one-skgrepo config once, not once per node"
+d0b7136368,2026-11-24T07:20:53Z,refactor-for-dev,other,neighbours,1,"A node's title across the straddle, and the extra IDs it re-resolves, are asked of union_walk.rs"
+fa021dd5f8,2026-11-24T07:20:53Z,refactor-for-dev,simplify,neighbours,-5,"The git snapshot cache is locked by one helper, 'locked_git_snapshot_cache'"
+adfc73d5ae,2026-11-24T07:20:53Z,refactor-for-dev,other,neighbours,17,The '.skg' files that differ from HEAD are found in git_ops/changed_skg_paths.rs
+1c7a1d6369,2026-11-24T07:20:53Z,refactor-for-dev,other,neighbours,10,"The processed summary has its own file, diff_view/processed_summary.rs"
+8e691ab42c,2026-11-24T07:20:53Z,refactor-for-dev,simplify,neighbours,6,Where a skgrepo's '.skg' files are in its gitrepo is said in git_ops/paths.rs; misc.rs is gone
+22ce5c3267,2026-11-24T07:20:53Z,refactor-for-dev,simplify,neighbours,4,HEAD's tree and a skgrepo's gitrepo are each read by one helper in stage_and_commit.rs
+6439d23d6b,2026-11-24T07:06:31Z,refactor-for-dev,other,neighbours,4,"The stale check is from_text/save_staleness.rs, beside the plan builder it serves"
+faaed4a512,2026-11-24T07:06:31Z,refactor-for-dev,other,neighbours,24,"What a headline's metadata says, and the viewnode it makes, are serve/viewnode_metadata.rs"
+9b76da8b26,2026-11-24T07:06:31Z,refactor-for-dev,simplify,neighbours,-64,"Response entries are built by util's builders, not by hand"
+c75bbf31b2,2026-11-24T07:06:31Z,refactor-for-dev,other,neighbours,-11,The request type and a single-root view's ID are read by value_from_request_sexp
+652095c44c,2026-11-24T07:00:45Z,refactor-for-dev,other,neighbours,32,"Reinstate, a refresh rung, has its own file"
+80ad2d15fa,2026-11-24T07:00:45Z,refactor-for-dev,simplify,neighbours,5,The viewnode stats pass sets an occurrence's view stats through one function
+3400d9c650,2026-11-24T07:00:45Z,refactor-for-dev,other,neighbours,31,The herald facts of an occurrence name two of their stages
+613f898cc0,2026-11-24T07:00:45Z,refactor-for-dev,simplify,neighbours,12,"What a note of the user's graph is, the refresh says once"
+e4868dc707,2026-11-24T07:00:45Z,refactor-for-dev,simplify,neighbours,6,The relation forms of '(rels ...)' are assembled by one helper
+faad0dd2b6,2026-11-24T07:00:45Z,refactor-for-dev,simplify,neighbours,7,The 'usersGraph' atom and its marker are each spelled once
+33037784bc,2026-11-24T06:40:39Z,refactor-for-dev,other,neighbours,23,A delete's propagation is save/delete_propagation.rs
+71b81e8699,2026-11-24T06:40:39Z,refactor-for-dev,simplify,neighbours,8,The forkee and forker visibility steps find their unhides through one function
+6bf950ab13,2026-11-24T06:40:39Z,refactor-for-dev,other,neighbours,25,A save request's answers are built and sent in save_buffer/response.rs
+96be1e8560,2026-11-24T06:40:39Z,refactor-for-dev,simplify,neighbours,-3,A refused save and a refused preview word a pipeline error through one function
+c2e0066b24,2026-11-24T06:40:39Z,refactor-for-dev,rename-docs,neighbours,-11,The save pipeline's doc sits on the function the handler calls
+04634303b5,2026-11-24T06:40:39Z,refactor-for-dev,simplify,neighbours,2,The save pipeline builds a refusal with its parse warnings in one function
+112b122298,2026-11-24T06:40:39Z,refactor-for-dev,rename-docs,neighbours,1,Save-planning comments name the identifiers they cite as they are now
+ccc0911a64,2026-11-24T02:12:22Z,heralds-nov,build,judgement,21,Describe-heralds reads a 'usersGraph' in-side as a note of yours among its members
+48ebf005af,2026-11-24T02:12:22Z,heralds-nov,build,judgement,67,The in-sides of contains and hides say when a note of the user's graph is among their members
+fa323a3036,2026-11-22T14:20:58Z,refactor-for-dev,other,progress,25,foreign_section_warnings gathers its two kinds of warning in illegal_section_warnings and disputed_foreign_order_warnings
+9122fd02a5,2026-11-22T14:20:58Z,refactor-for-dev,other,progress,27,"The import request applies an approved import, and previews one, in two named functions"
+6707d4f4b7,2026-11-22T14:20:58Z,refactor-for-dev,other,progress,22,supplement_nodeSaveIntent_from_disk supplements a new node and a node on disk in two named functions
+8f6eb1e968,2026-11-22T14:20:58Z,refactor-for-dev,other,progress,22,"org_to_viewforest prepares the headlines' metadata, and words a level jump's error, in two named functions"
+e3179bca5c,2026-11-22T14:20:58Z,refactor-for-dev,other,progress,31,"prepare_graphnode_telescope refuses foreign sections, then lists the writes and the deletions, in three named functions"
+b22b3b5c36,2026-11-22T14:20:58Z,refactor-for-dev,other,progress,9,The nonmerge save plan keeps or refuses nodeMerges under a restriction in suppress_nodeMerges_of_restricted_nodes
+243d0a7c84,2026-11-22T14:00:40Z,refactor-for-dev,other,progress,16,infer_hides_from_contains_removals reads the forks folder's members and their content in a named function
+e85ee6aeac,2026-11-22T13:59:12Z,refactor-for-dev,other,progress,40,"prepare_save_under_mutation_gate names the graph both phases leave, what they save and affect, and what the save writes"
+4521f274ae,2026-11-22T13:57:37Z,refactor-for-dev,other,progress,25,"The rebuild reads and validates the graph, and recomputes prominence, in two named functions"
+61eaf7d419,2026-11-22T13:55:56Z,refactor-for-dev,other,progress,33,"resolve_link reads a link's path and search, then its node within the document, in two named functions"
+7262ba7f13,2026-11-22T13:34:40Z,refactor-for-dev,other,progress,39,"The titles-by-ids answer reads its IDs, keeps the visible titles, finds the overPrivateText pids and is formatted in functions of their own"
+c6758cd36b,2026-11-22T13:32:43Z,refactor-for-dev,other,progress,51,"A text search reads its request, finds its visible hits and registers its view in functions of their own"
+692252ddc7,2026-11-22T13:31:10Z,refactor-for-dev,other,progress,24,The save handler's early lock and its answers to a pipeline error are functions of their own
+ca3b92acf8,2026-11-22T13:29:49Z,refactor-for-dev,other,progress,57,"The save pipeline's room check, stale refusal, fork confirmation and warning order are functions of their own"
+350d53bbb8,2026-11-22T13:21:07Z,refactor-for-dev,other,files,17,The server's start names its busy-signal thread and its repo-watcher start
+e5f18ea163,2026-11-22T13:21:07Z,refactor-for-dev,simplify,progress,-7,A search-index document is rebuilt with its new prominence source by one function
+502a5c5890,2026-11-22T13:21:07Z,refactor-for-dev,other,progress,33,A single-root view is drawn and registered by a function of its own
+6fffd8ca15,2026-11-22T13:21:07Z,refactor-for-dev,other,files,86,The save pipeline's refusals and confirmations are functions of their own
+747eeb0caa,2026-11-22T13:21:07Z,refactor-for-dev,simplify,progress,33,An occurrence's fieldIntents come from one function per position
+9d03b79024,2026-11-22T13:21:07Z,refactor-for-dev,other,progress,71,A graph update's identity check is six named steps
+cf537cebb2,2026-11-22T12:43:16Z,refactor-for-dev,simplify,progress,14,"A section's title and body are selected by one function, 'select_text_scalar'"
+526194bcf1,2026-11-22T12:43:16Z,refactor-for-dev,other,progress,-8,A graphnode gives its list of a relation by 'rel_partners_for_relation'
+2615961a71,2026-11-22T12:43:16Z,refactor-for-dev,other,progress,-8,Save validation asks the config whether a skgrepo is foreign
+47ad428e7e,2026-11-22T12:43:16Z,refactor-for-dev,other,progress,20,Which changed nodes a commit takes lives in server/diff_view/commit_choice.rs
+72fd02b875,2026-11-22T12:43:16Z,refactor-for-dev,other,progress,9,"A node's search hits are a 'MatchGroup' of 'SearchMatch'es, not tuples"
+b59a9f73b6,2026-11-22T12:29:12Z,refactor-for-dev,repair,judgement,3,"The diff warning logs under its old target, 'skg::serve::handlers::save_buffer'"
+36baa08fb7,2026-11-22T12:23:11Z,refactor-for-dev,tests,progress,9,Unit tests build an ordered config of named skgrepos with 'skgrepos_config_in_order'
+56e0eda955,2026-11-22T12:23:11Z,refactor-for-dev,tests,progress,22,A test that reads what a save streamed calls 'save_and_read_streamed_messages'
+fee2544c07,2026-11-22T12:23:11Z,refactor-for-dev,tests,progress,11,A test that wants only a view's text calls 'single_root_view_text'
+36dbb58c29,2026-11-22T12:23:11Z,refactor-for-dev,tests,progress,17,"A shared-store sub-test names itself once, by 'reset_then_run_subtest!'"
+73ee2f114b,2026-11-22T12:00:55Z,refactor-for-dev,tests,neighbours,33,Unit tests build bare nodes and ordered configs with 'graphnode_at' and 'owned_skgrepos_config_in_order'
+bf9dbe960f,2026-11-22T12:00:55Z,refactor-for-dev,tests,neighbours,41,Save-plan lookups live once in test_utils; 'instruction_gnids' names the one that counts deletes
+bb80278e97,2026-11-22T12:00:55Z,refactor-for-dev,tests,neighbours,30,A test that wants only a save's response calls 'save_ignoring_streamed_messages'
+37bb5565fa,2026-11-22T12:00:55Z,refactor-for-dev,tests,neighbours,4,Tests build an empty views state with 'empty_views_state'
+1e8578f81b,2026-11-22T11:39:29Z,refactor-for-dev,other,progress,24,"The claims, a refresh rung, have their own file"
+a2f07474b5,2026-11-22T11:39:29Z,refactor-for-dev,other,progress,29,"Mirror substitution, a refresh rung, has its own file"
+1ed144f855,2026-11-22T11:39:29Z,refactor-for-dev,other,progress,21,The herald table's conformance checks live in server/herald_conformance.rs
+34e6342c72,2026-11-22T11:39:29Z,refactor-for-dev,simplify,progress,4,"A save request's '(KEY . ""true"")' flags are read by one function"
+9a86a072f4,2026-11-22T11:39:29Z,refactor-for-dev,other,progress,32,A save request's fields are read in save_buffer/request.rs
+6f5c4af388,2026-11-22T11:39:29Z,refactor-for-dev,other,progress,2,A diff of every skgrepo is computed in server/git_ops/diff.rs
+1da62efc17,2026-11-22T11:16:18Z,refactor-for-dev,other,neighbours,12,Sticky relRepo resolution gives aliases their own function
+727083ab05,2026-11-22T11:16:18Z,refactor-for-dev,other,neighbours,-5,A prepared graph update coalesces its instructions as the graph applies them
+492b58a3f2,2026-11-22T11:16:18Z,refactor-for-dev,other,neighbours,20,"Visibility resolution calls the forkee step by name, as it does the forker step"
+81f684c7b0,2026-11-22T10:31:13Z,refactor-for-dev,rename-docs,neighbours,-1,"Module headers state what is, not how it came to be"
+218d20039e,2026-11-22T10:29:48Z,refactor-for-dev,rename-docs,neighbours,91,server/lib.rs maps every module; the top-level files say what they are for
+e88103d4db,2026-11-22T10:29:48Z,refactor-for-dev,rename-docs,neighbours,24,The two importers' module headers say what each imports and how
+dbad9a1b51,2026-11-22T10:27:47Z,refactor-for-dev,rename-docs,neighbours,11,server/telescope/'s mod header lists its children
+bbe6e5c4c2,2026-11-22T10:27:47Z,refactor-for-dev,rename-docs,neighbours,8,Every module of server/graph_straddle/ says in its header what it is for
+3958706584,2026-11-22T10:27:47Z,refactor-for-dev,rename-docs,neighbours,24,Every module of server/git_ops/ says in its header what it is for
+f02bbaa0d6,2026-11-22T10:27:47Z,refactor-for-dev,rename-docs,neighbours,24,Every module of server/refresh/ says in its header what it is for
+a53d87c4c5,2026-11-22T10:26:16Z,refactor-for-dev,rename-docs,neighbours,71,Every module of server/from_text/ and server/nodeMerge/ says in its header what it is for
+a89dcf1b92,2026-11-22T10:25:01Z,refactor-for-dev,rename-docs,neighbours,114,Every module of server/serve/ says in its header what it is for
+4cc46d941b,2026-11-22T10:23:10Z,refactor-for-dev,rename-docs,neighbours,89,Every module of server/types/ says in its header what it is for
+7f4d272c51,2026-11-22T10:21:14Z,refactor-for-dev,rename-docs,neighbours,69,Every module of server/dbs/ says in its header what it is for
+764d5a6827,2026-11-22T10:11:44Z,refactor-for-dev,simplify,neighbours,28,A reload batch's nodes are read again by one function
+7c104abee9,2026-11-22T10:11:44Z,refactor-for-dev,other,neighbours,20,"A section's prepend and anchored runs, and the aliases' compose, are functions of their own"
+2ef871e220,2026-11-22T10:11:44Z,refactor-for-dev,other,neighbours,23,skg's main only dispatches; the server starts in 'run_server'
+6d4f52d41a,2026-11-22T10:11:44Z,refactor-for-dev,simplify,progress,-3,build_search_viewforest takes no search terms
+bc4089d448,2026-11-22T10:11:44Z,refactor-for-dev,simplify,neighbours,-18,A search-index document's shown title is read by one function
+1530607d1c,2026-11-22T10:11:44Z,refactor-for-dev,simplify,neighbours,-12,"A text search's response is computed by one function, each refusal an early return"
+9cdb424b9b,2026-11-22T10:03:58Z,refactor-for-dev,simplify,neighbours,8,import_md_and_org: the preview and the approval share one check of the configured skgrepos
+40fd284f49,2026-11-22T10:03:58Z,refactor-for-dev,other,neighbours,33,import_md_and_org: link resolution is three named steps per document
+cbd61d0558,2026-11-22T10:03:58Z,refactor-for-dev,simplify,judgement,-5,import_md_and_org: link resolution uses the parser's 'ranges_overlap' and its own 'section_at_offset'
+c440233bb8,2026-11-22T10:03:58Z,refactor-for-dev,other,neighbours,2,"import_md_and_org: an Org property drawer's ID, CUSTOM_ID and aliases are one named type"
+f623a17a39,2026-11-22T10:03:58Z,refactor-for-dev,simplify,neighbours,-4,export_org: one builder each for the PID map and the extra-ID map
+564211acba,2026-11-22T09:59:02Z,refactor-for-dev,repair,subject,6,A modified file's parse failure is warned about again in a skgrepo's diff
+b5a6674663,2026-11-22T09:54:10Z,refactor-for-dev,simplify,neighbours,-32,"A response's (KEY ""VALUE"") entry is built by one function"
+a403431648,2026-11-22T09:54:10Z,refactor-for-dev,simplify,neighbours,-1,The save handler sends its answer and its refusals through one function each
+e0a0a9d510,2026-11-22T09:54:10Z,refactor-for-dev,other,neighbours,-4,The shutdown handler exits the process itself
+7c2716f0c0,2026-11-22T09:54:10Z,refactor-for-dev,simplify,neighbours,9,One function dispatches a request to its handler
+a9aa46e4b7,2026-11-22T09:54:10Z,refactor-for-dev,other,progress,82,A config and its skgrepos live in 'server/types/config.rs'
+2d3bc70473,2026-11-22T09:54:10Z,refactor-for-dev,simplify,progress,-1,'graphnode_by_gnid' takes no config
+85ade849d0,2026-11-22T09:48:58Z,refactor-for-dev,other,progress,20,What a processed request names ('NamedLeafSet') has its own file
+5aca8efff3,2026-11-22T09:48:58Z,refactor-for-dev,simplify,neighbours,-15,One 'profile_step' times every step of a git snapshot's read
+0b2c2f3547,2026-11-22T09:48:58Z,refactor-for-dev,simplify,neighbours,-11,The IDs a merge re-resolves are found by 'reresolved_extra_ids_of' alone
+d2db709d55,2026-11-22T09:48:58Z,refactor-for-dev,simplify,subject,-74,A skgrepo's diff is the nodes its changed files add or delete
+39e8822222,2026-11-22T09:30:47Z,refactor-for-dev,other,neighbours,11,'record_of_relationship_is_visible' is the one relRepo gate of the viewnode stats
+6f9ef2835e,2026-11-22T09:30:47Z,refactor-for-dev,other,neighbours,6,A save's rerender carries the saved view as one 'SavedView'
+42e865e29f,2026-11-22T09:30:47Z,refactor-for-dev,other,neighbours,9,'relationship_member_stands_for' names the relationship whose relRepo 'set_relRepo' compares
+18b9151e69,2026-11-22T09:30:47Z,refactor-for-dev,other,neighbours,-12,The viewnode stats pass carries its inputs in one 'ViewnodestatsPass'
+7688b93d3e,2026-11-22T09:25:13Z,refactor-for-dev,simplify,neighbours,-39,"A graph lookup that cannot fail returns an Option, not a Result"
+28eaa588d9,2026-11-22T09:25:13Z,refactor-for-dev,simplify,neighbours,-33,A graphnode in the in-Rust graph converts to a Graphnode by 'From'
+ad39cad691,2026-11-22T09:25:13Z,refactor-for-dev,simplify,neighbours,-1,An ordinary save without nodeMerges returns no search index
+d33b79107f,2026-11-22T09:25:13Z,refactor-for-dev,other,neighbours,-30,"A NodeInstruction says its gnid, its saved graphnode and its deleted gnid"
+32efa20832,2026-11-22T09:08:10Z,refactor-for-dev,simplify,neighbours,9,Delete propagation and its restricted-record count share how they find deleted IDs and their recorders
+2a48c5c488,2026-11-22T09:08:10Z,refactor-for-dev,simplify,neighbours,-5,An ordinary save's apply step returns no search index it never rebuilds
+43282e4a24,2026-11-22T09:08:10Z,refactor-for-dev,other,progress,44,"Save planning reads as its stages: parse-and-validate, flag edits, clone skgrepo inputs"
+b7e25a0dc1,2026-11-22T01:28:58Z,heralds-nov,build,judgement,1091,The server describes a headline's heralds in plain sentences
+10a0cb624d,2026-11-22T01:02:26Z,every-mirror,build,neighbours,68,The containerward chain passes through mirrors
+ae1d60a6d6,2026-11-22T01:02:26Z,every-mirror,repair,subject,9,A forks folder under a write-protected note keeps its members warranted
+6fa0404571,2026-11-21T19:12:05Z,mailbox-and-hides,build,judgement,639,A receipt request writes a read receipt and hides the item it answers
+086b0982cc,2026-11-21T03:09:04Z,export-obsidian,build,subject,775,Obsidian export writes Org markup as Markdown wherever it reads back
+af644dd68f,2026-11-21T02:51:26Z,export-obsidian,build,subject,54,Obsidian vaults have no hidden manifest; the README's properties describe the vault
+4d882cafef,2026-11-21T02:29:44Z,fork-attribution,build,judgement,201,skg's advice names a command that runs as pasted; subcommands answer --help
+05b0b9a54d,2026-11-21T01:57:51Z,export-obsidian,build,judgement,438,skg import-obsidian reads an exported vault back into .skg files
+e973da0b78,2026-11-21T01:49:59Z,export-obsidian,build,judgement,2,A re-export removes only files inside its vault
+054a2aa305,2026-11-21T01:49:38Z,export-obsidian,build,judgement,1316,skg export-obsidian writes one skgrepo as an Obsidian vault; check-obsidian-vault checks one
+6e503cdc8c,2026-11-21T01:49:38Z,export-obsidian,build,subject,416,"The Obsidian vault dialect: block IDs, escapes, fences, and reading text back"
+65991e2376,2026-11-21T01:14:51Z,heralds-nov,repair,subject,1,"A pending fork request shows ""req:fork"""
+8118750a55,2026-11-20T04:49:49Z,fork-attribution,repair,subject,3,"The in-Rust graph holds an empty list as none, as its files read back"
+10e96d31e1,2026-11-20T04:18:51Z,fork-attribution,build,judgement,117,Home herald omitted only where the parent says the same
+29ddb7e814,2026-11-20T03:34:09Z,diff-view-processed,build,judgement,281,"A node's changes no other leaf records are one leaf, which the diff view draws and a mark covers"
+99563577c7,2026-11-20T02:47:35Z,diff-view-processed,repair,judgement,418,A commit of the processed leaves out a node whose files changed in a way no mark covers
+95b31e5ec7,2026-11-20T01:33:23Z,import-md-and-org,tests,subject,44,A test imports Org documents and exports them back byte for byte
+2834d5aebd,2026-11-20T01:33:11Z,import-md-and-org,repair,judgement,25,The importer leaves an Org link to a non-document as written
+02b0fba080,2026-11-20T01:32:56Z,import-md-and-org,repair,judgement,53,The Org exporter keeps an imported link's spelling where the graph knows it
+5715552bf7,2026-11-20T01:32:42Z,import-md-and-org,repair,subject,22,The Org exporter rewrites a link whose label wraps across lines
+d221e8e122,2026-11-20T01:32:28Z,import-md-and-org,repair,judgement,75,An imported document whose root is titled after it exports with its own outline
+6cd17f8eff,2026-11-19T06:12:04Z,fork-attribution,build,judgement,52,"The server warns at startup of doubtful attributions; skg check-attributions, fix-attributions and show-forked-original"
+79a25688ab,2026-11-19T06:11:57Z,fork-attribution,build,judgement,538,"A fork records where it was forked from, its herald names both skgrepos, and a save can strip the record"
+c5dd7ffa54,2026-11-17T05:52:28Z,every-mirror,repair,subject,3,every-mirror: IDs compared as equivalence classes: a vanished node's referrers
+01992639c7,2026-11-17T05:51:23Z,every-mirror,repair,subject,18,every-mirror: IDs compared as equivalence classes: a mirror's original in the refresh
+431e661147,2026-11-17T05:44:53Z,every-mirror,repair,subject,5,every-mirror: IDs compared as equivalence classes: the nodeMerge's lists
+243ec32ada,2026-11-17T05:42:02Z,every-mirror,repair,subject,-1,every-mirror: IDs compared as equivalence classes: the contains-removal step
+b2f1cf6438,2026-11-17T05:20:06Z,every-mirror,repair,subject,68,every-mirror: a member moved out of its forks folder keeps its content
+054ef4d436,2026-11-17T04:03:05Z,every-mirror,repair,subject,42,every-mirror: a note typed into a forks folder hides none of its content
+2d4bf38545,2026-11-17T03:56:14Z,every-mirror,repair,subject,15,every-mirror: the forkee-visibility step compares children by pid
+f8ed095711,2026-11-17T03:38:27Z,every-mirror,repair,subject,-36,"every-mirror plan 4: P1, the mirrors' tie goes to the note itself, else the least pid"
+9559b4d077,2026-11-17T02:27:54Z,every-mirror,simplify,subject,-191,"every-mirror plan 4 slice 6: comments that restate code, history or a doc"
+e2174090a9,2026-11-17T02:10:09Z,every-mirror,simplify,subject,-36,every-mirror plan 4 slice 4: mirror and config aliases
+d6e983a445,2026-11-17T02:02:20Z,every-mirror,simplify,subject,-95,every-mirror plan 4 slice 3: the refresh's goal helpers that restate one another
+197772f1a1,2026-11-17T01:53:38Z,every-mirror,simplify,subject,-55,every-mirror plan 4 slice 2: one member-as-such position and one visibility signal in the save
+3a11d47a95,2026-11-17T01:43:39Z,every-mirror,simplify,subject,-151,every-mirror plan 4 slice 1: functions and files nothing uses
+9070beee34,2026-11-16T22:40:47Z,every-mirror,repair,subject,12,every-mirror plan 3 review: an integrated member become a repeat drops its containers folder
+8515981af4,2026-11-16T22:36:27Z,every-mirror,repair,subject,-1,every-mirror plan 3 review: the integrated folder has no hider
+ddd21bc119,2026-11-16T22:29:07Z,every-mirror,repair,subject,-1,every-mirror plan 3 review: only owned notes keep what the integrated folder lists
+256961cdee,2026-11-16T22:27:25Z,every-mirror,repair,subject,30,every-mirror plan 3 review: a standing integrated member names its new keeper
+4871dae8c8,2026-11-16T22:06:38Z,every-mirror,rename-docs,subject,5,every-mirror plan 3 slice 4: comments and messages name every member
+52d8edab60,2026-11-16T21:56:05Z,every-mirror,build,subject,11,every-mirror plan 3 slice 4: the diff view counts what a member draws
+64cd5e1c3c,2026-11-16T21:51:50Z,every-mirror,build,subject,44,every-mirror plan 3 slice 4: a stale buffer does not hide what a member set aside
+ca967674f8,2026-11-16T21:42:23Z,every-mirror,build,subject,374,every-mirror plan 3 slice 3: hides by integration
+112b7cc0fb,2026-11-16T20:54:37Z,every-mirror,build,subject,50,every-mirror plan 3 slice 2: flat forks folders
+ef1f676204,2026-11-16T20:14:41Z,every-mirror,build,subject,28,every-mirror plan 3 slice 1: the perspective is a skgrepo
+8db52d3ccb,2026-11-16T17:43:57Z,every-mirror,repair,subject,14,every-mirror plan 2 review: the hide report says where a moved child went
+54489d885b,2026-11-16T17:42:18Z,every-mirror,repair,subject,52,"every-mirror plan 2 review: redrawn folders fold, empty and extend as fresh ones"
+e14f82fc4c,2026-11-16T17:35:11Z,every-mirror,repair,subject,3,every-mirror plan 2 review: one rule explains a hide; the floor's wider set is named apart
+198f1dfabd,2026-11-16T17:26:41Z,every-mirror,repair,subject,8,"every-mirror plan 2 review: names that said forker for the note, or side for a role"
+1d62aeb224,2026-11-16T17:22:03Z,every-mirror,repair,subject,2,every-mirror plan 2 review: a node moved under an owned member as such joins its content
+46193d785e,2026-11-16T17:17:58Z,every-mirror,repair,subject,-45,every-mirror plan 2 review: a redrawn view gives each forks-folder member the graph's claim
+3e7690b1c9,2026-11-16T17:13:40Z,every-mirror,repair,subject,3,every-mirror plan 2 review: an owned member as such's unspecified contains is the one on disk
+1b6a4b8991,2026-11-16T16:49:38Z,every-mirror,rename-docs,subject,1,"every-mirror plan 2 slice 6: docs, record, DONE"
+38f826cfd8,2026-11-16T16:38:36Z,every-mirror,build,subject,18,every-mirror plan 2 slice 6: forks of one note meet; a forker made a forkee loses its hidden-by folder
+e63028effe,2026-11-16T16:27:13Z,every-mirror,build,subject,113,every-mirror plan 2 slice 5: a cut from a forker as such makes my node fork it
+7925194a97,2026-11-16T16:08:52Z,every-mirror,build,subject,89,every-mirror plan 2 slice 4: hides apply to every fork partner
+908c9f8101,2026-11-16T15:42:38Z,every-mirror,build,subject,100,"every-mirror plan 2 slice 3: forkers as such drawn editable, with the folders of what each side hides"
+d22c3acfc5,2026-11-16T15:22:50Z,every-mirror,build,subject,256,every-mirror plan 2 slice 3: the save reads a forker as such's content as what it shows
+0b58925040,2026-11-16T15:02:42Z,every-mirror,build,subject,224,every-mirror plan 2 slice 2: forkees as such drawn editable; an owned one saves its title and body
+4649cf6faf,2026-11-16T14:19:43Z,every-mirror,build,subject,57,every-mirror plan 2 slice 1: a forks-folder member's chain goes into a folded containers folder
+e966d323e8,2026-11-16T13:02:05Z,every-mirror,repair,subject,141,every-mirror plan 1 review: every suppressed search hit stands under the hit that suppressed it
+11f63fa94a,2026-11-16T12:48:09Z,every-mirror,repair,subject,50,every-mirror plan 1 review: retired-key refusals name the October tool and every skgrepo
+6900d47507,2026-11-16T12:45:11Z,every-mirror,repair,subject,26,every-mirror plan 1 review: deleting a restricted viewnode in the forks folders changes nothing
+f13038a1d2,2026-11-16T12:40:34Z,every-mirror,repair,subject,12,every-mirror plan 1 review: a re-pointed occurrence draws its folders afresh
+2bfefa916d,2026-11-16T11:22:38Z,every-mirror,build,subject,492,"every-mirror plan 1 slice 6: one forks folder, in the server, the clients and the AI tool"
+ec1d728a56,2026-11-16T10:26:15Z,every-mirror,build,subject,-25,"every-mirror plan 1 slice 5: one relation, 'forks', in the server; old keys refused"
+580d3bb852,2026-11-16T09:43:57Z,every-mirror,build,subject,18,every-mirror plan 1 slice 4: the override folders go; a foreign note's part in a fork-rule violation warns at startup
+843c0284d9,2026-11-16T09:13:08Z,every-mirror,build,subject,-231,every-mirror plan 1 slice 3: the fork rules replace monogamy and the owned-cycle refusal
+1c7a2ddd12,2026-11-16T08:47:35Z,every-mirror,build,subject,145,"every-mirror plan 1 slice 2: mirror substitution, over today's 'overrides'"
+b9f25c00e0,2026-11-15T19:43:02Z,search,repair,subject,6,"Search: a query with an apostrophe or a backtick in it is searched for, where it ended in ""Syntax Error"""
+f79b8a337b,2026-11-15T19:26:29Z,heralds-nov,build,judgement,15,"Heralds: the two folders of what a subscriber hides name it by its ancestor letter, 'c' and 'b', drawn high, where they said ""the subscribing ancestor"""
+821b79070d,2026-11-15T08:29:29Z,override-perspectives,build,judgement,43,"Server: deleting one's fork where it is drawn in place of the original, in another's note, deletes the fork and forks nothing; docs: taking back a fork"
+b534230e60,2026-11-14T23:24:43Z,mailbox-and-hides,build,judgement,319,"Server and clients: a save says what it hides and stops hiding, and why a removal hid nothing; the AI reader's report says it before the save"
+b29c20f60e,2026-11-14T21:56:04Z,override-perspectives,build,judgement,94,Server: a root a perspective replaces draws every folder from the new root; skg-for-ai's 'view' lands in a view whose root it names
+c5d10a65bf,2026-11-14T19:46:10Z,mailbox-and-hides,build,judgement,297,Server: a reply typed in the unread list files the message it answers; a fork the view will not show warns
+d72791ed5d,2026-11-14T08:52:27Z,override-perspectives,build,judgement,43,Server: removing an overrider of a subscribee's member from a subscriber hides that member
+3cc1644463,2026-11-14T07:55:02Z,diff-view-processed,build,judgement,732,"Server: ""stage and commit"" with (processed-only . t) commits only the processed nodes, each whole, behind a check"
+8a7ccef077,2026-11-14T06:18:30Z,override-perspectives,build,judgement,29,"Server: a perspective switch draws only the owners it must, and sends the drawing it chose"
+0cde1222c9,2026-11-14T06:18:30Z,override-perspectives,build,judgement,23,Server: a root a perspective replaces gets the replacement's containers folder
+ad9877b9f4,2026-11-14T04:31:06Z,override-perspectives,build,judgement,78,"Server: the root too, and each perspective in the cycle is judged by drawing the view"
+5df24668f4,2026-11-14T04:13:50Z,override-perspectives,build,judgement,285,Server: a view's perspective cycles among every owner whose overrides would show it differently
+5ee1e43838,2026-11-14T03:31:58Z,override-perspectives,build,judgement,2,Emacs: a search run again follows its root authors' overrides
+07e3719d26,2026-11-14T03:10:11Z,override-perspectives,build,judgement,328,Server: a view can follow the user's overrides instead of its root authors'
+4f7e218fbd,2026-11-13T21:03:30Z,misc-unplanned,build,judgement,127,Server: the run folder keeps each view's last sent text and last saved buffer
+5cd1792ff9,2026-11-13T08:33:45Z,diff-view-processed,build,judgement,172,"The server marks 'node', 'rel' or both; a walk's letters filter it; 'all' goes"
+b6a0816982,2026-11-13T07:42:40Z,diff-view-processed,tests,judgement,-1,tests: two diff-view test names say processed; the fallback's comment stands alone; aligned columns the rename shifted
+785bff576b,2026-11-13T07:39:13Z,diff-view-processed,build,judgement,41,The processed marks live in processed-marks-STEM.json; a store whose file is absent takes over readiness-marks-STEM.json
+ecf81f8f42,2026-11-13T06:44:37Z,diff-view-processed,build,judgement,43,"A save whose containers request draws no folder warns ""No other containers."", naming the headline"
+c11b34d959,2026-11-13T06:37:51Z,diff-view-processed,build,judgement,102,"A containers folder lists no view-ancestor of its node, and the diff view draws one only for a changed container not above the node"
+418b54d6be,2026-11-13T04:31:54Z,diff-view-processed,repair,subject,12,"stage-and-commit sends its message as (message-lines ""LINE"" ...), so a message of several lines reaches the line-based server intact"
+b2bce214ea,2026-11-13T04:31:54Z,diff-view-processed,repair,subject,8,"stage-and-commit looks up the git author before writing the git index, so a missing author stages nothing"
+1a8dad4546,2026-11-12T16:29:04Z,misc-unplanned,build,judgement,43,A config's relative paths may leave its data root; their '..' is resolved at load
+fb945410c5,2026-11-12T10:19:47Z,override-perspectives,build,judgement,49,A content view follows the overrides of its root's author
+37453ff505,2026-11-12T09:10:56Z,override-perspectives,build,judgement,8,Override resolution follows the overrides of an owner it is given
+dd6b804442,2026-11-12T06:30:08Z,general-fast-diffView,build,subject,234,plan 1_3 slice 1: the save-result names the headlines the save changed
+3afd79c4c4,2026-11-12T06:06:36Z,general-fast-diffView,build,progress,116,the server expands readiness requests on new nodes from the change forest: 'newContent' and 'newOutward'
+fc207e20e0,2026-11-06T14:43:33Z,general-fast-diffView,build,progress,40,"the server's run folder sits beside the config path as given, so a symlinked config shares it with the start script"
+cb42d8e4c9,2026-11-06T14:37:21Z,general-fast-diffView,build,subject,31,"plan 1_2 slice 4: the server writes its logs to CONFIG.running/START/, one folder per run"
+bbde3c03f8,2026-11-06T03:58:20Z,merge-save-refused,rename-docs,subject,5,prominence: the two CycleMember comments say what each site does; advice from plan 5's review
+0d2b1c9fd9,2026-11-06T03:30:05Z,merge-save-refused,repair,subject,3,Fold restore ends on a top-level 'folded' headline; the review's wording corrections
+e95e0ba64b,2026-11-06T03:12:28Z,merge-save-refused,rename-docs,subject,3,"Name three numbered steps for what they do; reword an older ""untouched stale"""
+6467621673,2026-11-06T03:09:25Z,merge-save-refused,rename-docs,subject,3,"Stale, edited, unedited: the words for a graphnode the graph changed under a buffer"
+690d1ee159,2026-11-06T01:59:28Z,merge-save-refused,repair,subject,73,Write-protected occurrences judged by the baseline's occurrences; review corrections
+263c65c9e0,2026-11-06T01:48:13Z,merge-save-refused,repair,subject,13,A dirty view is never redrawn by a save
+6b30479241,2026-11-06T01:20:19Z,merge-save-refused,rename-docs,subject,5,The save's phases and passes are named for what they are
+b2786bc596,2026-11-06T01:16:14Z,merge-save-refused,repair,subject,12,The runtime generation starts at the epoch again
+ea4e945dd3,2026-11-06T01:13:16Z,merge-save-refused,repair,subject,12,A view request skips buffers of the diff view
+687d7ca767,2026-11-06T01:00:58Z,merge-save-refused,repair,subject,78,The dirty-view check ignores links; the collateral redraw keeps them
+a6f1d04d9d,2026-11-06T00:53:36Z,merge-save-refused,repair,subject,153,A save leaves out an untouched outdated graphnode instead of refusing it
+b1b1b6a27b,2026-11-05T22:15:06Z,merge-save-refused,rename-docs,subject,21,"plan 2_2, slice 7: wording and names from the review"
+57d823033c,2026-11-05T22:07:58Z,merge-save-refused,build,subject,34,A nodeMerge of two siblings no longer makes their container stale
+349a3f91b4,2026-11-05T21:52:36Z,merge-save-refused,build,subject,-3,Views survive a rebuild; the clients rerender them
+4edf0fcda6,2026-11-05T21:38:47Z,merge-save-refused,build,subject,78,A view remembers the skgrepo restriction it was rendered under
+287578bb67,2026-11-05T21:30:07Z,merge-save-refused,build,subject,-7,"A dirty view depends only on what it shows, not on what it names"
+d6ea5ccc75,2026-11-05T21:25:30Z,merge-save-refused,simplify,subject,-252,"The generation machinery goes: no rendered-at, no runtime generation request"
+6675ea26e2,2026-11-05T21:10:00Z,merge-save-refused,build,subject,259,"A stale save is decided by the baseline, not by the clock"
+130600d690,2026-11-05T20:52:59Z,merge-save-refused,build,subject,14,Every save carries the saved buffer's baseline
+06a0598792,2026-11-05T20:35:17Z,merge-save-refused,build,subject,89,A merge is built on the save's own edits
+61c6cf7388,2026-11-05T20:34:49Z,merge-save-refused,build,subject,6,The save's coherence check counts only the last instruction per ID
+107e743ad5,2026-11-02T04:03:20Z,team-ed,build,files,182,"A withheld post-save rerender is approved by 'rerender views', not by re-sending the save"
+3b3878b9cc,2026-11-02T02:56:17Z,team-ed,build,files,133,'reload' and 'extend' replace the two senses of 'integrate'; a clean diff buffer extends after a reload; rerender-all skips dirty buffers; the '~NAME' herald skips foreign recorders
+67e2154910,2026-11-02T01:26:28Z,team-ed,rename-docs,subject,6,plans: old team names become the new ones; document the single-connection rerender limit
+c9774d7764,2026-11-01T22:15:19Z,team-ed,build,files,22,"'repo-files-integrated' carries per-repo counts as a field, not a sentence"
+d7863b79e0,2026-11-01T21:20:49Z,team-ed,build,files,849,The server watches every repo and integrates changed files
+2c78ee239f,2026-11-01T20:37:58Z,team-ed,build,files,16,A save against a view the server does not hold keeps the buffer's viewnode IDs
+e6791ddff9,2026-11-01T19:48:56Z,team-ed,build,files,655,Foreign repos leave the privacy ladder; illegal edits to foreign nodes
+a495e6e1a3,2026-11-01T18:21:57Z,team-ed,build,files,120,Manifest-order warning fires only for a node that spans the disagreeing repos
+28b285ad6d,2026-11-01T17:17:50Z,team-ed,build,files,45,Readiness marks per config; diff-view answer carries the summary; 'integrate' in skg-for-ai
+2771fe3207,2026-11-01T15:32:03Z,team-ed,build,files,100,Rebuild reloads the config; a killed server reruns; no 'rendered-at never'
+140fe7f53a,2026-11-01T07:53:21Z,team-ed,build,files,323,The server refuses stale saves
+626a69ff4c,2026-11-01T05:58:50Z,team-ed,build,files,85,'repos' request; skg-for-ai is the one protocol client; unknown-ID view documented
+1701aebc00,2026-11-01T05:18:47Z,team-ed,build,subject,29,Ownership is a per-repo 'foreign' flag; 'owned_folder' is retired
+ed262f1e04,2026-11-01T05:18:47Z,team-ed,build,neighbours,14,Only owned files can leak: foreign recorders are never leak-shaped
+1e32fe6f57,2026-10-31T08:13:27Z,simplify-refresh,rename-docs,subject,8,"Slice 6 of TODO/simplify-refresh/10_plan.org: the messages say skgrepo restriction, unknown viewnode and restricted viewnode"
+117fba2677,2026-10-31T07:40:50Z,simplify-refresh,tests,subject,58,"Slice 5 of TODO/simplify-refresh/10_plan.org: the tests' group, with the orphan graphnode under a tombstone and the unhidden graphnode in the hides folder; slice 5 DONE"
+a0963cab3c,2026-10-31T07:17:57Z,simplify-refresh,rename-docs,subject,6,Slice 5 of TODO/simplify-refresh/10_plan.org: the formatting pass and the server's stale comments
+0e06495883,2026-10-31T07:14:29Z,simplify-refresh,rename-docs,subject,-50,"Slice 5 of TODO/simplify-refresh/10_plan.org: names, and the test harness out of the production modules"
+ff4af8d012,2026-10-31T07:08:09Z,simplify-refresh,simplify,subject,38,"Slice 5 of TODO/simplify-refresh/10_plan.org: one rerender pass for the save and the other requests, one module per kind of view"
+3f9a2fd835,2026-10-31T07:02:46Z,simplify-refresh,simplify,subject,50,Slice 5 of TODO/simplify-refresh/10_plan.org: the skgrepo restriction's questions asked one way each
+397a3063e0,2026-10-31T06:56:57Z,simplify-refresh,simplify,subject,32,"Slice 5 of TODO/simplify-refresh/10_plan.org: one builder of a vognode from the ID rule's answer, and where the ID rule asks as an enum"
+017196df9a,2026-10-31T06:54:24Z,simplify-refresh,simplify,subject,47,Slice 5 of TODO/simplify-refresh/10_plan.org: editability during the refresh has its own module
+5b6f3d997f,2026-10-31T06:54:24Z,simplify-refresh,rename-docs,subject,1,"Slice 5 of TODO/simplify-refresh/10_plan.org: the parser's refusal says ""A restricted viewnode requires its (gnid X)"""
+dbd6afa2a7,2026-10-31T06:45:45Z,simplify-refresh,simplify,subject,234,"Slice 4 of TODO/simplify-refresh/10_plan.org: the metadata kind carries each kind's parts, and the table drives the parse; slice 4 DONE"
+85520981a5,2026-10-31T06:17:20Z,simplify-refresh,simplify,subject,-3,"Slice 3 of TODO/simplify-refresh/10_plan.org: the skgrepo restriction is one skgrepo, the most private shown"
+aa2e00f79d,2026-10-31T06:09:40Z,simplify-refresh,simplify,subject,38,Slice 3 of TODO/simplify-refresh/10_plan.org: no function takes an 'Option' of the skgrepo restriction
+470bdf7748,2026-10-31T05:51:54Z,simplify-refresh,repair,subject,95,"Slice 2 of TODO/simplify-refresh/10_plan.org: restore, readiness, delete-references and import refuse what the restriction hides; slice 2 DONE"
+386bbcd0f8,2026-10-31T05:50:56Z,simplify-refresh,repair,subject,200,"Slice 2 of TODO/simplify-refresh/10_plan.org: the save reads, floors and refuses by the skgrepo restriction"
+753f7c5863,2026-10-31T05:49:30Z,simplify-refresh,repair,subject,154,Slice 2 of TODO/simplify-refresh/10_plan.org: a delete's propagation asks before stripping restricted records
+371744027c,2026-10-31T05:09:09Z,simplify-refresh,repair,subject,20,Slice 1 of TODO/simplify-refresh/10_plan.org: the subscribee-visibility step reads hides and content through the gate; slice 1 DONE
+330ac85660,2026-10-31T05:08:23Z,simplify-refresh,repair,subject,5,Slice 1 of TODO/simplify-refresh/10_plan.org: the hidden-outside folder reads subscribee content through the gate
+10348582f3,2026-10-31T05:08:12Z,simplify-refresh,repair,subject,35,Slice 1 of TODO/simplify-refresh/10_plan.org: the walk keys a node's editability by its pid
+b43f0e89fe,2026-10-31T04:48:17Z,simplify-refresh,repair,subject,49,Slice 0 of TODO/simplify-refresh/10_plan.org: a child the graph no longer relates vanishes; slice 0 DONE
+36bf809de7,2026-10-31T04:25:52Z,simplify-refresh,simplify,subject,-665,Slice 0 of TODO/simplify-refresh/10_plan.org: the refresh reports no buffer corrections
+a97b32f24e,2026-10-30T01:04:53Z,simplify-refresh,rename-docs,subject,10,Slice 10 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the docs and the glossary; slice 10 DONE
+9e1c07684b,2026-10-30T00:14:44Z,simplify-refresh,simplify,subject,-1,Slice 8 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the graphnode stats read a list once; slice 8 DONE
+7075baeebc,2026-10-30T00:13:44Z,simplify-refresh,simplify,subject,30,Slice 8 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: 'RelRepoLookup' beside the graph's relation accessors
+ed35cbaa3c,2026-10-30T00:04:00Z,simplify-refresh,tests,subject,14,Slice 7 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the viewnode stats pass by a count of list reads; slice 7 DONE
+acc4c03883,2026-10-29T23:49:38Z,simplify-refresh,tests,subject,3,Slice 7 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the tests' copies shared; 'after_a_switch' takes the two restrictions
+e68f52bd20,2026-10-29T23:47:13Z,simplify-refresh,tests,subject,45,Slice 7 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: every test's search index carries the process ID
+6217f9d76e,2026-10-29T23:44:58Z,simplify-refresh,simplify,subject,-12,Slice 7 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: one 'pid_else_raw_id'; the heralds' imports at the top
+9800083f62,2026-10-29T23:39:29Z,simplify-refresh,simplify,subject,19,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the readability report's residue; slice 6 DONE
+49fbe4a3dd,2026-10-29T23:33:08Z,simplify-refresh,simplify,subject,3,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the policy's silences stated whole
+ff1145a8b7,2026-10-29T23:32:47Z,simplify-refresh,rename-docs,subject,2,"Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: ""enrichment"" names the search's product only"
+7df2f8f7da,2026-10-29T20:16:35Z,simplify-refresh,rename-docs,subject,1,"Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: ""orphan"" takes its noun"
+093f4e7475,2026-10-29T20:15:33Z,simplify-refresh,rename-docs,subject,-1,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the clients say 'reads-claims-p' and 'claims-membership-p'
+3a9703c963,2026-10-29T20:13:41Z,simplify-refresh,simplify,subject,10,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the readiness-conflict loop names its sides 'earlier' and 'later'
+2d174fc2a4,2026-10-29T20:13:08Z,simplify-refresh,simplify,subject,-19,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: 'goal.rs' says each thing once
+a2f38fb3ab,2026-10-29T20:11:44Z,simplify-refresh,simplify,subject,2,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the viewnode merge under its one name
+6074eb8cf7,2026-10-29T20:11:08Z,simplify-refresh,simplify,subject,4,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: 'EditabilityAndClaim' says what it stands in for
+b8e5a3f51a,2026-10-29T20:10:56Z,simplify-refresh,simplify,subject,2,"Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: one rerender request, 'RerenderMode', 'buffer_rerender.rs'"
+0ef2c8b513,2026-10-29T20:07:55Z,simplify-refresh,simplify,subject,18,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: a compound folder's parties as positions
+efea49c129,2026-10-29T20:05:50Z,simplify-refresh,simplify,subject,-15,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: 'NamedLeaves' is a list of 'NamedLeafSet'
+c93b921713,2026-10-29T20:03:44Z,simplify-refresh,simplify,subject,-17,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: 'GoalItem::restricted' goes
+ceb55e79cd,2026-10-29T19:13:51Z,simplify-refresh,simplify,subject,77,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: editability during the walk carried by the request atom
+7cb1c91267,2026-10-29T18:59:29Z,simplify-refresh,simplify,subject,-5,Slice 6 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the refresh renders nothing
+cbc124414a,2026-10-29T18:16:44Z,simplify-refresh,repair,subject,156,Slice 3 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the buffer correction policy
+b7df8b39e1,2026-10-29T18:15:28Z,simplify-refresh,simplify,subject,-32,Slice 3 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the restriction's two questions
+1cc61d74dd,2026-10-29T17:52:57Z,simplify-refresh,repair,subject,18,Slice 2 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the headline under a tombstone
+68e3fc4a96,2026-10-29T17:52:31Z,simplify-refresh,repair,subject,-47,Slice 2 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the dangling hide and a restricted root's save
+0120de2631,2026-10-29T17:40:42Z,simplify-refresh,repair,subject,76,Slice 1 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the alias recorded in a restricted section; slice 1 DONE
+f4ab189d82,2026-10-29T17:38:06Z,simplify-refresh,repair,subject,51,Slice 1 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the diff view gated
+d9f5a6a892,2026-10-29T17:37:24Z,simplify-refresh,repair,subject,13,Slice 1 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: a restricted root
+e4d2879024,2026-10-29T17:13:09Z,simplify-refresh,simplify,subject,-100,Slice 0 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the chain by the ID rule
+0341ea2319,2026-10-29T17:08:02Z,simplify-refresh,repair,subject,-3,Slice 0 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: the parser keeps its kind
+7a7d021583,2026-10-29T17:04:53Z,simplify-refresh,simplify,subject,-42,Slice 0 of TODO/simplify-refresh/08_plan_restriction-and-tidy.org: one gnid-only kind
+52cc7756a7,2026-10-27T01:56:29Z,simplify-refresh,rename-docs,subject,1,Slice 10 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the other docs
+dd0803e05f,2026-10-27T01:33:59Z,simplify-refresh,repair,subject,16,Slice 9 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the restricted kind on the wire
+e28331122a,2026-10-27T01:30:56Z,simplify-refresh,repair,subject,5,Slice 9 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the save restores only the records the buffer could not show
+87e59abd6b,2026-10-27T01:29:29Z,simplify-refresh,repair,subject,276,Slice 9 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the Restricted vognode
+27e2c66beb,2026-10-27T01:13:57Z,simplify-refresh,repair,subject,-15,Slice 9 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the goal computers omit only restricted records
+5e63e59213,2026-10-27T01:00:37Z,simplify-refresh,simplify,subject,-15,"Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the view shims leave 'to_org/', which goes"
+f29b2c3a27,2026-10-27T00:59:53Z,simplify-refresh,other,subject,-16,Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: 'Folder::relation_member_role' beside 'Folder'
+a7bc2c3a0c,2026-10-27T00:59:37Z,simplify-refresh,other,subject,-13,Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the containerward chain in 'refresh/chain.rs'
+c6ab38d0df,2026-10-27T00:59:14Z,simplify-refresh,other,subject,-36,Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the goal computers in 'refresh/goal.rs'
+92675372c9,2026-10-27T00:58:28Z,simplify-refresh,other,subject,-6,Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the prune's detach helper beside the prune
+7468cc904b,2026-10-27T00:58:10Z,simplify-refresh,other,subject,-5,Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the two stats passes under 'refresh/'
+31ecd88ae5,2026-10-27T00:56:33Z,simplify-refresh,repair,subject,-24,Slice 8 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the corrections carried from slice 3
+929da13256,2026-10-27T00:33:09Z,simplify-refresh,simplify,subject,2,"Slice 6 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the integration test, the benchmark driver and the docs for the one-phase search; slice 6 DONE"
+7bfc5a81fe,2026-10-27T00:25:08Z,simplify-refresh,simplify,subject,-286,Slice 6 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the server answers a search in one message
+f11d22fb2c,2026-10-26T23:57:39Z,simplify-refresh,tests,subject,27,Slice 5 of TODO/simplify-refresh/06_plan_tidy-refresh.org: one save_and_rerender
+447903396b,2026-10-26T23:56:41Z,simplify-refresh,tests,subject,-12,"Slice 5 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the ""main"" test config built once"
+8eff3f8f47,2026-10-26T23:48:20Z,simplify-refresh,tests,subject,32,Slice 5 of TODO/simplify-refresh/06_plan_tidy-refresh.org: one fixpoint helper; refresh_once; the harness's names
+3e310282b2,2026-10-26T23:44:55Z,simplify-refresh,tests,subject,6,Slice 5 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the harness's temporary directories
+6a38d43ea6,2026-10-26T23:14:16Z,simplify-refresh,rename-docs,subject,21,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: formatting
+8de278809b,2026-10-26T23:09:16Z,simplify-refresh,simplify,subject,-62,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: dead code
+b8137c3a4b,2026-10-26T23:08:51Z,simplify-refresh,simplify,subject,8,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the smaller copies
+7c2cbc2438,2026-10-26T23:06:39Z,simplify-refresh,simplify,subject,-34,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the save-side member collectors share their parts
+cd4c29e804,2026-10-26T23:05:44Z,simplify-refresh,simplify,subject,-9,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: one helper points an occurrence at another node
+d27d203d09,2026-10-26T23:03:48Z,simplify-refresh,simplify,subject,-71,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: one answer to what the restriction keeps out
+49a0e1d3a2,2026-10-26T23:01:44Z,simplify-refresh,simplify,subject,14,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the stats pass asks the goal
+a4c1734f63,2026-10-26T23:00:00Z,simplify-refresh,simplify,subject,-39,"Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the rerender pass's context, options and loop"
+b29ff07594,2026-10-26T22:57:20Z,simplify-refresh,simplify,subject,-37,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the stats pass takes the graph
+fa8fa97960,2026-10-26T22:54:28Z,simplify-refresh,simplify,subject,2,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the WHEN grammar stated once
+e275ff3173,2026-10-26T22:53:03Z,simplify-refresh,simplify,subject,8,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the readiness store rides in the mode
+4b1e09487b,2026-10-26T22:51:10Z,simplify-refresh,simplify,subject,-22,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: no positional booleans in the refresh's calls
+41ae0f6dcd,2026-10-26T22:48:24Z,simplify-refresh,repair,subject,-24,Slice 3 of TODO/simplify-refresh/06_plan_tidy-refresh.org: corrections carried from slice 2
+23cd3c709e,2026-10-26T22:45:02Z,simplify-refresh,rename-docs,subject,10,"Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: comments say ""the refresh"""
+e34a7daa81,2026-10-26T22:41:49Z,simplify-refresh,rename-docs,subject,13,Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: leftovers of the vocabulary report
+abce1d600c,2026-10-26T22:39:56Z,simplify-refresh,rename-docs,subject,1,"Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: no ""pre-pass"""
+0cfab0d3bf,2026-10-26T22:35:31Z,simplify-refresh,rename-docs,subject,13,Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the warrant is 'warrant'; an unknown keeps one
+8453f57c4a,2026-10-26T22:33:08Z,simplify-refresh,rename-docs,subject,56,"Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: truth, part, described node, property member"
+c35f628b24,2026-10-26T22:29:15Z,simplify-refresh,rename-docs,subject,20,Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the re-kind correction names a vognode kind
+905ef3a692,2026-10-26T22:28:22Z,simplify-refresh,simplify,subject,-3,Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the restore requests are parse-only
+3f6ab8f988,2026-10-26T22:26:45Z,simplify-refresh,simplify,subject,-27,Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: one accessor for an occurrence's gnid
+b095c973e4,2026-10-26T22:24:31Z,simplify-refresh,rename-docs,subject,-1,"Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: ""claiming"", not ""non-ignored"""
+25cbae67a9,2026-10-26T22:22:15Z,simplify-refresh,simplify,subject,-56,Slice 2 of TODO/simplify-refresh/06_plan_tidy-refresh.org: a folder the restriction empties stays
+69e46b9981,2026-10-26T22:17:20Z,simplify-refresh,repair,subject,73,Slice 1 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the stats pass is linear
+f653ce8186,2026-10-26T22:10:26Z,simplify-refresh,simplify,subject,-138,Slice 1 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the switch's entombstone-and-prune phase goes
+1df8531321,2026-10-26T22:05:07Z,simplify-refresh,repair,subject,5,Slice 1 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the save keeps restricted hides
+14217304dc,2026-10-26T22:03:45Z,simplify-refresh,simplify,subject,-28,Slice 1 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the ghost-tombstone request goes; nested tombstones stay
+81fbc464e0,2026-10-26T21:59:50Z,simplify-refresh,repair,subject,44,Slice 1 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the orphan warning
+ca7a5354ce,2026-10-26T21:56:29Z,simplify-refresh,repair,subject,138,Slice 1 of TODO/simplify-refresh/06_plan_tidy-refresh.org: what is not a buffer correction
+8ec8d06641,2026-10-26T21:45:31Z,simplify-refresh,repair,subject,156,Slice 0 of TODO/simplify-refresh/06_plan_tidy-refresh.org: contradictory readiness requests refuse the save
+2ed60ab2bd,2026-10-26T21:44:51Z,simplify-refresh,repair,subject,89,Slice 0 of TODO/simplify-refresh/06_plan_tidy-refresh.org: the viewnode merge
+098d61bf68,2026-10-26T07:57:20Z,simplify-refresh,rename-docs,subject,-2,"Slice 13 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the code cites the docs, not the plan; the two-question check"
+52a147dd83,2026-10-26T07:34:26Z,simplify-refresh,rename-docs,subject,38,Slice 12 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the parse says how it reads IDs
+25eb79ee47,2026-10-26T07:28:28Z,simplify-refresh,rename-docs,subject,-1,Slice 12 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: comments and tests speak the plan's vocabulary
+4673e07fb0,2026-10-26T07:08:29Z,simplify-refresh,simplify,subject,-6171,Slice 11 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the old walk goes
+f8a18ea850,2026-10-26T06:51:45Z,simplify-refresh,simplify,subject,-144,Slice 11 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the diff view on the refresh
+f241eea836,2026-10-26T06:23:19Z,simplify-refresh,simplify,subject,-204,Slice 10 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the search enrichment is a refresh
+73436a9985,2026-10-26T06:14:20Z,simplify-refresh,simplify,subject,-117,"Slice 10 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the corrections channel, in the server"
+cc23cc4c8a,2026-10-26T06:09:05Z,simplify-refresh,simplify,subject,36,Slice 10 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: drawing extent is not a correction
+47099d33c7,2026-10-26T05:53:56Z,simplify-refresh,simplify,subject,-690,Slice 9 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the old walk loses its content-view path
+973bfaabd9,2026-10-26T05:48:49Z,simplify-refresh,simplify,subject,208,Slice 9 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: content views on the refresh
+01e09746bf,2026-10-26T05:09:48Z,simplify-refresh,simplify,subject,-381,Slice 9 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the save stops reading claims under write-protected parents
+3e4dfac43a,2026-10-26T04:54:06Z,simplify-refresh,simplify,subject,426,Slice 8 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the refresh's diff-view mode
+1de8fc1499,2026-10-26T04:46:22Z,simplify-refresh,simplify,subject,2088,"Slice 8 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the refresh module, for content views"
+d06d1a4ebe,2026-10-26T04:44:56Z,simplify-refresh,simplify,subject,47,Slice 8 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: what the refresh needs of the old code
+f79cb9921a,2026-10-26T04:43:50Z,simplify-refresh,simplify,subject,16,Slice 8 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'Folder::is_editable' asks what the save reads
+8125b10f7f,2026-10-26T04:01:35Z,simplify-refresh,simplify,subject,-475,Slice 7 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the parser's twin goes
+a9c79f4cad,2026-10-26T03:34:16Z,simplify-refresh,simplify,subject,86,Slice 6 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the herald table and the skgrepo label table
+5857c10dab,2026-10-26T03:01:14Z,simplify-refresh,simplify,subject,46,Slice 5 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the server writes the facts in (view ...) and (diff ...)
+254367bce4,2026-10-26T02:15:40Z,simplify-refresh,simplify,subject,56,Slice 4 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the server writes and reads the grammar's flat shape
+39bfe34408,2026-10-26T01:31:43Z,simplify-refresh,simplify,subject,-256,Slice 3 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'Ghost' replaces the deleted and historical phantoms
+75c0022ef1,2026-10-26T00:55:13Z,simplify-refresh,simplify,subject,-150,Slice 2 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: a hidden node's occurrence becomes a tombstone; the restricted kind goes
+273cf00bed,2026-10-26T00:33:28Z,simplify-refresh,simplify,subject,-65,"Slice 1 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'Folder' replaces 'PartnerFolder', 'PropertyFolder' and 'FolderPolicy'"
+1cd665177e,2026-10-26T00:17:37Z,simplify-refresh,simplify,subject,46,Slice 1 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'ChangeViewnode' and 'PropertyMember' replace 'Property'
+f9cf20f17c,2026-10-26T00:09:57Z,simplify-refresh,simplify,subject,14,"Slice 1 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'overridesHere' moves to the occurrence, the two moves to 'ChangeFacts'"
+bd6a1404db,2026-10-26T00:06:09Z,simplify-refresh,simplify,subject,31,Slice 1 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'RelationshipEditRequest' replaces 'relRepo_request' and 'restoreRel_request'
+7f8f7827f8,2026-10-26T00:02:22Z,simplify-refresh,simplify,subject,-46,Slice 1 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: 'FoldAndFocus' replaces the three position fields
+401e8a5c5c,2026-10-25T23:54:35Z,simplify-refresh,simplify,subject,219,"Slice 0 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the warrant, written as 'noWarrant', takes the ⊥ herald"
+afe1da8213,2026-10-25T23:50:18Z,simplify-refresh,simplify,subject,-13,"Slice 0 of TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the claim, 'claimsMembership' and the atom 'noClaim'"
+e2047cb87d,2026-10-25T18:39:21Z,simplify-refresh,rename-docs,subject,5,"Slice 0 of TODO/simplify-refresh/03_plan_say-compound.org: say ""compound partner folder"" in code and tests"
+7d79a9250c,2026-10-24T17:28:25Z,simplify-refresh,simplify,progress,-2,CompletionMode replaces the diff view's switch
+7972281897,2026-10-24T03:31:55Z,total-diff-view,rename-docs,subject,1,"Slice 13 of TODO/total-diff-view/19_plan.org: no code says ""affectsParent"" any more"
+93d084686c,2026-10-24T03:02:17Z,total-diff-view,repair,subject,38,Slice 11 of TODO/total-diff-view/19_plan.org: the chain under every partner folder's member
+37117330e0,2026-10-24T03:02:09Z,total-diff-view,repair,subject,38,Slice 11 of TODO/total-diff-view/19_plan.org: a stale folder member's chain goes with it
+ceb417767a,2026-10-24T01:59:02Z,total-diff-view,repair,subject,92,Slice 9 of TODO/total-diff-view/19_plan.org: messages name a headline as a subheadline
+b1a17794dd,2026-10-24T01:37:16Z,total-diff-view,rename-docs,subject,6,"Slice 8 of TODO/total-diff-view/19_plan.org: the retired words go from comments, tests and docs"
+3cef8fd48e,2026-10-24T01:33:50Z,total-diff-view,simplify,subject,-8,Slice 8 of TODO/total-diff-view/19_plan.org: 'Presence' goes
+663a4bba6d,2026-10-24T01:20:39Z,total-diff-view,simplify,subject,-150,Slice 7 of TODO/total-diff-view/19_plan.org: the birth goes
+22b1875536,2026-10-24T00:57:31Z,total-diff-view,simplify,subject,-88,Slice 6 of TODO/total-diff-view/19_plan.org: the owner record goes
+cddd6ad5db,2026-10-24T00:29:30Z,total-diff-view,simplify,subject,-842,Slice 4 of TODO/total-diff-view/19_plan.org: the role-tree request and its engine go
+8cd321532a,2026-10-24T00:12:10Z,total-diff-view,repair,subject,-18,Slice 4 of TODO/total-diff-view/19_plan.org: the integrate command appends a change shown only in a folder
+f2d9808204,2026-10-24T00:10:34Z,total-diff-view,repair,subject,-42,Slice 4 of TODO/total-diff-view/19_plan.org: the search buffer shows partners in folders
+c19d18fbe9,2026-10-24T00:07:22Z,total-diff-view,repair,subject,-36,Slice 4 of TODO/total-diff-view/19_plan.org: a diff-view folder member holds only the containerward chain
+595964f511,2026-10-24T00:02:56Z,total-diff-view,repair,subject,165,Slice 4 of TODO/total-diff-view/19_plan.org: a root's containers folder carries the containerward chain
+f0397627af,2026-10-23T23:50:45Z,total-diff-view,repair,subject,68,Slice 3 of TODO/total-diff-view/19_plan.org: the editability walk prefers a member to a non-member
+8d123987b1,2026-10-23T23:50:07Z,total-diff-view,repair,subject,6,Slice 3 of TODO/total-diff-view/19_plan.org: a request claimed elsewhere leaves no member
+13abe38537,2026-10-23T23:49:14Z,total-diff-view,repair,subject,19,Slice 3 of TODO/total-diff-view/19_plan.org: a stale copy retained as non-member keeps its editability
+de73f8a848,2026-10-23T23:31:45Z,total-diff-view,repair,subject,130,Slice 2 of TODO/total-diff-view/19_plan.org: the diff view adopts by key among all siblings
+c5426c5cb9,2026-10-23T23:12:48Z,total-diff-view,repair,subject,-4,Slice 1 of TODO/total-diff-view/19_plan.org: a skgrepo-set switch keeps what it does not hide
+bf49cfd4b6,2026-10-23T23:06:30Z,total-diff-view,repair,subject,41,Slice 1 of TODO/total-diff-view/19_plan.org: an unknown viewnode ID is dropped
+dacbcaf979,2026-10-23T22:51:40Z,total-diff-view,simplify,subject,-56,Slice 0 of TODO/total-diff-view/19_plan.org: the bare atom nonMember replaces (affectsParent ...)
+4bba68de39,2026-10-23T22:51:30Z,total-diff-view,rename-docs,subject,2,Slice 0 of TODO/total-diff-view/19_plan.org: correct which readers take a vid for a number
+f74308c8ae,2026-10-23T22:51:22Z,total-diff-view,repair,subject,34,Slice 0 of TODO/total-diff-view/19_plan.org: the HEAD snapshot cache keeps one snapshot
+87be25489e,2026-10-23T08:22:52Z,total-diff-view,repair,subject,-1,Slice 10 of TODO/total-diff-view/17_plan.org: the two-question check
+ccda125506,2026-10-23T07:52:52Z,total-diff-view,repair,subject,337,Slice 7 of TODO/total-diff-view/17_plan.org: a save applies the restore requests
+911ba48e58,2026-10-23T07:52:52Z,total-diff-view,repair,subject,143,Slice 7 of TODO/total-diff-view/17_plan.org: the grammar of the two restore edit requests
+326a0da52a,2026-10-23T07:27:43Z,total-diff-view,repair,subject,40,"Slice 6 of TODO/total-diff-view/17_plan.org: folder members carry their node's change, before-only role grafts '(rel removed)'"
+c3ec9b191b,2026-10-23T07:17:57Z,total-diff-view,repair,subject,29,Slice 6 of TODO/total-diff-view/17_plan.org: the wire says the three kinds of change
+e80b8f0af5,2026-10-23T07:03:16Z,total-diff-view,repair,subject,-18,"Slice 5 of TODO/total-diff-view/17_plan.org: the diff view's reconciler converts what it owns, never detaches"
+b9c8b71a86,2026-10-23T06:45:10Z,total-diff-view,repair,subject,26,Slice 4 of TODO/total-diff-view/17_plan.org: parked hidden subscribee content says who hides it
+5286d3f743,2026-10-23T06:45:10Z,total-diff-view,repair,subject,37,Slice 4 of TODO/total-diff-view/17_plan.org: orphaned folders and the skgrepo switch convert
+ddff2676dd,2026-10-23T06:45:10Z,total-diff-view,repair,subject,27,Slice 4 of TODO/total-diff-view/17_plan.org: a folder adopts a returning key before creating a member
+1791e44ff0,2026-10-23T06:45:10Z,total-diff-view,repair,subject,-1,"Slice 4 of TODO/total-diff-view/17_plan.org: reconcilers convert, never detach; folders accept what they convert"
+f0eed217d3,2026-10-23T06:20:23Z,total-diff-view,repair,subject,53,Slice 3 of TODO/total-diff-view/17_plan.org: reconcilers keep the children they keep where they stand
+c319b81852,2026-10-23T06:00:51Z,total-diff-view,repair,subject,260,Slice 2 of TODO/total-diff-view/17_plan.org: save errors and warnings name view ids
+e9b8d071c4,2026-10-23T05:41:49Z,total-diff-view,repair,subject,421,Slice 1 of TODO/total-diff-view/17_plan.org: every viewnode carries a view id
+88fc37ad81,2026-10-23T05:02:58Z,total-diff-view,repair,subject,2,Slice 0 of TODO/total-diff-view/17_plan.org: a node the budget leaves write-protected keeps no member
+00a3d7ccec,2026-10-23T05:02:58Z,total-diff-view,repair,subject,13,Slice 0 of TODO/total-diff-view/17_plan.org: a non-member under an ID folder survives the rerender
+accfae5811,2026-10-23T05:02:58Z,total-diff-view,tests,subject,1,"Slice 0 of TODO/total-diff-view/17_plan.org: the tests share their stream and facts helpers, and the scripted literals are reflowed"
+d3ea9df030,2026-10-23T05:02:40Z,total-diff-view,rename-docs,subject,1,Slice 0 of TODO/total-diff-view/17_plan.org: names that say the viewparent
+d88633f257,2026-10-23T05:02:40Z,total-diff-view,rename-docs,subject,5,"Slice 0 of TODO/total-diff-view/17_plan.org: comments without decision tags, stress capitals or stale citations, and saying what the code does"
+25e1205b78,2026-10-22T02:24:45Z,total-diff-view,rename-docs,subject,1,"Slice 9 of TODO/total-diff-view/15_plan.org: ""extend"" for ""expand"", and for the viewforest's ""unfold"""
+1a8f8d7cb9,2026-10-22T02:24:45Z,total-diff-view,rename-docs,subject,1,"Slice 9 of TODO/total-diff-view/15_plan.org: ""home skgrepo move"" for ""home move"""
+af14591f4f,2026-10-22T02:24:45Z,total-diff-view,rename-docs,subject,13,"Slice 9 of TODO/total-diff-view/15_plan.org: ""pruned change view"" for PCSVF"
+3e6ad1bda0,2026-10-22T01:57:00Z,total-diff-view,repair,subject,6,Slice 7 of TODO/total-diff-view/15_plan.org: the manifest warnings served
+c853026263,2026-10-22T01:52:16Z,total-diff-view,simplify,subject,-8,Slice 7 of TODO/total-diff-view/15_plan.org: one sexp string printer
+58530377e4,2026-10-22T01:44:34Z,total-diff-view,repair,subject,43,Slice 6 of TODO/total-diff-view/15_plan.org: the folder check ignores a dangling removed member
+09cf5f98fc,2026-10-22T01:43:11Z,total-diff-view,repair,subject,29,Slice 6 of TODO/total-diff-view/15_plan.org: a new headline inherits its skgrepo through phantoms and folders
+d45db9e8df,2026-10-22T01:35:22Z,total-diff-view,repair,subject,2,Slice 5 of TODO/total-diff-view/15_plan.org: a removed member follows the editability rule
+cd63fc2e46,2026-10-22T01:18:25Z,total-diff-view,repair,subject,86,"Slice 4 of TODO/total-diff-view/15_plan.org: a modified node's sign is '~', and its facts name 'all'"
+22d4358eb3,2026-10-22T00:56:42Z,total-diff-view,repair,subject,31,Slice 3 of TODO/total-diff-view/15_plan.org: the server writes and reads the diff view's facts nested under '(diff ...)'
+a36f40957b,2026-10-22T00:43:17Z,total-diff-view,repair,subject,27,Slice 2 of TODO/total-diff-view/15_plan.org: the straddle and the buffer kind are two fields
+ccc21f7fd6,2026-10-22T00:35:49Z,total-diff-view,repair,subject,-207,Slice 1 of TODO/total-diff-view/15_plan.org: the change facts and the readiness request live on the viewnode
+d00192c591,2026-10-22T00:15:18Z,total-diff-view,repair,subject,-40,Slice 0 of TODO/total-diff-view/15_plan.org: a graph snapshot no longer records id claims
+c1b08f0a72,2026-10-21T23:13:24Z,total-diff-view,rename-docs,subject,4,"Say ""make a non-member"" for the membership repair's ""demote"""
+3b18e4efe3,2026-10-21T01:00:22Z,total-diff-view,repair,subject,15,Slice 16 of TODO/total-diff-view/13_plan.org: the skgrepo-changes buffer also draws the recorders of relRepo moves
+7632279fa8,2026-10-21T00:50:48Z,total-diff-view,repair,subject,80,Slice 15 of TODO/total-diff-view/13_plan.org: the diff view's reconciler leaves what the user added below what it drew
+149937fe23,2026-10-21T00:16:28Z,total-diff-view,repair,subject,41,Slice 15 of TODO/total-diff-view/13_plan.org: both reconcilers treat a stale child by one rule
+763b6852e4,2026-10-21T00:09:57Z,total-diff-view,repair,subject,24,Slice 15 of TODO/total-diff-view/13_plan.org: a role graft's birth survives a save
+a88c034e31,2026-10-21T00:01:07Z,total-diff-view,repair,subject,33,"Slice 14 of TODO/total-diff-view/13_plan.org: a removed relationship has one encoding, a non-member with '(diff rel-)'"
+cddccaaf10,2026-10-20T23:59:22Z,total-diff-view,repair,subject,29,"Slice 14 of TODO/total-diff-view/13_plan.org: the straddle's partners come in the interleaved order, so a folder places a removed member where it stood"
+4d9b8ae834,2026-10-20T23:43:25Z,total-diff-view,repair,subject,94,Slice 13 of TODO/total-diff-view/13_plan.org: the per-visit step draws a node's markers and change folders from its leaves
+f80c44c53e,2026-10-20T23:38:48Z,total-diff-view,simplify,subject,4,"Slice 13 of TODO/total-diff-view/13_plan.org: C is read off the change leaves, and its full scan goes"
+4ebe15431c,2026-10-20T23:37:02Z,total-diff-view,repair,subject,63,Slice 13 of TODO/total-diff-view/13_plan.org: the leaf builder compares only nodes that can record a change
+917e3f7db4,2026-10-20T23:22:48Z,total-diff-view,repair,subject,82,Slice 12 of TODO/total-diff-view/13_plan.org: the server writes '(leaves N OBJECT...)' on every headline that names change-forest leaves
+9f45028d12,2026-10-20T23:08:23Z,total-diff-view,other,subject,23,Slice 11 of TODO/total-diff-view/13_plan.org: the save writes the straddle back and computes the readiness summary through the pipeline's functions
+30906f2c81,2026-10-20T22:18:50Z,total-diff-view,other,subject,23,Slice 11 of TODO/total-diff-view/13_plan.org: the shared rerender pipeline moves into serve/rerender_stream.rs
+0c13f508e1,2026-10-20T22:18:03Z,total-diff-view,other,subject,40,Slice 11 of TODO/total-diff-view/13_plan.org: rerender_view and prepare_rerender_views_where take RerenderOptions
+21ea437407,2026-10-20T22:06:43Z,total-diff-view,other,subject,160,Slice 10 of TODO/total-diff-view/13_plan.org: view completion reads the diff-view switch in two places
+3cba662fa9,2026-10-20T22:02:05Z,total-diff-view,other,subject,85,Slice 10 of TODO/total-diff-view/13_plan.org: rerender_view makes two calls into the diff view
+1cb778326f,2026-10-20T21:51:55Z,total-diff-view,other,subject,4,Slice 10 of TODO/total-diff-view/13_plan.org: the straddle keeps one opaque PcsvfCache
+cc2bc622eb,2026-10-20T21:49:37Z,total-diff-view,other,subject,45,Slice 10 of TODO/total-diff-view/13_plan.org: the diff view's files move into server/diff_view/
+ecdbc16e02,2026-10-20T21:38:24Z,total-diff-view,repair,subject,87,Slice 9 of TODO/total-diff-view/13_plan.org: stage-and-commit stops for entries staged beforehand
+869bef7439,2026-10-20T21:33:27Z,total-diff-view,repair,subject,120,"Slice 8 of TODO/total-diff-view/13_plan.org: warn about unknown config keys, and serve the warnings"
+b068a402d1,2026-10-20T20:05:50Z,total-diff-view,simplify,subject,23,Slice 5 of TODO/total-diff-view/13_plan.org: one 'in_content_position'
+1454e90cdd,2026-10-20T19:58:52Z,total-diff-view,simplify,subject,-2,Slice 5 of TODO/total-diff-view/13_plan.org: 'DrawnDiffViewBuffer'
+5752b7ee14,2026-10-20T19:57:45Z,total-diff-view,simplify,subject,74,Slice 5 of TODO/total-diff-view/13_plan.org: three constructors for 'CompletionContext'
+5be1bd94bc,2026-10-20T19:54:08Z,total-diff-view,simplify,subject,100,"Slice 5 of TODO/total-diff-view/13_plan.org: one answer to ""which ID does this folder child stand for"""
+208b1edd28,2026-10-20T19:49:38Z,total-diff-view,simplify,subject,33,Slice 5 of TODO/total-diff-view/13_plan.org: one tagged accessor for an outbound relation's members
+842d52e1dc,2026-10-20T19:43:49Z,total-diff-view,simplify,subject,-2,"Slice 5 of TODO/total-diff-view/13_plan.org: 'RelationshipKey' in the change leaves, 'NamedLeaves' in a request"
+198813aeaa,2026-10-20T19:41:35Z,total-diff-view,simplify,subject,7,Slice 5 of TODO/total-diff-view/13_plan.org: 'ChangedFile' and 'SkgrepoChange'
+1143507efc,2026-10-20T19:36:51Z,total-diff-view,simplify,subject,-4,"Slice 4 of TODO/total-diff-view/13_plan.org: editable occurrences and the change-facts accessors, defined once"
+f4017fa06a,2026-10-20T19:35:21Z,total-diff-view,simplify,subject,42,"Slice 4 of TODO/total-diff-view/13_plan.org: the diff view's handler boilerplate, written once"
+965770cb9a,2026-10-20T19:34:24Z,total-diff-view,simplify,subject,9,Slice 4 of TODO/total-diff-view/13_plan.org: one copy each of the drawing helpers
+9fc65ebb42,2026-10-20T19:32:48Z,total-diff-view,simplify,subject,-53,Slice 4 of TODO/total-diff-view/13_plan.org: delete the dead git index paths
+38d550fddf,2026-10-20T19:05:20Z,total-diff-view,rename-docs,subject,55,"Slice 2 of TODO/total-diff-view/13_plan.org: 'docs/diff-view.org', and the diff view's comments cite it"
+97935cef1b,2026-10-20T19:05:07Z,total-diff-view,rename-docs,subject,2,"Slice 2 of TODO/total-diff-view/13_plan.org: comments cite docs, not plans under TODO/"
+e1c757e4ef,2026-10-20T19:04:49Z,total-diff-view,rename-docs,subject,49,Slice 2 of TODO/total-diff-view/13_plan.org: the module comment of 'to_org/expand/editable.rs'
+81c3bb9966,2026-10-20T18:33:27Z,total-diff-view,rename-docs,subject,4,Slice 0 of TODO/total-diff-view/13_plan.org: retire the stale words in the diff view's comments
+644e876454,2026-10-20T18:25:31Z,total-diff-view,rename-docs,subject,8,"Slice 0 of TODO/total-diff-view/13_plan.org: rename the managed children, the diff objects, the content origins and a few locals"
+0b4c5255c0,2026-10-20T18:18:35Z,total-diff-view,rename-docs,subject,3,"Slice 0 of TODO/total-diff-view/13_plan.org: rename the diff view's buffer kinds, its source, the halves of C and the change leaves"
+9331f248c4,2026-10-20T00:55:08Z,total-diff-view,simplify,subject,-4,Slice 1 of TODO/total-diff-view/10_plan_still-more.org: drop the callers' workarounds for the doubled root
+3fa4fc060e,2026-10-20T00:55:08Z,total-diff-view,simplify,subject,4,Slice 1 of TODO/total-diff-view/10_plan_still-more.org: 'ViewForest::nodes' yields each root once
+8c2e1531c2,2026-10-20T00:50:06Z,total-diff-view,repair,subject,227,Slice 0 of TODO/total-diff-view/10_plan_still-more.org: a save refuses a write-protected occurrence whose partner folder differs from the graph
+5017dd280f,2026-10-20T00:43:58Z,total-diff-view,repair,subject,29,Slice 0 of TODO/total-diff-view/10_plan_still-more.org: lift a partner folder's live-graph members into 'partnerFolder_members_in_graph'
+0692d1d487,2026-10-20T00:17:32Z,total-diff-view,rename-docs,subject,-1,Slice 3 of TODO/total-diff-view/8_plan_yet-more.org: rename the editable-occurrences step ensure_editableOccurrences_exist
+2cff22a9e9,2026-10-20T00:15:13Z,total-diff-view,repair,subject,112,"Slice 2 of TODO/total-diff-view/8_plan_yet-more.org: a save no longer shows unshown changes; the ""show unshown changes"" request does"
+b61d59c1df,2026-10-20T00:06:05Z,total-diff-view,repair,subject,98,Slice 1 of TODO/total-diff-view/8_plan_yet-more.org: the server write-protects an occurrence on request
+9236b9b019,2026-10-19T23:50:41Z,total-diff-view,simplify,subject,-377,Slice 0 of TODO/total-diff-view/8_plan_yet-more.org: write-protected occurrences are validated against the graph alone; the TDV refusal goes
+01652803f8,2026-10-19T23:50:41Z,total-diff-view,repair,subject,58,"Slice 0 of TODO/total-diff-view/8_plan_yet-more.org: the server leaves no member under what it write-protects, and an editable node adopts its non-member content"
+f728a7d706,2026-10-19T05:49:07Z,total-diff-view,repair,subject,105,Slice 3 of TODO/total-diff-view/6_plan-more.org: refuse a TDV save that leaves a node of U without an editable occurrence
+c2be207ed3,2026-10-19T05:39:26Z,total-diff-view,repair,subject,-12,Slice 2 of TODO/total-diff-view/6_plan-more.org: the save accepts a request on an editable node or one with content
+6640c47c6c,2026-10-18T22:33:21-07:00,total-diff-view,repair,files,-6,plans
+ce7284637d,2026-10-19T04:12:22Z,total-diff-view,repair,subject,43,Slice 1 of TODO/total-diff-view/6_plan-more.org: a change is shown where its node is editable
+1ce68a3757,2026-10-19T04:02:28Z,total-diff-view,simplify,subject,-34,"Slice 0 of TODO/total-diff-view/6_plan-more.org: delete the YAML corpus check, a dead alias collector and 'rand'"
+b0caeca22a,2026-10-19T02:11:36Z,dependency-upgrade,other,subject,1,"Slice 10 of TODO/total-diff-view/4_plan-fixes.org, slice 4 of TODO/dependency-upgrade/plan.org: ego-tree to 0.11"
+4f698ce2d7,2026-10-19T02:09:47Z,dependency-upgrade,other,subject,3,"Slice 10 of TODO/total-diff-view/4_plan-fixes.org, slice 3 of TODO/dependency-upgrade/plan.org: git2 to 0.21"
+1f33dd878e,2026-10-19T02:01:16Z,total-diff-view,simplify,subject,-14,Slice 9 of TODO/total-diff-view/4_plan-fixes.org: every move of a node already in a tree goes through the move helpers
+06ae375fe5,2026-10-19T01:58:27Z,total-diff-view,repair,subject,17,"Slice 8 of TODO/total-diff-view/4_plan-fixes.org: every response prints an empty string atom as """""
+2f1f0631b2,2026-10-19T01:52:08Z,total-diff-view,repair,subject,6,Slice 7 of TODO/total-diff-view/4_plan-fixes.org: a rerender of every view writes the refreshed graph straddle back
+b3bc830fcc,2026-10-19T01:52:08Z,total-diff-view,repair,subject,20,Slice 7 of TODO/total-diff-view/4_plan-fixes.org: a rebuild of the session-lifetime stores drops the graph straddle
+f66fc4f216,2026-10-19T01:47:35Z,total-diff-view,repair,subject,-22,Slice 6 of TODO/total-diff-view/4_plan-fixes.org: the merges buffer leaves the text preserver out of C
+8a901f101a,2026-10-19T01:45:17Z,total-diff-view,repair,subject,197,Slice 5 of TODO/total-diff-view/4_plan-fixes.org: a TDV buffer follows its fresh sets after a save
+c70192bb05,2026-10-19T01:19:02Z,total-diff-view,repair,subject,-394,Slice 3 of TODO/total-diff-view/4_plan-fixes.org: the server stops serving stage moves
+bed6340033,2026-10-19T01:14:06Z,total-diff-view,repair,subject,73,Slice 2 of TODO/total-diff-view/4_plan-fixes.org: removed aliases and IDs are kinds of their own
+fdd9e92a50,2026-10-19T01:04:05Z,total-diff-view,repair,subject,276,"Slice 1 of TODO/total-diff-view/4_plan-fixes.org: folding survives saves, rerenders and commits"
+2868a7b593,2026-10-19T01:03:58Z,total-diff-view,repair,subject,298,"Slice 1 of TODO/total-diff-view/4_plan-fixes.org: tree-move helpers, and matching a drawing to a fresh one"
+c8aea56f52,2026-10-19T00:32:55Z,total-diff-view,rename-docs,subject,1,Slice 0 of TODO/total-diff-view/4_plan-fixes.org: rename the graph pair to the graph straddle
+3ca36a55e5,2026-10-17T09:38:04Z,total-diff-view,simplify,subject,-58,Slice 9 of TODO/total-diff-view/2_plan.org: the last traces of the old diff view
+3c4c6b31e5,2026-10-17T09:29:43Z,total-diff-view,simplify,subject,-1597,"Slice 9 of TODO/total-diff-view/2_plan.org: retire the diff report; add ""investigate unknown node"""
+c6039925e5,2026-10-17T09:24:51Z,total-diff-view,simplify,subject,-2969,Slice 9 of TODO/total-diff-view/2_plan.org: retire the old git diff view on the server
+8b386eaa55,2026-10-17T08:59:06Z,total-diff-view,build,subject,329,"Slice 8 of TODO/total-diff-view/2_plan.org: the ""stage and commit"" request"
+acffd4f083,2026-10-17T08:45:36Z,total-diff-view,build,subject,184,"Slice 7 of TODO/total-diff-view/2_plan.org: the merges, skgrepo-changes and order-only buffers"
+d360e8aa4d,2026-10-17T08:45:36Z,total-diff-view,build,subject,42,Slice 7 of TODO/total-diff-view/2_plan.org: a moved node's home move and movedLikeAncestor in its heralds
+baab79923f,2026-10-17T08:45:36Z,total-diff-view,build,subject,13,"Slice 7 of TODO/total-diff-view/2_plan.org: a pair-drawn folder member's continuation is redrawn, not added again"
+33c191b318,2026-10-17T08:34:50Z,total-diff-view,build,subject,174,Slice 6 of TODO/total-diff-view/2_plan.org: a saved TDV buffer is reconciled over the graph pair
+eaaa650646,2026-10-17T08:34:37Z,total-diff-view,build,subject,38,Slice 6 of TODO/total-diff-view/2_plan.org: pair-drawn folders redraw their removed members in place
+501eaf3790,2026-10-17T08:11:14Z,total-diff-view,build,subject,1004,"Slice 5 of TODO/total-diff-view/2_plan.org: the PCSVF and the ""all changes"" buffer"
+5316ec42c3,2026-10-17T08:11:14Z,total-diff-view,build,subject,156,"Slice 5 of TODO/total-diff-view/2_plan.org: a folder drawn because of a change reads ""its X changed"""
+7d0b0c3644,2026-10-17T07:32:52Z,total-diff-view,build,subject,249,Slice 4 of TODO/total-diff-view/2_plan.org: draw the new viewnodes from the graph pair
+97e476c799,2026-10-17T07:32:35Z,total-diff-view,build,subject,689,Slice 4 of TODO/total-diff-view/2_plan.org: the total diff view's viewnode kinds
+dbfdb02ff4,2026-10-17T07:00:47Z,total-diff-view,build,subject,389,Slice 3 of TODO/total-diff-view/2_plan.org: the save decides what a home move strands
+77a3f5ff1b,2026-10-17T06:54:03Z,total-diff-view,build,subject,297,"Slice 3 of TODO/total-diff-view/2_plan.org: container and mentioner folders, and engines over a graph pair"
+277269ee45,2026-10-17T06:46:58Z,total-diff-view,build,subject,596,"Slice 3 of TODO/total-diff-view/2_plan.org: the diff, ready and readiness-request metadata"
+3bdbacf4c5,2026-10-17T06:37:23Z,total-diff-view,build,subject,531,Slice 3 of TODO/total-diff-view/2_plan.org: the change-forest and the readiness store
+3a2ec4a69f,2026-10-17T06:29:14Z,total-diff-view,build,subject,5,Slice 2 of TODO/total-diff-view/2_plan.org: ViewsState holds the connection's graph pair
+828080bf83,2026-10-17T06:29:14Z,total-diff-view,build,subject,448,Slice 2 of TODO/total-diff-view/2_plan.org: the graph pair and its union walk
+2aa8401d11,2026-10-17T06:29:14Z,total-diff-view,build,subject,62,"Slice 2 of TODO/total-diff-view/2_plan.org: read owned skgrepos at HEAD, foreign ones at the worktree"
+95e4e7fafb,2026-10-17T06:23:06Z,total-diff-view,build,subject,7,Slice 2 of TODO/total-diff-view/2_plan.org: move git_snapshot.rs and its types into git_ops
+2897cd5a74,2026-10-17T06:17:08Z,total-diff-view,build,subject,101,"Slice 1 of TODO/total-diff-view/2_plan.org: herald tiers from shared/herald-styles.json, and a 'boring' style"
+3c87416546,2026-10-17T06:08:47Z,total-diff-view,build,subject,-49,Slice 0 of TODO/total-diff-view/2_plan.org: stop refusing diffs when HEAD is a merge commit
+4b7f415ede,2026-10-14T22:03:44-07:00,write-protected-repeats,merge,neighbours,60,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+ede93ee3c3,2026-10-14T20:16:34-07:00,write-protected-repeats,merge,neighbours,31,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+02f7749df9,2026-10-07T15:42:26Z,write-protected-repeats,build,files,60,"Read a write-protected ancestor's repo from its ID, not its display"
+3d69816e1e,2026-10-07T07:58:47-07:00,write-protected-repeats,merge,neighbours,31,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+e966ae9fe0,2026-10-06T04:04:17Z,write-protected-repeats,build,progress,71,A write-protected node's relRepo request is its view-parent's instruction
+ca0cb7c572,2026-10-06T03:55:18Z,write-protected-repeats,build,progress,-40,Save ignores write-protected occurrences' repos
+7f9af04fd4,2026-10-05T19:55:13Z,homogenize-language,rename-docs,subject,5,The path code's branch point is a branching graphnode
+b4fe634cf1,2026-10-05T19:54:54Z,homogenize-language,rename-docs,subject,10,The graph's inverse indexes are recorderward relmaps
+75a8b8108e,2026-10-05T19:12:36Z,homogenize-language,rename-docs,subject,3,"Relations are contains, linksTo, subscribesTo, hidesFromSubs, overrides"
+ac54c4b295,2026-10-05T18:12:01Z,homogenize-language,rename-docs,subject,1,"Runtime generations are swapped in; ""publish"" means sharing"
+6fb4cec319,2026-10-05T18:07:03Z,homogenize-language,rename-docs,subject,3,A drawn role tree's split is a branching viewnode
+61c14b4b84,2026-10-05T18:06:16Z,homogenize-language,rename-docs,subject,2,"Search ranks prominent nodes; ""context"" keeps its generic sense"
+b97ae20d1e,2026-10-05T17:37:52Z,homogenize-language,rename-docs,subject,-19,"Homogenize vocabulary across code, docs and plans"
+5c5b86b9bb,2026-10-04T22:55:20-07:00,merge,merge,neighbours,145,Merge origin/main: search-enrichment guard fix and export markers
+3f1894e6f9,2026-10-04T22:46:23-07:00,merge,merge,neighbours,92,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+9281083e7b,2026-10-04T22:44:47-07:00,export-to-org,build,judgement,53,Exported files name their source node and warn against editing
+01ed2dbb2b,2026-10-05T05:28:37Z,homogenize-language,rename-docs,judgement,1,"Role trees and role grafts replace paths, backpaths and ancestry"
+3012d1a85c,2026-10-05T04:55:35Z,search,repair,subject,92,"Every search ends with a search-enrichment, so the client's guard is released"
+6658aae5de,2026-10-04T22:03:46Z,herald-colors,rename-docs,subject,-5,Herald docs: styles and herald kinds
+fe4dacbf19,2026-10-04T21:55:05Z,herald-colors,build,subject,2,"Diff heralds: ✓ staged, ✗ unstaged, nonstandard facts"
+d32aacdb22,2026-10-04T21:51:54Z,herald-colors,build,subject,7,Rule table follows the herald style assignments
+f1069dd5e2,2026-10-04T21:45:29Z,herald-colors,build,subject,63,Birth facts name the side and the explaining ancestor
+b69853ffef,2026-10-04T21:39:39Z,herald-colors,build,subject,72,"Shared style and relations files; heralds name styles, not colors"
+9d3d052adb,2026-10-04T21:30:25Z,herald-colors,rename-docs,subject,5,Phantom moves under Vognode
+766062469c,2026-10-04T21:27:15Z,herald-colors,rename-docs,subject,-8,"Viewnode, Property and PropertyFolder; ""scaffold"" retires"
+7a6c7b3bd2,2026-10-04T20:38:15Z,herald-colors,rename-docs,subject,-12,"Relations get one name each: links_to, subscribes_to, mentioner/mentioned"
+68536fb258,2026-10-04T06:28:15-07:00,import-md-and-org,merge,neighbours,142,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+04327a5c1d,2026-10-04T06:28:04-07:00,import-md-and-org,merge,neighbours,3154,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+82dfac6fea,2026-10-04T13:25:07Z,import-md-and-org,merge,neighbours,142,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+2e8b699b2e,2026-10-04T06:20:12-07:00,import-md-and-org,build,files,21,Import record links to each document instead of containing it
+316ae8ed77,2026-10-04T03:36:48Z,import-md-and-org,build,neighbours,-1,Import preview groups documents as Markdown or Org
+8fb58aebb3,2026-10-04T03:31:26Z,import-md-and-org,build,neighbours,10,"Import preview lists documents by input name, renamed ones first"
+6cf1dae501,2026-10-04T03:28:36Z,import-md-and-org,build,neighbours,9,"Import preview is an Org document, warnings before export paths"
+ac2d2f8c9d,2026-10-04T03:22:11Z,import-md-and-org,build,neighbours,23,Import warns about link paths only for .md and .org targets
+37e10a5707,2026-10-03T23:34:42Z,import-md-and-org,build,neighbours,78,"Org-roam import also stops on a heading inside a block, before wiping"
+0fbcb72506,2026-10-03T23:24:54Z,import-md-and-org,tests,neighbours,2,Test all three literal-text implementations against one shared case file
+fb6cdebe69,2026-10-01T16:11:41-07:00,import-md-and-org,merge,neighbours,305,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+b92fd51117,2026-09-30T05:07:03Z,import-md-and-org,build,neighbours,16,Import Org files with the shared literal-text rules; stop on headings in blocks
+58051f3998,2026-09-30T04:42:52Z,import-md-and-org,build,neighbours,5,Treat a link as an example only when literal text contains all of it
+0f48a68bcd,2026-09-29T19:26:38Z,export-to-org,build,judgement,11,Defuse headline-like body lines on export instead of warning
+96d93e7235,2026-09-29T19:19:48Z,import-md-and-org,build,neighbours,23,Resolve Org same-document searches like [[#id]] and [[*Heading]] on import
+d0414219c2,2026-09-29T19:19:19Z,import-md-and-org,build,neighbours,40,Import a document's sole top-level heading as its file root
+f05721f4aa,2026-09-29T04:13:27Z,import-md-and-org,build,neighbours,6,Treat link syntax in literal Org text as an example everywhere
+44d7b9d7ad,2026-09-29T03:53:55Z,export-to-org,build,judgement,145,Leave example links in literal Org text alone on export
+1d419ef8c5,2026-09-29T03:46:21Z,export-to-org,build,judgement,-9,Address repeated exported headlines by CUSTOM_ID instead of warning
+2f42f9411a,2026-09-29T03:33:40Z,export-to-org,build,judgement,67,"Keep links in exported headlines, addressing them by CUSTOM_ID"
+5580f658b3,2026-09-29T03:33:40Z,misc-unplanned,rename-docs,subject,1,Convert docs/*.md to Org
+ed6b1b808a,2026-09-25T06:55:24Z,import-md-and-org,tests,subject,5,Verify mixed import against both live editors
+776dcb7767,2026-09-25T06:41:40Z,import-md-and-org,build,subject,316,Connect import preview and approval in both editors
+3c75f369c8,2026-09-25T06:40:36Z,import-md-and-org,build,subject,2528,Implement mixed Markdown/Org import core and additive publication
+d80ecb5422,2026-09-23T17:36:30Z,heralds_sept-2026,tests,subject,33,Cover fraction styles and link status lifecycle boundaries
+6fccc2455d,2026-09-23T17:36:29Z,heralds_sept-2026,rename-docs,subject,-4,Document herald semantics and retire stale assembled-field handling
+f8f3fea1f1,2026-09-23T17:36:29Z,heralds_sept-2026,build,subject,147,Add graph-snapshot batch link status lookup
+a84fde4342,2026-09-23T17:36:29Z,heralds_sept-2026,build,subject,137,Implement semantic L and contextual C herald fractions
+7173ccd3de,2026-09-21T11:08:15+02:00,one-hop-collateral-neighborhood,merge,neighbours,543,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+32c4c59177,2026-09-21T08:29:29Z,one-hop-collateral-neighborhood,tests,subject,25,Verify dirty-view save conflict handling
+92123ca291,2026-09-21T08:29:29Z,one-hop-collateral-neighborhood,build,subject,4,Narrow save locks after conflict checks
+60ba61919b,2026-09-21T08:29:29Z,one-hop-collateral-neighborhood,build,subject,372,Protect unsaved views during collateral saves
+43fd2524c4,2026-09-21T08:29:29Z,one-hop-collateral-neighborhood,build,subject,88,Separate save preparation from application
+91a6103ceb,2026-09-21T08:29:29Z,one-hop-collateral-neighborhood,build,subject,54,Define update-relevant graph neighborhoods
+14e0e02458,2026-09-20T16:13:04+02:00,override-views-sept,merge,neighbours,1,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+25fa327b97,2026-09-20T14:10:16Z,override-views-sept,repair,subject,1,Make source sets govern relationship-driven view topology
+ca8b7942e8,2026-09-20T15:37:08+02:00,override-views-sept,merge,neighbours,-246,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+dc9477436e,2026-09-20T13:31:17Z,fork-fixes,repair,subject,110,Replace newly forked nodes in the saved view
+43e09b829e,2026-09-20T13:30:54Z,fork-fixes,repair,subject,41,Rehome inherited relationship provenance with fork children
+8fd3d982cc,2026-09-20T15:20:05+02:00,noindex-and-boolprops,merge,neighbours,1140,Merge branch 'main' of github.com:JeffreyBenjaminBrown/skg
+1e7e921175,2026-09-20T08:13:06Z,override-views-sept,build,neighbours,-255,Replace override menus with overrideward view-subtrees
+de7ee4905f,2026-09-20T06:19:04Z,override-views-sept,build,neighbours,-9,Narrow default relationship folder presentation
+c284541537,2026-09-20T06:03:05Z,override-views-sept,build,neighbours,-3,Open directly visited nodes as raw roots
+918444a3a9,2026-09-20T05:32:55Z,override-views-sept,repair,subject,8,Convert same-save deleted viewnodes before graph refresh
+2f65f59369,2026-09-19T14:02:28Z,override-views-sept,repair,judgement,21,Quote whitespace in rendered source metadata
+219c67fae9,2026-09-19T13:55:03Z,noindex-and-boolprops,build,files,1140,Add node properties and search-matching controls

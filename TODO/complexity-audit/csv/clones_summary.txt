@@ -1,0 +1,4 @@
+W=4 mode=exact: 70 families, code lines in clones 814, excess 484
+W=6 mode=exact: 34 families, code lines in clones 553, excess 312
+W=10 mode=exact: 5 families, code lines in clones 106, excess 53
+W=6 mode=renamed: 159 families, code lines in clones 4093, excess 2418

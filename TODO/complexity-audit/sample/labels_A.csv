@@ -1,0 +1,221 @@
+id,label,note
+0,core,the handler's lookup of default/current relRepo
+1,core,classifying diff ops into items
+2,core,computing unhidden members for report
+3,plumbing,quoting warnings into response sexp
+4,other,refusal after a failed write (error handling)
+5,core,selecting views to rerender
+6,core,ordering discovered documents
+7,core,computing changed headlines for response
+8,core,emitting title/body field intent
+9,plumbing,dispatching delta to Save variant
+10,plumbing,sending empty rerender
+11,core,gathering declared foreign skgrepos for ordering
+12,core,skipping links in taken/literal spans
+13,core,offset bookkeeping for replacement
+14,core,building link with range
+15,plumbing,wrapping elements into editRequest sexp
+16,core,link with search is external
+17,validation,refuse import into restricted skgrepo
+18,core,collecting blobs skg would write
+19,plumbing,unpacking request axis flag
+20,core,collecting forkees
+21,core,removing processed mark
+22,core,ordered-marker test
+23,validation,gathering pids for telescope warnings
+24,core,collecting leaf keys
+25,core,setting stats of occurrence
+26,plumbing,struct field
+27,special_case,diff view ghost content goal
+28,validation,illegal foreign-edit warning
+29,core,naming a fork in hide report
+30,plumbing,threading args to callee
+31,plumbing,unpacking vognode else skip
+32,core,escape detection while scanning
+33,plumbing,mapping error variants to headlines
+34,core,rebuilding goal order
+35,core,exporting flags property
+36,plumbing,turning watcher error into warning
+37,core,iterating markdown events
+38,core,attaching node to parent in tree
+39,validation,dispatch to flag validator
+40,core,getting editable pid for folders
+41,core,perspective skgrepo for mirror substitution
+42,plumbing,diagnostics to warning strings
+43,plumbing,request dispatch arm
+44,core,releasing editability
+45,core,adding children placed under members as such
+46,validation,fork of node missing from graph
+47,core,choosing partner direction by role
+48,defensive,fallback if tantivy folder has no parent
+49,plumbing,accessor
+50,validation,empty target_filepath
+51,core,changed nodes for commit choice
+52,core,building user log layer
+53,plumbing,building response sexp
+54,core,cycle members as content origins
+55,core,collecting saved pids
+56,core,only .md files are read
+57,plumbing,fetching change facts for callees
+58,core,scanning for org links
+59,validation,whether text claim matches disk
+60,plumbing,reading request header lines
+61,core,forker as such claims nothing
+62,core,holder via existing owned note
+63,validation,changesetMarker must have no children
+64,core,herald sentence arguments
+65,validation,gathering extra-id carriers to check
+66,core,rendering diff view buffer
+67,core,applying processed requests
+68,core,preparing diff view rerenders
+69,plumbing,serializing metadata atoms
+70,plumbing,threading args
+71,validation,reserved title check
+72,validation,gathering moved-out members for mirrored edit check
+73,plumbing,wrapper threading flag
+74,core,vanish unwarranted claim
+75,core,decomposed section pair
+76,defensive,prepared update applied to different base snapshot
+77,core,deduplicating goal items
+78,core,filtering recorders
+79,control,trailing Ok
+80,core,collecting saved graphnodes
+81,core,server listener setup
+82,plumbing,empty field of refused response
+83,validation,detecting retired config keys
+84,core,warning that withheld views were not redrawn
+85,core,busysignal polling on WouldBlock
+86,core,decomposing node into sections
+87,core,deciding tantivy phrase wrap
+88,core,guard: only editable-view requests extend
+89,validation,return collected errors
+90,validation,link path outside input tree
+91,plumbing,argument conversion
+92,core,building occurrence from truth
+93,core,dfs return found
+94,core,children shown via member-as-such signal
+95,core,building other-changes viewnode
+96,core,routing intent into its slot
+97,plumbing,request dispatch arm
+98,core,label parse state
+99,plumbing,closure constructing ChangeLeaf
+100,plumbing,unwrapping request id result
+101,core,iterating content children
+102,core,whether integrated-elsewhere folder needed
+103,core,whether note follows a field
+104,core,propagating deletes with confirmation
+105,core,childless entry is root
+106,plumbing,threading args
+107,core,ancestor kind match
+108,plumbing,mapping error variants to no headlines
+109,core,accumulator init
+110,core,deciding default abbreviation
+111,plumbing,extracting release warning
+112,core,climbing generations
+113,plumbing,flattening intents into order
+114,plumbing,constructing request struct
+115,core,generation predicate check
+116,plumbing,threading args
+117,validation,fork already exists
+118,special_case,forks folder: vanish folders on rekind
+119,core,resolved link status
+120,core,collecting coverage pieces
+121,core,parsing followed fields
+122,plumbing,building view-ids sexp
+123,validation,gathering hoist candidates for confirmation
+124,core,which folder goals are ordered
+125,plumbing,empty prominence map argument
+126,core,preamble end
+127,validation,current title for staleness report
+128,core,recording carrier change
+129,core,marking changed aspect
+130,plumbing,request to wire string
+131,plumbing,indexing partners by id
+132,plumbing,splitting edit request into two fields
+133,core,settling followed fields
+134,plumbing,body accessor
+135,core,setting relRepo stat
+136,plumbing,threading args
+137,defensive,recomputed indexes to detect internal corruption
+138,other,compile-time exhaustiveness guard for folder list
+139,core,content members for SetContains
+140,special_case,skgrepo restriction: preserve invisible members
+141,core,updating views after save
+142,plumbing,response argument
+143,core,collecting dropped extra ids
+144,core,stems whose files differ from skg's
+145,core,collecting leaf keys
+146,core,climbing chain of new headlines
+147,plumbing,parsing threshold
+148,validation,skgrepo exists in config
+149,validation,commit message required
+150,core,reading gnid from metadata
+151,core,classifying metadata element
+152,core,unhides shown under member
+153,core,running org-roam import
+154,core,visiting parent in level order
+155,core,skipping escape pair
+156,plumbing,threading arg
+157,core,mirror shown for root
+158,core,fallback skgrepo when root not an occurrence
+159,validation,telescope section order check
+160,core,exporting attribution property
+161,core,id rule gnid-only answer
+162,core,any processed request
+163,core,filtering visible records
+164,core,finding hider
+165,validation,gathering conflict check inputs
+166,core,root home
+167,core,forks outbound members
+168,validation,gathering instructions to check contradictions
+169,core,indexing leaves by member
+170,plumbing,serializing occurrence metadata
+171,validation,mirrored content edit: not drawn there
+172,core,choosing document title by format
+173,core,skipping non-normal events
+174,validation,local structure validation walk
+175,plumbing,building rerender selector
+176,core,skipping comment text
+177,validation,duplicate alias warning
+178,core,content goal members
+179,plumbing,ids to sexp atoms
+180,core,choosing herald tier
+181,validation,pairing folders for mirrored edit check
+182,core,deleting tantivy docs for pid
+183,core,rerendering affected views
+184,plumbing,gathering slot from entries
+185,validation,real gnids to compare to ID folder
+186,core,assembling child trees
+187,core,herald rule table
+188,core,swapping in merged graph
+189,validation,hoist must be approved
+190,core,collecting skg file bytes
+191,plumbing,building rerender selector
+192,core,parsing relRepo edit request
+193,core,unique markdown slug
+194,validation,staleness error headlines
+195,core,routing intent into its slot
+196,core,busysignal read loop
+197,plumbing,looking up gitrepo for next calls
+198,core,whether drawn item claims
+199,plumbing,reading bool from request
+200,validation,mirrored content edit errors
+201,plumbing,struct field
+202,other,describing what a failed write left
+203,plumbing,formatting error as org
+204,core,collecting foreign skgrepos
+205,plumbing,fetching label
+206,defensive,re-verifying hoist after write
+207,defensive,recording internal index mismatch
+208,core,building relationship leaf key
+209,plumbing,building preview refusal response
+210,core,forkers inbound lookup
+211,core,title fallback for untitled section
+212,core,returning found title
+213,core,appending stub roots
+214,validation,inPlaceOf bearer/original to check
+215,core,stored contains partners
+216,plumbing,threading args
+217,control,trailing Ok
+218,core,matching generation dirs
+219,core,non-ambiguous footnote definitions

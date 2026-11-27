@@ -1,0 +1,12 @@
+functionality,entries,reached_lines,exclusive_lines,shared_lines,exclusive_fn_stmts
+save,handler:save_buffer,39392,15325,24067,3605
+import/export,handler:export_to_org handler:import_md_and_org subcmd:import-org-roam subcmd:export-org subcmd:export-obsidian subcmd:import-obsidian subcmd:check-obsidian-vault,15532,6841,8691,2669
+text search,handler:text_search,18957,2394,16563,509
+node queries and heralds,handler:link_statuses handler:flag_state handler:relRepo_info handler:get_file_path handler:investigate_unknown_node handler:describe_heralds handler:herald_rules,6866,1881,4985,460
+"bulk edits, receipts, empty forks",handler:delete_references_to_absent_node handler:strip_body_whitespace handler:receipt handler:fork_empty,25224,1559,23665,391
+"views (draw, refresh, close)",handler:single_root_view handler:rerender_views handler:rerender_all_views handler:close_view handler:perspective handler:titles_by_gnids,21741,1558,20183,346
+diff view and git,handler:diff_view handler:extend_diff_view handler:stage_and_commit handler:integrate_unshown_changes,21899,1288,20611,272
+startup and serve loop,startup serve-loop,11248,1272,9976,315
+"repos, config, server state",handler:repos handler:skgrepo_sets handler:server_warnings handler:rebuild_session_lifetime_stores handler:verify_connection handler:shutdown subcmd:check-config,22865,586,22279,115
+repo watcher,repo-watcher handler:repo_files_reloaded,7299,450,6849,152
+attribution subcommands,subcmd:attributions,3933,134,3799,66

@@ -1,0 +1,21 @@
+kind,start,end,diff,share_end,share_of_growth
+body,19635,27232,7597,0.428,0.350
+doc,6304,12065,5761,0.190,0.265
+signature,6304,10048,3744,0.158,0.172
+types,2486,3633,1147,0.057,0.053
+blank,2378,3592,1214,0.056,0.056
+imports,1970,3223,1253,0.051,0.058
+text,863,1498,635,0.024,0.029
+comment,1266,1419,153,0.022,0.007
+error_plumbing,390,566,176,0.009,0.008
+logging,294,330,36,0.005,0.002
+attributes,12,12,0,0.000,0.000
+total,41902,63618,21716,1,1
+
+validation-named items: start 4835 end 7405 diff 2570 share end 0.116 share of growth 0.118
+  by kind at end: {'doc': 1010, 'signature': 1218, 'body': 3952, 'text': 383, 'comment': 179, 'error_plumbing': 101, 'blank': 43, 'logging': 58, 'types': 457, 'attributes': 4}
+
+function shape (fns and methods, mean lines per fn), by whether most lines are from the period:
+group,fns,n,signature,doc,comment,body,text,error_plumbing,blank,tokens
+old,1196,20.2,4.1,2.6,0.6,11.8,0.6,0.2,0.1,140.2
+new,1162,20.6,4.4,3.6,0.3,11.3,0.7,0.2,0.0,151.2

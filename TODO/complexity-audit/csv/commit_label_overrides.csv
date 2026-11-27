@@ -1,0 +1,57 @@
+commit,plan,phase,basis,note
+4b7f415ede,write-protected-repeats,merge,neighbours,brings 02f7749df and a 'more' commit
+ede93ee3c3,write-protected-repeats,merge,neighbours,brings ca0cb7c57 and e966ae9fe (write-protected repeats)
+3d69816e1e,write-protected-repeats,merge,neighbours,brings ca0cb7c57 and e966ae9fe (write-protected repeats)
+5c5b86b9bb,,merge,neighbours,brings the search-enrichment guard fix and export markers: mixed
+3f1894e6f9,,merge,neighbours,brings the search-enrichment fix and three earlier merges: mixed
+68536fb258,import-md-and-org,merge,neighbours,brings the import preview commits of 2026-10-04
+82dfac6fea,import-md-and-org,merge,neighbours,brings the import preview commits of 2026-10-04
+04327a5c1d,import-md-and-org,merge,neighbours,brings the mixed Markdown/Org import core (3c75f369c) and its follow-ups
+fb6cdebe69,import-md-and-org,merge,neighbours,brings the Org import/export follow-ups of 2026-09-29/30
+7173ccd3de,one-hop-collateral-neighborhood,merge,neighbours,brings the one-hop-collateral-neighborhood slices
+14e0e02458,override-views-sept,merge,neighbours,brings 25fa327b9 (source sets govern view topology)
+ca8b7942e8,override-views-sept,merge,neighbours,brings the override-view commits of 2026-09-19/20
+8fd3d982cc,noindex-and-boolprops,merge,neighbours,brings 219c67fae (node properties)
+1e7e921175,override-views-sept,build,neighbours,every-mirror's notes cite it as background; it belongs to the September override-view run
+9281083e7b,export-to-org,build,judgement,touches TODO/skg-for-ai only for a discussion note; the code is the org exporter
+01ed2dbb2b,homogenize-language,rename-docs,judgement,a vocabulary rename (paths -> role trees) in the homogenize-language run; cited by herald-colors notes
+766062469c,,rename-docs,subject,type renames
+7a6c7b3bd2,,rename-docs,subject,relation renames
+9d3d052adb,,rename-docs,subject,a type moves
+6658aae5de,,rename-docs,subject,herald docs
+6fccc2455d,,rename-docs,subject,documentation and a stale-field retirement
+5580f658b3,,rename-docs,subject,docs converted to Org
+bbde3c03f8,,rename-docs,subject,comments only
+67e2154910,,rename-docs,subject,plans and a comment
+3118dde949,,repair,judgement,generalizes the rule of 410b865d3 (flat-fork-view review R1-R5) to every save
+43e09b829e,,repair,subject,body: fixes a mixed telescope the writer rejected
+dc9477436e,,repair,subject,body: a buffer that created a fork still showed the original
+918444a3a9,,repair,subject,body: misleading lookup failure after a same-save deletion
+25fa327b97,,repair,subject,body: a hidden relationship could redirect content
+2f65f59369,,repair,judgement,quoting fix in rendered metadata
+3012d1a85c,,repair,subject,the client's search guard wedged; merge 5c5b86b9b calls it a fix
+b9f25c00e0,,repair,subject,a query with an apostrophe ended in a syntax error
+4aca43bf49,,repair,subject,hits ranked by the first match's score
+8118750a55,,repair,subject,a fork's clone stood in the graph otherwise than its file reloads
+418b54d6be,,repair,subject,a multi-line commit message arrived as broken requests
+b2bce214ea,,repair,subject,a missing author left files staged
+99563577c7,,repair,judgement,closes a gap in 3cc164464 (processed-only commit) found the same week
+5cd1792ff9,,build,judgement,"'all' goes' is incidental; new node/rel marks"
+2834d5aebd,,repair,judgement,found by the round-trip test of 95b31e5ec
+02b0fba080,,repair,judgement,found by the round-trip test of 95b31e5ec
+5715552bf7,,repair,subject,problems.org bug
+d221e8e122,,repair,judgement,found by the round-trip test of 95b31e5ec
+9559b4d077,,simplify,subject,plan 4 is a simplification plan; this slice deletes comments that restate code
+65991e2376,,repair,subject,body: the fork request had no herald rule and showed nothing
+ae1d60a6d6,,repair,subject,body: forks-folder members read back unwarranted
+b59a9f73b6,,repair,judgement,restores a log target an earlier split of the round changed
+564211acba,,repair,subject,restores the warning d2db709d5 dropped
+d2db709d55,,simplify,subject,body: fields nothing read are gone
+7da1f0d7b3,,rename-docs,judgement,names only
+2eaca17ea6,,rename-docs,judgement,imports only
+fcc9392d73,,rename-docs,judgement,a comment
+25cbae67a9,,simplify,subject,body: the pruning rule of slice 1 goes (81+/192-)
+3f6ab8f988,,simplify,subject,body: four accessors go for one
+905ef3a692,,simplify,subject,body: two request variants go
+6217f9d76e,,simplify,subject,one 'pid_else_raw_id'
+cbd61d0558,,simplify,judgement,reuses the parser's helper instead of its own copy

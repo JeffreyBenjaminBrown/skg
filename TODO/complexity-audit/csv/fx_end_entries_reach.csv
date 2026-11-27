@@ -1,0 +1,41 @@
+entry,functionality,reached_lines,exclusive_to_entry_lines
+handler:close_view,"views (draw, refresh, close)",3705,37
+handler:delete_references_to_absent_node,"bulk edits, receipts, empty forks",24365,291
+handler:describe_heralds,node queries and heralds,5387,1075
+handler:diff_view,diff view and git,20644,178
+handler:export_to_org,import/export,7517,109
+handler:extend_diff_view,diff view and git,21227,91
+handler:flag_state,node queries and heralds,3812,62
+handler:fork_empty,"bulk edits, receipts, empty forks",24801,286
+handler:get_file_path,node queries and heralds,3584,89
+handler:herald_rules,node queries and heralds,4385,94
+handler:import_md_and_org,import/export,11822,2055
+handler:investigate_unknown_node,node queries and heralds,4922,345
+handler:link_statuses,node queries and heralds,3712,83
+handler:perspective,"views (draw, refresh, close)",21211,376
+handler:rebuild_session_lifetime_stores,"repos, config, server state",9282,207
+handler:receipt,"bulk edits, receipts, empty forks",27040,545
+handler:relRepo_info,node queries and heralds,3991,116
+handler:repos,"repos, config, server state",3626,83
+handler:rerender_all_views,"views (draw, refresh, close)",21010,84
+handler:rerender_views,"views (draw, refresh, close)",20982,67
+handler:save_buffer,save,42036,15088
+handler:server_warnings,"repos, config, server state",3218,31
+handler:shutdown,"repos, config, server state",3136,12
+handler:single_root_view,"views (draw, refresh, close)",17387,300
+handler:skgrepo_sets,"repos, config, server state",21258,206
+handler:stage_and_commit,diff view and git,22602,983
+handler:strip_body_whitespace,"bulk edits, receipts, empty forks",8122,144
+handler:text_search,text search,21010,2303
+handler:titles_by_gnids,"views (draw, refresh, close)",5503,686
+handler:verify_connection,"repos, config, server state",3139,13
+repo-watcher,repo watcher,8165,388
+serve-loop,startup and serve loop,4976,472
+startup,startup and serve loop,10460,800
+subcmd:attributions,attribution subcommands,4518,134
+subcmd:check-config,"repos, config, server state",3740,19
+subcmd:check-obsidian-vault,import/export,3756,364
+subcmd:export-obsidian,import/export,6812,1418
+subcmd:export-org,import/export,7485,54
+subcmd:import-obsidian,import/export,4304,418
+subcmd:import-org-roam,import/export,4871,698

@@ -1,0 +1,221 @@
+id,label,note
+180,core,herald side tier from subset
+181,validation,pairing folders to detect mirrored-content edits
+182,core,tantivy delete term for reindex
+183,core,rerender views after cleanup
+184,plumbing,collect per-field slots in order
+185,validation,real ids for idFolder edit check
+186,core,assemble containerward tree children
+187,core,herald rule table entry
+188,core,swap merged graph in
+189,validation,hoist approval check
+190,core,collect skg file bytes
+191,plumbing,rerender request struct field
+192,plumbing,sexp to edit request
+193,core,dedupe markdown slugs
+194,validation,headlines for stale-write error
+195,plumbing,push intent into per-pid entry
+196,core,busysignal answer loop
+197,plumbing,lookup gitrepo for next calls
+198,core,whether drawn item claims
+199,plumbing,read bool from request sexp
+200,validation,mirrored content edit errors
+201,plumbing,struct field
+202,plumbing,list files for failure message
+203,plumbing,format IoError as org
+204,core,collect foreign skgrepos
+205,plumbing,unpack link label
+206,validation,skip hoist verification when not hoist
+207,validation,index mismatch record
+208,core,relationship leaf key
+209,plumbing,build preview refusal response
+210,core,inbound forkers lookup
+211,core,missing-title fallback
+212,core,return found title
+213,core,append stub root
+214,validation,find in_place_of for mirror check
+215,core,stored partners per relation
+216,core,register saved view
+217,control,end of serve
+218,core,select stale generation dirs
+219,core,non-ambiguous footnote definitions
+220,core,listed manifest skgrepos
+221,validation,skip node named by another error
+222,core,herald rule table
+223,validation,warn forks the view will not show
+224,validation,gather non-owned sections
+225,core,choices for fork skgrepo
+226,core,parse NOT expression
+227,core,tantivy schema field
+228,core,empty body reads as none
+229,core,outbound partners lookup
+230,special_case,followed text: title not stored
+231,plumbing,format headline subheadline
+232,core,piece holds non-alphanumeric
+233,core,retag hides skgrepo
+234,validation,already-there check for restricted record
+235,other,write lock for concurrency
+236,core,collect root gnids and extras
+237,validation,sort offending skgrepos
+238,plumbing,thread headline into intent merge
+239,core,emit yaml block lines
+240,plumbing,clone stream for reader
+241,core,no editable gnid no folders
+242,core,expr to tantivy query
+243,validation,unconfigured home error field
+244,core,read all skg files
+245,core,no-search-matching query
+246,plumbing,strip to gnids
+247,plumbing,gnid accessor match
+248,plumbing,wrap fork clones as saves
+249,core,gated contents for herald count
+250,plumbing,format buffer response
+251,core,hidden folder goal
+252,core,current hide keys
+253,core,consume opening quote
+254,special_case,ghosts allowed in relation folder (diff view)
+255,validation,detect detachment gesture
+256,validation,warn request names no change
+257,plumbing,serialize view requests
+258,core,body start line
+259,core,load doc or skip
+260,core,stop at nearest vognode
+261,special_case,diff view containerward partners
+262,core,hidden list members
+263,validation,refuse unknown or foreign skgrepo
+264,plumbing,collect startup warnings
+265,core,start forkees for mirrors
+266,plumbing,wrap errors into SaveError
+267,special_case,followed text: build graph only if followed
+268,core,extra id to pid map
+269,validation,refuse request naming no view
+270,core,skgrepos holding the file
+271,core,push mirror
+272,plumbing,abbreviation sexp
+273,core,raw position test
+274,core,read child occurrence fields
+275,core,advance past block
+276,control,return set
+277,core,verbatim opener test
+278,validation,kinds barred under vognode
+279,special_case,tombstone as boundary in ancestor walk
+280,core,alias goal items
+281,core,render export file content
+282,validation,no-other-containers warning
+283,special_case,skgrepo restriction refuses import destination
+284,core,segment fast fields
+285,validation,expected index record
+286,plumbing,describe aspect text
+287,validation,disk id-claim conflict check
+288,core,leaf set overlap
+289,core,split markdown link fragment
+290,core,inbound contained_by lookup
+291,plumbing,thread headline into intent merge
+292,plumbing,error display format args
+293,plumbing,unpack prepared view and straddle
+294,core,match reference id
+295,core,members so far
+296,core,hide report for fork
+297,plumbing,struct field
+298,core,manifest order tally
+299,plumbing,store parsed processed request
+300,core,skip multi-backtick runs
+301,validation,normalize gnid-only for comparison
+302,core,open new container key
+303,core,quoted search options
+304,core,unspecified stays unspecified
+305,core,import record body lines
+306,core,extract sections
+307,plumbing,send error response
+308,plumbing,format pid list
+309,core,ords to gnids
+310,validation,no merges nothing to check
+311,plumbing,parse folder atom
+312,special_case,diff view processed summary in response
+313,core,pid key closure
+314,plumbing,clone touched ids
+315,special_case,hides relation gets own relRepo rule
+316,core,count committed nodes
+317,validation,move and merge conflict
+318,core,restore node save
+319,core,unedited stale list
+320,core,content members for SetContains
+321,validation,note of folder for edit check
+322,core,resolve relative path
+323,plumbing,title accessor arm
+324,plumbing,host mapping needed response
+325,validation,emitters for exclusive-intent errors
+326,core,path from pid
+327,control,return edits
+328,plumbing,flag to text
+329,core,read sections per skgrepo
+330,plumbing,resolve ids to pids
+331,core,rehome node
+332,core,leaf fingerprint
+333,core,what view drew under forker
+334,validation,moved-out members
+335,core,root homes perspective name
+336,core,select forks folder members to redraw
+337,core,paren depth init
+338,core,per-signal loop
+339,validation,fork spec errors to refusal
+340,core,member of child
+341,core,open gitrepo or not-a-repo
+342,core,import flag
+343,core,required ancestors
+344,plumbing,struct field from meta
+345,core,word count of leaf
+346,core,overPrivateText pids
+347,core,extend regions for cycles
+348,core,recorder after save
+349,plumbing,build sexp
+350,plumbing,dispatch to handler
+351,core,folders without containerward chain
+352,plumbing,default struct field
+353,core,plain title branch
+354,core,build occurrence viewnode
+355,plumbing,parse perspective wire name
+356,validation,collect files with retired keys
+357,validation,dirty views conflict check
+358,plumbing,build save response
+359,core,empty folder test
+360,plumbing,alias texts accessor
+361,core,record other changes
+362,plumbing,struct field
+363,core,skip to nearest occurrence
+364,plumbing,struct field
+365,core,rewrite body links
+366,core,aliases only under defining folder
+367,core,minimum indent
+368,core,record owned ancestor skgrepo
+369,validation,place of node for error text
+370,validation,unique ID folder
+371,core,relative path in vault
+372,core,rerender views showing receipt
+373,core,restricted sections test
+374,core,old text when bodies differ
+375,core,sections map
+376,validation,dirty view conflicts
+377,core,drawn editability
+378,core,read files for test shim
+379,core,combine forks
+380,validation,self-contains violation
+381,plumbing,read output-dir from request
+382,plumbing,pid from frontmatter
+383,plumbing,describe relationship text
+384,core,named leaves per object
+385,core,cycle start index
+386,plumbing,choose confirmation response
+387,plumbing,build relation form
+388,plumbing,rerender request struct
+389,core,diff view acquired test
+390,core,frontmatter properties
+391,core,herald rule table
+392,core,verbatim span written
+393,core,fence close
+394,control,closure returns clauses
+395,core,root home for perspective
+396,core,replace prior search view
+397,special_case,mirrored-content folder placement after forks
+398,control,return tuple
+399,validation,ghost validator dispatch

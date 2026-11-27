@@ -1,0 +1,16 @@
+shared ids 40, agreement 34 (85%)
+  disagree 192 core plumbing
+  disagree 195 core plumbing
+  disagree 202 other plumbing
+  disagree 206 defensive validation
+  disagree 207 defensive validation
+  disagree 216 plumbing core
+label, old n, new n, old share, new share, est old lines, est new lines (+-95%)
+control          4    2  0.02  0.01      256 +-  248      144 +-  199
+core           111  111  0.56  0.56     7094 +-  880     8020 +-  995
+defensive        4    1  0.02  0.01      256 +-  248       72 +-  141
+other            1    3  0.01  0.01       64 +-  125      217 +-  243
+plumbing        47   45  0.23  0.23     3004 +-  751     3251 +-  836
+special_case     3    9  0.01  0.04      192 +-  215      650 +-  415
+validation      30   29  0.15  0.14     1917 +-  633     2095 +-  705
+body lines old/new 12782 14450

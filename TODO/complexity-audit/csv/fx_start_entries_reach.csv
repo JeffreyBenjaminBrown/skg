@@ -1,0 +1,29 @@
+entry,functionality,reached_lines,exclusive_to_entry_lines
+handler:close_view,"views (draw, refresh, close)",2754,34
+handler:delete_references_to_absent_node,"bulk edits, receipts, empty forks",18498,355
+handler:diff_view,diff view and git,14417,153
+handler:export_to_org,import/export,5077,105
+handler:flag_state,node queries and heralds,2837,61
+handler:get_file_path,node queries and heralds,2595,84
+handler:herald_rules,node queries and heralds,3273,111
+handler:import_md_and_org,import/export,9723,1952
+handler:integrate_unshown_changes,diff view and git,15171,92
+handler:investigate_unknown_node,node queries and heralds,3428,343
+handler:link_statuses,node queries and heralds,2628,80
+handler:rebuild_session_lifetime_stores,"repos, config, server state",7193,143
+handler:relRepo_info,node queries and heralds,3083,117
+handler:rerender_all_views,"views (draw, refresh, close)",15249,94
+handler:save_buffer,save,28890,10383
+handler:server_warnings,"repos, config, server state",2333,36
+handler:shutdown,"repos, config, server state",2624,16
+handler:single_root_view,"views (draw, refresh, close)",12271,247
+handler:skgrepo_sets,"repos, config, server state",15489,166
+handler:stage_and_commit,diff view and git,15476,380
+handler:strip_body_whitespace,"bulk edits, receipts, empty forks",6298,156
+handler:text_search,text search,13588,1312
+handler:titles_by_gnids,"views (draw, refresh, close)",4022,621
+handler:verify_connection,"repos, config, server state",2281,8
+serve-loop,startup and serve loop,3495,213
+startup,startup and serve loop,8097,861
+subcmd:export-org,import/export,4725,59
+subcmd:import-org-roam,import/export,3750,682
