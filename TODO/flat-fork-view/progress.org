@@ -1109,7 +1109,9 @@ second kind. Neovim-parity builders are landing on main in
 'nvim/lua/skg/' at the same hours.
 ** Slice 2
 Begun 2026-11-27T17:58Z; cut off by a usage limit from 18:11Z to
-about 21:30Z; the whole suite green at 2026-11-27T22:03Z. Built on main at
+about 21:30Z; the whole suite green at 2026-11-27T21:52Z, and again, rebased onto ab48437f4
+under the landing lock, at 2026-11-27T22:01Z (the same counts but
+Neovim, as main then had them). Built on main at
 2e0786cc0, rebased onto d08d535d3 after the break. The slice's
 headline in '7_plan_2.org' is flipped to DONE in this commit.
 *** Commits
