@@ -21,6 +21,7 @@ local client = require('skg.client')
 local heralds = require('skg.heralds')
 local messages = require('skg.messages')
 local payload = require('skg.payload')
+local picker = require('skg.picker')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
 
@@ -45,10 +46,12 @@ M.search_buffer_setup_hooks = {}
 ---phrase. It leaves out each hit whose
 ---title has at least the server's default title-length threshold (8)
 ---of words more than the search.
+---Esc at the prompt sends nothing; empty terms are sent, as Emacs
+---sends them.
 ---@param search_terms string|nil prompted for when absent
 function M.search (search_terms)
-  search_terms = search_terms or vim.fn.input('Search terms: ')
-  if search_terms == nil or search_terms == '' then return end
+  search_terms = search_terms or picker.read_string('Search terms: ')
+  if search_terms == nil then return end
   M.request_text_search(search_terms, 'default')
 end
 
@@ -58,17 +61,19 @@ end
 ---(without it the server's default, 8), 'h' to open the docs
 ---(abandoning the search). Unrecognized characters are ignored; an
 ---empty answer is a literal title search, leaving out long titles by
----the default threshold.
+---the default threshold. Esc at any of its prompts abandons the
+---search, as C-g does in Emacs.
 ---@param search_terms string|nil
 ---@param options string|nil
 ---@param title_length_threshold string|nil digits; asked for when absent and 'n' is chosen
 function M.search_interactive (search_terms, options, title_length_threshold)
-  search_terms = search_terms or vim.fn.input('Search terms: ')
-  if search_terms == nil or search_terms == '' then return end
-  options = options or vim.fn.input(
+  search_terms = search_terms or picker.read_string('Search terms: ')
+  if search_terms == nil then return end
+  options = options or picker.read_string(
     'Type a character for each search option:'
     .. ' (r)egex, (b)ody, (t)antivy syntax, title le(n)gth threshold,'
     .. ' (h)elp: ')
+  if options == nil then return end
   if options:find('h', 1, true) then
     M.search_interactive_help()
     return end
@@ -88,13 +93,14 @@ M.title_length_threshold_prompt =
 
 ---Ask for the title-length threshold until the answer is a whole
 ---number, 0 or more; return its digits, as the request sends them, or
----nil when the answer is empty (Esc), which abandons the search.
+---nil when the user presses Esc, which abandons the search.
 ---@return string|nil
 function M.read_title_length_threshold ()
   local prompt = M.title_length_threshold_prompt
   while true do
-    local answer = vim.trim(vim.fn.input(prompt))
-    if answer == '' then return nil end
+    local answer = picker.read_string(prompt)
+    if answer == nil then return nil end
+    answer = vim.trim(answer)
     if answer:match('^%d+$') then return answer end
     prompt = 'Type a whole number, 0 or more. '
       .. M.title_length_threshold_prompt
@@ -108,8 +114,9 @@ function M.repo_root ()
   return vim.fn.fnamemodify(this_file, ':h:h:h:h')
 end
 
----Open docs/COMMANDS-nvim.org (falling back to docs/COMMANDS.org),
----with the cursor on the search-interactive documentation.
+---Open docs/COMMANDS-nvim.org, Neovim's twin of the docs/COMMANDS.org
+---Emacs opens (falling back to that), unfolded, with the cursor on
+---the first headline documenting the search-interactive command.
 function M.search_interactive_help ()
   local repo_root = M.repo_root()
   local doc = repo_root .. '/docs/COMMANDS-nvim.org'
@@ -119,7 +126,8 @@ function M.search_interactive_help ()
     error('Help file not found: ' .. doc) end
   vim.cmd('edit ' .. vim.fn.fnameescape(doc))
   vim.cmd('silent! %foldopen!')
-  local found = vim.fn.search('^\\*\\+.*search.interactive', 'w')
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  local found = vim.fn.search('^\\*\\+.*search.interactive', 'cW')
   if found == 0 then
     vim.notify("Couldn't find the search-interactive headline;"
                .. ' showing the whole file.')
@@ -185,8 +193,9 @@ function M.send_text_search_request (search_terms, axes,
       M.forget_search_results_handler()
       local prompt = payload.field_text(response, 'prompt') or
         'Include overPrivateText telescopes in this search?'
-      local choice = vim.fn.confirm(
-        prompt, '&Include\n&Exclude', 2) == 1 and 'include' or 'exclude'
+      local include = picker.y_or_n(prompt .. ' (No means exclude.) ')
+      if include == nil then return end -- Esc, as C-g, abandons it
+      local choice = include and 'include' or 'exclude'
       M.request_text_search(
         search_terms, axes, title_length_threshold, choice)
     end, false)
@@ -210,21 +219,24 @@ end
 ---Display the search buffer: a view buffer registered under the
 ---view_id 'search:TERMS'. The notices, which say how the search went,
 ---are shown last, in one notification after what the setup hooks
----return, so that neither hides the other.
+---return, so that neither hides the other. A response without content
+---opens no buffer, and still shows its warnings and notices. A setup
+---hook's error is not caught: it shows, as Emacs's does.
 ---@param response any
 ---@param search_terms string
 function M.display_search_results (response, search_terms)
   local content = payload.field_text(response, 'content')
-  if not content then return end
-  local buf = buffer.open_org_buffer_from_text(
-    content and (vim.trim(content) .. '\n') or '',
-    buffer.search_buffer_name(search_terms),
-    'search:' .. search_terms)
-  vim.bo[buf].modified = false
   local shown = {}
-  for _, hook in ipairs(M.search_buffer_setup_hooks) do
-    local ok, said = pcall(hook)
-    if ok and type(said) == 'string' then table.insert(shown, said) end
+  if content then
+    local buf = buffer.open_org_buffer_from_text(
+      vim.trim(content) .. '\n',
+      buffer.search_buffer_name(search_terms),
+      'search:' .. search_terms)
+    vim.bo[buf].modified = false
+    for _, hook in ipairs(M.search_buffer_setup_hooks) do
+      local said = hook()
+      if type(said) == 'string' then table.insert(shown, said) end
+    end
   end
   M.display_warnings(response, 'Search completed with warnings')
   local notices = payload.string_list(payload.field(response, 'notices'))

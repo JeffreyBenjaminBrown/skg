@@ -1,7 +1,7 @@
 -- PURPOSE: <localleader>fl (':SkgSearchMakeLink', 'search_make_link')
 -- searches for text and inserts a link to one of the results: run from
 -- any buffer, it records the buffer and cursor, searches, and in the
--- search buffer a pick (<CR> or <localleader>cc, bound by
+-- search buffer a pick (<localleader>cc, Emacs's C-c C-c, bound by
 -- 'maybe_activate_link_from_search_mode') kills the search buffer,
 -- returns to the source position, and inserts [[id:X][LABEL]] there
 -- ('finish'). The search itself is skg.text_search's, which runs this
@@ -14,6 +14,7 @@
 -- headline, so the inserted link glues itself to the wrong spot.
 
 local id_search = require('skg.id_search')
+local picker = require('skg.picker')
 local search = require('skg.text_search')
 
 local M = {}
@@ -23,12 +24,13 @@ local M = {}
 M.pending = nil
 
 ---Search; then pick a result to insert a link at the position this
----command was called from.
+---command was called from. Esc at the prompt does nothing; empty terms
+---are searched, as Emacs searches them.
 ---@param search_terms string|nil
 function M.search_make_link (search_terms)
   search_terms = search_terms
-    or vim.fn.input('Search terms (for link insertion): ')
-  if search_terms == nil or search_terms == '' then return end
+    or picker.read_string('Search terms (for link insertion): ')
+  if search_terms == nil then return end
   -- Track the buffer (not a file path: view buffers are not
   -- file-visiting) and the cursor position.
   M.pending = { buf = vim.api.nvim_get_current_buf(),
@@ -38,7 +40,7 @@ end
 
 ---If a search-make-link was pending, configure the current (freshly
 ---populated search) buffer for it: record the target buffer-locally,
----bind the pick keys, and clear the pending state so a later plain
+---bind the pick key, and clear the pending state so a later plain
 ---search does not inherit it. Returns how to pick a result, which
 ---skg.text_search shows with the search's notices; nil when no link
 ---was pending.
@@ -54,10 +56,7 @@ function M.maybe_activate_link_from_search_mode ()
   vim.keymap.set('n', '<localleader>cc', finish,
                  { buffer = buf,
                    desc = 'Pick this result; insert a link to it' })
-  vim.keymap.set('n', '<CR>', finish,
-                 { buffer = buf,
-                   desc = 'Pick this result; insert a link to it' })
-  return 'Pick a result with <CR> (or <localleader>cc) to insert a link'
+  return 'Pick a result with <localleader>cc to insert a link'
 end
 
 ---Pick the result at point: kill the search buffer, return to the

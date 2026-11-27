@@ -43,15 +43,22 @@ describe('skg.text_search', function ()
       .. ' (operators . "true"))', seen)
   end)
 
+  local ESC = {} -- an answer to a prompt: the user pressed Esc
+
   -- The request line SEARCH sends, its prompts answered in order by
   -- ANSWERS; nil when it sends none.
   local function sent_by (search_function, answers)
     local seen = nil
+    if server then server.close() helpers.reset_client_state() end
     server = helpers.connect_to_fake_server(function (line)
       if line:find('text search', 1, true) then seen = line end
     end)
     local original_input = vim.fn.input
-    vim.fn.input = function () return table.remove(answers, 1) end
+    vim.fn.input = function (opts)
+      local answer = table.remove(answers, 1)
+      if answer == ESC then return opts.cancelreturn end
+      return answer
+    end
     local ok, err = pcall(search_function)
     vim.fn.input = original_input
     assert(ok, err)
@@ -66,6 +73,17 @@ describe('skg.text_search', function ()
      function ()
     assert.are.equal(default_request,
       sent_by(function () search.search('dog') end, {}))
+  end)
+
+  it('the search that makes a link sends empty terms, and nothing'
+     .. ' after Esc', function ()
+    assert.are.equal(
+      '((request . "text search") (terms . "") (default . "true"))',
+      sent_by(function () search_make_link.search_make_link() end, { '' }))
+    search_make_link.pending = nil
+    assert.is_nil(sent_by(function () search_make_link.search_make_link() end,
+                          { ESC }))
+    assert.is_nil(search_make_link.pending)
   end)
 
   it("the search that makes a link asks for the server's default",
@@ -86,7 +104,73 @@ describe('skg.text_search', function ()
 
   it('option n answered by Esc abandons the search', function ()
     assert.is_nil(sent_by(function () search.search_interactive() end,
-                          { 'dog', 'n', '' }))
+                          { 'dog', 'n', ESC }))
+  end)
+
+  -- Mirrors Emacs's 'skg--read-title-length-threshold', which asks
+  -- again after an empty answer.
+  it('option n asks again after an empty answer', function ()
+    assert.are.equal(
+      '((request . "text search") (terms . "dog")'
+      .. ' (regex . "false") (body . "false")'
+      .. ' (operators . "false") (title-length-threshold . "3"))',
+      sent_by(function () search.search_interactive() end,
+              { 'dog', 'n', '', '3' }))
+  end)
+
+  it('sends empty terms, as Emacs does, and nothing after Esc', function ()
+    assert.are.equal(
+      '((request . "text search") (terms . "") (default . "true"))',
+      sent_by(function () search.search() end, { '' }))
+    assert.are.equal(
+      '((request . "text search") (terms . "")'
+      .. ' (regex . "false") (body . "false") (operators . "false"))',
+      sent_by(function () search.search_interactive() end, { '', '' }))
+    assert.is_nil(sent_by(function () search.search() end, { ESC }))
+    assert.is_nil(sent_by(function () search.search_interactive() end,
+                          { ESC }))
+  end)
+
+  it('Esc at the options abandons the search, as C-g does in Emacs',
+     function ()
+    assert.is_nil(sent_by(function () search.search_interactive() end,
+                          { 'dog', ESC }))
+  end)
+
+  it('a search with no hits opens no buffer and still shows its notices'
+     .. ' and warnings', function ()
+    local shown, warned = nil, nil
+    local messages = require('skg.messages')
+    local original_notify, original_big =
+      vim.notify, messages.big_nonfatal_message
+    vim.notify = function (text) shown = text end
+    messages.big_nonfatal_message = function (_name, headline)
+      warned = headline end
+    local buffers_before = #vim.api.nvim_list_bufs()
+    search.display_search_results(
+      (require('skg.sexpr.parse').read(
+        '((response-type search-results)'
+        .. ' (warnings ("w")) (notices ("Left out 2 hits.")))')),
+      'no-hit-test')
+    vim.notify, messages.big_nonfatal_message =
+      original_notify, original_big
+    assert.are.equal('Left out 2 hits.', shown)
+    assert.are.equal('Search completed with warnings', warned)
+    assert.are.equal(buffers_before, #vim.api.nvim_list_bufs())
+  end)
+
+  it("a setup hook's error shows, as Emacs's does", function ()
+    local original_hooks = search.search_buffer_setup_hooks
+    search.search_buffer_setup_hooks = { function () error('hook broke') end }
+    local ok, err = pcall(search.display_search_results,
+      (require('skg.sexpr.parse').read(
+        '((response-type search-results)'
+        .. ' (content "* (skg node (gnid a)) a hit")'
+        .. ' (warnings ()) (notices ()))')),
+      'hook-error-test')
+    search.search_buffer_setup_hooks = original_hooks
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):find('hook broke', 1, true))
   end)
 
   it('shows the notices of how the search went, after the hooks say theirs',
@@ -130,10 +214,10 @@ describe('skg.text_search', function ()
   it('answering the overPrivateText question keeps the threshold',
      function ()
     local original_send = client.send_string
-    local original_confirm = vim.fn.confirm
+    local original_getchar = vim.fn.getcharstr
     local sent = {}
     client.send_string = function (line) table.insert(sent, line) end
-    vim.fn.confirm = function () return 2 end
+    vim.fn.getcharstr = function () return 'n' end
     local ok, err = pcall(function ()
       search.request_text_search(
         'dog', { regex = true, body = false, operators = true }, '12')
@@ -141,7 +225,7 @@ describe('skg.text_search', function ()
         .handler('', {})
     end)
     client.send_string = original_send
-    vim.fn.confirm = original_confirm
+    vim.fn.getcharstr = original_getchar
     assert(ok, err)
     assert.are.equal(2, #sent)
     assert.are.equal(
@@ -149,6 +233,32 @@ describe('skg.text_search', function ()
       .. ' (regex . "true") (body . "false")'
       .. ' (operators . "true") (title-length-threshold . "12")'
       .. ' (overPrivateText-telescopes . "exclude"))\n', sent[2])
+  end)
+
+  -- Emacs asks with 'y-or-n-p', where C-g quits.
+  it('asks the overPrivateText question as y-or-n, and sends nothing'
+     .. ' after Esc', function ()
+    local original_send = client.send_string
+    local original_getchar = vim.fn.getcharstr
+    local original_echo = vim.api.nvim_echo
+    local sent, asked = {}, nil
+    client.send_string = function (line) table.insert(sent, line) end
+    vim.fn.getcharstr = function () return '\27' end
+    vim.api.nvim_echo = function (chunks)
+      if chunks[1][1] ~= '' then asked = chunks[1][1] end end
+    local ok, err = pcall(function ()
+      search.request_text_search('dog', 'default')
+      state.response_handler_map['overPrivateText-telescope-confirmation']
+        .handler('', {})
+    end)
+    client.send_string = original_send
+    vim.fn.getcharstr = original_getchar
+    vim.api.nvim_echo = original_echo
+    assert(ok, err)
+    assert.are.equal(1, #sent)
+    assert.are.equal('Include overPrivateText telescopes in this search?'
+                     .. ' (No means exclude.) (y or n) ', asked)
+    assert.is_nil(state.response_handler_map['search-results'])
   end)
 
   it('a search leaves the stream-in-progress guard alone', function ()
@@ -228,6 +338,9 @@ describe('skg.text_search', function ()
     local search_buf = buffer.find_buffer_by_view_id('search:chosen')
     vim.api.nvim_set_current_buf(search_buf)
     vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    -- As in Emacs, where only C-c C-c picks, Enter is not a pick key.
+    for _, map in ipairs(vim.api.nvim_buf_get_keymap(search_buf, 'n')) do
+      assert.are_not.equal('<CR>', map.lhs) end
     search_make_link.finish()
     -- The search buffer died; we are back in the skgrepo; the link's
     -- label had its inner link reduced.
