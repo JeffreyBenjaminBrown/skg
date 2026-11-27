@@ -1033,6 +1033,24 @@ tests/nvim/todo_cycle_spec.lua."
       (org-todo 'right))
     (should (equal (buffer-string) "* (skg node (gnid a)) a title  :tag:"))))
 
+(ert-deftest test-skg-org-todo-from-a-body-line-keeps-the-metadata ()
+  "From a body line, org-todo cycles the headline above, whose metadata
+the advice on org-todo keeps after the stars; point stays in the body."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid a)) a title\nbody line\n")
+    (goto-char (point-min))
+    (forward-line 1)
+    (forward-char 4)
+    (org-todo 'right)
+    (should (equal (buffer-string)
+                   "* (skg node (gnid a)) TODO a title\nbody line\n"))
+    (should (looking-at-p " line"))
+    (org-todo 'right)
+    (org-todo 'right)
+    (should (equal (buffer-string)
+                   "* (skg node (gnid a)) a title\nbody line\n"))))
+
 (ert-deftest test-skg-metadata-a-line-of-bare-stars-is-no-headline ()
   "A headline is stars and then a space or a tab
 \(`skg--headline-level-on-line'), as for `org-at-heading-p', in

@@ -767,11 +767,16 @@ Handles empty metadata correctly."
 
 (defun skg--around-org-todo (orig-fn &rest args)
   "Around advice for `org-todo'.
-Strip (skg ...) metadata before cycling, re-insert after."
-  (let* ((on-headline (org-at-heading-p))
-         (parts (when on-headline
+Strip (skg ...) metadata from the headline `org-todo' cycles -- the one
+at point, or above point in its body -- before cycling, and re-insert
+it after the stars."
+  (let* ((headline-start
+          (save-excursion
+            (when (ignore-errors (org-back-to-heading t) t)
+              (point-marker))))
+         (parts (when headline-start
                   (save-excursion
-                    (beginning-of-line)
+                    (goto-char headline-start)
                     (skg-split-as-stars-metadata-title
                      (buffer-substring-no-properties
                       (line-beginning-position)
@@ -781,13 +786,14 @@ Strip (skg ...) metadata before cycling, re-insert after."
     (when has-metadata
       ;; Remove metadata from the line so org sees a plain headline.
       (save-excursion
+        (goto-char headline-start)
         (skg-replace-current-line
          (concat (nth 0 parts) (nth 2 parts)))))
     (apply orig-fn args)
     (when has-metadata
       ;; Re-insert metadata after stars (and any new TODO keyword).
       (save-excursion
-        (beginning-of-line)
+        (goto-char headline-start)
         (let* ((new-line (buffer-substring-no-properties
                           (line-beginning-position)
                           (line-end-position)))
@@ -800,7 +806,9 @@ Strip (skg ...) metadata before cycling, re-insert after."
              (concat (nth 0 new-parts)
                      (nth 1 parts)
                      " "
-                     (nth 1 new-parts)))))))))
+                     (nth 1 new-parts)))))))
+    (when headline-start
+      (set-marker headline-start nil))))
 
 (advice-add 'org-todo :around #'skg--around-org-todo)
 
