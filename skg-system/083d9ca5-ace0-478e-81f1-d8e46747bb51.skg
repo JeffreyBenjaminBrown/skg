@@ -49,4 +49,8 @@ body: |2-
   and its name in 'b:skg_perspective_name', and
   =%{v:lua.require'skg.buffer'.perspective_mode_line()}= in
   your 'statusline' (or 'winbar') shows ":the perspective of tracy", say, in such
-  a view and nothing elsewhere.
+  a view and nothing elsewhere. =%{v:lua.require'skg.mode_line'.marks()}=
+  shows all that Emacs's mode line shows of skg: "SKG:the perspective
+  of tracy ⟪Y⟫", say, in a view with its heralds on, and the marks of
+  the other skg modes (" skg-titles" readable IDs, " Linkstack",
+  " skg-file" and the like) where they are on.

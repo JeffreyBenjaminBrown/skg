@@ -120,7 +120,11 @@ refusal at error level without the Lua traceback and without the
   protection.
 * Folding (necessary: vim folds are line ranges on windows)
 - A closed fold always displays vim's one-line fold placeholder; org
-  hid the text entirely.
+  hid the text entirely. A folded headline's placeholder shows what
+  org shows on its line: the headline as the window shows it, its
+  heralds and title, then "..." in org's ellipsis face. A folded body
+  shows its "..." alone, on a line of its own, where org ends the
+  headline's line with it.
 - A one-line body cannot be body-folded (vim cannot close a
   single-line fold). A 'bodyFolded' atom on such a body degrades
   gracefully: the body stays visible and the atom is simply not
@@ -152,13 +156,27 @@ refusal at error level without the Lua traceback and without the
   the same information magit showed, without the status chrome.
 * Display details
 - Heralds conceal the metadata rather than covering it with a display
-  overlay. With 'concealcursor=nc', entering insert mode on a line
-  reveals its raw metadata (arguably clearer for editing); Emacs never
-  revealed it. Semantics, colors and the server-owned rule table are
-  identical.
+  overlay; 'concealcursor' names every mode, so that, as in Emacs, the
+  metadata never shows, not even on the cursor line. Semantics, colors
+  and the server-owned rule table are identical.
 - Readable-ids shortens UUIDs by concealing the tail to an ellipsis
   and renders titles as inline virtual text; same behavior, same
-  server round-trip, different mechanism.
+  server round-trip, different mechanism. Emacs re-annotates a magit
+  buffer after its refresh; Neovim re-annotates, after neogit's
+  'NeogitStatusRefreshed', each neogit buffer (one whose filetype
+  begins 'Neogit') readable IDs are on in.
+- Emacs keeps a view's faces in the buffer ('face-remap-add-relative')
+  and its truncated lines in 'truncate-lines'; Neovim keeps them in
+  the window, so each window showing a view gets 'winhighlight' (the
+  view faces), 'wrap' off and the conceal options when the view enters
+  it, as a window showing heralds or readable IDs gets the conceal
+  options, and readable IDs 'wrap' on. 'setlocal' keeps them from the
+  window's other buffers. Skg's highlight groups are defined again
+  after each ':colorscheme', as Emacs's faces survive 'load-theme'.
+- The structural-colon rule of the heralds keeps a colon beside a
+  letter or digit of any script, as Emacs's '[[:alnum:]]' does; Neovim
+  has no Unicode categories, so it reads Neovim's 'charclass', which
+  leaves out the letter-like numbers, such as 'Ⅻ', that Emacs keeps.
 - Server messages name Emacs chords and Emacs commands. The client
   rewrites those it has a twin for, in the messages it shows and in
   the fork-confirmation buffer and the absent-reference warning
@@ -171,19 +189,21 @@ refusal at error level without the Lua traceback and without the
   skg-investigate-unknown-node, skg-set-relRepo and
   skg-set-flag-search-matching, which become their ':Skg*' twins.
   Any other Emacs name a message carries stays as it is.
-- A view shown from a perspective other than its root homes
-  (<localleader>vp, ':SkgCyclePerspective') is not marked by
-  default: Emacs's mode name reads "SKG:the perspective of tracy",
-  say, there,
-  but the Neovim client draws no statusline, and setting one would
-  override the user's. The perspective is 'b:skg_perspective'
-  (its wire name, or unset) and its name
-  'b:skg_perspective_name', and
-  =%{v:lua.require'skg.buffer'.perspective_mode_line()}= in a
-  'statusline' or 'winbar' shows ":the perspective of tracy", say,
-  there. The
-  message each switch shows names the perspective the buffer now
-  shows.
+- The marks of Emacs's mode line are not shown by default: its mode
+  names ("SKG", "SKG:the perspective of tracy" in a view shown from a
+  perspective other than its root homes, "skg-fork-ask",
+  "skg-commit-message") and the lighters of skg's minor modes (" ⟪Y⟫"
+  heralds, " skg-titles" readable IDs, " Linkstack", " skg-link",
+  " SExp-Edit", " skg-file", " skg-report"). The Neovim client draws no
+  statusline, and setting one would override the user's;
+  =%{v:lua.require'skg.mode_line'.marks()}= in a 'statusline' or
+  'winbar' shows them, "SKG:the perspective of tracy ⟪Y⟫", say
+  ('mode_line.lua', which has no Emacs twin: Emacs draws them from
+  'mode-name' and each mode's ':lighter'). The perspective alone is
+  =%{v:lua.require'skg.buffer'.perspective_mode_line()}=, from
+  'b:skg_perspective' (its wire name, or unset) and
+  'b:skg_perspective_name'. The message each switch shows names the
+  perspective the buffer now shows.
 - A buffer Emacs names '*NAME*' is 'skg://NAME' in Neovim, which
   reads a buffer name without a scheme as a file's path in the working
   folder: a view is 'skg://TITLE' (Emacs's '*TITLE*'), a search

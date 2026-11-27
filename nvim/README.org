@@ -87,6 +87,7 @@ names the module and function).
 - focus.lua -- keep the cursor's headline across a save
 - perspective.lua -- '<localleader>vp': redraw the view from the next perspective
 - messages.lua -- 'skg://messages/' buffers of server errors and warnings
+- mode_line.lua -- the marks Emacs's mode line shows, for a statusline
 *** Editing a view's metadata and structure
 - metadata.lua -- read and edit a headline's metadata; delete, merge
 - set_repo.lua -- '<localleader>ss'/'sS': move a node (and its subtree) to another skgrepo

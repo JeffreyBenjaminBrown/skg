@@ -2,7 +2,11 @@ title: 'Folding (necessary: vim folds are line ranges on windows)'
 pid: a5381bed-a1f0-492e-8edb-62d74d387ef1
 body: |2-
   - A closed fold always displays vim's one-line fold placeholder; org
-    hid the text entirely.
+    hid the text entirely. A folded headline's placeholder shows what
+    org shows on its line: the headline as the window shows it, its
+    heralds and title, then "..." in org's ellipsis face. A folded body
+    shows its "..." alone, on a line of its own, where org ends the
+    headline's line with it.
   - A one-line body cannot be body-folded (vim cannot close a
     single-line fold). A 'bodyFolded' atom on such a body degrades
     gracefully: the body stays visible and the atom is simply not

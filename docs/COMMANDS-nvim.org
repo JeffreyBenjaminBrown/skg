@@ -1710,7 +1710,11 @@ own; the buffer keeps the perspective in 'b:skg_perspective'
 and its name in 'b:skg_perspective_name', and
 =%{v:lua.require'skg.buffer'.perspective_mode_line()}= in
 your 'statusline' (or 'winbar') shows ":the perspective of tracy", say, in such
-a view and nothing elsewhere.
+a view and nothing elsewhere. =%{v:lua.require'skg.mode_line'.marks()}=
+shows all that Emacs's mode line shows of skg: "SKG:the perspective
+of tracy ⟪Y⟫", say, in a view with its heralds on, and the marks of
+the other skg modes (" skg-titles" readable IDs, " Linkstack",
+" skg-file" and the like) where they are on.
 *** <localleader>vr : :SkgReadableIdsToggle
 This changes how node IDs are displayed.
 The ID itself is a kind of special random gibberish called UUID v4.
@@ -1722,7 +1726,10 @@ and they are followed by the title of the node with that ID,
 if Skg can figure it out. It works in .skg file buffers and in
 git-status / git-diff buffers alike, but the key is bound only in
 content views: elsewhere, run ':SkgReadableIdsToggle'. A .skg file
-buffer starts with it on.
+buffer starts with it on. Turning it on turns wrapping on in the
+windows showing the buffer, as Emacs turns truncation off; text typed
+right after an ID goes after its title. After neogit refreshes, it
+annotates the neogit buffers it is on in again.
 (It doesn't yet know how to read the git history
 to find titles for deleted files.)
 *** <localleader>vR : :SkgReadableIdsRefresh
