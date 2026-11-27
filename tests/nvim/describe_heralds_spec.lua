@@ -61,11 +61,45 @@ describe('skg.describe_heralds', function ()
       shown = nil
       describe_heralds.show({ 'one.', 'two.', 'three.' })
       assert.is_nil(shown)
-      assert.are.same({ 'one.', '', 'two.', '', 'three.', '' },
-        vim.api.nvim_buf_get_lines(0, 0, -1, false))
-      vim.cmd('close')
+      local buf = vim.fn.bufnr(describe_heralds.buffer_name)
+      assert.are.same({ 'one.', '', 'two.', '', 'three.' },
+        vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+      vim.cmd('silent! only!')
     end)
     vim.notify = real_notify
     assert(ok, err)
+  end)
+
+  it('shows a long description as a help window, reused, the cursor'
+     .. ' staying put', function ()
+    -- As Emacs's 'with-help-window' with 'help-window-select' nil.
+    vim.cmd('silent! only!')
+    vim.cmd('enew')
+    local view = vim.api.nvim_get_current_win()
+    describe_heralds.show({ 'one.', 'two.', 'three.' })
+    assert.are.equal(view, vim.api.nvim_get_current_win())
+    local windows = #vim.api.nvim_tabpage_list_wins(0)
+    assert.are.equal(2, windows)
+    describe_heralds.show({ 'four.', 'five.', 'six.' })
+    assert.are.equal(windows, #vim.api.nvim_tabpage_list_wins(0))
+    local buf = vim.fn.bufnr(describe_heralds.buffer_name)
+    assert.are.same({ 'four.', '', 'five.', '', 'six.' },
+      vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    vim.cmd('silent! only!')
+  end)
+
+  it('fills each sentence to 70 columns, as fill-region does', function ()
+    local sentence = string.rep('word ', 20)
+    local filled = describe_heralds.fill(sentence, 70)
+    assert.are.same({ vim.trim(string.rep('word ', 14)),
+                      vim.trim(string.rep('word ', 6)) }, filled)
+  end)
+
+  it('says an error as a plain message', function ()
+    local real_notify, said = vim.notify, nil
+    vim.notify = function (message, level) said = { message, level } end
+    describe_heralds.show({ error = 'no' })
+    vim.notify = real_notify
+    assert.are.same({ 'skg describe: no' }, said)
   end)
 end)

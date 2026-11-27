@@ -2,9 +2,10 @@
 -- '<localleader>v?') -- say in plain sentences what the headline at
 -- point is, when it is a folder, and what each of its heralds means,
 -- with this headline's own numbers and letters read out: in the
--- message area when they fit in two lines, else in a scratch buffer
--- ('show'). The sentences come from the server's "describe heralds"
--- endpoint ('docs/api-and-formats.org', "Describe heralds";
+-- message area when they fit in two lines, else in M.buffer_name,
+-- shown as a help window is, without taking the cursor ('show'). The
+-- sentences come from the server's "describe heralds" endpoint
+-- ('docs/api-and-formats.org', "Describe heralds";
 -- 'server/herald_descriptions.rs'); 'request_at_line' builds the
 -- request. Drawing the heralds is skg.heralds's. The Lua port of
 -- elisp/skg-request-describe-heralds.el.
@@ -12,6 +13,7 @@
 local change_facts = require('skg.change_facts')
 local client = require('skg.client')
 local detach_attach = require('skg.detach_attach')
+local messages = require('skg.messages')
 local metadata = require('skg.metadata')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
@@ -49,7 +51,7 @@ function M.request_at_line (line_number)
 end
 
 ---Describe the headline at point; shows the sentences in the message
----area when they fit in two lines, else in a scratch buffer. Changes
+---area when they fit in two lines, else in M.buffer_name. Changes
 ---nothing. Mirrors skg-describe-at-point.
 function M.describe_at_point ()
   local request = M.request_at_line(metadata.current_line_number())
@@ -81,13 +83,37 @@ function M.lines_of_response (response)
   return lines
 end
 
+---The buffer that shows descriptions too long for the message area.
+M.buffer_name = 'skg://skg describe'
+
+---TEXT broken into lines of at most WIDTH display columns, at spaces,
+---as Emacs's 'fill-region' fills a paragraph; a word longer than WIDTH
+---stands alone on its line.
+---@param text string
+---@param width integer
+---@return string[]
+function M.fill (text, width)
+  local lines, line = {}, nil
+  for word in text:gmatch('%S+') do
+    if line and vim.fn.strdisplaywidth(line .. ' ' .. word) <= width then
+      line = line .. ' ' .. word
+    else
+      if line then table.insert(lines, line) end
+      line = word end
+  end
+  table.insert(lines, line or '')
+  return lines
+end
+
 ---Show LINES (or its error): in the message area when, one to a line,
----they take at most two lines of the screen, else in a scratch buffer
----below, a sentence to a paragraph, which 'q' closes.
+---they take at most two lines of the screen, else in M.buffer_name, a
+---sentence to a paragraph, filled to 70 columns (Emacs's
+---'fill-column'), which 'display_buffer' shows without taking the
+---cursor, as Emacs's help windows are, and 'q' there closes.
 ---@param lines table
 function M.show (lines)
   if lines.error then
-    vim.notify('skg describe: ' .. lines.error, vim.log.levels.ERROR)
+    vim.notify('skg describe: ' .. lines.error)
     return end
   local width, screen_lines = math.max(1, vim.o.columns - 1), 0
   for _, line in ipairs(lines) do
@@ -96,17 +122,18 @@ function M.show (lines)
   if screen_lines <= 2 then
     vim.notify(table.concat(lines, '\n'))
     return end
-  local buf = vim.api.nvim_create_buf(false, true)
   local paragraphs = {}
-  for _, line in ipairs(lines) do
-    vim.list_extend(paragraphs, { line, '' }) end
+  for i, line in ipairs(lines) do
+    if i > 1 then table.insert(paragraphs, '') end
+    vim.list_extend(paragraphs, M.fill(line, 70)) end
+  local buf = messages.find_or_create_scratch_buffer(M.buffer_name)
+  vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, paragraphs)
   vim.bo[buf].modifiable = false
-  vim.bo[buf].bufhidden = 'wipe'
-  vim.cmd('botright split')
-  vim.api.nvim_win_set_buf(0, buf)
-  vim.wo.wrap, vim.wo.linebreak = true, true
+  vim.bo[buf].modified = false
   vim.keymap.set('n', 'q', '<cmd>close<cr>', { buffer = buf })
+  local window = messages.display_buffer(buf)
+  vim.api.nvim_win_set_cursor(window, { 1, 0 })
 end
 
 return M
