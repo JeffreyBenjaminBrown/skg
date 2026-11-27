@@ -22,6 +22,7 @@ local M = {}
 ---Verify the connection to the Rust server by sending a simple ping;
 ---the server's confirmation is echoed to the user.
 function M.connection_verify ()
+  client.connect() -- First, so that a failed connect registers nothing.
   state.register_response_handler('verify-connection',
     function (_payload, response)
       local content = payload.field(response, 'content')
@@ -44,21 +45,27 @@ end
 ---rerendered.
 function M.rebuild_session_lifetime_stores ()
   vim.notify('Rebuilding session-lifetime stores (this may take a while) ...')
+  client.connect() -- First, so that a failed connect registers nothing.
   state.register_response_handler('rebuild-session-lifetime-stores',
     function (_payload, response)
       local content = payload.field_text(response, 'content')
       local failed = content ~= nil
                      and vim.startswith(content, 'Rebuild failed')
-      if failed then
-        vim.notify(content, vim.log.levels.ERROR)
-      else
-        vim.notify(content or 'Rebuild complete.')
+      if not failed then
         -- Outside this handler: the rerender resets the receiver,
         -- which would drop whatever follows the rebuild's answer.
         vim.schedule(M.refetch_herald_rules_and_rerender_all_views) end
+      M.ring_bell() -- Rebuilds take long enough to walk away from.
+      vim.notify(content or 'Rebuild complete.')
     end, true)
   state.lp_reset()
   client.send_string('((request . "rebuild session-lifetime stores"))\n')
+end
+
+---Ring the bell of each UI that has one, as Emacs's 'ding' does. Before
+---Neovim 0.12, which brought 'nvim_ui_send', it rings nothing.
+function M.ring_bell ()
+  if vim.api.nvim_ui_send then pcall(vim.api.nvim_ui_send, '\a') end
 end
 
 ---Fetch the herald rules, then rerender every view without unsaved
@@ -77,6 +84,7 @@ end
 ---derived caches are refreshed.
 function M.strip_trailing_whitespace_from_bodies ()
   vim.notify('Stripping trailing whitespace from bodies ...')
+  client.connect() -- First, so that a failed connect registers nothing.
   state.register_response_handler('strip-body-whitespace',
     function (_payload, response)
       local content = payload.field_text(response, 'content')
