@@ -1,0 +1,6 @@
+pid: f
+title: f
+body: |2-
+  The body of f.
+contains:
+- fc

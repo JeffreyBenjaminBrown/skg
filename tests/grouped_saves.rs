@@ -12,6 +12,8 @@
 //! - deletes and dangling IDs: delete_strips_references_from_neighbors,
 //!   dangling_reference_renders_unknown_node,
 //!   write_protected_should_not_count_as_donotdelete, orphan_warning;
+//! - occurrences drawn write-protected, made editable by their lines:
+//!   write_protected_made_editable;
 //! - merges: merge;
 //! - moving between skgrepos: strandeds;
 //! - reloading: rebuild, reload_config, repo_watch;
@@ -51,6 +53,9 @@ mod followed_text;
 
 #[path = "write_protected_should_not_count_as_donotdelete.rs"]
 mod write_protected_should_not_count_as_donotdelete;
+
+#[path = "write_protected_made_editable.rs"]
+mod write_protected_made_editable;
 
 #[path = "merge.rs"]
 mod merge;

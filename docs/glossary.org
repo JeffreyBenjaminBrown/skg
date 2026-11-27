@@ -198,7 +198,10 @@ whatever it carries: a child the user typed under it, which stays
 unwarranted, since no save reads claims there, is saved as an
 orphan graphnode (see "claims membership"). A buffer may hold at
 most one editable occurrence of a node,
-so that two occurrences cannot contradict each other. Make one
+so that two occurrences cannot contradict each other. An occurrence
+the view drew write-protected that the buffer holds editable (its
+=writeProtected= mark removed by hand) refuses the save: read from its
+line, it would erase the node's body and content. Make one
 editable with =skg-set-editable= (=C-c s e=), which writes a
 =editableView= view request; make one write-protected with
 =skg-request-write-protected= (=C-c s w=; =C-c s W= for its whole

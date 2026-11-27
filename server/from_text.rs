@@ -315,12 +315,21 @@ fn parse_and_validate_buffer (
       return Err ( SaveError::BufferValidationErrors {
         errors,
         warnings : parsing_warnings, } ); }}
-  { // Nothing is read from the mirrored-content folders: one gesture
-    // leaves them, and every other change there is refused, judged
-    // against the baseline.
-    let errors : Vec<BufferValidationError> =
+  { // Judged against the baseline: an occurrence it drew
+    // write-protected may not be made editable by its line; and nothing
+    // is read from the mirrored-content folders: one gesture leaves
+    // them, and every other change there is refused.
+    let made_editable : Option<BufferValidationError> =
+      write_protected_edits::error_for_occurrences_made_editable_by_their_lines (
+        &viewforest, graph, skgrepo_restriction, &baseline . occurrences );
+    let named : Vec<&HeadlineName> =
+      made_editable . iter () . flat_map ( BufferValidationError::named_headlines ) . collect ();
+    let mirrored_content : Vec<BufferValidationError> =
       mirrored_content_edits::errors_for_mirrored_content_edits (
-        &viewforest, graph, skgrepo_restriction, &baseline . mirrored_content );
+        &viewforest, graph, skgrepo_restriction, &baseline . mirrored_content,
+        &named );
+    let errors : Vec<BufferValidationError> =
+      made_editable . iter () . cloned () . chain (mirrored_content) . collect ();
     if ! errors . is_empty () {
       return Err ( SaveError::BufferValidationErrors {
         errors,

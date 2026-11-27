@@ -5,13 +5,23 @@
 //! title and home skgrepo, where the graph changed them after the
 //! buffer was rendered, what the baseline's occurrences of its
 //! graphnode say.
+//!
+//! And refuse an occurrence the baseline drew write-protected that the
+//! buffer holds editable ('error_for_occurrences_made_editable_by_their_lines').
+//! The server draws an occurrence write-protected wherever it draws none
+//! of its content, and the save reads an editable occurrence's body and
+//! children as the note's whole body and content; so such an occurrence,
+//! its 'writeProtected' mark removed by hand, would erase an owned note's
+//! body and content, or fork a foreign note empty. The way to edit it is
+//! to ask for an editable view (C-c s e), which keeps the mark until the
+//! server redraws the occurrence with its content.
 
 use crate::types::errors::{BufferValidationError, HeadlineName};
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::{Flag, Graphnode};
 use crate::from_text::save_staleness::OccurrenceInTheBaseline;
 use crate::types::tree::forest::ViewForest;
-use crate::types::viewnode::{RelationshipEditRequest, PropertyMember, Occurrence, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::{RelationshipEditRequest, PropertyMember, Occurrence, Viewnode, ViewnodeId, ViewnodeKind, Vognode};
 use crate::types::viewnode::folder::Folder;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
@@ -66,6 +76,55 @@ pub fn errors_for_writeProtected_occurrences (
           changes  : differences,
           headline : node . value () . headline_name (), }); }}}
   errors }
+
+/// One error naming every editable occurrence of the saved view that
+/// the baseline drew write-protected, if any. The baseline's occurrence
+/// is the one whose viewnode ID the buffer's keeps, if the baseline gave
+/// that ID to an occurrence of the same node; one the baseline gave no
+/// such occurrence (a line typed, or pasted from another view) is new
+/// here, and is not refused. Where the baseline drew the node with no
+/// viewnode IDs (a test's baseline), occurrences pair by node: the
+/// occurrence is refused if the baseline drew the node and drew it only
+/// write-protected. An empty baseline draws nothing, so refuses
+/// nothing. A request for an editable view (C-c s e) keeps the mark
+/// until the redraw, so it is never refused here.
+pub fn error_for_occurrences_made_editable_by_their_lines (
+  viewforest           : &ViewForest,
+  graph                : &InRustGraph,
+  restriction          : &SkgrepoRestriction,
+  baseline_occurrences : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>, // by pid ('WhatTheBaselineShows::occurrences' in 'server/from_text/save_staleness.rs')
+) -> Option<BufferValidationError> {
+  let mut occurrences : Vec<(HeadlineName, String)> = Vec::new ();
+  for node in viewforest . nodes () {
+    let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
+      &node . value () . kind else { continue; };
+    if occurrence . is_writeProtected () { continue; }
+    let pid : ID = graph . pid_else_raw_id (&occurrence . gnid);
+    let Some (drawn) : Option<&Vec<OccurrenceInTheBaseline>> =
+      baseline_occurrences . get (&pid) else { continue; };
+    if was_drawn_write_protected ( node . value () . viewnode_id . as_ref (), drawn ) {
+      occurrences . push ((
+        node . value () . headline_name (),
+        if graph . pid_of (&pid) . is_some () {
+          title_of_note_under_else_gnid (graph, &pid, Some (restriction))
+        } else { occurrence . title . clone () } )); }}
+  ( ! occurrences . is_empty () )
+    . then ( || BufferValidationError::MadeEditableByTheirLines (occurrences) ) }
+
+/// Whether the baseline drew write-protected the occurrence whose
+/// viewnode ID is 'viewnode_id', among 'drawn', the baseline's
+/// occurrences of its node ('error_for_occurrences_made_editable_by_their_lines').
+fn was_drawn_write_protected (
+  viewnode_id : Option<&ViewnodeId>,
+  drawn       : &[OccurrenceInTheBaseline],
+) -> bool {
+  let paired : Option<&OccurrenceInTheBaseline> =
+    viewnode_id . and_then ( |viewnode_id|
+      drawn . iter () . find ( |shown| shown . viewnode_id . as_ref () == Some (viewnode_id) ));
+  match paired {
+    Some (shown) => ! shown . editable,
+    None => drawn . iter () . all ( |shown| shown . viewnode_id . is_none ()
+                                            && ! shown . editable ), }}
 
 /// What the occurrence says that the graph does not. Its title is
 /// compared with 'title_as_it_reads', what the node reads as. A title
@@ -411,7 +470,8 @@ mod tests {
           title        : "recorder as drawn" . to_string (),
           home_skgrepo : SkgrepoName::from ("main"),
           editable     : true,
-          body         : None, } ] ) ]);
+          body         : None,
+          viewnode_id  : None, } ] ) ]);
     let errors_in_with_baseline = |text : &str| -> Vec<BufferValidationError> {
       errors_for_writeProtected_occurrences (
         &forest (text), &graph (),
@@ -545,6 +605,83 @@ mod tests {
         && changes . iter () . any (|c| c == "added body text to noSearchMatching")),
       "{:?}", errors);
   }
+
+  /// The baseline's occurrences of 'n', each as (its viewnode ID,
+  /// whether editable).
+  fn drawn_n (
+    occurrences : &[(Option<&str>, bool)],
+  ) -> BTreeMap<ID, Vec<OccurrenceInTheBaseline>> {
+    BTreeMap::from ([ ( ID::from ("n"),
+      occurrences . iter () . map ( |(viewnode_id, editable)| OccurrenceInTheBaseline {
+        title        : "n" . to_string (),
+        home_skgrepo : SkgrepoName::from ("main"),
+        editable     : *editable,
+        body         : None,
+        viewnode_id  : viewnode_id . map ( |id| ViewnodeId (id . to_string ()) ), } )
+      . collect () ) ]) }
+
+  /// The titles 'error_for_occurrences_made_editable_by_their_lines'
+  /// names in 'text', saved over 'drawn'.
+  fn made_editable_in (
+    text  : &str,
+    drawn : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>,
+  ) -> Vec<String> {
+    let graph : InRustGraph = InRustGraph::from_graphnodes (&[ Graphnode {
+      pid          : ID::from ("n"),
+      title        : "n" . to_string (),
+      home_skgrepo : SkgrepoName::from ("main"),
+      .. empty_graphnode () } ]);
+    match error_for_occurrences_made_editable_by_their_lines (
+      &forest (text), &graph,
+      &SkgrepoRestriction::unrestricted (&SkgConfig::dummyFromSkgrepos (HashMap::new ())),
+      drawn )
+    { Some (BufferValidationError::MadeEditableByTheirLines (occurrences)) =>
+        occurrences . into_iter () . map ( |(_, title)| title ) . collect (),
+      other => { assert! (other . is_none (), "{:?}", other); Vec::new () }, }}
+
+  /// An editable occurrence pairs with the baseline's that carried its
+  /// viewnode ID, and is refused if that one was write-protected.
+  #[test]
+  fn an_occurrence_is_paired_by_its_viewnode_id () {
+    let editable : &str = "* (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))) n\n";
+    assert_eq! ( made_editable_in (editable, &drawn_n (&[ (Some ("0b"), false) ])), vec! ["n"] );
+    assert_eq! ( made_editable_in (editable, &drawn_n (&[ (Some ("0a"), true), (Some ("0b"), false) ])),
+                 vec! ["n"],
+                 "another occurrence drawn editable does not excuse it" );
+    assert! ( made_editable_in (editable, &drawn_n (&[ (Some ("0b"), true), (Some ("0c"), false) ])) . is_empty (),
+              "drawn editable" ); }
+
+  /// An occurrence whose viewnode ID the baseline gave no occurrence
+  /// of its node (pasted from another view), or that carries none
+  /// (typed), is new here where the baseline drew the node with
+  /// viewnode IDs: not refused, though the node was drawn
+  /// write-protected only.
+  #[test]
+  fn an_occurrence_the_baseline_did_not_draw_is_not_refused () {
+    let drawn : BTreeMap<ID, Vec<OccurrenceInTheBaseline>> = drawn_n (&[ (Some ("0b"), false) ]);
+    for text in [ "* (skg (vnid zz) node (gnid n) (skgRepos (nodeRepo main))) n\n",
+                  "* (skg node (gnid n) (skgRepos (nodeRepo main))) n\n" ] {
+      assert! ( made_editable_in (text, &drawn) . is_empty (), "{}", text ); }}
+
+  /// A baseline drawn without viewnode IDs pairs by node: an editable
+  /// occurrence is refused if the baseline drew its node write-protected
+  /// only.
+  #[test]
+  fn without_viewnode_ids_occurrences_are_paired_by_node () {
+    let text : &str = "* (skg node (gnid n) (skgRepos (nodeRepo main))) n\n";
+    assert_eq! ( made_editable_in (text, &drawn_n (&[ (None, false), (None, false) ])), vec! ["n"] );
+    assert! ( made_editable_in (text, &drawn_n (&[ (None, false), (None, true) ])) . is_empty () ); }
+
+  /// What no rule here refuses: a write-protected occurrence asking for
+  /// an editable view (C-c s e), and anything saved over an empty
+  /// baseline.
+  #[test]
+  fn a_request_and_an_empty_baseline_are_not_refused () {
+    assert! ( made_editable_in (
+      "* (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) n\n",
+      &drawn_n (&[ (Some ("0b"), false) ]) ) . is_empty () );
+    assert! ( made_editable_in (
+      "* (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))) n\n", &BTreeMap::new () ) . is_empty () ); }
 
   #[test]
   fn an_absent_flags_folder_passes () {

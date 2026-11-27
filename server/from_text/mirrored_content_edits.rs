@@ -31,11 +31,10 @@
 //!   under it alike (which is then counted nowhere), and its note
 //!   still in the graph ('Arrival').
 //! So whatever the parser makes of an outline edit's stars, a save
-//! writes nothing through the folders. And at or under an occurrence of
-//! a note whose mirrored-content folder the baseline holds, what the
-//! baseline drew write-protected stays write-protected: with its
-//! 'writeProtected' mark removed by hand, an occurrence would be read
-//! as editable with no body and no content ('TODO/problems.org').
+//! writes nothing through the folders. What the baseline drew
+//! write-protected stays write-protected here as in every save
+//! ('error_for_occurrences_made_editable_by_their_lines'); a headline
+//! that rule names is named for that alone.
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::followed_text::title_of_note_under_else_gnid;
@@ -47,12 +46,11 @@ use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::{
-  FoldAndFocus, GraphnodeStats, ViewRequest, Viewnode, ViewnodeId,
+  FoldAndFocus, GraphnodeStats, ViewRequest, Viewnode,
   ViewnodeKind, ViewnodeStats, Vognode, Warrant};
 
 use ego_tree::{NodeId, NodeRef};
 use std::collections::{BTreeMap, BTreeSet};
-use std::iter;
 
 /// What a viewforest shows of the two folders
 /// ('mirrored_content_folders_in'): the baseline's, gathered from the
@@ -65,27 +63,6 @@ pub struct MirroredContentFolders {
   pub folders : Vec<FolderUnderANote>,
   /// Each node standing directly in a folder of either kind, by pid.
   pub members : BTreeMap<ID, MemberInTheBaseline>,
-  /// Where 'folders' is not empty, each node shown as an occurrence,
-  /// by pid.
-  pub occurrences : BTreeMap<ID, OccurrencesShown>,
-  /// The viewnode IDs of the write-protected occurrences within the
-  /// note of a mirrored-content folder ('is_within_a_folders_note').
-  pub write_protected_within : BTreeSet<ViewnodeId>,
-}
-
-impl MirroredContentFolders {
-  /// The viewparents of the mirrored-content folders, by pid.
-  pub fn notes_of_folders (
-    &self,
-  ) -> BTreeSet<ID> {
-    self . folders . iter () . map ( |folder| folder . note . clone () ) . collect () }
-}
-
-/// What a view shows of a node's occurrences.
-#[derive(Debug, Clone, Default)]
-pub struct OccurrencesShown {
-  pub some_editable : bool,
-  pub some_within   : bool, // whether one stands within the note of a mirrored-content folder ('is_within_a_folders_note')
 }
 
 /// A mirrored-content folder and the occurrence it stands under.
@@ -140,12 +117,14 @@ pub struct MemberInTheBaseline {
 }
 
 /// One error per refused change in either folder, or per headline that
-/// left one, as the module doc says.
+/// left one, as the module doc says, but none naming a headline in
+/// 'named', which another error names already.
 pub fn errors_for_mirrored_content_edits (
   viewforest  : &ViewForest,
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
   baseline    : &MirroredContentFolders,
+  named       : &[&HeadlineName],
 ) -> Vec<BufferValidationError> {
   let buffer : MirroredContentFolders =
     // The buffer's folders and members, gathered as the baseline's are.
@@ -158,8 +137,6 @@ pub fn errors_for_mirrored_content_edits (
     arrivals  : BTreeMap::new (), };
   let arrivals : BTreeMap<NodeId, Arrival> = check . arrivals_in_the_buffer ();
   check . arrivals = arrivals;
-  let made_editable : Vec<MirroredContentEdit> =
-    check . occurrences_made_editable_by_their_lines (viewforest);
   let mut edits : Vec<MirroredContentEdit> =
     check . nodes_moved_out_of_the_folders ();
   let moved_out : BTreeSet<ID> =
@@ -171,11 +148,9 @@ pub fn errors_for_mirrored_content_edits (
     . collect ();
   edits . extend ( check . folder_edits (&buffer . folders, &moved_out) );
   edits . retain ( |edit|
-    // A headline made editable by its line is named for that alone.
-    ! edit . headline () . is_some_and ( |headline|
-      made_editable . iter () . any ( |made| made . headline () == Some (headline) )));
+    ! edit . headline () . is_some_and ( |headline| named . contains (&headline) ));
   let mut errors : Vec<BufferValidationError> = Vec::new ();
-  for edit in made_editable . into_iter () . chain (edits) {
+  for edit in edits {
     let error : BufferValidationError =
       BufferValidationError::MirroredContentEdit (edit);
     if ! errors . contains (&error) { errors . push (error); }}
@@ -212,20 +187,6 @@ pub fn mirrored_content_folders_in (
       if *kind == Folder::MirroredContent && child . value () . is_occurrence () {
         member . integrable_into . entry ( note_pid . clone () ) . or_default ()
           . push ( subtree_of (graph, child) ); }}}
-  if gathered . folders . is_empty () { return gathered; }
-  let notes : BTreeSet<ID> = gathered . notes_of_folders ();
-  for node in viewforest . root () . descendants () {
-    let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
-      &node . value () . kind else { continue; };
-    let within : bool = is_within_a_folders_note (graph, node, &notes);
-    let shown : &mut OccurrencesShown =
-      gathered . occurrences . entry ( graph . pid_else_raw_id (&occurrence . gnid) )
-      . or_default ();
-    shown . some_editable |= ! occurrence . is_writeProtected ();
-    shown . some_within   |= within;
-    if within && occurrence . is_writeProtected () {
-      if let Some (viewnode_id) = &node . value () . viewnode_id {
-        gathered . write_protected_within . insert ( viewnode_id . clone () ); }}}
   if gathered . members . is_empty () { return gathered; }
   for node in viewforest . root () . descendants () {
     let Some (pid) : Option<ID> = pid_of_vognode (graph, node)
@@ -546,38 +507,6 @@ impl<'a> Check<'a> {
       self . arrivals . get ( &ancestor . id () )
       . is_some_and ( |arrival| *arrival != Arrival::Changed )) }
 
-  /// One error per editable occurrence of the buffer that the baseline
-  /// drew write-protected within the note of a mirrored-content folder
-  /// ('is_within_a_folders_note'): the baseline's occurrence of its
-  /// viewnode ID was write-protected there; or the baseline drew its
-  /// node write-protected only, and within such a note, or the
-  /// occurrence stands within one now. Only its 'writeProtected' mark
-  /// removed by hand makes it so: asked for (C-c s e), it stays
-  /// write-protected until the redraw.
-  fn occurrences_made_editable_by_their_lines (
-    &self,
-    viewforest : &ViewForest,
-  ) -> Vec<MirroredContentEdit> {
-    let notes : BTreeSet<ID> = self . baseline . notes_of_folders ();
-    let mut edits : Vec<MirroredContentEdit> = Vec::new ();
-    for node in viewforest . root () . descendants () {
-      let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
-        &node . value () . kind else { continue; };
-      if occurrence . is_writeProtected () { continue; }
-      let pid : ID = self . graph . pid_else_raw_id (&occurrence . gnid);
-      let drawn_write_protected_there : bool =
-        node . value () . viewnode_id . as_ref () . is_some_and (
-          |viewnode_id| self . baseline . write_protected_within . contains (viewnode_id) );
-      let drawn_only_write_protected : bool =
-        self . baseline . occurrences . get (&pid) . is_some_and ( |shown|
-          ! shown . some_editable
-          && ( shown . some_within || is_within_a_folders_note (self . graph, node, &notes) ));
-      if drawn_write_protected_there || drawn_only_write_protected {
-        edits . push ( MirroredContentEdit::MadeEditableByItsLine {
-          headline : node . value () . headline_name (),
-          title    : self . name_of_node (&pid, &occurrence . title), } ); }}
-    edits }
-
   fn folder_name (
     &self,
     kind : &Folder,
@@ -665,20 +594,6 @@ fn stands_directly_under_the_editable (
       ! parent . is_writeProtected ()
       && graph . pid_else_raw_id (&parent . gnid) == *note,
     _ => false, } ) }
-
-/// Whether 'node' is, or stands under, an occurrence of one of 'notes':
-/// within the note of a mirrored-content folder, the forks folder
-/// beside it and every repeat of that note included.
-fn is_within_a_folders_note (
-  graph : &InRustGraph,
-  node  : NodeRef<Viewnode>,
-  notes : &BTreeSet<ID>, // the viewparents of the view's mirrored-content folders
-) -> bool {
-  iter::once (node) . chain ( node . ancestors () ) . any ( |vognode|
-    match &vognode . value () . kind {
-      ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =>
-        notes . contains ( &graph . pid_else_raw_id (&occurrence . gnid) ),
-      _ => false, } ) }
 
 /// Whether a folder of either kind stands above 'node'.
 fn stands_inside_the_folders (

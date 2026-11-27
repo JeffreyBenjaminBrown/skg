@@ -562,6 +562,28 @@ So far there are these endpoints:
     rerenders only its own views, this is what protects a buffer from
     another connection's save (another client, or 'tools/skg-for-ai'),
     and from files reloaded after another writer changed them.
+  - An occurrence the baseline drew =writeProtected= that the buffer
+    holds editable refuses the save, in any view, before anything is
+    asked or written, a preview's answer included
+    ('error_for_occurrences_made_editable_by_their_lines' in
+    'server/from_text/write_protected_edits.rs'): read from its line
+    alone, it would save as a note with no body and no content. The
+    buffer's occurrence is paired with the baseline's that carried its
+    viewnode ID, if the baseline gave that ID to an occurrence of the
+    same node; one carrying another or none (typed, or pasted from
+    another view) is new, and not refused. Where the baseline drew the
+    node with no viewnode IDs (a hand-made baseline), they pair by
+    node: refused if the baseline drew the node write-protected only.
+    An empty baseline refuses nothing. An editable-view request
+    (=C-c s e=) keeps the mark until the redraw, so it is never
+    refused. One =** Error N= names every such headline as a
+    subheadline: "'Y' was drawn write-protected and is editable here."
+    (or "'Y' and 'Z' were ..."), then, once, why, and the two ways a
+    buffer comes to hold them: an undo past a save or a redraw ("redo,
+    or reopen the view"), or a mark removed by hand ("restore it and
+    ask for an editable view instead (C-c s e; in skg-for-ai, the word
+    'editable')"). The text names the Emacs key alone, which the Neovim
+    client rewrites as it rewrites every server message's.
   - A buffer holding a =mirroredContentFolder= is judged against its
     baseline ('docs/forks.org', "Mirrored content, in one folder";
     'errors_for_mirrored_content_edits' in
@@ -588,11 +610,8 @@ So far there are these endpoints:
     mirrored-content folder under 'P' that this view did not draw
     there"; "The folder of mirrored content 'X' hides is drawn again
     at every save; it cannot be dismissed apart from the
-    mirrored-content folder." Under the folder's note, its
-    =forksFolder= included, a headline the baseline drew
-    =writeProtected= that the buffer shows without that atom is refused
-    the same way: "'Y' was drawn write-protected, and its
-    'writeProtected' mark was removed by hand." The fold and focus atoms, the viewnode
+    mirrored-content folder." A headline the occurrence check above
+    names is named for that alone. The fold and focus atoms, the viewnode
     IDs, the view facts and the view requests but =fork= are no
     change. So a buffer holding either folder needs the baseline the
     server drew it with: with an empty one, its folder is refused as

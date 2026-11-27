@@ -729,14 +729,11 @@ baseline's extraction):
   under N's editable occurrence is the gesture, if the member stands
   there as the folder drew it (compared as above, everything under it
   alike) and the graph still holds its note; what stands under it is
-  then counted nowhere;
-- at or under an occurrence of a note whose mirrored-content folder
-  the baseline holds (its forks folder included), an editable
-  occurrence the baseline drew write-protected is refused: the
-  baseline's occurrence of its viewnode ID, or, where it has lost
-  that, every one of its node, write-protected. Only its
-  'writeProtected' mark removed by hand makes it so, and the save
-  would read it as editable with no body and no content.
+  then counted nowhere.
+Here as in every save, an editable occurrence the baseline drew
+write-protected is refused ('error_for_occurrences_made_editable_by_their_lines'
+in 'server/from_text/write_protected_edits.rs'), and a headline that
+refusal names is named for that alone.
 So whatever the parser makes of an outline edit's stars, no save
 writes through the two folders, and a stale view whose folders the
 user left alone saves its other edits, settled as any stale view's

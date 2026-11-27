@@ -21,11 +21,11 @@ use std::path::PathBuf;
 
 use crate::mirrored_content_folder::{
   FIXTURES, FORKS_MEET_FIXTURES, X_WITH_THE_FOLDER,
-  lines_under, member_line, members_of, refreshed, with_view_request,
-  with_view_request_on_line};
+  lines_under, member_line, members_of, refreshed};
 use crate::view_and_save_helpers::{
-  content_of, contains_of, depth, hides_of, ids, is_a_fixpoint_with_its_baseline,
-  line_containing, line_of, refusal_of, save_with_baseline, skg_files};
+  content_of, contains_of, depth, drawn, files_changed, hides_of, ids, is_a_fixpoint_with_its_baseline,
+  line_containing, line_of, refusal_of, refused, save_with_baseline, saves_writing,
+  skg_files, with_view_request, with_view_request_on_line};
 use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 use skg::from_text::buffer_to_validated_saveplan;
@@ -248,72 +248,6 @@ fn with_line_changed (
 ) -> String {
   let line : &str = line_containing (buf, fragment);
   buf . replacen ( line, &change (line), 1 ) }
-
-/// The view 'buf' draws, saved unchanged carrying it as its baseline:
-/// the view as the server sends it, viewnode IDs and all.
-async fn drawn (
-  buf     : &str,
-  root    : &str,
-  config  : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<String, Box<dyn Error>> {
-  saves_writing (buf, buf, root, config, tantivy, &[]) . await }
-
-/// Save 'buf', carrying 'baseline': it saves, writing exactly the
-/// files 'written' (as 'skg_files' names them). The view it draws, as
-/// the server sends it.
-async fn saves_writing (
-  buf      : &str,
-  baseline : &str,
-  root     : &str,
-  config   : &SkgConfig,
-  tantivy  : &mut TantivyIndex,
-  written  : &[&str],
-) -> Result<String, Box<dyn Error>> {
-  let before : BTreeMap<String, String> = skg_files (config) ?;
-  let response : SaveResponse = save_with_baseline (buf, baseline, root, config, tantivy) . await ?;
-  assert! ( response . errors . is_empty () && response . fork_confirmation . is_none (),
-            "the save must save: {:?}\n{}", response . errors, buf );
-  assert_eq! ( files_changed (&before, &skg_files (config) ?), written,
-               "what the save wrote:\n{}", buf );
-  Ok ( response . saved_view ) }
-
-/// The files that differ between 'before' and 'after', by name.
-fn files_changed (
-  before : &BTreeMap<String, String>,
-  after  : &BTreeMap<String, String>,
-) -> Vec<String> {
-  let mut names : Vec<String> = before . keys () . chain ( after . keys () )
-    . filter ( |name| before . get (*name) != after . get (*name) )
-    . cloned () . collect ();
-  names . sort ();
-  names . dedup ();
-  names }
-
-/// Save 'buf', carrying 'baseline': refused, nothing written, the
-/// refusal saying each of 'expected'. The refusal.
-async fn refused (
-  buf      : &str,
-  baseline : &str,
-  root     : &str,
-  config   : &SkgConfig,
-  tantivy  : &mut TantivyIndex,
-  expected : &[&str],
-) -> Result<String, Box<dyn Error>> {
-  let before : BTreeMap<String, String> = skg_files (config) ?;
-  let refusal : String = match save_with_baseline (buf, baseline, root, config, tantivy) . await {
-    Ok (response) => {
-      assert! ( ! response . errors . is_empty (),
-                "the save must be refused; it saved:\n{}\nfrom:\n{}", response . saved_view, buf );
-      format! ("{:?}", response . errors) },
-    Err (error) => match error . downcast_ref::<SaveError> () {
-      Some (save_error) => format_save_error_as_org (save_error),
-      None => error . to_string (), }, };
-  for fragment in expected {
-    assert! ( refusal . contains (fragment),
-              "the refusal says {:?}:\n{}\nof:\n{}", fragment, refusal, buf ); }
-  assert_eq! ( skg_files (config) ?, before, "nothing is written:\n{}", buf );
-  Ok (refusal) }
 
 /// x's view with the folder, as the server draws it.
 fn x_view (
@@ -593,8 +527,8 @@ async fn typing_and_editing_in_the_folder_are_refused (
             &[ "'typed' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   refused ( &with_line_changed ( &view, &g ("z"), &|line : &str| line . replacen (" writeProtected", "", 1) ),
             &view, "x", config, tantivy,
-            &[ "'z' was drawn write-protected, and its 'writeProtected' mark was removed by hand",
-               "ask for an editable view instead (C-c s e in Emacs" ] ) . await ?;
+            &[ "'z' was drawn write-protected and is editable here",
+               "ask for an editable view instead (C-c s e; in skg-for-ai, the word 'editable')" ] ) . await ?;
   let editable : String = x_view_every_member_editable (config, tantivy) . await ?;
   refused ( &with_text_after_subtree (&editable, &g ("zc"), "**** typed\n"), &editable, "x", config, tantivy,
             &[ "'typed' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
@@ -1021,7 +955,7 @@ async fn a_preview_is_refused_as_the_save_is (
 fn made_editable (
   title : &str,
 ) -> String {
-  format! ( "'{}' was drawn write-protected, and its 'writeProtected' mark was removed by hand", title ) }
+  format! ( "'{}' was drawn write-protected and is editable here", title ) }
 
 /// Every view the fixtures draw with the folder, saved unchanged,
 /// carrying itself as its baseline: nothing is written. x's view
@@ -1122,7 +1056,7 @@ async fn a_forks_folder_member_made_editable_by_its_line_beside_the_folder_is_re
     assert! ( t_line . contains ("writeProtected"), "T is drawn write-protected:\n{}", base );
     let flipped : String = base . replacen ( t_line, &t_line . replacen (" writeProtected", "", 1), 1 );
     refused ( &flipped, &base, "x", config, tantivy,
-              &[ &made_editable ("T"), "C-c s e in Emacs, <localleader>se in Neovim" ] ) . await ?; }
+              &[ &made_editable ("T"), "(C-c s e; in skg-for-ai, the word 'editable')" ] ) . await ?; }
   Ok (( )) }
 
 /// The same mark removed from a note the view also draws editable

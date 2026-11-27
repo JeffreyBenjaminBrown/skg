@@ -70,7 +70,7 @@ use crate::types::save::{
   ForkSpec, NodeInstruction, SaveNode, SkgrepoMove,
   UneditedStaleGraphnode};
 use crate::types::tree::forest::ViewForest;
-use crate::types::viewnode::{ViewnodeKind, Vognode};
+use crate::types::viewnode::{ViewnodeId, ViewnodeKind, Vognode};
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -122,13 +122,17 @@ pub struct WhatTheBaselineShows {
 
 /// An occurrence as the baseline shows it: its title and home
 /// skgrepo, whether it is editable, and, if so, its body (what the
-/// followed-text step and the text claims call D, the text drawn).
+/// followed-text step and the text claims call D, the text drawn);
+/// and its viewnode ID, which pairs it with the saved buffer's
+/// occurrence that keeps it
+/// ('error_for_occurrences_made_editable_by_their_lines').
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OccurrenceInTheBaseline {
   pub title        : String,
   pub home_skgrepo : SkgrepoName,
   pub editable     : bool,
   pub body         : Option<String>, // none on a write-protected occurrence
+  pub viewnode_id  : Option<ViewnodeId>, // none in a baseline drawn without them, as a test's
 }
 
 /// The baseline, parsed and extracted as the saved text is
@@ -209,7 +213,8 @@ fn occurrences_in_the_baseline (
         title        : occurrence . title . clone (),
         home_skgrepo : occurrence . home_skgrepo . clone (),
         editable     : ! occurrence . is_writeProtected (),
-        body         : occurrence . body () . cloned (), } ); }
+        body         : occurrence . body () . cloned (),
+        viewnode_id  : node . value () . viewnode_id . clone (), } ); }
   occurrences }
 
 /// The buffer's Saves of unedited stale graphnodes removed, with

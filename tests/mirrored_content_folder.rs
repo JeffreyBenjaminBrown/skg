@@ -35,7 +35,7 @@ use std::error::Error;
 
 use crate::view_and_save_helpers::{
   children_of, content_of, depth, is_a_fixpoint_with_its_baseline, line_containing, line_of,
-  refusal_of, save_with_baseline, skg_files, under, view_of};
+  refusal_of, save_with_baseline, skg_files, under, view_of, with_view_request};
 use skg::dbs::in_rust_graph::{InRustGraph, InRustGraphHandle};
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
@@ -194,27 +194,6 @@ pub fn member_line<'a> (
     . find ( |line| depth (line) == depth (lines [at]) + 1
                     && gnid_of (line) . as_deref () == Some (gnid) )
     . unwrap_or_else ( || panic! ( "{} stands in no {}:\n{}", gnid, folder_atom, view )) }
-
-/// 'view' with 'request' among the view requests of the first line
-/// showing 'gnid'.
-pub fn with_view_request (
-  view    : &str,
-  gnid    : &str,
-  request : &str,
-) -> String {
-  with_view_request_on_line ( view, line_of (view, gnid), request ) }
-
-/// 'view' with 'request' asked for on its line 'line'.
-pub fn with_view_request_on_line (
-  view    : &str,
-  line    : &str,
-  request : &str,
-) -> String {
-  let repos_at : usize = line . find ("(skgRepos ") . expect ("a node's line names its repos");
-  let repos_end : usize = repos_at + line [repos_at ..] . find ("))") . unwrap () + 2;
-  let requested : String = format! (
-    "{} (viewRequests {}){}", &line [.. repos_end], request, &line [repos_end ..] );
-  view . replacen (line, &requested, 1) }
 
 /// The '(unintegrated N)' count of the member 'gnid' of the first
 /// forks folder in 'view'.

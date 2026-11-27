@@ -763,7 +763,20 @@ instead, or to undo it, make this occurrence editable
 (C-c s e on it), save, and edit it then.
 *** PITFALL: Don't make something 'editable' by directly editing its metadata.
 Instead, use skg-set-editable, below.
-That's because Skg has to make other occurrences of it
+A write-protected occurrence shows none of the node's content,
+and the save reads an editable occurrence's body and children
+as the node's whole body and content.
+So a save refuses, and writes nothing, if an occurrence the view drew
+write-protected stands editable in the buffer
+(its 'writeProtected' mark removed, by hand or otherwise):
+read from its line alone, it would erase an owned node's body and content,
+or fork a foreign node empty.
+The refusal names every such headline at once.
+skg-set-editable keeps the mark until the save's redraw
+shows the occurrence editable, with its content.
+An undo past a save or a redraw brings back text the view no longer
+draws, and meets the same refusal: redo, or reopen the view.
+Skg also has to make other occurrences of it
 (in this same buffer -- and maybe in the future other buffers too)
 write-protected. That's because a buffer can only be saved
 if it has at most one editable occurrence of a node.

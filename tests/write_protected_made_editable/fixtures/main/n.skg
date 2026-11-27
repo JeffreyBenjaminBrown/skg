@@ -1,0 +1,6 @@
+pid: n
+title: n
+body: |2-
+  The body of n.
+contains:
+- nc

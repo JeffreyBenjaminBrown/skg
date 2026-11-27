@@ -156,6 +156,7 @@ pub enum BufferValidationError {
                                   ID,         // the original the fact claims
                                   Option<ID>, // the mirror the graph says stands for that original; None if the graph was unavailable
                                   HeadlineName), // the headline bearing the fact
+  MadeEditableByTheirLines (Vec<(HeadlineName, String)>), // The occurrences the baseline drew write-protected that the buffer holds editable, each with the title its note reads as under the save's skgrepo restriction: their 'writeProtected' marks removed by hand, not asked for (C-c s e), or the buffer undone past a redraw ('error_for_occurrences_made_editable_by_their_lines').
   MirroredContentEdit            (MirroredContentEdit), // A change in a mirrored-content folder, or in the folder of mirrored content its note hides, which no save reads ('errors_for_mirrored_content_edits').
   Other                          (String),
 }
@@ -207,12 +208,6 @@ pub enum MirroredContentEdit {
     folder   : MirroredContentFolderName, // where it came from
     why      : WhyNotIntegrated,
   },
-  /// An occurrence at or under a note whose mirrored-content folder
-  /// the view draws, drawn write-protected and now editable: its
-  /// 'writeProtected' mark removed by hand, not asked for (C-c s e).
-  MadeEditableByItsLine {
-    headline : HeadlineName,
-    title    : String, },
   /// A folder of either kind that the view did not draw there.
   FolderNotDrawnThere {
     headline : HeadlineName,
@@ -376,7 +371,6 @@ impl MirroredContentEdit {
         | MirroredContentEdit::Changed { headline, .. }
         | MirroredContentEdit::MovedOut { headline, .. }
         | MirroredContentEdit::NotIntegrated { headline, .. }
-        | MirroredContentEdit::MadeEditableByItsLine { headline, .. }
         | MirroredContentEdit::FolderNotDrawnThere { headline, .. } =>
         Some (headline),
       MirroredContentEdit::MemberLeft { .. }
@@ -436,9 +430,6 @@ impl MirroredContentEdit {
         title, folder, why : WhyNotIntegrated::GoneFromTheGraph, .. } =>
         format! ( "'{}' came from {} and stands directly under '{}', but its note is gone from the graph since this view was drawn (a pull or another view removed it), so it cannot be integrated. This view is stale: undo the move and save, then integrate only what the redrawn folder shows.",
                   title, folder, folder . note ),
-      MirroredContentEdit::MadeEditableByItsLine { title, .. } =>
-        format! ( "'{}' was drawn write-protected, and its 'writeProtected' mark was removed by hand. Read from its line alone it would save with no body and no content, erasing them or hiding what it shows, so in a view that draws a mirrored-content folder this is refused. To edit '{}', restore the mark and ask for an editable view instead (C-c s e in Emacs, <localleader>se in Neovim, the word 'editable' in skg-for-ai), then save.",
-                  title, title ),
       MirroredContentEdit::FolderNotDrawnThere { folder, .. } if folder . hidden =>
         format! ( "{} stands where this view did not draw it: typed, pasted, or saved without the view's baseline. Nothing in it is saved; delete it.",
                   capitalized (&folder . to_string ()) ),
@@ -449,6 +440,25 @@ impl MirroredContentEdit {
         format! ( "{} is drawn again at every save; it cannot be dismissed apart from the mirrored-content folder.",
                   capitalized (&folder . to_string ()) ), }}
 }
+
+/// What the user is told of the occurrences the baseline drew
+/// write-protected that the buffer holds editable, each with the title
+/// its note reads as: their titles, then, once, why the save refuses
+/// them and the two ways a buffer comes to hold them. It names the
+/// Emacs key alone, which the Neovim client translates as it does every
+/// server message's ('with_neovim_bindings' in 'nvim/lua/skg/messages.lua').
+fn made_editable_by_their_lines_text (
+  occurrences : &[(HeadlineName, String)],
+) -> String {
+  let titles : Vec<String> =
+    occurrences . iter () . map ( |(_, title)| format! ("'{}'", title) ) . collect ();
+  let (named, verb) : (String, &str) = match titles . as_slice () {
+    [one] => (one . clone (), "was drawn write-protected and is editable here"),
+    [rest @ .., last] => ( format! ( "{} and {}", rest . join (", "), last ),
+                           "were drawn write-protected and are editable here" ),
+    [] => ( "No occurrence" . to_string (), "was" ), };
+  format! ( "{} {}. Read from its line alone, such an occurrence would save as a note with no body and no content: erasing an owned note's, forking a foreign note empty, or hiding what a mirror showed. So nothing was saved. If you undid past a save or a redraw, this buffer is older than the view the server last drew: redo, or reopen the view, and make your edit again. If you removed a 'writeProtected' mark by hand, restore it and ask for an editable view instead (C-c s e; in skg-for-ai, the word 'editable'), then save.",
+            named, verb ) }
 
 /// 'text' with its first letter in capitals.
 fn capitalized (
@@ -568,6 +578,8 @@ impl std::fmt::Display for BufferValidationError {
         skgrepos_then, skgrepos_now } =>
         write!(f, "{}", rendered_under_another_skgrepo_restriction_text (
           skgrepos_then, skgrepos_now )),
+      BufferValidationError::MadeEditableByTheirLines (occurrences) =>
+        write!(f, "{}", made_editable_by_their_lines_text (occurrences)),
       BufferValidationError::MirroredContentEdit (edit) =>
         write!(f, "{}", edit . text ()),
       BufferValidationError::Other (msg) =>
@@ -598,6 +610,8 @@ impl BufferValidationError {
         | BufferValidationError::MultipleEditableViewRequestsForSameId (_, headlines)
         | BufferValidationError::ChangedSinceRendered { headlines, .. } =>
         headlines . iter () . collect (),
+      BufferValidationError::MadeEditableByTheirLines (occurrences) =>
+        occurrences . iter () . map ( |(headline, _)| headline ) . collect (),
       BufferValidationError::DuplicatedContent (_)
         | BufferValidationError::ModifiedForeignNode (..)
         | BufferValidationError::CreatedForeignNode (..)
@@ -818,6 +832,8 @@ fn buffer_validation_error_text (
       skgrepos_then, skgrepos_now } => {
       format!("{}\n", rendered_under_another_skgrepo_restriction_text (
         skgrepos_then, skgrepos_now )) },
+    BufferValidationError::MadeEditableByTheirLines (occurrences) => {
+      format!("{}\n", made_editable_by_their_lines_text (occurrences)) },
     BufferValidationError::MirroredContentEdit (edit) => {
       format!("{}\n", edit . text ()) },
     BufferValidationError::Other (msg) => {

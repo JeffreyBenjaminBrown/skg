@@ -130,6 +130,93 @@ pub async fn refusal_of (
       Some (save_error) => format_save_error_as_org (save_error),
       None => error . to_string (), }, } ) }
 
+/// The view 'buf' draws, saved unchanged carrying it as its baseline:
+/// the view as the server sends it, viewnode IDs and all.
+pub async fn drawn (
+  buf     : &str,
+  root    : &str,
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<String, Box<dyn Error>> {
+  saves_writing (buf, buf, root, config, tantivy, &[]) . await }
+
+/// Save 'buf', carrying 'baseline': it saves, writing exactly the
+/// files 'written' (as 'skg_files' names them). The view it draws, as
+/// the server sends it.
+pub async fn saves_writing (
+  buf      : &str,
+  baseline : &str,
+  root     : &str,
+  config   : &SkgConfig,
+  tantivy  : &mut TantivyIndex,
+  written  : &[&str],
+) -> Result<String, Box<dyn Error>> {
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let response : SaveResponse = save_with_baseline (buf, baseline, root, config, tantivy) . await ?;
+  assert! ( response . errors . is_empty () && response . fork_confirmation . is_none (),
+            "the save must save: {:?}\n{}", response . errors, buf );
+  assert_eq! ( files_changed (&before, &skg_files (config) ?), written,
+               "what the save wrote:\n{}", buf );
+  Ok ( response . saved_view ) }
+
+/// The files that differ between 'before' and 'after', by name.
+pub fn files_changed (
+  before : &BTreeMap<String, String>,
+  after  : &BTreeMap<String, String>,
+) -> Vec<String> {
+  let mut names : Vec<String> = before . keys () . chain ( after . keys () )
+    . filter ( |name| before . get (*name) != after . get (*name) )
+    . cloned () . collect ();
+  names . sort ();
+  names . dedup ();
+  names }
+
+/// Save 'buf', carrying 'baseline': refused, nothing written, the
+/// refusal saying each of 'expected'. The refusal.
+pub async fn refused (
+  buf      : &str,
+  baseline : &str,
+  root     : &str,
+  config   : &SkgConfig,
+  tantivy  : &mut TantivyIndex,
+  expected : &[&str],
+) -> Result<String, Box<dyn Error>> {
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let refusal : String = match save_with_baseline (buf, baseline, root, config, tantivy) . await {
+    Ok (response) => {
+      assert! ( ! response . errors . is_empty (),
+                "the save must be refused; it saved:\n{}\nfrom:\n{}", response . saved_view, buf );
+      format! ("{:?}", response . errors) },
+    Err (error) => match error . downcast_ref::<SaveError> () {
+      Some (save_error) => format_save_error_as_org (save_error),
+      None => error . to_string (), }, };
+  for fragment in expected {
+    assert! ( refusal . contains (fragment),
+              "the refusal says {:?}:\n{}\nof:\n{}", fragment, refusal, buf ); }
+  assert_eq! ( skg_files (config) ?, before, "nothing is written:\n{}", buf );
+  Ok (refusal) }
+
+/// 'view' with 'request' among the view requests of the first line
+/// showing 'gnid'.
+pub fn with_view_request (
+  view    : &str,
+  gnid    : &str,
+  request : &str,
+) -> String {
+  with_view_request_on_line ( view, line_of (view, gnid), request ) }
+
+/// 'view' with 'request' asked for on its line 'line'.
+pub fn with_view_request_on_line (
+  view    : &str,
+  line    : &str,
+  request : &str,
+) -> String {
+  let repos_at : usize = line . find ("(skgRepos ") . expect ("a node's line names its repos");
+  let repos_end : usize = repos_at + line [repos_at ..] . find ("))") . unwrap () + 2;
+  let requested : String = format! (
+    "{} (viewRequests {}){}", &line [.. repos_end], request, &line [repos_end ..] );
+  view . replacen (line, &requested, 1) }
+
 /// The first line showing 'gnid'.
 pub fn line_of<'a> (
   buf  : &'a str,
