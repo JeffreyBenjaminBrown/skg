@@ -1,14 +1,17 @@
 -- PURPOSE: What Neovim sets up for skg at startup, before any view
 -- is open: the ':SkgInit', ':SkgReload', ':SkgConnectionVerify' and
 -- ':SkgConnectionEnd' commands; every other ':Skg*' command, through
--- 'keymaps.define_ex_commands'; the '<C-x>' linkstack keys of the
--- command line (the analog of Emacs's minibuffer bindings) and the
--- linkstack keys of terminal buffers (of its shell-mode ones); the key
--- subset and readable IDs of '.skg' files (the analog of
--- skg-file-minor-mode); and readable IDs refreshed with neogit's
--- status. The analog of the global bindings of
--- elisp/skg-keymaps-and-aliases.el. A view's buffer-local keys are
--- skg.keymaps', which skg.buffer attaches to each view.
+-- 'keymaps.define_ex_commands'; the keys of every buffer
+-- ('keymaps.global_bindings', Emacs's global ones); the '<C-x>'
+-- linkstack keys of the command line (the analog of Emacs's minibuffer
+-- bindings) and the linkstack keys of terminal buffers (of its
+-- shell-mode ones); the key subset and readable IDs of '.skg' files
+-- (the analog of skg-file-minor-mode); the keys of neogit's buffers
+-- (of magit's) and of netrw's and oil's listings (of dired's); and
+-- readable IDs refreshed with neogit's status. The analog of the
+-- global bindings of elisp/skg-keymaps-and-aliases.el. A view's
+-- buffer-local keys are skg.keymaps', which skg.buffer attaches to
+-- each view.
 
 if vim.g.loaded_skg then return end
 vim.g.loaded_skg = true
@@ -52,6 +55,10 @@ end, {
 -- command, lazily resolved) lives in lua/skg/keymaps.lua.
 require('skg.keymaps').define_ex_commands()
 
+-- Search, define, go to a typed ID and switch the skgrepo restriction
+-- from any buffer, as Emacs's global keys do.
+require('skg.keymaps').apply_global_bindings()
+
 -- Linkstack paste/pop inside command-line prompts, the analog of the
 -- elisp minibuffer bindings (C-c chords are not available in the
 -- cmdline; <C-x> chords are free there). Each calls through
@@ -87,6 +94,20 @@ vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
   callback = function (event)
     require('skg.keymaps').attach_file_buffer(event.buf)
     require('skg.readable_ids').enable(event.buf)
+  end,
+})
+
+-- Neogit's buffers get the goto and id-navigation keys, as Emacs's
+-- magit buffers do; netrw's and oil's listings the goto keys of the
+-- .skg file on the line, as Emacs's dired buffers do.
+vim.api.nvim_create_autocmd('FileType', {
+  group = autocmd_group,
+  pattern = { 'Neogit*', 'netrw', 'oil' },
+  callback = function (event)
+    local keymaps = require('skg.keymaps')
+    keymaps.apply_bindings(event.buf,
+      vim.startswith(event.match, 'Neogit') and keymaps.neogit_bindings
+                                            or keymaps.dired_bindings)
   end,
 })
 

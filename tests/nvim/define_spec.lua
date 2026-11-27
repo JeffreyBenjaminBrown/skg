@@ -137,12 +137,12 @@ describe('skg.define', function ()
                        :find(':SkgGotoAndCloseThis', 1, true))
   end)
 
-  it("is bound to '<localleader>fd' in views, reports and .skg files",
-     function ()
+  it("is bound to '<localleader>fd' in every buffer, and in views and"
+     .. ' reports, so that zippy reaches it there, as in Emacs', function ()
     local keymaps = require('skg.keymaps')
     for _, bindings in ipairs({ keymaps.content_view_bindings,
                                 keymaps.report_bindings,
-                                keymaps.file_bindings }) do
+                                keymaps.global_bindings }) do
       local by_lhs = {}
       for _, binding in ipairs(bindings) do
         by_lhs[binding[1]] = binding[2] end

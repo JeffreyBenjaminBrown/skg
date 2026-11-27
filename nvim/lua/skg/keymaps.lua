@@ -73,6 +73,10 @@ M.commands = {
                desc = 'Open a view of a literal UUID' },
   GotoByIdAndCloseThis = { module = 'skg.id_search', fn = 'goto_by_id_and_close_this',
                            desc = 'Goto by id, closing the buffer left behind' },
+  DiredGoto = { module = 'skg.dired_goto', fn = 'dired_goto',
+                desc = "In netrw or oil, open the node whose .skg file is on this line" },
+  DiredGotoAndCloseThis = { module = 'skg.dired_goto', fn = 'dired_goto_and_close_this',
+                            desc = 'Dired goto, closing the listing left behind' },
   GotoViewnodeId = { module = 'skg.id_search', fn = 'goto_viewnode_id',
                      desc = 'Jump to the headline a message names by its viewnode ID' },
   GotoInGit = { module = 'skg.goto_git', fn = 'goto_in_git',
@@ -552,7 +556,6 @@ M.fork_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
 M.file_bindings = {
-  { 'fd', 'Define' },
   { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
   { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
@@ -583,6 +586,42 @@ M.terminal_bindings = {
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' },
 }
+
+---The keys of every buffer, bound globally by plugin/skg.lua, as
+---Emacs binds them with 'global-set-key'.
+M.global_bindings = {
+  { 'ff', 'Search' },             -- C-c f RET
+  { 'fi', 'SearchInteractive' },  -- C-c f i
+  { 'fl', 'SearchMakeLink' },     -- C-c f l
+  { 'fd', 'Define' },             -- C-c f d
+  { 'gi', 'GotoById' },           -- C-c g i
+  { 'vl', 'RestrictRepoSet' },    -- C-c v l
+}
+
+---The keys of neogit's buffers (bound by plugin/skg.lua), as Emacs
+---binds them in magit's. Neogit's buffers cannot be written to, so the
+---linkstack keys are absent.
+M.neogit_bindings = {
+  { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
+  { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
+}
+
+---The keys of netrw's and oil's directory listings (bound by
+---plugin/skg.lua), as Emacs binds them in dired's: only the goto keys,
+---since the linkstack keys need a title, which a listing's line lacks.
+M.dired_bindings = {
+  { 'gg', 'DiredGoto' }, { 'GG', 'DiredGotoAndCloseThis' },
+}
+
+---Apply M.global_bindings to every buffer, as global mappings.
+function M.apply_global_bindings ()
+  for _, binding in ipairs(M.global_bindings) do
+    local name = binding[2]
+    vim.keymap.set('n', '<localleader>' .. binding[1], function ()
+      M.invoke(name)
+    end, { desc = M.commands[name].desc })
+  end
+end
 
 ---Apply BINDINGS (localleader pairs) buffer-locally to BUF.
 ---@param buf integer

@@ -83,7 +83,10 @@ describe('skg.keymaps command table', function ()
     local undefined = {}
     for _, bindings in ipairs({ keymaps.content_view_bindings,
                                 keymaps.file_bindings,
-                                keymaps.report_bindings }) do
+                                keymaps.report_bindings,
+                                keymaps.global_bindings,
+                                keymaps.neogit_bindings,
+                                keymaps.dired_bindings }) do
       for _, binding in ipairs(bindings) do
         if not keymaps.commands[binding[2]] then
           table.insert(undefined, binding[1] .. ' -> ' .. binding[2]) end
@@ -150,5 +153,54 @@ describe("skg.keymaps' twin of C-c C-o", function ()
     keymaps.attach_content_view(view)
     require('orgmode').action('org_mappings.open_at_point')
     assert.are.equal(1, gotos)
+  end)
+end)
+
+-- Emacs's global keys, and its keys in magit; plugin/skg.lua binds
+-- their twins.
+describe("plugin/skg.lua's keys outside skg buffers", function ()
+  local key = vim.api.nvim_replace_termcodes(
+    vim.g.maplocalleader or '\\', true, false, true)
+
+  before_each(function ()
+    vim.cmd.runtime('plugin/skg.lua')
+  end)
+
+  after_each(function ()
+    keymaps.commands.Define.module = 'skg.define'
+    package.loaded['skg.test_global'] = nil
+    pcall(vim.api.nvim_buf_delete, vim.api.nvim_get_current_buf(),
+          { force = true })
+  end)
+
+  it('binds search, define, goto by ID and the restriction switch in'
+     .. ' every buffer, as Emacs binds them globally', function ()
+    helpers.buffer_with({ 'any text' })
+    for _, keys in ipairs({ 'ff', 'fi', 'fl', 'fd', 'gi', 'vl' }) do
+      local mapping = vim.fn.maparg(key .. keys, 'n', false, true)
+      assert.are.equal(0, mapping.buffer, keys)
+      assert.is_truthy(mapping.callback, keys)
+    end
+    local defined = 0
+    package.loaded['skg.test_global'] = {
+      define = function () defined = defined + 1 end }
+    keymaps.commands.Define.module = 'skg.test_global'
+    vim.api.nvim_feedkeys(key .. 'fd', 'x', false)
+    assert.are.equal(1, defined)
+  end)
+
+  it("binds goto, goto-and-close and id-next/prev in neogit's buffers,"
+     .. " as Emacs binds them in magit's", function ()
+    local buf = helpers.buffer_with({ 'modified  a.skg' })
+    vim.bo[buf].filetype = 'NeogitStatus'
+    local bound = {}
+    for _, keys in ipairs({ 'gg', 'GG', 'in', 'ip' }) do
+      local mapping = vim.fn.maparg(key .. keys, 'n', false, true)
+      bound[keys] = mapping.buffer == 1 and mapping.desc or nil
+    end
+    assert.are.same({ gg = keymaps.commands.Goto.desc,
+                      GG = keymaps.commands.GotoAndCloseThis.desc,
+                      ['in'] = keymaps.commands.IdNext.desc,
+                      ip = keymaps.commands.IdPrev.desc }, bound)
   end)
 end)
