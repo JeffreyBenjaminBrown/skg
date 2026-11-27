@@ -27,3 +27,20 @@ body: |2-
   - The 'M-x' cosmetic machinery (alias names, completion-predicate
     hiding of internal names) has no analog; the ':Skg*' commands are
     the public names.
+  - The log's settings are fields of the 'skg.log' module:
+    'log_file', 'log_categories' (a list of strings, such as 'save' or
+    'view-id') and 'log_min_level', where Emacs has the variables
+    'skg-log-file', 'skg-log-categories' (a list of symbols) and
+    'skg-log-min-level'. ':SkgReload' never unloads 'skg.log', so they
+    survive it, as Emacs's do.
+  - A view already open is shown, when the server redirects to it, by
+    selecting a window of the current tab page that shows it, or else
+    in the current window; Emacs's 'pop-to-buffer' may instead split
+    the frame or use another window.
+  - A rebuild of the session-lifetime stores rings the bell, as Emacs's
+    'ding' does, through 'nvim_ui_send', which Neovim 0.11 lacks; there
+    it rings nothing.
+  - ':SkgReload' brings in new commands and keys by running
+    'nvim/plugin/skg.lua' again and binding the keys of the open views
+    and '.skg' files again; a command removed since startup stays
+    defined until Neovim restarts.

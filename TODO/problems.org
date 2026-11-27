@@ -845,14 +845,8 @@ check the server gap (relationships into a node moved more private).
   'container_data' and 'check_container' ('nvim/lua/skg/modify_graph.lua')
   serve 'replace_link_with_content' too, but always refuse with
   "Cannot replace this branch with a link".
-*** The log names an unnamed caller "file:nil"
-  'calling_function_name' ('nvim/lua/skg/log.lua') asks
-  'debug.getinfo' for 'nS' and then reads 'currentline', which only
-  'l' fills.
 *** User-visible texts that tell history or carry a bad rename
-  'keymaps.invoke' says a command "is not available yet (MODULE has
-  not landed)", though every command's module loads (a spec checks
-  it). The recovery document ('nvim/lua/skg/recovery.lua', and
+  The recovery document ('nvim/lua/skg/recovery.lua', and
   'elisp/skg-recovery.el') says "Each repo block is one JSON string",
   probably "src block" before a rename of "repo". The 'ViewNewEmpty'
   command's description says "in a chosen repo", but

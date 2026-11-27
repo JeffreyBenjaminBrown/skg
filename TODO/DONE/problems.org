@@ -1,3 +1,12 @@
+* The Neovim log names an unnamed caller "file:nil" (2026-11-22; fixed 2026-11-27)
+  'calling_function_name' ('nvim/lua/skg/log.lua') asked
+  'debug.getinfo' for 'nS' and then read 'currentline', which only
+  'l' fills. It now passes over anonymous functions to the nearest
+  named caller, as Emacs's 'skg-log--caller' passes over lambdas.
+* Neovim's commands said "is not available yet (MODULE has not landed)" (2026-11-22; fixed 2026-11-27)
+  'keymaps.invoke' hid a module's load error behind those words; it
+  now shows the error itself, and ':SkgReload' loads every module, so
+  a broken one fails the reload at once.
 * The default search, being regex, finds nothing for a capital letter (2026-11-27; fixed 2026-11-27)
   Since the default search (C-c f RET) became regex with Tantivy
   syntax, each typed word is a 'RegexQuery' over the index's

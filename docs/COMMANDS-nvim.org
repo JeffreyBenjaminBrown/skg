@@ -2132,9 +2132,15 @@ Open views stay valid: their saves are not refused for it.
 Kills every skg view buffer (each triggers a close-view notice to
 the server first).
 *** :SkgReload
-Unloads all skg Lua modules and reloads them from disk.
+Unloads the skg Lua modules and loads every one again from disk,
+so a module that fails to load fails the reload at once.
 Useful when you've changed Lua code
 and want to pick up the changes without restarting Neovim.
+It closes the connection first, and keeps the port, the config path,
+the log settings, the linkstack and the herald rules.
+It then runs plugin/skg.lua again and binds the keys
+of the open views and .skg files again,
+so commands and keys added since startup work.
 * TODO edits for the above
 ** division scheme
 Globally change view
