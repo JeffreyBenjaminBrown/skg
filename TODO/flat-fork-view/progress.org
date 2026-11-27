@@ -170,3 +170,17 @@ Nothing of slice 1.
 - The invisibility paragraph names the served rule table but not its
   client fixture, 'tests/shared/herald-rules.sexp', which slice 1 must
   regenerate.
+** Orchestrator's notes after slice 1
+Slice 1 landed as 720ec3c55, with 1016 fresh views drawn byte-identical
+before and after. While it was built, a third review
+(4_third_review.org, commit 968c58ee1) replaced slice 2: a save would
+read nothing from the two folders but one gesture, moving a member
+directly under x, and would refuse every other change there, judged
+against the baseline the clients send. Slice 2 is to be built from the
+plan as it stands after that commit, not from the text slice 1's
+builder read. Its builder takes from the entry above: the arm in
+traverse.rs that visits both atoms, that the folder's order is
+forks_folder_goal's, and that tests/shared/herald-rules.sexp is
+regenerated whenever the rule table changes.
+Slice 2 was held until the usage window reset (about 11:40 UTC on
+2026-11-27).

@@ -1400,7 +1400,7 @@ R's view the folder would hold X4 (from N), k1 (from K), Y and Z (from
 T), f1 (from FF); verify those lists against the fixture's files before
 asserting them.
 
-** TODO Slice 1: the two folders, their goals, and the forks folder beside them
+** DONE Slice 1: the two folders, their goals, and the forks folder beside them
 What a user could see change: nothing. No client could ask for the
 folder.
 What:
