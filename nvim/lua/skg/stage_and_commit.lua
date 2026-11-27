@@ -112,12 +112,7 @@ end
 ---The commit-message buffer, or nil when there is none.
 ---@return integer|nil
 function M.commit_message_buffer ()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(buf)
-       and vim.api.nvim_buf_get_name(buf) == M.commit_message_buffer_name then
-      return buf end
-  end
-  return nil
+  return buffer.buffer_named(M.commit_message_buffer_name)
 end
 
 ---A new, empty commit-message buffer: <localleader>cc sends its

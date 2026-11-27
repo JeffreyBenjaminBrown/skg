@@ -482,17 +482,8 @@ end
 ---@param save_buf integer
 ---@return integer bufnr
 function M.show_fork_confirmation (content, save_buf)
-  local name = 'skg://SKG Fork Confirmation'
-  local buf = nil
-  for _, existing in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(existing)
-       and vim.api.nvim_buf_get_name(existing) == name then
-      buf = existing break end
-  end
-  if not buf then
-    buf = vim.api.nvim_create_buf(true, false)
-    vim.api.nvim_buf_set_name(buf, name)
-  end
+  local buf = require('skg.buffer').get_buffer_create(
+    'skg://SKG Fork Confirmation')
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false,
                              vim.split(content, '\n'))

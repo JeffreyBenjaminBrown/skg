@@ -149,6 +149,15 @@ function M.generate_new_buffer_name (name)
   return string.format('%s<%d>', name, suffix)
 end
 
+---The buffer named NAME, else a new listed one of that name, as
+---Emacs's 'get-buffer-create' gives one.
+---@param name string
+---@param scratch boolean|nil a new one is a throwaway buffer
+---@return integer bufnr
+function M.get_buffer_create (name, scratch)
+  return M.buffer_named(name) or M.generate_new_buffer(name, scratch)
+end
+
 ---A new listed buffer named after NAME by 'generate_new_buffer_name',
 ---as Emacs's 'generate-new-buffer' makes one.
 ---@param name string

@@ -764,16 +764,7 @@ M.buffer_name = 'skg://skg-linkstack'
 ---touching disk. When the buffer is open with unsaved edits, asks
 ---before redrawing it over them.
 function M.view_linkstack ()
-  local buf = nil
-  for _, existing in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(existing)
-       and vim.api.nvim_buf_get_name(existing) == M.buffer_name then
-      buf = existing break end
-  end
-  if not buf then
-    buf = vim.api.nvim_create_buf(true, false)
-    vim.api.nvim_buf_set_name(buf, M.buffer_name)
-  end
+  local buf = require('skg.buffer').get_buffer_create(M.buffer_name)
   vim.api.nvim_set_current_buf(buf)
   if vim.bo[buf].modified
      and require('skg.picker').yes_or_no(

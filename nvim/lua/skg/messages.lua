@@ -264,16 +264,7 @@ end
 ---@param name string
 ---@return integer bufnr
 function M.find_or_create_scratch_buffer (name)
-  local buf = nil
-  for _, existing in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_get_name(existing) == name then
-      buf = existing break end
-  end
-  if not buf or not vim.api.nvim_buf_is_valid(buf) then
-    buf = vim.api.nvim_create_buf(true, true)
-    vim.api.nvim_buf_set_name(buf, name)
-  end
-  return buf
+  return require('skg.buffer').get_buffer_create(name, true)
 end
 
 return M

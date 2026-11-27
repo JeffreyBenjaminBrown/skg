@@ -226,15 +226,7 @@ end
 function M.show_section (resolved_path, section)
   local file = vim.fn.fnamemodify(resolved_path, ':t')
   local name = 'skg://git-diff/' .. file
-  local buf = nil
-  for _, existing in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_get_name(existing) == name then
-      buf = existing break end
-  end
-  if not buf then
-    buf = vim.api.nvim_create_buf(true, true)
-    vim.api.nvim_buf_set_name(buf, name)
-  end
+  local buf = require('skg.buffer').get_buffer_create(name, true)
   local lines = { M.section_headings[section.kind] .. ': ' .. file }
   local diff = section.diff:gsub('\n$', '')
   if diff ~= '' then vim.list_extend(lines, vim.split(diff, '\n')) end
