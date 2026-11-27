@@ -41,6 +41,22 @@ at the line that defines it."
     ;; A section title is not a candidate: only keys and commands are.
     (should-not (test-skg-define--candidate "text search (COMMANDS.org)"))))
 
+(ert-deftest test-skg-define-reads-the-docs-once ()
+  "Asked interactively, skg-define reads the docs once, for the prompt
+and the match both."
+  (let (( reads 0 )
+        ( visited nil )
+        ( read-candidates (symbol-function 'skg-define--candidates) ))
+    (cl-letf (( (symbol-function 'skg-define--candidates)
+                (lambda () (setq reads (1+ reads)) (funcall read-candidates)) )
+              ( (symbol-function 'completing-read)
+                (lambda (&rest _) "stale (glossary.org)") )
+              ( (symbol-function 'skg-define--visit)
+                (lambda (term) (setq visited term)) ))
+      (call-interactively #'skg-define))
+    (should (= reads 1))
+    (should (equal (skg-define--term-display visited) "stale (glossary.org)"))))
+
 (ert-deftest test-skg-define-matching ()
   "A shown candidate is itself; a name equal ignoring case wins over
 names containing it; else every candidate containing it matches."

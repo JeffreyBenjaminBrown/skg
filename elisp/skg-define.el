@@ -39,18 +39,21 @@ root) and LINE (1-based) that define it, and the COLUMN there."
   (format "%s (%s)" (skg-define--term-name term)
           (file-name-nondirectory (skg-define--term-file term))))
 
-(defun skg-define (phrase)
+(defun skg-define (phrase &optional candidates)
   "Open the doc that defines PHRASE, at the line that defines it.
 Interactively, ask for PHRASE, completing over every term in
-'docs/glossary.org' and every key and command in 'docs/COMMANDS.org'.
-A PHRASE that is no candidate is matched ignoring case, as
-`skg-define--matches' says: one match is visited, several are offered
-again, none is said."
+'docs/glossary.org' and every key and command in 'docs/COMMANDS.org'
+\(`skg-define--candidates'; CANDIDATES, when given, is that list, so
+that the docs are read once). A PHRASE that is no candidate is matched
+ignoring case, as `skg-define--matches' says: one match is visited,
+several are offered again, none is said."
   (interactive
-   (list (completing-read
-          "Define: "
-          (mapcar #'skg-define--term-display (skg-define--candidates)))))
-  (skg-define--visit-match phrase (skg-define--candidates)))
+   (let (( candidates (skg-define--candidates) ))
+     (list (completing-read
+            "Define: "
+            (mapcar #'skg-define--term-display candidates))
+           candidates)))
+  (skg-define--visit-match phrase (or candidates (skg-define--candidates))))
 
 (defun skg-define--visit-match (phrase candidates)
   "Visit the one term of CANDIDATES that PHRASE matches; when several
