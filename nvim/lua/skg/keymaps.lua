@@ -447,8 +447,8 @@ M.content_view_bindings = {
   { 'fi', 'SearchInteractive' },         -- C-c f i
   { 'fl', 'SearchMakeLink' },            -- C-c f l
   { 'fd', 'Define' },                    -- C-c f d
-  { '<C-o>', 'Goto' },                   -- C-c C-o
   { 'gg', 'Goto' },                      -- C-c g RET
+  { '<C-o>', 'Goto' },                   -- C-c C-o; after gg, which messages name
   { 'GG', 'GotoAndCloseThis' },          -- C-c G RET
   { 'gb', 'GotoBiggestBranch' },         -- C-c g b
   { 'gi', 'GotoById' },                  -- C-c g i
@@ -571,7 +571,7 @@ M.file_bindings = {
 ---investigation and the import result.
 M.report_bindings = {
   { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'fd', 'Define' },
-  { '<C-o>', 'Goto' }, { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
+  { 'gg', 'Goto' }, { '<C-o>', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
   { 'gi', 'GotoById' }, { 'Gi', 'GotoByIdAndCloseThis' },
   { 'gm', 'GotoInGit' }, { 'Gm', 'GotoInGitAndCloseThis' },
   { 'gM', 'GotoInGitParent' }, { 'GM', 'GotoInGitParentAndCloseThis' },
