@@ -1618,17 +1618,18 @@ fork. Pushed from c in
 : *** Its mirrors are these.
 : **** c
 
-where a contains b and b forks c, the stack holds the tree (each
-headline's ID, its body, left out here)
+where a contains b and b forks c, the stack holds the tree
 
 : * a
-: ** (aC) b
-: *** (aK) c
+: ** b
+: *** c
 
-whose child headlines begin with the edge to the note above, written
-as heralds write it, 'a' standing for that note: =aC= it contains
-this one, =Ca= this one contains it; likewise =L= links to, =K= forks
-(=aKa= each forks the other) and =H= hides.
+each headline's metadata (left out here; see skg-view-linkstack)
+naming its note and, below the first, its one relation to the note
+above it, which the heralds draw with 'a' standing for that note:
+b's =aC=, a contains it; c's =aK=, b forks it. Likewise =Ca= says
+this one contains the note above, =L= links to, =aKa= each forks the
+other, and =H= hides.
 
 skg-paste-link (=C-c o l=) pastes it as a chain of links, the top
 first, joined by what joins them:
@@ -1652,14 +1653,24 @@ d in
 where p contains n, n' forks n and stands in its place, and n'
 contains d, it pastes as
 
-: p / n ~ n' / d
+: p / n ~/ d
 
-n labelled with n''s title, the one the view shows where n stands.
+"~/" standing for "~ n' /": where a fork is followed by a note the
+fork's far side contains, the paste shows the fork by its near side
+alone, n, linked to n, which p contains, and labelled with n''s
+title, the one the view shows where n stands. The stack keeps both
+(see skg-view-linkstack). A run of forks before such a note shows a
+"~" for each: "m ~ m' ~ m'' / o" pastes as "m ~~/ o". A fork that
+ends the chain, or is followed by another edge, shows both its sides,
+whatever the titles.
 
 If some note is joined to the one above it by no edge of the graph
 (a mirror joined to the folder's note only through other mirrors,
 say, or a mirror shown in place of a note it reaches only through
 other mirrors), nothing is pushed, and Emacs names the two notes.
+Nor is a chain pushed that reaches a note twice (through a cycle, or
+back to a mirror's original from the mirror's forks folder): no
+paste takes it (see skg-paste-link), and Emacs names the note.
 The stack keeps what the graph was when you pushed; it does not
 follow later edits.
 **** C-c o i : skg-paste-id
@@ -1680,6 +1691,14 @@ RET is the one pasted. A chain (see skg-push-ancestry) pastes as
 links joined by its edges, and the prompt shows all of it but the
 last label, which is the only one you can edit.
 In the minibuffer it asks nothing, and pastes the top tree.
+
+A tree that is no chain is refused, by this and every other paste
+and pop, naming what is wrong, and nothing changes: one not
+connected (a note below the first that records no relation to the
+note above it, or a first note that records one, as a note
+outdented in the stack buffer does), or not a line (a note with
+more than one note below it, or a note reached twice). Only a stack
+edited by hand holds one.
 **** C-c O l : skg-pop-link
 Like skg-paste-link,
 but also removes from the stack the tree it pasted.
@@ -1707,9 +1726,16 @@ but also removes the node from the stack.
 **** C-c v s : skg-view-linkstack
 repeated here; described earlier in this doc.
 In the linkstack buffer, =C-x C-s= saves your edits to the stack.
-A chain shows as nested headlines, each child's title beginning
-with its edge to its parent, "(aC) "; keep that edge when editing
-one (see skg-push-ancestry).
+Each note is a headline of ordinary metadata, then its label. The
+metadata holds only the note's ID, =writeProtected=, and, below a
+chain's first note, its one relation to the headline above it,
+written as a view's =(view (rels ...))= writes it; the herald mode
+draws it as in a view (=C-c v h= toggles it), so a child shows its
+edge as =aC=, =aK= and so on (see skg-push-ancestry). A chain is
+nested headlines. Saving refuses what it cannot read as notes: text
+before the first headline or below one, a headline naming no note,
+or one recording two relations to the headline above it. A tree that
+is no chain it keeps, and a paste refuses (see skg-paste-link).
 ** C-c z : skg-zippy-mode, typing without C-c
 In zippy mode, typing a key sequence K runs what C-c K runs, and
 typing inserts no text: 'r r' cycles the processed mark, 'v d' opens the

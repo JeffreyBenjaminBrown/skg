@@ -3,6 +3,13 @@ pid: 94d34ac8-ab27-459c-9986-c59f91cafec7
 body: |2-
   repeated here; described earlier in this doc.
   In the linkstack buffer, =C-x C-s= saves your edits to the stack.
-  A chain shows as nested headlines, each child's title beginning
-  with its edge to its parent, "(aC) "; keep that edge when editing
-  one (see skg-push-ancestry).
+  Each note is a headline of ordinary metadata, then its label. The
+  metadata holds only the note's ID, =writeProtected=, and, below a
+  chain's first note, its one relation to the headline above it,
+  written as a view's =(view (rels ...))= writes it; the herald mode
+  draws it as in a view (=C-c v h= toggles it), so a child shows its
+  edge as =aC=, =aK= and so on (see skg-push-ancestry). A chain is
+  nested headlines. Saving refuses what it cannot read as notes: text
+  before the first headline or below one, a headline naming no note,
+  or one recording two relations to the headline above it. A tree that
+  is no chain it keeps, and a paste refuses (see skg-paste-link).

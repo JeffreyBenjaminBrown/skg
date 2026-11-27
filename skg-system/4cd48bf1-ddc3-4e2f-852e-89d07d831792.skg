@@ -12,3 +12,11 @@ body: |2-
   links joined by its edges, and the prompt shows all of it but the
   last label, which is the only one you can edit.
   In the minibuffer it asks nothing, and pastes the top tree.
+
+  A tree that is no chain is refused, by this and every other paste
+  and pop, naming what is wrong, and nothing changes: one not
+  connected (a note below the first that records no relation to the
+  note above it, or a first note that records one, as a note
+  outdented in the stack buffer does), or not a line (a note with
+  more than one note below it, or a note reached twice). Only a stack
+  edited by hand holds one.

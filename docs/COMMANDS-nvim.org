@@ -1619,7 +1619,13 @@ Then the pasted node stays write-protected, and Neovim says so.
 Like PasteNode,
 but also removes the node from the stack.
 **** <localleader>vs : :SkgViewLinkstack
-repeated here; described earlier in this doc
+repeated here; described earlier in this doc.
+In the linkstack buffer, ':w' saves your edits to the stack. Each
+note is a headline of ordinary metadata, only its ID and
+=writeProtected=, then its label, and the heralds draw it as in a
+view (<localleader>vh toggles them). Saving refuses text before the
+first headline or below one, and a headline naming no note; a
+headline's level is not read, since this stack holds single notes.
 ** keys outside content views
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere; every ':Skg' command works
