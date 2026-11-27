@@ -582,6 +582,47 @@ describe('skg.processed', function ()
     vim.api.nvim_buf_delete(buf, { force = true })
     assert.are.same({ 4, 6 }, lines)
   end)
+
+  -- Mirrors test-skg-write-processed-request-places-it-in-the-editRequest.
+  it('places the request last in the editRequest, after the other'
+     .. ' request, and a new editRequest before the view requests and'
+     .. ' derived facts', function ()
+    local function write (line, mark_processed, objects)
+      local buf = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { line })
+      vim.api.nvim_set_current_buf(buf)
+      processed.write_processed_request(1, mark_processed, objects)
+      local result = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]
+      vim.api.nvim_buf_delete(buf, { force = true })
+      return result
+    end
+    assert.are.equal(
+      '* (skg node (gnid k) (skgRepos (nodeRepo r)) (editRequest delete (unprocessed node)) (viewRequests editableView) (diff (node added) (leaves 1 node))) k',
+      write('* (skg node (gnid k) (skgRepos (nodeRepo r)) (editRequest (processed node) delete) (viewRequests editableView) (diff (node added) (leaves 1 node))) k',
+            false, { 'node' }))
+    assert.are.equal(
+      '* (skg node (gnid k) (skgRepos (nodeRepo r)) (editRequest (processed node)) (viewRequests editableView) (view cycle) (diff (node added) (leaves 1 node))) k',
+      write('* (skg node (gnid k) (skgRepos (nodeRepo r)) (viewRequests editableView) (view cycle) (diff (node added) (leaves 1 node))) k',
+            true, { 'node' }))
+  end)
+
+  -- Mirrors test-skg-membership-change-processed-checks-every-relRepo-move.
+  it("counts a folder member's change processed only when every relRepo"
+     .. ' move is', function ()
+    local member = sexpr.read('(skg node (gnid m))')
+    local processed_move = sexpr.read(
+      '(skg (relRepoMove (old pub) (new priv)) (diff (processed)))')
+    local unprocessed_move = sexpr.read(
+      '(skg (relRepoMove (old priv) (new pub)) (diff))')
+    assert.is_false(change_facts.membership_change_processed(
+      member, { processed_move, unprocessed_move }))
+    assert.is_true(change_facts.membership_change_processed(
+      member, { processed_move, processed_move }))
+    assert.is_true(change_facts.membership_change_processed(
+      sexpr.read('(skg node (gnid m) (diff (rel added) (leaves 1 rel) (processed rel)))'),
+      { processed_move }))
+    assert.is_nil(change_facts.membership_change_processed(member, {}))
+  end)
 end)
 
 describe('skg.save processed summary', function ()

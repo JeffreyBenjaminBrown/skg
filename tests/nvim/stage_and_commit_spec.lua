@@ -410,4 +410,75 @@ describe('skg stage and commit', function ()
         '((commits ()) (committed-nodes 0) (left-nodes 1) (waiting ())'
         .. ' (unmarkable (("s" "S" ("its file changed in a way the diff view does not show (formatting, say)")))) (errors ()) (warnings ()))')))
   end)
+
+  -- Mirrors test-stage-and-commit-takes-the-message-from-its-buffer.
+  it('keeps an unsent message for the next attempt, and keeps a sent one'
+     .. ' as written, sending it less its trailing whitespace', function ()
+    local requests = {}
+    vim.fn.input = function () return 'n' end
+    vim.notify = function () end
+    server = serve(requests)
+    stage_and_commit.stage_and_commit()
+    local buf = stage_and_commit.commit_message_buffer()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'kept' })
+    stage_and_commit.stage_and_commit()
+    assert.are.equal(buf, stage_and_commit.commit_message_buffer())
+    assert.are.same({ 'kept' }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    local text = '  summary\n\nbody  \n\n \n'
+    write_and_send(text)
+    assert.are.equal(text, table.concat(
+      vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'))
+    vim.wait(3000, function ()
+      return #requests == 1 and lock.stream_in_progress == nil end, 10)
+    assert.are.equal(1, #requests, vim.inspect(requests))
+    assert.is_truthy(requests[1]:find(
+      '(message-lines "  summary" "" "body") (processed-only . t))', 1, true),
+      requests[1])
+    assert.are.equal(buf, stage_and_commit.commit_message_buffer())
+    assert.are.equal(text, table.concat(
+      vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'))
+  end)
+
+  -- Mirrors test-stage-and-commit-keeps-the-message-until-it-is-moot.
+  it('deletes the message once something is committed, though errors'
+     .. ' came with the commits', function ()
+    local notices = {}
+    vim.notify = function (text) table.insert(notices, text) end
+    stage_and_commit.stage_and_commit()
+    stage_and_commit.report_result(require('skg.sexpr.parse').read(
+      '((commits ((public 5f135fea)))'
+      .. ' (errors ("skgrepo private: no git author is configured")) (warnings ()))'))
+    assert.are.equal('Committed in public (5f135fe). Errors: skgrepo private:'
+                     .. ' no git author is configured', notices[#notices])
+    assert.is_nil(stage_and_commit.commit_message_buffer())
+  end)
+
+  -- Mirrors test-stage-and-commit-sends-a-message-of-several-lines-on-one-line.
+  it('sends a message of several lines on one line, escaping a backslash'
+     .. ' and a quote', function ()
+    local client = require('skg.client')
+    local sent = {}
+    local original_send = client.send_string
+    client.send_string = function (text) table.insert(sent, text) end
+    local ok, err = pcall(stage_and_commit.send,
+                          'summary\n\n  indented \\n "quoted"', true, false)
+    client.send_string = original_send
+    assert(ok, err)
+    assert.are.equal(1, #sent)
+    assert.is_truthy(sent[1]:find(
+      '(message-lines "summary" "" "  indented \\\\n \\"quoted\\"")', 1, true),
+      sent[1])
+    assert.are.equal(1, select(2, sent[1]:gsub('\n', '')))
+    assert.are.equal('\n', sent[1]:sub(-1))
+  end)
+
+  -- Mirrors test-stage-and-commit-result-message.
+  it('says nothing has changed when nothing went in and no changed node'
+     .. ' is left', function ()
+    assert.are.equal(
+      'Nothing has changed, so nothing was committed.',
+      stage_and_commit.result_message(require('skg.sexpr.parse').read(
+        '((commits ()) (committed-nodes 0) (left-nodes 0) (waiting ())'
+        .. ' (errors ()) (warnings ()))')))
+  end)
 end)

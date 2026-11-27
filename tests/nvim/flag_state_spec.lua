@@ -116,6 +116,103 @@ describe('skg.flag_state staging', function ()
     assert.is_true(has_request(2, 'true'))
   end)
 
+  -- Mirrors test-skg-flag-state-response-seeds-prompt-and-never-saves.
+  it('seeds the prompt from the value the server answered, and never'
+     .. ' saves', function ()
+    local save = require('skg.save')
+    local real_save = save.request_save_buffer
+    local save_count = 0
+    save.request_save_buffer = function () save_count = save_count + 1 end
+    client.send_string = function () end
+    for _, case in ipairs({
+        { 'false', 'search matching', 'no search matching', 'true' },
+        { 'true', 'no search matching', 'search matching', 'false' } }) do
+      local initial
+      picker.completing_read_with_cycle = function (_prompt, _choices, opts)
+        initial = opts.initial_input
+        return case[3]
+      end
+      buffer_with({ '* (skg node (gnid root) (skgRepos (nodeRepo main))) root' })
+      flag._request(false)
+      state.response_handler_map['flag-state'].handler('', sexpr.read(
+        '((response-type flag-state) (id "root") (flag "noSearchMatching")'
+        .. ' (value "' .. case[1] .. '") (repo "main") (owned "true"))'))
+      assert.are.equal(case[2], initial)
+      assert.is_true(has_request(1, case[4]))
+    end
+    save.request_save_buffer = real_save
+    assert.are.equal(0, save_count)
+  end)
+
+  -- Mirrors test-skg-flag-state-response-refuses-a-vanished-buffer.
+  it('refuses when its buffer or its headline vanished before the answer',
+     function ()
+    client.send_string = function () end
+    local prompted = false
+    picker.completing_read_with_cycle = function ()
+      prompted = true
+      return 'no search matching'
+    end
+    local answer = sexpr.read('((id "root") (value "false") (owned "true"))')
+    local buf = buffer_with({
+      '* (skg node (gnid root) (skgRepos (nodeRepo main))) root' })
+    flag._request(false)
+    local handler = state.response_handler_map['flag-state'].handler
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, false))
+    vim.api.nvim_buf_delete(buf, { force = true })
+    local ok, err = pcall(flag.set_flag_search_matching_from_state,
+                          buf, 1, 'root', false, answer)
+    assert.is_false(ok)
+    assert.are.equal('skg: buffer vanished before the search-matching prompt',
+                     err)
+    -- The handler the request registered shows the same refusal.
+    local shown = {}
+    vim.notify = function (message) table.insert(shown, message) end
+    handler('', answer)
+    assert.are.same({ 'skg: buffer vanished before the search-matching'
+                      .. ' prompt' }, shown)
+    -- The headline's extmark gone, as Emacs's marker pointing nowhere.
+    buf = buffer_with({
+      '* (skg node (gnid root) (skgRepos (nodeRepo main))) root' })
+    flag._request(false)
+    handler = state.response_handler_map['flag-state'].handler
+    vim.api.nvim_buf_clear_namespace(
+      buf, vim.api.nvim_create_namespace('skg-flag-request'), 0, -1)
+    shown = {}
+    handler('', answer)
+    assert.are.same({ 'skg: headline vanished before the search-matching'
+                      .. ' prompt' }, shown)
+    assert.is_false(prompted)
+    assert.is_false(has_request(1, 'true'))
+  end)
+
+  -- Mirrors test-skg-flag-root-refusals-and-key-bindings.
+  it('refuses a root without a gnid, write-protected or holding an edit'
+     .. ' request, and binds sx but not lb', function ()
+    local sent = nil
+    client.send_string = function (text) sent = text end
+    for _, case in ipairs({
+        { '* (skg node (skgRepos (nodeRepo main))) root',
+          'Save the node first; it has no graph ID' },
+        { '* (skg node (gnid root) (skgRepos (nodeRepo main)) writeProtected) root',
+          'Cannot set search matching on a write-protected node' },
+        { '* (skg node (gnid root) (skgRepos (nodeRepo main)) (editRequest delete)) root',
+          'This node already has an editRequest' } }) do
+      buffer_with({ case[1] })
+      local ok, err = pcall(flag._request, false)
+      assert.is_false(ok)
+      assert.are.equal(case[2], require('skg.keymaps').refusal_line(err))
+    end
+    assert.is_nil(sent)
+    local bound = {}
+    for _, binding in ipairs(require('skg.keymaps').content_view_bindings) do
+      bound[binding[1]] = binding[2]
+    end
+    assert.are.equal('ShowFolderOfFlags', bound['lp'])
+    assert.is_nil(bound['lb'])
+    assert.are.equal('SetFlagSearchMatching', bound['sx'])
+  end)
+
   it('refuses off a headline', function ()
     -- Mirrors test-skg-flag-refuses-off-a-headline.
     local sent = nil

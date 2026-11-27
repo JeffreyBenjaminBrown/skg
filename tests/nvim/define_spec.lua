@@ -121,6 +121,68 @@ describe('skg.define', function ()
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
+  -- Mirrors test-skg-define-reads-the-docs-once.
+  it('asked for a term, reads the docs once, for the prompt and the match'
+     .. ' both', function ()
+    local reads, visited = 0, nil
+    local real_candidates, real_visit = define.candidates, define.visit
+    define.candidates = function ()
+      reads = reads + 1
+      return real_candidates() end
+    define.visit = function (term) visited = term end
+    require('skg.picker').completing_read_with_cycle =
+      function () return 'stale (glossary.org)' end
+    local ok, err = pcall(define.define)
+    define.candidates, define.visit = real_candidates, real_visit
+    assert(ok, err)
+    assert.are.equal(1, reads)
+    assert.are.equal('stale (glossary.org)', define.display(visited))
+  end)
+
+  ---Fold the current window's buffer by its Org headlines, every fold
+  ---closed, as Org's overview shows it.
+  local function fold_by_headlines ()
+    vim.wo.foldmethod = 'expr'
+    vim.wo.foldexpr = "getline(v:lnum) =~ '^\\*\\+ '"
+      .. " ? '>' . matchend(getline(v:lnum), '^\\*\\+') : '='"
+    vim.wo.foldenable = true
+    vim.wo.foldlevel = 0
+    vim.cmd('normal! zM')
+  end
+
+  -- Mirrors test-skg-define-visits-the-defining-line.
+  it('leaves the defining line in no closed fold', function ()
+    vim.cmd.edit(vim.fn.fnameescape(require('skg.text_search').repo_root()
+                                    .. '/' .. define.glossary_file))
+    fold_by_headlines()
+    local stale = candidate(define.candidates(), 'stale (glossary.org)')
+    assert.is_true(vim.fn.foldclosed(stale.line) ~= -1)
+    define.define('stale')
+    assert.are.equal('*** baseline, stale, edited, unedited',
+                     vim.api.nvim_get_current_line())
+    assert.are.equal(-1, vim.fn.foldclosed('.'))
+  end)
+
+  -- Mirrors test-skg-define-in-an-open-edited-narrowed-doc.
+  it('in an open, edited doc, opens only the folds around the term',
+     function ()
+    vim.cmd.edit(vim.fn.fnameescape(require('skg.text_search').repo_root()
+                                    .. '/' .. define.glossary_file))
+    local buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(buf, 0, 0, false,
+                               { '* an added headline', 'added text' })
+    fold_by_headlines()
+    vim.cmd('enew')
+    define.define('stale')
+    assert.are.equal(buf, vim.api.nvim_get_current_buf())
+    assert.are.equal('*** baseline, stale, edited, unedited',
+                     vim.api.nvim_get_current_line())
+    assert.are.equal(-1, vim.fn.foldclosed('.'))
+    assert.are.equal(1, vim.fn.foldclosed(2)) -- that fold stays closed
+    vim.bo[buf].modified = false
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
   it('offers several matches again until the choice is one of them',
      function ()
     local real_input = vim.fn.input

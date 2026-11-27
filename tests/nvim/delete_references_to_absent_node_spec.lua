@@ -112,6 +112,41 @@ describe('skg absent-reference cleanup', function ()
     assert.are_not.equal(view_window, vim.api.nvim_get_current_win())
   end)
 
+  -- Mirrors test-delete-absent-references-shows-result-and-error.
+  it('shows the result, and tells the error the server answers',
+     function ()
+    local rerender = require('skg.rerender_all_views')
+    local messages = require('skg.messages')
+    local sexpr = require('skg.sexpr.parse')
+    local others, shown, notices = nil, nil, {}
+    local original_send = rerender.send_streaming_request
+    local original_big = messages.big_nonfatal_message
+    local original_notify = vim.notify
+    rerender.send_streaming_request =
+      function (_label, _type, _request, _handler, other_handlers)
+        others = other_handlers end
+    messages.big_nonfatal_message =
+      function (...) shown = { ... } end
+    vim.notify = function (text) table.insert(notices, text) end
+    buffer.open_org_buffer_from_text(
+      '* (skg node (gnid recorder)) recorder\n** (skg unknown (gnid gone))',
+      'skg://recorder', 'cleanup-view_id')
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local ok, err = pcall(function ()
+      cleanup.delete_references_to_absent_node()
+      others['delete-references-result'](
+        '', sexpr.read('((content "* Finished"))'))
+      others['error']('', sexpr.read('((content "stale preview"))'))
+    end)
+    rerender.send_streaming_request = original_send
+    messages.big_nonfatal_message = original_big
+    vim.notify = original_notify
+    assert(ok, err)
+    assert.are.equal('* Finished', shown[#shown])
+    assert.are.same({ 'skg absent-reference cleanup: stale preview' },
+                    notices)
+  end)
+
   it('refuses a non-Unknown point and every dirty view', function ()
     local normal = buffer.open_org_buffer_from_text(
       '* (skg node (gnid recorder)) recorder', 'skg://recorder', 'normal-view_id')

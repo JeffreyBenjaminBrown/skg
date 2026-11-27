@@ -139,6 +139,40 @@ describe('a redraw the user did not ask for', function ()
     assert.are_not.equal(
       -1, vim.fn.foldclosed(vim.fn.search('^body 2 one$', 'nw')))
   end)
+
+  -- Mirrors test-a-redraw-not-asked-for-restores-other-windows-when-point-precedes-every-headline.
+  it('restores another window though the cursor of the current one'
+     .. ' precedes every headline', function ()
+    open_view('a preamble line\n' .. headlines(40))
+    local selected = vim.api.nvim_get_current_win()
+    vim.cmd('split')
+    local other = vim.api.nvim_get_current_win()
+    require('skg.folds').set_up_window()
+    goto_line('body 30 two')
+    vim.api.nvim_set_current_win(selected)
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    rerender('a preamble line\n' .. changed_elsewhere(40))
+    vim.api.nvim_win_call(other, function ()
+      assert.are.equal('body 30 two', cursor_line_text()) end)
+  end)
+
+  -- Mirrors test-a-saves-screen-line-measure-recenters-to-the-same-window-start.
+  it("puts the cursor back on the screen line a save measures, leaving"
+     .. " the window's top line where it was", function ()
+    helpers.buffer_with(headlines(30))
+    for _, column in ipairs({ 0, 3 }) do
+      goto_line('body 12 one', column)
+      vim.fn.winrestview({ topline = vim.fn.line('.') - 4 })
+      local topline_before = vim.fn.line('w0')
+      local measured = redraw_whole_view.current_save_point_position()
+      assert.are.equal(4, measured.screen_lines_below_window_start, column)
+      assert.are.equal(column, measured.column)
+      vim.fn.winrestview({ topline = 1 })
+      redraw_whole_view.put_cursor_on_screen_line(
+        measured.screen_lines_below_window_start)
+      assert.are.equal(topline_before, vim.fn.line('w0'), column)
+    end
+  end)
 end)
 
 -- Emacs's get-buffer-window prefers the selected window.

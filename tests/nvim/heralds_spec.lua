@@ -252,6 +252,67 @@ describe('skg.heralds', function ()
     assert.is_falsy(text:find('__RELS_SPANS__', 1, true))
   end)
 
+  -- Mirrors test-heralds-props-render-with-or-without-rels.
+  it('renders property counts after the relation tokens, as one herald,'
+     .. ' with or without rels', function ()
+    assert.are.equal('C3 A2 F1', herald_text(
+      '(skg node (gnid x) (view (rels (contains (out 3)))'
+      .. ' (props (aliases 2) (flags 1))))'))
+    assert.are.equal('I1', herald_text(
+      '(skg node (gnid x) (view (props (extraIds 1))))'))
+  end)
+
+  -- Mirrors test-heralds-a-folder-is-changed-by-its-members.
+  it('renders a folder changed only by its own members, with ✓ only when'
+     .. ' every change is processed', function ()
+    local ordinary = herald_text('(skg containerFolder)')
+    local changed = '☮ its other containers changed (other files)'
+    local processed_member = '*** (skg node (gnid c) (skgRepos (nodeRepo r))'
+      .. ' noClaim writeProtected (diff (rel added) (leaves 1 rel)'
+      .. ' (processed rel))) c'
+    local unprocessed_member = '*** (skg node (gnid d) (skgRepos (nodeRepo r))'
+      .. ' noClaim writeProtected (diff (rel removed) (leaves 1 rel))) d'
+    local member = '*** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim'
+      .. ' writeProtected) c'
+    ---The herald of the folder headline among LINES, with heralds on.
+    local function folder_display (lines)
+      local buf = helpers.buffer_with(lines)
+      heralds.enable(buf)
+      local row
+      for index, line in ipairs(lines) do
+        if line:find('%(skg %a*Folder%)') then row = index - 1 end
+      end
+      local marks = vim.api.nvim_buf_get_extmarks(
+        buf, heralds.namespace, { row, 0 }, { row, -1 }, { details = true })
+      heralds.disable(buf)
+      return marks[1] and heralds.chunks_text(marks[1][4].virt_text)
+    end
+    local root = '* (skg node (gnid r) (skgRepos (nodeRepo r))) r'
+    assert.are.equal(changed .. '✓', folder_display({
+      root, '** (skg containerFolder)', processed_member }))
+    assert.are.equal(changed, folder_display({
+      root, '** (skg containerFolder)', processed_member,
+      unprocessed_member }))
+    -- A member whose relRepo moved: changed, processed once the move is.
+    assert.are.equal(changed, folder_display({
+      '** (skg containerFolder)', member,
+      '**** (skg (relRepoMove (old a) (new b)) (diff (leaves 1)))' }))
+    assert.are.equal(changed .. '✓', folder_display({
+      '** (skg containerFolder)', member,
+      '**** (skg (relRepoMove (old a) (new b)) (diff (leaves 1)'
+      .. ' (processed)))' }))
+    -- No member's relationship changed: the ordinary label. A
+    -- grandchild's '(rel ...)' is no member's.
+    assert.are.equal(ordinary, folder_display({
+      '** (skg containerFolder)',
+      '*** (skg node (gnid c) (skgRepos (nodeRepo r)) noClaim writeProtected'
+      .. ' (diff (node added) (leaves 1 node))) c',
+      '**** (skg node (gnid g) (skgRepos (nodeRepo r)) (diff (rel added)'
+      .. ' (leaves 1 rel))) g',
+      '** (skg node (gnid s) (skgRepos (nodeRepo r)) (diff (rel added)'
+      .. ' (leaves 1 rel))) sibling' }))
+  end)
+
   it('strips structural colons the way the elisp display does',
      function ()
     -- '☮:x' -> '☮x' ('☮' is outside the keep-class), while
@@ -419,6 +480,46 @@ describe('skg.heralds', function ()
     assert.are.equal('⌂:public', child_after)
     assert.are.equal('⌂:m', root_before)
     assert.are.equal('⌂:public', root_after)
+  end)
+
+  -- Mirrors test-heralds-a-pending-recursive-home-skgrepo-move-shows.
+  it('shows a pending recursive home skgrepo move on every headline it'
+     .. ' moves', function ()
+    local set_repo = require('skg.set_repo')
+    local picker = require('skg.picker')
+    local buf = helpers.buffer_with({ editable_root, child_at_home }, 1)
+    heralds.enable(buf)
+    local original = picker.prompt_for_repo_change
+    local original_notify = vim.notify
+    picker.prompt_for_repo_change = function () return 'pub' end
+    vim.notify = function () end
+    local ok, err = pcall(set_repo.set_repo_recursive)
+    picker.prompt_for_repo_change = original
+    vim.notify = original_notify
+    assert(ok, err)
+    local function display (row)
+      local marks = vim.api.nvim_buf_get_extmarks(
+        buf, heralds.namespace, { row, 0 }, { row, -1 }, { details = true })
+      return marks[1] and heralds.chunks_text(marks[1][4].virt_text)
+    end
+    vim.wait(200, function ()
+      return display(0) == '⌂:public' and display(1) == '⌂:public' end, 10)
+    assert.are.same({ '⌂:public', '⌂:public' }, { display(0), display(1) })
+    heralds.disable(buf)
+  end)
+
+  -- Mirrors test-heralds-a-pending-flag-request-shows.
+  it('shows a pending flag request', function ()
+    local flag_state = require('skg.flag_state')
+    local config = require('skg.config')
+    local original_owned = config.owned_repos
+    config.owned_repos = function () return { 'main' } end
+    local home = { editable_root, child_at_home }
+    shows_after(home, function () flag_state._apply(2, true, false) end,
+                'request:no search matching')
+    shows_after(home, function () flag_state._apply(2, false, false) end,
+                'request:search matching')
+    config.owned_repos = original_owned
   end)
 
   it('shows each pending edit request', function ()
