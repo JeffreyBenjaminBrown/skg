@@ -151,6 +151,23 @@ describe('skg.reload', function ()
     vim.api.nvim_buf_delete(view, { force = true })
   end)
 
+  it('leaves zippy first, as Emacs unloading skg-zippy-mode does: no'
+     .. " buffer keeps zippy's keys, nor the cursor its colour", function ()
+    local guicursor = vim.o.guicursor
+    local view = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(view)
+    vim.b[view].skg_view_id = 'view-in-zippy'
+    require('skg.keymaps').attach_content_view(view)
+    require('skg.zippy').set(true)
+    assert.are_not.equal(guicursor, vim.o.guicursor)
+    reload.reload()
+    assert.is_false(require('skg.zippy').on)
+    assert.is_nil(vim.b[view].skg_zippy)
+    assert.are.equal('', vim.fn.maparg('x', 'n'))
+    assert.are.equal(guicursor, vim.o.guicursor)
+    vim.api.nvim_buf_delete(view, { force = true })
+  end)
+
   it('preserves the herald rule table across a reload', function ()
     -- Mirrors test-skg-reload.el's herald-table preservation.
     local herald_rules = require('skg.herald_rules')

@@ -217,7 +217,8 @@ end
 
 ---Read keys typed after the iteration's own, up to one that is a whole
 ---'<localleader>' key of a view (BINDINGS, by default skg.keymaps'
----'content_view_bindings'), and return its command name; or, after
+---'content_view_bindings'; in zippy (skg.zippy), with or without the
+---'<localleader>'), and return its command name; or, after
 ---':', read a command's name, as Emacs's M-x there does. Refuses keys
 ---that begin no binding. Nil after Escape or an interrupt, at the keys
 ---or at the name, as C-g quits Emacs's command. PREFIX, TARGETS_WORD
@@ -231,6 +232,8 @@ function M.read_command_name (prefix, targets_word, count, bindings)
   bindings = bindings or require('skg.keymaps').content_view_bindings
   local leader = vim.api.nvim_replace_termcodes(
     vim.g.maplocalleader or '\\', true, false, true)
+  local zippy_here = require('skg.zippy').on_in_buffer(
+    vim.api.nvim_get_current_buf())
   vim.api.nvim_echo({ { string.format(
     '%s: the command to run at each of %d %s: ',
     prefix, count, M.number_agreeing(targets_word, count)) } }, false, {})
@@ -248,9 +251,13 @@ function M.read_command_name (prefix, targets_word, count, bindings)
     typed = typed .. char
     local begins_some = false
     for _, binding in ipairs(bindings) do
-      local keys = leader .. binding[1]
-      if keys == typed then return binding[2] end
-      if vim.startswith(keys, typed) then begins_some = true end
+      local key = vim.keycode(binding[1])
+      -- In zippy a key is typed without the leader too.
+      for _, keys in ipairs(zippy_here and { leader .. key, key }
+                                       or { leader .. key }) do
+        if keys == typed then return binding[2] end
+        if vim.startswith(keys, typed) then begins_some = true end
+      end
     end
     if not begins_some then
       error(string.format('%s is undefined', vim.fn.keytrans(typed)), 0)

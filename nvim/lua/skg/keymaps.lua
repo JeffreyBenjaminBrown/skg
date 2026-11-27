@@ -353,6 +353,10 @@ M.commands = {
                      desc = 'List configured repos and their paths' },
   BeginningOfLine = { module = 'skg.metadata', fn = 'beginning_of_line',
                       desc = 'Toggle between line start and title start' },
+  ZippyMode = { module = 'skg.zippy', fn = 'toggle',
+                desc = 'Toggle zippy: in skg buffers, typing K runs what <localleader>K runs' },
+  ZippyExit = { module = 'skg.zippy', fn = 'exit',
+                desc = 'Leave zippy, in every skg buffer' },
 }
 
 ---REFUSAL, what a command's 'error ()' raised, as the one line the
@@ -539,6 +543,7 @@ M.content_view_bindings = {
   { 'Ol', 'PopLink' },                   -- C-c O l
   { 'On', 'PopNode' },                   -- C-c O n
   { 'tr', 'InvestigateUnknownNode' },    -- C-c t r
+  { 'z', 'ZippyMode' },                  -- C-c z
 }
 
 ---The keys, under <localleader>, of the fork-confirmation buffer
@@ -552,6 +557,7 @@ M.file_bindings = {
   { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
+  { 'z', 'ZippyMode' },
 }
 
 ---The subset used by read-only report buffers: an unknown node's
@@ -568,6 +574,7 @@ M.report_bindings = {
   { 'u', 'PushId' }, { 'U', 'PushAncestry' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
+  { 'z', 'ZippyMode' },
 }
 
 ---The subset used by terminal buffers, the analog of Emacs's shell-mode
@@ -589,12 +596,24 @@ function M.apply_bindings (buf, bindings)
   end
 end
 
+---Bind in BUF the keys of BINDINGS_NAME, the name of a table of
+---keys here, and note it in 'vim.b.skg_bindings', which makes BUF an
+---skg buffer, whose keys zippy reads (skg.zippy); give BUF zippy's
+---keys if zippy is on.
+---@param buf integer
+---@param bindings_name string
+function M.attach_bindings (buf, bindings_name)
+  vim.b[buf].skg_bindings = bindings_name
+  M.apply_bindings(buf, M[bindings_name])
+  require('skg.zippy').update_buffer(buf)
+end
+
 ---Attach the full content-view surface to BUF: the localleader
 ---bindings, the ]i/[i motions, and the '^' title toggle; and make
 ---nvim-orgmode's open-at-point run Goto there (M.wrap_org_open_at_point).
 ---@param buf integer
 function M.attach_content_view (buf)
-  M.apply_bindings(buf, M.content_view_bindings)
+  M.attach_bindings(buf, 'content_view_bindings')
   M.wrap_org_open_at_point()
   vim.keymap.set('n', ']i', function () M.invoke('IdNext') end,
                  { buffer = buf, desc = M.commands.IdNext.desc })
@@ -626,7 +645,7 @@ end
 ---@param buf integer
 function M.attach_file_buffer (buf)
   vim.b[buf].skg_file_buffer = true -- for skg.mode_line
-  M.apply_bindings(buf, M.file_bindings)
+  M.attach_bindings(buf, 'file_bindings')
   vim.keymap.set('n', ']i', function () M.invoke('IdNext') end,
                  { buffer = buf, desc = M.commands.IdNext.desc })
   vim.keymap.set('n', '[i', function () M.invoke('IdPrev') end,
@@ -638,7 +657,7 @@ end
 ---@param buf integer
 function M.attach_report (buf)
   vim.b[buf].skg_report_buffer = true -- for skg.mode_line
-  M.apply_bindings(buf, M.report_bindings)
+  M.attach_bindings(buf, 'report_bindings')
   M.wrap_org_open_at_point()
 end
 

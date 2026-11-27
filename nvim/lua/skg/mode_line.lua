@@ -7,8 +7,9 @@
 -- in the buffer: heralds " ⟪Y⟫", readable IDs " skg-titles", the
 -- linkstack buffer " Linkstack", a search that makes a link
 -- " skg-link", the metadata editor " SExp-Edit", a '.skg' file
--- " skg-file" and a report buffer " skg-report". The client draws no
--- statusline of its own, which would override the user's; put
+-- " skg-file", a report buffer " skg-report" and zippy " Zippy". The
+-- client draws no statusline of its own, which would override the
+-- user's; put
 -- '%{v:lua.require'skg.mode_line'.marks()}' in yours. Each mark is read
 -- from the buffer variable its module sets. Emacs's mode line is
 -- drawn from 'mode-name' and each minor mode's ':lighter'.
@@ -37,6 +38,7 @@ M.lighters = {
   { variable = 'skg_edit_source_buf', lighter = ' SExp-Edit' },
   { variable = 'skg_file_buffer', lighter = ' skg-file', on = true },
   { variable = 'skg_report_buffer', lighter = ' skg-report', on = true },
+  { variable = 'skg_zippy', lighter = ' Zippy', on = true },
 }
 
 ---The skg marks of BUF's mode line (default the current buffer): its

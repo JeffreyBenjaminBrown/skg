@@ -117,6 +117,20 @@ describe('skg.iterate', function ()
     assert.are.equal('p', vnid_at_cursor())
   end)
 
+  it('in zippy, i c s e runs se at each child, as in Emacs the'
+     .. " iteration reads zippy's keys", function ()
+    local zippy = require('skg.zippy')
+    zippy.set(true)
+    local succeeded, err = pcall(function ()
+      vim.api.nvim_feedkeys('icse', 'mx', false)
+      for _, vnid in ipairs({ 'a', 'b', 'c' }) do
+        assert.is_true(requests_editable(vnid), vnid) end
+      assert.are.equal('Ran SetEditable on 3 children', notified[#notified])
+    end)
+    zippy.set(false)
+    assert(succeeded, err)
+  end)
+
   it('is runs at every sibling, the headline at point among them',
      function ()
     with_test_command('TestVisit', 'v', 'edit', function ()

@@ -49,6 +49,12 @@ function M.reload ()
        and type(client.connection_end) == 'function' then
       pcall(client.connection_end) end
   end
+  do -- Leave zippy, so that no buffer keeps its keys and the cursor
+     -- its colour, as Emacs's unload of skg-zippy-mode does.
+    local zippy = package.loaded['skg.zippy']
+    if type(zippy) == 'table' and type(zippy.exit) == 'function' then
+      pcall(zippy.exit) end
+  end
   local captured = M.captured_fields()
   local reload_succeeded, reload_error = pcall(M.reload_modules)
   M.restore_fields(captured)
