@@ -119,11 +119,15 @@ other server, and saving one would write it into this server's graph."
         (skg-connection-end)))))
 
 (defun skg-tcp-connect-to-rust ()
-  "Connect, persistently, to the Rust TCP server."
+  "Connect, persistently, to the Rust TCP server.
+Refuses before `skg-client-init' has given it a port."
   (unless ;; create a new connection only if one doesn't exist
           ;; or the existing one is dead
       (and                 skg-rust-tcp-proc
            (process-live-p skg-rust-tcp-proc ))
+    (unless skg-port
+      (user-error
+       "skg: not initialized; run (skg-client-init \"<skgconfig.toml>\")"))
     (condition-case err
         (setq skg-rust-tcp-proc
               (make-network-process

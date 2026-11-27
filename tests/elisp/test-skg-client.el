@@ -46,6 +46,19 @@
                message))
       (should-not (string-match-p "logs/" message)))))
 
+(ert-deftest test-skg-connect-before-init-says-so ()
+  "A request before `skg-client-init' has set the port refuses, saying
+how to initialize, and tries no connection."
+  (let ((skg-port nil)
+        (skg-rust-tcp-proc nil)
+        (tried nil))
+    (cl-letf (((symbol-function 'make-network-process)
+               (lambda (&rest _args) (setq tried t) nil)))
+      (should (equal (cadr (should-error (skg-tcp-connect-to-rust)
+                                         :type 'user-error))
+                     "skg: not initialized; run (skg-client-init \"<skgconfig.toml>\")")))
+    (should-not tried)))
+
 (provide 'test-skg-client)
 
 (defmacro test-skg-client--with-live-connection (port-var &rest body)
