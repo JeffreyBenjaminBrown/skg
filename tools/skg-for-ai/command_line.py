@@ -46,6 +46,14 @@ def run_command (arguments):
   } . get (arguments . command, run_view_command)
   command_function (arguments)
 
+def whole_number (text):
+  """TEXT, a whole number, 0 or more, as its digits; else an argparse
+  error."""
+  if not ( text . isascii () and text . isdigit () ):
+    raise argparse . ArgumentTypeError (
+      "must be a whole number, 0 or more, not " + repr (text) )
+  return text
+
 def parse_command_line (argv):
   port_option = argparse . ArgumentParser ( add_help = False )
   port_option . add_argument (
@@ -102,6 +110,11 @@ def parse_command_line (argv):
     "--operators", action = "store_true",
     help = ( "keep Tantivy's phrase and operator syntax: AND, OR, quotes, "
              "+word, -word, grouping (option t)" ))
+  search_parser . add_argument (
+    "--title-length-threshold", type = whole_number, metavar = "N",
+    help = ( "leave out titles with at least N words more than the search "
+             "(option n; without it the server's default, 8; a huge N "
+             "leaves none out)" ))
   commands . add_parser (
     "diff", help = ( "the diff view's nonempty buffers: every change in "
                      "the owned skgrepos since their last git-commits" ),

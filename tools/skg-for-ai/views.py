@@ -75,21 +75,27 @@ def fetch_single_root_view (connection, node_id, show_overPrivateText = False):
     errors   = response_field (response, "errors") or [],
     warnings = response_field (response, "warnings") or [] )
 
-# The search options of 'C-c f i', each a flag of 'search'.
+# The boolean search options of 'C-c f i', each a flag of 'search'.
+# Its option n is the flag '--title-length-threshold N'.
 SEARCH_OPTIONS = ( "regex", "body", "operators" )
 
 def fetch_search_view (connection, terms, options = (),
-                       show_overPrivateText = False):
+                       show_overPrivateText = False,
+                       title_length_threshold = None):
   """The search buffer for TERMS, searched with the OPTIONS named
-  (among SEARCH_OPTIONS), as 'skg-search-interactive' asks. Under a
-  skgrepo restriction the server may first ask whether to include
-  overPrivateText telescopes: SHOW_OVERPRIVATETEXT includes them, and
-  otherwise they are excluded, as a client's "no" does; a line on
-  standard error says which."""
+  (among SEARCH_OPTIONS), as 'skg-search-interactive' asks, and with
+  TITLE_LENGTH_THRESHOLD, digits, when given (else the server's
+  default). Under a skgrepo restriction the server may first ask
+  whether to include overPrivateText telescopes: SHOW_OVERPRIVATETEXT
+  includes them, and otherwise they are excluded, as a client's "no"
+  does; a line on standard error says which. The server's notices,
+  which say what the search left out, go to standard error too."""
   line = request_line (
     "text search", ( "terms", terms ),
     * [ ( option, "true" if option in options else "false" )
-        for option in SEARCH_OPTIONS ] )
+        for option in SEARCH_OPTIONS ],
+    * ( [ ( "title-length-threshold", title_length_threshold ) ]
+        if title_length_threshold is not None else [] ) )
   response = connection . request (line)
   if response_type (response) == "overPrivateText-telescope-confirmation":
     choice = "include" if show_overPrivateText else "exclude"
@@ -106,10 +112,14 @@ def fetch_search_view (connection, terms, options = (),
     # no match, or an error: a message, not a view, which has no warnings
     raise SkgToolError ( "The server returned no view: " +
                          response_text_field (response, "content") )
+  for notice in response_field (response, "notices") or []:
+    print ( "skg server: " + sexp_to_text (notice), file = sys . stderr )
   return RenderedView (
     view_id  = "search:" + terms,
     request  = dict ( { "terms" : terms },
-                      ** { option : True for option in options } ),
+                      ** { option : True for option in options },
+                      ** ( { "title-length-threshold" : title_length_threshold }
+                           if title_length_threshold is not None else {} ) ),
     content  = response_field (response, "content") or "",
     errors   = [],
     warnings = response_field (response, "warnings") or [] )

@@ -65,7 +65,7 @@ def run_view_command (arguments):
       view = fetch_search_view (
         connection, " " . join (arguments . terms),
         [ option for option in SEARCH_OPTIONS if getattr (arguments, option) ],
-        show )
+        show, arguments . title_length_threshold )
     require_view_has_headlines (view)
     view . command = arguments . command
     base_name = arguments . name or default_base_name (arguments)

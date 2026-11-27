@@ -74,7 +74,9 @@ def check_search_options (scratch):
   """'--body' finds a word only a body holds, '--regex' reads a term as
   a regular expression over the lowercased words, and '--operators'
   keeps Tantivy's syntax, which here narrows what the same words find
-  without it. A search with no match writes nothing and says so."""
+  without it. '--title-length-threshold N' leaves out titles with N
+  words more than the search, says so on standard error, and refuses
+  a negative N. A search with no match writes nothing and says so."""
   folder = os . path . join (scratch, "search-options")
   completed = run_tool ([ "search", "unnumbered", "--out-dir", folder ])
   require_output ( completed, "", expected_returncode = 1 )
@@ -101,6 +103,26 @@ def check_search_options (scratch):
   require_equal ( "the sidecar's request of a search with options",
                   read_sidecar (folder, "search_fre.") [ "request" ],
                   { "terms" : "fre.*", "regex" : True } )
+  # "Fred's note" is 2 words, so with the threshold 2 a title of 4
+  # words is long.
+  completed = require_tool_run ([ "search", "Fred's note",
+                                  "--title-length-threshold", "2",
+                                  "--out-dir", folder ])
+  require_equal ( "the hits of a search with a threshold",
+                  hit_titles (folder, "search_Fred-s-note"), [ "Fred's note" ] )
+  require_equal ( "the notice of a search with a threshold, on stderr",
+                  completed . stderr,
+                  "skg server: Left out 2 hits whose titles have 4 or more "
+                  "words (2 or more beyond the 2 words searched for); the "
+                  "interactive search's option n changes the 2.\n" )
+  require_equal ( "the sidecar's request of a search with a threshold",
+                  read_sidecar (folder, "search_Fred-s-note") [ "request" ],
+                  { "terms" : "Fred's note", "title-length-threshold" : "2" } )
+  refused = run_tool ([ "search", "Fred's note", "--title-length-threshold",
+                        "-1", "--out-dir", folder ])
+  if refused . returncode != 2 or "whole number, 0 or more" not in refused . stderr:
+    raise CaseFailure ( "a negative threshold was not refused: "
+                        + refused . stderr )
 
 def check_missing_id (scratch):
   """'forest' of an ID no node has, of a kind that saves a folder
