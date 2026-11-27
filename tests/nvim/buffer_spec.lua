@@ -202,6 +202,34 @@ describe('skg.buffer lifecycle and registry', function ()
     vim.api.nvim_buf_delete(file_buf, { force = true })
   end)
 
+  it('close_all keeps the window layout, as killing buffers does in'
+     .. ' Emacs', function ()
+    vim.cmd('silent! only!')
+    local other = vim.api.nvim_create_buf(true, true)
+    vim.api.nvim_set_current_buf(other)
+    local a = buffer.open_org_buffer_from_text('* a', 'skg://a', 'view_id-a')
+    vim.cmd('split')
+    buffer.open_org_buffer_from_text('* b', 'skg://b', 'view_id-b')
+    assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
+    buffer.close_all_skg_buffers()
+    assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
+    assert.is_false(vim.api.nvim_buf_is_valid(a))
+    for _, window in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      assert.is_false(buffer.buffer_p(vim.api.nvim_win_get_buf(window))) end
+    vim.cmd('silent! only!')
+    vim.api.nvim_buf_delete(other, { force = true })
+  end)
+
+  it('close_all closes the fork-confirmation buffer too', function ()
+    -- Emacs's is in skg-content-view-mode, which skg-buffer-p counts.
+    local source = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid s)) source', 'skg://source', 'view_id-source')
+    local confirmation = require('skg.save.confirmations')
+      .show_fork_confirmation('* (skg node (gnid s)) source', source)
+    buffer.close_all_skg_buffers()
+    assert.is_false(vim.api.nvim_buf_is_valid(confirmation))
+  end)
+
   it('captures clean baselines and allows multiple dirty views', function ()
     local asked = 0
     local real_confirm = vim.fn.confirm

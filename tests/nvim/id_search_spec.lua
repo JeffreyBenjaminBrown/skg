@@ -222,6 +222,17 @@ describe('skg.id_search goto_then_close', function ()
     assert.is_false(vim.api.nvim_buf_is_valid(buf))
   end)
 
+  it('closes no window as it closes the buffer', function ()
+    -- As Emacs's 'kill-buffer': each window showing it shows another.
+    vim.cmd('silent! only!')
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    vim.cmd('split')
+    id_search.goto_and_close_this()
+    assert.is_false(vim.api.nvim_buf_is_valid(buf))
+    assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
+    vim.cmd('silent! only!')
+  end)
+
   it('asks about unsaved edits, and keeps the buffer on no', function ()
     for _, answer in ipairs({ 2, 1 }) do
       requested = {}

@@ -450,12 +450,12 @@ function M.may_close_buffer (buf)
     '&Yes\n&No', 2) == 1
 end
 
----Close BUF if it is valid, discarding its edits.
+---Close BUF if it is valid, discarding its edits; no window closes.
 ---@param buf integer
 function M.close_buffer (buf)
   if not vim.api.nvim_buf_is_valid(buf) then return end
   vim.bo[buf].modified = false
-  vim.api.nvim_buf_delete(buf, { force = true })
+  require('skg.buffer').kill_buffer(buf)
 end
 
 function M.goto_and_close_this ()

@@ -525,6 +525,7 @@ function M.show_fork_confirmation (content, save_buf)
   vim.bo[buf].swapfile = false
   vim.bo[buf].filetype = 'org'
   vim.b[buf].skg_view_id = nil -- not a registered view
+  vim.b[buf].skg_content_view = true -- but skg's, as close-all counts
   vim.b[buf].skg_fork_source = save_buf
   vim.b[buf].skg_fork_suppress_strip = false
   require('skg.heralds').enable(buf)

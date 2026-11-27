@@ -518,14 +518,45 @@ end
 
 ---Kill all skg view buffers (see buffer_p for what counts), clearing
 ---each one's modified flag first -- stale views are not worth saving.
----Each kill triggers send_close_view via the lifecycle autocmd.
+---Each kill triggers send_close_view via the lifecycle autocmd. No
+---window closes ('kill_buffer').
 function M.close_all_skg_buffers ()
   local bufs = M.all_skg_buffers()
   for _, buf in ipairs(bufs) do
     vim.bo[buf].modified = false
-    vim.api.nvim_buf_delete(buf, { force = true })
+    M.kill_buffer(buf)
   end
   vim.notify(string.format('Closed %d skg buffer(s).', #bufs))
+end
+
+---Wipe BUF, discarding its edits, as Emacs's 'kill-buffer' kills one:
+---the layout stays, each window that showed it showing another buffer
+---('replacement_buffer').
+---@param buf integer
+function M.kill_buffer (buf)
+  for _, window in ipairs(vim.fn.win_findbuf(buf)) do
+    vim.api.nvim_win_set_buf(window, M.replacement_buffer(window, buf)) end
+  vim.api.nvim_buf_delete(buf, { force = true })
+end
+
+---The buffer WINDOW shows once BUF is killed, as Emacs's
+---'switch-to-prev-buffer' picks it: the window's alternate buffer,
+---else the listed buffer used most recently, else a new empty one.
+---@param window integer
+---@param buf integer
+---@return integer
+function M.replacement_buffer (window, buf)
+  local function usable (other)
+    return other > 0 and other ~= buf and vim.api.nvim_buf_is_valid(other)
+           and vim.bo[other].buflisted end
+  local alternate = vim.api.nvim_win_call(window, function ()
+    return vim.fn.bufnr('#') end)
+  if usable(alternate) then return alternate end
+  local most_recent, last_used = nil, -1
+  for _, info in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+    if usable(info.bufnr) and info.lastused > last_used then
+      most_recent, last_used = info.bufnr, info.lastused end end
+  return most_recent or vim.api.nvim_create_buf(true, false)
 end
 
 ---A v4-format UUID, the analog of org-id-uuid. Built from OS-level

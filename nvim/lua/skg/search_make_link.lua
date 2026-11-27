@@ -74,8 +74,7 @@ function M.finish ()
   if not vim.api.nvim_buf_is_valid(target_buf) then
     error('Cannot insert link: source buffer no longer exists') end
   local label = id_search.replace_links_with_labels(found.label)
-  vim.bo[search_buf].modified = false
-  vim.api.nvim_buf_delete(search_buf, { force = true })
+  id_search.close_buffer(search_buf)
   vim.api.nvim_set_current_buf(target_buf)
   local line_count = vim.api.nvim_buf_line_count(target_buf)
   local line = math.min(target_cursor[1], line_count)
