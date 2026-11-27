@@ -1,0 +1,8 @@
+title: 'C-c i s : skg-iterate-over-siblings'
+pid: c711a3cb-9442-41ce-a387-0d9fc790f5e7
+body: |2-
+  The same, at each sibling of the headline at point: each child of its
+  parent, the headline at point among them. So C-c i s C-c s e on any
+  one of a set of write-protected occurrences asks for all of them to be
+  editable, as C-c i c C-c s e on their parent would. The siblings of a
+  view root are the roots.

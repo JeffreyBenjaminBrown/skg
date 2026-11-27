@@ -1,0 +1,23 @@
+title: prompts, saves, and a buffer that changes
+pid: b8e83db4-1536-4108-a217-ddf9831278b3
+body: |2-
+  A command that asks something (C-c s s asks for the repo) asks it at
+  each child.
+
+  A command that saves runs at the first child; then C-c i c waits until
+  that save is over and its redraw drawn, and runs at the next. It stops
+  after a save that left the view unsaved: one the server refused, or
+  one awaiting a confirmation (a review of what a repo move strands,
+  say), which it leaves for you to answer.
+
+  Each child is found before the first run by its viewnode ID, and found
+  again by it before its own run, so a run that changes the buffer, as a
+  save's redraw does, misdirects none. A child gone when its turn comes
+  is skipped, and counted: "Ran skg-set-editable on 5 of 7 children: 2
+  were gone when its turn came". A child pasted since the last save has
+  no viewnode ID yet, so C-c i c refuses, asking you to save first.
+
+  A run that fails (the command refuses at some child), or C-g, stops
+  the iteration there: the message says at which child, and on how many
+  it ran. In a view without unsaved edits, while another view has some,
+  C-c i c refuses: the first run's edit would pause to ask.

@@ -1,0 +1,22 @@
+title: 'C-c i c : skg-iterate-over-children'
+pid: 492e6367-02c8-4837-8f73-eca3eca9e9cc
+body: |2-
+  C-c i c, then the keys of another command, runs that command once at
+  each child of the headline at point. C-c i c C-c s e, say, asks that
+  each child become the editable occurrence of its node, as C-c s e on
+  each would; the next save (C-x C-s) makes them so. After C-c i c, M-x
+  reads the name of a command that has no key, such as
+  skg-strip-attribution. A prefix argument typed before C-c i c goes to
+  each run: C-u C-c i c C-c <backspace> marks each child, and the
+  occurrences under it, for deletion.
+
+  The children are the direct child headlines that stand for a node:
+  occurrences of a node, ghosts, unknown and restricted viewnodes. A
+  folder among them is skipped, its members with it: on a node, C-c i c
+  reaches the node's content; on a folder, a forks folder say, the
+  folder's members. Aliases, flags and the diff view's change headlines
+  are skipped too.
+
+  The runs go in buffer order, top to bottom. Afterwards point is back
+  on the headline it started from, and the echo area says what ran:
+  "Ran skg-set-editable on 7 children".
