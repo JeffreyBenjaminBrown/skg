@@ -739,25 +739,23 @@ function M.delete_recursive ()
     'This change will only be applied when you save the buffer.')
 end
 
----Copy the visually-selected region to a new org buffer, stripping
----skg metadata. Without a selection, does nothing.
+---Copy the visual selection exactly, as Emacs copies the region, to a
+---new org buffer, 'skg://skg-without-metadata' (numbered when taken),
+---stripping skg metadata. Outside visual mode, the last selection,
+---by its marks and 'visualmode()'. Without one, does nothing.
 function M.view_without_metadata ()
-  local start_line = vim.fn.line('v')
-  local end_line = vim.fn.line('.')
   local mode = vim.fn.mode()
-  if not (mode == 'v' or mode == 'V' or mode == '\022') then
-    -- Also accept a just-left visual selection via the marks.
-    start_line = vim.fn.line("'<")
-    end_line = vim.fn.line("'>")
-    if start_line == 0 or end_line == 0 then return end
-  end
-  if start_line > end_line then
-    start_line, end_line = end_line, start_line end
-  local text = table.concat(
-    vim.api.nvim_buf_get_lines(0, start_line - 1, end_line, false),
-    '\n')
+  local in_visual = mode == 'v' or mode == 'V' or mode == '\022'
+  local start_position = vim.fn.getpos(in_visual and 'v' or "'<")
+  local end_position = vim.fn.getpos(in_visual and '.' or "'>")
+  if start_position[2] == 0 or end_position[2] == 0 then return end
+  local selection_type = in_visual and mode or vim.fn.visualmode()
+  local text = table.concat(vim.fn.getregion(
+    start_position, end_position,
+    { type = selection_type ~= '' and selection_type or 'v' }), '\n')
   local stripped = M.strip_metadata_from_org_text(text)
-  local buf = vim.api.nvim_create_buf(true, true)
+  local buf = require('skg.buffer').generate_new_buffer(
+    'skg://skg-without-metadata', true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false,
                              vim.split(stripped, '\n'))
   vim.bo[buf].filetype = 'org'

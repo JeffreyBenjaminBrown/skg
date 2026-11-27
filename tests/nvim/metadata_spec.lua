@@ -127,11 +127,30 @@ describe('skg.metadata commands', function ()
 
   it('view_without_metadata opens a stripped projection', function ()
     buffer_with('* (skg node (gnid 1)) root\n** (skg node (gnid 2)) child')
-    vim.fn.setpos("'<", { 0, 1, 1, 0 })
-    vim.fn.setpos("'>", { 0, 2, 1, 0 })
+    vim.cmd('normal! ggVj\027')
     metadata.view_without_metadata()
     assert.are.equal('* root\n** child', buffer_text())
     assert.are.equal('org', vim.bo.filetype)
+    assert.are.equal('skg://skg-without-metadata',
+                     vim.api.nvim_buf_get_name(0))
+  end)
+
+  it('view_without_metadata copies a selection exactly, as Emacs copies'
+     .. ' the region', function ()
+    local source = buffer_with(
+      '* (skg node (gnid 1)) root\nbody line\n** (skg node (gnid 2)) child')
+    vim.api.nvim_win_set_cursor(0, { 1, 2 })
+    vim.cmd('normal! vjjl\027')
+    metadata.view_without_metadata()
+    -- The partial first line has no stars, so its metadata stays, as
+    -- in Emacs.
+    assert.are.equal('(skg node (gnid 1)) root\nbody line\n** (', buffer_text())
+    local first = vim.api.nvim_get_current_buf()
+    vim.api.nvim_set_current_buf(source)
+    metadata.view_without_metadata()
+    assert.are.equal('skg://skg-without-metadata<2>',
+                     vim.api.nvim_buf_get_name(0))
+    vim.api.nvim_buf_delete(first, { force = true })
   end)
 
   it('set_repo replaces repo and marks the home skgrepo boundary', function ()
