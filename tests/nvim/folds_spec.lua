@@ -33,9 +33,21 @@ describe('skg.folds', function ()
           vim.api.nvim_get_current_buf(), { force = true })
   end)
 
+  ---Redraw BUF whole from TEXT, as the server's text comes back.
+  local function redraw (buf, text)
+    require('skg.redraw_whole_view').replace_buffer_with_new_content(
+      buf, text, nil)
+  end
+
+  ---BUF's text as a save sends it, its folds as atoms.
+  local function save_snapshot (buf)
+    return require('skg.save').buffer_snapshot_with_save_metadata(buf)
+  end
+
   it('round-trips fold state through the atoms', function ()
     -- Mirrors test-skg-fold-round-trip.
-    buffer_with(table.concat({
+    local buf = buffer_with('')
+    redraw(buf, table.concat({
       '* 1',
       '1 body',
       '** 11',
@@ -47,12 +59,9 @@ describe('skg.folds', function ()
       '121 body',
       '*** 122',
       '** 13' }, '\n'))
-    folds.fold_marked_headlines()
     assert.are.equal(5, count_visible_nonempty_lines())
-    folds.remove_folded_metadata()
-    folds.add_folded_metadata()
     assert.are.equal(table.concat({
-      '* 1',
+      '* (skg focused) 1',
       '1 body',
       '** 11',
       '*** (skg folded node (gnid 1)) 111',
@@ -62,33 +71,14 @@ describe('skg.folds', function ()
       '*** (skg folded node (gnid 3)) 121',
       '121 body',
       '*** (skg folded) 122',
-      '** 13' }, '\n'), buffer_text())
-  end)
-
-  it('removes folded atoms of every metadata shape', function ()
-    -- Mirrors test-whole-redraw-strips-fold-atoms.
-    buffer_with(table.concat({
-      '* (skg folded) only folded',
-      '* (skg folded other) folded first',
-      'Body text.',
-      '* (skg folded (key value)) folded last',
-      '* (skg folded (k v) other) folded middle',
-      '* (skg other) no folded' }, '\n'))
-    folds.remove_folded_metadata()
-    assert.are.equal(table.concat({
-      '* (skg) only folded',
-      '* (skg other) folded first',
-      'Body text.',
-      '* (skg (key value)) folded last',
-      '* (skg (k v) other) folded middle',
-      '* (skg other) no folded' }, '\n'), buffer_text())
+      '** 13' }, '\n'), save_snapshot(buf))
   end)
 
   it('records and restores body folds via bodyFolded', function ()
     -- No exact elisp counterpart file, but the behavior is pinned by
     -- the fold-preservation integration tests; this is the unit-level
     -- shape: hide only a body, serialize, restore.
-    buffer_with(table.concat({
+    local buf = buffer_with(table.concat({
       '* top',
       'body one',
       'body two',
@@ -96,10 +86,10 @@ describe('skg.folds', function ()
     folds.hide_entry(1)
     assert.is_true(folds.headline_body_hidden_p(1))
     assert.is_false(folds.line_invisible_p(4)) -- the child stays visible
-    folds.add_folded_metadata()
-    assert.is_true(folds.headline_has_bodyfolded_in_view_p(1))
-    assert.is_false(folds.headline_has_folded_in_view_p(4))
-    folds.remove_folded_metadata()
+    local snapshot = save_snapshot(buf)
+    assert.is_truthy(snapshot:find('* (skg focused bodyFolded) top', 1, true))
+    assert.is_falsy(snapshot:find('folded) child', 1, true))
+    redraw(buf, snapshot)
     assert.is_falsy(buffer_text():find('bodyFolded'))
     assert.is_true(folds.headline_body_hidden_p(1))
   end)
@@ -109,12 +99,11 @@ describe('skg.folds', function ()
     -- Pins the documented deviation: vim cannot close a single-line
     -- fold, so a one-line body stays visible and its bodyFolded
     -- atom degrades gracefully rather than erroring.
-    buffer_with(table.concat({
+    local buf = buffer_with(table.concat({
       '* top', 'only body line', '** child' }, '\n'))
     folds.hide_entry(1)
     assert.is_false(folds.headline_body_hidden_p(1))
-    folds.add_folded_metadata()
-    assert.is_false(folds.headline_has_bodyfolded_in_view_p(1))
+    assert.is_falsy(save_snapshot(buf):find('bodyFolded', 1, true))
   end)
 
   it('treats a folded subtree headline as visible', function ()

@@ -155,7 +155,7 @@ end
 function M.window_showing (buf)
   if vim.api.nvim_get_current_buf() == buf then
     return vim.api.nvim_get_current_win() end
-  return buffer.first_window_showing(buf)
+  return vim.fn.win_findbuf(buf)[1]
 end
 
 ---Call FN in the window 'M.window_showing' gives for BUF; or, when BUF
@@ -389,12 +389,11 @@ end
 ---Replace BUF's contents with NEW_CONTENT from the server, and clear
 ---the modified flag. BUF gets NEW_CONTENT's stripped form
 ---('redraw_delta.stripped_lines_and_atom_headlines'), in one
----replacement; the fold atoms the stripping removed become folds
----('folds.fold_headlines_by_atoms'), and the cursor goes to the
----headline that held the focus atom (else to the first line), then by
----SAVE_POINT_POSITION, in the window 'M.call_where_shown' gives, which
----for a buffer shown in no window is the next to show it. Returns the
----line the focus atom marked, or 1.
+---replacement; the fold and focus atoms the stripping removed are acted
+---on ('M.fold_and_focus_by_atom_headlines'), and the cursor then goes
+---by SAVE_POINT_POSITION, in the window 'M.call_where_shown' gives,
+---which for a buffer shown in no window is the next to show it.
+---Returns the line the focus atom marked, or 1.
 ---@param buf integer
 ---@param new_content string
 ---@param save_point_position table|nil
@@ -403,21 +402,32 @@ function M.replace_buffer_with_new_content (buf, new_content,
                                             save_point_position)
   local stripped_lines, atom_headlines =
     redraw_delta.stripped_lines_and_atom_headlines(new_content)
-  local focused_line = M.focused_headline_line(atom_headlines) or 1
   vim.api.nvim_create_augroup(M.when_shown_augroup_name(buf),
                               { clear = true })
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, stripped_lines)
   M.call_where_shown(buf, function ()
-    folds.fold_headlines_by_atoms(atom_headlines)
-    vim.api.nvim_win_set_cursor(0, { focused_line, 0 })
+    M.fold_and_focus_by_atom_headlines(atom_headlines)
     M.restore_save_point_position(save_point_position)
   end)
   vim.bo[buf].modified = false
   buffer.capture_clean_baseline(buf)
   require('skg.link_annotations').refresh(buf)
   vim.notify(M.redrawn_message)
-  return focused_line
+  return M.focused_headline_line(atom_headlines) or 1
+end
+
+---In the current window, fold what ATOM_HEADLINES
+---('redraw_delta.stripped_lines_and_atom_headlines' of the buffer's
+---text) mark ('folds.fold_headlines_by_atoms'), then put the cursor on
+---the headline that held the focus atom, else on the first line. A
+---whole redraw and the opening of a view
+---('buffer.open_org_buffer_from_text') share this.
+---@param atom_headlines table[]
+function M.fold_and_focus_by_atom_headlines (atom_headlines)
+  folds.fold_headlines_by_atoms(atom_headlines)
+  vim.api.nvim_win_set_cursor(0, {
+    M.focused_headline_line(atom_headlines) or 1, 0 })
 end
 
 ---The line of the first of ATOM_HEADLINES

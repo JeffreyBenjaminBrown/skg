@@ -7,8 +7,8 @@
 -- 'content_view_buffer_name'; qualified by skgrepo, or numbered, when
 -- taken: 'generate_contentView_buffer'), sets it up ('configure_view_buffer':
 -- heralds, link annotations, the keys, the fold model, and ':w'
--- calling skg.save's 'request_save_buffer'), acts on the fold and
--- focus atoms the server sent ('act_on_fold_and_focus_atoms') and
+-- calling skg.save's 'request_save_buffer'), strips and acts on the
+-- fold and focus atoms the server sent, as a whole redraw does, and
 -- records the clean baseline ('capture_clean_baseline'). Editing a
 -- view while another holds unsaved edits asks first
 -- ('confirm_before_dirtying_another_view'). Closing a view tells the
@@ -307,11 +307,12 @@ end
 -- ── lifecycle ──────────────────────────────────────────────────────
 
 ---Open a new buffer named after BUFFER_NAME ('generate_contentView_buffer'),
----fill it with ORG_TEXT, mark it as an skg view (view_id = VIEW_ID or
----a fresh UUID), enable heralds, arm the lifecycle autocmds, switch to
----it, act on the fold and focus atoms ORG_TEXT carries as a save's
----redraw does ('act_on_fold_and_focus_atoms'), and clear the modified
----flag. The text without those atoms becomes its baseline
+---fill it with ORG_TEXT without its fold and focus atoms
+---('redraw_delta.stripped_lines_and_atom_headlines'), mark it as an skg
+---view (view_id = VIEW_ID or a fresh UUID), enable heralds, arm the
+---lifecycle autocmds, switch to it, act on those atoms as a whole
+---redraw does ('redraw_whole_view.fold_and_focus_by_atom_headlines'),
+---and clear the modified flag. The stripped text becomes its baseline
 ---('capture_clean_baseline'). A search run again, whose view ID is
 ---the same, refills its own buffer, as Emacs's does. The port of
 ---'skg-open-org-buffer-from-text'.
@@ -326,9 +327,10 @@ function M.open_org_buffer_from_text (org_text, buffer_name, view_id)
   local buf = (same_view and vim.b[same_view].skg_view_id == view_id)
     and same_view
     or M.generate_contentView_buffer(buffer_name, skgrepo)
+  local stripped_lines, atom_headlines =
+    require('skg.redraw_delta').stripped_lines_and_atom_headlines(org_text)
   vim.bo[buf].modifiable = true
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false,
-                             vim.split(org_text, '\n'))
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, stripped_lines)
   -- A fresh view is drawn from its root homes, even in a search's
   -- buffer that an earlier search of the same terms switched to
   -- another perspective.
@@ -336,51 +338,11 @@ function M.open_org_buffer_from_text (org_text, buffer_name, view_id)
   vim.b[buf].skg_contentView_initialRoot_repo = skgrepo
   M.configure_view_buffer(buf, view_id)
   vim.api.nvim_set_current_buf(buf)
-  M.act_on_fold_and_focus_atoms(buf, nil)
+  require('skg.redraw_whole_view').fold_and_focus_by_atom_headlines(
+    atom_headlines)
   vim.bo[buf].modified = false
   M.capture_clean_baseline(buf)
   return buf
-end
-
----Act on the fold and focus atoms in BUF's text, removing them: move
----the cursor to the focused headline (the first line when none is),
----fold what the 'folded' and 'bodyFolded' atoms mark, then call
----PLACE_CURSOR, when given, with the cursor on the focused headline.
----Folds live on windows, so this runs in the first window showing BUF;
----an undisplayed buffer still loses its atoms, having no fold state to
----restore them into.
----@param buf integer
----@param place_cursor fun()|nil
-function M.act_on_fold_and_focus_atoms (buf, place_cursor)
-  local focus = require('skg.focus')
-  local folds = require('skg.folds')
-  local window = M.first_window_showing(buf)
-  local function act_on_atoms ()
-    folds.show_all()
-    -- Focus first, while everything is visible.
-    focus.goto_focused_headline()
-    focus.remove_focused_metadata()
-    local cursor = vim.api.nvim_win_get_cursor(0)
-    folds.fold_marked_headlines()
-    folds.remove_folded_metadata()
-    vim.api.nvim_win_set_cursor(0, cursor)
-    if place_cursor then place_cursor() end
-  end
-  if window then
-    vim.api.nvim_win_call(window, act_on_atoms)
-  else
-    vim.api.nvim_buf_call(buf, act_on_atoms)
-  end
-end
-
----The first window, in 'nvim_list_wins' order, showing BUF, or nil.
----A whole redraw sets the folds of this one.
----@param buf integer
----@return integer|nil
-function M.first_window_showing (buf)
-  for _, window in ipairs(vim.api.nvim_list_wins()) do
-    if vim.api.nvim_win_get_buf(window) == buf then return window end end
-  return nil
 end
 
 ---Buffer-local setup shared by every server-fed view.

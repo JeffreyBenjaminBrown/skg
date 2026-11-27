@@ -153,9 +153,9 @@ describe('a save\'s redraw of a view shown in two windows', function ()
     local buf = open_view(headlines(3))
     vim.cmd('split')
     for _, window in ipairs(vim.fn.win_findbuf(buf)) do
-      if window ~= buffer.first_window_showing(buf) then
+      if window ~= vim.fn.win_findbuf(buf)[1] then
         vim.api.nvim_set_current_win(window) end end
-    assert.are_not.equal(buffer.first_window_showing(buf),
+    assert.are_not.equal(vim.fn.win_findbuf(buf)[1],
                          vim.api.nvim_get_current_win())
     require('skg.folds').set_up_window()
     redraw_whole_view.replace_buffer_with_new_content(buf,

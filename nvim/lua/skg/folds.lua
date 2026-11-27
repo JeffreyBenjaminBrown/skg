@@ -3,12 +3,10 @@
 -- (':SkgOrgBodyToggle', '<localleader>vb') hides or shows the body of
 -- the headline at point. 'set_up_window', which skg.buffer calls on
 -- each window showing a view, gives the window the fold model below
--- ('foldexpr'). To take the buffer's text, skg.save writes the folds
--- into 'folded' / 'bodyFolded' atoms ('add_folded_metadata') and
--- strips them again ('remove_folded_metadata'); when the server's
--- text comes back, 'fold_marked_headlines' folds what they mark and
--- 'remove_folded_metadata' strips them (skg.buffer's
--- 'act_on_fold_and_focus_atoms').
+-- ('foldexpr'). skg.save writes the folds as 'folded' / 'bodyFolded'
+-- atoms into a copy of the text it sends ('transient_save_atoms');
+-- when the server's text comes back, skg.redraw_delta strips them and
+-- 'fold_headlines_by_atoms' folds what they marked.
 -- 'fold_state_of_headline_at_line' reads one headline's folds for
 -- skg.redraw_whole_view. The '<Tab>' and '<S-Tab>' fold keys are
 -- skg.keymaps's; the 'focused' atom, its sibling, is skg.focus's.
@@ -39,10 +37,8 @@
 -- server, are acted on after each rerender, and are stripped from the
 -- buffer the user edits.
 
-local compare = require('skg.sexpr.compare')
 local focus = require('skg.focus')
 local metadata = require('skg.metadata')
-local sexpr = require('skg.sexpr.parse')
 
 local M = {}
 
@@ -309,89 +305,6 @@ function M.fold_state_of_headline_at_line (lnum)
   return 'open'
 end
 
--- ── atom predicates ──────────────────────────────────────────────
-
----@param line_number integer
----@param atom string 'folded' or 'bodyFolded'
----@return boolean
-function M.headline_has_bare_atom_p (line_number, atom)
-  if not metadata.at_headline_p(line_number) then return false end
-  local sexp = metadata.metadata_sexp_at_line_or_nil(line_number)
-  return sexp ~= nil
-         and compare.subtree_p(sexp, { sexpr.symbol('skg'),
-                                       sexpr.symbol(atom) })
-end
-
----@param line_number integer
----@return boolean does the headline carry the bare 'folded' atom?
----Mirrors the stripped form's test for 'folded' (skg--stripped-line-and-atoms).
-function M.headline_has_folded_in_view_p (line_number)
-  return M.headline_has_bare_atom_p(line_number, 'folded')
-end
-
----@param line_number integer
----@return boolean does the headline carry the bare 'bodyFolded' atom?
----Mirrors the stripped form's test for 'bodyFolded' (skg--stripped-line-and-atoms).
-function M.headline_has_bodyfolded_in_view_p (line_number)
-  return M.headline_has_bare_atom_p(line_number, 'bodyFolded')
-end
-
--- ── serialize: fold state -> atoms ───────────────────────────────
-
----Annotate the headline at each fold-relevant position: each
----invisible headline gains '(skg folded)'; each visible headline
----whose body is hidden gains '(skg bodyFolded)'. Mutually exclusive:
----a hidden headline's body state is already covered by the ancestor's
----subtree fold.
-function M.add_folded_metadata ()
-  local last = vim.api.nvim_buf_line_count(0)
-  for line = 1, last do
-    if metadata.at_headline_p(line) then
-      if M.line_invisible_p(line) then
-        metadata.edit_metadata_at_line(line,
-                                       sexpr.read('(skg folded)'))
-      elseif M.headline_body_hidden_p(line) then
-        metadata.edit_metadata_at_line(line,
-                                       sexpr.read('(skg bodyFolded)'))
-      end
-    end
-  end
-end
-
--- ── restore: atoms -> fold state ─────────────────────────────────
-
----Restore the user's fold state from the atoms: unfold everything,
----hide every bodyFolded entry, then iteratively fold the parent of
----each still-visible folded-marked headline (looping because folding
----one parent hides more atoms).
-function M.fold_marked_headlines ()
-  M.show_all()
-  M.fold_bodies_of_bodyfolded_headlines()
-  local previous_found = nil
-  while true do
-    local found = nil
-    local last = vim.api.nvim_buf_line_count(0)
-    for line = 1, last do
-      if metadata.at_headline_p(line)
-         and not M.line_invisible_p(line)
-         and M.headline_has_folded_in_view_p(line) then
-        found = line
-        break end
-    end
-    if not found then return end
-    if found == previous_found then
-      -- Closing the parent did not hide this headline (it can happen
-      -- when the window lacks the skg fold model); stop rather than
-      -- spin.
-      return end
-    previous_found = found
-    local level = metadata.outline_level(found)
-    local parent = metadata.parent_headline_line(found, level)
-    if not parent then return end
-    M.close_fold_at(parent)
-  end
-end
-
 ---Restore the user's fold state in the current window from the fold
 ---atoms the server drew, which are no longer in the text.
 ---ATOM_HEADLINES lists, in buffer order, each headline that had atoms,
@@ -423,18 +336,6 @@ function M.fold_headlines_by_atoms (atom_headlines)
   for _, parent in ipairs(parent_lines) do M.close_fold_at(parent) end
 end
 
----Hide the body of every headline tagged bodyFolded. Assumes the
----buffer is fully shown.
-function M.fold_bodies_of_bodyfolded_headlines ()
-  local last = vim.api.nvim_buf_line_count(0)
-  for line = 1, last do
-    if metadata.at_headline_p(line)
-       and M.headline_has_bodyfolded_in_view_p(line) then
-      M.hide_entry(line)
-    end
-  end
-end
-
 ---Close the body fold of the headline at LNUM, if it has a body.
 ---(The stand-in for org-fold-hide-entry.)
 ---@param lnum integer
@@ -451,51 +352,6 @@ end
 ---@param lnum integer
 function M.close_fold_at (lnum)
   pcall(vim.cmd, string.format('%dfoldclose', lnum))
-end
-
--- ── strip atoms, re-applying the folds they encode ───────────────
-
----Remove all 'folded'/'bodyFolded' atoms, re-folding what they
----described: collect the fold positions, unfold all (so edits behave),
----delete the atoms, then re-hide the bodyFolded entries and re-fold
----the parents of folded headlines. (Positions are line numbers; the
----marker edits stay within their lines, so no marker objects are
----needed where elisp needed them.)
-function M.remove_folded_metadata ()
-  local parent_lines = {}
-  local parent_seen = {}
-  local bodyfolded_lines = {}
-  local last = vim.api.nvim_buf_line_count(0)
-  for line = 1, last do
-    if metadata.at_headline_p(line) then
-      if M.headline_has_folded_in_view_p(line) then
-        local level = metadata.outline_level(line)
-        local parent = metadata.parent_headline_line(line, level)
-        if parent and not parent_seen[parent] then
-          parent_seen[parent] = true
-          table.insert(parent_lines, parent) end
-      end
-      if M.headline_has_bodyfolded_in_view_p(line) then
-        table.insert(bodyfolded_lines, line) end
-    end
-  end
-  M.show_all()
-  for line = 1, last do
-    if metadata.at_headline_p(line) then
-      if M.headline_has_folded_in_view_p(line) then
-        metadata.edit_metadata_at_line(line,
-          sexpr.read('(skg (DELETE folded))')) end
-      if M.headline_has_bodyfolded_in_view_p(line) then
-        metadata.edit_metadata_at_line(line,
-          sexpr.read('(skg (DELETE bodyFolded))')) end
-    end
-  end
-  for _, line in ipairs(bodyfolded_lines) do
-    if metadata.at_headline_p(line) then M.hide_entry(line) end
-  end
-  for _, line in ipairs(parent_lines) do
-    if metadata.at_headline_p(line) then M.close_fold_at(line) end
-  end
 end
 
 return M

@@ -71,12 +71,10 @@ for line = 1, vim.api.nvim_buf_line_count(buf) do
   end
 end
 
--- Debug: manually test folds.add_folded_metadata.
-print('=== Testing folds.add_folded_metadata ===')
-folds.add_folded_metadata()
-local after_folded_metadata = T.buffer_text(buf)
+-- Debug: the text the save will send, with its fold and focus atoms.
+local after_folded_metadata = save.buffer_snapshot_with_save_metadata(buf)
 T.write_file('after-folded-metadata.log', after_folded_metadata)
-print('Buffer after folds.add_folded_metadata:\n' .. after_folded_metadata)
+print('Text the save will send:\n' .. after_folded_metadata)
 
 -- PHASE 2: save the buffer.
 print('=== PHASE 2: Saving buffer ===')
