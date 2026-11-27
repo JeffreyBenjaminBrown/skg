@@ -4,7 +4,10 @@
 -- an import's target), 'prompt_for_repo_change' ('<localleader>ss'),
 -- 'prompt_for_repo_set' ('<localleader>vl', export), and the
 -- 'completing_read_with_cycle' they share; and ':SkgViewRepoList'
--- ('view_repo_list'). Reading the config is skg.config's; switching
+-- ('view_repo_list'). Here too are the prompts every module asks
+-- with, each Emacs's twin, Esc playing C-g: 'read_string'
+-- ('read-string'), 'yes_or_no' ('yes-or-no-p') and 'y_or_n'
+-- ('y-or-n-p'). Reading the config is skg.config's; switching
 -- the skgrepo restriction is skg.repo_sets'.
 -- The Lua port of elisp/skg-picker.el
 -- ('skg--completing-read-with-cycle' and friends). The elisp built
@@ -36,13 +39,93 @@ function _G.__skg_picker_complete (arg_lead)
   return matches
 end
 
----Read a string with TAB completion over COLLECTION and
----S-left/S-right cycling through CYCLE_VALUES (replacing the whole
----prompt content, as the elisp cycler did).
+---What 'vim.fn.input' returns, in the prompts here, when the user
+---presses Esc; no typed answer can equal it.
+M.cancelled_input = '\127'
+
+---Read a string after PROMPT, as Emacs's 'read-string' does: nil when
+---the user cancels it with Esc (Emacs's C-g, which quits the command),
+---DEFAULT_VALUE (when given) for an empty answer, else the answer.
+---@param prompt string
+---@param default_value string|nil
+---@return string|nil
+function M.read_string (prompt, default_value)
+  local ok, answer = pcall(vim.fn.input, {
+    prompt = prompt, cancelreturn = M.cancelled_input })
+  if not ok or answer == M.cancelled_input then return nil end
+  if answer == '' and default_value then return default_value end
+  return answer
+end
+
+---Ask PROMPT, a question, until the answer is "yes" or "no", as
+---Emacs's 'yes-or-no-p' does: true for yes, false for no, nil when
+---the user cancels with Esc (Emacs's C-g, which quits the command).
+---@param prompt string
+---@return boolean|nil
+function M.yes_or_no (prompt)
+  local asked = prompt .. '(yes or no) '
+  while true do
+    local answer = M.read_string(asked)
+    if answer == nil then return nil end
+    answer = vim.trim(answer):lower()
+    if answer == 'yes' then return true end
+    if answer == 'no' then return false end
+    asked = 'Please answer yes or no.  ' .. prompt .. '(yes or no) '
+  end
+end
+
+---Ask PROMPT, a question, for one key, as Emacs's 'y-or-n-p' does: y,
+---Y or Space answer yes (true); n, N or Backspace no (false); Esc or
+---C-c cancels (nil, as C-g quits in Emacs); any other key asks again.
+---@param prompt string
+---@return boolean|nil
+function M.y_or_n (prompt)
+  if not prompt:match(' $') then prompt = prompt .. ' ' end
+  local asked = prompt .. '(y or n) '
+  while true do
+    vim.api.nvim_echo({ { asked, 'Question' } }, false, {})
+    local ok, key = pcall(vim.fn.getcharstr)
+    vim.api.nvim_echo({ { '' } }, false, {})
+    if not ok or key == '\27' or key == '\3' then return nil end
+    if key == 'y' or key == 'Y' or key == ' ' then return true end
+    if key == 'n' or key == 'N' or key == '\127' or key == '\8'
+       or key == vim.keycode('<BS>') then
+      return false end
+    asked = 'Please answer y or n.  ' .. prompt .. '(y or n) '
+  end
+end
+
+---The one candidate of COLLECTION that ANSWER is, or else the one it
+---begins, as Emacs's completion completes it on RET; nil when there
+---is none, or several begin with it.
+---@param answer string
+---@param collection string[]
+---@return string|nil
+function M.completed_match (answer, collection)
+  local begun = {}
+  for _, candidate in ipairs(collection) do
+    if candidate == answer then return candidate end
+    if candidate:sub(1, #answer) == answer then
+      table.insert(begun, candidate) end
+  end
+  if #begun == 1 then return begun[1] end
+  return nil
+end
+
+---Read a string with TAB completion over COLLECTION and S-left/S-right
+---cycling through OPTS.cycle_values (replacing the whole prompt
+---content), as Emacs's 'skg--completing-read-with-cycle' does over
+---'completing-read'. OPTS.initial_input fills the input at the start;
+---OPTS.default, which does not, is the answer when the input is left
+---empty. Cycling starts from the input's place among the cycle values,
+---else OPTS.initial_input's, else the first. With OPTS.require_match an
+---answer that is no candidate, nor begins exactly one, is refused with
+---"[No match]" and asked again, the answer kept in the input; an empty
+---one is taken, as Emacs takes it.
 ---@param prompt string
 ---@param collection string[]
----@param opts table|nil {initial_input, cycle_values, require_match}
----@return string|nil nil when the user aborts
+---@param opts table|nil {initial_input, default, cycle_values, require_match}
+---@return string|nil nil when the user cancels with Esc
 function M.completing_read_with_cycle (prompt, collection, opts)
   opts = opts or {}
   M.current_completion_collection = collection
@@ -70,24 +153,24 @@ function M.completing_read_with_cycle (prompt, collection, opts)
     vim.keymap.set('c', '<S-Right>', function () return cycle(1) end,
                    { expr = true })
   end
-  local ok, answer = pcall(vim.fn.input, {
-    prompt = prompt,
-    default = opts.initial_input or '',
-    completion = 'customlist,v:lua.__skg_picker_complete',
-    cancelreturn = '\127' })
+  local asked, filled = prompt, opts.initial_input or ''
+  local answer = nil
+  while true do
+    local ok, typed = pcall(vim.fn.input, {
+      prompt = asked,
+      default = filled,
+      completion = 'customlist,v:lua.__skg_picker_complete',
+      cancelreturn = M.cancelled_input })
+    if not ok or typed == M.cancelled_input then break end
+    if typed == '' and opts.default then answer = opts.default break end
+    if not opts.require_match or typed == '' then answer = typed break end
+    answer = M.completed_match(typed, collection)
+    if answer then break end
+    asked, filled = prompt .. '[No match] ', typed
+  end
   if made_cycle_maps then
     pcall(vim.keymap.del, 'c', '<S-Left>')
     pcall(vim.keymap.del, 'c', '<S-Right>')
-  end
-  if not ok or answer == '\127' then return nil end
-  if opts.require_match then
-    local found = false
-    for _, candidate in ipairs(collection) do
-      if candidate == answer then found = true break end
-    end
-    if not found then
-      vim.notify(string.format('Not a valid choice: %s', answer))
-      return nil end
   end
   return answer
 end
@@ -152,7 +235,7 @@ function M.prompt_for_repo_set (opts)
       or 'Most private repo to show (S-left/right cycle): ',
     labels, {
       require_match = true, cycle_values = labels,
-      initial_input = rung_labels[#rung_labels] })
+      default = rung_labels[#rung_labels] })
   if not label then return nil end
   for _, choice in ipairs(foreign_choices) do
     if choice.label == label then return choice end

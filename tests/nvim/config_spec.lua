@@ -117,7 +117,8 @@ describe('skg.config', function ()
                           or rungs,
                         collection)
         assert.are.same(collection, opts.cycle_values)
-        assert.are.equal('private (no restriction)', opts.initial_input)
+        assert.are.equal('private (no restriction)', opts.default)
+        assert.is_nil(opts.initial_input)
         assert.is_true(opts.require_match)
         return case.label end
       local ok, chosen = pcall(picker.prompt_for_repo_set,
