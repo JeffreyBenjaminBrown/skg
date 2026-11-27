@@ -1,5 +1,5 @@
 -- Tests for nvim/lua/skg/sexpr/parse.lua. Partially mirrors
--- tests/elisp/test-skg-sexpr-search.el (the find-sexp-end cases); the
+-- tests/elisp/test-skg-metadata.el (the find-sexp-end cases); the
 -- reader/printer tests are new, since Emacs got those for free from
 -- 'read'/'prin1'. Wire shapes come from docs/api-and-formats.org and the
 -- pinned herald-rules fixture.
