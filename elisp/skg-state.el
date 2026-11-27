@@ -100,7 +100,9 @@ Set by `skg-client-init'. Used to resolve relative paths
 returned by the server (e.g. for get-file-path responses).")
 
 (defvar skg-linkstack nil
-  "Stack of (id title) pairs for navigation history.
-Each element is a list of two strings.")
+  "The linkstack ('skg-linkstack.el'): a stack of trees, the top first.
+Each is (GNID LABEL EDGE CHILDREN), a note, how it joins the note above
+it (nil at a root), and the trees below it, trailing nils dropped, so
+that a tree of one note is (GNID LABEL) (`skg--linkstack-tree').")
 
 (provide 'skg-state)
