@@ -76,6 +76,10 @@ pub enum FolderRelation {
   Aliases,
   Hides,
   Forks, // the one forks folder, holding both sides of the relation
+  /// The forks folder and, right after it, the mirrored-content
+  /// folder, the forks folder's members then drawn write-protected
+  /// and bare ('docs/forks.org', "Mirrored content, in one folder").
+  MirroredContent,
   // These two build one write-protected folder each: their other
   // side is the node's content, or its links, shown without a folder.
   Containers,
@@ -83,10 +87,11 @@ pub enum FolderRelation {
 }
 
 impl FolderRelation {
-  pub const ALL : [FolderRelation; 5] = [
+  pub const ALL : [FolderRelation; 6] = [
     FolderRelation::Aliases,
     FolderRelation::Hides,
     FolderRelation::Forks,
+    FolderRelation::MirroredContent,
     FolderRelation::Containers,
     FolderRelation::Mentioners ];
 
@@ -97,6 +102,7 @@ impl FolderRelation {
       FolderRelation::Aliases                   => "aliases",
       FolderRelation::Hides                     => "hides",
       FolderRelation::Forks                     => "forks",
+      FolderRelation::MirroredContent           => "mirroredContent",
       FolderRelation::Containers                => "containers",
       FolderRelation::Mentioners                => "mentioners", } }
 

@@ -36,6 +36,7 @@
             { "value": "folder",
               "arguments": [ { "one_of": [ "aliases",
                                            "hides", "forks",
+                                           "mirroredContent",
                                            "containers", "mentioners" ] } ] } ] } ] },
     { "kind": "ghost", "atoms": [ "ghost" ],
       "fields": [

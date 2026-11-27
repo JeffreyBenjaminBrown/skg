@@ -786,8 +786,11 @@ itself. Its members are drawn raw (no mirror in their place),
 write-protected, claiming, with no body, no chain and no containers
 folder; a member's home skgrepo herald (⌂) names its author where that
 differs from x's. A member moved within the folder is put back in its
-place. The server draws the folder only where a buffer holds it, and
-redraws it there, empty or not; a fresh view draws none. Beside it,
+place. The server draws the folder where the view request =(folder
+mirroredContent)= on x asks for it ('docs/forks.org', "Mirrored
+content, in one folder"), adding x's forks folder or drawing it
+afresh beside it, and redraws it wherever a buffer holds it, empty or
+not; a fresh view draws none. Beside it,
 x's forks folder draws each member write-protected, carrying no
 editable-view request, and an editable-view request on x passes to
 none of them (see "editability rule"): each shows its headline and

@@ -3,14 +3,15 @@
 // The mirrored-content folder ('docs/glossary.org', "mirrored
 // content") and the folder of mirrored content its note hides, as the
 // refresh draws them where a buffer holds the folder under a note x,
-// and the forks folder beside them. No request draws the folder yet,
-// so each buffer here is written with its atom under x, then
-// refreshed through the content-view path, as a save's rerender
-// refreshes it ('refreshed'). A save of such a buffer reads nothing
-// from either folder; saved unchanged, carrying the view as its
-// baseline as a client's save does ('is_a_fixpoint_with_its_baseline'),
-// it writes nothing. What a save accepts there is
-// 'tests/mirrored_content_saves.rs''s.
+// and the forks folder beside them. Most buffers here are written with
+// its atom under x, then refreshed through the content-view path, as
+// a save's rerender refreshes it ('refreshed'); the last sub-tests ask
+// for the folder as a client does, with '(folder mirroredContent)'
+// among x's view requests, and save. A save of such a buffer reads
+// nothing from either folder; saved unchanged, carrying the view as
+// its baseline as a client's save does
+// ('is_a_fixpoint_with_its_baseline'), it writes nothing. What a save
+// accepts there is 'tests/mirrored_content_saves.rs''s.
 //
 // The fixture: skgrepos "main" (owned, most public), "private"
 // (owned), "theirs" and "other" (foreign).
@@ -29,24 +30,32 @@
 // y2 and F (from U): a is x's own, and v the user keeps in p. w, which
 // x hides and T contains, stands in the hidden subfolder.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::error::Error;
 
 use crate::view_and_save_helpers::{
   children_of, content_of, depth, is_a_fixpoint_with_its_baseline, line_containing, line_of,
-  refusal_of, skg_files, under, view_of};
-use skg::dbs::in_rust_graph::InRustGraph;
+  refusal_of, save_with_baseline, skg_files, under, view_of};
+use skg::dbs::in_rust_graph::{InRustGraph, InRustGraphHandle};
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use skg::metadata_canon::without_viewnode_ids;
 use skg::org_to_text::viewforest_to_string;
 use skg::refresh::{Truth, refresh_content_viewforest};
 use skg::reset_then_run_subtest;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
+use skg::serve::handlers::text_search::{
+  MatchGroup, MatchGroups, SearchMatch, TitleOrAlias, build_search_viewforest,
+  draw_search_buffer};
 use skg::skgrepo_sets::SkgrepoRestriction;
-use skg::test_utils::{graph_from_config, run_with_shared_test_stores};
+use skg::test_utils::{
+  empty_views_state, graph_from_config, graph_handle_from_config, run_with_shared_test_stores,
+  save_with_baseline_ignoring_streamed_messages};
 use skg::types::config::SkgConfig;
-use skg::types::misc::{SkgrepoName, TantivyIndex};
-use skg::types::views_state::{Perspective, ViewnodeIdRecord};
+use skg::types::errors::{SaveError, format_save_error_as_org};
+use skg::types::misc::{ID, SkgrepoName, TantivyIndex};
+use skg::types::tree::forest::ViewForest;
+use skg::types::views_state::{Perspective, ViewforestId, ViewnodeIdRecord};
 
 pub const FIXTURES : &str = "tests/mirrored_content_folder/fixtures";
 pub const FORKS_MEET_FIXTURES : &str = "tests/forkers_drawn_editable/fixtures";
@@ -93,6 +102,12 @@ fn all_tests
         a_misplaced_folder_is_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
         owned_mirrors_show_their_content_in_the_folder (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_request_draws_the_forks_folder_afresh_beside_the_folder (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_request_where_x_holds_no_forks_folder_adds_both (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_request_on_a_search_hit_draws_both_folders_there (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //
@@ -526,4 +541,159 @@ async fn owned_mirrors_show_their_content_in_the_folder (
   assert_eq! ( members_of (&view, MIRRORED), vec! ["X4", "k1", "Y", "Z", "f1"], "{}", view );
   assert! ( ! view . contains ("hiddenMirroredContentFolder"), "{}", view );
   is_a_fixpoint_with_its_baseline (&view, "R", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// The request on x in a view drawn as a fresh view draws it, x's
+/// forks folder showing N editable, with y under it: after the save,
+/// which writes nothing, the forks folder stands drawn afresh, N, x2,
+/// T and U write-protected and bare, and right after it the
+/// mirrored-content folder holds what they show, y, z, y2 and F, with
+/// w in its hidden subfolder; x's content stays. Saved again unchanged,
+/// the view writes nothing.
+async fn the_request_draws_the_forks_folder_afresh_beside_the_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let fresh : String = view_of (config, tantivy, "x") ?;
+  assert! ( ! line_of (&fresh, "N") . contains ("writeProtected")
+            && content_of (&fresh, "N") . iter () . any ( |line| line . contains ("(gnid y)") ),
+            "the fresh view draws N editable, showing y:\n{}", fresh );
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let response : SaveResponse = save_with_baseline (
+    &with_view_request (&fresh, "x", "(folder mirroredContent)"), &fresh, "x",
+    config, tantivy ) . await ?;
+  assert! ( response . errors . is_empty () && response . fork_confirmation . is_none (),
+            "{:?}", response . errors );
+  assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
+  let view : String = without_viewnode_ids (&response . saved_view);
+  assert_eq! ( members_of (&view, "(skg forksFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  for member in ["N", "x2", "T", "U"] {
+    assert! ( member_line (&view, "(skg forksFolder)", member) . contains ("writeProtected")
+              && under (&view, member) . is_empty (),
+              "{} is write-protected and bare:\n{}", member, view ); }
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["y", "z", "y2", "F"], "{}", view );
+  assert_eq! ( members_of (&view, HIDDEN_MIRRORED), vec! ["w"], "{}", view );
+  let folders_under_x : Vec<&str> = children_of (&view, "x") . into_iter ()
+    . filter ( |line| line . contains ("Folder)") ) . collect ();
+  let forks_at : usize = folders_under_x . iter ()
+    . position ( |line| line . contains ("(skg forksFolder)") ) . unwrap ();
+  assert! ( folders_under_x [forks_at + 1] . contains (MIRRORED),
+            "the folder stands right after the forks folder:\n{}", view );
+  assert_eq! ( content_of (&view, "x") . iter () . filter_map ( |line| gnid_of (line) )
+                 . collect::<Vec<String>> (),
+               vec! ["a"], "x's content stays:\n{}", view );
+  assert! ( ! view . contains ("viewRequests"), "the request is dropped:\n{}", view );
+  is_a_fixpoint_with_its_baseline (&response . saved_view, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// Where x holds no forks folder (here the user dismissed it, deleting
+/// its headline with everything under it, which writes nothing), the
+/// request adds it, then the folder right after it, drawn as above.
+async fn the_request_where_x_holds_no_forks_folder_adds_both (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let fresh : String = view_of (config, tantivy, "x") ?;
+  let forks_folder : String = std::iter::once ( line_containing (&fresh, "(skg forksFolder)") )
+    . chain ( lines_under (&fresh, "(skg forksFolder)") )
+    . map ( |line| format! ("{}\n", line) ) . collect ();
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let dismissed : SaveResponse = save_with_baseline (
+    &fresh . replacen (&forks_folder, "", 1), &fresh, "x", config, tantivy ) . await ?;
+  assert! ( dismissed . errors . is_empty (), "{:?}", dismissed . errors );
+  assert_eq! ( skg_files (config) ?, before, "dismissing the forks folder writes nothing" );
+  assert! ( ! dismissed . saved_view . contains ("forksFolder"),
+            "x holds no forks folder:\n{}", dismissed . saved_view );
+  let requested : SaveResponse = save_with_baseline (
+    &with_view_request (&dismissed . saved_view, "x", "(folder mirroredContent)"),
+    &dismissed . saved_view, "x", config, tantivy ) . await ?;
+  assert! ( requested . errors . is_empty (), "{:?}", requested . errors );
+  assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
+  let view : String = without_viewnode_ids (&requested . saved_view);
+  assert_eq! ( members_of (&view, "(skg forksFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["y", "z", "y2", "F"], "{}", view );
+  assert_eq! ( members_of (&view, HIDDEN_MIRRORED), vec! ["w"], "{}", view );
+  assert! ( children_of (&view, "x") [0] . contains ("(skg forksFolder)")
+            && children_of (&view, "x") [1] . contains (MIRRORED),
+            "the forks folder first, the folder right after it:\n{}", view );
+  is_a_fixpoint_with_its_baseline (&requested . saved_view, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// The search buffer for a search that finds x by its title, as the
+/// server draws it ('draw_search_buffer'): x a write-protected root,
+/// its forks folder drawn under it.
+fn search_buffer_finding_x (
+  config : &SkgConfig,
+) -> Result<String, Box<dyn Error>> {
+  let graph : InRustGraph = graph_from_config (config) ?;
+  let matches : MatchGroups =
+    [ ( ID::from ("x"),
+        MatchGroup { skgrepo : SkgrepoName::from ("main"),
+                     matches : vec! [ SearchMatch {
+                       score : 1.0, matched : TitleOrAlias::Title ("x" . to_string ()) } ] } ) ]
+    . into_iter () . collect ();
+  let (mut viewforest, hits) : (ViewForest, Vec<ID>) =
+    build_search_viewforest (std::slice::from_ref (&matches), &HashSet::new ());
+  draw_search_buffer (
+    &mut viewforest, &mut ViewnodeIdRecord::default (), &graph, config, &hits,
+    &SkgrepoRestriction::unrestricted (config), false ) }
+
+/// Save 'buf' as the search buffer it is, carrying 'baseline'.
+async fn save_search_buffer (
+  buf      : &str,
+  baseline : &str,
+  config   : &SkgConfig,
+  tantivy  : &mut TantivyIndex,
+) -> Result<SaveResponse, Box<dyn Error>> {
+  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  save_with_baseline_ignoring_streamed_messages (
+    buf, baseline, config, tantivy, &graph,
+    &Ok ( ViewforestId::SearchView ("x" . to_string ()) ),
+    &mut empty_views_state (), true, false ) . await }
+
+/// The request on a search hit, a write-protected occurrence of x,
+/// draws both folders there: its forks folder afresh (hidden in x, as
+/// the search drew the old one), N, x2, T and U write-protected and
+/// bare, and the mirrored-content folder, holding
+/// y, z, y2 and F, with w in its hidden subfolder. Nothing is written.
+/// A member deleted there is refused, naming it, and nothing is
+/// written.
+async fn the_request_on_a_search_hit_draws_both_folders_there (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let search : String = search_buffer_finding_x (config) ?;
+  assert! ( line_of (&search, "x") . contains ("writeProtected")
+            && search . contains ("forksFolder") && ! search . contains ("mirroredContentFolder"),
+            "x is a write-protected hit, with its forks folder:\n{}", search );
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let requested : SaveResponse = save_search_buffer (
+    &with_view_request (&search, "x", "(folder mirroredContent)"), &search,
+    config, tantivy ) . await ?;
+  assert! ( requested . errors . is_empty (), "{:?}", requested . errors );
+  assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
+  let view : String = without_viewnode_ids (&requested . saved_view);
+  assert! ( line_of (&view, "x") . contains ("writeProtected"), "x stays a hit:\n{}", view );
+  assert_eq! ( members_of (&view, " forksFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  for member in ["N", "x2", "T", "U"] {
+    assert! ( member_line (&view, " forksFolder)", member) . contains ("writeProtected")
+              && under (&view, member) . is_empty (),
+              "{} is write-protected and bare:\n{}", member, view ); }
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["y", "z", "y2", "F"], "{}", view );
+  assert_eq! ( members_of (&view, HIDDEN_MIRRORED), vec! ["w"], "{}", view );
+  let drawn : &str = &requested . saved_view;
+  let z_line : &str = drawn . lines ()
+    . find ( |line| line . contains ("(gnid z)") ) . unwrap ();
+  let refusal : String = match save_search_buffer (
+    &drawn . replacen ( &format! ("{}\n", z_line), "", 1 ), drawn, config, tantivy ) . await {
+    Ok (response) => {
+      assert! ( ! response . errors . is_empty (),
+                "the deletion must be refused; it saved:\n{}", response . saved_view );
+      format! ("{:?}", response . errors) },
+    Err (error) => match error . downcast_ref::<SaveError> () {
+      Some (save_error) => format_save_error_as_org (save_error),
+      None => error . to_string (), }, };
+  assert! ( refusal . contains ("'z' left the mirrored-content folder of 'x'"),
+            "a member deleted there is refused, named:\n{}", refusal );
+  assert_eq! ( skg_files (config) ?, before, "nothing is written" );
   Ok (( )) }

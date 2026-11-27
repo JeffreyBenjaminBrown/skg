@@ -1592,7 +1592,7 @@ Size: about 8 files; risk low-medium (the comparison must set aside
 exactly what writes nothing; a field forgotten would refuse too much,
 never write too much).
 
-** TODO Slice 3: the request
+** DONE Slice 3: the request
 What a user could first see change: the metadata editor would offer
 '(folder mirroredContent)'; asking for it would draw the folders.
 What:

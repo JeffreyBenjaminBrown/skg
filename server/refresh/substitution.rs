@@ -16,12 +16,12 @@ use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
 use crate::refresh::claims::vanish;
 use crate::refresh::reinstate::{after_drawing, draw_item};
-use crate::refresh::folders::{add_hidden_outside_folder, folders_of_relation};
+use crate::refresh::folders::{folders_of_relation, insert_empty_folder_before};
 use crate::refresh::visit::{children_of, warrant_of_child};
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::tree::moves::{move_after, move_to_first_child};
 use crate::types::viewnode::{
-  ViewRequest, Viewnode, ViewnodeKind, Vognode, Warrant, viewnode_of};
+  ViewRequest, Viewnode, ViewnodeKind, Vognode, Warrant};
 use crate::types::viewnode::folder::{Folder, FolderRelation};
 
 use ego_tree::{NodeId, NodeRef, Tree};
@@ -188,16 +188,11 @@ fn redraw_folders (
     . collect ();
   let mut drawn : Vec<Folder> = Vec::new ();
   for (treeid, folder) in folders {
-    let folded : bool = tree . get (treeid) . unwrap () . value () . foldAndFocus . folded;
     for kind in kinds_redrawing (&folder) {
       if drawn . iter () . any ( |done| discriminant (done) == discriminant (&kind) )
          || ( kind . is_editable () && ! has_members (&pid, &kind, walk) )
       { continue; }
-      let mut empty : Viewnode = viewnode_of ( ViewnodeKind::Folder (kind . clone ()) );
-      empty . foldAndFocus . folded = folded;
-      let new : NodeId = tree . get_mut (treeid) . unwrap () . insert_before (empty) . id ();
-      if matches! ( kind, Folder::Forks ) {
-        add_hidden_outside_folder (tree, new, &pid, walk); }
+      insert_empty_folder_before (tree, treeid, &kind, &pid, walk);
       drawn . push (kind); }
     vanish (tree, treeid, walk) ?; }
   Ok (( )) }
@@ -240,7 +235,7 @@ fn kinds_redrawing (
 ) -> Vec<Folder> {
   match folder {
     Folder::Forks                  => folders_of_relation (FolderRelation::Forks),
-    Folder::MirroredContent        => vec! [ Folder::Forks, Folder::MirroredContent ],
+    Folder::MirroredContent        => folders_of_relation (FolderRelation::MirroredContent),
     Folder::Hider | Folder::Hidden => folders_of_relation (FolderRelation::Hides),
     Folder::Container              => folders_of_relation (FolderRelation::Containers),
     Folder::Mentioner              => folders_of_relation (FolderRelation::Mentioners),

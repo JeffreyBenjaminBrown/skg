@@ -367,3 +367,155 @@ folders and two mirrored-content folders under one x. Slice 3 is to
 find out whether that predates this plan (the forks folder alone),
 whether a save of it is refused, and to mend it if the request can
 produce it, or record it as a pitfall if it cannot.
+** Slice 3
+Begun 2026-11-27T12:22Z; the whole suite green at 2026-11-27T12:40Z. Built
+on main at 90b3bdef6. The slice's headline in '1_plan.org' is flipped
+to DONE in this commit.
+*** Commits
+- One commit, "flat-fork-view plan 1 slice 3: '(folder
+  mirroredContent)' draws the forks folder afresh and the
+  mirrored-content folder right after it": the code, its tests, the
+  docs (notes and exports), this record. Its hash is in the run's
+  report.
+*** Suites
+- Narrow: the lib tests (564 of 564, the five new request tests among
+  them); the grouped_forks and grouped_saves binaries (295 of 295;
+  'mirrored_content_folder::' with three new sub-tests);
+  'metadata_fields_table' (6 of 6).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py' (port 2140): PASS.
+- 'bash/all-tests.sh' (port 2140): all passed (nextest 1466 of 1466,
+  the five new unit tests above main's 1461; Emacs unit 660 of 660;
+  Neovim unit 0 failed or errored; doctests, team tools, AI reader,
+  generated docs: pass; integration 89 of 89).
+- Failures: none.
+*** What fulfilling the request does
+'(folder mirroredContent)' on an occurrence x, at the requests rung of
+x's viewparent ('fulfill_view_requests'): where x holds a forks folder
+and no mirrored-content folder, the forks folder vanishes and an empty
+one stands in its place ('redraw_forks_folder_for_mirrored_content',
+'insert_empty_folder_before', 'server/refresh/folders.rs'); then
+'add_folders' adds the forks folder if x lacks one and the
+mirrored-content folder, which it moves right after the forks folder.
+At x's own visit the forks folder's members are drawn fresh, beside
+the new folder, so write-protected and bare (slice 1's rule), and the
+mirrored-content folder's visit, after its sibling's, lists what they
+show. The diff view drops the request and draws nothing. The request
+ranks after '(folder forks)' and before '(folder hides)'.
+*** The timing
+One-time, debug build, not a test
+('tests/results/flat-fork-view/slice3/timing.rs' and
+'gen_timing_fixture.py', not committed): x (main) contains a; 50
+foreign notes fork x, each containing 40 items of its own (2052
+nodes). A fresh view of x is 2053 lines (every mirror drawn editable,
+its 40 items under it). The save carrying the request: 0.61 to 0.64
+s, drawing 2054 lines, 2000 of them in the folder. One unchanged save
+of that view (the baseline compared whole): 0.52 to 0.55 s. For
+comparison, an unchanged save of the fresh view, which holds no
+folder: 0.60 s. So the folder costs no more than the view it
+replaces.
+*** The twice-rooted x (the duty from the notes after slice 2)
+- It predates this plan. A buffer holding one note s twice as a root,
+  each with a forks folder (the second write-protected, as a save's
+  input must have it), is refreshed into one s holding two forks
+  folders, the second after s's content: the viewnode merge at the
+  buffer root ('viewnode_merge', 'merge_into' in
+  'server/refresh/visit.rs') gives the result the merged sibling's
+  children after its own, and nothing merges folders. Run at
+  654f7ea97 (a scratch refresh test in a throwaway worktree): the same
+  two forks folders. No code it runs changed since.
+- With the forks folder alone, the redrawn buffer is a fixpoint and
+  its save passes, writing nothing: 'validate_forks_folder' checks no
+  uniqueness. With the mirrored-content folder under each root, the
+  first save passes and writes nothing, and the next save of its
+  redraw is refused, nothing written: "MirroredContentFolder must be
+  unique among its siblings." (twice). The user must delete one pair
+  by hand. (Run once through 'save_with_baseline' on the fixture;
+  'tests/results/flat-fork-view/slice3/twice_rooted_saves.rs', not
+  committed.)
+- The request cannot produce it: 'add_folders' adds only a kind the
+  occurrence lacks, and the merge (rung 2, at the buffer root's visit)
+  runs before the requests (rung 8), so two roots each asking get one
+  pair. A perspective switch that points a second root at a note that
+  is already a root does not produce it either: the re-pointed root
+  carries '(inPlaceOf ...)' and is not merged with the plain one
+  (run once, 'twice_rooted.rs', not committed). So it is left as it
+  is, and recorded as a pitfall: only a buffer that holds one note
+  twice as a root, written so by hand or pasted, reaches it. No test
+  was added.
+*** Deviations from the plan's "how"
+- Where x holds a mirrored-content folder already, the request leaves
+  the forks folder as it is, rather than drawing it afresh again: a
+  member drawn editable there was made so by the user (C-c s e), and
+  C-c i c / C-c i s will run the request again at each child or
+  sibling. Tested ('a_mirroredContent_request_beside_the_folder_leaves_the_forks_folder_alone').
+- The redraw is not 'redraw_folders' itself, which redraws every
+  folder of a re-pointed occurrence, but its one step, factored out of
+  it as 'insert_empty_folder_before' (now 'folders.rs'), plus 'vanish'.
+  No 'write_protect_what_its_folders_hold' before it: 'vanish'
+  releases every editability the old folder held, and no occurrence
+  is re-pointed here.
+- 'folder_request_rank' gives the request 4, after '(folder forks)'
+  (3), and moves the hiding folders, the flags and the rest one down;
+  'add_folders' puts a mirrored-content folder it adds right after the
+  forks folder in any case, so that a forks folder already standing
+  after other folders (a containers folder, say) keeps the new folder
+  beside it.
+- 'kinds_redrawing' reads the mirrored-content folder's kinds from
+  'folders_of_relation (FolderRelation::MirroredContent)' rather than
+  its own list.
+- The diff-view drop is an arm of 'fulfill_view_requests'; the diff
+  view has no request handling of its own.
+- The search-hit test draws a real search buffer
+  ('build_search_viewforest', 'draw_search_buffer') and saves it under
+  a 'SearchView' ID. The hit's forks folder is drawn folded there (the
+  search folds what it drew under a hit), and the redrawn one keeps
+  that fold; the new mirrored-content folder is not folded, as no
+  folder a request adds is.
+- "The request where x lacks a forks folder" is tested as a user meets
+  it: the forks folder dismissed (its headline deleted with everything
+  under it, which writes nothing), then the request.
+- Docs: besides 'docs/api-and-formats.org' ("View requests"; and
+  "Content view", whose sentence "draws neither folder unless the
+  buffer holds it" had become false) and 'docs/forks.org', the
+  glossary's "mirrored content" entry, which said the same. The docs
+  name the metadata editor (C-c v m) as the way to ask, until slice 4
+  adds C-c l u.
+*** Fixtures changed
+None. No existing test's expectation changed. The one-time timing
+fixture lives under 'tests/results/flat-fork-view/slice3/' and is not
+committed.
+*** What a user sees now
+The metadata editor (C-c v m, both clients) offers 'mirroredContent'
+among the folder requests on an occurrence ('shared/metadata-fields.json'),
+and choosing it and saving draws the two folders. Nothing else
+changes until he does.
+*** Names removed or changed
+None removed or renamed. New: 'FolderRelation::MirroredContent'
+(relname 'mirroredContent'; 'FolderRelation::ALL' is now six long);
+'redraw_forks_folder_for_mirrored_content' and
+'insert_empty_folder_before' ('server/refresh/folders.rs'). In
+'tests/refresh/requests.rs': 's_forks_e', 's_forks_e_nodes',
+'with_request_on'. In 'tests/mirrored_content_folder.rs':
+'search_buffer_finding_x', 'save_search_buffer' (private).
+*** Left unfinished
+Nothing of slice 3.
+*** For the next slices
+- Slice 4's commands write '(viewRequests (folder mirroredContent))'
+  and save, as the other C-c l commands do; the server needs nothing
+  more. The relname is 'mirroredContent'.
+- The docs say to ask through the metadata editor; slice 4 should
+  name C-c l u (and '<localleader>lu', 'forest mirroredContent ID')
+  in the paragraph of 'docs/forks.org' "Mirrored content, in one
+  folder" that begins "A fresh view draws neither folder".
+- Run again on a view that holds the folder, the request changes
+  nothing; so C-c i c C-c l u over many notes redraws only the forks
+  folders of those that lacked the folder.
+- On a search hit the forks folder stays folded after the request and
+  the mirrored-content folder is drawn open; an integration test that
+  looks for the folders' members should not assume the forks folder
+  is unfolded there.
+*** What the plan got wrong
+- "draw it afresh, as 'redraw_folders' has drawn a re-pointed root's
+  folders" whenever a forks folder stands: that would also close every
+  member the user opened beside an existing mirrored-content folder,
+  each time C-c i c reran the request (see the deviations).

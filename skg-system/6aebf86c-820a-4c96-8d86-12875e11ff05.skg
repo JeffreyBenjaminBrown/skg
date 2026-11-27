@@ -12,8 +12,20 @@ body: |2-
   in it, when your note hides some of them, stands the folder of the
   mirrored content your note hides, "b hides these, which its mirrors
   contain." Beside it the forks folder lists the mirrors bare:
-  write-protected, with their counts and no content. The server draws
-  the folder only where a buffer holds it.
+  write-protected, with their counts and no content.
+
+  A fresh view draws neither folder: you ask for it, with the view
+  request =(folder mirroredContent)= on your note, which the metadata
+  editor (=C-c v m=) offers among the folder requests. The save that
+  carries the request writes nothing; it adds your note's forks folder
+  where the note holds none, else draws it afresh, its members bare, and
+  right after it the mirrored-content folder. Once drawn, the folder
+  stays through every redraw, empty or not, until you delete its
+  headline with everything under it. Asked for again where it stands,
+  it leaves the forks folder as it is. It can be asked for on a note
+  drawn write-protected (a search hit, say), where a save refuses the
+  same changes in it; the diff view draws neither folder, and drops the
+  request.
 
   Say your note x forks N, a teammate's note containing a, which x
   contains too, and y; another teammate's T forks N and contains y, z

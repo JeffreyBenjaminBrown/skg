@@ -1900,7 +1900,8 @@ refuses every change in them but a member moved directly under the
 note (see "Save buffer"). Beside a
 =mirroredContentFolder= every member of the =forksFolder= is drawn
 write-protected, its content standing in that folder. The server
-draws neither folder unless the buffer holds it.
+draws neither folder unless the buffer holds it or asks for it with
+=(folder mirroredContent)= (see "View requests").
 
 The atom =contentInPart= marks an editable member as such of a forks
 folder, which shows its node's content only in part
@@ -1990,8 +1991,21 @@ no folder unasked but where something changed.
 - =(folder RELNAME)= — build the folders of the relation, populated from the
   graph. RELNAME is =aliases=,
   =hides= (the hider and hidden folders), =forks= (the one
-  =forksFolder=, both sides of the relation), =containers=
-  or =mentioners=.
+  =forksFolder=, both sides of the relation), =mirroredContent=
+  (the =forksFolder= and, right after it, the
+  =mirroredContentFolder=, the note's mirrored content), =containers=
+  or =mentioners=. Fulfilling =mirroredContent= where the occurrence
+  holds a =forksFolder= but no =mirroredContentFolder= draws the
+  =forksFolder= afresh: the old one vanishes and an empty one in its
+  place is filled at its own visit, its members then drawn
+  write-protected and bare, what they showed standing in the new
+  folder; where a =mirroredContentFolder= stands already, the
+  =forksFolder= stays as it is. Among folders requested at once, the
+  forks folder and the mirrored-content folder stand after the
+  containers, mentioners and aliases folders and before the hiding
+  folders. The diff view drops =mirroredContent= and draws nothing for
+  it; the =mirroredContentFolder= stays when empty, as the user asked
+  for it.
   The editable folder (=forksFolder= / =aliasFolder=)
   appears even when empty (its editable "add here" surface); an empty
   write-protected folder is pruned. =containers= and =mentioners= each

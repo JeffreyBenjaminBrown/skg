@@ -453,3 +453,165 @@ node s
     node e wp
     hiddenOutsideOfForkPartnersFolder
       node o wp folded" ); }
+
+/// s forks e and contains c, and hides o; e contains c, m and o; q
+/// contains s. So e shows m, which s neither contains nor hides, and
+/// o, which s hides.
+fn s_forks_e () -> InRustGraph {
+  graph (&s_forks_e_nodes ()) }
+
+fn s_forks_e_nodes () -> Vec<Graphnode> {
+  vec! [
+    Graphnode { forks : msv_ids (&["e"]), contains : ids (&["c"]),
+                hides : msv_ids (&["o"]), .. node ("s") },
+    Graphnode { contains : ids (&["c", "m", "o"]), .. node ("e") },
+    Graphnode { contains : ids (&["s"]), .. node ("q") },
+    node ("c"), node ("m"), node ("o"), ] }
+
+/// 'text' with 'request' among the view requests of the first
+/// occurrence of 'pid' in 'main'.
+fn with_request_on (
+  text    : &str,
+  pid     : &str,
+  request : &str,
+) -> String {
+  let at : String = format! ("(gnid {}) (skgRepos (nodeRepo main))", pid);
+  text . replacen ( &at, &format! ("{} (viewRequests {})", at, request), 1 ) }
+
+/// '(folder mirroredContent)' on s, which holds no forks folder, adds
+/// its forks folder and, right after it, the mirrored-content folder:
+/// e, beside it, write-protected and bare; in the folder m, which e
+/// shows, and, in its hidden subfolder, o, which e contains and s
+/// hides. The request is dropped.
+#[test]
+fn a_mirroredContent_request_adds_the_forks_folder_and_the_folder_after_it () {
+  let input : String = format! ( "* {} s\n",
+    occurrence_metadata ("s", "(viewRequests (folder mirroredContent))") );
+  let run : Run = run_asserting_fixpoint (&input, &s_forks_e ());
+  assert_eq! ( run . outline (), "\
+node s
+  forksFolder
+    node e wp
+  mirroredContentFolder
+    node m wp
+    hiddenMirroredContentFolder
+      node o wp folded
+  node c" );
+  assert! ( ! run . text . contains ("viewRequests"), "{}", run . text ); }
+
+/// Where s's forks folder stands, drawn as a fresh view draws it (e
+/// editable, showing m, with its folders of what the user keeps
+/// elsewhere and of what s hides in it), the request draws it afresh:
+/// e is write-protected and bare, and what it showed stands in the
+/// mirrored-content folder. The rest of the view keeps its viewnode
+/// IDs.
+#[test]
+fn a_mirroredContent_request_draws_the_forks_folder_afresh () {
+  let input : String = format! ( "* {} s\n",
+    occurrence_metadata ("s", "(viewRequests (folder forks))") );
+  let before : Run = run_asserting_fixpoint (&input, &s_forks_e ());
+  assert_eq! ( before . outline (), "\
+node s
+  forksFolder
+    node e
+      integratedElsewhereFolder
+        node c wp noClaim folded
+      hiddenInForkPartnerFolder
+        node o wp noClaim folded
+          node e wp noClaim
+      node m
+  node c" );
+  let after : Run = run_asserting_fixpoint (
+    &with_request_on (&before . text, "s", "(folder mirroredContent)"), &s_forks_e ());
+  assert_eq! ( after . outline (),
+               run_asserting_fixpoint (&input . replace ("forks", "mirroredContent"),
+                                       &s_forks_e ()) . outline () );
+  let c_line = |text : &str| -> String {
+    text . lines () . find ( |line| line . contains ("(gnid c)") && line . starts_with ("** ") )
+      . unwrap () . to_string () };
+  assert_eq! ( c_line (&after . text), c_line (&before . text), "c is drawn as it was" ); }
+
+/// Where the mirrored-content folder stands already, the request
+/// leaves the forks folder as it is: e, which the user made editable
+/// there, stays so, showing its content, and the folder lacks what e
+/// shows.
+#[test]
+fn a_mirroredContent_request_beside_the_folder_leaves_the_forks_folder_alone () {
+  let input : String = format! ( "* {} s\n",
+    occurrence_metadata ("s", "(viewRequests (folder mirroredContent))") );
+  let drawn : Run = run_asserting_fixpoint (&input, &s_forks_e ());
+  let e_editable : Run = run_asserting_fixpoint (
+    &with_request_on (&drawn . text, "e", "editableView") . replacen (" writeProtected", "", 1),
+    &s_forks_e ());
+  let again : Run = run_asserting_fixpoint (
+    &with_request_on (&e_editable . text, "s", "(folder mirroredContent)"), &s_forks_e ());
+  assert_eq! ( again . outline (), e_editable . outline () );
+  assert! ( again . outline () . starts_with ("\
+node s
+  forksFolder
+    node e
+"), "{}", again . outline () );
+  assert! ( ! again . outline () . contains ("node m wp"), "{}", again . outline () ); }
+
+/// Among the folders requested at once, the forks folder and the
+/// mirrored-content folder stand after the containers folder and
+/// before the hiding folders; and where a forks folder already stands
+/// after other folders, the new folder stands right after it, not
+/// first.
+#[test]
+fn a_mirroredContent_request_places_the_folder_after_the_forks_folder () {
+  let input : String = format! ( "* {} s\n",
+    occurrence_metadata ( "s",
+      "(viewRequests (folder hides) (folder mirroredContent) (folder containers))" ));
+  assert_eq! ( run_asserting_fixpoint (&input, &s_forks_e ()) . outline (), "\
+node s
+  containerFolder
+    node q wp noClaim
+  forksFolder
+    node e wp
+  mirroredContentFolder
+    node m wp
+    hiddenMirroredContentFolder
+      node o wp folded
+  hiddenFolder
+    node o wp noClaim
+      node e wp noClaim
+  node c" );
+  let containers_then_forks : String = formatdoc! ("
+    * {} s
+    ** (skg containerFolder)
+    ** (skg forksFolder)
+    ** {} c
+    ", occurrence_metadata ("s", "(viewRequests (folder mirroredContent))"),
+       occurrence_metadata ("c", "") );
+  assert_eq! ( run_asserting_fixpoint (&containers_then_forks, &s_forks_e ()) . outline (), "\
+node s
+  containerFolder
+    node q wp noClaim
+  forksFolder
+    node e wp
+  mirroredContentFolder
+    node m wp
+    hiddenMirroredContentFolder
+      node o wp folded
+  node c" ); }
+
+/// The diff view draws no mirrored-content folder: it drops the
+/// request, and draws for it no forks folder either.
+#[test]
+fn in_the_diff_view_a_mirroredContent_request_draws_nothing () {
+  let straddle : GraphStraddle = straddle (&s_forks_e_nodes (), &s_forks_e_nodes ());
+  let processed_store : ProcessedStore = ProcessedStore::default ();
+  let mode : RefreshMode = RefreshMode::DiffView {
+    straddle : &straddle, buffer_kind : DiffViewBufferKind::AllChanges,
+    processed_store : &processed_store };
+  let plain : Run = run_asserting_fixpoint_in (
+    &format! ( "* {} s\n", occurrence_metadata ("s", "") ),
+    &straddle . after, &unrestricted (), mode, 100 );
+  let requested : Run = run_asserting_fixpoint_in (
+    &format! ( "* {} s\n",
+               occurrence_metadata ("s", "(viewRequests (folder mirroredContent))") ),
+    &straddle . after, &unrestricted (), mode, 100 );
+  assert_eq! ( requested . outline (), plain . outline () );
+  assert! ( ! requested . text . contains ("Folder"), "{}", requested . text );
+  assert! ( ! requested . text . contains ("viewRequests"), "{}", requested . text ); }

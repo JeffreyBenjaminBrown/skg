@@ -1,5 +1,7 @@
 //! The folders the refresh adds to an occurrence: those a request
-//! names ('folders_of_relation', 'add_folders'), the forks folder's
+//! names ('folders_of_relation', 'add_folders'), a forks folder drawn
+//! afresh beside a mirrored-content folder a request adds
+//! ('redraw_forks_folder_for_mirrored_content'), the forks folder's
 //! hidden-outside folder ('add_hidden_outside_folder'), the
 //! mirrored-content folder's folder of mirrored content its note hides
 //! ('add_hidden_mirrored_content_folder'), and the lookup of a child
@@ -9,20 +11,23 @@
 
 use crate::dbs::in_rust_graph::mirrors::mirrors_of;
 use crate::refresh::ancestry::described_node;
+use crate::refresh::claims::vanish;
 use crate::refresh::goal::forks_folder::hidden_outside_of_fork_partners;
 use crate::refresh::goal::mirrored_content::hidden_mirrored_content;
 use crate::refresh::Walk;
 use crate::types::misc::ID;
-use crate::types::tree::moves::move_to_first_child;
+use crate::types::tree::moves::{move_after, move_to_first_child};
 use crate::types::viewnode::{Viewnode, ViewnodeKind, viewnode_of};
 use crate::types::viewnode::folder::{Folder, FolderRelation};
 
 use ego_tree::{NodeId, Tree};
+use std::error::Error;
 use std::mem::discriminant;
 
 /// The folders a '(folder RELNAME)' request adds: both of the
 /// relation's, or the one whose other side the node shows without a
-/// folder (its content, its links).
+/// folder (its content, its links); for '(folder mirroredContent)',
+/// the forks folder and the mirrored-content folder.
 pub(super) fn folders_of_relation (
   relation : FolderRelation,
 ) -> Vec<Folder> {
@@ -30,6 +35,8 @@ pub(super) fn folders_of_relation (
     FolderRelation::Aliases       => vec! [ Folder::Alias ],
     FolderRelation::Hides => vec! [ Folder::Hider, Folder::Hidden ],
     FolderRelation::Forks         => vec! [ Folder::Forks ],
+    FolderRelation::MirroredContent =>
+      vec! [ Folder::Forks, Folder::MirroredContent ],
     FolderRelation::Containers    => vec! [ Folder::Container ],
     FolderRelation::Mentioners    => vec! [ Folder::Mentioner ], } }
 
@@ -37,7 +44,8 @@ pub(super) fn folders_of_relation (
 /// its other children, in the order given, and to a forks folder its
 /// hidden-outside folder ('add_hidden_outside_folder'). A forks folder
 /// lists the mirrors of the occurrence's node
-/// ('Walk::pids_whose_mirrors_are_listed').
+/// ('Walk::pids_whose_mirrors_are_listed'). A mirrored-content folder
+/// it adds stands right after the forks folder.
 pub(crate) fn add_folders (
   tree    : &mut Tree<Viewnode>,
   treeid  : NodeId,
@@ -60,9 +68,58 @@ pub(crate) fn add_folders (
         walk . pids_whose_mirrors_are_listed . extend ( mirrors_of (
           walk . truth . graph, walk . truth . restriction, &forker, None ) . pids () );
         add_hidden_outside_folder (tree, folder_treeid, &forker, walk); }}}
+  let added_mirrored_content : Option<NodeId> = added . iter () . copied ()
+    . find ( |added| matches! ( tree . get (*added) . unwrap () . value () . kind,
+                                ViewnodeKind::Folder (Folder::MirroredContent) ));
   for folder_treeid in added . into_iter () . rev () {
     move_to_first_child (tree, treeid, folder_treeid)
-      . expect ("add_folders: the folder was just added"); }}
+      . expect ("add_folders: the folder was just added"); }
+  if let ( Some (mirrored_content), Some (forks_folder) ) =
+    ( added_mirrored_content, child_folder (tree, treeid, &Folder::Forks) )
+  { move_after (tree, forks_folder, mirrored_content)
+      . expect ("add_folders: both are children"); }}
+
+/// Before a '(folder mirroredContent)' request adds the
+/// mirrored-content folder under the occurrence at 'treeid', the
+/// forks folder it holds is drawn afresh: it vanishes, and an empty
+/// one stands in its place ('insert_empty_folder_before'), whose
+/// members, drawn at its own visit beside the new folder, are
+/// write-protected and bare, so that what they showed stands in the
+/// new folder instead. The save that carried the request has already
+/// saved what the old one showed. Where the occurrence holds a
+/// mirrored-content folder already, its forks folder stays as it is: a
+/// member drawn editable there was made so by the user (C-c s e).
+pub(super) fn redraw_forks_folder_for_mirrored_content (
+  tree   : &mut Tree<Viewnode>,
+  treeid : NodeId,
+  walk   : &mut Walk,
+) -> Result<(), Box<dyn Error>> {
+  if child_folder (tree, treeid, &Folder::MirroredContent) . is_some () { return Ok (( )); }
+  let Some (forks_folder) : Option<NodeId> = child_folder (tree, treeid, &Folder::Forks)
+    else { return Ok (( )); };
+  let Some (pid) : Option<ID> =
+    tree . get (treeid) . unwrap () . value () . occurrence_gnid () . cloned ()
+    else { return Ok (( )); };
+  insert_empty_folder_before (tree, forks_folder, &Folder::Forks, &pid, walk);
+  vanish (tree, forks_folder, walk) }
+
+/// Insert, right before the folder at 'old', an empty folder of the
+/// kind of 'kind', for its own visit to fill, hidden in its parent if
+/// the old one was; to a forks folder, under an occurrence of 'pid',
+/// its hidden-outside folder ('add_hidden_outside_folder').
+pub(super) fn insert_empty_folder_before (
+  tree : &mut Tree<Viewnode>,
+  old  : NodeId,
+  kind : &Folder,
+  pid  : &ID,
+  walk : &mut Walk,
+) -> NodeId {
+  let mut empty : Viewnode = viewnode_of ( ViewnodeKind::Folder (kind . clone ()) );
+  empty . foldAndFocus . folded = tree . get (old) . unwrap () . value () . foldAndFocus . folded;
+  let new : NodeId = tree . get_mut (old) . unwrap () . insert_before (empty) . id ();
+  if matches! ( kind, Folder::Forks ) {
+    add_hidden_outside_folder (tree, new, pid, walk); }
+  new }
 
 /// In the forks folder at 'forks_folder', of 'hider', the
 /// compound folder of what it hides outside its fork partners, when it
