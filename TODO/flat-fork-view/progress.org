@@ -519,3 +519,18 @@ Nothing of slice 3.
   folders" whenever a forks folder stands: that would also close every
   member the user opened beside an existing mirrored-content folder,
   each time C-c i c reran the request (see the deviations).
+** Orchestrator's notes after slice 3
+Slice 3 landed as 77fb769c1. The metadata editor (C-c v m) now offers
+'mirroredContent' among a note's folder requests, so the folder can be
+drawn by hand already; slice 4 gives it its keys. Slice 4's builder
+takes from the entry above: the commands write
+'(viewRequests (folder mirroredContent))' and save, like the other
+C-c l commands; the 'docs/forks.org' paragraph that begins "A fresh
+view draws neither folder" is to name C-c l u, '<localleader>lu' and
+'forest mirroredContent ID'; on a search hit the redrawn forks folder
+stays folded while the new folder is open.
+The twice-rooted x predates the plan and the request cannot produce
+it; it stays a recorded pitfall.
+An adversarial review of slice 2's check was launched beside slice 3
+(to be written to 'TODO/flat-fork-view/5_review_of_slice_2.org'); its
+findings, if any, are mended by a fixer of their own, not by slice 4.
