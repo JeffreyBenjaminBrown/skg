@@ -6,6 +6,7 @@
 local helpers = dofile(
   debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')
 local compare = require('skg.sexpr.compare')
+local config = require('skg.config')
 local detach_attach = require('skg.detach_attach')
 local metadata = require('skg.metadata')
 local picker = require('skg.picker')
@@ -712,6 +713,18 @@ describe('skg.metadata commands', function ()
     config.repo_names = real_repo_names
     vim.fn.input = real_input
     if not ok then error(err, 0) end
+  end)
+
+  it('the metadata editor cycle keeps a TODO keyword and tags', function ()
+    -- Mirrors test-skg-metadata-editor-cycle-keeps-a-todo-keyword-and-tags.
+    local real_owned_repos = config.owned_repos
+    config.owned_repos = function () return { 'main', 'other' } end
+    buffer_with({ '* nodeRepo', '** TODO main  :tag:' }, 2)
+    local ok, err = pcall(sexpr_cycling.cycle_right)
+    config.owned_repos = real_owned_repos
+    assert(ok, err)
+    assert.are.same({ '* nodeRepo', '** TODO other  :tag:' },
+                    vim.api.nvim_buf_get_lines(0, 0, -1, false))
   end)
 
   it('beginning_of_line toggles between title and column zero',

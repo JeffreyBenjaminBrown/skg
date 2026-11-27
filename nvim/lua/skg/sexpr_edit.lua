@@ -8,8 +8,8 @@
 -- parentheses, the herald its path produces, redrawn after each change
 -- to the buffer's text. On a headline without
 -- metadata it first asks for a skgrepo. Also asks for a skgrepo after
--- org's insert-heading actions when the new headline cannot inherit
--- one ('wrap_org_insert_heading_actions', run by skg.buffer). Which
+-- org's insert-heading-respect-content when the new headline cannot
+-- inherit one ('wrap_org_insert_heading_actions', run by skg.buffer). Which
 -- fields a kind has, and filling in and stripping their defaults, are
 -- skg.sexpr.metadata_fields'; turning a sexp into org text and back is
 -- skg.sexpr.org_bijection's. The Lua port of elisp/skg-sexpr-edit.el.
@@ -372,25 +372,49 @@ function M.after_insert_headline ()
   set_repo.set_repo()
 end
 
----Wrap nvim-orgmode's insert-heading actions,
----'org_insert_heading_respect_content' and 'org_meta_return', so that
----each runs M.after_insert_headline after it: the analog of the elisp
----advice on org-insert-heading-respect-content. The wrap is on the
----class, so it reaches every buffer. Idempotent; a no-op without
----nvim-orgmode.
+---Wrap nvim-orgmode's 'org_insert_heading_respect_content' so that it
+---runs M.after_insert_headline after it: the analog of the elisp
+---advice on org-insert-heading-respect-content, which only that
+---command, not M-RET's org-meta-return, runs. In a skg buffer, which
+---nvim-orgmode cannot read as a file, the insertion itself is
+---M.insert_heading_respect_content's. The wrap is on the class, so it
+---reaches every buffer. Idempotent; a no-op without nvim-orgmode.
 function M.wrap_org_insert_heading_actions ()
   local ok, org_mappings = pcall(require, 'orgmode.org.mappings')
   if not ok or org_mappings.skg_wraps_insert_heading then return end
   org_mappings.skg_wraps_insert_heading = true
-  for _, method in ipairs({ 'insert_heading_respect_content',
-                            'meta_return' }) do
-    local original = org_mappings[method]
-    org_mappings[method] = function (...)
-      local result = original(...)
-      M.after_insert_headline()
-      return result
-    end
+  local original = org_mappings.insert_heading_respect_content
+  org_mappings.insert_heading_respect_content = function (self, suffix)
+    local result
+    if vim.startswith(vim.api.nvim_buf_get_name(0), 'skg://')
+       and M.insert_heading_respect_content(suffix) then
+      result = true
+    else
+      result = original(self, suffix) end
+    M.after_insert_headline()
+    return result
   end
+end
+
+---Insert a headline at the level of the one at or above the cursor,
+---after that headline's subtree, SUFFIX (default none) after its
+---stars, and enter insert mode at its end, as org's
+---insert-heading-respect-content does. False, inserting nothing, when
+---no headline is at or above the cursor.
+---@param suffix string|nil
+---@return boolean
+function M.insert_heading_respect_content (suffix)
+  local line = metadata.current_line_number()
+  while line >= 1 and not metadata.at_headline_p(line) do
+    line = line - 1 end
+  if line < 1 then return false end
+  local subtree_end = (metadata.next_headline_after_subtree(line)
+                       or vim.api.nvim_buf_line_count(0) + 1) - 1
+  vim.api.nvim_buf_set_lines(0, subtree_end, subtree_end, false,
+    { string.rep('*', metadata.outline_level(line)) .. ' ' .. (suffix or '') })
+  vim.api.nvim_win_set_cursor(0, { subtree_end + 1, 0 })
+  vim.cmd('startinsert!')
+  return true
 end
 
 return M

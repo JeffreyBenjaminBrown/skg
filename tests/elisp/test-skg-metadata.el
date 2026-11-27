@@ -981,6 +981,37 @@ nodeRepo as it was, as in Neovim."
       (skg-sexp-edit-cycle-right))
     (should (equal (buffer-string) "* nodeRepo\n** other"))))
 
+(ert-deftest test-skg-metadata-editor-cycle-keeps-a-todo-keyword-and-tags ()
+  "S-left/S-right in the metadata editor read a value without the TODO
+keyword or tags typed on its headline, and keep them. The Neovim twin
+is in tests/nvim/metadata_spec.lua."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* nodeRepo\n** TODO main  :tag:")
+    (let ((org-auto-align-tags nil)
+          (skg-sexp-edit--kind nil))
+      (cl-letf (((symbol-function 'skg--owned-repos)
+                 (lambda () '("main" "other"))))
+        (skg-sexp-edit-cycle-right)))
+    (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                   "* nodeRepo\n** TODO other  :tag:"))))
+
+(ert-deftest test-skg-org-todo-keeps-the-metadata ()
+  "Org's TODO commands write the keyword after a headline's metadata,
+which the advice on org-todo keeps. The Neovim twin is
+tests/nvim/todo_cycle_spec.lua."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid a)) a title  :tag:")
+    (goto-char (point-min))
+    (let ((org-auto-align-tags nil))
+      (org-todo 'right)
+      (should (equal (buffer-string)
+                     "* (skg node (gnid a)) TODO a title  :tag:"))
+      (org-todo 'right)
+      (org-todo 'right))
+    (should (equal (buffer-string) "* (skg node (gnid a)) a title  :tag:"))))
+
 (ert-deftest test-skg-metadata-a-line-of-bare-stars-is-no-headline ()
   "A headline is stars and then a space or a tab
 \(`skg--headline-level-on-line'), as for `org-at-heading-p', in

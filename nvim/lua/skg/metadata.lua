@@ -1041,36 +1041,140 @@ function M.beginning_of_line ()
   vim.api.nvim_win_set_cursor(0, { M.current_line_number(), 0 })
 end
 
----Cycle the TODO keyword of the headline at point without corrupting
----its metadata: strip the (skg ...) metadata so the org plugin sees a
----plain headline, cycle, then re-insert the metadata after the stars
----(before the new keyword). The analog of the elisp org-todo advice.
+-- ── a headline's org parts: TODO keyword, priority, tags ───────────
+
+---nvim-orgmode's TODO keywords (an OrgTodoKeywords), or nil without
+---nvim-orgmode, when 'TODO' and 'DONE' stand for them.
+---@return table|nil
+function M.org_todo_keywords ()
+  local ok, keywords = pcall(function ()
+    return require('orgmode.config'):get_todo_keywords() end)
+  return ok and keywords or nil
+end
+
+---The TODO keywords' names, in order.
+---@return string[]
+function M.todo_keyword_names ()
+  local keywords = M.org_todo_keywords()
+  return keywords and keywords:all_values() or { 'TODO', 'DONE' }
+end
+
+---TEXT, a headline's text after its stars and metadata, in the parts
+---org gives it: { todo, priority, comment, title, tags }, where each
+---part but the title is what precedes or follows it, spacing
+---included, or ''. A TODO keyword is one of M.todo_keyword_names
+---followed by a space or the end; a priority '[#X] '; 'COMMENT '; tags
+---':a:b:' at the end after whitespace. The title is what org's
+---'org-get-heading' with all four arguments returns, untrimmed.
+---@param text string
+---@return table
+function M.org_heading_parts (text)
+  local parts = { todo = '', priority = '', comment = '', tags = '' }
+  local rest = text
+  for _, keyword in ipairs(M.todo_keyword_names()) do
+    if rest == keyword or vim.startswith(rest, keyword .. ' ') then
+      parts.todo = rest:match('^' .. vim.pesc(keyword) .. ' *')
+      rest = rest:sub(#parts.todo + 1)
+      break end
+  end
+  parts.priority = rest:match('^%[#%w%] *') or ''
+  rest = rest:sub(#parts.priority + 1)
+  parts.comment = rest:match('^COMMENT +') or (rest == 'COMMENT' and rest) or ''
+  rest = rest:sub(#parts.comment + 1)
+  local before_tags, tags = rest:match('^(.-)(%s+:[%w_@#%%:]+:%s*)$')
+  if before_tags and before_tags ~= '' then
+    parts.tags, rest = tags, before_tags end
+  parts.title = rest
+  return parts
+end
+
+---Cycle the TODO keyword of the headline at or above the cursor
+---(org's closest headline) by DIRECTION, 1 or -1, as org's TODO
+---commands do, keeping its metadata: the keyword goes after the
+---metadata, before the title. Through nvim-orgmode's keyword sequence
+---and its fast-access prompt where configured, else none, TODO, DONE.
+---The analog of the elisp org-todo advice, which, unlike this, writes
+---the keyword before the metadata when point is on a body line.
 ---@param direction integer 1 or -1
 function M.todo_cycle (direction)
-  if not M.at_headline_p() then return end
   local line_number = M.current_line_number()
-  local split = M.split_as_stars_metadata_title(
-    M.line_text(line_number))
-  local has_metadata = split and split.metadata ~= ''
-  if has_metadata then
-    M.replace_line(line_number, split.stars .. split.title)
-  end
-  local ok, err = pcall(function ()
-    local orgmode = require('orgmode')
-    orgmode.action(direction >= 0 and 'org_mappings.todo_next_state'
-                   or 'org_mappings.todo_prev_state')
-  end)
-  if has_metadata then
-    local new_line = M.line_text(line_number)
-    local stars, rest = new_line:match('^(%*+%s+)(.*)$')
-    if stars then
-      M.replace_line(line_number,
-        stars .. split.metadata .. ' ' .. rest)
+  while line_number >= 1 and not M.at_headline_p(line_number) do
+    line_number = line_number - 1 end
+  if line_number < 1 then return end
+  local split = M.split_as_stars_metadata_title(M.line_text(line_number))
+  local parts = M.org_heading_parts(split.title)
+  local current = vim.trim(parts.todo)
+  local new_keyword = M.next_todo_keyword(current, direction)
+  if new_keyword == nil or new_keyword == current then return end
+  local prefix = split.metadata ~= '' and (split.metadata .. ' ') or ''
+  M.replace_line(line_number, split.stars .. prefix
+    .. (new_keyword ~= '' and (new_keyword .. ' ') or '')
+    .. parts.priority .. parts.comment .. parts.title .. parts.tags)
+end
+
+---The TODO keyword after CURRENT ('' for none) going DIRECTION, as
+---nvim-orgmode cycles them, or nil when its fast-access prompt was
+---left; without nvim-orgmode, through none, TODO, DONE.
+---@param current string
+---@param direction integer
+---@return string|nil
+function M.next_todo_keyword (current, direction)
+  local keywords = M.org_todo_keywords()
+  if not keywords then
+    local cycle = { '', 'TODO', 'DONE' }
+    for index, keyword in ipairs(cycle) do
+      if keyword == current then
+        return cycle[(index - 1 + direction) % #cycle + 1] end
+    end
+    return 'TODO' end
+  local TodoState = require('orgmode.objects.todo_state')
+  local todo_state = TodoState:new({ current_state = current,
+                                     todos = keywords })
+  local next_state
+  if todo_state:has_fast_access() then
+    next_state = todo_state:open_fast_access()
+  elseif direction >= 0 then
+    next_state = todo_state:get_next()
+  else
+    next_state = todo_state:get_prev() end
+  return next_state and next_state.value or nil
+end
+
+---Wrap nvim-orgmode's TODO commands ('org_todo', 'org_todo_prev', and
+---whatever else runs 'todo_next_state' or 'todo_prev_state'), so that
+---on a headline of a skg buffer, or on any headline carrying skg
+---metadata, they run M.todo_cycle, which keeps the metadata: the
+---analog of the elisp advice on org-todo, which covers every way into
+---it. nvim-orgmode's own commands corrupt the metadata, and in a view,
+---which is no file, find no headline at all. The wrap is on the
+---class, so it reaches every buffer. Idempotent; a no-op without
+---nvim-orgmode.
+function M.wrap_org_todo_actions ()
+  local ok, org_mappings = pcall(require, 'orgmode.org.mappings')
+  if not ok or org_mappings.skg_wraps_todo then return end
+  org_mappings.skg_wraps_todo = true
+  for method, direction in pairs({ todo_next_state = 1,
+                                   todo_prev_state = -1 }) do
+    local original = org_mappings[method]
+    org_mappings[method] = function (...)
+      if not M.skg_todo_cycle_applies_p() then return original(...) end
+      M.todo_cycle(direction)
     end
   end
-  if not ok then
-    vim.notify('skg: TODO cycling unavailable: ' .. tostring(err))
-  end
+end
+
+---Does M.todo_cycle stand in for org's TODO commands here: in a skg
+---buffer (named 'skg://...'), or at a headline carrying skg metadata?
+---@return boolean
+function M.skg_todo_cycle_applies_p ()
+  if vim.startswith(vim.api.nvim_buf_get_name(0), 'skg://') then
+    return true end
+  local line_number = M.current_line_number()
+  while line_number >= 1 and not M.at_headline_p(line_number) do
+    line_number = line_number - 1 end
+  return line_number >= 1
+         and M.split_as_stars_metadata_title(M.line_text(line_number))
+               .metadata ~= ''
 end
 
 return M

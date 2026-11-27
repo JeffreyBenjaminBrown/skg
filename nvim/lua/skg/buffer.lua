@@ -400,6 +400,8 @@ function M.configure_view_buffer (buf, view_id)
   heralds.enable(buf)
   -- Ask for a skgrepo after org's insert-heading actions.
   require('skg.sexpr_edit').wrap_org_insert_heading_actions()
+  -- Keep the metadata through org's TODO commands.
+  require('skg.metadata').wrap_org_todo_actions()
   require('skg.link_annotations').enable(buf)
   require('skg.keymaps').attach_content_view(buf)
   do -- The skg fold model, on every window that shows this buffer.

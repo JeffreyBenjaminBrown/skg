@@ -1,15 +1,15 @@
 -- Mirrors tests/elisp/test-skg-insert-heading-repo-prompt.el: after
--- nvim-orgmode's insert-heading actions ('org_insert_heading_respect_content'
--- and 'org_meta_return'), a new headline in a content view that cannot
--- inherit a skgrepo gets minimal metadata with an owned skgrepo,
--- prompted for unless only one is owned, and no edit buffer opens.
+-- nvim-orgmode's 'org_insert_heading_respect_content', a new headline
+-- in a content view that cannot inherit a skgrepo gets minimal
+-- metadata with an owned skgrepo, prompted for unless only one is
+-- owned, and no edit buffer opens. 'org_meta_return', as Emacs's
+-- org-meta-return, asks nothing.
 
 local config = require('skg.config')
 local sexpr_edit = require('skg.sexpr_edit')
 local picker = require('skg.picker')
 
-local actions = { 'org_mappings.insert_heading_respect_content',
-                  'org_mappings.meta_return' }
+local actions = { 'org_mappings.insert_heading_respect_content' }
 
 do -- nvim-orgmode and its parser, baked in beside plenary. The child
    -- nvim the harness starts has plenary on its runtimepath but not
@@ -24,13 +24,16 @@ do -- nvim-orgmode and its parser, baked in beside plenary. The child
   require('orgmode').setup({})
 end
 
+local views_made = 0
+
 ---A content view holding TEXT, the cursor on the line matching
----CURSOR_PATTERN (default: the first). nvim-orgmode finds headlines
----only in a buffer named like an org file.
+---CURSOR_PATTERN (default: the first), named as a view is, which
+---nvim-orgmode cannot read as a file.
 local function content_view_with (text, cursor_pattern)
   local buf = vim.api.nvim_create_buf(true, false)
   vim.api.nvim_set_current_buf(buf)
-  vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. '.org')
+  views_made = views_made + 1
+  vim.api.nvim_buf_set_name(buf, 'skg://view ' .. views_made)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, '\n'))
   vim.bo[buf].buftype = 'acwrite'
   vim.bo[buf].filetype = 'org'
@@ -126,6 +129,33 @@ describe('the skgrepo prompt after inserting a headline', function ()
       content_view_with('* placeholder')
     end)
   end
+
+  it('inserts the new headline after the subtree, at its level', function ()
+    -- nvim-orgmode alone, finding no file, put stars before the line.
+    content_view_with(table.concat({
+      '* (skg node (gnid x) (skgRepos (nodeRepo public))) x',
+      '** (skg node (gnid y) (skgRepos (nodeRepo public))) y',
+      'body of y',
+      '*** (skg node (gnid z) (skgRepos (nodeRepo public))) z',
+      '** (skg node (gnid w) (skgRepos (nodeRepo public))) w' }, '\n'), '^body')
+    assert.is_false(run_action(actions[1], { 'public', 'private' }))
+    assert.are.same({
+      '* (skg node (gnid x) (skgRepos (nodeRepo public))) x',
+      '** (skg node (gnid y) (skgRepos (nodeRepo public))) y',
+      'body of y',
+      '*** (skg node (gnid z) (skgRepos (nodeRepo public))) z',
+      '** ',
+      '** (skg node (gnid w) (skgRepos (nodeRepo public))) w' },
+      vim.api.nvim_buf_get_lines(0, 0, -1, false))
+    assert.are.equal(5, vim.api.nvim_win_get_cursor(0)[1])
+  end)
+
+  it('asks nothing after org_meta_return, as Emacs asks nothing after M-RET',
+     function ()
+    content_view_with('* (skg node (gnid x) (skgRepos (nodeRepo public))) x')
+    assert.is_false(run_action('org_mappings.meta_return', { 'public', 'private' }))
+    assert.is_true(has_line('* '))
+  end)
 
   it('leaves a buffer that is no content view alone', function ()
     content_view_with('* (skg node (gnid x) (skgRepos (nodeRepo public))) x')

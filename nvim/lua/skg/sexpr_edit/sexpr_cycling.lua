@@ -109,20 +109,31 @@ end
 ---arguments prompts for each; a blank answer leaves the value without
 ---arguments, and a blank 'Repo:' changes nothing, as in Emacs.
 ---FIELD_VALUE is found among the values whole, or by its first word
----when it carries arguments ('merge ID').
+---when it carries arguments ('merge ID'). A TODO keyword, a priority
+---or tags typed on the value's headline, or on its field's, are no
+---part of either, and the new value keeps them, as Emacs's
+---'org-get-heading' and 'org-edit-headline' do.
 ---@param direction integer
 function M.cycle (direction)
   if not metadata.at_headline_p() then error('Not on a headline') end
   local line = metadata.current_line_number()
   local split = metadata.split_as_stars_metadata_title(
     metadata.line_text(line))
-  local field_value = vim.trim(split.title ~= '' and split.title
-                               or split.metadata)
+  local parts = metadata.org_heading_parts(
+    split.title ~= '' and split.title or split.metadata)
+  local field_value = vim.trim(parts.title)
   local level = metadata.outline_level(line)
   local parent_line = metadata.parent_headline_line(line, level)
   if not parent_line then error('Cannot determine parent field') end
-  local parent = vim.trim(metadata.split_as_stars_metadata_title(
-    metadata.line_text(parent_line)).title)
+  local parent = vim.trim(metadata.org_heading_parts(
+    metadata.split_as_stars_metadata_title(
+      metadata.line_text(parent_line)).title).title)
+  ---Replace the value's text with TEXT, keeping a TODO keyword, a
+  ---priority and tags typed around it, as org's 'org-edit-headline'.
+  local function edit_value (text)
+    metadata.replace_line(line, string.rep('*', level) .. ' ' .. parts.todo
+      .. parts.priority .. parts.comment .. text .. parts.tags)
+  end
   local values = M.cycle_values_for_field(parent)
   if values then
     local index = nil
@@ -137,8 +148,7 @@ function M.cycle (direction)
     end
     local new_value =
       values[((index or 1) - 1 + direction) % #values + 1]
-    metadata.replace_line(line,
-      string.rep('*', level) .. ' ' .. new_value)
+    edit_value(new_value)
     local arguments = fields.value_arguments(
       M.edit_buffer_kind(), parent, new_value)
     if arguments then
@@ -148,15 +158,11 @@ function M.cycle (direction)
         if not answer or vim.trim(answer) == '' then return end
         table.insert(texts, vim.trim(answer))
       end
-      metadata.replace_line(line,
-        string.rep('*', level) .. ' ' .. table.concat(texts, ' '))
+      edit_value(table.concat(texts, ' '))
     end
   elseif parent == 'nodeRepo' then
     local answer = vim.trim(vim.fn.input('Repo: ', field_value))
-    if answer ~= '' then
-      metadata.replace_line(line,
-        string.rep('*', level) .. ' ' .. answer)
-    end
+    if answer ~= '' then edit_value(answer) end
   else
     error(string.format("Field '%s' is not cycleable", parent))
   end
