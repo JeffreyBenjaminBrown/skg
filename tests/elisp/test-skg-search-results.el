@@ -75,4 +75,71 @@ not survive into it, in the mode line or in saves."
           (set-buffer-modified-p nil))
         (kill-buffer buffer-name)))))
 
+(defun test-skg-search--sent-by (search answers)
+  "The request line the function SEARCH sends when called with no
+arguments, its prompts answered in order by ANSWERS."
+  (let ((skg-response-handler-map nil)
+        (skg-lp--pending-count 0)
+        (sent nil))
+    (cl-letf (((symbol-function 'skg-tcp-connect-to-rust)
+               (lambda () 'fake-process))
+              ((symbol-function 'process-send-string)
+               (lambda (_process string) (push string sent)))
+              ((symbol-function 'read-string)
+               (lambda (&rest _) (pop answers)))
+              ((symbol-function 'read-from-minibuffer)
+               (lambda (&rest _) (pop answers))))
+      (funcall search))
+    (should (= 1 (length sent)))
+    (car sent)))
+
+(ert-deftest test-skg-search-sends-the-default-options ()
+  "The default search is regex with Tantivy syntax, no body, and no
+threshold, so the server's default one."
+  (should (equal
+           (concat "((request . \"text search\") (terms . \"dog\")"
+                   " (regex . \"true\") (body . \"false\")"
+                   " (operators . \"true\"))\n")
+           (test-skg-search--sent-by
+            (lambda () (skg-search "dog")) '()))))
+
+(ert-deftest test-skg-search-interactive-option-n-asks-for-the-threshold ()
+  "Option n asks for the threshold until the answer is a whole number,
+0 or more, and sends its digits; without n no threshold is sent."
+  (should (equal
+           (concat "((request . \"text search\") (terms . \"dog\")"
+                   " (regex . \"true\") (body . \"false\")"
+                   " (operators . \"true\")"
+                   " (title-length-threshold . \"12\"))\n")
+           (test-skg-search--sent-by
+            (lambda () (call-interactively 'skg-search-interactive))
+            '("dog" "rtn" "twelve" "-1" "2.5" "" " 12 "))))
+  (should (equal
+           (concat "((request . \"text search\") (terms . \"dog\")"
+                   " (regex . \"false\") (body . \"true\")"
+                   " (operators . \"false\"))\n")
+           (test-skg-search--sent-by
+            (lambda () (call-interactively 'skg-search-interactive))
+            '("dog" "b")))))
+
+(ert-deftest test-skg-search-results-show-their-notices ()
+  "The notices of what the search left out are shown in the echo area."
+  (let ((buffer-name (skg-search-buffer-name "notice-test"))
+        (shown nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'message)
+                   (lambda (format-string &rest arguments)
+                     (setq shown (apply #'format format-string arguments)))))
+          (skg--display-search-results
+           (concat "((response-type search-results)"
+                   " (content \"* (skg node (gnid a)) a hit\")"
+                   " (warnings ()) (notices (\"Left out 2 hits.\")))")
+           "notice-test")
+          (should (equal "Left out 2 hits." shown)))
+      (when (get-buffer buffer-name)
+        (with-current-buffer buffer-name
+          (remove-hook 'kill-buffer-hook #'skg-send-close-view t)
+          (set-buffer-modified-p nil))
+        (kill-buffer buffer-name)))))
+
 (provide 'test-skg-search-results)
