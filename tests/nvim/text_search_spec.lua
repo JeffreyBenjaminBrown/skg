@@ -42,13 +42,67 @@ describe('skg.text_search', function ()
       .. ' (operators . "true"))', seen)
   end)
 
+  -- The request line SEARCH sends, its prompts answered in order by
+  -- ANSWERS; nil when it sends none.
+  local function sent_by (search_function, answers)
+    local seen = nil
+    server = helpers.connect_to_fake_server(function (line)
+      if line:find('text search', 1, true) then seen = line end
+    end)
+    local original_input = vim.fn.input
+    vim.fn.input = function () return table.remove(answers, 1) end
+    local ok, err = pcall(search_function)
+    vim.fn.input = original_input
+    assert(ok, err)
+    vim.wait(500, function () return seen ~= nil end, 10)
+    return seen
+  end
+
+  it('the default search sends regex and Tantivy syntax, no threshold',
+     function ()
+    assert.are.equal(
+      '((request . "text search") (terms . "dog")'
+      .. ' (regex . "true") (body . "false")'
+      .. ' (operators . "true"))',
+      sent_by(function () search.search('dog') end, {}))
+  end)
+
+  it("option n asks for the threshold until it is a whole number",
+     function ()
+    assert.are.equal(
+      '((request . "text search") (terms . "dog")'
+      .. ' (regex . "true") (body . "false")'
+      .. ' (operators . "true") (title-length-threshold . "12"))',
+      sent_by(function () search.search_interactive() end,
+              { 'dog', 'rtn', 'twelve', '-1', '2.5', ' 12 ' }))
+  end)
+
+  it('option n answered by Esc abandons the search', function ()
+    assert.is_nil(sent_by(function () search.search_interactive() end,
+                          { 'dog', 'n', '' }))
+  end)
+
+  it('shows the notices of what the search left out', function ()
+    local shown = nil
+    local original_notify = vim.notify
+    vim.notify = function (text) shown = text end
+    search.display_search_results(
+      (require('skg.sexpr.parse').read(
+        '((response-type search-results)'
+        .. ' (content "* (skg node (gnid a)) a hit")'
+        .. ' (warnings ()) (notices ("Left out 2 hits.")))')),
+      'notice-test')
+    vim.notify = original_notify
+    assert.are.equal('Left out 2 hits.', shown)
+  end)
+
   it('serializes the explicit overPrivateText telescope search choice', function ()
     local seen = nil
     server = helpers.connect_to_fake_server(function (line)
       if line:find('text search', 1, true) then seen = line end
     end)
     search.request_text_search(
-      'dog cat', false, false, false, 'exclude')
+      'dog cat', false, false, false, nil, 'exclude')
     vim.wait(2000, function () return seen ~= nil end, 10)
     assert.is_truthy(seen:find(
       '(overPrivateText-telescopes . "exclude")', 1, true))
