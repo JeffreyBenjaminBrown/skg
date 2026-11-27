@@ -185,14 +185,14 @@ function M.completing_read_with_cycle (prompt, collection, opts)
 end
 
 ---Choose an owned skgrepo, cycling with S-arrows; no prompt when only
----one skgrepo is owned. Nil when none are configured or user aborts.
+---one skgrepo is owned. Nil when the user aborts. Refuses when none is
+---owned, as Emacs's does.
 ---@param prompt string|nil defaults to 'Repo: '
 ---@return string|nil
 function M.prompt_for_owned_repo (prompt)
   local owned = config.owned_repos()
   if not owned or #owned == 0 then
-    vim.notify('No owned skg repos found')
-    return nil end
+    error('No owned skg repos found', 0) end
   if #owned == 1 then return owned[1] end
   return M.completing_read_with_cycle(prompt or 'Repo: ', owned, {
     require_match = true, cycle_values = owned })
@@ -238,8 +238,7 @@ function M.prompt_for_repo_set (opts)
   opts = opts or {}
   local names = config.repo_set_names()
   if not names or #names == 0 then
-    vim.notify('No owned skg repos found')
-    return nil end
+    error('No owned skg repos found', 0) end
   local rung_labels = vim.tbl_map(config.skgrepo_restriction_label, names)
   local foreign_choices =
     (opts.offer_foreign_repos and #(config.foreign_repos() or {}) > 0)

@@ -369,7 +369,7 @@ function M.after_insert_headline ()
   local line = metadata.current_line_number()
   if not metadata.line_text(line):match('^%*+%s*$') then return end
   if M.headline_can_inherit_skgrepo_p(line) then return end
-  set_repo.set_repo()
+  require('skg.keymaps').call_showing_refusal(set_repo.set_repo)
 end
 
 ---Wrap nvim-orgmode's 'org_insert_heading_respect_content' so that it

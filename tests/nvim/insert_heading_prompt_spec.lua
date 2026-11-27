@@ -157,6 +157,27 @@ describe('the skgrepo prompt after inserting a headline', function ()
     assert.is_true(has_line('* '))
   end)
 
+  it('refuses to fill in minimal metadata without an owned skgrepo,'
+     .. ' asking nothing', function ()
+    -- Mirrors test-owned-repo-prompt-without-owned-repos-refuses.
+    content_view_with('* x')
+    local file = vim.fn.tempname() .. '.toml'
+    vim.fn.writefile({ '[[repos]]', 'name = "foreign"', 'path = "theirs"',
+                       'foreign = true' }, file)
+    local real_path = config.config_file_path
+    local real_input = vim.fn.input
+    config.config_file_path = file
+    vim.fn.input = function () error('asked for a skgrepo') end
+    local ok, result = pcall(
+      require('skg.set_repo').populate_minimal_node_metadata)
+    config.config_file_path = real_path
+    vim.fn.input = real_input
+    os.remove(file)
+    assert.is_false(ok)
+    assert.are.equal('No owned skg repos found', result)
+    assert.are.same({ '* x' }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+  end)
+
   it('leaves a buffer that is no content view alone', function ()
     content_view_with('* (skg node (gnid x) (skgRepos (nodeRepo public))) x')
     vim.b.skg_content_view = nil
