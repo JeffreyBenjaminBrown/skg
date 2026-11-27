@@ -234,10 +234,25 @@ end
 ---@param text string
 ---@return string[]
 function M.stripped_lines (text)
+  return (M.stripped_lines_and_atom_headlines(text))
+end
+
+---The lines of the stripped form of TEXT ('stripped_lines'), and what
+---its stripping removed: each headline line that lost atoms, in text
+---order, as { line, atoms }, LINE its 1-based index and ATOMS the atoms
+---it lost, in the order they stood. The twin of
+---skg--stripped-text-and-atom-headlines.
+---@param text string
+---@return string[], table[]
+function M.stripped_lines_and_atom_headlines (text)
   local lines = vim.split(text, '\n', { plain = true })
+  local atom_headlines = {}
   for index, line in ipairs(lines) do
-    lines[index] = M.stripped_line(line) end
-  return lines
+    local stripped, atoms = M.stripped_line_and_atoms(line)
+    lines[index] = stripped
+    if #atoms > 0 then
+      table.insert(atom_headlines, { line = index, atoms = atoms }) end end
+  return lines, atom_headlines
 end
 
 ---The stripped form of LINE: a headline line without the fold and focus
@@ -246,11 +261,19 @@ end
 ---@param line string
 ---@return string
 function M.stripped_line (line)
+  return (M.stripped_line_and_atoms(line))
+end
+
+---The stripped form of LINE ('stripped_line'), and the atoms its
+---stripping removed, in the order they stood.
+---@param line string
+---@return string, string[]
+function M.stripped_line_and_atoms (line)
   if not (line:find('focused', 1, true) -- most lines hold none
           or line:find('olded', 1, true)) then
-    return line end
+    return line, {} end
   local form_start = line:match('^%*+ ()%(skg[ )]')
-  if not form_start then return line end
+  if not form_start then return line, {} end
   return M.without_fold_and_focus_atoms(line, form_start)
 end
 
@@ -260,13 +283,15 @@ local QUOTE, OPEN, CLOSE, SPACE = 34, 40, 41, 32
 ---depth 1 of the form starting at the 1-based FORM_START. Depth counts
 ---the parentheses outside string literals. The text after the form is
 ---kept as it is. ATOMS, when given, is the set of atoms to remove
----instead (default 'M.fold_and_focus_atoms').
+---instead (default 'M.fold_and_focus_atoms'). Also returns the atoms
+---removed, in the order they stood.
 ---@param line string
 ---@param form_start integer
 ---@param atoms table<string, boolean>|nil
----@return string
+---@return string, string[]
 function M.without_fold_and_focus_atoms (line, form_start, atoms)
   atoms = atoms or M.fold_and_focus_atoms
+  local removed_atoms = {}
   local kept_pieces = {}
   local copied_from = 1
   local depth = 0
@@ -284,7 +309,9 @@ function M.without_fold_and_focus_atoms (line, form_start, atoms)
       position = position + 1
     elseif byte == SPACE and depth == 1 then
       local atom_end = M.end_of_bare_atom(line, position + 1)
-      if atoms[line:sub(position + 1, atom_end - 1)] then
+      local atom = line:sub(position + 1, atom_end - 1)
+      if atoms[atom] then
+        table.insert(removed_atoms, atom)
         table.insert(kept_pieces, line:sub(copied_from, position - 1))
         copied_from = atom_end
         position = atom_end
@@ -294,7 +321,7 @@ function M.without_fold_and_focus_atoms (line, form_start, atoms)
       position = position + 1 end
   end
   table.insert(kept_pieces, line:sub(copied_from))
-  return table.concat(kept_pieces)
+  return table.concat(kept_pieces), removed_atoms
 end
 
 ---The position just past the string literal of LINE whose opening

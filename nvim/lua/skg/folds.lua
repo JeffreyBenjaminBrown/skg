@@ -306,6 +306,37 @@ function M.fold_marked_headlines ()
   end
 end
 
+---Restore the user's fold state in the current window from the fold
+---atoms the server drew, which are no longer in the text.
+---ATOM_HEADLINES lists, in buffer order, each headline that had atoms,
+---as { line, atoms } ('redraw_delta.stripped_lines_and_atom_headlines').
+---A 'folded' headline is hidden inside a folded ancestor: its parent's
+---subtree is folded. A 'bodyFolded' one is visible, its body hidden:
+---its body is folded. Unfolds everything, hides the bodies, the last in
+---the buffer first, and then the parents' subtrees, each parent once,
+---the last in the buffer first: vim does not close a fold inside one
+---already closed, and a headline's descendants follow it. A top-level
+---'folded' headline has no parent to fold, and stays visible. Mirrors
+---skg-fold-headlines-by-atoms.
+---@param atom_headlines table[]
+function M.fold_headlines_by_atoms (atom_headlines)
+  M.show_all()
+  local parent_lines = {}
+  local parent_seen = {}
+  for _, headline in ipairs(atom_headlines) do
+    if vim.tbl_contains(headline.atoms, 'folded') then
+      local parent = metadata.parent_headline_line(
+        headline.line, metadata.outline_level(headline.line))
+      if parent and not parent_seen[parent] then
+        parent_seen[parent] = true
+        table.insert(parent_lines, parent) end end end
+  table.sort(parent_lines, function (a, b) return a > b end)
+  for index = #atom_headlines, 1, -1 do
+    if vim.tbl_contains(atom_headlines[index].atoms, 'bodyFolded') then
+      M.hide_entry(atom_headlines[index].line) end end
+  for _, parent in ipairs(parent_lines) do M.close_fold_at(parent) end
+end
+
 ---Hide the body of every headline tagged bodyFolded. Assumes the
 ---buffer is fully shown.
 function M.fold_bodies_of_bodyfolded_headlines ()

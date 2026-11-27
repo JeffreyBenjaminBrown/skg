@@ -238,7 +238,7 @@ end
 
 ---The line of BUF's focused headline once a whole redraw has acted on
 ---its atoms: where that redraw left the cursor of the window it acted
----in, the first window showing BUF ('buffer.act_on_fold_and_focus_atoms').
+---in, the first window showing BUF ('M.replace_buffer_with_new_content').
 ---@param buf integer
 ---@return integer|nil
 function M.focused_line_after_redraw (buf)
@@ -322,23 +322,48 @@ function M.current_save_point_position ()
   }
 end
 
----Replace BUF's contents with NEW_CONTENT from the server, then act
----on the atoms it carries ('buffer.act_on_fold_and_focus_atoms'),
----restore point/scroll, and clear the modified flag.
+---Replace BUF's contents with NEW_CONTENT from the server, and clear
+---the modified flag. BUF gets NEW_CONTENT's stripped form
+---('redraw_delta.stripped_lines_and_atom_headlines'), in one
+---replacement; the fold atoms the stripping removed become folds
+---('folds.fold_headlines_by_atoms'), and the cursor goes to the
+---headline that held the focus atom (else to the first line), then by
+---SAVE_POINT_POSITION. Folds and the cursor are those of the first
+---window showing BUF.
 ---@param buf integer
 ---@param new_content string
 ---@param save_point_position table|nil
 function M.replace_buffer_with_new_content (buf, new_content,
                                             save_point_position)
+  local stripped_lines, atom_headlines =
+    redraw_delta.stripped_lines_and_atom_headlines(new_content)
   vim.bo[buf].modifiable = true
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false,
-                             vim.split(new_content, '\n'))
-  buffer.act_on_fold_and_focus_atoms(buf, function ()
-    M.restore_save_point_position(save_point_position) end)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, stripped_lines)
+  local function fold_and_place_cursor ()
+    folds.fold_headlines_by_atoms(atom_headlines)
+    vim.api.nvim_win_set_cursor(0, {
+      M.focused_headline_line(atom_headlines) or 1, 0 })
+    M.restore_save_point_position(save_point_position)
+  end
+  local window = buffer.first_window_showing(buf)
+  if window then vim.api.nvim_win_call(window, fold_and_place_cursor)
+  else vim.api.nvim_buf_call(buf, fold_and_place_cursor) end
   vim.bo[buf].modified = false
   buffer.capture_clean_baseline(buf)
   require('skg.link_annotations').refresh(buf)
   vim.notify('Buffer updated with processed content from Rust')
+end
+
+---The line of the first of ATOM_HEADLINES
+---('redraw_delta.stripped_lines_and_atom_headlines') that held the
+---focus atom, or nil.
+---@param atom_headlines table[]
+---@return integer|nil
+function M.focused_headline_line (atom_headlines)
+  for _, headline in ipairs(atom_headlines) do
+    if vim.tbl_contains(headline.atoms, 'focused') then
+      return headline.line end end
+  return nil
 end
 
 ---Restore point and window row from SAVE_POINT_POSITION, if given.

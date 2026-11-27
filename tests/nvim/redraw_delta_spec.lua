@@ -64,6 +64,104 @@ describe('skg.redraw_delta stripped form', function ()
         '** (skg (vnid b) folded node (gnid b)) b',
         '' }, '\n')))
   end)
+
+  -- Mirrors test-skg-redraw-delta-strip-reports-what-it-removed.
+  it('says which headline lines lost atoms, and which, in the order'
+     .. ' they stood', function ()
+    local text = table.concat({
+      'preamble folded',
+      '* (skg (vnid a) focused node (gnid a)) a',
+      'body (skg folded)',
+      '** (skg (vnid b) folded bodyFolded node) b',
+      '** (skg (vnid c) node) c' }, '\n')
+    local stripped, atom_headlines =
+      redraw_delta.stripped_lines_and_atom_headlines(text)
+    assert.are.same(redraw_delta.stripped_lines(text), stripped)
+    assert.are.same({ { line = 2, atoms = { 'focused' } },
+                      { line = 4, atoms = { 'folded', 'bodyFolded' } } },
+                    atom_headlines)
+  end)
+end)
+
+-- Mirrors the whole-redraw cases of tests/elisp/test-skg-org-fold.el.
+describe('skg.redraw_whole_view whole redraw', function ()
+  before_each(function () helpers.wipe_skg_buffers() end)
+  after_each(function () helpers.wipe_skg_buffers() end)
+
+  ---A view buffer, shown in the current window, redrawn whole with
+  ---CONTENT.
+  ---@param content string
+  ---@return integer
+  local function redrawn_view (content)
+    local buf = buffer.open_org_buffer_from_text(
+      '* (skg (vnid z) node (gnid z)) old\nold body', 'skg://whole', 'vw')
+    redraw_whole_view.replace_buffer_with_new_content(buf, content, nil)
+    return buf
+  end
+
+  it('removes each fold and focus atom with the space before it, and'
+     .. ' nothing else: a headline with no title keeps no space after its'
+     .. ' metadata', function ()
+    local buf = redrawn_view(table.concat({
+      '* (skg folded) only folded',
+      '* (skg folded other) folded first',
+      'Body text.',
+      '* (skg folded (key value)) folded last',
+      '* (skg folded (k v) other) folded middle',
+      '** (skg folded forksFolder)',
+      '** (skg (vnid f) focused mirroredContentFolder)',
+      '** (skg bodyFolded node) body folded',
+      '* (skg other) no folded' }, '\n'))
+    assert.are.same({
+      '* (skg) only folded',
+      '* (skg other) folded first',
+      'Body text.',
+      '* (skg (key value)) folded last',
+      '* (skg (k v) other) folded middle',
+      '** (skg forksFolder)',
+      '** (skg (vnid f) mirroredContentFolder)',
+      '** (skg node) body folded',
+      '* (skg other) no folded' },
+      vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    assert.are.same({ 7, 0 }, vim.api.nvim_win_get_cursor(0))
+  end)
+
+  it('changes the buffer once, however many atoms it strips', function ()
+    local buf = buffer.open_org_buffer_from_text(
+      '* (skg (vnid z) node (gnid z)) old\nold body', 'skg://once', 'vo')
+    local changes = 0
+    vim.api.nvim_buf_attach(buf, false, {
+      on_lines = function () changes = changes + 1 end })
+    local lines = { '* (skg focused) root' }
+    for n = 1, 20 do
+      table.insert(lines, string.format('** (skg folded) %d', n))
+      table.insert(lines, string.format('*** (skg folded) %d.1', n)) end
+    redraw_whole_view.replace_buffer_with_new_content(
+      buf, table.concat(lines, '\n'), nil)
+    assert.are.equal(1, changes)
+    assert.are.equal(1, vim.fn.foldclosed(2))
+    assert.is_true(folds.line_invisible_p(41))
+  end)
+
+  it('leaves a top-level folded headline visible, folding the parents of'
+     .. ' the others', function ()
+    redrawn_view('* (skg folded) 1\n** (skg folded) 11\n* 2\n'
+                 .. '** (skg folded) 21')
+    assert.is_false(folds.line_invisible_p(1))
+    assert.is_true(folds.line_invisible_p(2))
+    assert.is_false(folds.line_invisible_p(3))
+    assert.is_true(folds.line_invisible_p(4))
+  end)
+
+  it('folds a parent found before its own parent', function ()
+    redrawn_view('* 1\n** 11\n*** (skg folded) 111\n** (skg folded) 12')
+    assert.is_false(folds.line_invisible_p(1))
+    assert.is_true(folds.line_invisible_p(2))
+    assert.is_true(folds.line_invisible_p(3))
+    vim.cmd('1foldopen')
+    assert.is_false(folds.line_invisible_p(2))
+    assert.is_true(folds.line_invisible_p(3))
+  end)
 end)
 
 ---A view as the buffer shows it, without fold and focus atoms.
