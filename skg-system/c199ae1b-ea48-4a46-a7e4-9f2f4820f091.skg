@@ -24,12 +24,20 @@ body: |2-
     cycle.
   - The minibuffer linkstack bindings ('C-c o i' etc. in prompts) become
     command-line-mode mappings '<C-x>i', '<C-x>l', '<C-x>I', '<C-x>L'.
-    The Emacs shell-mode linkstack bindings have no terminal-mode
-    equivalent here; paste the id from a buffer instead.
+    The Emacs shell-mode linkstack bindings become '<localleader>oi',
+    'ol', 'Oi' and 'Ol' in a terminal buffer's normal mode, which send
+    the ID or link to the terminal's job, as if typed: the terminal's
+    own insert mode passes keys to the job.
+  - Neovim has no narrowing ('C-x n s'), so nothing hides part of the
+    linkstack buffer but a fold; its save reads the whole stack, as
+    Emacs reads a narrowed one whole. The linkstack's label prompt is a
+    command-line prompt: S-Left/S-Right cycle the trees as in Emacs, and
+    <Esc> cancels it where Emacs has C-g.
   - Emacs binds a few keys outside its content views: search, go-to-ID
     and the switch of the skgrepo restriction in every buffer, and
     go-to-node and id-next/prev in magit. Neovim binds no key globally
-    in normal mode (only the command-line-mode linkstack keys above), and none in
+    in normal mode (only the linkstack keys of the command line and of
+    terminal buffers above), and none in
     neogit; every ':Skg*' command works from any buffer instead. Its
     .skg file buffers and report buffers get the same subsets Emacs
     gives them (docs/COMMANDS-nvim.org, "keys outside content views").

@@ -68,7 +68,8 @@ names the module and function).
 - text_search.lua -- '<localleader>ff'/'fi': text search and its results buffer
 - search_make_link.lua -- '<localleader>fl': search, pick a result, insert a link
 - define.lua -- '<localleader>fd': go to where the docs define a term
-- linkstack.lua -- push, paste and pop links; edit the linkstack
+- linkstack.lua -- push, paste and pop links and chains; edit the linkstack
+- push_ancestry.lua -- '<localleader>U': push point's view-ancestry as a chain
 - view_new_empty.lua -- '<localleader>ve': open a blank view for new nodes
 - view_ancestry.lua -- '<localleader>va': a buffer of point's outline ancestry
 - goto_git.lua -- jump from a node to its file in neogit

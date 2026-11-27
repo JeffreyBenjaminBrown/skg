@@ -11,10 +11,14 @@ body: |2-
   - In a read-only report (an unknown graphnode's investigation, the import
     result): <localleader>ff, fi and fd, the <localleader>g / G keys but
     gb and gv, <localleader>ve, vl and vs, <localleader>in and ip, and
-    the linkstack keys (<localleader>u, oi, ol, on, Oi, Ol, On).
+    the linkstack keys (<localleader>u, U, oi, ol, on, Oi, Ol, On).
   - In a command-line prompt: <C-x>i, <C-x>l, <C-x>I and <C-x>L (see
     "the linkstack").
+  - In a terminal buffer: <localleader>oi, ol, Oi and Ol (paste or pop
+    an ID or a link from the linkstack, sent to the terminal's job).
   - In the metadata editor (<localleader>vm): ':w' or <localleader>cc
     applies the edit, and S-Left / S-Right cycle a field's value.
   - In the fork-confirmation buffer: <localleader>cc approves and
     <localleader>ck declines.
+  - In the linkstack's buffer (<localleader>vs): ':w' saves the stack,
+    and <localleader>vh toggles the heralds.

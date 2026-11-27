@@ -2,7 +2,8 @@
 -- is open: the ':SkgInit', ':SkgReload', ':SkgConnectionVerify' and
 -- ':SkgConnectionEnd' commands; every other ':Skg*' command, through
 -- 'keymaps.define_ex_commands'; the '<C-x>' linkstack keys of the
--- command line (the analog of Emacs's minibuffer bindings); the key
+-- command line (the analog of Emacs's minibuffer bindings) and the
+-- linkstack keys of terminal buffers (of its shell-mode ones); the key
 -- subset and readable IDs of '.skg' files (the analog of
 -- skg-file-minor-mode); and readable IDs refreshed with neogit's
 -- status. The analog of the global bindings of
@@ -49,19 +50,28 @@ require('skg.keymaps').define_ex_commands()
 
 -- Linkstack paste/pop inside command-line prompts, the analog of the
 -- elisp minibuffer bindings (C-c chords are not available in the
--- cmdline; <C-x> chords are free there).
-vim.keymap.set('c', '<C-x>i', function ()
-  require('skg.linkstack').paste_id() end,
-  { desc = 'skg: paste the top-of-stack id' })
-vim.keymap.set('c', '<C-x>l', function ()
-  require('skg.linkstack').paste_link() end,
-  { desc = 'skg: paste a link to the top-of-stack node' })
-vim.keymap.set('c', '<C-x>I', function ()
-  require('skg.linkstack').pop_id() end,
-  { desc = 'skg: pop the top-of-stack id' })
-vim.keymap.set('c', '<C-x>L', function ()
-  require('skg.linkstack').pop_link() end,
-  { desc = 'skg: pop a link to the top-of-stack node' })
+-- cmdline; <C-x> chords are free there). Each calls through
+-- 'call_showing_refusal', so that a refused paste shows as one line.
+for _, binding in ipairs({
+      { '<C-x>i', 'paste_id', 'skg: paste the top-of-stack id' },
+      { '<C-x>l', 'paste_link', 'skg: paste a link to the top-of-stack node' },
+      { '<C-x>I', 'pop_id', 'skg: pop the top-of-stack id' },
+      { '<C-x>L', 'pop_link', 'skg: pop a link to the top-of-stack node' } }) do
+  vim.keymap.set('c', binding[1], function ()
+    require('skg.keymaps').call_showing_refusal(
+      require('skg.linkstack')[binding[2]]) end,
+    { desc = binding[3] })
+end
+
+-- Terminal buffers get the linkstack's paste and pop keys of an ID or
+-- a link, sending the text to the terminal's job (the analog of
+-- Emacs's shell-mode bindings).
+vim.api.nvim_create_autocmd('TermOpen', {
+  callback = function (event)
+    local keymaps = require('skg.keymaps')
+    keymaps.apply_bindings(event.buf, keymaps.terminal_bindings)
+  end,
+})
 
 -- .skg files get the goto/id-navigation/linkstack subset (the analog
 -- of skg-file-minor-mode, auto-enabled by find-file-hook) plus

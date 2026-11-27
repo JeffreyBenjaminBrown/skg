@@ -4,3 +4,23 @@ body: |2-
   Inserts, at the cursor, a link to the node
   whose ID is at the top of the linkstack.
   Does not modify the stack.
+
+  It asks for the link's label, starting from the node's title.
+  In that prompt, <S-Left> and <S-Right> show the tree above or
+  below in the stack instead, cycling; the tree shown when you press
+  <CR> is the one pasted, and <Esc> pastes nothing. A chain (see
+  PushAncestry) pastes as links joined by its edges, and the prompt
+  shows all of it but the last label, which is the only one you can
+  edit. In a command-line prompt it asks nothing, and pastes the top
+  tree.
+
+  A tree that is no chain is refused, by this and every other paste
+  and pop, naming what is wrong, and nothing changes: one not
+  connected (a note below the first that records no relation to the
+  note above it, or a first note that records one, as a note
+  outdented in the stack buffer does), or not a line (a note with
+  more than one note below it, or a note reached twice). A stack edited
+  by hand can hold one, and so can one pushed before a reload that
+  changed these rules; the refusal says that <localleader>vs edits the
+  stack, which is the remedy. In a command-line prompt, a pop whose
+  text cannot be made leaves its tree on the stack.

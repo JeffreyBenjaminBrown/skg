@@ -100,8 +100,12 @@ function M.close_connection ()
   M.tcp = nil
 end
 
----The linkstack: a stack of {id, title} string pairs.
----@type string[][]
+---The linkstack (skg.linkstack): a stack of trees, the top first.
+---Each is {GNID, LABEL, EDGE, CHILDREN}, a note, how it joins the note
+---above it (nil at a root), and the trees below it, missing parts left
+---out, so that a tree of one note is {GNID, LABEL}
+---(skg.linkstack's 'tree').
+---@type table[]
 M.linkstack = {}
 
 return M

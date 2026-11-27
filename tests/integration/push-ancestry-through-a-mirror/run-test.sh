@@ -7,8 +7,7 @@
 # N2, in "main", forks N and contains C. The view of R is drawn from
 # main's perspective, which shows N2 in N's place under P, though no
 # edge joins P to N2: P contains N, and N2 forks N. The ancestry of C
-# then runs R / P / N ~ N2 / C. Neovim has no push of an ancestry; its
-# test checks the drawing the push reads.
+# then runs R / P / N ~ N2 / C. Each client's test pushes it.
 
 set -e  # Exit on any error
 

@@ -3,10 +3,18 @@ pid: 8cd0542f-40e9-4561-92eb-747a5a4c1100
 body: |2-
   repeated here; described earlier in this doc.
   In the linkstack buffer, ':w' saves your edits to the stack. Each
-  note is a headline of ordinary metadata, only its ID and
-  =writeProtected=, then its label, and the heralds draw it as in a
-  view (<localleader>vh toggles them). Saving refuses text before the
-  first headline or below one, and a headline naming no note; a
-  headline's level is not read, since this stack holds single notes.
-  Opening it again (<localleader>vs) while it holds unsaved edits asks
-  before discarding them.
+  note is a headline of ordinary metadata, then its label. The
+  metadata holds only the note's ID, =writeProtected=, and, below a
+  chain's first note, its one relation to the headline above it,
+  written as a view's =(view (rels ...))= writes it; the heralds draw
+  it as in a view (<localleader>vh toggles them), so a child shows its
+  edge as =aC=, =aK= and so on (see PushAncestry). A chain is nested
+  headlines. Saving refuses what it cannot read as notes: text before
+  the first headline or below one, a headline naming no note, or one
+  recording two relations to the headline above it, or a relation no
+  paste prints (one other than contains, forks, linksTo and hides). A
+  tree that is no chain it keeps, saying which and why no paste would
+  take it, and a paste refuses (see PasteLink). Neovim has no
+  narrowing: a save reads the whole stack, whatever is folded. Opening
+  it again (<localleader>vs) while it holds unsaved edits asks before
+  discarding them.

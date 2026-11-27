@@ -198,6 +198,8 @@ M.commands = {
              desc = 'Hop to the previous id' },
   PushId = { module = 'skg.linkstack', fn = 'push_id',
              desc = 'Push a link to the node at point onto the linkstack' },
+  PushAncestry = { module = 'skg.push_ancestry', fn = 'push_ancestry',
+                   desc = 'Push the chain of notes from the top of the view to the node at point onto the linkstack' },
   PasteId = { module = 'skg.linkstack', fn = 'paste_id',
               desc = 'Insert the top-of-stack id at the cursor' },
   PasteLink = { module = 'skg.linkstack', fn = 'paste_link',
@@ -521,6 +523,7 @@ M.content_view_bindings = {
   { 'in', 'IdNext' },                    -- C-c i n
   { 'ip', 'IdPrev' },                    -- C-c i p
   { 'u', 'PushId' },                     -- C-c u
+  { 'U', 'PushAncestry' },               -- C-c U
   { 'oi', 'PasteId' },                   -- C-c o i
   { 'ol', 'PasteLink' },                 -- C-c o l
   { 'on', 'PasteNode' },                 -- C-c o n
@@ -554,9 +557,16 @@ M.report_bindings = {
   { 've', 'ViewNewEmpty' }, { 'vl', 'RestrictRepoSet' },
   { 'vs', 'ViewLinkstack' },
   { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
-  { 'u', 'PushId' },
+  { 'u', 'PushId' }, { 'U', 'PushAncestry' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
+}
+
+---The subset used by terminal buffers, the analog of Emacs's shell-mode
+---bindings: paste and pop an ID or a link, sent to the terminal's job.
+M.terminal_bindings = {
+  { 'oi', 'PasteId' }, { 'ol', 'PasteLink' },
+  { 'Oi', 'PopId' }, { 'Ol', 'PopLink' },
 }
 
 ---Apply BINDINGS (localleader pairs) buffer-locally to BUF.

@@ -1,21 +1,23 @@
 title: the linkstack
 pid: 8d0a31d2-f3b7-4077-bd6e-e4d404c7aa75
 body: |2-
-  <localleader>u for push, <localleader>o _ for paste,
-  <localleader>O _ for pop.
-
-  Neovim has no skg-push-ancestry (Emacs's C-c U) yet: its stack holds
-  only single notes, and a paste cannot choose another entry than the
-  top.
+  <localleader>u or <localleader>U for push, <localleader>o _ for
+  paste, <localleader>O _ for pop.
+  The stack is a list of trees, the most recently pushed first: a
+  tree of one note, which <localleader>u pushes, or a chain, which
+  <localleader>U pushes. A paste uses the first tree, unless you pick
+  another (see PasteLink).
 
   Inside a Vim command-line prompt (search, an Ex command's argument,
   ...), <localleader> chords aren't available, so paste and pop also
   ride cmdline-mode mappings: <C-x>i pastes the top id, <C-x>l pastes
   a link to it, <C-x>I pops the id, <C-x>L pops the link. (Push, and
   pasting/popping a full node, have no cmdline form -- do those from
-  a buffer.)
+  a buffer.) In a terminal buffer, <localleader>oi, ol, Oi and Ol send
+  the ID or the link to the terminal's job, as if typed.
 contains:
 - c341430f-845d-4ce8-bc74-f2ea0f1653fc
+- ecd0a49e-ca43-4092-a650-1831bb92343e
 - df4e0556-230f-4c9e-93c0-f3b96f496c10
 - f53885f4-1fb4-4593-9776-41dcb490188c
 - 0a1aa4e2-01e2-401c-adfb-e0dbf70e523c

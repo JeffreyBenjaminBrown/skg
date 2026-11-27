@@ -1,4 +1,7 @@
--- Mirrors the linkstack half of tests/elisp/test-skg-id-search.el.
+-- Mirrors the linkstack half of tests/elisp/test-skg-id-search.el, and
+-- the minibuffer linkstack cases of tests/elisp/test-skg-metadata.el
+-- (here, command-line prompts). The trees and pushing an ancestry are
+-- push_ancestry_spec.lua's.
 
 local helpers = dofile(
   debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')
@@ -289,6 +292,43 @@ describe('skg.linkstack stack buffer', function ()
     assert.is_false(vim.bo[buf].modified)
   end)
 
+  it('view_linkstack again leaves one set of herald marks', function ()
+    helpers.install_fixture_herald_rules()
+    local heralds = require('skg.heralds')
+    state.linkstack = { { 'uuid-123', 'My Node' } }
+    linkstack.view_linkstack()
+    local buf = vim.api.nvim_get_current_buf()
+    local function mark_count ()
+      return #vim.api.nvim_buf_get_extmarks(buf, heralds.namespace, 0, -1, {})
+    end
+    local once = mark_count()
+    assert.is_true(once > 0)
+    linkstack.view_linkstack()
+    linkstack.view_linkstack()
+    assert.are.equal(once, mark_count())
+  end)
+
+  it(':w reads every tree, the folded ones too', function ()
+    -- Neovim has no narrowing; a closed fold is its nearest way to
+    -- hide trees, and the save reads the whole stack whatever is folded.
+    state.linkstack = {}
+    linkstack.view_linkstack()
+    local buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false,
+      { '* (skg node (gnid a)) A', '** (skg node (gnid a2)) A2',
+        '* (skg node (gnid b)) B',
+        '* (skg node (gnid c)) C', '** (skg node (gnid c2)) C2' })
+    vim.wo.foldmethod = 'manual'
+    vim.wo.foldenable = true
+    vim.cmd('1,2fold | 4,5fold')
+    assert.are.equal(1, vim.fn.foldclosed(2))
+    vim.cmd('write')
+    assert.are.same({ { 'a', 'A', nil, { { 'a2', 'A2' } } }, { 'b', 'B' },
+                      { 'c', 'C', nil, { { 'c2', 'C2' } } } },
+                    state.linkstack)
+    assert.are.equal(4, vim.fn.foldclosed(5))
+  end)
+
   it('view_linkstack opens the editable stack; :w updates the stack',
      function ()
     state.linkstack = { { 'uuid-123', 'My Node' } }
@@ -306,5 +346,60 @@ describe('skg.linkstack stack buffer', function ()
     assert.are.same({ { 'new-id', 'new label' },
                       { 'another-id', 'another' } }, state.linkstack)
     assert.is_false(vim.bo[buf].modified)
+  end)
+end)
+
+describe('skg.linkstack in command-line prompts and terminals', function ()
+  before_each(function ()
+    vim.g.loaded_skg = nil
+    dofile(_G.skg_test_repo_root() .. '/nvim/plugin/skg.lua')
+  end)
+
+  it('maps <C-x>i, l, I and L of the command line to paste and pop',
+     function ()
+    for _, key in ipairs({ '<C-x>i', '<C-x>l', '<C-x>I', '<C-x>L' }) do
+      assert.is_truthy(vim.fn.maparg(key, 'c', false, true).callback, key)
+    end
+  end)
+
+  it('pops a link in a prompt with the stack title, asking nothing',
+     function ()
+    state.linkstack = { { 'acquiree', 'Acquiree title' } }
+    local command_line, position = '', 1
+    local real = { getcmdtype = vim.fn.getcmdtype, getcmdline = vim.fn.getcmdline,
+                   getcmdpos = vim.fn.getcmdpos, setcmdline = vim.fn.setcmdline,
+                   input = vim.fn.input }
+    vim.fn.getcmdtype = function () return '@' end
+    vim.fn.getcmdline = function () return command_line end
+    vim.fn.getcmdpos = function () return position end
+    vim.fn.setcmdline = function (line, pos)
+      command_line, position = line, pos end
+    vim.fn.input = function () error('Should not prompt for a label') end
+    local ok, err = pcall(vim.fn.maparg('<C-x>L', 'c', false, true).callback)
+    for name, fn in pairs(real) do vim.fn[name] = fn end
+    assert.is_true(ok, err)
+    assert.are.equal('[[id:acquiree][Acquiree title]]', command_line)
+    assert.are.same({}, state.linkstack)
+  end)
+
+  it("in a terminal, binds the paste and pop keys of an ID or a link,"
+     .. " which send the text to the terminal's job", function ()
+    state.linkstack = { { 'top-id', 'Top' } }
+    vim.cmd('terminal cat')
+    local buf = vim.api.nvim_get_current_buf()
+    for _, key in ipairs({ 'oi', 'ol', 'Oi', 'Ol' }) do
+      assert.is_truthy(vim.fn.maparg('<localleader>' .. key, 'n', false, true).callback,
+                       key)
+    end
+    local sent = {}
+    local real_chan_send = vim.api.nvim_chan_send
+    vim.api.nvim_chan_send = function (channel, text)
+      table.insert(sent, { channel, text }) end
+    linkstack.pop_id()
+    vim.api.nvim_chan_send = real_chan_send
+    assert.are.same({ { vim.bo[buf].channel, 'top-id' } }, sent)
+    assert.are.same({}, state.linkstack)
+    vim.fn.jobstop(vim.bo[buf].channel)
+    vim.api.nvim_buf_delete(buf, { force = true })
   end)
 end)
