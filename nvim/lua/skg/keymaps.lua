@@ -385,9 +385,7 @@ function M.invoke (name, argument)
   if not spec then error('skg: unknown command ' .. name) end
   local ok, module = pcall(require, spec.module)
   if not ok then
-    vim.notify(string.format(
-      'skg: %s is not available yet (%s has not landed)',
-      name, spec.module))
+    vim.notify(M.refusal_line(module), vim.log.levels.ERROR)
     return end
   local fn = module[spec.fn]
   if not fn then

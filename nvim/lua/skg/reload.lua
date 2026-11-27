@@ -2,105 +2,139 @@
 -- disk, to pick up code changes without restarting the editor.
 -- The Lua port of elisp/skg-reload.el.
 --
--- The elisp version must spare two files from unloading (skg-buffer,
--- because 'unload-feature' would destroy the permanent-local view ID
--- and degrade the major mode; skg-keymaps-and-aliases, because minor
--- modes capture their maps at definition time). Neither hazard exists
--- here: buffer-scoped state lives in 'vim.b' (untouched by reloading
--- Lua modules), and keymaps/autocmds are re-created idempotently when
--- their modules re-require. So the Lua reload clears everything under
--- the 'skg' namespace uniformly.
+-- It ends the connection first ('client.connection_end', which cleans
+-- up as a lost connection does), unloads every skg module but
+-- 'M.kept_modules', then requires every module file again
+-- ('M.reload_modules'), so that a module that fails to load fails the
+-- reload at once, as Emacs's reload of every file does. Then it runs
+-- plugin/skg.lua again and binds the keys of the open views and .skg
+-- files again, so that commands and keys added since startup work, as
+-- Emacs's reload of its key file makes them work.
 --
--- Like the elisp version, the herald rule table and the skgrepo label
--- table served beside it (fetched from the server at connect time,
--- session-only, no on-disk copy), and the user's linkstack
--- ('state.linkstack'), are captured before the reload and re-installed
--- after -- protected so that a load error in some other module cannot
--- lose them for the rest of the session. The reload error itself still
--- propagates.
+-- It carries across the reload what would otherwise be lost
+-- ('M.preserved_fields'): the settings 'init' made (the port and the
+-- config path), the linkstack, and the herald rule table and skgrepo
+-- label table fetched from the server (session-only, no on-disk
+-- copy), restored whether or not the reload succeeds, so that a load
+-- error in some module cannot lose them for the rest of the session.
+-- The reload error itself still propagates. The log settings survive
+-- because skg.log is never unloaded, as Emacs never unloads skg-log.
 --
--- The open TCP connection is closed before the module holding it is
--- discarded, as Emacs's skg-reload closes it (skg-connection-end); a
--- dropped Lua uv handle would otherwise linger open until garbage
--- collection, invisibly. The client reconnects on the next request.
+-- The elisp version must spare skg-buffer and skg-keymaps-and-aliases
+-- from unloading (a permanent-local view ID, and minor-mode maps
+-- captured at definition time). Neither hazard exists here:
+-- buffer-scoped state lives in 'vim.b', untouched by reloading Lua
+-- modules.
 
 local M = {}
 
----Unload every skg module and reload the entry point from disk.
+---The modules a reload never unloads: skg.log, which holds the user's
+---log settings.
+M.kept_modules = { 'skg.log' }
+
+---{MODULE, FIELD} pairs whose values a reload carries across.
+M.preserved_fields = {
+  { 'skg.client', 'port' },
+  { 'skg.config', 'config_file_path' },
+  { 'skg', 'config_path' },
+  { 'skg.state', 'linkstack' },
+  { 'skg.herald_rules', 'rules' },
+  { 'skg.herald_rules', 'skgrepo_labels' } }
+
+---Unload every skg module and reload them all from disk.
 function M.reload ()
-  local captured_herald_rules = M.herald_rules_if_loaded()
-  local captured_skgrepo_labels = M.skgrepo_labels_if_loaded()
-  local captured_linkstack = package.loaded['skg.state']
-                             and package.loaded['skg.state'].linkstack
-  do -- Close the live connection before its module is discarded.
-    local state = package.loaded['skg.state']
-    if state and type(state) == 'table'
-       and type(state.close_connection) == 'function' then
-      pcall(state.close_connection) end
+  do -- End the live connection before its module is discarded.
+    local client = package.loaded['skg.client']
+    if type(client) == 'table'
+       and type(client.connection_end) == 'function' then
+      pcall(client.connection_end) end
   end
-  local reload_succeeded, reload_error = pcall(function ()
-    for module_name in pairs(package.loaded) do
-      if module_name == 'skg' or module_name:match('^skg%.') then
-        package.loaded[module_name] = nil end
-    end
-    require('skg') end)
-  if captured_herald_rules then
-    -- Restore whether or not the reload itself succeeded (the
-    -- unwind-protect of the elisp version): a failed reload must not
-    -- cost the session its only copy of the rule table.
-    M.restore_herald_table('install_rules', captured_herald_rules)
-  end
-  if captured_skgrepo_labels then
-    M.restore_herald_table('set_skgrepo_labels', captured_skgrepo_labels)
-  end
-  if captured_linkstack then
-    local state_loaded, state = pcall(require, 'skg.state')
-    if state_loaded then state.linkstack = captured_linkstack end
-  end
-  if not reload_succeeded then error(reload_error) end
-  local annotations = require('skg.link_annotations')
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(buf)
-       and vim.b[buf].skg_link_annotations_enabled == true then
-      annotations.enable(buf) end
-  end
+  local captured = M.captured_fields()
+  local reload_succeeded, reload_error = pcall(M.reload_modules)
+  M.restore_fields(captured)
+  if not reload_succeeded then error(reload_error, 0) end
+  M.rerun_startup_surfaces()
   vim.notify('skg: all modules reloaded')
 end
 
----The current herald rule table, if the module holding it is loaded.
----@return any|nil
-function M.herald_rules_if_loaded ()
-  return M.herald_table_if_loaded('get_rules')
-end
-
----The current skgrepo label table, if the module holding it is loaded.
----@return table|nil
-function M.skgrepo_labels_if_loaded ()
-  return M.herald_table_if_loaded('get_skgrepo_labels')
-end
-
----What the getter GETTER_NAME of skg.herald_rules returns, if that
----module is loaded and has it.
----@param getter_name string
----@return any|nil
-function M.herald_table_if_loaded (getter_name)
-  local herald_rules = package.loaded['skg.herald_rules']
-  if herald_rules and type(herald_rules) == 'table'
-     and type(herald_rules[getter_name]) == 'function' then
-    local ok, table_value = pcall(herald_rules[getter_name])
-    if ok then return table_value end
+---The values of M.preserved_fields in the loaded modules, as
+---{MODULE, FIELD, VALUE} triples; a module not loaded gives none.
+---@return table[]
+function M.captured_fields ()
+  local captured = {}
+  for _, pair in ipairs(M.preserved_fields) do
+    local module = package.loaded[pair[1]]
+    if type(module) == 'table' and module[pair[2]] ~= nil then
+      table.insert(captured, { pair[1], pair[2], module[pair[2]] }) end
   end
-  return nil
+  return captured
 end
 
----Hand TABLE_VALUE to the installer INSTALLER_NAME of the freshly
----loaded skg.herald_rules, ignoring any failure.
----@param installer_name string
----@param table_value any
-function M.restore_herald_table (installer_name, table_value)
-  local ok, herald_rules = pcall(require, 'skg.herald_rules')
-  if ok and type(herald_rules[installer_name]) == 'function' then
-    pcall(herald_rules[installer_name], table_value) end
+---Set each {MODULE, FIELD, VALUE} of CAPTURED in the freshly loaded
+---modules, ignoring a module that cannot load.
+---@param captured table[]
+function M.restore_fields (captured)
+  for _, triple in ipairs(captured) do
+    local loaded, module = pcall(require, triple[1])
+    if loaded and type(module) == 'table' then
+      module[triple[2]] = triple[3] end
+  end
+end
+
+---The folder holding the 'skg' Lua modules: this file's folder's
+---parent, '.../nvim/lua'.
+---@return string
+function M.lua_folder ()
+  local this_file = debug.getinfo(1, 'S').source:sub(2)
+  return vim.fn.fnamemodify(this_file, ':p:h:h')
+end
+
+---The names of every skg module on disk, sorted: 'skg' for
+---skg/init.lua, 'skg.sexpr.parse' for skg/sexpr/parse.lua.
+---@return string[]
+function M.module_names_on_disk ()
+  local lua_folder = M.lua_folder()
+  local names = {}
+  for _, file in ipairs(vim.fn.globpath(lua_folder, 'skg/**/*.lua',
+                                        false, true)) do
+    local name = file:sub(#lua_folder + 2):gsub('%.lua$', '')
+                     :gsub('/init$', ''):gsub('/', '.')
+    table.insert(names, name) end
+  table.sort(names)
+  return names
+end
+
+---Unload every skg module but M.kept_modules, then require every skg
+---module on disk. A module that fails to load raises its error.
+function M.reload_modules ()
+  for module_name in pairs(package.loaded) do
+    if (module_name == 'skg' or module_name:match('^skg%.'))
+       and not vim.tbl_contains(M.kept_modules, module_name) then
+      package.loaded[module_name] = nil end
+  end
+  for _, module_name in ipairs(M.module_names_on_disk()) do
+    require(module_name) end
+end
+
+---Run plugin/skg.lua again, which defines the ':Skg*' commands and the
+---startup keys and autocmds, bind the keys of every open view and
+---.skg file again, and turn link annotations back on where they were.
+function M.rerun_startup_surfaces ()
+  vim.g.loaded_skg = nil
+  vim.cmd.source(vim.fn.fnameescape(
+    vim.fn.fnamemodify(M.lua_folder(), ':h') .. '/plugin/skg.lua'))
+  local keymaps = require('skg.keymaps')
+  local annotations = require('skg.link_annotations')
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(buf) then
+      if vim.b[buf].skg_view_id then
+        keymaps.attach_content_view(buf)
+      elseif vim.api.nvim_buf_get_name(buf):match('%.skg$') then
+        keymaps.attach_file_buffer(buf) end
+      if vim.b[buf].skg_link_annotations_enabled == true then
+        annotations.enable(buf) end
+    end
+  end
 end
 
 return M

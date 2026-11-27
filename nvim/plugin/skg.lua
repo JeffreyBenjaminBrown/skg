@@ -13,6 +13,10 @@
 if vim.g.loaded_skg then return end
 vim.g.loaded_skg = true
 
+-- One group for this file's autocmds, cleared when ':SkgReload' runs
+-- the file again.
+local autocmd_group = vim.api.nvim_create_augroup('skg_plugin', { clear = true })
+
 -- Each command calls through 'call_showing_refusal' (lua/skg/keymaps.lua),
 -- as the ':Skg*' commands of lua/skg/keymaps.lua do, so that a refusal
 -- shows as one line.
@@ -67,6 +71,7 @@ end
 -- a link, sending the text to the terminal's job (the analog of
 -- Emacs's shell-mode bindings).
 vim.api.nvim_create_autocmd('TermOpen', {
+  group = autocmd_group,
   callback = function (event)
     local keymaps = require('skg.keymaps')
     keymaps.apply_bindings(event.buf, keymaps.terminal_bindings)
@@ -77,6 +82,7 @@ vim.api.nvim_create_autocmd('TermOpen', {
 -- of skg-file-minor-mode, auto-enabled by find-file-hook) plus
 -- readable ids (title-annotated UUIDs).
 vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
+  group = autocmd_group,
   pattern = '*.skg',
   callback = function (event)
     require('skg.keymaps').attach_file_buffer(event.buf)
@@ -87,6 +93,7 @@ vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
 -- Re-annotate readable ids whenever neogit refreshes its status (the
 -- magit-post-refresh-hook analog).
 vim.api.nvim_create_autocmd('User', {
+  group = autocmd_group,
   pattern = 'NeogitStatusRefreshed',
   callback = function ()
     local readable_gnids = require('skg.readable_ids')
