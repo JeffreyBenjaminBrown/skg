@@ -3,7 +3,7 @@ pid: c5b28bec-00f4-46e3-91bf-cfe2f2209352
 body: |2-
   A compound partner folder is a partner folder whose membership joins
   more than one relationship, as against the ordinary partner folders,
-  which read one relation role. There are four. Three join three
+  which read one relation role. There are six. Three join three
   nodes -- a note N, a member S of N's forks folder and a hidden node
   H -- by S's membership there (N forks S, S forks N, or S is a mirror
   of N through others), by a hide of H, and by a containment of H.
@@ -58,3 +58,21 @@ body: |2-
   the same partners ('apply_hiddenoutside_edits'), so a buffer that
   keeps that folder never hides again what a gesture under a forker
   as such unhid.
+  The last two stand beside N's forks folder and join each member S of
+  it to what S contains, by S's membership there, by a containment and,
+  for the second, by a hide (see "mirrored content"). The
+  *mirrored-content folder* (=mirroredContentFolder=, label "Its mirrors
+  contain these, which you have not integrated.") stands under N, after
+  its forks folder, and holds N's mirrored content; the *folder of
+  mirrored content N hides* (=hiddenMirroredContentFolder=, label "b
+  hides these, which its mirrors contain.") stands last in it, its
+  members folded, and holds N's hides that some member of N's forks
+  folder not drawn editable there contains, and no member drawn
+  editable there contains, in the order of N's hides list. Its hider
+  is N, two generations up; it has no container. Each member of either
+  folder is drawn write-protected, claiming, raw, with no chain and no
+  containers folder. So every hide of N stands in one place: under a
+  member drawn editable, in its hidden-in folder; in this folder, where
+  only members drawn write-protected contain it; in the hidden-outside
+  folder, where no member does. Neither folder carries ☮, but no save
+  reads either's membership.

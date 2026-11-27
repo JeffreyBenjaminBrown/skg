@@ -25,7 +25,11 @@
 //! carrying an editable-view request, and so is a write-protected
 //! child that claims membership under an occurrence carrying one, or
 //! any write-protected member of its forks folder: the request passes
-//! on to what it extends ('extend_requested_content'). At the occurrence's own
+//! on to what it extends ('extend_requested_content'). But a forks
+//! folder whose viewparent holds a mirrored-content folder draws its
+//! members write-protected, carrying no request, and passes none on:
+//! their content stands in that folder instead
+//! ('beside_a_mirrored_content_folder'). At the occurrence's own
 //! visit the request is consumed: the occurrence becomes editable if
 //! no other occurrence of its node is, and the budget allows, and
 //! stays write-protected otherwise ('consume_editableView_request').
@@ -283,7 +287,9 @@ pub(crate) fn drawn_occurrence_editability (
 /// a member as such (a forkee as such, claiming, or a forker as such,
 /// claiming nothing): in a content view, the folder is a forks folder
 /// whose members' claims the save reads, since the note it describes
-/// is editable ('parent_reads_claims'). The folder's children are not
+/// is editable ('parent_reads_claims'), and that holds no
+/// mirrored-content folder beside it ('beside_a_mirrored_content_folder').
+/// The folder's children are not
 /// editable content: they are partners, drawn as content is only as
 /// members as such. Never in the diff view, which keeps every folder's
 /// members write-protected.
@@ -295,7 +301,21 @@ fn member_as_such_may_be_editable (
   ! walk . is_diff_view ()
   && matches! ( tree . get (parent) . unwrap () . value () . kind,
                 ViewnodeKind::Folder (Folder::Forks) )
-  && parent_reads_claims (tree, parent) }
+  && parent_reads_claims (tree, parent)
+  && ! beside_a_mirrored_content_folder (tree, parent) }
+
+/// Whether the folder at 'folder' has a mirrored-content folder among
+/// its siblings: the forks folder of a note whose mirrored content the
+/// view lists. Its members are drawn write-protected, so that the
+/// content each shows stands once, in that folder.
+fn beside_a_mirrored_content_folder (
+  tree   : &Tree<Viewnode>,
+  folder : NodeId,
+) -> bool {
+  tree . get (folder) . unwrap () . parent ()
+  . is_some_and ( |viewparent| viewparent . children () . any (
+      |sibling| matches! ( sibling . value () . kind,
+                           ViewnodeKind::Folder (Folder::MirroredContent) )) ) }
 
 /// Whether the diff view's U holds 'pid'. Never in a content view.
 fn in_the_diffViews_u (
@@ -388,8 +408,10 @@ pub(crate) fn consume_editableView_request (
 /// turn. It passes through the occurrence's forks folder to the
 /// members as such standing there, claiming or not: so a forkee or
 /// forker drawn write-protected before (past the node budget, say)
-/// becomes editable when the user extends the note.
-/// A rerender with no request leaves them as they are.
+/// becomes editable when the user extends the note. Not through a
+/// forks folder beside a mirrored-content folder
+/// ('beside_a_mirrored_content_folder'), whose members stay
+/// write-protected. A rerender with no request leaves them as they are.
 pub(crate) fn extend_requested_content (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
@@ -401,7 +423,8 @@ pub(crate) fn extend_requested_content (
   let forks_folders : Vec<NodeId> =
     children_of (tree, parent) . into_iter ()
     . filter ( |child| matches! ( tree . get (*child) . unwrap () . value () . kind,
-                                  ViewnodeKind::Folder (Folder::Forks) ))
+                                  ViewnodeKind::Folder (Folder::Forks) )
+                       && ! beside_a_mirrored_content_folder (tree, *child) )
     . collect ();
   for under in once (parent) . chain (forks_folders) {
     let in_the_forks_folder : bool = under != parent;

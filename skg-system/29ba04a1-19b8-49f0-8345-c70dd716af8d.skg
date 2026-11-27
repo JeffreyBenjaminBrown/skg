@@ -1,0 +1,50 @@
+title: mirrored content, the mirrored-content folder, the folder of mirrored content a note hides
+pid: 29ba04a1-19b8-49f0-8345-c70dd716af8d
+body: |2-
+  The *mirrored content* of a note x is what the members of x's forks
+  folder show, taken together, each node once (see "what a member
+  shows"): what x's mirrors contain, at any fork distance, that x
+  neither contains nor hides and that the user keeps in no other note.
+  A node an owned mirror contains is mirrored content where that mirror
+  is the one owned note containing it, as the mirror's own row in the
+  forks folder shows it; a node another owned note keeps is integrated
+  (see "integrated"), and is not.
+
+  The *mirrored-content folder* ('Folder::MirroredContent', atom
+  =mirroredContentFolder=, label "Its mirrors contain these, which you
+  have not integrated.") stands under an occurrence of x, right after
+  x's forks folder, and lists x's mirrored content
+  ('mirrored_content_goal' in 'server/refresh/goal/mirrored_content.rs'):
+  member by member in the forks folder's order, each member's content
+  in its list's order, each node at its first place, less what a member
+  drawn editable in x's forks folder shows, which that member draws
+  itself. Its members are drawn raw (no mirror in their place),
+  write-protected, claiming, with no body, no chain and no containers
+  folder; a member's home skgrepo herald (⌂) names its author where that
+  differs from x's. A member moved within the folder is put back in its
+  place. The server draws the folder only where a buffer holds it, and
+  redraws it there, empty or not; a fresh view draws none. Beside it,
+  x's forks folder draws each member write-protected, carrying no
+  editable-view request, and an editable-view request on x passes to
+  none of them (see "editability rule"): each shows its headline and
+  heralds, its content standing in the mirrored-content folder. =C-c s
+  e= on one draws it editable, its content under it, which then leaves
+  the mirrored-content folder; =C-c s w= on it lists that content in
+  the folder again, its old children staying under it, unread.
+
+  The *folder of mirrored content x hides* ('Folder::HiddenMirroredContent',
+  atom =hiddenMirroredContentFolder=, label "b hides these, which its
+  mirrors contain.") stands last in the mirrored-content folder when
+  nonempty, and holds x's hides that some member of x's forks folder
+  drawn write-protected contains and no member drawn editable contains
+  (see "compound partner folder"). Its members are drawn folded, born of
+  x's hide, three generations up.
+
+  Both folders are editable: their members claim, each takes the
+  graph's claim at every refresh, and one claiming nothing that the
+  folder no longer lists vanishes. No save reads either folder's
+  membership. A save of a buffer that puts either folder where it
+  cannot stand is refused. The diff view draws neither.
+
+  The folder is not "flat" (the flat forks folder is the forks folder),
+  and its write-protected members are not "pruned" (see "tombstone").

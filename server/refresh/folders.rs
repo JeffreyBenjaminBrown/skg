@@ -1,12 +1,16 @@
 //! The folders the refresh adds to an occurrence: those a request
 //! names ('folders_of_relation', 'add_folders'), the forks folder's
-//! hidden-outside folder ('add_hidden_outside_folder'), and the
-//! lookup of a child folder of one kind ('child_folder'). The visit's
+//! hidden-outside folder ('add_hidden_outside_folder'), the
+//! mirrored-content folder's folder of mirrored content its note hides
+//! ('add_hidden_mirrored_content_folder'), and the lookup of a child
+//! folder of one kind ('child_folder'). The visit's
 //! own steps ('visit.rs'), its requests ('requests.rs'), substitution,
 //! reinstate and the containerward chain call them.
 
 use crate::dbs::in_rust_graph::mirrors::mirrors_of;
+use crate::refresh::ancestry::described_node;
 use crate::refresh::goal::forks_folder::hidden_outside_of_fork_partners;
+use crate::refresh::goal::mirrored_content::hidden_mirrored_content;
 use crate::refresh::Walk;
 use crate::types::misc::ID;
 use crate::types::tree::moves::move_to_first_child;
@@ -76,6 +80,32 @@ pub(super) fn add_hidden_outside_folder (
       . append ( viewnode_of (
         ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners) )) . id ();
     walk . folders_whose_drawn_members_are_folded . insert (hidden_outside); }}
+
+/// At the visit of a mirrored-content folder of a content view, at
+/// 'parent', the folder of mirrored content its note hides
+/// ('hidden_mirrored_content'), when the note hides some and the
+/// folder lacks one, appended (and kept last,
+/// 'keep_hidden_subfolders_last'); new, its members are drawn folded
+/// ('Walk::folders_whose_drawn_members_are_folded'). Empty, it goes
+/// ('folder_goes_when_empty'). The diff view draws neither folder.
+pub(super) fn add_hidden_mirrored_content_folder (
+  tree   : &mut Tree<Viewnode>,
+  parent : NodeId,
+  walk   : &mut Walk,
+) {
+  if walk . is_diff_view ()
+     || ! matches! ( tree . get (parent) . unwrap () . value () . kind,
+                     ViewnodeKind::Folder (Folder::MirroredContent) )
+     || child_folder (tree, parent, &Folder::HiddenMirroredContent) . is_some ()
+  { return; }
+  let Some (x_treeid) : Option<NodeId> = described_node (tree, parent) else { return; };
+  let Some (x) : Option<ID> =
+    tree . get (x_treeid) . unwrap () . value () . occurrence_gnid () . cloned ()
+    else { return; };
+  if hidden_mirrored_content (tree, x_treeid, &x, walk) . is_empty () { return; }
+  let hidden : NodeId = tree . get_mut (parent) . unwrap ()
+    . append ( viewnode_of ( ViewnodeKind::Folder (Folder::HiddenMirroredContent) )) . id ();
+  walk . folders_whose_drawn_members_are_folded . insert (hidden); }
 
 /// The child of 'under' that is a folder of the kind of 'folder' (a
 /// flags folder whatever its text), if any.

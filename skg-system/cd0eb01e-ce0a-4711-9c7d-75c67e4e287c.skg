@@ -48,9 +48,9 @@ body: |2-
      fork it), whichever roles each plays, and its indirect members: see
      "the forks folder".
 
-  The four compound partner folders (see "compound partner folder")
+  The six compound partner folders (see "compound partner folder")
   each join several relationships -- forking, containment and, for
-  three of them, hiding:
+  four of them, hiding:
   - an *integratedElsewhereFolder*, under a member as such of a forks
     folder, lists that member's contents which the user keeps elsewhere
     (see "integrated");
@@ -61,7 +61,12 @@ body: |2-
     that forker hides of the note's content;
   - a *hiddenOutsideOfForkPartnersFolder*, last in a forks folder, lists
     the nodes its parent hides that no member the folder shows
-    contains, a forker it hides among them.
+    contains, a forker it hides among them;
+  - a *mirroredContentFolder*, under a note, after its forks folder,
+    lists the note's mirrored content (see "mirrored content");
+  - a *hiddenMirroredContentFolder*, last in a mirrored-content folder,
+    lists the nodes the note hides that a member of its forks folder
+    drawn write-protected contains, and none drawn editable.
 
   The diff view adds two more, for nodeMerges since HEAD:
   - an *acquiredByFolder* ("it was acquired by"), under an acquiree's
@@ -70,7 +75,9 @@ body: |2-
     ghosts of the nodes it acquired.
 
   Membership edits in the forks and hidden-outside folders (and the
-  alias folder, a property folder) are graph edits. The others are
+  alias folder, a property folder) are graph edits. The
+  mirrored-content folder and its hidden subfolder carry no ☮ either,
+  and their members claim, but no save reads their membership. The others are
   write-protected: their membership follows from the graph (see
   "write-protected set"), and they carry the ☮ herald on their folder
   headline, meaning "this folder cannot be changed from here" -- the

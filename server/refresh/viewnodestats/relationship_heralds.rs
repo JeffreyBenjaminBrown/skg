@@ -380,9 +380,13 @@ fn birth_facts_for_folder (
     // contains it. In
     //   note > forksFolder
     //     > hiddenOutsideOfForkPartnersFolder > member of it
+    // and in
+    //   note > mirroredContentFolder
+    //     > hiddenMirroredContentFolder > member of it
     // the note (generation 3) hides it.
     Folder::HiddenInForkPartner | Folder::HiddenByForker
-      | Folder::HiddenOutsideOfForkPartners => {
+      | Folder::HiddenOutsideOfForkPartners
+      | Folder::HiddenMirroredContent => {
       let Some (parties) : Option<CompoundFolderParties> =
         compound_folder_parties (tree, folder_treeid)
         else { return Vec::new (); }; // unsayable, so entombstoned
@@ -393,6 +397,8 @@ fn birth_facts_for_folder (
             NodeRelation::Contains, Side::In,
             generation_above_a_member (tree, folder_treeid, container) )) )
         . collect () },
+    // Mirrored content: no ancestor in the view relates to it.
+    Folder::MirroredContent => Vec::new (),
     // 'ParentKind::Folder' holds partner folders only.
     Folder::Alias | Folder::ID | Folder::Flags { .. } => Vec::new (),
     // What an illegal section contains is no relationship of the node's.

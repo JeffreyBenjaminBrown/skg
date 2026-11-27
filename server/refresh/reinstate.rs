@@ -126,6 +126,7 @@ fn stands_drawn_folded (
                                          | Folder::HiddenInForkPartner
                                          | Folder::HiddenByForker
                                          | Folder::HiddenOutsideOfForkPartners
+                                         | Folder::HiddenMirroredContent
                                          | Folder::Container )) { return false; }
   let others : Vec<NodeRef<Viewnode>> =
     folder . children () . filter ( |child| child . id () != drawn ) . collect ();

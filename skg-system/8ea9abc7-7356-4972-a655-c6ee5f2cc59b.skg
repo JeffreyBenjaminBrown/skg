@@ -10,7 +10,13 @@ body: |2-
   editable occurrence, a forkee or forker as such), no other occurrence
   of the node is, and the budget allows at its visit
   ('drawn_occurrence_editability', 'consume_editableView_request'), and
-  a repeat is write-protected. Level order decides which occurrence of
+  a repeat is write-protected. But a member of a forks folder beside a
+  mirrored-content folder is drawn write-protected, carrying no
+  editable-view request, and an editable-view request on the note
+  passes to none of that folder's members ('member_as_such_may_be_editable',
+  'extend_requested_content'): its content stands in the
+  mirrored-content folder instead (see "mirrored content"), and only
+  =C-c s e= on the member draws it there. Level order decides which occurrence of
   a node that is both a member as such and content elsewhere in the
   view is editable; =C-c s e= moves it. The editable occurrence *holds* its
   node's editability: the walk keeps where it stands, and an occurrence

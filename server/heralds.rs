@@ -459,13 +459,15 @@ pub fn herald_rule_table () -> HeraldRule {
             any (vec! [ s ("request:~"), RuleChild::It ]) ]) ]) ]) ],
       // The write-protected folders carry ☮ ("cannot be changed
       // from here"); the editable folders (forksFolder,
-      // hiddenOutsideOfForkPartnersFolder, aliasFolder) do not.
+      // hiddenOutsideOfForkPartnersFolder, mirroredContentFolder,
+      // hiddenMirroredContentFolder, aliasFolder) do not.
       // The compound folders name the notes whose hides they show by
       // their ancestor letters (docs/heralds.org, "Ancestor flags and
       // floors"), styled apart from the words around them. The hider
       // stands three generations up in note > forksFolder > member >
       // hiddenInForkPartnerFolder, so 'c', and two up in note >
-      // forksFolder > hiddenOutsideOfForkPartnersFolder, so 'b'; in
+      // forksFolder > hiddenOutsideOfForkPartnersFolder and in note >
+      // mirroredContentFolder > hiddenMirroredContentFolder, so 'b'; in
       // note > forksFolder > forker > hiddenByForkerFolder the
       // hider is the forker, 'a', and the note containing what it
       // hides is 'c' (see 'CompoundFolderParties').
@@ -496,7 +498,13 @@ pub fn herald_rule_table () -> HeraldRule {
       leaf (Folder::HiddenOutsideOfForkPartners . repr_in_client (),
             "hides these, but no fork partner shown contains them."),
       leaf (Folder::Forks . repr_in_client (),
-            "Its mirrors are these.") ],
+            "Its mirrors are these."),
+      leaf (Folder::MirroredContent . repr_in_client (),
+            "Its mirrors contain these, which you have not integrated."),
+      leaf_styled_as ("hiddenMirroredContentFolder_hider",
+                      Folder::HiddenMirroredContent . repr_in_client (), "b"),
+      leaf (Folder::HiddenMirroredContent . repr_in_client (),
+            "hides these, which its mirrors contain.") ],
       // Under a member as such, what it contains that the user keeps
       // elsewhere (in an owned note but the member, the note whose
       // forks folder holds the member among them when owned): names

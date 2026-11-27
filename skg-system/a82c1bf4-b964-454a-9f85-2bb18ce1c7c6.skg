@@ -3,7 +3,7 @@ pid: a82c1bf4-b964-454a-9f85-2bb18ce1c7c6
 body: |2-
   How a folder (see "partner folder") is built. It is the
   =ViewnodeKind::Folder= variant and the payload type =Folder=, one
-  enum for the eleven partner folders, the three property folders and
+  enum for the thirteen partner folders, the three property folders and
   the illegal-edit folder.
   “Folder” here describes an org non-vognode that groups viewnodes; it
   does not mean a filesystem directory.  “Role col”, “relation col”,
@@ -22,13 +22,18 @@ body: |2-
     visible member set is an explicit edit of that subset of the hides;
     the hides' relRepos stay derived). An absent folder means "no opinion" (its field lowers to
     =MSV::Unspecified=, filled from disk); a present-but-empty one, an
-    explicit empty set (=MSV::Specified(vec![])=). Every other folder is
+    explicit empty set (=MSV::Specified(vec![])=). The
+    =mirroredContentFolder= and the =hiddenMirroredContentFolder= in it
+    are editable too, their members claiming, but no save reads their
+    membership: the save visits each as it visits a write-protected
+    folder. Every other folder is
     write-protected: its membership follows from the graph, and the
     refresh redraws it from the graph (see [[id:389b717f-fdcb-4b6c-a88d-378559e74987][write-protected set]]).
   - =goal_is_ordered=: the viewparent's own file records the members'
     order, which the warranted members take: the editable folders,
     =hiddenFolder=, and =integratedElsewhereFolder= (in the order of the
-    member's own list). In the forks folder the forkees take it, and its
+    member's own list). The mirrored-content folder takes the forks
+    folder's order of mirrors, then each mirror's list order. In the forks folder the forkees take it, and its
     forker-only and indirect members follow them in the graph's and the
     config's order (see "the forks folder"); in the diff view's forks
     folder its forker-only members follow them in the order the view
@@ -44,9 +49,12 @@ body: |2-
   - =members_are_properties=: the alias, ID and flags folders.
   - =members_carry_containerward_chain= (asked with whether the view is
     the diff view): every folder but the property folders, the two
-    acquisition folders and =integratedElsewhereFolder=, and outside the
-    diff view but the forks folder; the members of these two carry
-    their chain in a containers folder instead.
+    acquisition folders, =integratedElsewhereFolder=, the
+    mirrored-content folder and its hidden subfolder, and outside the
+    diff view but the forks folder; the members of the forks folder and
+    of =integratedElsewhereFolder= carry their chain in a containers
+    folder instead, and those of the mirrored-content folders carry
+    none.
 
   The ☮ herald on a write-protected folder's headline is a
   herald-table fact only (=server/heralds.rs=), with no wire atom of
@@ -58,4 +66,5 @@ body: |2-
   the flags folder, which stays to show that the node has no true flag
   ('folder_goes_when_empty' in 'server/refresh/visit.rs'). The folder of
   what a note hides outside its fork partners is read by the save, but
-  goes when emptied, as it is drawn only when it holds something.
+  goes when emptied, as it is drawn only when it holds something; so
+  does the folder of mirrored content a note hides.

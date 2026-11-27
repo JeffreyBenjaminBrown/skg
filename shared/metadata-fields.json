@@ -83,6 +83,8 @@
                  "hiddenInForkPartnerFolder",
                  "hiddenByForkerFolder",
                  "hiddenOutsideOfForkPartnersFolder",
+                 "mirroredContentFolder",
+                 "hiddenMirroredContentFolder",
                  "containerFolder", "mentionerFolder",
                  "acquiredByFolder", "acquiredFolder",
                  "illegalEditFolder" ],

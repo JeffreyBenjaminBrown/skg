@@ -1,0 +1,526 @@
+// cargo nextest run --test grouped_forks -E 'test(mirrored_content_folder::)'
+//
+// The mirrored-content folder ('docs/glossary.org', "mirrored
+// content") and the folder of mirrored content its note hides, as the
+// refresh draws them where a buffer holds the folder under a note x,
+// and the forks folder beside them. No request draws the folder yet,
+// so each buffer here is written with its atom under x, then
+// refreshed through the content-view path, as a save's rerender
+// refreshes it ('refreshed'); a save of such a buffer reads nothing
+// from either folder, so 'is_a_fixpoint' checks that it writes nothing.
+//
+// The fixture: skgrepos "main" (owned, most public), "private"
+// (owned), "theirs" and "other" (foreign).
+// - x (main) forks N, contains a, hides w.
+// - N (theirs) contains a and y; y (theirs) has a body and contains yc.
+// - T (other) forks N, contains y, z and w.
+// - U (theirs) forks T, contains z, v, y2 and F.
+// - y2 (other) forks y. F (other) follows its title, forking G
+//   (private).
+// - p (private) contains v.
+// - x2 (main) forks N and contains nothing.
+// - a (theirs); z, w and v (other).
+// x's forks folder is N (its forkee), then x2 and T (indirect, two
+// forks away, 'main' before 'other'), then U (three away). Its
+// mirrored content is y (from N; T's y is the same node), z (from T),
+// y2 and F (from U): a is x's own, and v the user keeps in p. w, which
+// x hides and T contains, stands in the hidden subfolder.
+
+use std::collections::BTreeMap;
+use std::error::Error;
+
+use crate::view_and_save_helpers::{
+  children_of, content_of, depth, is_a_fixpoint, line_containing, line_of,
+  refusal_of, skg_files, under, view_of};
+use skg::dbs::in_rust_graph::InRustGraph;
+use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
+use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
+use skg::metadata_canon::without_viewnode_ids;
+use skg::org_to_text::viewforest_to_string;
+use skg::refresh::{Truth, refresh_content_viewforest};
+use skg::reset_then_run_subtest;
+use skg::skgrepo_sets::SkgrepoRestriction;
+use skg::test_utils::{graph_from_config, run_with_shared_test_stores};
+use skg::types::config::SkgConfig;
+use skg::types::misc::{SkgrepoName, TantivyIndex};
+use skg::types::views_state::{Perspective, ViewnodeIdRecord};
+
+const FIXTURES : &str = "tests/mirrored_content_folder/fixtures";
+const FORKS_MEET_FIXTURES : &str = "tests/forkers_drawn_editable/fixtures";
+
+const MIRRORED : &str = "(skg mirroredContentFolder)";
+const HIDDEN_MIRRORED : &str = "(skg hiddenMirroredContentFolder)";
+
+/// x, its forks folder bare, and the mirrored-content folder after it.
+const X_WITH_THE_FOLDER : &str = "\
+* (skg node (gnid x) (skgRepos (nodeRepo main))) x
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+";
+
+#[test]
+fn all_tests
+  () -> Result<(), Box<dyn Error>> {
+  run_with_shared_test_stores (
+    "skg-test-mirrored-content-folder",
+    |s| Box::pin ( async move {
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_folder_lists_the_mirrored_content_once_each (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_forks_folder_beside_it_draws_its_members_bare (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_made_editable_takes_its_content_from_the_folder (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_hidden_subfolder_stays_last (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        members_claim_as_the_graph_says (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        an_editable_view_of_x_extends_no_mirror (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_made_editable_draws_its_body_and_content (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        under_a_restriction_what_is_kept_out_of_sight_shows (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_moved_within_the_folder_is_put_back (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_folder_stays_empty_and_the_hidden_subfolder_goes (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_perspective_switch_redraws_the_folder_for_the_new_note (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_misplaced_folder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
+        owned_mirrors_show_their_content_in_the_folder (&s . config, &mut s . tantivy) . await);
+      Ok (( )) } )) }
+
+//
+// Helpers
+//
+
+/// 'buffer', parsed over the fixture's graph, refreshed through the
+/// content-view path under 'restriction' and 'perspective', rendered
+/// without viewnode IDs.
+fn refreshed_from (
+  config      : &SkgConfig,
+  buffer      : &str,
+  restriction : &SkgrepoRestriction,
+  perspective : Perspective,
+) -> Result<String, Box<dyn Error>> {
+  let graph : InRustGraph = graph_from_config (config) ?;
+  let (mut forest, errors, _warnings, _supplied) =
+    org_to_viewforest (buffer, IdResolution::ThroughGraph (&graph)) ?;
+  assert! ( errors . is_empty (), "the parse refused it: {:?}\n{}", errors, buffer );
+  let mut record : ViewnodeIdRecord = ViewnodeIdRecord::of_viewforest (&forest);
+  refresh_content_viewforest (
+    &mut forest, &mut record,
+    &Truth { graph : &graph, config, restriction }, perspective ) ?;
+  Ok ( without_viewnode_ids ( &viewforest_to_string (&forest) ? )) }
+
+/// 'buffer' refreshed with no restriction, from its roots' homes;
+/// refreshed again, it is the same.
+fn refreshed (
+  config : &SkgConfig,
+  buffer : &str,
+) -> Result<String, Box<dyn Error>> {
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (config);
+  let view : String = refreshed_from (config, buffer, &unrestricted, Perspective::RootHomes) ?;
+  assert_eq! ( refreshed_from (config, &view, &unrestricted, Perspective::RootHomes) ?, view,
+               "a refresh is a fixpoint" );
+  Ok (view) }
+
+/// The gnids of the vognodes directly under the first headline that
+/// contains 'folder_atom', in order.
+fn members_of (
+  view        : &str,
+  folder_atom : &str,
+) -> Vec<String> {
+  let lines : Vec<&str> = view . lines () . collect ();
+  let at : usize = lines . iter () . position ( |line| line . contains (folder_atom) )
+    . unwrap_or_else ( || panic! ( "no {} in:\n{}", folder_atom, view ));
+  lines [at + 1 ..] . iter ()
+    . take_while ( |line| depth (line) == 0 || depth (line) > depth (lines [at]) )
+    . filter ( |line| depth (line) == depth (lines [at]) + 1 )
+    . filter_map ( |line| gnid_of (line) )
+    . collect () }
+
+/// The gnid a headline shows, if any.
+fn gnid_of (
+  line : &str,
+) -> Option<String> {
+  line . split ("(gnid ") . nth (1)
+    . map ( |rest| rest . split (')') . next () . unwrap () . to_string () ) }
+
+/// The lines under the first headline that contains 'fragment'.
+fn lines_under<'a> (
+  view     : &'a str,
+  fragment : &str,
+) -> Vec<&'a str> {
+  let lines : Vec<&str> = view . lines () . collect ();
+  let at : usize = lines . iter () . position ( |line| line . contains (fragment) )
+    . unwrap_or_else ( || panic! ( "no {:?} in:\n{}", fragment, view ));
+  lines [at + 1 ..] . iter () . copied ()
+    . take_while ( |line| depth (line) == 0 || depth (line) > depth (lines [at]) )
+    . collect () }
+
+/// The line showing 'gnid' directly in the folder whose atom is
+/// 'folder_atom'.
+fn member_line<'a> (
+  view        : &'a str,
+  folder_atom : &str,
+  gnid        : &str,
+) -> &'a str {
+  let lines : Vec<&str> = view . lines () . collect ();
+  let at : usize = lines . iter () . position ( |line| line . contains (folder_atom) )
+    . unwrap_or_else ( || panic! ( "no {} in:\n{}", folder_atom, view ));
+  lines [at + 1 ..] . iter () . copied ()
+    . take_while ( |line| depth (line) == 0 || depth (line) > depth (lines [at]) )
+    . find ( |line| depth (line) == depth (lines [at]) + 1
+                    && gnid_of (line) . as_deref () == Some (gnid) )
+    . unwrap_or_else ( || panic! ( "{} stands in no {}:\n{}", gnid, folder_atom, view )) }
+
+/// 'view' with 'request' among the view requests of the first line
+/// showing 'gnid'.
+fn with_view_request (
+  view    : &str,
+  gnid    : &str,
+  request : &str,
+) -> String {
+  let line : &str = line_of (view, gnid);
+  let repos_at : usize = line . find ("(skgRepos ") . expect ("a node's line names its repos");
+  let repos_end : usize = repos_at + line [repos_at ..] . find ("))") . unwrap () + 2;
+  let requested : String = format! (
+    "{} (viewRequests {}){}", &line [.. repos_end], request, &line [repos_end ..] );
+  view . replacen (line, &requested, 1) }
+
+/// The '(unintegrated N)' count of the member 'gnid' of the first
+/// forks folder in 'view'.
+fn unintegrated_count (
+  view : &str,
+  gnid : &str,
+) -> String {
+  let line : &str = member_line (view, "(skg forksFolder)", gnid);
+  line . split ("(unintegrated ") . nth (1)
+    . map ( |rest| rest . split (')') . next () . unwrap () . to_string () )
+    . unwrap_or_else ( || panic! ( "{} counts no unintegrated content:\n{}", gnid, view )) }
+
+//
+// The sub-tests
+//
+
+/// The folder holds y, z, y2 and F, in that order, each once,
+/// write-protected, claiming, raw (no '(inPlaceOf N)', though the
+/// user's perspective would show y in y2's place under U), with no
+/// body. Each is marked by its home herald, its author differing from
+/// x's: y 'theirs', the rest 'other'. Last in it, the hidden subfolder
+/// holds w, folded, born of x hiding it three generations up. Saved
+/// unchanged, the view writes nothing and is drawn again as it was.
+async fn the_folder_lists_the_mirrored_content_once_each (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["y", "z", "y2", "F"], "{}", view );
+  for (gnid, home) in [ ("y", "theirs"), ("z", "other"), ("y2", "other"), ("F", "other") ] {
+    let line : &str = member_line (&view, MIRRORED, gnid);
+    assert! ( line . contains ("writeProtected") && ! line . contains ("noClaim")
+              && ! line . contains ("inPlaceOf") && ! line . contains ("birth"),
+              "{} is write-protected, claiming, raw, born of nothing:\n{}", gnid, view );
+    assert! ( line . contains (&format! ("(nodeRepo {})", home))
+              && line . contains ("repoBoundary"),
+              "{} shows its home herald, '⌂:{}':\n{}", gnid, home, view ); }
+  assert! ( member_line (&view, MIRRORED, "y") . contains ("omittedBody")
+            && ! view . contains ("The body of y."),
+            "y shows no body:\n{}", view );
+  assert! ( member_line (&view, MIRRORED, "F") . contains ("(followed title)")
+            && member_line (&view, MIRRORED, "F") . ends_with (" G"),
+            "F reads as the title it follows:\n{}", view );
+  assert_eq! ( view . matches ("(gnid y)") . count (), 1, "y stands once:\n{}", view );
+  assert! ( lines_under (&view, MIRRORED) . last () . is_some_and (
+              |line| line . contains ("(gnid w)") ),
+            "the hidden subfolder stands last:\n{}", view );
+  assert_eq! ( members_of (&view, HIDDEN_MIRRORED), vec! ["w"], "{}", view );
+  let w : &str = member_line (&view, HIDDEN_MIRRORED, "w");
+  assert! ( w . contains ("folded") && w . contains ("(birth (hides in 3))"),
+            "w is drawn folded, born of x hiding it:\n{}", view );
+  assert! ( ! view . contains ("hiddenOutsideOfForkPartnersFolder"),
+            "a hide some mirror contains stands in no hidden-outside folder:\n{}", view );
+  is_a_fixpoint (&view, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// Beside the folder, x's forks folder lists N, x2, T and U, each
+/// write-protected, with no content, no folder of what the user keeps
+/// elsewhere and no folder of what x hides in it; each counts the
+/// unintegrated content it would show, as in a fresh view, which draws
+/// no mirrored-content folder.
+async fn the_forks_folder_beside_it_draws_its_members_bare (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let fresh : String = view_of (config, tantivy, "x") ?;
+  assert! ( ! fresh . contains ("mirroredContentFolder"),
+            "a fresh view draws no mirrored-content folder:\n{}", fresh );
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  assert_eq! ( members_of (&view, "(skg forksFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  for member in ["N", "x2", "T", "U"] {
+    assert! ( line_of (&view, member) . contains ("writeProtected")
+              && ! line_of (&view, member) . contains ("viewRequests"),
+              "{} is write-protected, carrying no request:\n{}", member, view );
+    assert! ( under (&view, member) . is_empty (),
+              "{} draws nothing under it:\n{}", member, view );
+    assert_eq! ( unintegrated_count (&view, member), unintegrated_count (&fresh, member),
+                 "{} counts what it would show", member ); }
+  Ok (( )) }
+
+/// C-c s e on T, beside the folder, draws T editable, showing y and z,
+/// with w in its folder of what x hides in it; the folder then holds
+/// y2 and F, and the hidden subfolder goes, so nothing stands twice.
+/// C-c s w on T then write-protects T alone: y and z stay under it,
+/// unread, and the folder lists y, z, y2 and F again, with w in the
+/// hidden subfolder. Saved unchanged after that, nothing is written.
+async fn a_member_made_editable_takes_its_content_from_the_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let t_editable : String = refreshed (
+    config, &with_view_request (&view, "T", "editableView") ) ?;
+  assert! ( ! line_of (&t_editable, "T") . contains ("writeProtected"),
+            "T is editable:\n{}", t_editable );
+  assert_eq! ( content_of (&t_editable, "T") . iter ()
+                 . filter_map ( |line| gnid_of (line) ) . collect::<Vec<String>> (),
+               vec! ["y", "z"], "T shows y and z:\n{}", t_editable );
+  assert! ( under (&t_editable, "T") . iter () . any (
+              |line| line . contains ("hiddenInForkPartnerFolder") )
+            && under (&t_editable, "T") . iter () . any (
+              |line| line . contains ("(gnid w)") ),
+            "w stands in T's folder of what x hides in it:\n{}", t_editable );
+  assert_eq! ( members_of (&t_editable, MIRRORED), vec! ["y2", "F"], "{}", t_editable );
+  assert! ( ! t_editable . contains ("hiddenMirroredContentFolder"),
+            "the hidden subfolder goes:\n{}", t_editable );
+  let t_protected : String = refreshed (
+    config, &with_view_request (&t_editable, "T", "writeProtectedView") ) ?;
+  assert! ( line_of (&t_protected, "T") . contains ("writeProtected"),
+            "T is write-protected:\n{}", t_protected );
+  assert_eq! ( children_of (&t_protected, "T") . iter ()
+                 . filter_map ( |line| gnid_of (line) ) . collect::<Vec<String>> (),
+               vec! ["y", "z"], "y and z stay under T:\n{}", t_protected );
+  assert_eq! ( members_of (&t_protected, MIRRORED), vec! ["y", "z", "y2", "F"],
+               "{}", t_protected );
+  assert_eq! ( members_of (&t_protected, HIDDEN_MIRRORED), vec! ["w"], "{}", t_protected );
+  is_a_fixpoint (&t_protected, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// A buffer that put the hidden subfolder first in the folder is
+/// redrawn with it last.
+async fn the_hidden_subfolder_stays_last (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let hidden_line : &str = line_containing (&view, HIDDEN_MIRRORED);
+  let w_line : &str = line_of (&view, "w");
+  let first_member : &str = member_line (&view, MIRRORED, "y");
+  let moved : String = view
+    . replacen ( &format! ("{}\n{}\n", hidden_line, w_line), "", 1 )
+    . replacen ( first_member,
+                 &format! ("{}\n{}\n{}", hidden_line, w_line, first_member), 1 );
+  assert! ( lines_under (&moved, MIRRORED) [0] . contains (HIDDEN_MIRRORED), "{}", moved );
+  assert_eq! ( refreshed (config, &moved) ?, view, "redrawn as before:\n{}", moved );
+  Ok (( )) }
+
+/// The members the goal names claim, whatever the buffer says, so a
+/// member written there claiming nothing is redrawn claiming; a member
+/// the goal does not name, claiming nothing (a, which x contains),
+/// vanishes, in the folder and in its hidden subfolder.
+async fn members_claim_as_the_graph_says (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let z_line : &str = member_line (&view, MIRRORED, "z");
+  let w_line : &str = member_line (&view, HIDDEN_MIRRORED, "w");
+  let claiming_nothing : &dyn Fn (&str) -> String = &|line : &str| -> String {
+    line . replacen (" writeProtected", " noClaim writeProtected", 1) };
+  let yc : String = claiming_nothing ( &z_line . replace ("(gnid z)", "(gnid yc)")
+                                       . replace ("(nodeRepo other)", "(nodeRepo theirs)") );
+  let a : String = claiming_nothing ( &w_line . replace ("(gnid w)", "(gnid a)")
+                                      . replace ("(nodeRepo other)", "(nodeRepo theirs)") );
+  let detached : String = view
+    . replacen ( z_line, &format! ("{}\n{}", claiming_nothing (z_line), yc), 1 )
+    . replacen ( w_line, &format! ("{}\n{}", w_line, a), 1 );
+  assert! ( detached . contains ("(gnid yc)") && detached . matches ("(gnid a)") . count () == 2,
+            "{}", detached );
+  assert_eq! ( refreshed (config, &detached) ?, view,
+               "z claims again, and yc and a vanish:\n{}", detached );
+  Ok (( )) }
+
+/// C-c s e on x, which is editable already, extends its content, but
+/// passes through no forks folder beside a mirrored-content folder:
+/// every member stays write-protected and bare.
+async fn an_editable_view_of_x_extends_no_mirror (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let extended : String = refreshed (config, &with_view_request (&view, "x", "editableView")) ?;
+  for member in ["N", "x2", "T", "U"] {
+    assert! ( line_of (&extended, member) . contains ("writeProtected")
+              && under (&extended, member) . is_empty (),
+              "{} stays write-protected and bare:\n{}", member, extended ); }
+  assert_eq! ( extended, view, "nothing else changes" );
+  Ok (( )) }
+
+/// C-c s e on y, in the folder, draws it editable, its body and its
+/// content (yc) drawn, and the forks folder of its own that any note
+/// with a fork partner draws when made editable; the folder keeps its
+/// order.
+async fn a_member_made_editable_draws_its_body_and_content (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let y_editable : String = refreshed (config, &with_view_request (&view, "y", "editableView")) ?;
+  let y : &str = member_line (&y_editable, MIRRORED, "y");
+  assert! ( ! y . contains ("writeProtected") && ! y . contains ("omittedBody"),
+            "y is editable:\n{}", y_editable );
+  assert! ( y_editable . contains ("The body of y."), "y's body is drawn:\n{}", y_editable );
+  assert! ( content_of (&y_editable, "y") . iter () . any ( |line| line . contains ("(gnid yc)") ),
+            "y's content is drawn:\n{}", y_editable );
+  assert_eq! ( members_of (&y_editable, MIRRORED), vec! ["y", "z", "y2", "F"],
+               "{}", y_editable );
+  Ok (( )) }
+
+/// Under a restriction keeping 'private' out, the user's note p is out
+/// of sight, so v, which p keeps, is no longer kept: it shows, once, at
+/// its place in U's list. F follows the title of G, which is private,
+/// so it reads as the unreachable-text placeholder, '≡?'.
+async fn under_a_restriction_what_is_kept_out_of_sight_shows (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let main : SkgrepoRestriction =
+    SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
+  let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
+  assert_eq! ( refreshed_from (config, &view, &main, Perspective::RootHomes) ?, view,
+               "a refresh is a fixpoint" );
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["y", "z", "v", "y2", "F"], "{}", view );
+  let f : &str = member_line (&view, MIRRORED, "F");
+  assert! ( f . contains ("(followed title unreachable)") && ! f . ends_with (" G"),
+            "F's text is unreachable:\n{}", view );
+  Ok (( )) }
+
+/// A member the user moved within the folder is put back in the
+/// folder's order.
+async fn a_member_moved_within_the_folder_is_put_back (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let y : &str = member_line (&view, MIRRORED, "y");
+  let f : &str = member_line (&view, MIRRORED, "F");
+  let moved : String = view
+    . replacen ( &format! ("{}\n", y), "", 1 )
+    . replacen ( &format! ("{}\n", f), &format! ("{}\n{}\n", f, y), 1 );
+  assert_eq! ( members_of (&moved, MIRRORED), vec! ["z", "y2", "F", "y"], "{}", moved );
+  assert_eq! ( refreshed (config, &moved) ?, view, "y is put back first" );
+  Ok (( )) }
+
+/// G's mirrors (F alone) show nothing, so its mirrored-content folder
+/// holds nothing, and stays, as the user asked for it; a hidden
+/// subfolder written under it, holding nothing, goes.
+async fn the_folder_stays_empty_and_the_hidden_subfolder_goes (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let buffer : &str = "\
+* (skg node (gnid G) (skgRepos (nodeRepo private))) G
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+*** (skg hiddenMirroredContentFolder)
+";
+  let view : String = refreshed (config, buffer) ?;
+  assert_eq! ( members_of (&view, "(skg forksFolder)"), vec! ["F"], "{}", view );
+  assert! ( view . lines () . last () . is_some_and ( |line| line . contains (MIRRORED) ),
+            "the folder stays, empty, last:\n{}", view );
+  assert! ( ! view . contains ("hiddenMirroredContentFolder"),
+            "the empty hidden subfolder goes:\n{}", view );
+  is_a_fixpoint (&view, "G", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// Switched to the perspective of 'other', the root x stands as T, its
+/// mirror there, and its folders are drawn afresh for T: its forks
+/// folder (N, which T forks; U, which forks T; then x and x2), and its
+/// mirrored-content folder, which T's mirrors fill: y2 and F (from U)
+/// and a (from x, an owned mirror, the one owned note containing it).
+/// The root G, switched there, stands as F, whose one mirror, G, shows
+/// nothing: F has no mirrored content, and its folder goes.
+async fn a_perspective_switch_redraws_the_folder_for_the_new_note (
+  config  : &SkgConfig,
+  _tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (config);
+  let other : Perspective = Perspective::Skgrepo (SkgrepoName::from ("other"));
+  let x_view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let as_t : String = refreshed_from (config, &x_view, &unrestricted, other . clone ()) ?;
+  let root : &str = as_t . lines () . next () . unwrap ();
+  assert! ( root . contains ("(gnid T)") && root . contains ("(inPlaceOf x)"),
+            "the root stands as T:\n{}", as_t );
+  assert_eq! ( members_of (&as_t, "(skg forksFolder)"), vec! ["N", "U", "x", "x2"], "{}", as_t );
+  assert_eq! ( members_of (&as_t, MIRRORED), vec! ["y2", "F", "a"], "{}", as_t );
+  let g_view : String = refreshed (config, "\
+* (skg node (gnid G) (skgRepos (nodeRepo private))) G
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?;
+  let as_f : String = refreshed_from (config, &g_view, &unrestricted, other) ?;
+  assert! ( as_f . lines () . next () . unwrap () . contains ("(gnid F)"),
+            "the root stands as F:\n{}", as_f );
+  assert! ( ! as_f . contains ("mirroredContentFolder"),
+            "F has no mirrored content, and the folder goes:\n{}", as_f );
+  Ok (( )) }
+
+/// The save refuses a buffer that puts either folder where it cannot
+/// stand: the mirrored-content folder in the forks folder, or twice
+/// under x; the hidden subfolder directly under x, or in the forks
+/// folder. Nothing is written.
+async fn a_misplaced_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  for (buffer, expected) in [
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg forksFolder)\n*** (skg mirroredContentFolder)\n",
+      "MirroredContentFolder must have an Occurrence parent" ),
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg mirroredContentFolder)\n** (skg mirroredContentFolder)\n",
+      "MirroredContentFolder must be unique among its siblings" ),
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg hiddenMirroredContentFolder)\n",
+      "HiddenMirroredContentFolder must have a MirroredContentFolder parent" ),
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg forksFolder)\n*** (skg hiddenMirroredContentFolder)\n",
+      "HiddenMirroredContentFolder must have a MirroredContentFolder parent" ),
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg mirroredContentFolder)\n*** (skg hiddenMirroredContentFolder)\n*** (skg hiddenMirroredContentFolder)\n",
+      "HiddenMirroredContentFolder must be unique among its siblings" ), ]
+  { let refusal : String = refusal_of (buffer, "x", config, tantivy) . await ?;
+    assert! ( refusal . contains (expected),
+              "refused for {:?}:\n{}\n{}", expected, refusal, buffer ); }
+  assert_eq! ( skg_files (config) ?, before, "nothing is written" );
+  Ok (( )) }
+
+/// In the forks-meet fixture ('tests/forks_meet.rs'), R forks N; its
+/// forks folder is N, then K, T and FF (indirect, 'main' before
+/// 'theirs'). Every mirror but FF is owned, and each is the one owned
+/// note containing what it alone contains, so its folder holds X4
+/// (from N), k1 (from K), Y and Z (from T) and f1 (from FF); R hides
+/// nothing, so no hidden subfolder is drawn.
+async fn owned_mirrors_show_their_content_in_the_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, "\
+* (skg node (gnid R) (skgRepos (nodeRepo main))) R
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?;
+  assert_eq! ( members_of (&view, "(skg forksFolder)"), vec! ["N", "K", "T", "FF"], "{}", view );
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["X4", "k1", "Y", "Z", "f1"], "{}", view );
+  assert! ( ! view . contains ("hiddenMirroredContentFolder"), "{}", view );
+  is_a_fixpoint (&view, "R", config, tantivy) . await ?;
+  Ok (( )) }

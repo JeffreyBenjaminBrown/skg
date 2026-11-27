@@ -48,6 +48,9 @@ const ANC_OCCURRENCE : &[ExpectedAncestor] =
 const ANC_HIDDEN_OUTSIDE : &[ExpectedAncestor] =
   &[ ExpectedAncestor::Folder (Folder::Forks),
      ExpectedAncestor::Occurrence ];
+const ANC_HIDDEN_MIRRORED_CONTENT : &[ExpectedAncestor] =
+  &[ ExpectedAncestor::Folder (Folder::MirroredContent),
+     ExpectedAncestor::Occurrence ];
 const ANC_UNDER_A_MEMBER_AS_SUCH : &[ExpectedAncestor] =
   &[ ExpectedAncestor::Occurrence,
      ExpectedAncestor::Folder (Folder::Forks),
@@ -103,8 +106,9 @@ pub fn parent_reads_claims (
 /// properties or hides it shows: for a compound folder that shows a
 /// hide, the member as such it stands under (in the folder of what
 /// the note hides in that member, or of what that member hides of the
-/// note's content), or the note whose hides outside its fork partners
-/// the folder shows ('compound_folder_parties'); for any other folder,
+/// note's content), or the note whose hides outside its fork partners,
+/// or among its mirrored content, the folder shows
+/// ('compound_folder_parties'); for any other folder,
 /// the integrated-elsewhere folder among them, its viewparent. None if
 /// 'folder' is no folder, or stands where its ancestry is missing.
 pub fn described_node (
@@ -117,7 +121,8 @@ pub fn described_node (
     Folder::HiddenInForkPartner => {
       let parties : CompoundFolderParties = compound_folder_parties (tree, folder) ?;
       parties . container },
-    Folder::HiddenOutsideOfForkPartners | Folder::HiddenByForker => {
+    Folder::HiddenOutsideOfForkPartners | Folder::HiddenByForker
+      | Folder::HiddenMirroredContent => {
       let parties : CompoundFolderParties = compound_folder_parties (tree, folder) ?;
       Some ( parties . hider ) },
     _ => required_ancestors (tree, folder) . first () . copied (), } }
@@ -156,7 +161,9 @@ pub fn view_ancestor_gnids (
 /// (what a forker as such hides of the note's content) the forker is
 /// the hider and the note the container; in
 ///   note > forksFolder > hiddenOutsideOfForkPartnersFolder
-/// the note is the hider, two up, and there is no container. The
+/// the note is the hider, two up, and there is no container; so too in
+///   note > mirroredContentFolder > hiddenMirroredContentFolder.
+/// The
 /// integrated-elsewhere folder, under a member as such, shows no hide,
 /// so it has no parties: its goal reads the member, its viewparent,
 /// and the note whose forks folder holds it ('note_of_member_as_such').
@@ -176,14 +183,15 @@ pub fn compound_folder_parties (
   let ViewnodeKind::Folder (kind) : &ViewnodeKind =
     &tree . get (folder) ? . value () . kind else { return None; };
   let required : Vec<NodeId> = required_ancestors (tree, folder);
-  match kind { // the places are those of the rows ANC_UNDER_A_MEMBER_AS_SUCH and ANC_HIDDEN_OUTSIDE
+  match kind { // the places are those of the rows ANC_UNDER_A_MEMBER_AS_SUCH, ANC_HIDDEN_OUTSIDE and ANC_HIDDEN_MIRRORED_CONTENT
     Folder::HiddenInForkPartner => Some ( CompoundFolderParties {
       hider      : *required . get (2) ?,
       container  : Some ( *required . first () ? ) } ),
     Folder::HiddenByForker => Some ( CompoundFolderParties {
       hider      : *required . first () ?,
       container  : Some ( *required . get (2) ? ) } ),
-    Folder::HiddenOutsideOfForkPartners => Some ( CompoundFolderParties {
+    Folder::HiddenOutsideOfForkPartners
+      | Folder::HiddenMirroredContent => Some ( CompoundFolderParties {
       hider      : *required . get (1) ?,
       container  : None } ),
     _ => None, } }
@@ -210,12 +218,13 @@ pub fn required_ancestry (
   match kind {
     ViewnodeKind::Folder (folder) => match folder {
       Folder::Alias | Folder::ID | Folder::Flags { .. }
-        | Folder::Forks
+        | Folder::Forks | Folder::MirroredContent
         | Folder::Hider | Folder::Hidden
         | Folder::Container | Folder::Mentioner
         | Folder::Acquired | Folder::IllegalEdit { .. } => ANC_OCCURRENCE,
       Folder::AcquiredBy => ANC_GHOST,
       Folder::HiddenOutsideOfForkPartners => ANC_HIDDEN_OUTSIDE,
+      Folder::HiddenMirroredContent => ANC_HIDDEN_MIRRORED_CONTENT,
       Folder::IntegratedElsewhere | Folder::HiddenInForkPartner
         | Folder::HiddenByForker => ANC_UNDER_A_MEMBER_AS_SUCH, },
     ViewnodeKind::PropertyMember (member) => match member {

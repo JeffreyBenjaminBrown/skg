@@ -11,6 +11,7 @@ use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
 use crate::refresh::goal::forks_folder::{has_a_fork_partner, note_of_member_as_such};
+use crate::refresh::goal::mirrored_content::has_mirrored_content;
 use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
 use crate::refresh::claims::vanish;
@@ -229,14 +230,17 @@ fn ask_for_what_a_fresh_root_asks (
 /// where a folder of the kind of 'folder' stood: those a request for
 /// its relation draws, both sides of a partner relation ('(folder
 /// hides)' draws the hider and hidden folders; '(folder
-/// forks)' the one forks folder). None for the folders drawn inside
-/// others or only in the diff view, for the illegal-edit folder, which
-/// each visit draws, and for the ID folder, which no request draws.
+/// forks)' the one forks folder; a mirrored-content folder, the forks
+/// folder and itself, as a request for it would draw them). None for
+/// the folders drawn inside others or only in the diff view, for the
+/// illegal-edit folder, which each visit draws, and for the ID folder,
+/// which no request draws.
 fn kinds_redrawing (
   folder : &Folder,
 ) -> Vec<Folder> {
   match folder {
     Folder::Forks                  => folders_of_relation (FolderRelation::Forks),
+    Folder::MirroredContent        => vec! [ Folder::Forks, Folder::MirroredContent ],
     Folder::Hider | Folder::Hidden => folders_of_relation (FolderRelation::Hides),
     Folder::Container              => folders_of_relation (FolderRelation::Containers),
     Folder::Mentioner              => folders_of_relation (FolderRelation::Mentioners),
@@ -244,7 +248,7 @@ fn kinds_redrawing (
     Folder::Flags { .. }           => vec! [ Folder::flags () ],
     Folder::IntegratedElsewhere
       | Folder::HiddenInForkPartner | Folder::HiddenByForker
-      | Folder::HiddenOutsideOfForkPartners
+      | Folder::HiddenOutsideOfForkPartners | Folder::HiddenMirroredContent
       | Folder::AcquiredBy | Folder::Acquired
       | Folder::ID | Folder::IllegalEdit { .. } => Vec::new (), } }
 
@@ -252,7 +256,10 @@ fn kinds_redrawing (
 /// 'pid' would hold anything: the node's aliases, or its partners in
 /// the folder's relation, as the skgrepo restriction shows them (for
 /// the forks folder, any fork partner, as 'add_default_folders' asks,
-/// a hidden forker standing in its hidden-outside folder).
+/// a hidden forker standing in its hidden-outside folder; for the
+/// mirrored-content folder, any mirrored content: what some member of
+/// its forks folder shows, none drawn editable, since the forks folder
+/// beside it is drawn afresh).
 fn has_members (
   pid    : &ID,
   folder : &Folder,
@@ -264,6 +271,7 @@ fn has_members (
                . is_empty () ),
     Folder::Forks => has_a_fork_partner (
       walk . truth . graph, walk . truth . restriction, pid ),
+    Folder::MirroredContent => has_mirrored_content (pid, walk),
     _ => partnerFolder_members_in_graph (
            walk . truth . graph, pid, folder, walk . truth . restriction )
          . is_some_and ( |members| ! members . is_empty () ), } }

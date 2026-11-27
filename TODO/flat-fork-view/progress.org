@@ -1,0 +1,172 @@
+#+title: flat-fork-view: the record of the run
+
+The plan is '1_plan.org'; its reviews are '2_review.org' and
+'3_rereview.org'. A third review, of slice 2 alone, ran while slice 1
+was built, and rewrote slice 2 in the working copy of the plan on main
+(D27: a save reads one gesture from the two folders and refuses every
+other change there), committed at 968c58ee1. Slice 1's text changed
+only by a parenthesis on its fixpoint test, that from slice 2 on such
+a save carries its baseline; slice 1 was built as it stood at
+d5999d252. Times are from 'date -u'.
+
+* Plan 1
+** Slice 1
+Begun 2026-11-27T07:31Z; the whole suite green at 2026-11-27T08:00Z.
+The slice is complete, but its headline in '1_plan.org' is not flipped
+to DONE: the plan changed on main while the slice was built
+(968c58ee1), and this slice leaves that file alone; the orchestrator
+flips it.
+*** Commits
+- One commit, "flat-fork-view plan 1 slice 1: the mirrored-content
+  folder and its hidden subfolder, their goals, and the forks folder
+  beside them drawn write-protected": the code, its tests, the docs
+  (notes and exports), this record. Its hash is in the run's report
+  (the rebase at landing changes it).
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E
+  "test(mirrored_content_folder::)"' (one test of 13 sub-tests,
+  pass); the lib's ancestry, herald and conformance tests (30 of 30,
+  the ancestry rows' new test among them); 'metadata_fields_table'
+  and the herald tests of 'grouped_unit' (21 of 21).
+- 'python3 tools/skg-for-ai/test_skg_for_ai.py': PASS.
+- 'bash/all-tests.sh' (port 2090): all passed. Nextest 1456 of 1456;
+  Emacs unit 616 of 616; Neovim unit 0 failed or errored; doctests,
+  team tools, AI reader, generated docs: pass; integration 88 of 88.
+- Failures: one, before the fixture was regenerated:
+  'heralds::tests::elisp_fixture_matches_the_live_table', an expected
+  fixture adaptation (below).
+*** What nothing visible changed rests on
+- Every fresh content view of every node of every fixture folder
+  under 'tests/' (76 folders), under no restriction and under each
+  restriction the idempotence sweep uses: 1016 views, drawn by the
+  base (d5999d252) and by the slice, byte for byte the same. The
+  slice's own fixture adds 32 more, none of which draws the folder.
+  The one-time tool is 'tests/results/flat-fork-view/slice1/dump_fresh_views.rs'
+  (not committed): registered for a run as a module of
+  'tests/grouped_views.rs', it writes each folder's views to
+  '$DUMP_OUT'; the two dumps were diffed with 'diff -r'.
+- No existing test's expectation changed. Two test files changed
+  because the compiler made them: 'tests/metadata_fields_table.rs'
+  names every folder kind in an exhaustive match, and now names the
+  two. One fixture changed: 'tests/shared/herald-rules.sexp', the
+  clients' copy of the served rule table, regenerated
+  ('cargo run --bin emit-herald-rules'): it gains exactly the two
+  folders' three rules, as the plan says the table would.
+- No message skg printed before changed: the validation of an
+  occurrence's children keeps its text (a hidden subfolder directly
+  under an occurrence is refused by the subfolder's own check).
+- The server draws neither folder unasked: only a buffer that holds
+  the atom reaches the new goals, and no client writes it.
+*** Deviations from the plan's "how"
+- The mirrored-content goal takes x's forks-folder members in the
+  forks folder's order from 'forks_folder_goal', not from
+  'forks_folder_members_shown', whose forker-only and indirect tails
+  are in graph order, not the folder's.
+- A member of x's forks folder that the restriction keeps out (drawn
+  there as a restricted viewnode) still counts as a member, not drawn
+  editable: what it contains by visible records is mirrored content,
+  and a hide it contains stands in the hidden subfolder. So
+  'hidden_outside_of_fork_partners', which counts it too, and the
+  hidden subfolder stay disjoint and cover every hide.
+- Under a write-protected x (slice 3's request on a search hit), an
+  unwarranted member of either folder vanishes
+  ('leaves_its_write_protected_folder'), as a member of the
+  integrated-elsewhere folder does; under an editable x, one claiming
+  nothing vanishes (D16).
+- In the diff view, either folder, where a buffer holds it, is
+  entombstoned at its viewparent's visit
+  ('is_mirrored_content_in_the_diff_view'): the diff view draws
+  neither. Slice 3 still drops the request there.
+- The test buffers are refreshed by a parse and a refresh
+  ('refreshed_from' in 'tests/mirrored_content_folder.rs', as
+  'tests/idempotence.rs' refreshes), so that a test can name a
+  restriction and a perspective; where the plan asks that a view save
+  unchanged, it is saved through the save path ('is_a_fixpoint').
+- The fixture gives y a body and a child yc (theirs), and G (private)
+  a title, which the plan's fixture leaves out: the test of C-c s e on
+  y needs a body and content to draw.
+- Docs: besides the three the slice names, the glossary's "Folder, and
+  its per-kind rules" and "compound partner folder" were made true of
+  the new kinds; "editability rule" as named.
+- The suites ran narrow, then skg-for-ai, then 'bash/all-tests.sh',
+  which runs the integration suite; the integration suite was not run
+  a second time alone.
+*** The readers of "Claims under the two folders"
+- 'claim_forks_folder_members_as_the_graph_does': extended to both
+  folders ('claims_as_the_graph_does'); every member the goal names
+  claims.
+- 'mark_claims': an unwarranted member claiming nothing in either
+  folder vanishes ('in_a_mirrored_content_folder').
+- 'set_warrants', 'reinstate' ('draw_item'): unchanged; under an
+  editable x both folders read claims, so members are drawn claiming
+  and keep it.
+- The stats pass ('stands_as_member'): members claim, so their birth
+  facts are computed: none in the folder, '(hides in 3)' in the
+  hidden subfolder ('birth_facts_for_folder').
+- The printer's 'noClaim': writes none there, every member claiming.
+- The validators: 'partnerFolder_children_have_distinct_gnids' now
+  refuses two claiming members of one node in either folder;
+  'claiming_children_have_distinct_gnids' is unchanged.
+- The orphan warning: a headline typed into either folder under an
+  editable x is not warned of (its parent reads claims), and in this
+  slice the save saves it as a node no list contains. Slice 2's
+  refusal of every change there covers it.
+- 'skg--reads-claims-p' and its Neovim twin read
+  'folder_heralds.write_protected', which lists neither atom, so the
+  clients offer C-c s t on a member; the save reads nothing there in
+  this slice, and the redraw claims it again.
+- A relRepo request on a member is refused already, by
+  'writeProtected_relRepo_request_errors' ("relRepo request on
+  write-protected node ... that no editable node collects"), not with
+  D26's message.
+*** Fixtures changed
+- New: 'tests/mirrored_content_folder/fixtures/' (the plan's fixture,
+  with y's body and yc, and G). The idempotence sweep reads it, and
+  passes.
+- 'tests/shared/herald-rules.sexp', regenerated (above).
+*** Names removed or changed
+Renamed: 'keep_hidden_outside_folder_last' is
+'keep_hidden_subfolders_last' (it keeps the hidden subfolder last in
+the mirrored-content folder too). New: 'Folder::MirroredContent'
+('mirroredContentFolder'), 'Folder::HiddenMirroredContent'
+('hiddenMirroredContentFolder'); 'server/refresh/goal/mirrored_content.rs'
+with 'mirrored_content_goal', 'hidden_mirrored_content_goal',
+'hidden_mirrored_content', 'has_mirrored_content' and, private,
+'mirrored_content', 'ForksFolderMembersByEditability',
+'drawn_editable_in_the_forks_folder',
+'forks_folder_members_by_editability'; 'add_hidden_mirrored_content_folder'
+('folders.rs'); 'beside_a_mirrored_content_folder' ('editability.rs');
+'claims_as_the_graph_does' and 'in_a_mirrored_content_folder'
+('claims.rs'); 'is_mirrored_content_in_the_diff_view' ('visit.rs');
+'validate_mirroredContent_folder' and
+'validate_hiddenMirroredContent_folder' ('local.rs'); the ancestry
+row 'ANC_HIDDEN_MIRRORED_CONTENT'; the style key
+'hiddenMirroredContentFolder_hider'. The goal's helpers in 'goal.rs'
+('forks_folder_goal', 'gnid_items', 'unknown_or_restricted_members_relRepos')
+stay private; the child module reads them.
+*** Left unfinished
+Nothing of slice 1.
+*** For the next slices
+- The save visits both atoms in an arm of their own in
+  'traverse.rs' ('visit'), as write-protected folders; a signal for
+  them goes there.
+- Which forks-folder members are editable is read from the tree:
+  editable occurrences among the forks folder's children
+  ('drawn_editable_in_the_forks_folder'). A member made editable only
+  by its line (D23) counts as editable at the next refresh.
+- Slice 3 needs no new redraw rule for a re-pointed root:
+  'kinds_redrawing' maps the mirrored-content folder to the forks
+  folder and itself, and 'has_members' asks 'has_mirrored_content'.
+  'FolderRelation', 'folders_of_relation' and the request table are
+  untouched.
+- 'tests/mirrored_content_folder.rs' holds 'refreshed_from',
+  'members_of', 'member_line' and 'with_view_request', which the later
+  slices' tests can reuse.
+*** What the plan got wrong
+- "the members of x's forks folder by the graph
+  ('forks_folder_members_shown' with x's forkees), in that folder's
+  order": that function's tails are in graph order; the folder's order
+  is 'forks_folder_goal''s (see the deviations).
+- The invisibility paragraph names the served rule table but not its
+  client fixture, 'tests/shared/herald-rules.sexp', which slice 1 must
+  regenerate.

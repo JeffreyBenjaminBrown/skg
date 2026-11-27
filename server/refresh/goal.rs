@@ -9,7 +9,8 @@
 //! of it: the notes it forks, then those forking it that it neither
 //! forks nor hides, then its other mirrors that it does not hide), or
 //! the compound folders' derived lists (among them the member's
-//! content the user keeps elsewhere, 'integrated_elsewhere'); for a property
+//! content the user keeps elsewhere, 'integrated_elsewhere', and the
+//! note's mirrored content, 'goal/mirrored_content.rs'); for a property
 //! folder, the node's aliases, IDs or true flags. In the diff view the
 //! goal also holds what HEAD alone warrants ('diff_view.rs'). Each
 //! item names a gnid or a property value. A parent whose position
@@ -31,6 +32,7 @@
 //! stats and the save's visibility inference read them too.
 
 pub(crate) mod forks_folder;
+pub(crate) mod mirrored_content;
 pub(crate) mod users_graph;
 
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -47,6 +49,8 @@ use crate::refresh::goal::forks_folder::{
   forker_only_members, forks_folder_members_shown, hidden_in_fork_partner,
   hidden_outside_of_fork_partners, indirect_members,
   note_forked_by_forker_as_such, note_of_member_as_such};
+use crate::refresh::goal::mirrored_content::{
+  hidden_mirrored_content_goal, mirrored_content_goal};
 use crate::refresh::goal::users_graph::{
   integrated_elsewhere, what_the_member_shows};
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -371,6 +375,10 @@ fn folder_goal (
         &HashMap::new ()))) },
     Folder::Forks =>
       Some ( forks_folder_goal (&described_pid () ?, walk) ),
+    Folder::MirroredContent =>
+      mirrored_content_goal (tree, folder, walk),
+    Folder::HiddenMirroredContent =>
+      hidden_mirrored_content_goal (tree, folder, walk),
     Folder::Hider | Folder::Hidden
       | Folder::Container | Folder::Mentioner => {
       let goal : Goal = partnerFolder_goal (kind, &described_pid () ?, walk) ?;

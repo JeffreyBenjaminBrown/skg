@@ -130,7 +130,8 @@ body: |2-
   =forksFolder=,
   =hiderFolder=, =hiddenFolder=, =integratedElsewhereFolder=,
   =hiddenInForkPartnerFolder=, =hiddenByForkerFolder=,
-  =hiddenOutsideOfForkPartnersFolder=, =containerFolder=, =mentionerFolder=,
+  =hiddenOutsideOfForkPartnersFolder=, =mirroredContentFolder=,
+  =hiddenMirroredContentFolder=, =containerFolder=, =mentionerFolder=,
   or, in the diff view only, =acquiredByFolder= or =acquiredFolder=;
   and, outside the diff view, =illegalEditFolder=.
 

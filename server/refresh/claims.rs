@@ -1,7 +1,8 @@
 //! Claims, the fourth of the refresh's rungs ('visit.rs'): which
 //! children claim membership of their viewparent's list, and which
 //! vanish because the graph no longer relates them to it
-//! ('mark_claims'); in a content view's forks folder, the claim the
+//! ('mark_claims'); in a content view's forks folder, and in the
+//! mirrored-content folder and its hidden subfolder, the claim the
 //! graph gives each member ('claim_forks_folder_members_as_the_graph_does').
 
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -31,7 +32,10 @@ use std::error::Error;
 /// redrawn, rather than standing as a detachment nobody wrote, which
 /// the clients would show and the next save would carry out
 /// ('docs/forks.org', "Claims in a redrawn view"). A member the goal
-/// does not name keeps what it carries. Not in the diff view.
+/// does not name keeps what it carries. Not in the diff view. So too
+/// in the mirrored-content folder and the folder of mirrored content
+/// its note hides, where every member the goal names claims
+/// ('claims_as_the_graph_does').
 pub(super) fn claim_forks_folder_members_as_the_graph_does (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
@@ -40,8 +44,7 @@ pub(super) fn claim_forks_folder_members_as_the_graph_does (
 ) {
   let Some (goal) : Option<&Goal> = goal else { return; };
   if walk . is_diff_view ()
-     || ! matches! ( tree . get (parent) . unwrap () . value () . kind,
-                     ViewnodeKind::Folder (Folder::Forks) )
+     || ! claims_as_the_graph_does ( tree . get (parent) . unwrap () . value () )
      || ! parent_reads_claims (tree, parent)
   { return; }
   for child in children_of (tree, parent) {
@@ -52,6 +55,18 @@ pub(super) fn claim_forks_folder_members_as_the_graph_does (
       . map ( |item| item . claimable )
       else { continue; };
     tree . get_mut (child) . unwrap () . value () . set_claim (claimable); }}
+
+/// Whether the viewnode is a folder whose members the goal names take
+/// the claim the graph gives them at each refresh: the forks folder,
+/// the mirrored-content folder and the folder of mirrored content its
+/// note hides. Each is editable, and a member it draws stands for what
+/// the graph says, not for a gesture the user has yet to save.
+fn claims_as_the_graph_does (
+  viewnode : &Viewnode,
+) -> bool {
+  matches! ( viewnode . kind,
+             ViewnodeKind::Folder ( Folder::Forks | Folder::MirroredContent
+                                    | Folder::HiddenMirroredContent )) }
 
 /// Under the buffer root every occurrence root claims; any other root
 /// keeps what it carries. Under an editable occurrence or an editable
@@ -69,7 +84,11 @@ pub(super) fn claim_forks_folder_members_as_the_graph_does (
 /// skgrepo restriction keeps out stays, unwarranted, for a skgrepo
 /// widening to show again. In a forks folder, whether or not it reads
 /// claims, an unwarranted member claiming nothing that its viewparent
-/// hides vanishes too ('is_hidden_by_the_forks_folders_viewparent').
+/// hides vanishes too ('is_hidden_by_the_forks_folders_viewparent');
+/// and in the mirrored-content folder and its hidden subfolder an
+/// unwarranted member claiming nothing vanishes: their members are
+/// derived, so one that claims nothing stands for nothing the graph
+/// says.
 pub(super) fn mark_claims (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
@@ -88,7 +107,8 @@ pub(super) fn mark_claims (
     else if claims_are_read {
       let warrant : Option<Warrant> = warrant_of_child (goal, viewnode, walk . truth . graph);
       if ! claims && warrant == Some (Warrant::No)
-         && is_hidden_by_the_forks_folders_viewparent (tree, parent, child, walk) {
+         && ( is_hidden_by_the_forks_folders_viewparent (tree, parent, child, walk)
+              || in_a_mirrored_content_folder (tree, parent) ) {
         vanish (tree, child, walk) ?; }
       else { vanish_if_unwarranted (tree, child, warrant, walk) ?; }}
     else if warrant_of_child (goal, viewnode, walk . truth . graph) == Some (Warrant::No)
@@ -108,7 +128,9 @@ pub(super) fn mark_claims (
 /// elsewhere, whose members are derived each time from where the user
 /// keeps them: one the user keeps there no longer, or that a skgrepo
 /// narrowing keeps out of the user's graph, the member shows again
-/// among its content instead.
+/// among its content instead. So too, under a write-protected note,
+/// the mirrored-content folder and its hidden subfolder, whose
+/// members are derived as well ('in_a_mirrored_content_folder').
 fn leaves_its_write_protected_folder (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
@@ -117,6 +139,7 @@ fn leaves_its_write_protected_folder (
 ) -> bool {
   matches! ( tree . get (parent) . unwrap () . value () . kind,
              ViewnodeKind::Folder (Folder::IntegratedElsewhere) )
+  || in_a_mirrored_content_folder (tree, parent)
   || unhidden_in_the_hides_folder (tree, parent, child, walk)
   || view_ancestor_in_its_folder (tree, parent, child, walk . truth . graph)
   || is_hidden_by_the_forks_folders_viewparent (tree, parent, child, walk)
@@ -166,6 +189,16 @@ fn is_hidden_by_the_forks_folders_viewparent (
   graph . outbound_gnids_for_relation_gated (
     &note, NodeRelation::Hides, walk . truth . restriction )
     . iter () . any ( |hidden| graph . pid_else_raw_id (hidden) == member ) }
+
+/// Whether 'parent' is a mirrored-content folder or the folder of
+/// mirrored content its note hides.
+fn in_a_mirrored_content_folder (
+  tree   : &Tree<Viewnode>,
+  parent : NodeId,
+) -> bool {
+  matches! ( tree . get (parent) . unwrap () . value () . kind,
+             ViewnodeKind::Folder ( Folder::MirroredContent
+                                    | Folder::HiddenMirroredContent )) }
 
 /// Whether 'child' stands in a folder at 'parent' that omits
 /// view-ancestors ('Folder::omits_view_ancestors') for a gnid the view

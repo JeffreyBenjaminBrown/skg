@@ -1,0 +1,6 @@
+pid: y
+title: y
+body: |2-
+  The body of y.
+contains:
+- yc
