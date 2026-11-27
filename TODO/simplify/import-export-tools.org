@@ -1,0 +1,320 @@
+#+title: Simplifying skg: import, export and the one-off tools
+#+date: 2026-11-27
+
+Read-only survey. Line counts are of tracked files (wc -l), tests
+included where named. I could not read data/ or the skg graph, so
+whether you still run a tool, or still hold data in an old format,
+is a question for you in each entry. The earlier round's graph note
+"tools/: which are alive" (named in TODO/refactor-for-dev/tools.org)
+may already propose some of these; I could not read it.
+
+A correction to my brief: coding-advice/no-legacy-support.org says
+only "keep no shim for an old name". It says nothing about
+migration tools, so it neither protects them nor condemns them.
+
+* The org-roam aftermath tools: validate-org-roam-import and transplant-changes
+- What: tools/validate-org-roam-import/ (main.rs 1114, Cargo.lock 584,
+  quick-counts.sh 55, README 36, Cargo.toml, output.org; about 1,800)
+  compares each data repo's *first commit* of .skg files with the
+  org-roam repo. tools/transplant-changes-from-one-repo-to-repo/ (7
+  files, 1,536) ports edits made after one org-roam import onto a
+  re-import, matching nodes whose IDs differ.
+- Why it was there: validate was added 2026-05-05 (7cbec3822) to check
+  your import lost nothing. Transplant came from the time the importer
+  mangled newlines and you re-imported (its README, 2026-04-23).
+- Evidence: neither has a test the suite runs, and docs/ names
+  neither. Transplant's own README opens "Stale since November 2026":
+  it reads and writes subscribesTo, hidesFromSubs and overrides, which
+  the server now refuses. Validate reads the first commit of each
+  data repo, so it can only re-check an import that has already been
+  checked. Validate has its own Cargo.lock and git2 0.18 (the root uses
+  0.21).
+- Simplifying: delete both folders. About 3,350 lines, no tests in the
+  suite, no docs.
+- What you'd lose: re-checking the old import against the org-roam
+  originals, and the recipe for porting edits across a re-import. To
+  use transplant again it needs fixing first anyway.
+- Risk / ask: will you ever re-import from org-roam? If you won't, both
+  go, and so may the next entry but one.
+
+* The .skg format migrations of October and November 2026
+- What: three one-time tools. tools/migrate-skg-keys-2026-10/ (84) and
+  tools/migrate-forks-2026-11/ (migrate.py + test, 1,231) rename and
+  merge relation keys. tools/migrate-attributions-2026-11/ (1,009)
+  backfills 'attribution' on forks made before 2026-11-19. The server
+  carries code that exists only for them:
+  server/dbs/filesystem/retired_keys.rs (133). Its checks are called
+  from multiple_nodes.rs, one_node.rs, git_ops/diff.rs and
+  git_snapshot.rs; they write the startup report naming the tools.
+  Also the serde aliases 'misc' and 'hides_from_its_subscriptions' on
+  'GraphnodeOnDisk' (server/types/nodes/fs.rs), tests/unit/retired_keys.rs
+  (39), three cases in tests/init_refusal.rs, one in
+  tests/unit/telescope.rs:515, and about 40 lines of
+  docs/api-and-formats.org and docs/forks.org.
+- Why it was there: the renames ec1d728a5 / 75a8b8108, and attributions
+  278b3677d (2026-11-19). retired_keys.rs says "This check stays until
+  every skgrepo is migrated".
+- Evidence: the October tool's output keys are themselves refused now.
+  It survives only as a first step for the November tool. The aliases
+  are inconsistent: the pre-October 'hides_from_its_subscriptions' and
+  'misc' still load silently, while the October 'hidesFromSubs' is
+  refused. None of the three tools' tests is in bash/all-tests.sh.
+- Simplifying: once every skgrepo you load is migrated, delete the
+  three tools, the October branch of retired_keys.rs
+  ('OCTOBER_2026_KEYS', 'migration_tools_for') and the two aliases. You
+  could then decide to drop retired_keys.rs and its wiring as well.
+  Roughly 2,300 tool lines, plus 150 to 250 lines of server, tests
+  and docs.
+- What you'd lose: loading a file, or an old git blob, under the old
+  keys. Without the refusal, serde would drop an unknown key, and the
+  next save of that section would erase it. So drop the refusal itself
+  only if no such file can still reach a server. Old blobs would also
+  read differently in "Investigate unknown node" and the diff's blob
+  reader.
+- Risk / ask: the READMEs say "each owner runs it once". Does any other
+  owner's skgrepo (a foreign skgrepo in your config, or a friend's)
+  remain unmigrated? Have you run migrate-attributions on all of
+  yours? The server half belongs to the server-core agent's area.
+
+* The org-roam importer: the general importer already reads org-roam files
+- What: 'skg import-org-roam' (server/import_org_roam.rs 247,
+  server/import_org_roam/parse.rs 505, super-indentation-rules.org 22),
+  tests/import_org_roam.rs (557), bash/import-org-roam.sh (88), docs:
+  COMMANDS.org "importing from org-roam" (about 110 lines), setup.org,
+  README.org, undoing-import.org. It runs with no server, wipes the
+  destination's .skg files, merges nodes that share an ID
+  ('Was_Overloaded'), and turns "super-indented" headlines into the
+  grouping nodes "These are special!" and "These are normal.".
+- Why it was there: your own migration out of org-roam (moved
+  2026-03-10, 86b2a1dc7, older before that). The docs now call it "this
+  legacy command".
+- Evidence: 'skg-import-md-and-org' already reads Org files the
+  org-roam way. It keeps a drawer's :ID: as the PID and marks it
+  'Had_ID_Before_Import' (import_md_and_org/build.rs:103-121). It reads
+  ROAM_ALIASES (parse.rs:546, which borrows 'parse_roam_aliases' from
+  the org-roam parser). It leaves [[id:...]] links in place. It is
+  additive, previews, and refuses an ID already on disk. The org-roam
+  importer has a known panic (problems.org: a property line cut
+  mid-letter). It also clears the destination before validating the
+  input, and silently skips unreadable files and files with no
+  file-level ID.
+- Simplifying: delete the subcommand, its module, its test, the bash
+  wrapper and its docs section. Move 'parse_roam_aliases' into
+  import_md_and_org/parse.rs. Point setup.org's "import from org-roam"
+  at skg-import-md-and-org. About 1,420 lines of code and tests, and
+  about 120 of docs. The 'Was_Overloaded' flag stays, because your data
+  holds it.
+- What you'd lose: a serverless, scriptable import. Merging of
+  duplicate IDs within the input (the general importer would refuse
+  them instead, I believe; I didn't check). The super-indentation
+  convention. A replace-the-destination re-run. A new user coming
+  from org-roam could still import, through the editor.
+- Risk / ask: is super-indentation a convention anyone but you uses? Do
+  you want org-roam named as a first-class import path for new users?
+  If you do, the general importer could be documented as that path.
+  How the general importer treats a repeated :ID: within one batch,
+  I did not verify.
+
+* Cargo binaries that can't run, or that something else replaced
+- What: [[bin]] targets in Cargo.toml.
+  - 'smsn-keywords' (thoughts/smsn/find-keywords.rs, 77) has hard-coded
+    input "vcs.from-borg.2024-01-10.hp17/universal/", which is absent.
+  - 'function_conversions_for_refactor' (202 with its own stale
+    Cargo.toml, which names a file that does not exist) reads
+    refactor-ongoing/functions.org, also absent. Its partner
+    tools/refactor_conversion_site_prioritizer.py (225) is for the same
+    v1/v2 refactor, and no '_v2' or '_in_orgtree' function remains in
+    server/.
+  - 'skg_filenames_match_pids' (tools/introspect/, 123) defaults to
+    data/skg. The server now checks the same property on every read
+    ('validate_pid_matches_filename', dbs/filesystem/one_node.rs:433).
+  - 'bench-prominence-inmemory' (153) defaults to
+    data/real/skgconfig.toml, not the current default data/jeff.
+    'top-contents' (42) and 'top-contentward-descendants' (81) are
+    analysis one-offs (2026-04-21).
+- Why they were there: experiments and the January "BIG REFACTOR".
+  Nothing in docs/, bash/ or tests/ names any of them.
+- Evidence of a real cost: bash/all-tests.sh and bash/nextest.sh run a
+  plain 'cargo nextest run'. That builds every bin target, as an
+  executable and as a unit-test harness ('test = true' is the default
+  for bins). Four of these link the skg library (tantivy, git2), so
+  each server change relinks them. Cargo.toml's own comment names
+  relinking as what dominated the test cycle.
+- Simplifying: remove the six [[bin]] entries and their files, plus
+  the prioritizer. About 900 lines, and up to 12 fewer build products
+  per test run.
+- What you'd lose: the three analysis tools (top-*, bench), which you
+  might still run by hand. Nothing in the other four.
+- Risk / ask: do you still run top-contents, top-contentward-descendants
+  or the benchmark? If you do, they could keep their code under tools/
+  with 'test = false', or move to a workspace member, so the test
+  cycle stops building them.
+
+* md-to-org: the converter for docs that are now generated
+- What: tools/md-to-org/ (6 tracked files, 867 lines). It turns
+  README.md and docs/*.md into org-roam files with ID links, keeping
+  IDs in an untracked .org-id-db.json.
+- Why it was there: added 2026-01-04 (c1d7da642), when the docs were
+  Markdown. Last touched 2026-09-28.
+- Evidence: there is no README.md and no docs/*.md. The docs are now
+  exported from skg-system/ by 'skg export-org'
+  (coding-advice/generated-docs.org). Nothing references the tool; its
+  own README has a "probably-obsolete" subfolder.
+- Simplifying: delete the folder. 867 lines.
+- What you'd lose: nothing I could find. If someone ever brings
+  Markdown in again, skg-import-md-and-org does it.
+- Risk / ask: none that I can see.
+
+* The Obsidian round trip: two subcommands only tests need
+- What: 'skg import-obsidian' (server/obsidian/import.rs 470) reads back
+  only what export-obsidian writes. It stops at the first line it
+  cannot place; its docs say "not yet a way to read notes written in
+  Obsidian". 'skg check-obsidian-vault' (vault_check.rs 411) checks a
+  vault against Obsidian's documented rules, "not checked against
+  Obsidian itself". Tests: obsidian_import.rs (271, with proptest),
+  plus checker calls in obsidian_export.rs. The whole Obsidian line,
+  export included, is about 3,050 lines plus about 1,020 lines of tests.
+- Why it was there: TODO/export-obsidian/plan.org (2026-11-21), slices
+  1 to 3 built. The importer is the "lossless" proof and the base of
+  the unbuilt responder converter (slices 6-7). The plan's questions
+  to you (its part 7) are still unanswered (progress.org).
+- Evidence: no client, script or test runs either subcommand. Tests
+  call the library functions directly, and subcommand_usage.rs only
+  checks their usage text.
+- Simplifying, in tiers. (a) Drop both subcommands and keep the code
+  for tests: about 60 lines of main.rs, subcommands.rs and docs.
+  (b) If responses from Obsidian users are off the table, also drop
+  import.rs and its round-trip tests: about 750 lines. The checker
+  stays as a test oracle. (c) If the Obsidian aim itself is off, drop
+  server/obsidian/ and its tests: about 4,000 lines.
+- What you'd lose: (a) running the round trip or the check by hand on
+  'public'. (b) the proof that the export is lossless, and the start
+  of the reply path. (c) Obsidian readers.
+- Risk / ask: is "reach Obsidian users, and let them answer" still
+  the plan? This is six days old, so I rank it below the finished
+  migrations.
+
+* Org export: one way to run it, the command line
+- What: there are two ways to export to org. One is 'skg export-org'
+  (main.rs 'run_export_org'). The other is the "export to org" request
+  (server/serve/handlers/export_to_org.rs, 109), called by
+  elisp/skg-request-export-org.el (107) and
+  nvim/lua/skg/export_org.lua (87). The editor path asks for a
+  directory as the *server* sees it, with no tab completion because of
+  Docker (COMMANDS.org), and it asks per ID about overPrivateText.
+- Why it was there: the editor command came first. The subcommand
+  "runs the same core for scripting and testing" (main.rs:473). Now
+  bash/export-docs.sh and check-docs-exported.sh use the subcommand.
+- Evidence: neither client command has a client test; only
+  tests/followed_text.rs drives the handler. The docs build, the one
+  export I can see being used, goes through the CLI.
+- Simplifying: drop the request, both client commands and their
+  docs. About 300 lines of code and 30 of docs; reload and require
+  lists shrink by one each.
+- What you'd lose: exporting from inside Emacs or Neovim, and
+  approving overPrivateText one ID at a time. The CLI has only
+  all-or-nothing, through '--include-overPrivateText-telescopes'.
+- Risk / ask: do you run M-x skg-export-some-to-org yourself? The
+  client code is another agent's area; this is for you to weigh.
+
+* Import's host-root mapping: a Docker-only step
+- What: when imported files contain absolute links to .md or .org
+  files, skg-import-md-and-org first answers HostMappingNeeded. The
+  client then asks for the host path matching the input directory,
+  and links into the tree are rewritten to host paths.
+  ('host_root' in import_md_and_org/batch.rs and resolve.rs, about 60
+  lines; handler 8; elisp 7 and lua 9 lines of prompt; Emacs, nvim and
+  integration tests; docs COMMANDS.org:1840 ff., COMMANDS-nvim.org,
+  api-and-formats.org:1266.)
+- Why it was there: the server runs in Docker, so the paths written on
+  the host do not exist in the container.
+- Evidence: it fires only for absolute document links. A blank answer
+  already gives the fallback: the links stay, with warnings.
+- Simplifying: always take the blank-answer path. Drop the extra
+  round trip, the prompt in both clients, and 'host_root' throughout.
+  Roughly 150 lines of code and tests, and 20 of docs.
+- What you'd lose: absolute host-path links to imported documents
+  becoming working links when imported from inside Docker.
+- Risk / ask: do your notes contain absolute links to your own
+  .org/.md files? Did you use the mapping in a real import?
+
+* Root Cargo.toml: dependencies the root crate does not use
+- What: 'filetime', 'libc', 'zstd', 'syn' and 'proc-macro2' have no use
+  in server/, tests/ or the root bins. syn and proc-macro2 came with
+  call_graph (a8460e001, 2026-01-01), which now has its own manifest,
+  as do change-forest, code-map and rust-field-tags. libc's last use
+  went with TypeDB (773d0506d). 'tempfile' and 'indoc' are used only
+  inside #[cfg(test)] modules and tests/, but sit in [dependencies].
+  'itertools' has one use, a 'partition_map' in server/types/save.rs:183.
+- Simplifying: delete five lines, move two to [dev-dependencies],
+  and optionally write the one partition as a loop to drop itertools.
+- What you'd lose: nothing. The cost is a build to confirm. 'zstd' and
+  'filetime' came in with Tantivy (e4110172a); check that they were
+  not there to unify features (a build shows it).
+- Risk / ask: none for you. It is low value, but free.
+
+* Org export: address every deep link by CUSTOM_ID
+- What: export_org/homes.rs addresses a non-root headline as
+  '::*Heading'. It uses '::#PID' only when the title holds a link, or
+  repeats an earlier headline in its file. To decide that it keeps
+  'title_has_link', 'anchor_text', the repeat set, and a second link
+  regex, 'LINK_PATTERN' in export_org.rs (which the earlier round
+  listed as a merge candidate).
+- Why it was there: '*Heading' links read nicely, and need no drawer.
+- Evidence: problems.org:669, "a literal bracket in a title can break
+  a deep link", exists because the anchor is the title verbatim.
+- Simplifying: always link '::#ID' (or the node's own CUSTOM_ID), and
+  give each linked-to headline the drawer. Roughly 60 lines out of
+  homes.rs, plus test edits. The anchor half of that bug goes; a title
+  used as a label can still break a link.
+- What you'd lose: links in docs/*.org would read '::#3f1e…' rather
+  than '::*Heading'. More headlines would carry a :CUSTOM_ID: drawer.
+  Every generated doc would change once (regenerate with
+  bash/export-docs.sh).
+- Risk / ask: how GitHub renders the drawers and follows either form
+  of link, I could not check. You care how docs look on GitHub
+  (export-to-org/progress.org).
+
+* server/abandoned/mod.rs: a file nothing compiles
+- What: 5 lines, tracked. It declares a module whose folder does not
+  exist; server/lib.rs declares no 'abandoned'.
+- Why it was there: "bury some code" (00b847682, 2026-01-16). The
+  buried code is gone.
+- Simplifying: delete it. 5 lines.
+- What you'd lose: nothing.
+- Risk / ask: none.
+
+* Looked at and left
+- 'skg export-org' and server/export_org/: alive. The docs build and
+  its check run them.
+- server/import_md_and_org/ core: the live general importer. Its
+  tolerances (footnotes, hard breaks, export markers, preview) are
+  documented features.
+- tools/trim-node-bodies.rs: git status shows an untracked
+  data/bash/trim-node-bodies.sh (not read), and complete.rs cites
+  the tool, so it may still be in use.
+- tools/emit-herald-rules.rs: regenerates a fixture that a test checks.
+- tools/rust-field-tags: bash/etags-rebuild.sh runs it.
+- tools/elisp-to-caller-order: serves the rule "callers before
+  callees" (coding-advice/formatting.org).
+- reformat_parens_and_dot_in_rust.py, find_untyped_lets.rs,
+  new-defs-rebuild.sh, scope-reducer, remove-code: generic dev
+  helpers, not tied to a finished format. There is no user cost
+  either way, and the earlier graph note probably ranks them.
+- tools/find-danglers: maintained (2026-11-26), and no server
+  feature sweeps all dangling references.
+- tools/introspect call-graph, change-forest, profile-with-org-report,
+  machine-measures: TODO/refactor-for-dev/tools.org covers them.
+- server/org_to_text.rs: view rendering. Its second
+  'ViewForestRenderRoots' impl (for 'Tree<Viewnode>') might be
+  unneeded, but 50 callers are in the views area, so I left it unverified.
+- server/obsidian/vault_check.rs reading Markdown independently of
+  the exporter: deliberate (an independent check).
+- server/to_org/: holds only git-ignored editor backups ('~' files);
+  nothing tracked.
+- The two exporters share only BROKEN_LINK_SINK_ID. Their formats and
+  scopes differ (marked documents vs whole skgrepo), so one mechanism
+  would not serve both.
+- The attribution subcommands (check-, fix-attributions,
+  show-forked-original): new and documented (docs/forks.org).
+  check-config: bash/start-servers.sh uses it.

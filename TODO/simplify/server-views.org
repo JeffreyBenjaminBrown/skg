@@ -1,0 +1,380 @@
+#+title: Simplifying how the server builds and redraws views: candidates
+Survey of 2026-11-27, read-only, at main 654f7ea97. Ranked best first:
+lines saved times confidence, weighted by how much less a user must
+learn. Nothing here was run; "verified" means read in the code, its
+callers, its tests and its docs, and dated with 'git log -S'. I could
+not read data/, so whether your own graph uses something is never
+checked. Line counts are rough.
+
+* Empty folders: four answers to one question
+- What: when a folder holds nothing, the answer depends on the kind.
+  An empty hiders/hidden or mentioners folder vanishes silently
+  (docs/COMMANDS.org:525, :586, "nothing appears"). An empty
+  containers folder vanishes, and the save warns "No other
+  containers." naming the headline ('NO_OTHER_CONTAINERS',
+  'occurrences_requesting_containers', 'no_other_containers_warning',
+  server/rerender_pass.rs:191-199 and :258-292, ~45 lines). An empty
+  flags folder stays ("retained even when empty",
+  docs/api-and-formats.org:1970). The editable hidden-outside folder
+  vanishes, though every other editable folder stays.
+  'folder_goes_when_empty' (server/refresh/visit.rs:546-562) carries
+  the flags and hidden-outside exceptions. The flags folder is also
+  the only write-protected folder that keeps the title and body you
+  typed on it, 'Folder::Flags { title, body }'
+  (server/types/viewnode/folder.rs:48, :238-248,
+  server/from_text/buffer_to_viewnodes/viewnode_metadata.rs:265), so
+  that a save can refuse it as "a flags folder that differs from the
+  graph"; other folders drop a typed title with a warning and refuse
+  a body.
+- Why it was there: the flags folder came with node properties in
+  219c67fae (2026-09-19, "Add node properties and search-matching
+  controls"); the containers warning came in ecf81f8f4 (2026-11-13, "A
+  save whose containers request draws no folder warns 'No other
+  containers.'"), once the folder began leaving out view-ancestors,
+  so that a request could draw nothing at all.
+- Evidence it could go or merge: the three requests (C-c l c, l h,
+  l m, l p) do the same thing, and only one of them says when it
+  found nothing. The F herald already shows whether a node has any
+  true flag, so an empty flags folder tells the reader nothing new.
+- What simplifying would mean: one rule. Every write-protected folder
+  goes when empty, and any folder request that draws nothing gets one
+  warning, worded "No other containers." / "No hiders or hidden." /
+  "No mentioners." / "No true flags."; the flags folder loses its
+  title and body fields and is read like any other write-protected
+  folder. Removes the 'is_flags' exception, the 'Flags { title, body }'
+  payload and its parse branch, and makes the containers warning
+  general (~30 lines of code net, a few test edits, ~10 doc lines).
+- What the user would lose or see differently: C-c l p on a node with
+  no true flag shows nothing and says so in the save's warnings,
+  where it now shows an empty folder. C-c l h and C-c l m start saying
+  when they find nothing. Text typed on a flags folder line is
+  dropped with a warning instead of refusing the save.
+- Risk and what I could not check: the save's refusal of an edited
+  flags folder would need a test rewritten. The hidden-outside
+  folder's exception is principled (it is drawn only when it holds
+  something) and could stay.
+
+* A pending detachment is inferred by each client from three headlines
+- What: 'C-c s t' writes the generic atom 'noClaim', the same atom the
+  server writes on a forker-only or indirect member of a forks folder.
+  To draw "detach", each client works out from the headline, its
+  parent and its grandparent whether this 'noClaim' was yours:
+  'skg--pending-detachment-p', 'skg--forked-by-its-folders-viewparent-p',
+  'skg--warranted-by-the-graph-p', 'skg--reads-claims-p'
+  (elisp/skg-detach-attach.el:87-145, ~60 lines) and their twins
+  (nvim/lua/skg/detach_attach.lua:95-165, ~70 lines). It then adds a
+  client-only atom 'pendingDetachment' for the lens
+  (elisp/heralds-minor-mode.el:300-360,
+  elisp/skg-request-describe-heralds.el:49-65, nvim/lua/skg/heralds.lua:292-300),
+  and the server must allow for an atom no wire carries
+  ('client_computed_atoms', server/herald_conformance.rs:185-190;
+  'pending_detachment_rule', server/heralds.rs). docs/heralds.org gives
+  it two paragraphs (lines 235-252 and 410-415).
+- Why it was there: a9c79f4ca and fbb058c0f (2026-10-26, "Slice 6 of
+  TODO/simplify-refresh/04_1_plan_rewrite-refresh.org: the herald table
+  ..."), when the server stopped writing rendered text into metadata.
+- Evidence it could go or merge: docs/heralds.org:247 says "nothing in
+  a view the server draws is one, since every save consumes it": a
+  pending detachment exists only where the user ran C-c s t. The
+  inference is also wrong in three ways that TODO/problems.org
+  ("'detach' can show where no save would detach anything",
+  2026-11-20) lists: the ID folder, a moved headline, and a rerender
+  that leaves 'noClaim' behind.
+- What simplifying would mean: C-c s t writes its own atom
+  ('detach'); the save reads it exactly as it reads 'noClaim'; the rule
+  table renders it as it renders 'delete'; C-c s a removes it. Both
+  clients lose the inference and the special case for the forks
+  folder, and the conformance check loses its client-computed atom.
+  Roughly 130 client lines, 25 test lines and 20 doc lines go; about
+  10 server lines are added.
+- What the user would lose or see differently: "detach" would show
+  exactly where you ran C-c s t, including on a headline you then
+  moved under a write-protected parent, where today it disappears
+  (the save ignores it there either way). A 'noClaim' typed by hand
+  would no longer show "detach".
+- Risk and what I could not check: skg-for-ai reads the same facts
+  (tools/skg-for-ai); I did not trace it. The three bugs in problems.org
+  would become moot rather than fixed one by one.
+
+* INTERC, a lens directive kept alive by one rule
+- What: the herald grammar's INTERC directive (join sub-rule outputs
+  with a separator into one token, labeled or unlabeled) is
+  implemented in both lens engines ('skg--apply-interc',
+  'skg--interc--build-token', elisp/skg-sexpr/skg-lens.el:115-130 and
+  :346-420, ~70 lines; 'M.apply_interc', 'M.interc_token',
+  nvim/lua/skg/sexpr/lens.lua:147-156 and :272-335, ~60 lines), tested
+  in tests/elisp/test-skg-lens.el (~27 lines) and tests/nvim/lens_spec.lua
+  (~10), and mirrored in 'HeraldRule::interc' (server/heralds.rs:99-101).
+  Its one use is 'other_changes_rule' (server/heralds.rs:270-279), which
+  joins a node's other changes with "; ". The unlabeled mode has no use.
+- Why it was there: it was the staged/unstaged machinery of the old
+  git diff view (eight 'interc (...)' rules), all deleted in c6039925e
+  (2026-10-17, "retire the old git diff view on the server"). One
+  use came back in 29ddb7e81 (2026-11-20, "A node's changes no other
+  leaf records are one leaf ...").
+- Evidence it could go or merge: one rule in the table uses it; no
+  other rule could, since every other multi-part herald is a sequence
+  of separate tokens.
+- What simplifying would mean: each other change becomes its own
+  message-styled token (ordinary child rules of 'otherChanges'), and
+  INTERC leaves the grammar, both engines, their tests and the
+  'interc' field. ~140 client lines, ~40 test lines, the grammar line
+  in three module headers.
+- What the user would lose or see differently: "its content was
+  reordered; its attribution changed" becomes two adjacent white boxes
+  with no semicolon between them.
+- Risk and what I could not check: low. The shared fixture
+  tests/shared/herald-rendering-cases.txt:396-400 changes, and
+  skg-for-ai's outline words may quote the joined string.
+
+* A home skgrepo move is drawn twice in the skgrepo-changes buffer
+- What: in every diff-view buffer a home move is the change viewnode
+  "⌂ -OLD +NEW" under the node. In the skgrepo-changes buffer alone, the
+  moved occurrence's own heralds also read "-OLD +NEW", and "Δ⌂=a" when
+  its nearest moved ancestor moved the same way:
+  'set_homeSkgrepoMove_facts_in_viewforest',
+  'nearest_moved_vognode_ancestor' and a server-side copy of the
+  clients' 'ancestor_letter' (server/diff_view/pruned_change_view.rs:192-255,
+  ~60 lines), 'HomeSkgrepoMoveFact' and 'ChangeFacts::home_skgrepo_move'
+  (server/types/viewnode/diff.rs), the '(diff (homeSkgrepoMove ...)
+  (movedLikeAncestor X))' parts ('diff_form', server/org_to_text.rs:378-408),
+  two rules and two style keys (server/heralds.rs:628-638;
+  'homeSkgrepoMove_skgrepo' reused, 'movedLikeAncestor'), and their
+  conformance and description entries (server/herald_conformance.rs:221-228,
+  server/herald_descriptions.rs:223).
+- Why it was there: the total diff view, 156da09de / eb3d8a2be
+  (2026-10-16), to let a big move read compactly.
+- Evidence it could go or merge: docs/diff-view.org:46-57 says a node of
+  that buffer "is shown as in any buffer, with all of its changes", the
+  "⌂ -OLD +NEW" viewnode included; the occurrence herald says it again.
+  Only tests/pruned_change_view/other_buffers.rs tests it (3 sites).
+- What simplifying would mean: drop the occurrence's move facts and
+  'movedLikeAncestor'; the change viewnode stays the one place a home
+  move is shown. ~90 server lines, ~30 test lines, a paragraph in each
+  of docs/heralds.org, docs/diff-view.org, docs/glossary.org,
+  docs/api-and-formats.org, both COMMANDS files.
+- What the user would lose or see differently: "Δ⌂=a", the one-glance
+  sign that a subtree moved together with its parent. Each moved node
+  still has its own "⌂ -OLD +NEW" line, one level down.
+- Risk and what I could not check: whether you scan large moves by
+  "Δ⌂=a"; I could not see your usage.
+
+* Relationship-herald tiers: four modifiers on top of the side tier
+- What: a side's tier comes from 'side_tiers', then: ancestor flags
+  have floors (a at least low, b and up at least medium); only a
+  "carrier" glyph shows the tier, the rest show their floors; a side
+  explained by the birth alone drops to 'birth_explained_side' (low);
+  the contents of a write-protected occurrence drop to
+  'out_write_protected' (low). The same rules are written three times:
+  elisp/heralds-relationships.el:55-170, nvim/lua/skg/heralds_relationships.lua:~95-190,
+  and 'side_tier' in server/herald_descriptions.rs:661-710 (which the
+  describe-heralds sentences use). docs/heralds.org:108-123 ("Ancestor
+  flags and floors", "Carriers") and :168-173 explain them.
+- Why it was there: 6c7507b12 (2026-10-04, "Relationship heralds show
+  tiers: side tiers, floors and carriers"), your herald-colors plan.
+- Evidence it could go or merge: the birth is already shown by the
+  low birth letter, so 'birth_explained_side' says the birth twice; the
+  write-protected tier is already announced by ☮.
+- What simplifying would mean: every glyph of a side shows the side's
+  tier (fractions keep their numerator's own tier); drop floors,
+  carriers, 'birth_explained_side' and 'out_write_protected'. ~25 lines
+  per client, ~25 in herald_descriptions.rs, ~20 doc lines, and a
+  rewrite of the floor/carrier cases in tests/shared/herald-rendering-cases.txt.
+- What the user would lose or see differently: in =2aK= the 'a' would
+  be high like the 2, not low; =aC= under its container would show
+  medium, not low; a write-protected node's =C5= would be normal, not
+  low. Fewer shades to read, and no rule about which glyph carries.
+- Risk and what I could not check: a taste call on your own design;
+  it changes what both clients and skg-for-ai's descriptions say.
+
+* The diff view's forks folder has its own shape, and the save follows it
+- What: in a content view a forks folder lists every mirror, draws an
+  integrated-elsewhere folder under each member, and puts its members'
+  containers in a containers folder. In the diff view it lists the
+  direct partners only, draws no integrated-elsewhere folder (so a
+  member counts what you keep elsewhere among its unintegrated
+  content: 'kept_elsewhere_counts', server/refresh/goal/users_graph.rs:32-58;
+  server/refresh/viewnodestats/relationship_heralds.rs:140-150), and
+  hangs the chain directly under the member
+  ('members_carry_containerward_chain (in_the_diff_view)',
+  server/types/viewnode/folder.rs:177-185). Because it is editable
+  (it alone of the diff view's changed folders is absent from
+  'folder_heralds.write_protected'), the save must know which shape
+  it read: an 'is_diff_view' flag threads through
+  'resolve_visibility' and five steps under it
+  (server/from_text/local_fieldintent_collection/resolve_visibility.rs:68-110,
+  :187-203 'forks_folder_members_drawn'; conflicts.rs, forkee.rs,
+  forker.rs, forks_folder_removals.rs), and through save_staleness.rs
+  and from_text.rs.
+- Why it was there: every-mirror plan 3 put the diff view "out of scope,
+  decided" (TODO/every-mirror/3_plan.org:126-129) and gave it its own
+  count in 52d8edab6 (2026-11-16, "the diff view counts what a member
+  draws"); the save's flag came with 112b7cc0f (2026-11-16, "flat forks
+  folders").
+- Evidence it could go or merge: the diff view's other changed folders
+  ("its hiders changed (other files)" etc.) are all write-protected,
+  and a removed fork can still be restored there, since 'restoreRel'
+  works on a write-protected member (docs/diff-view.org:817-826).
+- What simplifying would mean: make the diff view's forks folder
+  write-protected like its other changed folders. The save then never
+  reads a diff-view forks folder, and the 'is_diff_view' parameter
+  leaves the six save functions (~40 lines, plus their tests' extra
+  argument).
+- What the user would lose or see differently: you could no longer
+  end, add or detach a fork from the diff view's "its forks changed"
+  folder; you would do it in the note's own view, or restore a
+  removed one with C-c s l. The folder's label gains a ☮.
+- Risk and what I could not check: I did not prove that no
+  member-as-such signal can arise from a diff-view save once the
+  folder reads no claims; the diff view's members are already
+  write-protected ('member_as_such_may_be_editable',
+  server/refresh/editability.rs:290-297), which suggests none can.
+  The count difference ('kept_elsewhere_counts') would remain unless
+  the diff view also drew integrated-elsewhere folders.
+
+* A partner-folder member shows its containers in two ways
+- What: under a member of most partner folders the containerward chain
+  hangs directly; under a member of a content view's forks folder, or
+  of an integrated-elsewhere folder, it sits inside a folded containers
+  folder. 'after_drawing' chooses (server/refresh/reinstate.rs:86-110),
+  'add_containers_folder_to_a_standing_member' patches standing members
+  with different rules for the two folders (reinstate.rs:179-215), and
+  'members_carry_containerward_chain' lists the exceptions
+  (folder.rs:167-185). docs/glossary.org:845-870 and :2068-2095 and
+  docs/COMMANDS.org:463-466 explain both, plus the diff view's third way.
+- Why it was there: "So a fork partner's containers never look like
+  its content" (docs/glossary.org:862): a forks-folder member shows
+  content, so its chain could not hang directly under it.
+- Evidence it could go or merge: TODO/problems.org, "A forks-folder
+  member's containers folder is drawn only when the member is"
+  (2026-11-16), is a bug of having two rules: the review fixed it for
+  integrated-elsewhere members only.
+- What simplifying would mean: every partner-folder member (any view)
+  carries its chain in a folded containers folder. One branch in
+  'after_drawing', one rule for standing members, no diff-view
+  argument; ~30 code lines, ~30 doc lines.
+- What the user would lose or see differently: one more line ("☮ These
+  also contain it.") under each member of a hiders, hidden, containers
+  or mentioners folder, and one more fold to open to see the chain.
+- Risk and what I could not check: the chain tests (tests/containerward_chain.rs
+  and the partner-folder matrix) would all need new expectations;
+  integration tests too. Moderate work for a moderate gain.
+
+* The 'stop' style: defined, documented, used by nothing
+- What: "stop" (white on red, "polarity: bad, or not yet") in
+  shared/herald-styles.json:12, docs/heralds.org:37, and
+  'STYLES_MOST_INFORMATIVE_FIRST' (server/herald_descriptions.rs:46).
+  No rule, no 'node_heralds' key and no relationship herald names it;
+  both clients define a face for it from the file.
+- Why it was there: it styled 'unstaged' in the old git diff view,
+  removed in c6039925e (2026-10-17).
+- Evidence it could go or merge: grep finds no user of it in server/,
+  elisp/, nvim/ or shared/.
+- What simplifying would mean: delete it; eleven styles. ~3 lines and
+  a table row.
+- What the user would lose or see differently: one fewer style in
+  the legend to learn; nothing on screen changes.
+- Risk and what I could not check: none found. A user customization of
+  'heralds-stop-face' would become inert.
+
+* OTHER_SKGREPO_DEPENDENCIES.toml writes what no one reads, and reads a format no one writes
+- What: each manifest entry carries 'git-remote' and, for a
+  non-origin remote, 'git-remote-name' ('render_dependency_entry',
+  server/telescope/dependencies_manifest.rs:60-75; the file's own
+  comment says "skg makes no use of the git-remote values itself").
+  The reader also accepts the older bare-string entries
+  ('dependency_entry_path', :135-143).
+- Why it was there: c721f251e (2026-07-21, "DEPENDENCIES.toml: record
+  each dependency's git remote"), for a receiver to know where to
+  fetch; the bare-string reader for manifests written before then.
+- Evidence it could go or merge: nothing in server/, tools/, bash/ or
+  the clients reads 'git-remote'; attribution finds remotes itself
+  ('skgrepo_git_remote'). Every owned manifest is rewritten at each
+  server start, so the bare-string form survives only in a foreign
+  skgrepo whose publisher has not started skg since July
+  (coding-advice/no-legacy-support.org).
+- What simplifying would mean: entries become bare paths again (or
+  path-only tables), and the reader accepts one shape. ~25 code lines,
+  three tests (~70 lines), a paragraph of docs/api-and-formats.org.
+- What the user would lose or see differently: a friend reading your
+  published manifest no longer sees your remotes' URLs there.
+- Risk and what I could not check: whether a teammate's tooling or
+  habits use those URLs, and whether any foreign skgrepo you load still
+  has a bare-string manifest (that is under data/).
+
+* Four diff-view buffers, three of them filters of the first
+- What: one command opens "all changes", "merges", "skgrepo changes"
+  and "order-only changes" ('DiffViewBufferKind',
+  server/types/views_state.rs:108-140; 'prunedChangeView_sets_of_buffer'
+  and its three builders, server/diff_view/pruned_change_view.rs:66-150;
+  buffer-kind branches in server/diff_view/buffer_rerender.rs:195,
+  server/refresh/diff_view.rs:369, server/serve/handlers/diff_view.rs:110).
+  docs/diff-view.org:57-68 says an order-only node "is in C, so the
+  all-changes buffer shows it too, the same way"; the merges and
+  skgrepo-changes buffers are pruned change views over subsets of C.
+- Why it was there: the total diff view's design, 501eaf379 (2026-10-17,
+  slice 5) and slice 7 of TODO/total-diff-view/02_plan.org.
+- Evidence it could go or merge: every change is reachable, and
+  markable, in "all changes"; the processed summary is already one for
+  the whole changeset (docs/diff-view.org:52-55).
+- What simplifying would mean: one buffer, or one plus the order-only
+  list. Removes the per-kind sets and branches on the server (~80
+  lines), the multi-buffer opening in both clients, and the
+  skgrepo-changes heralds of the candidate above; many
+  tests/pruned_change_view/ cases.
+- What the user would lose or see differently: the focused lists of
+  just the merges and just the moves; reviewing a large move or a
+  merge among many edits gets harder.
+- Risk and what I could not check: a workflow question for you; the
+  biggest user-visible cut here, and I could not see how often you
+  open the three smaller buffers.
+
+* Small defensive and dead bits
+- What, why, evidence, change, in one list (none visible to a user):
+  - 'assert_herald_styles_consistent' (server/main.rs:240-246, 2ef871e22,
+    2026-11-22) checks at every start a file embedded at compile time;
+    'herald_styles_file_is_internally_consistent' (tests/unit/heralds.rs:72-78)
+    checks the same value. Drop the startup check (~10 lines) and the
+    sentence "it refuses to start if ..." in docs/heralds.org:51-54.
+  - 'AncestorFlags::record' (server/herald_tokens.rs:93-105) matches into
+    an 'Option<&mut Vec>' that is Some in every arm: left from
+    dc3963bba (2026-06-21, uniform-heralds), when subscribes and
+    overrides had no slot. ~4 lines.
+  - 'validate_nodeMerge_requests' (server/nodeMerge/validate_nodeMerge.rs:36-41)
+    re-matches each acquirer for a non-occurrence its collector never
+    yields ("Acquirer must be a vognode that exists", 3808e1ecf,
+    2026-05-31). Storing the occurrences would remove the arm (~6
+    lines). Its monogamy maps are keyed by gnid, not pid, so two IDs of
+    one node escape the check; that is a bug, not a simplification.
+- Risk: none found for the first two.
+
+* Looked at and left
+- Client-side skgrepo labels ('skgrepo_labels_sexp', the bare "⌂"):
+  the server could send labels, but "no rendered text rides in the
+  metadata" is a deliberate rule of simplify-refresh (a9c79f4ca).
+- "No description yet for PATH" (server/herald_descriptions.rs:131 and
+  three twins): a fallback the tests keep from firing, but it guards
+  metadata from a newer or older client; cheap and harmless.
+- Unknown / restricted / tombstone titleless headlines: each tells the
+  user something different to do (delete a dangling reference, change
+  restriction, nothing).
+- The compound forks-folder folders (integrated elsewhere, hidden in,
+  hidden by forker, hidden outside): the heaviest vocabulary in this
+  area, but designed in every-mirror ten days ago and each holds what
+  a gesture acts on; cutting one is a feature decision I could not
+  weigh from the code.
+- Read receipts ('receipt.rs') and the empty fork ('fork_empty.rs'):
+  new features (2026-11-21, 2026-11-26), not leftovers.
+- Attribution's two identity schemes (remote hash, else name): needed
+  for skgrepos without remotes; I could not check whether any exist.
+- Telescopes, text release and Hoist: privacy rules, one path each.
+- Prominence, body_view_escape, delete_references_to_absent_node: small,
+  single-purpose, used.
+- 'multi_root_view_via_runtime' renders several roots, which only tests
+  ask for; the generality is a few lines.
+- WHEN, ABUT, ANY and the vacuous rules of the lens grammar: each has
+  several uses.
+- '(this file)' / '(other files)' in changed-folder labels: the clients'
+  motions depend on the 'other_files' list, and the words are cheap.
+- The 'usersGraph' "•" marker and TODO/forks-follow-text (≡, ≡?): in
+  flight, as the brief says.

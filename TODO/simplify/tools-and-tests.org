@@ -1,0 +1,435 @@
+#+title: Simplifying skg: tools/skg-for-ai, tools/team, bash/ and the test harness
+Survey of 2026-11-27, read-only. Nothing under data/ was read, so
+how far the team's graphs, configs and specialists' folders still
+hold anything is unknown; each candidate says what to ask.
+Line counts include tests and docs unless said otherwise.
+
+* Retire the pacer's loop; keep the holds as a small script
+- What: 'tools/team/pacer.sh' (412 lines) is two things. One is the
+  loop: 'run' 'pause' 'resume' 'stop' 'allow' 'once' 'status', the
+  pace ('decide', the anchor), mail from Jeff, the one-pacer guard,
+  and the calls before and after each session to the check of Jeff's
+  files and to the spending account. The other is 'hold' 'holds'
+  'release' (lines 221-313, about 95 lines). 'tools/team/test_pacer.py'
+  (261): three of its four tests are about the loop, and it needs
+  stand-ins for claude, the usage probe, the check and the account.
+  'test_spending_account.py' has a test that reads 'WAKE_PROMPT' out
+  of pacer.sh. State: 'tools/team-processing/pacer/' is 104 MB (88
+  session.*.out files, 77 listings of Jeff's files at 1.4 MB each,
+  pacer.log, jeff-check.log, ALLOW, PAUSE, mail_seen, plus 'anchor',
+  which is tracked).
+- Why it was there: cf98681a8 (2026-11-12) "starts fresh Claude
+  sessions one at a time, at the pace the subscription allows"; holds
+  in 9a743d449 (11-14); the one-pacer guard in f50eb4e0e (11-15). Last
+  real change 725612186 (11-22); 11-24 brought tests only.
+- Evidence: pacer.log ends "2026-11-16T08:21:40Z STOP found; pacer
+  exits", followed only by lines about lapsed holds. The last session
+  file is from 2026-11-16T00:12. PAUSE has been there since 11-21. No
+  pacer process is running. The holds are alive: a hold of 'graph'
+  dated 2026-11-27T06:25 by "a session the pacer did not start" is in
+  'holds/'. 'anchor' was rewritten on 11-25, so someone ran
+  'pacer.sh status' (that is what writes it when no loop runs); this
+  is why 'git status' now shows the anchor modified. Since the loop
+  stopped, the check of Jeff's files has not run at all: its log and
+  listings end on 11-16, because only the loop calls it.
+- What simplifying would mean: move 'hold', 'holds' and 'release'
+  into 'tools/team/holds.sh' (about 110 lines, with 'proc_field' and
+  'holder_pid'). Delete the rest of pacer.sh, three of test_pacer's
+  tests and its stand-ins, the wake-prompt test, the pacer state and
+  most of '.gitignore'. Untrack 'anchor'. About 470 lines and 104 MB
+  go.
+- What a user would lose: unattended sessions on a budget, and the
+  pause, stop and allow controls. 'pacer.sh status' as a one-line
+  view of usage and pace; 'bash/claude-usage.sh' still gives the
+  usage. Sessions would type 'holds.sh hold graph' where they now
+  type 'pacer.sh hold graph'; the graph's notes that tell a session
+  to do this (in data/, unread) would need that one word changed.
+  The check of Jeff's files would then run only by hand, which is in
+  effect what has happened since 11-16 (it takes SINCE/UNTIL;
+  '--list' writes a listing).
+- Risk and what to ask: is the loop coming back? Does Jeff want the
+  check of his files run on a schedule some other way, perhaps once a
+  day from cron or a hook? Should the 'PACER_SESSION' wording in holds
+  ("a session the pacer did not start") then become plain "a session"?
+
+* Retire the spending account, or cut it to what is still produced
+- What: 'tools/team/spending_account.py' (596) and
+  'test_spending_account.py' (380) read Claude Code's transcripts into
+  'account.tsv' and 'requests.tsv' (1.5 MB, untracked). The columns
+  'origin', 'specialist', 'mission' and 'mission_kind' come from
+  regexes over the pacer's wake prompt and the prompt
+  'specialist.sh prompt' prints (lines 160-171, 332-419).
+- Why it was there: d75a6b072 and 75e22addf (2026-11-13): "an account
+  of what each session and subagent spent"; the pacer keeps it
+  current. Last change 43a1da6e4 (11-24, a refactor).
+- Evidence: only pacer.sh runs it ('update_spending_account'). Both
+  tables were last written 2026-11-16 00:14. Its docstring warns that
+  transcripts older than 30 days are deleted, so rows from 11-16 on
+  begin to be lost in mid-December unless it runs. Nothing else reads
+  the tables: no script, test or doc outside tools/team/.
+- What simplifying would mean: either delete both files (about 976
+  lines), or keep the account and drop the specialist, mission and
+  pacer-origin inference (about 60 lines of code and two tests).
+- What a user would lose: deleting it loses the dollar cost of each
+  session and subagent, which was the measure behind "spend the
+  subscription evenly". Cutting it loses the per-specialist and
+  per-mission sums, which have had no new input since 11-16.
+- Risk and what to ask: does Jeff, or an agent's note in data/, still
+  use the account? If he keeps it, it needs a runner (by hand, or
+  cron) before the transcripts age out.
+
+* Retire the specialists' machinery
+- What: 'tools/team/specialist.sh' (287, untested) runs a skg server
+  per named specialist and makes its skgrepo, config, home note and
+  prompt. 'tools/team-processing/ports' (19 tracked lines, ports
+  1770-1788). 'push-graphs-to-github.sh' pushes 19 'team/NAME/notes'
+  repos (Jeff has an uncommitted whitespace edit to it), and
+  '_baroque.sh' (109) creates a GitHub repo per specialist. Code
+  elsewhere knows about specialists: 'check_jeffs_files.py' places
+  'specialist.sh born|up|rename' as a writer of Jeff's config (about
+  25 lines and part of its test); the spending account (above);
+  'public-leak-check.sh' counts 'team/*/notes' as public; and
+  'MISSION_KINDS' is a contract between specialist.sh and
+  spending_account.py.
+- Why it was there: b91d89b01 and 774762ce3 (2026-11-12); rename in
+  6b57f2462 (11-13); "logs each write to Jeff's config" bafa5681e
+  (11-14).
+- Evidence: no specialist server is listening (no port 1770-1788 is
+  bound; only 1730 and 1761 are). The ports file has not changed since
+  it moved on 11-16, so no specialist has been born since then
+  ('port_of' appends a line for a new one). Since 11-16 the script has
+  had only a refactor (381d861ff). I could not check whether
+  specialists keep graphs; that is in data/.
+- What simplifying would mean: delete specialist.sh, the ports file,
+  the specialist branch of check_jeffs_files and its test case, the
+  specialist columns of the account, and the 19 specialist lines of
+  push-graphs. Either delete _baroque.sh or keep it for data/claude's
+  pins only. About 500 to 700 lines. Keep the team/*/notes loop in
+  public-leak-check.sh while those folders exist, because it decides
+  what counts as public.
+- What a user would lose: 'specialist.sh up NAME' and 'prompt NAME
+  MISSION KIND', which lend a session a persona with its own graph
+  and server. Jeff's and Claude's configs would no longer gain a
+  foreign entry per new specialist.
+- Risk and what to ask: specialist.sh wrote a foreign [[repos]] entry
+  for each specialist into data/jeff/skgconfig.toml and Claude's
+  config. If the specialists are gone, are those 19 entries still
+  there, loaded at every start of Jeff's server? Are the 19 GitHub
+  repos to stay?
+
+* Untrack the 40 generated dependency manifests in the integration fixtures
+- What: 40 tracked 'OTHER_SKGREPO_DEPENDENCIES.toml' files under
+  'tests/integration/*/data/owned/' (and one 'data/main/'), about 16
+  lines each, so about 640 lines. 23 of them are byte-identical.
+  Their own header says: "Generated by skg; regenerated at every
+  server start".
+- Why it was there: they were committed along with the fixtures. The
+  server writes one for each owned skgrepo at init ('server/dbs/init.rs').
+- Evidence: every one is in an owned fixture skgrepo, so each test's
+  server start rewrites it. No integration script, Emacs test or Lua
+  test reads them; the Rust unit test 'tests/unit/dependencies_manifest.rs'
+  tests generation itself. '.gitignore' line 68 already ignores the
+  same file for 'skg-system/'. When the generated text changed,
+  e6791ddff touched 32 of them and 1701aebc0 touched 7.
+- What simplifying would mean: 'git rm --cached' them and add
+  'tests/integration/**/OTHER_SKGREPO_DEPENDENCIES.toml' to
+  .gitignore. That removes about 640 tracked lines, and a future
+  change to the manifest's wording stops touching 40 fixtures.
+- What a user would lose: nothing visible. A fresh clone's fixture
+  lacks the file until a server first starts on it.
+- Risk and what to ask: the tests that commit fixture data into a new
+  gitrepo ('commit_to_new_gitrepo': diff-view, fold, view-magit) would
+  then see the regenerated manifest as untracked or uncommitted. I
+  believe the diff view ignores non-node files, but run both client
+  passes of those directories to be sure.
+
+* skg-for-ai's tests are described three times
+- What: README.org's "Tests" section (lines 988-1235, 247 lines)
+  narrates every check. 'test_skg_for_ai.py''s docstring narrates
+  them again under "In order, it:" (123 lines). Each 'failures_of_*'
+  and 'check_*' function has its own docstring as well.
+- Why it was there: the README section came with the tool (78edb7068,
+  11-01), and the split into 'tests/' (11-22) kept both narrations.
+  The handoff 'TODO/refactor-for-dev/skg-for-ai.org' noticed that the
+  docstring repeats the index ("low value, prose") but not that the
+  README is a third copy.
+- Evidence: since 11-01, 49 of the 86 commits that touched the tests
+  also edited both the README and the test entry. The README is the
+  agents' manual (2104 lines); its Tests section is for whoever
+  changes the tool, not for whoever uses it.
+- What simplifying would mean: cut the README's Tests section to
+  about 10 lines (how to run it, the group names, '--update-expected',
+  the fixture's two skgrepos), and cut the docstring to its index of
+  groups; the function docstrings stay the full account. About 350
+  lines of prose go, along with one of the two edits each new test
+  needs.
+- What a user would lose: an agent can no longer read in one place
+  what is tested. It would read the group modules instead (eleven
+  files, each listing its cases in a 'for check in [...]').
+- Risk: none to behaviour. Whether this counts as a "doc" edit is up
+  to Jeff; README.org is not one of the generated docs.
+
+* Delete the quiet test wrapper
+- What: 'bash/quiet-test.sh' (252) runs a command, keeps its output in
+  'target/test-logs/graph-only/' and prints one line.
+  'tests/quiet-test-wrapper.sh' (51) is its self-test. It is described
+  in 'coding-advice/optional-workflows.org'.
+- Why it was there: 773d0506d (2026-09-12, the ditch-typedb plan).
+  Last change 1c691e63f (09-28).
+- Evidence: neither all-tests.sh nor any suite runs either file. The
+  advice file says to use it only after asking Jeff. Its default
+  fingerprint scope still names "the graph-refactor" initiative, and
+  that scope includes 'data/': it would hash the names and contents
+  of untracked files in Jeff's data, which is itself against the
+  rules agents now follow.
+- What simplifying would mean: delete both files and the section of
+  the advice (that goes through its note in 'skg-system/', per
+  'coding-advice/generated-docs.org'). About 300 lines.
+- What a user would lose: an agent's option to keep a long test run's
+  output out of its context in one call. Redirecting output to a file
+  and grepping it does the same in two steps.
+- Risk and what to ask: does Jeff still authorize this workflow for
+  anyone? The skg-system notes that mention it are .skg files, which I
+  did not read.
+
+* Drop skg-for-ai's 'linkstack' command
+- What: 'linkstack show|push|paste|pop' keeps the clients' linkstack
+  in 'skg-for-ai.linkstack.org' ('headline_commands.py', about 95
+  lines: lines 24-67 and 299-356). It is tested in
+  'reading_checks.check_linkstack' and
+  'no_server_checks.failures_of_linkstack_files' (about 70 lines),
+  and the README mentions it 22 times (about 30 lines).
+- Why it was there: e7b52423f (11-02), "skg-for-ai covers every
+  command in COMMANDS.org": parity with an editor gesture.
+- Evidence: an agent has no cursor, so pasting means copying what the
+  command prints. 'paste node' prints 'LABEL ⟨node:ID⟩', but the save
+  ignores the label and fetches the node's title itself (README,
+  "Placing an existing node": "The title may be anything"). 'paste
+  id' prints back the ID that was pushed. Only 'paste link' adds
+  anything: the title. The cost of parity is real: today's commit
+  f9f52cd76 rewrote the client's linkstack, and with it 142 lines of
+  'headline_commands.py', 79 lines of 'no_server_checks.py' and 20 of
+  the README.
+- What simplifying would mean: delete the command, its file format and
+  its tests, and mark it "Emacs-only by nature" in the README's
+  COMMANDS.org table. Keep 'chain', which builds something an agent
+  cannot easily build itself. About 200 lines.
+- What a user would lose: an agent that wants '[[id:ID][TITLE]]' must
+  read the title from a view or the link annotations ('⟦→ TITLE⟧')
+  instead of pushing the ID. A stack that persists across commands is
+  gone; I found no use of it beyond the tests.
+- Risk: low. The tool would no longer cover all of COMMANDS.org, so
+  ask Jeff whether that goal still binds.
+
+* One integration runner, not two
+- What: 'bash/integration-tests.sh', a symlink to
+  'tests/integration/run-all-tests.sh' (169 lines), runs the
+  integration tests in parallel, and only the Emacs pass, since
+  SKG_TEST_CLIENT defaults to emacs in 'test-lib.sh'. It writes
+  'tests/integration/tests.log'. 'bash/all-tests.sh' runs the same
+  directories one after another, for both clients, with a retry, and
+  cannot be told to run only them.
+- Why it was there: it is the older runner (2025). Its last change
+  was 3034b19a8 (11-24). The handoff 'tests-harness-and-bash.org'
+  says "Which one Jeff still uses decides whether to merge or
+  delete; ask."
+- Evidence: 'tests.log' was written on 11-17, so someone still runs
+  it. 'coding-advice/plans.org' tells a slice that changes buffers to
+  run 'bash/integration-tests.sh', because a change once broke "three
+  integration tests, in both clients' versions". That runner checks
+  only one of the two. 'tests/USAGE.md' names it as the integration
+  runner and says there are "three kinds of tests", without
+  all-tests.sh, the Neovim tests or the AI reader.
+- What simplifying would mean: give all-tests.sh '--only
+  integration', and make integration-tests.sh call that, or delete it
+  and point plans.org and USAGE.md at all-tests.sh. Or keep its
+  parallelism but have it run both clients. About 150 lines go.
+- What a user would lose: the parallel run's speed (all-tests runs
+  sequentially to keep the machine usable; the integration tests take
+  about 1 s each, plus 42 s for emacs/diff-view), and the single
+  'tests.log' file.
+- Risk: small. Decide whether parallelism is worth a second loop.
+
+* 'commit': no typed "yes", and '--yes' stops meaning '--all'
+- What: 'commit MSG --all' asks for a typed "yes" on standard input
+  when some change is not processed ('typed_yes',
+  'diff_and_commit.py'). Because that prompt cannot cross the
+  daemon's socket, this one form never runs through the daemon
+  ('daemon_client.COMMANDS_NEVER_SENT_TO_A_DAEMON' and the special
+  case beside it). After committing on its own connection it then
+  asks the daemon to rerender its diff buffers
+  ('ask_daemon_of_port_to_rerender_diffView_buffers', and the daemon's
+  'rerender_held_diffView_buffers' request). Separately, '--yes' alone
+  means '--all --yes' ('commit_commits_everything').
+- Why it was there: its docstring says '--yes' means all "so that
+  'commit "MSG" --yes' commits what it committed before the commit of
+  the processed existed". That is a compatibility shim of the kind
+  'coding-advice/no-legacy-support.org' asks agents not to keep. The
+  typed yes mirrors the clients' confirmation (3a8946990, 11-01).
+- Evidence: an agent's shell has no terminal, so 'typed_yes' always
+  answers no unless a test pipes "yes\n" in ('daemon_checks' line 282,
+  'reviewing_checks' line 154). Every other command that writes
+  ('save', 'receipt', 'fork-empty', 'delete-references') says what it
+  would do and stops, and does it only with '--yes'.
+- What simplifying would mean: 'commit MSG --all' without '--yes'
+  prints the summary of what is not processed and "run again with
+  --yes", then commits nothing. With '--yes' it commits everything,
+  through the daemon like any other command. '--yes' without '--all'
+  is refused, or does nothing more than the plain commit. About 50
+  lines of code, two test cases and about 15 README lines go, and the
+  daemon loses a request type.
+- What a user would lose: a human at a terminal could no longer type
+  yes, and would run the command again with '--yes'. The habit
+  'commit MSG --yes' would need '--all' too.
+- Risk: low. The README's "Start here" and "The daemon" sections
+  describe the present behaviour and must change together with it.
+
+* Delete the 'owned_folder' migration
+- What: 'bash/migrate-to-foreign-flag.sh' (120) rewrites a config
+  from ownership by folder to the per-entry 'foreign' flag. It is
+  named in 'docs/setup.org', in 'docs/api-and-formats.org' ("Skgrepos")
+  and in the server's refusal of the retired key
+  ('server/dbs/filesystem/not_nodes.rs' line 121, which is server
+  code and so another agent's area).
+- Why it was there: 1701aebc0 (2026-11-01), "'owned_folder' is
+  retired". It has not changed since.
+- Evidence: Jeff's and Claude's servers run today on configs the
+  server would refuse if they still used 'owned_folder', so his data
+  is migrated. He is the only user ('no-legacy-support.org').
+- What simplifying would mean: delete the script and the three
+  mentions of it; the server's refusal keeps its own explanation.
+  About 135 lines.
+- What a user would lose: someone with a config from before 11-01
+  would edit it by hand, following the docs.
+- Risk and what to ask: are there configs elsewhere, on another
+  machine or in an old backup, that Jeff means to bring back?
+
+* Delete 'tools/team/compact_view.py'
+- What: an 82-line Python module that moves and inserts subtrees of a
+  skg-for-ai compact view by handle, "so a script never retypes a
+  handled headline". It has no test.
+- Why it was there: 1540958ca (2026-11-12), one commit, never changed
+  since.
+- Evidence: nothing in the repository imports or names it: no script,
+  test or doc outside the refactor handoffs, which mention a different
+  'compact_view.py'. It parses the handle by its own regex, which
+  would go stale silently if the handle's format changed.
+- What simplifying would mean: delete it. 82 lines.
+- What a user would lose: any agent script in data/ that imports it
+  (I could not look) would break. Moving a headline is moving its
+  line, so an agent can do it with an editor.
+- Risk and what to ask: does any note or script in data/ import it?
+
+* One name for each folder view
+- What: 'contains ID' is 'forest containers ID', and 'links-here ID'
+  is 'forest mentioners ID' ('view_commands.FOREST_COMMAND_ALIASES').
+  'forest containers ID' is itself 'view ID' under another file name
+  (README: "'forest containers' is 'view' under another name"). So
+  the same view has three names, each writing differently named
+  files: 'view_ID', 'forest-containers_ID', 'contains_ID'.
+- Why it was there: the aliases came with the tool (78edb7068, 11-01)
+  and 'forest' with the daemon (501024e87, 11-01).
+- Evidence: two of the ten expected files are only the alias's copy
+  ('contains_shared-id' and 'forest-containers_shared-id' are
+  identical). The README's teaching text points at three names for one
+  thing.
+- What simplifying would mean: drop 'contains' and 'links-here', and
+  let 'forest' take only the kinds that need a save: mentioners,
+  forks, hides, aliases and flags. 'view' gives the containers. About
+  70 lines (parser, alias table, two expected files, the README).
+- What a user would lose: shorter command names that an agent may
+  have in its notes, and the file name that says which question a
+  view answered.
+- Risk: low. Edit "Start here", which uses 'contains ID' and
+  'links-here ID' to explain the heralds.
+
+* skg-for-ai's small tolerances and unused options
+- What, with the evidence for each:
+  - The sidecar's 'closed' flag ('views.py' line 351,
+    'mark_sidecar_closed', and the daemon's marking): the tool writes
+    it and only the tests read it (7 assertions in 'daemon_checks').
+  - Old perspective names in a sidecar ('user', 'owner of NAME',
+    'root authors') are read as the root homes
+    ('perspective_of_sidecar', and the test table in
+    'no_server_checks'). That tolerates sidecars that a rename made
+    obsolete.
+  - '--port' on 'save', 'extend', 'close' and 'perspective' may only
+    repeat the sidecar's port ('require_port_of_sidecar', called at
+    10 sites).
+  - 'raw --saved-buffer FILE --baseline FILE', 'import --preview-only
+    --host-root' and 'receipt --no-hide' are used by no test.
+    '--saved-buffer' and '--baseline' date from the first commit.
+- What simplifying would mean: drop each of them. About 80 lines,
+  plus their README sentences.
+- What a user would lose: 'closed' as a hint (the daemon's log says
+  the same thing); old sidecars, which would need to be viewed again;
+  a check on a mistyped port, which would then be refused as an
+  unknown option; crafting a save by hand through 'raw'.
+- Risk: low. Keep '--name' even though no test passes it: the README
+  tells an agent to view a node "again under another '--name'" when a
+  rerender was kept off its edits.
+
+* Delete 'bash/claude-usage-poller.sh'
+- What: a 31-line loop that calls 'bash/claude-usage.sh' every 180 s
+  and writes '~/.claude-usage.json' for many agents to read.
+- Why it was there: 2026-07-03, last changed 10-22.
+- Evidence: the only document that names it is
+  'coding-advice/maybe-obsolete/checking-usage-limits.org'. It is not
+  running, and '~/.claude-usage.json' does not exist. The pacer calls
+  'claude-usage.sh' directly.
+- What simplifying would mean: delete it and its paragraph. Keep
+  'claude-usage.sh'. About 45 lines.
+- What a user would lose: a shared snapshot of usage, which costs one
+  call per agent without it.
+- Risk: none known.
+
+* Looked at and left
+- Daemon made mandatory: it is the README's first step, and Claude's
+  daemon runs now, but a command runs the same code through it or not.
+  Requiring it would save perhaps 60 lines and would oblige all ten
+  test groups to start one.
+- Three files per view: the full file is the save's baseline and the
+  thing to grep, the compact file is the one to read and edit, and
+  the sidecar is the record. No file is redundant.
+- '--no-summary': no agent needs it, but 15 test calls use it to keep
+  exact comparisons free of the summary's counts. Dropping it would
+  make the tests more brittle.
+- 'save' accepting a sidecar, a compact view, a full view or a folder:
+  about 30 lines of convenience, and agents use it.
+- The reworded-title question, '--keep-ids' and '--all-new': a guard
+  against an agent's costliest mistake, which the README calls the
+  rule that "matters more than the rest".
+- Herald brittleness: smaller than feared. skg-for-ai's 10 expected
+  files are 134 lines. The last three herald changes touched 10, 7
+  and 3 of them, 1 to 10 lines each (6e8d5965b also changed about 70
+  lines of inline handles in 7 test modules). In tests/,
+  6e8d5965b, 124806e54 and 48ebf005a touched 1, 2 and 11 files (8,
+  6 and 216 lines). The 951 lines of 414517b98 were a new feature, not
+  a herald change.
+- Where tests/ is big (110k lines tracked): Rust 62.6k (33.3k in 116
+  top-level files, unit 7.3k, pruned_change_view 6.7k), Emacs unit
+  13.2k, Neovim specs 11.2k, integration 14.8k (6.3k Emacs, 5.5k Lua,
+  3.0k sh, run for 39 directories times 2 clients), 1313 '.skg'
+  fixtures and 104 tomls. The two-client duplication is by design:
+  each client is a product. I could not measure duplication among the
+  .skg fixtures without reading them.
+- Twelve integration folders with no 'run-test.sh' (override-menu,
+  fork-source, view-magit-phantom, ...): untracked and ignored
+  leftovers of deleted tests, 3.5 MB, on disk only. 'rm -rf' them
+  locally; there is nothing to commit.
+- 'bash/skg' (18 lines) and its 84-line test: a small, useful wrapper.
+- 'bash/check-docs-exported.sh', 'export-docs.sh' and 'docs-server.sh'
+  are one consistent mechanism. 'bench-search-enrichment.py' is named
+  by docs/api-and-formats.org. 'etags-rebuild.sh' is called by
+  rust-field-tags. 'nextest.sh' is a convenience runner.
+- 'start-servers.sh --hot-reload': no cargo-watch runs now, but it is
+  Jeff's live start script, and the option is 16 lines.
+- 'make-config-repo.sh' (154, untested): general (it takes any config
+  folder) and used once on 11-16. Decide it together with
+  push-graphs-to-github_baroque.sh, which needs it.
+- 'public-leak-check.sh' and 'check_jeffs_files.py': they must stay.
+  Each runs alone (check_jeffs_files needs no pacer; it takes a
+  window). Only their specialist branches are candidates, above.
+- skg-for-ai's ten scratch servers (a 77 s suite): sharing servers
+  between groups would change the harness's isolation. Measure the
+  time per group before deciding.

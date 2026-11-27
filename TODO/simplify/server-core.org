@@ -1,0 +1,479 @@
+#+title: Simplifying the server core: candidates
+Area: server/serve/, types/, dbs/, save.rs, save/, from_text/, git_ops/,
+repo_watch/, lib.rs, main.rs, consts.rs, util.rs, sexp_string.rs,
+metadata_canon.rs, skgrepo_sets.rs, view_snapshots.rs,
+view_text_delta.rs, config. Surveyed 2026-11-27 on main (654f7ea97),
+read only. Ranked by lines saved times confidence. Line counts are rough.
+I could not check data/ anywhere: whether your own data or config uses
+any tolerance below, I could not check.
+
+* The save path is async only because the mutation gate is a tokio Mutex
+- What: 'MutationGate' is 'Arc<tokio::sync::Mutex<()>>'
+  ('server/types/env.rs':17,26-29). Every server thread is a plain OS
+  thread, so each writer takes it with 'futures::executor::block_on
+  (gate . lock ())': 14 sites (handlers receipt, fork_empty,
+  stage_and_commit, strip_body_whitespace, rebuild, delete_references,
+  import_md_and_org, 'repo_watch/reload.rs':116,
+  'import_md_and_org/batch.rs' five times). Seven 'async fn' exist, and
+  their only '.await' is that lock: 'update_graph_minus_nodeMerges'
+  and 'update_graph_including_nodeMerges' ('server/save.rs':74-86,
+  189-202), 'merge_nodes' ('nodeMerge.rs':48-58), the three
+  'update_from_and_rerender_buffer*' ('serve/handlers/save_buffer.rs':
+  316-358, 370-391), and 'add_v_to_map_if_absent'
+  ('server/types/maps.rs', 24 lines). 'single_root_view.rs':84 wraps a
+  sync call in 'block_on (async { ... })', which does nothing.
+- Why it was there: TypeDB's driver was async. The tokio gate arrived
+  with 773d0506d "Complete TODO/ditch-typedb/2_plan.org" (2026-09-12),
+  which kept the async shape when TypeDB left.
+- Evidence it could go: no production caller of the five async
+  wrappers. 'update_graph_minus_nodeMerges',
+  'update_graph_including_nodeMerges', 'merge_nodes',
+  'update_from_and_rerender_buffer' and its '_with_approvals' form are
+  called only from 'server/test_utils.rs' and tests; the handler calls
+  the '_or_preview' form under 'block_on'. 'add_v_to_map_if_absent' is
+  called only by 'tests/types/maps.rs'. tokio is otherwise used only
+  for 'broadcast' (repo-change notices). The test-only entry points of
+  this kind also include 'extract_nonmergeSavePlan_locally' and
+  'find_buffer_errors_for_saving' (each says "Transitional compatibility
+  for direct ... tests"), 'handle_titles_by_gnids_request',
+  'fetch_aliases_from_file', 'validate_complete_graph_candidate'.
+  (The two 'buffer_to_validated_saveplan*' wrappers are already listed
+  in 'server-from_text-and-save.org'.)
+- What simplifying would mean: make the gate a 'std::sync::Mutex<()>',
+  locked with 'lock () . unwrap_or_else (|p| p . into_inner ())' as
+  'lock_processed_store' already does; drop 'async', '.await' and
+  every 'block_on'; move the test-only wrappers into
+  'server/test_utils.rs'. Roughly 120 lines of production code go
+  (wrappers, async plumbing, maps.rs), and 'futures' leaves the
+  server. Tests: about 380 'async fn' helpers become plain fns (a
+  mechanical edit, few lines removed); 'test_utils.rs' loses its
+  'catch_unwind () . await' harness for a plain one;
+  'tests/mutation_gate.rs' (two tests built on tokio 'Barrier' and
+  'Notify') must be rewritten with threads; 'tests/types/maps.rs' (38)
+  goes.
+- What the user would lose or see differently: nothing I could find.
+- Risk: a std Mutex poisons on panic, where tokio's does not; the
+  'into_inner' idiom keeps today's behaviour. The test churn is wide
+  (about 40 files). I did not check whether 'tokio' could leave
+  'Cargo.toml' entirely (the broadcast channel would need a
+  replacement).
+
+* The refusal of .skg keys retired in November 2026
+- What: 'server/dbs/filesystem/retired_keys.rs' (148 lines) names five
+  retired keys, the two migration tools, and three wordings of what to
+  do. Its callers: 'one_node.rs':457-471 (a file holding one is
+  unreadable), 'multiple_nodes.rs':102-117 (the startup report),
+  'git_ops/diff.rs':121-134, and 'git_ops/git_snapshot.rs'
+  ('TreeReadError', 'sections_and_retired_keys_in_tree',
+  'tree_holds_retired_keys', about 80 lines near 120-160, 295-430).
+  Tests: 'tests/unit/retired_keys.rs' (39) plus cases in
+  'init_refusal.rs', 'graph_straddle.rs', 'investigate_unknown_node.rs'
+  and others (about 50 matching lines).
+- Why it was there: 'subscribesTo'/'overrides' became 'forks' and
+  'hidesFromSubs' became 'hides'; serde would drop an unknown key and
+  the next save would erase it. The module says "This check stays
+  until every skgrepo is migrated." The migration tool's last commit is
+  8e629e3c7 (2026-11-16).
+- Evidence it could go: it guards only files and git trees nobody has
+  migrated yet. Once your skgrepos and every foreign one you configure
+  are migrated and committed, no code path produces such a file.
+- What simplifying would mean: delete the module and its four call
+  sites, about 300 lines of code and 90 of tests. A cheaper middle
+  way: keep only the worktree refusal in 'read_graphnode', and drop the
+  git-tree and diff branches.
+- What the user would lose or see differently: a file still holding
+  'subscribesTo' would load as a node with no forks, and the next save
+  of that node would erase the key, silently. In the diff view, a HEAD
+  tree holding old keys would read as having no forks instead of
+  refusing. A foreign skgrepo whose owner has not migrated would load
+  wrong instead of being refused.
+- Risk: data loss if any unmigrated file remains. I could not check
+  data/; nor could I check the team's or other foreign skgrepos. The
+  serde aliases 'misc' and 'hides_from_its_subscriptions'
+  ('types/nodes/fs.rs':70,73) are a related but opposite case: those
+  keys are read, not refused, so they must stay until those files are
+  rewritten.
+
+* An internal-index self-check runs on every save and every graph build
+- What: 'server/dbs/in_rust_graph/internal_index_validation.rs' (301
+  lines) recomputes the in-Rust graph's derived indexes (contained_by,
+  forkers_of, hiders_of, mentioners_of, extra-ID carriers) from the
+  nodes and compares them. 'validate_local_internal_indexes' runs inside
+  every 'prepare_graph_update' ('prepared_update.rs':214-243), so on
+  every save, nodeMerge, import and reload; 'validate_internal_indexes'
+  runs inside 'validate_complete_graph' ('complete_validation.rs':115),
+  so at startup, rebuild, diff-view commit and straddle build. Its
+  error has its own path through 'GraphUpdatePreparationError'
+  ('internal_index_errors', 'is_internal', prepared_update.rs:73-112)
+  and becomes 'SaveError::DatabaseError' ('save.rs':49-53).
+- Why it was there: a2e28f09e "Check graph indexes within the save
+  delta" (2026-09-13), during the TypeDB removal, as a regression oracle
+  for the new incremental index maintenance. Its header calls itself
+  "a regression oracle and ... a precise diagnostic".
+- Evidence it could go: it checks the server's own code, not user
+  data; a mismatch means a bug in 'apply_nodeInstructions_to_inRustGraph'
+  or 'from_graphnodes'. I found no record (git log, TODO/, docs/) of it
+  ever firing. Tests already exercise it directly
+  ('tests/dbs/in_rust_graph/internal_index_validation.rs', 291 lines;
+  'tests/unit/prepared_graph_update.rs').
+- What simplifying would mean: keep the whole-graph oracle as a test
+  helper (in 'test_utils', called after each test save, if wanted);
+  delete the local per-save check and the error plumbing. About 200
+  lines of production code leave; the tests stay, moved.
+- What the user would lose or see differently: a save that would have
+  been refused with "internal index mismatch" would go through, leaving
+  a wrong index in memory until the next restart. The save log loses
+  its "local_index_keys_checked" counters.
+- Risk: you lose an alarm against a class of bug that has not been
+  seen. The cost it saves at run time is small (the local check is
+  bounded by the delta), so the gain is code, not speed.
+
+* "titles by ids" diffs every skgrepo with git for the titles of deleted nodes
+- What: when Tantivy lacks a requested ID's title,
+  'handle_titles_by_gnids_request_with_skgrepo_set'
+  ('serve/handlers/titles_by_gnids.rs':64-72) runs
+  'compute_diff_for_every_skgrepo' ('git_ops/diff.rs', 166 lines): a
+  staged and an unstaged git diff of every configured skgrepo, reading
+  each changed file one section at a time ('into_complete_as_single_section').
+  It fills deleted and added titles ('add_deleted_node_titles_by_gnids',
+  'add_addedNode_titles_by_gnids', 208-232) and overPrivateText pids
+  (155-180). Supporting code: 'types/git.rs' (49), and the staged,
+  unstaged and index readers in 'git_ops/read_gitrepo.rs':14-76, 142-161,
+  which nothing else calls.
+- Why it was there: diff.rs dates from the January diff mode (5b0bb68aa
+  "NOT COMPLETELY REVIEWED", 2026-01-27); 'docs/api-and-formats.org'
+  says the request serves 'skg-readable-ids-mode' in magit buffers. The
+  diff view now reads HEAD through the graph straddle
+  ('git_snapshot.rs', 3c8741654, 2026-10-17), which caches HEAD by
+  commit identity.
+- Evidence it could go: added nodes are in the graph and Tantivy as
+  soon as the repo watcher reloads, so the "added" branch serves only a
+  node staged and then deleted from the worktree. Deleted nodes of
+  owned skgrepos are in the owned-HEAD snapshot
+  ('read_owned_head_graph_snapshot_maybe_cached'), with sections
+  folded, so its titles come from the home section; diff.rs may take a
+  non-home section's empty title first ('or_insert_with').
+- What simplifying would mean: read missing titles from the cached
+  owned-HEAD snapshot. diff.rs, types/git.rs and four git readers go,
+  with the two 'add_*_titles' functions: about 300 lines, about 20
+  added. 'tests/titles_by_ids.rs' cases on the diff change.
+- What the user would see differently: in magit, the title of a node
+  deleted in a foreign skgrepo, or that exists only in the git index,
+  would show as a bare ID. When an owned skgrepo is not in a git repo
+  or has no HEAD commit, the snapshot refuses, so no deleted titles
+  would show at all (today the other skgrepos still give theirs). A
+  deleted node's title would be its home title, never "".
+- Risk: medium. I did not measure the snapshot's cold-read cost
+  against today's per-request diff.
+
+* "Strip body whitespace" is a one-time migration kept as a request
+- What: 'serve/handlers/strip_body_whitespace.rs' (125 lines) rewrites
+  every owned body without trailing whitespace, refreshing the graph and
+  Tantivy. Clients: 'elisp/skg-request-strip-body-whitespace.el' (40),
+  Neovim's ':SkgStripBodyWhitespace' ('nvim/lua/skg/misc_requests.lua':
+  78-90). Tests: 'tests/unit/strip_body_whitespace.rs' (93). Docs:
+  'docs/api-and-formats.org':1232-1250. Two enum variants, one
+  dispatch arm.
+- Why it was there: 89aa910d5 "fork-fixes: strip-body-whitespace
+  request" (2026-07-08), two days after 2d44ffd40 (2026-07-06) made
+  every save strip trailing whitespace from every line
+  ('from_text/buffer_to_viewnodes/uninterpreted.rs':226-227). The
+  imports normalize bodies too ('normalize_body').
+- Evidence it could go: since July every write path trims, so the
+  request only cleans files that were never re-saved, or were edited
+  outside skg. It is also one of the few writes that ignore the
+  skgrepo restriction.
+- What simplifying would mean: delete the request, both client
+  commands and the docs section, about 280 lines in all; or, if you
+  want to keep it, make it a 'skg' subcommand beside 'check-config'
+  (no protocol, no client code).
+- What the user would lose: a way to clean bodies written by hand or by
+  another tool. Such a body is cleaned anyway the next time its node is
+  saved.
+- Risk: whether old untrimmed bodies remain in your data, I could not
+  check. If they do, run the command once before deleting it.
+
+* Tracing targets pinned by hand where code moved
+- What: nine log lines and spans name a module other than their own,
+  so that log filters keep matching after a move:
+  'save/delete_propagation.rs':114-118 and 'dbs/tantivy/write.rs':55-92
+  (five spans) say "skg::save"; 'diff_view/commit.rs':202,225 say
+  "skg::serve::handlers::stage_and_commit"; 'git_ops/diff.rs':36-39
+  says "skg::serve::handlers::save_buffer". Tests pin them:
+  'tests/tracing_targets.rs' (55), two tests in
+  'tests/pruned_change_view/commit_processed.rs':836-880, and the
+  capture harness 'tests/shared/tracing_capture.rs' (94), which only
+  these use.
+- Why it was there: the 2026-11-24 refactor rules forbade changing
+  "the 'tracing' target a log line is under"; 94b868fd9 "Tests pin the
+  tracing targets set by hand where code moved" (2026-11-24).
+- Evidence it could go: nothing in tools/ or bash/ filters on these
+  targets (the profiler's 'generate_report.py' counts a callgrind
+  symbol, not a target).
+- What simplifying would mean: drop the 'target:' arguments and their
+  comments; delete the two test files and the two tests. About 20
+  lines of code, about 170 of tests.
+- What the user would see differently: in 'server.jsonl' and under a
+  'RUST_LOG' filter, those lines appear under their real modules
+  ('skg::dbs::tantivy::write', 'skg::save::delete_propagation',
+  'skg::diff_view::commit', 'skg::git_ops::diff'). A saved filter
+  naming the old target would miss them.
+- Risk: low. Whether you keep log filters that name these targets, I
+  could not check.
+
+* Retired config keys, a renamed-key hint and retired metadata spellings
+- What: (a) 'reject_retired_config_keys' ('dbs/filesystem/not_nodes.rs':
+  59-124, about 65 lines, test 349-369) refuses 'db_name',
+  'delete_on_quit', 'auto_audit_daily', '[[repo_sets]]',
+  'user_owns_it' and 'owned_folder', each with its own advice.
+  (b) 'RENAMED_SKGCONFIG_KEYS' (170-174, 205-209) adds "Its current
+  spelling is 'max_roleTree_depth'" to the unknown-key warning; fixture
+  'tests/server_warnings/fixtures/skgconfig.toml'. (c) The metadata
+  parser names about 17 retired spellings ('nonMember', '(repo R)',
+  '(viewStats ...)', '(readyRequest ...)', ...) and refuses them with
+  the grammar ('from_text/buffer_to_viewnodes/parse_metadata_sexp.rs':
+  56-62, 83-99, 276-278, 338-343); test
+  'tests/metadata_grammar.rs':89-111; 'docs/api-and-formats.org':
+  1782, 2806-2813.
+- Why it was there: (a) 773d0506d (TypeDB keys, 2026-09-12),
+  b97ae20d1 (repo_sets, 2026-10-05), 1225acb09 ('user_owns_it',
+  2026-07-12), 1701aebc0 ('owned_folder', 2026-11-01). (b) d91e7c299
+  renamed the key (2026-10-17); 869bef743 added the hint (2026-10-20).
+  (c) 254367bce, the flat grammar (2026-10-26).
+- Evidence it could go: the unknown-key warning
+  ('unknown_top_level_config_key_warnings', 2026-10-20) now reports
+  every top-level key the config does not know, which covers all of (a)
+  except 'user_owns_it' (inside '[[repos]]'). Metadata is written only
+  by the server, so (c) fires only for a buffer drawn by a server
+  binary from before 2026-10-26 and saved after.
+- What simplifying would mean: delete the TypeDB-key and 'repo_sets'
+  refusals (an unknown-key warning still names them) and the
+  renamed-key table; let retired metadata fall through to "Unknown
+  top-level value: X" / "Unknown metadata key: X". Keep 'owned_folder'
+  and 'user_owns_it' unless you are sure no config has them: ignoring
+  either silently makes a foreign skgrepo owned. About 80 lines of code
+  and 40 of tests.
+- What the user would see differently: an old config starts with a
+  warning instead of refusing to start; an ancient buffer's save is
+  refused with a terser message that does not name the grammar.
+- Risk: low for (b) and (c), and for the TypeDB keys. An old
+  '[[repo_sets]]' config would start unrestricted where its author
+  meant a restriction. Whether your configs, or the team's, still
+  carry any of these keys, I could not check.
+
+* "list repo sets" and "skgrepo restriction" repeat part of "repos"
+- What: three requests describe the skgrepos and the restriction.
+  "repos" ('serve/handlers/repos.rs') gives every skgrepo in fold
+  order, with owned, shown, abbreviation and path, plus the
+  restriction and 'foreign-repos'. "list repo sets"
+  ('serve/handlers/skgrepo_sets.rs':140-167) gives the privacy ladder,
+  which is the owned skgrepos of "repos" in the same order, plus the
+  same two fields. "skgrepo restriction" (174-184) gives just the two
+  fields. Two 'RequestType's, two 'TcpToClient's, the dispatch arm
+  ('serve.rs':238-246) and the inner re-dispatch (lines 37-52, including
+  an "unreachable from current clients" arm).
+- Why it was there: the two older ones served Emacs's 'M-x
+  skg-list-repo-sets' and 'skg-show-skgrepo-restriction', and Neovim's
+  equivalents; "repos" came later, 626a69ff4 "'repos' request;
+  skg-for-ai is the one protocol client" (2026-11-01).
+- Evidence it could go: every field of the two older answers is in
+  "repos". (Across the border: 'elisp/skg-config.el' also parses
+  skgconfig.toml by hand for repo names, ownership and the ladder,
+  which is a fourth source of the same facts.)
+- What simplifying would mean: the clients ask "repos" and derive the
+  ladder and the restriction from it; the server drops the two requests
+  and their responders. About 60 server lines, some docs, and a few
+  client lines each.
+- What the user would see differently: nothing, if the two M-x commands
+  are kept on top of "repos".
+- Risk: low. Client work is in other agents' areas.
+
+* The "shutdown" request, left over from TypeDB
+- What: 'RequestType::Shutdown' and 'TcpToClient::Shutdown'
+  ('serve/protocol.rs':18,57,111,168), the dispatch arm and
+  'handle_shutdown_request' ('serve.rs':212-214, 340-350), the docs
+  section ('docs/api-and-formats.org' near 1728, which carries a "TODO |
+  PITFALL: Any client can shut down the server").
+- Why it was there: added with 986bf4e19 "Add 'delete_on_quit : bool'
+  to SkgConfig type." (2025-10-14), to drop the TypeDB database on quit.
+  Both are gone.
+- Evidence it could go: no client sends it. 298a20dd4 (2026-11-24)
+  removed the test harness's 'send_shutdown_command', "which nothing
+  called". 'bash/run-skg-rerunning-on-exit.sh':19-21 names it as a
+  way "by which a user rereads the config", but "rebuild
+  session-lifetime stores" rereads the config without a restart, and
+  SIGINT/SIGTERM stop the server cleanly
+  ('install_shutdown_signal_handler').
+- What simplifying would mean: delete it; fix two bash comments. About
+  25 lines and a docs section.
+- What the user would lose: a way to stop the server over TCP (for
+  instance with nc). The server binds 0.0.0.0, so today anyone who can
+  reach the port can stop it; that goes too.
+- Risk: none found.
+
+* The config's skgrepo order is rebuilt three ways, with fallbacks for test configs
+- What: 'SkgConfig.skgrepos' is a HashMap, so declaration order (the
+  privacy order) is re-read from the raw TOML by
+  'skgrepo_order_from_toml' ('not_nodes.rs':36-57) into
+  'skgrepo_order'. Readers have two fallbacks: alphabetical when
+  'skgrepo_order' is empty ('types/config.rs':388-401, "dummy/test
+  configs"), and 'fold_order_is_current' (421-426, "a test may edit the
+  config after loading it"). The config text is parsed four times
+  (serde, the order, the retired keys, the unknown keys).
+- Why it was there: e8543e8fd (as 'source_order_from_toml', 2026-06-22),
+  then the privacy ladder made order load-bearing.
+- Evidence it could go: every production config comes from
+  'config_from_file_before_checking_paths', which always fills the
+  order. The fallbacks serve the 59 call sites of 'dummyFromSkgrepos' /
+  'fromSkgreposAndTantivyFolder' in tests.
+- What simplifying would mean: deserialize '[[repos]]' as an ordered
+  list kept beside, or instead of, the map, and have the test
+  constructors take an ordered list; the order re-parse and both
+  fallbacks go. About 40 lines; test constructors change.
+- What the user would see differently: nothing.
+- Risk: tests that rely on alphabetical order would need their order
+  stated; I did not find which ones.
+
+* SaveError: a variant never built, and "Database error" shown to the user
+- What: 'SaveError' ('types/errors.rs':67-79) has 'ParseError',
+  'DatabaseError', 'IoError' and 'BufferValidationErrors'; each has a
+  one-line and an Org text (450-497). 'IoError' is constructed nowhere.
+  'DatabaseError' wraps an internal graph-preparation failure
+  ('save.rs':53,327) and extraction errors ('from_text.rs':151,299,456,
+  471); the user reads "NOTHING WAS SAVED / Database error found when
+  interpreting buffer text as save instructions."
+- Why it was there: both date from the TypeDB server (before the
+  rust/ to server/ rename, 0f7a4d6ae, 2026-01-05). The last
+  construction of 'IoError' I can find is older than 2eeaad8e2
+  (2026-03-02).
+- Evidence it could go: no 'SaveError::IoError (' anywhere; there is no
+  database.
+- What simplifying would mean: delete 'IoError'; rename
+  'DatabaseError' to 'Internal' and its texts to "Internal error". About
+  15 lines.
+- What the user would see differently: the refusal says "Internal
+  error" instead of "Database error".
+- Risk: none found.
+
+* The "save preview" entry in verify-connection's '(supports ...)'
+- What: "verify connection" answers '(supports ("save preview"))'
+  ('serve.rs':327-338); the AI reader asks before every unconfirmed
+  save ('tools/skg-for-ai/save_dialogue.py':285-292, 'save.py':128-136)
+  and otherwise prints "The server is too old to say what the save
+  would hide". A test checks both ('tools/skg-for-ai/tests/
+  no_server_checks.py':237-252). 'docs/api-and-formats.org':29-51 sets
+  this up as a protocol rule.
+- Why it was there: b534230e6 "Server and clients: a save says what it
+  hides and stops hiding..." — a server too old to know '(preview .
+  "true")' would ignore the field and save for real.
+- Evidence it could go: 'coding-advice/no-legacy-support.org': every
+  client and server is in this repo, and cargo-watch restarts your
+  server on each change.
+- What simplifying would mean: drop the 'supports' list and the
+  capability check; the AI reader always previews. About 1 server line
+  and 3 doc paragraphs; about 40 lines in tools/.
+- What the user would lose: protection against a long-running server
+  older than b534230e6, which would save for real when asked for a
+  preview.
+- Risk: low; that protection matters only to a binary weeks old.
+
+* Restriction fallbacks for states the config loader already refuses
+- What: 'handle_emacs' ('serve.rs':110-117) logs "failed to initialize
+  skgrepo restriction; falling back to no skgrepo restriction" if
+  'default_from_config' fails; 'SkgrepoRestriction::under_config'
+  ('skgrepo_sets.rs':145-159) nests two more 'unwrap_or_else
+  (unrestricted)' after it. 'named_with_foreign_shown' (85-93) and
+  'unrestricted' (115-126) carry an empty-name case for a config owning
+  no skgrepo.
+- Why it was there: written when the restriction was a named
+  skgrepo-set, which could fail to resolve; 'validate_skgrepo_sets'
+  arrived later (b97ae20d1, 2026-10-05).
+- Evidence it could go: every config the server holds comes through
+  'load_config' (startup, rebuild), whose 'validate_skgrepo_sets'
+  ('not_nodes.rs':278-290) refuses a 'default_repo_set' that is not an
+  owned skgrepo; so 'default_from_config' cannot fail, and neither can
+  'with_foreign_shown' on its result.
+- What simplifying would mean: 'default_from_config' returns the
+  restriction (expect); 'under_config' becomes "same rung if still
+  owned, else the default, foreign flag kept". About 15 lines. If you
+  also refuse a config that owns no skgrepo, the empty-name branches
+  go (about 10 more lines, and the 'repos = []' fixture changes).
+- What the user would see differently: nothing for the fallbacks. A
+  config with only foreign skgrepos would be refused, if you take the
+  second step.
+- Risk: low.
+
+* The busy-initializing signal is the one unprefixed message
+- What: before the graph loads, 'busysignal_accept_loop'
+  ('main.rs':337-381) answers every request line with a bare
+  '((busy-initializing . "..."))\n'; every other answer is
+  'Content-Length'-framed and tagged with a response-type. Each client
+  sniffs each incoming chunk for the prefix before its LP machine:
+  'elisp/skg-client.el':177-189, 'nvim/lua/skg/client.lua':111-127,
+  'tools/skg-for-ai/server_connection.py' near 323. The doc's framing
+  section names it as "the exceptional busy-initializing signal".
+- Why it was there: 6acb504fa "Respond to Emacs with a 'busy signal'
+  when initializing" (2026-03-03).
+- Evidence it could go: the server already has the LP writer; one
+  framing rule would let each client dispatch it by response-type like
+  every other message.
+- What simplifying would mean: send it as an LP
+  '((response-type busy-initializing) (content "..."))'. Server: two
+  lines. Clients: the prefix sniff becomes a registered handler (the
+  teardown it does stays). Net small, a few lines each.
+- What the user would see differently: nothing.
+- Risk: a chunk sniff can miss a signal split across TCP reads; LP
+  framing fixes that, so this is no loss.
+
+* Responses are printed three ways
+- What: most handlers build a 'Sexp' and print it with
+  'sexp_to_client_string' ('serve/util.rs':17-39); three print with the
+  'sexp' crate's 'to_string' ('mk_search_results_sexp',
+  'text_search.rs':526-536; 'strandeds_confirmation_response' and
+  'delete_from_confirmation_response', 'save_buffer/response.rs':312,
+  338); and 12 handler files build answers with 'format!' and
+  'quote_sexp_string' (63 uses, most in skgrepo_sets.rs, repos.rs,
+  link_statuses.rs, flag_state.rs).
+- Why it was there: 06ae375fe (2026-10-19) introduced
+  'sexp_to_client_string' so an empty atom prints as '""'; the rest
+  predates it or was left. 'TODO/problems.org' (2026-11-22 entry) lists
+  the three exceptions; the 2026-11-24 round left them since changing
+  them changes bytes on the wire.
+- Evidence it could go: both clients read either form.
+- What simplifying would mean: one printer. The three exceptions are
+  three one-line changes; moving the 'format!' answers onto the
+  builders is wider, and saves little.
+- What the user would see differently: nothing today. An empty title,
+  warning or content would arrive as '""', not vanish.
+- Risk: low; the gain is uniformity more than lines.
+
+* Looked at and left
+- 'SharedRuntime::legacy_graph': already in 'server-types-and-dbs.org';
+  allowing behaviour changes does not make it easier.
+- 'old_readiness_marks_path' and its take-over: marked TEMPORARY;
+  removable once each data root has its 'processed-marks-*.json', which
+  I could not check.
+- The serde aliases 'misc' and 'hides_from_its_subscriptions'
+  ('types/nodes/fs.rs'): unlike the retired keys they are read, not
+  refused; dropping them would silently lose flags and hides.
+- "rerender views" against "rerender all views": they differ on
+  purpose (an unknown-name error; extending a diff view a reload asked
+  for); merging them saves maybe 30 lines.
+- "rebuild session-lifetime stores" beside the repo watcher: it also
+  rereads the config and recovers when the watcher could not start.
+- The nodeMerge's synchronous Tantivy rebuild against the save's
+  queued write: a real duplicate, but in nodeMerge's area, and already
+  in 'TODO/problems.org' ("different index application policies").
+- "incremental init" in 'TODO/maybe-dead-things.org': already gone
+  ('dbs/init.rs':50-53 says there is no incremental branch). That
+  TODO entry is stale.
+- 'server/abandoned/mod.rs' (5 lines, compiled by nothing, naming a
+  folder that does not exist): dead, too small to rank; delete it with
+  anything.
+- 'metadata_canon.rs': used by tests only, but small and coherent.
+- The save envelope's 'baseline unavailable': a real client state
+  (Emacs sends it when no clean baseline was captured).
+- Search options (regex, body, operators), 'initial_node_limit',
+  'repo_watch_quiet_ms', 'timing_log': used and documented.
+- About fifteen 'sexp::parse (request)' walks, one per field: already
+  in 'server-serve-and-handlers.org'.

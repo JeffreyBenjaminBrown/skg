@@ -1,0 +1,416 @@
+#+TITLE: Simplifying the two editor clients: candidates
+#+DATE: 2026-11-27
+Read-only survey of elisp/, nvim/, shared/, docs/COMMANDS*.org, with
+their tests. Ranked best first: lines saved times confidence, with
+extra weight for what a user would no longer have to learn. Nothing
+was changed. I cannot see data/ or Jeff's Emacs config, so I cannot
+know which commands he uses daily; each entry ends with what to ask him.
+Line numbers are as of 81b65acb7 (the search work landed during the
+survey and moved a few).
+
+* One command reference instead of two
+- What: docs/COMMANDS-nvim.org (1864 lines) is a hand-kept copy of
+  docs/COMMANDS.org (2301 lines), prose and all, with the keys
+  translated. Both are generated from separate skg nodes (98a220ae...
+  and 9faccef0...).
+- Why it was there: its header says it "mirror[s] docs/COMMANDS.org
+  ... translated to Neovim keybindings", and rewrites the
+  minibuffer/magit passages for Neovim.
+- Evidence: 198 commits have touched COMMANDS-nvim.org; 188 of them
+  also touched COMMANDS.org. Even the search commit that landed during
+  this survey (81b65acb7) adds about 72 lines to each. The key table
+  already exists as code: 'M.content_view_bindings' in
+  nvim/lua/skg/keymaps.lua, which the file itself calls "the single
+  source of truth". docs/nvim-client-deviations.org (212 lines) already
+  lists every behaviour that differs.
+- What simplifying would mean: give each COMMANDS.org headline both
+  names ("C-c s s / <localleader>ss : skg-set-repo / :SkgSetRepo"),
+  move the few Neovim-only paragraphs (prompts, neogit) into
+  nvim-client-deviations.org, and delete COMMANDS-nvim.org and its skg
+  node. About -1800 doc lines, and every later doc change made once.
+- What the user would lose: a Neovim reader would meet Emacs words
+  (minibuffer, M-x, magit) in the shared text and have to apply the
+  deviations file.
+- Risk / ask: does anyone but Jeff read the Neovim docs, and do they
+  need prose rewritten for them? Docs are generated from skg nodes
+  (coding-advice/generated-docs.org), so the change is made in the graph.
+
+* The clients ask the server for the skgrepos ('repos' already exists)
+- What: each client scans skgconfig.toml itself for the skgrepos'
+  names, ownership, privacy order and paths: elisp/skg-config.el:36-215
+  (about 180 lines) and nvim/lua/skg/config.lua:28-241 (about 210), with
+  tests/nvim/config_spec.lua (157) and stubs of 'skg--owned-repos' in
+  five Emacs test files. Three M-x commands show part of this:
+  'skg-list-repo-sets' and 'skg-show-skgrepo-restriction'
+  (elisp/skg-request-repo-sets.el:26-66; nvim repo_sets.lua:26-56) and
+  'skg-view-repo-list' (skg-picker.el:112-128; picker.lua:166-181).
+- Why it was there: the client always parsed the config for its port;
+  the rest grew onto that scan. The server's "repos" request came only
+  on 2026-11-01 (626a69ff4, "'repos' request; skg-for-ai is the one
+  protocol client"), and only tools/skg-for-ai uses it.
+- Evidence: the "repos" answer (server/serve/handlers/repos.rs) gives
+  names, paths, owned, shown, and the restriction with the foreign
+  setting: everything the scanners compute, plus the restriction the
+  two show commands fetch with two other requests. The clients' parse
+  can disagree with the server's: 'skg--repo-names'
+  (skg-table-names-from-toml) skips a skgrepo with no 'name', while
+  'skg--owned-repos' names it by its path, and the client re-reads the
+  file at every call while the server reads it only at a rebuild, so
+  between an edit and a rebuild the pickers offer skgrepos the server
+  does not know. Magit paths already come from the server ("get file
+  path"), so the client's own paths are read only by skg-view-repo-list.
+- What simplifying would mean: fetch "repos" at connect, beside the
+  herald rules, and again after a rebuild or a restriction switch. Keep
+  only 'skg-port-from-toml'. Replace the three show commands with one
+  ("skg-show-repos": the skgrepos, their paths, which are shown, the
+  restriction). The server's "list repo sets" and "skgrepo restriction"
+  requests could then go too. About -170 elisp, -200 lua, -120 tests,
+  -10 docs, and two fewer commands per client.
+- What the user would lose: M-x skg-list-repo-sets and
+  skg-show-skgrepo-restriction, to one command; the pickers would work
+  only while connected, which every command that uses them already needs.
+- Risk / ask: does Jeff call either show command, or bind them? The
+  server side is another agent's territory.
+
+* Relationship heralds drawn by the server, once, not three times
+- What: the letters, tiers, counts and order of the relationship
+  heralds are drawn from server facts ('(view (rels ...) (birth ...)
+  (props ...))') by elisp/heralds-relationships.el (233 lines),
+  nvim/lua/skg/heralds_relationships.lua (281), and a third time by
+  tools/skg-for-ai/heralds.py ('relationship_heralds_text'), each
+  reading shared/relations.json and shared/herald-styles.json. Their
+  tests are in test-heralds-minor-mode.el and heralds_spec.lua.
+- Why it was there: d9b8f0075 (2026-07-21, "Heralds: semantic
+  relationship-fact wire; presentation moves to clients") took a
+  styled-span wire out of the server "so a client can render
+  differently".
+- Evidence: no client draws them differently; the commit itself says
+  both "render the facts identically", and so does skg-for-ai. The
+  server already words every herald in sentences ("Describe heralds",
+  C-c v ?), so the meaning lives there already. These facts come only
+  from the server and no local edit changes them, unlike the request
+  heralds, so drawing them on the server would not slow down how
+  heralds follow edits.
+- What simplifying would mean: the server sends each headline's
+  relationship-herald text with its style runs (by style name from
+  herald-styles.json), and the clients paint it. About -200 elisp,
+  -250 lua, a third of heralds.py, and the matching tests (roughly -300).
+- What the user would lose: nothing visible. Jeff gives up the
+  per-client freedom he chose in July.
+- Risk / ask: this reverses a decision he made on purpose; is the
+  freedom worth three renderers? The wire changes, which concerns the
+  server agent and skg-for-ai.
+
+* One messages buffer instead of about twelve
+- What: the server's errors and warnings land in buffers chosen by
+  where they came from. In Emacs: *SKG Save Warnings*, *SKG Save Errors
+  - Inconsistencies Found*, *SKG Save Errors and Warnings*
+  (skg-request-save.el:562-585), *SKG Search Warnings*, *SKG Content
+  View Messages*, *SKG Diff View Messages*, *skg rerender messages*,
+  *skg export to org messages*, *SKG Fork Result*, *skg absent-reference
+  cleanup*, *SKG Server Warnings*. The capitals are mixed. Neovim has
+  'skg://messages/...' twins (save.lua:525-541 and nine more callers of
+  messages.big_nonfatal_message).
+- Why it was there: each feature named its own buffer when it was
+  added. Only *SKG Server Warnings* (and Neovim's repo-files-reloaded)
+  appends; the rest replace.
+- Evidence: one save's errors-and-warnings buffer stays on screen after
+  the next save writes its warnings to another buffer, so stale errors
+  stay visible beside fresh ones. COMMANDS.org spends a paragraph ("where
+  a save's warnings go") naming the three save buffers, and others
+  elsewhere.
+- What simplifying would mean: one "*skg messages*" buffer, appended,
+  each entry a headline naming its source and time (as the server
+  warnings already are), shown on each new entry. About -30 elisp, -30
+  lua, -20 docs; tests that look a buffer up by name change
+  (test-skg-save-response-folded-root.el,
+  valid_and_invalid_saves/test-emacs.el, fork/test-emacs.el).
+- What the user would lose: one buffer name to know instead of twelve;
+  an old report stays above the new one instead of being replaced, and
+  must be scrolled past or cleared.
+- Risk / ask: does he keep any of these buffers open in a fixed window?
+  Keep the investigation, import and linkstack buffers separate: they
+  are documents, not messages.
+
+* The fork confirmation: prompts only, without the buffer you can act in
+- What: when a save would fork, the client shows *SKG Fork
+  Confirmation*, an editable pseudo-view with its own keys (C-c C-c
+  approve, C-c C-k decline, C-c s s to set a clone's skgrepo, C-x C-s
+  refused), a copied keymap, a kill hook that strips the fork request,
+  and a flag to suppress that strip; then it prompts in the minibuffer
+  for each clone's skgrepo and asks "Fork the listed node(s)?"
+  (elisp/skg-request-save/skg-save-confirmations.el:57-120 and 421-591;
+  nvim/lua/skg/save/confirmations.lua:327-504; keymaps.lua
+  'fork_confirmation_bindings'; the C-c C-c/C-c C-k rewriting in
+  messages.lua:66-71).
+- Why it was there: the buffer came first (ed1aa552b, 2026-06-13). The
+  immediate prompts came later (438d1d118, 2026-07-07); its notes say
+  "C-c s s in the buffer still works if you decline the prompts (C-g)".
+- Evidence: since July the prompts settle everything; the buffer's keys
+  serve only the case where the user pressed C-g. Hand-reading the
+  skgrepos back out of the buffer
+  ('skg--fork-repos-from-confirmation-buffer') exists only for that
+  case.
+- What simplifying would mean: show the list read-only, prompt for
+  each clone's skgrepo, and pass the answers straight to the re-save;
+  C-g declines. About -90 elisp, -100 lua, -40 tests (seven
+  approve/decline calls in test-skg-fork-confirmation.el; the fork
+  integration tests drive approve_fork directly, so they would need a
+  new entry point).
+- What the user would lose: resuming a half-answered fork after C-g;
+  he would save again instead, and be asked again.
+- Risk / ask: does he ever quit the prompts in order to look at the
+  buffer first? The server's confirmation text names C-c C-c / C-c C-k
+  and would need new words.
+
+* Diff-view motions: twelve commands down to four
+- What: C-c r {n,p} {c,u,p} and their capitals {C,U,P}: next or
+  previous, by any, unprocessed or processed, skipping or not the ☮
+  members of "(other files)" folders. That is twelve defuns in
+  elisp/skg-diff-view-motions.el:39-110, twelve entries and keys in
+  nvim keymaps.lua, twelve headlines in each COMMANDS doc, and 23 and
+  22 test references.
+- Why it was there: the processed variants came with the marks
+  (af5fb28d9, 2026-11-13); the -anywhere twins came a day later
+  (e1596fbe0, 2026-11-14), once the plain ones began skipping
+  other-files members.
+- Evidence: the docs give no use for "next processed change". The
+  skipping matters only in a diff view not extended by C-c r u, and the
+  docs say the extended view reaches every change with the plain
+  motions.
+- What simplifying would mean: keep next/previous × {any, unprocessed};
+  make "anywhere" a C-u prefix in Emacs (a count in Neovim). Drop the
+  processed motions. About -45 elisp, -45 lua, -24 keymap lines, -40
+  docs, about -20 tests.
+- What the user would lose: jumping between processed changes (to
+  unmark one, say), and C-c r n C becomes C-u C-c r n c.
+- Risk / ask: these are two weeks old and may be in his fingers. Which
+  of the twelve has he used?
+
+* One convention for recursive variants
+- What: in Emacs, recursion is reached three different ways. Delete
+  and the flag take C-u only. set-repo and set-relRepo take both C-u
+  and a capital key (C-c s S, C-c s R; skg-set-relRepo even dispatches
+  on C-u to a second command). Write-protect has the capital only (C-c s
+  W, no C-u). The marks take C-u and C-u C-u. Neovim has no prefix
+  argument, so each depth is its own command and key: DeleteRecursive
+  (dR), sS, sR, sW, sX, and 24 Mark* commands (mnp, mnP, Mnp ...,
+  keymaps.lua:180-223 and 406-427).
+- Why it was there: the keys were added one at a time: C-c s S in
+  40b0c2658 (2026-05-06), C-c s R in 9fdcf00c9 (07-22), C-c s W in
+  3e39786ce (10-20), the C-u C-u walk in b3a658627 (11-12).
+- Evidence: two keys run one command in two places. The Emacs docs have
+  to say, command by command, which way works.
+- What simplifying would mean: choose one, either C-u everywhere (drop
+  C-c s S, C-c s R and C-c s W; give write-protect C-u) or the capital
+  everywhere (as Neovim already does). In Neovim, read 'vim.v.count'
+  (1 for contentward, 2 for outward) so that the 24 mark commands
+  become 8. About -10 elisp, -40 lua, -30 docs. Less to learn is the
+  main gain.
+- What the user would lose: whichever of the two keys he does not use
+  today for set-repo and set-relRepo.
+- Risk / ask: which does he press, C-u C-c s s or C-c s S? Is the C-u
+  C-u "outward" mark walk (newOutward, two weeks old) in use?
+
+* The flag command: one prompt, no state round trip
+- What: C-c s x (and Neovim's sx/sX) first sends a "flag state"
+  request, waits, guards the headline with a marker against staleness,
+  re-runs the local checks, and only then asks a two-value question
+  ("search matching" / "no search matching") with S-left/right cycling
+  (elisp/skg-request-flag-state.el, 186 lines; nvim flag_state.lua,
+  179; server/serve/handlers/flag_state.rs).
+- Why it was there: 9e1221de8 (2026-10-04, "Boolean file properties
+  become flags"); the view shows only a count (F2), not which flags are
+  set, so the client asked the server for the default to offer.
+- Evidence: the server's own header says the endpoint "is advisory;
+  ownership and mutability are checked again by the save path". The
+  client's foreign-node and write-protect checks, and their re-run after
+  the round trip (lines 92-102), repeat what the save enforces. Only one
+  flag (noSearchMatching) can be set at all.
+- What simplifying would mean: drop the request. Ask the two-choice
+  question at once (or let C-c s x toggle, and C-u apply to the
+  subtree), and let the save refuse a foreign or write-protected node.
+  About -70 elisp, -70 lua, and possibly the server endpoint.
+- What the user would lose: the prompt would no longer start at the
+  node's current value, and a refusal would come at save rather than
+  at once.
+- Risk / ask: is an at-once refusal worth a round trip for him? If
+  more flags are planned, the prompt would grow.
+
+* The goto family: fewer variants
+- What: four -and-close-this commands (C-c G RET, G i, G m, G M;
+  skg-id-search.el:206-224, skg-request-file-path.el:62-72;
+  goto_git.lua:242-247, id_search.lua:365-375), bound in three Emacs
+  keymaps and three Neovim binding tables. The magit-parent pair (C-c
+  g M, C-c G M) is about 110 lines in skg-request-file-path.el (95-120,
+  227-310) and about 80 in goto_git.lua, tested by
+  view-magit-removed-member. There is also an interactive
+  'skg-request-single-root-content-view-from-id', which COMMANDS.org
+  itself calls less convenient than skg-goto-by-id.
+- Why it was there: Jeff added the close-this family (b031ea848,
+  2026-04-22) and the magit gotos (e6433ac50, 2026-04-21). That was
+  before the diff view (C-c v d, October) with its processed marks and
+  C-c r c commit, which now does the review the parent's file diff
+  served, and before the old git diff view was retired (e08121675).
+- Evidence: the parent variant finds this node's ID line in the
+  parent's file diff: a containment change that the diff view now
+  shows as ~+ / ~- and lets you mark.
+- What simplifying would mean: make "and close this" a C-u on C-c g
+  (one helper, no G map); drop the magit-parent pair; remove
+  'interactive' from the from-id function. About -130 elisp, -110 lua,
+  -16 keymap lines, -25 docs, one integration test.
+- What the user would lose: C-c G RET becomes C-u C-c g RET; going to
+  the parent's file in magit at this ID is gone (C-c g m on the parent
+  still opens its file).
+- Risk / ask: these are his own; which does he still press? This
+  touches the goto keys, next to the in-flight linkstack work.
+
+* Readable IDs: drop the manual cache refresh (C-c v R)
+- What: 'skg-readable-ids-refresh' (skg-readable-ids.el:56-63;
+  readable_ids.lua:65-69) empties a session-long ID-to-title cache that
+  nothing else ever empties. The docs tell the user to press it "after
+  a node retitled, or a skgrepo widening".
+- Why it was there: d81d6a691 (2026-07-22, "magit title cache"), so
+  that a magit refresh asks for nothing it has seen.
+- Evidence: the link-annotation cache beside it is emptied on its own
+  after a save, a rerender, a restriction change, a delete-references
+  run and a rebuild (skg-length-prefix.el:143-148;
+  length_prefix.lua:143). The title cache could be emptied at the same
+  events.
+- What simplifying would mean: clear the title cache where the link
+  cache is cleared, and delete the command and its key in both clients.
+  About -10 per client, -15 docs. The user no longer has to know when
+  titles go stale.
+- What the user would lose: a magit refresh after a save asks the
+  server once more for its titles.
+- Risk / ask: does he press C-c v R, or know about it?
+
+* Skgrepo switch: drop the second confirmation
+- What: C-c v l, after the user has picked a rung from the
+  restriction prompt, asks "Switch the skgrepo restriction and
+  re-render all SKG buffers?" (skg-request-repo-sets.el:84;
+  repo_sets.lua:84-85).
+- Why it was there: f9202fef1 (2026-06-10), when the switch began to
+  re-render views. Back then a switch could discard unsaved edits.
+- Evidence: since 16f750f7c (2026-10-29) the switch refuses while any
+  view has unsaved edits, so the re-render loses nothing. Plan 08 chose
+  to keep the prompt "for the clean case", without giving a reason.
+  The overPrivateText confirmation, the one question with real
+  consequences, is a separate question that remains.
+- What simplifying would mean: switch on the picker's RET. -1 line per
+  client, plus the two tests that assert the question
+  (test-skg-streaming-request.el:265, stream_consumers_spec.lua:221)
+  and the docs sentence.
+- What the user would lose: one chance to back out after choosing. C-g
+  in the picker still backs out.
+- Risk / ask: small. Does he value the pause?
+
+* skg-alias, and the global M-x setting it needs
+- What: elisp/skg-keymaps-and-aliases.el:27-45 sets
+  'read-extended-command-predicate' globally, for all of Emacs, so that
+  'skg-alias' can hide four internal names from M-x
+  (skg-request-save-buffer, skg-request-editable-view, skg-fork-node,
+  heralds-minor-mode).
+- Why it was there: so that each command shows under its user name.
+  The setq is from around e1fa53f30 (2026-03).
+- Evidence: the setting also hides, in every buffer, built-in commands
+  whose modes do not match. Its own comment says so; loading skg does
+  this to the user's whole Emacs. The names drifted anyway:
+  COMMANDS.org and forks.org name "C-c m f : skg-fork-node", which M-x
+  does not offer, while M-x offers 'skg-fork'.
+- What simplifying would mean: rename the four functions to their user
+  names and delete the macro and the setq. About -15 elisp; the rename
+  touches about 45 files that cite 'skg-request-save-buffer' (tools
+  and tests included).
+- What the user would lose: if he likes mode-aware M-x filtering, he
+  would set it in his own config.
+- Risk / ask: does his init set this variable already? The rename is
+  wide but mechanical (coding-advice/no-legacy-support.org: no shims).
+
+* Strip body whitespace: a CLI subcommand, not an editor command
+- What: M-x skg-strip-trailing-whitespace-from-bodies
+  (elisp/skg-request-strip-body-whitespace.el, 40 lines) and
+  :SkgStripBodyWhitespace (misc_requests.lua:78-95), over the server's
+  "strip body whitespace" request (125 lines, with 93 lines of tests).
+- Why it was there: 89aa910d5 (2026-07-08, fork-fixes), to clean
+  existing files.
+- Evidence: every save already strips trailing whitespace from each
+  line (server/from_text/buffer_to_viewnodes/uninterpreted.rs:226-227),
+  so the command only repairs files that were never saved through skg.
+  The server now reloads files changed on disk by itself, so an
+  offline run would show up without a rebuild. The other bulk tools
+  (export-org, export-obsidian, import-org-roam) are already 'cargo
+  run --bin skg -- ...' subcommands.
+- What simplifying would mean: make it 'skg strip-body-whitespace
+  [config]' and drop both client commands. About -40 elisp, -20 lua,
+  -10 docs; the server code moves rather than goes.
+- What the user would lose: running it from the editor.
+- Risk / ask: is it still needed at all, now that imports are saved
+  through skg? (Ask the import agent whether the importer strips.)
+
+* Defensive guards that cannot fire, or that hide errors
+- What: Neovim's 'keymaps.invoke' (keymaps.lua:324-339) wraps each
+  'require' in pcall and, on any failure, says "skg: X is not available
+  yet (M has not landed)". It also checks "%s.%s is missing". In Emacs,
+  'fboundp' guards wrap skg's own always-loaded functions:
+  skg-length-prefix.el:148, skg-request-save.el:531,
+  skg-redraw-whole-view.el:334, skg-save-confirmations.el:479, and
+  heralds-minor-mode.el:204.
+- Why it was there: the "not landed" text dates from the port, when
+  modules were arriving one by one (f9605d8c4, 2026-07-02, "vim client:
+  buffers and display"). The fboundp guards come from load-order worries.
+- Evidence: tests/nvim/keymaps_spec.lua fails if any entry's module
+  does not load or lacks its function, so the message can never be
+  true. It is worse than dead: a module with a syntax or runtime error
+  at load shows "has not landed" instead of the error.
+  skg-link-annotations and skg-request-herald-rules are always loaded
+  by skg-client.el.
+- What simplifying would mean: call 'require(spec.module)[spec.fn]'
+  directly, inside the existing call_showing_refusal, and drop the
+  fboundp tests. About -12 lua, -10 elisp.
+- What the user would lose: nothing. A broken module would show its
+  real error.
+- Risk / ask: none for Neovim. In Emacs, check the skg-reload path (it
+  unloads features) before dropping the guards; heralds-minor-mode's
+  guard covers being called with no client loaded.
+
+* Looked at and left
+- Asking before an edit dirties a second view (skg-buffer.el:86-157):
+  Jeff put it back on purpose in 1f5a3f250 ("reverses only the removal
+  of the edit-time warning in 60ba6191").
+- Search options, the linkstack (incl. 'skg-id-push',
+  skg-linkstack.el:56, an obsolete alias that no-legacy-support.org
+  says should go), ancestry paths, and C-c i c / C-c i s: work in flight.
+- The herald rule fetch with its retries and self-healing
+  (skg-request-herald-rules.el): Jeff added it on purpose (6a8dc2701,
+  "Make heralds more reliable"), and the reply carries the config's
+  skgrepo labels, so it cannot become a shared/ file.
+- Moving all herald drawing to the server: request heralds such as ⌂:NEW
+  and detach follow local edits before a save, so the lens engines must
+  stay; only the relationship heralds (above) are server-only facts.
+- The metadata editor C-c v m (about 1250 lines per client):
+  large, but it edits combinations no single command does, and both
+  clients were aligned on purpose on 2026-10-29.
+- skg-goto-biggest-branch, skg-view-without-metadata: Jeff's own, one
+  command each, small.
+- Zippy mode and its 'skg-zippy-cursor-color', the only defcustom:
+  Emacs only, two weeks old, harmless.
+- The client debug logs' 'skg-log-categories' / 'skg-log-min-level'
+  (and Lua twins): nothing in the repo sets them, but they cost about 20
+  lines, and his config may set them.
+- Processed marks n / r / b: the node and its relationship are
+  separate changes that are marked separately; merging them would lose
+  meaning.
+- C-c r C's typed "yes", and the "unmark every contributing decision"
+  question: they guard real loss of work.
+- elisp/abandoned/, elisp/experim/, skg-visit-link,
+  'require('skg').config_path': already listed as waiting for Jeff in
+  TODO/refactor-for-dev/elisp.org and nvim.org; allowing a behaviour
+  change does not change that verdict.
+- tests/integration/view-magit-phantom*, git-diff-view-updates: only
+  ignored leftover logs, not tracked.
+- Not simplifications, but worth fixing: Neovim's ViewNewEmpty
+  description, "Open a fresh root node in a chosen repo"
+  (keymaps.lua:131-132), is stale, since it opens a blank view; and
+  docs/COMMANDS.org ends with a "TODO edits for the above" key-scheme
+  draft inside the user docs.
