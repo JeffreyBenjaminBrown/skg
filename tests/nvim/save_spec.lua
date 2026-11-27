@@ -1138,7 +1138,10 @@ describe('skg.save fork confirmation', function ()
     local offered, asked = {}, {}
     vim.api.nvim_list_uis = function () return { {} } end
     picker.completing_read_with_cycle = function (_prompt, _owned, opts)
-      table.insert(offered, opts.initial_input)
+      -- As in Emacs, the default is taken for an empty answer, the
+      -- input starting empty.
+      assert.is_nil(opts.initial_input)
+      table.insert(offered, opts.default)
       return '' end -- the user accepts the default
     require('skg.picker').yes_or_no = function (question)
       table.insert(asked, question)

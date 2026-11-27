@@ -484,7 +484,7 @@ function M.fork_choose_placeholder_repos (buf)
                           (parts and parts.title) or '?',
                           default or '?'),
             owned,
-            { initial_input = default, cycle_values = owned,
+            { default = default, cycle_values = owned,
               require_match = true })
           if choice == nil then return false end
           local chosen = choice ~= '' and choice or default
