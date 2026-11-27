@@ -99,8 +99,12 @@ T.check(line_matching(buf, 4, '%(skg .*%) yc$') == nil,
 local hidden = require_line(buf, 3, HIDDEN)
 T.check(node_line(buf, 4, 'w').number == hidden.number + 1,
         'w stands in the hidden subfolder')
-T.check(hidden.number == node_line(buf, 3, 'z').number + 1,
-        'the hidden subfolder follows z, last in the folder')
+T.check(hidden.number == require_line(buf, 2, FOLDER).number + 1,
+        'the hidden subfolder stands first in the folder')
+T.check(node_line(buf, 3, 'y').number == node_line(buf, 3, 'z').number + 1,
+        "y follows z (reverse priority: T's z, then N's y)")
+T.check(node_line(buf, 2, 'a').number == node_line(buf, 3, 'y').number + 1,
+        "a, x's first child, follows y, the folder's last line")
 
 -- <localleader>ic<localleader>se on the folder, then a save
 local hidden_before = hidden.text
@@ -131,13 +135,15 @@ T.check(require_line(buf, 3, HIDDEN).text == hidden_before,
 
 -- y, with what stands under it, moved directly under x, then a save
 do
+  -- y is the folder's last member: its subtree ends where a, x's
+  -- first child, begins.
   local y_start = node_line(buf, 3, 'y').number
-  local z_start = node_line(buf, 3, 'z').number
-  local subtree = vim.api.nvim_buf_get_lines(buf, y_start - 1, z_start - 1, false)
+  local a_start = node_line(buf, 2, 'a').number
+  local subtree = vim.api.nvim_buf_get_lines(buf, y_start - 1, a_start - 1, false)
   for index, line in ipairs(subtree) do
     if line:match('^%*') then subtree[index] = line:sub(2) end
   end
-  vim.api.nvim_buf_set_lines(buf, y_start - 1, z_start - 1, false, {})
+  vim.api.nvim_buf_set_lines(buf, y_start - 1, a_start - 1, false, {})
   vim.api.nvim_buf_set_lines(buf, -1, -1, false, subtree)
 end
 print('Before the save:\n' .. T.buffer_text(buf))

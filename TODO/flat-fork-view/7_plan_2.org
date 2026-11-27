@@ -1304,7 +1304,7 @@ the helpers of 'tests/mirrored_content_saves.rs'). Every gesture slice
 tests each gesture both on views as the server sends them (viewnode
 IDs) and on views without them, as plan 1's slice 2 did.
 
-** TODO Slice 1: reverse priority order, subfolders first, the folder before x's content
+** DONE Slice 1: reverse priority order, subfolders first, the folder before x's content
 What a user could see change: in a view holding the folder, its order
 and label.
 What:

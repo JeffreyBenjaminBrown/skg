@@ -229,9 +229,9 @@ of what the forker, the viewparent, hides of the note's content reads
 note is the grandparent: =b hides these, but no fork partner shown
 contains them.= (b's hides that no member of the forks folder,
 forkee, forker or indirect member, contains.) The mirrored-content
-folder reads =Its mirrors contain these, which you have not
-integrated.=, with no ☮; last in it, the folder of the mirrored
-content the note, its grandparent, hides reads =b hides these, which
+folder reads =Its mirrors contain these.=, with no ☮; first in it,
+the folder of the mirrored content the note, its grandparent, hides
+reads =b hides these, which
 its mirrors contain.= (b's hides that a member of its forks folder
 drawn write-protected contains, and none drawn editable). The hider and hidden folders read =☮ These hide
 it from their forks.= and =☮ It hides these from its forks.= The

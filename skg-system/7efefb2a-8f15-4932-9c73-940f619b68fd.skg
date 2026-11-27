@@ -63,10 +63,12 @@ body: |2-
   =noClaim= there.
 
   The atoms =mirroredContentFolder= and =hiddenMirroredContentFolder=
-  name the folder of a note's mirrored content and, last in it, the
+  name the folder of a note's mirrored content and, first in it, the
   folder of the mirrored content the note hides ('docs/glossary.org',
   "mirrored content"). The first stands under an occurrence, after its
-  =forksFolder=; the second only in the first. A save of a buffer that
+  =forksFolder= and last among its folders, which the refresh puts back
+  there; the second only in the first, which the refresh puts back
+  first. A save of a buffer that
   puts either elsewhere, or two of one kind in one place, is refused.
   Each member claims as the graph says: the refresh redraws one written
   claiming nothing claiming, where the folder lists it, and drops it

@@ -1,0 +1,8 @@
+title: novel member
+pid: 8c4b4e90-318a-44c6-8540-8e015e16feee
+body: |2-
+  A *novel member* is a member standing directly in the
+  mirrored-content folder, in no subfolder of it: a node of x's
+  mirrored content that x neither hides nor, in a note of the user's
+  other than x, keeps. The novel members stand after every subfolder,
+  the last of them next to x's content.

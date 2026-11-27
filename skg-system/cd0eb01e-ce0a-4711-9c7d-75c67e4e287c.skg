@@ -62,9 +62,10 @@ body: |2-
   - a *hiddenOutsideOfForkPartnersFolder*, last in a forks folder, lists
     the nodes its parent hides that no member the folder shows
     contains, a forker it hides among them;
-  - a *mirroredContentFolder*, under a note, after its forks folder,
-    lists the note's mirrored content (see "mirrored content");
-  - a *hiddenMirroredContentFolder*, last in a mirrored-content folder,
+  - a *mirroredContentFolder*, under a note, after its forks folder and
+    last among its folders, lists the note's mirrored content (see
+    "mirrored content");
+  - a *hiddenMirroredContentFolder*, first in a mirrored-content folder,
     lists the nodes the note hides that a member of its forks folder
     drawn write-protected contains, and none drawn editable.
 

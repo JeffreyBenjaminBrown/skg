@@ -10,9 +10,10 @@
 // without viewnode IDs and on one the server drew with them.
 //
 // The fixture is 'tests/mirrored_content_folder.rs''s: x's folder holds
-// y, z (which contains zc), y2 and F, and the hidden subfolder w. The
+// first the hidden subfolder, w, then F, y2, z (which contains zc) and
+// y, in reverse priority order, y next to a, x's content. The
 // forks-meet fixture ('tests/forks_meet.rs') gives R, whose folder
-// holds X4, k1, Y, Z and f1, owned but f1, with no hidden subfolder.
+// holds f1, Z, Y, k1 and X4, owned but f1, with no hidden subfolder.
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -76,6 +77,14 @@ fn all_tests
         deletions_and_detaching_are_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         outline_edits_that_move_more_than_one_headline_are_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_folders_line_deleted_alone_without_a_hidden_subfolder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_folders_end_meets_xs_content (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        xs_first_childs_body_falling_on_the_folder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        xs_first_childs_child_falling_into_the_folder_is_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
         outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -323,7 +332,7 @@ async fn a_member_moved_directly_under_x_is_integrated (
   Ok (( )) }
 
 /// What both forms of the gesture leave: x contains a, then y, and
-/// hides w alone; the redrawn folder holds z, y2 and F; y stands under
+/// hides w alone; the redrawn folder holds F, y2 and z; y stands under
 /// x write-protected, its file 'y_file'.
 fn integrated_y (
   config : &SkgConfig,
@@ -333,7 +342,7 @@ fn integrated_y (
   let saved : String = without_viewnode_ids (saved);
   assert_eq! ( contains_of (config, "x") ?, ids (&["a", "y"]) );
   assert_eq! ( hides_of (config, "x") ?, ids (&["w"]), "nothing is hidden" );
-  assert_eq! ( members_of (&saved, MIRRORED), vec! ["z", "y2", "F"], "{}", saved );
+  assert_eq! ( members_of (&saved, MIRRORED), vec! ["F", "y2", "z"], "{}", saved );
   assert! ( content_of (&saved, "x") . iter () . any (
               |line| line . contains (&g ("y")) && line . contains ("writeProtected") ),
             "y stands under x, write-protected:\n{}", saved );
@@ -356,7 +365,7 @@ async fn a_member_copied_directly_under_x_is_integrated (
   integrated_y (config, &saved, &y_file) ?;
   Ok (( )) }
 
-/// In R's view, which draws no hidden subfolder, f1, the last member,
+/// In R's view, which draws no hidden subfolder, X4, the last member,
 /// outdented: it stands directly under R, after the folder, and R
 /// contains it, first.
 async fn the_last_member_outdented_is_integrated (
@@ -368,11 +377,11 @@ async fn the_last_member_outdented_is_integrated (
   let base : String = if with_viewnode_ids { drawn (&view, "R", config, tantivy) . await ?
                       } else { view };
   let saved : String = saves_writing (
-    &line_outdented (&base, &g ("f1")), &base, "R", config, tantivy,
+    &line_outdented (&base, &g ("X4")), &base, "R", config, tantivy,
     &["main/R.skg"] ) . await ?;
-  assert_eq! ( contains_of (config, "R") ?, ids (&["f1", "X1", "X2", "X3"]) );
+  assert_eq! ( contains_of (config, "R") ?, ids (&["X4", "X1", "X2", "X3"]) );
   assert_eq! ( members_of (&without_viewnode_ids (&saved), MIRRORED),
-               vec! ["X4", "k1", "Y", "Z"], "{}", saved );
+               vec! ["f1", "Z", "Y", "k1"], "{}", saved );
   Ok (( )) }
 
 /// C-c s e on Y, an owned member, then Y moved with what stands under
@@ -414,7 +423,7 @@ async fn a_member_moved_under_a_foreign_note_forks_it (
 ** (skg forksFolder)
 ** (skg mirroredContentFolder)
 ") ?;
-  assert_eq! ( members_of (&view, MIRRORED), vec! ["y2", "F", "a"], "{}", view );
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["F", "y2", "a"], "{}", view );
   let moved : String = moved_under (&view, &g ("y2"), &g ("T"));
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
@@ -467,13 +476,15 @@ async fn deletions_and_detaching_are_refused (
   Ok (( )) }
 
 /// Outline edits in x's view that move headlines the user did not
-/// touch: z demoted under y, write-protected and then editable; z
-/// outdented, y2, F and the hidden subfolder falling under it; an
-/// editable member's line deleted alone, its child falling under the
-/// member above (T1); the folder's line deleted alone, its members
-/// falling into the forks folder; the hidden subfolder's line deleted
-/// alone, w falling under F; the folder's headline outdented with what
-/// stands under it, x's content falling into it (T4).
+/// touch: z demoted under y2, write-protected and then editable; z
+/// outdented, y, the last member, falling under it, which rule B
+/// refuses; an editable member's line deleted alone, its child falling
+/// under the member above (T1); the folder's line deleted alone, the
+/// hidden subfolder, first in it, falling into the forks folder; the
+/// hidden subfolder's line deleted alone, w then two levels below the
+/// folder's headline, which the parse refuses; the folder's headline
+/// outdented with what stands under it, x's content falling into it
+/// (T4).
 async fn outline_edits_that_move_more_than_one_headline_are_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -481,8 +492,12 @@ async fn outline_edits_that_move_more_than_one_headline_are_refused (
   let view : String = x_view (config) ?;
   refused ( &shifted_in_place (&view, &g ("z"), 1), &view, "x", config, tantivy,
             &[ "'z' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
-  for slip in [ line_outdented (&view, &g ("z")), without_line (&view, MIRRORED) ] {
-    the_hidden_subfolder_outside_its_folder_is_refused (&slip, &view, config, tantivy) . await ?; }
+  refused ( &line_outdented (&view, &g ("z")), &view, "x", config, tantivy,
+            &[ "'y' came from the mirrored-content folder of 'x' and now stands under 'z'" ] ) . await ?;
+  the_hidden_subfolder_outside_its_folder_is_refused (
+    &without_line (&view, MIRRORED), &view, config, tantivy ) . await ?;
+  refused ( &without_line (&view, HIDDEN_MIRRORED), &view, "x", config, tantivy,
+            &[ LEVEL_JUMP ] ) . await ?;
   refused ( &shifted_in_place (&view, MIRRORED, -1), &view, "x", config, tantivy,
             &[ "MirroredContentFolder must have an Occurrence parent" ] ) . await ?;
   let editable : String = x_view_every_member_editable (config, tantivy) . await ?;
@@ -492,12 +507,88 @@ async fn outline_edits_that_move_more_than_one_headline_are_refused (
             &[ "'zc' was not drawn in the mirrored-content folder of 'x'",
                "'z' left the mirrored-content folder of 'x'" ] ) . await ?;
   refused ( &without_line (&editable, HIDDEN_MIRRORED), &editable, "x", config, tantivy,
-            &[ "'w' was not drawn in the mirrored-content folder of 'x'",
-               "The folder of mirrored content 'x' hides is drawn again at every save" ] ) . await ?;
+            &[ LEVEL_JUMP ] ) . await ?;
+  Ok (( )) }
+
+/// What the parse says of a headline more than one level below the
+/// one above it.
+const LEVEL_JUMP : &str = "Node \"w\" at level 4 jumps too far between levels";
+
+/// Where x hides nothing (w unhidden in the test's copy of the
+/// fixture), no hidden subfolder stands, and w, which T contains,
+/// stands first among the novel members. The folder's line deleted
+/// alone: its members fall into the forks folder, refused by rule B.
+async fn the_folders_line_deleted_alone_without_a_hidden_subfolder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "main") . join ("x.skg"),
+              "pid: x\ntitle: x\ncontains:\n- a\nforks:\n- N\n" ) ?;
+  let view : String = x_view (config) ?;
+  assert! ( ! view . contains ("hiddenMirroredContentFolder")
+            && members_of (&view, MIRRORED) == vec! ["w", "F", "y2", "z", "y"],
+            "{}", view );
+  refused ( &without_line (&view, MIRRORED), &view, "x", config, tantivy,
+            &[ "'w' came from the mirrored-content folder of 'x' and now stands in a forksFolder under 'x'",
+               "'y' came from the mirrored-content folder of 'x' and now stands in a forksFolder under 'x'" ] ) . await ?;
+  Ok (( )) }
+
+/// The folder ends where x's content begins (subfolders first), so its
+/// last line and x's first child meet. With the hidden subfolder
+/// standing: a, x's first child, demoted into the folder, is refused;
+/// y, the last novel member, outdented alone is integrated, x
+/// containing it first.
+async fn the_folders_end_meets_xs_content (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  refused ( &shifted_in_place (&view, &g ("a"), 1), &view, "x", config, tantivy,
+            &[ "'a' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
+  let saved : String = saves_writing (
+    &line_outdented (&view, &g ("y")), &view, "x", config, tantivy, &["main/x.skg"] ) . await ?;
+  assert_eq! ( contains_of (config, "x") ?, ids (&["y", "a"]) );
+  assert_eq! ( members_of (&without_viewnode_ids (&saved), MIRRORED), vec! ["F", "y2", "z"],
+               "{}", saved );
+  Ok (( )) }
+
+/// a, x's first child, given a body (in the test's copy of the
+/// fixture); its line deleted alone, the body falls on y, the folder's
+/// last line, which the folder drew write-protected with no body:
+/// refused, nothing written, by the check of write-protected
+/// occurrences, which runs before the folders' own and names y.
+async fn xs_first_childs_body_falling_on_the_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "theirs") . join ("a.skg"),
+              "pid: a\ntitle: a\nbody: |2-\n  The body of a.\n" ) ?;
+  let view : String = x_view (config) ?;
+  assert! ( view . contains ("The body of a."), "{}", view );
+  refused ( &without_line (&view, &g ("a")), &view, "x", config, tantivy,
+            &[ "Write-protected occurrence differs from the graph:\n- ID: y",
+               "Differences: added body text" ] ) . await ?;
+  Ok (( )) }
+
+/// a, x's first child, given a child ac (in the test's copy of the
+/// fixture); its line deleted alone, ac falls into the folder, after y:
+/// refused, nothing written.
+async fn xs_first_childs_child_falling_into_the_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "theirs") . join ("ac.skg"), "pid: ac\ntitle: ac\n" ) ?;
+  fs::write ( skgrepo_dir (config, "theirs") . join ("a.skg"),
+              "pid: a\ntitle: a\ncontains:\n- ac\n" ) ?;
+  let view : String = x_view (config) ?;
+  assert! ( content_of (&view, "a") . iter () . any ( |line| line . contains (&g ("ac")) ),
+            "{}", view );
+  refused ( &without_line (&view, &g ("a")), &view, "x", config, tantivy,
+            &[ "'ac' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   Ok (( )) }
 
 /// The same edits where no hidden subfolder is drawn, in R's view: Y
-/// outdented, Z and f1 falling under it; the folder's line deleted
+/// outdented, k1 and X4 falling under it; the folder's line deleted
 /// alone, its members falling into the forks folder, or into a
 /// containers folder standing above it.
 async fn outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused (
@@ -506,8 +597,8 @@ async fn outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused (
 ) -> Result<(), Box<dyn Error>> {
   let view : String = refreshed (config, R_WITH_THE_FOLDER) ?;
   refused ( &line_outdented (&view, &g ("Y")), &view, "R", config, tantivy,
-            &[ "'Z' came from the mirrored-content folder of 'R' and now stands under 'Y'",
-               "'f1' came from the mirrored-content folder of 'R' and now stands under 'Y'",
+            &[ "'k1' came from the mirrored-content folder of 'R' and now stands under 'Y'",
+               "'X4' came from the mirrored-content folder of 'R' and now stands under 'Y'",
                "It may move only directly under 'R' for now",
                "If you deleted or outdented a headline alone" ] ) . await ?;
   refused ( &without_line (&view, MIRRORED), &view, "R", config, tantivy,
@@ -694,7 +785,7 @@ async fn a_folder_under_a_write_protected_occurrence_is_judged_as_its_own (
     "N", config, tantivy ) . await ?;
   let x_root : &str = view . lines ()
     . find ( |line| line . starts_with ("* ") && line . contains (&g ("x")) ) . unwrap ();
-  assert! ( members_of (&view, MIRRORED) == vec! ["y", "z", "y2", "F"]
+  assert! ( members_of (&view, MIRRORED) == vec! ["F", "y2", "z", "y"]
             && ! x_root . contains ("writeProtected"),
             "the write-protected x holds the folder, the root x is editable:\n{}", view );
   refused ( &without_subtree (&view, &g ("y")), &view, "N", config, tantivy,
@@ -708,28 +799,27 @@ async fn a_folder_under_a_write_protected_occurrence_is_judged_as_its_own (
 // Passed, nothing written
 //
 
-/// The members reordered (y moved last); the hidden subfolder moved
-/// first: each is redrawn as the view was. Every member folded, then
+/// The members reordered (F moved last); the hidden subfolder moved
+/// last: each is redrawn as the view was. Every member folded, then
 /// unfolded again: the folds are kept, and nothing is written.
 async fn what_only_draws_passes (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = x_view (config) ?;
-  let reordered : String = moved_under (&view, &g ("y"), MIRRORED);
-  let hidden_first : String = view . replacen (
-    &format! ("{}\n", line_containing (&view, MIRRORED)),
-    &format! ("{}\n{}", line_containing (&view, MIRRORED), subtree_text (&view, HIDDEN_MIRRORED)), 1 )
-    . replacen (&format! ("{}{}", subtree_text (&view, HIDDEN_MIRRORED), line_containing (&view, &g ("a"))),
-                line_containing (&view, &g ("a")), 1 );
-  assert! ( lines_under (&hidden_first, MIRRORED) [0] . contains (HIDDEN_MIRRORED), "{}", hidden_first );
+  let reordered : String = moved_under (&view, &g ("F"), MIRRORED);
+  assert! ( members_of (&reordered, MIRRORED) . last () == Some (&"F" . to_string ()), "{}", reordered );
+  let hidden_last : String = with_text_after_subtree (
+    &without_subtree (&view, HIDDEN_MIRRORED), &g ("y"), &subtree_text (&view, HIDDEN_MIRRORED) );
+  assert! ( lines_under (&hidden_last, MIRRORED) . last () . is_some_and (
+              |line| line . contains (&g ("w")) ), "{}", hidden_last );
   let folded : String = view . lines ()
     . map ( |line| if depth (line) == 3 && line . contains ("(skg node") && lines_under (&view, MIRRORED) . contains (&line)
                    { format! ("{}\n", line . replacen ("(skg node", "(skg folded node", 1)) }
                    else { format! ("{}\n", line) } )
     . collect ();
   assert! ( folded . contains ("folded node (gnid z)"), "{}", folded );
-  for buffer in [ reordered, hidden_first ] {
+  for buffer in [ reordered, hidden_last ] {
     let saved : String = saves_writing (&buffer, &view, "x", config, tantivy, &[]) . await ?;
     assert_eq! ( without_viewnode_ids (&saved), view, "redrawn as it was, from:\n{}", buffer ); }
   let saved : String = saves_writing (&folded, &view, "x", config, tantivy, &[]) . await ?;
@@ -754,11 +844,14 @@ async fn making_members_editable_and_write_protected_passes (
   assert! ( ! member_line (&z_editable, MIRRORED, "z") . contains ("writeProtected"), "{}", z_editable );
   let editable : String = x_view_every_member_editable (config, tantivy) . await ?;
   is_a_fixpoint_with_its_baseline (&editable, "x", config, tantivy) . await ?;
+  // y2, editable before y, draws y in its own forks folder: the
+  // request goes on the member's line.
   let y_protected : String = saves_writing (
-    &with_view_request (&editable, "y", "writeProtectedView"), &editable, "x",
-    config, tantivy, &[] ) . await ?;
+    &with_view_request_on_line (&editable, member_line (&editable, MIRRORED, "y"), "writeProtectedView"),
+    &editable, "x", config, tantivy, &[] ) . await ?;
   assert! ( member_line (&y_protected, MIRRORED, "y") . contains ("writeProtected")
-            && lines_under (&y_protected, &g ("y")) . iter () . any ( |line| line . contains (&g ("yc")) ),
+            && lines_under (&y_protected, member_line (&y_protected, MIRRORED, "y")) . iter ()
+               . any ( |line| line . contains (&g ("yc")) ),
             "y is write-protected, yc still under it:\n{}", y_protected );
   is_a_fixpoint_with_its_baseline (&y_protected, "x", config, tantivy) . await ?;
   saves_writing ( &with_view_request (&view, "z", "(folder containers)"), &view, "x",
@@ -950,7 +1043,7 @@ async fn an_undo_past_a_redraw_is_refused (
   let asked : String = with_view_request (&t_editable, "T", "writeProtectedView");
   let t_protected : String = saves_writing (&asked, &t_editable, "x", config, tantivy, &[]) . await ?;
   assert_eq! ( members_of (&without_viewnode_ids (&t_protected), MIRRORED),
-               vec! ["y", "z", "y2", "F"], "{}", t_protected );
+               vec! ["F", "y2", "z", "y"], "{}", t_protected );
   refused ( &asked, &t_protected, "x", config, tantivy,
             &[ "'y' left the mirrored-content folder of 'x'",
                "'z' left the mirrored-content folder of 'x'" ] ) . await ?;
@@ -1064,7 +1157,7 @@ async fn a_forks_folder_member_asked_editable_is_drawn_with_its_content (
   assert! ( ["y", "z"] . iter () . all ( |shown|
               under_t . iter () . any ( |line| line . contains (&g (shown)) )),
             "T's content stands under it:\n{}", t_editable );
-  assert_eq! ( members_of (&without_viewnode_ids (&t_editable), MIRRORED), vec! ["y2", "F"],
+  assert_eq! ( members_of (&without_viewnode_ids (&t_editable), MIRRORED), vec! ["F", "y2"],
                "{}", t_editable );
   saves_writing (&t_editable, &t_editable, "x", config, tantivy, &[]) . await ?;
   Ok (( )) }
@@ -1130,7 +1223,7 @@ async fn a_second_x_made_editable_by_its_line_takes_no_member (
   let x_root : &str = both_protected . lines ()
     . find ( |line| line . starts_with ("* ") && line . contains (&g ("x")) ) . unwrap ();
   assert! ( x_root . contains ("writeProtected")
-            && members_of (&both_protected, MIRRORED) == vec! ["y", "z", "y2", "F"],
+            && members_of (&both_protected, MIRRORED) == vec! ["F", "y2", "z", "y"],
             "both occurrences of x are write-protected, the folder under one:\n{}", both_protected );
   let unmarked : String = both_protected . replacen (
     x_root, &x_root . replacen (" writeProtected", "", 1), 1 );
@@ -1283,8 +1376,8 @@ async fn a_member_whose_node_vanished_since_the_draw_is_not_integrated (
 // ('TODO/flat-fork-view/6_final_review.org')
 //
 
-/// F6. The folder's headline deleted alone, or a member outdented
-/// alone, leaves the hidden subfolder outside it: one refusal, naming
+/// F6. The folder's headline deleted alone leaves the hidden subfolder,
+/// first in it, outside it: one refusal, naming
 /// it by its label, saying what happened and what to do, and nothing
 /// of the forks folder it fell into.
 async fn the_hidden_subfolder_outside_its_folder_is_refused (
@@ -1295,7 +1388,7 @@ async fn the_hidden_subfolder_outside_its_folder_is_refused (
 ) -> Result<(), Box<dyn Error>> {
   let refusal : String = refused (
     buf, view, "x", config, tantivy,
-    &[ "The folder \"b hides these, which its mirrors contain.\" no longer stands in the mirrored-content folder, \"Its mirrors contain these, which you have not integrated.\": that folder's headline was deleted alone, or one of its members was outdented",
+    &[ "The folder \"b hides these, which its mirrors contain.\" no longer stands in the mirrored-content folder, \"Its mirrors contain these.\": that folder's headline was deleted alone, and the headlines under it fell under the headline above, or this folder was moved out of it",
        "Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.",
        "*** b hides these, which its mirrors contain." ] ) . await ?;
   assert! ( ! refusal . contains ("Error 2") && ! refusal . contains ("(untitled)"),

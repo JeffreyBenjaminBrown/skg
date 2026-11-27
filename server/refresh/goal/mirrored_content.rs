@@ -44,13 +44,12 @@ struct ForksFolderMembersByEditability {
 /// The goal of the mirrored-content folder at 'folder', of the note
 /// x it describes: what each member of x's forks folder that the view
 /// does not draw editable there shows ('what_the_member_shows', x the
-/// note, the user's graph counting), member by member in the forks
-/// folder's order, each in its list's order, each node once at its
-/// first place, less what any member drawn editable there shows (that
-/// member draws it). Each unknown or restricted member carries the
-/// relRepo its mirror's record gives it where that differs from the
-/// mirror's home. Ordered. None where the folder describes no
-/// occurrence.
+/// note, the user's graph counting), less what any member drawn
+/// editable there shows (that member draws it), each node once, in
+/// reverse priority order ('in_reverse_priority_order'). Each unknown
+/// or restricted member carries the relRepo its mirror's record gives
+/// it where that differs from the mirror's home. Ordered. None where
+/// the folder describes no occurrence.
 pub(crate) fn mirrored_content_goal (
   tree   : &Tree<Viewnode>,
   folder : NodeId,
@@ -105,13 +104,14 @@ fn mirrored_content (
     { relRepos . entry (gnid) . or_insert (relRepo); }
     shown . extend ( what_it_shows (member) . into_iter ()
                      . filter ( |gnid| ! drawn_by_an_editable_member . contains (gnid) )); }
-  (shown, relRepos) }
+  ( in_reverse_priority_order (shown, &members . not_editable, walk), relRepos ) }
 
 /// The goal of the folder of mirrored content x hides, at 'folder',
 /// x being the note two generations up: x's hides, by records the
-/// skgrepo restriction shows, in the order of its hides list, that
-/// some member of x's forks folder not drawn editable there contains
-/// and no member drawn editable there contains (that member shows the
+/// skgrepo restriction shows, that some member of x's forks folder
+/// not drawn editable there contains and no member drawn editable
+/// there contains, in reverse priority order, as the
+/// mirrored-content folder's own ('in_reverse_priority_order') (that member shows the
 /// hide in its folder of what x hides in it). Disjoint from the
 /// hidden-outside folder's goal, whose hides no member contains
 /// ('hidden_outside_of_fork_partners'). Ordered. None where the
@@ -150,13 +150,62 @@ pub(crate) fn hidden_mirrored_content (
     . collect () };
   let explained_here : HashSet<ID> = contained_by (&members . not_editable);
   let explained_under_an_editable_member : HashSet<ID> = contained_by (&members . editable);
-  resolve_all (
-    &graph . outbound_gnids_for_relation_gated (x, NodeRelation::Hides, restriction),
-    graph )
-    . into_iter ()
-    . filter ( |gnid| explained_here . contains (gnid)
-                      && ! explained_under_an_editable_member . contains (gnid) )
-    . collect () }
+  in_reverse_priority_order (
+    resolve_all (
+      &graph . outbound_gnids_for_relation_gated (x, NodeRelation::Hides, restriction),
+      graph )
+      . into_iter ()
+      . filter ( |gnid| explained_here . contains (gnid)
+                        && ! explained_under_an_editable_member . contains (gnid) )
+      . collect (),
+    &members . not_editable, walk ) }
+
+/// Where a node stands in reverse priority order
+/// ('docs/glossary.org', "author priority"): the author priority of
+/// a member containing it ('SkgConfig::author_rank' of the owner of
+/// the member's home skgrepo), the member's place among the members
+/// in the forks folder's order (so one author's members stand in
+/// that order, one note's content together), and the node's position
+/// in the member's contains list. Lower is more urgent.
+type PriorityKey = (usize, usize, usize);
+
+/// 'nodes', each once, in reverse priority order: by the most urgent
+/// key ('PriorityKey') of any place where one of 'members' (x's forks
+/// folder's members not drawn editable there, in the folder's order)
+/// contains it, most urgent last, so that the folder's last line, the
+/// most urgent author's first content, meets x's first content line.
+/// Read from what each member contains, not from what it shows, so
+/// that the subfolders order what it does not show by the same key. A
+/// node no member contains (none, as the goals are built) goes first.
+fn in_reverse_priority_order (
+  nodes   : Vec<ID>,
+  members : &[ID],
+  walk    : &Walk,
+) -> Vec<ID> {
+  let graph : &InRustGraph = walk . truth . graph;
+  let mut keys : HashMap<ID, PriorityKey> = HashMap::new ();
+  for (rank_among_members, member) in members . iter () . enumerate () {
+    let author_rank : usize = graph . get (member) . map_or (
+      usize::MAX,
+      |node| walk . truth . config . author_rank (
+        &walk . truth . config . skgrepo_owner (&node . home_skgrepo) ));
+    let contents : Vec<ID> = resolve_all (
+      &contents_of (graph, walk . truth . restriction, member) . iter ()
+        . map ( |content| content . member . id () . clone () )
+        . collect::<Vec<ID>> (),
+      graph );
+    for (position, gnid) in contents . into_iter () . enumerate () {
+      let key : PriorityKey = (author_rank, rank_among_members, position);
+      keys . entry (gnid)
+        . and_modify ( |least| if key < *least { *least = key; } )
+        . or_insert (key); }}
+  let mut seen : HashSet<ID> = HashSet::new ();
+  let mut ordered : Vec<ID> = nodes . into_iter ()
+    . filter ( |gnid| seen . insert ( gnid . clone () ))
+    . collect ();
+  ordered . sort_by_key ( |gnid| std::cmp::Reverse (
+    keys . get (gnid) . copied () . unwrap_or ((usize::MAX, usize::MAX, usize::MAX)) ));
+  ordered }
 
 /// The pids of the members the tree draws editable in the forks
 /// folder of the note at 'x_treeid': its children that are editable

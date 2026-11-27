@@ -375,8 +375,8 @@ body: |2-
       mirror holding it, and says when the cut would make 'X' fork that
       mirror. A headline the occurrence check above names is named for
       that alone. A =hiddenMirroredContentFolder= standing outside any
-      mirrored-content folder (that folder's headline deleted alone, or
-      a member outdented) is refused before this check, as "The folder
+      mirrored-content folder (that folder's headline deleted alone,
+      the subfolder standing first in it) is refused before this check, as "The folder
       \"b hides these, which its mirrors contain.\" no longer stands in
       the mirrored-content folder ...", the clients' labels naming both
       folders, with how to undo it. A buffer that dismisses a

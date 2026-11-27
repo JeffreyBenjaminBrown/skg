@@ -44,6 +44,15 @@ PATTERN (a regexp matched after the stars and a space), or nil."
                              pattern))
   (beginning-of-line))
 
+(defun skg-mirrored-content-test--line-after (level pattern)
+  "The text of the line after the headline of LEVEL stars matching
+PATTERN."
+  (save-excursion
+    (skg-mirrored-content-test--goto-line-of level pattern)
+    (forward-line 1)
+    (buffer-substring-no-properties
+     (line-beginning-position) (line-end-position))))
+
 (defun skg-mirrored-content-test--wait-for-saves ()
   (unless (skg-test-wait-for
            (lambda () (and (not skg--stream-in-progress)
@@ -101,13 +110,17 @@ PATTERN (a regexp matched after the stars and a space), or nil."
   (skg-mirrored-content-test--node-line 4 "w")
   (skg-mirrored-content-test--require
    (string-match-p "^\\*\\*\\* .*hiddenMirroredContentFolder"
-                   (save-excursion
-                     (skg-mirrored-content-test--goto-line-of
-                      3 "(skg .*) z$")
-                     (forward-line 1)
-                     (buffer-substring-no-properties
-                      (line-beginning-position) (line-end-position))))
-   "the hidden subfolder does not follow z, last in the folder")
+                   (skg-mirrored-content-test--line-after
+                    2 skg-mirrored-content-test--folder-pattern))
+   "the hidden subfolder is not first in the folder")
+  (skg-mirrored-content-test--require
+   (string-match-p "^\\*\\*\\* (skg .*) y$"
+                   (skg-mirrored-content-test--line-after 3 "(skg .*) z$"))
+   "y does not follow z (reverse priority: T's z, then N's y)")
+  (skg-mirrored-content-test--require
+   (string-match-p "^\\*\\* (skg .*) a$"
+                   (skg-mirrored-content-test--line-after 3 "(skg .*) y$"))
+   "a, x's first child, does not follow y, the folder's last line")
 
   (setq integration-test-phase "C-c i c C-c s e on the folder")
   (let ((hidden-before (skg-mirrored-content-test--require-line

@@ -17,8 +17,10 @@ from harness import (
 # skgrepo "main", forks N, contains a and hides w; N, in foreign
 # skgrepo "theirs", contains a, y and w; T, in "theirs", forks N and
 # contains z; y has a body and a child yc. So x's forks folder lists
-# N and T, and its mirrored-content folder y and z, then the folder
-# of what x hides, with w.
+# N and T, and its mirrored-content folder first the folder of what x
+# hides, with w, then z and y, in reverse priority order: one author's
+# mirrors in the forks folder's order, each read bottom up, so N's y
+# stands last, next to a, x's content.
 # ============================================================
 
 MIRRORED_CONTENT_DATA = os . path . join (
@@ -29,11 +31,11 @@ X_WITH_THE_FOLDERS = (
   "** ⟨0n Its mirrors are these.⟩\n"
   "*** N ⟨0o ☮ C1/3 2bK ⌂:theirs⟩\n"
   "*** T ⟨0p ☮ C1/ K1 ⌂:theirs⟩\n"
-  "** ⟨0q Its mirrors contain these, which you have not integrated.⟩\n"
-  "*** y ⟨0r ☮B 1/C1 ⌂:theirs⟩\n"
-  "*** z ⟨0s ☮ 1/C ⌂:theirs⟩\n"
-  "*** ⟨0t b hides these, which its mirrors contain.⟩\n"
-  "**** w ⟨0u ☮ 1/C cH ⌂:theirs folded⟩\n"
+  "** ⟨0q Its mirrors contain these.⟩\n"
+  "*** ⟨0r b hides these, which its mirrors contain.⟩\n"
+  "**** w ⟨0s ☮ 1/C cH ⌂:theirs folded⟩\n"
+  "*** z ⟨0t ☮ 1/C ⌂:theirs⟩\n"
+  "*** y ⟨0u ☮B 1/C1 ⌂:theirs⟩\n"
   "** a ⟨0m 1/2aC ⌂:theirs⟩\n" )
 
 def copy_mirrored_content_fixture (data_root):
@@ -110,10 +112,10 @@ def require_refused (completed, error_text, context, files_before):
 
 def check_forest_draws_both_folders (context):
   """'forest mirroredContent x' draws, after x's forks folder, whose
-  members are write-protected and bare, the mirrored-content folder
-  (y and z, write-protected, each with its home herald), and last in
-  it the folder of what x hides, with w. The save that asks for it
-  writes nothing."""
+  members are write-protected and bare, the mirrored-content folder,
+  last among x's folders: first in it the folder of what x hides, with
+  w, then z and y, write-protected, each with its home herald, y next
+  to a. The save that asks for it writes nothing."""
   files_before = every_skg_file (context)
   folder = fresh_forest (context, "drawn")
   require_equal ( "the view", headlines (folder), X_WITH_THE_FOLDERS )
@@ -136,10 +138,10 @@ def check_relRepo_on_a_member_refused (context):
   folder's membership is derived, and no record of it exists to
   move."""
   folder = fresh_forest (context, "relRepo")
-  line_number = append_word ( folder, "*** y ⟨0r ", "relRepo:main" )
+  line_number = append_word ( folder, "*** y ⟨0u ", "relRepo:main" )
   require_refused (
     run_save (folder, "--yes"),
-    f"Error: ⟨0r⟩ on line {line_number} of the compact view carries "
+    f"Error: ⟨0u⟩ on line {line_number} of the compact view carries "
     "'relRepo:main', "
     "but stands in a mirroredContentFolder, whose membership is derived "
     "from the mirrors' contents and the note's hides: no record of it "
@@ -150,7 +152,7 @@ def check_a_removed_member_refused (context):
   """A member's handle removed, saved with '--yes', is refused by the
   server, naming the member, and writes nothing."""
   folder = fresh_forest (context, "removed")
-  line = compact_line_starting (folder, "*** z ⟨0s ", BASE_NAME)
+  line = compact_line_starting (folder, "*** z ⟨0t ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
   require_refused (
     run_save (folder, "--yes"),
@@ -162,7 +164,7 @@ def check_a_member_moved_under_x_integrated (context):
   """A member moved directly under x is integrated: x contains it, and
   the redrawn folder no longer lists it."""
   folder = fresh_forest (context, "integrated")
-  line = compact_line_starting (folder, "*** y ⟨0r ", BASE_NAME)
+  line = compact_line_starting (folder, "*** y ⟨0u ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ),
                            ( "** a ⟨0m 1/2aC ⌂:theirs⟩\n",
                              "** a ⟨0m 1/2aC ⌂:theirs⟩\n" + line [ 1 : ] + "\n" ) ],
@@ -179,7 +181,7 @@ def check_a_removed_member_refused_in_the_preview (context):
   refusal and ends saying nothing was saved, inviting no '--yes', which
   the server would refuse the same."""
   folder = fresh_forest (context, "removed-preview")
-  line = compact_line_starting (folder, "*** z ⟨0s ", BASE_NAME)
+  line = compact_line_starting (folder, "*** z ⟨0t ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
   completed = run_save (folder)
   require_refused (

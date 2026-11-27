@@ -357,16 +357,26 @@ own hides of your note's content are not drawn under it: they apply
 to what it forks, not to your note.
 *** Mirrored content, in one folder
 What your note's mirrors show, taken together, can stand in one
-folder under the note, after its forks folder: the /mirrored-content
-folder/, "Its mirrors contain these, which you have not integrated."
-('docs/glossary.org', "mirrored content"). It lists every node the
-members of the forks folder show (see "What you keep elsewhere"),
-each once: mirror by mirror in the forks folder's order, each
-mirror's content in its own order, each node at its first place, its
-home herald (⌂) naming its author where that is not your note's. Last
-in it, when your note hides some of them, stands the folder of the
-mirrored content your note hides, "b hides these, which its mirrors
-contain." Beside it the forks folder lists the mirrors bare:
+folder under the note, after its forks folder and last among its
+folders, right before its own content: the /mirrored-content folder/,
+"Its mirrors contain these." ('docs/glossary.org', "mirrored
+content"). First in it, when your note hides some of them, stands the
+folder of the mirrored content your note hides, "b hides these, which
+its mirrors contain." Then it lists every other node the members of
+the forks folder show (see "What you keep elsewhere"), each once, its
+home herald (⌂) naming its author where that is not your note's, in
+/reverse priority order/, most urgent last: so the folder's last
+line meets your note's first child, where your eye rests between what
+the mirrors offer and what you keep. Priority is lexical: first the
+author's (the owner of the mirror's home skgrepo; see "author
+priority" in the glossary: the first-declared of his skgrepos in your
+config sets it, a skgrepo declared earlier being more urgent, and
+yours, your first owned skgrepo's, comes before every other author's),
+then, among one author's mirrors, the forks folder's order, then a
+node's place in the mirror's list. So each mirror's list reads bottom
+up, and a node that several mirrors contain stands once, at its most
+urgent place. The folder of what your note hides keeps the same
+order. Beside it the forks folder lists the mirrors bare:
 write-protected, with their counts and no content.
 
 A fresh view draws neither folder: you ask for it on your note, with
@@ -384,23 +394,27 @@ drawn write-protected (a search hit, say), where a save refuses the
 same changes in it; the diff view draws neither folder, and drops the
 request.
 
-Say your note x forks N, a teammate's note containing a, which x
-contains too, and y; another teammate's T forks N and contains y, z
-and w, which x hides; and a third note U forks T and contains z, y2
-and F. Then x's view, with the folder, reads:
+Say your note x forks N, a teammate's note (in the skgrepo 'theirs')
+containing a, which x contains too, and y; another teammate's T (in
+'other') forks N and contains y, z and w, which x hides; and the
+first teammate's U, in 'theirs' too, forks T and contains z, y2 and
+F, all three homed in 'other'. Your config declares 'theirs'
+before 'other', so the first teammate is the more urgent author: his
+N, then his U, read bottom up, come last, and T adds nothing they do
+not place more urgently. Then x's view, with the folder, reads:
 #+begin_example
 x
   Its mirrors are these.
     N
     T
     U
-  Its mirrors contain these, which you have not integrated.
-    y   ⌂:theirs
-    z   ⌂:other
-    y2  ⌂:other
-    F   ⌂:other
+  Its mirrors contain these.
     b hides these, which its mirrors contain.
       w
+    F   ⌂:other
+    y2  ⌂:other
+    z   ⌂:other
+    y   ⌂:theirs
   a
 #+end_example
 Each member is drawn write-protected. =C-c s e= on one draws it
@@ -409,9 +423,9 @@ folder's headline marks every member, and one save makes them all
 editable.
 
 A save reads nothing from either folder but one gesture: a member
-moved directly under your note, claiming (cut and pasted, copied, or
-outdented when nothing follows it in the folder, not even the folder
-of what your note hides), is integrated: your note contains
+moved directly under your note, claiming (cut and pasted, copied, or,
+the folder's last line, outdented alone, which puts it first in your
+note's content), is integrated: your note contains
 it, as it contains any child you place there. It must arrive as the
 folder drew it: a write-protected member stays so, its own text as it
 was; an editable one carries what stands under it, unchanged, and
@@ -430,7 +444,12 @@ under your note (under a child of it, into the forks folder, into the
 folder of what your note hides), demoting one under another,
 outdenting one so that those after it fall under it, deleting a
 folder's headline alone so that its members fall into the headline
-above, and any change to the folder of what your note hides. So is,
+above (where the folder of what your note hides stands first in the
+folder, deleting the folder's headline alone leaves that folder there
+too, which is refused for it alone; deleting that folder's own
+headline alone leaves its members two levels below the folder's, which
+the save cannot read), demoting your note's first child into the
+folder, and any change to the folder of what your note hides. So is,
 as in every save, a write-protected headline whose =writeProtected=
 mark was removed by hand: read from its line, it would save with no
 body and no content. Ask for it with =C-c s e= instead (the metadata

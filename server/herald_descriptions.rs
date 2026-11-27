@@ -304,16 +304,19 @@ pub fn folder_sentence (
        note whose forks folder this stands in, hides that no member of that \
        folder contains. Editable: removing a headline from here unhides it.",
     Folder::MirroredContent =>
-      "Its mirrors contain these, which you have not integrated.: the \
-       mirrored content of the note above: what the members of its forks \
-       folder show, each node once, in the order of that folder and then of \
-       each member's list, but what a member drawn editable there shows, \
-       which it draws itself. Each is drawn write-protected; '⌂' names its \
-       author where that differs from the note's.",
+      "Its mirrors contain these.: the mirrored content of the note above: \
+       first, when it hides some, the folder of what it hides; then what the \
+       members of its forks folder show, each node once, in reverse priority \
+       order (the most urgent author's last, each member's list read bottom \
+       up, so the last line meets the note's own content), but what a member \
+       drawn editable there shows, which it draws itself. Each is drawn \
+       write-protected; '⌂' names its author where that differs from the \
+       note's.",
     Folder::HiddenMirroredContent =>
       "b hides these, which its mirrors contain.: what b, the note two levels \
        up, hides that a member of its forks folder not drawn editable there \
-       contains, and no member drawn editable contains.",
+       contains, and no member drawn editable contains, in reverse priority \
+       order; first in the mirrored-content folder.",
     Folder::Container =>
       "☮ These also contain it.: the other notes that contain the note above, \
        each with its own containers under it, so nesting here reads upward.",

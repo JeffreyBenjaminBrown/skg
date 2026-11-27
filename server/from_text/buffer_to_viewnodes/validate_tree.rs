@@ -121,10 +121,10 @@ pub fn find_buffer_errors_for_saving_in_graph (
 
 /// The folder of mirrored content a note hides at 'node', standing
 /// outside any mirrored-content folder, refused with what the user did
-/// and how to undo it, rather than as a structure violation: an outline
-/// edit near the mirrored-content folder (its headline deleted alone,
-/// or a member outdented) leaves it there, as the last headline in that
-/// folder. Its headline is named by the clients' label, since it has no
+/// and how to undo it, rather than as a structure violation: the
+/// mirrored-content folder's headline deleted alone leaves it, first
+/// under that headline, in the folder above (or directly under the
+/// note). Its headline is named by the clients' label, since it has no
 /// title. (A forks folder it falls into does not name it again,
 /// 'validate_forks_folder'.)
 fn hidden_subfolder_outside_its_folder_error (

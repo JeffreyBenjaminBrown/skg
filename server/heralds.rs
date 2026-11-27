@@ -500,7 +500,7 @@ pub fn herald_rule_table () -> HeraldRule {
       leaf (Folder::Forks . repr_in_client (),
             "Its mirrors are these."),
       leaf (Folder::MirroredContent . repr_in_client (),
-            "Its mirrors contain these, which you have not integrated."),
+            "Its mirrors contain these."),
       leaf_styled_as ("hiddenMirroredContentFolder_hider",
                       Folder::HiddenMirroredContent . repr_in_client (), "b"),
       leaf (Folder::HiddenMirroredContent . repr_in_client (),

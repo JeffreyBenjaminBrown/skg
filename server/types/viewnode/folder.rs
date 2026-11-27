@@ -37,14 +37,16 @@ pub enum Folder {
   HiddenInForkPartner, // Child of a member as such of a forks folder (a forkee or forker as such). Collects children of the member that the note whose forks folder holds it hides. Write-protected (but these relationships are editable by modifying the listed contents of the member as such).
   HiddenByForker, // Child of a forker as such. Collects what the forker hides of the content of the note whose forks folder holds it. Write-protected (the forker's hides are its owner's, edited in its own view).
   HiddenOutsideOfForkPartners, // Child of a forks folder. Collects things hidden by the forks folder's parent but absent from the content of every member the folder shows (its forkees, and the forkers and indirect members it does not hide), a forker it hides among them. This compound partner folder is editable as an exclusive visible-outside subset; its hide skgrepos remain derived. Shown after every member, under the same forks folder.
-  /// Child of an occurrence, after its forks folder: the mirrored
+  /// Child of an occurrence, last among its leading folders, after
+  /// its forks folder, so right before its content: the mirrored
   /// content of its parent x ('docs/glossary.org', "mirrored
   /// content"), what the members of x's forks folder show, each node
   /// once, but what a member drawn editable there shows, which that
-  /// member draws ('mirrored_content'). Its members are drawn
+  /// member draws ('mirrored_content'), in reverse priority order
+  /// ('in_reverse_priority_order'). Its members are drawn
   /// write-protected, raw, with no chain. Editable: its members claim.
   MirroredContent,
-  /// Child of a mirrored-content folder, last in it: x's hides that
+  /// Child of a mirrored-content folder, first in it: x's hides that
   /// some member of x's forks folder not drawn editable contains and no
   /// member drawn editable contains ('hidden_mirrored_content').
   /// Editable, as the hidden-outside folder is.

@@ -890,3 +890,207 @@ them).
 * Plan 2
 Written as '7_plan_2.org' on 2026-11-27; it awaits review.
 Reviewed ('8_review_of_plan_2.org') and repaired, 2026-11-27; slices 1 to 5 may proceed; 6 narrowed; 7 held.
+** Slice 1
+Begun 2026-11-27T17:27Z; the whole suite green at 2026-11-27T17:47Z. Built on
+main at 99ea2eba0. The slice's headline in '7_plan_2.org' is flipped
+to DONE in this commit.
+*** Commits
+- One commit, "flat-fork-view plan 2 slice 1: the mirrored-content
+  folder in reverse priority order, its hidden subfolder first, the
+  folder last among its note's folders": the code, its tests, the
+  docs (notes and exports), this record. Its hash is in the run's
+  report (the rebase at landing changes it).
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E
+  "test(mirrored_content)"' (2 of 2; the folder's tests with two new
+  sub-tests, the saves' with four); the lib's
+  'refresh::tests::requests' mirroredContent tests (5 of 5);
+  'python3 tools/skg-for-ai/test_skg_for_ai.py mirrored_content_checks'
+  (port 2310): PASS; 'tests/integration/mirrored-content/' in each
+  client: PASS.
+- 'bash/all-tests.sh' (SKG_FOR_AI_TEST_PORT 2310), before the rebase:
+  all passed (nextest 1480 of 1480; Emacs unit 662 of 662; Neovim 667
+  specs, 0 failed or errored; doctests, team tools, AI reader,
+  generated docs: pass; integration 91 of 91).
+- Failures, while building: the expected adaptations listed below
+  ("Existing tests whose expectations changed"); none other.
+*** What a user sees now
+Only in a view holding the folder (C-c l u, '<localleader>lu',
+'forest mirroredContent ID'). In the plan's fixture, x's view was
+#+begin_example
+x
+  Its mirrors are these.
+    N
+    x2
+    T
+    U
+  Its mirrors contain these, which you have not integrated.
+    y   ⌂:theirs
+    z   ⌂:other
+    y2  ⌂:other
+    F   ⌂:other
+    b hides these, which its mirrors contain.
+      w
+  a
+#+end_example
+and is now
+#+begin_example
+x
+  Its mirrors are these.
+    N
+    x2
+    T
+    U
+  Its mirrors contain these.
+    b hides these, which its mirrors contain.
+      w
+    F   ⌂:other
+    y2  ⌂:other
+    z   ⌂:other
+    y   ⌂:theirs
+  a
+#+end_example
+The folder also stands after any other folder of x's (a containers
+folder, the hiding folders), right before x's content, and is put back
+there by every refresh. The last member, outdented alone, now always
+integrates (no subfolder can follow it). Deleting the hidden
+subfolder's line alone is now refused by the parse (its members two
+levels below the folder's headline); deleting the folder's line alone
+is refused as before, by the structural check where the hidden
+subfolder stands, else by rule B. The refusal of a hidden subfolder
+outside its folder no longer says "or one of its members was
+outdented", which can no longer put it there.
+*** Deviations from the plan's "how"
+- 'SkgConfig::author_rank' takes a 'SkgrepoOwner', not a skgrepo: the
+  position in declaration order of the first skgrepo that owner owns
+  ('skgrepo_owner' of each), which is the least declaration rank of
+  his skgrepos; an owner the config gives none ranks after them all.
+- The order key ('PriorityKey', 'in_reverse_priority_order' in
+  'goal/mirrored_content.rs') is (author rank, the member's index
+  among the not-editable members in the forks folder's order, the
+  node's position in the member's contains list, by the records the
+  restriction shows, resolved). The second part is the forks folder's
+  index rather than a rank within the author: the order is the same.
+  The keys are read from every not-editable member's contains list
+  (L3), so the hidden subfolder, which lists what members contain but
+  do not show, orders by the same key. The goal dedups the nodes
+  itself.
+- 'keep_hidden_subfolders_last' became 'keep_subfolders_in_place', at
+  the same rung: in a forks folder the hidden-outside folder last; in
+  a mirrored-content folder the hidden subfolder first; under any
+  other parent that holds a mirrored-content folder, that folder right
+  after the last folder of the run of folders that leads the parent's
+  children (the folder itself left out of the run), or first where
+  none leads. A folder standing after x's content is not counted.
+- "x's first child given a body, its line deleted alone: refused by
+  rule A": refused, nothing written, but by the check of
+  write-protected occurrences, which runs before the folders' check: y,
+  the folder's last line, is drawn write-protected, and a body on it
+  differs from the graph ("Write-protected occurrence differs from the
+  graph ... added body text"). Rule A would refuse it too; the earlier
+  check's error is the one shown.
+- The case of two authors with two mirrors each is built in the test's
+  copy of the fixture (T2, 'other', forks N and contains q1 and z),
+  not as a new fixture folder: the owner of 'other' has T and T2, the
+  owner of 'theirs' N and U, and z, which T, T2 and U contain, stands
+  at U's place. The containers-folder case writes c ('main'),
+  containing x, into the test's copy too.
+- "the same with no hidden subfolder (w unhidden in the test's copy of
+  the fixture)": x's file is rewritten without its hide; w then stands
+  first among the novel members (T's, the least urgent author's).
+- The two new glossary terms, "novel member" and "author priority",
+  are sub-entries of the glossary's "mirrored content" entry.
+- Docs: besides the plan's four, the glossary's "partner folder" and
+  "compound partner folder" (the subfolder's place),
+  'docs/api-and-formats.org' ("Content view", "View requests", "Save
+  buffer"), 'docs/data-model_technical.org' (rung 6, reorder, now names
+  'keep_subfolders_in_place'), and the C-c l u entries of
+  'docs/COMMANDS.org' and 'docs/COMMANDS-nvim.org'.
+- 'server/herald_descriptions.rs' (the folder's description, shown by
+  the clients' herald help) now describes the order.
+*** Fixtures changed
+- 'tests/shared/herald-rules.sexp', regenerated ('cargo run --bin
+  emit-herald-rules'): only the folder's label changed.
+- No fixture folder changed; the new cases write into the test's copy.
+*** Existing tests whose expectations changed
+All because of the order, the subfolder's place, the folder's place
+or the label, which the slice changes:
+- 'tests/mirrored_content_folder.rs': every member order; "the hidden
+  subfolder stays last" became "stays first" (a buffer that moved it
+  last is redrawn with it first); "a member moved within the folder is
+  put back" now moves F, the first member, last.
+- 'tests/mirrored_content_saves.rs': every member order; R's last
+  member is X4, not f1; in "outline edits that move more than one
+  headline", z outdented is now refused by rule B (y falls under z)
+  and the hidden subfolder's line deleted alone by the parse's level
+  jump, where both met the structural check before; Y outdented in
+  R's view drops k1 and X4 under it, not Z and f1; "what only draws
+  passes" moves F last and the hidden subfolder last; the F6 helper
+  expects the new label and the reworded refusal; "making members
+  editable and write-protected" asks C-c s w on y's member line
+  (y2, made editable earlier in the folder, now draws y in its own
+  forks folder above it, so the first line showing y is no longer the
+  member).
+- 'tests/refresh/requests.rs' (lib tests, not in the plan's code map):
+  the hidden subfolder first in three expected outlines; among folders
+  requested at once, the mirrored-content folder now after the hiding
+  folders.
+- 'tests/integration/mirrored-content/': both clients assert the
+  hidden subfolder first, z then y, y then a; the Neovim test cuts y's
+  subtree up to a, not up to z.
+- 'tools/skg-for-ai/tests/mirrored_content_checks.py': the expected
+  view and the handles it edits (folder ⟨0q⟩, hidden subfolder ⟨0r⟩,
+  w ⟨0s⟩, z ⟨0t⟩, y ⟨0u⟩).
+*** Names removed or changed
+Renamed: 'keep_hidden_subfolders_last' is 'keep_subfolders_in_place'
+('server/refresh/visit.rs'). New: 'SkgConfig::author_rank'
+('server/types/config.rs'); 'in_reverse_priority_order' and
+'PriorityKey' (private, 'server/refresh/goal/mirrored_content.rs').
+Tests: 'the_hidden_subfolder_stays_last' is
+'the_hidden_subfolder_stays_first'; new
+'two_authors_with_two_mirrors_each_order_the_folder',
+'the_folder_stays_last_among_xs_folders'
+('tests/mirrored_content_folder.rs');
+'the_folders_line_deleted_alone_without_a_hidden_subfolder_is_refused',
+'the_folders_end_meets_xs_content',
+'xs_first_childs_body_falling_on_the_folder_is_refused',
+'xs_first_childs_child_falling_into_the_folder_is_refused' and the
+constant 'LEVEL_JUMP' ('tests/mirrored_content_saves.rs').
+The label of 'mirroredContentFolder' is "Its mirrors contain these."
+*** Left unfinished
+Nothing of slice 1.
+*** For the next slices
+- Slice 2's kept-elsewhere subfolder goes in the 'Folder::MirroredContent'
+  arm of 'keep_subfolders_in_place': the hidden subfolder first, then
+  the new one right after it (or first, where no hidden subfolder
+  stands). 'add_hidden_mirrored_content_folder' appends, and the rung
+  moves it; a new 'add_...' can append likewise.
+- Its goal can order by 'in_reverse_priority_order', handing it the
+  not-editable members ('forks_folder_members_by_editability') as the
+  two goals here do; the keys come from what each member contains, so
+  a kept node orders by its own place.
+- In a view with members made editable, a node a member shows may also
+  stand earlier in the folder, under another editable member's forks
+  folder (y under y2): a test helper that finds a line by gnid
+  ('with_view_request', 'line_of') then finds that one. Use
+  'member_line' and 'with_view_request_on_line'.
+- The folder now ends at x's content: in the integration data y is
+  the last member, and its subtree ends where a begins. The tool's
+  handles in 'mirrored_content_checks.py' are the folder ⟨0q⟩, the
+  hidden subfolder ⟨0r⟩, w ⟨0s⟩, z ⟨0t⟩, y ⟨0u⟩; a new subfolder
+  drawn between them will shift them.
+- 'HiddenSubfolderOutsideItsFolder''s text now says the folder's
+  headline was deleted alone, or the subfolder moved out; a second
+  subfolder kind needs its own wording there (pitfall "Rule A pairs
+  subfolders by kind").
+*** What the plan got wrong
+- "a given a body ... refused by rule A": the write-protected
+  occurrence check refuses it first (see the deviations).
+- The pitfall "Moving the hidden subfolder first ..." names
+  'a_misplaced_folder_is_refused' among the tests that change: it does
+  not (its buffers draw no member); 'outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused'
+  changes only in the names of the members that fall (k1 and X4).
+- The code map leaves out 'tests/refresh/requests.rs', whose expected
+  outlines place the hidden subfolder last and the mirrored-content
+  folder before the hiding folders, and 'server/herald_descriptions.rs',
+  which describes the folder.

@@ -536,6 +536,23 @@ impl SkgConfig {
       self . foreign_owner_groups . get (skgrepo) . cloned ()
         . unwrap_or_else ( || skgrepo . clone () )) }
 
+  /// The author priority of 'owner' ('docs/glossary.org', "author
+  /// priority"): the least declaration rank ('declaration_rank') among
+  /// the skgrepos the config gives that owner ('skgrepo_owner'): for
+  /// the user, that of his first-declared owned skgrepo; for a foreign
+  /// owner, that of the first-declared skgrepo of his, the one
+  /// 'SkgrepoOwner::Foreign' names. Lower is more urgent. An owner
+  /// the config gives no skgrepo ranks after every declared one. The
+  /// mirrored-content folder orders its members by it.
+  pub fn author_rank (
+    &self,
+    owner : &SkgrepoOwner,
+  ) -> usize {
+    let declared : Vec<SkgrepoName> = self . skgrepos_in_declaration_order ();
+    declared . iter ()
+      . position ( |name| self . skgrepo_owner (name) == *owner )
+      . unwrap_or ( declared . len () ) }
+
   /// The foreign skgrepos in the order a foreign node's sections
   /// fold in (only one owner's fold together; 'skgrepo_owner'). A
   /// pair the foreign manifests order folds in their order

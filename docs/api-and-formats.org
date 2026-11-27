@@ -644,8 +644,8 @@ So far there are these endpoints:
     mirror holding it, and says when the cut would make 'X' fork that
     mirror. A headline the occurrence check above names is named for
     that alone. A =hiddenMirroredContentFolder= standing outside any
-    mirrored-content folder (that folder's headline deleted alone, or
-    a member outdented) is refused before this check, as "The folder
+    mirrored-content folder (that folder's headline deleted alone,
+    the subfolder standing first in it) is refused before this check, as "The folder
     \"b hides these, which its mirrors contain.\" no longer stands in
     the mirrored-content folder ...", the clients' labels naming both
     folders, with how to undo it. A buffer that dismisses a
@@ -1955,10 +1955,12 @@ them) no child claims, whatever it carries, and the server writes no
 =noClaim= there.
 
 The atoms =mirroredContentFolder= and =hiddenMirroredContentFolder=
-name the folder of a note's mirrored content and, last in it, the
+name the folder of a note's mirrored content and, first in it, the
 folder of the mirrored content the note hides ('docs/glossary.org',
 "mirrored content"). The first stands under an occurrence, after its
-=forksFolder=; the second only in the first. A save of a buffer that
+=forksFolder= and last among its folders, which the refresh puts back
+there; the second only in the first, which the refresh puts back
+first. A save of a buffer that
 puts either elsewhere, or two of one kind in one place, is refused.
 Each member claims as the graph says: the refresh redraws one written
 claiming nothing claiming, where the folder lists it, and drops it
@@ -2059,8 +2061,8 @@ no folder unasked but where something changed.
   graph. RELNAME is =aliases=,
   =hides= (the hider and hidden folders), =forks= (the one
   =forksFolder=, both sides of the relation), =mirroredContent=
-  (the =forksFolder= and, right after it, the
-  =mirroredContentFolder=, the note's mirrored content), =containers=
+  (the =forksFolder= and, after it, the =mirroredContentFolder=, the
+  note's mirrored content, last among the note's folders), =containers=
   or =mentioners=. Fulfilling =mirroredContent= where the occurrence
   holds a =forksFolder= but no =mirroredContentFolder= draws the
   =forksFolder= afresh: the old one vanishes and an empty one in its
@@ -2068,9 +2070,10 @@ no folder unasked but where something changed.
   write-protected and bare, what they showed standing in the new
   folder; where a =mirroredContentFolder= stands already, the
   =forksFolder= stays as it is. Among folders requested at once, the
-  forks folder and the mirrored-content folder stand after the
-  containers, mentioners and aliases folders and before the hiding
-  folders. The diff view drops =mirroredContent= and draws nothing for
+  forks folder stands after the containers, mentioners and aliases
+  folders and before the hiding folders, and the mirrored-content
+  folder after all of them, right before the note's content, where
+  each refresh keeps it. The diff view drops =mirroredContent= and draws nothing for
   it; the =mirroredContentFolder= stays when empty, as the user asked
   for it.
   The editable folder (=forksFolder= / =aliasFolder=)

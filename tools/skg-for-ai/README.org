@@ -1260,7 +1260,8 @@ writes shows 'letter' and 'aside' under 'box' in the forks folder.
 On an eleventh server, over the data of the mirrored-content
 integration test ('tests/integration/mirrored-content/data/'), it
 checks 'forest mirroredContent x': the view, x's forks folder with N
-and T bare, then y and z, then the folder of what x hides, with w;
+and T bare, then the folder of what x hides, with w, then z and y, y
+last, next to a;
 'editable' on the folder's handle and 'relRepo:NAME' on a member
 refused before the save; a member's handle removed, saved with
 '--yes', refused by the server, every file as it was; and a member
@@ -1634,12 +1635,17 @@ write-protected, since the view already holds an editable occurrence
 of it."
 
 'forest mirroredContent ID' draws, after the node's forks folder,
-whose mirrors it shows write-protected and bare, the mirrored-content
-folder, "Its mirrors contain these, which you have not integrated.":
-every node the mirrors show that the node neither contains nor hides
-and that you keep in no other node, each once, write-protected, and
-last in it, when the node hides some of them, the folder of those it
-hides ('docs/forks.org', "Mirrored content, in one folder").
+whose mirrors it shows write-protected and bare, and last among the
+node's folders, right before its content, the mirrored-content
+folder, "Its mirrors contain these.": first in it, when the node hides
+some of them, the folder of those it hides; then every node the
+mirrors show that the node neither contains nor hides and that you
+keep in no other node, each once, write-protected, in reverse priority
+order: the most urgent author's last (an author ranks as the
+first-declared of his skgrepos in the config, yours as your first
+owned one), each mirror's list read bottom up, so the folder's last
+line meets the node's first child ('docs/forks.org', "Mirrored
+content, in one folder").
 'editable' in a member's handle draws it editable; written in every
 member's handle and saved once, it makes them all editable, as 'C-c
 i c C-c s e' on the folder does in the clients. A save reads one

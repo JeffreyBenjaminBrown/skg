@@ -11,14 +11,14 @@ body: |2-
   (see "integrated"), and is not.
 
   The *mirrored-content folder* ('Folder::MirroredContent', atom
-  =mirroredContentFolder=, label "Its mirrors contain these, which you
-  have not integrated.") stands under an occurrence of x, right after
-  x's forks folder, and lists x's mirrored content
-  ('mirrored_content_goal' in 'server/refresh/goal/mirrored_content.rs'):
-  member by member in the forks folder's order, each member's content
-  in its list's order, each node at its first place, less what a member
-  drawn editable in x's forks folder shows, which that member draws
-  itself. Its members are drawn raw (no mirror in their place),
+  =mirroredContentFolder=, label "Its mirrors contain these.") stands
+  under an occurrence of x, after x's forks folder and last among x's
+  folders, right before x's content, and lists x's mirrored content
+  ('mirrored_content_goal' in 'server/refresh/goal/mirrored_content.rs'),
+  less what a member drawn editable in x's forks folder shows, which
+  that member draws itself, in reverse priority order (see "author
+  priority"), most urgent last, so that its last line meets x's first
+  child. Its members are drawn raw (no mirror in their place),
   write-protected, claiming, with no body, no chain and no containers
   folder; a member's home skgrepo herald (⌂) names its author where that
   differs from x's. A member moved within the folder is put back in its
@@ -37,10 +37,10 @@ body: |2-
 
   The *folder of mirrored content x hides* ('Folder::HiddenMirroredContent',
   atom =hiddenMirroredContentFolder=, label "b hides these, which its
-  mirrors contain.") stands last in the mirrored-content folder when
+  mirrors contain.") stands first in the mirrored-content folder when
   nonempty, and holds x's hides that some member of x's forks folder
   drawn write-protected contains and no member drawn editable contains
-  (see "compound partner folder"). Its members are drawn folded, born of
+  (see "compound partner folder"), in reverse priority order too. Its members are drawn folded, born of
   x's hide, three generations up.
 
   Both folders are editable: their members claim, each takes the
@@ -54,3 +54,6 @@ body: |2-
 
   The folder is not "flat" (the flat forks folder is the forks folder),
   and its write-protected members are not "pruned" (see "tombstone").
+contains:
+- 8c4b4e90-318a-44c6-8540-8e015e16feee
+- 7b91b6ba-bb9a-445e-9609-dc8bdaf6e15c

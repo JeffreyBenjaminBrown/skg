@@ -1,13 +1,15 @@
 title: 'C-c l u : skg-show-folderOf-mirroredContent'
 pid: a9f5fe4f-1fd2-4504-8a29-a7fb2e8d0904
 body: |2-
-  The mirroredContentFolder, "Its mirrors contain these, which you have
-  not integrated.", right after the forksFolder, which it draws afresh,
-  each mirror there write-protected and bare: every node this node's
-  mirrors show that it neither contains nor hides and that you keep in
-  no other note, each once, write-protected, its home herald (⌂) naming
-  its author where that is not this node's; last in it, when this node
-  hides some of them, the folder of those it hides. The save that asks
+  The mirroredContentFolder, "Its mirrors contain these.", after the
+  forksFolder, which it draws afresh, each mirror there write-protected
+  and bare, and last among this node's folders, right before its
+  content: first in it, when this node hides some of them, the folder
+  of those it hides; then every node this node's mirrors show that it
+  neither contains nor hides and that you keep in no other note, each
+  once, write-protected, its home herald (⌂) naming its author where
+  that is not this node's, in reverse priority order, the most urgent
+  author's last, next to this node's content ('docs/forks.org'). The save that asks
   writes nothing; asked again where the folder stands, it leaves the
   forksFolder as it is. The folder stays, empty or not, until you delete
   its headline with everything under it; that save writes nothing, and

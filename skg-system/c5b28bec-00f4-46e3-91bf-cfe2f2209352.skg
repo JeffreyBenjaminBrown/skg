@@ -62,13 +62,14 @@ body: |2-
   it to what S contains, by S's membership there, by a containment and,
   for the second, by a hide (see "mirrored content"). The
   *mirrored-content folder* (=mirroredContentFolder=, label "Its mirrors
-  contain these, which you have not integrated.") stands under N, after
-  its forks folder, and holds N's mirrored content; the *folder of
+  contain these.") stands under N, after its forks folder and last
+  among N's folders, and holds N's mirrored content; the *folder of
   mirrored content N hides* (=hiddenMirroredContentFolder=, label "b
-  hides these, which its mirrors contain.") stands last in it, its
+  hides these, which its mirrors contain.") stands first in it, its
   members folded, and holds N's hides that some member of N's forks
   folder not drawn editable there contains, and no member drawn
-  editable there contains, in the order of N's hides list. Its hider
+  editable there contains, in reverse priority order (see "author
+  priority"). Its hider
   is N, two generations up; it has no container. Each member of either
   folder is drawn write-protected, claiming, raw, with no chain and no
   containers folder. So every hide of N stands in one place: under a

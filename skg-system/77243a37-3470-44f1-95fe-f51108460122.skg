@@ -65,8 +65,8 @@ body: |2-
     graph. RELNAME is =aliases=,
     =hides= (the hider and hidden folders), =forks= (the one
     =forksFolder=, both sides of the relation), =mirroredContent=
-    (the =forksFolder= and, right after it, the
-    =mirroredContentFolder=, the note's mirrored content), =containers=
+    (the =forksFolder= and, after it, the =mirroredContentFolder=, the
+    note's mirrored content, last among the note's folders), =containers=
     or =mentioners=. Fulfilling =mirroredContent= where the occurrence
     holds a =forksFolder= but no =mirroredContentFolder= draws the
     =forksFolder= afresh: the old one vanishes and an empty one in its
@@ -74,9 +74,10 @@ body: |2-
     write-protected and bare, what they showed standing in the new
     folder; where a =mirroredContentFolder= stands already, the
     =forksFolder= stays as it is. Among folders requested at once, the
-    forks folder and the mirrored-content folder stand after the
-    containers, mentioners and aliases folders and before the hiding
-    folders. The diff view drops =mirroredContent= and draws nothing for
+    forks folder stands after the containers, mentioners and aliases
+    folders and before the hiding folders, and the mirrored-content
+    folder after all of them, right before the note's content, where
+    each refresh keeps it. The diff view drops =mirroredContent= and draws nothing for
     it; the =mirroredContentFolder= stays when empty, as the user asked
     for it.
     The editable folder (=forksFolder= / =aliasFolder=)

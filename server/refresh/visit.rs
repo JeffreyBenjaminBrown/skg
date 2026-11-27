@@ -77,7 +77,7 @@ pub(crate) fn visit_parent (
   if let Some (goal) = &goal {
     if goal . ordered {
       reorder (tree, parent, goal, walk . truth . graph) ?; }}
-  keep_hidden_subfolders_last (tree, parent) ?;
+  keep_subfolders_in_place (tree, parent) ?;
   substitute_mirrors (tree, parent, goal . as_ref (), walk) ?;
   fulfill_view_requests (tree, parent, walk) ?;
   entombstone_if_an_empty_folder (tree, parent);
@@ -516,27 +516,39 @@ fn reorder (
       move_to_last_child (tree, parent, child) ?; }}
   Ok (( )) }
 
-/// A forks folder's hidden-outside folder stands last in it, and a
-/// mirrored-content folder's folder of mirrored content its note
-/// hides stands last in that: 'reorder' lets a child the goal does not
-/// name ride after the sibling it followed, so neither would stay last
-/// by itself.
-fn keep_hidden_subfolders_last (
+/// Folders whose place among their siblings no goal names, kept
+/// there: 'reorder' lets a child the goal does not name ride after the
+/// sibling it followed, so none would stay put by itself.
+/// - In a forks folder, its hidden-outside folder stands last.
+/// - In a mirrored-content folder, the folder of mirrored content its
+///   note hides stands first, before the novel members.
+/// - Under an occurrence, its mirrored-content folder stands last
+///   among the folders that lead its children, so that the folder's
+///   last line, its most urgent member ('in_reverse_priority_order'),
+///   meets the note's first content line.
+fn keep_subfolders_in_place (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
 ) -> Result<(), Box<dyn Error>> {
-  let hidden_kind : Folder =
-    match &tree . get (parent) . unwrap () . value () . kind {
-      ViewnodeKind::Folder (Folder::Forks) => Folder::HiddenOutsideOfForkPartners,
-      ViewnodeKind::Folder (Folder::MirroredContent) => Folder::HiddenMirroredContent,
-      _ => return Ok (( )), };
-  let hidden : Option<NodeId> =
-    tree . get (parent) . unwrap () . children ()
-    . find ( |child| matches! ( &child . value () . kind,
-                                ViewnodeKind::Folder (folder) if *folder == hidden_kind ))
-    . map ( |child| child . id () );
-  if let Some (hidden) = hidden {
-    move_to_last_child (tree, parent, hidden) ?; }
+  match &tree . get (parent) . unwrap () . value () . kind {
+    ViewnodeKind::Folder (Folder::Forks) => {
+      if let Some (hidden) = child_folder (tree, parent, &Folder::HiddenOutsideOfForkPartners) {
+        move_to_last_child (tree, parent, hidden) ?; }},
+    ViewnodeKind::Folder (Folder::MirroredContent) => {
+      if let Some (hidden) = child_folder (tree, parent, &Folder::HiddenMirroredContent) {
+        move_to_first_child (tree, parent, hidden) ?; }},
+    ViewnodeKind::Folder (_) => {},
+    _ => {
+      if let Some (mirrored_content) = child_folder (tree, parent, &Folder::MirroredContent) {
+        let last_other_leading_folder : Option<NodeId> =
+          tree . get (parent) . unwrap () . children ()
+          . filter ( |child| child . id () != mirrored_content )
+          . take_while ( |child| matches! ( child . value () . kind, ViewnodeKind::Folder (_) ))
+          . map ( |child| child . id () )
+          . last ();
+        match last_other_leading_folder {
+          Some (folder) => move_after (tree, folder, mirrored_content) ?,
+          None => move_to_first_child (tree, parent, mirrored_content) ?, }}}, }
   Ok (( )) }
 
 //

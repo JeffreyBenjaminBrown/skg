@@ -513,7 +513,7 @@ impl MirroredContentEdit {
         format! ( "{} is drawn again at every save; it cannot be dismissed apart from the mirrored-content folder.",
                   capitalized (&folder . to_string ()) ),
       MirroredContentEdit::HiddenSubfolderOutsideItsFolder { .. } =>
-        format! ( "The folder \"{}\" no longer stands in the mirrored-content folder, \"{}\": that folder's headline was deleted alone, or one of its members was outdented, and the headlines after it fell under the headline above. Nothing in either folder is saved. Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.",
+        format! ( "The folder \"{}\" no longer stands in the mirrored-content folder, \"{}\": that folder's headline was deleted alone, and the headlines under it fell under the headline above, or this folder was moved out of it. Nothing in either folder is saved. Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.",
                   folder_label (&Folder::HiddenMirroredContent),
                   folder_label (&Folder::MirroredContent) ), }}
 }

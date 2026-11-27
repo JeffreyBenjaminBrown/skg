@@ -141,8 +141,8 @@ pub(super) fn add_hidden_outside_folder (
 /// At the visit of a mirrored-content folder of a content view, at
 /// 'parent', the folder of mirrored content its note hides
 /// ('hidden_mirrored_content'), when the note hides some and the
-/// folder lacks one, appended (and kept last,
-/// 'keep_hidden_subfolders_last'); new, its members are drawn folded
+/// folder lacks one, appended (and then kept first,
+/// 'keep_subfolders_in_place'); new, its members are drawn folded
 /// ('Walk::folders_whose_drawn_members_are_folded'). Empty, it goes
 /// ('folder_goes_when_empty'). The diff view draws neither folder.
 pub(super) fn add_hidden_mirrored_content_folder (

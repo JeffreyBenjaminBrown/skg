@@ -480,9 +480,9 @@ fn with_request_on (
 
 /// '(folder mirroredContent)' on s, which holds no forks folder, adds
 /// its forks folder and, right after it, the mirrored-content folder:
-/// e, beside it, write-protected and bare; in the folder m, which e
-/// shows, and, in its hidden subfolder, o, which e contains and s
-/// hides. The request is dropped.
+/// e, beside it, write-protected and bare; in the folder, first its
+/// hidden subfolder, holding o, which e contains and s hides, then m,
+/// which e shows. The request is dropped.
 #[test]
 fn a_mirroredContent_request_adds_the_forks_folder_and_the_folder_after_it () {
   let input : String = format! ( "* {} s\n",
@@ -493,9 +493,9 @@ node s
   forksFolder
     node e wp
   mirroredContentFolder
-    node m wp
     hiddenMirroredContentFolder
       node o wp folded
+    node m wp
   node c" );
   assert! ( ! run . text . contains ("viewRequests"), "{}", run . text ); }
 
@@ -553,11 +553,11 @@ node s
 "), "{}", again . outline () );
   assert! ( ! again . outline () . contains ("node m wp"), "{}", again . outline () ); }
 
-/// Among the folders requested at once, the forks folder and the
-/// mirrored-content folder stand after the containers folder and
-/// before the hiding folders; and where a forks folder already stands
-/// after other folders, the new folder stands right after it, not
-/// first.
+/// Among the folders requested at once, the forks folder stands after
+/// the containers folder and before the hiding folders, and the
+/// mirrored-content folder last among them all, right before s's
+/// content; and where a forks folder already stands after other
+/// folders, the new folder stands right after it, not first.
 #[test]
 fn a_mirroredContent_request_places_the_folder_after_the_forks_folder () {
   let input : String = format! ( "* {} s\n",
@@ -569,13 +569,13 @@ node s
     node q wp noClaim
   forksFolder
     node e wp
-  mirroredContentFolder
-    node m wp
-    hiddenMirroredContentFolder
-      node o wp folded
   hiddenFolder
     node o wp noClaim
       node e wp noClaim
+  mirroredContentFolder
+    hiddenMirroredContentFolder
+      node o wp folded
+    node m wp
   node c" );
   let containers_then_forks : String = formatdoc! ("
     * {} s
@@ -591,9 +591,9 @@ node s
   forksFolder
     node e wp
   mirroredContentFolder
-    node m wp
     hiddenMirroredContentFolder
       node o wp folded
+    node m wp
   node c" ); }
 
 /// The diff view draws no mirrored-content folder: it drops the

@@ -1,0 +1,19 @@
+title: author priority
+pid: 7b91b6ba-bb9a-445e-9609-dc8bdaf6e15c
+body: |2-
+  The *author* of a mirror is the owner of its home skgrepo
+  ('SkgrepoOwner'): the user, for an owned skgrepo, else the foreign
+  owner whose skgrepos the foreign manifests chain together. *Author
+  priority* ranks authors ('SkgConfig::author_rank'): an author's rank
+  is the least declaration rank among the skgrepos the config gives
+  him, so the user's is that of his first-declared owned skgrepo, and a
+  foreign owner's that of the first-declared of his skgrepos; a lower
+  rank is more urgent. The mirrored-content folder orders what a mirror
+  M of x contains by the key (the author priority of M, M's place in
+  x's forks folder's order, the node's position in M's contains list),
+  a node several mirrors contain taking its most urgent key, and lists
+  it in *reverse priority order*, most urgent last
+  ('in_reverse_priority_order' in
+  'server/refresh/goal/mirrored_content.rs'): each mirror's list reads
+  bottom up, one author's mirrors stand together in the forks folder's
+  order, and the most urgent author's come last, next to x's content.

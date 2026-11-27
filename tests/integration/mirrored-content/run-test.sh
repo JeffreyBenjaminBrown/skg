@@ -9,9 +9,10 @@
 #   w. Foreign skgrepo "theirs" holds N, which contains a, y and w; T,
 #   which forks N and contains z; y, with a body and a child yc.
 # - The client opens x and asks for the folder: the forks folder lists
-#   N and T write-protected, bare; the mirrored-content folder lists y
-#   and z, write-protected, and last the folder of what x hides, with
-#   w.
+#   N and T write-protected, bare; the mirrored-content folder lists
+#   first the folder of what x hides, with w, then z and y,
+#   write-protected, in reverse priority order (N's y last, next to a,
+#   x's first child).
 # - C-c i c C-c s e on the folder's headline, then a save: y and z
 #   editable, y's body and yc drawn, the hidden subfolder unchanged.
 # - y moved directly under x, then a save: x contains y.
