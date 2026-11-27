@@ -37,9 +37,13 @@
 -- - While another view has unsaved edits, it refuses when a run's edit
 --   would ask: in a view without unsaved edits, and for a command that
 --   saves.
+-- - After the iteration's keys, ':' reads a command's name, as M-x
+--   does after Emacs's. Escape or Ctrl-C, there or at the keys, runs
+--   nothing, as C-g quits Emacs's.
 -- The Lua port of elisp/skg-iterate.el. DEVIATION: Emacs passes a
 -- prefix argument on to the command; Neovim has none to pass, and
--- its recursive forms are commands of their own (DeleteRecursive).
+-- each prefix form is a command of its own, with a key of its own
+-- (DeleteRecursive, '<localleader>dR'), which the iteration runs.
 
 local lock = require('skg.lock')
 local metadata = require('skg.metadata')
@@ -148,6 +152,7 @@ function M.run (targets_word, key, command_name, headline_lines)
   local prefix = M.prefix_name(key)
   local name = command_name
     or M.read_command_name(prefix, targets_word, #target_vnids)
+  if not name then return end -- Esc or Ctrl-C, as C-g quits in Emacs
   local kind = M.iterable_kind(name, prefix)
   M.refuse_if_a_run_would_ask(view_buf, kind)
   M.run_at_each(view_buf, name, kind, target_vnids, targets_word,
@@ -212,14 +217,16 @@ end
 
 ---Read keys typed after the iteration's own, up to one that is a whole
 ---'<localleader>' key of a view (BINDINGS, by default skg.keymaps'
----'content_view_bindings'), and return its command name. Refuses keys
----that begin no binding, and Escape or an interrupt. PREFIX,
----TARGETS_WORD and COUNT make the prompt.
+---'content_view_bindings'), and return its command name; or, after
+---':', read a command's name, as Emacs's M-x there does. Refuses keys
+---that begin no binding. Nil after Escape or an interrupt, at the keys
+---or at the name, as C-g quits Emacs's command. PREFIX, TARGETS_WORD
+---and COUNT make the prompt.
 ---@param prefix string
 ---@param targets_word string
 ---@param count integer
 ---@param bindings table[]|nil
----@return string
+---@return string|nil
 function M.read_command_name (prefix, targets_word, count, bindings)
   bindings = bindings or require('skg.keymaps').content_view_bindings
   local leader = vim.api.nvim_replace_termcodes(
@@ -230,8 +237,14 @@ function M.read_command_name (prefix, targets_word, count, bindings)
   local typed = ''
   while true do
     local read, char = pcall(vim.fn.getcharstr)
-    if not read or char == '\27' or char == '\3' then
-      error('Cancelled', 0) end
+    if not read or char == '\27' or char == '\3' then return nil end
+    if typed == '' and char == ':' then
+      local names = vim.tbl_keys(require('skg.keymaps').commands)
+      table.sort(names)
+      return require('skg.picker').completing_read_with_cycle(
+        string.format('%s: the command to run at each of %d %s: :Skg',
+                      prefix, count, M.number_agreeing(targets_word, count)),
+        names) end
     typed = typed .. char
     local begins_some = false
     for _, binding in ipairs(bindings) do
@@ -253,7 +266,7 @@ end
 ---@return string
 function M.iterable_kind (name, prefix)
   local spec = require('skg.keymaps').commands[name]
-  if not spec then error(string.format('No command %s', name), 0) end
+  if not spec then error(string.format('%s is undefined', name), 0) end
   if name == 'IterateOverChildren' or name == 'IterateOverSiblings' then
     error(string.format('%s cannot run IterateOverChildren or'
                         .. ' IterateOverSiblings', prefix), 0) end

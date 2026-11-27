@@ -179,6 +179,33 @@ describe('skg.iterate', function ()
                      notified[#notified])
   end)
 
+  it("reads a command's name after ':', as Emacs's M-x after C-c i c",
+     function ()
+    local picker = require('skg.picker')
+    local real_read = picker.completing_read_with_cycle
+    local offered
+    picker.completing_read_with_cycle = function (_prompt, names)
+      offered = names
+      return 'StripAttribution' end
+    vim.api.nvim_feedkeys(':', 't', false)
+    local ok, err = pcall(iterate.iterate_over_children)
+    picker.completing_read_with_cycle = real_read
+    assert(ok, err)
+    assert.is_true(vim.tbl_contains(offered, 'StripAttribution'))
+    assert.are.equal('Ran StripAttribution on 3 children',
+                     notified[#notified])
+  end)
+
+  it('runs nothing after Escape, saying nothing, as C-g quits in Emacs',
+     function ()
+    local before = helpers.buffer_text()
+    vim.api.nvim_feedkeys('\27', 't', false)
+    local ok, err = pcall(iterate.iterate_over_children)
+    assert(ok, err)
+    assert.are.equal(before, helpers.buffer_text())
+    assert.are.same({}, notified)
+  end)
+
   it('finds each target again after a run moved it', function ()
     with_test_command('TestInsert', 'i', 'edit', function ()
       table.insert(visits, vnid_at_cursor())
