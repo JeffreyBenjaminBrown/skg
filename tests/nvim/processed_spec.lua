@@ -330,6 +330,13 @@ describe('skg.processed', function ()
     assert.are.same({ lines[1], marked, lines[3], '*' .. marked, lines[5], lines[6] },
                     run(lines, 1, processed.mark_homeSkgrepo_move_processed_recursive))
     refused({ lines[1] }, 1, processed.mark_homeSkgrepo_move_processed)
+    -- A move at the top level has no node above it: the walk covers
+    -- the move's own subtree.
+    local top = { '* (skg (homeSkgrepoMove (old x) (new b)) (diff (leaves 1)))',
+                  lines[3], lines[4] }
+    assert.are.same({ '* (skg (homeSkgrepoMove (old x) (new b)) (editRequest (processed)) (diff (leaves 1))) ',
+                      lines[3], '*' .. marked },
+                    run(top, 1, processed.mark_homeSkgrepo_move_processed_recursive))
   end)
 
   it('asks nothing before a single-leaf unmark', function ()

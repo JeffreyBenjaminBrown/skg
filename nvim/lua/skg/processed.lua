@@ -125,9 +125,9 @@ function M.mark_homeSkgrepo_move (processed, recursive)
   if not recursive then
     requests = { M.request_at_line(move_line, processed, {}) }
   else
-    local node_line =
-      metadata.parent_headline_line(move_line,
-                                    metadata.outline_level(move_line))
+    local node_line = -- a move at the top level walks its own subtree,
+      -- as org-up-heading-safe stays there
+      metadata.parent_line(move_line) or move_line
     for _, line in ipairs(M.subtree_lines(node_line)) do
       local headline = metadata.metadata_sexp_at_line_or_nil(line)
       local other = headline and M.homeSkgrepo_move(headline)
