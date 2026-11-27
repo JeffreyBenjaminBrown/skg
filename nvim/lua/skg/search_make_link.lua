@@ -69,7 +69,7 @@ function M.finish ()
   if not target_buf then
     error('Not in a link-creation search buffer') end
   local found = id_search.nearest_id()
-  if not found then error('No ID near point') end
+  if type(found) ~= 'table' then error('No ID near point') end
   if not vim.api.nvim_buf_is_valid(target_buf) then
     error('Cannot insert link: source buffer no longer exists') end
   local label = id_search.replace_links_with_labels(found.label)

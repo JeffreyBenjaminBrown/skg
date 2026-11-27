@@ -19,6 +19,7 @@
 
 local content_view = require('skg.single_root_content_view')
 local metadata = require('skg.metadata')
+local picker = require('skg.picker')
 local sexpr = require('skg.sexpr.parse')
 
 local M = {}
@@ -98,9 +99,10 @@ function M.point_on_skg_filename_p ()
     local start, finish, basename =
       line:find(M.skg_filename_pattern, search_from)
     if not start then return nil end
-    -- Word-boundary check on the right, as the elisp \b demanded.
+    -- Word-boundary check on the right, as the elisp \b demanded: in
+    -- Org, '-' and '_' are no word characters, so 'a.skg-x' ends one.
     local following = line:sub(finish + 1, finish + 1)
-    if (following == '' or not following:match('[%w_%-]'))
+    if (following == '' or not following:match('%w'))
        and pos >= start and pos <= finish + 1 then
       return { id = basename, label = line:sub(start, finish) } end
     search_from = start + 1
@@ -192,11 +194,66 @@ function M.id_at_point ()
          or M.point_on_skg_filename_p()
 end
 
----{id, label} for the nearest id on the current line, or nil: point
----itself first, then the next id (if it stays on this line), then the
+---What 'nearest_id' returns in a .skg file when IDs stand on both
+---sides of the cursor.
+M.ambiguous = 'ambiguous'
+
+---Whether the current buffer visits a .skg file: the buffers Emacs
+---gives 'skg-file-minor-mode'.
+---@return boolean
+function M.in_skg_file_buffer ()
+  return vim.api.nvim_buf_get_name(0):match('%.skg$') ~= nil
+end
+
+---Each v4 UUID on the current line, in order, with the 0-based byte
+---column where it starts and the one just past its end.
+---@return table[] {id, start, finish}
+function M.uuid_occurrences_on_line ()
+  local line = metadata.line_text()
+  local occurrences, from = {}, 1
+  while true do
+    local start, finish = line:find(M.uuid_v4_pattern, from)
+    if not start then return occurrences end
+    table.insert(occurrences, { id = line:sub(start, finish),
+                                start = start - 1, finish = finish })
+    from = finish + 1
+  end
+end
+
+---The 'nearest_id' rule for a .skg file, whose IDs are the line's bare
+---UUIDs: an ID at the cursor wins; a line of one ID needs no proximity;
+---when every ID stands on one side of the cursor, the closest; IDs on
+---both sides are 'M.ambiguous'. Mirrors
+---skg--nearest-uuid-on-line-by-proximity.
+---@return table|string|nil
+function M.nearest_uuid_on_line_by_proximity ()
+  local at_point = M.id_at_point()
+  if at_point then return at_point end
+  local occurrences = M.uuid_occurrences_on_line()
+  local pos = vim.api.nvim_win_get_cursor(0)[2]
+  local left, right = {}, {}
+  for _, occurrence in ipairs(occurrences) do
+    if occurrence.finish <= pos then table.insert(left, occurrence) end
+    if occurrence.start >= pos then table.insert(right, occurrence) end
+  end
+  local function id_of (occurrence)
+    return { id = occurrence.id, label = occurrence.id } end
+  if #occurrences == 0 then return nil end
+  if #occurrences == 1 then return id_of(occurrences[1]) end
+  if #right == 0 then return id_of(left[#left]) end
+  if #left == 0 then return id_of(right[1]) end
+  return M.ambiguous
+end
+
+---{id, label} for the nearest id on the current line, or nil, or
+---'M.ambiguous'. In a .skg file, the nearest by proximity
+---('nearest_uuid_on_line_by_proximity'). Elsewhere: point itself
+---first, then the next id (if it stays on this line), then the
 ---previous. The cursor is always restored.
----@return table|nil
+---@return table|string|nil
 function M.nearest_id ()
+  if M.in_skg_file_buffer() then
+    return M.nearest_uuid_on_line_by_proximity() end
   local result = M.id_at_point()
   if result then return result end
   local saved = vim.api.nvim_win_get_cursor(0)
@@ -247,19 +304,22 @@ function M.id_next ()
   if best then vim.api.nvim_win_set_cursor(0, best) end
 end
 
----Move point to the previous ID occurrence.
+---Move point to the previous ID occurrence. A link counts only if it
+---ends before the cursor's character, as Emacs's backward search from
+---before point finds it: from inside a link, or just after it, the
+---cursor goes to the ID before that link.
 function M.id_prev ()
   local cursor = vim.api.nvim_win_get_cursor(0)
   local candidates = {}
   do -- the previous link
     for line_number = cursor[1], 1, -1 do
       local line = metadata.line_text(line_number)
-      local limit = line_number == cursor[1] and cursor[2] or #line
+      local limit = line_number == cursor[1] and cursor[2] - 1 or #line
       local found = nil
       local from = 1
       while true do
-        local start = line:find(M.link_pattern, from)
-        if not start or start - 1 >= limit then break end
+        local start, finish = line:find(M.link_pattern, from)
+        if not start or finish > limit then break end
         found = start - 1
         from = start + 1
       end
@@ -330,11 +390,23 @@ function M.untyped_target_is_path (target)
   return target:match('^[/~]') ~= nil or target:match('^%.%.?/') ~= nil
 end
 
+---The folder a relative file link in the current buffer is read
+---against, as Emacs reads it against the buffer's 'default-directory':
+---the folder of the file the buffer visits, else the current one.
+---@return string
+function M.relative_link_folder ()
+  local name = vim.api.nvim_buf_get_name(0)
+  if vim.bo.buftype == '' and name ~= '' then
+    return vim.fn.fnamemodify(name, ':p:h') end
+  return vim.fn.getcwd()
+end
+
 ---Open TARGET, an Org link's target that is not an id: a 'file:' link
 ---or an untyped path ('untyped_target_is_path') with ':edit' (a
----relative one from the current directory), an 'http:' or 'https:'
----URL with 'vim.ui.open'. Anything else (another type, or an untyped
----search such as '*Heading') is refused with a message.
+---relative one from the buffer's folder, 'relative_link_folder'), an
+---'http:' or 'https:' URL with 'vim.ui.open'. Anything else (another
+---type, or an untyped search such as '*Heading') is refused with a
+---message.
 ---@param target string
 ---@return boolean opened whether it opened something
 function M.open_non_id_link (target)
@@ -344,8 +416,11 @@ function M.open_non_id_link (target)
     return true end
   if link_type == 'file'
      or (link_type == nil and M.untyped_target_is_path(target)) then
-    local path = (link_type == 'file' and rest or target)
-                   :gsub('::.*$', '') -- Org's 'file:PATH::SEARCH'
+    local path = vim.fs.normalize((
+      (link_type == 'file' and rest or target)
+        :gsub('::.*$', '') )) -- Org's 'file:PATH::SEARCH'
+    if not path:match('^/') then
+      path = M.relative_link_folder() .. '/' .. path end
     vim.cmd.edit(vim.fn.fnameescape(vim.fs.normalize(path)))
     return true end
   vim.notify('skg follows id:, file: and web links only.')
@@ -354,14 +429,20 @@ end
 
 ---Open a content view for the nearest ID on the current line. The
 ---requested node itself is the raw root; recursive content may still
----use mirror substitution. When the cursor is inside an Org bracket
----link whose type is not id (a file: or https: link, say), open that
----link instead ('open_non_id_link').
+---use mirror substitution. In a .skg file, IDs on both sides of the
+---cursor are ambiguous: it says so and visits nothing. When the cursor
+---is inside an Org bracket link whose type is not id (a file: or
+---https: link, say), in an Org buffer, open that link instead
+---('open_non_id_link').
 ---@return boolean sent whether it sent a request or opened a link
 function M.goto_id_near_point ()
-  local link_target = M.non_id_bracket_link_target_at_point()
+  local link_target = vim.bo.filetype == 'org'
+    and M.non_id_bracket_link_target_at_point()
   if link_target then return M.open_non_id_link(link_target) end
   local result = M.nearest_id()
+  if result == M.ambiguous then
+    vim.notify('Point sits between IDs; move onto (or nearer to) one.')
+    return false end
   if result then
     vim.notify('Visiting node: ' .. result.id)
     content_view.request_single_root_content_view_from_id(result.id)
@@ -371,12 +452,12 @@ function M.goto_id_near_point ()
   return false
 end
 
----Open a content view for ID, prompting when not given. A blank ID
----sends nothing.
+---Open a content view for ID, prompting when not given. A blank ID,
+---or Esc at the prompt, sends nothing.
 ---@param gnid string|nil
 ---@return boolean sent whether it sent a request
 function M.goto_by_id (gnid)
-  gnid = gnid or vim.fn.input('Node ID: ')
+  gnid = gnid or picker.read_string('Node ID: ')
   if gnid == nil or vim.trim(gnid) == '' then return false end
   vim.notify('Visiting node: ' .. gnid)
   content_view.request_single_root_content_view_from_id(gnid)
@@ -391,10 +472,9 @@ end
 ---@param viewnode_id string|nil
 ---@return integer|nil the headline's line (1-based), or nil when no headline carries the ID
 function M.goto_viewnode_id (viewnode_id)
-  viewnode_id = viewnode_id or vim.fn.input('Viewnode ID: ')
-  if viewnode_id == nil then return nil end
+  viewnode_id = viewnode_id or picker.read_string('Viewnode ID: ')
+  if viewnode_id == nil then return nil end -- Esc, as C-g in Emacs
   viewnode_id = vim.trim(viewnode_id)
-  if viewnode_id == '' then return nil end
   local needle = '(vnid ' .. viewnode_id .. ')'
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   for line_number, line in ipairs(lines) do
@@ -424,30 +504,48 @@ end
 ---buffer it was called from, if that is still valid. When that buffer
 ---has unsaved edits, ask BEFORE the goto whether to close it, so that
 ---no view arrives while the question waits; on no, the goto still runs
----and the buffer stays. When the goto went nowhere, the buffer stays,
----and the goto's own message says why. The '*_and_close_this'
----functions here and in skg.goto_git use it.
+---and the buffer stays; Esc at the question, as C-g in Emacs, does
+---neither. When the goto went nowhere, the buffer stays, and the
+---goto's own message says why. The '*_and_close_this' functions here
+---and in skg.goto_git use it.
 ---@param goto_fn fun(): boolean the goto to run before closing this buffer
 function M.goto_then_close (goto_fn)
   local buf = vim.api.nvim_get_current_buf()
   local close = M.may_close_buffer(buf)
+  if close == nil then return end
   if goto_fn() then
     if close then M.close_buffer(buf)
-    else vim.notify('Kept ' .. vim.api.nvim_buf_get_name(buf)
+    else vim.notify('Kept ' .. M.buffer_name_for_messages(buf)
                     .. ': it has unsaved edits') end
   end
 end
 
----Whether BUF may be closed: true when it has no unsaved edits, else
----the answer to a question.
+---BUF's name as a message names it, as Emacs's 'buffer-name' would: a
+---file's name without its folder; any other buffer's whole name.
 ---@param buf integer
----@return boolean
+---@return string
+function M.buffer_name_for_messages (buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if vim.bo[buf].buftype == '' and name ~= '' then
+    return vim.fn.fnamemodify(name, ':t') end
+  return name
+end
+
+---Whether BUF may be closed: true when it has no unsaved edits worth
+---asking about, else the answer to a 'yes_or_no' question, nil on
+---Esc. Only a view or a buffer visiting a file has edits to lose;
+---another buffer can be modified with nothing to save, and is not
+---asked about.
+---@param buf integer
+---@return boolean|nil
 function M.may_close_buffer (buf)
   if not vim.bo[buf].modified then return true end
-  local noun = vim.b[buf].skg_view_id ~= nil and 'view' or 'buffer'
-  return vim.fn.confirm(
-    'This ' .. noun .. ' has unsaved edits. Close it anyway?',
-    '&Yes\n&No', 2) == 1
+  local is_view = vim.b[buf].skg_view_id ~= nil
+  local visits_file = vim.bo[buf].buftype == ''
+    and vim.api.nvim_buf_get_name(buf) ~= ''
+  if not (is_view or visits_file) then return true end
+  return picker.yes_or_no('This ' .. (is_view and 'view' or 'buffer')
+                          .. ' has unsaved edits. Close it anyway? ')
 end
 
 ---Close BUF if it is valid, discarding its edits; no window closes.
@@ -462,8 +560,12 @@ function M.goto_and_close_this ()
   M.goto_then_close(M.goto_id_near_point)
 end
 
+---Ask for the ID first (when not given), then, as 'goto_then_close'
+---says, about closing; Esc at the ID prompt does nothing.
 ---@param gnid string|nil
 function M.goto_by_id_and_close_this (gnid)
+  gnid = gnid or picker.read_string('Node ID: ')
+  if gnid == nil then return end
   M.goto_then_close(function () return M.goto_by_id(gnid) end)
 end
 

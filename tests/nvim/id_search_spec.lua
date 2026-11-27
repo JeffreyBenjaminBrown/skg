@@ -50,6 +50,23 @@ describe('skg.id_search navigation', function ()
     assert.are.same({ 2, 2 }, cursor())
   end)
 
+  -- Emacs's backward search, from before point, finds a link only if
+  -- it ends there.
+  it('id_prev from inside a link, or just after it, goes to the ID'
+     .. ' before it', function ()
+    buffer_with(navigation_text)
+    vim.api.nvim_win_set_cursor(0, { 2, 35 }) -- inside [[id:2]...
+    id_search.id_prev()
+    assert.are.same({ 2, 2 }, cursor())
+    buffer_with({ '[[id:a][A]] mid [[id:b][B]] end' })
+    vim.api.nvim_win_set_cursor(0, { 1, 27 }) -- just after the B link
+    id_search.id_prev()
+    assert.are.same({ 1, 0 }, cursor())
+    vim.api.nvim_win_set_cursor(0, { 1, 28 }) -- a space after it
+    id_search.id_prev()
+    assert.are.same({ 1, 16 }, cursor())
+  end)
+
   it('finds the nearest id from anywhere on the line', function ()
     buffer_with(navigation_text)
     -- From title text before the link: the probe order (point, then
@@ -85,6 +102,63 @@ describe('skg.id_search navigation', function ()
     assert.are.equal('meta-id', id_search.id_at_point().id)
     vim.api.nvim_win_set_cursor(0, { 3, 42 }) -- inside the link
     assert.are.equal('link-id', id_search.id_at_point().id)
+  end)
+
+  -- Mirrors the test-nearest-id-in-skg-file tests of
+  -- test-skg-id-search.el.
+  describe('in a .skg file', function ()
+    local uuid_a = '11111111-1111-4111-8111-111111111111'
+    local uuid_b = '22222222-2222-4222-8222-222222222222'
+
+    ---The nearest ID of LINE in a buffer named as a .skg file, the
+    ---cursor at the start of AT (or of the line).
+    local function nearest_in_file (line, at)
+      local buf = buffer_with({ line })
+      vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. '.skg')
+      local col = at and (line:find(at, 1, true) - 1) or 0
+      vim.api.nvim_win_set_cursor(0, { 1, col })
+      return id_search.nearest_id()
+    end
+
+    it('finds the one ID on the line from anywhere on it', function ()
+      assert.are.equal(uuid_a, nearest_in_file('pid: ' .. uuid_a, 'pid:').id)
+      assert.are.equal(uuid_a, nearest_in_file('pid: ' .. uuid_a, ' ' .. uuid_a).id)
+    end)
+
+    it('picks the closest when every ID is on one side', function ()
+      local line = 'x ' .. uuid_a .. ' ' .. uuid_b .. ' tail'
+      assert.are.equal(uuid_b, nearest_in_file(line, 'tail').id)
+      assert.are.equal(uuid_a, nearest_in_file(line).id)
+    end)
+
+    it('is ambiguous between two IDs, and goto says so', function ()
+      assert.are.equal(id_search.ambiguous,
+        nearest_in_file('x ' .. uuid_a .. ' gap ' .. uuid_b, 'gap'))
+      local shown, real_notify = nil, vim.notify
+      vim.notify = function (text) shown = text end
+      local sent = id_search.goto_id_near_point()
+      vim.notify = real_notify
+      assert.is_false(sent)
+      assert.are.equal(
+        'Point sits between IDs; move onto (or nearer to) one.', shown)
+    end)
+
+    it('takes the ID at the cursor first', function ()
+      assert.are.equal(uuid_a, nearest_in_file(
+        'x ' .. uuid_a .. ' ' .. uuid_b, '1111-4111').id)
+    end)
+  end)
+
+  it("reads 'a.skg-x' and 'a.skg_x' as naming the file a.skg, as Org's"
+     .. ' word boundary does', function ()
+    for _, line in ipairs({ 'see a.skg-x', 'see a.skg_x' }) do
+      buffer_with({ line })
+      vim.api.nvim_win_set_cursor(0, { 1, 4 })
+      assert.are.equal('a', id_search.id_at_point().id)
+    end
+    buffer_with({ 'see a.skgx' })
+    vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    assert.is_nil(id_search.id_at_point())
   end)
 
   it('reads the gnid and repo of a ghost', function ()
@@ -157,6 +231,21 @@ describe('skg.id_search.goto_viewnode_id', function ()
     end
   end)
 
+  it('says no headline carries an empty ID, and is silent on Esc',
+     function ()
+    buffer_with(text)
+    local shown, real_notify, real_input = {}, vim.notify, vim.fn.input
+    vim.notify = function (message) table.insert(shown, message) end
+    vim.fn.input = function (opts) return opts.cancelreturn end
+    local after_esc = id_search.goto_viewnode_id()
+    vim.fn.input = function () return '' end
+    local after_empty = id_search.goto_viewnode_id()
+    vim.notify, vim.fn.input = real_notify, real_input
+    assert.is_nil(after_esc)
+    assert.is_nil(after_empty)
+    assert.are.same({ 'No headline here carries viewnode ID ' }, shown)
+  end)
+
   it("is bound to '<localleader>gv', which messages name for C-c g v",
      function ()
     local keymaps = require('skg.keymaps')
@@ -178,12 +267,12 @@ end)
 describe('skg.id_search goto_then_close', function ()
   local content_view = require('skg.single_root_content_view')
   local goto_git = require('skg.goto_git')
-  local real_request, real_notify, real_confirm, real_file_path
+  local real_request, real_notify, real_input, real_file_path
   local requested
 
   before_each(function ()
     real_request = content_view.request_single_root_content_view_from_id
-    real_notify, real_confirm = vim.notify, vim.fn.confirm
+    real_notify, real_input = vim.notify, vim.fn.input
     real_file_path = goto_git.request_file_path
     requested = {}
     content_view.request_single_root_content_view_from_id =
@@ -193,7 +282,7 @@ describe('skg.id_search goto_then_close', function ()
 
   after_each(function ()
     content_view.request_single_root_content_view_from_id = real_request
-    vim.notify, vim.fn.confirm = real_notify, real_confirm
+    vim.notify, vim.fn.input = real_notify, real_input
     goto_git.request_file_path = real_file_path
   end)
 
@@ -216,7 +305,7 @@ describe('skg.id_search goto_then_close', function ()
 
   it('closes a clean buffer without asking once it has gone', function ()
     local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
-    vim.fn.confirm = function () error('asked about a clean buffer') end
+    vim.fn.input = function () error('asked about a clean buffer') end
     id_search.goto_and_close_this()
     assert.are.same({ '1' }, requested)
     assert.is_false(vim.api.nvim_buf_is_valid(buf))
@@ -233,29 +322,83 @@ describe('skg.id_search goto_then_close', function ()
     vim.cmd('silent! only!')
   end)
 
-  it('asks about unsaved edits, and keeps the buffer on no', function ()
-    for _, answer in ipairs({ 2, 1 }) do
+  it('asks about unsaved edits, yes or no, and keeps the buffer on no',
+     function ()
+    for _, answer in ipairs({ 'no', 'yes' }) do
       requested = {}
       local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
       vim.bo[buf].modified = true
       local asked = nil
-      vim.fn.confirm = function (prompt) asked = prompt return answer end
+      vim.fn.input = function (opts) asked = opts.prompt return answer end
       id_search.goto_and_close_this()
       assert.are.same({ '1' }, requested)
       assert.are.equal(
-        'This view has unsaved edits. Close it anyway?', asked)
-      assert.are.equal(answer ~= 1, vim.api.nvim_buf_is_valid(buf))
+        'This view has unsaved edits. Close it anyway? (yes or no) ', asked)
+      assert.are.equal(answer ~= 'yes', vim.api.nvim_buf_is_valid(buf))
       if vim.api.nvim_buf_is_valid(buf) then
         vim.api.nvim_buf_delete(buf, { force = true }) end
     end
+  end)
+
+  it('does nothing after Esc at the question, as after C-g in Emacs',
+     function ()
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    vim.bo[buf].modified = true
+    vim.fn.input = function (opts) return opts.cancelreturn end
+    id_search.goto_and_close_this()
+    assert.are.same({}, requested)
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it('asks nothing about a buffer with nothing to save', function ()
+    local buf = buffer_with({ '* (skg node (gnid 1)) one' }, 1)
+    vim.bo[buf].buftype = 'nofile'
+    vim.bo[buf].modified = true
+    vim.fn.input = function () error('asked about a buffer with nothing to save') end
+    id_search.goto_and_close_this()
+    assert.are.same({ '1' }, requested)
+    assert.is_false(vim.api.nvim_buf_is_valid(buf))
+  end)
+
+  it("names a kept file's buffer by the file's name alone", function ()
+    local file = vim.fn.tempname() .. '-kept.org'
+    vim.fn.writefile({ '* (skg node (gnid 1)) one' }, file)
+    vim.cmd.edit(vim.fn.fnameescape(file))
+    local buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(buf, 1, 1, false, { 'edited' })
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    local shown = {}
+    vim.notify = function (message) table.insert(shown, message) end
+    vim.fn.input = function () return 'no' end
+    id_search.goto_and_close_this()
+    assert.are.equal('Kept ' .. vim.fn.fnamemodify(file, ':t')
+                     .. ': it has unsaved edits', shown[#shown])
+    vim.api.nvim_buf_delete(buf, { force = true })
+    os.remove(file)
+  end)
+
+  it('asks for the ID before asking about closing', function ()
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    vim.bo[buf].modified = true
+    local prompts = {}
+    vim.fn.input = function (opts)
+      table.insert(prompts, opts.prompt)
+      return #prompts == 1 and '7' or 'no' end
+    id_search.goto_by_id_and_close_this()
+    assert.are.same({ 'Node ID: ',
+                      'This view has unsaved edits. Close it anyway? (yes or no) ' },
+                    prompts)
+    assert.are.same({ '7' }, requested)
+    vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
   it('asks before the request is sent', function ()
     local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
     vim.bo[buf].modified = true
     local requested_when_asked = nil
-    vim.fn.confirm = function ()
-      requested_when_asked = vim.deepcopy(requested) return 2 end
+    vim.fn.input = function ()
+      requested_when_asked = vim.deepcopy(requested) return 'no' end
     id_search.goto_and_close_this()
     assert.are.same({}, requested_when_asked)
     assert.are.same({ '1' }, requested)
@@ -311,6 +454,13 @@ describe('skg.id_search goto on a file or web link', function ()
     content_view.request_single_root_content_view_from_id = real_request
     vim.notify, vim.ui.open = real_notify, real_open
   end)
+
+  -- An Org buffer holding LINES, as the views are.
+  local function buffer_with (lines, line)
+    local buf = helpers.buffer_with(lines, line)
+    vim.bo[buf].filetype = 'org'
+    return buf
+  end
 
   ---Put the cursor on the first byte of NEEDLE in the current line.
   local function cursor_on (needle)
@@ -381,6 +531,32 @@ describe('skg.id_search goto on a file or web link', function ()
       assert.are.same({}, requested)
       vim.api.nvim_buf_delete(view, { force = true })
     end
+  end)
+
+  it('follows no link outside an Org buffer, as Emacs follows none',
+     function ()
+    local buf = helpers.buffer_with(
+      { '* (skg node (gnid 1)) [[https://example.com/x][web]]' }, 1)
+    cursor_on('web')
+    assert.is_true(id_search.goto_id_near_point())
+    assert.are.same({}, opened)
+    assert.are.same({ '1' }, requested)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("reads a relative file link against the buffer's folder", function ()
+    local folder = vim.fn.tempname()
+    vim.fn.mkdir(folder, 'p')
+    vim.fn.writefile({ 'linked' }, folder .. '/target.txt')
+    vim.fn.writefile({ '* see [[file:target.txt][t]]' }, folder .. '/from.org')
+    vim.cmd.edit(vim.fn.fnameescape(folder .. '/from.org'))
+    vim.bo.filetype = 'org'
+    cursor_on('[[')
+    assert.is_true(id_search.goto_id_near_point())
+    assert.are.equal(vim.fs.normalize(folder .. '/target.txt'),
+                     vim.api.nvim_buf_get_name(0))
+    vim.cmd('silent! %bwipeout!')
+    vim.fn.delete(folder, 'rf')
   end)
 
   it('opens an untyped target that looks like a path', function ()
