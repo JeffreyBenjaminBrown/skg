@@ -13,6 +13,7 @@
 -- auto-saves. Sending the save is skg.save's. The Lua port of
 -- elisp/skg-request-views.el.
 
+local compare = require('skg.sexpr.compare')
 local focus = require('skg.focus')
 local metadata = require('skg.metadata')
 local sexpr = require('skg.sexpr.parse')
@@ -24,6 +25,7 @@ local M = {}
 function M.request_view_and_save (view_request_text)
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
+  metadata.require_occurrence_at_line(line, 'show a folder')
   metadata.edit_metadata_at_line(line, sexpr.read(string.format(
     '(skg node (viewRequests %s))', view_request_text)))
   require('skg.save').request_save_buffer()
@@ -52,8 +54,35 @@ end
 function M.request_editable_view ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
+  metadata.require_occurrence_at_line(line, 'be made editable')
+  if M.another_headline_requests_editable_view(
+       line, metadata.node_id(metadata.metadata_sexp_at_line_or_nil(line))) then
+    metadata.refuse_at_this_headline(
+      'whose node already requests an editable view here',
+      'Another occurrence of this node already requests an editable view'
+      .. ' here; the save takes one per node') end
   metadata.edit_metadata_at_line(line,
     sexpr.read('(skg node (viewRequests editableView))'))
+end
+
+---Whether a headline of the current buffer other than the one at LINE
+---is an occurrence of GNID that requests an editable view. The save
+---refuses two such requests for one node.
+---@param line integer
+---@param gnid string|nil
+---@return boolean
+function M.another_headline_requests_editable_view (line, gnid)
+  if not gnid then return false end
+  local request = sexpr.read('(skg (viewRequests editableView))')
+  for index = 1, vim.api.nvim_buf_line_count(0) do
+    if index ~= line then
+      local sexp = metadata.metadata_sexp_at_line_or_nil(index)
+      if sexp and metadata.node_id(sexp) == gnid
+         and compare.subtree_p(sexp, request) then
+        return true end
+    end
+  end
+  return false
 end
 
 ---Request write-protection for the headline at point. At the next
@@ -67,6 +96,7 @@ end
 function M.request_write_protected ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
+  metadata.require_occurrence_at_line(line, 'be write-protected')
   metadata.edit_metadata_at_line(line,
     sexpr.read('(skg node (viewRequests writeProtectedView))'))
 end
@@ -79,6 +109,7 @@ end
 function M.request_write_protected_recursive ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
+  metadata.require_occurrence_at_line(line, 'be write-protected')
   metadata.edit_metadata_at_line(line,
     sexpr.read('(skg node (viewRequests writeProtectedSubtreeView))'))
 end

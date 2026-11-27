@@ -60,7 +60,8 @@ end
 ---@param letter_objects string[]
 local function write_and_save (requests, letter_objects)
   if #requests == 0 then
-    error(nothing_to_mark_text(letter_objects), 0) end
+    metadata.refuse_at_this_headline('with no change to mark',
+                                     nothing_to_mark_text(letter_objects)) end
   if M.write_requests_if_confirmed(requests) then
     require('skg.save').request_save_buffer() end
 end
@@ -118,7 +119,8 @@ function M.mark_homeSkgrepo_move (processed, recursive)
   local move_line, pair =
     M.homeSkgrepo_move_at_line(metadata.current_line_number())
   if not move_line then
-    error("This node's home skgrepo did not change", 0) end
+    metadata.refuse_at_this_headline('whose home skgrepo did not change',
+                                     "This node's home skgrepo did not change") end
   local requests = {}
   if not recursive then
     requests = { M.request_at_line(move_line, processed, {}) }

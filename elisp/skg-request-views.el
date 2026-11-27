@@ -40,6 +40,7 @@ such as editableView -- spliced into a (viewRequests ...)
 atom via `skg-edit-metadata-at-point'."
   (save-excursion
     (org-back-to-heading t)
+    (skg--require-occurrence-at-point "show a folder")
     (skg-edit-metadata-at-point
      `(skg node (viewRequests ,view-request))))
   (skg-request-save-buffer))
@@ -86,8 +87,36 @@ one such request per node. Does not auto-save."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
+    (skg--require-occurrence-at-point "be made editable")
+    (when (skg--another-headline-requests-editable-view-p
+           (skg--node-id (skg--metadata-sexp-at-point-or-nil)))
+      (skg--refuse-at-this-headline
+       "whose node already requests an editable view here"
+       "Another occurrence of this node already requests an editable view here; the save takes one per node"))
     (skg-edit-metadata-at-point
      `(skg node (viewRequests editableView)))))
+
+(defun skg--another-headline-requests-editable-view-p (gnid)
+  "Non-nil when a headline of the current buffer other than the one at
+point is an occurrence of GNID that requests an editable view. The
+save refuses two such requests for one node."
+  (and gnid
+       (let ((here (line-beginning-position)))
+         (save-excursion
+           (save-restriction
+             (widen)
+             (goto-char (point-min))
+             (let ((found nil))
+               (while (and (not found)
+                           (re-search-forward "^\\*+ (skg" nil t))
+                 (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
+                   (when (and (/= (line-beginning-position) here)
+                              (equal (skg--node-id sexp) gnid)
+                              (skg-sexp-subtree-p
+                               sexp '(skg (viewRequests editableView))))
+                     (setq found t)))
+                 (forward-line 1))
+               found))))))
 
 (defun skg-request-write-protected ()
   "Edit metadata to request write-protection for the headline at point.
@@ -101,6 +130,7 @@ Does not auto-save."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
+    (skg--require-occurrence-at-point "be write-protected")
     (skg-edit-metadata-at-point
      `(skg node (viewRequests writeProtectedView)))))
 
@@ -113,6 +143,7 @@ affecting its parent. Does not auto-save."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
+    (skg--require-occurrence-at-point "be write-protected")
     (skg-edit-metadata-at-point
      `(skg node (viewRequests writeProtectedSubtreeView)))))
 

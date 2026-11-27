@@ -6,8 +6,10 @@
 -- '<localleader>is') runs it at each sibling, the headline at point
 -- among them. Given a command name (':SkgIterateOverChildren
 -- SetEditable'), either runs that command instead of reading keys. So
--- '<localleader>ic<localleader>se' makes every write-protected child
--- the editable occurrence of its node at the next save. The rules are
+-- '<localleader>ic<localleader>se' makes every write-protected node
+-- child the editable occurrence of its node at the next save (and
+-- extends an editable one's content, as SetEditable there does). The
+-- rules are
 -- docs/COMMANDS.org's, "C-c i c"; in short:
 -- - The targets are the vognode headlines (metadata.vognode_sexp_p)
 --   among the direct children (or the siblings), in buffer order;
@@ -24,11 +26,14 @@
 --   the buffer; after a 'save' command the iteration waits until its
 --   save is over (lock.stream_in_progress), and stops unless the save
 --   left the view saved.
--- - A run that raises an error, or an interrupt, stops the iteration;
+-- - A command that refuses at a target as it would by hand, before
+--   editing anything (metadata.refuse_at_this_headline: a ghost for
+--   SetEditable, say), skips that target, counted in the closing
+--   message. Any other error, or an interrupt, stops the iteration;
 --   the message says how many ran, of how many.
--- - In a view without unsaved edits, while another view has some, it
---   refuses: the first run's edit would ask, and a 'Cancel' would undo
---   every run.
+-- - While another view has unsaved edits, it refuses when a run's edit
+--   would ask: in a view without unsaved edits, and for a command that
+--   saves.
 -- The Lua port of elisp/skg-iterate.el. DEVIATION: Emacs passes a
 -- prefix argument on to the command; Neovim has none to pass, and
 -- its recursive forms are commands of their own (DeleteRecursive).
@@ -134,12 +139,6 @@ function M.run (targets_word, key, command_name, headline_lines)
     error(string.format('skg: %s is in progress; try again when it ends',
                         lock.stream_in_progress), 0) end
   local view_buf = vim.api.nvim_get_current_buf()
-  if not vim.bo[view_buf].modified
-     and #require('skg.buffer').unsaved_view_buffers(view_buf) > 0 then
-    -- The first run's edit would ask, and a 'Cancel' would undo every
-    -- run (skg.buffer.confirm_before_dirtying_another_view).
-    error('Another skg view has unsaved edits: save or revert it first', 0)
-  end
   local target_vnids = M.target_viewnode_ids(headline_lines, targets_word)
   local origin_vnid = metadata.metadata_vnid(
     metadata.metadata_sexp_at_line_or_nil(M.headline_at_point()))
@@ -147,8 +146,24 @@ function M.run (targets_word, key, command_name, headline_lines)
   local name = command_name
     or M.read_command_name(prefix, targets_word, #target_vnids)
   local kind = M.iterable_kind(name, prefix)
+  M.refuse_if_a_run_would_ask(view_buf, kind)
   M.run_at_each(view_buf, name, kind, target_vnids, targets_word,
                 origin_vnid)
+end
+
+---Refuse when another view has unsaved edits and a run's edit would
+---make VIEW_BUF go from saved to unsaved, which asks whether to keep
+---the edit (skg.buffer.confirm_before_dirtying_another_view), and
+---a 'Cancel' would undo every run: when VIEW_BUF is saved, or when the
+---command, of KIND, saves it after each run. Mirrors
+---skg-iterate--refuse-if-a-run-would-ask.
+---@param view_buf integer
+---@param kind string
+function M.refuse_if_a_run_would_ask (view_buf, kind)
+  if (not vim.bo[view_buf].modified or kind == 'save')
+     and #require('skg.buffer').unsaved_view_buffers(view_buf) > 0 then
+    error('Another skg view has unsaved edits: save or revert it first', 0)
+  end
 end
 
 ---How the iteration of KEY is named in what the user is told.
@@ -270,21 +285,28 @@ function M.run_at_each (view_buf, name, kind, target_vnids, targets_word,
   local spec = require('skg.keymaps').commands[name]
   local command = require(spec.module)[spec.fn]
   local total, ran, gone, stopped = #target_vnids, 0, 0, nil
+  local skips = {} -- { phrase, count }, in the order first met
   for _, vnid in ipairs(target_vnids) do
     local line = M.headline_line_of(view_buf, vnid)
     if not line then
       gone = gone + 1
     else
       vim.api.nvim_win_set_cursor(0, { line, 0 })
+      metadata.headline_refusals_skip = true
       local succeeded, err = pcall(function ()
         command(spec.pass_buf and view_buf or nil)
         M.wait_for_the_run(kind, view_buf)
       end)
-      if not succeeded then
-        stopped = M.stop_message(name, err, targets_word, ran + gone + 1,
+      metadata.headline_refusals_skip = false
+      if succeeded then
+        ran = ran + 1
+      elseif type(err) == 'table' and err.skg_skip then
+        M.count_skip(skips, err.skg_skip)
+      else
+        stopped = M.stop_message(name, err, targets_word,
+                                 ran + gone + M.skipped(skips) + 1,
                                  total, ran)
         break end
-      ran = ran + 1
     end
   end
   if vim.api.nvim_buf_is_valid(view_buf) then
@@ -297,14 +319,58 @@ function M.run_at_each (view_buf, name, kind, target_vnids, targets_word,
   end
   if stopped then
     vim.notify(stopped, vim.log.levels.WARN)
-  elseif gone == 0 then
-    vim.notify(string.format('Ran %s on %d %s', name, ran,
-                             M.number_agreeing(targets_word, ran)))
   else
-    vim.notify(string.format(
-      'Ran %s on %d of %d %s: %d %s gone when its turn came',
-      name, ran, total, targets_word, gone, gone == 1 and 'was' or 'were'))
+    vim.notify(M.ran_message(name, ran, total, targets_word, gone, skips))
   end
+end
+
+---Count one more target skipped with PHRASE in SKIPS.
+---@param skips table[] { phrase, count } pairs
+---@param phrase string
+function M.count_skip (skips, phrase)
+  for _, skip in ipairs(skips) do
+    if skip[1] == phrase then
+      skip[2] = skip[2] + 1
+      return end
+  end
+  table.insert(skips, { phrase, 1 })
+end
+
+---How many targets SKIPS counts.
+---@param skips table[]
+---@return integer
+function M.skipped (skips)
+  local count = 0
+  for _, skip in ipairs(skips) do count = count + skip[2] end
+  return count
+end
+
+---What an iteration that ran to its end says: that NAME ran on RAN of
+---TOTAL targets, named TARGETS_WORD, then how many were GONE when
+---their turn came, and, for each { phrase, count } of SKIPS, how many
+---it skipped. Mirrors skg-iterate--ran-message.
+---@param name string
+---@param ran integer
+---@param total integer
+---@param targets_word string
+---@param gone integer
+---@param skips table[]
+---@return string
+function M.ran_message (name, ran, total, targets_word, gone, skips)
+  if gone == 0 and #skips == 0 then
+    return string.format('Ran %s on %d %s', name, ran,
+                         M.number_agreeing(targets_word, ran)) end
+  local text = string.format('Ran %s on %d of %d %s',
+                             name, ran, total, targets_word)
+  if gone > 0 then
+    text = text .. string.format(': %d %s gone when its turn came',
+                                 gone, gone == 1 and 'was' or 'were') end
+  if #skips > 0 then
+    local parts = {}
+    for _, skip in ipairs(skips) do
+      table.insert(parts, string.format('%d %s', skip[2], skip[1])) end
+    text = text .. '; skipped ' .. table.concat(parts, ', ') end
+  return text
 end
 
 ---What the user is told when the run of NAME at target POSITION of

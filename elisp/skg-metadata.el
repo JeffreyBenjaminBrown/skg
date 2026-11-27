@@ -11,6 +11,10 @@
 ;;; stripped, in a new buffer), 'skg-beginning-of-line' (C-a: line
 ;;; start or title start), and 'skg--around-org-todo', advice that
 ;;; lets 'org-todo' cycle a headline that carries metadata.
+;;; A command that would do nothing at the headline at point, or write
+;;; what the save refuses (a node's request on a ghost, say), refuses
+;;; through 'skg--refuse-at-this-headline' (or
+;;; 'skg--require-occurrence-at-point'), which C-c i c counts as a skip.
 ;;;
 ;;; For code: 'skg-split-as-stars-metadata-title' and
 ;;; 'skg--metadata-sexp-at-point-or-nil' read a headline's metadata;
@@ -60,6 +64,43 @@
 ;; when called, after the client has loaded both.
 (declare-function skg--read-id-or-link "skg-linkstack" (prompt))
 
+;;; Refusing at one headline
+
+(defvar skg--headline-refusals-skip nil
+  "Non-nil while C-c i c or C-c i s runs a command ('skg-iterate.el'):
+a refusal through `skg--refuse-at-this-headline' then signals
+`skg-refused-at-this-headline', which the iteration counts as a
+skipped headline, instead of a `user-error', which would stop it.")
+
+(define-error 'skg-refused-at-this-headline
+  "A command refused at this headline")
+
+(defun skg--refuse-at-this-headline (skip-phrase message)
+  "Refuse the command at the headline at point, before it edits
+anything, because it would do nothing there, or write what the save
+would refuse. By hand, signal a `user-error' saying MESSAGE. Under an
+iteration (`skg--headline-refusals-skip'), signal
+`skg-refused-at-this-headline' with SKIP-PHRASE, which completes
+\"skipped N ...\" in what the iteration says when it ends."
+  (if skg--headline-refusals-skip
+      (signal 'skg-refused-at-this-headline (list skip-phrase))
+    (user-error "%s" message)))
+
+(defun skg--require-occurrence-at-point (verb-phrase)
+  "Refuse (`skg--refuse-at-this-headline') unless the headline at point
+is a node's occurrence, or carries no metadata yet (which the command
+writes as an occurrence's). A ghost, an unknown or a restricted
+viewnode, a folder or an alias takes no request of a node's: the save
+refuses a headline that names two kinds, or a request its kind does
+not take. VERB-PHRASE completes \"Only a node's occurrence can ...\"."
+  (let ((kind (skg-metadata-fields-kind-of-sexp
+               (or (skg--metadata-sexp-at-point-or-nil) '(skg)))))
+    (unless (equal (alist-get 'kind kind) "occurrence")
+      (skg--refuse-at-this-headline
+       (concat "that cannot " verb-phrase)
+       (format "Only a node's occurrence can %s; this headline's kind is %s"
+               verb-phrase (alist-get 'kind kind))))))
+
 (defun skg-delete (&optional recursive)
   "Mark the headline at point for deletion.
 With a prefix argument RECURSIVE, also mark every occurrence
@@ -69,6 +110,7 @@ Does not save; call `skg-request-save-buffer' afterward."
   (interactive "P")
   (if recursive
       (skg-delete-recursive)
+    (skg--require-occurrence-at-point "be deleted")
     (skg--write-edit-request 'delete 'node)
     (forward-line)
     (message "This change will only be applied when you save the buffer.")))
@@ -81,6 +123,7 @@ call `skg-request-save-buffer' afterward."
   (interactive)
   (unless (org-at-heading-p)
     (user-error "Not on a headline"))
+  (skg--require-occurrence-at-point "be deleted")
   (save-excursion
     (let ((start-level (org-outline-level)))
       (skg--write-edit-request 'delete 'node) ;; mark this one
@@ -101,6 +144,7 @@ save; call `skg-request-save-buffer' afterward."
   (interactive)
   (unless (org-at-heading-p)
     (user-error "Not on a headline"))
+  (skg--require-occurrence-at-point "have its attribution stripped")
   (skg--write-edit-request 'stripAttribution 'node)
   (message "The attribution goes when you save the buffer."))
 

@@ -6,8 +6,9 @@
 ;;; and runs the command it names once at each child of the headline
 ;;; at point; 'skg-iterate-over-siblings' (C-c i s) runs it at each
 ;;; sibling, the headline at point among them. So C-c i c C-c s e
-;;; makes every write-protected child the editable occurrence of its
-;;; node at the next save. The rules (what a child is, the order,
+;;; makes every write-protected node child the editable occurrence of
+;;; its node at the next save (and extends an editable one's content,
+;;; as C-c s e there does). The rules (what a child is, the order,
 ;;; refusals, prompts, saves, where point ends) are docs/COMMANDS.org's,
 ;;; "C-c i c"; in short:
 ;;; - The targets are the vognode headlines ('skg--vognode-sexp-p')
@@ -24,10 +25,15 @@
 ;;;   is refused. An 'edit' command only edits the buffer; after a
 ;;;   'save' command the iteration waits until its save is over, and
 ;;;   stops unless the save left the view saved.
-;;; - A run that signals, or a quit, stops the iteration; the message
-;;;   says how many ran, of how many.
-;;; - In a view without unsaved edits, while another view has some, it
-;;;   refuses: the first run's edit would pause to ask.
+;;; - A command that refuses at a target as it would by hand, before
+;;;   editing anything ('skg--refuse-at-this-headline': a ghost for
+;;;   C-c s e, say), skips that target, counted in the closing message.
+;;;   Any other signal, or a quit, stops the iteration; the message says
+;;;   how many ran, of how many.
+;;; - While another view has unsaved edits, it refuses when a run's
+;;;   edit would pause to ask: in a view without unsaved edits, and for
+;;;   a command that saves. No run ever asks ('skg--dirtying-view-
+;;;   question-forbidden').
 ;;; Its Neovim twin is 'nvim/lua/skg/iterate.lua'.
 ;;;
 ;;; Code:
@@ -135,11 +141,6 @@ each target with PREFIX-ARGUMENT. TARGETS-WORD, \"children\" or
   (when skg--stream-in-progress
     (user-error "skg: %s is in progress; try again when it ends"
                 skg--stream-in-progress))
-  (when (and (not (buffer-modified-p))
-             (skg--unsaved-view-buffers (current-buffer)))
-    ;; The first run's edit would pause, ask, and replay its keys at
-    ;; point (`skg--confirm-before-dirtying-another-view').
-    (user-error "Another skg view has unsaved edits: save or revert it first"))
   (let* ((target-vnids (skg-iterate--target-viewnode-ids
                         headline-starts targets-word))
          (origin-vnid (save-excursion
@@ -147,12 +148,23 @@ each target with PREFIX-ARGUMENT. TARGETS-WORD, \"children\" or
                         (skg--metadata-vnid
                          (skg--metadata-sexp-at-point-or-nil))))
          (command-name (skg-iterate--read-command-name
-                        prefix-keys targets-word (length target-vnids))))
+                        prefix-keys targets-word (length target-vnids)))
+         (kind (cdr (assq (skg-iterate--command-named command-name)
+                          skg-iterate--command-kinds))))
+    (skg-iterate--refuse-if-a-run-would-ask kind)
     (skg-iterate--run-at-each
-     command-name
-     (cdr (assq (skg-iterate--command-named command-name)
-                skg-iterate--command-kinds))
-     target-vnids targets-word prefix-argument origin-vnid)))
+     command-name kind target-vnids targets-word prefix-argument
+     origin-vnid)))
+
+(defun skg-iterate--refuse-if-a-run-would-ask (kind)
+  "Refuse when another view has unsaved edits and a run's edit would
+make this view go from saved to unsaved, which pauses the edit to ask
+\(`skg--confirm-before-dirtying-another-view'): when this view is
+saved, or when the command, of KIND, saves it after each run."
+  (when (and (or (not (buffer-modified-p))
+                 (eq kind 'save))
+             (skg--unsaved-view-buffers (current-buffer)))
+    (user-error "Another skg view has unsaved edits: save or revert it first")))
 
 (defun skg-iterate--target-viewnode-ids (headline-starts targets-word)
   "The viewnode ID of each vognode headline among HEADLINE-STARTS, in
@@ -219,12 +231,15 @@ its chain of aliases."
 headline of each of TARGET-VNIDS in turn, looked for again before each
 run, with PREFIX-ARGUMENT as its prefix argument; then return point to
 the headline of ORIGIN-VNID, if it is still there. A target no longer
-found is skipped. A run that signals, or a quit, stops the iteration.
-Says what happened, naming the targets TARGETS-WORD."
+found is skipped, and so is one where the command refuses as it would
+by hand, before editing anything (`skg--refuse-at-this-headline'). A
+run that signals otherwise, or a quit, stops the iteration. Says what
+happened, naming the targets TARGETS-WORD."
   (let ((buffer (current-buffer))
         (total (length target-vnids))
         (ran 0)
         (gone 0)
+        (skips nil) ;; (PHRASE . COUNT), the latest phrase first
         (stopped nil))
     (condition-case condition
         (dolist (vnid target-vnids)
@@ -232,16 +247,26 @@ Says what happened, naming the targets TARGETS-WORD."
             (if (not start)
                 (cl-incf gone)
               (goto-char start)
-              (let ((current-prefix-arg prefix-argument))
-                (call-interactively command))
-              (skg-iterate--wait-for-the-run kind buffer)
-              (cl-incf ran))))
+              (condition-case refusal
+                  (let ((current-prefix-arg prefix-argument)
+                        (skg--headline-refusals-skip t)
+                        (skg--dirtying-view-question-forbidden t))
+                    (call-interactively command)
+                    (skg-iterate--wait-for-the-run kind buffer)
+                    (cl-incf ran))
+                (skg-refused-at-this-headline
+                 (let ((entry (assoc (cadr refusal) skips)))
+                   (if entry
+                       (cl-incf (cdr entry))
+                     (push (cons (cadr refusal) 1) skips))))))))
       (quit (setq stopped (format "Stopped at %s %d of %d, after %s ran on %d"
                                   (skg-iterate--singular targets-word)
-                                  (+ ran gone 1) total command ran)))
+                                  (+ ran gone (skg-iterate--skipped skips) 1)
+                                  total command ran)))
       (error (setq stopped (format "%s failed at %s %d of %d, after it ran on %d: %s"
                                    command (skg-iterate--singular targets-word)
-                                   (+ ran gone 1) total ran
+                                   (+ ran gone (skg-iterate--skipped skips) 1)
+                                   total ran
                                    (error-message-string condition)))))
     (when (buffer-live-p buffer)
       (set-buffer buffer)
@@ -250,12 +275,30 @@ Says what happened, naming the targets TARGETS-WORD."
         (when origin-start (goto-char origin-start))))
     (message "%s"
              (or stopped
-                 (if (= gone 0)
-                     (format "Ran %s on %d %s" command ran
-                             (skg-iterate--number-agreeing targets-word ran))
-                   (format "Ran %s on %d of %d %s: %d %s gone when its turn came"
-                           command ran total targets-word gone
-                           (if (= gone 1) "was" "were")))))))
+                 (skg-iterate--ran-message
+                  command ran total targets-word gone (reverse skips))))))
+
+(defun skg-iterate--skipped (skips)
+  "How many targets SKIPS, ((PHRASE . COUNT) ...), counts."
+  (apply #'+ (mapcar #'cdr skips)))
+
+(defun skg-iterate--ran-message (command ran total targets-word gone skips)
+  "What an iteration that ran to its end says: that COMMAND ran on RAN
+of TOTAL targets, named TARGETS-WORD, then how many were GONE when
+their turn came, and, for each (PHRASE . COUNT) of SKIPS in order, how
+many it skipped, as \"skipped COUNT PHRASE\"."
+  (if (and (= gone 0) (null skips))
+      (format "Ran %s on %d %s" command ran
+              (skg-iterate--number-agreeing targets-word ran))
+    (concat
+     (format "Ran %s on %d of %d %s" command ran total targets-word)
+     (if (= gone 0) ""
+       (format ": %d %s gone when its turn came"
+               gone (if (= gone 1) "was" "were")))
+     (if (null skips) ""
+       (concat "; skipped "
+               (mapconcat (lambda (skip) (format "%d %s" (cdr skip) (car skip)))
+                          skips ", "))))))
 
 (defun skg-iterate--headline-start-of (vnid)
   "Where the headline carrying viewnode ID VNID starts in the current

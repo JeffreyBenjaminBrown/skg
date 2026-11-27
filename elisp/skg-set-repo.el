@@ -60,6 +60,7 @@ Does not save; call `skg-request-save-buffer' afterward."
   (interactive "P")
   (if (skg--headline-metadata-empty-p)
       (skg--populate-minimal-node-metadata)
+    (skg--require-occurrence-at-point "move to another skgrepo")
     (let* ((current-skgrepo (skg--current-node-repo))
            (new-skgrepo (string-trim
                         (skg--prompt-for-repo-change current-skgrepo))))

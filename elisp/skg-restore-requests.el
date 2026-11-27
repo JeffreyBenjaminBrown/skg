@@ -45,7 +45,8 @@ re-adds it to the lists of the nodes that recorded it at HEAD.
 Does not save; call `skg-request-save-buffer' afterward."
   (interactive)
   (unless (skg--ghost-sexp-p (skg--metadata-sexp-at-point-or-nil))
-    (user-error "%s" skg--restore-node-on-a-node-not-deleted))
+    (skg--refuse-at-this-headline "that are not deleted nodes"
+                                  skg--restore-node-on-a-node-not-deleted))
   (skg--write-edit-request 'restoreNode 'ghost)
   (message "Restore request set. Save to apply."))
 
@@ -61,10 +62,13 @@ Does not save; call `skg-request-save-buffer' afterward."
   (interactive)
   (let ((metadata (skg--metadata-sexp-at-point-or-nil)))
     (cond ((skg--ghost-sexp-p metadata)
-           (user-error "%s" skg--restore-rel-on-a-deleted-node))
+           (skg--refuse-at-this-headline "that are deleted nodes"
+                                         skg--restore-rel-on-a-deleted-node))
           ((not (and (skg--removed-membership-p metadata)
                      (skg--restoreRel-position-at-point-p)))
-           (user-error "%s" skg--restore-rel-without-a-removed-membership)))
+           (skg--refuse-at-this-headline
+            "that are not removed memberships"
+            skg--restore-rel-without-a-removed-membership)))
     (skg--write-edit-request 'restoreRel 'node)
     (message "Restore request set. Save to apply.")))
 

@@ -37,6 +37,11 @@
 -- replacing a line with nvim_buf_set_lines (M.replace_line) is always
 -- safe, and vim folds recompute from the foldexpr.
 --
+-- A command that would do nothing at the headline at point, or write
+-- what the save refuses (a node's request on a ghost, say), refuses
+-- through 'refuse_at_this_headline' (or 'require_occurrence_at_line'),
+-- which <localleader>ic counts as a skip.
+--
 -- Cursor-and-line conventions: like the elisp, the commands operate
 -- on the current buffer around the cursor. Lines are 1-based.
 
@@ -647,6 +652,48 @@ function M.node_edit_request_p (metadata_sexp)
   return false
 end
 
+-- ── refusing at one headline ───────────────────────────────────────
+
+---True while an iteration (skg.iterate) runs a command: a refusal
+---through M.refuse_at_this_headline then raises a table the iteration
+---counts as a skipped headline, instead of a message, which would
+---stop it. Mirrors skg--headline-refusals-skip.
+M.headline_refusals_skip = false
+
+---Refuse the command at the headline at point, before it edits
+---anything, because it would do nothing there, or write what the save
+---would refuse. By hand, raise MESSAGE. Under an iteration
+---(M.headline_refusals_skip), raise '{ skg_skip = SKIP_PHRASE }',
+---SKIP_PHRASE completing "skipped N ..." in what the iteration says
+---when it ends. Mirrors skg--refuse-at-this-headline.
+---@param skip_phrase string
+---@param message string
+function M.refuse_at_this_headline (skip_phrase, message)
+  if M.headline_refusals_skip then
+    error({ skg_skip = skip_phrase }, 0) end
+  error(message, 0)
+end
+
+---Refuse (M.refuse_at_this_headline) unless the headline at
+---LINE_NUMBER (nil: the cursor's line) is a node's occurrence, or
+---carries no metadata yet (which the command writes as an
+---occurrence's). A ghost, an unknown or a restricted viewnode, a
+---folder or an alias takes no request of a node's: the save refuses a
+---headline that names two kinds, or a request its kind does not take.
+---VERB_PHRASE completes "Only a node's occurrence can ...". Mirrors
+---skg--require-occurrence-at-point.
+---@param line_number integer|nil
+---@param verb_phrase string
+function M.require_occurrence_at_line (line_number, verb_phrase)
+  local kind = metadata_fields.kind_of_sexp(
+    M.metadata_sexp_at_line_or_nil(line_number) or { SKG })
+  if kind.kind ~= 'occurrence' then
+    M.refuse_at_this_headline(
+      'that cannot ' .. verb_phrase,
+      string.format("Only a node's occurrence can %s; this headline's kind is %s",
+                    verb_phrase, kind.kind)) end
+end
+
 -- ── user commands ──────────────────────────────────────────────────
 
 ---Mark the headline at point for deletion: 'delete' becomes its edit
@@ -654,6 +701,7 @@ end
 ---line, as skg-delete does. Does not save. Its recursive form is its own
 ---command, M.delete_recursive, where Emacs takes a prefix argument.
 function M.delete ()
+  M.require_occurrence_at_line(nil, 'be deleted')
   M.write_edit_request(sexpr.symbol('delete'), 'node')
   local line = M.current_line_number()
   if line < vim.api.nvim_buf_line_count(0) then
@@ -666,6 +714,7 @@ end
 ---'stripAttribution' becomes its edit request (M.write_edit_request).
 ---Does not save. Mirrors skg-strip-attribution.
 function M.strip_attribution ()
+  M.require_occurrence_at_line(nil, 'have its attribution stripped')
   M.write_edit_request(sexpr.symbol('stripAttribution'), 'node')
   vim.notify('The attribution goes when you save the buffer.')
 end
@@ -676,6 +725,7 @@ end
 function M.delete_recursive ()
   if not M.at_headline_p() then error('Not on a headline') end
   local start_line = M.current_line_number()
+  M.require_occurrence_at_line(start_line, 'be deleted')
   local start_level = M.outline_level(start_line)
   M.write_edit_request_at_line(start_line, sexpr.symbol('delete'), 'node')
   local line = M.next_headline_line(start_line)

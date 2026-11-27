@@ -98,6 +98,12 @@ search results, but not the fork-confirmation buffer."
           (buffer-modified-p buf)))
    (buffer-list)))
 
+(defvar skg--dirtying-view-question-forbidden nil
+  "Non-nil while C-c i c or C-c i s runs ('skg-iterate.el'): an edit
+that `skg--confirm-before-dirtying-another-view' cancels is then not
+followed by its question, whose yes would replay the last keys read
+at wherever point is.")
+
 (defvar skg--dirtying-view-approved nil
   "The view whose next first edit the user approved despite another
 view's unsaved edits, or nil.  That edit consumes the approval, and
@@ -117,10 +123,11 @@ to the start of the line, so an answer typed there came out reversed.)"
    ((and skg-view-id
          (not skg--inhibit-dirty-view-confirmation)
          (skg--unsaved-view-buffers (current-buffer)))
-    (run-at-time 0 nil #'skg--ask-to-dirty-another-view
-                 (current-buffer)
-                 (and this-command ;; nil when no command made the edit
-                      (this-command-keys-vector)))
+    (unless skg--dirtying-view-question-forbidden
+      (run-at-time 0 nil #'skg--ask-to-dirty-another-view
+                   (current-buffer)
+                   (and this-command ;; nil when no command made the edit
+                        (this-command-keys-vector))))
     (user-error "Edit paused: another skg buffer has unsaved edits"))))
 
 (defun skg--ask-to-dirty-another-view (buffer keys)

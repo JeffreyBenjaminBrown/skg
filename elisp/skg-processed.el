@@ -126,7 +126,9 @@ occurrences too."
                       (skg--processed-requests-at-point
                        letter-objects processed)))))
     (unless requests
-      (user-error "%s" (skg--processed-nothing-to-mark-text letter-objects)))
+      (skg--refuse-at-this-headline
+       "with no change to mark"
+       (skg--processed-nothing-to-mark-text letter-objects)))
     (when (skg--processed-write-requests-if-confirmed requests)
       (skg-request-save-buffer))))
 
@@ -159,7 +161,9 @@ Works on write-protected occurrences too."
   (unless (org-at-heading-p)
     (user-error "Not on a headline"))
   (let* ((move (or (skg--processed-homeSkgrepo-move-at-point)
-                   (user-error "This node's home skgrepo did not change")))
+                   (skg--refuse-at-this-headline
+                    "whose home skgrepo did not change"
+                    "This node's home skgrepo did not change")))
          (requests
           (save-excursion
             (goto-char (car move))

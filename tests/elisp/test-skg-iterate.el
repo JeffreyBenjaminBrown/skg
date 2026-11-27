@@ -318,23 +318,169 @@ confirmation) stops the iteration after its run."
     (let ((skg--stream-in-progress "save"))
       (should-error (skg-iterate-over-children) :type 'user-error))))
 
+(defmacro test-skg-iterate--with-another-unsaved-view (&rest body)
+  "Run BODY while another view has unsaved edits."
+  (declare (indent 0))
+  `(let ((other (generate-new-buffer "*test-skg-iterate-other*")))
+     (unwind-protect
+         (progn
+           (with-current-buffer other
+             (setq skg-view-id "other")
+             (insert "edited")
+             (set-buffer-modified-p t))
+           ,@body)
+       (with-current-buffer other (set-buffer-modified-p nil))
+       (kill-buffer other))))
+
 (ert-deftest test-skg-iterate-refuses-while-another-view-is-unsaved ()
   "In a saved view, while another view has unsaved edits, the first
-run's edit would pause and ask, so the iteration refuses."
+run's edit would pause and ask, so the iteration refuses, after
+reading the command and before running it."
   (test-skg-iterate--in-view test-skg-iterate--view
-    (let ((other (generate-new-buffer "*test-skg-iterate-other*")))
-      (unwind-protect
-          (progn
-            (with-current-buffer other
+    (test-skg-iterate--with-another-unsaved-view
+      (set-buffer-modified-p nil)
+      (let ((before (buffer-string)))
+        (should (string-match-p
+                 "Another skg view has unsaved edits"
+                 (cadr (should-error (test-skg-iterate--type "C-c i c C-c s e")
+                                     :type 'user-error))))
+        (should (equal (buffer-string) before))))))
+
+(ert-deftest test-skg-iterate-refuses-a-saving-command-while-both-views-are-unsaved ()
+  "With unsaved edits here and in another view, a command that saves
+would leave this view saved after its first run, and the second run's
+edit would then pause and ask; so the iteration refuses before any
+run. A command that only edits still runs: this view stays unsaved,
+and nothing asks."
+  (test-skg-iterate--in-view test-skg-iterate--view
+    (test-skg-iterate--with-another-unsaved-view
+      (set-buffer-modified-p t)
+      (test-skg-iterate--with-test-command "s" 'save
+          (lambda () (interactive) (test-skg-iterate--play-save t))
+        (should (string-match-p
+                 "Another skg view has unsaved edits"
+                 (cadr (should-error (test-skg-iterate--type "C-c i c C-c ~ s")
+                                     :type 'user-error))))
+        (should (null test-skg-iterate--visits)))
+      (test-skg-iterate--type "C-c i c C-c s e")
+      (dolist (vnid '("a" "b" "c"))
+        (should (test-skg-iterate--requests-editable-p vnid))))))
+
+(ert-deftest test-skg-iterate-never-asks-to-dirty-a-view-mid-run ()
+  "Should a run's edit meet another view's unsaved edits, the edit is
+refused and the iteration stops there; no question is scheduled, so no
+keys are replayed at the starting headline."
+  (test-skg-iterate--in-view test-skg-iterate--view
+    (setq skg-view-id "this")
+    (add-hook 'first-change-hook #'skg--confirm-before-dirtying-another-view nil t)
+    (set-buffer-modified-p nil)
+    (let ((scheduled nil))
+      (test-skg-iterate--with-test-command "d" 'edit
+          (lambda () (interactive)
+            (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
+            ;; another view becomes dirty under the iteration
+            (with-current-buffer (get-buffer-create "*test-skg-iterate-other*")
               (setq skg-view-id "other")
-              (insert "edited")
-              (set-buffer-modified-p t))
-            (set-buffer-modified-p nil)
-            (should (string-match-p
-                     "Another skg view has unsaved edits"
-                     (cadr (should-error (skg-iterate-over-children)
-                                         :type 'user-error)))))
-        (with-current-buffer other (set-buffer-modified-p nil))
-        (kill-buffer other)))))
+              (insert "x"))
+            (end-of-line)
+            (insert " edited"))
+        (cl-letf (((symbol-function 'run-at-time)
+                   (lambda (&rest _) (setq scheduled t))))
+          (unwind-protect
+              (test-skg-iterate--type "C-c i c C-c ~ d")
+            (with-current-buffer "*test-skg-iterate-other*"
+              (set-buffer-modified-p nil))
+            (kill-buffer "*test-skg-iterate-other*"))))
+      (should-not scheduled)
+      (should (equal test-skg-iterate--visits '("a")))
+      (should (string-match-p "failed at child 1 of 3"
+                              (car test-skg-iterate--messages))))))
+
+(defconst test-skg-iterate--mixed-view
+  (concat
+   "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent\n"
+   "** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a\n"
+   "** (skg (vnid u) unknown (gnid u)) unknown\n"
+   "** (skg (vnid h) ghost (gnid h) (skgRepos (nodeRepo r))) ghost\n"
+   "** (skg (vnid r) restricted (gnid r)) restricted\n"
+   "** (skg (vnid a2) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a again\n")
+  "A parent whose children are a write-protected node, an unknown
+viewnode, a ghost, a restricted viewnode, and the first node again.")
+
+(ert-deftest test-skg-iterate-set-editable-skips-what-cannot-be-made-editable ()
+  "C-c i c C-c s e writes the request on the node child only. The
+unknown, ghost and restricted children, which C-c s e refuses by hand,
+are skipped and counted, and so is the second occurrence of a node
+that already requests an editable view here, which the save would
+refuse."
+  (test-skg-iterate--in-view test-skg-iterate--mixed-view
+    (let ((others (mapcar #'test-skg-iterate--line-of '("u" "h" "r"))))
+      (test-skg-iterate--type "C-c i c C-c s e")
+      (should (test-skg-iterate--requests-editable-p "a"))
+      (should-not (test-skg-iterate--requests-editable-p "a2"))
+      (should (equal (mapcar #'test-skg-iterate--line-of '("u" "h" "r"))
+                     others))
+      (should (equal (car test-skg-iterate--messages)
+                     "Ran skg-set-editable on 1 of 5 children; skipped 3 that cannot be made editable, 1 whose node already requests an editable view here")))))
+
+(ert-deftest test-skg-iterate-by-hand-view-requests-refuse-a-non-occurrence ()
+  "By hand, C-c s e, C-c s w, C-c s W, a folder request and C-c d on an
+unknown, ghost or restricted headline refuse and write nothing; C-c s
+e refuses on a second occurrence of a node that already requests an
+editable view."
+  (test-skg-iterate--in-view test-skg-iterate--mixed-view
+    (let ((before (buffer-string)))
+      (dolist (vnid '("u" "h" "r"))
+        (test-skg-iterate--goto-vnid vnid)
+        (dolist (command '(skg-request-editable-view
+                           skg-request-write-protected
+                           skg-request-write-protected-recursive
+                           skg-show-folderOf-containers
+                           skg-delete
+                           skg-strip-attribution))
+          (should (string-match-p
+                   "Only a node's occurrence can"
+                   (cadr (should-error (funcall command) :type 'user-error))))))
+      (should (equal (buffer-string) before))
+      (test-skg-iterate--goto-vnid "a")
+      (skg-request-editable-view)
+      (test-skg-iterate--goto-vnid "a2")
+      (should (string-match-p
+               "already requests an editable view"
+               (cadr (should-error (skg-request-editable-view)
+                                   :type 'user-error))))
+      (should-not (test-skg-iterate--requests-editable-p "a2")))))
+
+(ert-deftest test-skg-iterate-a-refusal-at-one-headline-is-a-skip ()
+  "A command that refuses at a headline through
+`skg--refuse-at-this-headline' (nothing to do there) is skipped and
+counted, and the iteration goes on; by hand it is a user-error."
+  (test-skg-iterate--in-view test-skg-iterate--view
+    (let ((command
+           (lambda () (interactive)
+             (when (equal (test-skg-iterate--vnid-at-point) "b")
+               (skg--refuse-at-this-headline "with nothing to do" "Nothing to do here"))
+             (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits))))
+      (test-skg-iterate--with-test-command "n" 'edit command
+        (test-skg-iterate--type "C-c i c C-c ~ n")
+        (should (equal (reverse test-skg-iterate--visits) '("a" "c")))
+        (should (string-match-p
+                 " on 2 of 3 children; skipped 1 with nothing to do\\'"
+                 (car test-skg-iterate--messages)))
+        (test-skg-iterate--goto-vnid "b")
+        (should (equal (cadr (should-error (funcall command) :type 'user-error))
+                       "Nothing to do here"))))))
+
+(ert-deftest test-skg-iterate-a-processed-mark-with-nothing-to-mark-is-a-skip ()
+  "C-c m n p where the node has no change to mark refuses by hand and,
+under an iteration, refuses as a skip."
+  (test-skg-iterate--in-view test-skg-iterate--view
+    (test-skg-iterate--goto-vnid "a")
+    (should (string-match-p "no change to mark here"
+                            (cadr (should-error (skg-mark-node-processed)
+                                                :type 'user-error))))
+    (let ((skg--headline-refusals-skip t))
+      (should-error (skg-mark-node-processed)
+                    :type 'skg-refused-at-this-headline))))
 
 (provide 'test-skg-iterate)

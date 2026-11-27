@@ -42,6 +42,7 @@ function M.set_repo (recursive)
   if metadata.headline_metadata_empty_p() then
     M.populate_minimal_node_metadata()
     return end
+  metadata.require_occurrence_at_line(nil, 'move to another skgrepo')
   local metadata_sexp = metadata.current_headline_metadata_sexp()
   local current_skgrepo = metadata.node_repo(metadata_sexp)
   if not current_skgrepo then error('Node has no repo') end

@@ -114,7 +114,8 @@ end
 ---lists of the nodes that recorded it at HEAD. Does not save.
 function M.restore_deleted_node ()
   if not M.ghost_sexp_p(metadata.metadata_sexp_at_line_or_nil(nil)) then
-    error(M.restore_node_on_a_node_not_deleted, 0) end
+    metadata.refuse_at_this_headline('that are not deleted nodes',
+                                     M.restore_node_on_a_node_not_deleted) end
   metadata.write_edit_request(sexpr.symbol('restoreNode'), 'ghost')
   vim.notify('Restore request set. Save to apply.')
 end
@@ -126,10 +127,13 @@ end
 function M.restore_removed_membership ()
   local metadata_sexp = metadata.metadata_sexp_at_line_or_nil(nil)
   if M.ghost_sexp_p(metadata_sexp) then
-    error(M.restore_rel_on_a_deleted_node, 0) end
+    metadata.refuse_at_this_headline('that are deleted nodes',
+                                     M.restore_rel_on_a_deleted_node) end
   if not (M.removed_membership_p(metadata_sexp)
           and M.restoreRel_position_at_line_p(nil)) then
-    error(M.restore_rel_without_a_removed_membership, 0) end
+    metadata.refuse_at_this_headline(
+      'that are not removed memberships',
+      M.restore_rel_without_a_removed_membership) end
   metadata.write_edit_request(sexpr.symbol('restoreRel'), 'node')
   vim.notify('Restore request set. Save to apply.')
 end

@@ -284,6 +284,112 @@ describe('skg.iterate', function ()
     assert.is_truthy(tostring(err):match('Another skg view has unsaved edits'))
   end)
 
+  it('refuses a saving command while this view and another are unsaved,'
+     .. ' and runs an editing one', function ()
+    local view = vim.api.nvim_get_current_buf()
+    vim.bo[view].modified = true
+    local other = vim.api.nvim_create_buf(true, false)
+    vim.b[other].skg_view_id = 'other'
+    vim.api.nvim_buf_set_lines(other, 0, -1, false, { 'edited' })
+    with_test_command('TestSave', 's', 'save', function ()
+      play_save(true) end)
+    local ok, err = pcall(iterate.iterate_over_children, 'TestSave')
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):match('Another skg view has unsaved edits'))
+    assert.are.same({}, visits)
+    iterate.iterate_over_children('SetEditable')
+    vim.api.nvim_buf_delete(other, { force = true })
+    for _, vnid in ipairs({ 'a', 'b', 'c' }) do
+      assert.is_true(requests_editable(vnid), vnid) end
+  end)
+
+  describe('on children that are not all nodes', function ()
+    local mixed_lines = {
+      '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
+      '** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a',
+      '** (skg (vnid u) unknown (gnid u)) unknown',
+      '** (skg (vnid h) ghost (gnid h) (skgRepos (nodeRepo r))) ghost',
+      '** (skg (vnid r) restricted (gnid r)) restricted',
+      '** (skg (vnid a2) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a again',
+    }
+
+    before_each(function ()
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, mixed_lines)
+      vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    end)
+
+    it('ic se skips what se refuses by hand, and counts it', function ()
+      local others = { line_of('u'), line_of('h'), line_of('r') }
+      iterate.iterate_over_children('SetEditable')
+      assert.is_true(requests_editable('a'))
+      assert.is_false(requests_editable('a2'))
+      assert.are.same(others, { line_of('u'), line_of('h'), line_of('r') })
+      assert.are.equal('Ran SetEditable on 1 of 5 children; skipped 3 that'
+                       .. ' cannot be made editable, 1 whose node already'
+                       .. ' requests an editable view here',
+                       notified[#notified])
+    end)
+
+    it('by hand, a node request on a non-occurrence refuses and writes'
+       .. ' nothing', function ()
+      local views = require('skg.views')
+      local before = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+      for _, vnid in ipairs({ 'u', 'h', 'r' }) do
+        for _, fn in ipairs({ views.request_editable_view,
+                              views.request_write_protected,
+                              views.request_write_protected_recursive,
+                              views.show_folderOf_containers,
+                              metadata.delete,
+                              metadata.strip_attribution }) do
+          goto_vnid(vnid)
+          local ok, err = pcall(fn)
+          assert.is_false(ok)
+          assert.is_truthy(tostring(err):match("Only a node's occurrence can"))
+        end
+      end
+      assert.are.same(before, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+      goto_vnid('a')
+      views.request_editable_view()
+      goto_vnid('a2')
+      local ok, err = pcall(views.request_editable_view)
+      assert.is_false(ok)
+      assert.is_truthy(tostring(err):match('already requests an editable view'))
+    end)
+  end)
+
+  it('a refusal at one headline is a skip, and a message by hand',
+     function ()
+    local function run ()
+      if vnid_at_cursor() == 'b' then
+        metadata.refuse_at_this_headline('with nothing to do',
+                                         'Nothing to do here') end
+      table.insert(visits, vnid_at_cursor())
+    end
+    with_test_command('TestRefuse', 'n', 'edit', run)
+    iterate.iterate_over_children('TestRefuse')
+    assert.are.same({ 'a', 'c' }, visits)
+    assert.are.equal('Ran TestRefuse on 2 of 3 children; skipped 1 with'
+                     .. ' nothing to do', notified[#notified])
+    assert.is_false(metadata.headline_refusals_skip)
+    goto_vnid('b')
+    local ok, err = pcall(run)
+    assert.is_false(ok)
+    assert.are.equal('Nothing to do here', err)
+  end)
+
+  it('a processed mark with nothing to mark is a skip', function ()
+    goto_vnid('a')
+    local processed = require('skg.processed')
+    local ok, err = pcall(processed.mark_node_processed)
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):match('no change to mark here'))
+    metadata.headline_refusals_skip = true
+    ok, err = pcall(processed.mark_node_processed)
+    metadata.headline_refusals_skip = false
+    assert.is_false(ok)
+    assert.are.same({ skg_skip = 'with no change to mark' }, err)
+  end)
+
   it('refuses while a stream runs', function ()
     lock.stream_in_progress = 'save'
     assert.has_error(function ()
