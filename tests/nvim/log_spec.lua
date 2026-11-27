@@ -40,6 +40,17 @@ describe('skg.log', function ()
     assert.is_string(entry.fn)
   end)
 
+  it('names the nearest named caller, passing over anonymous functions',
+     function ()
+    -- As 'skg-log--caller' passes over lambdas.
+    local function named_caller ()
+      (function () log.log('info', 'tcp', 'from an anonymous function') end)()
+    end
+    named_caller()
+    assert.are.equal('named_caller',
+                     vim.json.decode(logged_lines()[1]).fn)
+  end)
+
   it('is disabled entirely when log_file is nil', function ()
     log.log_file = nil
     log.log('error', 'tcp', 'should not appear')

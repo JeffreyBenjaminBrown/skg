@@ -15,7 +15,7 @@
 -- USAGE:
 --   log.log('info', 'save', 'sending %d bytes', content_length)
 --   log.log('debug', 'tcp', 'received %s', payload)
---   log.log('warn', 'view_id', 'nil view ID in %s', buffer_name)
+--   log.log('warn', 'view-id', 'nil view ID in %s', buffer_name)
 --   log.log('error', 'parse', 'failed: %s', vim.inspect(err))
 
 local M = {}
@@ -36,7 +36,7 @@ local level_order = { debug = 0, info = 1, warn = 2, error = 3 }
 
 ---Log a structured JSON entry if LEVEL and CATEGORY pass the filters.
 ---@param level string 'debug'|'info'|'warn'|'error'
----@param category string e.g. 'save', 'tcp', 'search', 'view_id'
+---@param category string e.g. 'save', 'tcp', 'search', 'view-id'
 ---@param format_string string passed to string.format
 ---@param ... any format arguments
 function M.log (level, category, format_string, ...)
@@ -67,17 +67,18 @@ function M.timestamp_with_milliseconds ()
          .. string.format('.%03d', math.floor(microseconds / 1000))
 end
 
----The name of the function that called M.log.
----Walks the stack to find the first frame outside this module,
----the analog of the elisp backtrace walk in 'skg-log--caller'.
+---The name of the function that called M.log: the first named frame
+---outside this module, passing over anonymous functions, or '?' within
+---twenty frames. The analog of the elisp backtrace walk in
+---'skg-log--caller', which passes over lambdas.
 ---@return string
 function M.calling_function_name ()
+  local this_source = debug.getinfo(1, 'S').source
   for depth = 2, 20 do
     local frame = debug.getinfo(depth, 'nS')
     if not frame then break end
-    if frame.source ~= debug.getinfo(1, 'S').source then
-      return frame.name
-             or (frame.short_src .. ':' .. tostring(frame.currentline)) end
+    if frame.source ~= this_source and frame.name then
+      return frame.name end
   end
   return '?'
 end
