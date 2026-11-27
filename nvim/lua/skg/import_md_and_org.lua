@@ -7,8 +7,9 @@
 -- and on approval sends the preview's approval token, then shows the
 -- result in a report buffer and, when the result names an import
 -- record ('record-id'), rerenders the views without unsaved edits.
--- Declining sends a cancel ('cancel'). The Lua port of
--- elisp/skg-request-import-md-and-org.el.
+-- Declining, or Esc at the host-root or approval prompt, sends a
+-- cancel ('cancel'); Esc at the folder or skgrepo prompt sends
+-- nothing. The Lua port of elisp/skg-request-import-md-and-org.el.
 local client = require('skg.client')
 local messages = require('skg.messages')
 local payload = require('skg.payload')
@@ -37,9 +38,9 @@ local function send (fields, input_directory, destination_skgrepo)
       messages.big_nonfatal_message('skg://messages/import-host',
         'Import needs a host root', payload.field_text(response, 'content') or '')
       vim.schedule(function ()
-        local ok, host_root = pcall(vim.fn.input,
+        local host_root = picker.read_string(
           'Absolute host path corresponding to input directory (blank leaves links unresolved): ')
-        if not ok then
+        if host_root == nil then
           M.cancel(input_directory, destination_skgrepo)
           return end
         send({ action = 'preview', ['input-directory'] = input_directory,
@@ -55,9 +56,7 @@ local function send (fields, input_directory, destination_skgrepo)
       messages.big_nonfatal_message('skg://messages/import-preview',
         'Import preview', content)
       if token then vim.schedule(function ()
-        local ok, answer = pcall(vim.fn.confirm,
-          'Import exactly this preview?', '&Import\n&Decline', 2)
-        if ok and answer == 1 then
+        if picker.yes_or_no('Import exactly this preview? ') then
           send({ action = 'apply', ['approval-token'] = token },
             input_directory, destination_skgrepo)
         else M.cancel(input_directory, destination_skgrepo) end
@@ -91,10 +90,15 @@ function M.cancel (input_directory, destination_skgrepo)
   send({ action = 'cancel' }, input_directory, destination_skgrepo)
 end
 
+---Preview importing INPUT_DIRECTORY (asked for when absent; an empty
+---one is sent, and the server answers it) into DESTINATION_SKGREPO
+---(asked for when absent).
+---@param input_directory string|nil
+---@param destination_skgrepo string|nil
 function M.import_md_and_org (input_directory, destination_skgrepo)
-  if not input_directory then
-    input_directory = vim.fn.input('Input directory on server (absolute path): ') end
-  if input_directory == '' then return end
+  input_directory = input_directory or picker.read_string(
+    'Input directory on server (absolute path): ')
+  if input_directory == nil then return end
   if not destination_skgrepo then
     vim.notify('Choose an owned repo; it determines privacy for every imported node.')
   end

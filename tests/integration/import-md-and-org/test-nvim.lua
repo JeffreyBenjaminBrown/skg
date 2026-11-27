@@ -5,15 +5,16 @@ T.arm_timeout(30)
 local input_dir = assert(os.getenv('SKG_TEST_INPUT_DIR'))
 local repo_dir = assert(os.getenv('SKG_TEST_REPO_DIR'))
 local host_prompts, approvals = 0, 0
-local original_input, original_confirm = vim.fn.input, vim.fn.confirm
-vim.fn.input = function () host_prompts = host_prompts + 1 return '' end
-vim.fn.confirm = function () approvals = approvals + 1 return 1 end
+local picker = require('skg.picker')
+local original_read, original_yes_or_no = picker.read_string, picker.yes_or_no
+picker.read_string = function () host_prompts = host_prompts + 1 return '' end
+picker.yes_or_no = function () approvals = approvals + 1 return true end
 
 require('skg.import_md_and_org').import_md_and_org(input_dir, 'main')
 local result = T.wait_for_buffer('skg://messages/import-result', 15)
 T.check(result and T.buffer_text(result):find('Imported %d+ nodes'),
   'import result arrived')
-vim.fn.input, vim.fn.confirm = original_input, original_confirm
+picker.read_string, picker.yes_or_no = original_read, original_yes_or_no
 T.check(host_prompts == 1, 'absolute filesystem link prompted once')
 T.check(approvals == 1, 'valid preview required explicit approval')
 T.check(vim.fn.filereadable(repo_dir .. '/import-root.skg') == 1,
