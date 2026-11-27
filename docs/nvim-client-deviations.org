@@ -3,11 +3,10 @@
 # DON'T EDIT THIS FILE. Such edits would be clobbered by the next skg export.
 
 #+TITLE: The Neovim client's deviations from the Emacs client
-# Every place the Neovim client behaves differently from the Emacs
-# client because Neovim cannot do what Emacs does. Anything not
-# listed here is intended to behave
-# identically; if it doesn't, that's a bug worth reporting in
-# ../TODO/problems.org.
+# Every known place where the Neovim client behaves differently from
+# the Emacs client: mostly where Neovim cannot do what Emacs does, and
+# what it does instead; also what it lacks. Any other difference is a
+# fault, worth reporting in ../TODO/problems.org.
 #
 # Wire compatibility is total: same protocol, same requests, same
 # metadata grammar, zero server changes.
@@ -16,7 +15,7 @@ A Neovim module has its Emacs file's name, without 'skg-' or
 'skg-request-' and with '_' for '-': 'skg-metadata.el' is
 'metadata.lua', 'skg-request-text-search.el' is 'text_search.lua',
 'skg-sexpr-edit.el' and 'skg-sexpr-edit/skg-sexpr-cycling.el' are
-sexpr_edit.lua' and 'sexpr_edit/sexpr_cycling.lua'. A function has
+'sexpr_edit.lua' and 'sexpr_edit/sexpr_cycling.lua'. A function has
 its Emacs twin's name, without the 'skg-' or 'skg--' prefix and its
 module's own prefix, in the same module. Where an Emacs function acts
 at point, its twin takes a line number and says '_at_line' for
@@ -45,23 +44,27 @@ splits a concern over several files that each hold one command
 'sexpr/parse.lua' and 'payload.lua'.
 
 A message has the same words in both clients, and names Neovim's
-keys where Emacs's names a chord. Some of Neovim's begin 'skg: ', in
-lowercase where Emacs's begins with a capital.
+keys, its ':Skg*' commands and ':messages' where Emacs's names a
+chord, an 'M-x' command and '*Messages*' ("SkgSetRepo: ... See
+:messages" for "skg-set-repo: ... See *Messages*").
 
 A refusal shows as one line in both clients. Emacs signals it as a
 'user-error'; Neovim raises it as a Lua 'error ()', and every key and
 ':Skg*' command calls its function through one dispatcher
 ('call_showing_refusal' in nvim/lua/skg/keymaps.lua), which shows the
 refusal at error level without the Lua traceback and without the
-"FILE:LINE: " prefix that 'error ()' adds.
+"FILE:LINE: " prefix that 'error ()' adds. A refusal that follows the
+answer to a prompt shows the same way; Emacs's, raised from a timer,
+begins "Error running timer:" and quotes with curly apostrophes.
 * Input model (necessary: vim is modal, and C-c belongs to the terminal)
 - The Emacs 'C-c ...' chords become '<localleader>' plus the same
   mnemonic letters ('C-c s e' -> '<localleader>se'); where Emacs ended
   a chord with RET the family letter doubles ('C-c g RET' ->
   '<localleader>gg'); capitals stay capitals. 'C-x C-s' becomes ':w'
   (skg buffers are 'acwrite'; ':w' runs the save pipeline). In the
-  metadata editor, which is no file, ':w' refuses (E382) where Emacs's
-  C-x C-s offers to write a file; '<localleader>cc' applies. Every
+  metadata editor and the commit-message buffer, which are no files,
+  ':w' refuses (E382) where Emacs's C-x C-s offers to write a file;
+  '<localleader>cc' applies the edit, or commits. Every
   command is also an ':Skg*' Ex command. The full table lives in
   nvim/lua/skg/keymaps.lua and docs/COMMANDS-nvim.org.
 - Neovim has no prefix argument, so each recursive form that Emacs
@@ -86,9 +89,12 @@ refusal at error level without the Lua traceback and without the
   'ol', 'Oi' and 'Ol' in a terminal buffer's normal mode, which send
   the ID or link to the terminal's job, as if typed: the terminal's
   own insert mode passes keys to the job.
-- Neovim has no narrowing ('C-x n s'), so nothing hides part of the
-  linkstack buffer but a fold; its save reads the whole stack, as
-  Emacs reads a narrowed one whole. The linkstack's label prompt is a
+- Neovim has no narrowing ('C-x n s'). Emacs saves a narrowed view
+  whole and narrows it again after the save and after any redraw
+  (docs/COMMANDS.org, the narrowed save); in Neovim only folds hide
+  part of a view, and they survive a save. Nothing hides part of the
+  linkstack buffer but a fold either; its save reads the whole stack,
+  as Emacs reads a narrowed one whole. The linkstack's label prompt is a
   command-line prompt: S-Left/S-Right cycle the trees as in Emacs, and
   <Esc> cancels it where Emacs has C-g.
 - Emacs's global keys (search, define, go to a typed ID, the switch of
@@ -229,11 +235,11 @@ refusal at error level without the Lua traceback and without the
   folder: a view is 'skg://TITLE' (Emacs's '*TITLE*'), a search
   'skg://?TERMS', the ancestry 'skg://Ancestry: TITLE', the startup
   warnings 'skg://SKG Server Warnings', the commit message 'skg://skg
-  commit message', the diff view's problems 'skg://SKG Diff View
-  Messages'. A taken name gets '<2>', or the skgrepo, as in Emacs.
-  These buffers do not follow the rule yet: 'skg://messages/...',
-  'skg://unknown-node', 'skg://fork-confirmation', 'skg://linkstack',
-  'skg://repos', 'skg://git-diff/FILE' and 'skg://metadata-edit/...'.
+  commit message', the save's warnings 'skg://SKG Save Warnings'.
+  A taken name gets '<2>', or the skgrepo, as in Emacs. A diff-view
+  buffer, which Emacs names 'diff-view: NAME' without stars, is
+  'skg://diff-view: NAME'; the git-diff buffer, which Emacs lacks
+  (see "The git jumps"), 'skg://git-diff/FILE'.
 - Emacs's header line, a line atop a buffer's window, is the window's
   'winbar' in Neovim: the commit-message buffer's says what
   '<localleader>cc' commits and that '<localleader>ck' cancels.
@@ -253,6 +259,11 @@ refusal at error level without the Lua traceback and without the
   as Emacs's does.
 - 'view-without-metadata' takes the visual selection (or the last
   visual marks); Emacs took the active region.
+- A relative 'file:' link in a view, or in another buffer that
+  visits no file, is followed from Neovim's working folder; Emacs
+  follows it from the buffer's 'default-directory', which a view
+  takes from the buffer it was opened from. In a buffer that visits a
+  file, both follow it from that file's folder.
 - After <localleader>ic or is, the keys read are a view's
   '<localleader>' keys (every command the iteration runs has one), or
   ':' and a command's name, the twin of M-x; Emacs reads any key

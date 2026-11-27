@@ -28,6 +28,6 @@ body: |2-
   to a more private skgrepo) is raised to that home, and the save's
   warnings say so. If it would leave others at their old, more private
   skgrepos, it saves nothing yet: it lists them in
-  =skg://messages/stranded-relationships=, beside the view, and asks
+  =skg://SKG Stranded Relationships=, beside the view, and asks
   whether to reset all of them to their new defaults, none, or each in turn;
   then it saves with that answer, or not at all if you quit.

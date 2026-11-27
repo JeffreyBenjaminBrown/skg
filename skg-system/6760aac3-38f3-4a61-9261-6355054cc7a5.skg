@@ -5,7 +5,7 @@ body: |2-
   'skg-request-' and with '_' for '-': 'skg-metadata.el' is
   'metadata.lua', 'skg-request-text-search.el' is 'text_search.lua',
   'skg-sexpr-edit.el' and 'skg-sexpr-edit/skg-sexpr-cycling.el' are
-  sexpr_edit.lua' and 'sexpr_edit/sexpr_cycling.lua'. A function has
+  'sexpr_edit.lua' and 'sexpr_edit/sexpr_cycling.lua'. A function has
   its Emacs twin's name, without the 'skg-' or 'skg--' prefix and its
   module's own prefix, in the same module. Where an Emacs function acts
   at point, its twin takes a line number and says '_at_line' for
@@ -34,12 +34,15 @@ body: |2-
   'sexpr/parse.lua' and 'payload.lua'.
 
   A message has the same words in both clients, and names Neovim's
-  keys where Emacs's names a chord. Some of Neovim's begin 'skg: ', in
-  lowercase where Emacs's begins with a capital.
+  keys, its ':Skg*' commands and ':messages' where Emacs's names a
+  chord, an 'M-x' command and '*Messages*' ("SkgSetRepo: ... See
+  :messages" for "skg-set-repo: ... See *Messages*").
 
   A refusal shows as one line in both clients. Emacs signals it as a
   'user-error'; Neovim raises it as a Lua 'error ()', and every key and
   ':Skg*' command calls its function through one dispatcher
   ('call_showing_refusal' in nvim/lua/skg/keymaps.lua), which shows the
   refusal at error level without the Lua traceback and without the
-  "FILE:LINE: " prefix that 'error ()' adds.
+  "FILE:LINE: " prefix that 'error ()' adds. A refusal that follows the
+  answer to a prompt shows the same way; Emacs's, raised from a timer,
+  begins "Error running timer:" and quotes with curly apostrophes.

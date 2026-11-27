@@ -128,9 +128,9 @@ view, with whatever stood under it; in the diff view it becomes the
 node's ghost.
 *** where a save's warnings go
 A save's own warnings and errors go to a buffer of their own,
-replaced at each save that has any: =skg://messages/save-warnings=,
-=skg://messages/save-errors= when the save was refused, or
-=skg://messages/save-errors-and-warnings= when it has both. One such
+replaced at each save that has any: =skg://SKG Save Warnings=,
+=skg://SKG Save Errors - Inconsistencies Found= when the save was
+refused, or =skg://SKG Save Errors and Warnings= when it has both. One such
 warning names each orphan graphnode the save created: a node that no
 list contains, made from a headline typed under a parent that reads
 no claims ('docs/glossary.org', "claims membership", lists those
@@ -140,7 +140,7 @@ of.
 A rerender that follows a command (<localleader>vl, a commit, an
 import, the cleanup of references to an absent node, the extension of
 the diff view, or ':SkgRerenderAllViews') has errors and warnings of
-its own, which go to =skg://messages/rerender=.
+its own, which go to =skg://skg rerender messages=.
 ** :SkgRerenderAllViews : redraw every clean view
 Redraws every open view that has no unsaved edits from the graph as it
 now is, each with all of its roots; a buffer of the diff view is
@@ -618,7 +618,7 @@ history knows of an unknown graphnode: one that an ID in some list
 names and no graphnode answers to, which a view shows as an unknown
 viewnode, heralded "Reference to unknown node.". On an unknown
 viewnode it takes that ID; anywhere else it asks for one. The answer opens read-only in
-=skg://unknown-node=, as Org text. If the ID resolves to a node, it
+=skg://skg unknown node=, as Org text. If the ID resolves to a node, it
 names that node, its ID and its home skgrepo. Otherwise it searches
 the git history (first parents, from HEAD) of every skgrepo, and
 reports the most recent commit that held the ID's file, the commit it
@@ -929,7 +929,7 @@ more public than a node's new home (an inbound relationship of a move
 to a more private skgrepo) is raised to that home, and the save's
 warnings say so. If it would leave others at their old, more private
 skgrepos, it saves nothing yet: it lists them in
-=skg://messages/stranded-relationships=, beside the view, and asks
+=skg://SKG Stranded Relationships=, beside the view, and asks
 whether to reset all of them to their new defaults, none, or each in turn;
 then it saves with that answer, or not at all if you quit.
 *** <localleader>sS : :SkgSetRepoRecursive
@@ -1388,7 +1388,7 @@ over a public clone =C= that already forks a foreign =N=.
 Refuses if the buffer has unsaved changes ("Save the buffer
 before forking."), so the clone's saved state matches what you see.
 Otherwise it stamps the node and auto-saves; the server returns
-the usual fork-confirmation buffer (=skg://fork-confirmation=), shown
+the usual fork-confirmation buffer (=skg://SKG Fork Confirmation=), shown
 beside the view, and Neovim asks at once. For each clone still
 showing the placeholder PICK-A-REPO it prompts "Repo for the clone
 "TITLE" (default SKGREPO): ", over the skgrepos you own, the default
@@ -2199,6 +2199,13 @@ exported either, becomes its plain label.
 
 Existing files in the output dir are overwritten in place; other
 files there are left untouched.
+** commands of the skg binary, which no client runs
+Importing Org-roam notes ('import-org-roam') and exporting a skgrepo
+as an Obsidian vault ('export-obsidian') are subcommands of the skg
+binary: they need no client and no running server, so they are the
+same from Neovim as from Emacs. docs/COMMANDS.org gives their
+arguments, in [[./COMMANDS.org::#import-org-roam][importing from org-roam]]
+and [[./COMMANDS.org::#export-obsidian][exporting a skgrepo as an Obsidian vault]].
 ** connection, reload, rebuild session-lifetime stores
 Unless you're coding or troubleshooting,
 you probably won't need these.

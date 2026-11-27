@@ -16,6 +16,11 @@ body: |2-
     as Emacs's does.
   - 'view-without-metadata' takes the visual selection (or the last
     visual marks); Emacs took the active region.
+  - A relative 'file:' link in a view, or in another buffer that
+    visits no file, is followed from Neovim's working folder; Emacs
+    follows it from the buffer's 'default-directory', which a view
+    takes from the buffer it was opened from. In a buffer that visits a
+    file, both follow it from that file's folder.
   - After <localleader>ic or is, the keys read are a view's
     '<localleader>' keys (every command the iteration runs has one), or
     ':' and a command's name, the twin of M-x; Emacs reads any key

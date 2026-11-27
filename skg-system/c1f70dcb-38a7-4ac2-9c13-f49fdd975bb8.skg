@@ -2,11 +2,10 @@ title: The Neovim client's deviations from the Emacs client
 pid: c1f70dcb-38a7-4ac2-9c13-f49fdd975bb8
 body: |2-
   #+TITLE: The Neovim client's deviations from the Emacs client
-  # Every place the Neovim client behaves differently from the Emacs
-  # client because Neovim cannot do what Emacs does. Anything not
-  # listed here is intended to behave
-  # identically; if it doesn't, that's a bug worth reporting in
-  # ../TODO/problems.org.
+  # Every known place where the Neovim client behaves differently from
+  # the Emacs client: mostly where Neovim cannot do what Emacs does, and
+  # what it does instead; also what it lacks. Any other difference is a
+  # fault, worth reporting in ../TODO/problems.org.
   #
   # Wire compatibility is total: same protocol, same requests, same
   # metadata grammar, zero server changes.

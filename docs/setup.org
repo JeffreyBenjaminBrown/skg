@@ -71,7 +71,8 @@ supported input, and setup steps. Use a fresh staging directory:
 the command deletes existing '.skg' files in its destination.
 For an additive, previewed import of mixed Markdown and ordinary Org files
 into an existing owned skgrepo, use [[./COMMANDS.org::#import-md-and-org][=M-x skg-import-md-and-org=]]
-after starting the server and client instead. Keep the source documents as
+(':SkgImportMdAndOrg' in Neovim) after starting the server and client
+instead. Keep the source documents as
 a backup; Org export is readable but not a round trip.
 ** set up your data folder
 You can make your thoughts entirely private, entirely public,
@@ -101,14 +102,26 @@ change on disk, so it shows another server's saves, or a 'git pull',
 within about a second ('repo_watch_quiet_ms'), and rerenders the open
 views that show them. A changed config is the one thing that needs a
 rebuild of the stores ('skg-rebuild-session-lifetime-stores' in
-Emacs), which re-reads it, so a skgrepo added to it needs no restart.
+Emacs, ':SkgRebuildSessionLifetimeStores' in Neovim), which re-reads
+it, so a skgrepo added to it needs no restart.
 ** start the client
+There are two clients, which behave the same (the Neovim one's
+differences are listed in [[./nvim-client-deviations.org][the Neovim client's deviations]]).
+In Emacs:
 #+begin_src elisp
   (progn (load-file "../elisp/skg-reload.el")
          (skg-reload)
          (skg-client-init "../data/jeff/skgconfig.toml"))
 #+end_src
+In Neovim, with 'nvim/' of this repository on the runtimepath
+('../nvim/README.org' says more):
+#+begin_src lua
+  vim.opt.runtimepath:append('/path/to/skg/nvim')
+  require('skg').init('/path/to/skg/data/jeff/skgconfig.toml')
+#+end_src
+or ':SkgInit /path/to/skg/data/jeff/skgconfig.toml'.
 ** Now you can use it. See [[./COMMANDS.org][commands]].
+In Neovim, see [[./COMMANDS-nvim.org][the Neovim commands]].
 ** stop the server later if you want
 Run the stop script, giving it the config you gave the start script
 (by default, as for the start script, data/jeff/skgconfig.toml):

@@ -1,8 +1,18 @@
 title: start the client
 pid: 6021e6d1-5c3c-42b1-a6a2-51b5e26e4313
 body: |2-
+  There are two clients, which behave the same (the Neovim one's
+  differences are listed in [[id:c1f70dcb-38a7-4ac2-9c13-f49fdd975bb8][the Neovim client's deviations]]).
+  In Emacs:
   #+begin_src elisp
     (progn (load-file "../elisp/skg-reload.el")
            (skg-reload)
            (skg-client-init "../data/jeff/skgconfig.toml"))
   #+end_src
+  In Neovim, with 'nvim/' of this repository on the runtimepath
+  ('../nvim/README.org' says more):
+  #+begin_src lua
+    vim.opt.runtimepath:append('/path/to/skg/nvim')
+    require('skg').init('/path/to/skg/data/jeff/skgconfig.toml')
+  #+end_src
+  or ':SkgInit /path/to/skg/data/jeff/skgconfig.toml'.

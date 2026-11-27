@@ -1,8 +1,9 @@
 * The skg Neovim client
 This directory is a standard Neovim plugin implementing a full skg
 client -- the Neovim counterpart of ../elisp/. It speaks the same TCP
-protocol to the same Rust server (see ../docs/api-and-formats.org); the two
-clients are interchangeable.
+protocol to the same Rust server (see ../docs/api-and-formats.org), and
+behaves as the Emacs client does, except where
+../docs/nvim-client-deviations.org says otherwise.
 
 Requires Neovim 0.11+ (developed against 0.12). The docker image
 described in ../coding-advice/docker.org bakes in everything it uses:
@@ -88,7 +89,7 @@ names the module and function).
 - folds.lua -- view folds, '<localleader>vb', folds kept across saves
 - focus.lua -- keep the cursor's headline across a save
 - perspective.lua -- '<localleader>vp': redraw the view from the next perspective
-- messages.lua -- 'skg://messages/' buffers of server errors and warnings
+- messages.lua -- the buffers of server errors and warnings, and where they show
 - mode_line.lua -- the marks Emacs's mode line shows, for a statusline
 *** Editing a view's metadata and structure
 - metadata.lua -- read and edit a headline's metadata; delete, merge
@@ -136,5 +137,6 @@ names the module and function).
 - sexpr/org_bijection.lua -- sexp to org tree and back, for the metadata editor
 
 * Deviations from the Emacs client
-Every intentional behavioral difference is cataloged in
-[[../docs/nvim-client-deviations.org][docs/nvim-client-deviations.org]].
+Every known difference from the Emacs client is listed in
+[[../docs/nvim-client-deviations.org][docs/nvim-client-deviations.org]];
+any other is a fault.

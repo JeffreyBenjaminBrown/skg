@@ -1,0 +1,9 @@
+title: commands of the skg binary, which no client runs
+pid: f8f0e497-c171-44bf-9830-1f51c36225d7
+body: |2-
+  Importing Org-roam notes ('import-org-roam') and exporting a skgrepo
+  as an Obsidian vault ('export-obsidian') are subcommands of the skg
+  binary: they need no client and no running server, so they are the
+  same from Neovim as from Emacs. docs/COMMANDS.org gives their
+  arguments, in [[./COMMANDS.org::#import-org-roam][importing from org-roam]]
+  and [[./COMMANDS.org::#export-obsidian][exporting a skgrepo as an Obsidian vault]].

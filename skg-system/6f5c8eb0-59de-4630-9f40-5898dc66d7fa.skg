@@ -10,7 +10,7 @@ body: |2-
   Refuses if the buffer has unsaved changes ("Save the buffer
   before forking."), so the clone's saved state matches what you see.
   Otherwise it stamps the node and auto-saves; the server returns
-  the usual fork-confirmation buffer (=skg://fork-confirmation=), shown
+  the usual fork-confirmation buffer (=skg://SKG Fork Confirmation=), shown
   beside the view, and Neovim asks at once. For each clone still
   showing the placeholder PICK-A-REPO it prompts "Repo for the clone
   "TITLE" (default SKGREPO): ", over the skgrepos you own, the default
