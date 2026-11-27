@@ -1,10 +1,10 @@
 -- PURPOSE: Keep the cursor's headline across a save: the 'focused'
 -- atom marks it in the text sent, and the cursor goes back to it in
--- the text that comes back. skg.save adds the atom
--- ('add_focused_metadata') and strips it again
--- ('remove_focused_metadata'); skg.buffer's
--- 'act_on_fold_and_focus_atoms' moves the cursor to the focused
--- headline ('goto_focused_headline') and strips the atom. Many
+-- the text that comes back. skg.save writes the atom into a copy of
+-- the text it sends, on the headline 'owning_headline_line' finds;
+-- skg.buffer's 'act_on_fold_and_focus_atoms' moves the cursor to the
+-- focused headline ('goto_focused_headline') and strips the atom
+-- ('remove_focused_metadata'). Many
 -- commands that act on the headline at point (skg.views,
 -- skg.modify_graph, ...) find it with 'owning_headline_line'.
 -- Restoring the cursor's line and column below that headline is
@@ -16,16 +16,6 @@ local metadata = require('skg.metadata')
 local sexpr = require('skg.sexpr.parse')
 
 local M = {}
-
----Add 'focused' to the metadata of the current headline (finding the
----owning headline when the cursor is in a body). No change if already
----focused.
-function M.add_focused_metadata ()
-  local line_number = M.owning_headline_line()
-  if not line_number then return end
-  metadata.edit_metadata_at_line(line_number,
-                                 sexpr.read('(skg focused)'))
-end
 
 ---The headline owning the cursor position: the cursor line if it is a
 ---headline, else the nearest headline above. The stand-in for

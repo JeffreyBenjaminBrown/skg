@@ -406,11 +406,37 @@ describe('skg.save pipeline', function ()
       '* (skg node (gnid b)) b\n** (skg node (gnid c)) c',
       'skg://b', 'view_id-b')
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
-    save.buffer_snapshot_with_save_metadata(clean, true)
+    save.buffer_snapshot_with_save_metadata(clean)
     vim.wait(100, function () return false end)
     vim.fn.confirm = real_confirm
     assert.are.equal(0, asked)
     assert.is_false(vim.bo[clean].modified)
+  end)
+
+  -- Mirrors test-save-snapshot-leaves-the-buffer-untouched
+  -- (tests/elisp/test-skg-org-fold.el). The body of 12 has two lines,
+  -- since vim cannot close a one-line fold.
+  it('writes the save atoms into a copy, leaving the buffer, its undo'
+     .. ' history, its folds and the cursor untouched', function ()
+    local text = '* (skg node (gnid 1)) 1\n1 body\n** 11\n*** 111\n'
+                 .. '** 12\n12 body\n12 more\n*** 121\n'
+    local buf = open_view(text, 'skg://snapshot', 'view_id-snapshot')
+    folds.close_fold_at(3)
+    folds.hide_entry(5)
+    vim.api.nvim_win_set_cursor(0, { 5, 2 })
+    local changedtick = vim.b[buf].changedtick
+    local undo_seq = vim.fn.undotree(buf).seq_last
+    assert.are.equal(
+      '* (skg node (gnid 1)) 1\n1 body\n** 11\n*** (skg folded) 111\n'
+      .. '** (skg focused bodyFolded) 12\n12 body\n12 more\n*** 121\n',
+      save.buffer_snapshot_with_save_metadata(buf))
+    assert.are.equal(changedtick, vim.b[buf].changedtick)
+    assert.are.equal(undo_seq, vim.fn.undotree(buf).seq_last)
+    assert.are.equal(text, buffer.text(buf))
+    assert.is_false(vim.bo[buf].modified)
+    assert.are.same({ 5, 2 }, vim.api.nvim_win_get_cursor(0))
+    assert.is_true(folds.line_invisible_p(4))
+    assert.is_true(folds.headline_body_hidden_p(5))
   end)
 
   it('retains broad locks until save-relax-lock narrows them',

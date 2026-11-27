@@ -33,9 +33,10 @@ local state = require('skg.state')
 
 local M = {}
 
----Send the current buffer to the server. Before sending, 'folded'
----and 'focused' atoms are added (for the wire) and then removed
----from what the user sees. If the save edited any foreign node the
+---Send the current buffer to the server. What is sent carries the
+---'folded', 'bodyFolded' and 'focused' atoms, written into a copy of
+---its text ('buffer_snapshot_with_save_metadata'), never into the
+---buffer. If the save edited any foreign node the
 ---server replies fork-confirmation instead of save-result, skgsave-committing
 ---nothing, unless APPROVED_FORKS rides along; FORK_SKGREPOS then pairs
 ---each forked node's id with the owned skgrepo chosen for its clone.
@@ -76,12 +77,8 @@ end
 function M.send_save_buffer (save_buf, saved_view_id, approved_forks, fork_skgrepos,
                              approved_hoist_pids,
                              strandeds_review, delete_from)
-  local focused_line = focus.owning_headline_line()
-  local focused_had_metadata = focused_line ~= nil
-    and metadata.line_text(focused_line):match('^%*+ %(skg') ~= nil
   local save_point_position = redraw_whole_view.current_save_point_position()
-  local buffer_contents = M.buffer_snapshot_with_save_metadata(
-    save_buf, focused_had_metadata)
+  local buffer_contents = M.buffer_snapshot_with_save_metadata(save_buf)
   local wire_content = M.serialize_save_envelope(
     buffer_contents, M.saved_buffer_baseline(save_buf),
     M.other_view_buffer_snapshots(save_buf))
@@ -172,31 +169,55 @@ function M.register_save_response_handlers (save_buf, saved_view_id,
     end, false)
 end
 
----Return the current text with transient save atoms, restoring the buffer.
----The save lock is synchronously suspended only for the client's internal
----atom edits and restored before any request is sent. A clean buffer
----stays clean, so the atom edits never look like a user's first edit.
+---The atoms a save writes into the headline metadata of the current
+---buffer, read in the current window, as a list of { line, atoms },
+---one per headline that gets any, in buffer order: 'folded' on a
+---headline hidden inside a closed fold, else 'bodyFolded' on one whose
+---body alone is hidden ('folds.headline_body_hidden_p'), and then
+---'focused' on the headline owning the cursor.
+---@return table[]
+function M.transient_save_atoms ()
+  local focused = focus.owning_headline_line()
+  local headline_atoms = {}
+  for line = 1, vim.api.nvim_buf_line_count(0) do
+    if metadata.at_headline_p(line) then
+      local atoms = {}
+      if folds.line_invisible_p(line) then
+        table.insert(atoms, 'folded')
+      elseif folds.headline_body_hidden_p(line) then
+        table.insert(atoms, 'bodyFolded') end
+      if line == focused then table.insert(atoms, 'focused') end
+      if #atoms > 0 then
+        table.insert(headline_atoms, { line = line, atoms = atoms }) end
+    end
+  end
+  return headline_atoms
+end
+
+---SAVE_BUF's whole text with the transient save atoms
+---('transient_save_atoms', read in the window showing it) merged into
+---its headlines' metadata. The atoms are written into a copy, a scratch
+---buffer, so SAVE_BUF itself, its folds, its undo history and its
+---modified flag are untouched.
 ---@param save_buf integer
----@param focused_had_metadata boolean
 ---@return string
-function M.buffer_snapshot_with_save_metadata (save_buf, focused_had_metadata)
-  local was_save_locked = vim.b[save_buf].skg_save_locked == true
-  local was_modified = vim.bo[save_buf].modified
-  if was_save_locked then vim.bo[save_buf].modifiable = true end
+function M.buffer_snapshot_with_save_metadata (save_buf)
+  local headline_atoms =
+    vim.api.nvim_buf_call(save_buf, M.transient_save_atoms)
+  local copy = vim.api.nvim_create_buf(false, true)
   local ok, result = pcall(function ()
-    folds.add_folded_metadata()
-    focus.add_focused_metadata()
-    return buffer.text(save_buf)
+    vim.api.nvim_buf_set_lines(copy, 0, -1, false,
+      vim.api.nvim_buf_get_lines(save_buf, 0, -1, false))
+    vim.api.nvim_buf_call(copy, function ()
+      for _, headline in ipairs(headline_atoms) do
+        for _, atom in ipairs(headline.atoms) do
+          metadata.edit_metadata_at_line(
+            headline.line, sexpr.read('(skg ' .. atom .. ')')) end end
+    end)
+    return buffer.text(copy)
   end)
-  -- Cleanup is best-effort even when atom insertion or capture failed.
-  pcall(focus.remove_focused_metadata)
-  pcall(folds.remove_folded_metadata)
-  if not focused_had_metadata then
-    pcall(M.strip_bare_skg_at_focused_headline,
-          focus.owning_headline_line()) end
-  if was_save_locked then vim.bo[save_buf].modifiable = false end
-  if not was_modified then vim.bo[save_buf].modified = false end
-  if not ok then error(result) end
+  vim.api.nvim_buf_delete(copy, { force = true })
+  if not ok then error(result, 0) end
   return result
 end
 
@@ -354,18 +375,6 @@ function M.save_request_sexp (view_id, position, approved_forks,
     table.insert(request,
       sexpr.pair(sexpr.symbol('delete-from'), delete_from)) end
   return sexpr.to_string(request) .. '\n'
-end
-
----Remove a bare '(skg)' left on LINE_NUMBER by the atom add/remove
----cycle, when the headline had no metadata to begin with.
----@param line_number integer|nil
-function M.strip_bare_skg_at_focused_headline (line_number)
-  if not line_number then return end
-  local line = metadata.line_text(line_number)
-  local stars, rest = line:match('^(%*+ )%(skg%) (.*)$')
-  if stars then
-    metadata.replace_line(line_number, stars .. rest)
-  end
 end
 
 ---Validate the broad save-lock acknowledgement without narrowing locks.
