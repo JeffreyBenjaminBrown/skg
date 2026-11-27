@@ -613,6 +613,7 @@ end
 ---Attach the .skg-file subset to BUF.
 ---@param buf integer
 function M.attach_file_buffer (buf)
+  vim.b[buf].skg_file_buffer = true -- for skg.mode_line
   M.apply_bindings(buf, M.file_bindings)
   vim.keymap.set('n', ']i', function () M.invoke('IdNext') end,
                  { buffer = buf, desc = M.commands.IdNext.desc })
@@ -623,6 +624,7 @@ end
 ---Attach the report subset to BUF.
 ---@param buf integer
 function M.attach_report (buf)
+  vim.b[buf].skg_report_buffer = true -- for skg.mode_line
   M.apply_bindings(buf, M.report_bindings)
 end
 
