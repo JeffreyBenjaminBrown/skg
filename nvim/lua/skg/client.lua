@@ -20,7 +20,6 @@
 
 local config = require('skg.config')
 local length_prefix = require('skg.length_prefix')
-local log = require('skg.log')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
 
@@ -29,10 +28,6 @@ local M = {}
 ---The server port, read from skgconfig.toml at init.
 ---@type integer|nil
 M.port = nil
-
----Seconds to wait for the TCP connect to complete. (Emacs's
----make-network-process with :nowait nil blocks the same way.)
-M.connect_timeout_ms = 3000
 
 ---Connect, persistently, to the Rust TCP server. Idempotent: creates
 ---a new connection only if none exists or the existing one is dead.
@@ -49,24 +44,26 @@ function M.connect ()
   tcp:connect('127.0.0.1', M.port, function (err)
     connect_result = err or 'ok'
   end)
-  vim.wait(M.connect_timeout_ms,
-           function () return connect_result ~= nil end, 10)
-  if connect_result ~= 'ok' then
-    pcall(function () tcp:close() end)
-    state.tcp = nil
-    error(M.server_unavailable_message(
-      connect_result or 'connection timed out')) end
+  do -- Wait as long as the system's connect takes, as Emacs's
+     -- make-network-process with :nowait nil blocks; Ctrl-C quits.
+    local waited = vim.wait(math.huge,
+                            function () return connect_result ~= nil end,
+                            10)
+    if connect_result ~= 'ok' then
+      pcall(function () tcp:close() end)
+      state.tcp = nil
+      if waited ~= true then error('Quit', 0) end
+      error(M.server_unavailable_message(connect_result), 0) end
+  end
   state.tcp = tcp
   tcp:read_start(function (err, chunk)
     -- The uv read callback: forward data (or closure) to the main
     -- loop. A nil chunk without error means EOF; both tear down like
     -- the elisp sentinel.
     if err or chunk == nil then
-      vim.schedule(function ()
-        M.sentinel(err and ('connection error: ' .. err)
-                   or 'connection closed') end)
+      vim.schedule(M.sentinel)
     else
-      vim.schedule(function () M.handle_rust_response(chunk) end) end
+      vim.schedule(function () M.handle_rust_response_telling_errors(chunk) end) end
   end)
   -- Once per connection, before any view is requested.
   require('skg.server_warnings').request_server_warnings(tcp)
@@ -108,6 +105,16 @@ function M.run_folder_for_messages ()
     .. ' was started with (its path is unknown here)'
 end
 
+---'handle_rust_response', saying an error it raises (a malformed
+---message header) as one line, as Emacs says an error in a process
+---filter, not as a Lua error with its traceback.
+---@param chunk string
+function M.handle_rust_response_telling_errors (chunk)
+  local ok, err = pcall(M.handle_rust_response, chunk)
+  if not ok then
+    vim.notify(length_prefix.error_text(err), vim.log.levels.ERROR) end
+end
+
 ---Route a chunk from the server to the LP machine -- unless it is the
 ---plain-text (un-prefixed) busy-initializing signal, which tears down
 ---any in-flight streams and tells the user the server is still
@@ -129,13 +136,13 @@ function M.handle_rust_response (chunk)
     length_prefix.handle_generic_chunk(chunk) end
 end
 
----Clean up when the TCP connection closes: run the reset hooks (which
----unlock all save-locked buffers and end any stream) and clear the
----handler map, so stale non-one-shot handlers (like collateral-view
----or rerender-view) cannot linger after a server crash.
----@param event string
-function M.sentinel (event)
-  log.log('info', 'tcp', 'connection closed: %s', event)
+---Clean up when the TCP connection closes, whether the server closed
+---it or the client ended it ('connection_end'): run the reset hooks
+---(which unlock all save-locked buffers and end any stream) and clear
+---the handler map, so stale non-one-shot handlers (like
+---collateral-view or rerender-view) cannot linger after a server
+---crash.
+function M.sentinel ()
   state.close_connection()
   state.run_connection_reset_hooks()
   state.response_handler_map = {}
@@ -163,12 +170,14 @@ function M.end_connection_to_another_port (port)
       .. ' it are open. Close them all (:SkgCloseAllSkgBuffers) before'
       .. ' connecting to the server on port %s.',
       tostring(M.port), tostring(port)), 0) end
-  M.sentinel('ended to connect to port ' .. tostring(port))
+  M.connection_end()
 end
 
----Manually close the connection to the Rust server.
+---Manually close the connection to the Rust server, cleaning up as a
+---lost connection does ('sentinel'), as Emacs's 'delete-process' runs
+---its sentinel.
 function M.connection_end ()
-  state.close_connection()
+  if state.tcp and not state.tcp:is_closing() then M.sentinel() end
 end
 
 return M

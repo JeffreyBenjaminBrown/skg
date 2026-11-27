@@ -133,6 +133,58 @@ describe('skg.client', function ()
     assert.is_nil(state.tcp)
   end)
 
+  it('ends the connection on request as a lost one ends', function ()
+    -- Emacs's skg-connection-end deletes the process, which runs the
+    -- sentinel: buffers unlock, the stream ends, the handlers go.
+    server = fake_server(function () end)
+    client.port = server.port
+    client.connect()
+    state.register_response_handler('content-view', function () end, true)
+    local reset_ran = false
+    table.insert(state.connection_reset_hooks,
+                 function () reset_ran = true end)
+    client.connection_end()
+    assert.is_true(reset_ran)
+    assert.are.same({}, state.response_handler_map)
+    assert.are.equal(0, state.lp_pending_count)
+    assert.is_nil(state.tcp)
+  end)
+
+  it('waits as long as the connect takes, past three seconds', function ()
+    -- Emacs's make-network-process with :nowait nil blocks until the
+    -- system's connect ends.
+    local real_new_tcp = vim.uv.new_tcp
+    vim.uv.new_tcp = function ()
+      local tcp = real_new_tcp()
+      return setmetatable({
+        connect = function (_self, _host, _port, callback)
+          vim.defer_fn(function () callback(nil) end, 3200) end,
+        read_start = function () end,
+        write = function () end,
+      }, { __index = function (_table, key)
+             return function (_self, ...) return tcp[key](tcp, ...) end
+           end })
+    end
+    client.port = 1
+    local ok, err = pcall(client.connect)
+    vim.uv.new_tcp = real_new_tcp
+    assert.is_true(ok, tostring(err))
+    state.tcp = nil
+  end)
+
+  it('says a malformed answer as one line, without a Lua path',
+     function ()
+    local shown = nil
+    local real_notify = vim.notify
+    vim.notify = function (message, level)
+      shown = { message = message, level = level } end
+    client.handle_rust_response_telling_errors(
+      'Content-Type: nonsense\r\n\r\n')
+    vim.notify = real_notify
+    assert.are.same({ message = 'Malformed header in length-prefixed response',
+                      level = vim.log.levels.ERROR }, shown)
+  end)
+
   it('is idempotent while a live connection exists', function ()
     server = fake_server(function () end)
     client.port = server.port
