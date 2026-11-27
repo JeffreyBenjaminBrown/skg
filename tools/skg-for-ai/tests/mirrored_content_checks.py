@@ -58,6 +58,7 @@ def failures_of_mirrored_content (scratch, data_root):
                 check_editable_on_the_folder_refused,
                 check_relRepo_on_a_member_refused,
                 check_a_removed_member_refused,
+                check_a_removed_member_refused_in_the_preview,
                 check_a_member_moved_under_x_integrated ]:
     try:
       case (context)
@@ -172,3 +173,21 @@ def check_a_member_moved_under_x_integrated (context):
   if "*** y ⟨" in read_compact (folder, BASE_NAME):
     raise CaseFailure ( "the redrawn folder still lists y:\n"
                         + read_compact (folder, BASE_NAME) )
+
+def check_a_removed_member_refused_in_the_preview (context):
+  """The same, previewed (no '--yes'): the preview prints the server's
+  refusal and ends saying nothing was saved, inviting no '--yes', which
+  the server would refuse the same."""
+  folder = fresh_forest (context, "removed-preview")
+  line = compact_line_starting (folder, "*** z ⟨0s ", BASE_NAME)
+  edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
+  completed = run_save (folder)
+  require_refused (
+    completed,
+    "The server would refuse this save:\nServer error: NOTHING WAS SAVED",
+    context, every_skg_file (context) )
+  if "'z' left the mirrored-content folder of 'x'." not in completed . stdout:
+    raise CaseFailure ( "the preview does not name z:\n" + completed . stdout )
+  if "--yes" in completed . stdout + completed . stderr:
+    raise CaseFailure ( "the refused preview invites '--yes':\n"
+                        + completed . stdout + completed . stderr )

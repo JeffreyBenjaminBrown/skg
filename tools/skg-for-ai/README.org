@@ -1528,8 +1528,10 @@ keeps it ("but 'Y' keeps it"), so that no member of the forks folder shows it. A
 that forks nothing prints no line. Every word is the
 server's ('docs/api-and-formats.org', "Save buffer"). When the server
 would refuse the save, the report says so, with its errors, and the
-hides are not printed; a question the save would ask (a fork, Hoist)
-is not asked by the preview. A server too old to preview (its answer
+hides are not printed; the tool then exits as a refused save does,
+"Nothing was saved: the server would refuse this save", since '--yes'
+would be refused the same. A question the save would ask (a fork,
+Hoist) is not asked by the preview. A server too old to preview (its answer
 to "verify connection" does not name it) is not asked, and the report
 says so in their place. The report printed with '--yes' has no such
 lines; the save's answer has them instead (see "The server's
@@ -1643,7 +1645,10 @@ contains. Every other change in the two folders (a member removed,
 edited, moved anywhere else, a headline typed there) is refused by
 the server, and nothing is written; 'relRepo:NAME' on a member is
 refused before the save, since the folders' membership is derived
-and no record of it exists to move.
+and no record of it exists to move. Removing the folder's line with
+every line under it dismisses the folder, writing nothing, and the
+redraw shows the forks folder afresh, each mirror with its content
+under it again.
 
 Placed in an editable folder of a 'forest' view, a node joins that
 folder's relation instead: in the forks folder ('forest forks ID')

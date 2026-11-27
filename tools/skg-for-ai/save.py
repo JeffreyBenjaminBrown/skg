@@ -126,12 +126,15 @@ def command_save (arguments):
       edited, saved_view . headline_of_handle, saved_view . full_text )
     if not arguments . yes:
       if server_supports (connection, "save preview"):
-        print_save_preview ( connection . save_buffer (
-          saved_view . sidecar [ "view_id" ], buffer_text,
-          saved_view . full_text,
-          saved_view . sidecar [ "request" ] . get ("buffer"), None,
-          perspective_of_sidecar (saved_view . sidecar),
-          preview = True ) [-1] )
+        if print_save_preview ( connection . save_buffer (
+            saved_view . sidecar [ "view_id" ], buffer_text,
+            saved_view . full_text,
+            saved_view . sidecar [ "request" ] . get ("buffer"), None,
+            perspective_of_sidecar (saved_view . sidecar),
+            preview = True ) [-1] ):
+          raise SkgToolError (
+            "Nothing was saved: the server would refuse this save; "
+            "see above." )
       else:
         print ( "The server is too old to say what the save would hide; "
                 "the save's answer will say what it hid." )

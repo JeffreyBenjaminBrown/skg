@@ -295,7 +295,8 @@ def print_save_preview (terminal):
   """Print what the server's answer to a preview of the save, TERMINAL,
   says the save would hide and stop hiding, one line each, as the
   server words them ('docs/api-and-formats.org', "Save buffer"); and,
-  when the server would refuse the save, its errors."""
+  when the server would refuse the save, its errors. Return whether it
+  would."""
   if response_type (terminal) != "save-preview":
     raise SkgToolError (
       "The server answered the preview of the save with "
@@ -308,6 +309,7 @@ def print_save_preview (terminal):
     print ( "The server would refuse this save:" )
     for error in errors:
       print ( "Server error: " + error )
+  return bool (errors)
 
 def rerendered_view_of_save (terminal, sidecar):
   """Print the server's answer to the save. Return its re-rendered

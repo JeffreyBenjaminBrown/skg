@@ -793,3 +793,97 @@ editable-view request); that leaves only a mark deleted by typing.
   among them).
 - Failures: one expected adaptation, 'typing_and_editing_in_the_folder_are_refused',
   whose mark-removed case now expects R1's message.
+** Repairs after the final review
+Built on main at 83dccafa6. Mends the findings of '6_final_review.org'
+given to this fixer (F2, F3, F5, F6, F9, F11); F1, F4 and F7 were
+another builder's (2e7b7033c, 3118dde94, 83dccafa6). Each finding was
+reproduced on 83dccafa6 first; each new test fails on its server (run
+alone, the server's changes stashed) and passes after.
+*** Commits
+- "flat-fork-view plan 1: the final review's F2, F3, F5, F6 and F9
+  mended: the folders' refusals say what works in the view, and a
+  dismissal draws the forks folder afresh": the server, its tests, the
+  integration test of both clients, the docs (notes and exports).
+- "flat-fork-view plan 1: the final review's F11 mended: skg-for-ai's
+  refused preview invites no '--yes'": the tool, its test, its README,
+  and this record.
+The hashes are in the fixer's report (a rebase at landing changes
+them).
+*** The findings
+- F2, MEDIUM, mended. 'MirroredContentFolderName' carries two facts,
+  'NoteOwner' (the user's; not, but forked by a note of his, which the
+  fork guard would refuse to fork again; not, and unforked) and
+  'NoteOccurrence' (editable; write-protected, with or without an
+  editable occurrence of the note elsewhere in the buffer); every
+  text that advises a move builds it from them
+  ('how_to_integrate', 'where_a_member_may_move',
+  'integrate_first_then_edit', 'how_to_hide'). The hide advice names a
+  mirror holding the member ('MemberLeft::held_by', a forkee of x
+  first) and says when that cut also makes x fork the mirror. Under a
+  foreign x nothing hides; under one the user forks, nothing here
+  integrates either, and the fork is named.
+- F3, LOW, mended in the save's redraw (the first way the assignment
+  gave). 'draw_afresh_the_forks_folders_beside_dismissed_folders'
+  ('server/from_text/mirrored_content_edits.rs'), run by the save
+  handler just before 'update_views_after_save', pairs the baseline's
+  folders with the buffer's as the check pairs them (note and
+  editability, a multiset); for each the buffer dismissed, it takes the
+  members out of the forks folder of each occurrence of that note so
+  drawn that holds no mirrored-content folder, and the refresh draws
+  them as in a view that never held the folder. It reads nothing from
+  the buffer but which folders stand (the same fact the check reads to
+  allow the dismissal), and runs after the plan is built, so the
+  members' absence is never read as a cut. Where one note stands twice
+  so, both forks folders are redrawn, which writes nothing.
+- F5, LOW, mended by the plan's hint (D27 keeps the one gesture; the
+  plan accepts this false refusal with the hint): 'NotIntegrated' and
+  'MovedOut' no longer say the node "came from" the folder where the
+  view draws it outside the folders too, and both give "dismiss the
+  folder and save first".
+- F6, LOW, mended. A hidden subfolder outside any mirrored-content
+  folder is refused by the structural check with one error of its own
+  ('MirroredContentEdit::HiddenSubfolderOutsideItsFolder',
+  'hidden_subfolder_outside_its_folder_error' in 'validate_tree.rs'),
+  naming both folders by the clients' labels (read from the herald
+  rule table, 'folder_label') and saying how to undo; the forks folder
+  it falls into no longer names it again ('validate_forks_folder'). A
+  member detached (C-c s t) is told that nothing there can be
+  detached ('Changed::detached'). 'docs/forks.org' now says the
+  outdent integrates only when not even the hidden subfolder follows.
+- F7: gone. The refusal text is 3118dde94's
+  'made_editable_by_their_lines_text', naming "C-c s e" once, which
+  'with_neovim_bindings' turns into "<localleader>se" (seen in the
+  Neovim integration run).
+- F8, F10: left, older than the feature. F10's fix is not one line:
+  'format_headline' with an empty title leaves the space a new
+  headline's title is typed after. The Neovim integration test's
+  folder pattern allows that space.
+- F9, LOW, mended. The stale report's hides are compared less what
+  the graph's note now contains and the baseline's did not
+  ('hides_less_the_gained_content', 'save_staleness.rs'): the
+  baseline, read against the changed graph, reads that gain as a cut.
+- F11, LOW, mended. A refused preview ends "Nothing was saved: the
+  server would refuse this save; see above." and exits 1, as the save
+  with '--yes' does.
+*** What a user sees differently
+- Refusals in the folders name the place where the advised move works,
+  and the mirror to hide from; under a note not his, no hide advice.
+- Deleting the folder whole shows the mirrors' content under them
+  again at once; C-c l u draws the folder again.
+- An outline slip near the folder gets one error saying what happened.
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E
+  "test(mirrored_content)"' (2 of 2); the mirrored-content integration
+  test in each client; 'tools/skg-for-ai/test_skg_for_ai.py' (port
+  2200): PASS.
+- 'bash/all-tests.sh' (port 2200) on 83dccafa6: all passed (nextest
+  1471 of 1471; Emacs unit 662 of 662; Neovim unit 0 failed or
+  errored; doctests, team tools, AI reader, generated docs: pass;
+  integration 91 of 91). After the rebase onto f73fcb9db (heralds,
+  text search): all passed (nextest 1476 of 1476; Emacs unit 662 of
+  662; the rest as before; integration 91 of 91).
+- Failures: expected adaptations only: the texts of
+  'deletions_and_detaching_are_refused' (z's hide advice names T, and
+  the detach), 'outline_edits_that_move_more_than_one_headline_are_refused'
+  and 'a_misplaced_folder_is_refused' (the hidden subfolder outside its
+  folder).
