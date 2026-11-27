@@ -11,6 +11,7 @@ local helpers = dofile(
 local buffer = require('skg.buffer')
 local folds = require('skg.folds')
 local lock = require('skg.lock')
+local messages = require('skg.messages')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
 local set_repo = require('skg.set_repo')
@@ -720,7 +721,10 @@ describe('skg.save pipeline', function ()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '* headline' })
     local ok, err = pcall(save.request_save_buffer)
     assert.is_false(ok)
-    assert.is_truthy(tostring(err):find('view ID is nil'))
+    assert.are.equal(
+      "Cannot save: skg_view_id is nil in buffer '"
+        .. vim.api.nvim_buf_get_name(buf)
+        .. "' (skg_content_view=off). Re-open the view.", err)
   end)
 end)
 
@@ -743,11 +747,31 @@ describe('skg.save hides', function ()
     vim.api.nvim_buf_delete(buf, { force = true })
     assert(ok, err)
     assert.are.same({
-      "Hides 'm' from 'g', as content of 'j'.\n"
-        .. "Hides nothing: 'y' left 'g', but it is no content of 'j', nor a mirror of any." },
-      vim.tbl_filter(function (message)
-        return message:find('Hides', 1, true) ~= nil
-      end, shown))
+      'Buffer updated with processed content from Rust',
+      'Buffer updated with processed content from Rust\n'
+        .. "Hides 'm' from 'g', as content of 'j'.\n"
+        .. "Hides nothing: 'y' left 'g', but it is no content of 'j', nor a mirror of any.",
+      'Buffer updated with processed content from Rust' },
+      shown)
+  end)
+
+  it('shows the hides alone when nothing was shown before them', function ()
+    -- Mirrors test-skg-save-hides-message-without-an-earlier-message.
+    assert.are.equal("Hides 'm' from 'g'.",
+                     save.save_hides_message({ "Hides 'm' from 'g'." }, nil))
+    assert.are.equal("Hides 'm' from 'g'.",
+                     save.save_hides_message({ "Hides 'm' from 'g'." }, ''))
+  end)
+
+  it('says a save that drew nothing reported warnings, as Emacs does',
+     function ()
+    local real_big = messages.big_nonfatal_message
+    local said = nil
+    messages.big_nonfatal_message = function (_name, text) said = text end
+    local returned = save.show_save_errors_and_warnings({}, { 'w' }, false)
+    messages.big_nonfatal_message = real_big
+    assert.are.equal('Save reported warnings', said)
+    assert.are.equal(said, returned)
   end)
 end)
 

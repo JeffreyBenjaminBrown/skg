@@ -60,8 +60,10 @@ function M.request_save_buffer (approved_forks, fork_skgrepos,
     -- A nil view-id causes an unfiltered save and the server won't
     -- update its in-Rust graph: slow and wasted. Refuse.
     error(string.format(
-      "Cannot save: view ID is nil in buffer '%s'. Re-open the view.",
-      vim.api.nvim_buf_get_name(save_buf))) end
+      "Cannot save: skg_view_id is nil in buffer '%s'"
+        .. ' (skg_content_view=%s). Re-open the view.',
+      vim.api.nvim_buf_get_name(save_buf),
+      vim.b[save_buf].skg_content_view and 'on' or 'off'), 0) end
   lock.begin_stream('save')
   lock.lock_all_skg_buffers()
   local ok, err = pcall(
@@ -450,6 +452,9 @@ function M.save_result_handler (save_buf, response)
   end
 end
 
+---Draw a save-result RESPONSE in SAVE_BUF, show its errors and
+---warnings, the processed summary, and then what the save hid, below
+---the message shown before them ('save_hides_message').
 ---@param save_buf integer
 ---@param response any
 function M.handle_save_sexp (save_buf, response)
@@ -460,24 +465,39 @@ function M.handle_save_sexp (save_buf, response)
   local errors = payload.string_list(payload.field(response, 'errors'))
   local warnings =
     payload.string_list(payload.field(response, 'warnings'))
+  local shown = nil -- the last message shown
   if content_text then
     M.redraw_saved_buffer(
       save_buf, content_text,
       payload.field(response, 'changed-headlines'),
       M.save_point_position_from_response(response))
+    shown = redraw_whole_view.redrawn_message
   end
   if #errors > 0 or #warnings > 0 then
-    M.show_save_errors_and_warnings(errors, warnings,
-                                    content_text ~= nil)
+    shown = M.show_save_errors_and_warnings(errors, warnings,
+                                            content_text ~= nil)
   end
   local summary = processed.processed_summary_from_response(response)
   if summary then -- the saved buffer is one of the diff view's
-    vim.notify(processed.processed_summary_message(summary)) end
-  -- What the save hid and stopped hiding, and each removal from a
-  -- forker that hid nothing, as the server words them
-  -- ('docs/api-and-formats.org', "Save buffer"), one line each.
+    shown = processed.processed_summary_message(summary)
+    vim.notify(shown) end
   local hides = payload.string_list(payload.field(response, 'hides'))
-  if #hides > 0 then vim.notify(table.concat(hides, '\n')) end
+  if #hides > 0 then vim.notify(M.save_hides_message(hides, shown)) end
+end
+
+---The notification after a save whose answer's '(hides ...)' is HIDES:
+---what the save hid and stopped hiding, and each removal from a forker
+---that hid nothing, one line each, as the server words them
+---('docs/api-and-formats.org', "Save buffer"). SHOWN, the message the
+---save already showed, if any, stays above them.
+---@param hides string[]
+---@param shown string|nil
+---@return string
+function M.save_hides_message (hides, shown)
+  local lines = {}
+  if shown and shown ~= '' then table.insert(lines, shown) end
+  vim.list_extend(lines, hides)
+  return table.concat(lines, '\n')
 end
 
 ---Show NEW_CONTENT in BUF. When CHANGED_HEADLINES, the value of the
@@ -502,7 +522,7 @@ function M.redraw_saved_buffer (buf, new_content, changed_headlines,
     vim.bo[buf].modified = false
     buffer.capture_clean_baseline(buf)
     require('skg.link_annotations').refresh(buf)
-    vim.notify('Buffer updated with processed content from Rust')
+    vim.notify(redraw_whole_view.redrawn_message)
   else
     log.log('debug', 'save', 'redraw: whole buffer (%s)',
             viewnode_ids and 'the patch failed' or 'no delta')
@@ -527,9 +547,12 @@ function M.save_point_position_from_response (response)
   }
 end
 
+---Show ERRORS and WARNINGS from a save response in one org buffer;
+---returns the message shown with it.
 ---@param errors string[]
 ---@param warnings string[]
 ---@param content_present boolean
+---@return string
 function M.show_save_errors_and_warnings (errors, warnings,
                                           content_present)
   local has_errors = #errors > 0
@@ -548,12 +571,12 @@ function M.show_save_errors_and_warnings (errors, warnings,
       message_text = 'Save succeeded with warnings - see '
                      .. 'skg://messages/save-warnings'
     else
-      message_text = 'Save produced warnings - see '
-                     .. 'skg://messages/save-warnings' end
+      message_text = 'Save reported warnings' end
   end
   messages.big_nonfatal_message(
     buffer_name, message_text,
     messages.errors_and_warnings_to_org_string(errors, warnings))
+  return message_text
 end
 
 return M

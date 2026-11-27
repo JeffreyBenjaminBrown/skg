@@ -26,6 +26,10 @@ local sexpr = require('skg.sexpr.parse')
 
 local M = {}
 
+---What a redraw of a view says, the whole of it or only the headlines
+---a save changed.
+M.redrawn_message = 'Buffer updated with processed content from Rust'
+
 ---Apply one streamed view update: unlock and replace the buffer for
 ---its view ID. Shared by the save (collateral-view) and rerender
 ---(rerender-view) streams. If KEEP_UNSAVED_EDITS is true, a buffer
@@ -412,7 +416,7 @@ function M.replace_buffer_with_new_content (buf, new_content,
   vim.bo[buf].modified = false
   buffer.capture_clean_baseline(buf)
   require('skg.link_annotations').refresh(buf)
-  vim.notify('Buffer updated with processed content from Rust')
+  vim.notify(M.redrawn_message)
   return focused_line
 end
 
