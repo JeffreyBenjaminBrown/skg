@@ -22,7 +22,6 @@
 -- clears both ('buffer.open_org_buffer_from_text').
 
 local buffer = require('skg.buffer')
-local log = require('skg.log')
 local payload = require('skg.payload')
 local rerender = require('skg.rerender_all_views')
 local sexpr = require('skg.sexpr.parse')
@@ -90,10 +89,8 @@ function M.handler (response)
     vim.notify('Showing ' .. tostring(name) .. '.')
   end)
   if not ok then
-    vim.notify('skg: cycle_perspective: ' .. tostring(err))
-    log.log('error', 'perspective', 'handler error: %s',
-            tostring(err))
-  end
+    vim.notify('skg-cycle-perspective: '
+               .. require('skg.length_prefix').error_text(err)) end
 end
 
 return M

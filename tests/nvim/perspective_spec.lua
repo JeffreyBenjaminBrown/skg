@@ -122,6 +122,18 @@ describe('skg.perspective', function ()
     assert.is_truthy(shown[#shown]:find("No other perspective", 1, true))
   end)
 
+  it('says its own error, as skg--cycle-perspective-handler does',
+     function ()
+    view('e')
+    local real_set = buffer.set_perspective
+    buffer.set_perspective = function () error('boom') end
+    perspective.handler(require('skg.sexpr.parse').read(
+      '((response-type perspective) (view-id "e") (perspective "x")'
+      .. ' (perspective-name "x"))'))
+    buffer.set_perspective = real_set
+    assert.are.equal('skg-cycle-perspective: boom', shown[#shown])
+  end)
+
   it('dispatches the answer and the stream: the choice is set, the'
      .. ' view redrawn and unlocked', function ()
     local buf = view('r')
