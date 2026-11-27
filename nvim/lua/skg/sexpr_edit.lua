@@ -1,9 +1,10 @@
 -- PURPOSE: The metadata editor. 'view_metadata' (':SkgViewMetadata',
 -- <localleader>vm) opens the metadata of the headline at point as an
 -- org tree in a buffer of its own, each field the user may set shown,
--- at its default where unset; ':w' (or <localleader>cc, 'apply')
--- writes the edited tree back into the headline without saving the
--- view; ':bd!' cancels; S-left/S-right cycle a field's values
+-- at its default where unset; <localleader>cc ('apply') writes the
+-- edited tree back into the headline without saving the view, leaving
+-- the cursor at the metadata's end; ':bd' cancels; S-left/S-right
+-- cycle a field's values
 -- (skg.sexpr_edit.sexpr_cycling). Each headline shows, in
 -- parentheses, the herald its path produces, redrawn after each change
 -- to the buffer's text. On a headline without
@@ -34,7 +35,7 @@ local shared = require('skg.shared')
 local M = {}
 
 M.help_text =
-  'Press :w (or <localleader>cc) to save, :bd! to cancel,'
+  'Press <localleader>cc to save, :bd to cancel,'
   .. ' S-left/S-right to cycle values.'
 
 ---Edit the metadata sexp on the current headline. With no metadata,
@@ -136,7 +137,9 @@ function M.open_edit_buffer (org_text, source_buf, line_number,
   for _, line in ipairs(vim.split(org_text, '\n')) do
     table.insert(lines, line) end
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].buftype = 'acwrite'
+  -- No file: ':w' writes nothing, as Emacs's C-x C-s there applies
+  -- nothing, and ':bd' cancels without asking, as Emacs's C-x k does.
+  vim.bo[buf].buftype = 'nofile'
   vim.bo[buf].swapfile = false
   vim.bo[buf].filetype = 'org'
   vim.bo[buf].modified = false
@@ -148,9 +151,6 @@ function M.open_edit_buffer (org_text, source_buf, line_number,
   -- variable holds a copy of what it is given.
   vim.b[buf].skg_edit_kind_atom = kind and kind.atoms[1] or nil
   local call_showing_refusal = require('skg.keymaps').call_showing_refusal
-  vim.api.nvim_create_autocmd('BufWriteCmd', {
-    buffer = buf,
-    callback = function () call_showing_refusal(M.apply, buf) end })
   vim.keymap.set('n', '<localleader>cc',
                  function () call_showing_refusal(M.apply, buf) end,
                  { buffer = buf,
@@ -290,7 +290,8 @@ function M.goto_field_value (field_name)
 end
 
 ---Apply the edit buffer back into the source headline's metadata,
----then kill the edit buffer and return to the source buffer.
+---then kill the edit buffer and return to the source buffer, the
+---cursor just after the metadata, where Emacs leaves point.
 ---@param buf integer
 function M.apply (buf)
   local source_buf = vim.b[buf].skg_edit_source_buf
@@ -309,7 +310,7 @@ function M.apply (buf)
   vim.api.nvim_buf_set_text(
     source_buf, line_number - 1, start_col,
     line_number - 1, start_col + length, { new_text })
-  vim.api.nvim_win_set_cursor(0, { line_number, start_col })
+  vim.api.nvim_win_set_cursor(0, { line_number, start_col + #new_text })
 end
 
 ---The metadata text that applying the edit buffer's ORG_TEXT writes

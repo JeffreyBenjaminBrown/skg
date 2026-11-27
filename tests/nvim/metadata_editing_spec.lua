@@ -68,10 +68,17 @@ describe('the metadata editor', function ()
     sexpr_edit.view_metadata()
     local edit_buf = vim.api.nvim_get_current_buf()
     assert.are_not.equal(source, edit_buf)
+    -- ':w' applies nothing, as Emacs's C-x C-s there applies nothing.
+    assert.is_false(pcall(vim.cmd, 'write'))
+    assert.are.equal(edit_buf, vim.api.nvim_get_current_buf())
     sexpr_edit.apply(edit_buf)
     assert.are.equal(source, vim.api.nvim_get_current_buf())
     assert.are.same({ '* (skg node (gnid p)) p', headline },
                     vim.api.nvim_buf_get_lines(source, 0, -1, false))
+    -- The cursor is left at the end of the metadata, on the space
+    -- before the title, where Emacs leaves point.
+    assert.are.same({ 2, #headline - #' a title' },
+                    vim.api.nvim_win_get_cursor(0))
   end)
 
   it('cycles a write-protected headline to the editable-view request, never off',

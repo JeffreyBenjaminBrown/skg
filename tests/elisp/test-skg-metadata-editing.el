@@ -60,7 +60,9 @@ applying it untouched leaves the headline as it was."
           (skg-sexp-edit--apply)
           (should (eq (current-buffer) source))
           (should (equal (buffer-string)
-                         (concat "* (skg node (gnid p)) p\n" headline "\n"))))
+                         (concat "* (skg node (gnid p)) p\n" headline "\n")))
+          ;; Point is left at the end of the metadata.
+          (should (looking-at " a title$")))
       (kill-buffer source))))
 
 (defun test-sexp-edit--herald-hints ()
