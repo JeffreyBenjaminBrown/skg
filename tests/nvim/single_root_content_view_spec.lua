@@ -202,3 +202,37 @@ describe('skg.single_root_content_view responses', function ()
         { error_text }, { warning_text }))
   end)
 end)
+
+-- M-x skg-request-single-root-content-view-from-id asks "Node ID: "
+-- and opens a view of it.
+describe(':SkgRequestSingleRootContentViewFromId', function ()
+  local picker = require('skg.picker')
+  local real_read_string = picker.read_string
+  local real_request = content_view.request_single_root_content_view_from_id
+  local asked, requested
+
+  before_each(function ()
+    asked, requested = {}, {}
+    content_view.request_single_root_content_view_from_id = function (id)
+      table.insert(requested, id) end
+    require('skg.keymaps').define_ex_commands()
+  end)
+
+  after_each(function ()
+    picker.read_string = real_read_string
+    content_view.request_single_root_content_view_from_id = real_request
+  end)
+
+  it('asks for the ID and requests its view; Esc sends nothing', function ()
+    picker.read_string = function (prompt)
+      table.insert(asked, prompt)
+      return 'typed-id' end
+    vim.cmd('SkgRequestSingleRootContentViewFromId')
+    picker.read_string = function (prompt)
+      table.insert(asked, prompt)
+      return nil end
+    vim.cmd('SkgRequestSingleRootContentViewFromId')
+    assert.are.same({ 'Node ID: ', 'Node ID: ' }, asked)
+    assert.are.same({ 'typed-id' }, requested)
+  end)
+end)

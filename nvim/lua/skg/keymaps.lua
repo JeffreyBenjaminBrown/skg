@@ -77,6 +77,10 @@ M.commands = {
                 desc = "In netrw or oil, open the node whose .skg file is on this line" },
   DiredGotoAndCloseThis = { module = 'skg.dired_goto', fn = 'dired_goto_and_close_this',
                             desc = 'Dired goto, closing the listing left behind' },
+  RequestSingleRootContentViewFromId = {
+    module = 'skg.single_root_content_view',
+    fn = 'request_single_root_content_view_from_typed_id',
+    desc = 'Ask for a node ID and open a view of it' },
   GotoViewnodeId = { module = 'skg.id_search', fn = 'goto_viewnode_id',
                      desc = 'Jump to the headline a message names by its viewnode ID' },
   GotoInGit = { module = 'skg.goto_git', fn = 'goto_in_git',

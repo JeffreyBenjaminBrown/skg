@@ -76,6 +76,16 @@ function M.request_single_root_content_view_from_id (node_gnid,
       node_gnid, view_id, approved_pids))
 end
 
+---Ask for 'Node ID: ' and request a single-root content view of it
+---(':SkgRequestSingleRootContentViewFromId'), as M-x
+---skg-request-single-root-content-view-from-id does. Esc sends
+---nothing, as C-g quits.
+function M.request_single_root_content_view_from_typed_id ()
+  local node_gnid = require('skg.picker').read_string('Node ID: ')
+  if node_gnid == nil then return end
+  M.request_single_root_content_view_from_id(node_gnid)
+end
+
 ---Show the view SWITCH_VIEW_ID: select a window of this tab page that
 ---shows its buffer, as Emacs's 'pop-to-buffer' does, or else show it in
 ---this window. When no buffer holds that view, the server's
