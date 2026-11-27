@@ -115,6 +115,28 @@ describe('the metadata editor', function ()
     assert.are.equal(editable, cycled(editable, 2))
   end)
 
+  it('refuses to apply after the source buffer is gone, keeping the edits',
+     function ()
+    -- Mirrors test-sexp-edit-apply-after-the-source-is-gone-keeps-the-edits.
+    local source = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(source, 0, -1, false,
+      { '* (skg node (gnid p) (skgRepos (nodeRepo main))) p' })
+    vim.api.nvim_set_current_buf(source)
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    sexpr_edit.view_metadata()
+    local edit_buf = vim.api.nvim_get_current_buf()
+    assert.are_not.equal(source, edit_buf)
+    vim.api.nvim_buf_set_lines(edit_buf, -1, -1, false, { '* an edit' })
+    vim.api.nvim_buf_delete(source, { force = true })
+    local ok, err = pcall(sexpr_edit.apply, edit_buf)
+    assert.is_false(ok)
+    assert.are.equal('The buffer this metadata came from is no longer open',
+                     require('skg.keymaps').refusal_line(err))
+    assert.is_true(vim.api.nvim_buf_is_valid(edit_buf))
+    assert.is_true(vim.tbl_contains(
+      vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false), '* an edit'))
+  end)
+
   it('redraws the hints as the values change', function ()
     -- Cycling editRequest from delete to none removes the delete hint
     -- once the text-changed event fires; the cursor does not move.

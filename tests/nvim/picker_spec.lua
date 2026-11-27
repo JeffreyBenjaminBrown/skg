@@ -40,6 +40,24 @@ local function with_keys (keys, f)
   return result, count
 end
 
+---Call F with the config file holding TEXT; return F's result.
+local function with_config (text, f)
+  local config = require('skg.config')
+  local file = vim.fn.tempname() .. '.toml'
+  vim.fn.writefile(vim.split(text, '\n'), file)
+  local real_path = config.config_file_path
+  config.config_file_path = file
+  local ok, result = pcall(f)
+  config.config_file_path = real_path
+  os.remove(file)
+  assert(ok, result)
+  return result
+end
+
+local config_public_and_private = table.concat({
+  '[[repos]]', 'name = "public"', 'path = "owned/public"', '',
+  '[[repos]]', 'name = "private"', 'path = "owned/private"' }, '\n')
+
 describe('skg.picker', function ()
 
   describe('read_string', function ()
@@ -139,6 +157,55 @@ describe('skg.picker', function ()
       assert.is_nil(with_inputs({ 'p', ESC }, function ()
         return picker.completing_read_with_cycle('Repo: ', choices,
           { require_match = true, default = 'public' }) end))
+    end)
+
+    it('cycles the owned skgrepos with S-Right and S-Left, wrapping around',
+       function ()
+      -- Mirrors test-repo-cycling-wraps-around.
+      local shown = {}
+      local real_get, real_set = vim.fn.getcmdline, vim.fn.setcmdline
+      local real_input = vim.fn.input
+      local cmdline = ''
+      vim.fn.getcmdline = function () return cmdline end
+      vim.fn.setcmdline = function (text) cmdline = text return 0 end
+      vim.fn.input = function ()
+        for _, key in ipairs({ '<S-Right>', '<S-Right>', '<S-Left>' }) do
+          vim.fn.maparg(key, 'c', false, true).callback()
+          table.insert(shown, cmdline)
+        end
+        return cmdline
+      end
+      local ok, answer = pcall(with_config, config_public_and_private,
+                               function ()
+        assert.are.same({ 'public', 'private' },
+                        require('skg.config').owned_repos())
+        return picker.prompt_for_owned_repo()
+      end)
+      vim.fn.getcmdline, vim.fn.setcmdline = real_get, real_set
+      vim.fn.input = real_input
+      assert(ok, answer)
+      assert.are.same({ 'private', 'public', 'private' }, shown)
+      assert.are.equal('private', answer)
+      assert.are.same({}, vim.fn.maparg('<S-Right>', 'c', false, true))
+    end)
+  end)
+
+  describe('prompt_for_repo_change', function ()
+    it('starts with the current skgrepo in the input, offering every'
+       .. ' skgrepo', function ()
+      -- Mirrors test-repo-change-prompt-starts-with-current-repo.
+      local answer, asked
+      with_config(config_public_and_private, function ()
+        answer, asked = with_inputs({ 'private' }, function ()
+          return picker.prompt_for_repo_change('public') end)
+      end)
+      assert.are.same({ 'public', 'private' },
+                      picker.current_completion_collection)
+      assert.are.equal('private', answer)
+      assert.are.equal('Repo (S-left/right cycle; press <C-x>? for a list'
+                       .. ' of repos): ', asked[1].prompt)
+      assert.is_nil(asked[1].prompt:find('current public', 1, true))
+      assert.are.equal('public', asked[1].default)
     end)
   end)
 end)

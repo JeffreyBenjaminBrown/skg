@@ -164,6 +164,8 @@ describe('skg.id_search navigation', function ()
   it('reads the gnid and repo of a ghost', function ()
     local sexp = require('skg.sexpr.parse').read(
       '(skg ghost (gnid gone) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed)))')
+    -- Mirrors test-skg-id-and-repo-of-a-ghost.
+    assert.is_true(id_search.metadata_sexp_contains_id_p(sexp))
     assert.are.equal('gone', id_search.extract_id_from_metadata_sexp(sexp))
     assert.are.equal('main', id_search.extract_repo_from_metadata_sexp(sexp))
   end)
@@ -531,6 +533,60 @@ describe('skg.id_search goto on a file or web link', function ()
       assert.are.same({}, requested)
       vim.api.nvim_buf_delete(view, { force = true })
     end
+  end)
+
+  it('refuses elisp: and mailto: links, asking nothing, and keeps the view',
+     function ()
+    -- Mirrors test-skg-goto-refuses-other-link-types.
+    local real_input, real_confirm = vim.fn.input, vim.fn.confirm
+    vim.fn.input = function () error('Asked a question') end
+    vim.fn.confirm = function () error('Asked a question') end
+    for _, link in ipairs({ '[[shell:echo hi][see the spec]]',
+                            '[[elisp:(message "x")][label]]',
+                            '[[mailto:a@b.c][mail]]' }) do
+      local view = buffer_with({ '* (skg node (gnid 1)) ' .. link .. ' here',
+                                 '** (skg node (gnid 2)) a1' }, 1)
+      vim.b[view].skg_view_id = 'test-view'
+      vim.bo[view].modified = false
+      cursor_on('[[')
+      assert.is_false(id_search.goto_id_near_point())
+      assert.are.same({ 'skg follows id:, file: and web links only.' },
+                      { shown[#shown] })
+      id_search.goto_and_close_this()
+      assert.is_true(vim.api.nvim_buf_is_valid(view))
+      assert.are.equal(view, vim.api.nvim_get_current_buf())
+      assert.is_false(vim.bo[view].modified)
+      assert.are.same({}, requested)
+      assert.are.same({}, opened)
+      vim.api.nvim_buf_delete(view, { force = true })
+    end
+    vim.fn.input, vim.fn.confirm = real_input, real_confirm
+  end)
+
+  it('only visits the file of a file link, a .pdf or one with a search',
+     function ()
+    -- Mirrors test-skg-goto-on-a-file-link-only-visits-the-file.
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, 'p')
+    local pdf, txt = dir .. '/x.pdf', dir .. '/y.txt'
+    vim.fn.writefile({ 'not really a pdf' }, pdf)
+    vim.fn.writefile({ 'one', 'two' }, txt)
+    local visited = {}
+    for _, case in ipairs({ { '[[file:' .. pdf .. '][the pdf]]', pdf },
+                            { '[[file:' .. txt .. '::two][search]]', txt } }) do
+      local view = buffer_with({ '* (skg node (gnid 1)) ' .. case[1] }, 1)
+      cursor_on('[[')
+      assert.is_true(id_search.goto_id_near_point())
+      table.insert(visited, vim.api.nvim_buf_get_name(0))
+      assert.are.equal(vim.fs.normalize(case[2]),
+                       vim.api.nvim_buf_get_name(0))
+      vim.api.nvim_buf_delete(0, { force = true })
+      pcall(vim.api.nvim_buf_delete, view, { force = true })
+    end
+    assert.are.same({ vim.fs.normalize(pdf), vim.fs.normalize(txt) }, visited)
+    assert.are.same({}, opened)
+    assert.are.same({}, requested)
+    vim.fn.delete(dir, 'rf')
   end)
 
   it('follows no link outside an Org buffer, as Emacs follows none',

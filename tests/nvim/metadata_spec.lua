@@ -195,6 +195,25 @@ describe('skg.metadata commands', function ()
     assert.is_false(subtree_p(result, '(skg node (skgRepos (nodeRepo public)))'))
   end)
 
+  it('set_repo on a home skgrepo boundary keeps its one repoBoundary',
+     function ()
+    -- Mirrors test-skg-set-repo-keeps-one-repo-boundary.
+    buffer_with('* (skg node (gnid 1) (skgRepos (nodeRepo public))'
+                .. ' (view repoBoundary)) title')
+    local original = picker.prompt_for_repo_change
+    picker.prompt_for_repo_change = function () return 'private' end
+    local ok, err = pcall(set_repo.set_repo)
+    picker.prompt_for_repo_change = original
+    assert(ok, err)
+    local result = first_metadata_sexp()
+    assert.is_true(subtree_p(result,
+      '(skg node (gnid 1) (skgRepos (nodeRepo private)) (view repoBoundary))'))
+    assert.are.same({ sexpr.symbol('repoBoundary') },
+                    metadata.sexp_cdr_at_path(result, { 'skg', 'view' }))
+    local _, boundaries = buffer_text():gsub('repoBoundary', '')
+    assert.are.equal(1, boundaries)
+  end)
+
   it('a skgrepo move on a headline without skgRepos writes no ENSURE', function ()
     -- Mirrors test-skg-change-repo-at-point-without-skgRepos: the
     -- edit's ENSURE is an instruction, never buffer text.
@@ -727,6 +746,46 @@ describe('skg.metadata commands', function ()
     end)
     picker.completing_read_with_cycle = real_picker
     config.repo_names = real_repo_names
+    vim.fn.input = real_input
+    if not ok then error(err, 0) end
+  end)
+
+  it('the metadata editor cycle: a blank answer changes nothing more',
+     function ()
+    -- Mirrors test-skg-metadata-editor-cycle-a-blank-answer-changes-nothing-more.
+    local real_picker = picker.completing_read_with_cycle
+    local real_owned_repos = config.owned_repos
+    local real_input = vim.fn.input
+    local answers
+    picker.completing_read_with_cycle = function ()
+      return table.remove(answers, 1) end
+    local ok, err = pcall(function ()
+      for _, case in ipairs({ { { ' a ', '  ', 'c' }, 'flag' },
+                              { { ' x ', ' x ' }, 'flag x x' } }) do
+        answers = case[1]
+        with_metadata_editor_on(
+          '* (skg node (gnid x) (skgRepos (nodeRepo main))) x', function ()
+            assert.is_true(goto_value_of('editRequest'))
+            local stars = vim.api.nvim_get_current_line():match('^%*+')
+            vim.api.nvim_set_current_line(stars .. ' stripAttribution')
+            sexpr_cycling.cycle(-1)
+            assert.are.equal(stars .. ' ' .. case[2],
+                             vim.api.nvim_get_current_line())
+          end)
+      end
+      config.owned_repos = function () return nil end
+      buffer_with({ '* nodeRepo', '** main' }, 2)
+      vim.fn.input = function () return '  ' end
+      sexpr_cycling.cycle_right()
+      assert.are.same({ '* nodeRepo', '** main' },
+                      vim.api.nvim_buf_get_lines(0, 0, -1, false))
+      vim.fn.input = function () return ' other ' end
+      sexpr_cycling.cycle_right()
+      assert.are.same({ '* nodeRepo', '** other' },
+                      vim.api.nvim_buf_get_lines(0, 0, -1, false))
+    end)
+    picker.completing_read_with_cycle = real_picker
+    config.owned_repos = real_owned_repos
     vim.fn.input = real_input
     if not ok then error(err, 0) end
   end)

@@ -78,8 +78,16 @@ describe('skg.link_annotations', function ()
     assert.is_false(vim.bo[buf].modified)
     annotations.refresh(buf)
     assert.are.equal(2, #suffixes(buf))
+    -- As in test-skg-link-annotations-style-and-toggle-without-text-edits,
+    -- the suffix toggle survives the annotations being enabled again.
+    annotations.disable(buf)
+    annotations.enable(buf)
+    assert.is_true(vim.b[buf].skg_link_repo_suffix)
+    assert.are.equal(2, #suffixes(buf))
     annotations.toggle_repo_overlay(buf)
     assert.are.equal(0, #suffixes(buf))
+    assert.is_false(vim.b[buf].skg_link_repo_suffix)
+    assert.same(lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     annotations.disable(buf)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
@@ -141,6 +149,36 @@ describe('skg.link_annotations', function ()
     annotations.disable(second)
     vim.api.nvim_buf_delete(second, { force = true })
   end)
+  it('paints, at a reply, only the links its answers leave missing',
+     function ()
+    -- Mirrors test-skg-link-annotations-a-reply-paints-the-links-its-request-found.
+    -- Neovim scans the buffer again at the reply (M.collect), where
+    -- Emacs paints the links its request's scan found.
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false,
+                               { '* [[id:gone][gone]] and [[id:here][here]]' })
+    annotations.enable(buf)
+    annotations.cache = {}
+    annotations.epoch = 30
+    annotations.requests.scanned = {
+      buf = buf,
+      buffer_generation = vim.b[buf].skg_link_annotations_buffer_generation,
+      tick = vim.api.nvim_buf_get_changedtick(buf),
+      epoch = 30, ids = { 'gone', 'here' } }
+    annotations.handle_response(sexpr.read(
+      '((request-id "scanned") (results (("gone" missing)'
+      .. ' ("here" resolved "here" "main"))))'))
+    local painted = {}
+    for _, mark in ipairs(marks(buf)) do
+      table.insert(painted, vim.api.nvim_buf_get_lines(
+        buf, mark[2], mark[2] + 1, false)[1]:sub(mark[3] + 1, mark[4].end_col))
+    end
+    assert.are.same({ 'gone' }, painted)
+    assert.is_nil(annotations.requests.scanned)
+    annotations.disable(buf)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
   it('annotates only real links, per the cases shared with Rust and Emacs',
      function ()
     local cases = shared_cases()

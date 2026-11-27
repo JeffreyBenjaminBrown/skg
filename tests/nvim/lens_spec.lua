@@ -224,6 +224,23 @@ describe('skg.sexpr.lens WHEN', function ()
             '(skg (WHEN ghost unknown (diff (added "+"))))'))
   end)
 
+  -- Mirrors test-skg-transform-sexp-flat-when-any-of-several-labels.
+  it('fires once when several of its labels are held', function ()
+    assert.are.same({ '1' },
+      texts('(a m (b 1))', '(a (WHEN k m (b (ANY IT))))'))
+    assert.are.same({ '1' },
+      texts('(a k m (b 1))', '(a (WHEN k m (b (ANY IT))))'))
+  end)
+
+  -- Mirrors test-skg-transform-sexp-flat-when-skipped-if-no-label.
+  it('emits not even its prefix when no label is held, a label held'
+     .. ' only deeper not counting', function ()
+    assert.are.same({},
+      texts('(a j (b 1))', '(a (WHEN k "P" (b (ANY x IT))))'))
+    assert.are.same({},
+      texts('(a (b k))', '(a (WHEN k (b (ANY x IT))))'))
+  end)
+
   it('emits its children in order, beside the other rules', function ()
     assert.are.same({ 'F', 'b', 'a' },
       texts('(skg folded node a b)',

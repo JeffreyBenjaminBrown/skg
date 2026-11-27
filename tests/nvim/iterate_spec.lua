@@ -106,6 +106,15 @@ describe('skg.iterate', function ()
     assert.are.equal('edit', keymaps.commands.SetEditable.iterate)
   end)
 
+  it('defines each command it runs', function ()
+    -- Mirrors test-skg-iterate-every-listed-command-is-defined.
+    for _, name in ipairs(iterate.iterable_command_names()) do
+      local spec = keymaps.commands[name]
+      assert.are.equal('function',
+                       type(require(spec.module)[spec.fn]), name)
+    end
+  end)
+
   it('ic se writes the editable-view request on each node child, and'
      .. ' leaves the cursor on the parent', function ()
     type_keys('ic' .. leader .. 'se')
@@ -191,6 +200,16 @@ describe('skg.iterate', function ()
                                           1, true)) end
     assert.are.equal('Ran StripAttribution on 3 children',
                      notified[#notified])
+  end)
+
+  it('ic dR deletes each child recursively, as C-u C-c i c C-c'
+     .. ' <backspace> does', function ()
+    -- Mirrors test-skg-iterate-passes-the-prefix-argument-on.
+    type_keys('ic' .. leader .. 'dR')
+    for _, vnid in ipairs({ 'a', 'b', 'g', 'c' }) do
+      assert.is_truthy(line_of(vnid):find('(editRequest delete)', 1, true),
+                       vnid) end
+    assert.is_falsy(line_of('p'):find('editRequest', 1, true))
   end)
 
   it("reads a command's name after ':', as Emacs's M-x after C-c i c",

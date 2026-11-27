@@ -59,6 +59,10 @@ describe('skg.fork_dedup', function ()
       { 11, "<b's body unchanged>" },
       { 12, 'rows 12-12' } }, covers(buf))
     assert.are.equal(text, helpers.buffer_text())
+    -- Mirrors test-skg-fork-dedup-says-what-members-restate.
+    local title_mark = vim.api.nvim_buf_get_extmarks(
+      buf, fork_dedup.namespace, { 4, 0 }, { 4, -1 }, { details = true })[1]
+    assert.are.equal('SkgHeraldMessage', title_mark[4].virt_text[1][2])
   end)
 
   it("counts a title's trailing spaces, and not a body's", function ()
@@ -103,6 +107,48 @@ describe('skg.fork_dedup', function ()
     fork_dedup.refresh_buffer(buf)
     assert.are.same({ { 5, "<b's body unchanged>" }, { 6, 'rows 6-6' } },
                     covers(buf))
+  end)
+
+  ---With heralds drawn and skg's folds set up in the window, close the
+  ---fold of the headline on line LINE of BUF's LINES, and return its
+  ---placeholder and the last line it hides (the next headline, past
+  ---it, keeps a line of its own).
+  local function folded_placeholder (lines, line)
+    helpers.install_fixture_herald_rules()
+    require('skg.folds').set_up_window()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    heralds.enable(buf)
+    vim.cmd('silent! normal! zx')
+    require('skg.folds').close_fold_at(line)
+    local result = { vim.fn.foldtextresult(line), vim.fn.foldclosedend(line) }
+    heralds.disable(buf)
+    return result
+  end
+
+  it('ends a folded member whose body is not shown with an ellipsis',
+     function ()
+    -- Mirrors test-skg-fork-dedup-a-folded-member-whose-body-is-not-shown-shows-an-ellipsis.
+    local placeholder = folded_placeholder({
+      '* (skg node (gnid F)) Same words',
+      '** (skg forksFolder)',
+      '*** (skg node (gnid G) writeProtected (view omittedBody)) Same words',
+      "**** (skg node (gnid D)) G's child",
+      '* (skg node (gnid Y)) Next' }, 3)
+    assert.are.same({ '*** ☮B <b, body not shown>...', 4 }, placeholder)
+  end)
+
+  it('ends a folded member with children with an ellipsis', function ()
+    -- Mirrors test-skg-fork-dedup-a-folded-member-with-children-shows-an-ellipsis.
+    local placeholder = folded_placeholder({
+      '* (skg node (gnid A)) Same words',
+      'A body.',
+      '** (skg forksFolder)',
+      '*** (skg node (gnid B)) Same words',
+      'A body.',
+      "**** (skg node (gnid D)) B's child",
+      '** (skg node (gnid X)) Next' }, 4)
+    assert.are.same({ '*** (skg node (gnid B)) <b unchanged>...', 6 },
+                    placeholder)
   end)
 
   it('toggles per buffer', function ()
