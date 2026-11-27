@@ -5,10 +5,17 @@
 Nothing here would be open for discussion but the items under "Questions
 for Jeff". Each is written into the plan as its default answer, and names
 the slices a different answer would change. Until Jeff answers, the run
-would proceed on the defaults. Two reviews have been run
-('TODO/flat-fork-view/2_review.org' and '3_rereview.org', background
-nobody needs to read); their findings are repaired below. Decisions D14
-to D18 come from the first, D19 to D26 from the second.
+would proceed on the defaults. Three reviews have been run
+('TODO/flat-fork-view/2_review.org', '3_rereview.org' and
+'4_third_review.org', background nobody needs to read); their findings
+are repaired below. Decisions D14 to D18 come from the first, D19 to
+D26 from the second, D27 to D31 from the third. The third found that
+the save's full reading of the two folders still wrote, from one
+outline key, what the user had not asked for. So slice 2 was cut down:
+in this plan a save would read nothing from the two folders but one
+gesture, moving a member directly under x, and would refuse every
+other change there. The full design is kept, deferred, under "The full
+design of a save's reading, deferred".
 
 * Assignment and authority
 ** Jeff's words, verbatim
@@ -276,8 +283,9 @@ text that reaches a client come from 'text_of_note_under'
   metadata.
 - A new folder request, '(folder mirroredContent)', and what fulfilling
   it would do to the forks folder beside it.
-- What a save would read from the two folders, and the extension of
-  "writing in an unintegrated child integrates it" to the new folder.
+- What a save would accept in the two folders: one gesture, moving a
+  member directly under x, which integrates it; every other change
+  there refused before anything is written (D27).
 - The three clients (Emacs, Neovim, skg-for-ai) at parity, the new
   command among those C-c i c and C-c i s may run.
 - Docs.
@@ -294,10 +302,17 @@ text that reaches a client come from 'text_of_note_under'
   its metadata (D11): an existing fault of every folder, which the
   modifier never meets. The orchestrator would file it in
   'TODO/problems.org'; this plan would not change it.
-- The general faults this plan's refusals meet in its own folders only:
-  the metadata editor's 'writeProtected' cycle (D23), and a folder
-  headline deleted alone, which re-parents its members into the sibling
-  above (D20). Each stays as it is everywhere else.
+- Every other gesture of the full design ("The full design of a save's
+  reading, deferred"): deleting or detaching a member to hide it, the
+  hidden subfolder's edits, moving a member into any note but x, and
+  writing in a member (filing it in x). Each would come later, in a
+  plan of its own, one gesture at a time, each with its own review
+  (D27, Q4).
+- The general faults this plan's refusal meets in its own folders only:
+  the metadata editor's 'writeProtected' cycle (D23), and the outline
+  edits that move more than the headline edited (a line deleted alone,
+  an outdent, a demote; D20, and "Outline edits move more than the
+  headline edited"). Each stays as it is everywhere else.
 
 * Vocabulary
 Words from the glossary, used as it defines them: *mirror*, *forks
@@ -358,9 +373,10 @@ editable folder only where the node had members for it
 
 The request on a write-protected occurrence (a search hit, a repeat)
 would draw both folders there too, the forks folder's members
-write-protected, but no claim would be read under a write-protected x,
-so the save would read nothing there; making x editable (C-c s e) would
-make them read.
+write-protected. The save would refuse a change in them there as it
+would under an editable x ("What a save would do"); moving a member
+from there directly under x's editable occurrence, wherever that
+stands in the buffer, would integrate it.
 
 Fulfilling the request on x would:
 1. add x's forks folder if x lacked one, and the mirrored-content folder
@@ -522,9 +538,9 @@ its contents and, for each content, its owned containers: the work
 folder, done a second time. Drawing would cost one write-protected
 headline per member, no body, no budget, plus what the stats pass
 computes for every headline (its relationship heralds and its home
-voice). A save of such a view would run both new steps twice, once for
-the buffer and once for its baseline ('what_the_baseline_shows'), each
-also asking which owned notes contain each member after the save. A
+voice). A save of such a view would add one comparison of the two
+folders' parsed subtrees with the baseline's, and a count of where
+their direct members stand in each, both linear in the view. A
 note with thousands of mirrored items would get thousands of headlines,
 which is why the folder would be drawn only on request. A view that held
 the folder would pay the cost at every rerender; dismissing the folder
@@ -537,6 +553,117 @@ there, drawing nothing. The search enrichment would draw no
 mirrored-content folder.
 
 * What a save would do
+x is the folder's viewparent throughout. In this plan a save would read
+nothing from either folder (D27). Both would be visited as slice 1
+visits them: by the traverse's catch-all arm for write-protected
+folders ('visit', 'server/from_text/local_fieldintent_collection/traverse.rs:135-144'),
+the arm the containers folder ('Folder::Container') has taken, whose
+members are self-writers and whose membership in the folder "is never
+read". The save would accept one gesture there, and refuse every other
+change, before anything is written.
+** The one gesture: moving a member directly under x
+A member moved out of the mirrored-content folder to stand directly
+under x's editable occurrence, claiming (cut and pasted, outdented when
+nothing follows it in the folder, or copied), would be integrated: x would contain
+it. Nothing would need to read the folder for that. x's contents have
+been read from its claiming children, whatever their editability
+('content_members', traverse.rs:564-580; 'occurrence_child_counts_as_content',
+'predicates.rs:31-34'). A write-protected member would stay
+write-protected, keeping its content as on disk, as a child moved out
+of a member's folder of what you keep elsewhere has
+('docs/forks.org', "Moving a member out of the folder"). An editable
+member (after C-c s e) would carry its subtree, drawn whole, so it
+would write nothing of its own unless the user then edited it there, as
+he may any node of x. Under a foreign x this would be an edit of x's
+contents, which forks x behind the fork confirmation, as any edit of a
+foreign note's content has. Only an occurrence would be integrated
+this way. A restricted viewnode (a gnid-only vognode) or a ghost
+moved out would be refused (D29). This is Jeff's "integrated into x
+... from the flat 'mirrored content' folder"; integrating "elsewhere"
+would be done by moving it under x, saving, and moving it on.
+
+** Everything else: refused before anything is written
+A new check, 'errors_for_mirrored_content_edits' (new module
+'server/from_text/mirrored_content_edits.rs'), would run in
+'parse_and_validate_buffer' right after the write-protected check
+('server/from_text.rs:307-313'). That is before extraction, the noop
+filter, the fork rules, any confirmation or any write; a preview
+(skg-for-ai without '--yes') would be refused the same way. It would
+compare the parsed buffer with the parsed baseline, which
+'what_the_baseline_shows' already parses ('save_staleness.rs:150-152'),
+on three rules:
+- A0. Every folder of either kind in the buffer must match one the
+  baseline held: the same kind, under an occurrence of the same note
+  (by pid), the occurrence editable in both or write-protected in both.
+  The hidden subfolder is matched inside its folder. Several
+  write-protected occurrences of one note may each hold one, so those
+  are matched as a multiset. A folder with no match (typed or pasted,
+  outdented to another parent, or saved with no baseline or an empty
+  one) is refused (D30).
+- A. Each matched folder must show what the baseline's showed: the same
+  direct children, in any order (the refresh restores the order), each
+  with the same subtree. Two viewnodes count as the same if they are
+  equal as parsed once four things that write nothing are set aside:
+  the fold and focus atoms ('FoldAndFocus', 'server/types/viewnode.rs:50-58',
+  which the Emacs client writes into a copy at save time,
+  'skg--transient-save-atoms', 'elisp/skg-request-save.el:257-278'),
+  the viewnode ID, the stats, and the view requests other than Fork.
+  So C-c s e, C-c s w, the C-c l folder requests and folding pass
+  (and C-c i c C-c s e on the folder with them), and nothing else
+  does. One absence is allowed: a direct occurrence member of the
+  mirrored-content folder that the buffer shows directly under x's
+  editable occurrence (the one gesture). A matched folder of the
+  baseline's that the buffer lacks would be dismissed. That is allowed
+  for the mirrored-content folder, whose subtree then goes with it, but
+  not for the hidden subfolder alone, while its folder stands.
+- B. A node the baseline showed directly in either folder may stand
+  outside the two folders only where the baseline also showed it, or,
+  for a direct occurrence member of the mirrored-content folder of x,
+  directly under x's editable occurrence, claiming. Places are counted
+  per node and place, a place being the parent's pid, or a folder's
+  kind with its viewparent's pid, or the buffer root. So a node
+  standing once at a place in the baseline may stand there once in
+  the buffer.
+Together they make a save write nothing through the folders, whatever
+the parser makes of an outline edit's stars ("Outline edits move more
+than the headline edited"). Each refusal would name the headline and
+the change, and say what is allowed ("The save's messages").
+
+Why the baseline is enough: every client sends with each save the text
+the server last drew ('skg-clean-baseline', captured at each redraw,
+'elisp/skg-buffer.el:220-229' and 'elisp/skg-redraw-whole-view.el:333',
+refused when missing, 'skg-request-save.el:231-237'; Neovim
+'capture_clean_baseline', 'nvim/lua/skg/buffer.lua:202-205'; skg-for-ai
+the full view, 'tools/skg-for-ai/save.py:60'). The server parses it with
+the parser it saves with, against the same graph, in the same request,
+so what the user left alone parses equal, but for the four things
+set aside. Everything a save can read from a viewnode is in its
+parsed value, so two folders that compare equal make the save read
+what the baseline would. A write-protected member gives nothing. An
+editable member gives its drawn title, body and contents, which the
+noop filter drops, or which the stale-graphnode rule leaves as the
+graph has them where the graph changed since
+('without_unedited_stale_saves', 'save_staleness.rs:214-246'). So a
+stale view (a mirror gained content, another view hid, unhid or
+integrated a member, a pull) saves its other edits and writes nothing
+through the folders. An undo past a redraw differs from the new
+baseline and is refused. One false refusal is possible: a node the
+folder showed directly that also stands elsewhere in the view, moved
+from there to a new place. It writes nothing, and the message says to
+save the folder's dismissal first.
+
+* The full design of a save's reading, deferred
+Not built by this plan. What follows is the design as the second
+review left it, kept as the starting point for the later plans that
+would add its gestures one at a time (D27, Q4). The third review
+('4_third_review.org') found four HIGH faults in it, T1 to T4: an
+editable member's line deleted alone, a member demoted under an
+editable neighbour, a member outdented with members after it, and the
+folder's headline outdented. Each would write from one key what the
+user had not asked for, and each later plan would have to settle the
+one that touches its gesture first. Read "would" below as "would,
+were it built".
+
 Throughout, x would be the folder's viewparent, and "drawn there" would
 mean: the saved buffer's baseline (the text the server last drew for
 it, which every client save carries: 'SaveRequestEnvelope.baseline',
@@ -778,11 +905,19 @@ conflict check ('conflicts.rs') would stay as it is.
   editable view, its body and content drawn. C-c i c C-c s e on the
   folder's headline would mark every member (the hidden subfolder
   passed over), and one save would make them all editable.
-- Moving a member into x, or into any note of the user's, would
-  integrate it; deleting it would hide it in x; moving it into the
-  hidden subfolder would hide it; moving it out of there would unhide
-  it; writing in an editable member would file it in x.
-- Deleting the folder's headline would dismiss it.
+- Moving a member directly under x would integrate it: x would contain
+  it. Every other change inside the two folders (deleting, detaching,
+  demoting, typing, editing, moving one elsewhere or into the hidden
+  subfolder, editing the hidden subfolder) would be refused, naming the
+  headline and the change, and nothing would be written. To hide a
+  member he would do as he has: C-c s e on the mirror holding it, in
+  the forks folder, and delete it there.
+- Deleting the folder's headline with everything under it would
+  dismiss it.
+- C-c s w on an editable member of the folder would leave its children
+  standing under it, as C-c s w has anywhere. Since deleting them would
+  be a change inside the folder, they would stay until he opened the
+  view afresh or dismissed the folder (and asked for it again).
 ** What would stay as it is, among the defaults a user sees
 - A fresh view, the default folders, the forks folder and everything a
   member shows and does in it, wherever no mirrored-content folder
@@ -803,18 +938,37 @@ conflict check ('conflicts.rs') would stay as it is.
   group would gain u; the metadata editor's folder request would offer
   'mirroredContent'.
 ** The save's messages
-A hide or unhide either folder caused would be reported as every hide
-has been: 'hide_report_lines' compares the plan's hides with the graph's
-('server/from_text/hide_report.rs:8-18'), so it cannot say which step
-made one, and would not try. The report would gain one line, "Hides
-nothing: 'y' left the mirrored content of 'x', but 'z' keeps it.", for
-each member the removal step read as removed and found kept; the step
-would hand those departures (the node and the note keeping it) to the
-save, which would pass them to 'hide_report_lines', since no contains
-list shows such a departure. It would report nothing for a member the
-save neither hid nor unhid, nor for one shown where it was drawn, nor
-for one still mirrored content after the save (kept in an owned mirror
-of x).
+Neither folder would cause a hide, so the hide report would be as it
+has been. The integration would show as any new child of x does. The
+refusals would be one error per headline, in new 'BufferValidationError'
+variants, inside the save's usual "nothing was saved" frame:
+- A member missing: "'y' left the mirrored-content folder of 'x'. The
+  save does not read deletions there yet. To integrate 'y', move it
+  directly under 'x'. To dismiss the folder, delete its headline with
+  everything under it. To hide 'y', open the mirror holding it in the
+  forks folder (C-c s e) and delete it there."
+- A node new in a folder, or one standing deeper than drawn: "'h' was
+  not drawn in the mirrored-content folder of 'x' (or: in the folder
+  of mirrored content 'x' hides). Nothing typed or moved into these
+  folders is saved."
+- A viewnode changed in place (its title, body, claim, editability,
+  skgrepo, an edit or relationship request, a fork request): "'y' in
+  the mirrored-content folder of 'x' was changed; edits there are not
+  saved. Move 'y' directly under 'x' first, then edit it there."
+- Rule B: "'y' came from the mirrored-content folder of 'x' and now
+  stands under 'z'. It may move only directly under 'x' for now. If you
+  deleted or outdented a headline alone, the headlines below it moved
+  with it: undo, and delete the folder with everything under it, or
+  move the member with its subtree." Where the baseline also showed
+  'y' outside the folders (the false refusal), it would add: "If you
+  moved another occurrence of 'y', dismiss the folder and save first,
+  then move it."
+- Rule A0: "A mirrored-content folder under 'p' that this view did not
+  draw there (typed, pasted, outdented, or saved without the view's
+  baseline)."
+- The hidden subfolder dismissed alone: "The folder of mirrored content
+  'x' hides is drawn again at every save; it cannot be dismissed apart
+  from the mirrored-content folder."
 
 * Pitfalls the slices must respect
 ** Only an editable member has emitted a visibility signal
@@ -868,7 +1022,8 @@ its Neovim twin ('nvim/lua/skg/detach_attach.lua'). Members of both
 folders would be drawn claiming (the save's signals read claiming
 members). Under an editable parent a child that claims nothing has
 stayed ('mark_claims', claims.rs:59-63), so a member the user detached
-(C-c s t), which the save reads as removed and x then hides, would stand
+(C-c s t), which the deferred design reads as removed and x then hides
+(in this plan the save refuses it), would stand
 on in the folder, unwarranted, beside its new place in the hidden
 subfolder. So in each new folder the members the goal names would take
 the claim the graph gives (claiming), as forks-folder members do, and an
@@ -877,6 +1032,9 @@ vanishes from the forks folder ('is_hidden_by_the_forks_folders_viewparent').
 A slice that touches either rule would re-run the tests of all three
 folders.
 ** What the folders drew is the baseline's
+(For the deferred design only. In this plan the check of "What a save
+would do" reads the baseline's folders whole, through the same new
+field of 'WhatTheBaselineShows'.)
 The save's removal step and the hidden subfolder's set edit would read
 what each folder drew from the baseline, not the graph (D14), so that an
 edit of the forks folder in the same save never reads as an edit of
@@ -888,6 +1046,9 @@ passed the baseline's occurrences into
 'extract_nonmergeSavePlan_locally_in_graph' (from_text.rs:145-151); it
 would pass these too.
 ** A hide's floor, and indirect members
+(For the deferred design only: in this plan neither folder makes a
+hide, so no floor is needed and 'docs/sharing-model.org' keeps its
+sentence.)
 'hide_skgrepo' (supplement_from_disk.rs:573-645) has counted as partners
 on record only x's forkees and forkers; an indirect member "raises no
 such floor" ('docs/sharing-model.org', on hides). In the forks folder a
@@ -912,7 +1073,7 @@ and what 'hide_skgrepo' gives. So a hide made here never stands more
 publicly than 'hide_skgrepo' would put it, and stands more privately
 only where no real partner on record contains the node more publicly.
 'docs/sharing-model.org' says of an indirect member that it "raises no
-such floor"; slice 2's docs would add the exception for these two
+such floor"; the deferred design's docs would add the exception for these two
 steps.
 ** The refresh has removed children only by vanishing them
 The claims rung has never removed a child ('docs/glossary.org',
@@ -954,12 +1115,22 @@ request would add the folder request argument 'mirroredContent'.
 The slice that adds the clients' commands would classify each for the
 new atoms and record it.
 ** The contains-removal step has run first
+(For the deferred design only: in this plan a node moved from x's
+content into the folder is refused before any step runs.)
 'infer_hides_from_contains_removals' has run before every signal step
 (resolve_visibility.rs:84-88), so a node moved from x's content into the
 mirrored-content folder would first be hidden by it; the new step would
 have to unhide such a node, as the forkee step has unhidden one moved
 under a forkee.
 ** Stale buffers
+In this plan: the check compares the buffer with its own baseline, not
+with the graph, so a stale view whose folders the user left alone passes
+it, and writes through them only what the baseline would, which the
+stale-graphnode rule settles. The check runs in the buffer's
+validation only, never in 'what_the_baseline_shows', which only gathers
+the baseline's folders; so it can never fail the save with "The saved
+buffer's baseline ... could not be read". The rest of this pitfall is
+the deferred design's.
 The forks-folder steps have read what the view drew from the graph
 before the save, and a stale view has been kept from writing a hide it
 never drew only by the stale-graphnode rule: the baseline is extracted
@@ -971,7 +1142,7 @@ buffer did not edit the note, and the save is refused when it did
 would read what the folders drew from the baseline instead ("What the
 folders drew is the baseline's"), so a mirror that gained content under
 a view would add nothing to what the view's save reads, and the note
-would not turn stale for it. Two things would follow, and slice 2 would
+would not turn stale for it. Two things would follow, and the deferred design would
 test both. First, the baseline's own extraction runs the new steps too:
 it would be handed its own folder members (as it is handed its own
 occurrences, save_staleness.rs:156-163), so that it reads nothing removed
@@ -983,6 +1154,8 @@ with "The saved buffer's baseline ... could not be read"
 is the same field: a node the baseline showed in the folder is no
 placement.
 ** Filing has read forks folders only
+(For the deferred design only: in this plan nothing is filed from the
+folder, and 'file_what_is_written_in.rs' does not change.)
 'forkee_members_written_in' (file_what_is_written_in.rs:98-137) has
 walked forks folders and their claiming members. The mirrored-content
 folder's members would be its direct children, x its viewparent, and
@@ -1002,9 +1175,26 @@ children are the notes x forks ('visit_forks_folder' and
 'member_counts_for_partnerFolder' does not ask whether the member is
 write-protected); above the hidden subfolder stands the folder's last
 member. A level that jumps (no sibling above) is refused
-('level_jump_error'). The refusals of D20 are what keep these two from
-writing; the forks folder's hidden-outside folder has the same hazard
-under its last member and would keep it.
+('level_jump_error'). In this plan rules A and B keep these two from
+writing (the members land outside the folders, or the last member's
+subtree changes); the forks folder's hidden-outside folder has the
+same hazard under its last member and would keep it.
+** Outline edits move more than the headline edited
+The same parser rule makes three more one-key edits move headlines the
+user did not touch (the third review, T1 to T4):
+- a member's line deleted alone (Neovim 'dd', ':g/PATTERN/d'; Emacs
+  C-a C-k C-k on an unfolded headline) hands its children to the member
+  above;
+- a member demoted (Emacs M-right; in Neovim a star added by hand, or
+  an org plugin's demote) becomes its neighbour's child;
+- a member outdented (M-left, M-S-left; in Neovim a star removed) takes
+  the members after it as its children, and the folder's headline
+  outdented takes x's content after it.
+Wherever an editable occurrence receives such children, the save reads
+them as its whole contents. Rules A0, A and B refuse all of these
+inside and out of the two folders. A later plan that reads a gesture
+from the folders would have to say, for each of these edits, what its
+reading writes.
 ** An occurrence's editability is read from its line
 A write-protected member made editable by its line (C-c v m's
 'writeProtected' cycle, or the mark deleted) is read as an editable
@@ -1013,7 +1203,8 @@ occurrence whose body and whole content the view holds: none
 write-protected, and Jeff's wish is to make them editable, so this is
 where the existing fault would be met most. The baseline's occurrences
 ('OccurrenceInTheBaseline.editable') and the folders' members by pid
-are enough to see it there (D23).
+are enough to see it there (D23). In this plan rule A refuses it: the
+member's editability differs from the baseline's.
 ** Hazards that exist already and that the folder makes commoner
 Recorded, not repaired: each is the forks folder's or the clients'.
 - 'resolve_forks_folder_removals' reads the forks folder as drawn from
@@ -1025,12 +1216,29 @@ Recorded, not repaired: each is the forks folder's or the clients'.
 - 'apply_hiddenoutside_edits' builds its domain with x's forkees as the
   save leaves them (hidden_outside.rs:141-151), so a save that unforks a
   forkee where the view holds a hidden-outside folder unhides x's hides
-  of that forkee's content. Slice 2's test of unforking N beside the
-  folder would hold a hidden-outside hide too, and record what it saw.
+  of that forkee's content. (The deferred design's test of unforking N
+  beside the folder would hold a hidden-outside hide too; this plan's
+  slice 2 has no such test, since the folder reads nothing.)
 - The clients do not cut undo at a redraw ('skg-replace-buffer-with-new-content',
   'elisp/skg-redraw-whole-view.el:299-332'): an undo past a redraw is
-  read as edits against the new baseline. Undoing the redraw of a C-c s
-  w on a mirror would read its content as removed from the folder.
+  read as edits against the new baseline. In this plan an undo that
+  reaches into the two folders is refused by rule A.
+- In the forks folder, an editable unintegrated child's line deleted
+  alone hands its children to the child above it, which then contains
+  them and is filed in x ('forkee_members_written_in',
+  'file_what_is_written_in.rs:98-152'); the deleted child is read as cut,
+  and hidden. The same edit in the mirrored-content folder is T1 of the
+  third review, refused here.
+- Any folder headline outdented takes the occurrence's later children as
+  its members: x's forks folder outdented under x's parent p hands x's
+  content to it, read as p's forks ('partnerFolder_members',
+  traverse.rs:508-519), and x's contents lose it. (Read from the parser
+  and 'visit_forks_folder', not run.) In the mirrored-content folder
+  this is T4, refused here by rule A0.
+- Emacs sends the narrowed text when the view is narrowed
+  ('skg--buffer-snapshot-with-save-metadata', 'skg-request-save.el:290',
+  no widening): narrowed to one root, the other roots are absent and
+  write nothing; narrowed deeper, the parser refuses a level jump.
 ** Text has reached clients through 'text_of_note_under'
 Do not read a member's title from its node value: draw it with
 'occurrence_from_truth' ('TODO/forks-follow-text/1_plan.org', "The view's
@@ -1068,23 +1276,23 @@ cause would record it here and in its record as pre-existing.
   'tests/mirrored_content_folder.rs' (a module of 'tests/grouped_forks.rs')
   and its fixtures 'tests/mirrored_content_folder/fixtures/';
   'tests/refresh/ancestry.rs'.
-- Slice 2: 'server/from_text/local_fieldintent_collection/{traverse,types,lower}.rs',
-  'server/from_text/local_fieldintent_collection/resolve_visibility.rs'
-  and new 'resolve_visibility/mirrored_content.rs',
-  'server/from_text/file_what_is_written_in.rs',
-  'server/from_text/hide_report.rs', 'server/from_text/save_staleness.rs'
-  (the baseline's members of both folders, passed into its own
-  extraction), 'server/from_text/local_fieldintent_collection/mod.rs'
-  ('extract_nonmergeSavePlan_locally_in_graph' gains them),
-  'server/from_text/local_fieldintent_collection/lower.rs' (a hide's
-  floor beside its delta), 'server/from_text/supplement_from_disk.rs'
-  (the floor read where a new hide's relRepo is chosen),
-  'server/serve/handlers/save_buffer.rs' (passing the baseline's
-  members), 'server/from_text.rs'; the refusal of a relRepo request on
-  a member of either folder, beside the hidden-outside folder's
-  ('visit_hiddenOutside_folder', traverse.rs:454-455).
-  Tests: 'tests/mirrored_content_folder.rs', its fixtures and
-  'tests/mirrored_content_folder/fixtures_floor/'.
+- Slice 2: new 'server/from_text/mirrored_content_edits.rs'
+  ('errors_for_mirrored_content_edits', and the comparison that sets
+  aside fold and focus atoms, viewnode IDs, stats and view requests
+  but Fork); 'server/from_text/save_staleness.rs' ('WhatTheBaselineShows'
+  gains the baseline's two kinds of folder, keyed by kind, viewparent
+  pid and its editability, and where each of their direct members
+  stands, gathered in 'what_the_baseline_shows_else_why_not' from the
+  viewforest it parses); 'server/from_text.rs' (the call in
+  'parse_and_validate_buffer', after the write-protected check);
+  'server/types/errors.rs' (the refusals, and their text in
+  'format_save_error_as_org'); 'server/types/viewnode/folder.rs'
+  (the 'is_editable' docstring) and
+  'server/from_text/local_fieldintent_collection/traverse.rs' (the
+  comment at lines 127-130), both saying the two kinds' membership is
+  not yet read. 'server/test_utils.rs' or 'tests/shared/' (a fixpoint
+  save that carries the drawn view as its baseline). Tests:
+  'tests/mirrored_content_folder.rs' and its fixtures.
 - Slice 3: 'server/types/viewnode/folder.rs' ('FolderRelation'),
   'server/refresh/folders.rs' ('folders_of_relation', placement),
   'server/refresh/requests.rs' ('fulfill_view_requests',
@@ -1108,8 +1316,9 @@ cause would record it here and in its record as pre-existing.
 - Docs, per slice (the 'skg-system/' notes exporting them):
   'docs/glossary.org', 'docs/forks.org', 'docs/api-and-formats.org',
   'docs/heralds.org', 'docs/data-model_technical.org',
-  'docs/sharing-model.org', 'docs/COMMANDS.org', 'docs/COMMANDS-nvim.org';
-  and 'tools/skg-for-ai/README.org'.
+  'docs/COMMANDS.org', 'docs/COMMANDS-nvim.org'; and
+  'tools/skg-for-ai/README.org'. ('docs/sharing-model.org' would change
+  only with the deferred design's hide floor.)
 
 * Implementation sequence
 Every slice would run its suites in this order, one at a time:
@@ -1140,13 +1349,17 @@ and the heralds' counts of the forks folder's members would not
 change. Each rule would land with the
 mechanism it depends on: the forks folder's write-protected members would
 land in slice 1 with the folder goal that subtracts editable members; the
-save's reading would land whole in slice 2, before any client could draw
+save's check would land whole in slice 2, before any client could draw
 the folder.
 
-Every test of slice 2 and later that saves would save with the view it
-drew as the baseline, as 'tests/members_as_such_and_stale_buffers.rs'
-does ('saves_unchanged_writing_nothing'): a save without one reads no
-removal from the two folders. A slice-1 test buffer that holds the folder
+Every test of slice 2 and later that saves a buffer holding either
+folder would save with the view it drew as the baseline, as
+'tests/members_as_such_and_stale_buffers.rs' does
+('saves_unchanged_writing_nothing'): from slice 2 on, a save without
+one is refused when the buffer holds the folder (rule A0). Slice 1's
+tests that save such a buffer through 'is_a_fixpoint'
+('tests/shared/view_and_save_helpers.rs:61-71', which carries no
+baseline) would be moved by slice 2 to a save that carries one. A slice-1 test buffer that holds the folder
 would hold x's forks folder bare (no member drawn editable) or not at
 all, since slice 1 makes only fresh members write-protected.
 
@@ -1175,6 +1388,7 @@ placeholder and '≡?'. In N's own view (N foreign) the folder would hold z and 
 y is N's own content), then y2 and F (from U).
 
 A second, small fixture, 'tests/mirrored_content_folder/fixtures_floor/',
+belongs to the deferred design and would not be built by this plan. It
 would test the floor of a hide (D15): skgrepos 'main' and 'private'
 (owned, 'main' the more public) and 'theirs' (foreign); x (main) forks N
 (theirs); P (private) forks N and contains q (theirs); nothing else names
@@ -1259,7 +1473,10 @@ under x, refreshed through the content-view path as 'view_of' does):
   the new note; re-pointed to a note with no mirrored content, the
   folder goes;
 - saved unchanged, the buffer writes nothing and redraws itself
-  ('is_a_fixpoint');
+  ('is_a_fixpoint'; slice 2 item 5 would move this and every other
+  save of a buffer holding the folder to a save that carries the drawn
+  view as its baseline, since from slice 2 on one without it is
+  refused);
 - validation refusals for each misplaced folder;
 - 'tests/refresh/ancestry.rs': the two rows.
 Docs: 'docs/glossary.org' (the coined words; "partner folder" and
@@ -1270,142 +1487,110 @@ the forks folder beside a mirrored-content folder);
 Size: about 20 files, many of them one match arm; risk medium (the
 refresh's editability rule, and claims under a new editable folder).
 
-** TODO Slice 2: what a save reads from the two folders
+** TODO Slice 2: what a save accepts in the two folders
 What a user could see change: nothing. (A buffer holding the atom by hand
 would reach it.)
-What: "What a save would do", whole.
-1. Signals 'MirroredContentShown' and 'HiddenMirroredContentEdit' in
-   'types.rs', emitted by the two folders under x's save-eligible
-   occurrence only, combineable as the forks folder's are, each with its
-   direct claiming members and, apart, what stands deeper in it (D22);
-   members visited as self-writers.
-2. 'resolve_visibility/mirrored_content.rs': the removal step (hides;
-   unhides of what the buffer shows there and the baseline did not; the
-   placement refusal with the baseline's exemption; the foreign-x
-   refusal; the conflict refusal; the refusals of D20 and D23; the
-   exception of exactly the members that showed the node, D21; nothing
-   read from a folder the baseline did not hold, D24) and the hidden
-   folder's set edit (hiding only what it shows that the baseline did
-   not, D25), both
-   called from 'resolve_visibility' after 'resolve_forks_folder_removals'
-   and before 'apply_hiddenoutside_edits'. What each folder drew would be
-   read from the baseline, as "What a save would do" and "What the
-   folders drew is the baseline's" say: 'WhatTheBaselineShows' gains the
-   two folders' members, 'what_the_baseline_shows' passes its own into its
-   own extraction, and 'extract_nonmergeSavePlan_locally_in_graph' takes
-   them beside the occurrences. Never from the saved buffer's forks
-   folder.
-3. 'file_what_is_written_in.rs': editable members of a mirrored-content
-   folder, written in, filed in x as forkee members are; a
-   write-protected member never (D19).
-4. The hide report's one new line, from the departures the removal step
-   hands the save ("The save's messages"), for a node no longer mirrored
-   content after the save.
-5. The floor of a hide either step adds (D15; "A hide's floor, and
-   indirect members"): computed in the step, carried in
-   'LoweredNodeIntents' beside the hide delta, read in
-   'supplement_from_disk.rs' where a new hide's relRepo is chosen.
-6. A relRepo request on a member of either folder refused, as the
-   hidden-outside folder refuses one: "Mirrored content has no record
-   of its own here; its relRepos are derived." (D26.)
-Tests, each through a buffer as a client sends it, then the redrawn view,
-then the fixpoint:
-- y moved into x's content: x contains y, no hide; the folder lacks y;
-- y moved into an owned note q: no hide, the "Hides nothing" line;
-- z deleted: x hides z; z stands in the hidden subfolder; x forks nothing
-  new;
-- y deleted where T and N both contain it: one hide of y; T's and N's
-  rows count one less;
-- w moved out of the hidden subfolder into the folder: unhidden; w
-  deleted from the hidden subfolder: unhidden and drawn in the folder; z
-  moved into the hidden subfolder: hidden;
-- a moved from x's content into the folder: x stops containing a, and a
-  is drawn there, not hidden;
-- a typed headline in the folder, and a pasted node that is no mirrored
-  content: refused, nothing written; a stale view whose baseline holds y,
-  after another view integrated y: saved, y set aside, no refusal;
-- y made editable and a child typed under it (y foreign): the fork
-  confirmation; approved, y appended to x, its clone drawn at the end of
-  x's content with the child;
-- in the forks-meet fixture, Y (owned, under T) made editable and its
-  title edited: saved, and filed in R;
-- a child typed under a write-protected member: saved as an orphan, with
-  the warning; x's contains unchanged, the member still in the folder
-  (D19);
-- y moved under an editable x2 (made editable by C-c s e in the forks
-  folder): x2 contains y, x hides nothing, and the folder lists y again,
-  from x2, with no "Hides nothing" line (D21);
-- y2 demoted under its write-protected neighbour y in the folder:
-  nothing hidden, nothing written; in the hidden subfolder, w demoted
-  under another hidden member: nothing unhidden (D22);
-- the folder's headline line deleted alone, so that its members fall
-  into the forks folder: refused, nothing written, x forks nothing new;
-  a member moved into the forks folder by hand: refused likewise; the
-  hidden subfolder's line deleted alone after C-c i c C-c s e made
-  every member editable: refused, nothing written (D20);
-- a member's 'writeProtected' mark removed, as C-c v m's cycle does,
-  with y owned (the forks-meet fixture's Y) and with y foreign:
-  refused, nothing written, no fork confirmation (D23);
-- a relRepo request on a member of either folder: refused (D26);
-- a member carrying a delete request (after C-c s e, the forks-meet
-  fixture's Y): Y deleted as anywhere, no hide of it recorded;
-- the same gestures under a foreign x (N's own view, x2 among its
-  mirrors): a deletion refused with the foreign-note message; a move
-  into an owned note saved;
-- a deleted restricted viewnode: nothing changes;
-- the folder's headline deleted: nothing written;
-- the conflict refusal;
-- one save with an 'editableView' request on every member of the folder
-  (what the modifier would produce): every member editable after it,
-  nothing else written;
-- edits of the forks folder in the same save write nothing through the
-  new folders (D14): with T made editable and drawn so
-  (the baseline), deleting T's headline from the forks folder hides T in
-  x and nothing else (y and z not hidden, w still hidden); deleting the
-  forks folder's headline hides and unhides nothing; with N editable,
-  deleting N stops x forking N and hides no content of N's; the last
-  once more with x also hiding a node no member contains, so that the
-  view holds a hidden-outside folder, recording what the hidden-outside
-  edit does (a pre-existing hazard, "Hazards that exist already");
-- the floor (fixtures_floor): q deleted from the folder; x hides q at
-  relRepo 'private', not 'main'; x forks nothing new; the same deletion
-  made under P in the forks folder (P made editable) records the hide at
-  'private' too;
-- stale views: after a mirror gained a child under the view (written to
-  its file and reloaded, so no collateral redraw), a save that edits only
-  an unrelated note, and one that moves y into x, write no hide of the
-  new child and are not refused for it; after another view hid y, a
-  stale view that still shows y in the folder, saved with an edit of x's
-  body, leaves y hidden; after another view unhid w, a stale view that
-  still shows w in the hidden subfolder, saved with an edit of x's body
-  and with an edit of an unrelated note, leaves w unhidden and is not
-  refused (D25); a stale view of a foreign x whose mirror gained a child
-  saves, with no refusal;
-- the baseline's own extraction: a stale view still showing a member
-  that has vanished (another view integrated it) saves, with no
-  "baseline could not be read" refusal;
-- a save with no baseline, and one with an empty baseline, that leaves
-  a member out of the folder and moves a hidden node into it, writes
-  nothing (D24);
-- the hidden subfolder's headline deleted: nothing unhidden, the
-  subfolder drawn again;
-- a detached member (C-c s t, 'noClaim'): x hides it; after the redraw
-  it stands only in the hidden subfolder;
-- typing under F, the unreachable following fork, in the restricted
-  view, approving the fork: no file written holds the placeholder as a
-  kept title (the reserved-title check, 'errors_for_reserved_titles',
-  from_text.rs:342-356, refuses a Save that would); record which of
-  "refused" and "the clone follows" happened.
+What: "What a save would do", whole (D27 to D31). Nothing of "The full
+design of a save's reading, deferred" would be built.
+1. 'WhatTheBaselineShows' ('save_staleness.rs:100-112') gains the
+   baseline's folders of the two kinds, each with its subtree as
+   parsed, keyed by kind, the pid of its viewparent occurrence, and
+   that occurrence's editability (the hidden subfolder within its
+   folder); and, for each node standing directly in one of them, every
+   place the baseline shows that node (a place being the parent's pid,
+   or a folder's kind with its viewparent's pid, or the buffer root).
+   'what_the_baseline_shows_else_why_not' gathers both from the
+   viewforest it already parses (lines 150-157). Nothing is added to
+   the baseline's extraction, so nothing new can fail it.
+2. 'server/from_text/mirrored_content_edits.rs':
+   'errors_for_mirrored_content_edits (viewforest, graph, baseline)',
+   rules A0, A and B as "What a save would do" states them, and the
+   comparison of two viewnodes with fold and focus atoms, viewnode IDs,
+   stats and view requests but Fork set aside. It is called in
+   'parse_and_validate_buffer' (from_text.rs:307-313) after the
+   write-protected check, so before extraction, any confirmation, the
+   preview's answer and any write. One error per headline, named by
+   'title_of_note_under_else_gnid'.
+3. The refusals as new 'BufferValidationError' variants, worded as
+   "The save's messages" says.
+4. The docstring of 'Folder::is_editable' and the traverse's comment
+   that the editable folders' arms are exactly those of 'is_editable'
+   (traverse.rs:127-130): the two kinds draw their members claiming,
+   but their membership is not read; their changes are refused.
+5. A save of a test buffer that carries the drawn view as its baseline
+   (beside 'is_a_fixpoint', 'tests/shared/view_and_save_helpers.rs:61-71'),
+   and slice 1's tests that saved a buffer holding the folder moved to
+   it.
+Tests, each through a buffer as a client sends it with the view it drew
+as baseline (both with and without viewnode IDs, since the check does
+not read them), then the redrawn view, then the fixpoint:
+- y moved directly under x (cut and pasted): x contains y; nothing
+  hidden; the folder lacks y after the redraw; y write-protected, its
+  content as on disk;
+- y copied directly under x, the folder unchanged: the same;
+- the last member outdented with no hidden subfolder drawn: the same;
+- after C-c s e on y (an owned one, the forks-meet fixture's Y), Y
+  moved with its subtree directly under R: R contains Y, Y's file
+  unchanged; then in the next save, a title edit of Y under R: saved as
+  any edit of R's content;
+- y moved under x in a view of N (N foreign): the fork confirmation for
+  N; approved, the clone contains y;
+- each refused, nothing written, files byte-for-byte unchanged, with the
+  message naming the headline: z deleted (with its subtree and its
+  line alone); a member detached (C-c s t); y2 demoted under a
+  write-protected y and under an editable one (after C-c i c C-c s e);
+  z outdented with y2 and F after it; an editable member's line deleted
+  alone, its children falling under the member above (T1); the folder's
+  headline line deleted alone, its members falling into the forks
+  folder (and, in a buffer where the containers folder stands above
+  it, into that); the hidden subfolder's line deleted alone after C-c i
+  c C-c s e; the folder's headline outdented, x's content falling into
+  it (T4); a headline typed in the folder, and one under a
+  write-protected member and under an editable one; an editable
+  member's title and body edited; the 'writeProtected' mark removed
+  (C-c v m); a relRepo request, a delete request, a home skgrepo move
+  and a Fork view request on a member; a member moved into the hidden
+  subfolder, out of it, and deleted from it; the hidden subfolder
+  deleted with its members while the folder stands; y moved under a
+  child of x, under another owned note, under a write-protected
+  occurrence, under x2 made editable in the forks folder, into the forks
+  folder; x's own child a moved into the folder; a restricted viewnode
+  deleted, and moved under x; a mirrored-content folder pasted under
+  another note; a buffer holding the folder saved with no baseline and
+  with an empty one;
+- passed, nothing written: the members reordered; the hidden subfolder
+  moved first (and restored last by the redraw); into the hidden
+  subfolder and back in one save; every member folded and unfolded;
+  C-c s e on one member, and an 'editableView' request on every member
+  (what C-c i c C-c s e produces): every member editable after it; C-c
+  s w on an editable member (its children stay under it, and the next
+  save, unchanged, passes); a 'containers' folder request on a member;
+  the folder deleted with everything under it (dismissed; not drawn
+  again until asked);
+- the folders left alone, saves that edit elsewhere pass and write only
+  that edit: an edit of x's body; an edit of an unrelated note; an
+  edit of x's forks folder (T deleted there: x hides T alone, as it has);
+- stale views, each saved with an edit of x's body and with an edit of
+  an unrelated note, passing and writing nothing through the folders:
+  after a mirror gained a child (written to its file and reloaded);
+  after another view hid y, integrated y elsewhere, and unhid w; after
+  the node of an editable member changed on disk (left as the graph
+  has it, with the warning); a stale view of a foreign x;
+- an undo past a redraw, as the buffer that leaves (the redraw of C-c s
+  w on a mirror undone): refused;
+- skg-for-ai's preview of a buffer that deletes a member: refused, with
+  the same message.
 Docs: 'docs/forks.org' (a new section after "Every mirror, flat":
-"Mirrored content, in one folder", with the gestures and an example drawn
-from the fixture); 'docs/data-model_technical.org' ("The forks folder",
-"What a save reads there": the new steps); 'docs/sharing-model.org' (one
-paragraph pointing to it, and, beside "An indirect member ... raises no
-such floor", the floor these two steps give a hide); 'docs/glossary.org'
-("hides", partner on record: the same exception); 'docs/api-and-formats.org'
-("Save buffer": the hide report's lines, and the save's new refusals).
-Size: about 15 files; risk medium-high (hide inference, and the
-baseline's new field).
+"Mirrored content, in one folder": what it shows, an example drawn
+from the fixture, the one gesture, and that every other change there is
+refused for now, with how to hide as usual from the forks folder);
+'docs/data-model_technical.org' ("The forks folder", "What a save reads
+there": the two folders read nothing; the check); 'docs/api-and-formats.org'
+("Save buffer": the new refusals; that a save of a buffer holding either
+folder needs its baseline).
+Size: about 8 files; risk low-medium (the comparison must set aside
+exactly what writes nothing; a field forgotten would refuse too much,
+never write too much).
 
 ** TODO Slice 3: the request
 What a user could first see change: the metadata editor would offer
@@ -1425,7 +1610,7 @@ write-protected and bare, the folder holds what they showed, no file is
 written, and saved again unchanged the buffer writes nothing; the request
 where x lacks a forks folder; the request in a diff-view buffer; the
 request on a write-protected occurrence (a search hit): both folders
-drawn, a deletion there saved writing nothing;
+drawn, a deletion there refused, writing nothing;
 'tests/refresh/requests.rs' for the placement and the rank. The record
 would carry one timing ("Under the skgrepo restriction, and the cost"),
 not a test.
@@ -1456,11 +1641,13 @@ Tests: 'tests/integration/mirrored-content/' through each client: open x,
 C-c l u, see the two folders and the write-protected members; C-c i c
 C-c s e on the folder's headline (Neovim '<localleader>ic' then
 '<localleader>se') and save: every member editable, the hidden
-subfolder's headline unchanged; move one member into x and delete
-another; save: x contains the first and hides the second, which the
-hidden subfolder shows. skg-for-ai: 'forest mirroredContent x' writes
-the view; 'editable' on the folder's handle refused as before;
-'relRepo:NAME' on a member refused before the save.
+subfolder's headline unchanged; move one member directly under x;
+save: x contains it; delete another (Emacs C-k on its folded line,
+Neovim 'dd'); save: refused, the message naming it, nothing written.
+skg-for-ai: 'forest mirroredContent x' writes the view; 'editable' on
+the folder's handle refused as before; 'relRepo:NAME' on a member
+refused before the save; a member's handle removed, saved with
+'--yes': refused, the files as they were.
 Docs: 'docs/COMMANDS.org' and 'docs/COMMANDS-nvim.org' ("C-c l": u;
 "C-c i c": the command it may run); 'tools/skg-for-ai/README.org'.
 Size: about 12 files; risk low.
@@ -1559,6 +1746,10 @@ Each with its reason and the alternative.
 Decisions D14 to D18 were taken in the review, each the more cautious
 reading (the one that writes less to the user's files, or shows less he
 did not ask for).
+After the third review (D27), D14, D15, D18, D19, D21, D22 and D25
+belong to the deferred design only. D16 and D17 still hold for the
+drawing (slice 1). D20, D23, D24 and D26 are subsumed by D27's
+refusal; each states a case that rule A0, A or B now refuses.
 - D14. What the two folders drew would be read from the save's baseline
   (the members it showed there that the mirrors still show by the
   graph), not from the graph with the saved buffer's editability.
@@ -1665,6 +1856,51 @@ Decisions D19 to D26 were taken in the second review
   membership here is derived; no record exists for the request to
   move, and a request dropped in silence is a lost edit. Alternative:
   ignore it with a warning.
+Decisions D27 to D31 were taken in the third review
+('4_third_review.org'), on the same rule.
+- D27. In this plan a save would read nothing from the two folders,
+  accept one gesture (a member moved directly under x, integrated), and
+  refuse every other change there before anything is written. The full
+  design is deferred, to come back one gesture at a time, each with its
+  own review. Reason: three reviews found 2, 5 and then 4 HIGH faults
+  in the full design's reading, all in the same place. The third
+  review's four come from one-key outline edits that move headlines the
+  user did not touch (T1 to T4), and the C-c i c C-c s e workflow, which
+  makes every member editable, makes all of them commoner. A whitelist
+  refuses whatever no one thought of; a set of rules writes it.
+  Alternative: patch T1 to T4 into the full design (a refusal for each),
+  which would leave the doubt the count gives.
+- D28. A folder of the buffer would be matched with the baseline's by
+  kind, the viewparent's pid, and the viewparent occurrence's
+  editability, as a multiset, and not by viewnode ID. Reason: a copied
+  headline loses its viewnode ID to whichever copy comes first in the
+  buffer ('uninterpreted.rs:142-158'), and test views are drawn
+  without them ('view_of'). Alternative: viewnode IDs, which would
+  misjudge a copy pasted above the original.
+- D29. Only an occurrence moved directly under x's editable occurrence,
+  claiming, would be integrated; not one under a child of x, nor a
+  restricted viewnode or ghost. Reason: directly under x is the one
+  place whose meaning ("x contains it") no outline edit can fake from
+  inside the folder (a line deleted alone or a demote never lands a
+  member there; an outdent does only when nothing follows it).
+  A restricted ID moved into x could land in a more public skgrepo
+  than any record that names it. Alternative: any content position
+  of an editable note, which would bring back "kept elsewhere" and its
+  T6.
+- D30. A buffer holding either folder, saved with no baseline or an
+  empty one, or holding one the baseline did not hold under an
+  occurrence of the same note, would be refused. Reason: without the
+  baseline nothing tells a folder the view drew from one typed, pasted
+  or outdented (T4), and a refusal writes nothing. Every client save
+  carries the baseline. Alternative: read nothing from such a folder
+  and let it be (D24), which lets T4 write.
+- D31. The comparison would set aside exactly four things: fold and
+  focus atoms, viewnode IDs, stats, and view requests other than Fork.
+  Everything else a headline carries must equal the baseline's. Reason:
+  those four are what the clients change without an edit, or what
+  only draws; a Fork request makes a clone. A field forgotten here
+  would refuse too much, never write too much. Alternative: list what
+  must be equal, which would let a field added later write unchecked.
 
 * Questions for Jeff
 Each is written into the plan as its default. A different answer would
@@ -1689,6 +1925,9 @@ from one place while keeping it in the other; it would change slice 1
 (the goal's step 4, the two editability rules) and slice 2 (a conflict
 rule between the two places instead of disjoint domains).
 ** Q3: Should a removal from the mirrored-content folder fork a mirror?
+(Deferred with the full design, D27: in this plan a removal is
+refused, so nothing hides or forks. It would be asked again by the
+later plan that reads deletion as a hide.)
 In the forks folder, a cut from a forker or an indirect member has made
 x fork it, as you decided in every-mirror plan 2. In the
 mirrored-content folder the node would stand under no one mirror.
@@ -1700,6 +1939,19 @@ indirect member that showed the node (the default of that answer), or
 only the first in the folder's order. It would change slice 2 only (the
 removal step and two tests); D15's floor would then be redundant but
 harmless, and could stay or go.
+** Q4: Which gesture of the full design should come back first?
+In this plan a save would accept one gesture in the folder, moving a
+member directly under x, and refuse every other (D27). You would lose,
+for now: deleting or detaching a member to hide it (you would hide as
+usual instead, from the mirror in the forks folder); moving a member in
+or out of the folder of what x hides; moving a member into a note other
+than x; and writing in a member, a reply typed under it filing it in x.
+Default: none is built until you ask. Each would be its own plan, with
+its own review, in this order: deletion as a hide; the hidden
+subfolder's edits; moving into other notes; writing in a member, last,
+since the third review's T1 and T2 show it needs a rule for outline
+edits under editable members first. A different order changes only
+which later plan comes first; nothing here.
 
 * Risks
 - The forks folder's editability rule would gain a case that reads a
@@ -1717,16 +1969,20 @@ harmless, and could stay or go.
   s e as an 'edit' command and skips folders; a later change to either
   rule would change what C-c i c C-c s e does on the folder, and only
   slice 4's integration test would catch it.
-- The refusals of D20 and D23 meet in this plan's folders faults that
-  exist everywhere (a folder headline deleted alone; an occurrence made
-  editable by its line). Elsewhere they stay, and "Hazards that exist
-  already" lists three more the folder makes commoner.
-- The save's reading of both folders would depend on the baseline (D14).
-  The save envelope has required one ('SaveRequestEnvelope.baseline'),
-  and every client sends it; a save without one would read no removal
-  there and be refused for a stale member it still showed. A client
-  whose baseline did not match what it showed (a recovery path, say)
-  would be read as having drawn what its baseline says.
+- The refusal of D27 meets in this plan's folders faults that exist
+  everywhere (outline edits that move more than the headline edited; an
+  occurrence made editable by its line). Elsewhere they stay, and
+  "Hazards that exist already" lists them with the others the folder
+  makes commoner.
+- The save's check would depend on the baseline (D30). The save envelope
+  has required one ('SaveRequestEnvelope.baseline'), and every client
+  sends it. A client whose baseline did not match what it showed (a
+  recovery path, say) would be refused wherever the folders differ, and
+  would write nothing through them.
+- The refusals would be met often: the folder invites deleting, and
+  each deletion there would be refused. The messages would say what is
+  allowed and how to hide as usual. A user who finds that too narrow
+  would answer Q4.
 
 * What I verified by reading, and what I inferred
 Verified in the code at 654f7ea97: the forks folder's goal and order;
@@ -1768,6 +2024,27 @@ C-c i c skips folders and lists the C-c l commands as 'save' commands
 (both clients); that the herald rules and the metadata editor's kinds
 draw nothing for an atom no headline carries.
 
+Verified in the third review, at d5999d252: that the write-protected
+folders' members are self-writers whose membership is never read
+('traverse.rs:135-144, 328-333'), and that an editable one's children
+are read as its whole contents ('predicates.rs:76-79',
+'traverse.rs:272-281'); that 'is_written_in' counts an editable
+member whose own Save survives the noop filter
+('file_what_is_written_in.rs:143-152'); that the baseline is parsed by
+the save's own parser against the same graph in the same request
+('save_staleness.rs:150-152'; 'from_text.rs:290'); that every client
+sends it (Emacs, Neovim, skg-for-ai); that the Emacs client adds only
+fold and focus atoms to the text it saves, and sends the narrowed text
+when narrowed ('skg-request-save.el:257-300'); that the parser skips
+stats and drops a repeated viewnode ID; that an edit request on a
+write-protected occurrence is refused ('viewnode_metadata.rs:318-335');
+that x's contents are read from its claiming children whatever their
+editability ('traverse.rs:564-580'); that 'parse_and_validate_buffer'
+runs before extraction and before the preview answers
+('from_text.rs:274-314'; 'save_buffer.rs:401-441'); that the C-c i c
+commands are those of 'skg-iterate--command-kinds'
+('elisp/skg-iterate.el:42-78').
+
 Inferred, not traced to the end: that C-c s e on a folder makes a buffer
 the parser refuses (read from 'skg-edit-metadata-at-point' and the
 parser's table, not run); that the Neovim command does the same (read
@@ -1777,6 +2054,11 @@ no test found); that the stats pass would need no change for the new
 folders' members beyond 'birth_facts_for_folder'; that the release
 candidates would cover the new members (read from 'release_candidates',
 which gathers every pid of a viewforest); the forks-meet fixture's lists
-in R's view, to be checked before asserting; and what
+in R's view, to be checked before asserting; that org's M-left and
+a star removed by hand in Neovim leave the headlines after the one
+promoted at their level,
+so that they become its children (org's documented behavior, not run
+against these buffers); that an outdented forks folder's new members
+are read as the new parent's forks (T4's precedent); and what
 'elisp/skg-request-relRepo-info.el' and 'nvim/lua/skg/relRepo_info.lua'
 would need, which slice 4 would classify.
