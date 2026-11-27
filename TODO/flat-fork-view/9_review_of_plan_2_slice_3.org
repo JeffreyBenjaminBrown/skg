@@ -1,0 +1,385 @@
+#+title: Adversarial review of plan 2, slice 3 (1e457fe71): deleting a novel member hides it
+Reviewed 2026-11-27 against main at c3b2d47f0 (slice 3 is 1e457fe71).
+Every CONFIRMED finding below has a test that fails on that code, run in
+a scratch worktree ('cargo nextest run --test grouped_forks', debug,
+one filter at a time). Each test is written as a sub-test of
+'tests/mirrored_content_deletions.rs': its helpers there ('write_node',
+'save_under', 'hide_records_of_x', 'x_view', 'members_of',
+'member_line', 'without_subtree', 'refreshed_from', 'save_with_baseline',
+'skg_files', 'files_changed', 'contains_of', 'hides_of', 'ids',
+'refused') have these names and signatures, so a body pastes into that
+file and joins its 'all_tests' with 'reset_then_run_subtest!'. Each
+starts from the fixture ('tests/mirrored_content_folder/fixtures'):
+owned 'main' (x, x2) and 'private' (p, G); foreign 'theirs' (N, U, a,
+y, yc) and 'other' (T, F, v, w, y2, z, zc); 'main' more public than
+'private'.
+
+* Summary
+| Rank   | Status    | Finding                                                                                                          |
+|--------+-----------+------------------------------------------------------------------------------------------------------------------|
+| HIGH   | CONFIRMED | H1. A member tied to x only through x's private fork record is hidden by a record in 'main' (D15's leak, again)    |
+| MEDIUM | CONFIRMED | M1. In a restricted view a deletion the forks folder would hide publicly is refused: "record would land in 'private'" |
+| LOW    | CONFIRMED | L1. A member already hidden by a record out of sight: the deletion passes, writes nothing, says nothing, comes back |
+| LOW    | CONFIRMED | L2. Deleting x's own forkee writes "x hides N" beside "x forks N"; the docs promise it leaves the forks folder       |
+| LOW    | CONFIRMED | L3. Hiding a mirror of x (L5) is reported as any hide; nothing says a mirror left the forks folder                  |
+| LOW    | CONFIRMED | L4. A member x contains out of sight is hidden too, though x contains it after the save                            |
+No finding of a save that writes besides the hide, hides in a note
+other than x, hides a node the user did not delete, falsely refuses an
+untouched folder, or treats the clients and the tool differently.
+
+* HIGH
+** H1. A member tied to x only by x's private fork record is hidden in 'main' (CONFIRMED)
+- Where. 'hide_floor_of_the_members_that_showed'
+  ('server/from_text/local_fieldintent_collection/resolve_visibility/mirrored_content.rs'),
+  the indirect member's branch: with no fork record between x and the
+  member, its fork floor is "the more private of x's home and the
+  member's". The plan's D15 says the same ("an indirect member's fork
+  record taken where a cut's fork would stand"), so the plan is wrong
+  here too. 'hide_skgrepo' adds nothing: no partner on record of x
+  contains q.
+- Buffer and gesture. x (home 'main') forks K by a record in
+  'private' alone ('private/x.skg': "pid: x / forks: - K"); K is a
+  teammate's ('theirs'); J, another teammate's ('other'), forks K and
+  contains q, which nothing else names. x's view with C-c l u lists J
+  as an indirect member of the forks folder and q among the novel
+  members. C-k C-k on q's line ('dd' in Neovim; its handle line removed
+  in skg-for-ai), save.
+- What happens. The save hides q by a record in 'main/x.skg'
+  ("hides: - w - q"); 'private/x.skg' is untouched. The report says
+  "Hides 'q' from 'x', as content of 'J'. ..."
+- Why it is wrong. 'main' now names q as hidden by x, but only a
+  'private' record ties q to x (x forks K; J forks K; J contains q).
+  A reader of 'main' who reads 'other' learns that x is tied to K's
+  family, which is the inference a private fork must not leak: exactly
+  the failure '2_review.org' HIGH 2 named, which D15 was written to
+  stop, reached through the private fork record instead of a private
+  member's home. The builder's floor test covers only a private member
+  (P in 'private'), never a private link.
+  The forks folder's own way does the same today (C-c s e on J, q cut:
+  x forks J and hides q, both in 'main'; run), so the leak is older
+  than slice 3 there, but slice 3 adds a second, quieter gesture for
+  it, and D15's stated purpose is to close it.
+- Smallest fix. For an indirect member, take as its fork floor the
+  privacy of the chain that joins it to x: along each chain of 'forks'
+  records the forks folder walks from x to the member (by the graph,
+  whatever the restriction), the most private record on it; across
+  chains, the most public; then the more private of that and the two
+  homes (a foreign home counting as x's). Here the one chain is x→K
+  ('private'), J→K ('other', counting for nothing), so the floor is
+  'private'. The same chain floor should raise the fork a cut from an
+  indirect member writes in the forks folder ('resolve_forker_visibility'),
+  or that gesture keeps the leak.
+- The test (fails: "q's hide stands in 'private': [(w, main), (q, main)]"):
+#+begin_src rust
+/// H1. x forks K by a record in 'private' alone (a section of x
+/// there); J, a teammate's, forks K and contains q, which nothing else
+/// names. J is an indirect member of x only through that private
+/// record, and q stands in the folder. q deleted: the hide must not
+/// name q in 'main', which would tell main's readers that x is tied to
+/// J's family, a tie only 'private' records (D15's reason; 2_review.org
+/// HIGH 2).
+async fn a_hide_tied_to_x_only_by_a_private_fork_stands_privately (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "x", "pid: x\nforks:\n- K\n") ?;
+  write_node (config, "theirs", "K", "pid: K\ntitle: K\n") ?;
+  write_node (config, "other", "J", "pid: J\ntitle: J\ncontains:\n- q\nforks:\n- K\n") ?;
+  write_node (config, "other", "q", "pid: q\ntitle: q\n") ?;
+  let view : String = x_view (config) ?;
+  assert! ( members_of (&view, " forksFolder)") . contains (&"J" . to_string ())
+            && members_of (&view, MIRRORED) . contains (&"q" . to_string ()), "{}", view );
+  let response : SaveResponse = save_with_baseline (
+    &without_subtree (&view, member_line (&view, MIRRORED, "q")), &view, "x", config, tantivy ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( hide_records_of_x (config) ?
+              . contains (&( ID::from ("q"), SkgrepoName::from ("private") )),
+            "q's hide stands in 'private': {:?}", hide_records_of_x (config) ? );
+  assert! ( ! skg_files (config) ? . get ("main/x.skg") . unwrap () . contains ("- q"),
+            "main/x.skg names q:\n{}", skg_files (config) ? . get ("main/x.skg") . unwrap () );
+  Ok (( )) }
+#+end_src
+
+* MEDIUM
+** M1. A restricted view refuses a deletion the forks folder would hide in 'main' (CONFIRMED)
+- Where. 'apply_sticky_relRepos_in_graph_with_prospective_homes'
+  ('server/from_text/supplement_from_disk.rs', the hides), which sets
+  a gesture's hide at the more private of 'hide_skgrepo' and the
+  floor; the plan prescribes that combination (Gesture 1: "then the
+  more private of that and what 'hide_skgrepo' gives"; '3_rereview.org'
+  N10, whose claim "matches the forks folder wherever a real partner
+  explains the hide" this breaks).
+- Buffer and gesture. M, the user's, in 'private', forks x and
+  contains z ('private/M.skg'); T and U, reached through x's public
+  fork of N, show z too. The view of x with its folder, under a
+  skgrepo restriction to 'main' (M out of sight): z novel, shown by T
+  and U alone. z deleted with everything under it, saved under the
+  same restriction.
+- What happens. Refused, nothing written: "Cannot save a record into a
+  restricted repo: Recorder: x, Relation: hides, Member: z, The
+  record's repo: private ... Activate it first". 'hide_skgrepo' counts
+  M (a partner on record, unseen) and gives 'private'; the floor of
+  the members the view drew (T, U) gives 'main'; the more private
+  wins. In the same restricted view, the forks folder's own way (C-c
+  s e on T, z cut from under it) saves: x forks T and hides z in
+  'main' (run). Unrestricted, gesture 1 hides z in 'private'
+  (harmless there: M shows it too).
+- Why it is wrong. The plan says the deletion hides; the user saw z
+  offered by public mirrors only, and is refused for a record in a
+  skgrepo the view keeps out, naming nothing he did. The refusal is
+  safe (nothing is written), hence MEDIUM.
+- Smallest fix. Combine as the forks folder does: the hide stands at
+  the more private of the endpoint floor and the most public of
+  (every partner-on-record floor 'hide_skgrepo' finds) together with
+  (each drawn member's floor), not at the more private of the two
+  answers. That needs 'hide_skgrepo' to return its two parts, or the
+  supplement to take the gesture's floor as one more partner floor
+  before the reduction. Unrestricted, z then hides in 'main' (T, U
+  show it publicly), which is no leak.
+- The test (fails: the save returns 'RecordSkgrepoRestricted(x,
+  "hides", "z", private)'):
+#+begin_src rust
+/// M1. M, the user's, in 'private', forks x and contains z, which T and
+/// U (foreign, reached through x's public fork of N) show too. In a
+/// view restricted to 'main', M is out of sight and z stands novel,
+/// shown by T and U alone. Deleting z must hide it in 'main', as the
+/// forks folder's own way does in the same view (C-c s e on T, z cut:
+/// x forks T and hides z in 'main'); the save refuses instead, "its
+/// hides record of z would land in repo 'private'", because the floor
+/// is combined with 'hide_skgrepo' (which counts the unseen M) by the
+/// more private of the two.
+async fn a_restricted_view_hides_where_the_forks_folder_would (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "M", "pid: M\ntitle: M\ncontains:\n- z\nforks:\n- x\n") ?;
+  let main : SkgrepoRestriction = SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
+  let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"z" . to_string ()), "{}", view );
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let response : SaveResponse = save_under (
+    &without_subtree (&view, member_line (&view, MIRRORED, "z")), &view, config, tantivy, &main ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert_eq! ( files_changed (&before, &skg_files (config) ?), vec! ["main/x.skg"] );
+  assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("z"), SkgrepoName::from ("main") )),
+            "{:?}", hide_records_of_x (config) ? );
+  Ok (( )) }
+#+end_src
+
+* LOW
+** L1. A member hidden already, by a record out of sight: silent no-op, and it comes back (CONFIRMED)
+- Where. 'hide_report_lines' ('server/from_text/hide_report.rs'),
+  whose "Hides nothing" pass covers only a member an owned note keeps;
+  'apply_mirrored_content_gestures' adds nothing, the hide being on
+  disk.
+- Buffer and gesture. 'private/x.skg' holds "hides: - y". Restricted
+  to 'main', y stands novel (its hide out of sight). y deleted, saved.
+- What happens. Saved, nothing written, the report empty; the redraw
+  shows y novel again, and every later deletion does the same.
+- Why it is wrong. The save "hides without saying so" in reverse: the
+  user's gesture is accepted and silently undone. Same root as the
+  stale "another view hid z already" case the builder accepted, but
+  this view is not stale.
+- Smallest fix. In 'hide_report_lines', for each 'MemberDeleted' whose
+  member x already hides by a record the restriction keeps out, say
+  "Hides nothing: 'y' left the mirrored-content folder of 'x', which
+  hides it already by a record in 'private', out of this view's
+  sight." (or refuse it with that text).
+- The test (fails: report '[]'):
+#+begin_src rust
+/// L1. x hides y by a record in 'private'. Restricted to 'main', that
+/// hide is out of sight, so y stands novel. y deleted: the save
+/// passes, writes nothing and reports nothing, and the redraw shows y
+/// novel again. It should say why ("Hides nothing: ...").
+async fn a_deletion_hidden_already_out_of_sight_says_so (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "x", "pid: x\nhides:\n- y\n") ?;
+  let main : SkgrepoRestriction = SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
+  let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"y" . to_string ()), "{}", view );
+  let response : SaveResponse = save_under (
+    &without_subtree (&view, member_line (&view, MIRRORED, "y")), &view, config, tantivy, &main ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( response . hides . iter () . any ( |line| line . contains ("'y'") ),
+            "the save says nothing of y, which the redraw shows novel again: {:?}", response . hides );
+  Ok (( )) }
+#+end_src
+
+** L2. Deleting x's own forkee hides it beside the fork (CONFIRMED)
+- Where. 'compare_members' ('mirrored_content_edits.rs'): any novel
+  member is eligible, x's forkees included.
+- Buffer and gesture. U (an indirect member) contains N, which x
+  forks; N stands among the novel members. N deleted, saved.
+- What happens. 'main/x.skg' gets "hides: - w - N" while it still
+  "forks: - N"; the redraw keeps N in the forks folder, its content (y)
+  still in the folder, N also in the hidden subfolder. Report: "Hides
+  'N' from 'x', as content of 'U'. ..." (The undo route works: C-c s e
+  on U, N moved out: "Stops hiding 'N'".)
+- Why it is wrong. 'docs/forks.org' (l.478) says a member that is a
+  mirror of x, hidden, "leaves the forks folder ... and what only it
+  contained leaves the folder"; for a forkee neither happens, and the
+  record pair "forks N, hides N" means nothing a user asked for.
+- Smallest fix. Refuse deleting a novel member x forks, naming it and
+  sending the user to the forks folder (delete N there to stop forking
+  it); or, if kept, correct the docs and say in the report line that N
+  is x's own forkee and stays its mirror.
+- The test (fails: it saves):
+#+begin_src rust
+/// L2. U (an indirect member) contains N, which x forks: N stands
+/// among the novel members. Deleting it writes "x hides N" beside "x
+/// forks N"; N stays in the forks folder, its content in the folder,
+/// contrary to 'docs/forks.org' ("it then leaves the forks folder"),
+/// and the report does not say N is x's own forkee. Refuse it, sending
+/// the user to the forks folder.
+async fn deleting_xs_own_forkee_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "theirs", "U", "pid: U\ntitle: U\ncontains:\n- z\n- v\n- y2\n- F\n- N\nforks:\n- T\n") ?;
+  let view : String = x_view (config) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"N" . to_string ()), "{}", view );
+  crate::view_and_save_helpers::refused (
+    &without_subtree (&view, member_line (&view, MIRRORED, "N")), &view, "x", config, tantivy,
+    &[ "'N'" ] ) . await ?;
+  Ok (( )) }
+#+end_src
+
+** L3. A mirror of x hidden (L5) is reported as any hide (CONFIRMED)
+- Where. 'hide_report_lines'.
+- Buffer and gesture. The builder's L5 fixture: N contains x2, which
+  forks N; x2 contains x2b. x2 deleted from the novel members.
+- What happens. Report: "Hides 'x2' from 'x', as content of 'N'. If
+  you moved 'x2' ...". The redraw drops x2 from the forks folder and
+  x2b from the folder.
+- Why it is wrong. L5 asked whether the user is told in words he
+  would understand; he is told nothing of the mirror leaving the forks
+  folder, nor of x2b going with it.
+- Smallest fix. For a hidden member that is a member of x's forks
+  folder by the graph before the save, add: "'x2' is a mirror of 'x':
+  it leaves the forks folder of 'x', and what only it shows leaves
+  the mirrored-content folder."
+- The test (fails on its wording assertion; adjust the fragment to the
+  text chosen):
+#+begin_src rust
+/// L3 (L5). x2, a fork of N, which N contains, deleted from the novel
+/// members: the save hides x2, which takes x2 out of the forks folder
+/// and everything only x2 contains (x2b) out of the folder; the report
+/// says only "Hides 'x2' from 'x', as content of 'N'." It should say
+/// that x2 is a mirror of x and leaves the forks folder.
+async fn a_hidden_mirror_of_x_is_reported_as_one (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "theirs", "N", "pid: N\ntitle: N\ncontains:\n- a\n- y\n- x2\n") ?;
+  write_node (config, "main", "x2", "pid: x2\ntitle: x2\ncontains:\n- x2b\nforks:\n- N\n") ?;
+  write_node (config, "theirs", "x2b", "pid: x2b\ntitle: x2b\n") ?;
+  let view : String = x_view (config) ?;
+  let response : SaveResponse = save_with_baseline (
+    &without_subtree (&view, member_line (&view, MIRRORED, "x2")), &view, "x", config, tantivy ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( response . hides . iter () . any ( |line| line . contains ("'x2'") && line . contains ("mirror of 'x'") ),
+            "the report does not say x2 is a mirror of x, now gone from its forks folder: {:?}", response . hides );
+  Ok (( )) }
+#+end_src
+
+** L4. A member x contains out of sight is hidden too (CONFIRMED)
+- Where. 'apply_mirrored_content_gestures': 'kept' reads
+  'owned_notes_containing' under the restriction and
+  'contains_after_save' from the lowered intents, which lack the
+  private record the supplement restores later.
+- Buffer and gesture. 'private/x.skg' holds "contains: - y".
+  Restricted to 'main', y stands novel (N shows it). y deleted, saved.
+- What happens. 'main/x.skg' gets "hides: - y"; x still contains y in
+  'private'. The report says "Hides 'y' from 'x' ...".
+- Why it is wrong. The plan: "x hides y, unless x ... contains y after
+  the save"; x does. No leak (N, x's public forkee, shows y), but the
+  record contradicts x's content. Under the glossary's
+  restriction-relative "your graph" this may be intended for other
+  notes (the builder's v case); for x itself it is not.
+- Smallest fix. In the 'kept' test, count x's own contains as the
+  graph has them unrestricted plus the buffer's, or refuse with the
+  RecordSkgrepoRestricted-style advice ("x contains 'y' in 'private',
+  out of sight").
+- The test (fails: "x hides y while containing it"):
+#+begin_src rust
+/// L4. x contains y by a record in 'private'; restricted to 'main',
+/// that record is out of sight and y stands novel (N shows it). y
+/// deleted: the plan says nothing is hidden where x contains y after
+/// the save, and it does (the supplement keeps the private record);
+/// the save writes "x hides y" in 'main' beside it.
+async fn a_member_x_contains_out_of_sight_is_not_hidden (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "x", "pid: x\ncontains:\n- y\n") ?;
+  let main : SkgrepoRestriction = SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
+  let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"y" . to_string ()), "{}", view );
+  let response : SaveResponse = save_under (
+    &without_subtree (&view, member_line (&view, MIRRORED, "y")), &view, config, tantivy, &main ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( contains_of (config, "x") ? . contains (&ID::from ("y")) );
+  assert_eq! ( hides_of (config, "x") ?, ids (&["w"]), "x hides y while containing it" );
+  Ok (( )) }
+#+end_src
+
+* Checked and found sound
+Run (probes in the scratch worktree, each printing files written, the
+hide report and the redraw):
+- z deleted and y moved directly under x in one save: x hides z,
+  contains a and y; only 'main/x.skg' written.
+- y (the folder's last member) and a (x's first child) deleted
+  together: x hides a (inferred, N contains it) and y; both reported.
+- z deleted, and a headline "z" typed under x: z hidden, a new node
+  created under x; nothing else.
+- An editable z's child zc deleted alone (a member's subtree partly
+  deleted): refused, nothing written.
+- Undo by the report's route through an indirect, foreign member: C-c
+  s e on T, z moved out of what x hides in T: "Stops hiding 'z'",
+  only 'main/x.skg', no fork of T. The same route for L5's x2 (through
+  N) and for L2's N (through U): each unhides, nothing else written.
+- Two mirrors of different privacy (N, the forkee, in 'theirs' by a
+  'main' fork record; M, the user's, in 'private', forking x) both
+  containing y: hidden in 'main', the more public, which is right.
+- The unchanged save after a hide writes nothing (also for L2's N).
+- Emacs, batch, Org 'org-kill-line' (C-k's binding in skg views; skg
+  binds no C-k): C-k C-k on a folded headline with a body and a child
+  removes the whole subtree; on an unfolded one, the line alone
+  (body and child left to the line above). Neovim headless: 'dd' on a
+  closed fold removes the fold's lines; on an open line, the line
+  alone. So "with everything under it" is the folded kill in both, the
+  line-alone kill is H1's refused case in both, and the commit's
+  integration scripts exercise the bare-member case.
+Read:
+- 'mirrored_content_edits.rs' whole: pairing, R4 ('holder_within'),
+  eligibility ('hides_from_its_note', 'unwritten'), the ghost and
+  restricted-viewnode exclusions, nested folders (a folder nested
+  under a member changes that member's subtree, so the outer pair
+  refuses), folders under non-occurrence vognodes (not gathered, and
+  the traverse writes nothing there).
+- 'apply_hiderel_delta' merges a gesture's hide with every earlier
+  step's hides and unhides (a forks-folder unhide in the same save is
+  kept); a Delete intent takes none.
+- The hide report's "Hides nothing" pass and the write use the same
+  members and keepers.
+- C-c i c's command list ('skg-iterate--command-kinds'): none removes
+  a line; 'skg-delete-recursive' marks the members, which is refused.
+- skg-for-ai's compact view keeps every line and every body line
+  (but a forks-folder member's restated body), so a handle line
+  removed alone behaves as the clients' line-alone deletion.
+- Preview and save share 'hide_report_lines'; the builder's preview
+  test stands.
+
+* Slices 4 to 6
+Slice 4 (the hidden subfolder's edits) is safe to build on this check,
+whose pairing and per-member comparison extend cleanly, but gesture 2's
+hide must not reuse the floor as it stands: H1's chain floor and M1's
+combination should be mended first, or both leaks and the false refusal
+are inherited by "a novel member moved into the hidden subfolder".
+Slice 5 (a member moved under another note) and slice 6 (a reply under
+an opened member) touch neither the floor nor the report's undo line,
+and the arrival and standing machinery they need held under every
+combined buffer tried here, so they look safe once L1's and L2's
+silent and contradictory cases are decided.
