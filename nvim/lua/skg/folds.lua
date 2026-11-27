@@ -22,7 +22,10 @@
 -- closing just the body's fold hides only the body (org's entry
 -- fold, what 'bodyFolded' records). Three consequences worth naming:
 -- - a closed vim fold always displays a one-line placeholder, where
---   org hides the text entirely -- cosmetic, recorded as a deviation;
+--   org hides the text entirely -- cosmetic, recorded as a deviation.
+--   A headline's placeholder ('foldtext') shows the headline as org
+--   does, its heralds and title, then org's "..."; a body's shows the
+--   "..." alone;
 -- - vim cannot close a single-line fold, so a one-line body cannot be
 --   body-folded here (a 'bodyFolded' atom on one degrades
 --   gracefully: the body stays visible and the atom is not
@@ -169,6 +172,89 @@ function M.set_up_window (window)
     'v:lua.require\'skg.folds\'.foldexpr(v:lnum)'
   vim.wo[window][0].foldlevel = 99
   vim.wo[window][0].foldenable = true
+  vim.wo[window][0].foldtext = 'v:lua.require\'skg.folds\'.foldtext()'
+  vim.wo[window][0].fillchars = M.with_blank_fold_filler(
+    vim.wo[window][0].fillchars)
+end
+
+---FILLCHARS, a 'fillchars' value, with a blank as the fold filler.
+---@param fillchars string
+---@return string
+function M.with_blank_fold_filler (fillchars)
+  local items = vim.tbl_filter(
+    function (item) return item ~= '' and not item:find('^fold:') end,
+    vim.split(fillchars, ',', { plain = true }))
+  table.insert(items, 'fold: ')
+  return table.concat(items, ',')
+end
+
+-- ── the placeholder of a closed fold ───────────────────────────────
+
+---The placeholder Neovim shows for the closed fold starting at
+---'v:foldstart', as virtual-text chunks: for a headline's fold, the
+---headline as the window shows it (M.line_as_shown_chunks), its
+---heralds and title in its level's face, then "..." in org's ellipsis
+---face; for a body's fold, which org hides after the headline's
+---"...", the "..." alone. Referenced by name from set_up_window.
+---@return table[]
+function M.foldtext ()
+  local ellipsis = { '...', 'SkgViewEllipsis' }
+  local level = metadata.headline_level_on_line(
+    vim.fn.getline(vim.v.foldstart))
+  if not level then return { ellipsis } end
+  local chunks = M.line_as_shown_chunks(
+    vim.api.nvim_get_current_buf(), vim.v.foldstart - 1,
+    '@org.headline.level' .. level)
+  table.insert(chunks, ellipsis)
+  return chunks
+end
+
+---0-based ROW of BUF as a window shows it, as virtual-text chunks:
+---its text in the highlight group TEXT_GROUP, but where the extmarks
+---of any namespace conceal a range (shown as its conceal character,
+---if it has one), highlight one (in their group), or put virtual text
+---inline (there).
+---@param buf integer
+---@param row integer
+---@param text_group string
+---@return table[]
+function M.line_as_shown_chunks (buf, row, text_group)
+  local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
+               or ''
+  local concealed, replacements, groups, insertions = {}, {}, {}, {}
+  for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(
+      buf, -1, { row, 0 }, { row, -1 }, { details = true })) do
+    local start, details = mark[3] + 1, mark[4] -- START is 1-based
+    local finish = details.end_col
+    if details.end_row and details.end_row > row then finish = #line end
+    if details.virt_text and details.virt_text_pos == 'inline' then
+      insertions[start] = insertions[start] or {}
+      vim.list_extend(insertions[start], details.virt_text) end
+    if finish and details.conceal ~= nil then
+      for byte = start, finish do concealed[byte] = true end
+      if details.conceal ~= '' then
+        replacements[start] = details.conceal end end
+    if finish and details.hl_group then
+      for byte = start, finish do groups[byte] = details.hl_group end end
+  end
+  local chunks = {} -- each { TEXT, GROUP, of_line = whether TEXT is the line's }
+  local function add_text_of_line (text, group)
+    local last = chunks[#chunks]
+    if last and last.of_line and last[2] == group then
+      last[1] = last[1] .. text
+    else
+      table.insert(chunks, { text, group, of_line = true }) end
+  end
+  for byte = 1, #line + 1 do
+    for _, chunk in ipairs(insertions[byte] or {}) do
+      table.insert(chunks, { chunk[1], chunk[2] }) end
+    if replacements[byte] then
+      add_text_of_line(replacements[byte], groups[byte] or text_group) end
+    if byte <= #line and not concealed[byte] then
+      add_text_of_line(line:sub(byte, byte), groups[byte] or text_group) end
+  end
+  return vim.tbl_map(function (chunk) return { chunk[1], chunk[2] } end,
+                     chunks)
 end
 
 ---Unfold everything (the stand-in for org-show-all). Also forces the

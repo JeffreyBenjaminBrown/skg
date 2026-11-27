@@ -74,6 +74,14 @@ local line_4_text = vim.api.nvim_get_current_line()
 T.check(line_4_text:match('%*%* .* d') ~= nil,
         "still on line with '** d' (got: " .. line_4_text .. ')')
 
+-- The folded headline shows as Emacs shows it: its heralds and title,
+-- then "...", and none of its metadata.
+local placeholder = vim.fn.foldtextresult(4)
+T.check(placeholder:match('^%*%* .* d%.%.%.$') ~= nil
+        and not placeholder:find('(skg', 1, true),
+        'the folded headline shows its heralds and title, then "..."'
+        .. ' (got: ' .. placeholder .. ')')
+
 -- PHASE 4: test next-line behavior across a closed fold.
 print('=== PHASE 4: Testing next-line behavior ===')
 -- Emacs' (next-line) skips invisible (folded) lines; vim's normal 'j'

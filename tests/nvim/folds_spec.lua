@@ -227,4 +227,37 @@ describe('skg.folds body toggle', function ()
     assert.is_false(hidden_p('only body line'))
     assert.is_false(hidden_p('** child'))
   end)
+
+  it('shows a closed headline as org does: heralds, title, "..."',
+     function ()
+    -- Org keeps a folded headline's heralds and title, then '...'; a
+    -- closed body shows its '...' alone, in a placeholder line of its
+    -- own (vim cannot end the headline's line with it).
+    helpers.install_fixture_herald_rules()
+    local heralds = require('skg.heralds')
+    local buf = buffer_with(table.concat({
+      '* (skg node (gnid p) (view (rels (contains (out 1))))) parent',
+      'its body',
+      'its body, again',
+      '** (skg node (gnid c)) child' }, '\n'))
+    heralds.enable(buf)
+    local function placeholder (line)
+      local chunks = vim.api.nvim_win_call(0, function ()
+        vim.v.foldstart = line
+        return folds.foldtext() end)
+      local text = ''
+      for _, chunk in ipairs(chunks) do text = text .. chunk[1] end
+      return text, chunks
+    end
+    local text, chunks = placeholder(1)
+    assert.are.equal('* C1 parent...', text)
+    assert.are.same({ '...', 'SkgViewEllipsis' }, chunks[#chunks])
+    assert.are.same({ '* ', '@org.headline.level1' }, chunks[1])
+    assert.are.equal('...', placeholder(2))
+    vim.cmd('silent! normal! zx')
+    folds.close_fold_at(1)
+    assert.are.equal('* C1 parent...', vim.fn.foldtextresult(1))
+    assert.is_truthy(vim.wo.fillchars:find('fold: ', 1, true))
+    heralds.disable(buf)
+  end)
 end)
