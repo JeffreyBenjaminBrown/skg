@@ -302,6 +302,23 @@ describe('skg.heralds', function ()
     heralds.disable(buf)
   end)
 
+  it('says why it cannot fetch the rule table without a Lua file path',
+     function ()
+    herald_rules.install_rules(nil)
+    local original = herald_rules.ensure_rules
+    herald_rules.ensure_rules = function () error('no route to the server') end
+    local said = {}
+    local original_notify = vim.notify
+    vim.notify = function (message) table.insert(said, message) end
+    local enabled = heralds.enable(helpers.buffer_with({ 'x' }))
+    vim.notify = original_notify
+    herald_rules.ensure_rules = original
+    install_fixture_rules()
+    assert.is_false(enabled)
+    assert.are.same({ 'Heralds disabled: could not fetch the herald rule'
+                      .. ' table: no route to the server' }, said)
+  end)
+
   ---The display text of the herald on the last of LINES, with heralds
   ---on, or nil when it has none.
   local function last_line_display (lines)

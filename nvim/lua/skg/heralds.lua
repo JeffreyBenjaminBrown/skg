@@ -495,7 +495,8 @@ function M.ensure_rules_with_message ()
                .. ' table after repeated attempts.')
   else
     vim.notify('Heralds disabled: could not fetch the herald rule'
-               .. ' table: ' .. tostring(rules)) end
+               .. ' table: ' .. require('skg.keymaps').refusal_line(rules))
+  end
   return false
 end
 
