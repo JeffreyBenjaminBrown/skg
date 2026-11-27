@@ -2,11 +2,13 @@
 -- read, from the server, and the skgrepo label table it serves beside
 -- it. The table lives only in Rust (server/heralds.rs); the client
 -- caches it here for the session ('get_rules'), and the labels with
--- it ('get_skgrepo_labels'). 'init' (':SkgInit') sends
--- 'request_herald_rules' each time it runs; a reconnect skg.client
--- makes for a later request fetches nothing and keeps the caches.
--- skg.heralds calls 'ensure_rules' to self-heal a missing table when
--- heralds are turned on. Drawing the heralds is skg.heralds's. The
+-- it ('get_skgrepo_labels'). 'init' (':SkgInit') clears the table
+-- and calls 'ensure_rules' each time it runs, so it waits for the
+-- current server's table; a reconnect skg.client makes for a later
+-- request fetches nothing and keeps the caches. skg.heralds calls
+-- 'ensure_rules' to self-heal a missing table when heralds are turned
+-- on; a rebuild of the session-lifetime stores re-fetches with
+-- 'request_herald_rules'. Drawing the heralds is skg.heralds's. The
 -- Lua port of elisp/skg-request-herald-rules.el (whose caches live
 -- in elisp/heralds-minor-mode.el; here this module owns both, and
 -- skg.reload keeps them across a reload).
@@ -16,7 +18,6 @@
 -- surfaces an informative message at that point.
 
 local client = require('skg.client')
-local log = require('skg.log')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
 
@@ -38,9 +39,13 @@ function M.get_rules ()
   return M.rules
 end
 
----Install RULES as the session's rule table.
+---Install RULES, a list whose head is the symbol 'skg', as the
+---session's rule table, or with nil forget it. Errors on anything else.
 ---@param rules any
 function M.install_rules (rules)
+  if rules ~= nil
+     and not (sexpr.is_list(rules) and rules[1] == sexpr.symbol('skg')) then
+    error('install_rules: not a rule table: ' .. vim.inspect(rules), 0) end
   M.rules = rules
 end
 
@@ -71,7 +76,7 @@ function M.install_skgrepo_labels (labels_form)
   if not (sexpr.is_list(labels_form)
           and labels_form[1] == sexpr.symbol('skgrepoLabels')) then
     error('install_skgrepo_labels: not a label table: '
-          .. vim.inspect(labels_form)) end
+          .. vim.inspect(labels_form), 0) end
   local labels = {}
   for i = 2, #labels_form do
     local entry = labels_form[i]
@@ -93,25 +98,24 @@ local function response_form (response, name)
 end
 
 ---Send a rule-table request and install the reply, the rule table
----and the skgrepo label table, asynchronously. A malformed reply
----leaves the caches untouched and logs why. This is
+---and then the skgrepo label table, asynchronously. A malformed reply
+---installs what precedes the fault and says why. This is
 ---the low-level fetch; callers that need the table should go through
 ---ensure_rules.
 function M.request_herald_rules ()
+  client.connect() -- First, so that a failed connect registers nothing.
   state.register_response_handler('herald-rules',
     function (_payload, response)
       local ok, err = pcall(function ()
         local content =
           require('skg.payload').field(response, 'content')
-        local rules = sexpr.read(content)
+        M.install_rules(sexpr.read(content))
         M.install_skgrepo_labels(response_form(response, 'skgrepoLabels'))
-        M.install_rules(rules)
       end)
       if not ok then
         vim.notify('Heralds: could not parse the rule table from the'
-                   .. ' server: ' .. tostring(err))
-        log.log('error', 'heralds', 'rule table parse failure: %s',
-                tostring(err)) end
+                   .. ' server: '
+                   .. require('skg.keymaps').refusal_line(err)) end
     end, true)
   -- PITFALL: no lp_reset here, unlike most request functions. This
   -- request is sent immediately after connection_verify during init;
