@@ -163,26 +163,25 @@ of birth facts (RELATION SIDE [GEN]), already accounts for."
                          ((and (eq rel 'contains) (eq side 'out) write-protected)
                           (heralds--side-tier rel 'out_write_protected))
                          (t (heralds--side-tier rel side))))
-             (subset-key (cond ((and (eq rel 'contains) (eq side 'out)) 'unintegrated)
-                               ((and (eq rel 'linksTo) (eq side 'in)) 'substantive)))
+             (subset-key (heralds--subset-key rel side))
              (subset (and subset-key (heralds--subset-facts facts subset-key))))
-        (concat
-         (if subset
-             (heralds--fraction-text
-              count gens (car subset) (cdr subset) tier
-              (heralds--side-tier rel (if (eq subset-key 'unintegrated)
-                                          'out_unintegrated 'in_substantive)))
-           (heralds--side-text count gens tier))
-         (heralds--users-graph-marker facts))))))
+        (if subset
+            (heralds--fraction-text
+             count gens (car subset) (cdr subset) tier
+             (pcase subset-key
+               ('unintegrated (heralds--side-tier rel 'out_unintegrated))
+               ('substantive (heralds--side-tier rel 'in_substantive))
+               ('foreign tier)))
+          (heralds--side-text count gens tier))))))
 
-(defun heralds--users-graph-marker (side-facts)
-  "The marker \"•\" when SIDE-FACTS, from `heralds--side-facts', carry
-the atom `usersGraph': a note of the user's graph is among the side's
-members (on contains, one but the note the headline stands under).
-Else the empty string."
-  (if (memq 'usersGraph (nth 2 side-facts))
-      (heralds--styled "•" (heralds--relationship-style 'users_graph))
-    ""))
+(defun heralds--subset-key (rel side)
+  "The subset a fraction on relation REL's SIDE counts, or nil:
+`unintegrated' contents, `substantive' mentioners, or the `foreign'
+containers or hiders, whose numerator shows the side's own tier."
+  (pcase (list rel side)
+    ('(contains out) 'unintegrated)
+    ('(linksTo in) 'substantive)
+    ((or '(contains in) '(hides in)) 'foreign)))
 
 (defun heralds--rel-token (rel form birth write-protected in-place-of)
   "Render relation REL's token from FORM, or nil if it has nothing to show."

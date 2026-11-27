@@ -111,14 +111,6 @@
     'resolve_all'. Importers name the new modules; four glossary notes
     citing a moved function were changed and exported.
 * Candidates left, best first
-** 'relation_sexp' and 'side_sexp' take a bare 'bool' for 'usersGraph'
-   Four call sites in 'herald_tokens.rs' pass 'false'. Only the
-   in-sides of contains and hides can carry it; an 'Option' of the
-   in-side's extra atom, or a per-relation field of
-   'UsersGraphMembers', would read better. Small gain. The server2
-   round looked and left it: three of the four 'false's are out-sides,
-   so the plainest fix is a 'side_sexp' without the flag for them and
-   one with it for in-sides; none of the shapes tried read much better.
 ** PARTNER_ROLE_VOCAB's glyph column and 'RelationRole::glyph()'
    'TODO/problems.org' calls these vestigial: only a self-consistency
    test reads 'glyph()'. They are in 'server/dbs/in_rust_graph/relation_accessors.rs',

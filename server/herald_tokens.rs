@@ -20,9 +20,9 @@
 //!   (birth (RELNAME SIDE [GEN])...)
 //! GEN is an ancestor generation: 1 = viewparent, 2 = grandparent,
 //! ... `in` = "N nodes RELATION it"; `out` = "it RELATIONs N nodes".
-//! The in-side of 'contains' and of 'hides' ends in the atom
-//! 'usersGraph' when a note of the user's graph is among its members
-//! ('UsersGraphMembers'): `(in COUNT (ancestors GEN...) usersGraph)`.
+//! The in-side of 'contains' and of 'hides' carries, when any of its
+//! members is foreign ('ForeignMembers'), that subset:
+//! `(in COUNT (ancestors GEN...) (foreign COUNT (ancestors GEN...)))`.
 //! Each birth fact names a relation explaining why this occurrence is
 //! here, the side of this node it is on, and the ancestor generation
 //! it accounts for -- omitted when no ancestor does, as for a
@@ -76,6 +76,7 @@ impl BirthFact {
 pub struct AncestorFlags {
   pub contains_in    : Vec<usize>, pub contains_out    : Vec<usize>,
   pub contents_unintegrated_out : Vec<usize>,
+  pub containers_foreign_in : Vec<usize>, pub hiders_foreign_in : Vec<usize>,
   pub links_in       : Vec<usize>, pub links_substantive_in : Vec<usize>,
   pub links_out      : Vec<usize>,
   pub hides_in       : Vec<usize>, pub hides_out       : Vec<usize>,
@@ -144,61 +145,62 @@ fn relation_form (
 ) -> Option<String> {
   form ( key, inb . into_iter () . chain (out) . collect () ) }
 
-/// Which in-sides count a note of the user's graph ('docs/glossary.org',
-/// "integrated, the user's graph, kept elsewhere"): a note homed in an
-/// owned skgrepo, which the skgrepo restriction shows by a record it
-/// shows. On the wire, the atom 'usersGraph' ending that in-side.
+/// How many of the members of the in-sides of contains and hides
+/// are foreign: homed in a skgrepo the user does not own
+/// ('is_a_foreign_note'). Each counts among the members the side
+/// counts ('RelationCounts'). On the wire, the subset
+/// '(foreign COUNT (ancestors GEN...))' of that side, omitted when
+/// none is.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct UsersGraphMembers {
-  /// A note of the user's graph but the nearest node occurrence above
-  /// this one contains it: the user keeps it elsewhere.
-  pub contains_it_elsewhere : bool,
-  /// A note of the user's graph hides it.
-  pub hides_it              : bool,
+pub struct ForeignMembers {
+  pub containers : usize,
+  pub hiders     : usize,
 }
-
-/// The atom that ends an in-side when a note of the user's graph is
-/// among its members ('UsersGraphMembers').
-pub const USERS_GRAPH_ATOM : &str = "usersGraph";
 
 /// One ordinary (non-link) side: `(SIDE COUNT (ancestors ...))`, or None
 /// when the side is empty (count 0 and no ancestors). COUNT is always
 /// present when the side is present -- it is a fact; the client omits it
-/// when it equals the ancestor count. 'usersGraph' ends it when
-/// 'users_graph' says a note of the user's graph is among its members.
+/// when it equals the ancestor count. 'foreign', when it counts any
+/// member, adds the subset `(foreign COUNT (ancestors ...))`.
 fn side_sexp (
-  side        : &str,
-  count       : usize,
-  flags       : &[usize],
-  users_graph : bool,
+  side    : &str,
+  count   : usize,
+  flags   : &[usize],
+  foreign : Option<(usize, &[usize])>,
 ) -> Option<String> {
   if count == 0 && flags . is_empty () { return None; }
   let mut parts : Vec<String> = count_and_ancestors (count, flags);
-  if users_graph { parts . push (USERS_GRAPH_ATOM . to_string ()); }
+  if let Some ((numerator, foreign_flags)) = foreign {
+    assert! (numerator <= count);
+    if numerator > 0 {
+      parts . push ( format! ( "(foreign {})",
+                               count_and_ancestors (numerator, foreign_flags)
+                               . join (" ") )); }}
   Some ( format! ("({} {})", side, parts . join (" ")) ) }
 
 /// One ordinary relation `(KEY (in ...) (out ...))`, or None if both
 /// sides are empty.
 fn relation_sexp (
-  key            : &str,
-  in_count       : usize,
-  in_flags       : &[usize],
-  in_users_graph : bool,
-  out_count      : usize,
-  out_flags      : &[usize],
+  key        : &str,
+  in_count   : usize,
+  in_flags   : &[usize],
+  in_foreign : Option<(usize, &[usize])>,
+  out_count  : usize,
+  out_flags  : &[usize],
 ) -> Option<String> {
-  let inb : Option<String> = side_sexp ("in",  in_count,  in_flags, in_users_graph);
-  let out : Option<String> = side_sexp ("out", out_count, out_flags, false);
+  let inb : Option<String> = side_sexp ("in",  in_count,  in_flags, in_foreign);
+  let out : Option<String> = side_sexp ("out", out_count, out_flags, None);
   relation_form (key, inb, out) }
 
 fn contains_sexp (
-  counts                : &RelationCounts,
-  flags                 : &AncestorFlags,
-  unintegrated          : Option<usize>,
-  contains_it_elsewhere : bool,
+  counts             : &RelationCounts,
+  flags              : &AncestorFlags,
+  unintegrated       : Option<usize>,
+  foreign_containers : usize,
 ) -> Option<String> {
   let inb : Option<String> = side_sexp (
-    "in", counts . containers, &flags . contains_in, contains_it_elsewhere);
+    "in", counts . containers, &flags . contains_in,
+    Some (( foreign_containers, &flags . containers_foreign_in )) );
   let out : Option<String> = if let Some (numerator) = unintegrated {
     assert! (numerator <= counts . contents);
     let mut facts : Vec<String> =
@@ -208,7 +210,7 @@ fn contains_sexp (
     facts . push (format! ("(unintegrated {})", subset . join (" ")));
     Some (format! ("(out {})", facts . join (" ")))
   } else {
-    side_sexp ("out", counts . contents, &flags . contains_out, false) };
+    side_sexp ("out", counts . contents, &flags . contains_out, None) };
   relation_form ("contains", inb, out) }
 
 /// The linksTo relation reports the substantive inbound subset and
@@ -229,7 +231,7 @@ fn links_sexp (
     let subset : Vec<String> = count_and_ancestors (substantive, substantive_flags);
     parts . push (format! ("(substantive {})", subset . join (" ")));
     Some ( format! ("(in {})", parts . join (" ")) ) };
-  let out : Option<String> = side_sexp ("out", targets, out_flags, false);
+  let out : Option<String> = side_sexp ("out", targets, out_flags, None);
   relation_form ("linksTo", inb, out) }
 
 /// The three semantic forms of a node's relationship heralds, each
@@ -250,8 +252,8 @@ impl RelationshipHeralds {
 
 /// Emit the semantic '(rels ...)', '(props ...)' and '(birth ...)'
 /// forms for a node from its member counts, alias/extra-id/flag
-/// counts, ancestor flags, birth relations, and which in-sides count a
-/// note of the user's graph. Relations are emitted
+/// counts, ancestor flags, birth relations, and how many members of
+/// the in-sides of contains and hides are foreign. Relations are emitted
 /// in a fixed order for a stable wire, but order is not meaningful
 /// (the client re-orders; the tests canonicalize).
 pub fn relationship_heralds_sexp (
@@ -262,11 +264,11 @@ pub fn relationship_heralds_sexp (
   flags     : &AncestorFlags,
   birth     : &[BirthFact],
   unintegrated : Option<usize>,
-  users_graph  : &UsersGraphMembers,
+  foreign      : &ForeignMembers,
 ) -> RelationshipHeralds {
   let mut parts : Vec<String> = Vec::new ();
   if let Some (s) = contains_sexp (
-    counts, flags, unintegrated, users_graph . contains_it_elsewhere)
+    counts, flags, unintegrated, foreign . containers)
   { parts . push (s); }
   if let Some (s) = links_sexp (
     counts . link_total, counts . link_substantive,
@@ -274,10 +276,11 @@ pub fn relationship_heralds_sexp (
     counts . link_targets, &flags . links_out) { parts . push (s); }
   if let Some (s) = relation_sexp (
     NodeRelation::Forks . relation_name (), counts . forkers, &flags . forks_in,
-    false, counts . forkees, &flags . forks_out) { parts . push (s); }
+    None, counts . forkees, &flags . forks_out) { parts . push (s); }
   if let Some (s) = relation_sexp (
     NodeRelation::Hides . relation_name (), counts . hiders, &flags . hides_in,
-    users_graph . hides_it, counts . hides, &flags . hides_out)
+    Some (( foreign . hiders, &flags . hiders_foreign_in )),
+    counts . hides, &flags . hides_out)
   { parts . push (s); }
   let props : Vec<String> =
     [ ("aliases", aliases), ("extraIds", extra_ids), ("flags", flag_count) ]

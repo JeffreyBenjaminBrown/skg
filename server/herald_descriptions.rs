@@ -23,7 +23,6 @@
 //! before them all.
 
 use crate::herald_conformance::emittable_kind_atoms;
-use crate::herald_tokens::USERS_GRAPH_ATOM;
 use crate::heralds::{herald_styles, text_emitting_rule_paths};
 use crate::types::config::SkgConfig;
 use crate::types::misc::SkgrepoName;
@@ -431,15 +430,24 @@ fn skgrepo_label (
 
 /// One side of a relation in '(view (rels ...))'.
 struct SideFacts {
-  count       : usize,
-  gens        : Vec<usize>,                  // distinct and sorted
-  subset      : Option<(usize, Vec<usize>)>, // the fraction's numerator, if the side has one
-  users_graph : bool, // 'usersGraph': a note of the user's graph is among its members
+  count  : usize,
+  gens   : Vec<usize>,                  // distinct and sorted
+  subset : Option<(usize, Vec<usize>)>, // the fraction's numerator, if the side has one
 }
 
-/// What the clients draw after an in-side that carries 'usersGraph'
-/// ('heralds--rel-side-text').
-const USERS_GRAPH_MARKER : &str = "•";
+/// The subset a fraction on SIDE of RELATION counts
+/// ('docs/heralds.org', "Fractions"): its key in the side's facts,
+/// and the key in 'side_tiers' of its own tier, None when its
+/// numerator shows the side's tier.
+fn subset_of_side (
+  relation : &str,
+  side     : &str,
+) -> Option<(&'static str, Option<&'static str>)> {
+  match (relation, side) {
+    ("contains", "out") => Some (( "unintegrated", Some ("out_unintegrated") )),
+    ("linksTo",  "in")  => Some (( "substantive",  Some ("in_substantive") )),
+    ("contains", "in") | ("hides", "in") => Some (( "foreign", None )),
+    _ => None, }}
 
 /// One sentence per relation token, in display order.
 fn relationship_sentences (
@@ -477,8 +485,6 @@ fn relation_sentence (
     . collect ();
   let tier : &'static str = sides . iter ()
     . map ( |(side, facts)| side_tier (relation, side, facts, context) )
-    . chain ( sides . iter () . any ( |(_, facts)| facts . users_graph )
-              . then ( || relationship_style ("users_graph") ) )
     . fold ( "normal", greater_tier );
   let born_here : bool = context . birth . iter ()
     . any ( |(born_of, _, _)| born_of == relation );
@@ -495,29 +501,16 @@ fn side_facts (
   form     : &[Sexp],
 ) -> Option<SideFacts> {
   let facts : &[Sexp] = form_tail (form, side) ?;
-  let subset_key : Option<&str> = match (relation, side) {
-    ("contains", "out") => Some ("unintegrated"),
-    ("linksTo",  "in")  => Some ("substantive"),
-    _ => None, };
   Some ( SideFacts {
     count  : first_number (facts),
     gens   : ancestor_generations (facts),
-    subset : subset_key . and_then ( |key| form_tail (facts, key) )
-      . map ( |subset| ( first_number (subset), ancestor_generations (subset) )),
-    users_graph : facts . iter () . any (
-      |value| atom_text (value) . as_deref () == Some (USERS_GRAPH_ATOM) ), } ) }
+    subset : subset_of_side (relation, side)
+      . and_then ( |(key, _)| form_tail (facts, key) )
+      . map ( |subset| ( first_number (subset), ancestor_generations (subset) )), } ) }
 
-/// The side's text in the token, as the clients render it
-/// ('heralds--rel-side-text'): its count or fraction, then the marker
-/// when a note of the user's graph is among its members.
+/// The side's text in the token, its count or its fraction, as the
+/// clients render it ('heralds--rel-side-text').
 fn side_token_text (
-  facts : &SideFacts,
-) -> String {
-  format! ( "{}{}", side_count_text (facts),
-            if facts . users_graph { USERS_GRAPH_MARKER } else { "" } ) }
-
-/// The side's count, or its fraction, as the clients render it.
-fn side_count_text (
   facts : &SideFacts,
 ) -> String {
   match &facts . subset {
@@ -567,19 +560,13 @@ fn side_clause (
     members_phrase (facts . count, &facts . gens);
   let many : bool = facts . count != 1;
   let main : String = if side == "in" {
-    format! ( "{}{} {} this one{}{}",
+    format! ( "{}{} {} this one{}",
               members,
               among . map ( |names| format! (", among them {},", names) )
                 . unwrap_or_default (),
               if many { verb_many } else { verb_one },
               if ! hides { "" } else if many { " from their forks" }
-              else { " from its forks" },
-              if ! facts . users_graph { String::new () }
-              else if hides { format! ( "; a note of yours is among them ({})",
-                                        USERS_GRAPH_MARKER ) }
-              else { format! ( "; a note of yours, not the one it stands under, is \
-                                among them: you keep it elsewhere ({})",
-                               USERS_GRAPH_MARKER ) } )
+              else { " from its forks" } )
   } else {
     format! ( "this note {} {}{}{}",
               verb_one, members,
@@ -592,6 +579,11 @@ fn side_clause (
         facts . count, *numerator, gens,
         "substantive (it has a body, content, or links to other notes too)",
         "substantive (they have a body, content, or link to other notes too)" )),
+    ( _, Some ((numerator, gens)) ) if side == "in" => format! (
+      "{}; {}", main, subset_clause (
+        facts . count, *numerator, gens,
+        "foreign (its home is a skgrepo you do not own)",
+        "foreign (their homes are skgrepos you do not own)" )),
     ( _, Some ((numerator, gens)) ) => format! (
       "{}; {}", main, subset_clause (
         facts . count, *numerator, gens,
@@ -673,7 +665,8 @@ fn ancestor_flag (
 /// low when the birth relation accounts for its only members, which
 /// are ancestors; the write-protected tier on a write-protected
 /// occurrence's contents; else its relation's tier for that side; and
-/// a fraction's subset tier when its numerator counts someone.
+/// a fraction's subset tier, if it has one of its own, when its
+/// numerator counts someone.
 fn side_tier (
   relation : &str,
   side     : &str,
@@ -690,11 +683,9 @@ fn side_tier (
     else if relation == "contains" && side == "out" && context . write_protected {
       side_tier_named (relation, "out_write_protected") }
     else { side_tier_named (relation, side) };
-  match &facts . subset {
-    Some ((numerator, _)) if *numerator > 0 => greater_tier (
-      base, side_tier_named ( relation,
-                              if side == "out" { "out_unintegrated" }
-                              else { "in_substantive" } )),
+  match ( &facts . subset, subset_of_side (relation, side) ) {
+    ( Some ((numerator, _)), Some ((_, Some (subset_tier))) ) if *numerator > 0 =>
+      greater_tier ( base, side_tier_named (relation, subset_tier) ),
     _ => base, }}
 
 /// The tier 'side_tiers' in 'shared/herald-styles.json' gives KEY of

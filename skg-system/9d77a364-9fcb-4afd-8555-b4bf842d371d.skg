@@ -1,7 +1,7 @@
 title: Fractions
 pid: 9d77a364-9fcb-4afd-8555-b4bf842d371d
 body: |2-
-  Two sides can show a subset with a tier of its own, as a fraction.
+  Four sides can show a subset as a fraction.
 
   On the linksTo in-side, the numerator counts substantive mentioners. A
   mentioner is substantive if it has nonempty body text, visible direct
@@ -22,6 +22,22 @@ body: |2-
   =C8= means none is unintegrated; =C8/= means all eight are. The count
   belongs to that occurrence: another forker can give the same
   forkee a different numerator.
+
+  On the in-sides of contains and of hides, the numerator counts the
+  foreign members: notes homed in a skgrepo the user does not own
+  ('docs/glossary.org', "owned, foreign"), which the skgrepo
+  restriction shows. =1/3C= means three containers, one of them
+  foreign; =3C= means none is, so a note that only the user's own
+  notes contain shows no slash; =3/C= means all three are. Every
+  member counts, the note the headline stands under among them, and at
+  a root too. Under a teammate's mailbox, a message the user has filed
+  in a note of their own reads =a/2C= (the mailbox, foreign, and one
+  other), one the user has not filed =a/C=; under the user's filing,
+  the same message reads =1/2aC=. =1H= says a note of the user's hides
+  it, =1/H= a foreign one. This numerator has no tier of its own: it
+  shows the side's, and asks no more attention than the side does.
+  Both sides of contains can show a fraction at once, the letter
+  between them: =a/2C2/8=.
 
   The numerator gets its own carrier, chosen the same way from its
   glyphs; the side's carrier is chosen from the denominator's. The slash

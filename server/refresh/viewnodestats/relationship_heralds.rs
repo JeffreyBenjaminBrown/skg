@@ -2,8 +2,8 @@
 //! ('set_herald_strings_in_viewnode'): its relations with the
 //! ancestors the view tracks ('flag_ancestor_relations'), which of
 //! them explain its place ('birth_facts'), a member as such's
-//! unintegrated content, and whether a note of the user's graph keeps
-//! it elsewhere or hides it ('users_graph_members'). Each relation
+//! unintegrated content, and how many of its containers and hiders
+//! are foreign ('foreign_members'). Each relation
 //! counts only where the skgrepo restriction shows its record
 //! ('relationship_is_visible', in 'viewnodestats.rs').
 
@@ -17,7 +17,7 @@ use crate::dbs::in_rust_graph::stats::mentioner_is_substantive;
 use crate::dbs::in_rust_graph::relation_accessors::{
   BinaryRolePosition, NodeRelation, RelRepoLookup, RelationRole };
 use crate::herald_tokens::{
-  AncestorFlags, BirthFact, RelationshipHeralds, Side, UsersGraphMembers,
+  AncestorFlags, BirthFact, ForeignMembers, RelationshipHeralds, Side,
   relationship_heralds_sexp };
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
@@ -29,7 +29,7 @@ use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
 use crate::refresh::goal::forks_folder::note_of_member_as_such;
 use crate::refresh::goal::users_graph::{
-  is_a_note_of_the_users_graph, what_the_member_shows};
+  is_a_foreign_note, what_the_member_shows};
 use ego_tree::{Tree, NodeId};
 use std::collections::{HashMap, HashSet};
 use std::iter::once;
@@ -72,10 +72,13 @@ pub(super) fn set_herald_strings_in_viewnode (
     flag_ancestor_relations (
       &mut flags, graph, restriction, relRepos,
       container_to_contents, content_to_containers,
-      node_pid, anc_pid, *generation ); }
+      node_pid, anc_pid, *generation );
+    flag_foreign_ancestor (
+      &mut flags, graph, config, restriction, anc_pid, *generation ); }
   if ! stands_as_member_here {
     flag_hidden_by_the_note_above_its_member_as_such (
-      &mut flags, tree, treeid, node_pid, graph, restriction, relRepos ); }
+      &mut flags, tree, treeid, node_pid, graph, config, restriction,
+      relRepos ); }
   let unintegrated : Option<usize> = unintegrated_content_count (
     tree, treeid, node_pid, &ancestors, &mut flags,
     graph, config, restriction, is_diff_view );
@@ -84,11 +87,11 @@ pub(super) fn set_herald_strings_in_viewnode (
       side_of_mirror_shown (graph, restriction, node_pid, original) );
   let birth_facts : Vec<BirthFact> =
     birth_facts (tree, &parent_kind, stands_as_member_here, fork_roles, &flags, side_of_mirror);
-  let users_graph : UsersGraphMembers = users_graph_members (
-    tree, treeid, node_pid, graph, config, restriction, relRepos );
+  let foreign : ForeignMembers = foreign_members (
+    node_pid, graph, config, restriction, relRepos );
   let rel_heralds : RelationshipHeralds = relationship_heralds_sexp (
     &counts, gstats . aliases, gstats . extra_ids, gstats . flags,
-    &flags, &birth_facts, unintegrated, &users_graph );
+    &flags, &birth_facts, unintegrated, &foreign );
   set_viewStats_of_occurrence (
     tree, treeid, |stats| stats . rel_heralds = rel_heralds ); }
 
@@ -108,6 +111,7 @@ fn flag_hidden_by_the_note_above_its_member_as_such (
   treeid      : NodeId,
   node_pid    : &ID,
   graph       : &InRustGraph,
+  config      : &SkgConfig,
   restriction : &SkgrepoRestriction,
   relRepos    : &mut RelRepoLookup,
 ) {
@@ -119,6 +123,9 @@ fn flag_hidden_by_the_note_above_its_member_as_such (
       RelationRole::new (NodeRelation::Hides, BinaryRolePosition::First) )
     { flags . record (
         NodeRelation::Hides, true,
+        GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH );
+      flag_foreign_ancestor (
+        flags, graph, config, restriction, &note_pid,
         GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH ); }}}
 
 /// For a member as such of a forks folder
@@ -157,54 +164,47 @@ fn unintegrated_content_count (
         flags . contents_unintegrated_out . push (*generation); } }
     members . len () }) }
 
-/// Which in-sides of the occurrence at 'treeid' count a note of the
-/// user's graph ('UsersGraphMembers').
-fn users_graph_members (
-  tree        : &Tree<Viewnode>,
-  treeid      : NodeId,
+/// How many of the containers and of the hiders of 'node_pid' that
+/// its in-sides count ('RelationCounts': by the records the skgrepo
+/// restriction shows, of nodes it shows) are foreign
+/// ('is_a_foreign_note').
+fn foreign_members (
   node_pid    : &ID,
   graph       : &InRustGraph,
   config      : &SkgConfig,
   restriction : &SkgrepoRestriction,
   relRepos    : &mut RelRepoLookup,
-) -> UsersGraphMembers {
-  // The note it stands under is no other place the user keeps it.
-  let nearest_occurrence_above : Option<ID> =
-    tree . get (treeid) . unwrap () . ancestors ()
-    . find_map ( |above| above . value () . occurrence_gnid () . cloned () );
-  UsersGraphMembers {
-    contains_it_elsewhere : a_users_graph_note_plays_the_first_role (
-      graph, config, restriction, relRepos, node_pid,
-      NodeRelation::Contains, nearest_occurrence_above . as_ref () ),
-    hides_it : a_users_graph_note_plays_the_first_role (
-      graph, config, restriction, relRepos, node_pid,
-      NodeRelation::Hides, None ), } }
+) -> ForeignMembers {
+  let foreign_partners : &mut dyn FnMut (NodeRelation) -> usize =
+    &mut |relation : NodeRelation| -> usize {
+    relRepos . inbound_pids_for_relation_gated_memoized (
+      node_pid, relation, restriction )
+    . iter ()
+    . filter ( |partner| is_a_foreign_note (
+                           graph, config, restriction, partner ) )
+    . count () };
+  ForeignMembers {
+    containers : foreign_partners (NodeRelation::Contains),
+    hiders     : foreign_partners (NodeRelation::Hides), } }
 
-/// Whether a note of the user's graph ('docs/glossary.org',
-/// "integrated, the user's graph, kept elsewhere") but 'excepted'
-/// plays the first role of 'relation' to 'node_pid' -- contains it,
-/// say -- by a record the skgrepo restriction shows
-/// ('is_a_note_of_the_users_graph'). It reads the
-/// recorderward index ('inbound_pids_for_relation_gated_memoized'),
-/// as the stats pass's counts do, so a long list's members do not each
-/// scan it.
-fn a_users_graph_note_plays_the_first_role (
+/// When the tracked ancestor 'anc_pid' at 'generation' contains or
+/// hides the node (as 'flags' records) and is foreign
+/// ('is_a_foreign_note'), record it among the foreign members of
+/// that side.
+fn flag_foreign_ancestor (
+  flags       : &mut AncestorFlags,
   graph       : &InRustGraph,
   config      : &SkgConfig,
   restriction : &SkgrepoRestriction,
-  relRepos    : &mut RelRepoLookup,
-  node_pid    : &ID,
-  relation    : NodeRelation,
-  excepted    : Option<&ID>,
-) -> bool {
-  let excepted : Option<ID> =
-    excepted . map ( |gnid| graph . pid_else_raw_id (gnid) );
-  relRepos . inbound_pids_for_relation_gated_memoized (
-    node_pid, relation, restriction )
-  . iter ()
-  . any ( |partner| Some (partner) != excepted . as_ref ()
-                    && is_a_note_of_the_users_graph (
-                         graph, config, restriction, partner )) }
+  anc_pid     : &ID,
+  generation  : usize,
+) {
+  if ! is_a_foreign_note (graph, config, restriction, anc_pid) { return; }
+  for (side, foreign) in [
+    ( &flags . contains_in, &mut flags . containers_foreign_in ),
+    ( &flags . hides_in,    &mut flags . hiders_foreign_in ) ] {
+    if side . contains (&generation) && ! foreign . contains (&generation) {
+      foreign . push (generation); }}}
 
 /// The (pid, generation) of each tracked ancestor: the viewparent
 /// vognode (gen 1), or -- for a folder member -- the occurrences of the

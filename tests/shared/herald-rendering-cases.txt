@@ -94,14 +94,22 @@
 (skg node (gnid x) (view (rels (contains (in 2) (out 0 (unintegrated 0))))))
 ---- text: 2C
 ---- styles: medium*1 normal*1
-==== contains and hides: a note of the user's graph among the containers and the hiders
-(skg node (gnid x) (view (rels (contains (in 2 (ancestors 1) usersGraph) (out 3)) (hides (in 1 usersGraph))) (birth (contains in 1))))
----- text: 2a•C3 1•H
----- styles: medium*1 low*1 high*1 low*1 normal*1 -*1 medium*1 high*1 normal*1
-==== contains: a note of the user's graph beside a fraction on the other side
-(skg node (gnid x) (view (rels (contains (in 1 usersGraph) (out 8 (unintegrated 2))))))
----- text: 1•C2/8
----- styles: medium*1 high*1 normal*1 medium*1 normal*2
+==== contains and hides: foreign containers and hiders, the parent foreign
+(skg node (gnid x) (view (rels (contains (in 2 (ancestors 1) (foreign 1 (ancestors 1))) (out 3)) (hides (in 1 (foreign 1)))) (birth (contains in 1))))
+---- text: a/2C3 1/H
+---- styles: medium*3 low*1 normal*1 -*1 medium*2 normal*1
+==== contains: every container foreign, the parent among them
+(skg node (gnid x) (view (rels (contains (in 2 (ancestors 1) (foreign 2 (ancestors 1)))))))
+---- text: 2a/C
+---- styles: medium*1 low*1 medium*1 normal*1
+==== contains: foreign containers at a root
+(skg node (gnid x) (view (rels (contains (in 3 (foreign 1))))))
+---- text: 1/3C
+---- styles: medium*3 normal*1
+==== contains: the foreign parent alone, beside a fraction on the other side
+(skg node (gnid x) (view (rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1))) (out 8 (unintegrated 2)))) (birth (contains in 1))))
+---- text: a/C2/8
+---- styles: low*3 medium*1 normal*2
 ==== forks: inPlaceOf beside an ancestor h
 (skg node (gnid x) (inPlaceOf y) (view (rels (forks (out 1 (ancestors 8))))))
 ---- text: Kĥh

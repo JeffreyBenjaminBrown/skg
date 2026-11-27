@@ -1,9 +1,11 @@
-// cargo nextest run --test grouped_repos -E 'test(users_graph_heralds::)'
+// cargo nextest run --test grouped_repos -E 'test(foreign_members_heralds::)'
 //
-// The in-sides of contains and hides say when a note of the user's
-// graph is among their members ('usersGraph' in
-// 'server/herald_tokens.rs'; 'docs/heralds.org', "Your notes"): on
-// contains, one but the nearest node occurrence above; on hides, any.
+// The in-sides of contains and hides count how many of their members
+// are foreign, homed in a skgrepo the user does not own
+// ('ForeignMembers' in 'server/herald_tokens.rs'; 'docs/heralds.org',
+// "Fractions"): '(foreign COUNT (ancestors GEN...))', omitted when none
+// is. Every member counts, the note a headline stands under among
+// them, and at a root too.
 //
 // The fixture has the owned skgrepo "mine" and the foreign one
 // "theirs". theirs's mailbox contains m1 to m5. mine's fork of the
@@ -49,11 +51,12 @@ fn line_of (
     . unwrap_or_else ( || panic! ("no line draws {}:\n{}", gnid, view) )
     . to_string () }
 
-/// Under a foreign mailbox, a message an owned note hides, or one an
-/// owned note also contains, says so; one a foreign note hides or
-/// also contains does not.
+/// Under a foreign mailbox, the mailbox is a foreign container of
+/// each message ('a/C'); a message an owned note also contains reads
+/// 'a/2C', one another foreign note contains '2a/C'. A message an
+/// owned note hides reads '1H'; one a foreign note hides, '1/H'.
 #[test]
-fn under_a_foreign_root_the_users_hides_and_filings_say_so (
+fn under_a_foreign_root_foreign_containers_and_hiders_are_counted (
 ) -> Result<(), Box<dyn Error>> {
   with_mine_and_theirs ( |f| {
     let restriction : SkgrepoRestriction =
@@ -61,21 +64,19 @@ fn under_a_foreign_root_the_users_hides_and_filings_say_so (
     let view : String = without_viewnode_ids (
       &open_content_view (f, "mailbox", "mailbox", &restriction) ?);
     for (gnid, rels) in [
-      ("m1", "(rels (contains (in 1 (ancestors 1))) (hides (in 1 usersGraph)))"),
-      ("m2", "(rels (contains (in 2 (ancestors 1) usersGraph)))"),
-      ("m3", "(rels (contains (in 2 (ancestors 1))))"),
-      ("m4", "(rels (contains (in 1 (ancestors 1))) (hides (in 1)))"),
-      ("m5", "(rels (contains (in 2 (ancestors 1) usersGraph)))") ] {
+      ("m1", "(rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1)))) (hides (in 1)))"),
+      ("m2", "(rels (contains (in 2 (ancestors 1) (foreign 1 (ancestors 1)))))"),
+      ("m3", "(rels (contains (in 2 (ancestors 1) (foreign 2 (ancestors 1)))))"),
+      ("m4", "(rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1)))) (hides (in 1 (foreign 1))))"),
+      ("m5", "(rels (contains (in 2 (ancestors 1) (foreign 1 (ancestors 1)))))") ] {
       assert! ( line_of (&view, gnid) . contains (rels),
                 "{} reads {}:\n{}", gnid, rels, view ); }
     Ok (( )) } ) }
 
-/// The note a message is drawn under does not count, though the user
-/// owns it: under the fork, m5 is contained only by the fork among the
-/// user's notes, and says nothing of them; m2, under the filing, the
-/// same.
+/// Under an owned note, the foreign mailbox still counts: m5 under the
+/// fork, and m2 under the filing, read '1/2aC'.
 #[test]
-fn the_note_it_is_drawn_under_is_no_other_filing (
+fn under_an_owned_note_the_foreign_container_elsewhere_counts (
 ) -> Result<(), Box<dyn Error>> {
   with_mine_and_theirs ( |f| {
     let restriction : SkgrepoRestriction =
@@ -83,11 +84,30 @@ fn the_note_it_is_drawn_under_is_no_other_filing (
     let fork_view : String = without_viewnode_ids (
       &open_content_view (f, "fork", "fork", &restriction) ?);
     assert! ( line_of (&fork_view, "m5")
-              . contains ("(rels (contains (in 2 (ancestors 1))))"),
+              . contains ("(rels (contains (in 2 (ancestors 1) (foreign 1))))"),
               "{}", fork_view );
     let filing_view : String = without_viewnode_ids (
       &open_content_view (f, "filing", "filing", &restriction) ?);
     assert! ( line_of (&filing_view, "m2")
-              . contains ("(rels (contains (in 2 (ancestors 1))))"),
+              . contains ("(rels (contains (in 2 (ancestors 1) (foreign 1))))"),
               "{}", filing_view );
+    Ok (( )) } ) }
+
+/// At a root, with no ancestor, every container counts: m5 reads
+/// '1/2C', m3 '2/C'; the owned fork, which nothing contains, no
+/// in-side at all.
+#[test]
+fn at_a_root_every_container_counts (
+) -> Result<(), Box<dyn Error>> {
+  with_mine_and_theirs ( |f| {
+    let restriction : SkgrepoRestriction =
+      SkgrepoRestriction::unrestricted (&f . config);
+    for (gnid, rels) in [
+      ("m5", "(rels (contains (in 2 (foreign 1))))"),
+      ("m3", "(rels (contains (in 2 (foreign 2))))"),
+      ("fork", "(rels (contains (out 1)) (hides (out 1)))") ] {
+      let view : String = without_viewnode_ids (
+        &open_content_view (f, gnid, gnid, &restriction) ?);
+      assert! ( line_of (&view, gnid) . contains (rels),
+                "{} reads {}:\n{}", gnid, rels, view ); }
     Ok (( )) } ) }

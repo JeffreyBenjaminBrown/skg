@@ -34,19 +34,19 @@ three notes link to it, all substantive (3/L); its home skgrepo is
   it those this one does it to: '2C3', two contain it, it contains
   three; 'C3', nothing contains it. Only a token that would read just
   'aC' (the parent alone contains it, the ordinary case) is left out.
-- '•', ending the count before 'C' or 'H': one of your notes, a note
-  of a skgrepo you own, is among them. Before 'C' it is one but the
-  note it stands under: you keep it elsewhere too ('2a•C'); before 'H',
-  you hide it ('1•H'). So under a teammate's note, a child you filed
-  or hid in your fork says so.
 - 'a', 'b', ...: a headline above, 'a' the parent, 'b' its parent,
   and so on; a folder is a headline, so under one 'a' is the folder.
   '2aC', two contain it, the parent one of them; 'Ca', it contains its
   parent; letters without a count are the whole side ('bdC').
-- '/': the count before it is the part worth a look, and nothing
-  after it means all. '3/7L', seven notes link to it, three of them
-  substantive (with a body, content, or links to other notes too);
-  '3/L', three, all substantive; '3L', none. On a member of a forks
+- '/': a fraction; the count before it is a part of the side, and
+  nothing after it means all. '3/7L', seven notes link to it, three of
+  them substantive (with a body, content, or links to other notes
+  too); '3/L', three, all substantive; '3L', none. Before 'C' or 'H'
+  the part is the foreign notes, those of skgrepos you do not own:
+  '1/3C', three contain it, one of them foreign; '3C', none is, so
+  your own notes show no slash; 'a/C', its only container, the parent,
+  is foreign; 'a/2C', a note of yours contains it too. '1/H', a
+  foreign note hides it; '1H', one of yours. On a member of a forks
   folder, 'C2/8', two of eight contents are new to you (neither the
   folder's note nor another of yours holds or hides them); 'C1/', all.
 - '☮': write-protected here, whoever owns it (a teammate's note may
@@ -563,7 +563,7 @@ grandparent is the note whose folder it is, so a forkee shows 'bK', a
 note that forks it 'Kb', a mutual 'bKb', and an indirect member,
 joined to it only through other forks, neither 'b'.
 
-A fraction marks a subset, on two sides. Before 'L' the numerator
+A fraction marks a subset, on four sides. Before 'L' the numerator
 counts the substantive mentioners: those with a nonblank body, a
 visible content, or links to more than one distinct visible target
 ('mentioner_is_substantive' in 'server/dbs/in_rust_graph/stats.rs').
@@ -577,20 +577,20 @@ eight contents, two of them unintegrated. A numerator equal to the
 whole side drops the denominator: '5/L', five mentioners, all
 substantive; 'C1/', one content, unintegrated. A numerator of none
 drops the slash: '5L', no mentioner substantive; 'C8', nothing
-unintegrated. An ancestor stands once, before the slash
+unintegrated. Before 'C' and before 'H' the numerator counts the
+foreign members, notes homed in a skgrepo you do not own, every
+member counting, the note the headline stands under among them:
+'1/3C', three containers, one foreign; 'a/C', the viewparent, foreign,
+is the only one, as under a teammate's mailbox; '1/2aC', the
+viewparent and a foreign note. It comes from
+'(foreign COUNT (ancestors GEN...))' in that side's facts, which is
+absent when none is foreign. An ancestor stands once, before the slash
 if it is in the subset ('2b/L3'). 'ĥ' after 'K' says this occurrence
 stands in the place of one of its mirrors, a node joined to it by
 forks, which its parent's list names ('docs/mirrors.org', "The
 inPlaceOf part"). The property counts 'A' (aliases), 'I' (extra IDs)
 and 'F' (true flags) follow. So '⟨0h 2aC3⟩' has two containers, one
 of them the viewparent, and three contents.
-
-A '•' ends the in-side of 'C' or 'H' when a note of your graph, one
-homed in a skgrepo you own, is among its members: before 'C', one but
-the nearest node above the headline, so the note is kept elsewhere by
-you; before 'H', any. '⟨0h 2a•C3 1•H⟩': two containers, the
-viewparent and a note of yours, and a note of yours hides it. It
-comes from the atom 'usersGraph' ending that side's facts.
 
 One token is left out: a bare 'aC', which says only that the
 viewparent contains the node and nothing else does. That is the

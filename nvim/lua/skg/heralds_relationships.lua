@@ -184,22 +184,20 @@ local function rel_side_chunks (rel, side, form, birth, write_protected)
   elseif rel == 'contains' and side == 'out' and write_protected then
     tier = tiers.out_write_protected
   else tier = tiers[side] end
+  -- The subset a fraction counts; the foreign containers or hiders'
+  -- numerator shows the side's own tier.
   local subset_key, subset_tier = nil, nil
   if rel == 'contains' and side == 'out' then
     subset_key, subset_tier = 'unintegrated', tiers.out_unintegrated
   elseif rel == 'linksTo' and side == 'in' then
-    subset_key, subset_tier = 'substantive', tiers.in_substantive end
+    subset_key, subset_tier = 'substantive', tiers.in_substantive
+  elseif (rel == 'contains' or rel == 'hides') and side == 'in' then
+    subset_key, subset_tier = 'foreign', tier end
   local subset = subset_key and assq(s, subset_key) or nil
-  local chunks
   if subset then
-    chunks = fraction_chunks(count, gens, first_number(subset) or 0,
-                             ancestors_of(subset), tier, subset_tier)
-  else chunks = side_chunks(count, gens, tier) end
-  -- 'usersGraph': a note of the user's graph is among the side's
-  -- members (on contains, one but the note the headline stands under).
-  if has_atom(s, 'usersGraph') then
-    table.insert(chunks, styled('•', relationship_styles.users_graph)) end
-  return chunks
+    return fraction_chunks(count, gens, first_number(subset) or 0,
+                           ancestors_of(subset), tier, subset_tier) end
+  return side_chunks(count, gens, tier)
 end
 
 ---Chunks for relation REL's token from FORM, or nil if it shows nothing.

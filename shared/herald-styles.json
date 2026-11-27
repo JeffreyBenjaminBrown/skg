@@ -126,12 +126,11 @@
     }
   },
   "relationship_heralds": {
-    "comment": "How the clients style relationship heralds. A side's tier is shown by its carrier: its numeral if it shows one, else its ancestor flags. See docs/heralds.org.",
+    "comment": "How the clients style relationship heralds. A side's tier is shown by its carrier: its numeral if it shows one, else its ancestor flags. A fraction's numerator shows the tier 'side_tiers' gives its subset (out_unintegrated, in_substantive), or, for the foreign containers and hiders, which have none, the side's. See docs/heralds.org.",
     "letter": "normal",
     "birth_letter": "low",
     "property_counts": "boring",
     "in_place_of": "crucial",
-    "users_graph": "high",
     "side_tiers": {
       "contains":                     { "in": "medium", "out": "normal",
                                         "out_write_protected": "low",

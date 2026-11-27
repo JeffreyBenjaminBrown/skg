@@ -1,6 +1,7 @@
 //! The user's graph ('docs/glossary.org', "integrated"), as the
 //! goals and the save read it: whether a note is one of its notes
-//! ('is_a_note_of_the_users_graph'), which of them contain a node, as
+//! ('is_a_note_of_the_users_graph') or a foreign one
+//! ('is_a_foreign_note'), which of its notes contain a node, as
 //! the graph has them or as a save leaves them
 //! ('owned_notes_containing', 'ContainsAfterSave'), what a member as
 //! such of a forks folder shows of its content
@@ -133,9 +134,31 @@ pub(crate) fn is_a_note_of_the_users_graph (
   restriction : &SkgrepoRestriction,
   pid         : &ID,
 ) -> bool {
-  graph . node_is_shown (pid, restriction)
-  && graph . get (pid) . is_some_and (
-       |node| config . skgrepo_is_owned (&node . home_skgrepo) ) }
+  shown_note_is_owned (graph, config, restriction, pid) == Some (true) }
+
+/// Whether 'pid' names a foreign note: a node homed in a skgrepo the
+/// user does not own, which the skgrepo restriction shows. Of the
+/// nodes the restriction shows, each is either this or a note of the
+/// user's graph ('is_a_note_of_the_users_graph').
+pub(crate) fn is_a_foreign_note (
+  graph       : &InRustGraph,
+  config      : &SkgConfig,
+  restriction : &SkgrepoRestriction,
+  pid         : &ID,
+) -> bool {
+  shown_note_is_owned (graph, config, restriction, pid) == Some (false) }
+
+/// Whether the user owns the home skgrepo of the node 'pid' names, or
+/// None when the skgrepo restriction does not show it.
+fn shown_note_is_owned (
+  graph       : &InRustGraph,
+  config      : &SkgConfig,
+  restriction : &SkgrepoRestriction,
+  pid         : &ID,
+) -> Option<bool> {
+  if ! graph . node_is_shown (pid, restriction) { return None; }
+  graph . get (pid) . map (
+    |node| config . skgrepo_is_owned (&node . home_skgrepo) ) }
 
 /// What 'member', a member as such of the forks folder of 'note',
 /// contains that the user keeps elsewhere: the goal of its folder

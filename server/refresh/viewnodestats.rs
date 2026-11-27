@@ -1,8 +1,8 @@
 //! The view's stats of each occurrence, the facts that depend on where
 //! it stands ('set_viewnodestats_in_viewforest'): which relations
 //! explain its place (its birth), which relations it has with its
-//! ancestors, whether a note of the user's graph hides it or keeps it
-//! elsewhere ('UsersGraphMembers'), 'cycle', 'repoBoundary',
+//! ancestors, how many of its containers and hiders are foreign
+//! ('ForeignMembers'), 'cycle', 'repoBoundary',
 //! 'omittedBody', its relRepo and the fields its node follows.
 //! Each relation shown only where the skgrepo restriction shows its
 //! record. The heralds draw these; the graph's own stats are

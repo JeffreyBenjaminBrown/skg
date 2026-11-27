@@ -55,7 +55,7 @@ fn an_owned_section_of_a_foreign_node_is_drawn_as_an_illegal_edit_and_saves_noth
         "** (skg illegalEditFolder) my note on f\n",
         "what I wrote\n",
         "*** (skg node (gnid c) (skgRepos (nodeRepo public)) writeProtected (view repoBoundary)) c\n",
-        "** (skg node (gnid g) (skgRepos (nodeRepo theirs)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) their g\n" ),
+        "** (skg node (gnid g) (skgRepos (nodeRepo theirs)) (view (rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1))))) (birth (contains in 1)))) their g\n" ),
       "the illegal section first, under the node it is no part of: f contains g, \
        not c" );
     { // A save of the view, its illegal-edit text retyped, writes nothing.

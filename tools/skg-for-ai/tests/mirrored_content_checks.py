@@ -30,11 +30,11 @@ X_WITH_THE_FOLDERS = (
   "*** N ⟨0o ☮ C1/3 2bK ⌂:theirs⟩\n"
   "*** T ⟨0p ☮ C1/ K1 ⌂:theirs⟩\n"
   "** ⟨0q Its mirrors contain these, which you have not integrated.⟩\n"
-  "*** y ⟨0r ☮B 1C1 ⌂:theirs⟩\n"
-  "*** z ⟨0s ☮ 1C ⌂:theirs⟩\n"
+  "*** y ⟨0r ☮B 1/C1 ⌂:theirs⟩\n"
+  "*** z ⟨0s ☮ 1/C ⌂:theirs⟩\n"
   "*** ⟨0t b hides these, which its mirrors contain.⟩\n"
-  "**** w ⟨0u ☮ 1C c•H ⌂:theirs folded⟩\n"
-  "** a ⟨0m 2aC ⌂:theirs⟩\n" )
+  "**** w ⟨0u ☮ 1/C cH ⌂:theirs folded⟩\n"
+  "** a ⟨0m 1/2aC ⌂:theirs⟩\n" )
 
 def copy_mirrored_content_fixture (data_root):
   """The integration test's data, with a config naming its owned
@@ -163,8 +163,8 @@ def check_a_member_moved_under_x_integrated (context):
   folder = fresh_forest (context, "integrated")
   line = compact_line_starting (folder, "*** y ⟨0r ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ),
-                           ( "** a ⟨0m 2aC ⌂:theirs⟩\n",
-                             "** a ⟨0m 2aC ⌂:theirs⟩\n" + line [ 1 : ] + "\n" ) ],
+                           ( "** a ⟨0m 1/2aC ⌂:theirs⟩\n",
+                             "** a ⟨0m 1/2aC ⌂:theirs⟩\n" + line [ 1 : ] + "\n" ) ],
                  BASE_NAME )
   require_save_succeeds (folder)
   require_equal ( "x's content", skg_list (context, "x", "contains"),

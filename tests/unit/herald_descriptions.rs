@@ -117,22 +117,24 @@ fn an_ordinary_headline_with_several_heralds () {
     "A2: it has 2 aliases, other names for it.",
   ] ); }
 
-// A note of the user's graph among an in-side's members: the marker
-// after that side, and a clause saying so.
+// The foreign members of the in-sides of contains and hides: a
+// fraction, foreign over all, and a clause saying how many are
+// foreign.
 #[test]
-fn a_message_the_user_keeps_elsewhere_and_hides () {
+fn a_message_in_a_foreign_mailbox_the_user_files_and_others_hide () {
   let lines : Vec<String> = describe_heralds (
     "(skg (vnid 9) node (gnid g9) \
-          (view (rels (contains (in 2 (ancestors 1) usersGraph)) \
-                      (hides (in 1 usersGraph))) \
+          (view (rels (contains (in 2 (ancestors 1) (foreign 1 (ancestors 1)))) \
+                      (hides (in 2 (foreign 2)))) \
                 (birth (contains in 1))))",
     None, &config_with_skgrepos () ) . unwrap ();
   assert_eq! ( lines, vec! [
-    "2a•C: 2 notes, among them the headline above it (a), contain this \
-     one; a note of yours, not the one it stands under, is among them: you \
-     keep it elsewhere (•). This relationship is why it is drawn here.",
-    "1•H: 1 note hides this one from its forks; a note of yours is among \
-     them (•).",
+    "a/2C: 2 notes, among them the headline above it (a), contain this \
+     one; 1 of them is foreign (its home is a skgrepo you do not own), \
+     among them the headline above it (a). This relationship is why it is \
+     drawn here.",
+    "2/H: 2 notes hide this one from their forks; all of them are foreign \
+     (their homes are skgrepos you do not own).",
   ] ); }
 
 #[test]

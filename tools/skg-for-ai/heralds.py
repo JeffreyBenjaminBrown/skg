@@ -39,8 +39,11 @@ RELATIONS_IN_DISPLAY_ORDER = relations_in_display_order ()
 BARE_PARENT_CONTAINS_TOKEN = "aC"
 PROPERTY_COUNT_LETTERS = [ ( "aliases", "A" ), ( "extraIds", "I" ),
                            ( "flags", "F" ) ]
-# After an in-side carrying 'usersGraph'.
-USERS_GRAPH_MARKER = "•"
+# The subset a fraction on a side counts, by (relation, side).
+SUBSET_OF_SIDE = { ( "contains", "out" ) : "unintegrated",
+                   ( "linksTo", "in" )   : "substantive",
+                   ( "contains", "in" )  : "foreign",
+                   ( "hides", "in" )     : "foreign" }
 
 def relationship_heralds_text (metadata):
   """The headline's relationship and property-count tokens,
@@ -78,20 +81,12 @@ def relation_side_text (relation_name, side_name, form):
     return ""
   count = first_number (side)
   generations = ancestor_generations (side)
-  subset_name = ( "unintegrated"
-                  if ( relation_name, side_name ) == ( "contains", "out" )
-                  else "substantive"
-                  if ( relation_name, side_name ) == ( "linksTo", "in" )
-                  else None )
+  subset_name = SUBSET_OF_SIDE . get ( ( relation_name, side_name ) )
   subset = metadata_form (side, subset_name) if subset_name else None
-  text = ( fraction_text ( count, generations, first_number (subset),
+  return ( fraction_text ( count, generations, first_number (subset),
                            ancestor_generations (subset) )
            if subset is not None
            else side_text (count, generations) )
-  # 'usersGraph': a note of the user's graph is among the side's
-  # members (on contains, one but the note the headline stands under).
-  return text + ( USERS_GRAPH_MARKER
-                  if metadata_has_atom (side, "usersGraph") else "" )
 
 def side_text (count, generations):
   if count == 0 and not generations:

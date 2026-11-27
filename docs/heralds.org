@@ -63,7 +63,6 @@ assumes 'termguicolors', since the styles are given as RGB colors.
 | relationship letters | normal      | =C L K H=                                                                     |
 | the birth letter     | low         | the letter of a relation that put this occurrence here                       |
 | relationship sides   | their tier  | counts and ancestor flags; see [[*Relationship heralds][Relationship heralds]]                     |
-| your notes           | high        | =•= after an in-side a note of yours is among; see [[*Relationship heralds][Relationship heralds]] |
 | property counts      | boring      | =A3= aliases, =I1= extra IDs, =F2= true flags                                 |
 | position glyphs      | ghost       | =ᗣ= a ghost, or what HEAD alone warrants                                      |
 |                      | crucial     | =☮= write-protected, =⊥= unwarranted, =ĥ= in place of another (=inPlaceOf=)   |
@@ -95,12 +94,12 @@ property counts =A=, =I= and =F= follow the relations.
 *** Tiers
 Each side has a tier, which says how much it deserves attention.
 
-| Relation              | in-side                         | out-side                                                                   |
-|-----------------------+---------------------------------+----------------------------------------------------------------------------|
-| contains              | medium                          | normal; low on a write-protected occurrence; unintegrated numerator medium |
-| links to              | medium; substantive subset high | normal                                                                     |
-| forks                 | high                            | medium                                                                     |
-| hides                 | medium                          | normal                                                                     |
+| Relation | in-side                           | out-side                                                                   |
+|----------+-----------------------------------+----------------------------------------------------------------------------|
+| contains | medium, its foreign numerator too | normal; low on a write-protected occurrence; unintegrated numerator medium |
+| links to | medium; substantive subset high   | normal                                                                     |
+| forks    | high                              | medium                                                                     |
+| hides    | medium, its foreign numerator too | normal                                                                     |
 
 Most normal sides are normal because their members are usually visible
 elsewhere: as viewchildren, in the text, or in the hidden-in and
@@ -122,7 +121,7 @@ glyph shows just its floor. On the forks in-side, whose tier is
 high, =2aK= shows the 2 high and the 'a' low, while =aK= has no
 numeral, so its 'a' carries the tier and is shown high.
 *** Fractions
-Two sides can show a subset with a tier of its own, as a fraction.
+Four sides can show a subset as a fraction.
 
 On the linksTo in-side, the numerator counts substantive mentioners. A
 mentioner is substantive if it has nonempty body text, visible direct
@@ -144,6 +143,22 @@ counts those too.
 belongs to that occurrence: another forker can give the same
 forkee a different numerator.
 
+On the in-sides of contains and of hides, the numerator counts the
+foreign members: notes homed in a skgrepo the user does not own
+('docs/glossary.org', "owned, foreign"), which the skgrepo
+restriction shows. =1/3C= means three containers, one of them
+foreign; =3C= means none is, so a note that only the user's own
+notes contain shows no slash; =3/C= means all three are. Every
+member counts, the note the headline stands under among them, and at
+a root too. Under a teammate's mailbox, a message the user has filed
+in a note of their own reads =a/2C= (the mailbox, foreign, and one
+other), one the user has not filed =a/C=; under the user's filing,
+the same message reads =1/2aC=. =1H= says a note of the user's hides
+it, =1/H= a foreign one. This numerator has no tier of its own: it
+shows the side's, and asks no more attention than the side does.
+Both sides of contains can show a fraction at once, the letter
+between them: =a/2C2/8=.
+
 The numerator gets its own carrier, chosen the same way from its
 glyphs; the side's carrier is chosen from the denominator's. The slash
 shows the side's tier. =1/5aL= shows the 1 high, the 5 medium and the
@@ -153,18 +168,6 @@ the slash shows the side's tier. An ancestor appears once: before the
 slash if it belongs to the numerator, otherwise after the denominator's
 numeral. =a/bL= says both ancestors link here and only 'a' is
 substantive.
-*** Your notes
-A high =•= ends the in-side of contains or of hides when a note of the
-user's graph -- a note homed in an owned skgrepo, which the skgrepo
-restriction shows ('docs/glossary.org', "integrated, the user's graph,
-kept elsewhere") -- is among its members. On contains it is one but
-the nearest node occurrence above the headline: the user keeps the
-node elsewhere too. On hides it is any. So =2a•C= says the viewparent
-and a note of yours contain it; =1•H=, that a note of yours hides it.
-Read under a note the user does not own, such as a teammate's mailbox
-drawn from its own root, it says which of its children the user has
-filed elsewhere or hidden in a fork. The marker follows any fraction,
-as in =1•C2/8=, and stands only on those two in-sides.
 *** Birth
 The letter of a relation that put this occurrence here is shown low;
 its counts keep their own styles. An occurrence can have more than one
