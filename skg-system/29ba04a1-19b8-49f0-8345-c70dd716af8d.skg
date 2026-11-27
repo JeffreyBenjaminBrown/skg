@@ -67,10 +67,12 @@ body: |2-
   hides are editable: their members claim, each takes the
   graph's claim at every refresh, and one claiming nothing that the
   folder no longer lists vanishes. No save reads the membership of any
-  of the three: a member moved directly under x as the folder drew it is
-  integrated (x contains it), and every other change in them refuses the
-  save, judged against the view's baseline ('docs/forks.org', "Mirrored
-  content, in one folder"). A save of a buffer that puts any of them
+  of the three but through the mirrored-content gestures (below): a
+  member moved directly under x as the folder drew it is integrated (x
+  contains it), a novel member deleted with everything under it is
+  hidden in x, and every other change in them refuses the save, judged
+  against the view's baseline ('docs/forks.org', "Mirrored content, in
+  one folder"). A save of a buffer that puts any of them
   where it cannot stand is refused. The diff view draws none of them.
 
   The folder is not "flat" (the flat forks folder is the forks folder),
@@ -78,3 +80,4 @@ body: |2-
 contains:
 - 8c4b4e90-318a-44c6-8540-8e015e16feee
 - 7b91b6ba-bb9a-445e-9609-dc8bdaf6e15c
+- 2145d6a0-8e10-4aee-9825-ce1e14811c3b

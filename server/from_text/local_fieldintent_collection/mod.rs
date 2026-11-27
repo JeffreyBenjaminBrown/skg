@@ -27,6 +27,7 @@ pub mod validate_text_claims;
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::followed_text::settle_followed_fields;
+use crate::from_text::mirrored_content_edits::MirroredContentGestures;
 use crate::from_text::save_staleness::OccurrenceInTheBaseline;
 use crate::from_text::supplement_from_disk::{
   build_diskSupplemented_nodeInstructions,
@@ -71,6 +72,11 @@ pub struct NonmergeSavePlan {
 /// ('WhatTheBaselineShows::occurrences'): what the server drew, which
 /// the text claims and the followed-text step compare the buffer with.
 /// The baseline's own extraction passes its own.
+/// 'mirrored_content_gestures' are what the check of the
+/// mirrored-content folders read from the buffer against its baseline
+/// ('mirrored_content_edits'), which visibility resolution writes; the
+/// baseline's own extraction passes none, since they exist only as a
+/// difference between the two.
 #[allow(non_snake_case)]
 pub fn extract_nonmergeSavePlan_locally_in_graph (
   viewforest             : &ViewForest,
@@ -79,6 +85,7 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
   skgrepo_restriction    : &SkgrepoRestriction,
   is_diff_view           : bool,
   baseline_occurrences   : &BTreeMap<ID, Vec<OccurrenceInTheBaseline>>,
+  mirrored_content_gestures : &MirroredContentGestures,
 ) -> Result<(NonmergeSavePlan, Vec<(ID, ID)>), Box<dyn Error>> {
   let _span : tracing::span::EnteredSpan = tracing::info_span!(
     "extract_nonmergeSavePlan_locally" ). entered();
@@ -102,7 +109,7 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
       . map_err ( |e| -> Box<dyn Error> { e . into() } ) ?;
     resolve_visibility (
       intents, &member_as_such_visibility,
-      &hidden_outside, &forks_folder_members,
+      &hidden_outside, &forks_folder_members, mirrored_content_gestures,
       graph, config, skgrepo_restriction, is_diff_view ) ? };
   let (with_disk, title_and_body_from_the_buffer)
     : (NodeInstructions_with_Repomoves, Vec<bool>) = {
@@ -244,7 +251,7 @@ pub fn extract_nonmergeSavePlan_locally (
   let graph = InRustGraph::from_graphnodes (&nodes);
   extract_nonmergeSavePlan_locally_in_graph (
     viewforest, &graph, config, skgrepo_restriction, false,
-    &BTreeMap::new () ) }
+    &BTreeMap::new (), &MirroredContentGestures::default () ) }
 
 /// Filters out Save instructions that would be no-ops,
 /// because they match the pre-save in-Rust graph entry

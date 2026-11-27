@@ -2,7 +2,8 @@
 over the data of the mirrored-content integration test: 'forest
 mirroredContent', and what a save accepts and refuses in the two
 folders it draws ('docs/forks.org', "Mirrored content, in one
-folder"), the folder of what you keep elsewhere among them."""
+folder"), the folder of what you keep elsewhere among them: a member
+removed is hidden, the preview and the save printing the hide."""
 
 import os
 import shutil
@@ -66,10 +67,10 @@ def failures_of_mirrored_content (scratch, data_root):
   for case in [ check_forest_draws_both_folders,
                 check_editable_on_the_folder_refused,
                 check_relRepo_on_a_member_refused,
-                check_a_removed_member_refused,
-                check_a_removed_member_refused_in_the_preview,
+                check_a_removed_member_previewed_as_hidden,
                 check_a_member_kept_elsewhere_removed_refused,
-                check_a_member_moved_under_x_integrated ]:
+                check_a_member_moved_under_x_integrated,
+                check_a_removed_member_hidden ]:
     try:
       case (context)
     except CaseFailure as failure:
@@ -157,17 +158,40 @@ def check_relRepo_on_a_member_refused (context):
     "they contain: no record of it exists to move.",
     context, every_skg_file (context) )
 
-def check_a_removed_member_refused (context):
-  """A member's handle removed, saved with '--yes', is refused by the
-  server, naming the member, and writes nothing."""
+HIDES_Z = (
+  "Hides 'z' from 'x', as content of 'T'. If you moved 'z' into another "
+  "view rather than deleting it, unhide it: open a mirror holding it in "
+  "the forks folder of 'x' for editing, and move 'z' out of the folder of "
+  "what 'x' hides in that mirror." )
+
+def check_a_removed_member_hidden (context):
+  """A member's handle removed, saved with '--yes': x hides it, the
+  save prints the hide, and the redrawn folder lists it among what x
+  hides, no more among the novel members."""
   folder = fresh_forest (context, "removed")
+  line = compact_line_starting (folder, "*** z ⟨", BASE_NAME)
+  edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
+  completed = require_save_succeeds (folder)
+  if HIDES_Z not in completed . stdout:
+    raise CaseFailure ( "the save does not print the hide:\n" + completed . stdout )
+  require_equal ( "x's hides", skg_list (context, "x", "hides"), [ "w", "z" ] )
+  view = read_compact (folder, BASE_NAME)
+  if "**** z ⟨" not in view or "*** z ⟨" in view . replace ("**** z ⟨", ""):
+    raise CaseFailure ( "z does not stand among what x hides alone:\n" + view )
+
+def check_a_removed_member_previewed_as_hidden (context):
+  """The same, previewed (no '--yes'): the preview prints the hide the
+  save would write, and writes nothing."""
+  folder = fresh_forest (context, "removed-preview")
   line = compact_line_starting (folder, "*** z ⟨1b ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
-  require_refused (
-    run_save (folder, "--yes"),
-    "'z' left the mirrored-content folder of 'x'. The save does not read "
-    "deletions there yet.",
-    context, every_skg_file (context) )
+  files_before = every_skg_file (context)
+  completed = run_save (folder)
+  if completed . returncode != 0 or HIDES_Z not in completed . stdout:
+    raise CaseFailure (
+      f"the preview printed {completed . stdout!r}, {completed . stderr!r}, "
+      f"exit {completed . returncode}" )
+  require_equal ( "the files after the preview", every_skg_file (context), files_before )
 
 def check_a_member_moved_under_x_integrated (context):
   """A member moved directly under x is integrated: x contains it, and

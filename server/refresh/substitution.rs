@@ -11,7 +11,7 @@ use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
 use crate::refresh::goal::forks_folder::{has_a_fork_partner, note_of_member_as_such};
-use crate::refresh::goal::mirrored_content::has_mirrored_content;
+use crate::refresh::goal::mirrored_content::mirrored_content_folder_would_hold_anything;
 use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
 use crate::refresh::claims::vanish;
@@ -253,9 +253,10 @@ fn kinds_redrawing (
 /// the folder's relation, as the skgrepo restriction shows them (for
 /// the forks folder, any fork partner, as 'add_default_folders' asks,
 /// a hidden forker standing in its hidden-outside folder; for the
-/// mirrored-content folder, any mirrored content: what some member of
-/// its forks folder shows, none drawn editable, since the forks folder
-/// beside it is drawn afresh).
+/// mirrored-content folder, anything its folder or either subfolder
+/// would list, the forks folder beside it drawn afresh, so with no
+/// member editable: novel mirrored content, what the user keeps
+/// elsewhere, or what the note hides).
 fn has_members (
   pid    : &ID,
   folder : &Folder,
@@ -267,7 +268,7 @@ fn has_members (
                . is_empty () ),
     Folder::Forks => has_a_fork_partner (
       walk . truth . graph, walk . truth . restriction, pid ),
-    Folder::MirroredContent => has_mirrored_content (pid, walk),
+    Folder::MirroredContent => mirrored_content_folder_would_hold_anything (pid, walk),
     _ => partnerFolder_members_in_graph (
            walk . truth . graph, pid, folder, walk . truth . restriction )
          . is_some_and ( |members| ! members . is_empty () ), } }

@@ -1392,7 +1392,7 @@ atom), 'docs/heralds.org'.
 Size: about 22 files, many of them one match arm; risk medium (a new
 kind, claims under it, and the check's pairing).
 
-** TODO Slice 3: deleting a novel member hides it
+** DONE Slice 3: deleting a novel member hides it
 What a user could see change: a deletion there saves.
 What: "Gesture 1" whole, with "The invariant, restated" for it:
 1. 'MirroredContentGestures' and the check's recognition; the

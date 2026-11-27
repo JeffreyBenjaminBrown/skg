@@ -774,9 +774,12 @@ author's last, next to this node's content. As in Emacs
 editable; <localleader>ic<localleader>se on the folder's headline
 marks every member, passing over the folders of those this node hides
 and of those you keep elsewhere,
-and one ':w' makes them all editable. A save reads one gesture there,
-a member moved directly under this node, which integrates it; every
-other change in the two folders is refused, and nothing is written.
+and one ':w' makes them all editable. A save reads two gestures
+there: a member moved directly under this node, which integrates it;
+and a member the folder lists itself deleted with everything under it
+('dd' on its folded line), which this node then hides, the save
+saying so. Every other change in the three folders is refused, and
+nothing is written.
 See 'docs/forks.org', "Mirrored content, in one folder".
 ** <localleader>s : setting node properties
 *** first some vocab: 'editable' and 'write-protected'

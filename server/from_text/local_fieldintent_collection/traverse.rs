@@ -137,9 +137,11 @@ fn visit (
       // Editable folders whose membership the save does not read:
       // each emits nothing, and a vognode found inside one is a
       // self-writer, as in a write-protected folder. Every change in
-      // them was refused before extraction, but a member moved
+      // them was refused before extraction but the gestures their
+      // check names, which this traverse never reads: a member moved
       // directly under the folder's viewparent, which that note's
-      // content reads ('errors_for_mirrored_content_edits').
+      // content reads, and those the check hands to visibility
+      // resolution ('mirrored_content_edits').
       recurse_with_uniform_context (
         node_ref, &LocalContext::UnderWriteProtectedFolder, collected, owned),
     ViewnodeKind::Folder (Folder::ID)

@@ -52,7 +52,7 @@ use crate::from_text::buffer_to_viewnodes::add_missing_info::{
   IdResolution, WhatTheParseSupplied};
 use crate::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use crate::from_text::mirrored_content_edits::{
-  MirroredContentFolders, mirrored_content_folders_in};
+  MirroredContentFolders, MirroredContentGestures, mirrored_content_folders_in};
 use crate::from_text::local_fieldintent_collection::{
   NonmergeSavePlan, extract_nonmergeSavePlan_locally_in_graph};
 use crate::from_text::validate::{buffernode_differs_from_disknode, flatten_ms};
@@ -112,11 +112,12 @@ pub struct WhatTheBaselineShows {
   /// these alone.
   pub occurrences : BTreeMap<ID, Vec<OccurrenceInTheBaseline>>,
   /// Its mirrored-content folders, each with its subtree as parsed and
-  /// the hidden subfolder within it, and where it shows each node that
-  /// stands directly in one of them, for the check that refuses every
-  /// change there but one ('errors_for_mirrored_content_edits').
-  /// Gathered from the parsed baseline only; its extraction reads
-  /// nothing of them.
+  /// the two subfolders within it, and where it shows each node that
+  /// stands directly in one of them, for the check that reads the
+  /// gestures there and refuses every other change
+  /// ('mirrored_content_edits'). Gathered from the parsed baseline
+  /// only; its extraction reads nothing of them and is handed no
+  /// gesture.
   pub mirrored_content : MirroredContentFolders,
 }
 
@@ -175,7 +176,7 @@ fn what_the_baseline_shows_else_why_not (
     // drawn text is its own D, so it stays followed.
     extract_nonmergeSavePlan_locally_in_graph (
       &viewforest, graph, config, skgrepo_restriction, is_diff_view,
-      &occurrences )
+      &occurrences, &MirroredContentGestures::default () )
     . map_err ( |error| error . to_string () ) ?;
   let writes : BTreeMap<ID, Graphnode> =
     nonmerge_plan . node_instructions . into_iter ()

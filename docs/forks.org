@@ -441,10 +441,10 @@ something and goes when it holds nothing. =C-c s e= on a mirror in the
 forks folder draws what that mirror contains that you keep in its own
 such folder, and the subfolder no longer lists it.
 
-A save reads nothing from either folder but one gesture: a member
-moved directly under your note, claiming (cut and pasted, copied, or,
-the folder's last line, outdented alone, which puts it first in your
-note's content), is integrated: your note contains
+A save reads nothing from the three folders but two gestures. First,
+a member moved directly under your note, claiming (cut and pasted,
+copied, or, the folder's last line, outdented alone, which puts it
+first in your note's content), is integrated: your note contains
 it, as it contains any child you place there. It must arrive as the
 folder drew it: a write-protected member stays so, its own text as it
 was; an editable one carries what stands under it, unchanged, and
@@ -455,9 +455,38 @@ stale. Under a note you do not own, the move is an edit of its
 content, which forks it, as any such edit does. To integrate a member
 elsewhere, move it under your note, save, and move it on.
 
+Second, a member the folder lists itself (a /novel member/, in
+neither subfolder) deleted with everything under it, so that it
+stands nowhere in the folder and nowhere new outside it, is hidden:
+your note hides it, and at the save's redraw it stands in the folder
+of what your note hides. (=C-k C-k= on its folded line in Emacs, =dd=
+in Neovim; in skg-for-ai, its handle's line removed.) Your note forks
+no mirror for it, and the hide is recorded at least as privately as
+the mirrors that showed it would place it (see "hides" in the
+glossary). Nothing is hidden where your note, or another note of
+yours, keeps the member after the save; the save says so ("Hides
+nothing: ..."). The save's report names each hide, and adds how to
+undo it, since the save cannot tell a deletion from a member cut here
+and pasted into another view not yet saved: open a mirror holding it
+in the forks folder for editing (=C-c s e= there) and move it out of
+the folder of what your note hides in that mirror. Deleting a member
+reads only under your note's editable occurrence, which the save
+writes: not one marked for deletion, nor one standing in a forks
+folder or showing its content in part. A restricted member deleted,
+or one whose note left the graph since the view was drawn, writes
+nothing, and is drawn again (the latter as an unknown node, where a
+mirror still names it). A member that is itself a mirror of your note
+(a fork of the note your note forks, which another mirror contains,
+say) is hidden like any other: it then leaves the forks folder and
+stands among what your note hides, and what only it contained leaves
+the folder.
+
 Every other change in the three folders is refused, before anything is
 written, each refused headline named, with what is allowed:
-deleting or detaching a member, typing a headline there, editing a
+deleting a member from either subfolder, deleting one that still
+stands deeper in the folder (under another member, made editable),
+deleting one's line alone where that leaves its body or its children
+to the line above, detaching a member, typing a headline there, editing a
 member or what stands under it, moving one anywhere but directly
 under your note (under a child of it, into the forks folder, into the
 folder of what your note hides), demoting one under another,
@@ -474,16 +503,17 @@ child into the folder, and any change to either subfolder. So is,
 as in every save, a write-protected headline whose =writeProtected=
 mark was removed by hand: read from its line, it would save with no
 body and no content. Ask for it with =C-c s e= instead (the metadata
-editor, =C-c v m=, offers that request in place of the mark). To hide
-a member, do as before: =C-c s e= on a mirror holding it, in the
-forks folder, and delete it there; from a mirror your note does not
-fork, that also makes your note fork it (see "Cutting from a
+editor, =C-c v m=, offers that request in place of the mark). The
+forks folder's own way of hiding stays: =C-c s e= on a mirror holding
+it, in the forks folder, and delete it there; from a mirror your note
+does not fork, that also makes your note fork it (see "Cutting from a
 forker"). Under a note you do not own, nothing hides a member, and
 where a note of yours forks that note, nothing there integrates one
 either: do it in your note. Under a write-protected occurrence of
 the note (a search hit, say), a member may move only directly under
 an editable occurrence of it, in the same buffer or in the note's own
-view. Each refusal gives the advice that works where it is shown.
+view, and is hidden only by deleting it there. Each refusal gives the
+advice that works where it is shown.
 Deleting the folder's headline with everything under it dismisses
 the folder, and writes nothing; the save's redraw draws the forks
 folder beside it afresh, each mirror with what it shows under it, as

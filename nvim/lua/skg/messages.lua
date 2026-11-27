@@ -28,6 +28,7 @@ local command_names_of_emacs_chords = {
   ['C-c s s'] = 'SetRepo',
   ['C-c s r'] = 'SetRelRepo',
   ['C-c g RET'] = 'Goto',
+  ['C-c l u'] = 'ShowFolderOfMirroredContent',
   ['C-c g v'] = 'GotoViewnodeId',
   ['C-c v p'] = 'CyclePerspective',
 }

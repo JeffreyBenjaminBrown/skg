@@ -702,6 +702,19 @@ describe('skg.save pipeline', function ()
         .. ' (C-c g RET); move it with skg-set-relRepo (C-c s r)'))
   end)
 
+  it('names the Neovim binding of C-c l u, which the refusals of a'
+     .. ' deletion in the mirrored-content folder name', function ()
+    local messages = require('skg.messages')
+    assert.are.equal(
+      "To hide 'y', open the view of 'x' with its mirrored-content folder"
+      .. " (<localleader>gg on it, then <localleader>lu; in skg-for-ai,"
+      .. " 'forest mirroredContent') and delete 'y' there.",
+      messages.with_neovim_bindings(
+        "To hide 'y', open the view of 'x' with its mirrored-content folder"
+        .. " (C-c g RET on it, then C-c l u; in skg-for-ai,"
+        .. " 'forest mirroredContent') and delete 'y' there."))
+  end)
+
   it('names the Neovim binding of C-c v p, which a fork the view will'
      .. ' not show names', function ()
     local messages = require('skg.messages')

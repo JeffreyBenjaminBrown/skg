@@ -201,11 +201,35 @@ require_line(buf, 2, FOLDER)
 T.check(node_line(buf, 3, 'z').text:find('writeProtected', 1, true),
         'the folder lists z, write-protected')
 
--- z's line deleted ('dd'), and v with what stands under it, then a
--- save: refused, naming both
-local x_before = x_file()
+-- z's line deleted ('dd' on its folded line), then a save: x hides z,
+-- and the save says so
 vim.api.nvim_win_set_cursor(0, { node_line(buf, 3, 'z').number, 0 })
 vim.cmd('normal! dd')
+print('Before the save:\n' .. T.buffer_text(buf))
+local notified_before = #notified
+require('skg.save').request_save_buffer()
+wait_for_saves()
+print('After the save:\n' .. T.buffer_text(buf))
+T.check(not vim.bo[buf].modified, 'the view is saved')
+T.check(x_file():find('\nhides:\n%- w\n%- z\n') ~= nil, 'x.skg hides z:\n' .. x_file())
+local reported = false
+for index = notified_before + 1, #notified do
+  if notified[index]:find("Hides 'z' from 'x', as content of 'T'. If you moved 'z'"
+                          .. " into another view rather than deleting it, unhide it:"
+                          .. " open a mirror holding it in the forks folder of 'x' for"
+                          .. " editing, and move 'z' out of the folder of what 'x'"
+                          .. " hides in that mirror.", 1, true) then
+    reported = true end
+end
+T.check(reported, 'the save reported the hide; it said: '
+        .. table.concat(vim.list_slice(notified, notified_before + 1), '\n'))
+node_line(buf, 4, 'z')
+T.check(line_matching(buf, 3, '%(skg .*%) z$') == nil,
+        'z stands among the novel members no more')
+
+-- v with what stands under it deleted from the folder of what you keep
+-- elsewhere, then a save: refused, naming it
+local x_before = x_file()
 do
   local v_start = node_line(buf, 4, 'v').number
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
@@ -228,8 +252,6 @@ local errors = T.buffer_text(error_buf)
 print('The errors:\n' .. errors)
 T.check(errors:find('NOTHING WAS SAVED', 1, true) ~= nil,
         'the errors say nothing was saved')
-T.check(errors:find("'z' left the mirrored-content folder of 'x'", 1, true) ~= nil,
-        'the errors name z')
 T.check(errors:find("'v' left the folder of the mirrored content of 'x' you keep elsewhere",
                     1, true) ~= nil,
         'the errors name v')
@@ -237,5 +259,5 @@ T.check(x_file() == x_before, 'x.skg is as it was')
 T.pass('PASS: <localleader>lu drew the folders; <localleader>ic<localleader>se'
        .. ' and a save made every member editable; a member moved under x was'
        .. ' integrated; the folder dismissed drew the forks folder afresh;'
-       .. ' deletions, one of what you keep elsewhere among them, were'
-       .. ' refused, writing nothing')
+       .. ' a member deleted was hidden, the save saying so; a deletion of'
+       .. ' what you keep elsewhere was refused, writing nothing')

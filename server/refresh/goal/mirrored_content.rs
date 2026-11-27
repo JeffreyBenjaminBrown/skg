@@ -64,15 +64,30 @@ pub(crate) fn mirrored_content_goal (
       &x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk );
   Some ( Goal::ordered ( gnid_items (shown, &relRepos) )) }
 
-/// Whether 'note' has mirrored content where its forks folder draws
-/// no member editable, as a forks folder drawn afresh beside a
-/// mirrored-content folder draws none: what a re-pointed root's
-/// redrawn mirrored-content folder would hold ('redraw_folders').
+/// Whether 'note' has novel mirrored content (what its folder lists
+/// itself, its subfolders aside) where its forks folder draws no
+/// member editable, as a forks folder drawn afresh beside a
+/// mirrored-content folder draws none.
 pub(crate) fn has_mirrored_content (
   note : &ID,
   walk : &Walk,
 ) -> bool {
   ! mirrored_content (note, &HashSet::new (), walk) . 0 . is_empty () }
+
+/// Whether the mirrored-content folder of 'note' would hold anything,
+/// its forks folder drawing no member editable (drawn afresh): novel
+/// mirrored content ('has_mirrored_content'), or what the user keeps
+/// elsewhere, or what the note hides, which its two subfolders list.
+/// What a re-pointed root's redrawn mirrored-content folder would
+/// hold ('redraw_folders').
+pub(crate) fn mirrored_content_folder_would_hold_anything (
+  note : &ID,
+  walk : &Walk,
+) -> bool {
+  let none_editable : HashSet<ID> = HashSet::new ();
+  has_mirrored_content (note, walk)
+  || ! integrated_mirrored_content_given (note, &none_editable, walk) . is_empty ()
+  || ! hidden_mirrored_content_given (note, &none_editable, walk) . is_empty () }
 
 /// The mirrored content of 'note', as 'mirrored_content_goal' says,
 /// the members of its forks folder in 'drawn_editable' counting as
@@ -153,17 +168,25 @@ pub(crate) fn integrated_mirrored_content (
   x        : &ID,
   walk     : &Walk,
 ) -> Vec<ID> {
+  integrated_mirrored_content_given (
+    x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk ) }
+
+/// As 'integrated_mirrored_content', the members of x's forks folder
+/// in 'drawn_editable' counting as drawn editable there.
+fn integrated_mirrored_content_given (
+  x              : &ID,
+  drawn_editable : &HashSet<ID>,
+  walk           : &Walk,
+) -> Vec<ID> {
   let graph : &InRustGraph = walk . truth . graph;
-  let drawn_editable : HashSet<ID> =
-    drawn_editable_in_the_forks_folder (tree, x_treeid, walk);
   let members : ForksFolderMembersByEditability =
-    forks_folder_members_by_editability (x, &drawn_editable, walk);
+    forks_folder_members_by_editability (x, drawn_editable, walk);
   let drawn_elsewhere : HashSet<ID> =
     resolve_all (
       &graph . outbound_gnids_for_relation_gated (
         x, NodeRelation::Contains, walk . truth . restriction ),
       graph ) . into_iter ()
-    . chain ( mirrored_content (x, &drawn_editable, walk) . 0 )
+    . chain ( mirrored_content (x, drawn_editable, walk) . 0 )
     . chain ( members . editable . iter ()
               . flat_map ( |member| shown_by (member, x, walk) . into_iter ()
                            . chain ( integrated_elsewhere (member, x, walk) )))
@@ -205,11 +228,20 @@ pub(crate) fn hidden_mirrored_content (
   x        : &ID,
   walk     : &Walk,
 ) -> Vec<ID> {
+  hidden_mirrored_content_given (
+    x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk ) }
+
+/// As 'hidden_mirrored_content', the members of x's forks folder in
+/// 'drawn_editable' counting as drawn editable there.
+fn hidden_mirrored_content_given (
+  x              : &ID,
+  drawn_editable : &HashSet<ID>,
+  walk           : &Walk,
+) -> Vec<ID> {
   let graph : &InRustGraph = walk . truth . graph;
   let restriction : &SkgrepoRestriction = walk . truth . restriction;
   let members : ForksFolderMembersByEditability =
-    forks_folder_members_by_editability (
-      x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk );
+    forks_folder_members_by_editability (x, drawn_editable, walk);
   let contained_by : &dyn Fn (&[ID]) -> HashSet<ID> = &|pids : &[ID]| -> HashSet<ID> {
     pids . iter ()
     . flat_map ( |member| resolve_all (

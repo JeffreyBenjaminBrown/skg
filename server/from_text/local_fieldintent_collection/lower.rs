@@ -27,6 +27,7 @@ use crate::types::misc::{
   rel_partners_at_relRepo, rel_partners_at_relRepo_msv };
 use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
 use crate::types::nodes::attribution::Attribution;
+use crate::types::config::SkgConfig;
 use crate::types::save::{NodeInstruction, SaveNode, DeleteNode};
 
 use std::collections::{HashMap, HashSet};
@@ -58,6 +59,7 @@ pub struct NodeSaveIntent {
   pub aliases           : MSV<(String, Option<SkgrepoName>)>,
   pub forks             : MSV<(ID, Option<SkgrepoName>)>,
   pub hides             : MSV<ID>,
+  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the least private skgrepo a new hide of it may land in ('LoweredNodeIntents::raise_hide_floor'); empty but where a gesture of the mirrored-content folder hides
   pub flags              : Vec<Flag>,
   pub flag_request  : Option<(Flag, bool)>,
   pub attribution        : Option<Attribution>, // None from a buffer, which never shows it; the save supplements it from disk
@@ -83,6 +85,10 @@ pub struct RequestedRelRepos {
   pub contains          : HashMap<ID, SkgrepoName>,
   pub aliases           : HashMap<String, SkgrepoName>,
   pub forks             : HashMap<ID, SkgrepoName>,
+  /// Not a request of the buffer's but the save's: by the hidden
+  /// node's pid, the floor of a new hide that a gesture of the
+  /// mirrored-content folder writes ('NodeSaveIntent::hide_floors').
+  pub hide_floors       : HashMap<ID, SkgrepoName>,
 }
 
 /// Strip the per-member explicit-repo payload down to plain IDs, by
@@ -164,6 +170,7 @@ impl NodeIntent {
       forks                        : no_explicit_msv (&node . forks),
       hides                        :
         members_msv (&node . hides),
+      hide_floors                   : HashMap::new (),
       flags                         : node . flags,
       flag_request             : None,
       attribution                   : node . attribution,
@@ -234,6 +241,7 @@ impl NodeSaveIntent {
           . map ( |skgrepo| (text . clone (), skgrepo) ) )
         . collect (),
       forks             : collect (self . forks . or_default ()),
+      hide_floors       : self . hide_floors . clone (),
     }}
 
   pub fn into_graphnode (
@@ -412,6 +420,7 @@ fn lower_one_entry (
         forks                        :
           msv_from_slot (entry . forks),
         hides                        : MSV::Unspecified,
+        hide_floors              : HashMap::new (),
         flags                    : Vec::new(),
         flag_request             : entry . flag,
         attribution              : None,
@@ -624,4 +633,25 @@ impl LoweredNodeIntents {
     let pid : ID =
       hider . pid;
     self . order . push (pid . clone());
-    self . by_pid . insert (pid, intent); }}
+    self . by_pid . insert (pid, intent); }
+
+  /// Where the save writes a new hide of 'hidden' by 'hider' (a Save
+  /// of 'hider' must stand, as 'apply_hiderel_delta_to_hider' leaves
+  /// one), its relRepo is to be at least as private as 'floor'
+  /// ('supplement_from_disk.rs', the hides of
+  /// 'apply_sticky_relRepos_in_graph'). Only a gesture of the
+  /// mirrored-content folder calls it; a floor already set stays where
+  /// it is more private.
+  pub fn raise_hide_floor (
+    &mut self,
+    hider  : &ID,
+    hidden : &ID,
+    floor  : SkgrepoName,
+    config : &SkgConfig,
+  ) {
+    let Some (NodeIntent::Save (intent)) = self . by_pid . get_mut (hider)
+      else { return; };
+    let raised : SkgrepoName = match intent . hide_floors . get (hidden) {
+      Some (set) => config . more_private_of ( set . clone (), floor ),
+      None => floor, };
+    intent . hide_floors . insert ( hidden . clone (), raised ); }}

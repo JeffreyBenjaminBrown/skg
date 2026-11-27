@@ -444,6 +444,15 @@ So far there are these endpoints:
          an owned note Y other than S contains it after the save, so
          no member of the forks folder shows it ('docs/forks.org', "What you keep
          elsewhere").
+       A hide that deleting a member of S's mirrored-content folder
+       wrote ends: =If you moved 'M' into another view rather than
+       deleting it, unhide it: open a mirror holding it in the forks
+       folder of 'S' for editing, and move 'M' out of the folder of
+       what 'S' hides in that mirror.=; such a deletion that hid
+       nothing since an owned note Y keeps M after the save reads
+       =Hides nothing: 'M' left the mirrored-content folder of 'S',
+       but 'Y' keeps it.= ('docs/forks.org', "Mirrored content, in one
+       folder").
        Each quoted name is a title, as the save leaves it. A fork's
        clone counts as a forker with no hides on disk, named =the
        fork 'T'=, since it has its original's title; a node the save
@@ -606,20 +615,29 @@ So far there are these endpoints:
     client rewrites as it rewrites every server message's.
   - A buffer holding a =mirroredContentFolder= is judged against its
     baseline ('docs/forks.org', "Mirrored content, in one folder";
-    'errors_for_mirrored_content_edits' in
+    'mirrored_content_edits' in
     'server/from_text/mirrored_content_edits.rs'). The save reads
     nothing from that folder, nor from the =hiddenMirroredContentFolder=
-    and the =integratedMirroredContentFolder= in it, and accepts one
-    change there: a member moved directly under
+    and the =integratedMirroredContentFolder= in it, but two
+    changes there: a member moved directly under
     the editable occurrence of the folder's note, as the folder drew
-    it, which that note's content then reads. Every other change there
+    it, which that note's content then reads; and a member standing
+    directly in the folder deleted with everything under it, which
+    that note then hides, where the folder stands under an editable
+    occurrence of a note of the user's that the save writes (the
+    =(hides ...)= entry below reports it). Every other change there
     refuses the
     save, before anything is asked or written, a preview's answer
     included: one =** Error N= per headline, naming it as a
     subheadline (a node that left the folder, by its title alone), in
     one of these texts, each followed by what is allowed:
-    "'Y' left the mirrored-content folder of 'X'. The save does not
-    read deletions there yet."; "'H' was not drawn in the
+    "'Y' left the mirrored-content folder of 'X'." (where 'X' is not
+    the user's, or its occurrence write-protected; or "'X' is marked
+    for deletion; nothing is filed in it or hidden from it."); "'Y'
+    left the members of the mirrored-content folder of 'X' but still
+    stands under 'Z' there, so it was not hidden"; "'Y' left the
+    folder of mirrored content 'X' hides. The save does not read
+    changes there yet."; "'H' was not drawn in the
     mirrored-content folder of 'X'." (or "in the folder of mirrored
     content 'X' hides", or "in the folder of the mirrored content of
     'X' you keep elsewhere"; a headline typed there, or standing
@@ -646,9 +664,8 @@ So far there are these endpoints:
     user's forks 'X', that note is named as the place to do either;
     where the folder's occurrence of 'X' is write-protected, a member
     is sent to an editable occurrence of 'X', in the buffer or in the
-    view of 'X' (C-c g RET); the advice to hide a member names a
-    mirror holding it, and says when the cut would make 'X' fork that
-    mirror. A headline the occurrence check above names is named for
+    view of 'X' (C-c g RET), and to hide a member, to the
+    mirrored-content folder there (C-c l u). A headline the occurrence check above names is named for
     that alone. A =hiddenMirroredContentFolder= or
     =integratedMirroredContentFolder= standing outside any
     mirrored-content folder (that folder's headline deleted alone,

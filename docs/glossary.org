@@ -235,7 +235,12 @@ skgrepo restriction, a forker the hider hides included, that
 contains the hidden node; the hide is no more public than the most
 public such pair of records (the =forks= record and the =contains=
 record). A forker the hider hides explains no hide, but is a partner
-on record. A *relationship* is one instance of a relation: this
+on record. A hide made by deleting a member of the hider's
+mirrored-content folder, which forks nothing, is raised further: no
+more public than it would be were every mirror that showed the node
+a partner on record, an indirect member's =forks= record taken as the
+more private of the two notes' homes (see "mirrored-content gesture";
+'docs/sharing-model.org'). A *relationship* is one instance of a relation: this
 node contains that one. (Graph theory would call it an edge; we don't,
 because the word is opaque to newcomers.)
 
@@ -850,10 +855,12 @@ The mirrored-content folder and the folder of mirrored content x
 hides are editable: their members claim, each takes the
 graph's claim at every refresh, and one claiming nothing that the
 folder no longer lists vanishes. No save reads the membership of any
-of the three: a member moved directly under x as the folder drew it is
-integrated (x contains it), and every other change in them refuses the
-save, judged against the view's baseline ('docs/forks.org', "Mirrored
-content, in one folder"). A save of a buffer that puts any of them
+of the three but through the mirrored-content gestures (below): a
+member moved directly under x as the folder drew it is integrated (x
+contains it), a novel member deleted with everything under it is
+hidden in x, and every other change in them refuses the save, judged
+against the view's baseline ('docs/forks.org', "Mirrored content, in
+one folder"). A save of a buffer that puts any of them
 where it cannot stand is refused. The diff view draws none of them.
 
 The folder is not "flat" (the flat forks folder is the forks folder),
@@ -881,6 +888,19 @@ it in *reverse priority order*, most urgent last
 'server/refresh/goal/mirrored_content.rs'): each mirror's list reads
 bottom up, one author's mirrors stand together in the forks folder's
 order, and the most urgent author's come last, next to x's content.
+**** mirrored-content gesture
+A *mirrored-content gesture* is a change in the mirrored-content
+folder of x, or in one of its subfolders, that a save reads: one the
+check of those folders names, as a difference between the buffer and
+its baseline, before anything is written ('MirroredContentGestures'
+in 'server/from_text/mirrored_content_edits.rs'); every other change
+there refuses the save. Two exist: a member moved directly under x's
+editable occurrence, as the folder drew it, which x then contains
+(read as any child of x); and a novel member deleted with everything
+under it, under an editable occurrence of x, the user's, whose
+content the save writes, which x then hides
+('apply_mirrored_content_gestures'), unless a note of the user's
+keeps it after the save. The save's traversal reads none of them.
 *** the forker-visibility step
 The *forker-visibility step* is the step of the save that, for a
 forker as such F shown editable in the forks folder of a note N,

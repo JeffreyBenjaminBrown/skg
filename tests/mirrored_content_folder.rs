@@ -650,7 +650,9 @@ async fn the_folder_stays_empty_and_the_hidden_subfolder_goes (
 /// one owned note containing it, whose author, the user, is the most
 /// urgent).
 /// The root G, switched there, stands as F, whose one mirror, G, shows
-/// nothing: F has no mirrored content, and its folder goes.
+/// nothing: F has no mirrored content, and its folder goes. Where G
+/// contains k, which p keeps, F's folder holds k in the folder of what
+/// the user keeps elsewhere, and nothing else: the folder stays.
 async fn a_perspective_switch_redraws_the_folder_for_the_new_note (
   config  : &SkgConfig,
   _tantivy : &mut TantivyIndex,
@@ -674,6 +676,20 @@ async fn a_perspective_switch_redraws_the_folder_for_the_new_note (
             "the root stands as F:\n{}", as_f );
   assert! ( ! as_f . contains ("mirroredContentFolder"),
             "F has no mirrored content, and the folder goes:\n{}", as_f );
+  let private : PathBuf = config . skgrepos . get (&SkgrepoName::from ("private")) . unwrap () . path . clone ();
+  let other_dir : PathBuf = config . skgrepos . get (&SkgrepoName::from ("other")) . unwrap () . path . clone ();
+  fs::write ( other_dir . join ("k.skg"), "pid: k\ntitle: k\n" ) ?;
+  fs::write ( private . join ("G.skg"), "pid: G\ntitle: G\ncontains:\n- k\n" ) ?;
+  fs::write ( private . join ("p.skg"), "pid: p\ntitle: p\ncontains:\n- v\n- k\n" ) ?;
+  let g_view : String = refreshed (config, "\
+* (skg node (gnid G) (skgRepos (nodeRepo private))) G
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?;
+  let as_f : String = refreshed_from (config, &g_view, &unrestricted, Perspective::Skgrepo (SkgrepoName::from ("other"))) ?;
+  assert_eq! ( members_of (&as_f, MIRRORED), Vec::<String>::new (), "{}", as_f );
+  assert_eq! ( members_of (&as_f, KEPT_ELSEWHERE), vec! ["k"],
+               "G's k, which p keeps, is all F's folder holds, and the folder stays:\n{}", as_f );
   Ok (( )) }
 
 /// The save refuses a buffer that puts either folder where it cannot

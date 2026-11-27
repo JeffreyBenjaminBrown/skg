@@ -180,8 +180,9 @@ impl Folder {
   /// removed there edits the graph, and the mirrored-content folder and
   /// its hidden subfolder, whose membership no save reads: the save
   /// visits each as a write-protected folder, and refuses every change
-  /// in them but a member moved directly under the folder's viewparent
-  /// ('errors_for_mirrored_content_edits'). Every other folder (the
+  /// in them but the gestures their check names, a member moved
+  /// directly under the folder's viewparent or deleted from the
+  /// folder ('mirrored_content_edits'). Every other folder (the
   /// folder of mirrored content the user keeps elsewhere among them)
   /// is write-protected: its members are edited from the other
   /// side of the relationship, or derived. (In the forks folder only a

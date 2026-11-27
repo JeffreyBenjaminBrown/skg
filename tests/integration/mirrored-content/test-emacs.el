@@ -246,11 +246,40 @@ its stars and a space.")
   ;; C-k alone would leave the line's newline, a blank line that the
   ;; folder above would take as its body, which a folder may not have:
   ;; that refusal names the folder, not z. C-k C-k deletes the line.
-  (setq integration-test-phase "C-k C-k on z's folded line, v cut, and save: refused")
-  (let ((x-before (skg-mirrored-content-test--x-file)))
+  (setq integration-test-phase "C-k C-k on z's folded line, and save: x hides z")
+  (let ((said nil))
     (skg-mirrored-content-test--goto-line-of 3 "(skg .*) z$")
     (outline-hide-subtree)
     (execute-kbd-macro (kbd "C-k C-k"))
+    (message "Before the save:\n%s" (buffer-string))
+    (cl-letf* ((real-message (symbol-function 'message))
+               ((symbol-function 'message)
+                (lambda (format-string &rest args)
+                  (when format-string
+                    (push (apply #'format format-string args) said))
+                  (apply real-message format-string args))))
+      (skg-request-save-buffer)
+      (skg-mirrored-content-test--wait-for-saves))
+    (message "After the save:\n%s" (buffer-string))
+    (skg-mirrored-content-test--require (not (buffer-modified-p)) "the view is not saved")
+    (skg-mirrored-content-test--require
+     (string-match-p "^hides:\n- w\n- z\n" (skg-mirrored-content-test--x-file))
+     (format "x.skg does not hide z:\n%s" (skg-mirrored-content-test--x-file)))
+    (skg-mirrored-content-test--require
+     (cl-some (lambda (text)
+                (string-match-p
+                 (regexp-quote "Hides 'z' from 'x', as content of 'T'. If you moved 'z' into another view rather than deleting it, unhide it: open a mirror holding it in the forks folder of 'x' for editing, and move 'z' out of the folder of what 'x' hides in that mirror.")
+                 text))
+              said)
+     (format "the save did not report the hide; it said:\n%s"
+             (mapconcat #'identity (reverse said) "\n")))
+    (skg-mirrored-content-test--node-line 4 "z")
+    (skg-mirrored-content-test--require
+     (not (skg-mirrored-content-test--line 3 "(skg .*) z$"))
+     "z still stands among the novel members"))
+
+  (setq integration-test-phase "v cut from the folder of what you keep elsewhere, and save: refused")
+  (let ((x-before (skg-mirrored-content-test--x-file)))
     (skg-mirrored-content-test--goto-line-of 4 "(skg .*) v$")
     (org-cut-subtree)
     (message "Before the save:\n%s" (buffer-string))
@@ -266,15 +295,12 @@ its stars and a space.")
         (skg-mirrored-content-test--require
          (string-match-p "NOTHING WAS SAVED" errors) "the errors do not say nothing was saved")
         (skg-mirrored-content-test--require
-         (string-match-p "'z' left the mirrored-content folder of 'x'" errors)
-         (format "the errors do not name z:\n%s" errors))
-        (skg-mirrored-content-test--require
          (string-match-p "'v' left the folder of the mirrored content of 'x' you keep elsewhere" errors)
          (format "the errors do not name v:\n%s" errors))))
     (skg-mirrored-content-test--require
      (equal x-before (skg-mirrored-content-test--x-file))
      "x.skg changed"))
-  (message "✓ PASS: C-c l u drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the forks folder afresh; deletions, one of what you keep elsewhere among them, were refused, writing nothing")
+  (message "✓ PASS: C-c l u drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the forks folder afresh; a member deleted was hidden, the save saying so; a deletion of what you keep elsewhere was refused, writing nothing")
   (kill-emacs 0))
 
 (progn

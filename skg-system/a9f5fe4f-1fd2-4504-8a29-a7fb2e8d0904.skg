@@ -21,7 +21,9 @@ body: |2-
   editable, its body and content under it; C-c i c C-c s e on the
   folder's headline marks every member, passing over the folder of
   those this node hides, and one save makes them all editable. A save
-  reads one gesture there: a member moved directly under this node is
-  integrated, this node containing it. Every other change in the two
-  folders is refused, and nothing is written. See 'docs/forks.org',
+  reads two gestures there: a member moved directly under this node is
+  integrated, this node containing it; and a member the folder lists
+  itself deleted with everything under it (C-k C-k on its folded line)
+  is hidden, this node hiding it, and the save says so. Every other
+  change in the three folders is refused, and nothing is written. See 'docs/forks.org',
   "Mirrored content, in one folder".

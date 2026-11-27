@@ -15,8 +15,8 @@
 //! - 'validate': the foreign write policy and the cross-plan checks.
 //! - 'fork': turning an edit of a foreign node into a fork.
 //! - 'write_protected_edits': edits on write-protected occurrences.
-//! - 'mirrored_content_edits': the one change a save accepts in the
-//!   mirrored-content folder, and the refusal of every other.
+//! - 'mirrored_content_edits': the changes a save reads in the
+//!   mirrored-content folders, and the refusal of every other.
 //! - 'save_staleness': what the saved buffer's baseline shows, and the
 //!   graphnodes the graph changed under the buffer.
 //! - 'strandeds': what moving a node between skgrepos strands.
@@ -43,6 +43,7 @@ use crate::types::errors::{BufferValidationError, HeadlineName, SaveError};
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
 use crate::types::save::{NodeInstruction, SavePlan, SkgrepoMove, UneditedStaleGraphnode};
+use mirrored_content_edits::MirroredContentGestures;
 use save_staleness::{WhatTheBaselineShows, without_unedited_stale_saves};
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::Perspective;
@@ -132,8 +133,8 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
   perspective        : Perspective,
   is_diff_view       : bool,
 ) -> Result<(ViewForest, SavePlan, Vec<String>), SaveError> {
-  let ( mut viewforest, parsing_warnings, supplied )
-    : ( ViewForest, Vec<String>, WhatTheParseSupplied )
+  let ( mut viewforest, parsing_warnings, supplied, mirrored_content_gestures )
+    : ( ViewForest, Vec<String>, WhatTheParseSupplied, MirroredContentGestures )
     = parse_and_validate_buffer (
         buffer_text, graph, config, skgrepo_restriction, baseline,
         &perspective ) ?;
@@ -150,7 +151,7 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     = crate::from_text::local_fieldintent_collection
       ::extract_nonmergeSavePlan_locally_in_graph (
         &viewforest, graph, config, skgrepo_restriction, is_diff_view,
-        &baseline . occurrences )
+        &baseline . occurrences, &mirrored_content_gestures )
  . map_err (SaveError::DatabaseError) ?;
   let ( nonmerge_plan, unedited_stale_graphnodes )
     : ( NonmergeSavePlan, Vec<UneditedStaleGraphnode> ) =
@@ -257,7 +258,8 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     warnings };
   let hide_report : Vec<String> =
     hide_report::hide_report_lines (
-      graph, config, skgrepo_restriction, &node_instructions, &fork_specs );
+      graph, config, skgrepo_restriction, &node_instructions, &fork_specs,
+      &mirrored_content_gestures );
   Ok (( viewforest,
         SavePlan {
           node_instructions,
@@ -274,7 +276,9 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
 /// refuse it if its structure, an edit of a write-protected
 /// occurrence, or a change in a mirrored-content folder that the save
 /// does not read makes saving impossible. Returns the parsed viewforest,
-/// the parse's nonfatal warnings, and what the parse supplied.
+/// the parse's nonfatal warnings, what the parse supplied, and the
+/// changes in the mirrored-content folders that the save reads, which
+/// extraction carries out ('mirrored_content_edits').
 fn parse_and_validate_buffer (
   buffer_text         : &str,
   graph               : &crate::dbs::in_rust_graph::InRustGraph,
@@ -282,7 +286,7 @@ fn parse_and_validate_buffer (
   skgrepo_restriction : &SkgrepoRestriction,
   baseline            : &WhatTheBaselineShows,
   perspective         : &Perspective,
-) -> Result<(ViewForest, Vec<String>, WhatTheParseSupplied), SaveError> {
+) -> Result<(ViewForest, Vec<String>, WhatTheParseSupplied, MirroredContentGestures), SaveError> {
   let ( viewforest, parsing_errors, parsing_warnings, supplied )
     : ( ViewForest, Vec<BufferValidationError>, Vec<String>,
         WhatTheParseSupplied )
@@ -315,26 +319,29 @@ fn parse_and_validate_buffer (
       return Err ( SaveError::BufferValidationErrors {
         errors,
         warnings : parsing_warnings, } ); }}
-  { // Judged against the baseline: an occurrence it drew
-    // write-protected may not be made editable by its line; and nothing
-    // is read from the mirrored-content folders: one gesture leaves
-    // them, and every other change there is refused.
-    let made_editable : Option<BufferValidationError> =
-      write_protected_edits::error_for_occurrences_made_editable_by_their_lines (
-        &viewforest, graph, skgrepo_restriction, &baseline . occurrences );
-    let named : Vec<&HeadlineName> =
-      made_editable . iter () . flat_map ( BufferValidationError::named_headlines ) . collect ();
-    let mirrored_content : Vec<BufferValidationError> =
-      mirrored_content_edits::errors_for_mirrored_content_edits (
-        &viewforest, graph, config, skgrepo_restriction, &baseline . mirrored_content,
-        &named );
-    let errors : Vec<BufferValidationError> =
-      made_editable . iter () . cloned () . chain (mirrored_content) . collect ();
-    if ! errors . is_empty () {
-      return Err ( SaveError::BufferValidationErrors {
-        errors,
-        warnings : parsing_warnings, } ); }}
-  Ok (( viewforest, parsing_warnings, supplied )) }
+  // Judged against the baseline: an occurrence it drew write-protected
+  // may not be made editable by its line; and the mirrored-content
+  // folders are read only for the gestures their check names, every
+  // other change there refused.
+  let made_editable : Option<BufferValidationError> =
+    write_protected_edits::error_for_occurrences_made_editable_by_their_lines (
+      &viewforest, graph, skgrepo_restriction, &baseline . occurrences );
+  let named : Vec<&HeadlineName> =
+    made_editable . iter () . flat_map ( BufferValidationError::named_headlines ) . collect ();
+  let (gestures, mirrored_content_errors)
+    : (MirroredContentGestures, Vec<BufferValidationError>) =
+    match mirrored_content_edits::mirrored_content_edits (
+      &viewforest, graph, config, skgrepo_restriction, &baseline . mirrored_content,
+      &named ) {
+      Ok (gestures) => (gestures, Vec::new ()),
+      Err (errors) => (MirroredContentGestures::default (), errors), };
+  let errors : Vec<BufferValidationError> =
+    made_editable . iter () . cloned () . chain (mirrored_content_errors) . collect ();
+  if ! errors . is_empty () {
+    return Err ( SaveError::BufferValidationErrors {
+      errors,
+      warnings : parsing_warnings, } ); }
+  Ok (( viewforest, parsing_warnings, supplied, gestures )) }
 
 /// One error per flag edit on a node the graph lacks or the user does
 /// not own.

@@ -2,15 +2,29 @@
 //! subfolders, the folder of mirrored content its note hides and the
 //! folder of mirrored content the user keeps elsewhere
 //! ('docs/glossary.org', "mirrored content"; 'docs/forks.org',
-//! "Mirrored content, in one folder"). The save reads nothing from
-//! any of the three: it visits them as write-protected folders. One gesture leaves them: a member moved
-//! directly under the editable occurrence of the folder's viewparent
-//! x, claiming, which x's contents then read as any child of x, so
-//! that x contains it. Every other change there is refused before
+//! "Mirrored content, in one folder"). The save's traverse reads
+//! nothing from any of the three: it visits them as write-protected
+//! folders. This check names the changes there that the save carries
+//! out, the /mirrored-content gestures/, and refuses every other before
 //! anything is written, judged against the baseline, the text the
 //! server last drew for the buffer, which every client sends with a
 //! save, parsed by the save's own parser against the same graph
-//! ('what_the_baseline_shows'). Three rules:
+//! ('what_the_baseline_shows'). Two gestures:
+//! - Plan 1's: a member moved directly under the editable occurrence
+//!   of the folder's viewparent x, claiming, which x's contents then
+//!   read as any child of x, so that x contains it.
+//! - Gesture 1: a novel member (one standing directly in the
+//!   mirrored-content folder, in neither subfolder) deleted with its
+//!   subtree: gone from the folder at every depth (but a containers
+//!   folder, which names who contains a node), standing nowhere new
+//!   outside it. Read only under an occurrence of x whose content the
+//!   save writes: editable, x the user's, not marked for deletion, and
+//!   neither a member of a forks folder nor marked 'contentInPart'.
+//!   Returned as a 'MemberDeleted', which visibility resolution turns
+//!   into a hide in x ('apply_mirrored_content_gestures'). A restricted
+//!   viewnode deleted, or a member whose note left the graph, is passed
+//!   and hides nothing.
+//! Three rules:
 //! - Every folder of the three kinds in the buffer matches one the
 //!   baseline held: the same kind, under an occurrence of the same
 //!   note, editable in both or write-protected in both, each subfolder
@@ -20,44 +34,48 @@
 //! - Each matched folder shows what the baseline's showed: the same
 //!   direct children in any order (the refresh restores it), each
 //!   with the same subtree, children in order, once four things that
-//!   write nothing are set aside ('as_compared'). A direct occurrence
-//!   member of the mirrored-content folder that the buffer shows
-//!   directly under x's editable occurrence may be absent. A folder
-//!   the buffer lacks is dismissed, but neither subfolder may be
-//!   dismissed alone.
+//!   write nothing are set aside ('as_compared'), but for the gestures:
+//!   a direct occurrence member of the mirrored-content folder that
+//!   the buffer shows directly under x's editable occurrence, or that
+//!   it deleted, may be absent. A folder the buffer lacks is dismissed,
+//!   which reads no gesture, but neither subfolder may be dismissed
+//!   alone.
 //! - A node the baseline showed directly in any of the three stands
 //!   outside them only where the baseline also showed it,
-//!   or, once, as that gesture. Places are counted per node and place.
-//!   The gesture moves the member as the folder drew it, everything
+//!   or, once, as plan 1's gesture. Places are counted per node and place.
+//!   That gesture moves the member as the folder drew it, everything
 //!   under it alike (which is then counted nowhere), and its note
 //!   still in the graph ('Arrival').
 //! So whatever the parser makes of an outline edit's stars, a save
-//! writes nothing through the folders. Each refusal says what can be
+//! writes nothing through the folders but the gestures, and reads no
+//! gesture where anything there is refused: a line deleted alone that
+//! leaves its body or children to the line above changes that line, so
+//! it reads as no deletion. Each refusal says what can be
 //! done from the view it is shown in ('MirroredContentFolderName').
 //! A folder dismissed has the forks folder beside it drawn afresh at
 //! the save's redraw
 //! ('draw_afresh_the_forks_folders_beside_dismissed_folders'). What the baseline drew
 //! write-protected stays write-protected here as in every save
 //! ('error_for_occurrences_made_editable_by_their_lines'); a headline
-//! that rule names is named for that alone.
+//! that rule names is named for that alone, and where it names one no
+//! gesture is read.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::followed_text::title_of_note_under_else_gnid;
 use crate::from_text::fork::existing_owned_fork_of;
-use crate::refresh::goal::forks_folder::forks_folder_members_shown;
+use crate::from_text::local_fieldintent_collection::predicates::children_are_its_whole_content;
 use crate::refresh::remove_viewnode_transferring_focus;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::errors::{
-  BufferValidationError, HeadlineName, MirrorHoldingIt, MirroredContentEdit,
+  BufferValidationError, HeadlineName, MirroredContentEdit,
   MirroredContentFolderKind, MirroredContentFolderName, NoteOccurrence, NoteOwner,
-  WhyNotIntegrated};
+  NoteUnwritten, WhyNotIntegrated};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::{
-  FoldAndFocus, GraphnodeStats, ViewRequest, Viewnode,
+  FoldAndFocus, GraphnodeStats, NodeEditRequest, ViewRequest, Viewnode,
   ViewnodeKind, ViewnodeStats, Vognode, Warrant};
 
 use ego_tree::{NodeId, NodeRef};
@@ -83,7 +101,32 @@ pub struct MirroredContentFolders {
 pub struct FolderUnderANote {
   pub note          : ID, // the pid of the occurrence the folder stands under, its viewparent x
   pub note_editable : bool, // whether that occurrence is editable
+  pub note_deleted  : bool, // whether that occurrence carries a delete request
+  pub note_in_part  : bool, // whether that occurrence stands as a member of a forks folder or shows its content in part, so that the save does not write its content
   pub folder        : Subtree,
+}
+
+/// What the check reads from the three folders: each change there that
+/// the save carries out, a /mirrored-content gesture/
+/// ('docs/glossary.org', "mirrored content"). Recognised only where the
+/// buffer differs from its baseline, and only when nothing there is
+/// refused ('mirrored_content_edits'); the baseline's own reading has
+/// none. The save writes them in 'apply_mirrored_content_gestures'.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MirroredContentGestures {
+  /// Each novel member deleted from the mirrored-content folder of an
+  /// occurrence of x whose content the save writes, which x is then to
+  /// hide: by x's pid and the member's.
+  pub hides : Vec<MemberDeleted>,
+}
+
+/// A novel member deleted from the mirrored-content folder of its note
+/// x: absent from the folder at every depth, and from nowhere new
+/// outside it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MemberDeleted {
+  pub note   : ID, // x's pid
+  pub member : ID, // the member's pid
 }
 
 /// A viewnode as the check compares it ('as_compared'), and those
@@ -130,22 +173,23 @@ pub struct MemberInTheBaseline {
   pub places_outside : Vec<Place>,
 }
 
-/// One error per refused change in any of the three folders, or per
-/// headline that left one, as the module doc says, but none naming a headline in
+/// The gestures the buffer makes in the three folders, as the module
+/// doc says; or, where anything there is refused, one error per refused
+/// change, or per headline that left one, but none naming a headline in
 /// 'named', which another error names already.
-pub fn errors_for_mirrored_content_edits (
+pub fn mirrored_content_edits (
   viewforest  : &ViewForest,
   graph       : &InRustGraph,
   config      : &SkgConfig,
   restriction : &SkgrepoRestriction,
   baseline    : &MirroredContentFolders,
   named       : &[&HeadlineName],
-) -> Vec<BufferValidationError> {
+) -> Result<MirroredContentGestures, Vec<BufferValidationError>> {
   let buffer : MirroredContentFolders =
     // The buffer's folders and members, gathered as the baseline's are.
     mirrored_content_folders_in (graph, viewforest);
   if buffer . folders . is_empty () && baseline . folders . is_empty () {
-    return Vec::new (); }
+    return Ok ( MirroredContentGestures::default () ); }
   let mut check : Check = Check {
     graph, config, restriction, baseline,
     standings : standings_in (graph, viewforest, baseline),
@@ -162,7 +206,9 @@ pub fn errors_for_mirrored_content_edits (
         Some (member . clone ()),
       _ => None, } )
     . collect ();
-  edits . extend ( check . folder_edits (&buffer . folders, &moved_out) );
+  let (folder_edits, gestures) : (Vec<MirroredContentEdit>, MirroredContentGestures) =
+    check . folder_edits (&buffer . folders, &moved_out);
+  edits . extend (folder_edits);
   edits . retain ( |edit|
     ! edit . headline () . is_some_and ( |headline| named . contains (&headline) ));
   let mut errors : Vec<BufferValidationError> = Vec::new ();
@@ -170,7 +216,7 @@ pub fn errors_for_mirrored_content_edits (
     let error : BufferValidationError =
       BufferValidationError::MirroredContentEdit (edit);
     if ! errors . contains (&error) { errors . push (error); }}
-  errors }
+  if errors . is_empty () { Ok (gestures) } else { Err (errors) }}
 
 /// Where the saved buffer dismissed a mirrored-content folder the
 /// baseline held (its headline deleted with everything under it), the
@@ -243,6 +289,11 @@ pub fn mirrored_content_folders_in (
       gathered . folders . push ( FolderUnderANote {
         note          : note_pid . clone (),
         note_editable : ! occurrence . is_writeProtected (),
+        note_deleted  : matches! ( occurrence . edit_request (),
+                                   Some (NodeEditRequest::Delete) ),
+        note_in_part  : ! children_are_its_whole_content (occurrence)
+                        || note . parent () . is_some_and ( |parent| matches! (
+                             parent . value () . kind, ViewnodeKind::Folder (Folder::Forks) )),
         folder        : subtree_of (graph, node), } ); }
     for child in node . children () {
       let Some (pid) : Option<ID> = pid_of_vognode (graph, child)
@@ -366,62 +417,99 @@ impl<'a> Check<'a> {
   /// The first two rules: each folder of the buffer paired with one of
   /// the baseline's under an occurrence of the same note, editable in
   /// both or in neither; the first pairs tried are those that compare
-  /// equal. One error per folder left unpaired, and the comparison's
-  /// errors for each pair.
+  /// equal, any gesture aside. One error per folder left unpaired, and
+  /// the comparison's errors for each pair; and the gestures of the
+  /// pairs.
   fn folder_edits (
     &self,
     buffer_folders : &[FolderUnderANote],
     moved_out      : &BTreeSet<ID>,
-  ) -> Vec<MirroredContentEdit> {
+  ) -> (Vec<MirroredContentEdit>, MirroredContentGestures) {
     let mut edits : Vec<MirroredContentEdit> = Vec::new ();
+    let mut gestures : MirroredContentGestures = MirroredContentGestures::default ();
     let mut unpaired_in_the_baseline : Vec<&FolderUnderANote> =
       self . baseline . folders . iter () . collect ();
     let mut unpaired_in_the_buffer : Vec<&FolderUnderANote> = Vec::new ();
     for folder in buffer_folders {
-      let equal : Option<usize> =
-        unpaired_in_the_baseline . iter () . position ( |shown|
-          same_note (shown, folder)
-          && self . compare_folders (shown, folder, moved_out) . is_empty () );
+      let equal : Option<(usize, Vec<MemberDeleted>)> =
+        unpaired_in_the_baseline . iter () . enumerate () . find_map ( |(at, shown)| {
+          if ! same_note (shown, folder) { return None; }
+          let (folder_edits, hides) = self . compare_folders (shown, folder, moved_out);
+          if folder_edits . is_empty () { Some ((at, hides)) } else { None }} );
       match equal {
-        Some (at) => { unpaired_in_the_baseline . remove (at); },
+        Some ((at, hides)) => {
+          unpaired_in_the_baseline . remove (at);
+          gestures . hides . extend (hides); },
         None => unpaired_in_the_buffer . push (folder), }}
     for folder in unpaired_in_the_buffer {
       match unpaired_in_the_baseline . iter () . position ( |shown| same_note (shown, folder) ) {
         Some (at) => {
           let shown : &FolderUnderANote = unpaired_in_the_baseline . remove (at);
-          edits . extend ( self . compare_folders (shown, folder, moved_out) ); },
+          let (folder_edits, hides) = self . compare_folders (shown, folder, moved_out);
+          edits . extend (folder_edits);
+          gestures . hides . extend (hides); },
         None => edits . push ( MirroredContentEdit::FolderNotDrawnThere {
           headline : folder . folder . headline . clone (),
           folder   : self . folder_name (&Folder::MirroredContent, &folder . note,
                                          folder . note_editable ), } ), }}
-    edits }
+    (edits, gestures) }
 
-  /// The second rule, for one pair of mirrored-content folders.
+  /// The second rule, for one pair of mirrored-content folders, and
+  /// the members it deletes ('MemberDeleted').
   fn compare_folders (
     &self,
     shown    : &FolderUnderANote, // the baseline's
     folder   : &FolderUnderANote, // the buffer's
     moved_out : &BTreeSet<ID>,
-  ) -> Vec<MirroredContentEdit> {
-    self . compare_members (
-      &Folder::MirroredContent, &folder . note, folder . note_editable,
+  ) -> (Vec<MirroredContentEdit>, Vec<MemberDeleted>) {
+    let mut hides : Vec<MemberDeleted> = Vec::new ();
+    let edits : Vec<MirroredContentEdit> = self . compare_members (
+      &Folder::MirroredContent, folder,
       &shown . folder, &folder . folder,
-      &shown . folder, &folder . folder, moved_out ) }
+      &shown . folder, &folder . folder, moved_out, &mut hides );
+    (edits, hides) }
+
+  /// Why the save writes nothing of what x hides through the buffer's
+  /// occurrence of x that 'folder' stands under, where x is the user's
+  /// and that occurrence editable: none when it writes it (its contains
+  /// too, as 'saves_its_contains' in
+  /// 'server/from_text/file_what_is_written_in.rs' asks).
+  fn unwritten (
+    &self,
+    folder : &FolderUnderANote,
+  ) -> Option<NoteUnwritten> {
+    if folder . note_deleted { Some (NoteUnwritten::MarkedForDeletion) }
+    else if folder . note_in_part { Some (NoteUnwritten::ContentNotSaved) }
+    else { None }}
+
+  /// Whether a member deleted from 'folder' hides it from x: the
+  /// occurrence of x it stands under is editable, x is the user's, and
+  /// the save writes that occurrence's content.
+  fn hides_from_its_note (
+    &self,
+    folder : &FolderUnderANote,
+  ) -> bool {
+    folder . note_editable
+    && self . owner_of (&folder . note) == NoteOwner::Yours
+    && self . unwritten (folder) . is_none () }
 
   /// The direct children of a folder of any of the three kinds,
   /// 'shown' the baseline's and 'folder' the buffer's, paired in any
-  /// order; a subfolder with the baseline's of its kind.
+  /// order; a subfolder with the baseline's of its kind. Each novel
+  /// member deleted (gesture 1, 'MemberDeleted') joins 'hides'.
   fn compare_members (
     &self,
     kind          : &Folder,
-    note          : &ID, // the folder's viewparent x
-    note_editable : bool, // whether that occurrence of x is editable
+    under         : &FolderUnderANote, // the buffer's mirrored-content folder, with the occurrence of x it stands under
     shown         : &Subtree,
     folder        : &Subtree,
     whole_shown   : &Subtree, // the baseline's mirrored-content folder: 'shown', or the one holding it
     whole_folder  : &Subtree, // the buffer's mirrored-content folder: 'folder', or the one holding it
     moved_out     : &BTreeSet<ID>,
+    hides         : &mut Vec<MemberDeleted>,
   ) -> Vec<MirroredContentEdit> {
+    let note : &ID = &under . note; // the folder's viewparent x
+    let note_editable : bool = under . note_editable;
     let name : MirroredContentFolderName = self . folder_name (kind, note, note_editable);
     let mut edits : Vec<MirroredContentEdit> = Vec::new ();
     let mut unpaired : Vec<&Subtree> = shown . children . iter () . collect ();
@@ -433,8 +521,8 @@ impl<'a> Check<'a> {
             // A subfolder, matched inside its folder with the
             // baseline's of its kind.
             edits . extend ( self . compare_members (
-              &subfolder_of_atom (atom), note, note_editable, then, child,
-              whole_shown, whole_folder, moved_out ));
+              &subfolder_of_atom (atom), under, then, child,
+              whole_shown, whole_folder, moved_out, hides ));
           } else {
             edits . extend ( self . compare_subtrees (
               then, child,
@@ -450,6 +538,14 @@ impl<'a> Check<'a> {
           title    : self . name_of_headline (child),
           folder   : name . clone (), } ), }}
     for then in unpaired {
+      let hides_it : bool = // whether deleting it is gesture 1
+        *kind == Folder::MirroredContent
+        && ! matches! ( then . viewnode . kind, ViewnodeKind::Vognode (Vognode::Ghost (_)) )
+        && self . hides_from_its_note (under);
+      let deeper : Option<&Subtree> = // a direct member it still stands under, if gesture 1 would read it
+        match &then . identity {
+          Identity::Node (pid) if hides_it => holder_within (whole_folder, pid),
+          _ => None, };
       match &then . identity {
         Identity::Folder (_) =>
           edits . push ( MirroredContentEdit::SubfolderDismissed {
@@ -465,16 +561,34 @@ impl<'a> Check<'a> {
         Identity::Node (pid) if *kind == Folder::MirroredContent
                                 && then . viewnode . is_occurrence ()
                                 && self . is_integrated (pid, note) =>
-          // The one gesture.
+          // Plan 1's gesture: integrated in x.
           {},
+        Identity::Node (_) if deeper . is_some () =>
+          // Gone from the folder's own members, but still standing
+          // under another member, where the baseline drew it too: no
+          // deletion (R4). What a containers folder lists names who
+          // contains a node, not a member, and is set aside
+          // ('holder_within').
+          edits . push ( MirroredContentEdit::MemberLeftButStandsDeeper {
+            title  : self . name_of_headline (then),
+            folder : name . clone (),
+            holder : deeper . map ( |holder| self . name_of_headline (holder) )
+                     . unwrap_or_default (), } ),
+        Identity::Node (pid) if hides_it =>
+          // Gesture 1: deleted, so x hides it; but a restricted
+          // viewnode's line edits no relationship, and a member whose
+          // node left the graph since the draw is not hidden either:
+          // the redraw draws the one again and drops the other.
+          if then . viewnode . is_occurrence () && self . graph . pid_of (pid) . is_some () {
+            hides . push ( MemberDeleted { note   : note . clone (),
+                                           member : pid . clone () } ); },
         _ => edits . push ( MirroredContentEdit::MemberLeft {
           title    : self . name_of_headline (then),
           folder   : name . clone (),
           may_move : *kind == Folder::MirroredContent && then . viewnode . is_occurrence (),
-          held_by  : match &then . identity {
-            Identity::Node (pid) if *kind == Folder::MirroredContent =>
-              self . mirror_holding (note, pid),
-            _ => None, }, } ), }}
+          unwritten : if *kind == Folder::MirroredContent && note_editable
+                         && self . owner_of (note) == NoteOwner::Yours
+                      { self . unwritten (under) } else { None }, } ), }}
     edits }
 
   /// A viewnode of the baseline in a folder, 'then', and the buffer's
@@ -629,32 +743,6 @@ impl<'a> Check<'a> {
       Some (fork) => NoteOwner::ForkedByYours ( self . title_of (&fork) ),
       None => NoteOwner::NotYours, }}
 
-  /// The mirror of 'note' to hide 'pid' from, by the records the
-  /// skgrepo restriction shows: of the members of its forks folder
-  /// ('forks_folder_members_shown') that contain 'pid', the first one
-  /// 'note' forks, else the first.
-  fn mirror_holding (
-    &self,
-    note : &ID,
-    pid  : &ID,
-  ) -> Option<MirrorHoldingIt> {
-    let pids_of = |gnids : Vec<ID>| -> Vec<ID> {
-      gnids . iter () . map ( |gnid| self . graph . pid_else_raw_id (gnid) ) . collect () };
-    let forkees : Vec<ID> = pids_of ( self . graph . outbound_gnids_for_relation_gated (
-      note, NodeRelation::Forks, self . restriction ));
-    let holding : Vec<ID> =
-      forks_folder_members_shown (self . graph, self . restriction, note, &forkees)
-      . into_iter ()
-      . filter ( |mirror| pids_of ( self . graph . outbound_gnids_for_relation_gated (
-                   mirror, NodeRelation::Contains, self . restriction ))
-                 . contains (pid) )
-      . collect ();
-    let mirror : &ID = holding . iter () . find ( |mirror| forkees . contains (mirror) )
-      . or ( holding . first () ) ?;
-    Some ( MirrorHoldingIt {
-      title              : self . title_of (mirror),
-      forked_by_the_note : forkees . contains (mirror), } ) }
-
   /// What a message calls the node 'pid': the title it reads as under
   /// the save's skgrepo restriction, or 'typed', the headline's, for a
   /// node the graph lacks.
@@ -793,6 +881,35 @@ fn subfolder_of_identity (
   match identity {
     Identity::Folder (atom) => subfolder_of_atom (atom),
     _ => Folder::HiddenMirroredContent, }}
+
+/// The member of the mirrored-content folder 'folder' (or of one of
+/// its subfolders) under which 'pid' stands, at any depth, but inside a
+/// containers folder, which names a node's containers, not members:
+/// where a novel member gone from the folder's own members may still
+/// stand, so that its deletion is no deletion (R4).
+fn holder_within<'a> (
+  folder : &'a Subtree,
+  pid    : &ID,
+) -> Option<&'a Subtree> {
+  fn stands_under (
+    subtree : &Subtree,
+    pid     : &ID,
+  ) -> bool {
+    subtree . children . iter () . any ( |child|
+      ! is_a_containers_folder (child)
+      && ( child . identity == Identity::Node ( pid . clone () )
+           || stands_under (child, pid) )) }
+  folder . children . iter () . find_map ( |child| match child . identity {
+    Identity::Folder (_) => holder_within (child, pid),
+    _ if stands_under (child, pid) => Some (child),
+    _ => None, } ) }
+
+fn is_a_containers_folder (
+  subtree : &Subtree,
+) -> bool {
+  matches! ( subtree . identity,
+             Identity::Folder (atom)
+             if Folder::from_client_string (atom) == Some (Folder::Container) ) }
 
 /// The vognode a folder stands under, past any folder between.
 fn note_of_folder<'a> (

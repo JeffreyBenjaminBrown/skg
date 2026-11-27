@@ -85,7 +85,11 @@ a view, beside its root, is refused. Make it with 'new TITLE REPO',
 REPO an owned skgrepo, which writes the new note's view to go on in.
 Move a node by moving its line, handle and all, and its subtree with
 it. Remove a headline to take
-the node out of its parent; write 'delete' in its handle,
+the node out of its parent (in the mirrored-content folder of a
+'forest mirroredContent' view, that hides it from the node the folder
+stands under, so a view trimmed there hides what it trims; remove the
+folder's line with every line under it instead to put the folder
+away); write 'delete' in its handle,
 '⟨0d aC1 delete⟩', to delete the node itself. To put a node that
 already exists here too, write a headline ending in '⟨node:ID⟩', ID
 its ID; to fork a teammate's node, edit it where it is editable, and
@@ -1264,9 +1268,11 @@ and T bare, then the folder of what x hides, with w, then the folder
 of what you keep elsewhere, with v (which p keeps) and its containers
 folder, then z and y, y last, next to a;
 'editable' on the folder's handle and 'relRepo:NAME' on a member
-refused before the save; a member's handle removed, saved with
-'--yes', refused by the server, every file as it was, and so v's; and
-a member moved directly under x, which x then contains.
+refused before the save; a member's handle removed, previewed (the
+hide printed, nothing written); v's handle removed, refused by the
+server, every file as it was; a member moved directly under x, which x
+then contains; and a member's handle removed, saved with '--yes': x
+hides it, the save printing the hide.
 
 It prints PASS or each failure, and keeps the scratch files when
 something fails. '--update-expected' rewrites the expected
@@ -1530,7 +1536,12 @@ members and a mirror of none of it,
 or what it stands for was hidden already, or is still contained, or
 the same save shows it in the forks folder, or another node you own
 keeps it ("but 'Y' keeps it"), so that no member of the forks folder shows it. A removal from a note
-that forks nothing prints no line. Every word is the
+that forks nothing prints no line. A member removed from the
+mirrored-content folder of 'forest mirroredContent ID' is hidden in
+the node: its 'Hides' line ends saying how to undo it, should the
+member have been moved into another view rather than removed; where a
+node you own keeps it, 'Hides nothing:' says that the member left the
+folder but 'Y' keeps it. Every word is the
 server's ('docs/api-and-formats.org', "Save buffer"). When the server
 would refuse the save, the report says so, with its errors, and the
 hides are not printed; the tool then exits as a refused save does,
@@ -1653,9 +1664,16 @@ line meets the node's first child ('docs/forks.org', "Mirrored
 content, in one folder").
 'editable' in a member's handle draws it editable; written in every
 member's handle and saved once, it makes them all editable, as 'C-c
-i c C-c s e' on the folder does in the clients. A save reads one
-gesture there: a member moved directly under the node, which it then
-contains. Every other change in the three folders (a member removed,
+i c C-c s e' on the folder does in the clients. A save reads two
+gestures there: a member moved directly under the node, which it then
+contains; and a member removed, with every line under it, from those
+the folder lists itself, outside its two subfolders, which the node
+then hides, unless another node you own keeps it after the save. The
+preview and the save print each such hide ("The server's answer").
+The node must be yours and editable in the view: under a write-protected
+or foreign one, or one marked 'delete', a removal is refused. Every
+other change in the three folders (a member removed from either
+subfolder, or while it still stands deeper in the folder, a member
 edited, moved anywhere else, a headline typed there; anything in the
 folder of what you keep elsewhere, which only shows where you keep
 it) is refused by the server, and nothing is written; 'relRepo:NAME'

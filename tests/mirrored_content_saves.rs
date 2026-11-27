@@ -46,12 +46,12 @@ use skg::types::views_state::ViewforestId;
 
 /// The fragments of the three folders' headlines, with viewnode IDs or
 /// without.
-const MIRRORED : &str = " mirroredContentFolder)";
-const HIDDEN_MIRRORED : &str = " hiddenMirroredContentFolder)";
-const KEPT_ELSEWHERE : &str = " integratedMirroredContentFolder)";
+pub const MIRRORED : &str = " mirroredContentFolder)";
+pub const HIDDEN_MIRRORED : &str = " hiddenMirroredContentFolder)";
+pub const KEPT_ELSEWHERE : &str = " integratedMirroredContentFolder)";
 
 /// R, its forks folder bare, and its mirrored-content folder.
-const R_WITH_THE_FOLDER : &str = "\
+pub const R_WITH_THE_FOLDER : &str = "\
 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
 ** (skg forksFolder)
 ** (skg mirroredContentFolder)
@@ -75,7 +75,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_member_moved_under_a_foreign_note_forks_it (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        deletions_and_detaching_are_refused (&s . config, &mut s . tantivy) . await);
+        detaching_is_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         outline_edits_that_move_more_than_one_headline_are_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -153,7 +153,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FIXTURES),
         refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        the_hide_advice_names_the_mirror_and_whether_x_would_fork_it (&s . config, &mut s . tantivy) . await);
+        the_forks_folders_way_of_hiding_stays (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_node_moved_from_its_other_place_is_not_said_to_come_from_the_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -165,14 +165,14 @@ fn all_tests
 //
 
 /// The fragment of a headline showing 'gnid'.
-fn g (
+pub fn g (
   gnid : &str,
 ) -> String {
   format! ("(gnid {})", gnid) }
 
 /// The first line containing 'fragment' and every line under it, each
 /// ending in a newline.
-fn subtree_text (
+pub fn subtree_text (
   buf      : &str,
   fragment : &str,
 ) -> String {
@@ -181,7 +181,7 @@ fn subtree_text (
   text }
 
 /// 'text', whole headlines, with each headline's stars changed by 'by'.
-fn shifted (
+pub fn shifted (
   text : &str,
   by   : isize,
 ) -> String {
@@ -195,7 +195,7 @@ fn shifted (
 
 /// 'buf' with 'text' right after the first line containing 'fragment'
 /// and every line under it.
-fn with_text_after_subtree (
+pub fn with_text_after_subtree (
   buf      : &str,
   fragment : &str,
   text     : &str,
@@ -205,7 +205,7 @@ fn with_text_after_subtree (
 
 /// 'buf' with a copy of the subtree at the first line containing
 /// 'moved' made the last child of the first line containing 'parent'.
-fn copied_under (
+pub fn copied_under (
   buf    : &str,
   moved  : &str,
   parent : &str,
@@ -217,7 +217,7 @@ fn copied_under (
 
 /// 'buf' with the subtree at the first line containing 'moved' made the
 /// last child of the first line containing 'parent'.
-fn moved_under (
+pub fn moved_under (
   buf    : &str,
   moved  : &str,
   parent : &str,
@@ -228,7 +228,7 @@ fn moved_under (
   with_text_after_subtree ( &buf . replacen (&subtree, "", 1), parent, &shifted (&subtree, by) ) }
 
 /// 'buf' less the subtree at the first line containing 'fragment'.
-fn without_subtree (
+pub fn without_subtree (
   buf      : &str,
   fragment : &str,
 ) -> String {
@@ -236,7 +236,7 @@ fn without_subtree (
 
 /// 'buf' less the first line containing 'fragment' alone: what stood
 /// under it stays where it was, at its level.
-fn without_line (
+pub fn without_line (
   buf      : &str,
   fragment : &str,
 ) -> String {
@@ -245,7 +245,7 @@ fn without_line (
 /// 'buf' with the subtree at the first line containing 'fragment'
 /// shifted by 'by' in place: demoted (1) or outdented (-1) with what
 /// stands under it.
-fn shifted_in_place (
+pub fn shifted_in_place (
   buf      : &str,
   fragment : &str,
   by       : isize,
@@ -254,7 +254,7 @@ fn shifted_in_place (
   buf . replacen ( &subtree, &shifted (&subtree, by), 1 ) }
 
 /// 'buf' with the first line containing 'fragment' alone outdented.
-fn line_outdented (
+pub fn line_outdented (
   buf      : &str,
   fragment : &str,
 ) -> String {
@@ -263,7 +263,7 @@ fn line_outdented (
 
 /// 'buf' with the first line containing 'fragment' made 'replaced' by
 /// 'change'.
-fn with_line_changed (
+pub fn with_line_changed (
   buf      : &str,
   fragment : &str,
   change   : &dyn Fn (&str) -> String,
@@ -272,7 +272,7 @@ fn with_line_changed (
   buf . replacen ( line, &change (line), 1 ) }
 
 /// x's view with the folder, as the server draws it.
-fn x_view (
+pub fn x_view (
   config : &SkgConfig,
 ) -> Result<String, Box<dyn Error>> {
   refreshed (config, X_WITH_THE_FOLDER) }
@@ -280,7 +280,7 @@ fn x_view (
 /// x's view with every member of the folder made editable (C-c i c
 /// C-c s e on the folder's headline, then a save): the view as the
 /// server sends it.
-async fn x_view_every_member_editable (
+pub async fn x_view_every_member_editable (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<String, Box<dyn Error>> {
@@ -295,14 +295,14 @@ async fn x_view_every_member_editable (
   Ok (saved) }
 
 /// The folder of the skgrepo 'skgrepo' of the fixture.
-fn skgrepo_dir (
+pub fn skgrepo_dir (
   config  : &SkgConfig,
   skgrepo : &str,
 ) -> PathBuf {
   config . skgrepos . get (&SkgrepoName::from (skgrepo)) . unwrap () . path . clone () }
 
 /// The file of the skgrepo 'skgrepo' holding the node 'pid'.
-fn file_of (
+pub fn file_of (
   config  : &SkgConfig,
   skgrepo : &str,
   pid     : &str,
@@ -460,18 +460,13 @@ async fn a_member_moved_under_a_foreign_note_forks_it (
 // Refused, nothing written
 //
 
-/// z deleted, with what stands under it (zc is not drawn: z is
-/// write-protected): the advice names T, the mirror holding z, which x
-/// would come to fork. A member detached (C-c s t).
-async fn deletions_and_detaching_are_refused (
+/// A member detached (C-c s t). (A member deleted is gesture 1,
+/// 'tests/mirrored_content_deletions.rs'.)
+async fn detaching_is_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = x_view (config) ?;
-  refused ( &without_subtree (&view, &g ("z")), &view, "x", config, tantivy,
-            &[ "'z' left the mirrored-content folder of 'x'",
-               "To integrate 'z', move it directly under 'x'",
-               "To hide 'z', open 'T', a mirror holding it, in the forks folder (C-c s e; in skg-for-ai, the word 'editable') and delete 'z' there. Since 'x' does not fork 'T', that save will also make 'x' fork it." ] ) . await ?;
   refused ( &with_line_changed ( &view, &g ("z"),
                                  &|line : &str| line . replacen (" writeProtected", " noClaim writeProtected", 1) ),
             &view, "x", config, tantivy,
@@ -507,15 +502,14 @@ async fn outline_edits_that_move_more_than_one_headline_are_refused (
   refused ( &shifted_in_place (&editable, &g ("z"), 1), &editable, "x", config, tantivy,
             &[ "'z' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   refused ( &without_line (&editable, &g ("z")), &editable, "x", config, tantivy,
-            &[ "'zc' was not drawn in the mirrored-content folder of 'x'",
-               "'z' left the mirrored-content folder of 'x'" ] ) . await ?;
+            &[ "'zc' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   refused ( &without_line (&editable, HIDDEN_MIRRORED), &editable, "x", config, tantivy,
             &[ LEVEL_JUMP ] ) . await ?;
   Ok (( )) }
 
 /// What the parse says of a headline more than one level below the
 /// one above it.
-const LEVEL_JUMP : &str = "Node \"w\" at level 4 jumps too far between levels";
+pub const LEVEL_JUMP : &str = "Node \"w\" at level 4 jumps too far between levels";
 
 /// Where x hides nothing (w unhidden in the test's copy of the
 /// fixture), no hidden subfolder stands, and w, which T contains,
@@ -761,7 +755,7 @@ async fn changes_in_the_kept_elsewhere_subfolder_are_refused (
   Ok (( )) }
 
 /// 'text' with its first letter in capitals.
-fn capitalize_first (
+pub fn capitalize_first (
   text : &str,
 ) -> String {
   let mut chars : std::str::Chars = text . chars ();
@@ -799,19 +793,16 @@ async fn a_member_moved_anywhere_but_directly_under_x_is_refused (
             &[ "'a' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   Ok (( )) }
 
-/// A restricted viewnode in the folder, deleted, and moved directly
-/// under x. (The view is written by hand: G, private, standing there as
-/// a restricted viewnode would.)
+/// A restricted viewnode in the folder moved directly under x:
+/// refused. (Deleted, it hides nothing and is drawn again:
+/// 'tests/mirrored_content_deletions.rs'.) (The view is written by
+/// hand: G, private, standing there as a restricted viewnode would.)
 async fn a_restricted_viewnode_may_not_leave_the_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = with_text_after_subtree (
     &x_view (config) ?, &g ("F"), "*** (skg restricted (gnid G))\n" );
-  let refusal : String = refused (
-    &without_subtree (&view, &g ("G")), &view, "x", config, tantivy,
-    &[ "'G' left the mirrored-content folder of 'x'" ] ) . await ?;
-  assert! ( ! refusal . contains ("To integrate 'G'"), "{}", refusal );
   refused ( &moved_under (&view, "(skg restricted", &g ("x")), &view, "x", config, tantivy,
             &[ "now stands under 'x'",
                "a restricted or unknown viewnode may not" ] ) . await ?;
@@ -986,7 +977,7 @@ async fn edits_outside_the_folders_save_as_they_have (
   Ok (( )) }
 
 /// x's view with the folder, then x2 as a second root, as drawn.
-async fn x_view_with_x2 (
+pub async fn x_view_with_x2 (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<String, Box<dyn Error>> {
@@ -995,14 +986,14 @@ async fn x_view_with_x2 (
   Ok ( without_viewnode_ids ( &drawn (&view, "x", config, tantivy) . await ? )) }
 
 /// 'view' with a body under x.
-fn with_x_body (
+pub fn with_x_body (
   view : &str,
 ) -> String {
   let x : &str = view . lines () . next () . unwrap ();
   view . replacen ( x, &format! ("{}\nA body for x.", x), 1 ) }
 
 /// 'view' with the root x2 retitled.
-fn with_x2_retitled (
+pub fn with_x2_retitled (
   view : &str,
 ) -> String {
   let x2 : &str = view . lines () . find ( |line| line . starts_with ("* ") && line . contains (&g ("x2")) )
@@ -1054,7 +1045,7 @@ async fn stale_views_write_nothing_through_the_folders (
 
 /// Write back every file of 'originals', and remove the .skg files it
 /// lacks.
-fn restore (
+pub fn restore (
   config    : &SkgConfig,
   originals : &BTreeMap<String, String>,
 ) -> Result<(), Box<dyn Error>> {
@@ -1110,7 +1101,9 @@ async fn a_stale_view_of_a_foreign_note_writes_nothing (
 
 /// C-c s e on T, saved; then C-c s w on T, saved, which draws y and z in
 /// the folder again; then the buffer undone past that redraw, to the
-/// text it saved, and saved against the new baseline: refused.
+/// text it saved, and saved against the new baseline: refused by the
+/// general rule (T drawn write-protected, editable in the buffer),
+/// before y and z, gone from the folder, can read as deleted.
 async fn an_undo_past_a_redraw_is_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1122,28 +1115,31 @@ async fn an_undo_past_a_redraw_is_refused (
   let t_protected : String = saves_writing (&asked, &t_editable, "x", config, tantivy, &[]) . await ?;
   assert_eq! ( members_of (&without_viewnode_ids (&t_protected), MIRRORED),
                vec! ["F", "y2", "z", "y"], "{}", t_protected );
-  refused ( &asked, &t_protected, "x", config, tantivy,
-            &[ "'y' left the mirrored-content folder of 'x'",
-               "'z' left the mirrored-content folder of 'x'" ] ) . await ?;
+  let refusal : String = refused ( &asked, &t_protected, "x", config, tantivy,
+                                   &[ &made_editable ("T") ] ) . await ?;
+  assert! ( ! refusal . contains ("'y' left") && ! refusal . contains ("'z' left"),
+            "the undo would also read y and z as deleted; the general rule refuses first:\n{}", refusal );
   Ok (( )) }
 
 /// A preview (skg-for-ai's 'save' without '--yes') of a buffer that
-/// deletes a member is refused with the save's message.
+/// detaches a member is refused with the save's message.
 async fn a_preview_is_refused_as_the_save_is (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = x_view (config) ?;
   let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  let detached : String = with_line_changed (
+    &view, &g ("z"), &|line : &str| line . replacen (" writeProtected", " noClaim writeProtected", 1) );
   let refusal : String = match save_with_baseline_ignoring_streamed_messages (
-    &without_subtree (&view, &g ("z")), &view, config, tantivy, &graph,
+    &detached, &view, config, tantivy, &graph,
     &Ok ( ViewforestId::ContentView ("view of x" . to_string ()) ),
     &mut empty_views_state (), false, true ) . await
   { Ok (response) => format! ("{:?}", response . errors),
     Err (error) => match error . downcast_ref::<SaveError> () {
       Some (save_error) => format_save_error_as_org (save_error),
       None => error . to_string (), }, };
-  assert! ( refusal . contains ("'z' left the mirrored-content folder of 'x'"), "{}", refusal );
+  assert! ( refusal . contains ("'z' in the mirrored-content folder of 'x' was detached"), "{}", refusal );
   Ok (( )) }
 
 //
@@ -1152,7 +1148,7 @@ async fn a_preview_is_refused_as_the_save_is (
 //
 
 /// What the refusal of a headline made editable by its line says.
-fn made_editable (
+pub fn made_editable (
   title : &str,
 ) -> String {
   format! ( "'{}' was drawn write-protected and is editable here", title ) }
@@ -1203,7 +1199,7 @@ async fn the_view_of_r_saved_unchanged_writes_nothing (
 
 /// N's view, the folder drawn under x, write-protected in N's forks
 /// folder, and x a second root, editable: as the server sends it.
-async fn the_folder_under_a_write_protected_x (
+pub async fn the_folder_under_a_write_protected_x (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<String, Box<dyn Error>> {
@@ -1408,8 +1404,8 @@ async fn a_write_protected_member_with_children_moves_under_x (
   Ok (( )) }
 
 /// R4. T contains yc too, so yc is a member, and stands under the
-/// editable y as well. yc's line directly in the folder deleted is a
-/// deletion there, refused, though yc still stands deeper; moved deeper
+/// editable y as well. yc's line directly in the folder deleted is no
+/// deletion, since yc still stands deeper: refused; moved deeper
 /// instead (under z), it is named where it now stands.
 async fn a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused (
   config  : &SkgConfig,
@@ -1424,7 +1420,7 @@ async fn a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused
   let deleted : String = y_editable . lines () . filter ( |line| *line != direct_yc )
     . map ( |line| format! ("{}\n", line) ) . collect ();
   refused ( &deleted, &y_editable, "x", config, tantivy,
-            &[ "'yc' left the mirrored-content folder of 'x'" ] ) . await ?;
+            &[ "'yc' left the members of the mirrored-content folder of 'x' but still stands under 'y' there, so it was not hidden" ] ) . await ?;
   let refusal : String = refused (
     &moved_under (&y_editable, direct_yc, &member_line (&y_editable, MIRRORED, "z") . to_string ()),
     &y_editable, "x", config, tantivy,
@@ -1492,7 +1488,7 @@ async fn refusals_under_a_note_not_yours_say_what_works_there (
 ") ?;
   let refusal : String = refused (
     &without_subtree (&n_view, &g ("z")), &n_view, "N", config, tantivy,
-    &[ "'z' left the mirrored-content folder of 'N'. The save does not read deletions there yet. 'N' is not yours, and your note 'x' forks it, so nothing here can integrate 'z' or hide it: open 'x' and do it there. To dismiss the folder, delete its headline with everything under it." ] ) . await ?;
+    &[ "'z' left the mirrored-content folder of 'N'. 'N' is not yours, and your note 'x' forks it, so nothing here can integrate 'z' or hide it: open 'x' and do it there. To dismiss the folder, delete its headline with everything under it." ] ) . await ?;
   assert! ( ! refusal . contains ("To hide") && ! refusal . contains ("To integrate"), "{}", refusal );
   let z_editable : String = saves_writing (
     &with_view_request (&n_view, "z", "editableView"), &n_view, "N", config, tantivy, &[] ) . await ?;
@@ -1530,7 +1526,7 @@ async fn refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (
     "N", config, tantivy ) . await ?;
   refused ( &without_subtree (&view, &g ("y")), &view, "N", config, tantivy,
             &[ "To integrate 'y', open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and move it there directly under 'x'; this occurrence of 'x' is write-protected.",
-               "To hide 'y', open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and delete it there under a mirror holding it" ] ) . await ?;
+               "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g RET on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
   let refusal : String = refused (
     &moved_under (&view, &g ("y"), line_containing (&view, &g ("x"))), &view, "N", config, tantivy,
     &[ "now stands under 'x', where this view did not draw it. It may move only directly under an editable occurrence of 'x', and this buffer holds none: open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and move it there." ] ) . await ?;
@@ -1540,22 +1536,15 @@ async fn refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (
             &[ "To integrate 'y', move it directly under the editable occurrence of 'x' in this buffer; this one is write-protected." ] ) . await ?;
   Ok (( )) }
 
-/// F2. The hide advice names a mirror holding the member, one x forks
-/// where there is one: y, which N (x's forkee) holds, hides without a
-/// fork; z, which only T (a forker of N, not of x) holds, would make x
-/// fork T, and the advice says so. Followed, it does.
-async fn the_hide_advice_names_the_mirror_and_whether_x_would_fork_it (
+/// F2's advice superseded: y and z deleted from the folder hide them
+/// without forking (gesture 1, 'tests/mirrored_content_deletions.rs');
+/// the forks folder's own way stays: C-c s e on T there, z deleted
+/// from under T hides z and makes x fork T.
+async fn the_forks_folders_way_of_hiding_stays (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = x_view (config) ?;
-  let refusal : String = refused (
-    &without_subtree (&view, &g ("y")), &view, "x", config, tantivy,
-    &[ "To hide 'y', open 'N', a mirror holding it, in the forks folder (C-c s e; in skg-for-ai, the word 'editable') and delete 'y' there." ] ) . await ?;
-  assert! ( ! refusal . contains ("fork it"), "{}", refusal );
-  refused ( &without_subtree (&view, &g ("z")), &view, "x", config, tantivy,
-            &[ "open 'T', a mirror holding it,",
-               "Since 'x' does not fork 'T', that save will also make 'x' fork it." ] ) . await ?;
   let t_editable : String = saves_writing (
     &with_view_request (&view, "T", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
   let z_under_t : String = lines_under (&t_editable, &g ("T")) . into_iter ()

@@ -19,6 +19,7 @@ use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::from_text::fork::{
   build_fork_clone, existing_owned_fork_of, validate_fork_specs_in_graph};
 use crate::from_text::hide_report::hide_report_lines;
+use crate::from_text::mirrored_content_edits::MirroredContentGestures;
 use crate::from_text::local_fieldintent_collection::resolve_visibility::member_it_stands_for;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::errors::BufferValidationError;
@@ -414,5 +415,6 @@ fn mailbox_fork_hiding (
       . chain ( once (record) ) . collect () );
   let lines : Vec<String> = hide_report_lines (
     graph, config, restriction,
-    &[ NodeInstruction::Save ( SaveNode ( fork . clone () )) ], &[] );
+    &[ NodeInstruction::Save ( SaveNode ( fork . clone () )) ], &[],
+    &MirroredContentGestures::default () );
   Ok (( Some (fork), lines )) }

@@ -21,10 +21,20 @@
 //! inference: a hide or a member whose record is kept out of sight is
 //! neither reported nor counted as removed. A node the same save
 //! deletes is left out: deleting it strips its hides anyway.
+//! .
+//! A hide that deleting a member of the mirrored-content folder wrote
+//! (gesture 1, 'apply_mirrored_content_gestures') adds to its line how
+//! to undo it, since the save cannot tell a deletion from a cut that
+//! was pasted into another view; and such a deletion that hid nothing,
+//! because an owned note keeps the member after the save, earns a
+//! "Hides nothing:" line too. Nothing else of the gestures is
+//! reported here: a restricted member deleted, or one whose note left
+//! the graph, edits no hide, and its line comes back at the redraw.
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::followed_text::title_of_note_under_else_gnid;
+use crate::from_text::mirrored_content_edits::{MemberDeleted, MirroredContentGestures};
 use crate::from_text::local_fieldintent_collection::resolve_visibility::member_it_stands_for;
 use crate::refresh::goal::forks_folder::forks_folder_members_shown;
 use crate::refresh::goal::users_graph::{ContainsAfterSave, owned_notes_containing};
@@ -37,13 +47,18 @@ use crate::types::save::{ForkSpec, NodeInstruction};
 use std::collections::{HashMap, HashSet};
 
 /// One line per hide and per unhide the plan writes, then one per
-/// removal from a forker that hides nothing, saying why.
+/// removal from a forker that hides nothing, saying why. 'gestures'
+/// are the mirrored-content folder's ('mirrored_content_edits'): a hide
+/// deleting a member there wrote says how to undo it, and such a
+/// deletion that hid nothing since an owned note keeps the member says
+/// so.
 pub fn hide_report_lines (
   graph             : &InRustGraph,
   config            : &SkgConfig,
   restriction       : &SkgrepoRestriction,
   node_instructions : &[NodeInstruction],
   fork_specs        : &[ForkSpec],
+  gestures          : &MirroredContentGestures,
 ) -> Vec<String> {
   let saved : Vec<&Graphnode> =
     node_instructions . iter ()
@@ -90,6 +105,9 @@ pub fn hide_report_lines (
     deleted : deleted . clone () };
   let mut changes : Vec<String> = Vec::new ();
   let mut nothings : Vec<String> = Vec::new ();
+  let deleted_from_the_folder = |note : &ID, member : &ID| -> bool {
+    gestures . hides . iter () . any ( |deletion|
+      key (&deletion . note) == *note && key (&deletion . member) == *member ) };
   for node in &saved {
     if ! config . skgrepo_is_owned (&node . home_skgrepo) { continue; }
     let on_disk : Option<Graphnode> = graphnode_from_graph (graph, &node . pid);
@@ -130,8 +148,13 @@ pub fn hide_report_lines (
       . filter ( |member| ! deleted . contains (*member) )
       . collect ();
     for member in &hidden {
-      changes . push ( format! ( "Hides {} from {}{}.",
-        label (member), forker_label (&node . pid), as_content_of (member) )); }
+      let undo : String =
+        if deleted_from_the_folder (&node . pid, member) {
+          format! ( " If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the forks folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
+                    label (member), label (&node . pid), label (member), label (&node . pid) )
+        } else { String::new () };
+      changes . push ( format! ( "Hides {} from {}{}.{}",
+        label (member), forker_label (&node . pid), as_content_of (member), undo )); }
     for member in &unhidden {
       changes . push ( format! ( "Stops hiding {} from {}{}.",
         label (member), forker_label (&node . pid), as_content_of (member) )); }
@@ -193,5 +216,30 @@ pub fn hide_report_lines (
           it_or (&member), containers_of (&member) ), };
       nothings . push ( format! ( "Hides nothing: {} left {}, but {}.",
         label (child), label (&node . pid), why )); }}
+  for MemberDeleted { note, member } in &gestures . hides {
+    // A deletion from the mirrored-content folder that hid nothing,
+    // since an owned note but the mirrors showing it keeps it.
+    let (note, member) : (ID, ID) = (key (note), key (member));
+    let Some (x) : Option<Graphnode> = graphnode_from_graph (graph, &note) else { continue; };
+    let hides_after : Vec<ID> =
+      match saved . iter () . find ( |node| node . pid == note ) . map ( |node| &node . hides ) {
+        Some (MSV::Specified (hides)) => visible_members (hides),
+        _ => visible_members (x . hides . or_default ()), };
+    if hides_after . contains (&member) { continue; }
+    let mirrors_containing_it : Vec<ID> =
+      forks_folder_members_shown (
+        graph, restriction, &note, &visible_members (x . forks . or_default ()) )
+      . into_iter ()
+      . filter ( |mirror| graphnode_from_graph (graph, mirror)
+                 . is_some_and ( |mirror| visible_members (&mirror . contains) . contains (&member) ))
+      . collect ();
+    let keepers : Vec<String> =
+      owned_notes_containing (
+        graph, config, restriction, &member, &mirrors_containing_it, Some (&after_save) )
+      . iter () . map ( |keeper| label (keeper) ) . collect ();
+    if keepers . is_empty () { continue; }
+    nothings . push ( format! ( "Hides nothing: {} left the mirrored-content folder of {}, but {} {} it.",
+      label (&member), label (&note), keepers . join (" and "),
+      if keepers . len () == 1 { "keeps" } else { "keep" } )); }
   changes . extend (nothings);
   changes }

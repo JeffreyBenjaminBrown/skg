@@ -377,7 +377,10 @@ fn has_restricted_sections (
 ///   some fork that makes it meaningful, else it leaks the
 ///   inference that a private fork exists. Hides carry no
 ///   explicit-repo path: the folder that displays them is write-protected
-///   (the set-relRepo gesture refuses there).
+///   (the set-relRepo gesture refuses there). A new hide that a gesture
+///   of the mirrored-content folder writes is raised further, to the
+///   floor of the mirrors that showed the node ('hide_floors',
+///   'apply_mirrored_content_gestures'), since that gesture forks none.
 #[cfg(test)]
 pub(crate) fn apply_sticky_relRepos_in_graph (
   supplemented : Graphnode,
@@ -520,9 +523,17 @@ fn apply_sticky_relRepos_in_graph_with_prospective_homes (
           . map ( |d| d . relRepo . clone () );
         let unclamped : SkgrepoName = match sticky {
           Some (skgrepo) => skgrepo,
-          None => hide_skgrepo (
-            graph, config, &recorder_pid, &recorder_home, &m . member,
-            &forkees, &resolve, &home_of ), };
+          None => {
+            let derived : SkgrepoName = hide_skgrepo (
+              graph, config, &recorder_pid, &recorder_home, &m . member,
+              &forkees, &resolve, &home_of );
+            // A hide a gesture of the mirrored-content folder writes, x
+            // forking no mirror for it, stands at least as privately as
+            // the mirrors that showed the node would place it
+            // ('apply_mirrored_content_gestures').
+            match explicit . hide_floors . get ( &resolve (&submitted) ) {
+              Some (floor) => config . more_private_of ( derived, floor . clone () ),
+              None => derived, }}, };
         m . relRepo = config . more_private_of (
           unclamped, recorder_home . clone () );
         m . member = raw_disk_member (disk, &submitted); }} }

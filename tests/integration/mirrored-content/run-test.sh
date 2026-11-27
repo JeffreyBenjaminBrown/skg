@@ -3,7 +3,8 @@
 # Integration test for the mirrored-content folder through each
 # client: C-c l u ('skg-show-folderOf-mirroredContent'; Neovim
 # '<localleader>lu'), then C-c i c C-c s e on the folder, a member
-# integrated, and a deletion refused ('docs/forks.org', "Mirrored
+# integrated, a member deleted and so hidden, and a deletion of what
+# you keep elsewhere refused ('docs/forks.org', "Mirrored
 # content, in one folder").
 # - Owned skgrepo "main" holds x, which forks N, contains a and hides
 #   w, and p, which contains v. Foreign skgrepo "theirs" holds N, which
@@ -22,8 +23,10 @@
 #   save: the folder is dismissed, and the forks folder beside it is
 #   drawn afresh, N and T editable, z under T. C-c l u again draws the
 #   folder again, z in it.
-# - z's line deleted, and v with everything under it, then a save:
-#   refused, naming both; x.skg as it was.
+# - z's line deleted, then a save: x hides z, the save's report saying
+#   so; z stands in the folder of what x hides.
+# - v deleted with everything under it, then a save: refused, naming
+#   it; x.skg as it was.
 # The data is copied to a scratch folder first, so the saves write
 # nothing tracked; SKG_TEST_MAIN_DIR names its copy of "main".
 

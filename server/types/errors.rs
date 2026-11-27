@@ -159,7 +159,7 @@ pub enum BufferValidationError {
                                   Option<ID>, // the mirror the graph says stands for that original; None if the graph was unavailable
                                   HeadlineName), // the headline bearing the fact
   MadeEditableByTheirLines (Vec<(HeadlineName, String)>), // The occurrences the baseline drew write-protected that the buffer holds editable, each with the title its note reads as under the save's skgrepo restriction: their 'writeProtected' marks removed by hand, not asked for (C-c s e), or the buffer undone past a redraw ('error_for_occurrences_made_editable_by_their_lines').
-  MirroredContentEdit            (MirroredContentEdit), // A change in a mirrored-content folder, or in one of its two subfolders, which no save reads ('errors_for_mirrored_content_edits').
+  MirroredContentEdit            (MirroredContentEdit), // A change in a mirrored-content folder, or in one of its two subfolders, which no save reads ('mirrored_content_edits').
   Other                          (String),
 }
 
@@ -173,12 +173,24 @@ pub enum BufferValidationError {
 /// ('MirroredContentFolderName').
 #[derive(Debug, Clone, PartialEq)]
 pub enum MirroredContentEdit {
-  /// A node the folder showed directly is gone from the buffer.
+  /// A node the folder showed directly is gone from the buffer, where
+  /// that hides nothing: from a subfolder, or from the mirrored-content
+  /// folder under an occurrence of its note x that does not save what
+  /// x hides (x not the user's, write-protected, marked for deletion,
+  /// or its content not saved there).
   MemberLeft {
     title    : String,
     folder   : MirroredContentFolderName,
     may_move : bool, // whether it stood there as a note the folder shows, which may move directly under the folder's note
-    held_by  : Option<MirrorHoldingIt>, // the mirror to hide it from, where the hide advice names one
+    unwritten : Option<NoteUnwritten>, // why the save writes nothing of what x hides, where x is the user's and editable
+  },
+  /// A novel member gone from the mirrored-content folder's own
+  /// members that still stands deeper in it, under another member: no
+  /// deletion, so nothing is hidden.
+  MemberLeftButStandsDeeper {
+    title  : String,
+    folder : MirroredContentFolderName,
+    holder : String, // the direct member it still stands under
   },
   /// A headline stands in the folder, directly or deeper, where the
   /// view did not draw it.
@@ -236,6 +248,14 @@ pub enum MirroredContentEdit {
   },
 }
 
+/// Why the save writes nothing of what x hides through an editable
+/// occurrence of x, x the user's ('MirroredContentEdit::MemberLeft').
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum NoteUnwritten {
+  MarkedForDeletion, // its line carries a delete request
+  ContentNotSaved, // it stands as a member of a forks folder, or shows its content in part ('contentInPart')
+}
+
 /// Why a note moved out of the mirrored-content folder directly under
 /// its note x was not integrated ('MirroredContentEdit::NotIntegrated').
 #[derive(Debug, Clone, PartialEq)]
@@ -283,16 +303,6 @@ pub enum NoteOccurrence {
   WriteProtected {
     editable_elsewhere : bool, // whether the buffer holds an editable occurrence of the note
   },
-}
-
-/// A mirror of a note x holding a member of x's mirrored-content
-/// folder, which deleting the member under it hides from x: by its
-/// title, and whether x forks it (a cut from one x does not fork makes
-/// x fork it, 'docs/forks.org', "Cutting from a forker").
-#[derive(Debug, Clone, PartialEq)]
-pub struct MirrorHoldingIt {
-  pub title              : String,
-  pub forked_by_the_note : bool,
 }
 
 /// The label the clients draw on a folder of kind 'folder', in the
@@ -454,6 +464,7 @@ impl MirroredContentEdit {
         | MirroredContentEdit::SubfolderOutsideItsFolder { headline, .. } =>
         Some (headline),
       MirroredContentEdit::MemberLeft { .. }
+        | MirroredContentEdit::MemberLeftButStandsDeeper { .. }
         | MirroredContentEdit::SubfolderDismissed { .. } =>
         None, }}
 
@@ -471,9 +482,20 @@ impl MirroredContentEdit {
         if folder . kind == MirroredContentFolderKind::KeptElsewhere =>
         format! ( "'{}' left {}. {} To dismiss the folder, delete the mirrored-content folder's headline with everything under it.",
                   title, folder, KEPT_ELSEWHERE_ONLY_SHOWS ),
-      MirroredContentEdit::MemberLeft { title, folder, may_move, held_by } =>
-        format! ( "'{}' left {}. The save does not read deletions there yet. {}",
-                  title, folder, folder . after_a_member_left (title, *may_move, held_by . as_ref ()) ),
+      MirroredContentEdit::MemberLeft {
+        title, folder, unwritten : Some (NoteUnwritten::MarkedForDeletion), .. } =>
+        format! ( "'{}' left {}. '{}' is marked for deletion; nothing is filed in it or hidden from it. To dismiss the folder, delete its headline with everything under it.",
+                  title, folder, folder . note ),
+      MirroredContentEdit::MemberLeft {
+        title, folder, unwritten : Some (NoteUnwritten::ContentNotSaved), .. } =>
+        format! ( "'{}' left {}. This occurrence of '{}' stands as a member of a forks folder, or shows its content only in part, so the save writes nothing of what it hides. {} To dismiss the folder, delete its headline with everything under it.",
+                  title, folder, folder . note, folder . hide_in_the_view_of_the_note (title) ),
+      MirroredContentEdit::MemberLeft { title, folder, may_move, .. } =>
+        format! ( "'{}' left {}. {}",
+                  title, folder, folder . after_a_member_left (title, *may_move) ),
+      MirroredContentEdit::MemberLeftButStandsDeeper { title, folder, holder } =>
+        format! ( "'{}' left the members of {} but still stands under '{}' there, so it was not hidden: deleting a member hides it only where it then stands nowhere in the folder. To hide it, undo; then delete the mirrored-content folder's headline with everything under it, save, ask for the folder again (C-c l u; in skg-for-ai, 'forest mirroredContent'), which draws every member write-protected with nothing under it, and delete '{}' there.",
+                  title, folder, holder, title ),
       MirroredContentEdit::NotDrawnThere { title, folder, .. } =>
         format! ( "'{}' was not drawn in {}. Nothing typed or moved into these folders is saved.",
                   title, folder ),
@@ -565,7 +587,6 @@ impl MirroredContentFolderName {
     &self,
     title    : &str,
     may_move : bool,
-    held_by  : Option<&MirrorHoldingIt>,
   ) -> String {
     let dismiss : &str =
       "To dismiss the folder, delete its headline with everything under it.";
@@ -575,7 +596,7 @@ impl MirroredContentFolderName {
     let integrate : String =
       if may_move { format! ( "{} ", self . how_to_integrate (&format! ("'{}'", title)) ) }
       else { String::new () };
-    format! ( "{}{} {}", integrate, dismiss, self . how_to_hide (title, held_by) ) }
+    format! ( "{}{} {}", integrate, dismiss, self . how_to_hide (title) ) }
 
   /// How to integrate 'member' (its title quoted, perhaps followed by
   /// a clause) from this view, in a sentence or two.
@@ -657,29 +678,33 @@ impl MirroredContentFolderName {
               if or_hide { " or hide it" } else { "" }, fork ) }
 
   /// How to hide 'title', a member of the folder, from the note, from
-  /// this view.
+  /// this view: in the mirrored-content folder under an editable
+  /// occurrence of the note, the user's, deleting it there hides it.
   fn how_to_hide (
     &self,
-    title   : &str,
-    held_by : Option<&MirrorHoldingIt>,
+    title : &str,
   ) -> String {
     let note : &str = &self . note;
-    match (&self . owner, &self . occurrence, held_by) {
-      (NoteOwner::Yours, NoteOccurrence::Editable, Some (mirror)) => {
-        let forks_it : String =
-          if mirror . forked_by_the_note { String::new () }
-          else { format! ( " Since '{}' does not fork '{}', that save will also make '{}' fork it.",
-                           note, mirror . title, note ) };
-        format! ( "To hide '{}', open '{}', a mirror holding it, in the forks folder (C-c s e; in skg-for-ai, the word 'editable') and delete '{}' there.{}",
-                  title, mirror . title, title, forks_it ) },
-      (NoteOwner::Yours, NoteOccurrence::Editable, None) =>
-        format! ( "To hide '{}', open a mirror holding it in the forks folder (C-c s e; in skg-for-ai, the word 'editable') and delete it there; from a mirror '{}' does not fork, that save will also make '{}' fork the mirror.",
-                  title, note, note ),
-      (NoteOwner::Yours, NoteOccurrence::WriteProtected { .. }, _) =>
-        format! ( "To hide '{}', open the view of '{}' (C-c g RET on it; in skg-for-ai, 'view') and delete it there under a mirror holding it; from a mirror '{}' does not fork, that save will also make '{}' fork the mirror.",
-                  title, note, note, note ),
+    match (&self . owner, &self . occurrence) {
+      (NoteOwner::Yours, NoteOccurrence::Editable) =>
+        format! ( "To hide '{}', delete it from the folder with everything under it.",
+                  title ),
+      (NoteOwner::Yours, NoteOccurrence::WriteProtected { editable_elsewhere : true }) =>
+        format! ( "To hide '{}', delete it from the mirrored-content folder under the editable occurrence of '{}' in this buffer (if it has none, ask for one there with C-c l u).",
+                  title, note ),
+      (NoteOwner::Yours, NoteOccurrence::WriteProtected { editable_elsewhere : false }) =>
+        self . hide_in_the_view_of_the_note (title),
       _ => format! ( "Since '{}' is not yours, nothing can hide '{}' from it.",
                      note, title ), }}
+
+  /// How to hide 'title', a member of the folder, from the note in the
+  /// note's own view.
+  fn hide_in_the_view_of_the_note (
+    &self,
+    title : &str,
+  ) -> String {
+    format! ( "To hide '{}', open the view of '{}' with its mirrored-content folder (C-c g RET on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete '{}' there.",
+              title, self . note, title ) }
 }
 
 /// What the user is told of the occurrences the baseline drew

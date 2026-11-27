@@ -28,7 +28,12 @@ body: |2-
   contains the hidden node; the hide is no more public than the most
   public such pair of records (the =forks= record and the =contains=
   record). A forker the hider hides explains no hide, but is a partner
-  on record. A *relationship* is one instance of a relation: this
+  on record. A hide made by deleting a member of the hider's
+  mirrored-content folder, which forks nothing, is raised further: no
+  more public than it would be were every mirror that showed the node
+  a partner on record, an indirect member's =forks= record taken as the
+  more private of the two notes' homes (see "mirrored-content gesture";
+  'docs/sharing-model.org'). A *relationship* is one instance of a relation: this
   node contains that one. (Graph theory would call it an edge; we don't,
   because the word is opaque to newcomers.)
 

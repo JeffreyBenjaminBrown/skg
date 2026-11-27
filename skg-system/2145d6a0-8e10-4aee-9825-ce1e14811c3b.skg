@@ -1,0 +1,15 @@
+title: mirrored-content gesture
+pid: 2145d6a0-8e10-4aee-9825-ce1e14811c3b
+body: |2-
+  A *mirrored-content gesture* is a change in the mirrored-content
+  folder of x, or in one of its subfolders, that a save reads: one the
+  check of those folders names, as a difference between the buffer and
+  its baseline, before anything is written ('MirroredContentGestures'
+  in 'server/from_text/mirrored_content_edits.rs'); every other change
+  there refuses the save. Two exist: a member moved directly under x's
+  editable occurrence, as the folder drew it, which x then contains
+  (read as any child of x); and a novel member deleted with everything
+  under it, under an editable occurrence of x, the user's, whose
+  content the save writes, which x then hides
+  ('apply_mirrored_content_gestures'), unless a note of the user's
+  keeps it after the save. The save's traversal reads none of them.

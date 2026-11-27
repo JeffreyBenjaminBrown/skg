@@ -8,8 +8,10 @@
 //! such ('placed_children'), the forkee-visibility step ('forkee',
 //! whose header gives its policy), the forker-visibility step
 //! ('forker'), the removals from a forks folder
-//! ('forks_folder_removals') and the edits of the hidden-outside
-//! folder ('hidden_outside'). This file keeps the helpers several
+//! ('forks_folder_removals'), the edits of the hidden-outside
+//! folder ('hidden_outside'), and the hides the gestures of the
+//! mirrored-content folder write ('mirrored_content'), which its check
+//! named against the baseline before extraction. This file keeps the helpers several
 //! steps share, and 'member_it_stands_for', which the receipt and the
 //! hide report read too.
 //! .
@@ -35,6 +37,7 @@ mod forkee;
 mod forker;
 mod forks_folder_removals;
 mod hidden_outside;
+mod mirrored_content;
 mod placed_children;
 
 use conflicts::validate_no_overlapping_forkee_hiderel_conflicts;
@@ -43,6 +46,7 @@ use forkee::resolve_forkee_visibility;
 use forker::resolve_forker_visibility;
 use forks_folder_removals::resolve_forks_folder_removals;
 use hidden_outside::apply_hiddenoutside_edits;
+use mirrored_content::apply_mirrored_content_gestures;
 use placed_children::add_children_placed_under_members_as_such;
 
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -51,6 +55,7 @@ use crate::refresh::goal::forks_folder::{
   forks_folder_members_shown, forker_only_members};
 use crate::refresh::goal::users_graph::owned_notes_containing;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
+use crate::from_text::mirrored_content_edits::MirroredContentGestures;
 use crate::from_text::local_fieldintent_collection::types::{
   ForksFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -68,11 +73,14 @@ use std::slice::from_ref;
 /// extracted them from the map. 'is_diff_view' says whether the saved buffer is one
 /// of the diff view's, whose forks folders hold a note's direct fork
 /// partners only ('resolve_forks_folder_removals').
+/// 'mirrored_content_gestures' are what the check of the
+/// mirrored-content folders named ('mirrored_content_edits').
 pub fn resolve_visibility (
   mut lowered : LoweredNodeIntents,
   member_as_such_visibility : &[(ID, MemberAsSuchVisibility)],
   hidden_outside : &[(ID, HiddenOutsideEdit)],
   forks_folder_members : &[(ID, ForksFolderMembers)],
+  mirrored_content_gestures : &MirroredContentGestures,
   graph       : &InRustGraph,
   config      : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
@@ -106,6 +114,11 @@ pub fn resolve_visibility (
   let post_skgsave_commit_notice_candidates = apply_hiddenoutside_edits (
     &mut lowered, hidden_outside, graph, config,
     skgrepo_restriction ) ?;
+  apply_mirrored_content_gestures (
+    // Last, after every other step's hides, so that what the save
+    // leaves x containing is settled.
+    &mut lowered, mirrored_content_gestures, graph, config,
+    skgrepo_restriction );
   Ok ((lowered, post_skgsave_commit_notice_candidates)) }
 
 /// The refusal of a save that cuts from, or shows again, the content

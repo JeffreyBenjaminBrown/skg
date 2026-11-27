@@ -7,7 +7,8 @@
 //!   forkees_drawn_editable, forkers_drawn_editable,
 //!   forkee_as_such_extension, forkee_content_named_by_an_extra_id,
 //!   members_typed_into_a_forks_folder, forks_under_search_hits,
-//!   mirrored_content_folder, mirrored_content_saves;
+//!   mirrored_content_folder, mirrored_content_saves,
+//!   mirrored_content_deletions;
 //! - mirrors: mirror_substitution, mirror_in_place_of_an_extra_id;
 //! - partner folders: partner_folder_matrix, partner_folder_order,
 //!   partner_folder_warnings, extend_partner_folder_member;
@@ -71,6 +72,9 @@ mod mirrored_content_folder;
 
 #[path = "mirrored_content_saves.rs"]
 mod mirrored_content_saves;
+
+#[path = "mirrored_content_deletions.rs"]
+mod mirrored_content_deletions;
 
 #[path = "flat_forks_folders.rs"]
 mod flat_forks_folders;

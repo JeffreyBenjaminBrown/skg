@@ -1342,3 +1342,293 @@ record it as a pitfall for slice 7, which reads the same check.
 Jeff's questions on this plan (Q6 to Q12) were mailed on 2026-11-27
 and stand unanswered; slice 3 proceeds on the defaults (Q9: a deletion
 only hides, x forks nothing; Q10: built now, each undo case tested).
+** Slice 3
+Begun 2026-11-27T22:03Z; the whole suite green at 2026-11-27T22:40Z (on 8ab1df061), and
+again, rebased onto bd43ba12b under the landing lock, at
+2026-11-27T22:46Z. The slice's headline in '7_plan_2.org' is flipped to
+DONE in this commit.
+*** Commits
+- One commit, "flat-fork-view plan 2 slice 3: deleting a novel member
+  of the mirrored-content folder hides it": the code, its tests, the
+  clients' and the tool's tests, the docs (notes and exports), this
+  record. Its hash is in the run's report (the rebase at landing
+  changes it).
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E "test(mirrored_content)"' (3 of 3: the folder's, the saves', and the new deletions' test, with its seventeen sub-tests); 'python3 tools/skg-for-ai/test_skg_for_ai.py mirrored_content_checks' (port 2330): PASS; 'tests/integration/mirrored-content/' in each client: PASS; 'tests/nvim/save_spec.lua': 54 of 54.
+- 'bash/all-tests.sh' (SKG_FOR_AI_TEST_PORT 2330), on 8ab1df061: all passed (nextest 1481 of 1481; Emacs unit 677 of 677; Neovim 840 specs, 0 failed or errored; doctests, team tools, AI reader, generated docs: pass; integration 91 of 91).
+- The same, rebased onto bd43ba12b under the landing lock: all passed (nextest 1481 of 1481; Emacs unit 677 of 677; Neovim 861 specs, 0 failed or errored; doctests, team tools, AI reader, generated docs: pass; integration 91 of 91).
+- Failures, while building: the expected adaptations listed below ("Existing tests whose expectations changed"); none other.
+*** What a user can do now
+In a view holding the folder (C-c l u, '<localleader>lu', 'forest
+mirroredContent ID'), under x's editable occurrence, x the user's:
+delete a novel member with everything under it (C-k C-k on its folded
+line; 'dd' in Neovim; its handle's line removed in skg-for-ai) and
+save. x hides it; the redraw shows it in "b hides these, which its
+mirrors contain."; the save's report says, in the plan's fixture:
+#+begin_example
+Hides 'z' from 'x', as content of 'T' and 'U'. If you moved 'z' into another view rather than deleting it, unhide it: open a mirror holding it in the forks folder of 'x' for editing, and move 'z' out of the folder of what 'x' hides in that mirror.
+#+end_example
+Where a note of the user's keeps the member after the save, nothing
+is hidden, and the report says "Hides nothing: 'y' left the
+mirrored-content folder of 'x', but 'p' keeps it." skg-for-ai's
+preview prints the same lines and writes nothing. x forks no mirror
+for the hide; the hide's relRepo is raised to the floor of the
+mirrors that showed the member (an indirect member counting as a
+partner on record, its fork record taken as the more private of the
+two homes).
+*** Refusal texts that changed
+- A member deleted under x not the user's, or under a write-protected
+  x: "'y' left the mirrored-content folder of 'x'. The save does not
+  read deletions there yet. ..." lost its second sentence. The advice
+  to hide it, under a write-protected x, now reads "To hide 'y', open
+  the view of 'x' with its mirrored-content folder (C-c g RET on it,
+  then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete
+  'y' there." (no editable x in the buffer) or "To hide 'y', delete it
+  from the mirrored-content folder under the editable occurrence of
+  'x' in this buffer (if it has none, ask for one there with C-c l
+  u)." (one there). The old advice (C-c s e on a mirror holding it in
+  the forks folder, which made x fork it) is gone from the texts; that
+  way still works, and 'docs/forks.org' still says so.
+- New, under an x marked for deletion: "'y' left the mirrored-content
+  folder of 'x'. 'x' is marked for deletion; nothing is filed in it or
+  hidden from it. To dismiss the folder, delete its headline with
+  everything under it."
+- New, under an x that stands as a member of a forks folder or is
+  marked 'contentInPart': "'y' left the mirrored-content folder of
+  'x'. This occurrence of 'x' stands as a member of a forks folder, or
+  shows its content only in part, so the save writes nothing of what
+  it hides. To hide 'y', open the view of 'x' with its
+  mirrored-content folder (...) and delete 'y' there. To dismiss the
+  folder, delete its headline with everything under it."
+- New, R4 (a novel member deleted while it stands deeper in the
+  folder): "'yc' left the members of the mirrored-content folder of
+  'x' but still stands under 'y' there, so it was not hidden:
+  deleting a member hides it only where it then stands nowhere in the
+  folder. To hide it, undo; then delete the mirrored-content folder's
+  headline with everything under it, save, ask for the folder again
+  (C-c l u; in skg-for-ai, 'forest mirroredContent'), which draws
+  every member write-protected with nothing under it, and delete 'yc'
+  there." (tested, the advice followed.)
+- Unchanged, and still true: the hidden subfolder's member deleted
+  ("... The save does not read changes there yet. ..."; slice 4 reads
+  it), and every text of the kept-elsewhere subfolder.
+*** Deviations from the plan's "how"
+- "The members that showed y" are read as the members of x's forks
+  folder (by the graph before the save, 'forks_folder_members_drawn')
+  whose contains list, by the records the restriction shows, names y,
+  not those whose 'what_the_member_shows' holds y. Where the view drew
+  y novel these are the same members. Where the graph changed since
+  (another view integrated y into x), the narrower reading found no
+  member and wrote nothing; this one hides, so that the stale rule
+  judges x. Where no member contains y any more (a mirror dropped it
+  since the draw), nothing is hidden: the hide would only stand in the
+  forks folder's folder of what x hides outside its mirrors. The plan
+  says nothing of that case.
+- Eligibility (D50) also refuses an x that stands as a member of a
+  forks folder or carries 'contentInPart' ('NoteUnwritten::ContentNotSaved'):
+  the plan says x is no member as such here, but C-c l u on a member of
+  a forks folder can put the folder there; such an x's content is not
+  saved, so neither is what it hides.
+- R4's advice: the plan's "To hide it, delete it there too." cannot
+  work, since any change under another member refuses the save (rule
+  A). The text gives instead the way that does (dismiss, C-c l u,
+  delete), which a test follows. And a standing inside a containers
+  folder (the folded one under each member of the kept-elsewhere
+  subfolder, or one C-c l c draws) is not "deeper in the folder": it
+  names a node's containers, not members. Without that, a novel member
+  that contains a node the user keeps elsewhere could never be hidden.
+- The hide report's added line: the plan's "unhide it there: move it
+  out of the folder of what 'x' hides" names a move slice 4 makes
+  possible; until then it is refused. Slice 3's line gives the way that
+  works now, through the forks folder (C-c s e on a mirror holding it,
+  then the member moved out of its folder of what x hides in it),
+  tested. Slice 4 should restore the plan's text. The line names no
+  key: the Neovim client does not translate the hide report.
+- A "Hides nothing:" line for a deletion an owned note keeps (the
+  plan only says nothing is written).
+- The advice machinery that named a mirror holding a member
+  ('MirrorHoldingIt', 'mirror_holding', the field 'held_by') is
+  removed: under the one occurrence of x where it applied (editable,
+  the user's) the deletion now hides.
+- At a perspective switch the mirrored-content folder is redrawn where
+  any of its three parts would hold something
+  ('mirrored_content_folder_would_hold_anything'), not the novel list
+  alone (the orchestrator's open gap, mended: a few lines and a test,
+  which fails without it). 'has_mirrored_content' (novel only) stays,
+  for slice 7's D39.
+- The floor's fixture ('fixtures_floor' in plan 1) is built in the
+  test's copy of the fixture (P in 'private', q in 'theirs'), as slices
+  1 and 2 did; the hide lands in 'private/x.skg', a section of x, and
+  'main/x.skg' is rewritten too (its keys reordered: every write of x
+  normalizes the fixture's hand-written file).
+- Neovim's 'with_neovim_bindings' gains C-c l u, which the new texts
+  name (one line in 'nvim/lua/skg/messages.lua', a spec in
+  'tests/nvim/save_spec.lua').
+- The tests are a new file, 'tests/mirrored_content_deletions.rs', in
+  'grouped_forks', reusing the saves file's helpers (now 'pub').
+*** Fixtures changed
+- 'tests/integration/mirrored-content/': none in its data; both
+  clients' scripts now delete z alone (hidden, the report asserted),
+  then v (refused).
+- No Rust fixture folder; the new cases write into the test's copy.
+*** Existing tests whose expectations changed
+All because a novel member's deletion now saves:
+- 'tests/mirrored_content_saves.rs': 'deletions_and_detaching_are_refused'
+  is 'detaching_is_refused'; T1 no longer names z ("'z' left") beside
+  zc; the restricted viewnode's deletion moved to the new file (it
+  passes); the undo past a redraw is refused by the general rule alone
+  (T made editable by its line), y and z no longer named; the preview
+  refused is now a detachment's; R4's text; the foreign-x text lost
+  "The save does not read deletions there yet."; the write-protected
+  x's hide advice; 'the_hide_advice_names_the_mirror_and_whether_x_would_fork_it'
+  is 'the_forks_folders_way_of_hiding_stays' (its first half, a
+  refusal, is now a hide).
+- 'tests/mirrored_content_folder.rs': the perspective-switch test
+  gains the kept-elsewhere-only case.
+- 'tools/skg-for-ai/tests/mirrored_content_checks.py': a removed
+  member is previewed as hidden and then saved hidden; the refused
+  ones are gone (v's stays).
+*** Names removed or changed
+Renamed: 'errors_for_mirrored_content_edits' is
+'mirrored_content_edits', returning 'Result<MirroredContentGestures,
+Vec<BufferValidationError>>'.
+Removed: 'MirrorHoldingIt', 'MirroredContentEdit::MemberLeft.held_by',
+'Check::mirror_holding'; 'how_to_hide' and 'after_a_member_left' lost
+their mirror argument.
+New: 'MirroredContentGestures', 'MemberDeleted' (pub,
+'server/from_text/mirrored_content_edits.rs'); fields
+'FolderUnderANote.note_deleted', '.note_in_part'; private
+'holder_within', 'is_a_containers_folder', 'Check::unwritten',
+'Check::hides_from_its_note'; 'NoteUnwritten',
+'MirroredContentEdit::MemberLeftButStandsDeeper', the field
+'MemberLeft.unwritten', 'MirroredContentFolderName::hide_in_the_view_of_the_note'
+('server/types/errors.rs'); 'apply_mirrored_content_gestures' and
+'hide_floor_of_the_members_that_showed' (new file
+'server/from_text/local_fieldintent_collection/resolve_visibility/mirrored_content.rs');
+'NodeSaveIntent::hide_floors', 'RequestedRelRepos::hide_floors',
+'LoweredNodeIntents::raise_hide_floor' ('lower.rs');
+'mirrored_content_folder_would_hold_anything',
+'integrated_mirrored_content_given', 'hidden_mirrored_content_given'
+('server/refresh/goal/mirrored_content.rs'). Parameters added:
+'extract_nonmergeSavePlan_locally_in_graph' and 'resolve_visibility'
+take the gestures; 'hide_report_lines' takes them too;
+'parse_and_validate_buffer' returns them.
+Tests: new file 'tests/mirrored_content_deletions.rs'; the saves
+file's helpers and constants are 'pub'.
+Glossary: "mirrored-content gesture" (a sub-entry of "mirrored
+content"); "relation, ..." says the floor of such a hide.
+*** Left unfinished
+Nothing of slice 3.
+*** For the next slices
+- Slice 4 extends 'MirroredContentGestures' (it has 'hides' alone) and
+  the unpaired-member loop of 'compare_members', which now takes the
+  buffer's folder ('under') and a '&mut Vec<MemberDeleted>'. A
+  member of the hidden subfolder deleted is still 'MemberLeft' with
+  "The save does not read changes there yet."; Q10's case 2 (a hide
+  by another view undone past the redraw) is refused today as "'y'
+  was not drawn in the mirrored-content folder of 'x'" (the
+  subfolder's 'MemberLeft' is excused as standing elsewhere in the
+  folder), and case 4 as "'z' left the folder of mirrored content 'x'
+  hides" (or the subfolder dismissed alone); 'undos_past_a_redraw' in
+  the new file pins both for slice 4 to change.
+- Gesture 2's hide (a novel member moved into the subfolder) can use
+  the floor as gesture 1 does: 'hide_floor_of_the_members_that_showed'
+  and 'LoweredNodeIntents::raise_hide_floor', after
+  'apply_hiderel_delta_to_hider'.
+- The hide report's undo line (in 'hide_report_lines', for a
+  'MemberDeleted') should become the plan's once the subfolder's
+  edits are read; the clients and the tool assert its text in
+  'tests/integration/mirrored-content/' and 'mirrored_content_checks.py'.
+- A stale view where the graph changed x's content: the baseline's own
+  extraction infers hides from x's content as drawn too, so a hide the
+  gesture writes may equal the baseline's own, making x unedited (left
+  as the graph has it, nothing written). Expect that in stale tests.
+- In the tool's check, handles shift once z is hidden; the checks now
+  find members by title ("*** z ⟨").
+- For slice 7: 'has_mirrored_content' is novel-only, as D39 asks; the
+  perspective switch no longer reads it.
+*** What the plan got wrong
+- Stale test (a), "refused as stale": the baseline, read against the
+  same changed graph, shows x lacking y too, which its own extraction
+  reads as a removal from x's content and hides y there as well, so
+  this buffer's x equals the baseline's: unedited, left as the graph
+  has it (warning "Left as the graph has it: x (x) ..."), nothing
+  written, the report saying "'x' keeps it". Nothing is written either
+  way.
+- "y deleted where another owned note keeps it after the save (moved
+  there in the same save from elsewhere in the view)": rule B refuses
+  any new standing of a folder's member outside the folders (plan 1's
+  F5), so no move into an owned note can accompany the deletion. The
+  one way is a claim restored: y detached under p (C-c s t) and saved,
+  then attached again and deleted from the folder in one save. Tested
+  so.
+- "a member whose node left the graph ... which the redraw drops": N
+  still names y, so the redraw draws it as an unknown node; deleting
+  that writes nothing too.
+- L5: x2, once hidden, stands in the mirrored-content folder's hidden
+  subfolder (N contains it), not in the forks folder's hidden-outside
+  folder.
+- H1: refused first by the check of write-protected occurrences (the
+  line above, y2 or y in y2's forks folder, is write-protected), not
+  by rule A, as slice 1 found for x's first child.
+- "x carrying a delete request" was written as an edit the user
+  makes on x's line; the test does so, with the plan's message.
+*** Buffers I attacked it with
+Each run as a test ('tests/mirrored_content_deletions.rs' unless
+named), kept where it found something or pins a decision.
+- Duplicates: a novel member standing also under another member (yc
+  under the editable y; y under y2's forks folder after C-c s e on
+  y2): refused with the R4 text; nothing hidden. Kept.
+- A novel member also listed in a containers folder (y containing v,
+  which p keeps): found that the strict "at every depth" made it
+  unhideable; containers folders set aside; hidden. Kept.
+- A member that also stands in x's content (a, foreign, containing
+  z): hidden in the folder, still drawn under a. Kept.
+- Under an editable mirror in the forks folder: a node shown there is
+  never novel; the forks folder's own cut still hides and forks
+  ('the_forks_folders_way_of_hiding_stays', saves file). Kept.
+- A foreign member: every member of the fixture is foreign.
+- A member whose note vanished: passes, writes nothing, redrawn as
+  unknown, and its deletion then writes nothing. Kept.
+- x twice (the folder under a write-protected x in N's forks folder
+  and under the editable root x): deleting from the editable one's
+  folder hides; the other folder is left as it was; deleting from the
+  write-protected one's is refused, sent to the editable one. Kept.
+- x write-protected with no editable x in the buffer; a search hit
+  ('mirrored_content_folder.rs', unchanged): refused. Kept.
+- x foreign (N's view; T's view): refused, the texts as before but the
+  "yet" sentence. Kept.
+- x marked for deletion: refused with D50's text. Kept.
+- x in its own folder (U contains x): deleting it would make x hide
+  itself; the graph's check refuses it ("node x hides itself"), nothing
+  written. Kept.
+- A restricted view keeping 'private' out: v (kept by p, out of sight)
+  is novel and hidden on deletion, at 'main', as the forks folder's
+  rule does under a restriction. Kept.
+- A restricted viewnode deleted: passes, nothing written. Kept.
+- Undo past a redraw: cases 1, 2, 4 (both forms) and 5, and the
+  redraw that changed editability (saves file). Kept.
+- C-c i c with each command it accepts ('skg-iterate--command-kinds'):
+  read, not run; none deletes a line (the edit commands write view or
+  edit requests or toggle a body's fold; the save commands write view
+  requests), so none can make the gesture. Requests on members that
+  write (delete, fork, relRepo, home move) stay refused (saves file).
+- A narrowed save: read, not run; Emacs saves a narrowed view whole
+  ('tests/elisp/test-skg-narrowed-save.el'), so a narrowing hides no
+  member from the save, and Neovim has no narrowing.
+- Kill of the folder's last member (y, with x2 retitled); of every
+  novel member at once (the folder left holding its subfolders, a
+  fixpoint); of two at once; of one with an edit of x's body; with T
+  deleted from the forks folder (x hides T and z, nothing more). Kept.
+- A member deleted and pasted back elsewhere in the folder (a
+  reorder): nothing. Deleted and its title typed back: refused.
+  Deleted and copied directly under x: plan 1's gesture, integrated,
+  nothing hidden. Deleted and pasted under a (foreign): refused by
+  rule B. Kept.
+- Another view hid z already; this view deletes z: nothing written,
+  no report line. Kept.
+- An editable member's line deleted alone with a body (H1), with
+  children (T1), a write-protected member with children after C-c s e
+  and C-c s w: each refused, nothing hidden. Kept.
+- A cut here pasted into another view, both orders (M11). Kept.
+- The hide report's undo advice, followed: x stops hiding y. Kept.

@@ -39,6 +39,7 @@ use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
 use skg::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use skg::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use skg::from_text::local_fieldintent_collection::extract_nonmergeSavePlan_locally_in_graph;
+use skg::from_text::mirrored_content_edits::MirroredContentGestures;
 use skg::from_text::local_fieldintent_collection::lower::NodeIntent;
 use skg::from_text::save_staleness::{WhatTheBaselineShows, what_the_baseline_shows};
 use skg::from_text::supplement_from_disk::build_diskSupplemented_nodeInstructions;
@@ -827,7 +828,8 @@ fn a_save_seeded_beside_a_buffer_save_of_the_same_pid_stays_following () -> Test
     org_to_viewforest (&buffer, IdResolution::AsWritten) ?;
   assert! ( parse_errors . is_empty (), "{:?}", parse_errors );
   let (plan, _nodeMerges) = extract_nonmergeSavePlan_locally_in_graph (
-    &forest, &graph, &f . config, &unrestricted, false, &drawn_there . occurrences ) ?;
+    &forest, &graph, &f . config, &unrestricted, false, &drawn_there . occurrences,
+    &MirroredContentGestures::default () ) ?;
   let saves_of_f : Vec<&Graphnode> = plan . node_instructions . iter ()
     . filter_map (NodeInstruction::saved_graphnode)
     . filter ( |node| node . pid == ID::from ("f") )
