@@ -889,3 +889,4 @@ them).
   folder).
 * Plan 2
 Written as '7_plan_2.org' on 2026-11-27; it awaits review.
+Reviewed ('8_review_of_plan_2.org') and repaired, 2026-11-27; slices 1 to 5 may proceed; 6 narrowed; 7 held.
