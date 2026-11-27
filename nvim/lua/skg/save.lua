@@ -438,7 +438,8 @@ end
 
 ---Handle the terminal save-result: remove the streaming handlers and
 ---the unfired alternatives to save-result, end the stream, unlock
----everything, and apply the saved buffer's final content.
+---everything, apply the saved buffer's final content, and say how an
+---approved fork went ('confirmations.finish_pending_fork_result').
 ---@param save_buf integer
 ---@param response any
 function M.save_result_handler (save_buf, response)
@@ -450,6 +451,8 @@ function M.save_result_handler (save_buf, response)
             tostring(err))
     length_prefix.tell_answer_not_applied('save-result', err)
   end
+  require('skg.save.confirmations').finish_pending_fork_result(
+    save_buf, response)
 end
 
 ---Draw a save-result RESPONSE in SAVE_BUF, show its errors and

@@ -153,12 +153,30 @@ describe('skg.save strandeds confirmation', function ()
       end
     end)
     vim.api.nvim_list_uis = function () return { {} } end
-    vim.fn.confirm = function () return 1 end -- All
+    local asked = {}
+    local elsewhere = vim.api.nvim_create_buf(true, true)
+    vim.fn.confirm = function (question)
+      table.insert(asked, question)
+      -- The user went to another buffer before answering.
+      vim.api.nvim_set_current_buf(elsewhere)
+      return 1 end -- All
+    vim.cmd('silent! only')
     open_view('* (skg node (gnid n) (skgRepos (nodeRepo public))) n',
               'skg://strandeds', 'view_id-strandeds')
     save.request_save_buffer()
     vim.wait(3000, function () return #requests >= 2 end, 10)
     assert.are.equal(2, #requests)
+    -- The question is the prompt alone; the relationships are listed in
+    -- a buffer of their own, shown beside, which stays.
+    assert.are.same({ 'Reset them to default?' }, asked)
+    local listing = vim.fn.bufnr(save_confirmations.strandeds_buffer_name)
+    assert.are.same({
+      'These relationships would stay in their old, more private skgrepos:',
+      '- q contains n: stays at private; its default is now public' },
+      vim.api.nvim_buf_get_lines(listing, 0, -1, false))
+    assert.are.equal(1, #vim.fn.win_findbuf(listing))
+    -- The retry changed no window.
+    assert.are.equal(elsewhere, vim.api.nvim_get_current_buf())
     assert.is_falsy(requests[1]:find('strandeds-reviewed', 1, true))
     assert.is_truthy(requests[2]:find(
       '(strandeds-reviewed . "true")', 1, true))
@@ -276,7 +294,10 @@ describe('skg.save delete-from confirmation', function ()
     assert.is_nil(save_confirmations.delete_from_of_choice(0))
   end)
 
-  local function resaves_after_choosing (button)
+  ---Save a view the fake server answers with a delete-from
+  ---confirmation, answering it with BUTTON, after calling BEFORE_ANSWER
+  ---when given; returns the save requests and the questions asked.
+  local function resaves_after_choosing (button, before_answer)
     local requests = {}
     local asked = {}
     server = helpers.connect_to_fake_server(function (line, respond)
@@ -301,6 +322,7 @@ describe('skg.save delete-from confirmation', function ()
     vim.api.nvim_list_uis = function () return { {} } end
     vim.fn.confirm = function (message, choices)
       table.insert(asked, { message, choices })
+      if before_answer then before_answer() end
       return button end
     open_view('* (skg node (gnid n) (skgRepos (nodeRepo public))) n',
               'skg://delete-from', 'view_id-delete-from')
@@ -326,6 +348,16 @@ describe('skg.save delete-from confirmation', function ()
   it('re-saves with all owned records', function ()
     local requests = resaves_after_choosing(3)
     assert.is_truthy(requests[2]:find('(delete-from . "all")', 1, true))
+  end)
+
+  it('retries in the saved buffer, changing no window', function ()
+    local elsewhere = vim.api.nvim_create_buf(true, true)
+    local real_set_current_buf = vim.api.nvim_set_current_buf
+    local requests = resaves_after_choosing(2, function ()
+      real_set_current_buf(elsewhere) end)
+    assert.are.equal(2, #requests)
+    assert.are.equal(elsewhere, vim.api.nvim_get_current_buf())
+    vim.api.nvim_buf_delete(elsewhere, { force = true })
   end)
 
   it('saves nothing on cancel', function ()
@@ -886,46 +918,72 @@ describe('skg.save baseline', function ()
 end)
 
 describe('skg.save fork confirmation', function ()
+  -- Mirrors tests/elisp/test-skg-fork-confirmation.el.
   local server
+  local real_list_uis = vim.api.nvim_list_uis
+  local real_confirm = vim.fn.confirm
+  local real_notify = vim.notify
+  local picker = require('skg.picker')
+  local real_completing_read = picker.completing_read_with_cycle
+  local notified
 
   before_each(function ()
     helpers.install_fixture_herald_rules()
     helpers.wipe_skg_buffers()
     lock.end_stream()
+    vim.cmd('silent! only')
+    notified = {}
+    vim.notify = function (text) table.insert(notified, text) end
   end)
 
   after_each(function ()
+    vim.api.nvim_list_uis = real_list_uis
+    vim.fn.confirm = real_confirm
+    vim.notify = real_notify
+    picker.completing_read_with_cycle = real_completing_read
     if server then server.close() server = nil end
     helpers.reset_client_state()
     helpers.wipe_skg_buffers()
     lock.end_stream()
+    vim.cmd('silent! only')
   end)
 
   local fork_confirmation_payload =
     '((response-type fork-confirmation)'
-    .. ' (content "* (skg node (skgRepos (nodeRepo PICK-A-REPO))) clone-to-be'
+    .. ' (content "# Suggested repo for the clone below: my-repo'
+    .. '\\n* (skg node (skgRepos (nodeRepo PICK-A-REPO))) clone-to-be'
     .. '\\n** (skg node (gnid foreign-1)) the original")'
     .. ' (to-minibuffer "Approve or decline the fork."))'
 
-  local function save_and_get_confirmation ()
+  ---The fork-confirmation buffer, or nil.
+  local function confirmation_buffer ()
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_get_name(buf) == 'skg://fork-confirmation' then
+        return buf end end
+    return nil
+  end
+
+  ---Save a view whose first save the fake server answers with a fork
+  ---confirmation, and each later one with SAVE_RESULT (default a
+  ---clean result). Returns the source buffer, the save requests and
+  ---the confirmation buffer, once a window shows it.
+  local function save_and_get_confirmation (save_result)
     local requests = {}
     server = helpers.connect_to_fake_server(function (line, respond)
       if line:find('save buffer', 1, true) then
         table.insert(requests, line)
+        -- The real server emits the early save-lock before it detects
+        -- forks; the fork handler relies on that when it balances the
+        -- pending count.
+        respond(helpers.framed(
+          '((response-type save-lock) (lock-views ()))'))
         if #requests == 1 then
-          -- The real server emits the early save-lock before it
-          -- detects forks; the fork handler relies on that when it
-          -- balances the pending count.
-          respond(helpers.framed(
-            '((response-type save-lock) (lock-views ()))'))
           respond(helpers.framed(fork_confirmation_payload))
         else
-          respond(helpers.framed(
-            '((response-type save-lock) (lock-views ()))'))
-          respond(helpers.framed(
+          respond(helpers.framed(save_result or (
             '((response-type save-result)'
             .. ' (content "* (skg node (gnid foreign-1)) saved")'
-            .. ' (errors ()) (warnings ()))'))
+            .. ' (errors ()) (warnings ()))')))
         end
       end
     end)
@@ -935,10 +993,16 @@ describe('skg.save fork confirmation', function ()
       'skg://source', 'view_id-origin')
     save.request_save_buffer()
     vim.wait(3000, function ()
-      return vim.api.nvim_buf_get_name(
-        vim.api.nvim_get_current_buf()) == 'skg://fork-confirmation'
+      local confirm = confirmation_buffer()
+      return confirm ~= nil and #vim.fn.win_findbuf(confirm) > 0
+             and lock.stream_in_progress == nil
     end, 10)
-    return source, requests
+    return source, requests, confirmation_buffer()
+  end
+
+  ---Make the window showing BUF current, as the user going there does.
+  local function go_to (buf)
+    vim.api.nvim_set_current_win(vim.fn.win_findbuf(buf)[1])
   end
 
   it('walks the confirmation buffer for {id, repo} pairs',
@@ -958,50 +1022,82 @@ describe('skg.save fork confirmation', function ()
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
-  it('shows the confirmation buffer, unlocked and navigable',
-     function ()
-    local source = save_and_get_confirmation()
-    local confirm = vim.api.nvim_get_current_buf()
-    assert.are.equal('skg://fork-confirmation',
-                     vim.api.nvim_buf_get_name(confirm))
+  it('shows the confirmation beside the view, which stays current,'
+     .. ' unlocked and navigable', function ()
+    local source, _, confirm = save_and_get_confirmation()
+    assert.are.equal(source, vim.api.nvim_get_current_buf())
+    assert.are.equal(2, #vim.api.nvim_list_wins())
+    assert.are.equal(1, #vim.fn.win_findbuf(confirm))
     assert.is_true(vim.bo[confirm].modifiable)
     assert.is_true(vim.bo[source].modifiable) -- everything unlocked
     assert.is_nil(vim.b[confirm].skg_view_id)
     assert.are.equal(0, state.lp_pending_count) -- balanced
   end)
 
+  it("refuses ':w' there, naming the keys that approve and decline",
+     function ()
+    local _, requests, confirm = save_and_get_confirmation()
+    go_to(confirm)
+    local refused = {}
+    vim.notify = function (text, level)
+      table.insert(refused, { text, level }) end
+    vim.cmd('write')
+    assert.are.same({ { 'This is the fork-confirmation buffer; use'
+                        .. ' <localleader>cc to approve or <localleader>ck'
+                        .. ' to decline',
+                        vim.log.levels.ERROR } }, refused)
+    assert.are.equal(1, #requests)
+  end)
+
   it('refuses approval while the placeholder repo remains',
      function ()
-    save_and_get_confirmation()
+    local _, _, confirm = save_and_get_confirmation()
+    go_to(confirm)
     local ok, err = pcall(save_confirmations.approve_fork)
     assert.is_false(ok)
     assert.is_truthy(tostring(err):find('Pick a repo'))
+    assert.is_true(vim.api.nvim_buf_is_valid(confirm))
   end)
 
-  it('approves after a repo is chosen, re-saving with the pairs',
-     function ()
-    local source, requests = save_and_get_confirmation()
-    local confirm = vim.api.nvim_get_current_buf()
-    vim.api.nvim_win_set_cursor(0, { 1, 0 })
-    set_repo.change_repo_at_line(1, 'my-repo')
+  it('refuses approval when the source buffer is gone', function ()
+    local source, _, confirm = save_and_get_confirmation()
+    set_repo.change_repo_at_line(2, 'my-repo')
+    vim.api.nvim_buf_delete(source, { force = true })
+    local ok, err = pcall(save_confirmations.approve_fork, confirm)
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):find('no longer open', 1, true))
+  end)
+
+  it('approves after a repo is chosen: closes the window made for the'
+     .. ' confirmation, re-saves with the pairs, and says how the fork'
+     .. ' went', function ()
+    local source, requests, confirm = save_and_get_confirmation()
+    go_to(confirm)
+    set_repo.change_repo_at_line(2, 'my-repo')
     save_confirmations.approve_fork()
-    vim.wait(3000, function () return #requests >= 2 end, 10)
+    assert.is_false(vim.api.nvim_buf_is_valid(confirm))
+    assert.are.equal(1, #vim.api.nvim_list_wins())
+    assert.are.equal(source, vim.api.nvim_get_current_buf())
+    assert.are.equal('Fork approved; saving 1 node into skgrepo my-repo...',
+                     notified[#notified])
+    vim.wait(3000, function ()
+      return #requests >= 2 and lock.stream_in_progress == nil end, 10)
     assert.are.equal(2, #requests)
     assert.is_truthy(requests[2]:find(
       '(approved-forks . "true")', 1, true))
     assert.is_truthy(requests[2]:find(
       '(fork-repos (("foreign-1" . "my-repo")))', 1, true))
-    assert.is_false(vim.api.nvim_buf_is_valid(confirm))
-    -- The source buffer's fork atom survived to the re-save.
-    vim.wait(3000, function ()
-      return lock.stream_in_progress == nil end, 10)
-    assert.are.equal(source, vim.api.nvim_get_current_buf())
+    assert.are.equal('Forked 1 node into skgrepo my-repo.',
+                     notified[#notified])
+    assert.is_nil(vim.b[source].skg_pending_fork_result)
+    assert.are.equal(1, #vim.api.nvim_list_wins())
   end)
 
   it("approves with '<localleader>cc', which the folder keys left free",
      function ()
-    local _, requests = save_and_get_confirmation()
-    set_repo.change_repo_at_line(1, 'my-repo')
+    local _, requests, confirm = save_and_get_confirmation()
+    go_to(confirm)
+    set_repo.change_repo_at_line(2, 'my-repo')
     vim.api.nvim_feedkeys((vim.g.maplocalleader or '\\') .. 'cc', 'x', false)
     vim.wait(3000, function () return #requests >= 2 end, 10)
     assert.are.equal(2, #requests)
@@ -1011,15 +1107,101 @@ describe('skg.save fork confirmation', function ()
       return lock.stream_in_progress == nil end, 10)
   end)
 
+  it('reports a failed fork save and one with warnings and hides,'
+     .. ' naming every skgrepo once', function ()
+    local source = vim.api.nvim_create_buf(true, true)
+    local forks = { { 'A', 'owned' }, { 'B', 'owned2' }, { 'C', 'owned' } }
+    vim.b[source].skg_pending_fork_result = forks
+    save_confirmations.finish_pending_fork_result(source, sexpr.read(
+      '((content nil) (errors ("bad")) (warnings ()))'))
+    assert.are.equal('Forking 3 nodes into skgrepos owned, owned2 failed;'
+                     .. ' the errors are shown in their own buffer.',
+                     notified[#notified])
+    assert.is_nil(vim.b[source].skg_pending_fork_result)
+    vim.b[source].skg_pending_fork_result = forks
+    save_confirmations.finish_pending_fork_result(source, sexpr.read(
+      '((content "saved") (errors ()) (warnings ("w")) (hides ("Hid X.")))'))
+    assert.are.equal('Forked 3 nodes into skgrepos owned, owned2, with'
+                     .. ' warnings (shown in their own buffer).\nHid X.',
+                     notified[#notified])
+    -- With nothing pending, a save result reports nothing.
+    notified = {}
+    save_confirmations.finish_pending_fork_result(source, sexpr.read(
+      '((content "saved") (errors ()) (warnings ()))'))
+    assert.are.same({}, notified)
+    vim.api.nvim_buf_delete(source, { force = true })
+  end)
+
+  it('asks for each placeholder skgrepo, offering the suggested one, and'
+     .. ' then whether to fork', function ()
+    local offered, asked = {}, {}
+    vim.api.nvim_list_uis = function () return { {} } end
+    picker.completing_read_with_cycle = function (_prompt, _owned, opts)
+      table.insert(offered, opts.initial_input)
+      return '' end -- the user accepts the default
+    vim.fn.confirm = function (question)
+      table.insert(asked, question)
+      return 1 end -- Yes
+    local _, requests = save_and_get_confirmation()
+    vim.wait(3000, function ()
+      return #requests >= 2 and lock.stream_in_progress == nil end, 10)
+    assert.are.same({ 'my-repo' }, offered)
+    assert.are.same({ 'Fork the listed node(s)?' }, asked)
+    assert.is_truthy(requests[2]:find(
+      '(fork-repos (("foreign-1" . "my-repo")))', 1, true))
+  end)
+
+  it('leaves the confirmation open when the skgrepo prompt is cancelled,'
+     .. ' asking nothing more', function ()
+    local asked = 0
+    vim.api.nvim_list_uis = function () return { {} } end
+    picker.completing_read_with_cycle = function () return nil end -- Esc
+    vim.fn.confirm = function () asked = asked + 1 return 1 end
+    local source, requests, confirm = save_and_get_confirmation()
+    vim.wait(100, function () return false end)
+    assert.are.equal(0, asked)
+    assert.are.equal(1, #requests)
+    assert.is_true(vim.api.nvim_buf_is_valid(confirm))
+    assert.is_truthy(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1]
+                       :find('(viewRequests fork)', 1, true))
+  end)
+
+  it('leaves the confirmation open, declining nothing, when the fork'
+     .. ' question is cancelled', function ()
+    vim.api.nvim_list_uis = function () return { {} } end
+    picker.completing_read_with_cycle = function () return 'my-repo' end
+    vim.fn.confirm = function () return 0 end -- Esc
+    local source, requests, confirm = save_and_get_confirmation()
+    vim.wait(100, function () return false end)
+    assert.are.equal(1, #requests)
+    assert.is_true(vim.api.nvim_buf_is_valid(confirm))
+    assert.is_truthy(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1]
+                       :find('(viewRequests fork)', 1, true))
+    assert.is_falsy(vim.tbl_contains(notified, 'Fork declined; nothing was'
+      .. ' saved. This buffer is left open for reference.'))
+  end)
+
+  it('asks again, on approval, for a skgrepo still at the placeholder',
+     function ()
+    local _, requests, confirm = save_and_get_confirmation()
+    vim.api.nvim_list_uis = function () return { {} } end
+    picker.completing_read_with_cycle = function () return 'my-repo' end
+    save_confirmations.approve_fork(confirm)
+    vim.wait(3000, function ()
+      return #requests >= 2 and lock.stream_in_progress == nil end, 10)
+    assert.is_truthy(requests[2]:find(
+      '(fork-repos (("foreign-1" . "my-repo")))', 1, true))
+  end)
+
   it('declining strips the fork atom from the source buffer', function ()
-    local source = save_and_get_confirmation()
-    save_confirmations.decline_fork()
+    local source, _, confirm = save_and_get_confirmation()
+    save_confirmations.decline_fork(confirm)
     local text = table.concat(
       vim.api.nvim_buf_get_lines(source, 0, -1, false), '\n')
     assert.is_falsy(text:find('fork', 1, true))
-    -- The confirmation buffer stays open for reference.
-    assert.are.equal('skg://fork-confirmation',
-      vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf()))
+    -- The confirmation buffer stays open for reference, beside the view.
+    assert.are.equal(1, #vim.fn.win_findbuf(confirm))
+    assert.are.equal(source, vim.api.nvim_get_current_buf())
   end)
 end)
 
