@@ -1,12 +1,18 @@
 title: 'The git jumps (necessary: no magit exists for vim)'
 pid: ac19f498-d076-4a5a-b458-6af633033d31
 body: |2-
+  - Both jumps find the sections that list the file (unstaged, staged,
+    untracked) with 'git status', as magit's sections are, and say what
+    Emacs's say of them; where Emacs's message begins "magit:", Neovim's
+    begins with the program it opened, "neogit:".
   - 'skg-goto-in-magit' -> ':SkgGotoInGit': opens neogit (the closest
-    magit analog, baked into the docker image) on the skgrepo's gitrepo and
-    lands on the file's entry by text search, warning when the file
-    appears in several sections. Magit's section-object navigation has
-    no neogit API equivalent.
-  - 'skg-goto-in-magit-parent' -> ':SkgGotoInGitParent': opens a plain
-    git-diff buffer ('skg://git-diff/FILE', readable-ids enabled) with
-    the cursor on the first changed line containing the node's id --
-    the same information magit showed, without the status chrome.
+    magit analog, baked into the docker image) on the skgrepo's gitrepo,
+    says at once which sections list the file, and, once neogit has
+    drawn, lands on the file's entry in the first by text search.
+    Magit's section-object navigation has no neogit API equivalent.
+  - 'skg-goto-in-magit-parent' -> ':SkgGotoInGitParent': shows the first
+    section of the parent's file in a plain buffer
+    ('skg://git-diff/FILE', readable-ids enabled), its heading and then
+    its diff, with the cursor on the first hunk line holding the node's
+    id, or on the heading -- the same information magit showed, without
+    the status chrome.

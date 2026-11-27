@@ -17,7 +17,7 @@ body: |2-
   before detouring into the search.
 
   In the resulting search buffer, find the result you want and
-  press <CR> (or <localleader>cc). The search buffer closes; you
+  press <localleader>cc. The search buffer closes; you
   return to the buffer you started in, at the position you were at;
   and a =[[id:X][LABEL]]= link is inserted at point.
 

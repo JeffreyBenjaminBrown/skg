@@ -20,8 +20,8 @@ body: |2-
   literally even with =r=.
   Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
   falling back to docs/COMMANDS.org if that file is missing), with
-  all folds opened and the cursor searched onto this headline -- and
-  abandons the search. If the headline can't be found the whole file
+  all folds opened and the cursor on this headline, found from the top
+  of the file -- and abandons the search. If the headline can't be found the whole file
   is still shown, with a notice that the search failed.
 
   - =r= (*regex*) — per-token regex instead of phrase search.
@@ -40,8 +40,7 @@ body: |2-
   - =n= (*title-length threshold*) — then prompts
     : Title-length threshold: leave out titles with at least this many words more than the search (a huge number leaves none out):
     and asks again, after "Type a whole number, 0 or more.", until the
-    answer is a whole number, 0 or more; an empty answer (or Esc)
-    abandons the search. The search leaves out each title with at
+    answer is a whole number, 0 or more; Esc abandons the search. The search leaves out each title with at
     least that many words more than the search terms; 9999999 leaves
     none out. See "what a search leaves out: long titles", above.
 contains:

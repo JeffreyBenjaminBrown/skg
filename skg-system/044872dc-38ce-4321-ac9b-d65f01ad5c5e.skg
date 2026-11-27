@@ -2,7 +2,9 @@ title: '<localleader>gm : :SkgGotoInGit'
 pid: 044872dc-38ce-4321-ac9b-d65f01ad5c5e
 body: |2-
   Opens a neogit status view of the changes to the file containing
-  the node at point. If the file appears in multiple sections
-  (unstaged, staged, untracked), point lands on the first and
-  the user is warned. (If neogit is unavailable, this falls back
-  to the plain git-diff view described below.)
+  the node at point, and says at once which sections (unstaged,
+  staged, untracked) list it: "Point is on unstaged changes.", say, or,
+  if it appears in several, a warning naming them; once neogit has
+  drawn, point lands on the file in the first. A file no section lists
+  gives "neogit: FILE has not changed." (If neogit is unavailable,
+  this shows the first section as the plain buffer described below.)

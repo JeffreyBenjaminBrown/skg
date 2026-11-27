@@ -20,7 +20,7 @@ body: |2-
   skgrepo changes the rung and leaves the foreign skgrepos as they
   were; choosing a foreign choice shows or hides them and leaves the
   rung. It then asks "Switch the skgrepo restriction and re-render all
-  SKG buffers?", and on yes tells the server, and the server rerenders
+  SKG buffers? (yes or no)", and on yes tells the server, and the server rerenders
   every open Skg buffer in place. The confirmation reads "Skgrepo
   restriction: NAME", with "; foreign repos hidden" while they are.
   Choose the most private skgrepo, with foreign skgrepos shown, to

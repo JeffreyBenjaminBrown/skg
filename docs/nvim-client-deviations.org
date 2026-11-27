@@ -145,15 +145,21 @@ refusal at error level without the Lua traceback and without the
   representable) rather than nvim-orgmode's folding; the org plugin
   still provides syntax highlighting.
 * The git jumps (necessary: no magit exists for vim)
+- Both jumps find the sections that list the file (unstaged, staged,
+  untracked) with 'git status', as magit's sections are, and say what
+  Emacs's say of them; where Emacs's message begins "magit:", Neovim's
+  begins with the program it opened, "neogit:".
 - 'skg-goto-in-magit' -> ':SkgGotoInGit': opens neogit (the closest
-  magit analog, baked into the docker image) on the skgrepo's gitrepo and
-  lands on the file's entry by text search, warning when the file
-  appears in several sections. Magit's section-object navigation has
-  no neogit API equivalent.
-- 'skg-goto-in-magit-parent' -> ':SkgGotoInGitParent': opens a plain
-  git-diff buffer ('skg://git-diff/FILE', readable-ids enabled) with
-  the cursor on the first changed line containing the node's id --
-  the same information magit showed, without the status chrome.
+  magit analog, baked into the docker image) on the skgrepo's gitrepo,
+  says at once which sections list the file, and, once neogit has
+  drawn, lands on the file's entry in the first by text search.
+  Magit's section-object navigation has no neogit API equivalent.
+- 'skg-goto-in-magit-parent' -> ':SkgGotoInGitParent': shows the first
+  section of the parent's file in a plain buffer
+  ('skg://git-diff/FILE', readable-ids enabled), its heading and then
+  its diff, with the cursor on the first hunk line holding the node's
+  id, or on the heading -- the same information magit showed, without
+  the status chrome.
 * Display details
 - Heralds conceal the metadata rather than covering it with a display
   overlay; 'concealcursor' names every mode, so that, as in Emacs, the
@@ -234,11 +240,22 @@ refusal at error level without the Lua traceback and without the
   '<localleader>' keys (every command the iteration runs has one), or
   ':' and a command's name, the twin of M-x; Emacs reads any key
   sequence, and names the command a non-view key runs in its refusal.
-- 'search-interactive''s 'h' option opens docs/COMMANDS-nvim.org
-  (falling back to COMMANDS.org).
-- 'search-interactive''s 'n' option: an empty answer to the
-  threshold prompt (which Esc gives) abandons the search; Emacs asks
-  again, and C-g abandons it.
+- 'search-interactive''s 'h' option opens docs/COMMANDS-nvim.org,
+  Neovim's twin of the COMMANDS.org Emacs opens (falling back to
+  COMMANDS.org).
+- Define (<localleader>fd) offers the terms of COMMANDS.org, as
+  Emacs's does, and those of COMMANDS-nvim.org too: server messages
+  name Emacs's keys, and a Neovim user may look either up.
+- The prompts are command-line prompts, and <Esc> plays C-g: it
+  cancels the command, where Emacs's quit would. Emacs's
+  'yes-or-no-p' is a prompt wanting "yes" or "no" typed, which asks
+  again after any other answer, and its 'y-or-n-p' a prompt that reads
+  one key ('skg.picker', 'yes_or_no' and 'y_or_n'). A prompt that
+  needs a match keeps a wrong answer in the input and asks again with
+  "[No match]" in the prompt, where Emacs shows it after the input.
+  Emacs's 'read-multiple-choice' (the delete-from and stranded
+  relationships questions) is Neovim's 'confirm', which reads the
+  same one key.
 - A search's notices (what it left out) are a notification
   ('vim.notify'); Emacs shows them in the echo area.
 - The 'M-x' cosmetic machinery (alias names, completion-predicate

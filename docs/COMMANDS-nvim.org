@@ -367,8 +367,8 @@ phrase, as ':SkgSearch' finds them (above), the phrase searched
 literally even with =r=.
 Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
 falling back to docs/COMMANDS.org if that file is missing), with
-all folds opened and the cursor searched onto this headline -- and
-abandons the search. If the headline can't be found the whole file
+all folds opened and the cursor on this headline, found from the top
+of the file -- and abandons the search. If the headline can't be found the whole file
 is still shown, with a notice that the search failed.
 
 - =r= (*regex*) — per-token regex instead of phrase search.
@@ -387,8 +387,7 @@ is still shown, with a notice that the search failed.
 - =n= (*title-length threshold*) — then prompts
   : Title-length threshold: leave out titles with at least this many words more than the search (a huge number leaves none out):
   and asks again, after "Type a whole number, 0 or more.", until the
-  answer is a whole number, 0 or more; an empty answer (or Esc)
-  abandons the search. The search leaves out each title with at
+  answer is a whole number, 0 or more; Esc abandons the search. The search leaves out each title with at
   least that many words more than the search terms; 9999999 leaves
   none out. See "what a search leaves out: long titles", above.
 **** Query syntax of the literal search (phrase/operators=false, regex=false)
@@ -497,7 +496,7 @@ spot.) Save your own edits first if you want them preserved
 before detouring into the search.
 
 In the resulting search buffer, find the result you want and
-press <CR> (or <localleader>cc). The search buffer closes; you
+press <localleader>cc. The search buffer closes; you
 return to the buffer you started in, at the position you were at;
 and a =[[id:X][LABEL]]= link is inserted at point.
 
@@ -508,14 +507,16 @@ text, never another link inside a link).
 Goes to where the docs define a term. It asks for a term,
 completing over every term the docs define: each name in a headline
 of =docs/glossary.org=, each term set in bold there, and each key
-and command name in a headline of this file (or, when it is
-missing, of =docs/COMMANDS.org=). Each candidate shows its file.
+and command name in a headline of =docs/COMMANDS.org=, the terms
+Emacs's define offers, and of this file. Each candidate shows its
+file.
 Choosing one opens that file at the line that defines it, its folds
 opened.
 
 Text typed that is no candidate is matched ignoring case: a term
 equal to it, or else every term containing it. One match is
-visited, several are offered again, and none is said.
+visited, several are offered again (an answer that is none of them
+asks again), and none is said.
 
 Bound in views, in read-only reports and in buffers reading a .skg
 file; ':SkgDefine' works anywhere.
@@ -547,9 +548,11 @@ to identify where those are.
 *** <localleader>GG : :SkgGotoAndCloseThis
 Like Goto, but also closes the buffer it was called from:
 only once the goto has found something to visit. If that buffer has
-unsaved edits, it asks first, before the goto sends its request, so
-that no view opens under the question; on no the goto still runs and
-the buffer stays.
+unsaved edits, and is a view or a file, it asks "This view has
+unsaved edits. Close it anyway? (yes or no)" first, before the goto
+sends its request, so that no view opens under the question; on no
+the goto still runs and the buffer stays; Esc does neither.
+':SkgGotoByIdAndCloseThis' asks for the ID before that question.
 *** <localleader>gb : :SkgGotoBiggestBranch
 Go to the branch near point with the most recursive content,
 estimated by counting viewdescendants in the current buffer.
@@ -571,17 +574,21 @@ It can be useful going from git to skg.
 *** <localleader>Gi : :SkgGotoByIdAndCloseThis
 *** <localleader>gm : :SkgGotoInGit
 Opens a neogit status view of the changes to the file containing
-the node at point. If the file appears in multiple sections
-(unstaged, staged, untracked), point lands on the first and
-the user is warned. (If neogit is unavailable, this falls back
-to the plain git-diff view described below.)
+the node at point, and says at once which sections (unstaged,
+staged, untracked) list it: "Point is on unstaged changes.", say, or,
+if it appears in several, a warning naming them; once neogit has
+drawn, point lands on the file in the first. A file no section lists
+gives "neogit: FILE has not changed." (If neogit is unavailable,
+this shows the first section as the plain buffer described below.)
 *** <localleader>Gm : :SkgGotoInGitAndCloseThis
 *** <localleader>gM : :SkgGotoInGitParent
-Opens a plain git-diff buffer (named =skg://git-diff/FILE=) of
-the *parent*'s file -- the combined staged+unstaged diff, or the
-untracked file's own content if it has no HEAD diff -- with point
-on the first line in that buffer containing this node's ID.
-Warns if the ID appears multiple times. (Emacs's magit has an API
+Shows the first section (unstaged, staged, untracked) that lists
+the *parent*'s file in a plain buffer (named =skg://git-diff/FILE=):
+the section's heading, then its diff, with point on the first hunk
+line holding this node's ID. Warns if the ID appears several times
+in the section, or the parent in several sections; when the ID is
+in none of its hunks (an untracked file has none), point stays on
+the heading and the message says so. (Emacs's magit has an API
 for landing on a specific line within a status section; neogit
 doesn't, so this variant uses a plain diff buffer instead of a
 neogit view -- same information, different chrome.)
@@ -1225,8 +1232,8 @@ A gesture that would unmark more than one change (a recursive one, one
 on a folder of changes, or one on a modified node, which unmarks every
 change of the node itself) first asks "Unmarking this node processed
 will unmark every contributing decision. You might discard a lot of
-hard-won information. Continue (yes/no)?", and does nothing unless
-you type "yes". Unmarking a single change asks nothing. The
+hard-won information. Continue? (yes or no)", and does nothing unless
+you type "yes"; an answer neither yes nor no asks again. Unmarking a single change asks nothing. The
 server counts the changes: each headline that names changes says how
 many, in its metadata's '(leaves N ...)'. Where the client cannot
 count them (what the server walks to, the changes a changeset marker's
@@ -1549,7 +1556,7 @@ cycle): "); TAB completes and S-Left / S-Right cycles. Choosing a
 skgrepo changes the rung and leaves the foreign skgrepos as they
 were; choosing a foreign choice shows or hides them and leaves the
 rung. It then asks "Switch the skgrepo restriction and re-render all
-SKG buffers?", and on yes tells the server, and the server rerenders
+SKG buffers? (yes or no)", and on yes tells the server, and the server rerenders
 every open Skg buffer in place. The confirmation reads "Skgrepo
 restriction: NAME", with "; foreign repos hidden" while they are.
 Choose the most private skgrepo, with foreign skgrepos shown, to
@@ -2041,7 +2048,8 @@ skgrepo restriction keeps out is refused. Skg scans exact =.md= and
 host-root mapping only when absolute links to =.md= or =.org= files occur.
 Blank mapping leaves unresolved links with warnings. Links to other kinds of
 files are left pointing where they did, without warnings. Review the file/node counts, generated
-export paths, and diagnostics; then explicitly confirm or decline. A changed
+export paths, and diagnostics; then answer "yes" or "no" to "Import exactly
+this preview?"; Esc there, or at the host-root prompt, cancels. A changed
 input or destination requires a fresh preview.
 
 The import is additive: it creates file-root and headline nodes, an import

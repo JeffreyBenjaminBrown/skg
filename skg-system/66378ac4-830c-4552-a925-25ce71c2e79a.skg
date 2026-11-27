@@ -3,6 +3,8 @@ pid: 66378ac4-830c-4552-a925-25ce71c2e79a
 body: |2-
   Like Goto, but also closes the buffer it was called from:
   only once the goto has found something to visit. If that buffer has
-  unsaved edits, it asks first, before the goto sends its request, so
-  that no view opens under the question; on no the goto still runs and
-  the buffer stays.
+  unsaved edits, and is a view or a file, it asks "This view has
+  unsaved edits. Close it anyway? (yes or no)" first, before the goto
+  sends its request, so that no view opens under the question; on no
+  the goto still runs and the buffer stays; Esc does neither.
+  ':SkgGotoByIdAndCloseThis' asks for the ID before that question.
