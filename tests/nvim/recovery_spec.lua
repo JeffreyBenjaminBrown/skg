@@ -35,7 +35,38 @@ describe('skg.recovery', function ()
       table.insert(encoded, vim.json.decode(json)) end
     assert.are.same({ baseline, current }, encoded)
     assert.is_truthy(document:find('%-%* old'))
+    -- headed as Emacs's 'diff -u --label' heads it
+    assert.is_truthy(document:find(
+      '#+begin_src diff\n--- clean baseline\n+++ current text\n@@ ', 1, true))
     assert.is_true(vim.bo[buf].modified)
+  end)
+
+  it('asks from the current folder and names the file it resolved',
+     function ()
+    -- As Emacs's 'read-file-name' starts from 'default-directory', and
+    -- its message names the 'file-truename'.
+    local folder = vim.fn.tempname() .. '-skg-recovery-test-real'
+    local link = vim.fn.tempname() .. '-skg-recovery-test-link'
+    vim.fn.mkdir(folder)
+    vim.uv.fs_symlink(folder, link)
+    table.insert(paths, folder .. '/archive.org')
+    table.insert(paths, link)
+    table.insert(paths, folder)
+    local skgrepo = buffer.open_org_buffer_from_text(
+      '* baseline\n', 'skg://recovery-prompt', 'prompt-view_id')
+    vim.api.nvim_buf_set_lines(skgrepo, 1, 1, false, { 'unsaved' })
+    local real_input, real_notify = vim.fn.input, vim.notify
+    local offered, said
+    vim.fn.input = function (_, default)
+      offered = default
+      return link .. '/archive.org' end
+    vim.notify = function (message) said = message end
+    local ok, err = pcall(recovery.show_unsaved_changes, nil, false)
+    vim.fn.input, vim.notify = real_input, real_notify
+    assert(ok, err)
+    assert.are.equal(vim.fn.fnamemodify(vim.fn.getcwd(), ':~') .. '/', offered)
+    assert.are.equal('Created detached unsaved-changes recovery document: '
+                     .. vim.uv.fs_realpath(folder) .. '/archive.org', said)
   end)
 
   it('writes an ordinary file without cleaning the repo', function ()

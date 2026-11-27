@@ -9,6 +9,8 @@ local buffer = require('skg.buffer')
 
 local M = {}
 
+---The unified diff from BASELINE to CURRENT, headed as
+---'diff -u --label "clean baseline" --label "current text"' heads it.
 ---@param baseline string
 ---@param current string
 ---@return string
@@ -18,7 +20,8 @@ function M.readable_diff (baseline, current)
     ctxlen = 3,
   })
   if diff == '' then return 'No textual changes.\n' end
-  return diff:sub(-1) == '\n' and diff or (diff .. '\n')
+  return '--- clean baseline\n+++ current text\n'
+    .. (diff:sub(-1) == '\n' and diff or (diff .. '\n'))
 end
 
 ---@param buf integer
@@ -79,7 +82,8 @@ function M.show_unsaved_changes (path, overwrite)
      or vim.b[source_buf].skg_view_id == nil then
     error('This buffer is not a live skg view') end
   path = path or vim.fn.input(
-    'Write unsaved-changes recovery document: ', '', 'file')
+    'Write unsaved-changes recovery document: ',
+    vim.fn.fnamemodify(vim.fn.getcwd(), ':~') .. '/', 'file')
   if not path or path == '' then return nil end
   local destination = vim.fn.fnamemodify(path, ':p')
   if vim.fn.filereadable(destination) == 1 and not overwrite
@@ -97,7 +101,7 @@ function M.show_unsaved_changes (path, overwrite)
     error('Could not close recovery document: ' .. tostring(close_error)) end
   vim.cmd('edit ' .. vim.fn.fnameescape(destination))
   vim.notify('Created detached unsaved-changes recovery document: '
-             .. destination)
+             .. (vim.uv.fs_realpath(destination) or destination))
   return destination
 end
 
