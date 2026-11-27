@@ -166,7 +166,7 @@ M.commands = {
   DiffViewOpen = { module = 'skg.diff_view', fn = 'diffView_open',
                    desc = 'Open the diff view: every change since the last commits' },
   ViewNewEmpty = { module = 'skg.view_new_empty', fn = 'view_new_empty',
-                   desc = 'Open a fresh root node in a chosen repo' },
+                   desc = 'Open a blank view in which to create new nodes' },
   HeraldsToggle = { module = 'skg.heralds', fn = 'toggle',
                     desc = 'Toggle herald display of metadata', pass_buf = true },
   ToggleForkDedupOverlay = {
