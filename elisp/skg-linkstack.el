@@ -482,8 +482,10 @@ with the first top-level headline's first in the list.
 Returns (error MESSAGE) if the buffer holds anything else: text before
 the first headline or below one, a headline naming no note or with no
 label, or one recording more than one relation to the headline above
-it."
+it. A narrowed buffer is read whole, as a view's save reads it."
   (save-excursion
+   (save-restriction
+    (widen)
     (goto-char (point-min))
     (let ( ( headlines nil ) ;; (LEVEL ID LABEL EDGE), the last first
            ( error-msg nil ))
@@ -524,7 +526,7 @@ it."
           (list 'error error-msg)
         ;; nreverse so first headline in buffer = head of stack
         (list 'success (skg--linkstack-forest-of-headlines
-                        (nreverse headlines) )) )) ))
+                        (nreverse headlines) )) )) )))
 
 (defun skg--linkstack-relations-naming (sexp generation)
   "The edges (RELATION SIDE...) of the relations in SEXP's (view (rels

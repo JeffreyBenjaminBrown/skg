@@ -331,6 +331,21 @@ For that binding to work, the function must satisfy `commandp'
                       ("another-id" "another") )))
     (kill-buffer "*skg-linkstack*") ))
 
+(ert-deftest test-skg--save-linkstack-buffer-narrowed-reads-the-whole-stack ()
+  "Saving the linkstack buffer while it is narrowed to one tree (C-x n
+s) reads every tree, not only the visible one, and keeps the narrowing."
+  (let (( skg-linkstack nil ))
+    (skg-view-linkstack)
+    (erase-buffer)
+    (insert "* (skg node (gnid a)) A\n* (skg node (gnid b)) B\n* (skg node (gnid c)) C\n")
+    (goto-char (point-min))
+    (search-forward "(gnid b)")
+    (org-narrow-to-subtree)
+    (skg--save-linkstack-buffer)
+    (should (equal skg-linkstack '(("a" "A") ("b" "B") ("c" "C"))))
+    (should (buffer-narrowed-p))
+    (kill-buffer "*skg-linkstack*") ))
+
 (progn ;; skg-nearest-id in a raw .skg file: bare
   ;; UUIDs count, and nearest means nearest, with ambiguity between.
   (defconst test-skg--uuid-a "11111111-1111-4111-8111-111111111111")
