@@ -36,16 +36,17 @@ body: |2-
     that it leaves out fewer hits: =heron OR stood= counts 3 there
     (literally, =OR= is a word), and =heron .*= counts 2 (literally,
     =.*= holds no letter, so is no word).
-  - The default search of terms quoted whole (="grey heron"=) counts
-    the words of the phrase.
+  - A phrase (a balanced pair of double quotes), in every mode that
+    reads one, counts its words: ="grey heron" OR egret= counts 3.
 
   When the search leaves out a hit you may see, it says so (Emacs in
   the echo area, Neovim in a notification), as
   : Left out 2 hits whose titles have 9 or more words (8 or more beyond the 1 word searched for); the interactive search's option n changes the 8 (n alone searches literally, rtn by pattern).
   After an interactive search it names that search's options instead:
   "the interactive search with options rtn changes the 8"; after a
-  default search of quoted terms, the options that read the quotes as
-  a phrase: "the interactive search with options tn changes the 8
-  (option t reads the quotes as a phrase)". When it
+  default search of terms holding a phrase, the options that read
+  quotes as phrases: "the interactive search's option n changes the 8
+  (tn searches literally, reading quotes as phrases; rtn by
+  pattern)". When it
   leaves out every hit, that is the whole answer, after "No hit has a
   short enough title."

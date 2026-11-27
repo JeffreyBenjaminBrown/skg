@@ -37,8 +37,12 @@ M.search_buffer_setup_hooks = {}
 ---body), first as 'search_interactive' with no option searches them
 ---(literally), then the other hits of searching them as regex with
 ---Tantivy syntax; text that is no pattern is searched literally only,
----and a notice says why. Terms wrapped whole in double quotes are
----searched only as one phrase, literally. It leaves out each hit whose
+---and a notice says why. Each balanced pair of double quotes, whether
+---around all of the terms or a part, encloses a phrase, its words
+---adjacent and in order, searched literally in both readings, and the
+---operators outside the quotes combine it with the rest: "love and
+---happiness" OR "sex and drugs" finds the titles holding either
+---phrase. It leaves out each hit whose
 ---title has at least the server's default title-length threshold (8)
 ---of words more than the search.
 ---@param search_terms string|nil prompted for when absent

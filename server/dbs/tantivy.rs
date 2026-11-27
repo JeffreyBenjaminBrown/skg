@@ -18,6 +18,7 @@
 pub mod background_writer;
 pub mod prominence_update;
 pub mod escape;
+pub mod query_tokens;
 pub mod query_words;
 pub mod search;
 pub mod write;

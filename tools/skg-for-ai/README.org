@@ -199,12 +199,15 @@ search, and 'search TERMS --regex --operators' a pattern search.
 asks for the clients' default search ('C-c f RET'): the literal
 search's hits, then the pattern search's others, terms that are no
 pattern searched literally only, with a notice saying why
-('docs/COMMANDS.org', "C-c f RET"). Terms wrapped whole in double
-quotes ask the default search for that phrase alone, literally: the
-words adjacent and in order. Quote them for the shell too, as in
-'search '"love and happiness"' --default', which finds "Love and
-Happiness" but not "happiness and love"; unquoted, or without
-'--default', the same words are searched each alone. Every search leaves out each hit whose
+('docs/COMMANDS.org', "C-c f RET"). In the default search each
+balanced pair of double quotes, around all of the terms or a part,
+encloses a phrase: its words adjacent and in order, searched
+literally in both readings, combined with the rest by the operators
+outside the quotes. Quote the quotes for the shell too, as in
+'search '"love and happiness" OR "sex and drugs"' --default', which
+finds "Love and Happiness" and "sex and drugs" but not "happiness
+and love"; without '--default' (and without '--operators') the same
+words are searched each alone. Every search leaves out each hit whose
 title has at least N words more than the search terms, N being 8
 without the flag; a huge N, such as 9999999, leaves none out
 ('docs/COMMANDS.org', "what a search leaves out: long titles"). The

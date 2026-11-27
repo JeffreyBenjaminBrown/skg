@@ -80,15 +80,28 @@ fn parser_operator_queries_count_their_literals () {
     assert_eq! ( words_searched_for (query, &operators), Ok (words),
                  "query: {}", query ); }}
 
-/// A phrase search counts the words of the phrase, its enclosing
-/// quotes aside, punctuation as 'words_in_text' counts it.
+/// A quoted group counts the words of its phrase, punctuation as
+/// 'words_in_text' counts it, its quotes and its sign aside, in every
+/// mode that reads it as a phrase: regex with operators, and the
+/// literal reading with phrases, with or without operators. A word
+/// outside the quotes counts as its mode counts it: a pattern one
+/// word, a literal word as 'words_in_text' says ('--' none); and
+/// without operators, the keywords are words.
 #[test]
-fn phrase_queries_count_the_words_of_the_phrase () {
-  let phrase : SearchOptions =
-    SearchOptions { phrase : true, .. SearchOptions::default () };
+fn quoted_groups_count_the_words_of_their_phrases () {
+  let phrases = |operators : bool| -> SearchOptions {
+    SearchOptions { phrases : true, operators, .. SearchOptions::default () } };
   for (query, words) in [ ( "\"love and happiness\"", 3 ),
                           ( " \"Foo - Bar\" ", 2 ),
                           ( "\"C++ AND (tips\"", 3 ),
-                          ( "\"\"", 0 ) ] {
-    assert_eq! ( words_searched_for (query, &phrase), Ok (words),
-                 "{:?}", query ); }}
+                          ( "(\"love and happiness\" OR \"sex and drugs\")", 6 ),
+                          ( "\"love and happiness\" -diet", 4 ),
+                          ( "-\"love and happiness\" recipes", 4 ) ] {
+    for opts in [ opts (true, true), phrases (true) ] {
+      assert_eq! ( words_searched_for (query, &opts), Ok (words),
+                   "{:?} under {:?}", query, opts ); }}
+  assert_eq! ( words_searched_for ("\"love\" .*", &opts (true, true)), Ok (2) );
+  assert_eq! ( words_searched_for ("\"love\" --", &phrases (true)), Ok (1) );
+  assert_eq! ( words_searched_for ("\"love\" OR \"x\"", &phrases (false)), Ok (3),
+               "without operators OR is a word" );
+  assert! ( words_searched_for ("\"love\" AND", &phrases (true)) . is_err () ); }

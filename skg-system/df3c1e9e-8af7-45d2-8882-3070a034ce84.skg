@@ -35,6 +35,10 @@ body: |2-
     any token matching =bio.*=.
   - =+poli.* -bio.*= — same as above, without the keywords.
   - =poli.* OR sci.*= — explicit OR, same as the default.
+  - ="love and happiness" -diet.*= — a balanced pair of double quotes
+    (which pair, see ':SkgSearch', above) encloses one operand: its
+    words adjacent and in order, searched literally, nothing in it a
+    regex; =-"x y"= excludes it and =+"x y"= requires it.
   Keywords are consumed rather than matched as patterns. An
   =AND= adjacent to a piece on either side promotes that piece
   to MUST.

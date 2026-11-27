@@ -104,9 +104,11 @@ def parse_command_line (argv):
     "--default", action = "store_true",
     help = ( "search as the clients' default search ('C-c f RET') does: "
              "literally, then the other hits of the terms read as regex with "
-             "Tantivy syntax; terms wrapped whole in double quotes (quoted "
-             "for the shell too: '\"love and happiness\"') only as that "
-             "phrase, literally; takes none of --regex, --body, --operators" ))
+             "Tantivy syntax; each balanced pair of double quotes, around all "
+             "of the terms or a part, encloses a phrase, searched literally in "
+             "both, which operators outside the quotes combine (quote it for "
+             "the shell too: '\"love and happiness\" OR \"sex and drugs\"'); "
+             "takes none of --regex, --body, --operators" ))
   search_parser . add_argument (
     "--regex", action = "store_true",
     help = "read each term as a regular expression ('C-c f i' option r)" )
@@ -116,7 +118,8 @@ def parse_command_line (argv):
   search_parser . add_argument (
     "--operators", action = "store_true",
     help = ( "keep Tantivy's phrase and operator syntax: AND, OR, quotes, "
-             "+word, -word, grouping (option t)" ))
+             "+word, -word, grouping (option t; with --regex, each quoted "
+             "phrase is searched literally)" ))
   search_parser . add_argument (
     "--title-length-threshold", type = whole_number, metavar = "N",
     help = ( "leave out titles with at least N words more than the search "

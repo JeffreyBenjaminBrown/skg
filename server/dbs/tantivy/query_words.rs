@@ -3,11 +3,13 @@
 //! text holds ('words_in_text'), and how many a query searches for
 //! ('words_searched_for'), read from the query as its search mode
 //! parses it, so that operators (AND, OR, NOT, a lone paren, a '+' or
-//! '-' prefix, phrase quotes) are never counted as words.
+//! '-' prefix, phrase quotes) are never counted as words, and a
+//! phrase counts its words.
 
 use crate::dbs::tantivy::escape::{escape_tantivy_intra_word, escape_tantivy_literal};
 use crate::dbs::tantivy::search::{
-  RegexOpExpr, SearchOptions, parse_regex_operator_query, phrase_of_text};
+  PieceReading, RegexOpExpr, SearchOptions, expression_of_tokens_alone,
+  parse_regex_operator_query};
 
 use tantivy::query_grammar::{UserInputAst, UserInputLeaf, parse_query};
 
@@ -25,11 +27,15 @@ pub fn words_in_text (
 
 /// How many words QUERY_TEXT searches for, under OPTS, as the query
 /// builders of 'dbs/tantivy/search.rs' read it:
-/// - a phrase: the words ('words_in_text') of the phrase, its
-///   enclosing quotes aside ('phrase_of_text').
 /// - regex with operators: each pattern of the parsed boolean
-///   expression, an excluded one ('NOT x', '-x') included; the
-///   keywords and grouping parens are not words.
+///   expression, an excluded one ('NOT x', '-x') included, is one
+///   word, and each phrase (a quoted group) counts its words
+///   ('words_in_text'); the keywords and grouping parens are not
+///   words.
+/// - phrases ('SearchOptions'), without regex: so too, but each word
+///   outside the quotes counted as the literal search counts it
+///   ('words_in_text'), and without operators each token alone, the
+///   keywords among the words.
 /// - regex without operators: each whitespace-separated pattern.
 /// - otherwise: the words ('words_in_text') of each literal of the
 ///   query that Tantivy's query grammar parses, after the same
@@ -42,14 +48,17 @@ pub fn words_searched_for (
   query_text : &str,
   opts       : &SearchOptions,
 ) -> Result<usize, String> {
-  if opts . phrase {
-    Ok ( words_in_text ( phrase_of_text (query_text) ) )
-  } else if opts . regex {
+  if opts . regex {
     if opts . operators {
       let expr : RegexOpExpr = parse_regex_operator_query (query_text) ?;
-      Ok ( patterns_in_regex_expression (&expr) )
+      Ok ( words_in_operator_expression (&expr, PieceReading::Regex) )
     } else {
       Ok ( query_text . split_whitespace () . count () ) }
+  } else if opts . phrases {
+    let expr : RegexOpExpr =
+      if opts . operators { parse_regex_operator_query (query_text) ? }
+      else { expression_of_tokens_alone (query_text) };
+    Ok ( words_in_operator_expression (&expr, PieceReading::Literal) )
   } else {
     let preprocessed : String =
       if opts . operators { escape_tantivy_intra_word (query_text) }
@@ -60,15 +69,23 @@ pub fn words_searched_for (
         "The search terms do not parse as a query: {}", query_text )) ?;
     Ok ( words_in_query_ast (&ast) ) }}
 
-fn patterns_in_regex_expression (
-  expr : &RegexOpExpr,
+/// The words of EXPR: a phrase's words; a piece one word as a regex,
+/// and as many as it holds ('words_in_text', so 0 or 1) read literally.
+fn words_in_operator_expression (
+  expr    : &RegexOpExpr,
+  reading : PieceReading,
 ) -> usize {
   match expr {
-    RegexOpExpr::Piece (_) => 1,
+    RegexOpExpr::Piece (piece) => match reading {
+      PieceReading::Regex   => 1,
+      PieceReading::Literal => words_in_text (piece), },
+    RegexOpExpr::Phrase (phrase) => words_in_text (phrase),
     RegexOpExpr::Not (inner) | RegexOpExpr::Must (inner) =>
-      patterns_in_regex_expression (inner),
+      words_in_operator_expression (inner, reading),
     RegexOpExpr::Or (children) | RegexOpExpr::And (children) =>
-      children . iter () . map (patterns_in_regex_expression) . sum (), }}
+      children . iter ()
+        . map ( |child| words_in_operator_expression (child, reading) )
+        . sum (), }}
 
 /// The words of the literals of a parsed QueryParser query. A set
 /// ('IN [a b]') counts the words of its elements, a regex leaf one,

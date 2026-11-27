@@ -75,15 +75,22 @@ So far there are these endpoints:
       the answer, and a notice says so, quoting the parser's reason
       briefly. The title-length threshold applies to both searches,
       the words searched for counted as the reading that counts more
-      does. Terms wrapped whole in one pair of double quotes (spaces
-      around them aside, no other double quote inside;
-      'quoted_phrase') are instead searched once, as one phrase,
-      literally: the text between the quotes, tokenized as titles
-      are, its words adjacent and in order ('build_phrase_query'); no
-      character of it is syntax, and no notice is about patterns. Its
-      threshold counts the phrase's words, and its notice names the
-      interactive options =tn=. Terms quoted only in part are read as
-      above.
+      does. Each quoted group ('query_tokens': a double quote after
+      no letter or digit, to the first later one before none,
+      enclosing more than whitespace) is a phrase in both searches,
+      its text tokenized as titles are, its words adjacent and in
+      order ('phrase_query'); no character of it is syntax. Terms
+      holding one are read in both by skg's operator grammar
+      ('parse_regex_operator_query'), each phrase an operand, the
+      literal search reading the other words literally
+      ('quoted_search_options'); the pattern search runs only when a
+      word outside the quotes holds a character other than a letter
+      or digit ('literal_reading_of'). When the grammar cannot read
+      them, the literal search reads each token alone, OR between
+      them, each phrase still a phrase, and the notice says why. A
+      phrase counts its words for the threshold, and the threshold's
+      notice names the interactive options =tn= for the literal
+      reading.
     - Search returns every match whose title is not long. Prominent nodes (a root, a member of a
       cycle, a node linked to, a node that had an ID before import, or a
       multiply contained node; 'docs/glossary.org', "prominent") are ranked
@@ -111,7 +118,7 @@ So far there are these endpoints:
         long ones out by a range condition in its query, counting no
         words of a hit; of those it left out, it reads only the IDs
         and skgrepos, from the fast fields 'id' and 'repo'.
-      - "operators=true": preserve Tantivy phrase and operator syntax (AND / OR / phrase / +foo / -bar / grouping / field:). Intra-word operator chars still get escaped heuristically so C++ etc. remain findable. In regex mode, the query is parsed as a boolean expression over the per-token regexes: AND / OR / NOT / +foo / -bar, conventional precedence (NOT > AND > OR, bare adjacency = OR), and grouping via parens that stand alone between whitespace (a paren attached to a pattern is regex syntax within that piece). Malformed operator syntax is an error; phrase syntax does not apply. Detailed in docs/COMMANDS.org.
+      - "operators=true": preserve Tantivy phrase and operator syntax (AND / OR / phrase / +foo / -bar / grouping / field:). Intra-word operator chars still get escaped heuristically so C++ etc. remain findable. In regex mode, the query is parsed as a boolean expression over the per-token regexes: AND / OR / NOT / +foo / -bar, conventional precedence (NOT > AND > OR, bare adjacency = OR), and grouping via parens that stand alone between whitespace (a paren attached to a pattern is regex syntax within that piece). Malformed operator syntax is an error. A quoted group ('query_tokens') is one operand, a phrase searched literally; a sign before its quote ('-"x y"') and a paren attached to its quote are operators. Detailed in docs/COMMANDS.org.
       - A query that cannot be read under the axes asked for is an
         error, a =search-results= message, which, when =regex= or
         =operators= was "true", ends by naming the options (=r=, =t=)

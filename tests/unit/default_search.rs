@@ -16,6 +16,37 @@ fn which_terms_a_pattern_reading_could_change () {
                      "heron AND grey", "NOT egret", "her.*", "a|b" ] {
     assert! ( pattern_reading_differs (different), "{:?}", different ); }}
 
+/// Terms without a quoted group are read by the literal search, as
+/// 'pattern_reading_differs' says. Terms with one are read literally
+/// by skg's operator grammar, each group a phrase, and the pattern
+/// reading may differ only through a word outside the quotes that
+/// holds more than letters and digits; when the grammar cannot read
+/// them, the literal reading takes each token alone and the pattern
+/// reading is unreadable, saying why. Unbalanced quotes, and a pair
+/// around nothing, enclose no group.
+#[test]
+fn how_the_default_search_reads_terms_with_and_without_quoted_groups () {
+  let reading = |terms : &str| literal_reading_of (terms, false);
+  for (terms, pattern) in [ ("heron", PatternReading::Same),
+                            ("e-mail", PatternReading::MayDiffer),
+                            ("\"love and", PatternReading::MayDiffer),
+                            ("\"\" heron", PatternReading::MayDiffer) ] {
+    assert_eq! ( reading (terms),
+                 ( literal_search_options (false), pattern ), "{:?}", terms ); }
+  for terms in [ "\"love and happiness\"",
+                 "(\"love and happiness\" OR \"sex and drugs\")",
+                 "\"love and happiness\" -diet",
+                 "recipes AND \"C++ (tips\"" ] {
+    assert_eq! ( reading (terms),
+                 ( quoted_search_options (true, false), PatternReading::Same ),
+                 "{:?}", terms ); }
+  assert_eq! ( reading ("histor.* \"love and happiness\""),
+               ( quoted_search_options (true, false), PatternReading::MayDiffer ));
+  assert_eq! ( reading ("Foo - \"love and happiness\""),
+               ( quoted_search_options (false, false),
+                 PatternReading::Unreadable (
+                   "operator syntax: '-' needs a pattern attached." . to_string () ))); }
+
 /// The reason quoted is one sentence on one line: the regex parser's
 /// "error:" line, else the first line.
 #[test]

@@ -15,9 +15,11 @@
 // alias is "little egret". For the default search, titles with
 // punctuation: "Jeff's note", "e-mail etiquette", "2026-11-27 log",
 // "C++ tips", "Vitamin C", "[draft] plan", "a riddle", "foo fighters"
-// and "Foo - Bar". For the quoted search: "love and happiness", "Love
+// and "Foo - Bar". For quoted groups: "love and happiness", "Love
 // and Happiness", "on love, and happiness", "happiness and love",
-// "love", and an 11-word title that begins "love and happiness".
+// "love", "love and happiness diet", an 11-word title that begins
+// "love and happiness", "sex and drugs", "pros or cons", "soup
+// recipes" and '5" screen'.
 
 use indoc::indoc;
 use std::collections::HashSet;
@@ -78,7 +80,9 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         the_default_search_counts_the_words_of_the_reading_with_more ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        quoted_terms_are_searched_as_one_phrase_literally ( &s . config, &mut s . tantivy ) . await);
+        each_quoted_group_is_a_phrase ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        quotes_that_enclose_no_group_are_text ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
 
 /// The flags of the default search (C-c f RET): the default, and no
@@ -244,7 +248,8 @@ fn hit_gnids (
 /// out the 10-word title and keeps "grey heron", and the response's
 /// notice says so. The operator OR is no word as a pattern, but the
 /// literal search searches it, so "heron OR stood" counts 3 (the
-/// larger count), and 10 words is no longer long. The egret, whose
+/// larger count), and 10 words is no longer long; it finds the word
+/// "or" of "pros or cons" too. The egret, whose
 /// 12-word title is long, is kept by its short alias, drawn with its
 /// alias folder. Where every hit is long, the answer is the notice
 /// alone.
@@ -279,7 +284,7 @@ async fn the_default_search_leaves_out_long_titles_and_says_so (
   let mut both : Vec<String> =
     hit_gnids ( &extract_string_field_from_sexp (&messages [0], "content") . unwrap () );
   both . sort ();
-  assert_eq! ( both, vec! [ "heron", "heron-long" ], "{}", messages [0] );
+  assert_eq! ( both, vec! [ "heron", "heron-long", "proscons" ], "{}", messages [0] );
   assert! ( messages [0] . contains ("(notices ())"), "{}", messages [0] );
   let (messages, _) : (Vec<String>, ViewsState) =
     search_with_flags (config, tantivy, "egret", DEFAULT_SEARCH_FLAGS) ?;
@@ -562,63 +567,130 @@ async fn the_default_search_counts_the_words_of_the_reading_with_more (
   assert_eq! ( literal_tier, vec! [ "heron", "heron-long" ], "{}", messages [0] );
   Ok (( )) }
 
-/// Terms wrapped whole in one pair of double quotes are searched once,
-/// as one phrase, literally: "love and happiness" finds the titles
-/// holding those words adjacent and in order, case and the comma
-/// ignored as the literal search ignores them, not "happiness and
-/// love" or "love"; and says nothing of patterns. Unquoted, or quoted
-/// only in part, the terms are searched as before, each word alone.
-/// The title-length threshold counts the phrase's words, and its
-/// notice names the interactive search's options that search the
-/// quotes as a phrase (tn), which find what the quoted search finds.
-/// Quotes make "Foo - Bar", which is no pattern, a phrase too.
-async fn quoted_terms_are_searched_as_one_phrase_literally (
+/// The sorted gnids of the hits of the one message a search answers
+/// with.
+fn sorted_hits (
+  messages : &[String],
+) -> Vec<String> {
+  let mut hits : Vec<String> = hit_gnids ( &content_of (messages) );
+  hits . sort ();
+  hits }
+
+/// The flags of the interactive search with options OPTIONS (of r and
+/// t) and a threshold that leaves nothing out.
+fn interactive_flags_leaving_nothing_out (
+  options : &str,
+) -> String {
+  format! ( "(regex . \"{}\") (body . \"false\") (operators . \"{}\") \
+             (title-length-threshold . \"9999999\")",
+            options . contains ('r'), options . contains ('t') ) }
+
+/// In the default search each quoted group is a phrase, its words
+/// adjacent and in order, case and punctuation ignored as the literal
+/// search ignores them, wherever it stands: alone, between parens,
+/// beside a bare word, combined by OR, or with an exclusion. The
+/// operators outside the quotes are operators, so "pros or cons" is
+/// no hit of an OR and "love and happiness diet" none of '-diet'. The
+/// threshold counts each phrase's words; its notice names the
+/// interactive options that read quotes as phrases. The option t
+/// (literal, quotes as phrases) and the options rt (pattern) find what
+/// the default finds. Quotes make "Foo - Bar", which is no pattern, a
+/// phrase too, with no notice; a group beside a lone '-' cannot be
+/// read by the operators, so each token is searched alone, the group
+/// still a phrase, and a notice says why.
+async fn each_quoted_group_is_a_phrase (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   index_the_fixture (config, tantivy) ?;
-  let sorted = |messages : &[String]| -> Vec<String> {
-    let mut hits : Vec<String> = hit_gnids ( &content_of (messages) );
-    hits . sort (); hits };
   let (quoted, _) : (Vec<String>, ViewsState) =
     search_with_flags (
       config, tantivy, "\"love and happiness\"", DEFAULT_SEARCH_FLAGS ) ?;
-  assert_eq! ( sorted (&quoted), vec! [ "capital", "comma", "phrase" ],
+  assert_eq! ( sorted_hits (&quoted), vec! [ "capital", "comma", "diet", "phrase" ],
                "{}", quoted [0] );
-  assert_eq! ( hit_gnids ( &content_of (&quoted) ) [2], "comma",
-               "the titles that are the phrase, and score alike, rank first" );
   assert! ( quoted [0] . contains (
               "(notices (\"Left out 1 hit whose title has 11 or more words \
                (8 or more beyond the 3 words searched for); the interactive \
-               search with options tn changes the 8 (option t reads the \
-               quotes as a phrase).\"))" ),
+               search's option n changes the 8 (tn searches literally, \
+               reading quotes as phrases; rtn by pattern).\"))" ),
             "{}", quoted [0] );
-  for terms in [ "love and happiness", "\"love and\" happiness" ] {
-    let (unquoted, _) : (Vec<String>, ViewsState) =
+  for (terms, hits) in [
+    ( "  (\"love and happiness\") ",
+      vec! [ "capital", "comma", "diet", "phrase" ] ),
+    ( "\"love and happiness\" OR \"sex and drugs\"",
+      vec! [ "capital", "comma", "diet", "phrase", "phrase-long", "sex" ] ),
+    ( "(\"love and happiness\" OR \"sex and drugs\")",
+      vec! [ "capital", "comma", "diet", "phrase", "phrase-long", "sex" ] ),
+    ( "\"love and happiness\" -diet",
+      vec! [ "capital", "comma", "phrase", "phrase-long" ] ),
+    ( "recipes \"love and happiness\"",
+      vec! [ "capital", "comma", "diet", "phrase", "phrase-long", "soup" ] ),
+    ( "\"love and\" happiness",
+      vec! [ "capital", "comma", "diet", "phrase", "reversed" ] ),
+    ( "\"love\"\"drugs\"",
+      vec! [ "capital", "comma", "diet", "lovealone", "phrase", "reversed", "sex" ] ),
+  ] {
+    let (messages, _) : (Vec<String>, ViewsState) =
       search_with_flags (config, tantivy, terms, DEFAULT_SEARCH_FLAGS) ?;
-    assert_eq! ( sorted (&unquoted),
-                 vec! [ "capital", "comma", "lovealone", "phrase", "reversed" ],
-                 "{:?} searches each word alone: {}", terms, unquoted [0] ); }
-  assert_eq! (
-    sorted ( &search_with_flags (
-      config, tantivy, "\"love and happiness\"", LITERAL_SEARCH_FLAGS ) ? . 0 ),
-    vec! [ "capital", "comma", "lovealone", "phrase", "reversed" ],
-    "the interactive search with no option searches each word alone" );
-  assert_eq! (
-    sorted ( &search_with_flags (
-      config, tantivy, "\"love and happiness\"",
-      "(regex . \"false\") (body . \"false\") (operators . \"true\")" ) ? . 0 ),
-    vec! [ "capital", "comma", "phrase" ],
-    "the interactive search with option t finds what the quoted search finds" );
-  assert_eq! (
-    sorted ( &search_with_flags (
-      config, tantivy, "  \"love and happiness\" ",
-      "(default . \"true\") (title-length-threshold . \"9999999\")" ) ? . 0 ),
-    vec! [ "capital", "comma", "phrase", "phrase-long" ],
-    "a huge threshold keeps the long title; whitespace around the quotes is no matter" );
+    assert_eq! ( sorted_hits (&messages), hits, "{:?}: {}", terms, messages [0] );
+    assert! ( ! messages [0] . contains ("Searched only literally"),
+              "{:?}: {}", terms, messages [0] ); }
+  for terms in [ "\"love and happiness\"",
+                 "(\"love and happiness\" OR \"sex and drugs\")",
+                 "\"love and happiness\" -diet",
+                 "recipes \"love and happiness\"" ] {
+    let default : Vec<String> = sorted_hits ( &search_with_flags (
+      config, tantivy, terms,
+      "(default . \"true\") (title-length-threshold . \"9999999\")" ) ? . 0 );
+    for options in [ "t", "rt" ] {
+      assert_eq! ( sorted_hits ( &search_with_flags (
+                     config, tantivy, terms,
+                     &interactive_flags_leaving_nothing_out (options) ) ? . 0 ),
+                   default,
+                   "{:?}: the interactive search with options {} finds what \
+                    the default finds", terms, options ); }}
   let (messages, _) : (Vec<String>, ViewsState) =
     search_with_flags ( config, tantivy, "\"Foo - Bar\"", DEFAULT_SEARCH_FLAGS ) ?;
   assert_eq! ( hit_gnids ( &content_of (&messages) ), vec! [ "foobar" ],
                "{}", messages [0] );
   assert! ( messages [0] . contains ("(notices ())"), "{}", messages [0] );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (
+      config, tantivy, "Foo - \"love and happiness\"", DEFAULT_SEARCH_FLAGS ) ?;
+  assert_eq! ( sorted_hits (&messages),
+               vec! [ "capital", "comma", "diet", "fighters", "foobar", "phrase",
+                      "phrase-long" ],
+               "{}", messages [0] );
+  assert! ( messages [0] . contains (
+              "Searched only literally: the terms cannot be read as a pattern \
+               (operator syntax: '-' needs a pattern attached)." ),
+            "{}", messages [0] );
+  Ok (( )) }
+
+/// Quotes that enclose no group are text, as in terms without quotes:
+/// an unbalanced quote, so that '"love and happiness' finds each word
+/// alone; a pair around nothing; and a quote after a letter or digit,
+/// as in '5" screen'. The interactive search with no option reads
+/// every quote as text, so finds each word of a quoted group alone.
+async fn quotes_that_enclose_no_group_are_text (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  let each_word_alone : Vec<&str> =
+    vec! [ "capital", "comma", "diet", "lovealone", "phrase", "reversed", "sex" ];
+  for (terms, flags, hits) in [
+    ( "love and happiness",    DEFAULT_SEARCH_FLAGS, each_word_alone . clone () ),
+    ( "\"love and happiness",  DEFAULT_SEARCH_FLAGS, each_word_alone . clone () ),
+    ( "\"love and happiness\"", LITERAL_SEARCH_FLAGS, each_word_alone . clone () ),
+    ( "\"\" happiness",
+      DEFAULT_SEARCH_FLAGS, vec! [ "capital", "comma", "diet", "phrase", "reversed" ] ),
+    ( "5\" screen",            DEFAULT_SEARCH_FLAGS, vec! [ "inches" ] ),
+  ] {
+    let (messages, _) : (Vec<String>, ViewsState) =
+      search_with_flags (config, tantivy, terms, flags) ?;
+    assert_eq! ( sorted_hits (&messages), hits, "{:?}: {}", terms, messages [0] ); }
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags ( config, tantivy, "\"\"", DEFAULT_SEARCH_FLAGS ) ?;
+  assert_eq! ( content_of (&messages), "No matches found." );
   Ok (( )) }

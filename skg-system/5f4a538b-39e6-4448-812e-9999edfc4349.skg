@@ -13,10 +13,11 @@ body: |2-
   unless =n= redefines it. Unrecognized characters are ignored. With
   =r= or =t=, words that cannot be read in that syntax are an error,
   which ends by saying which options to leave off to search them
-  literally. Quotes mean a phrase only with =t=: with no option,
+  literally. Quotes mean phrases only with =t=: with no option,
   ="love and happiness"= finds a title holding any of the three words,
-  as the unquoted words do. (':SkgSearch' searches terms quoted
-  whole as a phrase; see above.)
+  as the unquoted words do; with =t= or =rt=, the titles holding the
+  phrase, as ':SkgSearch' finds them (above), the phrase searched
+  literally even with =r=.
   Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
   falling back to docs/COMMANDS.org if that file is missing), with
   all folds opened and the cursor searched onto this headline -- and
@@ -34,8 +35,8 @@ body: |2-
     work; intra-word operator chars get escaped so =foo:bar=
     remains findable). In regex mode, AND / OR / NOT / +foo /
     -bar combine the per-piece RegexQueries at the document
-    level; phrase syntax does not apply there. See the regex=true
-    section below.
+    level, and a quoted group is a phrase, searched literally. See
+    the regex=true section below.
   - =n= (*title-length threshold*) — then prompts
     : Title-length threshold: leave out titles with at least this many words more than the search (a huge number leaves none out):
     and asks again, after "Type a whole number, 0 or more.", until the

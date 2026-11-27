@@ -98,3 +98,36 @@ fn c_plus_plus_finds_the_c_the_index_keeps () {
   let (index, field) = index_of_titles ( &[ "C++ tips", "Grey Heron" ] );
   assert_eq! ( hits (&index, field, "C++"), 1 );
   assert_eq! ( hits (&index, field, r"C\+\+"), 0 ); }
+
+/// Quoted groups are phrases among the operators: alone, between
+/// grouping parens attached to their quotes, combined by OR, AND and
+/// NOT, and signed. Nothing inside the quotes is syntax.
+#[test]
+fn the_operator_grammar_reads_quoted_groups_as_phrases () {
+  let phrase = |text : &str| RegexOpExpr::Phrase ( text . to_string () );
+  let piece = |text : &str| RegexOpExpr::Piece ( text . to_string () );
+  assert_eq! ( parse_regex_operator_query ("\"love and happiness\""),
+               Ok ( phrase ("love and happiness") ));
+  assert_eq! ( parse_regex_operator_query ("(\"love and happiness\")"),
+               Ok ( phrase ("love and happiness") ));
+  assert_eq! (
+    parse_regex_operator_query ("(\"love and happiness\" OR \"sex and drugs\")"),
+    Ok ( RegexOpExpr::Or ( vec! [ phrase ("love and happiness"),
+                                  phrase ("sex and drugs") ] )));
+  assert_eq! (
+    parse_regex_operator_query ("\"love and happiness\" -diet"),
+    Ok ( RegexOpExpr::Or ( vec! [
+      phrase ("love and happiness"),
+      RegexOpExpr::Not ( Box::new ( piece ("diet") )) ] )));
+  assert_eq! (
+    parse_regex_operator_query ("recipes AND -\"love and happiness\""),
+    Ok ( RegexOpExpr::And ( vec! [
+      piece ("recipes"),
+      RegexOpExpr::Not ( Box::new ( phrase ("love and happiness") )) ] )));
+  assert_eq! (
+    parse_regex_operator_query ("NOT \"(a\" +\"b OR\""),
+    Ok ( RegexOpExpr::Or ( vec! [
+      RegexOpExpr::Not ( Box::new ( phrase ("(a") )),
+      RegexOpExpr::Must ( Box::new ( phrase ("b OR") )) ] )));
+  assert! ( parse_regex_operator_query ("\"a\" AND") . is_err () );
+  assert! ( parse_regex_operator_query ("( \"a\"") . is_err () ); }

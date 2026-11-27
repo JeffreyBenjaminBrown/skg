@@ -21,16 +21,38 @@ body: |2-
   3. It searches titles and aliases, not bodies, and leaves out titles
      8 or more words longer than the search.
 
-  Terms wrapped whole in double quotes ask for a phrase instead:
-  ="love and happiness"= finds only the titles and aliases that hold
-  those words adjacent and in that order, case and punctuation between
-  the words ignored as the literal search ignores them (so =Love and
-  Happiness= and =on love, and happiness=, but not =happiness and
-  love= or =love=). The phrase is searched only so, literally: there is
-  no pattern reading, and no notice about one. Long titles are left out
-  as always, counting the words of the phrase. Unquoted, or quoted only
-  in part (="love and" happiness=), the same words are searched as
-  below, each alone, and =happiness and love= is found too.
+  Double quotes make phrases, wherever they stand. Each balanced pair
+  of double quotes, around all of the terms or a part of them,
+  encloses a phrase: the titles and aliases that hold its words
+  adjacent and in that order, case and punctuation between the words
+  ignored as the literal search ignores them. Nothing inside the
+  quotes is syntax. Terms that hold a phrase are read, in both
+  searches, by the operators of the pattern search (=AND=, =OR=,
+  =NOT=, =+=, =-=, and a paren standing alone or attached to a quote),
+  each phrase one operand; the two searches differ only in the words
+  outside the quotes, the first reading them literally, the second as
+  patterns. So among the titles =love and happiness=, =Love and
+  Happiness=, =on love, and happiness=, =happiness and love=, =love
+  and happiness diet=, =sex and drugs=, =pros or cons= and =soup
+  recipes=:
+  - ="love and happiness"=, or =("love and happiness")=, finds the
+    first three and the fifth, not =happiness and love=;
+  - ="love and happiness" OR "sex and drugs"= finds those and =sex and
+    drugs=, not =pros or cons=;
+  - ="love and happiness" -diet= finds the first three;
+  - =recipes "love and happiness"= finds the four and =soup recipes=;
+  - ="love and" happiness= finds the four and =happiness and love=.
+  Without a phrase, the first search reads the operators as words (so
+  =heron OR egret= finds the word "or" too); a phrase shows the terms
+  are written in the pattern search's syntax. When their operators
+  cannot be read (=Foo - "love and happiness"=), each word and each
+  phrase is searched alone, literally, and the notice says why. A
+  quote opens a phrase only after no letter or digit, and closes one
+  only before none, so =5" screen= holds none; the first quote that
+  can close one does, so phrases do not nest, and ="a""b"= is two. A
+  quote nothing closes is text (="love and happiness= finds each word
+  alone), and so is a pair around nothing (=""=). Long titles are
+  left out as always, each phrase counting its words.
 
   So =Jeff's=, =e-mail=, =2026-11-27=, =C++ tips=, =[draft] plan= and a
   pasted title find their notes first, and =histor.*= and =heron OR

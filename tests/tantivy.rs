@@ -15,7 +15,7 @@ use skg::dbs::tantivy::prominence_update::update_prominence_sources;
 use skg::dbs::tantivy::query_words::words_in_text;
 use skg::dbs::tantivy::search::{
   SearchOptions, gnids_of_documents, has_overPrivateText_telescope,
-  quoted_phrase, search_index, search_index_split_by_title_words, text_query};
+  search_index, search_index_split_by_title_words, text_query};
 use skg::dbs::tantivy::write::update_index_with_nodes;
 use skg::types::misc::{ID, MSV, SkgrepoName, TantivyIndex, rel_partners_at_relRepo_msv};
 use skg::types::nodes::tantivy::GraphnodeInTantivy;
@@ -981,27 +981,17 @@ fn stored_title_words (
   found . sort ();
   Ok (found) }
 
-/// Terms are quoted when one pair of double quotes wraps them whole,
-/// whitespace aside, with no other double quote inside.
+/// A quoted group is searched as a phrase: the titles holding its
+/// words adjacent and in order, tokenized as titles are: case, a comma
+/// and an apostrophe are ignored ("jeff's" is the words jeff and s,
+/// so "jeff s notes" holds it too), and no character is syntax. One
+/// word is a term search; a group with no word finds nothing; with
+/// body, a body holding the phrase is found too. So it is in the
+/// literal reading with phrases, with operators or without, and in
+/// the regex search with operators, where the words outside the
+/// quotes are patterns.
 #[test]
-fn which_terms_are_quoted () {
-  for (terms, phrase) in [ ( "\"love and happiness\"", "love and happiness" ),
-                           ( "  \"x\" ", "x" ),
-                           ( "\"C++ (tips\"", "C++ (tips" ),
-                           ( "\"\"", "" ) ] {
-    assert_eq! ( quoted_phrase (terms), Some (phrase), "{:?}", terms ); }
-  for terms in [ "love", "\"love and\" happiness", "love \"and happiness\"",
-                 "\"a\" \"b\"", "\"unclosed", "\"" ] {
-    assert_eq! ( quoted_phrase (terms), None, "{:?}", terms ); }}
-
-/// A phrase search finds the titles holding the phrase's words
-/// adjacent and in order, tokenized as titles are: case, a comma and
-/// an apostrophe are ignored ("jeff's" is the words jeff and s, so
-/// "jeff s notes" holds it too), and no character is syntax. One word
-/// is a term search; text with no word finds nothing; with body, a
-/// body holding the phrase is found too.
-#[test]
-fn a_phrase_search_finds_the_words_adjacent_and_in_order (
+fn a_quoted_group_finds_its_words_adjacent_and_in_order (
 ) -> Result<(), Box<dyn std::error::Error>> {
   let titled = |pid : &str, title : &str, body : Option<&str>| -> Graphnode {
     let mut node : Graphnode = empty_graphnode ();
@@ -1017,14 +1007,15 @@ fn a_phrase_search_finds_the_words_adjacent_and_in_order (
     titled ("alone",    "love",                   Some ("of love and happiness")),
     titled ("jeffs",    "jeff's notes",           None),
     titled ("jeff-s",   "jeff s notes",           None),
-    titled ("cplus",    "C++ AND (tips",          None) ];
+    titled ("cplus",    "C++ AND (tips",          None),
+    titled ("sex",      "sex and drugs",          None),
+    titled ("diet",     "love and happiness diet", None),
+    titled ("or",       "this or that",           None) ];
   let index_folder : IndexFolderForThisProcess =
     IndexFolderForThisProcess::new ("/tmp/tantivy-test-phrase");
   let (index, _) : (TantivyIndex, usize) =
     wipe_then_init_tantivy_db ( &nodes, &index_folder . path ) ?;
-  let hits = |terms : &str, body : bool| -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let opts : SearchOptions =
-      SearchOptions { phrase : true, body, .. SearchOptions::default () };
+  let found = |terms : &str, opts : SearchOptions| -> Result<Vec<String>, Box<dyn std::error::Error>> {
     let (matches, searcher) = search_index (&index, terms, &opts) ?;
     let mut gnids : Vec<String> = Vec::new ();
     for (_, address) in matches {
@@ -1033,13 +1024,31 @@ fn a_phrase_search_finds_the_words_adjacent_and_in_order (
                      . as_str () . unwrap () . to_string () ); }
     gnids . sort ();
     Ok (gnids) };
-  assert_eq! ( hits ("\"love and happiness\"", false) ?,
-               vec! [ "capital", "comma", "phrase" ] );
-  assert_eq! ( hits ("\"love and happiness\"", true) ?,
-               vec! [ "alone", "capital", "comma", "phrase" ] );
-  assert_eq! ( hits ("\"Jeff's notes\"", false) ?, vec! [ "jeff-s", "jeffs" ] );
-  assert_eq! ( hits ("\"C++ AND (tips\"", false) ?, vec! [ "cplus" ] );
-  assert_eq! ( hits ("\"HAPPINESS\"", false) ?,
-               vec! [ "capital", "comma", "phrase", "reversed" ] );
-  assert! ( hits ("\"--\"", false) ? . is_empty () );
+  let literal = |operators : bool, body : bool| -> SearchOptions {
+    SearchOptions { phrases : true, operators, body, .. SearchOptions::default () } };
+  let pattern : SearchOptions =
+    SearchOptions { regex : true, operators : true, .. SearchOptions::default () };
+  for opts in [ literal (false, false), literal (true, false), pattern ] {
+    assert_eq! ( found ("\"love and happiness\"", opts) ?,
+                 vec! [ "capital", "comma", "diet", "phrase" ], "{:?}", opts );
+    assert_eq! ( found ("\"Jeff's notes\"", opts) ?, vec! [ "jeff-s", "jeffs" ] );
+    assert_eq! ( found ("\"C++ AND (tips\"", opts) ?, vec! [ "cplus" ] );
+    assert_eq! ( found ("\"HAPPINESS\"", opts) ?,
+                 vec! [ "capital", "comma", "diet", "phrase", "reversed" ] );
+    assert! ( found ("\"--\"", opts) ? . is_empty () ); }
+  assert_eq! ( found ("\"love and happiness\"", literal (true, true)) ?,
+               vec! [ "alone", "capital", "comma", "diet", "phrase" ] );
+  for opts in [ literal (true, false), pattern ] {
+    assert_eq! ( found ("(\"love and happiness\" OR \"sex and drugs\")", opts) ?,
+                 vec! [ "capital", "comma", "diet", "phrase", "sex" ], "{:?}", opts );
+    assert_eq! ( found ("\"love and happiness\" -diet", opts) ?,
+                 vec! [ "capital", "comma", "phrase" ], "{:?}", opts );
+    assert_eq! ( found ("\"love and happiness\" AND diet", opts) ?,
+                 vec! [ "diet" ], "{:?}", opts ); }
+  assert_eq! ( found ("\"love and happiness\" OR \"sex and drugs\"", literal (false, false)) ?,
+               vec! [ "capital", "comma", "diet", "or", "phrase", "sex" ],
+               "without operators, OR is a word" );
+  assert_eq! ( found ("\"love and happiness\" di.*", pattern) ?,
+               vec! [ "capital", "comma", "diet", "phrase" ],
+               "outside the quotes, a pattern" );
   Ok (( )) }

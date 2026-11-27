@@ -1,9 +1,9 @@
 //! Running a text query against the search index ('search_index'):
 //! through Tantivy's QueryParser, with or without operator syntax, as
 //! a per-word regex that ignores case ('SearchOptions',
-//! 'case_insensitive_regex_query'), or as one literal phrase
-//! ('build_phrase_query'), over titles and aliases and
-//! optionally bodies. The query can be built alone ('text_query'),
+//! 'case_insensitive_regex_query'), or with its quoted groups read as
+//! phrases and its other words literally ('build_literal_query_with_phrases'),
+//! over titles and aliases and optionally bodies. The query can be built alone ('text_query'),
 //! to learn whether the text can be read in a mode, and then run
 //! ('search_index_with_query'), or run with its hits split by the
 //! length of their titles ('search_index_split_by_title_words', for
@@ -13,6 +13,7 @@
 
 use crate::consts::TANTIVY_SEARCH_LIMIT;
 use crate::dbs::tantivy::escape::{escape_tantivy_intra_word, escape_tantivy_literal};
+use crate::dbs::tantivy::query_tokens::{QueryToken, query_tokens};
 use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
 
 use tantivy::Searcher;
@@ -32,12 +33,12 @@ use tantivy::Term;
 /// Options for `search_index`. Defaults: all false — literal search
 /// across titles+aliases only, OR between words, operator chars
 /// treated as text.
-#[derive (Clone, Copy, Debug, Default)]
+#[derive (Clone, Copy, Debug, Default, PartialEq)]
 pub struct SearchOptions {
   pub regex     : bool, // Interpret the query as a per-token regex, ignoring case. Bypasses QueryParser and builds RegexQuery directly.
   pub body      : bool, // Also search node bodies (titles always searched).
-  pub operators : bool, // Honor AND/OR/NOT/+/- operators between words. In non-regex mode these pass through Tantivy's QueryParser; in regex mode they combine per-piece RegexQueries at the document level.
-  pub phrase    : bool, // Search the text as one phrase, literally: its words, adjacent and in order ('build_phrase_query'), the text's enclosing double quotes ('quoted_phrase') not among them. Regex and operators are then ignored.
+  pub operators : bool, // Honor AND/OR/NOT/+/- operators between words. In non-regex mode these pass through Tantivy's QueryParser, unless 'phrases'; in regex mode they combine per-piece RegexQueries at the document level ('parse_regex_operator_query'), each quoted group a phrase.
+  pub phrases   : bool, // Without regex: read each quoted group ('query_tokens') as a phrase and every other word literally, built by skg rather than the QueryParser ('build_literal_query_with_phrases'). Ignored with regex.
   pub exclude_overPrivateText_telescope : bool, // Apply telescope-coarse exclusion in the query, before TopDocs and ranking.
 }
 
@@ -67,11 +68,11 @@ pub fn text_query (
   query_text    : &str,
   opts          : &SearchOptions,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
-  if opts . phrase {
-    build_phrase_query (
-      tantivy_index, phrase_of_text (query_text), opts . body )
-  } else if opts . regex {
+  if opts . regex {
     build_regex_query (
+      tantivy_index, query_text, opts . body, opts . operators )
+  } else if opts . phrases {
+    build_literal_query_with_phrases (
       tantivy_index, query_text, opts . body, opts . operators )
   } else {
     build_parser_query (
@@ -208,7 +209,7 @@ fn log_search (
     regex = opts . regex,
     body = opts . body,
     operators = opts . operators,
-    phrase = opts . phrase,
+    phrases = opts . phrases,
     "Finding matches." ); }
 
 /// A searcher of the index as of its latest tantivy-commit.
@@ -286,58 +287,75 @@ fn build_parser_query (
     if operators { escape_tantivy_intra_word ( query_text ) }
     else         { escape_tantivy_literal    ( query_text ) };
   let fields : Vec<schema::Field> =
-    if body {
-      vec! [ tantivy_index . title_or_alias_field,
-             tantivy_index . body_field ]
-    } else {
-      vec! [ tantivy_index . title_or_alias_field ] };
+    searched_fields (tantivy_index, body);
   let query_parser : QueryParser =
     QueryParser::for_index ( &tantivy_index . index, fields );
   Ok ( query_parser . parse_query ( &preprocessed ) ? ) }
 
-/// The text between the double quotes that wrap TEXT whole, its
-/// surrounding whitespace aside: TEXT is one pair of them with no
-/// other double quote inside, as in "love and happiness". Else None.
-pub fn quoted_phrase (
-  text : &str,
-) -> Option<&str> {
-  text . trim ()
-    . strip_prefix ('"') . and_then ( |rest| rest . strip_suffix ('"') )
-    . filter ( |inside| ! inside . contains ('"') ) }
+/// The fields a search reads: titles and aliases, and with BODY,
+/// bodies.
+fn searched_fields (
+  tantivy_index : &TantivyIndex,
+  body          : bool,
+) -> Vec<schema::Field> {
+  if body {
+    vec! [ tantivy_index . title_or_alias_field,
+           tantivy_index . body_field ]
+  } else {
+    vec! [ tantivy_index . title_or_alias_field ] }}
 
-/// The phrase a phrase search ('SearchOptions', 'phrase') of TEXT
-/// searches for: what its double quotes wrap ('quoted_phrase'), else
-/// the whole text.
-pub fn phrase_of_text (
-  text : &str,
-) -> &str {
-  quoted_phrase (text) . unwrap_or (text) }
+/// The query of QUERY_TEXT with each quoted group ('query_tokens') a
+/// phrase and every other word read as the literal search reads it
+/// ('PieceReading', 'Literal'): with OPERATORS, combined by skg's
+/// operator grammar ('parse_regex_operator_query'), an error when
+/// that cannot read it; else each token alone, OR between them, the
+/// operators words like any other ('expression_of_tokens_alone').
+fn build_literal_query_with_phrases (
+  tantivy_index : &TantivyIndex,
+  query_text    : &str,
+  body          : bool,
+  operators     : bool,
+) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
+  let expr : RegexOpExpr =
+    if operators { parse_regex_operator_query (query_text) ? }
+    else { expression_of_tokens_alone (query_text) };
+  regex_op_expr_to_query (
+    &expr, &tantivy_index . index, &searched_fields (tantivy_index, body),
+    PieceReading::Literal ) }
 
-/// The query of PHRASE as one phrase, literally: the tokens the
+/// QUERY_TEXT's tokens ('query_tokens') each alone, OR between them:
+/// a word is a piece, operator or not, and a quoted group a phrase,
+/// its prefix ignored, as the literal search ignores a sign.
+pub(crate) fn expression_of_tokens_alone (
+  query_text : &str,
+) -> RegexOpExpr {
+  RegexOpExpr::Or (
+    query_tokens (query_text) . into_iter ()
+      . map ( |token| match token {
+        QueryToken::Word (word) => RegexOpExpr::Piece ( word . to_string () ),
+        QueryToken::Phrase { text, .. } =>
+          RegexOpExpr::Phrase ( text . to_string () ), } )
+      . collect () ) }
+
+/// The query of PHRASE as one phrase, literally: the tokens each
 /// field's tokenizer makes of it (so case, and every character not a
 /// letter or digit, count as they do in the literal search), adjacent
-/// and in order, in a title or alias, or, with BODY, a body. One token
-/// is a term query; none, a query that matches nothing. Built here,
-/// not by the QueryParser, so that no character of PHRASE is syntax.
-fn build_phrase_query (
-  tantivy_index : &TantivyIndex,
-  phrase        : &str,
-  body          : bool,
+/// and in order, in any of FIELDS. One token is a term query; none, a
+/// query that matches nothing. Built here, not by the QueryParser, so
+/// that no character of PHRASE is syntax.
+fn phrase_query (
+  index  : &tantivy::Index,
+  phrase : &str,
+  fields : &[schema::Field],
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
-  let fields : Vec<schema::Field> =
-    if body {
-      vec! [ tantivy_index . title_or_alias_field,
-             tantivy_index . body_field ]
-    } else {
-      vec! [ tantivy_index . title_or_alias_field ] };
   let mut per_field : Vec<(Occur, Box<dyn Query>)> = Vec::new ();
   for field in fields {
     let mut tokenizer : TextAnalyzer =
-      tantivy_index . index . tokenizer_for_field (field) ?;
+      index . tokenizer_for_field (*field) ?;
     let mut terms : Vec<(usize, Term)> = Vec::new ();
     tokenizer . token_stream (phrase) . process ( &mut |token| {
       terms . push (( token . position,
-                      Term::from_field_text (field, &token . text) )); } );
+                      Term::from_field_text (*field, &token . text) )); } );
     let query : Box<dyn Query> = match terms . len () {
       0 => Box::new (EmptyQuery),
       1 => Box::new ( TermQuery::new (
@@ -362,7 +380,8 @@ fn build_phrase_query (
 /// expression over the pieces ('parse_regex_operator_query'):
 /// AND / OR / NOT with conventional precedence, +foo / -foo
 /// prefixes, and grouping via parens that stand alone between
-/// whitespace (the API doc's "Text search").
+/// whitespace (the API doc's "Text search"), each quoted group a
+/// phrase ('query_tokens').
 fn build_regex_query (
   tantivy_index : &TantivyIndex,
   pattern       : &str,
@@ -370,16 +389,12 @@ fn build_regex_query (
   operators     : bool,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
   let fields : Vec<schema::Field> =
-    if body {
-      vec! [ tantivy_index . title_or_alias_field,
-             tantivy_index . body_field ]
-    } else {
-      vec! [ tantivy_index . title_or_alias_field ] };
+    searched_fields (tantivy_index, body);
   if operators {
     let expr : RegexOpExpr =
-      parse_regex_operator_query (pattern)
-      . map_err ( |e| -> Box<dyn std::error::Error> { e . into () } ) ?;
-    return regex_op_expr_to_query (&expr, &fields); }
+      parse_regex_operator_query (pattern) ?;
+    return regex_op_expr_to_query (
+      &expr, &tantivy_index . index, &fields, PieceReading::Regex ); }
   let pieces : Vec<String> =
     pattern . split_whitespace ()
     . map (str::to_string)
@@ -402,7 +417,14 @@ fn build_regex_query (
     return Ok (q); }
   Ok ( Box::new ( BooleanQuery::new (clauses) ) ) }
 
-/// Turn a parsed operator expression into a Tantivy query.
+/// How a piece of an operator expression ('RegexOpExpr') is searched:
+/// as a regex ignoring case ('regex_piece_query'), or as the literal
+/// search reads a word ('phrase_query': its tokens, adjacent).
+#[derive (Clone, Copy, Debug, PartialEq)]
+pub(crate) enum PieceReading { Regex, Literal }
+
+/// Turn a parsed operator expression into a Tantivy query, each piece
+/// read as READING says, each phrase a phrase ('phrase_query').
 /// - An Or group SHOULD-combines its positive children; an And group
 ///   MUST-combines them. In either group, a Not child contributes a
 ///   MUST_NOT clause and a Must child ('+piece') a MUST clause.
@@ -410,8 +432,10 @@ fn build_regex_query (
 ///   a positive clause), same as the pre-grouping behavior of a
 ///   lone 'NOT x'.
 fn regex_op_expr_to_query (
-  expr   : &RegexOpExpr,
-  fields : &[schema::Field],
+  expr    : &RegexOpExpr,
+  index   : &tantivy::Index,
+  fields  : &[schema::Field],
+  reading : PieceReading,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
   let group_clauses =
     | children : &[RegexOpExpr], positive : Occur |
@@ -423,17 +447,20 @@ fn regex_op_expr_to_query (
         clauses . push ( match child {
           RegexOpExpr::Not (inner) =>
             ( Occur::MustNot,
-              regex_op_expr_to_query (inner, fields) ? ),
+              regex_op_expr_to_query (inner, index, fields, reading) ? ),
           RegexOpExpr::Must (inner) =>
             ( Occur::Must,
-              regex_op_expr_to_query (inner, fields) ? ),
+              regex_op_expr_to_query (inner, index, fields, reading) ? ),
           other =>
             ( positive,
-              regex_op_expr_to_query (other, fields) ? ), } ); }
+              regex_op_expr_to_query (other, index, fields, reading) ? ), } ); }
       Ok (clauses) };
   match expr {
-    RegexOpExpr::Piece (pat) =>
-      regex_piece_query (pat, fields),
+    RegexOpExpr::Piece (pat) => match reading {
+      PieceReading::Regex   => regex_piece_query (pat, fields),
+      PieceReading::Literal => phrase_query (index, pat, fields), },
+    RegexOpExpr::Phrase (phrase) =>
+      phrase_query (index, phrase, fields),
     RegexOpExpr::Or (children) =>
       Ok ( Box::new ( BooleanQuery::new (
         group_clauses (children, Occur::Should) ? ))),
@@ -445,9 +472,9 @@ fn regex_op_expr_to_query (
       // Not children above): a bare exclusion matches nothing.
       Ok ( Box::new ( BooleanQuery::new ( vec! [
         ( Occur::MustNot,
-          regex_op_expr_to_query (inner, fields) ? ) ] ))),
+          regex_op_expr_to_query (inner, index, fields, reading) ? ) ] ))),
     RegexOpExpr::Must (inner) =>
-      regex_op_expr_to_query (inner, fields), } }
+      regex_op_expr_to_query (inner, index, fields, reading), } }
 
 /// One whitespace-delimited regex piece, matched against every
 /// searched field (SHOULD across fields: a hit in any field counts).
@@ -490,40 +517,45 @@ pub(super) fn case_insensitive_regex_query (
         Err (own_error) => own_error . into (),
         Ok (_)          => flagged_error . into (), } ), }}
 
-/// The parsed shape of a regex-mode operator query. Pieces are
-/// whitespace-delimited regex patterns. 'Must' wraps a '+piece';
-/// 'Not' wraps a NOT operand or a '-piece'.
+/// The parsed shape of an operator query. Pieces are words between
+/// whitespace and quoted groups, read as regex patterns or literally
+/// ('PieceReading'); a phrase is what a quoted group encloses
+/// ('query_tokens'). 'Must' wraps a '+piece' or '+"phrase"'; 'Not'
+/// wraps a NOT operand, a '-piece' or a '-"phrase"'.
 #[derive (Clone, Debug, PartialEq)]
 pub(crate) enum RegexOpExpr {
-  Or    (Vec<RegexOpExpr>),
-  And   (Vec<RegexOpExpr>),
-  Not   (Box<RegexOpExpr>),
-  Must  (Box<RegexOpExpr>),
-  Piece (String),
+  Or     (Vec<RegexOpExpr>),
+  And    (Vec<RegexOpExpr>),
+  Not    (Box<RegexOpExpr>),
+  Must   (Box<RegexOpExpr>),
+  Piece  (String),
+  Phrase (String),
 }
 
-/// Parse a regex-mode operator query (the API doc's "Text search"). The
-/// pattern is split on whitespace; the grammar, in conventional
-/// precedence (NOT binds tightest, then AND, then OR; bare
-/// adjacency is OR):
+/// Parse an operator query (the API doc's "Text search"). The text is
+/// split into words and quoted groups ('query_tokens'); the grammar,
+/// in conventional precedence (NOT binds tightest, then AND, then OR;
+/// bare adjacency is OR):
 ///
 ///   or      := and ( 'OR'? and )*
 ///   and     := not ( 'AND' not )*
 ///   not     := 'NOT' not | primary
-///   primary := '(' or ')' | piece
+///   primary := '(' or ')' | piece | phrase
 ///
-/// A paren is a grouping token only when it stands alone between
-/// whitespace; attached to a pattern it is ordinary (Rust-flavor)
-/// regex syntax inside that piece, so '(cat|dog).*' still works.
-/// '+piece' / '-piece' force that piece to MUST / MUST_NOT within
-/// its group. Double negation cancels. Malformed operator syntax
-/// (an unbalanced lone paren, a dangling keyword, an empty query)
-/// is a loud error, never silently reinterpreted.
+/// A paren is a grouping token only when it is a word alone, between
+/// whitespace or quoted groups; attached to a pattern it is ordinary
+/// (Rust-flavor) regex syntax inside that piece, so '(cat|dog).*'
+/// still works, while '("love and happiness")' groups a phrase.
+/// '+piece' / '-piece' (and '+"phrase"' / '-"phrase"') force that
+/// operand to MUST / MUST_NOT within its group. Nothing inside a
+/// phrase is syntax. Double negation cancels. Malformed operator
+/// syntax (an unbalanced lone paren, a dangling keyword, an empty
+/// query) is a loud error, never silently reinterpreted.
 pub(crate) fn parse_regex_operator_query (
   pattern : &str,
 ) -> Result < RegexOpExpr, String > {
-  let tokens : Vec<&str> =
-    pattern . split_whitespace () . collect ();
+  let tokens : Vec<QueryToken> =
+    query_tokens (pattern);
   let mut pos : usize = 0;
   let expr : RegexOpExpr =
     parse_or_expr (&tokens, &mut pos) ?;
@@ -534,42 +566,51 @@ pub(crate) fn parse_regex_operator_query (
                   a regex, attach it to its pattern." . to_string () ); }
   Ok (expr) }
 
+/// The word at POS of TOKENS, if a word is there.
+fn word_at<'a> (
+  tokens : &[QueryToken<'a>],
+  pos    : usize,
+) -> Option<&'a str> {
+  match tokens . get (pos) {
+    Some (QueryToken::Word (word)) => Some (word),
+    _ => None, }}
+
 fn parse_or_expr (
-  tokens : &[&str],
+  tokens : &[QueryToken],
   pos    : &mut usize,
 ) -> Result < RegexOpExpr, String > {
   let mut operands : Vec<RegexOpExpr> =
     vec! [ parse_and_expr (tokens, pos) ? ];
   loop {
-    match tokens . get (*pos) {
-      None => break,
-      Some (&")") => break, // the enclosing parse_primary consumes it
-      Some (&"OR") => {
+    if *pos >= tokens . len () { break; }
+    match word_at (tokens, *pos) {
+      Some (")") => break, // the enclosing parse_primary consumes it
+      Some ("OR") => {
         *pos += 1;
         operands . push ( parse_and_expr (tokens, pos) ? ); }
-      Some (_) => {
+      _ => {
         // bare adjacency is OR
         operands . push ( parse_and_expr (tokens, pos) ? ); }} }
   Ok ( if operands . len () == 1 { operands . pop () . unwrap () }
        else { RegexOpExpr::Or (operands) } ) }
 
 fn parse_and_expr (
-  tokens : &[&str],
+  tokens : &[QueryToken],
   pos    : &mut usize,
 ) -> Result < RegexOpExpr, String > {
   let mut operands : Vec<RegexOpExpr> =
     vec! [ parse_not_expr (tokens, pos) ? ];
-  while tokens . get (*pos) == Some (&"AND") {
+  while word_at (tokens, *pos) == Some ("AND") {
     *pos += 1;
     operands . push ( parse_not_expr (tokens, pos) ? ); }
   Ok ( if operands . len () == 1 { operands . pop () . unwrap () }
        else { RegexOpExpr::And (operands) } ) }
 
 fn parse_not_expr (
-  tokens : &[&str],
+  tokens : &[QueryToken],
   pos    : &mut usize,
 ) -> Result < RegexOpExpr, String > {
-  if tokens . get (*pos) == Some (&"NOT") {
+  if word_at (tokens, *pos) == Some ("NOT") {
     *pos += 1;
     let inner : RegexOpExpr =
       parse_not_expr (tokens, pos) ?;
@@ -580,32 +621,40 @@ fn parse_not_expr (
     parse_primary_expr (tokens, pos) }}
 
 fn parse_primary_expr (
-  tokens : &[&str],
+  tokens : &[QueryToken],
   pos    : &mut usize,
 ) -> Result < RegexOpExpr, String > {
-  match tokens . get (*pos) {
-    None =>
-      Err ( "operator syntax: expected a pattern, found the end of \
-             the query." . to_string () ),
-    Some (&"(") => {
+  let Some (token) : Option<QueryToken> = tokens . get (*pos) . copied ()
+    else { return Err ( "operator syntax: expected a pattern, found the \
+                         end of the query." . to_string () ); };
+  let tok : &str = match token {
+    QueryToken::Phrase { prefix, text } => {
+      *pos += 1;
+      let phrase : RegexOpExpr = RegexOpExpr::Phrase ( text . to_string () );
+      return Ok ( match prefix {
+        Some ('+') => RegexOpExpr::Must ( Box::new (phrase) ),
+        Some ('-') => RegexOpExpr::Not ( Box::new (phrase) ),
+        _          => phrase, } ); },
+    QueryToken::Word (word) => word, };
+  match tok {
+    "(" => {
       *pos += 1;
       let inner : RegexOpExpr =
         parse_or_expr (tokens, pos) ?;
-      if tokens . get (*pos) == Some (&")") {
+      if word_at (tokens, *pos) == Some (")") {
         *pos += 1;
         Ok (inner)
       } else {
         Err ( "operator syntax: unclosed '('. A paren alone between \
                spaces groups operators; to use '(' inside a regex, \
                attach it to its pattern." . to_string () ) }}
-    Some (&")") =>
+    ")" =>
       Err ( "operator syntax: expected a pattern, found ')'."
             . to_string () ),
-    Some (&"AND") | Some (&"OR") =>
+    "AND" | "OR" =>
       Err ( format! (
-        "operator syntax: '{}' needs a pattern on each side.",
-        tokens [*pos] )),
-    Some (&tok) => {
+        "operator syntax: '{}' needs a pattern on each side.", tok )),
+    _ => {
       *pos += 1;
       if let Some (rest) = tok . strip_prefix ('+') {
         if rest . is_empty () {
