@@ -57,9 +57,11 @@ local function forks_folder_p (line)
          == 'forksFolder'
 end
 
----For the node headline LINES[INDEX]: its title and where it starts
----(0-based column); its body, trailing blanks dropped, '' when blank,
----and the indices of its first and last lines, nil when blank;
+---For the node headline LINES[INDEX]: its title, from the first
+---character after the metadata and the spaces after it to the line's
+---end, trailing spaces kept, and where it starts (0-based column); its
+---body, trailing spaces, tabs and newlines dropped, '' when blank, and
+---the indices of its first and last lines, nil when blank;
 ---'under_last', the index of the last line before the next headline;
 ---and 'body_known', false when the view omits a body the node has
 ---('omittedBody'). Nil when the headline is no node's.
@@ -76,13 +78,16 @@ local function entry (lines, index)
     under_last = under_last + 1 end
   local last = under_last
   while last > index and lines[last]:match('^%s*$') do last = last - 1 end
-  local result = { title = split.title, title_col = #line - #split.title,
+  local title_col = #split.stars + #split.metadata
+  title_col = title_col + #line:sub(title_col + 1):match('^[ \t]*')
+  local result = { title = line:sub(title_col + 1), title_col = title_col,
                    body = '', under_last = under_last,
                    body_known = not metadata.omitted_body_p(sexp) }
   if last > index then
     result.body_first = index + 1
     result.body_last = last
     result.body = table.concat(lines, '\n', index + 1, last)
+                       :gsub('[ \t\n]+$', '')
   end
   return result
 end

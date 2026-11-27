@@ -350,6 +350,18 @@ unchanged."
                                                'display))
                'heralds-message-face))))
 
+(ert-deftest test-skg-fork-dedup-trailing-spaces ()
+  "A title's trailing spaces count; a body's do not. The Neovim twin is
+in tests/nvim/fork_dedup_spec.lua."
+  (test-skg-fork-dedup--in-buffer
+      (concat "* (skg node (gnid F)) Same words\n"
+              "A long body\n"
+              "** (skg forksFolder)\n"
+              "*** (skg node (gnid G)) Same words   \n"
+              "A long body  \n")
+    (should (equal (test-skg-fork-dedup--covers)
+                   '(("A long body" . "<b's body unchanged>"))))))
+
 (ert-deftest test-skg-fork-dedup-empty-bodies-are-equal ()
   "A member and its note both without a body: the title says the
 member is unchanged, and nothing is hidden."

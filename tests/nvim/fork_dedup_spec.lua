@@ -61,6 +61,19 @@ describe('skg.fork_dedup', function ()
     assert.are.equal(text, helpers.buffer_text())
   end)
 
+  it("counts a title's trailing spaces, and not a body's", function ()
+    -- Mirrors test-skg-fork-dedup-trailing-spaces.
+    local other = helpers.buffer_with({
+      '* (skg node (gnid F)) Same words',
+      'A long body',
+      '** (skg forksFolder)',
+      '*** (skg node (gnid G)) Same words   ',
+      'A long body  ' })
+    fork_dedup.refresh_buffer(other)
+    assert.are.same({ { 4, "<b's body unchanged>" } }, covers(other))
+    vim.api.nvim_buf_delete(other, { force = true })
+  end)
+
   it('counts two empty bodies equal', function ()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
       '* (skg node (gnid F)) Same words',
