@@ -206,6 +206,43 @@ absent ID requires no skgrepo restriction"), since it rewrites every
 owned recorder, those the skgrepo restriction keeps out included.
 ** <localleader>f : text search
 The 'f' is for 'find'.
+*** what a search leaves out: long titles
+Every search leaves out each hit whose title is long: one with at
+least as many words as the search terms have, plus the title-length
+threshold. The threshold is 8 unless the interactive search's option
+=n= redefines it; a huge number, such as 9999999, leaves no title out.
+So with the threshold 8, =heron= (1 word) leaves out a title of 9 or
+more words, and =heron OR stood= (2 words) one of 10 or more.
+
+What is judged is each search document that matched: a title, or an
+alias. A node whose long title matched is still found through a short
+alias that matched too, and shows its alias folder open. A body is
+never judged: with body search, a node found by its body is left out
+when its title is long.
+
+A word of a title or alias is a whitespace-separated run holding a
+letter or a digit. So =C++=, =Jeff's=, =2026-11-27= and =[draft]= are
+one word each, and a lone =-=, =&= or =—= is none. A link in a title
+counts the words of its label.
+
+The words searched for are read from the query as its mode parses
+it, and an operator is never a word:
+- In regex mode with Tantivy syntax (the default search), each
+  pattern is one word, whatever regex characters it holds, and so is
+  an excluded one (=NOT bio.*=, =-bio.*=). =AND=, =OR=, =NOT=, a paren
+  that stands alone, and a =+= or =-= prefix are not words.
+- In regex mode without Tantivy syntax, each whitespace-separated
+  piece is a word, =AND= included.
+- Otherwise the words are those of each literal that Tantivy's query
+  grammar finds in the query. Without Tantivy syntax every typed word
+  is a literal, =AND= included; with it the operators are not
+  literals, and a quoted phrase counts its words.
+
+When the search leaves out a hit you may see, it says so (Emacs in
+the echo area, Neovim in a notification), as
+: Left out 2 hits whose titles have 9 or more words (8 or more beyond the 1 word searched for); the interactive search's option n changes the 8.
+When it leaves out every hit, that is the whole answer, after "No hit
+has a short enough title."
 *** <localleader>ff : :SkgSearch
 Text search across titles and aliases, returning every
 matching node. Prominent nodes (roots, cycle members,
@@ -217,9 +254,15 @@ in any search mode. It may still appear as context for another hit and remains
 openable by ID. This is decluttering, not privacy. A packing list mentioning
 “shaver,” for example, can be excluded while the shaver node still matches.
 
-Prompts for search terms. All search axes take their conservative
-defaults: no per-token regex, titles only (no body), no Tantivy
-phrase and operator syntax.
+Prompts for search terms. The search takes the default options:
+per-token regex (=r= below) with Tantivy operator syntax (=t=), over
+titles and aliases only (no body), leaving out long titles by the
+default title-length threshold, 8 (see "what a search leaves out:
+long titles", above). So =AND=, =OR=, =NOT=, a paren alone and a =+=
+or =-= prefix are operators, and every other word is a regex matched
+against the lowercased words of titles: =heron= finds "Grey Heron",
+=Heron= finds nothing, and neither does =C++= ("Query syntax with
+regex=true", below).
 
 Under a skgrepo restriction, if the search index contains any overPrivateText
 telescope (one whose selected title or body lies below home), Skg asks
@@ -244,11 +287,14 @@ search results to open the view from that node.
 *** <localleader>fi : :SkgSearchInteractive (search-interactive)
 Same as Search, but after the search terms it prompts:
 
-: Type a character for each search option: (r)egex, (b)ody, (t)antivy syntax, (h)elp:
+: Type a character for each search option: (r)egex, (b)ody, (t)antivy syntax, title le(n)gth threshold, (h)elp:
 
 Type one character for each option you want, in any order,
-then press Enter. An empty answer uses the same conservative
-defaults as ':SkgSearch'. Unrecognized characters are ignored.
+then press Enter. An option not typed is off: an empty answer is
+a literal search of titles and aliases, and =rt= gives the
+options of ':SkgSearch'. Either way the default title-length
+threshold, 8, applies unless =n= redefines it. Unrecognized
+characters are ignored.
 Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
 falling back to docs/COMMANDS.org if that file is missing), with
 all folds opened and the cursor searched onto this headline -- and
@@ -268,6 +314,13 @@ is still shown, with a notice that the search failed.
   -bar combine the per-piece RegexQueries at the document
   level; phrase syntax does not apply there. See the regex=true
   section below.
+- =n= (*title-length threshold*) — then prompts
+  : Title-length threshold: leave out titles with at least this many words more than the search (a huge number leaves none out):
+  and asks again, after "Type a whole number, 0 or more.", until the
+  answer is a whole number, 0 or more; an empty answer (or Esc)
+  abandons the search. The search leaves out each title with at
+  least that many words more than the search terms; 9999999 leaves
+  none out. See "what a search leaves out: long titles", above.
 **** Query syntax with default axes (phrase/operators=false, regex=false)
 Queries are literal. The query string is split on whitespace,
 and any word containing a Tantivy operator character
@@ -333,7 +386,8 @@ to MUST.
   MultiContained ~3.2×, everything else 1×). A weaker text
   match on a root can outrank a stronger match on a leaf,
   but every match is returned — search is never filtered by
-  graph role.
+  graph role, only by the length of titles ("what a search
+  leaves out: long titles").
 - Regex distance is tokenwise: a pattern never spans
   whitespace, because we split the query on whitespace before
   handing the pieces to RegexQuery. A true whole-title regex
@@ -344,8 +398,8 @@ Search-then-link: pick a result, return here, get a link.
 
 Like ':SkgSearch' but tailored for inserting a link to a node
 you don't yet know the ID of. The buffer and cursor position you
-called it from are remembered. The same conservative search
-defaults as ':SkgSearch' apply.
+called it from are remembered. The same default search options
+as ':SkgSearch' apply.
 
 As in the Emacs client, the source buffer is not saved before
 the search runs -- only its position is recorded. (Saving first

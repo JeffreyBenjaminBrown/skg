@@ -11,9 +11,15 @@ body: |2-
   openable by ID. This is decluttering, not privacy. A packing list mentioning
   “shaver,” for example, can be excluded while the shaver node still matches.
 
-  Prompts for search terms. All search axes take their conservative
-  defaults: no per-token regex, titles only (no body), no Tantivy
-  phrase and operator syntax.
+  Prompts for search terms. The search takes the default options:
+  per-token regex (=r= below) with Tantivy operator syntax (=t=), over
+  titles and aliases only (no body), leaving out long titles by the
+  default title-length threshold, 8 (see "what a search leaves out:
+  long titles", above). So =AND=, =OR=, =NOT=, a paren alone and a =+=
+  or =-= prefix are operators, and every other word is a regex matched
+  against the lowercased words of titles: =heron= finds "Grey Heron",
+  =Heron= finds nothing, and neither does =C++= ("Query syntax with
+  regex=true", below).
 
   Under a skgrepo restriction, if the search index contains any overPrivateText
   telescope (one whose selected title or body lies below home), Skg asks

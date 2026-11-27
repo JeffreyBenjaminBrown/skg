@@ -7,7 +7,7 @@ body: |2-
   you don't yet know the ID of. The current buffer is not saved
   first: the position of point is remembered, and a detour through
   the search results' links works against your unsaved edits. Save
-  the buffer afterwards. The same conservative search defaults as
+  the buffer afterwards. The same default search options as
   =skg-search= apply.
 
   In the resulting search buffer, find the result you want and

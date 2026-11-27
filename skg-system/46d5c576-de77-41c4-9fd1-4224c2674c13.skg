@@ -9,7 +9,8 @@ body: |2-
     MultiContained ~3.2×, everything else 1×). A weaker text
     match on a root can outrank a stronger match on a leaf,
     but every match is returned — search is never filtered by
-    graph role.
+    graph role, only by the length of titles ("what a search
+    leaves out: long titles").
   - Regex distance is tokenwise: a pattern never spans
     whitespace, because we split the query on whitespace before
     handing the pieces to RegexQuery. A true whole-title regex

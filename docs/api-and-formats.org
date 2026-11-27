@@ -52,15 +52,33 @@ So far there are these endpoints:
 ** Text search
   - Request: =((request . "text search") (terms . "SEARCH_TERMS")
     (regex . "BOOL") (body . "BOOL") (operators . "BOOL"))=, plus
+    optional =(title-length-threshold . "DIGITS")=, and
     optional =(overPrivateText-telescopes . "include")= or
     =(overPrivateText-telescopes . "exclude")=.
-    - Search always returns every match. Prominent nodes (a root, a member of a
+    - The clients' default search sends regex and operators "true",
+      body "false", and no threshold; their interactive search sends
+      what the user typed, the threshold only for its option n.
+    - Search returns every match whose title is not long. Prominent nodes (a root, a member of a
       cycle, a node linked to, a node that had an ID before import, or a
       multiply contained node; 'docs/glossary.org', "prominent") are ranked
       higher, via their prominence multiplier.
     - =regex=, =body=, =operators= are optional; each defaults to "false".
       - "regex=true": interpret the query as a per-token regex; a RegexQuery is built directly and the QueryParser is bypassed.
       - "body=true": also search node bodies (titles are always searched).
+      - =title-length-threshold=: the search leaves out each search
+        document (a title, or an alias) whose text has at least as
+        many words as the query plus the threshold; absent, the
+        threshold is 8 ('SEARCH_TITLE_LENGTH_THRESHOLD'). DIGITS is a
+        whole number, 0 or more; one too big for 64 bits leaves
+        nothing out. Anything else (a sign, a fraction, a word, an
+        empty string) is refused with a =search-results= message.
+        Words are counted as docs/COMMANDS.org, "what a search leaves
+        out: long titles", says ('dbs/tantivy/query_words.rs'): in a
+        title or alias, the whitespace-separated runs holding a letter
+        or digit; in the query, the words of the query as its mode
+        parses it, operators never counted. A node is left out when
+        every matching document of it was; the count of those the
+        restriction lets the user see is the notice below.
       - "operators=true": preserve Tantivy phrase and operator syntax (AND / OR / phrase / +foo / -bar / grouping / field:). Intra-word operator chars still get escaped heuristically so C++ etc. remain findable. In regex mode, the query is parsed as a boolean expression over the per-token regexes: AND / OR / NOT / +foo / -bar, conventional precedence (NOT > AND > OR, bare adjacency = OR), and grouping via parens that stand alone between whitespace (a paren attached to a pattern is regex syntax within that piece). Malformed operator syntax is an error; phrase syntax does not apply. Detailed in docs/COMMANDS.org.
     - The skgrepo restriction is applied before grouping, ranking,
       alias/title selection, and display truncation. Restricted-skgrepo
@@ -87,10 +105,15 @@ So far there are these endpoints:
       telescopes.
 
   - Response: one LP =((response-type search-results) (content
-    "ORG") (warnings ("..." ...)))=, whose content is the search
-    buffer: each hit, and what the enrichment draws under it. A
+    "ORG") (warnings ("..." ...)) (notices ("..." ...)))=, whose content is the search
+    buffer: each hit, and what the enrichment draws under it. The
+    notices, empty or one, say how many hits the title-length
+    threshold left out; the clients show them in the echo area or
+    a notification, and the AI reader on standard error. A
     no-match or error response has the same response type and
-    a single =content= field, a message to the user. (The
+    a single =content= field, a message to the user; where the
+    threshold left out every hit, the message is the notice, after
+    "No hit has a short enough title.". (The
     overPrivateText challenge above is sent instead of it.) No other
     message follows; the search buffer is an ordinary view from
     then on, and closing it is an ordinary =close view= of

@@ -5,8 +5,8 @@ body: |2-
 
   Like ':SkgSearch' but tailored for inserting a link to a node
   you don't yet know the ID of. The buffer and cursor position you
-  called it from are remembered. The same conservative search
-  defaults as ':SkgSearch' apply.
+  called it from are remembered. The same default search options
+  as ':SkgSearch' apply.
 
   As in the Emacs client, the source buffer is not saved before
   the search runs -- only its position is recorded. (Saving first

@@ -207,6 +207,11 @@ refusal at error level without the Lua traceback and without the
   headline, and keeping them would need org's keyword set in Neovim.
 - 'search-interactive''s 'h' option opens docs/COMMANDS-nvim.org
   (falling back to COMMANDS.org).
+- 'search-interactive''s 'n' option: an empty answer to the
+  threshold prompt (which Esc gives) abandons the search; Emacs asks
+  again, and C-g abandons it.
+- A search's notices (what it left out) are a notification
+  ('vim.notify'); Emacs shows them in the echo area.
 - The 'M-x' cosmetic machinery (alias names, completion-predicate
   hiding of internal names) has no analog; the ':Skg*' commands are
   the public names.
