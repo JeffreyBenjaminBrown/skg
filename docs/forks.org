@@ -432,7 +432,8 @@ folder's headline alone so that its members fall into the headline
 above, and any change to the folder of what your note hides. So is,
 as in every save, a write-protected headline whose =writeProtected=
 mark was removed by hand: read from its line, it would save with no
-body and no content. Ask for it with =C-c s e= instead. To hide
+body and no content. Ask for it with =C-c s e= instead (the metadata
+editor, =C-c v m=, offers that request in place of the mark). To hide
 a member, do as before: =C-c s e= on the mirror holding it, in the
 forks folder, and delete it there. Deleting the folder's headline
 with everything under it dismisses the folder, and writes nothing.

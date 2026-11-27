@@ -789,7 +789,8 @@ unchanged."
                                   "relRepo" "flag" "stripAttribution"))
                 ("viewRequests" . ,view-requests))
                ("* (skg node (gnid x) (skgRepos (nodeRepo main)) writeProtected) x"
-                ("editRequest" . ("none (default)" "relRepo")))
+                ("editRequest" . ("none (default)" "relRepo"))
+                ("writeProtected" . ("true" "editableView")))
                ("* (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim (diff (rel removed))) x"
                 ("editRequest" . ("none (default)" "delete" "merge"
                                   "relRepo" "flag" "stripAttribution" "restoreRel")))

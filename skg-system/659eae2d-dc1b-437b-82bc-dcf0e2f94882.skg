@@ -12,6 +12,12 @@ body: |2-
   a write-protected node is offered no delete, nodeMerge or flag request,
   a removed member is also offered restoreRel,
   a ghost restoreNode.
+  On a write-protected node, writeProtected cycles between true and
+  editableView, the request C-c s e writes, which keeps the mark until
+  the save's redraw shows the node editable, with its content; the
+  editor shows that request there rather than among the view requests,
+  and never removes the mark, which the save would refuse
+  (see "PITFALL: Don't make something 'editable' by directly editing its metadata.").
   A value that needs more (a nodeMerge's target, relRepo's skgrepo,
   a flag and its value, a folder's relation) prompts for it.
   A field left at its default is dropped when the edit is applied

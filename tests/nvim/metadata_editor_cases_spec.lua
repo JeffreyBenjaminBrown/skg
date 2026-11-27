@@ -35,6 +35,24 @@ local function shared_cases ()
   return cases
 end
 
+---SHOWN, the editor's text, with the value under the field SET names
+---replaced by the value it names: SET is 'FIELD VALUE'. Mirrors
+---test-skg-metadata-editor--with-field-set.
+---@param shown string
+---@param set string
+---@return string
+local function with_field_set (shown, set)
+  local field, value = set:match('^(%S+) (%S+)$')
+  local lines = vim.split(shown, '\n', { plain = true })
+  for i, line in ipairs(lines) do
+    local stars = line:match('^(%*+) ' .. field .. '$')
+    if stars then
+      lines[i + 1] = stars .. '* ' .. value
+      break end
+  end
+  return table.concat(lines, '\n')
+end
+
 describe('the metadata editor', function ()
   it('passes the cases shared with Emacs', function ()
     local cases = shared_cases()
@@ -49,6 +67,12 @@ describe('the metadata editor', function ()
           { case.name, case.strip },
           { case.name, sexpr_edit.metadata_text_to_save(
               shown, fields.kind_of_sexp(sexp)) })
+        if case.set then
+          assert.are.same(
+            { case.name, case['with it set'] },
+            { case.name, sexpr_edit.metadata_text_to_save(
+                with_field_set(shown, case.set), fields.kind_of_sexp(sexp)) })
+        end
         for _, writer in ipairs({
             { 'edit request', 'with the edit request',
               metadata.metadata_with_edit_request },

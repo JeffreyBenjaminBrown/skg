@@ -74,6 +74,40 @@ describe('the metadata editor', function ()
                     vim.api.nvim_buf_get_lines(source, 0, -1, false))
   end)
 
+  it('cycles a write-protected headline to the editable-view request, never off',
+     function ()
+    -- Mirrors test-sexp-edit-a-write-protected-headline-cycles-to-the-
+    -- editable-view-request: on a write-protected headline writeProtected
+    -- cycles between true and the request <localleader>se writes, the
+    -- mark kept; on an editable one, as before, true then the default.
+    local function cycled (headline, times)
+      local source = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_buf_set_lines(source, 0, -1, false,
+        { '* (skg node (gnid p) (skgRepos (nodeRepo main))) p', headline })
+      vim.api.nvim_set_current_buf(source)
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      sexpr_edit.view_metadata()
+      local edit_buf = vim.api.nvim_get_current_buf()
+      for row, line in ipairs(vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false)) do
+        if line == '** writeProtected' then
+          vim.api.nvim_win_set_cursor(0, { row + 1, 0 }) end
+      end
+      for _ = 1, times do
+        require('skg.sexpr_edit.sexpr_cycling').cycle_right() end
+      sexpr_edit.apply(edit_buf)
+      return vim.api.nvim_buf_get_lines(source, 1, 2, false)[1]
+    end
+    local protected = '** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))'
+      .. ' writeProtected) n'
+    local editable = '** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))) n'
+    assert.are.equal('** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))'
+                       .. ' writeProtected (viewRequests editableView)) n',
+                     cycled(protected, 1))
+    assert.are.equal(protected, cycled(protected, 2))
+    assert.are.equal(protected, cycled(editable, 1))
+    assert.are.equal(editable, cycled(editable, 2))
+  end)
+
   it('redraws the hints as the values change', function ()
     -- Cycling editRequest from delete to none removes the delete hint
     -- once the text-changed event fires; the cursor does not move.

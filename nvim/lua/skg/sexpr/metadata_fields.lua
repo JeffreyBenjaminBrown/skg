@@ -8,7 +8,12 @@
 -- 'sexp_to_org', filling in inserts each missing field at its
 -- default, every part where the server writes it; before
 -- 'org_to_sexp', stripping removes each field at its default and
--- writes a value that took arguments as a list. Both clients pass the
+-- writes a value that took arguments as a list. On a write-protected
+-- occurrence the writeProtected field never runs back to its default:
+-- it cycles between 'true' and the request for an editable view
+-- (<localleader>se), shown there as 'editableView', which the strip
+-- writes into '(viewRequests ...)', the mark kept; a mark removed by
+-- hand would make the save refuse the occurrence. Both clients pass the
 -- cases of 'tests/shared/metadata-editor-cases.txt'. The Lua port of
 -- elisp/skg-sexpr/skg-metadata-fields.el.
 --
@@ -106,18 +111,29 @@ function M.value_entry (field, word)
   return nil
 end
 
+---The request for an editable view (<localleader>se): a value of the
+---viewRequests field, which the editor shows as the writeProtected
+---field's value on a write-protected occurrence.
+M.editable_view_request = 'editableView'
+
 ---What the cycle of KIND's field FIELD_NAME runs through: its default as
 ---shown, then each value the headline may take, given whether it is
----EDITABLE (not write-protected) and a REMOVED_MEMBER. Nil when KIND has
----no such field.
+---EDITABLE (not write-protected) and a REMOVED_MEMBER. On a headline
+---WRITE_PROTECTED when the editor opened, the writeProtected field runs
+---through 'true' and the request for an editable view instead, never
+---back to its default. Nil when KIND has no such field.
 ---@param kind table|nil
 ---@param field_name string
 ---@param editable boolean
 ---@param removed_member boolean
+---@param write_protected boolean|nil
 ---@return string[]|nil
-function M.cycle_values (kind, field_name, editable, removed_member)
+function M.cycle_values (kind, field_name, editable, removed_member,
+                         write_protected)
   local field = M.field(kind, field_name)
   if not field then return nil end
+  if write_protected and field_name == 'writeProtected' then
+    return { 'true', M.editable_view_request } end
   local values = { M.shown_default(field) }
   for _, entry in ipairs(field.values) do
     local condition = entry.when
@@ -221,7 +237,9 @@ end
 ---ORG_TEXT, the metadata of a headline of KIND as org text, with each
 ---field KIND's headlines may set shown: every part where the server
 ---writes it, a missing field at its default, a bare atom with a 'true'
----child. If
+---child, a request for an editable view on a write-protected headline
+---as writeProtected's value
+---(M.editable_view_request_under_writeProtected). If
 ---DISPLAY_TITLE is given and non-empty, prepend a display-only title
 ---group.
 ---@param org_text string
@@ -234,7 +252,9 @@ function M.fillIn_defaults_in_org (org_text, kind, display_title)
   if #kind.fields > 0 then
     filledIn = M.map_fields(headlines, kind,
       function (children, child_level)
-        return M.fillIn_and_reorder(children, child_level, kind) end)
+        return M.fillIn_and_reorder(
+          M.editable_view_request_under_writeProtected(children, child_level),
+          child_level, kind) end)
   end
   return M.headlines_to_org(M.maybe_prepend_title(filledIn, display_title))
 end
@@ -292,6 +312,52 @@ end
 ---its first headline's text
 function M.group_name (group)
   return vim.trim(group[1].text)
+end
+
+---The first of GROUPS (headline groups) named NAME, or nil.
+---@param groups table[][]
+---@param name string
+---@return table[]|nil
+function M.group_named (groups, name)
+  for _, group in ipairs(groups) do
+    if M.group_name(group) == name then return group end
+  end
+  return nil
+end
+
+---CHILDREN (headline groups at CHILD_LEVEL), but where writeProtected
+---is set and viewRequests holds the request for an editable view, that
+---request shown as writeProtected's value instead, and viewRequests
+---without it (left out when it holds nothing else, so that it is shown
+---at its default). The strip puts it back
+---(M.writeProtected_request_as_saved).
+---@param children table[][]
+---@param child_level integer
+---@return table[][]
+function M.editable_view_request_under_writeProtected (children, child_level)
+  local protected = M.group_named(children, 'writeProtected')
+  local requests = M.group_named(children, 'viewRequests')
+  local request_groups = requests
+    and M.group_children(vim.list_slice(requests, 2), child_level + 1) or {}
+  local editable = M.group_named(request_groups, M.editable_view_request)
+  if not (protected and #protected == 1 and editable) then return children end
+  local result = {}
+  for _, group in ipairs(children) do
+    if group == protected then
+      table.insert(result, { group[1], { level = child_level + 1,
+                                         text = M.editable_view_request } })
+    elseif group == requests then
+      local kept = { group[1] }
+      for _, request_group in ipairs(request_groups) do
+        if request_group ~= editable then
+          for _, headline in ipairs(request_group) do
+            table.insert(kept, headline) end end
+      end
+      if #kept > 1 then table.insert(result, kept) end
+    else
+      table.insert(result, group) end
+  end
+  return result
 end
 
 ---The headlines that show the child NAME of KIND, whose group is GROUP
@@ -354,7 +420,8 @@ function M.strip_defaults_from_org (org_text, kind)
     headlines = M.map_fields(headlines, kind,
       function (children, child_level)
         local result = {}
-        for _, group in ipairs(children) do
+        for _, group in ipairs(
+            M.writeProtected_request_as_saved(children, child_level)) do
           for _, headline in ipairs(
               M.strip_one(group, child_level, kind) or {}) do
             table.insert(result, headline) end
@@ -362,6 +429,58 @@ function M.strip_defaults_from_org (org_text, kind)
         return result end)
   end
   return M.headlines_to_org(headlines)
+end
+
+---CHILDREN (headline groups at CHILD_LEVEL), but where writeProtected's
+---value is the request for an editable view, writeProtected set and
+---the request first among viewRequests' values, unless it is there
+---already: the mark kept, as <localleader>se keeps it. A viewRequests
+---the editor no longer shows is added where the server writes it.
+---@param children table[][]
+---@param child_level integer
+---@return table[][]
+function M.writeProtected_request_as_saved (children, child_level)
+  local protected = M.group_named(children, 'writeProtected')
+  if not (protected and #protected > 1
+          and vim.trim(protected[2].text) == M.editable_view_request) then
+    return children end
+  local request = { level = child_level + 1, text = M.editable_view_request }
+  local requests = M.group_named(children, 'viewRequests')
+  local already = requests and M.group_named(
+    M.group_children(vim.list_slice(requests, 2), child_level + 1),
+    M.editable_view_request)
+  local result = {}
+  for _, group in ipairs(children) do
+    if group == protected then
+      table.insert(result, { group[1], { level = child_level + 1, text = 'true' } })
+    elseif group == requests and not already then
+      table.insert(result, M.concatenated({ group[1], request },
+                                          vim.list_slice(group, 2)))
+    else
+      table.insert(result, group) end
+  end
+  if requests then return result end
+  return M.with_group_at_its_rank(
+    result, { { level = child_level, text = 'viewRequests' }, request })
+end
+
+---GROUPS (headline groups) with GROUP before the first of them the
+---server writes after it (M.part_rank), else last.
+---@param groups table[][]
+---@param group table[]
+---@return table[][]
+function M.with_group_at_its_rank (groups, group)
+  local rank = M.part_rank(M.group_name(group))
+  local result = {}
+  local placed = false
+  for _, each in ipairs(groups) do
+    if not placed and M.part_rank(M.group_name(each)) > rank then
+      table.insert(result, group)
+      placed = true end
+    table.insert(result, each)
+  end
+  if not placed then table.insert(result, group) end
+  return result
 end
 
 ---Remove the display-only title group from HEADLINES, if present.

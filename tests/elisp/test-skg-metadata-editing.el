@@ -114,4 +114,47 @@ is not redrawn."
             (kill-buffer edit-buffer)))
       (kill-buffer source))))
 
+(defun test-sexp-edit--cycled-writeProtected (headline times)
+  "HEADLINE, a view's second headline, after the metadata editor cycles
+its writeProtected field right TIMES times and is applied: the
+source buffer's text."
+  (let ((source (generate-new-buffer "*test-sexp-edit-source*")))
+    (unwind-protect
+        (progn
+          (switch-to-buffer source)
+          (insert "* (skg node (gnid p) (skgRepos (nodeRepo main))) p\n" headline "\n")
+          (org-mode)
+          (goto-char (point-min))
+          (forward-line 1)
+          (skg-view-metadata)
+          (goto-char (point-min))
+          (re-search-forward "^\\*\\* writeProtected$")
+          (forward-line 1)
+          (dotimes (_ times) (skg-sexp-edit-cycle-right))
+          (skg-sexp-edit--apply)
+          (buffer-substring-no-properties (point-min) (point-max)))
+      (kill-buffer source))))
+
+(ert-deftest test-sexp-edit-a-write-protected-headline-cycles-to-the-editable-view-request ()
+  "On a write-protected headline the writeProtected field cycles
+between 'true' and the request for an editable view (C-c s e's), the
+mark kept; never to the bare removal of the mark, which the save
+refuses. On an editable headline it cycles as before: true, then the
+default again."
+  (let ((protected (concat "** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))"
+                           " writeProtected) n"))
+        (editable "** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))) n"))
+    (should (string-suffix-p
+             (concat "** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))"
+                     " writeProtected (viewRequests editableView)) n\n")
+             (test-sexp-edit--cycled-writeProtected protected 1)))
+    (should (string-suffix-p (concat protected "\n")
+                             (test-sexp-edit--cycled-writeProtected protected 2)))
+    (should (string-suffix-p
+             (concat "** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))"
+                     " writeProtected) n\n")
+             (test-sexp-edit--cycled-writeProtected editable 1)))
+    (should (string-suffix-p (concat editable "\n")
+                             (test-sexp-edit--cycled-writeProtected editable 2)))))
+
 (provide 'test-skg-metadata-editing)

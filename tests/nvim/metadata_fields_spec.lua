@@ -380,6 +380,9 @@ describe('skg.sexpr.metadata_fields other kinds, arguments, conditions', functio
       fields.cycle_values(node_kind, 'editRequest', true, true))
     assert.are.same({ 'false (default)', 'true' },
       fields.cycle_values(node_kind, 'writeProtected', false, false))
+    -- opened write-protected: true, or the request for an editable view
+    assert.are.same({ 'true', 'editableView' },
+      fields.cycle_values(node_kind, 'writeProtected', false, false, true))
     assert.is_nil(fields.cycle_values(node_kind, 'nodeRepo', true, false))
   end)
 end)

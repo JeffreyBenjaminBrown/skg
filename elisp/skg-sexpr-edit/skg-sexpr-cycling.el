@@ -62,27 +62,35 @@ there, cycling starts at index 0."
 Every field but the nodeRepo of '(skgRepos ...)' cycles as 'shared/metadata-fields.json' says for
 the kind of the headline being edited: a value offered only to an
 editable headline is left out when the edit buffer sets writeProtected
-to true, and one offered only to a removed member when the headline's
-metadata lacks '(diff (rel removed))'. The diff view's restore
+to true or to the request for an editable view, and one offered only to
+a removed member when the headline's metadata lacks '(diff (rel
+removed))'. On a headline write-protected when the editor opened,
+writeProtected cycles between 'true' and that request, never off
+\(`skg-metadata-fields-cycle-values'). The diff view's restore
 requests are described in 'docs/diff-view.org', \"Restoring what a
 change removed\". Returns nil if the field is not cycleable."
   (if (string= field-name "nodeRepo") ;; from the config
       (skg--owned-repos)
-    (skg-metadata-fields-cycle-values
-     skg-sexp-edit--kind
-     field-name
-     (skg-sexp-edit--editable-p)
-     (skg--removed-membership-p (skg-sexp-edit--source-sexp)))))
+    (let ((source-sexp (skg-sexp-edit--source-sexp)))
+      (skg-metadata-fields-cycle-values
+       skg-sexp-edit--kind
+       field-name
+       (skg-sexp-edit--editable-p)
+       (skg--removed-membership-p source-sexp)
+       (skg--node-write-protected-p source-sexp)))))
 
 (defun skg-sexp-edit--editable-p ()
-  "Whether the headline being edited is editable: the edit buffer does
-not set its writeProtected field to true."
+  "Whether the headline being edited is editable: the edit buffer sets
+its writeProtected field neither to true nor to the request for an
+editable view, which keeps the mark until the server redraws it."
   (save-excursion
     (goto-char (point-min))
     (not (and (re-search-forward "^\\(\\*+\\) writeProtected$" nil t)
               (let ((level (length (match-string 1))))
                 (forward-line 1)
-                (looking-at (format "^\\*\\{%d\\} true$" (1+ level))))))))
+                (looking-at (format "^\\*\\{%d\\} \\(true\\|%s\\)$"
+                                    (1+ level)
+                                    skg-metadata-fields--editable-view-request)))))))
 
 (defun skg-sexp-edit--read-argument (value argument)
   "Prompt for ARGUMENT of the field value VALUE, as

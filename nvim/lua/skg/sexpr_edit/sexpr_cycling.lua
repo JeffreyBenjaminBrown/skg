@@ -23,10 +23,14 @@ local M = {}
 ---every other field cycles as 'shared/metadata-fields.json' says
 ---for the kind of the headline being edited: a value offered only to
 ---an editable headline is left out when the edit buffer sets
----writeProtected to true, and one offered only to a removed member when
----the headline's metadata lacks '(diff (rel removed))'. The diff view's
----restore requests are described in 'docs/diff-view.org', "Restoring
----what a change removed". Mirrors skg-sexp-edit--cycle-values-for-field.
+---writeProtected to true or to the request for an editable view, and
+---one offered only to a removed member when the headline's metadata
+---lacks '(diff (rel removed))'. On a headline write-protected when the
+---editor opened, writeProtected cycles between 'true' and that request,
+---never off (skg.sexpr.metadata_fields's 'cycle_values'). The diff
+---view's restore requests are described in 'docs/diff-view.org',
+---"Restoring what a change removed". Mirrors
+---skg-sexp-edit--cycle-values-for-field.
 ---@param field_name string
 ---@return string[]|nil
 function M.cycle_values_for_field (field_name)
@@ -34,9 +38,12 @@ function M.cycle_values_for_field (field_name)
     local skgrepos = config.owned_repos()
     if skgrepos and #skgrepos > 0 then return skgrepos end
     return nil end
+  local source_sexp = M.source_sexp()
   return fields.cycle_values(M.edit_buffer_kind(), field_name,
                              M.editable_p(),
-                             restore_requests.removed_membership_p(M.source_sexp()))
+                             restore_requests.removed_membership_p(source_sexp),
+                             source_sexp ~= nil
+                               and metadata.node_write_protected_p(source_sexp))
 end
 
 ---The kind of the headline the current edit buffer edits, from
@@ -48,14 +55,16 @@ function M.edit_buffer_kind ()
 end
 
 ---Is the headline being edited editable: does the current edit buffer
----not set its writeProtected field to true?
+---set its writeProtected field neither to true nor to the request for
+---an editable view, which keeps the mark until the server redraws it?
 ---@return boolean
 function M.editable_p ()
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   for i, line in ipairs(lines) do
     local stars = line:match('^(%*+) writeProtected$')
     if stars then
-      return lines[i + 1] ~= stars .. '* true' end
+      return lines[i + 1] ~= stars .. '* true'
+        and lines[i + 1] ~= stars .. '* ' .. fields.editable_view_request end
   end
   return true
 end

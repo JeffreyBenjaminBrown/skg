@@ -519,7 +519,9 @@ is dropped."
 
 (ert-deftest test-cycle-values-honor-the-conditions ()
   "A value offered only to an editable headline, or only to a removed
-member, is left out elsewhere."
+member, is left out elsewhere. On a headline opened write-protected,
+writeProtected cycles between true and the request for an editable
+view."
   (should (equal (skg-metadata-fields-cycle-values
                   test--node-kind "editRequest" nil nil)
                  '("none (default)" "relRepo")))
@@ -530,6 +532,9 @@ member, is left out elsewhere."
   (should (equal (skg-metadata-fields-cycle-values
                   test--node-kind "writeProtected" nil nil)
                  '("false (default)" "true")))
+  (should (equal (skg-metadata-fields-cycle-values
+                  test--node-kind "writeProtected" nil nil t)
+                 '("true" "editableView")))
   (should-not (skg-metadata-fields-cycle-values
                test--node-kind "repo" t nil)))
 

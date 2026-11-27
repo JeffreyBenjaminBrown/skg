@@ -43,6 +43,21 @@
   "The value of CASE's field KEY, or nil."
   (cdr (assoc key case)))
 
+(defun test-skg-metadata-editor--with-field-set (shown set)
+  "SHOWN, the editor's text, with the value under the field SET names
+replaced by the value it names: SET is 'FIELD VALUE'."
+  (let* ((words (split-string set))
+         (lines (split-string shown "\n"))
+         (at (cl-position-if (lambda (line)
+                               (string-match-p
+                                (format "\\`\\*+ %s\\'" (regexp-quote (car words)))
+                                line))
+                             lines)))
+    (setf (nth (1+ at) lines)
+          (concat (make-string (1+ (string-match " " (nth at lines))) ?*)
+                  " " (cadr words)))
+    (mapconcat #'identity lines "\n")))
+
 (ert-deftest test-skg-metadata-editor-shared-cases ()
   "The editor shows each case's metadata as its fill-in, saves it
 untouched as its strip, and the request writers place a request as
@@ -64,6 +79,15 @@ the case says. The cases are shared with Neovim."
                                        (skg-metadata-fields-kind-of-sexp sexp)))
                            (list name (test-skg-metadata-editor--field
                                        case "strip"))))
+            (let ((set (test-skg-metadata-editor--field case "set")))
+              (when set
+                (should (equal
+                         (list name (skg-sexp-edit--metadata-text-to-save
+                                     (test-skg-metadata-editor--with-field-set
+                                      shown set)
+                                     (skg-metadata-fields-kind-of-sexp sexp)))
+                         (list name (test-skg-metadata-editor--field
+                                     case "with it set"))))))
             (dolist (writer `(("edit request" "with the edit request"
                                ,#'skg--metadata-with-edit-request)
                               ("processed request" "with the processed request"

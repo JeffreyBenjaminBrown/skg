@@ -12,7 +12,13 @@
 ;;; After 'sexp-to-org', filling in inserts each missing field at its
 ;;; default, every part where the server writes it; before
 ;;; 'org-to-sexp', stripping removes each field at its default and
-;;; writes a value that took arguments as a list. Both clients pass the
+;;; writes a value that took arguments as a list. On a write-protected
+;;; occurrence the writeProtected field never runs back to its default:
+;;; it cycles between 'true' and the request for an editable view
+;;; (C-c s e), shown there as 'editableView', which the strip writes
+;;; into '(viewRequests ...)', the mark kept; a mark removed by hand
+;;; would make the save refuse the occurrence ('docs/COMMANDS.org',
+;;; "The metadata editor"). Both clients pass the
 ;;; cases of 'tests/shared/metadata-editor-cases.txt'. The Neovim
 ;;; analog is nvim/lua/skg/sexpr/metadata_fields.lua.
 ;;; 'skg-metadata.el' reads the table too: which fields a kind has
@@ -84,13 +90,25 @@ A part the table does not list ranks after every part it lists."
            :key (lambda (entry) (alist-get 'value entry))
            :test #'equal))
 
-(defun skg-metadata-fields-cycle-values (kind field-name editable removed-member)
+(defconst skg-metadata-fields--editable-view-request "editableView"
+  "The request for an editable view (C-c s e): a value of the
+viewRequests field, which the editor shows as the writeProtected
+field's value on a write-protected occurrence.")
+
+(defun skg-metadata-fields-cycle-values
+    (kind field-name editable removed-member &optional write-protected)
   "What the cycle of KIND's field FIELD-NAME runs through: its default as
 shown, then each value the headline may take, given whether it is
-EDITABLE (not write-protected) and a REMOVED-MEMBER. Nil when KIND has
-no such field."
+EDITABLE (not write-protected) and a REMOVED-MEMBER. On a headline
+WRITE-PROTECTED when the editor opened, the writeProtected field runs
+through 'true' and the request for an editable view instead, never
+back to its default. Nil when KIND has no such field."
   (let (( field (skg-metadata-fields--field kind field-name) ))
-    (when field
+    (cond
+     ((null field) nil)
+     ((and write-protected (equal field-name "writeProtected"))
+      (list "true" skg-metadata-fields--editable-view-request))
+     (t
       (cons (skg-metadata-fields--shown-default field)
             (delq nil
                   (mapcar
@@ -101,7 +119,7 @@ no such field."
                                    ((equal condition "removedMember")
                                     removed-member))
                          (alist-get 'value entry))))
-                   (alist-get 'values field)))))))
+                   (alist-get 'values field))))))))
 
 (defun skg-metadata-fields-value-arguments (kind field-name value)
   "The arguments the VALUE of KIND's field FIELD-NAME takes, each an
@@ -179,7 +197,9 @@ CHILDREN is a list of headline groups, one per child."
   "ORG-TEXT, the metadata of a headline of KIND as org text, with each
 field KIND's headlines may set shown: every part where the server
 writes it, a missing field at its default, a bare atom with a 'true'
-child.
+child, a request for an editable view on a write-protected headline
+as writeProtected's value
+\(`skg-metadata-fields--editable-view-request-under-writeProtected').
 If DISPLAY-TITLE is non-nil and non-empty, prepend a read-only
 title display group."
   (let* (( headlines (org-to-sexp--extract-headlines
@@ -190,7 +210,9 @@ title display group."
                 headlines kind
                 (lambda (children child-level)
                   (skg-metadata-fields--fillIn-and-reorder
-                   children child-level kind)))
+                   (skg-metadata-fields--editable-view-request-under-writeProtected
+                    children child-level)
+                   child-level kind)))
              headlines) ))
     (skg-headlines-to-org
      (skg-metadata-fields--maybe-prepend-title filledIn display-title))))
@@ -242,6 +264,41 @@ one rank in their order. A second group for a field is dropped."
   "The name of the child whose headline group is GROUP: its first
 headline's text."
   (string-trim (cdr (car group))))
+
+(defun skg-metadata-fields--group-named (groups name)
+  "The first of GROUPS (headline groups) named NAME, or nil."
+  (cl-find name groups :key #'skg-metadata-fields--group-name :test #'equal))
+
+(defun skg-metadata-fields--editable-view-request-under-writeProtected
+    (children child-level)
+  "CHILDREN (headline groups at CHILD-LEVEL), but where writeProtected
+is set and viewRequests holds the request for an editable view, that
+request shown as writeProtected's value instead, and viewRequests
+without it (left out when it holds nothing else, so that it is shown
+at its default). The strip puts it back
+\(`skg-metadata-fields--writeProtected-request-as-saved')."
+  (let* (( protected (skg-metadata-fields--group-named
+                      children "writeProtected") )
+         ( requests (skg-metadata-fields--group-named
+                     children "viewRequests") )
+         ( request-groups (and requests
+                               (car (skg-metadata-fields--group-children
+                                     (cdr requests) (1+ child-level)))) )
+         ( editable (skg-metadata-fields--group-named
+                     request-groups skg-metadata-fields--editable-view-request) ))
+    (if (not (and protected (null (cdr protected)) editable))
+        children
+      (let (( kept (remq editable request-groups) ))
+        (delq nil
+              (mapcar (lambda (group)
+                        (cond ((eq group protected)
+                               (list (car group)
+                                     (cons (1+ child-level)
+                                           skg-metadata-fields--editable-view-request)))
+                              ((eq group requests)
+                               (and kept (cons (car group) (apply #'append kept))))
+                              (t group)))
+                      children))))))
 
 (defun skg-metadata-fields--fillIn-one
     (name group child-level kind)
@@ -302,8 +359,60 @@ atom, each value that took arguments written as a list."
                    (mapcar (lambda (group)
                              (skg-metadata-fields--strip-one
                               group child-level kind))
-                           children))))
+                           (skg-metadata-fields--writeProtected-request-as-saved
+                            children child-level)))))
        headlines))))
+
+(defun skg-metadata-fields--writeProtected-request-as-saved
+    (children child-level)
+  "CHILDREN (headline groups at CHILD-LEVEL), but where writeProtected's
+value is the request for an editable view, writeProtected set and the
+request first among viewRequests' values, unless it is there already:
+the mark kept, as C-c s e keeps it. A viewRequests the editor no
+longer shows is added where the server writes it."
+  (let (( protected (skg-metadata-fields--group-named
+                     children "writeProtected") ))
+    (if (not (and protected (cdr protected)
+                  (equal (string-trim (cdr (nth 1 protected)))
+                         skg-metadata-fields--editable-view-request)))
+        children
+      (let* (( request (cons (1+ child-level)
+                             skg-metadata-fields--editable-view-request) )
+             ( requests (skg-metadata-fields--group-named
+                         children "viewRequests") )
+             ( set (mapcar (lambda (group)
+                             (if (eq group protected)
+                                 (list (car group) (cons (1+ child-level) "true"))
+                               group))
+                           children) ))
+        (cond
+         ((null requests)
+          (skg-metadata-fields--with-group-at-its-rank
+           set (list (cons child-level "viewRequests") request)))
+         ((skg-metadata-fields--group-named
+           (car (skg-metadata-fields--group-children
+                 (cdr requests) (1+ child-level)))
+           skg-metadata-fields--editable-view-request)
+          set)
+         (t (mapcar (lambda (group)
+                      (if (eq group requests)
+                          (cons (car group) (cons request (cdr group)))
+                        group))
+                    set)))))))
+
+(defun skg-metadata-fields--with-group-at-its-rank (groups group)
+  "GROUPS (headline groups) with GROUP before the first of them the
+server writes after it (`skg-metadata-fields--part-rank'), else last."
+  (let* (( rank (skg-metadata-fields--part-rank
+                 (skg-metadata-fields--group-name group)) )
+         ( at (or (cl-position-if
+                   (lambda (each)
+                     (> (skg-metadata-fields--part-rank
+                         (skg-metadata-fields--group-name each))
+                        rank))
+                   groups)
+                  (length groups)) ))
+    (append (cl-subseq groups 0 at) (list group) (nthcdr at groups))))
 
 (defun skg-metadata-fields--remove-title-headlines (headlines)
   "Remove the display-only title group from HEADLINES, if present."

@@ -12,7 +12,8 @@ body: |2-
   or fork a foreign node empty.
   The refusal names every such headline at once.
   skg-set-editable keeps the mark until the save's redraw
-  shows the occurrence editable, with its content.
+  shows the occurrence editable, with its content;
+  the metadata editor (C-c v m) offers that request in place of the mark.
   An undo past a save or a redraw brings back text the view no longer
   draws, and meets the same refusal: redo, or reopen the view.
   Skg also has to make other occurrences of it

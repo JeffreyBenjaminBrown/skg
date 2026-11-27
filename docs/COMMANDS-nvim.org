@@ -747,7 +747,8 @@ read from its line alone, it would erase an owned node's body and content,
 or fork a foreign node empty.
 The refusal names every such headline at once.
 'SetEditable' keeps the mark until the save's redraw
-shows the occurrence editable, with its content.
+shows the occurrence editable, with its content;
+the metadata editor (<localleader>vm) offers that request in place of the mark.
 An undo past a save or a redraw brings back text the view no longer
 draws, and meets the same refusal: redo, or reopen the view.
 Skg also has to make other occurrences of it
@@ -1561,6 +1562,12 @@ that kind takes, as 'shared/metadata-fields.json' lists them:
 a write-protected node is offered no delete, nodeMerge or flag request,
 a removed member is also offered restoreRel,
 a ghost restoreNode.
+On a write-protected node, writeProtected cycles between true and
+editableView, the request <localleader>se writes, which keeps the mark
+until the save's redraw shows the node editable, with its content; the
+editor shows that request there rather than among the view requests,
+and never removes the mark, which the save would refuse
+(see "PITFALL: Don't make something 'editable' by directly editing its metadata.").
 A value that needs more (a nodeMerge's target, relRepo's skgrepo,
 a flag and its value, a folder's relation) prompts for it.
 A field left at its default is dropped when the edit is applied.
