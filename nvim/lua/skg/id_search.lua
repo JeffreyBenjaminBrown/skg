@@ -321,10 +321,20 @@ function M.non_id_bracket_link_target_at_point ()
   return target
 end
 
----Open TARGET, an Org link's target that is not an id: a 'file:' or
----bare path with ':edit' (a relative one from the current directory),
----an 'http:' or 'https:' URL with 'vim.ui.open'. Any other type is
----refused with a message.
+---Whether TARGET, an Org link's target without a type, names a path,
+---as Org reads one: it starts with '/', '~', './' or '../'. Any other
+---untyped target ('*Heading', fuzzy text) is a search, not a path.
+---@param target string
+---@return boolean
+function M.untyped_target_is_path (target)
+  return target:match('^[/~]') ~= nil or target:match('^%.%.?/') ~= nil
+end
+
+---Open TARGET, an Org link's target that is not an id: a 'file:' link
+---or an untyped path ('untyped_target_is_path') with ':edit' (a
+---relative one from the current directory), an 'http:' or 'https:'
+---URL with 'vim.ui.open'. Anything else (another type, or an untyped
+---search such as '*Heading') is refused with a message.
 ---@param target string
 ---@return boolean opened whether it opened something
 function M.open_non_id_link (target)
@@ -332,7 +342,8 @@ function M.open_non_id_link (target)
   if link_type == 'http' or link_type == 'https' then
     vim.ui.open(target)
     return true end
-  if link_type == nil or link_type == 'file' then
+  if link_type == 'file'
+     or (link_type == nil and M.untyped_target_is_path(target)) then
     local path = (link_type == 'file' and rest or target)
                    :gsub('::.*$', '') -- Org's 'file:PATH::SEARCH'
     vim.cmd.edit(vim.fn.fnameescape(vim.fs.normalize(path)))

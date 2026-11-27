@@ -651,3 +651,76 @@ bound in dired."
             (should-not (buffer-live-p dired-buffer))))
       (when (buffer-live-p dired-buffer) (kill-buffer dired-buffer))
       (delete-directory dir t))))
+;;; skg-goto refuses link types other than file and web
+
+(ert-deftest test-skg-goto-refuses-other-link-types ()
+  "On a bracket link whose type is neither id, file nor web (shell:,
+elisp:, a heading search, fuzzy text, file+sys:, a custom type),
+skg-goto says what it follows and does nothing: Org is not asked to
+open the link, no headline is created, no view is requested, and C-c G
+RET keeps the buffer."
+  (dolist (link '("[[shell:echo hi][see the spec]]"
+                  "[[elisp:(message \"x\")][label]]"
+                  "[[*a1]]"
+                  "[[some fuzzy text]]"
+                  "[[file+sys:/tmp/x.pdf][pdf]]"
+                  "[[mailto:a@b.c][mail]]"))
+    (let (( buf (test-skg--view-buffer-with
+                 (format "* (skg node (gnid 1)) %s here\n** (skg node (gnid 2)) a1\n"
+                         link)) )
+          ( said nil ))
+      (unwind-protect
+          (test-skg--with-requests-recorded requested
+            (cl-letf (( (symbol-function 'org-open-at-point)
+                        (lambda (&rest _) (error "Org was asked to open %s" link)) )
+                      ( (symbol-function 'org-link-open)
+                        (lambda (&rest _) (error "Org was asked to open %s" link)) )
+                      ( (symbol-function 'yes-or-no-p)
+                        (lambda (&rest _) (error "Asked a question")) )
+                      ( (symbol-function 'message)
+                        (lambda (format-string &rest args)
+                          (setq said (apply #'format format-string args))) ))
+              (with-current-buffer buf
+                (org-mode)
+                (setq skg-view-id "test-view")
+                (set-buffer-modified-p nil)
+                (search-forward "[[")
+                (should-not (skg-goto))
+                (should (equal said "skg follows id:, file: and web links only."))
+                (should-not (skg-goto-and-close-this))
+                (should-not (buffer-modified-p))))
+            (should (null requested))
+            (should (buffer-live-p buf)))
+        (kill-buffer buf)))))
+
+(ert-deftest test-skg-goto-on-a-file-link-only-visits-the-file ()
+  "A file: link is visited in Emacs, never through Org's opener (which
+can hand a file to an outside program): a .pdf, and a link with a
+:: search, both just visit the file."
+  (let* (( dir (make-temp-file "test-skg-goto-visit" t) )
+         ( pdf (expand-file-name "x.pdf" dir) )
+         ( txt (expand-file-name "y.txt" dir) )
+         ( opened nil ))
+    (write-region "not really a pdf\n" nil pdf)
+    (write-region "one\ntwo\n" nil txt)
+    (unwind-protect
+        (dolist (link (list (format "[[file:%s][the pdf]]" pdf)
+                            (format "[[file:%s::two][search]]" txt)))
+          (let (( buf (test-skg--view-buffer-with
+                       (format "* (skg node (gnid 1)) %s\n" link)) ))
+            (unwind-protect
+                (test-skg--with-requests-recorded requested
+                  (cl-letf (( (symbol-function 'org-open-file)
+                              (lambda (&rest _) (error "org-open-file")) )
+                            ( (symbol-function 'org-open-at-point)
+                              (lambda (&rest _) (error "org-open-at-point")) )
+                            ( (symbol-function 'find-file)
+                              (lambda (f &rest _) (push f opened)) ))
+                    (with-current-buffer buf
+                      (org-mode)
+                      (search-forward "[[")
+                      (should (skg-goto))))
+                  (should (null requested)))
+              (kill-buffer buf))))
+      (delete-directory dir t))
+    (should (equal opened (list txt pdf)))))

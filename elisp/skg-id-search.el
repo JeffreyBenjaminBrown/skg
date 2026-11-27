@@ -6,7 +6,8 @@
 ;;; (C-c g RET, or C-c C-o in a view) visits the nearest ID on the
 ;;; line ('skg-nearest-id': a UUID, headline metadata, an [[id:..]]
 ;;; link or a .skg filename), or, with point on an Org link of another
-;;; type (file:, https:), opens that link as Org does; 'skg-goto-by-id'
+;;; type, follows it if it is a file: or web link and refuses any other
+;;; ('skg--follow-non-id-link'); 'skg-goto-by-id'
 ;;; (C-c g i) visits a typed ID; with G for g ('skg-goto-and-close-this',
 ;;; 'skg-goto-by-id-and-close-this') each also kills the buffer left
 ;;; behind, once the goto has sent a request, asking first if that
@@ -161,14 +162,15 @@ nil (no ID on the line), or `ambiguous' (IDs on both sides of point)."
 The requested node itself is the raw root. Recursive content may
 still use mirror substitution. In a raw .skg file, IDs on both
 sides of point are ambiguous: it says so and visits nothing.
-When point is inside an Org bracket link whose type is not id (a
-file: or https: link, say), it opens that link as Org does instead.
+When point is inside an Org bracket link whose type is not id, it
+follows that link instead ('skg--follow-non-id-link'): a file: or
+web link only; any other type it refuses.
 Return non-nil exactly when it sent a request or opened a link."
   (interactive)
-  (if (skg--non-id-bracket-link-at-point)
-      (progn (org-open-at-point)
-             t)
-    (skg--goto-nearest-id)))
+  (let (( link (skg--non-id-bracket-link-at-point) ))
+    (if link
+        (skg--follow-non-id-link link)
+      (skg--goto-nearest-id))))
 
 (defun skg--non-id-bracket-link-at-point ()
   "The Org link at point, when point is between the [[ and ]] of a
@@ -181,6 +183,30 @@ bracket link whose type is not id, in an Org buffer; else nil."
                  (< (point) (- (org-element-property :end context)
                                (org-element-property :post-blank context))))
         context))))
+
+(defun skg--follow-non-id-link (link)
+  "Follow LINK, an Org link element whose type is not id, and return
+non-nil exactly when it opened something. A file: link (or a bare
+path, which Org reads as one) is visited in Emacs with `find-file',
+its :: search ignored, never through Org's opener, which can hand a
+file to an outside program ('org-file-apps'). file+sys: and
+file+emacs:, which Org also reads as file links, are refused. An http: or https: link
+goes to `browse-url'. Any other type (shell:, elisp:, a heading or
+fuzzy search, which Org may answer by creating a headline, a custom
+type) is refused with a message: notes can come from other people's
+skgrepos, so text in them must not run or edit anything."
+  (let (( type (org-element-property :type link) ))
+    (cond
+     ((and (equal type "file")
+           ;; file+sys: and file+emacs: parse as type file
+           (null (org-element-property :application link)))
+      (find-file (expand-file-name (org-element-property :path link)))
+      t)
+     ((member type '("http" "https"))
+      (browse-url (org-element-property :raw-link link))
+      t)
+     (t (message "skg follows id:, file: and web links only.")
+        nil))))
 
 (defun skg--goto-nearest-id ()
   "The part of `skg-goto' that visits the nearest ID on the line.

@@ -332,4 +332,35 @@ describe('skg.id_search goto on a file or web link', function ()
     assert.are.same({ 'https://example.com/x' }, opened)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it('refuses an untyped target that is no path, and keeps the view',
+     function ()
+    for _, link in ipairs({ '[[*a1]]', '[[some fuzzy text]]',
+                            '[[file+sys:/tmp/x.pdf][pdf]]' }) do
+      local view = buffer_with({ '* (skg node (gnid 1)) ' .. link .. ' here' }, 1)
+      vim.b[view].skg_view_id = 'test-view'
+      vim.bo[view].modified = false
+      cursor_on('[[')
+      assert.is_false(id_search.goto_id_near_point())
+      assert.are.same({ 'skg follows id:, file: and web links only.' },
+                      { shown[#shown] })
+      id_search.goto_and_close_this()
+      assert.is_true(vim.api.nvim_buf_is_valid(view))
+      assert.are.equal(view, vim.api.nvim_get_current_buf())
+      assert.are.same({}, requested)
+      vim.api.nvim_buf_delete(view, { force = true })
+    end
+  end)
+
+  it('opens an untyped target that looks like a path', function ()
+    local file = vim.fn.tempname() .. '.txt'
+    vim.fn.writefile({ 'linked' }, file)
+    local view = buffer_with({ '* (skg node (gnid 1)) [[' .. file .. '][f]]' }, 1)
+    cursor_on('[[')
+    assert.is_true(id_search.goto_id_near_point())
+    assert.are.equal(vim.fs.normalize(file), vim.api.nvim_buf_get_name(0))
+    vim.api.nvim_buf_delete(0, { force = true })
+    pcall(vim.api.nvim_buf_delete, view, { force = true })
+    os.remove(file)
+  end)
 end)
