@@ -135,6 +135,17 @@
    init_tracing). Open only in case a client-visible version endpoint
    is still wanted.
 * Server: telescope, search, 'main.rs' and the rest (see 'TODO/refactor-for-dev/server-telescope-and-the-rest.org')
+** The default search, being regex, finds nothing for a capital letter (2026-11-27)
+  Since the default search (C-c f RET) became regex with Tantivy
+  syntax, each typed word is a 'RegexQuery' over the index's
+  lowercased tokens: "Heron" finds nothing where "heron" finds "Grey
+  Heron", and "C++" (no pattern that matches a token) finds nothing,
+  with no error. 'docs/COMMANDS.org' says so; a case-insensitive
+  pattern ('(?i)' or lowercasing literal letters) would remove the
+  trap, and is a design choice for Jeff. Also, "Query syntax with
+  regex=true" there says the indexer "splits on whitespace"; Tantivy's
+  default tokenizer, which 'title_or_alias' uses, splits at every
+  character not a letter or digit (as "Jeff's" becomes "jeff" and "s").
 ** A search hit is ranked by its first match, not its best (2026-11-24)
   'build_search_viewforest' ('server/serve/handlers/text_search.rs')
   orders the hits by 'matches . first ()', the first document Tantivy

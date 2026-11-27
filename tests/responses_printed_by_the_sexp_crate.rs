@@ -57,7 +57,7 @@ fn search_results_print_a_quote_a_backslash_a_newline_and_a_letter_beyond_ascii 
   assert_eq! (
     read_all_lp_messages (&mut BufReader::new (client)),
     vec! [ r#"((response-type search-results) (content "* (skg (vnid 0a) node (gnid z) (skgRepos (nodeRepo public)) writeProtected (view repoBoundary)) Zoë says \"hi\" \\ back
-") (warnings ()))"# . to_string () ] );
+") (warnings ()) (notices ()))"# . to_string () ] );
   Ok (()) }
 
 #[test]

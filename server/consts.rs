@@ -1,5 +1,6 @@
 //! Tuning numbers: Tantivy's search and write limits, the search
-//! ranking's multipliers and coverage exponent, the default port and
+//! ranking's multipliers and coverage exponent, the search's default
+//! title-length threshold, the default port and
 //! initial node limit, and the startup busy signal's timing. Also the
 //! unreachable-text placeholder ('UNREACHABLE_FOLLOWED_TITLE').
 
@@ -12,6 +13,11 @@ pub const TANTIVY_SEARCH_LIMIT : usize = 100_000;
 
 /// How many unique-ID search results to show the user.
 pub const SEARCH_DISPLAY_LIMIT : usize = 1000;
+
+/// The default title-length threshold of a search: it leaves out a
+/// hit whose title (or alias) has at least this many words more than
+/// the search terms have ('serve/handlers/text_search/long_titles.rs').
+pub const SEARCH_TITLE_LENGTH_THRESHOLD : u64 = 8;
 
 /// Tantivy IndexWriter heap buffer size in bytes.
 pub const TANTIVY_WRITER_BUFFER_BYTES : usize = 50_000_000;

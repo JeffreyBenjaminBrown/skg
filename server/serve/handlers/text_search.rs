@@ -1,12 +1,16 @@
 //! The "text search" request: search Tantivy ('dbs/tantivy/search.rs'),
-//! group the hits by node ('group_matches_by_gnid'), rank them (with
+//! group the hits by node ('group_matches_by_gnid'), leaving out those
+//! with long titles ('text_search/long_titles.rs'), rank them (with
 //! 'text_search/coverage.rs'), and answer with a search buffer
 //! ('draw_search_buffer', 'build_search_viewforest'), or with the
 //! overPrivateText challenge when the hits might reveal such text.
 
 mod coverage;
+pub mod long_titles;
 
 use coverage::{CoverageMatcher, build_coverage_matcher, coverage_factor};
+use long_titles::{
+  TitleLengthRule, left_out_notice, title_length_threshold_of_request};
 
 /// PITFALL: Uses two layers of truncation.
 /// Tantivy truncates its search after (unimaginable) 1e5 results.
@@ -19,6 +23,7 @@ use crate::prominence::ProminenceSource;
 use crate::dbs::tantivy::{
   bool_field_eq_true, displayed_title_of_document, string_field};
 use crate::dbs::tantivy::background_writer::wait_for_tantivy_writes_idle;
+use crate::dbs::tantivy::query_words::words_searched_for;
 use crate::dbs::tantivy::search::{
   SearchOptions, has_overPrivateText_telescope, search_index};
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -66,6 +71,16 @@ use tantivy::{TantivyDocument, Searcher};
 /// Maps each ID to its search hits ('MatchGroup').
 pub type MatchGroups =
   HashMap < ID, MatchGroup >;
+
+/// The search hits grouped by node ('group_matches_by_gnid'): those
+/// kept, and those the title-length threshold left out, each a
+/// document whose title or alias is long ('TitleLengthRule'). A node
+/// can be in both, when one of its documents is long and another not.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GroupedMatches {
+  pub kept                      : MatchGroups,
+  pub left_out_for_long_titles  : MatchGroups,
+}
 
 /// One node's search hits (plural -- IDs can have aliases,
 /// so one ID might get multiple matches), with the skgrepo of the
@@ -137,7 +152,8 @@ fn text_search_response (
   views_state      : &mut ViewsState,
   restriction      : &SkgrepoRestriction,
 ) -> String {
-  let TextSearchRequest { sexp, search_choice, search_terms }
+  let TextSearchRequest {
+    sexp, search_choice, search_terms, title_length_threshold }
     : TextSearchRequest =
     match text_search_request_else_response (request) {
       Ok (read) => read,
@@ -165,10 +181,11 @@ fn text_search_response (
     operators : bool_key ( &sexp, "operators" ),
     exclude_overPrivateText_telescope : ! include_overPrivateText_telescopes,
   };
-  let matches_by_gnid : MatchGroups =
+  let (matches_by_gnid, notices) : (MatchGroups, Vec<String>) =
     match visible_match_groups_else_response (
-      &runtime . tantivy_index, &search_terms, &search_opts, restriction )
-    { Ok (matches_by_gnid) => matches_by_gnid,
+      &runtime . tantivy_index, &search_terms, &search_opts,
+      title_length_threshold, restriction )
+    { Ok (found) => found,
       Err (response) => return response, };
   let suppressed : HashSet<ID> =
     suppressed_result_gnids (
@@ -214,15 +231,17 @@ fn text_search_response (
   register_search_view (
     views_state, &runtime . graph, &search_terms, viewforest, &drawn_pids,
     restriction );
-  mk_search_results_sexp ( &rendered, &warnings ) }
+  mk_search_results_sexp ( &rendered, &warnings, &notices ) }
 
 /// What a text search request asks: its S-expression (which also
 /// holds the search's flags), the user's choice about overPrivateText
-/// telescopes if it was made, and the search terms.
+/// telescopes if it was made, the search terms, and the title-length
+/// threshold ('long_titles.rs').
 struct TextSearchRequest {
-  sexp          : Sexp,
-  search_choice : Option<SearchOverPrivateTextChoice>,
-  search_terms  : String,
+  sexp                   : Sexp,
+  search_choice          : Option<SearchOverPrivateTextChoice>,
+  search_terms           : String,
+  title_length_threshold : u64,
 }
 
 /// Read a text search request; else the 'search-results' text to
@@ -250,17 +269,26 @@ fn text_search_request_else_response (
             "Error extracting search terms: {}", err );
         tracing::error! ( "{}", error_msg ) ;
         return Err ( search_results_text (&error_msg) ); }};
-  Ok ( TextSearchRequest { sexp, search_choice, search_terms } ) }
+  let title_length_threshold : u64 =
+    match title_length_threshold_of_request (&sexp) {
+      Ok (threshold) => threshold,
+      Err (error) => return Err ( search_results_text (&error) ), };
+  Ok ( TextSearchRequest {
+    sexp, search_choice, search_terms, title_length_threshold } ) }
 
 /// The search's hits, grouped by node, that 'restriction' lets the
-/// user see; else the 'search-results' text to answer with: the
-/// search index's error, or that nothing matched.
+/// user see and the title-length threshold keeps, with the notice of
+/// how many it left out, if any; else the 'search-results' text to
+/// answer with: the search index's error, that nothing matched, or
+/// that the threshold left out every hit. Only the hits the user may
+/// see are counted.
 fn visible_match_groups_else_response (
-  tantivy_index : &TantivyIndex,
-  search_terms  : &str,
-  search_opts   : &SearchOptions,
-  restriction   : &SkgrepoRestriction,
-) -> Result<MatchGroups, String> {
+  tantivy_index          : &TantivyIndex,
+  search_terms           : &str,
+  search_opts            : &SearchOptions,
+  title_length_threshold : u64,
+  restriction            : &SkgrepoRestriction,
+) -> Result<(MatchGroups, Vec<String>), String> {
   let (best_matches, searcher) : (Vec<(f32, tantivy::DocAddress)>, Searcher) =
     match search_index ( tantivy_index,
                          search_terms,
@@ -271,19 +299,36 @@ fn visible_match_groups_else_response (
           & format! ("Error querying the search index: {}", e) )), };
   if best_matches . is_empty () {
     return Err ( search_results_text ("No matches found.") ); }
-  let matches_by_gnid : MatchGroups =
-    filter_match_groups_to_unrestricted_skgrepos (
-      group_matches_by_gnid (
+  let title_length_rule : TitleLengthRule = TitleLengthRule {
+    words_searched_for :
+      words_searched_for (search_terms, search_opts)
+      . map_err ( |error| search_results_text (&error) ) ?,
+    threshold : title_length_threshold };
+  let GroupedMatches { kept, left_out_for_long_titles } : GroupedMatches =
+    group_matches_by_gnid (
       best_matches,
       searcher,
       tantivy_index,
       search_terms,
       search_opts,
-      restriction ),
+      &title_length_rule,
       restriction );
+  let matches_by_gnid : MatchGroups =
+    filter_match_groups_to_unrestricted_skgrepos (kept, restriction);
+  let left_out : usize =
+    filter_match_groups_to_unrestricted_skgrepos (
+      left_out_for_long_titles, restriction )
+    . keys ()
+    . filter ( |gnid| ! matches_by_gnid . contains_key (*gnid) )
+    . count ();
+  let notices : Vec<String> =
+    if left_out == 0 { Vec::new () }
+    else { vec! [ left_out_notice (
+      &title_length_rule, left_out, ! matches_by_gnid . is_empty () ) ] };
   if matches_by_gnid . is_empty () {
-    return Err ( search_results_text ("No matches found.") ); }
-  Ok (matches_by_gnid) }
+    return Err ( search_results_text (
+      notices . first () . map_or ("No matches found.", String::as_str) )); }
+  Ok ((matches_by_gnid, notices)) }
 
 /// Register the drawn search buffer as the view of its terms,
 /// replacing a prior search with the same terms.
@@ -476,19 +521,24 @@ fn fold_what_was_drawn_under_hit (
   for treeid in to_fold {
     viewforest . get_mut (treeid) . unwrap () . value () . foldAndFocus . folded = true; }}
 
+/// The search buffer's response: its CONTENT, the WARNINGS, and the
+/// NOTICES, which say what the search left out ('long_titles.rs').
 fn mk_search_results_sexp (
   content     : &str,
   warnings    : &[String],
+  notices     : &[String],
 ) -> String {
   Sexp::List ( vec! [
     string_entry_sexp ("response-type", TcpToClient::SearchResults . repr_in_client ()),
     string_entry_sexp ("content", content),
     format_string_list_sexp ("warnings", warnings),
+    format_string_list_sexp ("notices", notices),
   ] ) . to_string ()
 }
 
-/// Groups raw Tantivy results by ID, applying score adjustments
-/// in this order:
+/// Groups raw Tantivy results by ID, putting each document whose title
+/// or alias 'title_length_rule' calls long among those left out, and
+/// applying score adjustments in this order:
 ///
 /// - Coverage multiplier: how many of the user's query terms
 ///   appear in this match-doc's searchable title
@@ -510,20 +560,24 @@ pub fn group_matches_by_gnid (
   tantivy_index : &TantivyIndex,
   search_terms  : &str,
   search_opts   : &SearchOptions,
+  title_length_rule : &TitleLengthRule,
   restriction   : &SkgrepoRestriction,
-) -> MatchGroups {
+) -> GroupedMatches {
   let matcher : CoverageMatcher = // pre-build once
     build_coverage_matcher (search_terms, search_opts);
-  let mut result_acc : MatchGroups =
-    HashMap::new();
+  let mut grouped : GroupedMatches = GroupedMatches {
+    kept                     : HashMap::new (),
+    left_out_for_long_titles : HashMap::new () };
   for (score, doc_address) in best_matches {
     match searcher . doc (doc_address) {
       Ok (retrieved_doc) => {
         let retrieved_doc : TantivyDocument = retrieved_doc;
-        if let Some ((gnid, skgrepo, search_match)) =
+        if let Some ((gnid, skgrepo, search_match, is_long)) =
           search_match_of_document (
-            &retrieved_doc, score, tantivy_index, &matcher, restriction )
-        { result_acc
+            &retrieved_doc, score, tantivy_index, &matcher,
+            title_length_rule, restriction )
+        { ( if is_long { &mut grouped . left_out_for_long_titles }
+            else { &mut grouped . kept } )
             . entry (gnid)
             . or_insert_with ( || MatchGroup {
               skgrepo,
@@ -532,19 +586,21 @@ pub fn group_matches_by_gnid (
             . push (search_match); }},
       Err (e) => { tracing::error! (
         "Error retrieving document: {}", e ); }} }
-  result_acc }
+  grouped }
 
 /// One search document's hit, for 'group_matches_by_gnid': the gnid
-/// it stands for, its skgrepo, and its match, the score adjusted as
-/// that function says. None when 'restriction' keeps the document's
-/// skgrepo out, or when it carries no ID or no title to show.
+/// it stands for, its skgrepo, its match, the score adjusted as that
+/// function says, and whether 'title_length_rule' calls its title or
+/// alias long. None when 'restriction' keeps the document's skgrepo
+/// out, or when it carries no ID or no title to show.
 fn search_match_of_document (
   retrieved_doc : &TantivyDocument,
   score         : f32,
   tantivy_index : &TantivyIndex,
   matcher       : &CoverageMatcher,
+  title_length_rule : &TitleLengthRule,
   restriction   : &SkgrepoRestriction,
-) -> Option<(ID, SkgrepoName, SearchMatch)> {
+) -> Option<(ID, SkgrepoName, SearchMatch, bool)> {
   let gnid_opt : Option < ID > =
     string_field ( retrieved_doc, tantivy_index . id_field )
       . map (ID::from);
@@ -557,8 +613,9 @@ fn search_match_of_document (
     displayed_title_of_document ( tantivy_index, retrieved_doc )
       . map ( |text| if is_title { TitleOrAlias::Title (text) }
                      else { TitleOrAlias::Alias (text) } ) };
-  // Read title_or_alias separately for coverage counting --
-  // it's the field the search index actually matched against.
+  // Read title_or_alias separately for coverage counting and the
+  // title-length threshold -- it's the field the search index
+  // actually matched against, links reduced to their labels.
   let searchable_title : String =
     string_field ( retrieved_doc, tantivy_index . title_or_alias_field )
       . unwrap_or_default ();
@@ -586,7 +643,8 @@ fn search_match_of_document (
     else { return None; };
   Some (( gnid, skgrepo,
           SearchMatch { score   : adjusted_score,
-                        matched : title } )) }
+                        matched : title },
+          title_length_rule . is_long (&searchable_title) )) }
 
 /// The result ids to drop from the top level because another hit,
 /// owned, is a mirror of them ('server/dbs/in_rust_graph/mirrors.rs')

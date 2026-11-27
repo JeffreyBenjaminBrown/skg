@@ -13,6 +13,7 @@ use skg::dbs::init::wipe_then_init_tantivy_db;
 use skg::test_utils::remove_test_dir;
 use skg::serve::handlers::text_search::{
   group_matches_by_gnid, build_search_viewforest};
+use skg::serve::handlers::text_search::long_titles::TitleLengthRule;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -82,7 +83,8 @@ fn test_text_search_org_format (
       let matches_by_gnid =
         group_matches_by_gnid (
           best_matches, searcher, &tantivy_index,
-          search_terms, &SearchOptions::default (), &unrestricted () );
+          search_terms, &SearchOptions::default (),
+          &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
       let (viewforest, _search_results) =
         build_search_viewforest (
           &matches_by_gnid,
@@ -188,7 +190,8 @@ fn test_search_results_preserve_links_in_title (
                        &SearchOptions::default () ) ?;
       let matches_by_gnid = group_matches_by_gnid (
         best_matches, searcher, &tantivy_index,
-        "science", &SearchOptions::default (), &unrestricted () );
+        "science", &SearchOptions::default (),
+        &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
       let (viewforest, _ids) = build_search_viewforest (
         &matches_by_gnid, &std::collections::HashSet::new () );
       let result : String =
@@ -268,7 +271,8 @@ fn test_coverage_multiplier_rewards_matching_more_terms (
       let matches_by_gnid = group_matches_by_gnid (
         best_matches, searcher, &tantivy_index,
         "axiom thesis lemma",
-        &SearchOptions::default (), &unrestricted () );
+        &SearchOptions::default (),
+        &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
       // Both should be in the result set.
       assert! ( matches_by_gnid . contains_key (&ID::new ("few")),
                 "few should appear among results" );
@@ -302,7 +306,8 @@ fn test_coverage_multiplier_rewards_matching_more_terms (
                        &regex_opts ) ?;
       let matches_re = group_matches_by_gnid (
         best_matches_re, searcher_re, &tantivy_index,
-        "axiom thesis lemma", &regex_opts, &unrestricted () );
+        "axiom thesis lemma", &regex_opts,
+        &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
       assert! ( matches_re . contains_key (&ID::new ("few")),
                 "few should appear among regex results" );
       assert! ( matches_re . contains_key (&ID::new ("many")),
@@ -362,7 +367,7 @@ fn private_alias_documents_are_filtered_before_grouping (
         let matches_by_gnid = group_matches_by_gnid (
           best_matches, searcher, &tantivy_index,
           "zanzibar", &SearchOptions::default (),
-          &public_only );
+          &TitleLengthRule::keeping_every_title (), &public_only ) . kept;
         assert! ( ! matches_by_gnid . contains_key (
                     &ID::new ("id_leveled")),
                   "private alias doc leaked into a main-only search" ); }
@@ -372,7 +377,8 @@ fn private_alias_documents_are_filtered_before_grouping (
                          &SearchOptions::default () ) ?;
         let matches_by_gnid = group_matches_by_gnid (
           best_matches, searcher, &tantivy_index,
-          "zanzibar", &SearchOptions::default (), &unrestricted () );
+          "zanzibar", &SearchOptions::default (),
+          &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
         assert! ( matches_by_gnid . contains_key (
                     &ID::new ("id_leveled")) ); }
       { // The title doc still matches under the restricted set.
@@ -382,7 +388,7 @@ fn private_alias_documents_are_filtered_before_grouping (
         let matches_by_gnid = group_matches_by_gnid (
           best_matches, searcher, &tantivy_index,
           "public title", &SearchOptions::default (),
-          &public_only );
+          &TitleLengthRule::keeping_every_title (), &public_only ) . kept;
         assert! ( matches_by_gnid . contains_key (
                     &ID::new ("id_leveled")) ); }
       Ok (( )) } ) ();

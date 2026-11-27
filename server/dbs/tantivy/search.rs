@@ -259,7 +259,7 @@ fn regex_piece_query (
 /// whitespace-delimited regex patterns. 'Must' wraps a '+piece';
 /// 'Not' wraps a NOT operand or a '-piece'.
 #[derive (Clone, Debug, PartialEq)]
-enum RegexOpExpr {
+pub(super) enum RegexOpExpr {
   Or    (Vec<RegexOpExpr>),
   And   (Vec<RegexOpExpr>),
   Not   (Box<RegexOpExpr>),
@@ -284,7 +284,7 @@ enum RegexOpExpr {
 /// its group. Double negation cancels. Malformed operator syntax
 /// (an unbalanced lone paren, a dangling keyword, an empty query)
 /// is a loud error, never silently reinterpreted.
-fn parse_regex_operator_query (
+pub(super) fn parse_regex_operator_query (
   pattern : &str,
 ) -> Result < RegexOpExpr, String > {
   let tokens : Vec<&str> =

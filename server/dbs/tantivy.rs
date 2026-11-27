@@ -8,6 +8,8 @@
 //! - 'background_writer': the queue a save's index update goes through.
 //! - 'prominence_update': rewriting each document's 'prominence_source'.
 //! - 'escape': making a typed query's operator characters literal.
+//! - 'query_words': counting the words of a title and of a query, for
+//!   the search's title-length threshold.
 //! The search request's handler, which ranks and shows the matches, is
 //! 'serve/handlers/text_search.rs'. See the Tantivy section of
 //! 'docs/glossary.org'.
@@ -15,6 +17,7 @@
 pub mod background_writer;
 pub mod prominence_update;
 pub mod escape;
+pub mod query_words;
 pub mod search;
 pub mod write;
 

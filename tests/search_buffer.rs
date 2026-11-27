@@ -8,7 +8,11 @@
 // of birds" contains "kestrel feather" and "osprey", whose aliases are
 // "kestrel cousin" and "fish hawk". A search for "kestrel" finds the
 // first by its title and the second through an alias; one for
-// "osprey" finds the second by its title.
+// "osprey" finds the second by its title. For the title-length
+// threshold, three roots: "grey heron" (2 words), "the heron that
+// stood all day in the cold mud" (10 words), and "the egret that
+// wades in shallow water for most of the day" (12 words), whose
+// alias is "little egret".
 
 use indoc::indoc;
 use std::collections::HashSet;
@@ -54,7 +58,16 @@ fn all_tests
         a_search_answers_with_the_search_buffer_in_one_message ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_title_hit_with_aliases_draws_no_alias_folder ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        the_default_search_leaves_out_long_titles_and_says_so ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        a_threshold_in_the_request_redefines_long ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
+
+/// The flags of the default search (C-c f RET): regex and Tantivy
+/// syntax, no body, and no threshold, so the server's default 8.
+const DEFAULT_SEARCH_FLAGS : &str =
+  "(regex . \"true\") (body . \"false\") (operators . \"true\")";
 
 /// Search for 'terms' under the skgrepo restriction its most private skgrepo (no restriction), and return every
 /// message the server sent, with the views state the search left.
@@ -62,6 +75,18 @@ fn search (
   config  : &SkgConfig,
   tantivy : &TantivyIndex,
   terms   : &str,
+) -> Result<(Vec<String>, ViewsState), Box<dyn Error>> {
+  search_with_flags (
+    config, tantivy, terms,
+    "(regex . \"false\") (body . \"false\") (operators . \"false\")" ) }
+
+/// Search as 'search' does, with FLAGS, the request's fields after
+/// its terms.
+fn search_with_flags (
+  config  : &SkgConfig,
+  tantivy : &TantivyIndex,
+  terms   : &str,
+  flags   : &str,
 ) -> Result<(Vec<String>, ViewsState), Box<dyn Error>> {
   let graph = graph_handle_from_config (config)?;
   let env : SkgEnv =
@@ -74,8 +99,8 @@ fn search (
     mk_test_tcp_stream_pair ();
   handle_text_search_request (
     &mut server,
-    &format! ( "((request . \"text search\") (terms . \"{}\") (regex . \"false\") (body . \"false\") (operators . \"false\"))",
-               terms ),
+    &format! ( "((request . \"text search\") (terms . \"{}\") {})",
+               terms, flags ),
     &env, &mut views_state, &all );
   drop (server);
   Ok (( read_all_lp_messages (&mut BufReader::new (client)),
@@ -168,6 +193,117 @@ async fn a_title_hit_with_aliases_draws_no_alias_folder (
       *** (skg node (gnid nest) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 2 (ancestors 2)))) (birth (contains out 2)))) nest of birds
     "},
     "the title hit, with no alias folder:\n{}", content );
+  Ok (( )) }
+
+/// Index the fixture: the session's search index starts empty.
+fn index_the_fixture (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let tantivy_nodes : Vec<GraphnodeInTantivy> =
+    read_all_skg_files_from_skgrepos (config)?
+    . iter () . map (GraphnodeInTantivy::from) . collect ();
+  update_index_with_nodes (&tantivy_nodes, tantivy)?;
+  Ok (( )) }
+
+/// The gnids of the hits (the top-level headlines) of a search
+/// buffer, in order.
+fn hit_gnids (
+  content : &str,
+) -> Vec<String> {
+  content . lines ()
+    . filter ( |line| line . starts_with ("* ") )
+    . filter_map ( |line| line . split ("(gnid ") . nth (1)
+                   . and_then ( |rest| rest . split (')') . next () )
+                   . map (str::to_string) )
+    . collect () }
+
+/// The default search (regex, Tantivy syntax, no body, threshold 8)
+/// leaves out each hit whose title has at least 8 words more than the
+/// search: "heron" (1 word) leaves out the 10-word title and keeps
+/// "grey heron", and the response's notice says so. The operator OR
+/// is no word: "heron OR stood" counts 2, so 10 words is still long;
+/// with a third pattern it is not. The egret, whose 12-word title is
+/// long, is kept by its short alias, drawn with its alias folder.
+/// Where every hit is long, the answer is the notice alone.
+async fn the_default_search_leaves_out_long_titles_and_says_so (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "heron", DEFAULT_SEARCH_FLAGS) ?;
+  assert_eq! ( messages . len (), 1, "{:?}", messages );
+  let content : String =
+    extract_string_field_from_sexp (&messages [0], "content")
+    . expect ("the search results carry content");
+  assert_eq! ( hit_gnids (&content), vec! [ "heron" ], "{}", content );
+  assert! ( messages [0] . contains (
+              "(notices (\"Left out 1 hit whose title has 9 or more words \
+               (8 or more beyond the 1 word searched for); the interactive \
+               search's option n changes the 8.\"))" ),
+            "{}", messages [0] );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "heron OR stood", DEFAULT_SEARCH_FLAGS) ?;
+  assert_eq! ( hit_gnids ( &extract_string_field_from_sexp (&messages [0], "content")
+                           . unwrap () ),
+               vec! [ "heron" ], "{}", messages [0] );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "heron OR stood OR grey", DEFAULT_SEARCH_FLAGS) ?;
+  let mut both : Vec<String> =
+    hit_gnids ( &extract_string_field_from_sexp (&messages [0], "content") . unwrap () );
+  both . sort ();
+  assert_eq! ( both, vec! [ "heron", "heron-long" ], "{}", messages [0] );
+  assert! ( messages [0] . contains ("(notices ())"), "{}", messages [0] );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "egret", DEFAULT_SEARCH_FLAGS) ?;
+  let content : String =
+    extract_string_field_from_sexp (&messages [0], "content") . unwrap ();
+  assert_eq! ( hit_gnids (&content), vec! [ "egret" ], "{}", content );
+  assert! ( content . contains ("aliasFolder"), "{}", content );
+  assert! ( messages [0] . contains ("(notices ())"), "{}", messages [0] );
+  let (messages, views_state) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "mud", DEFAULT_SEARCH_FLAGS) ?;
+  assert_eq! (
+    extract_string_field_from_sexp (&messages [0], "content") . unwrap (),
+    "No hit has a short enough title. Left out 1 hit whose title has 9 or \
+     more words (8 or more beyond the 1 word searched for); the interactive \
+     search's option n changes the 8." );
+  assert! ( views_state . open_views . views . is_empty (),
+            "no view is registered when every hit was left out" );
+  Ok (( )) }
+
+/// The interactive search's option n sends its threshold: 9999999
+/// leaves nothing out; 1 leaves out "grey heron" too (2 words, 1 more
+/// than "heron"), so every hit; a negative or a word is refused.
+async fn a_threshold_in_the_request_redefines_long (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  let with_threshold = |threshold : &str| -> String {
+    format! ( "{} (title-length-threshold . \"{}\")",
+              DEFAULT_SEARCH_FLAGS, threshold ) };
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "heron", &with_threshold ("9999999")) ?;
+  let mut both : Vec<String> =
+    hit_gnids ( &extract_string_field_from_sexp (&messages [0], "content") . unwrap () );
+  both . sort ();
+  assert_eq! ( both, vec! [ "heron", "heron-long" ], "{}", messages [0] );
+  assert! ( messages [0] . contains ("(notices ())"), "{}", messages [0] );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "heron", &with_threshold ("1")) ?;
+  assert! ( extract_string_field_from_sexp (&messages [0], "content") . unwrap ()
+            . starts_with ("No hit has a short enough title. Left out 2 hits \
+                            whose titles have 2 or more words"),
+            "{}", messages [0] );
+  for bad in [ "-1", "eight" ] {
+    let (messages, _) : (Vec<String>, ViewsState) =
+      search_with_flags (config, tantivy, "heron", &with_threshold (bad)) ?;
+    assert_eq! (
+      extract_string_field_from_sexp (&messages [0], "content") . unwrap (),
+      format! ( "The title-length threshold must be a whole number, 0 or \
+                 more, not '{}'.", bad )); }
   Ok (( )) }
 
 /// The subtree of each hit, as text. (The two hits tie in score, so

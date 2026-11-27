@@ -1,0 +1,89 @@
+//! The search's title-length threshold: a search leaves out each
+//! search document (a title, or an alias) whose text holds at least
+//! as many words as the search terms do plus the threshold
+//! ('TitleLengthRule'). The words are counted by
+//! 'dbs/tantivy/query_words.rs'. The threshold is the request's
+//! 'title-length-threshold', a whole number, else
+//! 'SEARCH_TITLE_LENGTH_THRESHOLD' ('title_length_threshold_of_request').
+//! What was left out is said in a notice ('left_out_notice').
+
+use crate::consts::SEARCH_TITLE_LENGTH_THRESHOLD;
+use crate::dbs::tantivy::query_words::words_in_text;
+use crate::types::sexp::extract_v_from_kv_pair_in_sexp;
+
+use sexp::Sexp;
+
+/// Which search documents are long: those whose text holds at least
+/// 'words_searched_for' plus 'threshold' words. A threshold too big
+/// to reach leaves nothing out.
+#[derive (Clone, Copy, Debug, PartialEq)]
+pub struct TitleLengthRule {
+  pub words_searched_for : usize,
+  pub threshold          : u64,
+}
+
+impl TitleLengthRule {
+  /// The rule that leaves nothing out.
+  pub fn keeping_every_title (
+  ) -> TitleLengthRule {
+    TitleLengthRule { words_searched_for : 0, threshold : u64::MAX } }
+
+  /// The fewest words a long text holds.
+  pub fn fewest_words_of_a_long_title (
+    &self,
+  ) -> u64 {
+    ( self . words_searched_for as u64 ) . saturating_add ( self . threshold ) }
+
+  /// Whether the search leaves out the document whose searchable text
+  /// (its 'title_or_alias') is TITLE_OR_ALIAS.
+  pub fn is_long (
+    &self,
+    title_or_alias : &str,
+  ) -> bool {
+    words_in_text (title_or_alias) as u64
+      >= self . fewest_words_of_a_long_title () }
+}
+
+/// The request's title-length threshold: absent, the default
+/// ('SEARCH_TITLE_LENGTH_THRESHOLD'); else its digits, one too big
+/// for a u64 meaning no threshold. Anything else (a sign, a fraction,
+/// a word, an empty string) is an error, a message to the user.
+pub fn title_length_threshold_of_request (
+  sexp : &Sexp,
+) -> Result<u64, String> {
+  let Ok (text) : Result<String, String> =
+    extract_v_from_kv_pair_in_sexp (sexp, "title-length-threshold")
+    else { return Ok (SEARCH_TITLE_LENGTH_THRESHOLD); };
+  if text . is_empty () || ! text . chars () . all ( |c| c . is_ascii_digit () ) {
+    return Err ( format! (
+      "The title-length threshold must be a whole number, 0 or more, \
+       not '{}'.", text )); }
+  Ok ( text . parse::<u64> () . unwrap_or (u64::MAX) ) }
+
+/// What the user is told when the search left out LEFT_OUT hits, each
+/// a node every matching document of which was long. ANY_KEPT says
+/// whether other hits remain to be shown.
+pub fn left_out_notice (
+  rule     : &TitleLengthRule,
+  left_out : usize,
+  any_kept : bool,
+) -> String {
+  let hits : String =
+    if left_out == 1 { "1 hit whose title has" . to_string () }
+    else { format! ("{} hits whose titles have", left_out) };
+  let searched : String =
+    if rule . words_searched_for == 1 { "the 1 word" . to_string () }
+    else { format! ("the {} words", rule . words_searched_for) };
+  format! (
+    "{}{} {} or more words ({} or more beyond {} searched for); \
+     the interactive search's option n changes the {}.",
+    if any_kept { "Left out " } else { "No hit has a short enough title. Left out " },
+    hits,
+    rule . fewest_words_of_a_long_title (),
+    rule . threshold,
+    searched,
+    rule . threshold ) }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/long_titles.rs"]
+mod tests;
