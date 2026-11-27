@@ -825,11 +825,7 @@ pub fn build_search_viewforest (
       let mut entries : Vec < ( &ID, &MatchGroup ) > =
         matches_by_gnid . iter () . collect ();
       entries . sort_by ( |a, b| { // sort by best score (descending)
-        let score_a : f32 =
-          a . 1 . matches . first () . map ( |m| m . score ) . unwrap_or (0.0);
-        let score_b : f32 =
-          b . 1 . matches . first () . map ( |m| m . score ) . unwrap_or (0.0);
-        score_b . partial_cmp (& score_a)
+        best_adjusted_score (b . 1) . partial_cmp (& best_adjusted_score (a . 1))
         . unwrap_or (std::cmp::Ordering::Equal) } );
       entries } )
     . collect ();
@@ -861,3 +857,13 @@ pub fn build_search_viewforest (
         viewforest . get_mut (result_treeid) . unwrap ()
           . append ( viewnode_of ( ViewnodeKind::Folder (Folder::Alias) )); }}
   (viewforest, search_results) }
+
+/// The highest score among GROUP's matches, each adjusted as
+/// 'group_matches_by_gnid' says; they stand in Tantivy's order, by
+/// raw score, which the adjustments can change. 0 for no match.
+fn best_adjusted_score (
+  group : &MatchGroup,
+) -> f32 {
+  group . matches . iter ()
+    . map ( |m| m . score )
+    . fold ( 0.0_f32, f32::max ) }

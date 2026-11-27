@@ -12,17 +12,45 @@ use skg::types::nodes::complete::{Graphnode, empty_graphnode};
 use skg::dbs::init::wipe_then_init_tantivy_db;
 use skg::test_utils::remove_test_dir;
 use skg::serve::handlers::text_search::{
+  MatchGroup, MatchGroups, SearchMatch, TitleOrAlias,
   group_matches_by_gnid, build_search_viewforest};
 use skg::serve::handlers::text_search::long_titles::TitleLengthRule;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// No skgrepo restriction, for an index built without a config.
 fn unrestricted () -> SkgrepoRestriction {
   SkgrepoRestriction::unrestricted (
     &SkgConfig::dummyFromSkgrepos (HashMap::new ())) }
+use skg::types::tree::forest::ViewForest;
 use skg::types::viewnode::folder::Folder;
+
+/// Hits rank by the best adjusted score among a node's matches, not by
+/// its first match's, which stands first in Tantivy's raw order: here
+/// "aliased" scores 1 by its title and 5 by an alias, so it ranks above
+/// "plain", which scores 2.
+#[test]
+fn hits_rank_by_their_best_adjusted_match () {
+  let group = |scores_and_titles : &[(f32, TitleOrAlias)]| -> MatchGroup {
+    MatchGroup {
+      skgrepo : SkgrepoName::from ("main"),
+      matches : scores_and_titles . iter ()
+        . map ( |(score, matched)| SearchMatch {
+          score : *score, matched : matched . clone () } )
+        . collect () } };
+  let matches : MatchGroups = [
+    ( ID::from ("plain"),
+      group ( &[ (2.0, TitleOrAlias::Title ("plain" . to_string ())) ] )),
+    ( ID::from ("aliased"),
+      group ( &[ (1.0, TitleOrAlias::Title ("aliased" . to_string ())),
+                 (5.0, TitleOrAlias::Alias ("its alias" . to_string ())) ] )),
+  ] . into_iter () . collect ();
+  let (_viewforest, search_results) : (ViewForest, Vec<ID>) =
+    build_search_viewforest (
+      std::slice::from_ref (&matches), &HashSet::new () );
+  assert_eq! ( search_results,
+               vec! [ ID::from ("aliased"), ID::from ("plain") ] ); }
 
 #[test]
 fn test_text_search_org_format (
