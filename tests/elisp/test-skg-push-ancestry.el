@@ -403,9 +403,21 @@ wrong, and changes neither the buffer nor the stack."
           (insert "before")
           (let (( err (should-error (funcall command) :type 'user-error) ))
             (should (equal (cadr err)
-                           "Cannot paste: it is not a line: 2 notes are below \"a\"")))
+                           "Cannot paste: it is not a line: 2 notes are below \"a\" (C-c v s edits the stack)")))
           (should (equal (buffer-string) "before"))
           (should (equal skg-linkstack (list broken '("x" "x")))))))))
+
+(ert-deftest test-skg-linkstack-pop-link-whose-text-fails-keeps-the-tree ()
+  "In the minibuffer, C-c O l on a tree whose text cannot be made (a
+relation name typed by hand that the paste cannot print) signals, and
+the tree stays on the stack."
+  (let* (( tree '("a" "a" nil (("b" "b" (contain in))))) 
+         ( skg-linkstack (list tree) ))
+    (cl-letf (((symbol-function 'minibufferp) (lambda (&rest _) t)))
+      (with-temp-buffer
+        (should-error (skg-pop-link))
+        (should (equal (buffer-string) ""))))
+    (should (equal skg-linkstack (list tree)))))
 
 (ert-deftest test-skg-linkstack-hand-edited-stack-pastes-only-chains ()
   "A stack edited by hand: outdenting a chain's middle note splits it

@@ -223,7 +223,10 @@ revisits a note (`skg-push-ancestry') holds anything else."
 \"paste\" or \"push this ancestry\"."
   (let (( problem (skg--linkstack-tree-malformation tree) ))
     (when problem
-      (user-error "Cannot %s: %s" what problem)) ))
+      (user-error "Cannot %s: %s%s" what problem
+                  (if (equal what "paste")
+                      " (C-c v s edits the stack)" ;; the only remedy
+                    ""))) ))
 
 ;;
 ;; Choosing the tree to paste, and its leaf's label
@@ -292,12 +295,15 @@ Refuses a malformed top tree (`skg--linkstack-require-chain')."
 from the stack. Refuses a malformed tree, changing nothing
 \=(`skg--linkstack-require-chain')."
   (let* (( choice (skg--linkstack-choose-tree-and-label) )
-         ( tree (nth (car choice) skg-linkstack) ))
-    (skg--linkstack-require-chain tree "paste")
+         ( tree (nth (car choice) skg-linkstack) )
+         ( text (progn (skg--linkstack-require-chain tree "paste")
+                       ;; before the pop, so that a tree whose text
+                       ;; cannot be made stays on the stack
+                       (skg--linkstack-tree-text tree (cdr choice))) ))
     (when pop
       (setq skg-linkstack (append (seq-take skg-linkstack (car choice))
                                   (nthcdr (1+ (car choice)) skg-linkstack))))
-    (insert (skg--linkstack-tree-text tree (cdr choice))) ))
+    (insert text) ))
 
 (defun skg--org-stars-for-node-insertion ()
   "Return headline stars for inserting a node at point."
@@ -578,18 +584,23 @@ The buffer displays the stack in org format
 \(`skg--format-linkstack-as-org'), its metadata drawn as heralds by
 `heralds-minor-mode', as in a view.
 Saving (C-x C-s) validates and updates `skg-linkstack'
-without writing to disk."
+without writing to disk. When the buffer is open with unsaved edits,
+asks before redrawing it over them."
   (interactive)
   (let (( buf (get-buffer-create "*skg-linkstack*") ))
     (switch-to-buffer buf)
-    (erase-buffer)
-    (insert (skg--format-linkstack-as-org))
-    (goto-char (point-min))
-    (skg--org-mode-with-options)
-    (heralds-minor-mode 1)
-    (skg-linkstack-mode 1)
-    (set-buffer-modified-p nil)
-    (message "Edit the linkstack. C-x C-s to save changes.") ))
+    (if (and (buffer-modified-p)
+             (not (yes-or-no-p "The linkstack buffer has unsaved edits. Discard them? ")))
+        (message "Kept the linkstack buffer's unsaved edits. C-x C-s saves them.")
+      (heralds-minor-mode -1) ;; so that its overlays go with the text
+      (erase-buffer)
+      (insert (skg--format-linkstack-as-org))
+      (goto-char (point-min))
+      (skg--org-mode-with-options)
+      (heralds-minor-mode 1)
+      (skg-linkstack-mode 1)
+      (set-buffer-modified-p nil)
+      (message "Edit the linkstack. C-x C-s to save changes.") )))
 
 (defun skg--format-linkstack-as-org ()
   "Format `skg-linkstack' as org-mode text.

@@ -282,7 +282,8 @@ end
 
 ---Open a buffer to view and edit the stack, its metadata drawn as
 ---heralds (skg.heralds), as in a view; ':w' validates and updates it
----without touching disk.
+---without touching disk. When the buffer is open with unsaved edits,
+---asks before redrawing it over them.
 function M.view_linkstack ()
   local name = 'skg://linkstack'
   local buf = nil
@@ -295,6 +296,12 @@ function M.view_linkstack ()
     buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_buf_set_name(buf, name)
   end
+  if vim.bo[buf].modified
+     and vim.fn.confirm('The linkstack buffer has unsaved edits. Discard them?',
+                        '&Yes\n&No', 2) ~= 1 then
+    vim.api.nvim_set_current_buf(buf)
+    vim.notify("Kept the linkstack buffer's unsaved edits. :w saves them.")
+    return end
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false,
     vim.split(M.format_linkstack_as_org(), '\n'))

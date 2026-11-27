@@ -312,6 +312,31 @@ Return (BUFFER-TEXT . LAST-MESSAGE)."
     (should skg-linkstack-mode)
     (kill-buffer "*skg-linkstack*") ))
 
+(ert-deftest test-skg-view-linkstack-again-keeps-unsaved-edits-unless-told ()
+  "Reopening the stack buffer while it has unsaved edits asks first: on
+no it keeps them, on yes it redraws the stack. Reopening leaves one set
+of herald overlays, not one per opening."
+  (skg-test-install-herald-rules)
+  (let (( skg-linkstack '(("uuid-123" "My Node")) ))
+    (skg-view-linkstack)
+    (should heralds-minor-mode)
+    (let (( overlays-once (length (overlays-in (point-min) (point-max))) ))
+      (should (> overlays-once 0))
+      (skg-view-linkstack)
+      (skg-view-linkstack)
+      (should (= (length (overlays-in (point-min) (point-max)))
+                 overlays-once)))
+    (goto-char (point-max))
+    (insert "\n* (skg node (gnid typed)) typed")
+    (cl-letf (((symbol-function 'yes-or-no-p) (lambda (_) nil)))
+      (skg-view-linkstack))
+    (should (string-match-p "typed" (buffer-string)))
+    (cl-letf (((symbol-function 'yes-or-no-p) (lambda (_) t)))
+      (skg-view-linkstack))
+    (should (equal (buffer-string)
+                   "* (skg node (gnid uuid-123) writeProtected) My Node"))
+    (kill-buffer "*skg-linkstack*") ))
+
 (ert-deftest test-skg--save-linkstack-buffer-is-a-command ()
   "skg--save-linkstack-buffer is bound to C-x C-s in skg-linkstack-mode.
 For that binding to work, the function must satisfy `commandp'
