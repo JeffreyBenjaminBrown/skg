@@ -96,6 +96,30 @@ describe('skg.modify_graph replacements', function ()
     assert.are.equal(1, saved_count)
   end)
 
+  it('takes the label typed, and does nothing when Esc leaves the prompt',
+     function ()
+    -- As C-g quits Emacs's command; an emptied label is empty, as
+    -- 'read-string' gives it.
+    local real_uis, real_input = vim.api.nvim_list_uis, vim.fn.input
+    vim.api.nvim_list_uis = function () return { {} } end
+    local function replaced_with (answer_of)
+      buffer_with(container_and_leaf)
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      vim.fn.input = answer_of
+      local ok, err = pcall(modify_graph.replace_content_with_link)
+      assert(ok, err)
+      return buffer_text()
+    end
+    local esc = replaced_with(function (opts) return opts.cancelreturn end)
+    local emptied = replaced_with(function () return '' end)
+    vim.api.nvim_list_uis, vim.fn.input = real_uis, real_input
+    assert.are.equal(container_and_leaf, esc)
+    assert.are.equal(table.concat({
+      '* (skg node (gnid parent) (skgRepos (nodeRepo public))) container',
+      '** [[id:child][]]' }, '\n'), emptied)
+    assert.are.equal(1, saved_count)
+  end)
+
   it('asks, with context, before linking a title that holds a link',
      function ()
     buffer_with(table.concat({
@@ -172,6 +196,21 @@ describe('skg.modify_graph replacements', function ()
     end
     assert.is_true(warned)
     assert.are.equal(1, saved_count)
+  end)
+
+  it('counts a repeated link, checking the link before the container',
+     function ()
+    -- Mirrors test-skg-replace-link-with-content-counts-a-repeated-link.
+    buffer_with(table.concat({
+      '* (skg node (gnid r) (skgRepos (nodeRepo public)) writeProtected) R',
+      '** [[id:a]] and [[id:a]]' }, '\n'))
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local ok, err = pcall(modify_graph.replace_link_with_content)
+    assert.is_false(ok)
+    assert.are.equal(
+      'Cannot replace link with content: expected exactly one link, found 2',
+      require('skg.keymaps').refusal_line(err))
+    assert.are.equal(0, saved_count)
   end)
 
   it('rejects a leaf with several links, a non-id link, and'

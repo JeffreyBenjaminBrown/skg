@@ -579,6 +579,27 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                       :type 'user-error))
       (should (= save-count 0)))))
 
+(ert-deftest test-skg-replace-link-with-content-counts-a-repeated-link ()
+  "A link repeated counts each time it stands, and the link is checked
+before the container: under a write-protected container, the refusal
+is the link's. The Neovim twin is in
+tests/nvim/command_families_spec.lua."
+  (with-temp-buffer
+    (org-mode)
+    (insert
+     (concat
+      "* (skg node (gnid r) (skgRepos (nodeRepo public)) writeProtected) R\n"
+      "** [[id:a]] and [[id:a]]\n"))
+    (goto-char (point-min))
+    (forward-line 1)
+    (cl-letf (((symbol-function 'skg--owned-repos)
+               (lambda () '("public")))
+              ((symbol-function 'skg-request-save-buffer)
+               (lambda () (error "Saved"))))
+      (should (equal (cadr (should-error (skg-replace-link-with-content)
+                                         :type 'user-error))
+                     "Cannot replace link with content: expected exactly one link, found 2")))))
+
 (ert-deftest test-skg-replace-link-with-content-rejects-non-id-link ()
   "Test replacement requires the single link to be an id link."
   (with-temp-buffer

@@ -185,6 +185,7 @@ function M.replace_content_with_link ()
   end
   local label = M.read_link_label(
     M.replace_headline_links_with_labels(split.title))
+  if label == nil then return end
   local replacement = string.format('%s[[id:%s][%s]]',
                                     split.stars, gnid, label)
   vim.api.nvim_buf_set_lines(0, line - 1, M.subtree_end(line), false,
@@ -201,14 +202,21 @@ function M.replace_headline_links_with_labels (title)
               :gsub('%[%[([^%]]+)%]%]', '%1'))
 end
 
----Prompt for a link label, defaulting to DEFAULT_LABEL; headless runs
----take the default.
+-- What 'vim.fn.input' gives when Esc leaves it.
+local input_cancelled = '\0skg: cancelled'
+
+---Prompt for a link label, the input starting as DEFAULT_LABEL, as
+---Emacs's 'read-string' with it as the initial input; headless runs
+---take the default. Nil when Esc leaves the prompt, as C-g quits the
+---Emacs command.
 ---@param default_label string
----@return string
+---@return string|nil
 function M.read_link_label (default_label)
   if #vim.api.nvim_list_uis() == 0 then return default_label end
-  local answer = vim.fn.input('Link label: ', default_label)
-  if answer == '' then return default_label end
+  local answer = vim.fn.input({ prompt = 'Link label: ',
+                                default = default_label,
+                                cancelreturn = input_cancelled })
+  if answer == input_cancelled then return nil end
   return answer
 end
 
@@ -223,10 +231,11 @@ function M.replace_link_with_content ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
   vim.api.nvim_win_set_cursor(0, { line, 0 })
-  M.check_container(M.container_data(line))
+  local container = M.container_data(line)
   local node_gnid = metadata.node_id(
     metadata.metadata_sexp_at_line_or_nil(line) or {})
   local link = M.single_link_in_leaf(line)
+  M.check_container(container)
   if node_gnid then
     vim.notify(string.format(
       'Warning: replacing existing node %s may have created an orphan graphnode',
@@ -240,6 +249,29 @@ function M.replace_link_with_content ()
   vim.api.nvim_buf_set_lines(0, line - 1, M.subtree_end(line), false,
                              { replacement })
   require('skg.save').request_save_buffer()
+end
+
+---Every org bracket link in TEXT, in order, each { target, label },
+---the label nil when the link has none: as Emacs's 'skg--links-in-text'
+---finds them, a repeated link counted each time it stands.
+---@param text string
+---@return table[]
+function M.links_in_text (text)
+  local links = {}
+  local position = 1
+  while true do
+    local start = text:find('[[', position, true)
+    if not start then return links end
+    local target, label, after =
+      text:match('^%[%[([^%]]+)%]%[([^%]]+)%]%]()', start)
+    if not target then
+      target, after = text:match('^%[%[([^%]]+)%]%]()', start) end
+    if target then
+      table.insert(links, { target = target, label = label })
+      position = after
+    else
+      position = start + 1 end
+  end
 end
 
 ---The single org bracket link in the leaf at LINE; errors when the
@@ -258,22 +290,8 @@ function M.single_link_in_leaf (line)
     metadata.line_text(line))
   local body_lines = vim.api.nvim_buf_get_lines(
     0, line, M.subtree_end(line), false)
-  local text = split.title .. '\n' .. table.concat(body_lines, '\n')
-  local links = {}
-  for target, label in text:gmatch('%[%[([^%]]+)%]%[([^%]]+)%]%]') do
-    table.insert(links, { target = target, label = label })
-  end
-  for target in text:gmatch('%[%[([^%]]+)%]%]') do
-    if not target:find('%]%[') then
-      -- A label-less link (the two-capture gmatch above missed it).
-      local already = false
-      for _, link in ipairs(links) do
-        if link.target == target then already = true end
-      end
-      if not already then
-        table.insert(links, { target = target, label = nil }) end
-    end
-  end
+  local links = M.links_in_text(
+    split.title .. '\n' .. table.concat(body_lines, '\n'))
   if #links ~= 1 then
     error(string.format(
       'Cannot replace link with content:'
