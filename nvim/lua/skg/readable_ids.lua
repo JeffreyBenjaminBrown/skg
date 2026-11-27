@@ -3,10 +3,11 @@
 -- copy-paste still yields the full ID) and the node's title, fetched
 -- from the server ("titles by ids") and cached for the session, is
 -- rendered after it as virtual text. plugin/skg.lua turns this on
--- ('enable') in every .skg file buffer and re-annotates
--- ('annotate_buffer') each such buffer when neogit refreshes;
--- skg.goto_git turns it on in the neogit and git-diff buffers it
--- opens. ':SkgReadableIdsToggle' ('<localleader>vr', 'toggle') and
+-- ('enable') in every .skg file buffer, and re-annotates the neogit
+-- buffers it is on in when neogit refreshes
+-- ('annotate_neogit_buffers'); skg.goto_git turns it on in the neogit
+-- and git-diff buffers it opens. The window options it needs
+-- (conceal, wrapping) are skg.heralds's 'set_up_window'. ':SkgReadableIdsToggle' ('<localleader>vr', 'toggle') and
 -- ':SkgReadableIdsRefresh' ('<localleader>vR', 'refresh', which
 -- forgets the cached titles first) act on the current buffer. The
 -- Lua port of elisp/skg-readable-ids.el, with extmarks in place of
@@ -72,8 +73,19 @@ end
 function M.enable (buf)
   buf = buf ~= 0 and buf or vim.api.nvim_get_current_buf()
   vim.b[buf].skg_readable_ids = true
-  require('skg.heralds').conceal_windows_showing(buf)
+  require('skg.heralds').set_up_windows_showing(buf)
   M.annotate_buffer(buf)
+end
+
+---Annotate again each neogit buffer readable IDs are on in, after
+---neogit refreshes, as Emacs's annotate a magit buffer after its
+---refresh; a '.skg' file's buffer is left alone.
+function M.annotate_neogit_buffers ()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(buf) and M.enabled_p(buf)
+       and vim.bo[buf].filetype:lower():find('^neogit') then
+      M.annotate_buffer(buf) end
+  end
 end
 
 ---@param buf integer

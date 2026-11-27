@@ -144,4 +144,35 @@ describe('skg.readable_ids', function ()
     assert.is_truthy(sent[2]:find(id_c, 1, true))
     assert.is_nil(readable_ids.title_cache[id_c])
   end)
+
+  it('turns wrapping on and conceals in every mode, as Emacs turns'
+     .. ' truncation off, and leaves the colours alone', function ()
+    readable_ids.title_cache[id_c] = 'Cached Title'
+    local buf = helpers.buffer_with(id_c)
+    vim.wo.wrap = false
+    readable_ids.enable(buf)
+    assert.is_true(vim.wo.wrap)
+    assert.are.equal('', vim.wo.winhighlight)
+    assert.are.equal(2, vim.wo.conceallevel)
+    assert.are.equal('nvic', vim.wo.concealcursor)
+  end)
+
+  it('annotates again, after neogit refreshes, only neogit buffers',
+     function ()
+    -- Emacs's magit-post-refresh-hook runs in the refreshed magit
+    -- buffer.
+    readable_ids.title_cache[id_c] = 'Cached Title'
+    local skg_file = helpers.buffer_with(id_c)
+    readable_ids.enable(skg_file)
+    local neogit = helpers.buffer_with(id_c)
+    vim.bo[neogit].filetype = 'NeogitStatus'
+    readable_ids.enable(neogit)
+    local annotated = {}
+    local original = readable_ids.annotate_buffer
+    readable_ids.annotate_buffer = function (buf) table.insert(annotated, buf) end
+    readable_ids.annotate_neogit_buffers()
+    readable_ids.annotate_buffer = original
+    assert.are.same({ neogit }, annotated)
+    vim.api.nvim_buf_delete(skg_file, { force = true })
+  end)
 end)

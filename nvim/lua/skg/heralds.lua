@@ -24,6 +24,9 @@
 -- module refreshes beside its own. Rewriting only the changed
 -- headlines is skg.redraw_delta's, which edits inside
 -- 'call_without_watching' and re-heralds the lines itself.
+-- A window's options for the buffer it shows ('set_up_window': a
+-- view's faces and truncated lines, the conceal of heralds and
+-- readable IDs) are set here too, whenever a buffer enters a window.
 -- The Lua port of elisp/heralds-minor-mode.el.
 --
 -- DISPLAY MECHANISM. Where Emacs uses an overlay with a 'display'
@@ -32,11 +35,10 @@
 -- extent and renders the heralds as inline virtual text whose chunk
 -- list carries per-chunk highlight groups. The buffer text is
 -- untouched either way, so saves round-trip the full metadata.
--- Concealment needs window-local options (conceallevel=2), applied by
--- an autocmd to any window showing a heralded buffer; with
--- concealcursor='nc' the raw metadata reveals itself in insert mode
--- on the cursor line -- a small, arguably clearer, deviation from
--- Emacs, where the overlay never reveals.
+-- Concealment needs window-local options ('conceallevel' 2), which
+-- 'set_up_window' gives every window showing a heralded buffer; its
+-- 'concealcursor' names every mode, so that, as Emacs's overlay, the
+-- conceal never reveals the metadata, not even on the cursor line.
 --
 -- The elisp version's orphaned-overlay guard (overlays surviving a
 -- major-mode switch that killed the tracking variable) has no analog:
@@ -421,11 +423,12 @@ end
 ---@return boolean whether heralds are now on
 function M.enable (buf)
   buf = buf ~= 0 and buf or vim.api.nvim_get_current_buf()
+  M.set_up_windows_showing(buf) -- a view's faces need no heralds
   if not M.ensure_rules_with_message() then return false end
   vim.b[buf].skg_heralds = true
   M.apply_to_buffer(buf)
   M.watch_buffer(buf)
-  M.conceal_windows_showing(buf)
+  M.set_up_windows_showing(buf)
   return true
 end
 
@@ -592,28 +595,51 @@ function M.watch_buffer (buf)
     end })
 end
 
----Set the conceal options and the view faces ('winhighlight') on
----windows currently showing BUF, and arrange (once per buffer) for
----future windows to get them too.
+-- ── the windows ────────────────────────────────────────────────────
+-- Emacs keeps these settings in the buffer; Neovim keeps them in the
+-- window, for the buffer it shows ('setlocal', which a window showing
+-- another buffer does not inherit), so each window gets them when a
+-- buffer enters it.
+
+---Give WINDOW the options BUF, the buffer it shows, needs. A view
+---(skg.buffer's 'vim.b.skg_content_view') or the fork confirmation
+---buffer (skg.save.confirmations's 'vim.b.skg_fork_source'), which
+---Emacs shows in its view mode too, gets, heralds on or off, the view
+---faces ('winhighlight' M.view_winhighlight) and truncated lines
+---('wrap' off), as Emacs's org-mode truncates them; no other buffer
+---gets them.
+---A buffer whose heralds or readable IDs (skg.readable_ids) conceal
+---text gets the conceal, in every mode, so that it never reveals what
+---it covers, as Emacs's overlays never do. Readable IDs turn wrapping
+---on, as Emacs's turn truncation off.
+---@param window integer
 ---@param buf integer
-function M.conceal_windows_showing (buf)
-  local function apply (win)
-    vim.wo[win][0].conceallevel = 2
-    vim.wo[win][0].concealcursor = 'nc'
-    vim.wo[win][0].winhighlight = M.view_winhighlight
-  end
-  for _, win in ipairs(vim.api.nvim_list_wins()) do
-    if vim.api.nvim_win_get_buf(win) == buf then apply(win) end
-  end
-  if not vim.b[buf].skg_heralds_conceal_autocmd then
-    vim.b[buf].skg_heralds_conceal_autocmd = true
-    vim.api.nvim_create_autocmd('BufWinEnter', {
-      buffer = buf,
-      callback = function ()
-        if M.enabled_p(buf) then
-          apply(vim.api.nvim_get_current_win()) end
-      end })
+function M.set_up_window (window, buf)
+  local options = vim.wo[window][0]
+  if vim.b[buf].skg_content_view or vim.b[buf].skg_fork_source ~= nil then
+    options.winhighlight = M.view_winhighlight
+    options.wrap = false end
+  if M.enabled_p(buf) or vim.b[buf].skg_readable_ids then
+    options.conceallevel = 2
+    options.concealcursor = 'nvic' end
+  if vim.b[buf].skg_readable_ids then options.wrap = true end
+end
+
+---M.set_up_window on each window showing BUF.
+---@param buf integer
+function M.set_up_windows_showing (buf)
+  for _, window in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_buf(window) == buf then
+      M.set_up_window(window, buf) end
   end
 end
+
+vim.api.nvim_create_autocmd('BufWinEnter', {
+  group = vim.api.nvim_create_augroup('skg_heralds_windows', { clear = true }),
+  callback = function (event)
+    local window = vim.api.nvim_get_current_win()
+    if vim.api.nvim_win_get_buf(window) == event.buf then
+      M.set_up_window(window, event.buf) end
+  end })
 
 return M

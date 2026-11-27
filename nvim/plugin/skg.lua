@@ -90,18 +90,12 @@ vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
   end,
 })
 
--- Re-annotate readable ids whenever neogit refreshes its status (the
--- magit-post-refresh-hook analog).
+-- Re-annotate readable ids in neogit's buffers whenever neogit
+-- refreshes its status (the magit-post-refresh-hook analog).
 vim.api.nvim_create_autocmd('User', {
   group = autocmd_group,
   pattern = 'NeogitStatusRefreshed',
   callback = function ()
-    local readable_gnids = require('skg.readable_ids')
-    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.api.nvim_buf_is_valid(buf)
-         and readable_gnids.enabled_p(buf) then
-        readable_gnids.annotate_buffer(buf)
-      end
-    end
+    require('skg.readable_ids').annotate_neogit_buffers()
   end,
 })

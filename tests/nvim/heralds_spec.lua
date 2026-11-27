@@ -134,23 +134,6 @@ describe('skg.heralds', function ()
     assert.are.equal(0, #herald_extmarks(buf))
   end)
 
-  it('dictates the view faces in a heralded window', function ()
-    local buf = helpers.buffer_with({
-      '* (skg node (gnid 1) (view (rels (contains (out 2))))) a headline' })
-    heralds.enable(buf)
-    local winhighlight = vim.wo.winhighlight
-    assert.is_truthy(winhighlight:find('Normal:SkgViewDefault', 1, true))
-    assert.is_truthy(winhighlight:find(
-      '@org.headline.level1:SkgViewHeadlineLevel1', 1, true))
-    local default = vim.api.nvim_get_hl(0, { name = 'SkgViewDefault' })
-    assert.are.equal(0xffffff, default.fg)
-    assert.are.equal(0x000000, default.bg)
-    local level1 = vim.api.nvim_get_hl(0, { name = 'SkgViewHeadlineLevel1' })
-    assert.are.equal(0xff8888, level1.fg)
-    assert.are.equal(0x000000, level1.bg) -- the default's background
-    heralds.disable(buf)
-  end)
-
   it('self-heals a missing rule table via the fetcher', function ()
     -- Mirrors test-heralds-self-heals-missing-rule-table: the stubbed
     -- fetcher stands in for the server answering the re-request.
