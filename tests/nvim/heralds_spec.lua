@@ -268,6 +268,12 @@ describe('skg.heralds', function ()
     assert.are.same({ '☮x', 'req:folder', '⌂:public', '⌂:(' },
                     { stripped('☮:x'), stripped('req:folder'),
                       stripped('⌂:public'), stripped('⌂:(') })
+    -- A letter or digit of any script keeps its colon, as Emacs's
+    -- '[[:alnum:]]' reads one; a symbol or an emoji does not.
+    assert.are.same({ 'merge:élan', 'Ж:x', 'x:中', 'x:١', 'x✓', 'x😀' },
+                    { stripped('merge:élan'), stripped('Ж:x'),
+                      stripped('x:中'), stripped('x:١'), stripped('x:✓'),
+                      stripped('x:😀') })
   end)
 
   ---The display text of the herald on the last of LINES, with heralds

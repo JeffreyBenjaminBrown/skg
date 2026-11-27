@@ -180,7 +180,26 @@ function M.keeps_adjacent_colon (character)
   if character == nil then return false end
   if character == '+' or character == ' ' or character == '-' then
     return true end
-  return vim.fn.match(character, '^[[:alnum:]]$') == 0
+  return M.alphanumeric_p(character)
+end
+
+---Is CHARACTER a letter or a digit, in any script, as Emacs's
+---'[[:alnum:]]' reads one? In ASCII and Latin-1 the letters and
+---digits ('ª', 'µ' and 'º' among them); beyond, what Neovim's
+---'charclass' calls a word character or puts in a class of its own
+---(the CJK scripts), which leaves out punctuation, symbols such as
+---'☮' and '⟳', and emoji. (Unlike Emacs, it also leaves out the
+---letter-like numbers, such as 'Ⅻ'.)
+---@param character string one character, possibly multibyte
+---@return boolean
+function M.alphanumeric_p (character)
+  local code = vim.fn.char2nr(character)
+  if code < 0x80 then return character:match('^%w$') ~= nil end
+  if code < 0x100 then
+    return code == 0xaa or code == 0xb5 or code == 0xba
+           or (code >= 0xc0 and code ~= 0xd7 and code ~= 0xf7) end
+  local class = vim.fn.charclass(character)
+  return class == 2 or class >= 0x100
 end
 
 ---TOKEN's characters as a flat list of {character, style} cells.
