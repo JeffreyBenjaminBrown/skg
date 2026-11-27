@@ -51,13 +51,31 @@ So far there are these endpoints:
     answer has no =supports=.
 ** Text search
   - Request: =((request . "text search") (terms . "SEARCH_TERMS")
-    (regex . "BOOL") (body . "BOOL") (operators . "BOOL"))=, plus
-    optional =(title-length-threshold . "DIGITS")=, and
+    (regex . "BOOL") (body . "BOOL") (operators . "BOOL"))=, or
+    =((request . "text search") (terms . "SEARCH_TERMS") (default . "true"))=,
+    plus optional =(title-length-threshold . "DIGITS")=, and
     optional =(overPrivateText-telescopes . "include")= or
     =(overPrivateText-telescopes . "exclude")=.
-    - The clients' default search sends regex and operators "true",
-      body "false", and no threshold; their interactive search sends
-      what the user typed, the threshold only for its option n.
+    - The clients' default search sends =default= "true" and no
+      threshold; their interactive search sends the three axes as the
+      user typed them, the threshold only for its option n. The AI
+      reader's 'search' sends the axes, or with '--default' the
+      default.
+    - "default=true": the default search
+      ('server/serve/handlers/text_search/default_search.rs'), which
+      names no axis (a request that does is refused with a
+      =search-results= message). It searches titles and aliases, never
+      bodies: first literally (all three axes "false"), then, when the
+      terms hold a character other than a letter, digit or
+      whitespace, or a word =AND=, =OR= or =NOT=, as regex with
+      operators (=regex= and =operators= "true"). Its hits are those
+      of the literal search, in their order, followed by those of the
+      pattern search that the literal one did not give, in theirs.
+      When the terms cannot be read as a pattern, the literal hits are
+      the answer, and a notice says so, quoting the parser's reason
+      briefly. The title-length threshold applies to both searches,
+      the words searched for counted as the reading that counts more
+      does.
     - Search returns every match whose title is not long. Prominent nodes (a root, a member of a
       cycle, a node linked to, a node that had an ID before import, or a
       multiply contained node; 'docs/glossary.org', "prominent") are ranked
@@ -76,10 +94,15 @@ So far there are these endpoints:
         out: long titles", says ('dbs/tantivy/query_words.rs'): in a
         title or alias, the whitespace-separated runs holding a letter
         or digit; in the query, the words of the query as its mode
-        parses it, operators never counted. A node is left out when
+        parses it, operators never counted (the default search: the
+        larger of its two readings' counts). A node is left out when
         every matching document of it was; the count of those the
         restriction lets the user see is the notice below.
       - "operators=true": preserve Tantivy phrase and operator syntax (AND / OR / phrase / +foo / -bar / grouping / field:). Intra-word operator chars still get escaped heuristically so C++ etc. remain findable. In regex mode, the query is parsed as a boolean expression over the per-token regexes: AND / OR / NOT / +foo / -bar, conventional precedence (NOT > AND > OR, bare adjacency = OR), and grouping via parens that stand alone between whitespace (a paren attached to a pattern is regex syntax within that piece). Malformed operator syntax is an error; phrase syntax does not apply. Detailed in docs/COMMANDS.org.
+      - A query that cannot be read under the axes asked for is an
+        error, a =search-results= message, which, when =regex= or
+        =operators= was "true", ends by naming the options (=r=, =t=)
+        to leave off to search literally.
     - The skgrepo restriction is applied before grouping, ranking,
       alias/title selection, and display truncation. Restricted-skgrepo
       documents do not influence result order or which title/alias is
@@ -107,20 +130,25 @@ So far there are these endpoints:
   - Response: one LP =((response-type search-results) (content
     "ORG") (warnings ("..." ...)) (notices ("..." ...)))=, whose content is the search
     buffer: each hit, and what the enrichment draws under it. The
-    notices, empty or one, say how many hits the title-length
-    threshold left out; the clients show them in the echo area or
-    a notification, and the AI reader on standard error. A
+    notices, none, one or two, say how many hits the title-length
+    threshold left out, and that a default search searched only
+    literally, and why; the clients show them in the echo area or
+    a notification, after what their own setup says (the link
+    search's instruction), and the AI reader on standard error. A
     no-match or error response has the same response type and
     a single =content= field, a message to the user; where the
     threshold left out every hit, the message is the notice, after
-    "No hit has a short enough title.". (The
+    "No hit has a short enough title.", and where nothing matched,
+    "No matches found."; either followed by the notice that a
+    default search searched only literally, if it did. (The
     overPrivateText challenge above is sent instead of it.) No other
     message follows; the search buffer is an ordinary view from
     then on, and closing it is an ordinary =close view= of
     =search:TERMS=.
     - The hits are the roots of the search buffer, ordinary
       write-protected occurrences (not special non-vognode kinds),
-      best first. Each shows its node's title; a note that follows its
+      best first (the default search: each of its searches' hits best
+      first, the literal ones first; nothing marks where they end). Each shows its node's title; a note that follows its
       title shows the title it reads through its fork chain. The
       search index holds a note's kept text only, so a following fork
       is found by the text it keeps, never by the text it follows: a

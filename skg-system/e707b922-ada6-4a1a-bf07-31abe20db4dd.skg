@@ -6,7 +6,7 @@ body: |2-
   threshold. The threshold is 8 unless the interactive search's option
   =n= redefines it; a huge number, such as 9999999, leaves no title out.
   So with the threshold 8, =heron= (1 word) leaves out a title of 9 or
-  more words, and =heron OR stood= (2 words) one of 10 or more.
+  more words, and =grey heron= (2 words) one of 10 or more.
 
   What is judged is each search document that matched: a title, or an
   alias. A node whose long title matched is still found through a short
@@ -21,19 +21,26 @@ body: |2-
 
   The words searched for are read from the query as its mode parses
   it, and an operator is never a word:
-  - In regex mode with Tantivy syntax (the default search), each
-    pattern is one word, whatever regex characters it holds, and so is
-    an excluded one (=NOT bio.*=, =-bio.*=). =AND=, =OR=, =NOT=, a paren
-    that stands alone, and a =+= or =-= prefix are not words.
+  - In regex mode with Tantivy syntax, each pattern is one word,
+    whatever regex characters it holds, and so is an excluded one
+    (=NOT bio.*=, =-bio.*=). =AND=, =OR=, =NOT=, a paren that stands
+    alone, and a =+= or =-= prefix are not words.
   - In regex mode without Tantivy syntax, each whitespace-separated
     piece is a word, =AND= included.
   - Otherwise the words are those of each literal that Tantivy's query
     grammar finds in the query. Without Tantivy syntax every typed word
     is a literal, =AND= included; with it the operators are not
     literals, and a quoted phrase counts its words.
+  - The default search reads the terms both literally and as regex
+    with Tantivy syntax, and takes the larger of the two counts, so
+    that it leaves out fewer hits: =heron OR stood= counts 3 there
+    (literally, =OR= is a word), and =heron .*= counts 2 (literally,
+    =.*= holds no letter, so is no word).
 
   When the search leaves out a hit you may see, it says so (Emacs in
   the echo area, Neovim in a notification), as
-  : Left out 2 hits whose titles have 9 or more words (8 or more beyond the 1 word searched for); the interactive search's option n changes the 8.
-  When it leaves out every hit, that is the whole answer, after "No hit
-  has a short enough title."
+  : Left out 2 hits whose titles have 9 or more words (8 or more beyond the 1 word searched for); the interactive search's option n changes the 8 (n alone searches literally, rtn by pattern).
+  After an interactive search it names that search's options instead:
+  "the interactive search with options rtn changes the 8". When it
+  leaves out every hit, that is the whole answer, after "No hit has a
+  short enough title."

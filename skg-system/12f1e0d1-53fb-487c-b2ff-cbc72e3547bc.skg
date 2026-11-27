@@ -11,16 +11,32 @@ body: |2-
   openable by ID. This is decluttering, not privacy. A packing list mentioning
   “shaver,” for example, can be excluded while the shaver node still matches.
 
-  Prompts for search terms. The search takes the default options:
-  per-token regex (=r= below) with Tantivy operator syntax (=t=), over
-  titles and aliases only (no body), leaving out long titles by the
-  default title-length threshold, 8 (see "what a search leaves out:
-  long titles", above). So =AND=, =OR=, =NOT=, a paren alone and a =+=
-  or =-= prefix are operators, and every other word is a regex matched
-  against the words of titles, ignoring case: =heron= and =Heron=
-  both find "Grey Heron". A word of the index holds only letters and
-  digits, so =C++= (as a regex, =(C+)+=) finds the =c= of "C++", and
-  =C\+\+= finds nothing ("Query syntax with regex=true", below).
+  Prompts for search terms. The default search, in three sentences:
+  1. It first finds what the literal search finds, in that search's
+     order: the words as typed, punctuation and all.
+  2. After those come the other hits of the words read as patterns
+     (regex ignoring case, with =AND=, =OR=, =NOT=, =+= and =-=); words
+     that are no pattern are searched literally only, and a notice says
+     why.
+  3. It searches titles and aliases, not bodies, and leaves out titles
+     8 or more words longer than the search.
+
+  So =Jeff's=, =e-mail=, =2026-11-27=, =C++ tips=, =[draft] plan= and a
+  pasted title find their notes first, and =histor.*= and =heron OR
+  egret= work too; =(foo= and =Foo - Bar= are no patterns, so are
+  searched literally only, and the notice (a notification) says why:
+  : Searched only literally: the terms cannot be read as a pattern (operator syntax: '-' needs a pattern attached).
+  The answer is that of ':SkgSearchInteractive' (below) with no
+  option, followed by what it adds with options =rt=; nothing marks
+  where the literal hits end. The two searches are one when the words
+  hold only letters, digits and spaces, and no =AND=, =OR= or =NOT=.
+  Read as patterns, the words match the words of titles, which hold
+  only letters and digits: =C++= (as a regex, =(C+)+=) matches every
+  lone =c=, and =[draft]= every one-letter word d, r, a, f or t, so
+  such hits come after the literal ones ("Query syntax with
+  regex=true", below). Long titles: see "what a search leaves out:
+  long titles", above; the words searched for are counted by
+  whichever reading counts more.
 
   Under a skgrepo restriction, if the search index contains any overPrivateText
   telescope (one whose selected title or body lies below home), Skg asks

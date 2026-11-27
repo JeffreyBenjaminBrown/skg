@@ -7,10 +7,13 @@ body: |2-
 
   Type one character for each option you want, in any order,
   then press Enter. An option not typed is off: an empty answer is
-  a literal search of titles and aliases, and =rt= gives the
-  options of ':SkgSearch'. Either way the default title-length
-  threshold, 8, applies unless =n= redefines it. Unrecognized
-  characters are ignored.
+  the literal search of titles and aliases, and =rt= the pattern
+  search; ':SkgSearch' shows the first's hits, then the second's
+  others. Either way the default title-length threshold, 8, applies
+  unless =n= redefines it. Unrecognized characters are ignored. With
+  =r= or =t=, words that cannot be read in that syntax are an error,
+  which ends by saying which options to leave off to search them
+  literally.
   Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
   falling back to docs/COMMANDS.org if that file is missing), with
   all folds opened and the cursor searched onto this headline -- and
