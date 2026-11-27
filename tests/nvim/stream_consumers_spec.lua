@@ -29,8 +29,12 @@ end
 
 describe('skg stream consumers', function ()
   local server
+  local real_yes_or_no = picker.yes_or_no
 
   before_each(function ()
+    -- The restriction switch's question, answered yes as Emacs's
+    -- tests answer 'yes-or-no-p'.
+    picker.yes_or_no = function () return true end
     helpers.install_fixture_herald_rules()
     helpers.wipe_skg_buffers()
     lock.end_stream()
@@ -38,6 +42,7 @@ describe('skg stream consumers', function ()
 
   after_each(function ()
     if server then server.close() server = nil end
+    picker.yes_or_no = real_yes_or_no
     helpers.reset_client_state()
     helpers.wipe_skg_buffers()
     lock.end_stream()
@@ -236,15 +241,13 @@ describe('skg stream consumers', function ()
      .. ' prompts for a name', function ()
     -- Mirrors test-skg-restrict-repo-set-refuses-while-a-view-is-unsaved.
     local sent, questions, name_prompted = {}, {}, false
-    local original_send, original_confirm, original_prompt, original_uis =
-      client.send_string, vim.fn.confirm, picker.prompt_for_repo_set,
-      vim.api.nvim_list_uis
+    local original_send, original_prompt =
+      client.send_string, picker.prompt_for_repo_set
     client.send_string = function (text) table.insert(sent, text) end
-    vim.fn.confirm = function (question)
-      table.insert(questions, question) return 1 end
+    picker.yes_or_no = function (question)
+      table.insert(questions, question) return true end
     picker.prompt_for_repo_set = function ()
       name_prompted = true return 'public' end
-    vim.api.nvim_list_uis = function () return { {} } end
     local ok, err = pcall(function ()
       local view = buffer.open_org_buffer_from_text(
         '* (skg node (gnid a)) a', 'skg://a', 'a-view_id')
@@ -254,9 +257,9 @@ describe('skg stream consumers', function ()
           function () repo_sets.restrict_repo_set() end }) do
         local refused, refusal = pcall(switch)
         assert.is_false(refused)
-        assert.is_truthy(tostring(refusal):find(
-          'skg: save or revert every skg view before switching the'
-          .. ' skgrepo restriction', 1, true))
+        assert.are.equal(
+          'Save or revert every skg view before switching the'
+          .. ' skgrepo restriction', refusal)
       end
       assert.is_false(name_prompted)
       assert.are.same({}, questions)
@@ -265,14 +268,47 @@ describe('skg stream consumers', function ()
       repo_sets.restrict_repo_set()
       assert.is_true(name_prompted)
       assert.are.same(
-        { 'Switch the skgrepo restriction and re-render all SKG buffers?' }, questions)
+        { 'Switch the skgrepo restriction and re-render all SKG buffers? ' },
+        questions)
       assert.are.equal(1, #sent)
       assert.is_truthy(sent[1]:find('set skgrepo restriction', 1, true))
     end)
-    client.send_string, vim.fn.confirm, picker.prompt_for_repo_set,
-      vim.api.nvim_list_uis =
-      original_send, original_confirm, original_prompt, original_uis
+    client.send_string, picker.prompt_for_repo_set =
+      original_send, original_prompt
     assert(ok, err)
+  end)
+
+  it('asks nothing more, and sends nothing, after no or Esc at the'
+     .. ' repo-set question', function ()
+    local sent = {}
+    local original_send = client.send_string
+    client.send_string = function (text) table.insert(sent, text) end
+    for _, answer in ipairs({ false, 'esc' }) do
+      picker.yes_or_no = function ()
+        if answer == 'esc' then return nil end return answer end
+      repo_sets.restrict_repo_set('public')
+    end
+    client.send_string = original_send
+    assert.are.same({}, sent)
+  end)
+
+  it("says a repo-set handler's error by the command's name, as Emacs"
+     .. ' does', function ()
+    local shown, original_notify = nil, vim.notify
+    vim.notify = function (text) shown = text end
+    local original_message = repo_sets.skgrepo_restriction_message
+    repo_sets.skgrepo_restriction_message = function () error('boom') end
+    local original_send = client.send_string
+    client.send_string = function () end
+    local ok, err = pcall(function ()
+      repo_sets.show_skgrepo_restriction()
+      state.response_handler_map['skgrepo-restriction'].handler('', {})
+    end)
+    client.send_string = original_send
+    repo_sets.skgrepo_restriction_message = original_message
+    vim.notify = original_notify
+    assert(ok, err)
+    assert.are.equal('skg-show-skgrepo-restriction: boom', shown)
   end)
 
   it("joins a response's errors into one line", function ()
@@ -445,11 +481,71 @@ describe('skg stream consumers', function ()
     vim.api.nvim_set_current_buf(view)
     local original_input = vim.fn.input
     local prompted = nil
-    vim.fn.input = function (prompt) prompted = prompt return 'typed-id' end
+    vim.fn.input = function (opts) prompted = opts.prompt return 'typed-id' end
     investigate_unknown_node.investigate_unknown_node()
     vim.fn.input = original_input
     assert.are.equal('Investigate ID: ', prompted)
     vim.wait(3000, function () return seen ~= nil end, 10)
     assert.is_truthy(seen:find('(id . "typed-id")', 1, true))
+  end)
+
+  it('refuses an empty ID to investigate, and sends nothing after Esc',
+     function ()
+    local sent = {}
+    local original_send, original_input = client.send_string, vim.fn.input
+    client.send_string = function (text) table.insert(sent, text) end
+    local view = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid p)) p', 'skg://p', 'view_id-p')
+    vim.api.nvim_set_current_buf(view)
+    vim.fn.input = function () return '' end
+    local refused, refusal =
+      pcall(investigate_unknown_node.investigate_unknown_node)
+    vim.fn.input = function (opts) return opts.cancelreturn end
+    local ok, err = pcall(investigate_unknown_node.investigate_unknown_node)
+    client.send_string, vim.fn.input = original_send, original_input
+    assert.is_false(refused)
+    assert.are.equal('No ID to investigate', refusal)
+    assert(ok, err)
+    assert.are.same({}, sent)
+  end)
+
+  it("the investigate and export handlers say their own errors, as"
+     .. " Emacs's do", function ()
+    local messages = require('skg.messages')
+    local export_org = require('skg.export_org')
+    local shown = {}
+    local original_notify, original_big, original_send =
+      vim.notify, messages.big_nonfatal_message, client.send_string
+    vim.notify = function (text) table.insert(shown, text) end
+    messages.big_nonfatal_message = function () error('boom') end
+    client.send_string = function () end
+    local ok, err = pcall(function ()
+      investigate_unknown_node.investigate_unknown_node('x')
+      state.response_handler_map['investigate-unknown-node'].handler('', {})
+      export_org.export_some_to_org('public', 'out')
+      state.response_handler_map['export-to-org'].handler('', {})
+    end)
+    vim.notify, messages.big_nonfatal_message, client.send_string =
+      original_notify, original_big, original_send
+    assert(ok, err)
+    assert.is_true(vim.tbl_contains(shown,
+      'skg: investigate-unknown-node handler error: boom'))
+    assert.is_true(vim.tbl_contains(shown,
+      'skg: export-to-org handler error: boom'))
+  end)
+
+  it('export sends nothing after Esc at the folder prompt, and takes'
+     .. ' org-exports for an empty answer', function ()
+    local export_org = require('skg.export_org')
+    local sent = {}
+    local original_send, original_input = client.send_string, vim.fn.input
+    client.send_string = function (text) table.insert(sent, text) end
+    vim.fn.input = function (opts) return opts.cancelreturn end
+    export_org.export_some_to_org('public')
+    vim.fn.input = function () return '' end
+    export_org.export_some_to_org('public')
+    client.send_string, vim.fn.input = original_send, original_input
+    assert.are.equal(1, #sent)
+    assert.is_truthy(sent[1]:find('(output-dir . "org-exports")', 1, true))
   end)
 end)

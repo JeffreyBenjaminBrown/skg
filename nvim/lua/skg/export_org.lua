@@ -22,18 +22,18 @@ local M = {}
 ---choose a public-facing repo so private notes stay private) to OUTPUT_DIR, which the server
 ---resolves against its own project root -- possibly inside a
 ---container whose filesystem differs from this editor's, hence no
----path completion on the prompt. Defaults to 'org-exports'.
+---path completion on the prompt. Defaults to 'org-exports'. Esc at
+---either prompt exports nothing, as C-g does in Emacs. The handler
+---says its own error, as Emacs's does.
 ---@param repo_set string|nil
 ---@param output_dir string|nil
 function M.export_some_to_org (repo_set, output_dir, approved_pids)
   repo_set = repo_set or picker.prompt_for_repo_set()
   if not repo_set then return end
-  if not output_dir then
-    output_dir = vim.fn.input(
-      "Export to dir (relative to the server's project root)"
-      .. ' [org-exports]: ')
-    if output_dir == '' then output_dir = 'org-exports' end
-  end
+  output_dir = output_dir or picker.read_string(
+    "Export to dir (relative to the server's project root)"
+    .. ' [org-exports]: ', 'org-exports')
+  if not output_dir then return end
   local names = config.owned_repos()
   if names and names[#names] == repo_set then
     vim.notify('Exporting with no skgrepo restriction; consider a more'
@@ -43,7 +43,8 @@ function M.export_some_to_org (repo_set, output_dir, approved_pids)
     function (_payload_text, response)
       state.unregister_response_handlers(
         { 'overPrivateText-telescope-confirmation' })
-      M.export_to_org_handler(response)
+      length_prefix.handler_telling_its_error('export-to-org',
+        function () M.export_to_org_handler(response) end)()
     end, true)
   length_prefix.register_overPrivateText_confirmation_instead_of(
     'export-to-org',

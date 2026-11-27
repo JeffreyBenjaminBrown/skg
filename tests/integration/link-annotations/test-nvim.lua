@@ -53,6 +53,9 @@ T.check(vim.b[buf].skg_link_repo_suffix ~= true,
         'repo suffix starts off')
 local repo_sets = require('skg.repo_sets')
 local state = require('skg.state')
+-- Answer the switch's question yes, as test-emacs.el answers
+-- 'yes-or-no-p'.
+require('skg.picker').yes_or_no = function () return true end
 repo_sets.restrict_repo_set('private')
 T.check(T.wait_for(function ()
   return status('private-node', 'resolved')

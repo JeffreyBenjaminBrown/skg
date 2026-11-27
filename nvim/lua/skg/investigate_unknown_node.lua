@@ -10,9 +10,11 @@
 -- port of elisp/skg-request-investigate-unknown-node.el.
 
 local client = require('skg.client')
+local length_prefix = require('skg.length_prefix')
 local messages = require('skg.messages')
 local metadata = require('skg.metadata')
 local payload = require('skg.payload')
+local picker = require('skg.picker')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
 
@@ -21,18 +23,19 @@ local M = {}
 local BUFFER_NAME = 'skg://unknown-node'
 
 ---Investigate the unknown viewnode at point; elsewhere, prompt for
----the ID.
+---the ID. Esc at the prompt does nothing; an empty ID is refused. The
+---handler says its own error, as Emacs's does.
 ---@param gnid string|nil for tests; taken from point or prompted when nil
 function M.investigate_unknown_node (gnid)
   gnid = gnid or metadata.unknown_node_id_at_point()
-          or vim.fn.input('Investigate ID: ')
-  if gnid == '' then
-    vim.notify('No ID to investigate', vim.log.levels.WARN)
-    return end
+          or picker.read_string('Investigate ID: ')
+  if gnid == nil then return end
+  if gnid == '' then error('No ID to investigate', 0) end
   state.register_response_handler('investigate-unknown-node',
-    function (_payload_text, response)
-      M.investigate_unknown_node_handler(response)
-    end, true)
+    length_prefix.handler_telling_its_error('investigate-unknown-node',
+      function (_payload_text, response)
+        M.investigate_unknown_node_handler(response)
+      end), true)
   state.lp_reset()
   client.send_string(sexpr.to_string({
     sexpr.pair(sexpr.symbol('request'), 'investigate unknown node'),

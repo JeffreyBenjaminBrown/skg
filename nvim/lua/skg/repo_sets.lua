@@ -20,11 +20,27 @@ local state = require('skg.state')
 
 local M = {}
 
+---What a handler named NAME says when it fails, as Emacs's handlers
+---here say it ("skg-list-repo-sets: ERR"), the dispatcher then seeing
+---no error.
+---@param name string
+---@param handler fun(payload_text: string, response: any)
+---@return fun(payload_text: string, response: any)
+local function handler_saying_its_error (name, handler)
+  return function (payload_text, response)
+    local ok, err = pcall(handler, payload_text, response)
+    if not ok then
+      vim.notify(name .. ': ' .. require('skg.length_prefix').error_text(err))
+    end
+  end
+end
+
 ---Ask the server for the skgrepo restriction and its rungs; shows
 ---each owned repo by its name, the most private one with ' (no
 ---restriction)' appended, and whether foreign repos are shown.
 function M.list_repo_sets ()
   state.register_response_handler('repo-sets',
+    handler_saying_its_error('skg-list-repo-sets',
     function (_payload_text, response)
       local sets =
         payload.string_list(payload.field(response, 'sets'))
@@ -33,7 +49,7 @@ function M.list_repo_sets ()
         M.skgrepo_restriction_message(response),
         table.concat(vim.tbl_map(config.skgrepo_restriction_label, sets),
                      ', ')))
-    end, true)
+    end), true)
   state.lp_reset()
   client.send_string('((request . "list repo sets"))\n')
 end
@@ -41,9 +57,10 @@ end
 ---Ask the server for the skgrepo restriction.
 function M.show_skgrepo_restriction ()
   state.register_response_handler('skgrepo-restriction',
+    handler_saying_its_error('skg-show-skgrepo-restriction',
     function (_payload_text, response)
       vim.notify(M.skgrepo_restriction_message(response))
-    end, true)
+    end), true)
   state.lp_reset()
   client.send_string('((request . "skgrepo restriction"))\n')
 end
@@ -72,18 +89,19 @@ end
 ---shows or hides the foreign repos and keeps the rung. The prompt
 ---offers both kinds. The server replies with the confirmation
 ---followed by the rerender stream. Refuses while any view has unsaved
----edits, which the rerender would replace.
+---edits, which the rerender would replace. The confirmation is a
+---'yes_or_no' question, as in Emacs.
 ---@param choice string|table|nil
 function M.restrict_repo_set (choice, approved_pids)
   if #buffer.unsaved_view_buffers(nil) > 0 then
-    error('skg: save or revert every skg view before switching the skgrepo restriction')
+    error('Save or revert every skg view before switching the skgrepo'
+          .. ' restriction', 0)
   end
   choice = choice or picker.prompt_for_repo_set({ offer_foreign_repos = true })
   if not choice then return end
-  if not approved_pids and #vim.api.nvim_list_uis() > 0
-     and vim.fn.confirm(
-       'Switch the skgrepo restriction and re-render all SKG buffers?',
-       '&Yes\n&No', 2) ~= 1 then
+  if not approved_pids
+     and not picker.yes_or_no('Switch the skgrepo restriction and'
+                              .. ' re-render all SKG buffers? ') then
     return end
   local request = {
     sexpr.pair(sexpr.symbol('request'), 'set skgrepo restriction'),
@@ -96,9 +114,10 @@ function M.restrict_repo_set (choice, approved_pids)
     table.insert(request, approval) end
   rerender.send_streaming_request('rerender', 'skgrepo-restriction',
     request,
+    handler_saying_its_error('skg-restrict-repo-set',
     function (_payload_text, response)
       vim.notify(M.skgrepo_restriction_message(response))
-    end, nil,
+    end), nil,
     function (pids) M.restrict_repo_set(choice, pids) end)
 end
 

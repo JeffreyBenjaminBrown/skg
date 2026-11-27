@@ -52,7 +52,7 @@ describe('skg.keymaps refusals', function ()
     vim.api.nvim_feedkeys(key .. 'vl', 'x', false)
     keymaps.define_ex_commands()
     vim.cmd('SkgRestrictRepoSet')
-    local refusal = 'skg: save or revert every skg view before switching'
+    local refusal = 'Save or revert every skg view before switching'
       .. ' the skgrepo restriction'
     assert.are.same({ { message = refusal, level = vim.log.levels.ERROR },
                       { message = refusal, level = vim.log.levels.ERROR } },
