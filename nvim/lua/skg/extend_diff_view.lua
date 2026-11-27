@@ -17,8 +17,8 @@ local M = {}
 
 function M.diffView_extend ()
   local view_id = vim.b.skg_view_id
-  if not view_id then error('skg: not in a skg view') end
-  if vim.bo.modified then error('Save the buffer first.') end
+  if not view_id then error('Not in a skg view', 0) end
+  if vim.bo.modified then error('Save the buffer first.', 0) end
   rerender.send_streaming_request('extend diff view',
     'extend-diff-view',
     { sexpr.pair(sexpr.symbol('request'), 'extend diff view'),

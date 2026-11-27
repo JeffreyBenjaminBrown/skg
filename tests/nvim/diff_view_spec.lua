@@ -1,6 +1,6 @@
 -- Coverage for skg.diff_view against the loopback fake server:
 -- the one command requests the four buffers in order and opens only
--- the nonempty ones. Mirrors tests/elisp/test-skg-diff-view.el.
+-- the nonempty ones; a refusal ends the sequence. Mirrors tests/elisp/test-skg-diff-view.el.
 
 local helpers = dofile(
   debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')
@@ -59,6 +59,34 @@ describe('skg.diff_view', function ()
     table.sort(opened)
     assert.are.same({ 'skg://diff-view: all changes',
                       'skg://diff-view: skgrepo changes' }, opened)
+  end)
+
+  it('ends the sequence at a refusal, showing it in its own buffer', function ()
+    local requested = {}
+    server = helpers.connect_to_fake_server(function (line, respond)
+      local name = line:match('%(buffer %. "([^"]*)"%)')
+      if name then
+        table.insert(requested, name)
+        respond(helpers.framed(
+          '((response-type diff-view) (content "")'
+          .. ' (errors ("The diff view requires no skgrepo restriction"))'
+          .. ' (warnings ()))')) end
+    end)
+    diff_view.diffView_open()
+    vim.wait(3000, function () return #requested > 0 end, 10)
+    vim.wait(200, function () return false end, 10)
+    assert.are.same({ 'all changes' }, requested)
+    local names = {}
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      table.insert(names, vim.api.nvim_buf_get_name(buf)) end
+    assert.is_false(vim.tbl_contains(names, 'skg://diff-view: all changes'))
+    -- Emacs's '*SKG Diff View Messages*'.
+    local messages = vim.fn.bufnr('skg://SKG Diff View Messages')
+    assert.is_true(messages > 0, vim.inspect(names))
+    assert.is_truthy(table.concat(
+      vim.api.nvim_buf_get_lines(messages, 0, -1, false), '\n'):find(
+        'The diff view requires no skgrepo restriction', 1, true))
+    vim.api.nvim_buf_delete(messages, { force = true })
   end)
 
   it('shows the processed summary of a buffer it opens', function ()

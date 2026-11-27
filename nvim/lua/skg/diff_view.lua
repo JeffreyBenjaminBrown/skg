@@ -97,7 +97,7 @@ function M.handle_diffView_response (response, buffer_name, view_id)
         vim.notify(processed.processed_summary_message(summary)) end end
     if #errors > 0 or #warnings > 0 then
       messages.big_nonfatal_message(
-        'skg://messages/diff-view',
+        'skg://SKG Diff View Messages',
         'The diff view\'s "' .. buffer_name
           .. '" buffer reported problems',
         messages.errors_and_warnings_to_org_string(errors, warnings)) end

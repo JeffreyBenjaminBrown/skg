@@ -43,6 +43,25 @@ describe('skg extend diff view', function ()
     assert.are.equal(0, #requests)
   end)
 
+  it('refuses outside a skg view', function ()
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, true))
+    local ok, err = pcall(extend_diff_view.diffView_extend)
+    assert.is_false(ok)
+    assert.are.equal('Not in a skg view', err)
+  end)
+
+  it('shows the processed summary, or the errors', function ()
+    local notices = {}
+    vim.notify = function (text) table.insert(notices, text) end
+    local read = require('skg.sexpr.parse').read
+    extend_diff_view.handler(read(
+      '((processed-summary (processed 1) (changed 3) (foreign 0) (order-only 0) (notEditable 0)) (errors ()) (warnings ()))'))
+    extend_diff_view.handler(read(
+      '((errors ("View x is not a buffer of the diff view.")) (warnings ()))'))
+    assert.are.same({ '1 of 3 changed nodes are processed',
+                      'View x is not a buffer of the diff view.' }, notices)
+  end)
+
   it('sends the request on a clean buffer and rerenders it', function ()
     local requests, notices = {}, {}
     vim.notify = function (text) table.insert(notices, text) end
