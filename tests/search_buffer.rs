@@ -62,6 +62,8 @@ fn all_tests
         the_default_search_leaves_out_long_titles_and_says_so ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_threshold_in_the_request_redefines_long ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        a_regex_search_ignores_case ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
 
 /// The flags of the default search (C-c f RET): regex and Tantivy
@@ -367,4 +369,32 @@ fn an_excluded_overPrivateText_container_leaves_no_trace (
   let included : String = drawn (true) ?;
   assert! ( included . contains ("container text from below home"),
             "included, the container shows: {}", included );
+  Ok (( )) }
+
+/// A regex search ignores case: "Heron" finds the notes "heron" finds,
+/// in the default search (regex with Tantivy syntax) and in regex
+/// without it, with and without bodies.
+async fn a_regex_search_ignores_case (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  for flags in [
+    DEFAULT_SEARCH_FLAGS,
+    "(regex . \"true\") (body . \"false\") (operators . \"false\")",
+    "(regex . \"true\") (body . \"true\") (operators . \"true\")",
+    "(regex . \"true\") (body . \"true\") (operators . \"false\")" ] {
+    let hits_of = |terms : &str| -> Result<Vec<String>, Box<dyn Error>> {
+      let (messages, _) : (Vec<String>, ViewsState) =
+        search_with_flags (config, tantivy, terms, flags) ?;
+      assert_eq! ( messages . len (), 1, "{:?}", messages );
+      let mut gnids : Vec<String> = hit_gnids (
+        &extract_string_field_from_sexp (&messages [0], "content")
+        . expect ("the search results carry content") );
+      gnids . sort ();
+      Ok (gnids) };
+    let lowercase : Vec<String> = hits_of ("heron") ?;
+    assert_eq! ( lowercase, vec! [ "heron" ], "{}", flags );
+    for terms in [ "Heron", "HERON", "Her.*" ] {
+      assert_eq! ( hits_of (terms) ?, lowercase, "{} {}", terms, flags ); }}
   Ok (( )) }

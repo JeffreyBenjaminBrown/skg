@@ -1,6 +1,7 @@
 //! Running a text query against the search index ('search_index'):
 //! through Tantivy's QueryParser, with or without operator syntax, or as
-//! a per-word regex ('SearchOptions'), over titles and aliases and
+//! a per-word regex that ignores case ('SearchOptions',
+//! 'case_insensitive_regex_query'), over titles and aliases and
 //! optionally bodies. Returns every match with its Tantivy score;
 //! reranking by context, truncation and the response are
 //! 'serve/handlers/text_search.rs'.
@@ -21,7 +22,7 @@ use tantivy::Term;
 /// treated as text.
 #[derive (Clone, Copy, Debug, Default)]
 pub struct SearchOptions {
-  pub regex     : bool, // Interpret the query as a per-token regex. Bypasses QueryParser and builds RegexQuery directly.
+  pub regex     : bool, // Interpret the query as a per-token regex, ignoring case. Bypasses QueryParser and builds RegexQuery directly.
   pub body      : bool, // Also search node bodies (titles always searched).
   pub operators : bool, // Honor AND/OR/NOT/+/- operators between words. In non-regex mode these pass through Tantivy's QueryParser; in regex mode they combine per-piece RegexQueries at the document level.
   pub exclude_overPrivateText_telescope : bool, // Apply telescope-coarse exclusion in the query, before TopDocs and ranking.
@@ -137,10 +138,12 @@ fn build_parser_query (
     QueryParser::for_index ( &tantivy_index . index, fields );
   Ok ( query_parser . parse_query ( &preprocessed ) ? ) }
 
-/// Tantivy tokenizes titles and bodies on whitespace, so no stored
-/// token ever contains a space. A regex pattern spanning spaces
-/// could therefore never match. We split on whitespace and treat
-/// each piece as its own RegexQuery.
+/// Tantivy's default tokenizer, which titles and bodies use, splits
+/// at every character that is not a letter or digit and lowercases
+/// what is left, so no stored token contains a space. A regex pattern
+/// spanning spaces could therefore never match. We split on whitespace
+/// and treat each piece as its own RegexQuery, which ignores case
+/// ('case_insensitive_regex_query').
 ///
 /// With operators=false, pieces are SHOULD-combined (OR) — mirroring
 /// the OR-between-words default of the parser path.
@@ -246,7 +249,7 @@ fn regex_piece_query (
     Vec::with_capacity ( fields . len () );
   for field in fields {
     let rq : RegexQuery =
-      RegexQuery::from_pattern (piece, *field) ?;
+      case_insensitive_regex_query (piece, *field) ?;
     per_field . push (
       ( Occur::Should,
         Box::new (rq) as Box<dyn Query> )); }
@@ -254,6 +257,28 @@ fn regex_piece_query (
          per_field . pop () . unwrap () . 1
        } else {
          Box::new ( BooleanQuery::new (per_field) ) } ) }
+
+/// A RegexQuery for PATTERN on FIELD that ignores case, so that a
+/// pattern typed with capitals matches the index's lowercased tokens
+/// as its lowercase form would. Tantivy's regex engine ('tantivy_fst',
+/// parsing with 'regex-syntax') honours the inline flag '(?i)', which
+/// case-folds literals and classes alike after parsing, so escapes
+/// ('\S', '\x41', '\p{Lu}') keep their meaning: '[A-Z]+' then matches
+/// "abc", and '\p{Lu}' any cased letter. A pattern can still opt out
+/// with '(?-i)'. When the flagged pattern is refused, the error is
+/// the one PATTERN itself gets, so it quotes what the user typed;
+/// only if PATTERN alone is accepted (the case-folded automaton grew
+/// too big) is the flagged pattern's error returned.
+pub(super) fn case_insensitive_regex_query (
+  pattern : &str,
+  field   : schema::Field,
+) -> Result < RegexQuery, Box < dyn std::error::Error >> {
+  match RegexQuery::from_pattern ( &format! ("(?i){}", pattern), field ) {
+    Ok (query) => Ok (query),
+    Err (flagged_error) =>
+      Err ( match RegexQuery::from_pattern (pattern, field) {
+        Err (own_error) => own_error . into (),
+        Ok (_)          => flagged_error . into (), } ), }}
 
 /// The parsed shape of a regex-mode operator query. Pieces are
 /// whitespace-delimited regex patterns. 'Must' wraps a '+piece';
@@ -388,3 +413,7 @@ fn parse_primary_expr (
             RegexOpExpr::Piece ( rest . to_string () )))) }
       } else {
         Ok ( RegexOpExpr::Piece ( tok . to_string () )) }} }}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/regex_case.rs"]
+mod tests;
