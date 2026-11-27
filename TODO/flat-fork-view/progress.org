@@ -887,3 +887,5 @@ them).
   the detach), 'outline_edits_that_move_more_than_one_headline_are_refused'
   and 'a_misplaced_folder_is_refused' (the hidden subfolder outside its
   folder).
+* Plan 2
+Written as '7_plan_2.org' on 2026-11-27; it awaits review.

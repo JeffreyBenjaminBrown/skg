@@ -1,0 +1,1463 @@
+#+title: flat-fork-view plan 2: the mirrored-content folder in reverse priority order, with what you integrated, its four gestures, and drawn by default
+#+startup: overview
+
+* Status: written, awaiting review
+Nothing here would be open for discussion but the items under
+"Questions for Jeff". Each is written into the plan as its default
+answer, and names the slices a different answer would change. Until
+Jeff answers, the run would proceed on the defaults. No review has
+been run yet. Plan 1 ('TODO/flat-fork-view/1_plan.org') is built; its
+three reviews ('2_review.org', '3_rereview.org', '4_third_review.org'),
+the review of its slice 2 as built ('5_review_of_slice_2.org') and its
+final review ('6_final_review.org') are background nobody needs to
+read: every fault they found in the design this plan takes up is
+answered below, by name ("What each earlier fault becomes").
+
+* Assignment and authority
+** Jeff's words, verbatim
+His tweaked spec, note "The 'integrated content' subfolder, and
+reverse order" (92716dcc-b012-4314-bb27-bab532c53709):
+#+begin_example
+Extending the original diagram slightly,
+there should also be a folder to show integrated content:
+  - x
+  -- "its mirrors" // this folder is already implemented
+  "Reverse priority order (most urgent last)"
+  -- "mirrored content" // different authors' work combined
+  --- "these things, which you hid"
+  ---- hidden1
+  ---- hidden2
+  ...
+  --- "these things, which you integrated into your graph"
+  ---- integrated1
+  ---- integrated2
+  ...
+  --- novel1
+  --- novel2
+  ... // gaze here
+  -- familiar1
+  -- familiar2
+  ...
+The reason for the order change is that the user is likely
+to focus their gaze between the end of the mirrored content folder
+and the beginning of their own (familiar) content.
+
+Priority is lexical: First determined by author priority,
+and within a single author's content,
+by how close it is to the top of the note.
+This means the user is seeing the other author's note's content backward:
+
+  - (foreign) x'
+  -- a
+  -- b
+  - (owned) x
+  -- mirrored content
+  --- (foreign) b
+  --- (foreign) a
+#+end_example
+His answers under "WAITING three questions on the folder"
+(df8ec0fb-512a-4adb-9fe8-66dd9f2ac1be), each to plan 1's question
+of the same subject:
+- Q1, drawn only when asked: "Draw it by default the first time. If
+  the user deletes the folder, though, don't resurrect it."
+- Q2, "its mirrors" bare beside it: "yes, that's good; prune the
+  mirrors to avoid duplication".
+- Q4, which refused edit returns first (deleting a member, to hide
+  it; editing the subfolder of what x hides; moving a member into a
+  note other than x; writing in a member, so that a reply typed under
+  it is filed in x; in that order): "yes to all".
+Before he saw Q4 he wrote, under plan 1's report note "Claude:
+planned, and partly built": "you're saying I can move something from
+the 'mirrored content' folder to x, but I can't move it to some other
+node that I own? And you're also saying I can't delete it? Both
+restrictions seem unnatural to me." "Yes to all" answers it; it says
+what he expects to feel natural. The same day, of the clients: "Neovim
+should be the same ... They are all problems."
+
+His original spec (1a424a04-538c-4d22-8e25-ccbfa40bca2e) is quoted in
+plan 1 under "Jeff's words, verbatim"; it is not repeated here.
+** How to run it
+An agent would execute one slice per launch
+('coding-advice/orchestration.org'). Read, before the first edit:
+'coding-advice/plans.org', 'coding-advice/names.org',
+'coding-advice/formatting.org', 'coding-advice/ai-agents.org',
+'coding-advice/no-legacy-support.org', 'coding-advice/common-gotchas.org',
+'coding-advice/when-to-stop.org', 'coding-advice/commit-messages.org',
+'coding-advice/generated-docs.org'; and, for its slice, the sections
+of this plan the slice names.
+
+Every name cited below is the code's at 5c7df9d6c (this plan's base;
+line numbers too). A slice that renames or removes something would
+record it under "Names removed or changed" in its record, and each
+later slice would map a cited name through those records before
+relying on it. Other agents land commits on main while this plan
+runs; a slice rebases under the lock as 'orchestration.org' says.
+
+* The hard rules
+These would bind every slice, before anything below.
+- Live servers run 'target/release/skg' on ports 1730, 1731 and 1761,
+  reading real data. Never build into 'target/release' (no '--release';
+  no 'bash/start-servers.sh' without '--deb'). Never connect to those
+  ports, never signal those processes, and never kill a process by name
+  ('pkill', 'killall'); kill only PIDs you started.
+- Never read or write anything under 'data/'. Every test builds its data
+  in a temporary directory or under 'tests/'.
+- Never stage what is not the slice's. At this plan's base the tree had
+  Jeff's changes to 'tools/team-processing/pacer/anchor' and
+  'tools/team/push-graphs-to-github.sh', and untracked
+  '#Messages-from-emacs.txt#', 'Messages-from-emacs.txt',
+  'TODO/organize-me/', 'TODO/total-diff-view/since-main.org',
+  'data/bash/latest-commits.sh', 'data/bash/trim-node-bodies.sh',
+  'dialog.org', 'elisp-before-forks/', 'temp.org',
+  'the-social-algorithm.org', 'unsaved-edits.org'. Never stage a '~'
+  file, an '.elc', a '__pycache__', or anything under 'tests/results/'.
+  Stage by path.
+- Never run two full suites at once. 'bash/nextest.sh',
+  'bash/integration-tests.sh' and 'bash/all-tests.sh' each count as full.
+  Run 'bash/all-tests.sh' in the foreground with a ten-minute call
+  timeout; if it runs out, wait on the same PID and never start a second
+  run. Keep this plan's logs under 'tests/results/flat-fork-view/plan2-sliceN/'.
+- Docs under 'docs/' and 'coding-advice/' are exported from the notes of
+  'skg-system/'. Never edit those '.org' files by hand. Edit the notes
+  through a docs server of your own worktree, on a free port that is not
+  1730, 1731 or 1761, and export them ('coding-advice/generated-docs.org').
+  'tools/**/README.org' files are not exported; edit them directly.
+- Every slice runs the integration suite before it ends: each changes
+  what the server writes into a buffer or what a save accepts
+  ('coding-advice/plans.org', "A slice that changes what the server
+  writes into a buffer runs the integration tests").
+- Every slice keeps Emacs, Neovim and skg-for-ai the same: what one
+  client can do in the folder the other two can, with the same keys'
+  equivalents and the same messages (the server's, translated by
+  'with_neovim_bindings' and the tool as now). A slice whose server
+  change needs no client code still adds its case to the integration
+  test 'tests/integration/mirrored-content/' in both clients and to
+  'tools/skg-for-ai/tests/mirrored_content_checks.py'.
+
+* Commits
+On main, through your worktree, landing under one lock as
+'coding-advice/orchestration.org' says. Each slice would make one code
+commit or more where its parts are disparate, and each commit would
+leave the tree green. The first line of each would read "flat-fork-view
+plan 2 slice N: ..."; 'coding-advice/commit-messages.org' covers the
+rest. The slice's last code commit would carry its docs (the notes and
+their exports, committed together) and its record, and would flip its
+headline here to DONE. Every commit message would end with
+'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'.
+
+Each slice's record would go into 'TODO/flat-fork-view/progress.org'
+under the top-level headline "* Plan 2", one subheadline per slice, in
+the report shape of 'coding-advice/orchestration.org' ("The report
+shape"), plus "Names removed or changed". Deviations from this plan's
+"how" would go there too, with their reasons.
+
+* What skg has had until now
+This section reports the code and docs at 5c7df9d6c. Nothing in it is
+proposed.
+** The two folders, as plan 1 built them
+Under an occurrence of a note x, on request only (C-c l u,
+'skg-show-folderOf-mirroredContent'; Neovim '<localleader>lu'; skg-for-ai
+'forest mirroredContent ID'; each writes '(viewRequests (folder
+mirroredContent))' and saves), the save's redraw has drawn x's forks
+folder afresh and, right after it, the mirrored-content folder
+('Folder::MirroredContent', atom 'mirroredContentFolder', label "Its
+mirrors contain these, which you have not integrated.";
+'redraw_forks_folder_for_mirrored_content' and 'add_folders',
+'server/refresh/folders.rs'). Its goal ('mirrored_content_goal',
+'server/refresh/goal/mirrored_content.rs:54-64', through
+'mirrored_content', lines 80-108) has been what each member of x's
+forks folder not drawn editable there shows ('what_the_member_shows',
+'server/refresh/goal/users_graph.rs:33-59', x the note, the user's
+graph counting), member by member in the forks folder's order
+('forks_folder_goal', 'server/refresh/goal.rs:425-462'), each member's
+content in its list's order, each node once at its first place, less
+what a member drawn editable shows. Last in it, when nonempty, has
+stood the folder of mirrored content x hides
+('Folder::HiddenMirroredContent', atom 'hiddenMirroredContentFolder',
+label "b hides these, which its mirrors contain.";
+'hidden_mirrored_content', lines 133-159; added by
+'add_hidden_mirrored_content_folder', 'folders.rs:148-165'; kept last by
+'keep_hidden_subfolders_last', 'server/refresh/visit.rs:524-540'). The
+labels are rules of 'server/heralds.rs:498-505'. Members of both are
+drawn write-protected, claiming, raw, with no chain
+('Folder::members_carry_containerward_chain',
+'server/types/viewnode/folder.rs:212-222'); both kinds are
+'is_editable' (lines 178-190) so that members claim, and both are
+ordered (lines 151-163).
+
+Beside a mirrored-content folder the forks folder's members have been
+drawn write-protected and bare ('member_as_such_may_be_editable' and
+'beside_a_mirrored_content_folder', 'server/refresh/editability.rs:296-318';
+'extend_requested_content', lines 415-440, passes no editable-view
+request through such a forks folder). C-c s e on one of them has drawn
+its content under it, which then leaves the folder.
+
+Once drawn, the folder has stayed through every redraw, empty or not,
+until the user deleted its headline with everything under it, which
+dismisses it, writes nothing, and has the save's redraw draw the forks
+folder beside it afresh with its members' content
+('draw_afresh_the_forks_folders_beside_dismissed_folders',
+'server/from_text/mirrored_content_edits.rs:185-220').
+** What a save has accepted there
+'parse_and_validate_buffer' ('server/from_text.rs:278-338') has run,
+after the parse and the structural validation, the write-protected
+check ('errors_for_writeProtected_occurrences'), then the general rule
+'error_for_occurrences_made_editable_by_their_lines'
+('server/from_text/write_protected_edits.rs:91-112': an occurrence the
+baseline drew write-protected that the buffer holds editable is refused,
+in every view, paired by viewnode ID, else by node), then
+'errors_for_mirrored_content_edits' ('mirrored_content_edits.rs:132-169'),
+which drops its errors for any headline the general rule named. That
+check has compared the buffer with its baseline (the text the server
+last drew, which every client sends: 'SaveRequestEnvelope.baseline',
+parsed in 'what_the_baseline_shows' into 'WhatTheBaselineShows::mirrored_content')
+on three rules: A0 (every folder of either kind matches one of the
+baseline's under an occurrence of the same note, of the same
+editability, as a multiset), A (each matched folder shows the same
+direct children in any order, each the same subtree, children in
+order, four things set aside by 'as_compared', lines 825-842), and B
+(a node the baseline showed directly in either folder stands outside
+them only where the baseline also showed it, per place). It has
+accepted one gesture: a member of the mirrored-content folder that
+stands directly under x's editable occurrence as the folder drew it
+('Arrival::Integrated', 'arrival_of', lines 552-572), which x's
+contents then read as any child. Everything under such an arrival is
+counted nowhere by rule B ('is_under_a_member_moved_as_drawn'). Each
+refusal is a 'BufferValidationError::MirroredContentEdit' whose text
+says what works in the view it is shown in ('MirroredContentFolderName',
+with 'NoteOwner' and 'NoteOccurrence', 'server/types/errors.rs').
+
+The save visits both kinds by the arm of
+'server/from_text/local_fieldintent_collection/traverse.rs:136-144',
+as write-protected folders: they emit nothing, and a vognode inside
+one is a self-writer ('LocalContext::UnderWriteProtectedFolder'). So
+an editable member emits its own title, body and contents, as any
+editable occurrence does, which the noop filter drops when unchanged.
+** What a save does in the forks folder, which the gestures resemble
+- A child cut from a member as such of x's forks folder is hidden in
+  x unless x or a note of the user's graph but that member contains it
+  after the save ('owned_notes_containing_after_save',
+  'resolve_visibility.rs:135-145'); from a forker as such or an
+  indirect member the cut also makes x fork it ('resolve_forker_visibility',
+  'resolve_visibility/forker.rs:51-131'). Under a foreign x the save is
+  refused ('refusal_to_change_what_a_foreign_note_hides'). A hide
+  writes through 'LoweredNodeIntents::apply_hiderel_delta_to_hider',
+  its relRepo chosen by 'hide_skgrepo'
+  ('server/from_text/supplement_from_disk.rs:591'), whose partners on
+  record are x's forkees and forkers only.
+- The hidden-outside folder is edited as a set: its domain is x's
+  visible hides no member contains; what the buffer drops from it is
+  unhidden, what it adds is hidden ('apply_hiddenoutside_edits',
+  'resolve_visibility/hidden_outside.rs:39-115').
+- Writing within an unintegrated child where a claiming forkee as such
+  draws it files that child in x: appended to x's contains, its
+  headline moved to the end of x's content
+  ('file_forkee_members_written_in', 'server/from_text/file_what_is_written_in.rs:65-90',
+  called at 'server/from_text.rs:209'; 'file_in_forker', lines 186-226).
+  It has read forks folders only, and 'is_written_in' (lines 143-152)
+  counts a write-protected occurrence with a written child.
+- The steps run in order: conflicts, contains removals, placed
+  children, forkee, forker, forks-folder removals, hidden-outside edits
+  ('resolve_visibility', 'resolve_visibility.rs:71-109'). The baseline is
+  extracted through the same steps ('what_the_baseline_shows'), and the
+  stale-graphnode rule ('without_unedited_stale_saves',
+  'stale_write_errors', 'server/from_text/save_staleness.rs') drops a
+  write of a note the buffer did not edit and that changed since the
+  draw, and refuses the save where the buffer did edit it.
+** What a member shows, and what the user keeps elsewhere
+A node of a member's content is integrated when a note of the user's
+graph other than that member contains it ('owned_notes_containing',
+'users_graph.rs:94-126'; 'docs/glossary.org', "integrated"); x is
+among those notes when owned. Under a member drawn editable in the
+forks folder, what it contains that the user keeps stands in its folder
+'Folder::IntegratedElsewhere' ("☮ It contains these, and you keep them
+elsewhere.", 'integrated_elsewhere', 'users_graph.rs:173-193'),
+write-protected, its members folded, each with a folded containers
+folder naming where the user keeps it ('add_containers_folder_to_a_standing_member',
+'server/refresh/reinstate.rs:180'). That folder includes what x itself
+contains. The mirrored-content folder has had no such list: kept content
+was simply absent from it.
+** What a fresh view draws without being asked
+A fresh content view is one root per requested node, editable,
+carrying '(folder containers)' and 'editableView'
+('stub_of_fresh_content_view', 'server/update_buffer.rs:82-107'). The
+editable-view request passes down the content it extends
+('extend_requested_content'), and every occurrence that carries one
+gets its default folders ('add_default_folders',
+'server/refresh/visit.rs:91-143'): a forks folder wherever the note has
+a fork partner ('has_a_fork_partner', 'goal/forks_folder.rs:152-160')
+and the occurrence is no member as such, placed after any folder it
+was asked for. So a fresh view has drawn x, its containers folder, its
+forks folder (its members editable, with their content), and its
+content; the same rung runs again at a later C-c s e on an occurrence
+that has no forks folder. A forks folder the user deleted is not drawn
+again by any redraw, but C-c s e on its note draws it again.
+** Order and authorship in the config
+The config has no notion of author or priority. It has the declaration
+order of the skgrepos ('SkgConfig::declaration_rank',
+'server/types/config.rs:464'), which orders the forks folder's
+forker-only and indirect members; the owner of a skgrepo
+('skgrepo_owner', lines 530-537: 'SkgrepoOwner::User' for an owned
+one, else 'SkgrepoOwner::Foreign' named by the first-declared skgrepo
+of that owner, the foreign manifests chaining one owner's skgrepos);
+and the privacy ladder of the owned skgrepos. The home skgrepo herald
+('⌂:LABEL') has named a node's author where it differs from the
+nearest occurrence above.
+** The mail workflow and the read receipts
+A reader holds a fork of someone's mailbox note; its forks folder
+shows, under the mailbox as a forkee as such, the items the reader has
+neither filed nor hidden ('docs/forks.org', "Read receipts"). Typing a
+reply under an item files it ("Writing in an unintegrated child
+integrates it"). A read receipt (C-c m a, 'skg-receipt',
+'elisp/skg-request-receipt.el:31-52'; Neovim '<localleader>ma';
+skg-for-ai 'receipt') is a server request on the item's ID, not a
+save; it hides the item from the reader's fork of the mailbox
+('server/receipt.rs'), wherever the item's headline stands.
+** The undo past a redraw
+Neither client cuts the undo history at a redraw. An undo past one
+brings back older text while the client keeps the newer baseline; where
+the redraw changed which occurrence is write-protected the save is
+refused by the general rule, with a message saying so (3118dde94).
+Whether the clients should cut or watch the undo history is Jeff's
+open question "WAITING after an undo past a redraw, saves are refused"
+(95881765-daf8-4a28-8407-54399f48078d). The forks folder has the same
+hazard where the redraw only added content: undone, the content reads
+as cut ('3_rereview.org', N14).
+** Measured, in plan 1's records
+- The slice-1 sweep drew every fresh content view of every node of
+  every fixture folder under 'tests/' (76 folders), 1016 views, byte
+  for byte the same before and after ('progress.org', Plan 1, Slice 1).
+  Its tool was not committed. At this base, 94 fixture skgrepo
+  folders under 'tests/' (221 '.skg' files) hold a 'forks:' record,
+  and seven integration tests' data do ('followed-text',
+  'forked-direct-visit', 'forks-meet', 'mirrored-content', 'perspective',
+  'push-ancestry-through-a-mirror', 'save_collateral_delete_then_edit_under_it');
+  others fork during the test ('fork', 'fork-chain', 'fork-repo',
+  'fork-empty', 'fork-owned', 'fork-source', 'restated-forks-members',
+  'diff-view-motions'). 55 Rust test files name the forks folder.
+- Timing, debug build, x owned, M foreign notes forking x with K items
+  each ('6_final_review.org', "Cost"): fresh view without the folder
+  0.15 to 0.16 s (50 x 40) and 0.17 to 0.18 s (200 x 10); an unchanged
+  save without it 0.67 s and 1.17 s; with it 0.55 to 0.58 s and 0.63
+  to 0.67 s (bare mirrors draw less); the save carrying the request 0.64
+  to 0.67 s and 1.20 to 1.27 s. A fresh view drawing the folder has
+  never been timed: no request could draw it in a fresh view.
+
+* Scope
+** In scope
+- The order of the mirrored-content folder: reverse priority, most
+  urgent last, its subfolders first; the folder last among x's
+  folders, directly before x's content.
+- A third kind under it: the folder of mirrored content the user keeps
+  elsewhere ("these things, which you integrated into your graph").
+- Four gestures the save would read there, one slice each, in plan 1's
+  order: deleting a member hides it in x; the hidden subfolder's edits
+  hide and unhide; a member moved under another note of the user's is
+  kept there; writing in a member files it in x.
+- The folder drawn by default where a fresh view draws the forks
+  folder, and never drawn again in that view once dismissed.
+- The three clients at parity, their tests, and the docs.
+** Out of scope, decided
+- The forks folder's own order, gestures and refusals: unchanged.
+- The undo history at a redraw: Jeff's open question; this plan only
+  records what each gesture makes of an undo past a redraw (Q10).
+- Detaching a member (C-c s t), a delete request on one (C-c s d), a
+  fork request, a home skgrepo move, a relRepo request: refused, as in
+  plan 1 (D38).
+- Any gesture in the subfolder of what the user keeps elsewhere: it
+  would be a display (D35).
+- The diff view and the search buffer: neither draws the folders.
+- Org and Obsidian export, the fork-restatement overlays: unchanged.
+
+* Vocabulary
+Words from the glossary, used as it defines them: *mirror*, *forks
+folder*, *member as such*, *mirrored content*, *mirrored-content
+folder*, *the folder of mirrored content x hides*, *what a member
+shows*, *integrated*, *kept elsewhere*, *the user's graph*, *cut*,
+*hide*, *editable*, *write-protected*, *claims membership*,
+*baseline*, *stale*, *home skgrepo*, *skgrepo restriction*, *the
+folder's viewparent*, *declaration order*.
+
+Words this plan would coin, each to enter the glossary in the slice
+that first ships it:
+- *the folder of mirrored content you keep elsewhere*
+  ('Folder::IntegratedMirroredContent', atom
+  'integratedMirroredContentFolder'): Jeff's "these things, which you
+  integrated into your graph". "Integrated" is the glossary's word for
+  kept by a note of the user's graph; "kept elsewhere" says which:
+  elsewhere than x.
+- *novel member*: a member standing directly in the mirrored-content
+  folder, in neither subfolder (Jeff's "novel1, novel2").
+- *author priority*: the rank by which the folder orders authors
+  (slice 1); *author* of a mirror: the owner of its home skgrepo
+  ('SkgrepoOwner').
+- *mirrored-content gesture*: one of the five changes the check names
+  and the save then carries out (the arrival under x of plan 1, and the
+  four of this plan); 'MirroredContentGestures' in code.
+Words this plan would never use: "flat" for the folder, "pruned" for a
+write-protected member, "unfold" for making one editable (plan 1's
+reasons hold); "familiar" in code or docs (Jeff's word for x's own
+content; say "x's content").
+
+* The design
+** Where the folder stands, and its parts
+Under x's occurrence the children would read: x's folders (the
+containers folder and any other asked for), the forks folder, the
+mirrored-content folder last among the folders, then x's content. So
+the folder's last line and x's first content line would meet where
+Jeff says the gaze rests. Inside the mirrored-content folder:
+1. the folder of mirrored content x hides, when nonempty;
+2. the folder of mirrored content you keep elsewhere, when nonempty;
+3. the novel members.
+Each subfolder would be drawn at the folder's visit when its goal is
+nonempty and kept in its place at each refresh ('keep_hidden_subfolders_last'
+would become 'keep_subfolders_in_place': in a forks folder the
+hidden-outside folder last, as now; in a mirrored-content folder the
+hidden subfolder first and the kept-elsewhere subfolder right after
+it). The mirrored-content folder would be kept last among x's folders
+by the same rung. (D32.)
+
+The ancestry table would gain the kept-elsewhere subfolder under the
+mirrored-content folder only, as the hidden subfolder stands
+('ANC_HIDDEN_MIRRORED_CONTENT', 'server/refresh/ancestry.rs').
+** Reverse priority order
+For each member M of x's forks folder not drawn editable there, the
+order key of a node M shows would be (author rank of M, M's rank among
+that author's members, the node's position in M's contains list):
+- M's author is 'skgrepo_owner' of M's home skgrepo.
+- An author's rank is the least 'declaration_rank' among the skgrepos
+  the config gives that owner: for the user, his first-declared owned
+  skgrepo; for a foreign owner, the first-declared skgrepo of that
+  owner, which is the name 'SkgrepoOwner::Foreign' carries. A lower
+  rank is more urgent (Q6).
+- One author's members rank among themselves in the forks folder's
+  order ('forks_folder_goal'), so that one note's content stays
+  together (Q7).
+- A node shown by several members takes its most urgent key.
+The folder would list the novel members by that key, most urgent last:
+the reverse of the key's ascending order. So Jeff's "(foreign) x'
+contains a, b" would read "b, a" in x's folder, a next to x's content.
+The two subfolders would use the same order inside them. The forks
+folder's own order would not change.
+
+The goal would stay ordered: the refresh puts back a member moved
+within the folder, as it has.
+
+In plan 1's fixture ('tests/mirrored_content_folder/fixtures/', the
+skgrepos 'main', 'private', 'theirs', 'other'), with the fixture's
+config declaring them in that order (to be checked by slice 1 against
+the fixture's config before asserting), N and U are 'theirs', T
+'other': the key orders y (N), then z, y2, F (U), then T's y and z,
+already placed. Reversed: F, y2, z, y. v, kept in p, would stand in
+the kept-elsewhere subfolder; w in the hidden subfolder. So x's view:
+#+begin_example
+x
+  Its mirrors are these.
+    N
+    x2
+    T
+    U
+  Its mirrors contain these.
+    b hides these, which its mirrors contain.
+      w
+    ☮ Its mirrors contain these, and you keep them elsewhere.
+      v
+    F   ⌂:other
+    y2  ⌂:other
+    z   ⌂:other
+    y   ⌂:theirs
+  a
+#+end_example
+** The folder of mirrored content you keep elsewhere
+Its goal, for x, under the view's skgrepo restriction, would be: for
+each member M of x's forks folder not drawn editable there, what M
+contains, less what x contains and what x hides, that a note of the
+user's graph other than M contains ('owned_notes_containing' with M
+excepted) — that is, 'integrated_elsewhere' (M, x) less x's contents —
+less every node the novel list holds, less what a member drawn
+editable shows or keeps (that member draws it, in its own
+'Folder::IntegratedElsewhere'); in reverse priority order; each node
+once. (D33.)
+- What x contains is left out: it stands just below as x's content,
+  and Jeff asked that nothing be drawn twice (Q8).
+- A node one member shows as novel and another as kept (an owned
+  mirror's own containment is excepted for that mirror alone) would
+  stand once, novel: a member still offers it.
+- A node x hides would stand in the hidden subfolder only, even where
+  the user keeps it, as in a member's folders ('docs/forks.org', "What
+  you keep elsewhere").
+So the three parts would be disjoint and would together hold
+everything a not-editable member contains that x neither contains nor,
+hiding it, leaves unexplained.
+
+Its members would be drawn write-protected, folded, raw, claiming
+nothing, each with a folded containers folder naming where the user
+keeps it, as the members of 'Folder::IntegratedElsewhere' are (the rule
+of 'add_containers_folder_to_a_standing_member' extended to the new
+kind). The folder would be write-protected ('is_editable' false, ☮ on
+its label): the save reads nothing from it, and every change there
+would be refused (D35). It would go when empty.
+
+An item would enter it when a note of the user's graph other than x
+(and other than the member showing it) comes to contain it: by gesture
+3, or by any save anywhere. It would leave it when no such note
+contains it any more (it returns to the novel list), when x comes to
+contain it (it stands in x's content), when x hides it (the hidden
+subfolder), or when no not-editable member contains it.
+** Labels
+- 'mirroredContentFolder': "Its mirrors contain these." (it now holds
+  what you hid and what you keep too).
+- 'hiddenMirroredContentFolder': unchanged, "b hides these, which its
+  mirrors contain."
+- 'integratedMirroredContentFolder': "☮ Its mirrors contain these, and
+  you keep them elsewhere." ('write_protected_leaves', as
+  'Folder::IntegratedElsewhere''s label is made.)
+** Drawn by default
+'add_default_folders' would add, where it adds a forks folder anew to
+an occurrence (the occurrence carries an editable-view request, is no
+member as such, has a fork partner, and held no forks folder), the
+mirrored-content folder right after it, but only where x has a novel
+member ('has_mirrored_content', 'goal/mirrored_content.rs:70-74',
+asked of the novel list). The forks folder so drawn would be drawn
+bare, as beside any mirrored-content folder. Where x has none, nothing
+would change: the forks folder is drawn as now, members editable with
+their content (D39).
+
+"The first time" would therefore mean: the drawing in which the forks
+folder is first drawn for that occurrence in that view. That is the
+fresh view, for its root and for every occurrence its extension draws
+editable, and a later C-c s e on an occurrence that had no forks
+folder. "Deleted" would mean, as now, the folder's headline deleted
+with everything under it and the buffer saved: a dismissal. The fact
+would live in the view alone: the folder is gone from the buffer, and
+nothing draws it again there, since every later C-c s e on x finds the
+forks folder standing (and 'add_default_folders' adds folders only
+where it adds the forks folder). C-c l u draws it again; deleting the
+forks folder too and then C-c s e on x draws both again, as it draws
+the forks folder alone today; a new view of x (closing and reopening)
+is a fresh view, and draws it again (Q5).
+
+The choices, and what each would cost:
+1. In the view only (the default): no new state; no new command;
+   a dismissal lasts as long as the buffer. A new view of x draws the
+   folder again.
+2. In the view's saved state on the server (the per-view record the
+   server keeps beside each open view): a set of dismissed notes per
+   view, read by 'add_default_folders'. It would also cover the one
+   way choice 1 resurrects the folder within a view (both folders
+   deleted, then C-c s e on x). It costs a field per view that every
+   redraw path must carry, and the clients nothing. The same lifetime:
+   lost when the view closes.
+3. Stored for the note: a persistent set of notes whose folder the
+   user dismissed, read by every fresh view and cleared by C-c l u. It
+   would not resurrect across views or sessions. It costs a new store
+   beside the processed store ('SkgConfig::processed_marks_path', the
+   precedent for a per-user file outside the skgrepos), a write at a
+   save that otherwise writes nothing (a dismissal), a question of
+   which machine's store a teammate's server reads, and a test of each
+   reader. It would add an invisible state: a note with mirrors whose
+   folder never appears, until the user remembers C-c l u.
+Choice 1 would be built; 2 or 3 would change slice 7 only.
+
+What a default drawing touches, sized:
+- Every fresh view of a note with a fork partner and a novel member,
+  and every occurrence such a view's extension draws editable with
+  both. Most of Jeff's notes have forks; the forks folder of a note
+  whose only mirror is an identical fork shows nothing novel, so the
+  folder would not be drawn there.
+- Tests: the slice would re-run plan 1's sweep (every fresh view of
+  every fixture node; its tool, not committed, is to be rewritten as a
+  one-time tool under 'tests/results/') and record how many of the
+  views change. The 94 fixture skgrepo folders with a 'forks:' record,
+  the 55 Rust test files naming the forks folder and the 15 integration
+  tests that draw or make forks are the candidates; only those whose
+  forked note has a novel member would change.
+- The mail workflow: the reader's fork of a mailbox would show unread
+  items in the folder, not under the mailbox, in reverse priority order
+  (for one mailbox, its list reversed). A reply typed under an item is
+  gesture 4, which must have landed first (so slice 7 is last).
+- The read receipts: unchanged in effect (a server request on the
+  item's ID, wherever its headline stands); the item would leave the
+  novel list for the hidden subfolder at the redraw.
+- Cost at every rerender: one more walk of x's mirrors and each
+  member's contents and their owned containers (the work
+  'unintegrated_content_count' does for every member, done again),
+  against the editable members' content and folders no longer drawn.
+  Plan 1's timings say a save of such a view costs 0.55 to 0.85 of the
+  same save without the folder; a fresh view has never been timed with
+  it, so slice 7 would time one (50 x 40 and 200 x 10, as the final
+  review did).
+
+* What a save would do
+x is the folder's viewparent throughout.
+** The invariant, restated
+The save would read nothing from the three folders but the gestures
+the check names, each judged against the baseline the clients send,
+and would refuse everything else before anything is written. In code:
+- 'errors_for_mirrored_content_edits' would become
+  'mirrored_content_edits' (same module), returning either errors or a
+  'MirroredContentGestures' value: each gesture it recognised, with the
+  nodes it names. A difference between buffer and baseline inside the
+  folders, or a standing of one of their nodes outside them, that no
+  gesture accounts for, would be an error, as now (rules A0, A, B).
+- 'parse_and_validate_buffer' would return the gestures beside the
+  viewforest; extraction would carry them to a new last step of
+  'resolve_visibility', 'apply_mirrored_content_gestures' (new file
+  'resolve_visibility/mirrored_content.rs'), which writes the hides
+  and unhides; and, for gesture 4, a new walk beside
+  'file_forkee_members_written_in' files what the gestures name.
+- The traverse would keep visiting the three kinds as write-protected
+  folders (traverse.rs:136-144, the new kind joining the catch-all):
+  no signal. An editable member stays a self-writer, as now.
+- The baseline's own extraction ('what_the_baseline_shows') would be
+  handed no gestures: they exist only as a difference between buffer
+  and baseline, so the baseline compared with itself has none, and no
+  gesture's refusal can fail the baseline's reading.
+- The general rule 'error_for_occurrences_made_editable_by_their_lines'
+  would keep running first, and the check would keep dropping its
+  errors for the headlines that rule names; no gesture would accept an
+  occurrence the baseline drew write-protected and the buffer holds
+  editable.
+- A dismissal (the mirrored-content folder absent from the buffer, its
+  baseline counterpart unpaired) would read no gesture of any kind
+  from the folder it removed: deleting the folder whole is never
+  deleting its members.
+- Gestures that write x (1, 2, 4) would be recognised only in a folder
+  under x's editable occurrence, x owned. Under a foreign x, or a
+  write-protected occurrence of x, they would be refused with the
+  advice 'MirroredContentFolderName' already gives for the view.
+- A gesture's write makes the buffer's plan for x differ from the
+  baseline's, so where x changed on disk since the draw the save is
+  refused as stale ('stale_write_errors'): a stale view gestures
+  nothing.
+** Gesture 1 (slice 3): deleting a novel member hides it in x
+Recognised: a novel member y of a matched mirrored-content folder (an
+occurrence or a restricted viewnode; not a ghost) that
+- stands nowhere in the buffer's folder, at any depth;
+- stands nowhere outside the folders more often, per place, than the
+  baseline showed it (rule B's count: so it was not moved anywhere);
+- and whose folder otherwise compares equal but for other gestures.
+Written: x hides y, unless x or a note of the user's graph other than
+the members that showed y by the graph before the save contains y
+after the save (the forks folder's rule, with D21's exception set:
+exactly the members that showed it). y's hide is written by the node
+itself ('member_it_stands_for' is not needed: the folder draws raw
+nodes). x forks no mirror for it (Q9). The hide's relRepo would be
+raised to the floor of D15: for each member that showed y, the more
+private of its fork record's skgrepo (a forkee's or forker's as
+recorded; an indirect member's, the more private of x's home and the
+member's, a foreign home counting as x's) and its contains record's
+(a foreign one counting for nothing); across those members the most
+public; then the more private of that and what 'hide_skgrepo' gives.
+The floor would travel beside the hide delta in 'LoweredNodeIntents'
+and be read where a new hide's relRepo is chosen. A restricted
+viewnode deleted would hide nothing (its line edits no relationship,
+as in the hidden-outside folder), and would be drawn again; nor would
+a member whose node the graph no longer holds (R5), which the redraw
+drops. The hide report would say it as any hide ("Hides 'y' from 'x',
+as content of 'N' and 'T'.").
+
+Still refused, with the messages below: a member deleted from under x
+foreign or write-protected; a member detached (C-c s t) or carrying a
+delete request; a member deleted while it also stands deeper in the
+folder (R4); a line deleted alone where children follow (T1: those
+children change another member's subtree); a demote (N6, T2); an
+outdent with members after it (T3); every deletion in the
+kept-elsewhere subfolder; a hidden-subfolder member deleted (until
+slice 4).
+
+Deleting the folder's headline with everything under it would stay a
+dismissal, hiding nothing.
+** Gesture 2 (slice 4): the hidden subfolder's edits
+Recognised, for a matched mirrored-content folder under x's editable
+occurrence whose hidden subfolder is matched too:
+- a member w of the hidden subfolder deleted with its subtree (absent
+  from the folder at every depth and nowhere new outside): x stops
+  hiding w;
+- w moved, as drawn, to stand among the novel members: x stops hiding
+  w;
+- w moved, as drawn, directly under x's editable occurrence: x stops
+  hiding w and contains it (the arrival of plan 1, from the hidden
+  subfolder: 'integrable_into' would be filled from both kinds);
+- a novel member y moved, as drawn, into the hidden subfolder, as a
+  direct child: x hides y, at gesture 1's floor.
+"As drawn" is plan 1's 'Arrival' comparison: the subtree equal to the
+baseline's subtree of that node in the folder it left. The domain of
+each unhide is x's hides by records the restriction shows, as
+'apply_hiddenoutside_edits' builds its domain; a restricted viewnode in
+the subfolder deleted unhides nothing. The step reads only differences
+from the baseline: a node shown in the subfolder by both (another view
+unhid it since) is left alone, and so is a node shown among the novel
+members by both (another view hid it since) (D25's rule, kept).
+
+Still refused: the hidden subfolder deleted with its members while the
+mirrored-content folder stands (one key would unhide everything; it
+is drawn again at every save); its headline deleted alone (the
+subfolder now stands first, so its members, one level deeper, follow
+the folder's headline: a level jump, which the parser refuses,
+'level_jump_error'); a node arriving in it from anywhere but the novel
+members (the kept-elsewhere subfolder, x's content, another note, a
+typed headline); w moved anywhere but those two places; any edit
+inside it.
+** Gesture 3 (slice 5): a novel member moved under another note of the user's
+Recognised: a novel member y, absent from the folder, that stands, as
+drawn ('Arrival'), as a direct child of an editable occurrence of an
+owned note z that
+- stands outside the three folders and outside every forks folder (no
+  member as such: a child placed under one would join the member's
+  list, an owned mirror's own containment that never integrates,
+  '3_rereview.org', N3);
+- reads its children as its whole content ('children_are_its_whole_content',
+  'predicates.rs:71-79': not marked 'contentInPart', not marked for
+  deletion);
+- and is not x (that is plan 1's gesture).
+A copy (y still in the folder, a second standing under z) counts the
+same. Written: nothing by the gesture itself. z's contents are read
+from its claiming children, as now, so z contains y; y is then kept
+elsewhere and, at the redraw, stands in the kept-elsewhere subfolder,
+with z named in its containers folder. Nothing is hidden. z may be a
+child of x, a note elsewhere in the view, or another root.
+
+Still refused: under a foreign note (that would fork it: move it under
+a note of yours, D37), under a write-protected occurrence (T6), into a
+forks folder or under a member as such, into any folder, as a root,
+changed on the way (R2), a restricted viewnode or a ghost (D29), a
+member whose node left the graph (R5). A cut here pasted into another
+view's buffer reads, in this save, as gesture 1: x hides it (the
+forks folder's behaviour, '4_third_review.org', T6; recorded in
+Risks).
+** Gesture 4 (slice 6): writing in a novel member files it in x
+Recognised: a novel member y that the baseline drew editable (after
+C-c s e) and the buffer shows editable, still standing directly in
+the folder, whose subtree differs from the baseline's only by
+- the title or body of y, or of an editable occurrence that stood at
+  the same place in the baseline's subtree;
+- new headlines (occurrences of nodes neither the graph nor the
+  baseline holds: typed afresh), each with only new headlines under
+  it, as children of y or of such an editable occurrence.
+Nothing else: no node of the baseline's subtree missing, moved,
+reordered or changed in claim, editability, home or request; no
+existing node arriving. Written: what the traverse already emits for
+an editable member (its title, body and contents, a foreign one forked
+behind the fork confirmation), and then y filed in x: appended to x's
+contains by y's pid, its headline (with what was typed) moved to the
+end of x's content in the saved view, by a walk 'mirrored_content_members_written_in'
+beside 'forkee_members_written_in', calling 'file_in_forker' unchanged
+(nothing filed where x is left stale, deleted, or already contains,
+hides or holds a mirror of y). D18 holds: whichever member showed y.
+A gesture of the check, not 'is_written_in', decides what is filed:
+only a member whose own occurrence is editable (D19), and only for the
+differences above. Where the noop filter drops every write (a title
+typed back as it was), nothing is filed.
+
+Still refused: typing under a write-protected member (make it editable
+first, C-c s e; N2); a headline typed directly in the folder (D9); an
+editable member's line deleted alone (T1: an existing node arrives
+under the member above); a member demoted under an editable one (T2:
+an existing node arrives); a child deleted, moved or reordered under
+an editable member; writing in a member under a foreign or
+write-protected x; writing in a kept-elsewhere or hidden member; an
+arrival under x changed on the way (R2), as now: the move is saved
+first. (Writing in the member where it stands now does both.)
+** What each earlier fault becomes
+- T1, an editable member's line deleted alone: its children change the
+  member above's subtree by existing nodes, which no gesture accepts:
+  refused (rule A).
+- T2, a demote under an editable neighbour: the same.
+- T3, an outdent with members after it: the outdented one arrives
+  changed (R2), those after it stand anew under it outside the folders
+  (rule B): refused. Neither is a deletion, since each stands
+  somewhere new.
+- T4, the folder's headline outdented: rule A0, unchanged.
+- T5, the folder's line deleted alone over another folder: rule B.
+- T6, moved under a write-protected occurrence: rule B; across
+  buffers, gesture 1 (Risks).
+- N1, the folder's line deleted alone over the forks folder: rule B.
+  The hidden subfolder's line alone: a level jump. The kept-elsewhere
+  subfolder's line alone: its members join the hidden subfolder, which
+  accepts arrivals from the novel members only: refused.
+- N2: gesture 4 needs an editable member.
+- N3: gesture 3 excludes members as such.
+- N4 and D25: every gesture reads a difference from the baseline only.
+- N5, R1, R2 (marks removed by hand): the general rule, unchanged.
+- N6: a demoted member stands deeper, so no deletion.
+- N9 (empty baseline): rule A0, unchanged.
+- N12: a delete request is a change, refused (D38).
+- N13: a relRepo request, refused, unchanged.
+- HIGH 1 and D14 (edits of the forks folder in the same save): the
+  gestures read the two folders' baseline and buffer only; the floor
+  and the "kept after the save" question read the graph before the
+  save for who showed the node.
+- HIGH 2 and D15: the floor of gesture 1, used by gesture 2's hide.
+- MEDIUM 1 (the baseline's own extraction): handed no gestures.
+- MEDIUM 2, D16: members keep their claims; a detach is refused.
+- R3: arrivals as drawn carry their subtree, as now, for gestures 2
+  and 3 too.
+- R4: a deletion needs the node gone from the folder at every depth.
+- R5: a vanished member's deletion writes nothing; its move is refused.
+- F1 and the undo past a redraw: see Q10 and Risks; a redraw that
+  changed editability stays refused by the general rule.
+- F2: gestures that write x are recognised under an editable, owned x
+  only, with the existing advice elsewhere.
+- F3: a dismissal reads no gesture and redraws the forks folder, as
+  now.
+- New with the order: x's first content child, demoted, becomes the
+  folder's last child (the folder now ends at the gaze): a node new in
+  the folder, refused (rule A). Its line deleted alone hands its
+  children to the folder (the last novel member is at their level):
+  refused likewise.
+
+* Agreed behavior
+** What a user would see
+- In a view holding the folder: under x, after the forks folder, "Its
+  mirrors contain these.", holding first "b hides these, which its
+  mirrors contain." (when x hides some), then "☮ Its mirrors contain
+  these, and you keep them elsewhere." (when he keeps some), then the
+  novel members, the most urgent author's last, each author's note
+  read bottom up, the last line touching x's first child.
+- Delete a novel member (with its subtree) and save: x hides it; it
+  appears in the hidden subfolder; the save reports the hide.
+- Delete a member of the hidden subfolder, or move it among the novel
+  members: x stops hiding it. Move it directly under x: x contains it,
+  and stops hiding it. Move a novel member into the hidden subfolder: x
+  hides it.
+- Move (or copy) a novel member under any editable note of yours
+  outside the folders: that note contains it; it appears in the
+  kept-elsewhere subfolder.
+- C-c s e on a novel member, then type a reply under it (or edit it)
+  and save: the member is filed at the end of x's content with the
+  reply, forked first, after the fork confirmation, if it is foreign.
+- A fresh view of a note with novel mirrored content draws the folder,
+  its mirrors bare. Delete the folder (headline and everything under
+  it) and save: it is gone from that view, the mirrors drawn with
+  their content, and nothing in that view draws it again but C-c l u
+  (or deleting the forks folder too and C-c s e on the note). A new
+  view of the note draws it again.
+- Every other change in the folders is refused, nothing written, the
+  headline named, with what works.
+** What would stay as it is, among the defaults a user sees
+- The forks folder: its order, its members' content where no
+  mirrored-content folder stands, every gesture there, its hidden-outside
+  folder: kept.
+- The one gesture of plan 1 (a member moved directly under x): kept.
+- Dismissing the folder, and the forks folder drawn afresh then: kept.
+- The refusals of plan 1 for everything this plan does not name: kept,
+  their texts changed only where they say a gesture is not read "yet".
+- C-c s e, C-c s w, C-c l c, C-c i c and C-c i s on the folder and its
+  members: kept (C-c i c passes over every folder, the new subfolder
+  included).
+- The diff view, the search buffer, the fork-restatement overlays,
+  export: kept.
+** What would change, among the defaults a user sees
+- Slice 1: the folder's order, its subfolders' place, its label.
+- Slice 2: a new subfolder where something is kept elsewhere.
+- Slices 3 to 6: four gestures accepted that were refused.
+- Slice 7: a fresh view of a forked note with novel mirrored content
+  draws the folder, and its forks folder bare. This is the one change
+  a user meets without asking.
+** The save's messages
+Hides and unhides are reported by the hide report as any are. New or
+changed refusal texts ('MirroredContentEdit::text', each through
+'MirroredContentFolderName' so that the advice fits the view):
+- A member left, under an x where gestures 1 and 2 do not apply (x
+  foreign or write-protected): plan 1's text less "The save does not
+  read deletions there yet."
+- A member deleted while it still stands deeper in the folder: "'y'
+  left the novel members of the mirrored-content folder of 'x' but
+  still stands under 'z' there. To hide it, delete it there too."
+- Something arriving in the hidden subfolder from elsewhere than the
+  novel members: "'v' came into the folder of mirrored content 'x'
+  hides from outside its novel members. Only a novel member moved there
+  is hidden."
+- The hidden subfolder deleted with its members: unchanged ("... drawn
+  again at every save; it cannot be dismissed apart from the
+  mirrored-content folder."), plus "To unhide its members, delete them
+  one by one, or move them out."
+- Any change in the kept-elsewhere subfolder: "'v' in the folder of
+  mirrored content you keep elsewhere was changed; that folder only
+  shows where you keep what its mirrors contain. Change it where you
+  keep it."
+- A member moved under a foreign note: "'y' came from the
+  mirrored-content folder of 'x' and now stands under 'q', which is not
+  yours. Move it under a note of yours."
+- Writing under a write-protected member: "'h' was typed under 'y',
+  which this view drew write-protected. Make 'y' editable first (C-c s
+  e), save, then type under it."
+- Any other change in an editable member's subtree: "'y' in the
+  mirrored-content folder of 'x' was changed in a way the save does not
+  read: in a member you may type new headlines and edit titles and
+  bodies, nothing else."
+- Writing in a member under a foreign or write-protected x: plan 1's
+  "changed" text with the advice of 'MirroredContentFolderName'.
+Each later slice rewrites the texts its gesture makes obsolete, and no
+text says "yet" of a gesture that has landed.
+
+* Pitfalls the slices must respect
+** The check is the whitelist; the gestures are its output
+Every gesture is a difference the check names. A gesture must never be
+inferred in extraction from the folders' contents: that is the
+deferred design that three reviews broke. If a slice finds it needs to
+read the folders in the traverse, it stops ('when-to-stop.org').
+** Rule A pairs subfolders by kind
+'compare_members' (mirrored_content_edits.rs:410-471) treats any
+'Identity::Folder' child as the hidden subfolder
+('Folder::HiddenMirroredContent'). With two subfolders it must
+dispatch on the atom, or the kept-elsewhere subfolder is compared as
+the hidden one. 'HiddenSubfolderDismissed' and 'FolderNotDrawnThere'
+must name the kind.
+** Moving the hidden subfolder first changes which outline edits reach rule B
+'progress.org' (Plan 1, slice 2, deviations) records that, with the
+hidden subfolder last, "z outdented" and "the folder's line deleted
+alone" met the structural validation first; 'docs/forks.org' says the
+outdent integrates only when not even the hidden subfolder follows.
+With the subfolders first, the last novel member is the folder's last
+child: outdenting it alone integrates it whenever nothing follows, and
+those two edits reach rule B in x's view. The tests that assert the
+structural message for them ('outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused',
+'outline_edits_that_move_more_than_one_headline_are_refused',
+'a_misplaced_folder_is_refused' in 'tests/mirrored_content_saves.rs')
+change in slice 1, and the docs sentence goes.
+** 'keep_hidden_subfolders_last' has one other client
+It also keeps the hidden-outside folder last in a forks folder
+(visit.rs:530). Generalising it must keep that.
+** The goal splits members by the tree's editability
+'forks_folder_members_by_editability' reads which forks-folder members
+the tree draws editable ('drawn_editable_in_the_forks_folder'). The
+new subfolder's goal must use the same split, at the same visit, or a
+node drawn under an editable member would also stand in the
+kept-elsewhere subfolder.
+** 'add_default_folders' runs at every visit of an occurrence carrying an editable-view request
+Including C-c s e on any occurrence, and every occurrence a fresh
+view's extension draws editable (visit.rs:91-116). The mirrored-content
+folder must be added only where the forks folder is added anew
+('had_one' false), or a C-c s e on x resurrects a dismissed folder.
+And 'member_as_such_may_be_editable' reads the folder as a sibling
+(editability.rs:311-318): the mirrored-content folder must be in the
+tree before the forks folder's members are drawn, or the default forks
+folder is drawn with editable members beside it. Both are added in the
+same rung, before the occurrence's children are visited; slice 7's
+tests must assert the members bare.
+** Hides: the floor and who showed the node
+'hide_skgrepo' counts only x's forkees and forkers as partners on
+record (supplement_from_disk.rs:591). A hide made without a fork needs
+D15's floor, or a node only a private indirect member ties to x is
+named in a more public skgrepo ('2_review.org', HIGH 2). "The members
+that showed it" are read from the graph before the save
+('forks_folder_members_shown' with x's forkees as on disk), never from
+the saved buffer's forks folder (D14).
+** The stale rule protects the gestures; keep it so
+Gestures make x's plan differ from the baseline's, so a stale x
+refuses the save. 'file_forkee_members_written_in' skips a stale x
+rather than refusing ('left_stale'); the new filing walk must do the
+same, and then the member's own writes still go: the reply is saved,
+unfiled, and stands under the member in the folder at the redraw. The
+test must show that.
+** Filing moves a headline in the saved view
+'move_to_last_child' in 'file_what_is_written_in.rs' moves the member
+under x before the redraw. The check has run by then; nothing reruns
+it. The redraw draws the member editable under x and gone from the
+folder.
+** A member's editable occurrence holds the node's one editability
+After gesture 4 the filed member is drawn under x; if C-c s e had left
+it editable in the folder, the redraw must draw it editable in x's
+content and not in the folder. The moved headline carries it
+('file_what_is_written_in.rs' header explains why it is moved).
+** Labels are served; the clients cache them
+Changing a label changes the server's rule table and its client
+fixture 'tests/shared/herald-rules.sexp', regenerated by 'cargo run
+--bin emit-herald-rules' ('progress.org', Plan 1, slice 1).
+** Readers of the folder atoms outside the server
+'git grep -l mirroredContentFolder' at the base, outside 'server/' and
+'tests/': 'shared/metadata-fields.json', 'shared/herald-styles.json',
+'tools/skg-for-ai/outline_words.py' ('RELREPO_UNSUPPORTED_FOLDERS',
+'MIRRORED_CONTENT_FOLDERS'), 'elisp/skg-request-relRepo-info.el'
+('skg--relRepo-unsupported-folder-atoms'), 'nvim/lua/skg/relRepo_info.lua',
+'tools/skg-for-ai/README.org', and the integration test. Slice 2 adds
+the new atom to each and records the grep.
+** The tool's tests run the server
+'python3 tools/skg-for-ai/test_skg_for_ai.py' runs 'target/debug/skg':
+'cargo build --bin skg' first, 'SKG_FOR_AI_TEST_PORT' a port of your
+own.
+** Pre-existing failures
+None recorded at this plan's base.
+
+* Code map
+- Slice 1: 'server/refresh/goal/mirrored_content.rs' (the order key;
+  'mirrored_content', 'hidden_mirrored_content'), 'server/types/config.rs'
+  (an 'author_rank' beside 'declaration_rank', over 'skgrepo_owner'),
+  'server/refresh/visit.rs' ('keep_hidden_subfolders_last' →
+  'keep_subfolders_in_place'; the folder kept last among x's folders),
+  'server/heralds.rs' (the label), 'tests/shared/herald-rules.sexp';
+  tests 'tests/mirrored_content_folder.rs', 'tests/mirrored_content_saves.rs';
+  'tests/integration/mirrored-content/' (both clients' expected order),
+  'tools/skg-for-ai/tests/mirrored_content_checks.py'.
+- Slice 2: 'server/types/viewnode/folder.rs' (the kind and every
+  per-kind rule), 'server/refresh/ancestry.rs', the goal in
+  'goal/mirrored_content.rs' and 'goal.rs''s 'folder_goal',
+  'server/refresh/folders.rs' (adding it), 'server/refresh/reinstate.rs'
+  (its members' containers folder), 'server/refresh/claims.rs',
+  'server/refresh/viewnodestats/relationship_heralds.rs',
+  'server/refresh/substitution.rs' ('kinds_redrawing'), 'server/heralds.rs',
+  'server/herald_conformance.rs', 'shared/herald-styles.json',
+  'shared/metadata-fields.json', 'server/from_text/buffer_to_viewnodes/local.rs'
+  and 'validate_tree.rs' (its position), 'traverse.rs' (catch-all),
+  'server/from_text/mirrored_content_edits.rs' (gathered and compared
+  as a subfolder; refused), 'server/types/errors.rs'; the clients' and
+  the tool's atom lists named in the pitfall above.
+- Slices 3 to 6: 'server/from_text/mirrored_content_edits.rs' (the
+  gestures), 'server/types/errors.rs' (texts),
+  'server/from_text.rs' ('parse_and_validate_buffer' returns the
+  gestures; extraction carries them), 'server/from_text/save_staleness.rs'
+  (unchanged but read), 'server/from_text/local_fieldintent_collection/resolve_visibility.rs'
+  and new 'resolve_visibility/mirrored_content.rs' (slices 3, 4),
+  'server/from_text/local_fieldintent_collection/lower.rs' and
+  'server/from_text/supplement_from_disk.rs' (the floor, slice 3),
+  'server/from_text/file_what_is_written_in.rs' (slice 6).
+- Slice 7: 'server/refresh/visit.rs' ('add_default_folders'),
+  'server/refresh/goal/mirrored_content.rs' ('has_mirrored_content'),
+  every test the sweep shows changed, the integration tests and the
+  tool's checks that draw forked notes.
+- Docs, per slice (through the 'skg-system/' notes):
+  'docs/forks.org' ("Mirrored content, in one folder", "Read receipts"),
+  'docs/glossary.org' ("mirrored content", the coined words),
+  'docs/api-and-formats.org' ("Content view", "Save buffer"),
+  'docs/heralds.org', 'docs/data-model_technical.org' ("The walk and
+  the refresh's rungs"), 'docs/sharing-model.org' (slice 3: an indirect
+  member's floor for hides made here), 'docs/COMMANDS.org',
+  'docs/COMMANDS-nvim.org'; 'tools/skg-for-ai/README.org'.
+
+* Implementation sequence
+Every slice would run its suites in this order, one at a time:
+1. its narrow tests ('cargo nextest run --test grouped_forks -E
+   "test(mirrored_content)"' and the others it names), and 'cargo build
+   --bin skg';
+2. 'python3 tools/skg-for-ai/test_skg_for_ai.py';
+3. 'bash/integration-tests.sh';
+4. 'bash/all-tests.sh'.
+Every test that saves a buffer holding the folder saves with the view
+it drew as its baseline ('save_with_baseline',
+'is_a_fixpoint_with_its_baseline', 'tests/shared/view_and_save_helpers.rs';
+the helpers of 'tests/mirrored_content_saves.rs'). Every gesture slice
+tests each gesture both on views as the server sends them (viewnode
+IDs) and on views without them, as plan 1's slice 2 did.
+
+** TODO Slice 1: reverse priority order, subfolders first, the folder before x's content
+What a user could see change: in a view holding the folder, its order
+and label.
+What:
+1. 'author_rank' (config): the least declaration rank of the owner's
+   skgrepos, as "Reverse priority order" says.
+2. 'mirrored_content' and 'hidden_mirrored_content': the order key,
+   each node at its most urgent place, reversed.
+3. 'keep_subfolders_in_place': the hidden subfolder first in a
+   mirrored-content folder; the hidden-outside folder still last in a
+   forks folder; the mirrored-content folder last among x's leading
+   folders.
+4. The label "Its mirrors contain these."; the rule fixture
+   regenerated.
+5. Message texts and docs that say "last in it" or "outdented when
+   nothing follows it ... not even the folder of what your note hides".
+Tests: the fixture's view in the order "Reverse priority order" derives
+(after checking the fixture config's declaration order), and under the
+restriction keeping 'private' out (F, y2, v, z, y); a fixture case of
+two authors each with two mirrors, and one node in mirrors of both,
+standing at its most urgent place; the hidden subfolder first after a
+buffer that moved it last; the folder put back last among x's folders
+after a buffer that moved a containers folder after it; the T-case
+outline edits (pitfall "Moving the hidden subfolder first"), each
+refused, now through rule B or the parser's level jump in x's view;
+the last novel member outdented alone with the hidden subfolder
+standing: integrated; x's first child demoted into the folder, and its
+line deleted alone: refused, nothing written. Integration test, both
+clients: the order after C-c l u. Tool: the order in 'forest
+mirroredContent'.
+Docs: 'docs/forks.org' (the order, its example redrawn, the outdent
+sentence), 'docs/glossary.org' ("author priority", "novel member"),
+'docs/heralds.org' (the label), 'tools/skg-for-ai/README.org'.
+Size: about 10 files; risk low.
+
+** TODO Slice 2: the folder of mirrored content you keep elsewhere
+What a user could see change: the subfolder, where something a mirror
+contains is kept elsewhere.
+What:
+1. 'Folder::IntegratedMirroredContent', atom
+   'integratedMirroredContentFolder', with every per-kind rule: ordered;
+   not 'is_editable'; members claim nothing, carry no chain; in
+   'Folder::all' (its length and guard); 'relation_member_role' None.
+2. Ancestry: under a mirrored-content folder only; 'described_node'
+   gives x.
+3. Its goal (D33), from the same split of the forks folder's members.
+4. Drawn at the mirrored-content folder's visit when nonempty, second;
+   gone when empty; members folded, each with a folded containers
+   folder where it names a keeper.
+5. Heralds: the ☮ label; styles; conformance; the rule fixture.
+6. The check: gathered and compared as a subfolder of its folder
+   (pitfall "Rule A pairs subfolders by kind"); every change there
+   refused, its dismissal alone refused; its members held to rule B.
+7. Clients and tool: the atom in every list the pitfall "Readers of
+   the folder atoms" names (relRepo unsupported in all three).
+Tests: x's view in the fixture: v in the subfolder, with its
+containers folder naming p, and not among the novel members; under the
+restriction keeping 'private' out, the subfolder gone and v novel; a
+node x contains standing in no part of the folder; a node one member
+shows novel and another keeps (an owned mirror) stands once, novel; a
+node x hides and keeps stands in the hidden subfolder only; C-c s e on
+the member holding v: v under it, in its own folder, and gone from the
+subfolder; refused, nothing written: v deleted, v moved directly under
+x, under another note, into the hidden subfolder, among the novel
+members, the subfolder deleted whole, its line deleted alone with a
+hidden subfolder above (its members fall into it), a relRepo request on
+v (all three clients refuse it first); passes: folding it, C-c l c on
+v. Integration test, both clients: the subfolder drawn and v's deletion
+refused. Tool: the subfolder in the compact view; v's handle removed,
+refused.
+Docs: 'docs/forks.org' (the subfolder, after "What you keep
+elsewhere"), 'docs/glossary.org', 'docs/api-and-formats.org' (the
+atom), 'docs/heralds.org'.
+Size: about 22 files, many of them one match arm; risk medium (a new
+kind, claims under it, and the check's pairing).
+
+** TODO Slice 3: deleting a novel member hides it
+What a user could see change: a deletion there saves.
+What: "Gesture 1" whole, with "The invariant, restated" for it:
+1. 'MirroredContentGestures' and the check's recognition; the
+   gestures returned by 'parse_and_validate_buffer' and carried to
+   extraction; the baseline's extraction handed none.
+2. 'apply_mirrored_content_gestures', last in 'resolve_visibility':
+   the hides, with the "kept after the save" exception and D15's floor
+   (carried beside the hide delta in 'LoweredNodeIntents', read where a
+   new hide's relRepo is chosen).
+3. The texts of "The save's messages" that this gesture changes.
+Tests (fixture, and 'fixtures_floor' as plan 1 describes it: P in
+'private' forks N, contains q; x's hide of q lands in 'private'):
+- z deleted: x hides z, nothing else written, the hide report names
+  it; z in the hidden subfolder at the redraw; saved again unchanged,
+  nothing written;
+- two members deleted in one save; a deletion with an edit of x's
+  body; with an edit of x's forks folder (T deleted there: x hides T
+  and z, nothing more, D14);
+- y deleted where another owned note keeps it after the save (moved
+  there in the same save from elsewhere in the view): no hide;
+- the hide floor: q's hide at 'private', and the same with no
+  private mirror at 'main';
+- refused, nothing written, files byte for byte: x foreign (N's own
+  view), x write-protected (a search hit), a detach, a delete
+  request, a member deleted while it stands deeper (R4), T1 (an
+  editable member's line deleted alone), T2, T3, T5, a hidden-subfolder
+  member deleted, a kept-elsewhere member deleted;
+- passes, writes nothing: a restricted viewnode deleted; a member whose
+  node left the graph deleted; the folder dismissed whole (no hide;
+  the forks folder redrawn);
+- stale: another view integrated y, this view deletes y: nothing
+  written for y, or refused as stale if x changed (record which, with
+  the reason); a mirror gained content under the view: the deletion of
+  another member saves, the new content unread;
+- an undo past a redraw that added a member (the buffer as the older
+  drawing, the baseline the newer): the gesture hides it; the test
+  pins the behaviour Q10 accepts, and the record says so.
+Integration test, both clients: C-k C-k (Emacs) / 'dd' on a folded
+member (Neovim) and save: hidden, the hide reported. Tool: a member's
+handle line removed, saved with '--yes': hidden.
+Docs: 'docs/forks.org', 'docs/sharing-model.org' (the floor's
+exception for indirect members), 'docs/api-and-formats.org',
+'docs/glossary.org' ("hides").
+Size: about 10 files; risk medium (the floor's plumbing; the
+gestures' path through extraction).
+
+** TODO Slice 4: the hidden subfolder's edits
+What a user could see change: hiding into, and unhiding out of, the
+subfolder.
+What: "Gesture 2" whole; 'integrable_into' filled from the hidden
+subfolder too; the texts it changes.
+Tests: w deleted: unhidden, novel at the redraw; w moved among the
+novel members: unhidden; w moved directly under x: x contains w and
+hides it no longer; y moved into the subfolder: hidden, at the floor;
+into and back in one save: nothing; two of each in one save;
+refused, nothing written: the subfolder deleted whole, its line
+deleted alone (level jump), v (kept elsewhere) moved in, x's child a
+moved in, a typed headline in it, w moved under another note, w
+changed on the way, any of these under a foreign or write-protected x;
+stale: another view unhid w, this view (still showing w) saves an edit
+of x's body: w stays unhidden; another view hid y, this view still
+shows y novel and saves: y stays hidden; a restricted hide's viewnode
+deleted: nothing.
+Integration test, both clients: w moved out by cut and paste, y moved
+in; save; the files as expected. Tool: the same through handles.
+Docs: 'docs/forks.org', 'docs/api-and-formats.org'.
+Size: about 5 files; risk low-medium.
+
+** TODO Slice 5: a novel member moved under another note of the user's
+What a user could see change: such a move saves.
+What: "Gesture 3" whole; the texts it changes.
+Tests: y moved under a child of x (owned): that child contains y; y in
+the kept-elsewhere subfolder at the redraw, naming it; y moved under
+x2 drawn as a second root: x2 contains y (y stays novel, x2 being a
+member that excepts its own containment, and the record says so); a
+copy under z, the folder unchanged; an editable y moved with its
+subtree (R3's shape: another member under it); refused, nothing
+written: under a foreign editable note, under a write-protected one,
+under a member as such in the forks folder, into the forks folder,
+into the kept-elsewhere subfolder, as a root, changed on the way
+(title edited; its mark removed: the general rule), a restricted
+viewnode moved, a member whose node left the graph moved; under a
+foreign x, y moved under owned z: z contains y, x untouched; z stale
+(changed on disk since the draw): refused as stale.
+Integration test, both clients: y cut and pasted under a child of x;
+saved; the child's file gains y; the redraw shows y in the subfolder.
+Tool: the same.
+Docs: 'docs/forks.org' (and the sentence "To integrate a member
+elsewhere, move it under your note, save, and move it on" goes).
+Size: about 4 files; risk low.
+
+** TODO Slice 6: writing in a novel member files it in x
+What a user could see change: a reply typed under an opened member
+saves and files it.
+What: "Gesture 4" whole: the recognition; 'mirrored_content_members_written_in'
+beside 'forkee_members_written_in', fed by the gestures; the texts.
+Tests: C-c s e on y (foreign), a headline typed under it: the fork
+confirmation; approved, y's clone contains the reply, x contains y (by
+y's pid), the clone drawn in its place at the end of x's content;
+refused confirmation: nothing written; an owned member (forks-meet's
+Y) edited in its body: Y saved, R contains Y, nothing asked; a reply
+two levels down (under y's child yc, editable): filed; the title typed
+back as it was: nothing written, nothing filed; x stale and unedited:
+the reply saved, y not filed, the record says what the redraw shows;
+refused, nothing written: typing under a write-protected member (N2),
+T1, T2, a child of an editable member deleted, reordered or moved, an
+existing node pasted under a member, writing in a hidden or kept
+member, writing under a foreign x or a write-protected x, a member
+moved under x and edited in one save (R2, unchanged).
+Integration test, both clients: C-c i c C-c s e on the folder, save,
+type a reply under one member, save, approve: x contains it, the reply
+under it at the end of x's content. Tool: 'editable' on a member's
+handle, save; a headline typed under it, save '--yes': filed.
+Docs: 'docs/forks.org' (also "Read receipts" and "Writing in an
+unintegrated child integrates it": the same now holds in the folder),
+'docs/api-and-formats.org'.
+Size: about 5 files; risk medium (the recognition of a subtree that
+differs only by new headlines and text).
+
+** TODO Slice 7: drawn by default, never resurrected in the view
+What a user could see change: fresh views of forked notes with novel
+mirrored content.
+What: "Drawn by default" whole, choice 1 of Q5. 'add_default_folders'
+adds the folder with the forks folder; the forks folder so drawn bare.
+Before the change, the one-time sweep of plan 1's slice 1 (every fresh
+view of every fixture node, under no restriction and each restriction
+the idempotence sweep uses) rewritten under
+'tests/results/flat-fork-view/plan2-slice7/' and run before and after;
+the record gives how many views changed and in which fixture folders.
+The record gives one timing: a fresh view with the folder, 50 x 40 and
+200 x 10, against the same without.
+Tests: a fresh view of x (fixture) draws both folders, the forks
+folder bare; of a note whose mirrors add nothing: as before, no
+folder; the folder dismissed and saved, then a rerender, a save with
+an edit, C-c s e on x, C-c s e on a child: no folder; C-c l u: the
+folder again; the forks folder deleted too, then C-c s e on x: both
+again (as the forks folder alone today); a new view of x: the folder;
+a nested occurrence with mirrors in a fresh view's extension: its own
+pair; the mail case (a fork of a mailbox: the items in the folder, a
+receipt from the folder hides the item, a reply from the folder files
+it). Every existing test the sweep shows changed is adapted, each
+named in the record with why (its view now holds the folder).
+Integration tests: every one the sweep's fixtures reach, in both
+clients; 'mirrored-content' opens x and sees the folder without C-c l
+u. Tool: its checks of forked notes.
+Docs: 'docs/forks.org' ("A fresh view draws neither folder" becomes
+the default rule), 'docs/data-model_technical.org' (the rung),
+'docs/COMMANDS.org', 'docs/COMMANDS-nvim.org' (C-c l u now draws it
+again after a dismissal), 'tools/skg-for-ai/README.org'.
+Size: unknown until the sweep (the record gives it); risk medium (many
+expectations; the default view of every forked note).
+
+* Verification and completion
+Each slice would end with its suites green (but failures it classifies
+as pre-existing or flaky), no existing test expectation changed but
+those it names, its docs exported and 'bash/check-docs-exported.sh'
+green, its record in 'progress.org', and its headline DONE. After
+slice 7, as 'coding-advice/plans.org' asks: one agent would review the
+words this plan's code coined or reused (above all "flat", "pruned",
+"unfold", "familiar") and any citation of 'TODO/' in code; a second,
+in parallel, would drive each item of "Agreed behavior" end to end
+against an isolated server through both clients and the tool (the
+verify skill), diffing the scratch '.skg' files after each save; and a
+third, as '5_review_of_slice_2.org' did for plan 1, would review the
+check and the gestures adversarially, as built: any buffer and
+baseline whose save is accepted and writes what the user did not ask
+for, with a failing test for each finding.
+
+* Stops and deviations
+Stop only for the conditions in 'coding-advice/when-to-stop.org', and
+where a slice finds it must read the folders in the traverse (pitfall
+"The check is the whitelist"). This plan expects no other stop: the
+questions below are taken at their defaults until Jeff answers. An
+answer that differs from a default is not a stop: the orchestrator
+edits the named slices before they launch, or, for a slice already
+DONE, inserts the change as a correction under the next slice.
+Deviations go into 'progress.org' under the slice's record.
+
+* Decisions I made
+Each with its reason and the alternative; numbered on from plan 1's.
+- D32. The folder stands last among x's folders, its subfolders first
+  (hidden, then kept elsewhere), kept so at each refresh. Reason: Jeff's
+  diagram and his reason (the gaze between the folder's end and x's
+  content); a subfolder first also makes its headline deleted alone a
+  level jump the parser refuses (plan 1's D20 alternative).
+  Alternative: place it once and let the user move it.
+- D33. The kept-elsewhere subfolder lists what not-editable members
+  contain that a note of the user's graph other than x and the member
+  keeps, less x's content, less the novel list. Reason: "integrated
+  into your graph" is the glossary's "integrated"; x's content is drawn
+  just below, and Jeff asked to avoid duplication. Alternative: include
+  x's content (Q8).
+- D34. A node in several members stands at its most urgent place, and
+  a node novel for one member and kept for another stands novel.
+  Reason: each node once; a member still offers it. Alternative: the
+  least urgent place; kept wins.
+- D35. The kept-elsewhere subfolder is a display: write-protected, every
+  change refused. Reason: its membership is derived from where the user
+  keeps the node, which is edited there; no gesture was asked for.
+  Alternative: accept a member moved directly under x (x keeps it too).
+- D36. The gestures are named by the check against the baseline and
+  carried to extraction as data; the traverse reads nothing from the
+  folders. Reason: the deferred design read the folders in extraction
+  and three reviews broke it there (D27's reason). Alternative: signals
+  from the traverse, as the forks folder has.
+- D37. Gesture 3 accepts only an owned, editable note that reads its
+  children as its whole content, outside every folder. Reason: Jeff's
+  "some other node that I own"; under a foreign note the move would
+  fork it, and under a member as such it joins a list that never
+  integrates (N3). Alternative: allow foreign notes behind the fork
+  confirmation.
+- D38. Detaching, delete requests, fork requests, home moves and relRepo
+  requests on members stay refused. Reason: none was asked for; each
+  has a meaning that would need its own review (a detach hiding was
+  D16's deferred reading). Alternative: read a detach as a deletion.
+- D39. Drawn by default only where x has a novel member. Reason: an
+  empty folder under every forked note whose mirrors add nothing would
+  clutter every view and pay the bare forks folder's loss of content
+  for nothing. Alternative: wherever the forks folder is drawn.
+- D40. Gesture 4 accepts only new headlines and text edits inside an
+  editable member. Reason: T1 and T2 are existing nodes arriving under
+  a member; a whitelist of "new headlines and text" refuses every
+  outline edit that moves an existing headline. Alternative: accept any
+  change of the member's own contents, which reopens T1 and T2.
+- D41. A filed member goes to the end of x's content, as the forks
+  folder files it. Reason: the existing walk and its tests; one rule.
+  Alternative: first in x's content, at the gaze.
+- D42. Gestures 1, 2 and 4 are read only under x's editable, owned
+  occurrence; gesture 3 also from a folder under a foreign or
+  write-protected x. Reason: 1, 2 and 4 write x; 3 writes only the
+  target note. Alternative: refuse 3 there too.
+- D43. The slices run layout first, then the gestures in plan 1's
+  order, the default drawing last. Reason: the kept-elsewhere subfolder
+  is where gesture 3's result shows; the default drawing replaces the
+  forks folder's mail workflow, so gesture 4 must be there first.
+  Alternative: the default drawing first, losing the reply-files gesture
+  meanwhile.
+
+* Questions for Jeff
+Each is written into the plan as its default. A different answer
+changes only the slices it names. Numbered on from plan 1's.
+** Q5: What do "the first time" and "deletes" mean?
+Default: in the view only. A fresh view draws the folder wherever it
+draws the forks folder and the note has novel mirrored content; once
+you delete it (headline and everything under it) and save, nothing in
+that view draws it again but C-c l u (or deleting the forks folder too
+and C-c s e on the note). A new view of the note draws it again.
+Alternatives: remembered per view by the server (the same, minus that
+one way back); or remembered for the note, across views and sessions,
+until C-c l u (a new store beside the processed marks, and a note whose
+folder never appears unless you remember it was dismissed). Either
+changes slice 7 only.
+** Q6: Where does author priority come from?
+Default: the config's declaration order: an author's priority is that
+of the first-declared of his skgrepos (yours: your first owned one), a
+skgrepo declared earlier being more urgent, so shown nearer your
+content. Alternative: a new optional 'priority' per '[[repos]]' entry
+in 'skgconfig.toml', or the reverse sense (declared first, shown
+first). Either changes slice 1 only.
+** Q7: Is the author a mirror's, or each node's?
+Default: a node is ordered by the mirror that shows it: its author the
+owner of that mirror's home, its place in that mirror's list. One
+author's several mirrors of x stand one after another, in the forks
+folder's order, each read bottom up. Alternative: by each node's own
+home (a reply user3 made, which user2's fork contains, ranked as
+user3's), or one author's mirrors merged by list position. Changes
+slice 1 only.
+** Q8: Does "integrated into your graph" include x's own content?
+Default: no. The subfolder lists what you keep in notes other than x;
+x's content stands just below it, and listing it again would draw every
+shared node twice (a fork's whole content). Alternative: yes. Changes
+slice 2 only.
+** Q9: Does deleting a member make x fork the mirror that showed it?
+(Plan 1's Q3, deferred to this plan.) Default: no; x only hides it,
+the hide placed at least as privately as the mirrors that showed it
+would place it. In the forks folder a cut from a mirror x does not fork
+makes x fork it; here the node stands under no one mirror. Alternative:
+fork every forker or indirect member that showed it (or only the most
+urgent). Changes slice 3 only.
+** Q10: Should deletion wait for your answer on undo past a redraw?
+An undo past a redraw that added a member to the folder (a mirror
+gained an item, the view was redrawn) brings back text without it; the
+save cannot tell that from a deletion, and hides the item. The forks
+folder does the same today. Default: no wait; the hide is reported, and
+reversible from the hidden subfolder (slice 4). Alternative: hold slice
+3 until the clients cut or watch the undo history at a redraw (your
+question "WAITING after an undo past a redraw, saves are refused").
+Changes when slice 3 runs, and nothing in it.
+
+* Risks
+- The undo past a redraw (Q10) reads as a deletion, and so does a cut
+  in this buffer pasted into another view's buffer (gesture 1 then
+  hides; the other save then keeps it; the hide stays, harmless, and
+  the node stands in the hidden subfolder). Both are the forks folder's
+  behaviour.
+- The default drawing changes every fresh view of a forked note with
+  novel content, and the sweep's count is unknown until slice 7.
+- Reverse priority reverses a mailbox's order; if the mailbox lists
+  newest last, the newest unread item stands first in the folder, far
+  from x's content.
+- Gesture 4's recognition is the most intricate comparison: a missed
+  difference would let an existing node through. Its tests list T1 and
+  T2 explicitly, and the final adversarial review is aimed at it.
+- The floor (D15) adds a value carried beside a hide; a hide made
+  elsewhere must not read it.
+- Author priority by declaration order may be wrong for a config whose
+  owned skgrepos are declared last (Q6).
+
+* What I verified by reading, and what I inferred
+Verified in the code at 5c7df9d6c: the goals of the two folders and
+their split by the tree's editability; the forks folder's order and
+'declaration_rank'; 'skgrepo_owner' and that the config holds no
+priority; 'what_the_member_shows', 'owned_notes_containing' and
+'integrated_elsewhere' (which includes x's content when x is owned);
+'add_default_folders' and when it runs (an editable-view request,
+'had_one'); 'stub_of_fresh_content_view'; 'extend_requested_content'
+and 'beside_a_mirrored_content_folder'; 'add_hidden_mirrored_content_folder'
+and 'keep_hidden_subfolders_last' (and its forks-folder case); the
+labels in 'server/heralds.rs'; the per-kind rules of 'Folder' and its
+'all' guard; 'parse_and_validate_buffer''s order of checks;
+'error_for_occurrences_made_editable_by_their_lines' and its pairing;
+the whole of 'mirrored_content_edits.rs' (the three rules,
+'Arrival', 'compare_members''s treatment of any folder child as the
+hidden subfolder, 'draw_afresh_the_forks_folders_beside_dismissed_folders');
+the traverse arm for the two kinds; 'resolve_visibility''s steps,
+'resolve_forker_visibility', 'apply_hiddenoutside_edits';
+'file_forkee_members_written_in', 'is_written_in', 'file_in_forker';
+that a receipt is a server request on an ID from any headline
+('skg-receipt'); Jeff's notes and answers as quoted.
+
+Inferred, not traced to the end: that the stale rule refuses a save
+whose gesture writes a stale x (from its description in plan 1 and
+'save_staleness.rs''s role; slice 3 tests it); that the parser refuses
+the hidden subfolder's line deleted alone once it is first (from
+'level_jump_error' and plan 1's D20 alternative); that the
+kept-elsewhere members' containers folder needs only
+'add_containers_folder_to_a_standing_member' extended (read from its
+doc); the order of plan 1's fixture under the key (it depends on the
+fixture config's declaration order, which slice 1 checks); that the
+per-view record a server keeps could hold Q5's second choice (named,
+not read); the count of views slice 7 would change; and how the
+undo past a redraw behaves for a redraw that only added a member
+(from N14's description, not run).
