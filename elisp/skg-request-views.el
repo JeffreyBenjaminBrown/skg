@@ -163,8 +163,9 @@ node you already own, deepening a chain of forks (e.g. E forks D forks C
 forks N).
 
 Refuses if the buffer has unsaved changes (\"Save the buffer before
-forking.\"), so the clone's saved state matches what you see. Otherwise
-stamps (viewRequests fork) into the headline's own (skg node ...) --
+forking.\"), so the clone's saved state matches what you see, and
+refuses a headline that is no node's occurrence (a folder, say).
+Otherwise stamps (viewRequests fork) into the headline's own (skg node ...) --
 targeting the headline's own id, never an (inPlaceOf N) fact it may
 carry -- and auto-saves (unlike `skg-request-editable-view'). The server
 returns the usual fork-confirmation buffer; Emacs prompts for the clone's
@@ -175,6 +176,7 @@ with C-c C-k."
       (message "Save the buffer before forking.")
     (save-excursion
       (org-back-to-heading t)
+      (skg--require-occurrence-at-point "be forked")
       (skg-edit-metadata-at-point
        `(skg node (viewRequests fork))))
     (skg-request-save-buffer)))

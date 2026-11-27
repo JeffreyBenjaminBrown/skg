@@ -150,6 +150,24 @@ the folder commands are the way to show a node's partners."
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l s")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p"))))
 
+(ert-deftest test-skg-fork-refuses-a-folder ()
+  "C-c m f on a folder refuses, as on any headline that is no node's
+occurrence: it writes no fork request and does not save."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent\n"
+            "** (skg (vnid f) aliasFolder) its aliases\n")
+    (set-buffer-modified-p nil)
+    (let ((before (buffer-string))
+          (saved nil))
+      (cl-letf (((symbol-function 'skg-request-save-buffer)
+                 (lambda () (setq saved t))))
+        (should (equal
+                 (cadr (should-error (skg-fork-node) :type 'user-error))
+                 "Only a node's occurrence can be forked; this headline's kind is folder")))
+      (should (equal (buffer-string) before))
+      (should-not saved))))
+
 (ert-deftest test-skg-folder-change-processed ()
   "A folder is changed when a member carries a change of its
 relationship to the folder's viewparent, and processed when every such
