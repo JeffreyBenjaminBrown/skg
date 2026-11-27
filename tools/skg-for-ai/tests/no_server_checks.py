@@ -215,7 +215,9 @@ def failures_of_linkstack_files ():
   """The linkstack's file holds a headline of ordinary metadata per
   entry, and reads back as it was written; a file in the old form (the
   ID in the body), a headline below another, text below one, or a
-  headline naming no note is refused, naming its line."""
+  headline naming no note is refused, naming its line. A link whose
+  label holds a newline, which would write a file the next read refuses,
+  is not pushed."""
   failures = []
   folder = tempfile . mkdtemp ( prefix = "skg-for-ai-linkstack-" )
   path = os . path . join (folder, headline_commands . LINKSTACK_FILE_NAME)
@@ -243,6 +245,12 @@ def failures_of_linkstack_files ():
       except server_connection . SkgToolError as error:
         if not str (error) . startswith ( f"Line {line_number} of {path} is not an entry" ):
           failures . append ( f"the linkstack file {text!r} was refused as {error}" )
+    try:
+      headline_commands . linkstack_entry_to_push ( "[[id:x][a\nb]]", None )
+      failures . append ( "a link whose label holds a newline was pushed" )
+    except server_connection . SkgToolError as error:
+      if "newline" not in str (error):
+        failures . append ( f"a label with a newline was refused as {error}" )
   finally:
     shutil . rmtree (folder, ignore_errors = True)
   return failures

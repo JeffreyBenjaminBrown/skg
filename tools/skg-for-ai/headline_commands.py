@@ -303,6 +303,8 @@ def linkstack_entry_to_push (argument, port):
   link = LINK_WITH_LABEL_PATTERN . fullmatch ( argument . strip () )
   gnid = link . group (1) if link else argument . strip ()
   if link and link . group (2):
+    if "\n" in link . group (2):
+      raise SkgToolError ( "A linkstack label is one line; this one holds a newline." )
     return ( gnid, link . group (2) )
   if not WORD_PARAMETER_PATTERN . fullmatch (gnid):
     raise SkgToolError ( f"'{argument}' is neither an ID nor a link '[[id:ID][LABEL]]'." )
@@ -340,7 +342,8 @@ def read_linkstack (path):
     if line . stars != "*" or gnid is None or not line . title . strip ():
       raise SkgToolError (
         f"Line {line . line_number} of {path} is not an entry: a headline "
-        "'* (skg node (gnid ID) writeProtected) LABEL'." )
+        "'* (skg node (gnid ID) writeProtected) LABEL'. Edit the file, or "
+        "delete it to empty the stack." )
     stack . append (( gnid, line . title . strip () ))
   return stack
 
