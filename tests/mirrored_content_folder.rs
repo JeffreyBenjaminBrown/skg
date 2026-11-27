@@ -202,7 +202,14 @@ pub fn with_view_request (
   gnid    : &str,
   request : &str,
 ) -> String {
-  let line : &str = line_of (view, gnid);
+  with_view_request_on_line ( view, line_of (view, gnid), request ) }
+
+/// 'view' with 'request' asked for on its line 'line'.
+pub fn with_view_request_on_line (
+  view    : &str,
+  line    : &str,
+  request : &str,
+) -> String {
   let repos_at : usize = line . find ("(skgRepos ") . expect ("a node's line names its repos");
   let repos_end : usize = repos_at + line [repos_at ..] . find ("))") . unwrap () + 2;
   let requested : String = format! (

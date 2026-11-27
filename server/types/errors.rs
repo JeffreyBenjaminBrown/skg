@@ -197,6 +197,22 @@ pub enum MirroredContentEdit {
     shown_outside_too        : bool, // whether the view also drew it outside the folders
     only_an_occurrence_moves : bool, // whether it stood in a mirrored-content folder as a restricted or unknown viewnode
   },
+  /// A note the mirrored-content folder showed directly, standing
+  /// directly under the editable occurrence of the folder's note, where
+  /// the one gesture would integrate it, but not integrated.
+  NotIntegrated {
+    member   : ID, // its pid
+    headline : HeadlineName, // where it stands now
+    title    : String,
+    folder   : MirroredContentFolderName, // where it came from
+    why      : WhyNotIntegrated,
+  },
+  /// An occurrence at or under a note whose mirrored-content folder
+  /// the view draws, drawn write-protected and now editable: its
+  /// 'writeProtected' mark removed by hand, not asked for (C-c s e).
+  MadeEditableByItsLine {
+    headline : HeadlineName,
+    title    : String, },
   /// A folder of either kind that the view did not draw there.
   FolderNotDrawnThere {
     headline : HeadlineName,
@@ -205,6 +221,14 @@ pub enum MirroredContentEdit {
   /// mirrored-content folder stands.
   HiddenSubfolderDismissed {
     folder : MirroredContentFolderName, },
+}
+
+/// Why a note moved out of the mirrored-content folder directly under
+/// its note x was not integrated ('MirroredContentEdit::NotIntegrated').
+#[derive(Debug, Clone, PartialEq)]
+pub enum WhyNotIntegrated {
+  ChangedOnTheWay, // it, or what stands under it, differs from what the folder drew
+  GoneFromTheGraph, // as drawn, but its note left the graph after the view was drawn
 }
 
 /// Which of the two folders a message speaks of, and the title of the
@@ -351,6 +375,8 @@ impl MirroredContentEdit {
       MirroredContentEdit::NotDrawnThere { headline, .. }
         | MirroredContentEdit::Changed { headline, .. }
         | MirroredContentEdit::MovedOut { headline, .. }
+        | MirroredContentEdit::NotIntegrated { headline, .. }
+        | MirroredContentEdit::MadeEditableByItsLine { headline, .. }
         | MirroredContentEdit::FolderNotDrawnThere { headline, .. } =>
         Some (headline),
       MirroredContentEdit::MemberLeft { .. }
@@ -402,6 +428,17 @@ impl MirroredContentEdit {
           } else { String::new () };
         format! ( "'{}' came from {} and now stands {}. {} If you deleted or outdented a headline alone, the headlines below it moved with it: undo, and delete the folder with everything under it, or move the member with its subtree.{}",
                   title, folder, now_stands, allowed, another ) },
+      MirroredContentEdit::NotIntegrated {
+        title, folder, why : WhyNotIntegrated::ChangedOnTheWay, .. } =>
+        format! ( "'{}' came from {} and stands directly under '{}', but not as the folder drew it, so it is not integrated. Move it there as drawn, with everything under it, and save; then edit it there in a later save.",
+                  title, folder, folder . note ),
+      MirroredContentEdit::NotIntegrated {
+        title, folder, why : WhyNotIntegrated::GoneFromTheGraph, .. } =>
+        format! ( "'{}' came from {} and stands directly under '{}', but its note is gone from the graph since this view was drawn (a pull or another view removed it), so it cannot be integrated. This view is stale: undo the move and save, then integrate only what the redrawn folder shows.",
+                  title, folder, folder . note ),
+      MirroredContentEdit::MadeEditableByItsLine { title, .. } =>
+        format! ( "'{}' was drawn write-protected, and its 'writeProtected' mark was removed by hand. Read from its line alone it would save with no body and no content, erasing them or hiding what it shows, so in a view that draws a mirrored-content folder this is refused. To edit '{}', restore the mark and ask for an editable view instead (C-c s e in Emacs, <localleader>se in Neovim, the word 'editable' in skg-for-ai), then save.",
+                  title, title ),
       MirroredContentEdit::FolderNotDrawnThere { folder, .. } if folder . hidden =>
         format! ( "{} stands where this view did not draw it: typed, pasted, or saved without the view's baseline. Nothing in it is saved; delete it.",
                   capitalized (&folder . to_string ()) ),

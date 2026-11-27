@@ -699,8 +699,8 @@ No save reads the mirrored-content folder or the folder of mirrored
 content its note hides ('docs/glossary.org', "mirrored content"): the
 traversal visits each as a write-protected folder, its members
 self-writers. One gesture leaves them: a member moved directly under
-the editable occurrence of the folder's note N, claiming, which N's
-contents then read as any claiming child of N. Every other change
+the editable occurrence of the folder's note N, as the folder drew it,
+which N's contents then read as any claiming child of N. Every other change
 there is refused before extraction, in 'parse_and_validate_buffer',
 by 'errors_for_mirrored_content_edits'
 ('server/from_text/mirrored_content_edits.rs'), which compares the
@@ -726,7 +726,17 @@ baseline's extraction):
   outside the two folders only as often, at each place, as the
   baseline showed it there, a place being a parent's pid, a folder's
   kind with its note's pid, or the buffer root; once more directly
-  under N's editable occurrence is the gesture.
+  under N's editable occurrence is the gesture, if the member stands
+  there as the folder drew it (compared as above, everything under it
+  alike) and the graph still holds its note; what stands under it is
+  then counted nowhere;
+- at or under an occurrence of a note whose mirrored-content folder
+  the baseline holds (its forks folder included), an editable
+  occurrence the baseline drew write-protected is refused: the
+  baseline's occurrence of its viewnode ID, or, where it has lost
+  that, every one of its node, write-protected. Only its
+  'writeProtected' mark removed by hand makes it so, and the save
+  would read it as editable with no body and no content.
 So whatever the parser makes of an outline edit's stars, no save
 writes through the two folders, and a stale view whose folders the
 user left alone saves its other edits, settled as any stale view's

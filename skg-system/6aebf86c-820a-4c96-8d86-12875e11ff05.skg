@@ -56,12 +56,15 @@ body: |2-
   A save reads nothing from either folder but one gesture: a member
   moved directly under your note, claiming (cut and pasted, copied, or
   outdented when nothing follows it in the folder), is integrated: your note contains
-  it, as it contains any child you place there. A write-protected member
-  stays so, its own text as it was; an editable one carries what stands
-  under it, which writes nothing unless you edit it. Under a note you do
-  not own, that is an edit of its content, which forks it, as any such
-  edit does. To integrate a member elsewhere, move it under your note,
-  save, and move it on.
+  it, as it contains any child you place there. It must arrive as the
+  folder drew it: a write-protected member stays so, its own text as it
+  was; an editable one carries what stands under it, unchanged, and
+  writes nothing. To edit it, save the move, then edit it under your
+  note. A member whose note left the graph after the view was drawn (a
+  pull removed it, say) is not integrated: the save says the view is
+  stale. Under a note you do not own, the move is an edit of its
+  content, which forks it, as any such edit does. To integrate a member
+  elsewhere, move it under your note, save, and move it on.
 
   Every other change in the two folders is refused, before anything is
   written, each refused headline named, with what is allowed:
@@ -71,7 +74,12 @@ body: |2-
   folder of what your note hides), demoting one under another,
   outdenting one so that those after it fall under it, deleting a
   folder's headline alone so that its members fall into the headline
-  above, and any change to the folder of what your note hides. To hide
+  above, and any change to the folder of what your note hides. So is,
+  anywhere under your note, the forks folder beside the folder included,
+  a write-protected headline made editable by removing its
+  =writeProtected= mark (by hand, or with the metadata editor, =C-c v
+  m=): read from its line, it would save with no body and no content.
+  Ask for it with =C-c s e= instead. To hide
   a member, do as before: =C-c s e= on the mirror holding it, in the
   forks folder, and delete it there. Deleting the folder's headline
   with everything under it dismisses the folder, and writes nothing.

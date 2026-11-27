@@ -810,8 +810,8 @@ x's hide, three generations up.
 Both folders are editable: their members claim, each takes the
 graph's claim at every refresh, and one claiming nothing that the
 folder no longer lists vanishes. No save reads either folder's
-membership: a member moved directly under x, claiming, is integrated
-(x contains it), and every other change in either folder refuses the
+membership: a member moved directly under x as the folder drew it is
+integrated (x contains it), and every other change in either folder refuses the
 save, judged against the view's baseline ('docs/forks.org', "Mirrored
 content, in one folder"). A save of a buffer that puts either folder
 where it cannot stand is refused. The diff view draws neither.

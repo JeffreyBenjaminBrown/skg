@@ -21,7 +21,8 @@ use std::path::PathBuf;
 
 use crate::mirrored_content_folder::{
   FIXTURES, FORKS_MEET_FIXTURES, X_WITH_THE_FOLDER,
-  lines_under, member_line, members_of, refreshed, with_view_request};
+  lines_under, member_line, members_of, refreshed, with_view_request,
+  with_view_request_on_line};
 use crate::view_and_save_helpers::{
   content_of, contains_of, depth, hides_of, ids, is_a_fixpoint_with_its_baseline,
   line_containing, line_of, refusal_of, save_with_baseline, skg_files};
@@ -109,6 +110,32 @@ fn all_tests
         an_undo_past_a_redraw_is_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_preview_is_refused_as_the_save_is (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_forks_folder_member_made_editable_by_its_line_beside_the_folder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
+        a_member_moved_under_r_and_made_editable_by_its_line_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_moved_under_x_and_made_editable_by_its_line_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        an_editable_member_whose_subtree_holds_another_member_moves_under_x (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_whose_node_vanished_since_the_draw_is_not_integrated (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        every_view_of_the_folder_saved_unchanged_writes_nothing (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
+        the_view_of_r_saved_unchanged_writes_nothing (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_forks_folder_member_asked_editable_is_drawn_with_its_content (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
+        an_occurrence_made_editable_by_its_line_is_found_by_its_viewnode_id (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_second_x_made_editable_by_its_line_takes_no_member (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_moved_under_x_but_changed_is_not_integrated (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_write_protected_member_with_children_moves_under_x (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //
@@ -310,6 +337,13 @@ async fn x_view_every_member_editable (
     assert! ( ! member_line (&saved, MIRRORED, member) . contains ("writeProtected"),
               "{} is editable:\n{}", member, saved ); }
   Ok (saved) }
+
+/// The folder of the skgrepo 'skgrepo' of the fixture.
+fn skgrepo_dir (
+  config  : &SkgConfig,
+  skgrepo : &str,
+) -> PathBuf {
+  config . skgrepos . get (&SkgrepoName::from (skgrepo)) . unwrap () . path . clone () }
 
 /// The file of the skgrepo 'skgrepo' holding the node 'pid'.
 fn file_of (
@@ -545,7 +579,8 @@ async fn outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused (
 
 /// A headline typed in the folder, under a write-protected member, and
 /// under an editable one; an editable member's title and its body
-/// edited; the 'writeProtected' mark removed from a member (C-c v m).
+/// edited; the 'writeProtected' mark removed from a member (C-c v m),
+/// which is named for that alone.
 async fn typing_and_editing_in_the_folder_are_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -558,8 +593,8 @@ async fn typing_and_editing_in_the_folder_are_refused (
             &[ "'typed' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   refused ( &with_line_changed ( &view, &g ("z"), &|line : &str| line . replacen (" writeProtected", "", 1) ),
             &view, "x", config, tantivy,
-            &[ "'z' in the mirrored-content folder of 'x' was changed",
-               "Move 'z' directly under 'x' first, then edit it there" ] ) . await ?;
+            &[ "'z' was drawn write-protected, and its 'writeProtected' mark was removed by hand",
+               "ask for an editable view instead (C-c s e in Emacs" ] ) . await ?;
   let editable : String = x_view_every_member_editable (config, tantivy) . await ?;
   refused ( &with_text_after_subtree (&editable, &g ("zc"), "**** typed\n"), &editable, "x", config, tantivy,
             &[ "'typed' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
@@ -848,8 +883,7 @@ async fn stale_views_write_nothing_through_the_folders (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-  let dir = |skgrepo : &str| -> PathBuf {
-    config . skgrepos . get (&SkgrepoName::from (skgrepo)) . unwrap () . path . clone () };
+  let dir = |skgrepo : &str| -> PathBuf { skgrepo_dir (config, skgrepo) };
   let changes : Vec<(&str, Box<dyn Fn () + '_>)> = vec! [
     ( "T gained a child", Box::new ( || {
       fs::write ( dir ("other") . join ("q.skg"), "pid: q\ntitle: q\n" ) . unwrap ();
@@ -910,8 +944,7 @@ async fn an_editable_member_changed_on_disk_is_left_as_the_graph_has_it (
   let view : String = x_view (config) ?;
   let y_editable : String = saves_writing (
     &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
-  let y_path : PathBuf = config . skgrepos . get (&SkgrepoName::from ("theirs"))
-    . unwrap () . path . join ("y.skg");
+  let y_path : PathBuf = skgrepo_dir (config, "theirs") . join ("y.skg");
   fs::write ( &y_path, "pid: y\ntitle: y\nbody: |2-\n  The body of y, changed.\ncontains:\n- yc\n" ) ?;
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let response : SaveResponse = save_with_baseline (
@@ -933,8 +966,7 @@ async fn a_stale_view_of_a_foreign_note_writes_nothing (
 ** (skg forksFolder)
 ** (skg mirroredContentFolder)
 ") ?;
-  let other : PathBuf = config . skgrepos . get (&SkgrepoName::from ("other"))
-    . unwrap () . path . clone ();
+  let other : PathBuf = skgrepo_dir (config, "other");
   fs::write ( other . join ("q.skg"), "pid: q\ntitle: q\n" ) ?;
   fs::write ( other . join ("T.skg"), "pid: T\ntitle: T\ncontains:\n- y\n- z\n- w\n- q\nforks:\n- N\n" ) ?;
   let saved : String = saves_writing (&view, &view, "N", config, tantivy, &[]) . await ?;
@@ -978,4 +1010,306 @@ async fn a_preview_is_refused_as_the_save_is (
       Some (save_error) => format_save_error_as_org (save_error),
       None => error . to_string (), }, };
   assert! ( refusal . contains ("'z' left the mirrored-content folder of 'x'"), "{}", refusal );
+  Ok (( )) }
+
+//
+// Repairs after the review of slice 2
+// ('TODO/flat-fork-view/5_review_of_slice_2.org')
+//
+
+/// What the refusal of a headline made editable by its line says.
+fn made_editable (
+  title : &str,
+) -> String {
+  format! ( "'{}' was drawn write-protected, and its 'writeProtected' mark was removed by hand", title ) }
+
+/// Every view the fixtures draw with the folder, saved unchanged,
+/// carrying itself as its baseline: nothing is written. x's view
+/// without viewnode IDs and with them; R's, T's and N's; x's with y
+/// editable, with every member editable, and with T editable in the
+/// forks folder; the folder under a write-protected x, in N's view.
+async fn every_view_of_the_folder_saved_unchanged_writes_nothing (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let x_view : String = x_view (config) ?;
+  let mut views : Vec<(String, &str)> = vec! [
+    ( x_view . clone (), "x" ),
+    ( drawn (&x_view, "x", config, tantivy) . await ?, "x" ),
+    ( refreshed (config, "\
+* (skg node (gnid T) (skgRepos (nodeRepo other))) T
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?, "T" ),
+    ( refreshed (config, "\
+* (skg node (gnid N) (skgRepos (nodeRepo theirs))) N
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?, "N" ),
+    ( x_view_every_member_editable (config, tantivy) . await ?, "x" ), ];
+  for member in ["y", "T"] {
+    views . push (( saves_writing ( &with_view_request (&x_view, member, "editableView"),
+                                    &x_view, "x", config, tantivy, &[] ) . await ?, "x" )); }
+  views . push (( the_folder_under_a_write_protected_x (config, tantivy) . await ?, "N" ));
+  for (view, root) in &views {
+    saves_writing (view, view, root, config, tantivy, &[]) . await ?; }
+  Ok (( )) }
+
+/// In R's view, the forks-meet fixture: saved unchanged, nothing is
+/// written.
+async fn the_view_of_r_saved_unchanged_writes_nothing (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, R_WITH_THE_FOLDER) ?;
+  saves_writing (&view, &view, "R", config, tantivy, &[]) . await ?;
+  let drawn_view : String = drawn (&view, "R", config, tantivy) . await ?;
+  saves_writing (&drawn_view, &drawn_view, "R", config, tantivy, &[]) . await ?;
+  Ok (( )) }
+
+/// N's view, the folder drawn under x, write-protected in N's forks
+/// folder, and x a second root, editable: as the server sends it.
+async fn the_folder_under_a_write_protected_x (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<String, Box<dyn Error>> {
+  let n_view : String = refreshed (config, "\
+* (skg node (gnid N) (skgRepos (nodeRepo theirs))) N
+** (skg forksFolder)
+") ?;
+  let n_view : String = without_viewnode_ids ( &drawn (
+    &with_view_request (&n_view, "x", "writeProtectedView"), "N", config, tantivy ) . await ? );
+  let x_member : &str = line_containing (&n_view, &g ("x"));
+  drawn ( &format! (
+    "{}* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n",
+    n_view . replacen ( x_member, &format! ("{}\n**** (skg mirroredContentFolder)", x_member), 1 )),
+    "N", config, tantivy ) . await }
+
+/// C-c s e on T, a member of x's forks folder beside the folder (the
+/// request, not the mark): T is drawn editable, its content under it,
+/// and the folder no longer lists what T now shows; saved unchanged,
+/// nothing is written.
+async fn a_forks_folder_member_asked_editable_is_drawn_with_its_content (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let t_editable : String = saves_writing (
+    &with_view_request (&view, "T", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  assert! ( ! line_of (&t_editable, "T") . contains ("writeProtected"), "{}", t_editable );
+  let under_t : Vec<&str> = lines_under (&t_editable, &g ("T"));
+  assert! ( ["y", "z"] . iter () . all ( |shown|
+              under_t . iter () . any ( |line| line . contains (&g (shown)) )),
+            "T's content stands under it:\n{}", t_editable );
+  assert_eq! ( members_of (&without_viewnode_ids (&t_editable), MIRRORED), vec! ["y2", "F"],
+               "{}", t_editable );
+  saves_writing (&t_editable, &t_editable, "x", config, tantivy, &[]) . await ?;
+  Ok (( )) }
+
+/// R1. Beside the folder every member of x's forks folder is drawn
+/// write-protected. T's 'writeProtected' mark removed (C-c v m) would
+/// read it as an editable member as such showing nothing: x would hide
+/// all T showed (y, z) and fork T. Refused, as a view drawn by the
+/// server, with viewnode IDs, refuses it too.
+async fn a_forks_folder_member_made_editable_by_its_line_beside_the_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  for base in [ view . clone (), drawn (&view, "x", config, tantivy) . await ? ] {
+    let t_line : &str = base . lines ()
+      . find ( |line| line . contains (&g ("T")) && line . contains ("noClaim") ) . unwrap ();
+    assert! ( t_line . contains ("writeProtected"), "T is drawn write-protected:\n{}", base );
+    let flipped : String = base . replacen ( t_line, &t_line . replacen (" writeProtected", "", 1), 1 );
+    refused ( &flipped, &base, "x", config, tantivy,
+              &[ &made_editable ("T"), "C-c s e in Emacs, <localleader>se in Neovim" ] ) . await ?; }
+  Ok (( )) }
+
+/// The same mark removed from a note the view also draws editable
+/// elsewhere: in R's view, C-c s e on T in the forks folder draws X1
+/// under T write-protected (R holds the editable X1). X1 deleted under
+/// R and made editable by its line under T: the viewnode ID names the
+/// occurrence the baseline drew write-protected. Refused.
+async fn an_occurrence_made_editable_by_its_line_is_found_by_its_viewnode_id (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = drawn ( &refreshed (config, R_WITH_THE_FOLDER) ?, "R", config, tantivy ) . await ?;
+  let t_line : &str = line_of (&view, "T");
+  let t_editable : String = saves_writing (
+    &with_view_request_on_line (&view, t_line, "editableView"), &view, "R", config, tantivy, &[] ) . await ?;
+  let x1_under_t : &str = lines_under (&t_editable, &g ("T")) . into_iter ()
+    . find ( |line| line . contains (&g ("X1")) ) . unwrap ();
+  assert! ( x1_under_t . contains ("writeProtected"), "{}", t_editable );
+  let x1_under_r : &str = t_editable . lines ()
+    . find ( |line| line . starts_with ("** ") && line . contains (&g ("X1")) ) . unwrap ();
+  assert! ( ! x1_under_r . contains ("writeProtected"), "{}", t_editable );
+  let changed : String = t_editable
+    . replacen ( x1_under_t, &x1_under_t . replacen (" writeProtected", "", 1), 1 )
+    . replacen ( &format! ("{}\n", x1_under_r), "", 1 );
+  refused ( &changed, &t_editable, "R", config, tantivy, &[ &made_editable ("X1") ] ) . await ?;
+  Ok (( )) }
+
+/// The folder under a write-protected x (as on a search hit), a second
+/// occurrence of x elsewhere in the view, write-protected too; that
+/// second x made editable by its line and y moved under it. The save
+/// would set x's contents to y alone. Refused.
+async fn a_second_x_made_editable_by_its_line_takes_no_member (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = the_folder_under_a_write_protected_x (config, tantivy) . await ?;
+  let x_root : &str = view . lines ()
+    . find ( |line| line . starts_with ("* ") && line . contains (&g ("x")) ) . unwrap ();
+  let both_protected : String = saves_writing (
+    &with_view_request_on_line (&view, x_root, "writeProtectedView"), &view, "N",
+    config, tantivy, &[] ) . await ?;
+  let x_root : &str = both_protected . lines ()
+    . find ( |line| line . starts_with ("* ") && line . contains (&g ("x")) ) . unwrap ();
+  assert! ( x_root . contains ("writeProtected")
+            && members_of (&both_protected, MIRRORED) == vec! ["y", "z", "y2", "F"],
+            "both occurrences of x are write-protected, the folder under one:\n{}", both_protected );
+  let unmarked : String = both_protected . replacen (
+    x_root, &x_root . replacen (" writeProtected", "", 1), 1 );
+  refused ( &moved_under (&unmarked, &g ("y"), &x_root . replacen (" writeProtected", "", 1)),
+            &both_protected, "N", config, tantivy, &[ &made_editable ("x") ] ) . await ?;
+  assert_eq! ( contains_of (config, "x") ?, ids (&["a"]) );
+  Ok (( )) }
+
+/// R2, owned. Y, with a body and content, moved directly under R (the
+/// gesture) and its 'writeProtected' mark removed there would rewrite
+/// Y with no body and no content. Refused.
+async fn a_member_moved_under_r_and_made_editable_by_its_line_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "main") . join ("Yc.skg"), "pid: Yc\ntitle: Yc\n" ) ?;
+  fs::write ( skgrepo_dir (config, "main") . join ("Y.skg"),
+              "pid: Y\ntitle: Y\nbody: |2-\n  The body of Y.\ncontains:\n- Yc\n" ) ?;
+  let view : String = refreshed (config, R_WITH_THE_FOLDER) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"Y" . to_string ()), "{}", view );
+  let moved : String = with_line_changed (
+    &moved_under (&view, &g ("Y"), &g ("R")), &g ("Y"),
+    &|line : &str| line . replacen (" writeProtected", "", 1) );
+  let refusal : String = refused ( &moved, &view, "R", config, tantivy, &[ &made_editable ("Y") ] ) . await ?;
+  assert! ( ! refusal . contains ("came from"), "named for its mark alone:\n{}", refusal );
+  Ok (( )) }
+
+/// R2, foreign. The same edit of y in x's view would clone y as a note
+/// with no body that hides yc, x containing the clone. Refused.
+async fn a_member_moved_under_x_and_made_editable_by_its_line_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let moved : String = with_line_changed (
+    &moved_under (&view, &g ("y"), &g ("x")), &g ("y"),
+    &|line : &str| line . replacen (" writeProtected", "", 1) );
+  refused (&moved, &view, "x", config, tantivy, &[ &made_editable ("y") ]) . await ?;
+  Ok (( )) }
+
+/// The gesture moves a member as the folder drew it. y, editable after
+/// C-c s e, moved directly under x and retitled in the same save; z
+/// moved there with 'noClaim': neither is integrated, and the refusal
+/// says to move it as drawn and edit it in a later save.
+async fn a_member_moved_under_x_but_changed_is_not_integrated (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let y_editable : String = saves_writing (
+    &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let not_as_drawn = |title : &str| -> String { format! (
+    "'{}' came from the mirrored-content folder of 'x' and stands directly under 'x', but not as the folder drew it", title ) };
+  refused ( &with_line_changed ( &moved_under (&y_editable, &g ("y"), &g ("x")), &g ("y"),
+                                 &|line : &str| format! ("{} retitled", line) ),
+            &y_editable, "x", config, tantivy,
+            &[ &not_as_drawn ("y"), "then edit it there in a later save" ] ) . await ?;
+  refused ( &with_line_changed ( &moved_under (&view, &g ("z"), &g ("x")), &g ("z"),
+                                 &|line : &str| line . replacen (" writeProtected", " noClaim writeProtected", 1) ),
+            &view, "x", config, tantivy, &[ &not_as_drawn ("z") ] ) . await ?;
+  Ok (( )) }
+
+/// R3. C-c s e on y draws y's forks folder (y2 forks y, and y2 is a
+/// member too) and yc. y moved with all of that directly under x is the
+/// one gesture: x contains y, y's file unchanged. And after C-c s w on
+/// y, its children staying under it, the same move writes only x.
+async fn an_editable_member_whose_subtree_holds_another_member_moves_under_x (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let y_editable : String = saves_writing (
+    &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  assert! ( lines_under (&y_editable, &g ("y")) . iter () . any ( |line| line . contains (&g ("y2")) ),
+            "y2 stands under the editable y:\n{}", y_editable );
+  let y_file : String = file_of (config, "theirs", "y") ?;
+  let saved : String = saves_writing (
+    &moved_under (&y_editable, &g ("y"), &g ("x")), &y_editable, "x",
+    config, tantivy, &["main/x.skg"] ) . await ?;
+  assert_eq! ( contains_of (config, "x") ?, ids (&["a", "y"]) );
+  assert_eq! ( file_of (config, "theirs", "y") ?, y_file );
+  is_a_fixpoint_with_its_baseline (&saved, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// After C-c s e and then C-c s w on y, y is write-protected with its
+/// children still under it; moved with them directly under x, it is
+/// integrated, and only x is written.
+async fn a_write_protected_member_with_children_moves_under_x (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let y_editable : String = saves_writing (
+    &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let y_protected : String = saves_writing (
+    &with_view_request (&y_editable, "y", "writeProtectedView"), &y_editable, "x",
+    config, tantivy, &[] ) . await ?;
+  assert! ( member_line (&y_protected, MIRRORED, "y") . contains ("writeProtected")
+            && lines_under (&y_protected, &g ("y")) . iter () . any ( |line| line . contains (&g ("y2")) ),
+            "y is write-protected, y2 still under it:\n{}", y_protected );
+  saves_writing ( &moved_under (&y_protected, &g ("y"), &g ("x")), &y_protected, "x",
+                  config, tantivy, &["main/x.skg"] ) . await ?;
+  assert_eq! ( contains_of (config, "x") ?, ids (&["a", "y"]) );
+  Ok (( )) }
+
+/// R4. T contains yc too, so yc is a member, and stands under the
+/// editable y as well. yc's line directly in the folder deleted is a
+/// deletion there, refused, though yc still stands deeper; moved deeper
+/// instead (under z), it is named where it now stands.
+async fn a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "other") . join ("T.skg"),
+              "pid: T\ntitle: T\ncontains:\n- y\n- z\n- w\n- yc\nforks:\n- N\n" ) ?;
+  let view : String = x_view (config) ?;
+  let y_editable : String = saves_writing (
+    &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let direct_yc : &str = member_line (&y_editable, MIRRORED, "yc");
+  let deleted : String = y_editable . lines () . filter ( |line| *line != direct_yc )
+    . map ( |line| format! ("{}\n", line) ) . collect ();
+  refused ( &deleted, &y_editable, "x", config, tantivy,
+            &[ "'yc' left the mirrored-content folder of 'x'" ] ) . await ?;
+  let refusal : String = refused (
+    &moved_under (&y_editable, direct_yc, &member_line (&y_editable, MIRRORED, "z") . to_string ()),
+    &y_editable, "x", config, tantivy,
+    &[ "'yc' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
+  assert! ( ! refusal . contains ("'yc' left"), "{}", refusal );
+  Ok (( )) }
+
+/// R5. y's file is gone from disk after the view was drawn (a pull
+/// removed it): the unchanged save passes; y moved directly under x
+/// would write 'y' into x's contains, a node the graph lacks (D29).
+/// Refused, saying the view is stale.
+async fn a_member_whose_node_vanished_since_the_draw_is_not_integrated (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  fs::remove_file ( skgrepo_dir (config, "theirs") . join ("y.skg") ) ?;
+  saves_writing (&view, &view, "x", config, tantivy, &[]) . await ?;
+  refused ( &moved_under (&view, &g ("y"), &g ("x")), &view, "x", config, tantivy,
+            &[ "'y' came from the mirrored-content folder of 'x' and stands directly under 'x', but its note is gone from the graph",
+               "This view is stale" ] ) . await ?;
   Ok (( )) }

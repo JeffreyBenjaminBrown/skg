@@ -648,3 +648,148 @@ of "Agreed behavior") is the orchestrator's.
 - "delete another (Emacs C-k on its folded line)": C-k alone leaves a
   blank line, refused as the folder's body, the message not naming
   the member (see the deviations).
+** Repairs after the review of slice 2
+Built on main at 4bdfd6ee5. Mends the five
+findings of '5_review_of_slice_2.org', each as the orchestrator
+decided. Each review test, pasted as written, failed on 4bdfd6ee5 as
+the review says (R3 with the y2 refusal, the others on "it saved");
+each new test that guards a finding fails on the server of 4bdfd6ee5
+and passes after.
+*** Commits
+- One commit, "flat-fork-view plan 1: the review of slice 2 mended
+  (R1 to R5)": the code, its tests, the docs (notes and exports), this
+  record. Its hash is in the fixer's report (the rebase at landing
+  changes it). The five share one function's data (the arrivals, the
+  made-editable headlines, the errors they suppress), so they are not
+  split.
+*** The findings
+- R1, HIGH, mended. A forks-folder member beside the folder, its
+  'writeProtected' mark removed by hand, is refused
+  ('MirroredContentEdit::MadeEditableByItsLine', its text naming C-c s
+  e, '<localleader>se' and skg-for-ai's 'editable'). Decided: D23's
+  general form, scoped to the notes whose mirrored-content folders the
+  baseline holds. The rule ('occurrences_made_editable_by_their_lines'):
+  an editable occurrence of the buffer is refused where the baseline's
+  occurrence of its viewnode ID was write-protected within such a note
+  x, or, by its node, where the baseline drew that node write-protected
+  only and either drew it within x or the occurrence stands within x
+  now. Within x means at or under any occurrence of x
+  ('is_within_a_folders_note'): x's forks folder, the two folders, x's
+  content and any repeat of x. The same rule refuses the review's
+  unrun variant (a second, write-protected occurrence of x made
+  editable by its line, a member moved under it), now tested.
+- R2, HIGH, mended. The gesture counts only where the member arrives
+  as the folder drew it ('Arrival'): its subtree compared, as rule A
+  compares, with the member's in a folder of that note in the
+  baseline. Not so, it is refused, "not as the folder drew it ... save
+  the move, then edit it there" ('MirroredContentEdit::NotIntegrated',
+  'WhyNotIntegrated::ChangedOnTheWay'); made editable by its line, it is
+  named by R1's rule alone.
+- R3, MEDIUM, mended by R2's comparison: what stands under a member
+  that arrived as drawn is counted nowhere by rule B. Tested after C-c
+  s e (y with y2 and yc under it) and after C-c s e then C-c s w (y
+  write-protected, its children kept): each writes only x.
+- R4, LOW, mended. A member absent from the folder's top level is
+  excused as moved deeper only if the folder holds at least as many
+  standings of it as the baseline's did ('standings_within'); a
+  deletion is refused as any other. Moved deeper, it is still named
+  where it stands.
+- R5, LOW, mended. A member that arrives as drawn whose note the graph
+  no longer holds is refused: "its note is gone from the graph since
+  this view was drawn ... This view is stale" ('WhyNotIntegrated::GoneFromTheGraph').
+*** Why that scope for R1
+Narrower (the forks folder beside the folder alone, as the review's
+smallest fix) leaves the variant and R2 to other rules; R2 is covered
+by the gesture's comparison, but the variant is not, since its
+occurrence of x holds no folder. Wider (the whole view whenever the
+baseline holds a folder) would refuse, beside the folder, the same
+edit that saves elsewhere in the same view, with no reason tied to the
+folder. Within x is where the folder's members and their mirrors are
+drawn write-protected for the user to open, so where the fault is met.
+The pairing by viewnode ID catches what the pairing by node cannot: a
+node also drawn editable somewhere, that editable occurrence deleted
+and a write-protected one unmarked (tested in R's view, X1 under T).
+Client buffers carry viewnode IDs; test buffers without them are
+judged by node.
+*** What a user sees differently
+- A member of the folder with its mark removed by hand is named for
+  that ("was drawn write-protected, and its 'writeProtected' mark was
+  removed by hand ... ask for an editable view instead (C-c s e ...)"),
+  not as "changed ... Move it directly under x first, then edit it
+  there", which led to the same fault.
+- An editable member moved under x and edited in the same save is
+  refused; the move is saved first. 'docs/forks.org' says so.
+- A member moved under x with 'noClaim', or outdented alone so that the
+  members after it fall under it, is told it is not as the folder drew
+  it, rather than that it may move only directly under x (outdented,
+  it was accepted while those below it were refused).
+- A stale member moved under x is refused, with what to do.
+- Nothing changes for a view whose baseline holds no
+  mirrored-content folder.
+*** Deviations from the decisions
+- The subtree under an arrival is left out of rule B only when it
+  arrived as drawn (or as drawn but gone): leaving out a changed one's
+  lost the outline-edit refusals of the members that fell under an
+  outdented member ('outline_edits_in_a_folder_without_a_hidden_subfolder_are_refused').
+- One error per headline: a headline made editable by its line drops
+  every other error naming it.
+- The gesture no longer asks 'claimsMembership' of the arriving
+  occurrence: the comparison asks it, since the folder draws its
+  members claiming.
+*** The same fault outside the folders, for Jeff
+Left as it is. A general refusal (the R1 rule, the whole view, any
+view) would be sound in the one direction that matters: it only
+refuses, and only where the baseline drew the occurrence
+write-protected, which no client draws and then makes editable but by
+the mark removed (C-c v m cycling it off, or by hand); paste,
+linkstack, link replacement and skg-for-ai all keep the mark and ask
+with 'editableView'. It needs the baseline: with an empty one (the
+test entries, 'update_from_and_rerender_buffer') it can see nothing.
+What relies on the gesture today (found by reading, none of it run
+against such a refusal):
+- no doc tells the user to remove the mark; 'docs/COMMANDS-nvim.org'
+  lists 'writeProtected' among the fields the metadata editor cycles;
+- integration tests that make a foreign N editable by deleting its
+  mark, to fork it: 'tests/integration/fork/test-nvim.lua' (33),
+  'tests/integration/fork-repo/' (Emacs 46, Neovim 42),
+  'tests/integration/fork-chain/' (Emacs 49, Neovim 47). They save
+  through the clients, so with the drawn view as baseline, and would be
+  refused if N is drawn write-protected there (none asserts that it
+  is). N has content (N1, N2) in 'fork' and 'fork-repo', which the
+  clone would lose; no test checks the clone's content;
+- 'tests/integration/save_collateral_delete_then_edit_under_it/'
+  removes the mark together with a delete request, on a buffer saved
+  with an empty baseline: unaffected;
+- 'tests/partner_folder_warnings.rs' (90) writes a node the view never
+  drew without the mark, with an empty baseline: unaffected.
+'TODO/problems.org' ("A headline whose 'writeProtected' mark is gone
+is read as the node's whole content") suggests closing the editor's
+path in the clients instead (cycling the mark off writes an
+editable-view request); that leaves only a mark deleted by typing.
+*** Names removed or changed
+- 'is_integrated_under' is now 'stands_directly_under_the_editable'
+  (it no longer asks the claim); 'holds' is now 'standings_within'
+  (a count).
+- 'MemberInTheBaseline::integrable_into' maps each note to the
+  member's subtrees as drawn there.
+- New: 'MirroredContentEdit::NotIntegrated' and
+  '::MadeEditableByItsLine', 'WhyNotIntegrated'
+  ('server/types/errors.rs'); 'MirroredContentFolders::occurrences',
+  '::write_protected_within', '::notes_of_folders', 'OccurrencesShown',
+  'Arrival', 'is_within_a_folders_note'. In the tests:
+  'with_view_request_on_line' (factored out of 'with_view_request',
+  'tests/mirrored_content_folder.rs'), 'skgrepo_dir'.
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E
+  "test(mirrored_content_saves::) | test(mirrored_content_folder::)"'
+  (2 of 2; 37 and 13 sub-tests).
+- 'bash/all-tests.sh' (port 2160), before the rebase: all passed
+  (nextest 1466 of 1466; Emacs unit 660 of 660; Neovim unit 0 failed
+  or errored; doctests, team tools, AI reader, generated docs: pass;
+  integration 89 of 89). After the rebase onto 6c34777aa (slice 4):
+  all passed (nextest 1466 of 1466; Emacs unit 661 of 661; Neovim unit
+  0 failed or errored; doctests, team tools, AI reader, generated
+  docs: pass; integration 91 of 91, slice 4's 'mirrored-content'
+  among them).
+- Failures: one expected adaptation, 'typing_and_editing_in_the_folder_are_refused',
+  whose mark-removed case now expects R1's message.

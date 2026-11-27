@@ -568,8 +568,9 @@ So far there are these endpoints:
     'server/from_text/mirrored_content_edits.rs'). The save reads
     nothing from that folder, nor from the =hiddenMirroredContentFolder=
     in it, and accepts one change there: a member moved directly under
-    the editable occurrence of the folder's note, claiming, which that
-    note's content then reads. Every other change there refuses the
+    the editable occurrence of the folder's note, as the folder drew
+    it, which that note's content then reads. Every other change there
+    refuses the
     save, before anything is asked or written, a preview's answer
     included: one =** Error N= per headline, naming it as a
     subheadline (a node that left the folder, by its title alone), in
@@ -580,11 +581,18 @@ So far there are these endpoints:
     content 'X' hides"; a headline typed there, or standing deeper
     than drawn); "'Y' in the mirrored-content folder of 'X' was
     changed; edits there are not saved."; "'Y' came from the
-    mirrored-content folder of 'X' and now stands under 'Z'."; "A
+    mirrored-content folder of 'X' and now stands under 'Z'."; "'Y'
+    came from the mirrored-content folder of 'X' and stands directly
+    under 'X', but not as the folder drew it" (or "but its note is gone
+    from the graph since this view was drawn"); "A
     mirrored-content folder under 'P' that this view did not draw
     there"; "The folder of mirrored content 'X' hides is drawn again
     at every save; it cannot be dismissed apart from the
-    mirrored-content folder." The fold and focus atoms, the viewnode
+    mirrored-content folder." Under the folder's note, its
+    =forksFolder= included, a headline the baseline drew
+    =writeProtected= that the buffer shows without that atom is refused
+    the same way: "'Y' was drawn write-protected, and its
+    'writeProtected' mark was removed by hand." The fold and focus atoms, the viewnode
     IDs, the view facts and the view requests but =fork= are no
     change. So a buffer holding either folder needs the baseline the
     server drew it with: with an empty one, its folder is refused as
