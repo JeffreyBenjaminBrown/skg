@@ -1,0 +1,491 @@
+#+title: skg wishes in Jeff's graph, triaged by Tay (2026-11-27)
+
+Read on 2026-11-27 through skg-for-ai on port 1761, read only: no
+save, no commit, no receipt. Every note cited is in 'jeff-public'
+unless it says 'jeff-decid'. Notes in 'jeff-pers-i' and 'jeff-pers-p'
+were passed over unopened (the tool's views drew a few of them inline
+under public parents; their text is not used here).
+
+What applies to every item below:
+- The docs are generated. 'docs/*.org' and 'coding-advice/*.org' say
+  "DON'T EDIT THIS FILE". A doc change is an edit to the notes in
+  'skg-system/', through skg-for-ai on a server of the builder's own
+  worktree (never 1730, 1731 or 1761), then 'bash/export-docs.sh' and
+  'bash/check-docs-exported.sh'. The procedure is
+  'coding-advice/generated-docs.org', "How an agent edits them". Every
+  item edits the note behind 'docs/COMMANDS.org', and most also the
+  note behind 'docs/COMMANDS-nvim.org'. So two builders must not run
+  the doc step at the same time: build in parallel, then merge the doc
+  edits one after another.
+- None of the six changes the server. 'M-x skg-reload' (Emacs) and
+  ':SkgReload' (Neovim) get them. Jeff need not restart anything.
+- Tests go where the client's tests are ('tests/elisp/',
+  'tests/nvim/'). Builders run only their client's suites.
+
+* To build tonight
+** 1. "and close this" closes only when it went somewhere
+- Jeff's note: 18d4556b-c39a-4885-8b3c-0c98abb6a9e7, "TODO bug : C-c
+  G on an alias kills the buffer", under "TODO BIG next" > "TODO bugs".
+  His words:
+  : intending to replace it, but can't replace it.
+  : There are likely other viewnode kinds for which this happens.
+- What skg has today:
+  - Emacs: 'skg--goto-then-close' (elisp/skg-id-search.el, about line
+    206) calls the goto, then kills the buffer it was called from
+    whatever happened. 'skg-goto' only prints "No ID found on this
+    line" (or the 'ambiguous' message) when there is no ID, and the
+    buffer is killed anyway. On an alias headline the line has no ID.
+    The same helper serves 'skg-goto-and-close-this' (C-c G RET),
+    'skg-goto-by-id-and-close-this' (C-c G i), and in
+    elisp/skg-request-file-path.el 'skg-goto-in-magit-and-close-this'
+    (C-c G m) and '...-parent-and-close-this' (C-c G M), which do
+    nothing when 'skg--magit-node-info-at-point' finds nothing. Their
+    docstrings already say "kill the buffer ... once the request has
+    been issued", so today's code breaks its own promise.
+  - Neovim: 'M.goto_then_close' (nvim/lua/skg/id_search.lua, about
+    line 366) does the same, "discarding its edits" (it clears
+    'modified' and force-deletes); 'goto_and_close_this',
+    'goto_by_id_and_close_this', and in nvim/lua/skg/goto_git.lua
+    'goto_in_git_and_close_this' and '..._parent_and_close_this'.
+  - A skg view is not a file buffer, so Emacs's 'kill-buffer' asks
+    nothing even when the view has unsaved edits.
+  - Docs: COMMANDS.org "C-c G RET : skg-goto-and-close-this" says only
+    "also closes the buffer it was called from".
+- The spec:
+  - Each goto the helper wraps returns true exactly when it sent a
+    request (opened a view, or asked the server for a file path):
+    Emacs 'skg-goto', 'skg-goto-by-id', 'skg-goto-in-magit',
+    'skg-goto-in-magit-parent'; Neovim 'goto_id_near_point',
+    'goto_by_id', 'goto_in_git', 'goto_in_git_parent'. The helper
+    closes the buffer only then. When the goto went nowhere the user
+    sees the goto's own message ("No ID found on this line") and the
+    buffer stays.
+  - A blank or whitespace ID typed at C-c G i sends nothing and
+    closes nothing (Neovim already returns on ''; Emacs sends it).
+  - Choice (his words do not settle it): when the buffer to be closed
+    has unsaved edits, ask first, "This view has unsaved edits. Close
+    it anyway?" (Emacs 'yes-or-no-p', Neovim 'vim.fn.confirm'); no
+    keeps the buffer and the new view still opens. Reason: from Tay's
+    note, data loss is the one cost he will not trade, and he asks
+    for a typed yes only where an act cannot be undone; discarding
+    unsaved edits cannot be. A clean buffer is closed without asking,
+    as now.
+  - Choice: the buffer is still closed as soon as the request is
+    sent, not when the server answers. Waiting for the answer would
+    need the close to ride the response handler; not tonight.
+  - skg-for-ai has no close-this commands; nothing there.
+  - Docs: under C-c G RET (and the nvim mirror), one sentence: it
+    closes the buffer only once the goto has found something to visit,
+    and asks first if the buffer has unsaved edits.
+- Size: elisp/skg-id-search.el, elisp/skg-request-file-path.el,
+  nvim/lua/skg/id_search.lua, nvim/lua/skg/goto_git.lua, a test per
+  client (goto on a line with no ID leaves the buffer live; a dirty
+  buffer asks). About 30 lines of code a client, 60 of tests. No
+  server change.
+- What could go wrong: a caller that used the gotos' return value
+  (Emacs 'skg-goto' returned the message string) now gets t/nil; grep
+  for callers. The ask must not fire for the diff view's or a search
+  buffer's own redraws (it is only in the close-this helper).
+- Touches the same files as: 3 (elisp/skg-id-search.el,
+  nvim/lua/skg/id_search.lua) and 6 (elisp/skg-id-search.el, if the
+  dired function lives there).
+
+** 2. The metadata editor's herald hints follow the values
+- Jeff's note: ed788f00-3f0e-4e2f-ae7d-6e59a32ad51f, "TODO changing
+  editRequest from delete to none in metadata buffer", under "TODO BIG
+  next" > "TODO bugs". His words:
+  : works, but leaves a red DELETE herald in the metadata buffer.
+- What skg has today: C-c v m ('skg-view-metadata') opens the metadata
+  editor; S-left / S-right cycle a field. The hint after each headline
+  is drawn once, at open: Emacs
+  'skg-sexp-edit--decorate-with-heralds' (elisp/skg-sexpr-edit.el,
+  line 130), overlays tagged 'skg-sexp-edit-herald', docstring "Hints
+  reflect the values at open time; cycling a value does not refresh
+  them"; cycling is 'skg-sexp-edit--cycle'
+  (elisp/skg-sexpr-edit/skg-sexpr-cycling.el). Neovim:
+  'M.decorate_with_heralds' (nvim/lua/skg/sexpr_edit.lua, line 181),
+  extmarks in namespace 'skg-metadata-edit-herald-hints'; cycling in
+  nvim/lua/skg/sexpr_edit/sexpr_cycling.lua. COMMANDS.org, C-c v m:
+  "the hint is not text, and shows what the editor opened with, not
+  what cycling a value makes."
+- The spec:
+  - One rule: the hints show the values as they stand. After every
+    change to the editor's buffer, its hints are cleared and drawn
+    again. Emacs: a buffer-local 'post-command-hook' that redraws when
+    'buffer-chars-modified-tick' has moved ('skg-delete-overlays-tagged'
+    in elisp/skg-overlays.el clears them). Neovim: a buffer-local
+    'TextChanged' / 'TextChangedI' autocmd that clears the namespace
+    and calls 'decorate_with_heralds'.
+  - Choice: every change, not only cycling. Reason: a value typed by
+    hand would otherwise keep a stale hint, the same fault; and Jeff's
+    "a rule that always works" over a clever one (Tay's note, "A rule
+    should be simple in the code and easy for the user to grok").
+  - Without a herald rule table (no server), nothing is drawn, as now.
+  - Docs: the C-c v m sentence becomes "the hint is not text, and
+    shows the value as it now stands." Same in the nvim mirror.
+- Size: elisp/skg-sexpr-edit.el, nvim/lua/skg/sexpr_edit.lua, the
+  existing test tests/elisp/test-skg-metadata-editing.el and its nvim
+  counterpart (cycle delete -> none, the DELETE hint is gone). About
+  15 lines a client, 40 of tests. No server change.
+- What could go wrong: redrawing on every keystroke in insert mode
+  is cheap here (a small buffer), but must not move point or the
+  window; overlays/extmarks only. The apply (C-c C-c) reads titles and
+  must still never see hint text.
+- Touches the same files as: none of the others.
+
+** 3. Saving a narrowed Emacs view saves the whole view and keeps the narrowing
+- Jeff's note: b1adf3c3-be96-4525-9aea-88e10a599335, "saving from a
+  narrowed buffer", under "from TODO.org" > "convenience | comfort".
+  His words:
+  : When the buffer is narrowed, if the user saves, skg should walk
+  : backward from the first character until it finds the start of a
+  : headline. It's likely the first character *is* the start of a
+  : headline, but maybe not -- the user might be lookoing, e.g., at a
+  : proper subset of a body.
+  : Similarly, on the other side, skg should search forward until it
+  : finds the first character of a new headline (or the end of the
+  : buffer), and truncate right before that character (or including
+  : it, if it's the end of the buffer). Again it's likely that the very
+  : next character is the start of a new headline, but not neecessarily.
+  : Then skg can just restore the narrowed window so that it starts and
+  : ends at those two points. This way, even if things change outside
+  : the context, it will know exactly where to start and end.
+  : This isn't perfect, because there might be multiple headlines with
+  : the same IDs. If there are, screw it, skg should just report that
+  : duplicative IDs are interfering with its ability to save while
+  : narrowed, and let the user worry about it.
+- What skg has today: nothing in elisp/ widens (no 'widen' or
+  'save-restriction' anywhere). So in a narrowed view:
+  - the save sends only the narrowed text:
+    'skg--buffer-snapshot-with-save-metadata' and
+    'skg--other-view-buffer-snapshots' (elisp/skg-request-save.el,
+    lines 290 and 318) read '(point-min) (point-max)';
+  - the baseline is captured from the narrowed text
+    ('skg--capture-clean-baseline', elisp/skg-buffer.el, line 228);
+  - a whole redraw erases and refills only the narrowed region
+    ('skg-replace-buffer-with-new-content', elisp/skg-redraw-whole-view.el,
+    line 313; also '...-keeping-viewnode-points-and-folds' for a
+    collateral redraw, and 'skg--patch-buffer-with-delta' in
+    elisp/skg-redraw-delta.el, which finds headlines only inside it);
+  - 'skg-show-unsaved-changes' (elisp/skg-recovery.el) archives only
+    the narrowed text.
+  Headlines now carry viewnode IDs ('(vnid X)'), unique in a view, so
+  his worry about duplicate IDs is gone: a headline can be found again
+  by its vnid, as the redraws already find point.
+  Neovim has no narrowing; skg-for-ai reads files. Emacs only.
+- The spec:
+  - Two helpers in elisp/skg-buffer.el. Reading: every read of a
+    view's whole text runs inside '(save-restriction (widen) ...)':
+    the two snapshot functions, '(skg--transient-save-atoms)' (its
+    positions must be the widened buffer's), the baseline capture, and
+    'skg-show-unsaved-changes'. Rewriting: a macro, say
+    'skg--with-view-widened', used inside the three redraw functions.
+    Before the body it records the narrowing as two viewnode IDs: the
+    start is the vnid of the headline at or above 'point-min' (his
+    walk backward), the end the vnid of the first headline at or after
+    'point-max' (his walk forward), or none (the end of the buffer).
+    It widens, runs the body, then narrows from the start headline's
+    line to the end headline's line (or 'point-max').
+  - Choice: a headline without a vnid (typed since the last draw) is
+    skipped over: the walk goes on to the nearest headline that has
+    one. Reason: a typed headline gets its vnid only from the save.
+  - Choice: if the start headline is gone after the redraw (deleted,
+    say), the buffer stays widened and the echo area says "skg: the
+    headline the view was narrowed to is gone; showing the whole
+    view." If only the end headline is gone, the narrowing runs to the
+    end of the buffer. Reason: little is shown, and a narrowing that
+    silently covers the wrong text would mislead.
+  - Nested use is harmless: an inner macro finds the buffer widened
+    and records no narrowing.
+  - Docs: COMMANDS.org, under "C-x C-s : skg-save", one paragraph:
+    a narrowed view saves whole, and stays narrowed to the same
+    headlines.
+- Size: elisp/skg-buffer.el (about 40 lines), elisp/skg-request-save.el,
+  elisp/skg-redraw-whole-view.el, elisp/skg-redraw-delta.el,
+  elisp/skg-recovery.el (a line or two each), tests in tests/elisp/
+  (narrow to a subtree, edit, save: the server receives the whole
+  text, the buffer has no duplicated text and is narrowed to the same
+  headline; a collateral redraw of a clean narrowed view; a deleted
+  start headline leaves it widened). About 60 lines of code, 120 of
+  tests. No server change.
+- What could go wrong: this is the save path, the one place where a
+  slip loses text. The builder should first write the failing test
+  that shows today's fault (a narrowed save, then the buffer's text),
+  so the fix is measured against it, and run the whole Emacs suite.
+  Any other code that reads '(point-min) (point-max)' of a view (24
+  sites across 18 files; most are temp buffers or read-only reports)
+  should be grepped once; only the ones on a live view matter.
+- Touches the same files as: none of the others (item 1 does not
+  touch the save files).
+
+** 4. C-c C-o follows file and web links too
+- Jeff's note: e2718fc6-2b93-44a3-9654-b2bd698755ff, "should be able
+  to follow links to paths", under "TODO BIG next" > "TODO
+  embarrasssments". His words:
+  : e.g. [[file:/home/jeff/org-roam/personal-proc/memory_used_in_home_folder.org][memory used in home folder]]
+- What skg has today: in a view, C-c C-o is bound to 'skg-goto'
+  (elisp/skg-keymaps-and-aliases.el, line 134: "Shadows
+  org-open-at-point, which cannot follow skg links"). 'skg-goto' looks
+  only for IDs ('skg-nearest-id', elisp/skg-id-search.el), so on a
+  'file:' or 'https:' link it visits the line's own node, or says "No
+  ID found on this line". Neovim's 'goto_id_near_point' and
+  'visit_link' (nvim/lua/skg/id_search.lua) know only '[[id:..][..]]'.
+  Imported data keeps file links it could not resolve
+  (COMMANDS.org, import, "Skg asks for a host-root mapping").
+- The spec:
+  - When point is inside an Org bracket link whose type is not 'id'
+    (between its '[[' and ']]'), the goto opens that link; otherwise
+    it does what it does now. Emacs: '(org-element-context)' is a
+    'link' whose ':type' is not "id", then 'org-open-at-point'.
+    Neovim: '[[file:PATH]...]' (or a bare path link) opens PATH with
+    ':edit'; 'http:'/'https:' opens with 'vim.ui.open'; any other type
+    says "skg follows id:, file: and web links only."
+  - Choice: only when point is on the link. Reason: a line with a file
+    link in a title also holds the headline's own ID in its metadata,
+    and the goto's nearest-ID rule must keep finding that node when
+    point is elsewhere on the line.
+  - Choice: a relative path resolves as Org resolves it in that buffer
+    (Emacs: 'default-directory'; Neovim: the current directory). Reason:
+    a view's text has no file of its own to be relative to; absolute
+    links, as in his example, are the case he met.
+  - The "and close this" form (C-c G RET) closes the buffer after
+    opening a file link too (it went somewhere; item 1's rule).
+  - skg-for-ai: no change (an agent reads the path).
+  - Docs: COMMANDS.org "C-c g RET : skg-goto", one sentence: on a
+    file or web link it opens the link, as Org does. Nvim mirror alike.
+- Size: elisp/skg-id-search.el, nvim/lua/skg/id_search.lua, a test a
+  client (point on a 'file:' link opens the file; point elsewhere on
+  the same headline still visits the node). About 15 lines a client,
+  40 of tests. No server change.
+- What could go wrong: 'org-open-at-point' on some link types (shell:,
+  elisp:) runs code, with Org's own confirmation; that is Org's
+  behavior in any Org buffer, so acceptable. Point inside metadata
+  hidden by heralds must not count as "on a link".
+- Touches the same files as: 1 (both client files) and 6.
+
+** 5. skg-define: go to where the docs define a term
+- Jeff's note: b9687e5e-5b21-4eed-a47a-2152ef815a31,
+  "skg-show-definition", under "from TODO.org". His words:
+  : Implement a function 'skg-define' that prompts for a phrase
+  : and brings them to the relevant line in
+  : docs/COMMANDS.org, or glossary.org, or types/../something.rs.
+  : Should cover terms like STALE from the modeline.
+- What skg has today: no such command. 'docs/glossary.org' (about
+  2300 lines) defines each term under a headline that lists the terms
+  ("*** baseline, stale, edited, unedited") and marks each term bold
+  where it is defined ("*stale*"). COMMANDS.org has one headline per
+  key and command ("*** C-c f i   : skg-search-interactive").
+  The search's option 'h' already opens COMMANDS.org at a headline:
+  Emacs 'skg--search-interactive-help' and 'skg--project-root'
+  (elisp/skg-request-text-search.el, lines 30-110); Neovim
+  'M.search_interactive_help' (nvim/lua/skg/text_search.lua, line 95),
+  which prefers docs/COMMANDS-nvim.org. 'C-c v ?' explains heralds,
+  not terms. The modeline no longer shows STALE (no such string in
+  elisp/); "stale" is a glossary term.
+- The spec:
+  - 'skg-define' (Emacs) / ':SkgDefine' (Neovim) prompts "Define: "
+    with completion over every term: each comma-separated name in a
+    glossary.org headline, each bold term in glossary.org, and each key
+    and command name in a COMMANDS.org headline (Neovim: COMMANDS-nvim.org,
+    falling back to COMMANDS.org, as its search help does). Each
+    candidate shows its file. Choosing one opens that file at that
+    line, folds opened, as the search's 'h' does.
+  - Typed text that is not a candidate: matched case-insensitively as
+    a substring of the candidates; one match goes there, several are
+    offered again narrowed, none says "No term in the glossary or
+    COMMANDS.org matches X."
+  - Choice: key 'C-c f d' ("find a definition"), bound globally like
+    the other C-c f keys, since a term is met in messages and in other
+    buffers too; Neovim '<localleader>fd' in views, reports and .skg
+    files, like '<localleader>fi'. Reason: COMMANDS.org's C-c f is
+    "find"; no key there is taken.
+  - Choice: the Rust types he names are left out. Reason: the docs'
+    reader is not to need the code (his "Doc ... will not review the
+    codebase", in Tay's note), and the glossary already names the code
+    where it matters. Say so to him.
+  - skg-for-ai: none (an agent greps the docs).
+  - Docs: a new entry under "C-c f" in COMMANDS.org and the nvim
+    mirror.
+- Size: one new file each (elisp/skg-define.el, nvim/lua/skg/define.lua)
+  of about 70 lines, a line in elisp/skg-init.el (or wherever modules
+  load) and in elisp/skg-keymaps-and-aliases.el, an entry in
+  nvim/lua/skg/keymaps.lua, tests that the candidate list holds
+  "stale" and "C-c f i" and that choosing lands on the right line.
+  No server change.
+- What could go wrong: the parse of headlines is the docs' format, so
+  a test should run it on the real glossary.org; a doc reshuffle later
+  only changes the candidates.
+- Touches the same files as: 6 (elisp/skg-keymaps-and-aliases.el).
+
+** 6. In dired, C-c g RET visits the note of a .skg file
+- Jeff's note: 74be3019-6330-4616-ba6e-a5f0ed92a786, "dired should
+  offer skg-goto shortcuts", in his list "TODO easily worth it now"
+  (947c75a1-55b9-4f00-bf87-b74629510039, under "goals, by highest
+  aim"). No body: the title is all his words.
+- What skg has today: C-c g RET and C-c G RET are bound in views, in
+  magit, in buffers visiting a .skg file and in reports
+  (elisp/skg-keymaps-and-aliases.el, lines 47-115; COMMANDS.org "keys
+  outside content views"), not in dired. 'skg-goto' in dired finds the
+  ID only when point is on the file name ('skg--point-on-skg-filename-p');
+  'skg-id-next' does not find bare file names, so from elsewhere on
+  the line it fails. Neovim's ':SkgGoto' is an Ex command that runs in
+  any buffer, netrw included.
+- The spec:
+  - In 'dired-mode-map' (with-eval-after-load 'dired), C-c g RET runs a
+    small 'skg-dired-goto': it takes the line's file with
+    'dired-get-filename'; if its name is UUID.skg, it visits that node
+    (as 'skg-goto-by-id'); otherwise it says "Not a .skg file". C-c G
+    RET does the same and then closes the dired buffer, through the
+    helper of item 1.
+  - Choice: only these two keys, the ones magit gets. Reason: the
+    linkstack keys need a title, which dired lacks (the same reason
+    the keymap file gives for magit).
+  - Emacs only; Neovim already has ':SkgGoto' everywhere.
+  - Docs: one line in COMMANDS.org "keys outside content views".
+- Size: elisp/skg-keymaps-and-aliases.el and elisp/skg-id-search.el
+  (or a new small file), one test. About 20 lines. No server change.
+- What could go wrong: little; build it after item 1, whose helper it
+  uses.
+- Touches the same files as: 1 and 4 (elisp/skg-id-search.el), 5
+  (elisp/skg-keymaps-and-aliases.el).
+
+* Good, not small
+- 0a39762c-8d0e-4fce-bf27-b62e5cd5f9cb "TODO warn the user if they make a contains cycle" (with bdda43ed-2e8d-452b-9be4-12cfc987257b "Warn, offer to cancel before creating a cycle." and a75e78e2-33f4-44d5-a9cb-9874578a8041 "? Warn user if they create a containment cycle."): his own definition of a warning, d8610f31-4f9d-4082-af68-37c16f0ada44 "user warnings", is "don't save, explain where, let them investigate / let them override the warning and save", which needs a new save question in three clients (each handles its questions by hand: elisp/skg-request-save.el, nvim/lua/skg/save.lua, skg_for_ai.py). Today a cycle shows only as '⟳' in a view. A non-blocking save warning, like 'orphan_warnings' (server/from_text/local_fieldintent_collection/mod.rs, line 193), would be small, but is not what he wrote.
+- e54fa46b-0112-4c63-8a7e-75793bda596e "TODO warn the user if they make a root into content": the same refusal-with-override machinery as above.
+- 90c19f7e / c6dbc179-97a8-41d6-b685-76c70056f093 (jeff-decid) "An optional count of recursive content on links would help." (with b02e9980-098a-4d64-be5b-b916f08ba987 "Put graphnode stats on links, describing the target."): Claude's answer of 2026-11-24 proposes a count kept by the server at load and save, and a toggle key: server work, with cycles and multiple containment to count through.
+- 461d085f-4d2b-4da4-b25b-2e135aadeb40 "Each node should carry creation and last modification dates.": Claude's answer, "take them from Git", is a server index of commit times.
+- 5a6ef826-6614-4251-82a2-2af7cf9f2d13 "Topics should be searchable for new content.": rests on the diff view of a teammate's skgrepo between commits (the authorDiffView work in hand).
+- 826d4772-09a9-476b-b405-d149423e65d3 "Links should be markable 'boring', and link sources hideable." (with 51242ecf-964d-40bb-9ebe-b5f54effd706 "Request to hide link from target's sourceward view.", 95944f71-ce4b-4d56-92f8-e1c69511dd49 "Some nodes do not want to pollute what they link to", e67612af-b41c-47e2-97b4-94220dd8fe9b "Let a target hide some backlinks.", da9f68f4-a94c-4560-b2c9-00337f0dc491 "Links that the target hides"): a new flag or hide on mentioners, a folder, a herald asterisk.
+- 8749e14e-1a57-45f8-ae40-165e31adcd93 "If a link source is in its target's content, bury it in the target's backlinks": a new subfolder of the mentioners folder.
+- 9337d900-450c-499a-a8c4-6cfdec61d963 "Demote more-private backlinks by default." (with ec3fc5b9-8317-4b77-bf26-bbe47d40b624 "Option to make backlinks more public than the active skgrepo-set."): privacy-ranked folding of mentioners.
+- 5717d6f9-994a-45ad-a1d6-2a819fd22bf0 "Offer help, links into docs/, in minibuffer prompts.": the search's option 'h' does this for one prompt; doing it for every prompt is a sweep of both clients' prompts. ("Stripping unreferred-to IDs should be the default option" names a prompt I found nowhere: see Obsolete.)
+- 4c66d822-71a8-4937-b310-8c32796b578c "in making links" ("If there is exactly one node in the search results that exactly matches each (possibly regex) term in the search query, go straight there."): needs the server to say which hit matches every term; touches the default search, which is in hand.
+- 48778f21-e22c-49c1-8046-12d399f8e105 "feature request : fast unique-title links": Claude listed three choices for him (alias or title, at save or by command, the '[[word]]' syntax) and a count nobody took; see also Unclear.
+- bd5812db-3eef-40c2-b909-8ca0fd884a1e "command to reverse the [where I learned it] contains [it] link": an edit request the server must carry out (the view cannot say "C contains P" without the grandparent claiming C); small in idea, not in a view.
+- 8c308eca-8c79-4de3-b88b-833789aa6b93 "search for nodes by containment ancestry \ skg" (with 2b9d81a1-3f2c-49d2-bdff-ef23f46515fd "TODO text search across containment paths"): a query syntax and a walk.
+- 88d33489-ebb2-43fe-88ec-0285811bb03c "inserting content at a distance, maybe creating containers \ Skg": a new node kind with search and creation.
+- 1ae9850b-fc07-408f-835f-4011237c1ed9 "export to Obsidian": lossless export and a reply protocol (server/obsidian exists; not checked how far it goes).
+- e8a5f932-699b-41f7-8b97-698ace68a6e6 "import and improve the docs": the import is done (commit 8877faec8, skg-system/); "improve the docs" is a writing project.
+- 5789e0bb-654b-4b09-a746-0ce4586fae52 "Count how many times a node has been unfolded." (with d20fb49c-07be-4dc7-bf2a-a398c2b98872 "visitation stats"): a persistent per-user store.
+- 6a5f7b78-c9fd-424c-9489-9a8a5db2fae9 "count links into an atom's recursive contents" (with 2cc13fc8-6201-4610-a659-b33a8c7018dc "Herald the links into an atom's recursive content."): a recursive count in the herald.
+- 4c03e2ad-d825-4448-b66f-87fb34270be9 "Multi-line headlines.": a format change.
+- cfde2228-0b4e-458b-9670-fa35e28293fe "store 'this node is rooty for this search term'": a new stored relation and ranking.
+- baac7a03-3b68-4dd8-82a9-fc0758cfd200 "higher-order data syntax", ab5ce5df-051f-4d69-bdd2-9f4fe480e2b6 "the algebra | DSL", 86205c83-4ab4-4e41-8be7-97668afa4015 "On these things I wish for a clean math and easy commands.": the algebra he begs for; large by nature.
+- 28151591-8081-4b9f-a4aa-5f407db1b63c "TODO implement search over them" (second-order relationships): search modulo order respecting parentheses.
+- 61096659-ceb9-4775-b433-6861a0c5b680 "share a participatory website requiring no installation", and the phone client under "small, well-sorted \ skg": products of their own.
+- 3667073c-c9ea-4ac9-9338-95f3b539b83b "tests should share fixtures across clients": a test-suite restructuring.
+- ec775323-195e-47bd-8e00-1512c646fcba "making a link into content" (rewrite the relationships that pointed at the link node; delete it if it becomes an island): several rules about graph rewriting.
+
+* Unclear
+- b1700fbe-5417-4602-b73d-18995910a5a7 "Don't let undo cross a save boundary.": would be small (clear the undo history where each client records its clean baseline, 'skg--capture-clean-baseline', elisp/skg-buffer.el line 220, and 'capture_clean_baseline', nvim/lua/skg/buffer.lua line 202). But his own advice in "from TODO.org" > "internalizing", "Don't reload a buffer without checking.", says "If a buffer is empty when I don't think it should be ... try hitting 'undo' to restore it": undo across a redraw is his way to recover. Ask: should undo stop at the last time skg drew the buffer, even though that removes this recovery?
+- d0815792-91b1-457c-8aad-fb68c55bf7f6 "goto should not open duplicates" and dc6284fe-53cf-451b-b5d2-5182c4d153a2 "Following a link that goes to something in the same buffer": skg-goto already goes to an open view whose root is the node (COMMANDS.org, C-c g RET; 'C-c g r' as he described it is today's C-c g RET). The two notes then disagree: one goes to the occurrence nearest a root without asking, the other asks "move point or open a new buffer?". Ask: which, and is a node that only appears deep in another view worth going to instead of opening its own view?
+- 9df5ec47-3554-4666-ac0e-e88b22760d50 "uniformity in keymap" ("C-c s S -> C-u C-c s s"): C-u C-c s s and C-u C-c s r already work in Emacs ('skg-set-repo', 'skg-set-relRepo' take a prefix argument); C-c s w does not. Neovim has no prefix argument, so its capitals ('sS', 'sW', 'sR' in nvim/lua/skg/keymaps.lua) are its only way. Ask: drop the Emacs capitals (so the two clients' keys differ), or keep both, and add C-u C-c s w?
+- 9caf5792-cf68-429f-bf01-2a7952029bb3 "TODO skg-goto should not change both buffers if the window is split": a new view opens with 'switch-to-buffer' (elisp/skg-buffer.el line 353), an open one with 'pop-to-buffer' (elisp/skg-request-single-root-content-view.el line 95), which may use the other window. Ask: is the rule "a goto shows its view only in the window it was called from"?
+- 405df334-d723-4527-a6b8-838243adc6d2 "search by author" ("I want to see what negative and positive claude wrote"): is an author a skgrepo, or the set one person owns, and is it a search option or a restriction ('C-c v l' restricts by privacy rung only)?
+- 4398f102-4243-40ca-aa9b-9bb8cb450799 "report where a new root matches earlier words": on saving a new root, warn of existing notes with that title or alias? What counts as a match ("and synonyms")?
+- e64f2c78-3fd9-4324-9d53-8f9df8d91457 "show when a link is bi-directional" and 266b9222-2ea1-4889-8cb7-42b103a1af35 "list which links are in a node's recursive content": a herald, a folder, or a command?
+- ad37a8ba-d3db-4a8d-b363-b94c84061060 "content is like 'what is this idea looking at', and links sources are 'what are looking at this idea'" and baa44b37-1ed5-45ca-b356-74b60055a176 "language change, dubious" ("content ~ contributor; container ~ organizer ... these words [should] be used wherever we explain the meaning of the contains relationship"): a doc edit. Ask: may a builder add these glosses to his own essay 'docs/data-model_friendly.org', or only to 'docs/glossary.org'?
+- 9171fa49-7b80-4b02-b761-a70dbe860cd9 "rename 'contains' to a node-decorable 'presents'", 5f6f12ef-db2d-45b2-a17c-3ad9955a67cc "Really contains should be presents.", c3e41a7f-be79-4faf-ba90-d27b27bbe422 "change graph -> web", 43e27fd7-f437-413d-8f77-fa6a99f63418 "rename restructed -> 'unsayable'", 8fd78133-c774-43ee-9297-d5fe10a5fcc1 "Rename hide -> suppress": under "TODO BIG next" > "dubious" he wrote "Better to just explain to the user that 'contains' means 'presents'." Ask: are any of these renames still wanted?
+- 23ac0b6e-1029-4727-b5a2-144b85ebd385 "? trying to delete an writeProtected node should warn, not err": marked '?' by him. Ask: still?
+- c1ce4888-3273-487f-a7ba-f04f92110c83 "? Have only be one editable view across all buffers.": marked '?'; TODO/one-editable-view/ exists. Ask: still?
+- 6cf4edf1-d1bc-45ef-aed1-33aa22ece8f0 "Remove myself as a meat proxy for errors." (with "Complete the logs for debug reproduceability." under "small, well-sorted \ skg" > "coding strategies"): skg logs now ('skg-log', and each run folder's 'server-to-user.log', named in elisp/skg-client.el line 100). Ask: do they now tell a Claude enough, or what is missing?
+- 9366e2a1-9431-454d-9d30-4225563907c1 "TODO the disappearing headline upon cycling todo/done" (same as 84e857f7-6b89-48b0-8006-7f60c3bff7f2 "BUG cycling TODO | DONE etc. hides text"): not reproduced; does it still happen?
+- e70b8535-9c6e-43dc-8efb-54ee6cb924dd "TODO heralds temporarily lose the overlay" (on moving a node during a big save): saves now lock views; does it still happen?
+- f55ece43-99ee-41a1-8767-48ef2c91ce19 "bug: making a link into content gives an unavailable view error", 822eee54-4480-465e-a270-9828c5106885 "BUG :: make-content cleanup -> collateral view not found", 68f518da-6aa8-49f5-88e1-988d9f9ee0e9 "Can't save; getting a 'no such collateral buffer' error.": collateral views are now found by view ID; not reproduced. Still?
+- b276b94c-404e-46e3-8082-217b87ce5e3f "ONGOING List items that look like headings are lost." (a Markdown "* " list item at column 0 becomes an Org headline): not checked against today's importer.
+- 47f35af8-f52a-4401-92c8-b3172a3196a2 "TODO org import of aliases with quotation marks": not checked.
+- fb9d4ff5-1d54-4f50-9950-5222af605338 "bug : nested links": a link whose label holds a link. Is the fault in the data (an old import) or in skg's drawing of it?
+- 2073751e-fb04-435e-8718-1a97c1c55ab4 "make save-buffer more permissive" ("Children where they shouldn't belong should be handed to a node more containerward. e.g. children of an alias."): what does a save do today with a headline typed under an alias? Not found in the docs.
+- 981607bd-44fb-457d-a280-f9992a95706a "Is it a misfeature to let config_path differ from data_root?": a question for him.
+- c4911171-cbfd-40ec-a222-4a680b1e3cdb "Skg should made it convenient for the user to push all sources at once.": pushing is his Git state (C-c r c already commits every owned skgrepo at once). A script, or never from skg?
+- 99566141-5837-4cdb-92e3-bc57229e43ab "magit should show that a file is not the telescope's home": telescopes and magit; what should it show?
+- 67a19b1a-4bc9-4e4a-9612-6aeace005eb6 "TODO sort role trees most-public first": which trees now: the containers folder's chains?
+- 2e7f3d2f-77ba-43f9-851a-44725ca3edd1 "staging should refresh views": staging changes no .skg file, so the file watcher does not see it. What should a view show of staging now that the diff view has processed marks?
+- 48e75513-885f-4698-80e0-b67afff56c50 "? Is it bad to leave a search buffer open?": unmeasured; his own rule is to measure first.
+- 4d2f61d6-428d-4b80-b8fe-7b4b95b28876 "No two forks in an owned chain of forks should share a source.": does server/dbs/in_rust_graph/fork_rules.rs enforce it? Not checked.
+- bcd2b972-cc17-44b8-8faa-92d2499fb8aa "Goto could (also?) be C-C RET.": C-c RET is Org's 'org-ctrl-c-ret'. Shadow it?
+- f803f5c1-d094-4c5c-8f80-ae9e1e00b6cc "redaction for someone's name in a link", 194b5f2a-68ef-4d2b-932e-c0d84814609f "ranking without grouping among skg siblings", e1162efe-27c6-4d6e-8d36-2a4288c7b841 "a way to present more nodes on one line", 0f5a0e9e-7cdf-4dd6-b31a-cc11af34cfa4 "maybe a symbol for 'on screen definitive elsewhere' for links", b59131a5-156a-40f3-bd2a-3087173443a6 "a way to exclude org-ancestry when inserting a forest at a viewnode", afb7ab2b-1140-46f8-bec7-8bb9fab8fc9b "Role trees should be foldable to their endpoints.": titles alone; what is wanted?
+- dc0f8667-74d8-417c-8922-f117e2dcb2b4 "still-about-the-content-root links must be distinguished from ones to links into other topics", a5a1cd10-74b1-4692-a4be-4888961d3e0c "herald common back-roots like authors", 102ce0f4-ee18-4ad2-a76f-22036dc8e63f "In a strictly better representation, the body of a container node would be a tuple interleaved with the content.", 95c95abb-2de8-4dc7-87e1-db49f247c993 "? record sub-node divisions the same node way", fed34d58-6c16-4e67-94d7-94c1d522e742 "parens in titles", f5d3009e-c2cc-4795-b57d-f983c13461b9 "search should be related to spaced repetition", 7315af0b-957d-4216-9b60-bb7167af14da "views of my data I want collected, deduplicated": ideas, not yet requests.
+
+* Built
+- 1a7a4e5e-a524-40a7-ad13-498e17457d39 "TODO obsolete elisp macros" (when-let, if-let): no '(when-let ' or '(if-let ' left in elisp/*.el.
+- aa78176a-6bb8-47dd-a09f-1f54d96fd1f7 "TODO What happened to the guard to prevent dirtying a second buffer?" and ca32796c-419b-4e7c-86af-5eebca87cec4 "TODO the warning about two modified buffers" (should come on modifying the second): the 'first-change-hook' confirmation, elisp/skg-buffer.el lines 56 and 132; Neovim 'confirm_before_dirtying_another_view', nvim/lua/skg/buffer.lua.
+- 4b0d430a-59ff-4671-9f09-f4965a86125e "Minubuffer: 'Your last save HID STUFF.'": the echo area after a save lists what it hid, 'skg--save-hides-message' (elisp/skg-request-save.el line 502).
+- 5b3edfa3-21a4-41f4-8757-7d0e32a98288 "BUG : it reports heralds will not render at startup, and yet they do": 'skg-client-init' now fetches the rule table synchronously and reports its size (elisp/skg-client.el lines 72-101).
+- 2d5239b6-19f1-48ef-8f2f-667de5498aab "Saving is bumping point in collateral buffers to top of buffer.": commit c77441499, 'skg--replace-buffer-keeping-viewnode-points-and-folds'.
+- 25bea258-98e5-4154-b787-98acf64e8ff6 "retain focus, folding on save" and 5ebe57e0-46f1-476f-bab5-6a5856f7c189 "Emacs, not the server, should remember foldedness and point.": fold and focus atoms; point and folds recorded by viewnode ID (elisp/skg-redraw-whole-view.el).
+- 08325ca4-9dd0-4d91-b472-59a9267e3e9c "from magit, discarding changes to a file should reload just it into skg" and 9a77c866-325d-4933-bce0-88b13851d104 "In magit, discarding changes should reload that node.": the server watches its skgrepos and reloads changed .skg files (server/repo_watch/mod.rs).
+- 01a91b6a-a2e0-4f77-83cf-fef46274782c "would like to be able to see what a deleted (in magit) node's containers, other relatives were": C-c t r 'skg-investigate-unknown-node' (COMMANDS.org).
+- ae3c687d-c3f7-4ab2-bc23-ef05568fe3dc "need to be able to commit all changes from buffer": C-c r C 'skg-stage-and-commit-everything'.
+- 344a34b8-d0f0-434e-b40c-994378b3a8a0 "TODO CRITICAL : workflow for committing changes to repositories" (and its many children), 194c4424-7767-48ed-ae71-c600d630f093 "Trust claude's commit messages in the KG." and 5cac9204-5363-47a8-8401-07285f43634b "Git code I can understand to prove a buffer has all changes.", 2cc2de9d-ea53-49aa-b7fb-d7bde52a7d70 "git diff : minimal change-spanning forest": the diff view with processed marks and C-c r c (docs/diff-view.org).
+- 48252101-6d6b-44cf-890b-abe3a48a69c0 "TODO C-c g m : skg-view-magit": C-c g m 'skg-goto-in-magit'. 2666bda9-12a6-4de6-880f-184bc497959b "TODO C-c v d : skg-view-diff-mode": C-c v d 'skg-diffView-open'. 7dc09d60-4819-4b11-b863-dc7414691f6b "TODO C-c k a : skg-local-aliases": C-c l a 'skg-show-folderOf-aliases'.
+- 13d7718e-d5cb-4310-bd04-279923b94d1c "skg-merge-here" ("Should prompt for the acquiree node (ID or link)."): C-c s m 'skg-set-merge-request' prompts for a bare ID or a link.
+- a2d71a72-8c66-4eea-aa55-1f3b64a4ea25 "skg-move-node (and -recursive)": C-c s s 'skg-set-repo' and C-c s S 'skg-set-repo-recursive'.
+- 2879d1a7-5eed-446a-a16b-b32d944945b4 "Not every headline should be searchable.": the NoSearchMatching flag, C-c s x (COMMANDS.org, C-c f RET).
+- 8e4c361e-58a2-4b72-8e97-b0aef2f412e0 "? Viewnodes should have IDs.": viewnode IDs, '(vnid X)', C-c g v.
+- 93c36c70-1550-4c12-83bb-7032f5f742ef "a mentions folder": C-c l m 'skg-show-folderOf-mentioners'.
+- e5b1fa81-1e78-4002-81aa-06461f806d91 "Heralds should not herald the uninteresting direction." and 6707d636-8983-4c28-9cdc-4ac4f029748f "Highlight* a mention that has body text or novel-to-the-target content.": a bare 'aC' is left out; '3/7L' counts the substantive mentioners (tools/skg-for-ai/README.org "Start here"; docs/heralds.org).
+- 20e713fb-4725-46cd-bf5f-c9c79ac822a3 "skg-org-ancestry : heralds": the linkstack buffer holds ordinary metadata drawn by the herald mode (commit 4cd316879; in hand).
+- b9324a50-0e37-43cc-881b-82bf0bd136dc "When pasting a node as a node, it should begin writeable.": C-c o n pastes it with an editable view request, which the save fulfils (COMMANDS.org, C-c o n).
+- 99a867b3-0288-4fb1-b336-2ef2662aa57f "TODO bug : not warning me when I make changes under an indeefinitive node" and 2f36e933-5237-4e42-8373-036211ac863f "Warn the user if they changed an write-protected source.", f2bcd944-932d-421c-aa2d-ce149d196062 "Warn the user when any change is discarded on save.": an edit to a write-protected occurrence (title, home skgrepo, aliases, flags) refuses the whole save; a child typed under one is saved as an orphan graphnode, with a warning (COMMANDS.org, "first some vocab: 'editable' and 'write-protected'").
+- ead38c0a-43c7-4d04-94c7-86785415fbcd "Skgrepo-sets should be concentric privacy supersets.": the skgrepo restriction's rungs, C-c v l.
+- a29fbb76-961e-4618-b7b5-91d6fc518e95 "folders need better labels": folders are sentences now ("These link to it.", "It contains these, and you keep them elsewhere.").
+- a13b3293-6698-4ec6-b1c8-d30ef4fff3e0 "ONGOING bug : flattening example links": COMMANDS.org, import, "Link syntax in literal text is an example, not a link" ("The rest of Skg (saving, link statistics, link annotations, export) treats links in literal text the same way").
+- 7f7d10c7-a3d8-4c4c-b01f-c72c8b266a8e "that filenames must correspond to PIDs": docs/api-and-formats.org line 2637, "pid ... Must equal the filename stem". The note "TODO document user obligation : no two nodes with the same ID" (7a26f513-bad4-41fc-ac49-e439e8c22964, under "skg usage"): docs/data-model_technical.org lines 64-65.
+- 12f4672a-ef97-487b-9f8d-7cd9602f71cc "A merge should drop a hide unless both sides have it.": server/nodeMerge/nodeMergeInstructionTriple.rs, lines 191-210.
+- e58a5d1d-c385-4c09-b0cd-1163dd924d2e "I wasn't able to restart the server.": commits 817a97535 and 71ae55542.
+- 18b87dfe-f042-48e6-ade3-3d3582ad87b6 "bug : couldn't copy an ancestry": commit d46ee5d77.
+- f017a2f2-efbb-46bc-84ca-e1435d0e4bb7 "bug : They are appearing sometimes but not always." and 4ee62c63-2bf4-4a83-8435-188b3c6df087 "improvement : the title should usually say it all": commits ending b9091ecff and 7cf16e37e; C-c v u.
+- a2b983bd-784b-4447-b923-8f11be7f3f86 "? problem reading mali": the '•' marker, commits 48ebf005a to 4117f6099 (in hand).
+- 444f9f8a-c5ea-45a4-9d6e-696bb18c286a "I need code to import org and md into skg.": 'skg-import-md-and-org' (COMMANDS.org, import and export).
+- 4e84fb7c-c482-45aa-9040-05cb82116906 "Don't ask about operator syntax if there are no operator tokens.": the search asks nothing about operators; C-c f RET uses Tantivy syntax by default and C-c f i asks for options in one line.
+- 7ee12ce8-3c47-4388-829b-09cd6c5c52d4 "faster search", its first line ("An option for 'only if it matches everything'"): Tantivy syntax, 'AND' and '+word' (COMMANDS.org, C-c f i option t).
+
+* Obsolete
+- 4bf53fb8-abb2-4bd2-9b56-d2374fbb931d "skg // sharing & privacy" (its ONGOING children on subscribes, overrides, subscribee columns, overriding subscribers): the override/subscribee design, replaced by forks, mirrors and hides. The same design under "TODO plans | wishes": 4013988a-07b0-4eb3-999b-6fa68b9b56ba, 9614fc05-891c-49b7-9c3b-c07e091e2dc7, 196d3cdf-486b-43c8-9bed-fd0bbf151466, 17eb9aad-0028-4773-8301-983a5bb34e56, 66c0baa1-ec36-40b0-9074-8ad6264b43c0 "be able to undo an override", 844a584e-d23c-4310-85b5-eb0946b75b80 "IDCol : ignore on save?". Under "from TODO.org": d722be6e-cefd-4806-b60d-16b191a65eca "'content' count is wrong in Subsribees if any are hidden", 0587bd34-c486-4232-9db3-f1bb55f22c39 "add 'numSubscribees' near 'numLinksIn'". Under "TODO BIG next": f0963f8d-8ac2-42c7-a148-9f649dd99e8b "TODO CRITICAL: subscription heralds must count historical changes contentward", 1fa3c1ed-a2ed-4b3a-86ec-a3cb0be19fc7 "TODO CRITICAL : representation change for safety" (subscribee-as-such). Under "unsorted \ skg": 80452da9-7ddc-434e-8594-d587d48d7754 "call them 'hides from all subscriptions' and 'hides locally'". Under "small, well-sorted \ skg": 5b52063b-b8b1-4eef-9f2e-4b6c656496d1 "'Hides' should be viewed as two folders, 'hidden' and 'integrated', under each subscribee-as-such" (the hides folder is C-c l h).
+- 48570924-5a9a-4f0b-adbb-9a813dbf0a79 "Make indefinitive purple.", 33a9ab5a-c01a-49d4-ae2e-24113f1e5001 "herald legibility" (yellow, blue, orange, purple), d003e916-0c69-407a-97f3-a1b23a6197e1 "The parent-independent herald should be purple.", 9ad7a3ea-40ac-4280-aacb-cefbb0a4e993 "independent of parent /= contained in nothing": heralds now take styles by tier from 'shared/herald-styles.json' ("never its hue"); write-protected is 'crucial', black on bright cyan; no parent-independent herald exists.
+- a8ea6cd5-e888-49bd-b55a-06a1790c52b2 "the git diff view's X and M would be better as A (atom) and M (membership)": the diff view writes words ("its X changed (this file)", docs/heralds.org line 80), no X or M marker.
+- c8eef429-88c7-4b5f-8efe-04d956704311 "the 'repeated' warning should be in a system font" and 8023c3dd-12c5-4848-a995-da83be43e7c4 "the dangers of repeated nodes to the user": a repeat is write-protected now (docs/glossary.org line 2277), so it carries no body warning and no edit of it can take precedence.
+- 411b5c7f-85e1-485c-b55e-84c3c56a1326 "Update viewstats in the background after save." ('rebuilding', 'stale' in the modeline), 3cb6428a-e22e-404f-a5a1-4e593de9b3fe "Graphstats is no longer used by active nodes, but it is for phantoms.", 49759c07-7746-46ef-9b63-f68a78df9ef4 "TODO skg-reveal-stats": viewstats and graphstats are gone; heralds come from the server's rule table at each render.
+- b488682e-7060-4eb2-a22e-11fb600e4c8c "backpaths are no longer packpaths ... C-c M-t c switched a node to editable" and 83a8ac95-1efe-4bfd-8cf6-1e856c96365a "Backpaths could foldable between (start, end) and (the whole path).": backpaths are now partner folders with containerward chains (C-c l); C-c s e makes a node editable.
+- 7ee12ce8-3c47-4388-829b-09cd6c5c52d4 "faster search", "Let C-c G RET cancel the enrichment.": "The search buffer arrives whole, in one answer" (COMMANDS.org, what a hit shows).
+- 651e7d36-64ec-44cd-9564-3c8bc1adffaa "The 'unknown node' phantom can't always say 'parent references'.": it reads "Reference to unknown node." whatever the reason it was drawn (server/heralds.rs line 548).
+- 733edbd5-da2f-47a6-81af-74047d90283f "importing org-roam should be possible while server is running": the org-roam import was the one-time migration; the import of Markdown and Org runs through the server.
+- 5717d6f9-994a-45ad-a1d6-2a819fd22bf0, second line, "Stripping unreferred-to IDs should be the default option.": no such option or prompt in elisp/ or COMMANDS.org.
+- d97fda64-d0fb-426c-8b3b-bafffaccfad2 "`contains` should be acyclic" (under "graph constraints", TypeDB's 'distinct'): TypeDB is gone; skg draws cycles by design (docs/data-model_friendly.org); the live wish is the cycle warning, under Good, not small.
+
+* Dominated
+- 59e54472-f770-437d-bc36-323928dd3352 "TODO 'these nonempty containers link to it'": the mentioners count splits off the substantive ones, those with a body, content or other links ('3/7L', tools/skg-for-ai/README.org "Start here"), and C-c l m lists them.
+- 68989f41-ef5a-4ac9-a303-adc7aa9bcdb5 "Need skg-diff mode from any view.": the authorDiffView work in hand.
+- 69bdfe6c-b51a-4fd7-8e13-84a83bd50de5 "minor workflow improvement" ("always use the r and t options"), eba407d6-e9c8-42c2-89d7-c5d9356c31d0 "TODO URGENT : dwim-search", 0ceaff77-4ef5-4cd3-8b90-4925a6b459a0 "TODO matching all words should be much more highly valued", de3b6951-4dc3-4328-89e8-95ad3c2ae954 "faster search : first use AND between all tokens": the default search (regex, Tantivy syntax, title-length threshold), in hand.
+- f9d2ac8e-20de-445f-b2ee-c627586c0915 "The link stack should include modification times, too.": the linkstack, in hand; Claude's answer refused the timestamp inside the link.
+- d4c9a6d5-1560-45a2-8970-0e92046aff40 "TODO URGENT : diff mode is too slow": the diff view has been rebuilt since (docs/diff-view.org); measure before acting.
+- 85229559-9b36-4f61-8384-5206ae72d82e "node types : type, author, org export directive, ...": Claude's answer "not for mail"; export markers do the one job he named (COMMANDS.org, export markers). The part left is a data move (7c30b51e-1678-4002-83cc-a96b6e3002ec "TODO the org-export and docs nodes should be in another skgrepo"): skg-system/ holds the docs now (commit 8877faec8); whether the export-marker note moved was not checked.
+
+* What I did not reach
+- The 'mergeable diff view for others' changes' subtree (in hand), and
+  every Claude note (claude-public) in the root view beyond the ones
+  that answer a wish listed above.
+- 96b1ca65-3afd-4840-8d84-a0642b1a1b4e "diffs in skg" (223 headlines;
+  the diff view is in hand).
+- c343a15d-0d7b-466f-ac1e-4c4f41611b73 "skg architecture" below its
+  "edits", "validation", "privacy" and "heralds" sections:
+  "atoms \ skg", "relationships \ skg" (13 children), "unfolding
+  (initial) views".
+- Under "TODO plans | wishes": "more expressivity" and "blurring the
+  nlp-graph distinction" and "u, more" (read as headlines only: ideas
+  about relations and grammar, none small), and the linked notes
+  "presenting data", "bracket grammar", "glyphs for correlations",
+  "history of graph operations", "show cotargeters, coancestors",
+  "repeated nodes in a view \ skg", "skg / safe saving".
+- Under the root: "theory", "more expressivity", "graph & language",
+  "maybe useful", "dogfood it" (read only as the root view drew them),
+  "AI team for Skg" (team, not features), "using AI for skg".
+- Linked from "from TODO.org": "TODO/skg-for-ai/1_discussion.org" and
+  the TODO/ files it names (repo files, not graph notes).
+- The 'should' and 'TODO' searches (493 and 1000 hits): only the 'bug',
+  'feature' and 'skg' searches were read hit by hit.
+- Claude's own frictions in its fork of the skg note (8da85fa0,
+  9dc7b584, ebbe5d8c and "friction worth fixing"): Claude's wishes, not
+  Jeff's; 9dc7b584 "A mistyped handle becomes a title, silently." would
+  be a small skg-for-ai check if Top wants it.
