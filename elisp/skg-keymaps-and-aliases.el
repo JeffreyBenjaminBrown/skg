@@ -4,13 +4,14 @@
 ;;;
 ;;; Every skg key, and which command it runs; what each command does
 ;;; is its own file's. The global keys (C-c f RET, C-c f i, C-c f l,
-;;; C-c f d, C-c g i, C-c v l), the keys in magit, the minibuffer and shell
-;;; buffers, and the maps of the skg modes: 'skg-content-view-mode-map'
-;;; (a view), 'skg-file-minor-mode-map' (a .skg file),
-;;; 'skg-report-mode-map' (a report buffer), 'skg-linkstack-mode-map'
-;;; and 'skg-sexp-edit-mode-map'. The modes themselves are defined
-;;; elsewhere ('skg-buffer.el', 'skg-file-minor-mode.el',
-;;; 'skg-messages.el', 'skg-linkstack.el', 'skg-sexpr-edit.el').
+;;; C-c f d, C-c g i, C-c v l), the keys in magit, dired, the
+;;; minibuffer and shell buffers, and the maps of the skg modes:
+;;; 'skg-content-view-mode-map' (a view), 'skg-file-minor-mode-map' (a
+;;; .skg file), 'skg-report-mode-map' (a report buffer),
+;;; 'skg-linkstack-mode-map' and 'skg-sexp-edit-mode-map'. The modes
+;;; themselves are defined elsewhere ('skg-buffer.el',
+;;; 'skg-file-minor-mode.el', 'skg-messages.el', 'skg-linkstack.el',
+;;; 'skg-sexpr-edit.el').
 ;;; 'skg-alias' gives an internal command a user-facing name ('skg-save'
 ;;; for 'skg-request-save-buffer', say) and hides the internal one from
 ;;; M-x.
@@ -58,6 +59,7 @@ and hide INTERNAL from M-x completion."
 
 (defvar magit-mode-map) ;; defined by magit, which loads after this file
 (defvar shell-mode-map) ;; defined by shell, likewise
+(defvar dired-mode-map) ;; defined by dired, likewise
 
 (with-eval-after-load 'magit ;; Magit
   ;; Popping to the linkstack would make no sense here,
@@ -68,6 +70,12 @@ and hide INTERNAL from M-x completion."
   (define-key magit-mode-map (kbd "C-c G RET") #'skg-goto-and-close-this)
   (define-key magit-mode-map (kbd "C-c i n")   #'skg-id-next)
   (define-key magit-mode-map (kbd "C-c i p")   #'skg-id-prev))
+
+(with-eval-after-load 'dired ;; Dired
+  ;; Only the goto keys, as in magit: the linkstack keys need a title,
+  ;; which a dired line lacks.
+  (define-key dired-mode-map (kbd "C-c g RET") #'skg-dired-goto)
+  (define-key dired-mode-map (kbd "C-c G RET") #'skg-dired-goto-and-close-this))
 
 (progn ;; Minibuffer
   (define-key minibuffer-local-map (kbd "C-c o i") #'skg-paste-id)

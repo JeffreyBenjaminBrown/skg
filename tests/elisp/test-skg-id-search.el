@@ -607,3 +607,47 @@ is not on it."
               (should (equal browsed '("https://example.com/x")))
               (should (equal (length requested) 2)))))
       (kill-buffer buf))))
+
+;;; In dired, C-c g RET visits the note of a .skg file
+
+(ert-deftest test-skg-dired-goto-visits-the-line-s-skg-file ()
+  "On a .skg file's line, wherever point is on it, skg-dired-goto
+visits the node its name names; on another file's line it says so and
+visits nothing; C-c G RET also kills the dired buffer. Both keys are
+bound in dired."
+  (require 'dired)
+  (require 'skg-keymaps-and-aliases)
+  (let* (( dir (make-temp-file "test-skg-dired-goto" t) )
+         ( gnid "557a869b-02ba-4c59-a5d3-5fb469a12353" )
+         ( said nil )
+         ( dired-buffer nil ))
+    (unwind-protect
+        (progn
+          (write-region "" nil (expand-file-name (concat gnid ".skg") dir))
+          (write-region "" nil (expand-file-name "notes.txt" dir))
+          (setq dired-buffer (dired-noselect dir))
+          (should (eq (lookup-key dired-mode-map (kbd "C-c g RET"))
+                      'skg-dired-goto))
+          (should (eq (lookup-key dired-mode-map (kbd "C-c G RET"))
+                      'skg-dired-goto-and-close-this))
+          (test-skg--with-requests-recorded requested
+            (cl-letf (( (symbol-function 'message)
+                        (lambda (format-string &rest args)
+                          (setq said (apply #'format format-string args))) ))
+              (with-current-buffer dired-buffer
+                (goto-char (point-min))
+                (search-forward "notes.txt")
+                (should-not (skg-dired-goto))
+                (should (equal said "Not a .skg file"))
+                (skg-dired-goto-and-close-this)
+                (should (null requested))
+                (goto-char (point-min))
+                (search-forward gnid)
+                (beginning-of-line) ;; not on the name itself
+                (should (skg-dired-goto))
+                (should (equal requested (list gnid)))
+                (skg-dired-goto-and-close-this)))
+            (should (equal requested (list gnid gnid)))
+            (should-not (buffer-live-p dired-buffer))))
+      (when (buffer-live-p dired-buffer) (kill-buffer dired-buffer))
+      (delete-directory dir t))))

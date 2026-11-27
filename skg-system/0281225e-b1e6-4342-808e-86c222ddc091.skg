@@ -9,6 +9,9 @@ body: |2-
   - In magit: C-c g RET and C-c G RET (go to the node whose ID is at
     point), and C-c i n and C-c i p (move among IDs). Magit buffers
     cannot be written to, so the linkstack keys are absent.
+  - In dired: C-c g RET (go to the node whose .skg file is on the
+    line, wherever point is on it) and C-c G RET (the same, then close
+    the dired buffer).
   - In the minibuffer and in M-x shell: C-c o i, C-c o l, C-c O i and
     C-c O l (paste or pop an ID or a link from the linkstack).
   - In a buffer visiting a .skg file (skg-file-minor-mode, on by

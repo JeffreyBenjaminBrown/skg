@@ -4,16 +4,19 @@
 ;;;
 ;;; Find the ID at or near point and open a view of it. 'skg-goto'
 ;;; (C-c g RET, or C-c C-o in a view) visits the nearest ID on the
-;;; line ('skg-nearest-id': a UUID, headline metadata, an
-;;; [[id:..]] link or a .skg filename), or, with point on an Org link
-;;; of another type (file:, https:), opens that link as Org does; 'skg-goto-by-id' (C-c g i)
-;;; visits a typed ID; with G for g ('skg-goto-and-close-this',
+;;; line ('skg-nearest-id': a UUID, headline metadata, an [[id:..]]
+;;; link or a .skg filename), or, with point on an Org link of another
+;;; type (file:, https:), opens that link as Org does; 'skg-goto-by-id'
+;;; (C-c g i) visits a typed ID; with G for g ('skg-goto-and-close-this',
 ;;; 'skg-goto-by-id-and-close-this') each also kills the buffer left
 ;;; behind, once the goto has sent a request, asking first if that
-;;; buffer has unsaved edits ('skg--goto-then-close'). 'skg-id-next' and 'skg-id-prev' (C-c i n, C-c i p) hop
-;;; between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to the
-;;; headline a message names by its viewnode ID. Requesting the view
-;;; is 'skg-request-single-root-content-view.el's
+;;; buffer has unsaved edits ('skg--goto-then-close'). In dired,
+;;; 'skg-dired-goto' (C-c g RET) visits the node of the .skg file on
+;;; the line, and 'skg-dired-goto-and-close-this' (C-c G RET) also
+;;; kills the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c i n,
+;;; C-c i p) hop between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to
+;;; the headline a message names by its viewnode ID. Requesting the
+;;; view is 'skg-request-single-root-content-view.el's
 ;;; ('skg-request-single-root-content-view-from-id').
 ;;;
 ;;; Also here: 'skg-replace-links-with-labels', used by
@@ -269,6 +272,30 @@ once the goto request has been issued (see `skg--goto-then-close')."
 from once the goto request has been issued (see `skg--goto-then-close')."
   (interactive "sNode ID: ")
   (skg--goto-then-close (lambda () (skg-goto-by-id gnid))))
+
+(declare-function dired-get-filename "dired")
+
+(defconst skg--skg-filename-regex "\\`\\([a-zA-Z0-9_-]+\\)\\.skg\\'"
+  "A .skg file's name, ID.skg, as `skg--point-on-skg-filename-p'
+reads one; group 1 is the ID.")
+
+(defun skg-dired-goto ()
+  "In dired, open a content view of the node whose .skg file is on
+this line, wherever point is on it. On any other line, say \"Not a
+.skg file\". Return non-nil exactly when it sent a request."
+  (interactive)
+  (let* (( file (dired-get-filename nil t) )
+         ( name (and file (file-name-nondirectory file)) ))
+    (if (and name (string-match skg--skg-filename-regex name))
+        (skg-goto-by-id (match-string 1 name))
+      (message "Not a .skg file")
+      nil)))
+
+(defun skg-dired-goto-and-close-this ()
+  "Like `skg-dired-goto', but also kill the dired buffer once the
+goto request has been issued (see `skg--goto-then-close')."
+  (interactive)
+  (skg--goto-then-close #'skg-dired-goto))
 
 (defun skg-id-next ()
   "Move point to the next ID occurrence.
