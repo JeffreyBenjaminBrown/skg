@@ -266,7 +266,7 @@ function M.rerender_done_handler (response)
   end)
   if not ok then
     vim.notify('skg: rerender-done handler error: '
-               .. tostring(err))
+               .. length_prefix.error_text(err))
   end
   local retry = M.overPrivateText_challenged and M.overPrivateText_retry or nil
   M.overPrivateText_retry = nil

@@ -152,6 +152,21 @@ describe('skg stream consumers', function ()
     assert.are.equal(0, state.lp_pending_count)
   end)
 
+  it('says its own error, without the Lua path, when the rerender is'
+     .. ' done', function ()
+    local messages = require('skg.messages')
+    local real_big = messages.big_nonfatal_message
+    local real_notify = vim.notify
+    local told = nil
+    messages.big_nonfatal_message = function () error('boom') end
+    vim.notify = function (text) told = text end
+    rerender.rerender_done_handler(
+      sexpr.read('((response-type rerender-done) (errors ("e")) (warnings ()))'))
+    messages.big_nonfatal_message = real_big
+    vim.notify = real_notify
+    assert.are.equal('skg: rerender-done handler error: boom', told)
+  end)
+
   it('names the stream of a rerender after an import', function ()
     local labels = {}
     local real_send = rerender.send_streaming_request
