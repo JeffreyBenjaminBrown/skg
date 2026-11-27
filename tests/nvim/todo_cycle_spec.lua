@@ -1,9 +1,10 @@
--- Mirrors test-skg-org-todo-keeps-the-metadata in
+-- Mirrors test-skg-org-todo-keeps-the-metadata and
+-- test-skg-org-todo-from-a-body-line-keeps-the-metadata in
 -- tests/elisp/test-skg-metadata.el: org's TODO commands cycle a
 -- headline's keyword after its metadata, by every route into them
 -- (metadata.wrap_org_todo_actions, the analog of the advice on
 -- org-todo), in a view, which nvim-orgmode cannot read as a file, and
--- from a body line, where Emacs is the one in the wrong.
+-- from a body line.
 
 local metadata = require('skg.metadata')
 
