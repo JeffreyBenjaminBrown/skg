@@ -160,3 +160,28 @@ default again."
                              (test-sexp-edit--cycled-writeProtected editable 2)))))
 
 (provide 'test-skg-metadata-editing)
+
+(ert-deftest test-sexp-edit-apply-after-the-source-is-gone-keeps-the-edits ()
+  "Applying the metadata editor after its source buffer was killed
+refuses, and keeps the edit buffer with its edits."
+  (let ((source (generate-new-buffer "*test-sexp-edit-source*"))
+        (edit nil))
+    (unwind-protect
+        (progn
+          (switch-to-buffer source)
+          (insert "* (skg node (gnid p) (skgRepos (nodeRepo main))) p\n")
+          (org-mode)
+          (goto-char (point-min))
+          (skg-view-metadata)
+          (setq edit (current-buffer))
+          (goto-char (point-max))
+          (insert "\n* an edit")
+          (kill-buffer source)
+          (should (equal (cadr (should-error (skg-sexp-edit--apply)
+                                             :type 'user-error))
+                         "The buffer this metadata came from is no longer open"))
+          (should (buffer-live-p edit))
+          (with-current-buffer edit
+            (should (string-match-p "^\\* an edit$" (buffer-string)))))
+      (when (buffer-live-p source) (kill-buffer source))
+      (when (buffer-live-p edit) (kill-buffer edit)))))

@@ -73,8 +73,12 @@ Kill the buffer to cancel without saving."
 ;;
 
 (defun skg-sexp-edit--apply ()
-  "Save changes from the sexp-edit buffer back to the headline's metadata."
+  "Save changes from the sexp-edit buffer back to the headline's metadata.
+Refuses, keeping the edit buffer, when the buffer the metadata came
+from is no longer open."
   (interactive)
+  (unless (buffer-live-p skg-sexp-edit--source-buffer)
+    (user-error "The buffer this metadata came from is no longer open"))
   (let* ((new-text (skg-sexp-edit--metadata-text-to-save
                     (buffer-substring-no-properties (point-min) (point-max))
                     skg-sexp-edit--kind))
