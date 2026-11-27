@@ -22,8 +22,7 @@ body: |2-
     toggles the fold at point and '<S-Tab>' global visibility.
   - TODO-keyword cycling is 'cit' / 'ciT', nvim-orgmode's own keys; every
     route into its TODO commands keeps the metadata, as the Emacs
-    org-todo advice does (and from a body line, cycles the headline
-    above, where Emacs's corrupts the metadata). Tags are kept as typed,
+    org-todo advice does, from a body line too. Tags are kept as typed,
     not re-aligned to a tags column. Vim's fold
     cycling is two-state (open/closed) rather than org's three-state
     cycle.
