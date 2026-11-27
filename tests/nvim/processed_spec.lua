@@ -983,6 +983,11 @@ describe('skg.processed moving between headlines with change facts', function ()
     check('mhp', 'MarkHomeSkgrepoMoveProcessed', 'mark_homeSkgrepo_move_processed')
     check('mhU', 'MarkHomeSkgrepoMoveUnprocessedRecursive',
           'mark_homeSkgrepo_move_unprocessed_recursive')
+    -- Emacs's C-u C-u is recursive there too, as C-u is.
+    check('Mhp', 'MarkHomeSkgrepoMoveProcessedRecursive',
+          'mark_homeSkgrepo_move_processed_recursive')
+    check('Mhu', 'MarkHomeSkgrepoMoveUnprocessedRecursive',
+          'mark_homeSkgrepo_move_unprocessed_recursive')
     for _, gone in ipairs({ 'rr', 'rR', 'rO', 'rh', 'rH', 'rnr', 'rpr' }) do
       assert.is_nil(by_lhs[gone], gone) end
     assert.is_nil(processed.cycle_processed)

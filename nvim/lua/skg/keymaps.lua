@@ -496,6 +496,8 @@ M.content_view_bindings = {
   { 'mhP', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-c m h p
   { 'mhu', 'MarkHomeSkgrepoMoveUnprocessed' },      -- C-c m h u
   { 'mhU', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-c m h u
+  { 'Mhp', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-u C-c m h p
+  { 'Mhu', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-u C-c m h u
   { 'mc', 'ReplaceLinkWithContent' },    -- C-c m c
   { 'mf', 'Fork' },                      -- C-c m f
   { 'me', 'ForkEmpty' },                 -- C-c m e
