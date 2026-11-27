@@ -171,7 +171,9 @@ function M.place_title_annotations (buf)
             buf, M.title_namespace, position.row, position.end_col, {
               virt_text = { { ' ' .. require('skg.buffer').normalize_id_links(title),
                               'SkgTitle' } },
-              virt_text_pos = 'inline' })
+              virt_text_pos = 'inline',
+              -- Text typed right after the ID goes after its title.
+              right_gravity = false })
     end
   end
 end

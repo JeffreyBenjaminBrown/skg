@@ -145,6 +145,19 @@ describe('skg.readable_ids', function ()
     assert.is_nil(readable_ids.title_cache[id_c])
   end)
 
+  it('keeps a title beside its ID when text is typed after the ID',
+     function ()
+    -- Emacs's title follows the ID's overlay, which text typed at its
+    -- end does not enter.
+    readable_ids.title_cache[id_c] = 'Cached Title'
+    local buf = helpers.buffer_with(id_c)
+    readable_ids.annotate_buffer(buf)
+    vim.api.nvim_buf_set_text(buf, 0, #id_c, 0, #id_c, { ' typed' })
+    local marks = vim.api.nvim_buf_get_extmarks(
+      buf, readable_ids.title_namespace, 0, -1, {})
+    assert.are.equal(#id_c, marks[1][3])
+  end)
+
   it('turns wrapping on and conceals in every mode, as Emacs turns'
      .. ' truncation off, and leaves the colours alone', function ()
     readable_ids.title_cache[id_c] = 'Cached Title'
