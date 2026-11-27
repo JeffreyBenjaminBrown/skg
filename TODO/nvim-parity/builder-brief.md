@@ -27,3 +27,6 @@ Stay inside your batch's files. If a mend needs a line in a file of another batc
 
 ## Report
 For each difference of the batch, one line: mended (commit) / not a difference (why) / Emacs is wrong (for the Emacs batch) / nearest equivalent (what) / too large (the decision needed). Then: suite counts; anything a Neovim user would notice at once; lines touched in other batches' files; what was run in a real headless Neovim against a server and what was only unit-tested.
+
+## Your report also goes in a file
+Before you finish, write your report (the per-difference lines above all) to `TODO/nvim-parity/batch-N-report.md` (N your batch's number) and land it with your last commit, or as one more commit under the lock if you had already landed. A later agent marks each catalogued difference in the graph from these files, so name each difference by the title its catalog note carries.
