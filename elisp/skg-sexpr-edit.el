@@ -10,7 +10,8 @@
 ;;; view; killing the buffer cancels; S-left/S-right cycle a field's
 ;;; values ('skg-sexpr-cycling.el'). Each headline shows, in
 ;;; parentheses, the herald its path produces
-;;; ('skg-sexp-edit--decorate-with-heralds'); an occurrence's title is
+;;; ('skg-sexp-edit--decorate-with-heralds'), redrawn after each change
+;;; to the buffer's text; an occurrence's title is
 ;;; shown read-only. On a headline without metadata it first asks for
 ;;; a skgrepo. Advice on 'org-insert-heading-respect-content'
 ;;; ('skg-sexp-edit--after-insert-headline') runs 'skg-set-repo' on a
@@ -27,6 +28,7 @@
 (require 'skg-config)
 (require 'skg-lens)
 (require 'skg-metadata)
+(require 'skg-overlays)
 (require 'skg-set-repo)
 (require 'skg-sexpr-org-bijection)
 (require 'skg-metadata-fields)
@@ -121,11 +123,31 @@ headline's kind from 'shared/metadata-fields.json', or nil."
         (outline-next-heading))
       (outline-next-heading))
     (skg-sexp-edit-mode 1)
-    (skg-sexp-edit--decorate-with-heralds)
+    (skg-sexp-edit--redraw-heralds)
+    (add-hook 'post-command-hook
+              #'skg-sexp-edit--redraw-heralds-if-text-changed nil t)
     (setq-local skg-sexp-edit--source-buffer source-buffer)
     (setq-local skg-sexp-edit--start sexp-start)
     (setq-local skg-sexp-edit--end sexp-end)
     (setq-local skg-sexp-edit--kind kind)))
+
+(defvar-local skg-sexp-edit--heralds-drawn-at-tick nil
+  "The `buffer-chars-modified-tick' at which the herald hints were
+last drawn, or nil.")
+
+(defun skg-sexp-edit--redraw-heralds-if-text-changed ()
+  "On `post-command-hook' in the edit buffer: if its text changed
+since the hints were drawn (cycling or typing a value), draw them
+again, so they show the values as they stand."
+  (unless (eql skg-sexp-edit--heralds-drawn-at-tick
+               (buffer-chars-modified-tick))
+    (skg-sexp-edit--redraw-heralds)))
+
+(defun skg-sexp-edit--redraw-heralds ()
+  "Clear the edit buffer's herald hints and draw them anew."
+  (skg-delete-overlays-tagged 'skg-sexp-edit-herald (point-min) (point-max))
+  (skg-sexp-edit--decorate-with-heralds)
+  (setq skg-sexp-edit--heralds-drawn-at-tick (buffer-chars-modified-tick)))
 
 (defun skg-sexp-edit--decorate-with-heralds ()
   "Append, per headline, the herald its metadata path produces:
@@ -133,8 +155,8 @@ colored per herald rules, inside (uncolored) parentheses, after the
 rest of the title. Implemented as overlays, so the
 hints never become buffer text -- applying reads titles, and a
 herald baked into a title would corrupt the sexp. A no-op without a
-rule table (e.g. no server connection). Hints reflect the values at
-open time; cycling a value does not refresh them."
+rule table (e.g. no server connection). Each change to the buffer's
+text redraws them ('skg-sexp-edit--redraw-heralds-if-text-changed')."
   (when (bound-and-true-p heralds--transform-rules)
     (save-excursion
       (goto-char (point-min))

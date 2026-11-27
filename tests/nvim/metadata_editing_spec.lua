@@ -73,4 +73,40 @@ describe('the metadata editor', function ()
     assert.are.same({ '* (skg node (gnid p)) p', headline },
                     vim.api.nvim_buf_get_lines(source, 0, -1, false))
   end)
+
+  it('redraws the hints as the values change', function ()
+    -- Cycling editRequest from delete to none removes the delete hint
+    -- once the text-changed event fires; the cursor does not move.
+    helpers.install_fixture_herald_rules()
+    local source = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(source, 0, -1, false, {
+      '* (skg node (gnid p) (skgRepos (nodeRepo main))) p',
+      '** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))'
+        .. ' (editRequest delete)) a title' })
+    vim.api.nvim_set_current_buf(source)
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    sexpr_edit.view_metadata()
+    local edit_buf = vim.api.nvim_get_current_buf()
+    local function hints ()
+      local texts = {}
+      for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(
+          edit_buf, sexpr_edit.herald_hints_namespace, 0, -1,
+          { details = true })) do
+        table.insert(texts, heralds.chunks_text(mark[4].virt_text)) end
+      return texts
+    end
+    assert.is_true(vim.tbl_contains(hints(), ' (delete)'))
+    local lines = vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false)
+    for row, line in ipairs(lines) do
+      if line == '*** delete' then
+        vim.api.nvim_win_set_cursor(0, { row, 4 }) end
+    end
+    require('skg.sexpr_edit.sexpr_cycling').cycle_left()
+    assert.are.equal('*** none (default)', vim.api.nvim_get_current_line())
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    vim.api.nvim_exec_autocmds('TextChanged', { buffer = edit_buf })
+    assert.are.same(cursor, vim.api.nvim_win_get_cursor(0))
+    assert.is_false(vim.tbl_contains(hints(), ' (delete)'))
+    assert.is_true(vim.tbl_contains(hints(), ' (\u{262e})'))
+  end)
 end)

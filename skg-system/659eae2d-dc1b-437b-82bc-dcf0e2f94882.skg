@@ -21,8 +21,8 @@ body: |2-
   request; deleting it there clears it.
   After each headline, in parentheses, is the herald that field or
   value gives a headline in a view, colored as there (once the server
-  has sent its herald rules); the hint is not text, and shows what
-  the editor opened with, not what cycling a value makes.
+  has sent its herald rules); the hint is not text, and shows the value
+  as it now stands.
   Metadata edited by hand, here or in the view itself, is checked
   against the metadata grammar when you save: a headline whose metadata
   breaks it refuses the save, and the refusal names the part that

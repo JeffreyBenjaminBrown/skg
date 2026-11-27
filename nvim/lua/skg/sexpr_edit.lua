@@ -5,7 +5,8 @@
 -- writes the edited tree back into the headline without saving the
 -- view; ':bd!' cancels; S-left/S-right cycle a field's values
 -- (skg.sexpr_edit.sexpr_cycling). Each headline shows, in
--- parentheses, the herald its path produces. On a headline without
+-- parentheses, the herald its path produces, redrawn after each change
+-- to the buffer's text. On a headline without
 -- metadata it first asks for a skgrepo. Also asks for a skgrepo after
 -- org's insert-heading actions when the new headline cannot inherit
 -- one ('wrap_org_insert_heading_actions', run by skg.buffer). Which
@@ -162,6 +163,9 @@ function M.open_edit_buffer (org_text, source_buf, line_number,
                  { buffer = buf, desc = 'Cycle this value right' })
   vim.api.nvim_set_current_buf(buf)
   M.decorate_with_heralds(buf)
+  vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
+    buffer = buf,
+    callback = function () M.redraw_heralds(buf) end })
 end
 
 -- ── herald hints ───────────────────────────────────────────────────
@@ -174,8 +178,8 @@ M.herald_hints_namespace =
 ---rest of the title. Implemented as virtual text, so the hints never
 ---become buffer text -- applying reads titles, and a herald baked into
 ---a title would corrupt the sexp. A no-op without a rule table (e.g.
----no server connection). Hints reflect the values at open time;
----cycling a value does not refresh them. Mirrors
+---no server connection). Each change to the buffer's text redraws
+---them ('redraw_heralds', on TextChanged and TextChangedI). Mirrors
 ---skg-sexp-edit--decorate-with-heralds.
 ---@param buf integer
 function M.decorate_with_heralds (buf)
@@ -204,6 +208,14 @@ function M.decorate_with_heralds (buf)
       end
     end
   end
+end
+
+---Clear BUF's herald hints and draw them anew, so they show the
+---values as they stand. Mirrors skg-sexp-edit--redraw-heralds.
+---@param buf integer
+function M.redraw_heralds (buf)
+  vim.api.nvim_buf_clear_namespace(buf, M.herald_hints_namespace, 0, -1)
+  M.decorate_with_heralds(buf)
 end
 
 ---The kind atoms the metadata view in LINES shows: each level-2

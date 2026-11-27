@@ -63,4 +63,55 @@ applying it untouched leaves the headline as it was."
                          (concat "* (skg node (gnid p)) p\n" headline "\n"))))
       (kill-buffer source))))
 
+(defun test-sexp-edit--herald-hints ()
+  "Each herald hint in the current buffer, as (LINE-NUMBER . TEXT)."
+  (sort (delq nil
+              (mapcar (lambda (o)
+                        (when (overlay-get o 'skg-sexp-edit-herald)
+                          (cons (line-number-at-pos (overlay-start o))
+                                (substring-no-properties
+                                 (overlay-get o 'after-string)))))
+                      (overlays-in (point-min) (point-max))))
+        (lambda (a b) (< (car a) (car b)))))
+
+(ert-deftest test-sexp-edit-herald-hints-follow-the-values ()
+  "Cycling editRequest from delete to none removes the delete hint
+once the command ends; point does not move, and an unchanged buffer
+is not redrawn."
+  (skg-test-install-herald-rules)
+  (let ((source (generate-new-buffer "*test-sexp-edit-source*")))
+    (unwind-protect
+        (progn
+          (switch-to-buffer source)
+          (insert "* (skg node (gnid p) (skgRepos (nodeRepo main))) p\n"
+                  "** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo main))"
+                  " (editRequest delete)) a title\n")
+          (org-mode)
+          (goto-char (point-min))
+          (forward-line 1)
+          (skg-view-metadata)
+          (let ((edit-buffer (current-buffer)))
+            (should (rassoc " (delete)" (test-sexp-edit--herald-hints)))
+            (goto-char (point-min))
+            (search-forward "*** delete")
+            (skg-sexp-edit-cycle-left)
+            (should (looking-back "^\\*\\*\\* none (default)"
+                                  (line-beginning-position)))
+            (let ((point-after-cycling (point)))
+              (run-hooks 'post-command-hook)
+              (should (equal (point) point-after-cycling)))
+            (should-not (rassoc " (delete)" (test-sexp-edit--herald-hints)))
+            (should (rassoc " (\u262e)" (test-sexp-edit--herald-hints)))
+            (let ((hint-overlays-before
+                   (seq-filter (lambda (o) (overlay-get o 'skg-sexp-edit-herald))
+                               (overlays-in (point-min) (point-max)))))
+              (run-hooks 'post-command-hook) ;; no change: no redraw
+              (should (cl-every #'overlay-buffer hint-overlays-before)))
+            ;; The hints never become text that applying would read.
+            (should-not (string-match-p "(\u262e)"
+                                        (buffer-substring-no-properties
+                                         (point-min) (point-max))))
+            (kill-buffer edit-buffer)))
+      (kill-buffer source))))
+
 (provide 'test-skg-metadata-editing)
