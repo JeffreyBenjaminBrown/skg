@@ -11,6 +11,8 @@
 -- server ("link statuses", 'request') for the targets it lacks. Link
 -- syntax in text Org shows literally (blocks, fixed-width lines,
 -- =verbatim=, ~code~) is an example, not a link ('literal_lines').
+-- An edit wipes every annotation of its buffer at once, and the
+-- re-scan paints them again once the edits pause.
 -- 'invalidate_all' empties the cache and re-scans every view;
 -- skg.length_prefix calls it after a save, a rerender, a skgrepo
 -- restriction change and the like, and skg.client on each connect
@@ -192,6 +194,9 @@ end
 function M.refresh (buf)
   buf = buf ~= 0 and buf or vim.api.nvim_get_current_buf()
   if not valid(buf) then return end
+  -- This refresh stands for any that an edit put off (M.after_change).
+  vim.b[buf].skg_link_annotations_edit_serial =
+    (vim.b[buf].skg_link_annotations_edit_serial or 0) + 1
   local buffer_generation = (vim.b[buf].skg_link_annotations_buffer_generation or 0) + 1
   vim.b[buf].skg_link_annotations_buffer_generation = buffer_generation
   local tick = vim.api.nvim_buf_get_changedtick(buf)
@@ -280,22 +285,43 @@ function M.connection_changed ()
   M.invalidate_all()
 end
 
+---After an edit to BUF, its server's replacement of the view among
+---them: wipe every annotation at once, since the old ones may no
+---longer sit on their links, and re-scan once the edits have paused
+---for 150 ms.
+---@param buf integer
+function M.after_change (buf)
+  vim.api.nvim_buf_clear_namespace(buf, M.namespace, 0, -1)
+  local serial = (vim.b[buf].skg_link_annotations_edit_serial or 0) + 1
+  vim.b[buf].skg_link_annotations_edit_serial = serial
+  vim.defer_fn(function ()
+    if valid(buf)
+       and vim.b[buf].skg_link_annotations_edit_serial == serial then
+      M.refresh(buf) end
+  end, 150)
+end
+
+---Watch BUF's edits (M.after_change) while its annotations are on;
+---the watch ends at the first edit after they are turned off.
+---@param buf integer
+function M.watch_buffer (buf)
+  if vim.b[buf].skg_link_annotations_watched then return end
+  vim.b[buf].skg_link_annotations_watched = true
+  vim.api.nvim_buf_attach(buf, false, {
+    on_lines = function ()
+      if not valid(buf) then
+        if vim.api.nvim_buf_is_valid(buf) then
+          vim.b[buf].skg_link_annotations_watched = false end
+        return true -- detach
+      end
+      M.after_change(buf)
+    end })
+end
+
 function M.enable (buf)
   buf = buf ~= 0 and buf or vim.api.nvim_get_current_buf()
   vim.b[buf].skg_link_annotations_enabled = true
-  local group = vim.api.nvim_create_augroup(
-    'skg-link-annotations-' .. buf, { clear = true })
-  vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
-    group = group, buffer = buf,
-    callback = function ()
-      local serial = (vim.b[buf].skg_link_annotations_edit_serial or 0) + 1
-      vim.b[buf].skg_link_annotations_edit_serial = serial
-      vim.defer_fn(function ()
-        if valid(buf)
-           and vim.b[buf].skg_link_annotations_edit_serial == serial then
-          M.refresh(buf) end
-      end, 150)
-    end })
+  M.watch_buffer(buf)
   M.refresh(buf)
 end
 
@@ -305,7 +331,6 @@ function M.disable (buf)
   vim.b[buf].skg_link_annotations_enabled = false
   vim.b[buf].skg_link_annotations_buffer_generation =
     (vim.b[buf].skg_link_annotations_buffer_generation or 0) + 1
-  pcall(vim.api.nvim_del_augroup_by_name, 'skg-link-annotations-' .. buf)
   vim.api.nvim_buf_clear_namespace(buf, M.namespace, 0, -1)
 end
 

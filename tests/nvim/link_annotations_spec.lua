@@ -166,4 +166,23 @@ describe('skg.link_annotations', function ()
     assert.are.same({ 'b' }, gnids)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it('wipes the marks at an edit, and paints them again once edits pause',
+     function ()
+    -- Mirrors skg-link-annotations--after-change: old marks never sit
+    -- on text an edit moved.
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false,
+                               { '* [[id:gone][gone]]' })
+    annotations.cache.gone = { 'missing' }
+    annotations.enable(buf)
+    assert.are.equal(1, #marks(buf))
+    vim.api.nvim_buf_set_text(buf, 0, 2, 0, 2, { 'new ' })
+    assert.are.equal(0, #marks(buf))
+    vim.wait(1000, function () return #marks(buf) == 1 end, 10)
+    assert.are.equal(1, #marks(buf))
+    assert.are.equal(17, marks(buf)[1][3]) -- the label, moved
+    annotations.disable(buf)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)
