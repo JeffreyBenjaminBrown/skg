@@ -1094,3 +1094,16 @@ Nothing of slice 1.
   outlines place the hidden subfolder last and the mirrored-content
   folder before the hiding folders, and 'server/herald_descriptions.rs',
   which describes the folder.
+** Orchestrator's notes after slice 1 (plan 2)
+Slice 1 landed as d1ccc46a3: the folder reads in reverse priority
+order, its hidden subfolder first, and stands last among its note's
+folders, labelled "Its mirrors contain these." Only a view that holds
+the folder changed. Slice 2's builder takes from the entry above: the
+kept-elsewhere subfolder goes in the 'MirroredContent' arm of
+'keep_subfolders_in_place', right after the hidden subfolder;
+'in_reverse_priority_order' orders it; test helpers that find a line
+by gnid can hit an earlier copy of a node, so use 'member_line' with
+'with_view_request_on_line'; the tool's check handles will shift; the
+refusal for a subfolder outside its folder needs wording for the
+second kind. Neovim-parity builders are landing on main in
+'nvim/lua/skg/' at the same hours.
