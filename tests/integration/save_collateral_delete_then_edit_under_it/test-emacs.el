@@ -134,14 +134,25 @@ which takes priority over subee.skg on disk."
      "phase 3: buffer 2 initial")))
 
 (defun phase-4-delete-11-from-buffer-2 ()
-  "Remove writeProtected, add editRequest delete to 11, and save buffer 2."
+  "Ask for an editable view of 11 (C-c s e) and save buffer 2; then
+mark 11 for deletion and save. Removing its writeProtected mark by
+hand instead is refused, since the view drew it write-protected."
   (message "=== PHASE 4: Delete 11 from buffer 2 ===")
   (setq integration-test-phase "phase-4-delete-11")
   (with-current-buffer "*skg-test-buf2*"
     (goto-char (point-min))
-    (skg-edit-metadata-at-point
-     ;; Remove 'writeProtected' and add 'editRequest delete'.
-     '(skg node (DELETE writeProtected) (editRequest delete)))
+    (skg-request-editable-view)
+    (skg-request-save-buffer))
+  (skg-test-wait-for-response)
+  (with-current-buffer "*skg-test-buf2*"
+    (goto-char (point-min))
+    (let ((line (buffer-substring-no-properties
+                 (line-beginning-position) (line-end-position))))
+      (unless (and (string-match-p "(gnid 11)" line)
+                   (not (string-match-p "writeProtected" line)))
+        (skg-test-fail-at "phase 4" "11 is not drawn editable:\n%s"
+                          (buffer-string))))
+    (skg-delete)
     (message "Buffer 2 after metadata edit:\n%s"
              (buffer-substring-no-properties (point-min) (point-max)))
     (skg-request-save-buffer))

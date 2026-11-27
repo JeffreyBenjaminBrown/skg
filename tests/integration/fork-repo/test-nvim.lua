@@ -33,13 +33,15 @@ local p_buf = T.wait_for(function () return T.view_buffer_showing('P') end, 10)
 T.check(p_buf, "P's view never appeared")
 vim.api.nvim_set_current_buf(p_buf)
 
--- 2. Make N editable and edit its title -- the fork gesture.
+-- 2. Edit the title of N, which P's view draws editable -- the fork
+--    gesture.
 local n_line = T.goto_line_containing('(gnid N) (skgRepos (nodeRepo foreign))',
   "could not find N's headline")
 local n_line_text =
   vim.api.nvim_buf_get_lines(p_buf, n_line - 1, n_line, false)[1]
-local n_line_edited =
-  n_line_text:gsub(' writeProtected', ''):gsub('N%-original', 'N-edited')
+T.check(not n_line_text:find('writeProtected', 1, true),
+        "N, P's content, is drawn editable: " .. n_line_text)
+local n_line_edited = n_line_text:gsub('N%-original', 'N-edited')
 vim.api.nvim_buf_set_lines(p_buf, n_line - 1, n_line, false,
                            { n_line_edited })
 
@@ -90,6 +92,8 @@ local clone_full_path = vim.fn.glob('data/owned/owned2/*.skg', false, true)[1]
 local clone_content = table.concat(vim.fn.readfile(clone_full_path), '\n')
 T.check(clone_content:find('\nforks:', 1, true),
         'the clone in owned2 should fork N')
+T.check(clone_content:find('\n- N1\n', 1, true) and clone_content:find('\n- N2', 1, true),
+        "the clone keeps N's content N1 and N2:\n" .. clone_content)
 print('the clone landed in the rotated repo owned2 and forks N')
 
 T.pass('PASS: Fork repo-rotation integration test successful!')

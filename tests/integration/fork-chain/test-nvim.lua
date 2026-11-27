@@ -38,13 +38,14 @@ vim.api.nvim_set_current_buf(p_buf)
 T.check(T.buffer_text(p_buf):find('(gnid N)', 1, true),
         "P's view does not show foreign N")
 
--- 2. Implicit fork: make N editable and edit its title.
+-- 2. Implicit fork: edit the title of N, which P's view draws editable.
 local n_line = T.goto_line_containing('(gnid N) (skgRepos (nodeRepo foreign))',
   "could not find N's headline")
 local n_line_text =
   vim.api.nvim_buf_get_lines(p_buf, n_line - 1, n_line, false)[1]
-local n_line_edited =
-  n_line_text:gsub(' writeProtected', ''):gsub('N%-original', 'N-edited')
+T.check(not n_line_text:find('writeProtected', 1, true),
+        "N, P's content, is drawn editable: " .. n_line_text)
+local n_line_edited = n_line_text:gsub('N%-original', 'N-edited')
 vim.api.nvim_buf_set_lines(p_buf, n_line - 1, n_line, false,
                            { n_line_edited })
 save.request_save_buffer()

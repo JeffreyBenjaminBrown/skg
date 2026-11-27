@@ -232,10 +232,18 @@ assert_headline_types_and_titles(buf2,
   'phase 3: buffer 2 initial')
 
 print('=== PHASE 4: Delete 11 from buffer 2 ===')
--- Remove write-protected, add editRequest delete, and save buffer 2.
+-- Ask for an editable view of 11 (<localleader>se) and save buffer 2;
+-- then mark 11 for deletion and save. Removing its writeProtected mark
+-- by hand instead is refused, since the view drew it write-protected.
 vim.api.nvim_set_current_buf(buf2)
-metadata.edit_metadata_at_line(1,
-  sexpr.read('(skg node (DELETE writeProtected) (editRequest delete))'))
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+require('skg.views').request_editable_view()
+require('skg.save').request_save_buffer()
+T.check(T.wait_for_response(15), 'phase 4: editable-view save response arrived')
+local line_11 = vim.api.nvim_buf_get_lines(buf2, 0, 1, false)[1]
+T.check(line_11:find('(gnid 11)', 1, true) and not line_11:find('writeProtected', 1, true),
+        'phase 4: 11 is drawn editable: ' .. T.buffer_text(buf2))
+metadata.edit_metadata_at_line(1, sexpr.read('(skg node (editRequest delete))'))
 print('Buffer 2 after metadata edit:\n' .. T.buffer_text(buf2))
 require('skg.save').request_save_buffer()
 T.check(T.wait_for_response(15), 'phase 4: save response arrived')

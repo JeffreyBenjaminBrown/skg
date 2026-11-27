@@ -37,15 +37,15 @@ the clone landed in the rotated repo."
                 (lambda () (fork-repo-test--buffer-showing "P")) 10)))
     (unless p-buf (skg-test-fail "P's view never appeared"))
     (with-current-buffer p-buf
-      ;; 2. Make N editable and edit its title -- the fork gesture.
+      ;; 2. Edit the title of N, which P's view draws editable -- the
+      ;; fork gesture.
       (goto-char (point-min))
       (unless (re-search-forward "^.*(gnid N) (skgRepos (nodeRepo foreign)).*$" nil t)
         (skg-test-fail "could not find N's headline:\n%s" (buffer-string)))
       (let* ((line (match-string 0))
-             (edited (replace-regexp-in-string
-                      " writeProtected" ""
-                      (replace-regexp-in-string
-                       "N-original" "N-edited" line))))
+             (edited (replace-regexp-in-string "N-original" "N-edited" line)))
+        (when (string-match-p "writeProtected" line)
+          (skg-test-fail "N, P's content, should be drawn editable: %s" line))
         (replace-match edited t t))
       ;; 3. Save -> fork-confirmation (nothing committed).
       (skg-request-save-buffer)))
@@ -99,7 +99,10 @@ the clone landed in the rotated repo."
                       (insert-file-contents clone-file)
                       (buffer-string))))
       (unless (string-match-p "^forks:" content)
-        (skg-test-fail "the clone in owned2 should fork N:\n%s" content)))
+        (skg-test-fail "the clone in owned2 should fork N:\n%s" content))
+      (unless (and (string-match-p "^- N1$" content)
+                   (string-match-p "^- N2$" content))
+        (skg-test-fail "the clone should keep N's content N1 and N2:\n%s" content)))
     (message "✓ the clone landed in the rotated repo owned2 and forks N"))
 
   (message "PASS: Fork repo-rotation integration test successful!")

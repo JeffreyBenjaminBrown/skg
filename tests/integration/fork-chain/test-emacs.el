@@ -40,14 +40,15 @@
     (with-current-buffer p-buf
       (unless (string-match-p "(gnid N)" (buffer-string))
         (skg-test-fail "P's view does not show foreign N:\n%s" (buffer-string)))
-      ;; 2. Implicit fork: make N editable and edit its title.
+      ;; 2. Implicit fork: edit the title of N, which P's view draws
+      ;; editable.
       (goto-char (point-min))
       (unless (re-search-forward "^.*(gnid N) (skgRepos (nodeRepo foreign)).*$" nil t)
         (skg-test-fail "could not find N's headline:\n%s" (buffer-string)))
       (let* ((line (match-string 0))
-             (edited (replace-regexp-in-string
-                      " writeProtected" ""
-                      (replace-regexp-in-string "N-original" "N-edited" line))))
+             (edited (replace-regexp-in-string "N-original" "N-edited" line)))
+        (when (string-match-p "writeProtected" line)
+          (skg-test-fail "N, P's content, should be drawn editable: %s" line))
         (replace-match edited t t))
       (skg-request-save-buffer)))
 

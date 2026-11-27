@@ -38,9 +38,11 @@ subee-1, both roots. Its save registers it as a view and changes
 nothing on disk. The check: the three headlines, as written.
 
 * Phases 4 and 5: the delete
-Phase 4 removes 'writeProtected' from 11 in buffer 2, adds
-'(editRequest delete)', and saves. 11's file is deleted, and 1's
-contents lose 11.
+Phase 4 asks for an editable view of 11 in buffer 2 (C-c s e) and
+saves, which draws 11 editable; then marks it for deletion and saves.
+(Removing its 'writeProtected' mark by hand instead is refused: the
+view drew it write-protected.) 11's file is deleted, and 1's contents
+lose 11.
 
 Phase 5 checks both buffers. In buffer 2, 11's root vanished:
 
