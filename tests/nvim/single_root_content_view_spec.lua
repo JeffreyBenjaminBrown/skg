@@ -87,6 +87,69 @@ describe('skg.single_root_content_view responses', function ()
     assert.are.equal(existing, vim.api.nvim_get_current_buf())
   end)
 
+  it('selects a window that already shows the view', function ()
+    -- As Emacs's 'pop-to-buffer' does; this window keeps its buffer.
+    local existing = buffer.open_org_buffer_from_text(
+      '* already open', 'skg://already open', 'view_id-existing')
+    vim.cmd('split')
+    local other_window = vim.api.nvim_get_current_win()
+    local scratch = vim.api.nvim_create_buf(true, false)
+    vim.cmd('wincmd w')
+    local this_window = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(this_window, scratch)
+    assert.are_not.equal(this_window, other_window)
+    assert.are.equal(existing, vim.api.nvim_win_get_buf(other_window))
+    serve_content(
+      '((response-type content-view)'
+      .. ' (switch-to-view "view_id-existing"))')
+    content_view.request_single_root_content_view_from_id('abc')
+    vim.wait(2000, function ()
+      return vim.api.nvim_get_current_win() == other_window end, 10)
+    assert.are.equal(other_window, vim.api.nvim_get_current_win())
+    assert.are.equal(scratch, vim.api.nvim_win_get_buf(this_window))
+    vim.cmd('only')
+  end)
+
+  it('closes a missing view on the server and asks again, once',
+     function ()
+    -- Mirrors test-missing-switch-view-id-closes-and-retries-only-once.
+    local closed, retried, shown = nil, nil, nil
+    local real_close = buffer.send_close_view_id
+    local real_request = content_view.request_single_root_content_view_from_id
+    local real_notify = vim.notify
+    buffer.send_close_view_id = function (view_id) closed = view_id end
+    content_view.request_single_root_content_view_from_id =
+      function (...) retried = { ... } end
+    vim.notify = function (message) shown = message end
+    content_view.handle_content_view_sexp(
+      '', require('skg.sexpr.parse').read(
+        '((switch-to-view stale-view-id))'),
+      'unused-view-id', 'node-x', { 'approved-pid' }, nil)
+    vim.wait(2000, function () return retried ~= nil end, 10)
+    assert.are.equal('stale-view-id', closed)
+    assert.are.same({ 'node-x', { 'approved-pid' }, nil, true }, retried)
+    closed, retried = nil, nil
+    content_view.handle_content_view_sexp(
+      '', require('skg.sexpr.parse').read('((switch-to-view still-stale))'),
+      'unused-view-id', 'node-x', nil, true)
+    vim.wait(2000, function () return shown ~= nil end, 10)
+    buffer.send_close_view_id = real_close
+    content_view.request_single_root_content_view_from_id = real_request
+    vim.notify = real_notify
+    assert.is_nil(closed)
+    assert.is_nil(retried)
+    assert.are.equal('skg: could not visit node-x: server twice returned'
+                     .. ' a missing view (still-stale)', shown)
+  end)
+
+  it('registers no handler when the connect fails', function ()
+    require('skg.client').port = 1 -- nothing listens on 1
+    assert.is_false(pcall(
+      content_view.request_single_root_content_view_from_id, 'abc'))
+    assert.are.same({}, require('skg.state').response_handler_map)
+    assert.are.equal(0, require('skg.state').lp_pending_count)
+  end)
+
   it('shows errors and warnings in a messages buffer', function ()
     -- Mirrors test-skg-warning-channel.el's content-view case.
     serve_content(

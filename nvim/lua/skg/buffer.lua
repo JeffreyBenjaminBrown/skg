@@ -404,8 +404,14 @@ end
 ---connection makes it a no-op.
 ---@param buf integer
 function M.send_close_view (buf)
-  local view_id = vim.api.nvim_buf_is_valid(buf)
-              and vim.b[buf].skg_view_id or nil
+  M.send_close_view_id(vim.api.nvim_buf_is_valid(buf)
+                       and vim.b[buf].skg_view_id or nil)
+end
+
+---Tell the server to drop the view VIEW_ID. Fire-and-forget; a dead
+---connection makes it a no-op.
+---@param view_id string|nil
+function M.send_close_view_id (view_id)
   if view_id and state.tcp and not state.tcp:is_closing() then
     local request = sexpr.to_string({
       sexpr.pair(sexpr.symbol('request'), 'close view'),
