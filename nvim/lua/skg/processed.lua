@@ -491,32 +491,34 @@ end
 ---The line shown after a save of a buffer of the diff view. It counts
 ---nodes, the unit <localleader>rc commits; 'waiting' of the processed
 ---would wait. "Commit ready" means <localleader>rc would commit every
----changed node.
----@param summary table as processed_summary_from_response gives it
+---changed node. A count SUMMARY lacks, or a missing SUMMARY, counts 0.
+---@param summary table|nil as processed_summary_from_response gives it
 ---@return string
 function M.processed_summary_message (summary)
-  local waiting = summary.waiting or 0
-  local complete = summary.processed == summary.changed and waiting == 0
+  local function count (key) return (summary or {})[key] or 0 end
+  local processed, changed = count('processed'), count('changed')
+  local waiting, foreign = count('waiting'), count('foreign')
+  local not_editable = count('not_editable')
+  local complete = processed == changed and waiting == 0
   local parts = {}
   if complete then
     table.insert(parts, string.format(
       'Commit ready. All %d of %d changed nodes are processed',
-      summary.processed, summary.changed))
+      processed, changed))
   else
     table.insert(parts, string.format(
-      '%d of %d changed nodes are processed',
-      summary.processed, summary.changed)) end
+      '%d of %d changed nodes are processed', processed, changed)) end
   if waiting > 0 then
     table.insert(parts, string.format(' (%d of them %s)', waiting,
                                       waiting == 1 and 'waits' or 'wait')) end
-  if summary.not_editable > 0 then
+  if not_editable > 0 then
     table.insert(parts, string.format(
       ', %d changes are not editable in this view; <localleader>ru extends the diff view to them',
-      summary.not_editable)) end
-  if summary.foreign > 0 then
+      not_editable)) end
+  if foreign > 0 then
     table.insert(parts, string.format(
-      ', %d %s changed in foreign skgrepos', summary.foreign,
-      summary.foreign == 1 and 'node' or 'nodes')) end
+      ', %d %s changed in foreign skgrepos', foreign,
+      foreign == 1 and 'node' or 'nodes')) end
   if complete then table.insert(parts, '.') end
   return table.concat(parts)
 end

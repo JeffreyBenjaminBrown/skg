@@ -183,6 +183,21 @@ describe('skg stage and commit', function ()
     end)
   end
 
+  it('asks about an answer without a processed summary as about one counting nothing',
+     function ()
+    local prompts, notices = {}, {}
+    vim.fn.input = function (prompt)
+      table.insert(prompts, prompt)
+      return 'no' end
+    vim.notify = function (text) table.insert(notices, text) end
+    stage_and_commit.confirm_and_resend('m', require('skg.sexpr.parse').read(
+      '((needs-confirmation . t) (errors ()) (warnings ()))'))
+    assert.are.same(
+      { 'Commit ready. All 0 of 0 changed nodes are processed. Type yes to commit anyway: ' },
+      prompts)
+    assert.are.same({ 'Not committed.' }, notices)
+  end)
+
   it('keeps the message until it is moot', function ()
     for _, case in ipairs({
         { result = '((commits ((public 5f135fea))) (errors ()) (warnings ()))',
