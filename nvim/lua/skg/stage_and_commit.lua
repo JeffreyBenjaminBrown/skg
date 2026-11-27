@@ -6,9 +6,14 @@
 -- (':SkgStageAndCommitEverything', 'stage_and_commit_everything')
 -- git-commits every changed node. Each refuses while a view has
 -- unsaved edits, then opens the commit-message buffer
--- ('open_commit_message_buffer'); sending it ('send_from_buffer')
--- sends the request ('send'), and 'result_message' words the answer.
--- Marking changes processed is skg.processed's. The Lua port of
+-- ('open_commit_message_buffer'), as in magit:
+-- <localleader>cc (':SkgCommitMessageSend', 'commit_message_send')
+-- sends it ('send'), and <localleader>ck (':SkgCommitMessageCancel',
+-- 'commit_message_cancel') cancels; 'result_message' words the answer.
+-- The buffer remembers which of the two commands opened it last
+-- ('vim.b.skg_commit_processed_only'), and keeps the message until it
+-- is moot (M.report_result). Marking changes processed is
+-- skg.processed's. The Lua port of
 -- elisp/skg-request-stage-and-commit.el.
 --
 -- A git-commit of everything while some changed node is not processed
@@ -17,11 +22,8 @@
 -- ('confirm_and_resend'). A git-commit of the processed asks nothing.
 -- Every answer is followed by a rerender stream, which after a
 -- git-commit rerenders the open buffers of the diff view.
--- The message is written in a buffer of its own: ':w' or
--- <localleader>cc sends it, <localleader>ck cancels; the buffer
--- remembers which of the two commands opened it last
--- ('vim.b.skg_commit_processed_only'). It keeps the message until it
--- is moot (M.report_result).
+-- The buffer is not a file's: ':w' there sends nothing, as 'C-x C-s'
+-- does not in Emacs's. Its winbar plays Emacs's header line.
 
 local buffer = require('skg.buffer')
 local payload = require('skg.payload')
@@ -31,7 +33,7 @@ local sexpr = require('skg.sexpr.parse')
 
 local M = {}
 
-M.commit_message_buffer_name = 'skg://commit-message'
+M.commit_message_buffer_name = 'skg://skg commit message'
 
 M.commit_message_bindings = { send = 'cc', cancel = 'ck' }
 
@@ -60,30 +62,57 @@ function M.stage_and_commit_everything ()
   M.open_commit_message_buffer(false)
 end
 
----Open the commit-message buffer in a split, creating it if there is
----none (a message left there by an earlier attempt is kept), and make
----its send commit the processed nodes when PROCESSED_ONLY, or every
----changed node otherwise.
+---Show the commit-message buffer and select its window, as Emacs's
+---pop-to-buffer does (a window already showing it, else where
+---messages.display_buffer puts it), creating the buffer if there is
+---none (a message left there by an earlier attempt is kept); make its
+---send commit the processed nodes when PROCESSED_ONLY, or every
+---changed node otherwise, and its winbar say which.
 ---@param processed_only boolean
 function M.open_commit_message_buffer (processed_only)
   M.require_saved_views()
   local buf = M.commit_message_buffer()
   if buf == nil then buf = M.create_commit_message_buffer() end
   vim.b[buf].skg_commit_processed_only = processed_only
-  vim.cmd('split')
-  vim.api.nvim_win_set_buf(vim.api.nvim_get_current_win(), buf)
-  vim.notify(string.format(
-    'Write the commit message; :w or <localleader>%s commits %s, <localleader>%s cancels',
+  local windows_before = vim.api.nvim_list_wins()
+  local showing_before = vim.fn.win_findbuf(buf)
+  local window = require('skg.messages').display_buffer(buf)
+  if not vim.tbl_contains(showing_before, window) then
+    -- whether M.hide closes it or gives it back its buffer
+    vim.w[window].skg_made_for_commit_message =
+      not vim.tbl_contains(windows_before, window) end
+  vim.api.nvim_set_current_win(window)
+  M.show_header_line(buf, window)
+end
+
+---The commit-message buffer's header line, for PROCESSED_ONLY: what
+---its keys do, as Emacs's header line says.
+---@param processed_only boolean
+---@return string
+function M.header_line (processed_only)
+  return string.format(
+    'Commit message: <localleader>%s commits %s, <localleader>%s cancels',
     M.commit_message_bindings.send,
     processed_only and 'the processed nodes' or 'every changed node',
-    M.commit_message_bindings.cancel))
+    M.commit_message_bindings.cancel)
+end
+
+---Show BUF's header line (M.header_line) as the winbar of WINDOW,
+---for BUF in it alone.
+---@param buf integer
+---@param window integer
+function M.show_header_line (buf, window)
+  vim.api.nvim_win_call(window, function ()
+    vim.api.nvim_set_option_value('winbar', M.header_line(
+      vim.b[buf].skg_commit_processed_only ~= false), { scope = 'local' })
+  end)
 end
 
 ---Refuse while some skg view has unsaved edits: the rerender after a
 ---commit would discard them.
 function M.require_saved_views ()
   if #buffer.unsaved_view_buffers(nil) > 0 then
-    error('skg: save or revert every skg view before staging and committing') end
+    error('Save or revert every skg view before staging and committing', 0) end
 end
 
 ---The commit-message buffer, or nil when there is none.
@@ -97,68 +126,91 @@ function M.commit_message_buffer ()
   return nil
 end
 
----A new, empty commit-message buffer: ':w' and <localleader>cc send
----its text, <localleader>ck cancels.
+---A new, empty commit-message buffer: <localleader>cc sends its
+---text, <localleader>ck cancels; any window showing it shows its
+---header line.
 ---@return integer bufnr
 function M.create_commit_message_buffer ()
   local call_showing_refusal = require('skg.keymaps').call_showing_refusal
   local buf = vim.api.nvim_create_buf(true, false)
   vim.api.nvim_buf_set_name(buf, M.commit_message_buffer_name)
-  vim.bo[buf].buftype = 'acwrite'
+  vim.bo[buf].buftype = 'nofile'
   vim.bo[buf].bufhidden = 'hide'
   vim.bo[buf].swapfile = false
   vim.bo[buf].filetype = 'text'
-  vim.api.nvim_create_autocmd('BufWriteCmd', {
+  vim.b[buf].skg_commit_message = true
+  vim.api.nvim_create_autocmd('BufWinEnter', {
     buffer = buf,
-    callback = function () call_showing_refusal(M.send_from_buffer, buf) end })
+    callback = function ()
+      M.show_header_line(buf, vim.api.nvim_get_current_win()) end })
   vim.keymap.set('n', '<localleader>' .. M.commit_message_bindings.send,
-                 function () call_showing_refusal(M.send_from_buffer, buf) end,
+                 function () call_showing_refusal(M.commit_message_send) end,
                  { buffer = buf, desc = 'Stage and commit with this message' })
   vim.keymap.set('n', '<localleader>' .. M.commit_message_bindings.cancel,
-                 function () call_showing_refusal(M.cancel, buf) end,
+                 function () call_showing_refusal(M.commit_message_cancel) end,
                  { buffer = buf, desc = 'Cancel the commit' })
   return buf
 end
 
+---Refuse outside the commit-message buffer.
+local function require_commit_message_buffer ()
+  if not vim.b.skg_commit_message then
+    error('Not in the skg commit-message buffer', 0) end
+end
+
+---Commit with this buffer's text as the commit message
+---(M.send_from_buffer). Refuses outside the commit-message buffer.
+function M.commit_message_send ()
+  require_commit_message_buffer()
+  M.send_from_buffer(vim.api.nvim_get_current_buf())
+end
+
+---Kill this buffer, giving back its window (M.hide), and commit
+---nothing. Refuses outside the commit-message buffer.
+function M.commit_message_cancel ()
+  require_commit_message_buffer()
+  M.cancel(vim.api.nvim_get_current_buf())
+end
+
 ---Commit with the text of BUF, the commit-message buffer, less its
 ---trailing whitespace: the processed nodes, or every changed node,
----whichever command opened BUF last. Then hide BUF, which keeps the
----text until the message is moot (M.report_result). A blank message
----is refused.
+---whichever command opened BUF last. Then hide BUF (M.hide), which
+---keeps the text until the message is moot (M.report_result). A blank
+---message is refused.
 ---@param buf integer
 function M.send_from_buffer (buf)
   local message = table.concat(
     vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'):gsub('%s+$', '')
   if message == '' then
-    error('skg: a commit message is required') end
+    error('A commit message is required', 0) end
   M.require_saved_views()
   M.send(message, vim.b[buf].skg_commit_processed_only ~= false, false)
   vim.bo[buf].modified = false
   M.hide(buf)
 end
 
----Kill BUF, the commit-message buffer, and commit nothing.
+---Kill BUF, the commit-message buffer, giving back its windows
+---(M.hide), and commit nothing.
 ---@param buf integer
 function M.cancel (buf)
+  M.hide(buf)
   vim.api.nvim_buf_delete(buf, { force = true })
   vim.notify('Commit canceled; nothing was staged or committed.')
 end
 
----Close each window showing BUF, keeping BUF; a window that is the
----last one shows the alternate buffer, or an empty one, instead.
+---Give back each window showing BUF, keeping BUF, as Emacs's
+---quit-window does: a window made for it
+---(M.open_commit_message_buffer) closes, unless it is the last one;
+---any other shows the buffer it showed before
+---(buffer.replacement_buffer).
 ---@param buf integer
 function M.hide (buf)
-  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-    if #vim.api.nvim_list_wins() > 1 then
-      vim.api.nvim_win_close(win, false)
+  for _, window in ipairs(vim.fn.win_findbuf(buf)) do
+    if vim.w[window].skg_made_for_commit_message
+       and #vim.api.nvim_list_wins() > 1 then
+      vim.api.nvim_win_close(window, false)
     else
-      vim.api.nvim_win_call(win, function ()
-        local alternate = vim.fn.bufnr('#')
-        if alternate > 0 and alternate ~= buf
-           and vim.api.nvim_buf_is_valid(alternate) then
-          vim.api.nvim_win_set_buf(win, alternate)
-        else vim.cmd('enew') end
-      end)
+      vim.api.nvim_win_set_buf(window, buffer.replacement_buffer(window, buf))
     end
   end
 end
@@ -234,7 +286,7 @@ function M.report_result (response)
   local line = M.result_message(response)
   if message_moot then
     local buf = M.commit_message_buffer()
-    if buf then vim.api.nvim_buf_delete(buf, { force = true }) end
+    if buf then buffer.kill_buffer(buf) end
   else
     local kept = M.commit_message_kept_sentence('Your')
     if kept ~= '' then line = line .. ' ' .. kept end end

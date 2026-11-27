@@ -22,12 +22,12 @@ describe('skg stage and commit', function ()
   end
 
   ---Open the commit-message buffer by OPENER (stage_and_commit by
-  ---default), write TEXT in it, and write it (':w'), which sends.
+  ---default), write TEXT in it, and send it (<localleader>cc).
   local function write_and_send (text, opener)
     (opener or stage_and_commit.stage_and_commit)()
     local buf = stage_and_commit.commit_message_buffer()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, '\n'))
-    vim.api.nvim_buf_call(buf, function () vim.cmd('write') end)
+    vim.api.nvim_buf_call(buf, stage_and_commit.commit_message_send)
     return buf
   end
 
@@ -166,7 +166,7 @@ describe('skg stage and commit', function ()
        .. ', with the stream done and the message kept', function ()
       local requests, notices = {}, {}
       local not_committed =
-        'Not committed; your message is kept in skg://commit-message.'
+        'Not committed; your message is kept in skg://skg commit message.'
       vim.fn.input = case.answer
       vim.notify = function (text) table.insert(notices, text) end
       server = serve(requests)
@@ -210,20 +210,20 @@ describe('skg stage and commit', function ()
         { result = '((commits ()) (committed-nodes 0) (left-nodes 5) (waiting ()) (errors ()) (warnings ()))',
           kept = true,
           line = 'Nothing is processed, so nothing was committed; <localleader>rC'
-            .. ' commits everything. Your message is kept in skg://commit-message.' },
+            .. ' commits everything. Your message is kept in skg://skg commit message.' },
         { result = '((commits ()) (committed-nodes 0) (left-nodes 2) (waiting (("a" "Plans" names-new "b" "Seeds"))) (errors ()) (warnings ()))',
           kept = true,
           line = "Nothing was committed. 2 changed nodes are left; 1 of them is"
             .. " processed but waits: 'Plans' names 'Seeds', which is new and"
-            .. " does not go in. Your message is kept in skg://commit-message." },
+            .. " does not go in. Your message is kept in skg://skg commit message." },
         { result = '((commits ()) (errors ("skgrepo private: no git author is configured")) (warnings ()))',
           kept = true,
           line = 'Nothing was committed. Errors: skgrepo private: no git author'
-            .. ' is configured Your message is kept in skg://commit-message.' },
+            .. ' is configured Your message is kept in skg://skg commit message.' },
         { result = '((errors ("A commit message is required.")) (warnings ()))',
           kept = true,
           line = 'Nothing was committed. Errors: A commit message is required.'
-            .. ' Your message is kept in skg://commit-message.' } }) do
+            .. ' Your message is kept in skg://skg commit message.' } }) do
       local notices = {}
       vim.notify = function (text) table.insert(notices, text) end
       stage_and_commit.stage_and_commit()
@@ -253,20 +253,104 @@ describe('skg stage and commit', function ()
     assert.are.equal(0, #requests)
   end)
 
+  it('shows one buffer, in one window, its winbar saying what its keys do', function ()
+    -- Emacs's pop-to-buffer reuses a window showing the buffer, and its
+    -- header line says what C-c C-c commits.
+    vim.cmd('silent only')
+    local view = vim.api.nvim_get_current_win()
+    stage_and_commit.stage_and_commit()
+    local buf = stage_and_commit.commit_message_buffer()
+    local window = vim.api.nvim_get_current_win()
+    assert.are_not.equal(view, window)
+    assert.are.equal(buf, vim.api.nvim_win_get_buf(window))
+    assert.are.equal('Commit message: <localleader>cc commits the processed'
+                     .. ' nodes, <localleader>ck cancels', vim.wo[window].winbar)
+    vim.api.nvim_set_current_win(view)
+    stage_and_commit.stage_and_commit_everything()
+    assert.are.equal(2, #vim.api.nvim_list_wins())
+    assert.are.equal(window, vim.api.nvim_get_current_win())
+    assert.are.equal('Commit message: <localleader>cc commits every changed'
+                     .. ' node, <localleader>ck cancels', vim.wo[window].winbar)
+    -- Another buffer in that window shows no such winbar.
+    vim.api.nvim_win_set_buf(window, vim.api.nvim_create_buf(true, true))
+    assert.are.equal('', vim.wo[window].winbar)
+  end)
+
+  it("sends nothing on ':w', as Emacs's C-x C-s sends nothing", function ()
+    local requests = {}
+    server = serve(requests)
+    stage_and_commit.stage_and_commit()
+    local buf = stage_and_commit.commit_message_buffer()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'not by :w' })
+    local ok = pcall(vim.cmd, 'write')
+    assert.is_false(ok)
+    vim.wait(100, function () return #requests > 0 end, 10)
+    assert.are.equal(0, #requests)
+    assert.are.same({ 'not by :w' },
+                    vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+  end)
+
+  it('sends and cancels by command, refusing outside its buffer', function ()
+    local keymaps = require('skg.keymaps')
+    for name, fn in pairs({ CommitMessageSend = 'commit_message_send',
+                            CommitMessageCancel = 'commit_message_cancel' }) do
+      assert.are.equal('skg.stage_and_commit', keymaps.commands[name].module)
+      assert.are.equal(fn, keymaps.commands[name].fn)
+      local ok, err = pcall(stage_and_commit[fn])
+      assert.is_false(ok, name)
+      assert.are.equal('Not in the skg commit-message buffer', err, name)
+    end
+    local requests = {}
+    vim.fn.input = function () return 'n' end
+    server = serve(requests)
+    stage_and_commit.stage_and_commit()
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'by command' })
+    keymaps.invoke('CommitMessageSend')
+    vim.wait(3000, function ()
+      return #requests == 1 and lock.stream_in_progress == nil end, 10)
+    assert.are.equal(1, #requests, vim.inspect(requests))
+    assert.is_truthy(requests[1]:find('(message-lines "by command")', 1, true))
+  end)
+
+  it('gives back its window when sent or cancelled, as quit-window does', function ()
+    -- A window made for it closes; a window it borrowed shows its
+    -- earlier buffer again.
+    local requests = {}
+    vim.fn.input = function () return 'n' end
+    server = serve(requests)
+    vim.cmd('silent only')
+    local view = vim.api.nvim_get_current_win()
+    stage_and_commit.stage_and_commit()
+    local buf = stage_and_commit.commit_message_buffer()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'sent' })
+    stage_and_commit.commit_message_send()
+    assert.are.same({ view }, vim.api.nvim_list_wins())
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    vim.wait(3000, function ()
+      return #requests == 1 and lock.stream_in_progress == nil end, 10)
+    local earlier = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(earlier)
+    vim.api.nvim_set_current_buf(buf)
+    stage_and_commit.commit_message_cancel()
+    assert.are.same({ view }, vim.api.nvim_list_wins())
+    assert.are.equal(earlier, vim.api.nvim_win_get_buf(view))
+    assert.is_nil(stage_and_commit.commit_message_buffer())
+  end)
+
   it('refuses a dirty view and an empty message', function ()
     local view = buffer.open_org_buffer_from_text(
       '* (skg node (gnid a)) a', 'skg://a', 'a-view_id')
     vim.bo[view].modified = true
     local ok, err = pcall(stage_and_commit.stage_and_commit)
     assert.is_false(ok)
-    assert.is_truthy(tostring(err):find('save or revert', 1, true))
+    assert.are.equal('Save or revert every skg view before staging and committing', err)
     vim.bo[view].modified = false
     stage_and_commit.stage_and_commit()
     local buf = stage_and_commit.commit_message_buffer()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '  ', '' })
     ok, err = pcall(stage_and_commit.send_from_buffer, buf)
     assert.is_false(ok)
-    assert.is_truthy(tostring(err):find('commit message is required', 1, true))
+    assert.are.equal('A commit message is required', err)
     assert.is_truthy(stage_and_commit.commit_message_buffer())
   end)
 

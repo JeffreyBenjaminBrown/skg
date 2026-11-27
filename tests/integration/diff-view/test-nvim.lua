@@ -187,7 +187,7 @@ expect_summary('4 of 9 changed nodes are processed, 1 node changed in foreign sk
                'm, n, n2 and n3 are the processed nodes; r is not')
 
 ---Open the commit-message buffer by OPENER, write COMMIT_MESSAGE in it,
----and write it, answering "yes" if asked; return the line reporting
+---and send it, answering "yes" if asked; return the line reporting
 ---the commit and the prompts shown.
 local function commit_from_the_message_buffer (opener, commit_message)
   local stage_and_commit = require('skg.stage_and_commit')
@@ -197,7 +197,7 @@ local function commit_from_the_message_buffer (opener, commit_message)
   opener()
   local message_buf = stage_and_commit.commit_message_buffer()
   vim.api.nvim_buf_set_lines(message_buf, 0, -1, false, { commit_message, '' })
-  vim.api.nvim_buf_call(message_buf, function () vim.cmd('write') end)
+  vim.api.nvim_buf_call(message_buf, stage_and_commit.commit_message_send)
   local line = T.wait_for(function ()
     for j = before + 1, #notified do
       if notified[j]:find('^Committed ') then return notified[j] end
