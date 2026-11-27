@@ -334,6 +334,22 @@ asking, so that a headline's metadata never gets an empty repo."
                       "No owned skg repos found")))
      (should (equal (buffer-string) "* x\n")))))
 
+(ert-deftest test-repo-paths-take-a-tilde-literally ()
+  "A repo path is resolved as the server resolves it: a relative one,
+'~/x' among them, against the config's folder, with its '..' removed;
+an absolute one as it is."
+  (test--with-skg-content-view
+   "* x\n"
+   (concat "[[repos]]\nname = \"home\"\npath = \"~/x\"\n\n"
+           "[[repos]]\nname = \"rel\"\npath = \"a/../b\"\n\n"
+           "[[repos]]\nname = \"abs\"\npath = \"/abs/p\"\n")
+   (lambda ()
+     (let ((dir (file-name-directory skg-config-file-path)))
+       (should (equal (skg--repo-paths)
+                      `(("home" . ,(concat dir "~/x"))
+                        ("rel" . ,(concat dir "b"))
+                        ("abs" . "/abs/p"))))))))
+
 (ert-deftest test-view-repo-list-includes-all-repos ()
   "skg-view-repo-list should list every configured repo and path."
   (test--with-skg-content-view

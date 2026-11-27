@@ -178,7 +178,8 @@ In declaration order; see `skg-owned-repos-from-toml'."
   "Return an alist of (name . absolute-dir) for each [[repos]] entry
 in FILE. Relative repo paths are resolved against the directory of
 FILE, matching what the server's `make_paths_absolute' does at
-config-load time."
+config-load time. A path beginning with '~' is relative there too: the
+server expands no '~', so neither does this."
   (with-temp-buffer
     (insert-file-contents file)
     (goto-char (point-min))
@@ -190,7 +191,11 @@ config-load time."
            (flush (lambda ()
                     (when (and cur-name cur-path)
                       (push (cons cur-name
-                                  (expand-file-name cur-path dir))
+                                  (expand-file-name
+                                   (if (and (file-name-absolute-p cur-path)
+                                            (not (string-prefix-p "~" cur-path)))
+                                       cur-path
+                                     (concat dir cur-path))))
                             result)
                       (setq cur-name nil cur-path nil)))))
       (while (not (eobp))
