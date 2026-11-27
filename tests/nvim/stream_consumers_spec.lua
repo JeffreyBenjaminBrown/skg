@@ -219,6 +219,74 @@ describe('skg stream consumers', function ()
     assert(ok, err)
   end)
 
+  -- Mirrors test-skg-request-rerender-views-names-the-views-and-retries-a-challenge.
+  it('names the views of a released rerender, and retries a challenge'
+     .. ' with the PIDs it lists once its empty stream is done', function ()
+    local sent = {}
+    local original_send, original_y_or_n =
+      client.send_string, picker.y_or_n
+    client.send_string = function (text) table.insert(sent, text) end
+    picker.y_or_n = function () return true end
+    local ok, err = pcall(function ()
+      rerender.request_rerender_views({ 'saved-view', 'other-view' }, { 'p1' })
+      assert.are.same({
+        '((request . "rerender views") (view-ids "saved-view" "other-view")'
+        .. ' (approved-overPrivateText-pids "p1"))\n' }, sent)
+      length_prefix.dispatch_by_type(
+        '((response-type overPrivateText-telescope-confirmation)'
+        .. ' (operation rerender-views) (pids (p1 p2)) (prompt "Include?"))')
+      length_prefix.dispatch_by_type(
+        '((response-type rerender-lock) (lock-views ()))')
+      length_prefix.dispatch_by_type(
+        '((response-type rerender-done) (errors ()) (warnings ()))')
+      assert.are.equal(0, state.lp_pending_count)
+      assert.is_nil(lock.stream_in_progress)
+      assert.are.equal(1, #sent)
+      vim.wait(2000, function () return #sent == 2 end, 10)
+      assert.are.same({
+        '((request . "rerender views") (view-ids "saved-view" "other-view")'
+        .. ' (approved-overPrivateText-pids "p1"))\n',
+        '((request . "rerender views") (view-ids "saved-view" "other-view")'
+        .. ' (approved-overPrivateText-pids "p1" "p2"))\n' }, sent)
+    end)
+    client.send_string, picker.y_or_n = original_send, original_y_or_n
+    assert(ok, err)
+  end)
+
+  -- Mirrors test-rerender-done-with-errors-and-warnings-shows-both.
+  it('shows an error beside a warning when the rerender is done, and'
+     .. ' removes the rerender-view handler', function ()
+    local notices, unlocked = {}, false
+    local original_notify, original_unlock =
+      vim.notify, lock.unlock_all_save_locked
+    vim.notify = function (text) table.insert(notices, text) end
+    lock.unlock_all_save_locked = function () unlocked = true end
+    local ok, err = pcall(function ()
+      lock.begin_stream('rerender')
+      rerender.register_rerender_stream_handlers()
+      assert.is_truthy(state.response_handler_map['rerender-view'])
+      state.response_handler_map['rerender-done'].handler('', sexpr.read(
+        '((errors ("view failed")) (warnings ("audit warning")))'))
+    end)
+    vim.notify, lock.unlock_all_save_locked = original_notify, original_unlock
+    assert(ok, err)
+    assert.is_nil(lock.stream_in_progress)
+    assert.is_true(unlocked)
+    assert.is_nil(state.response_handler_map['rerender-view'])
+    assert.is_true(vim.tbl_contains(
+      notices, 'Rerender completed with errors and warnings'), vim.inspect(notices))
+    local found = nil
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_get_name(buf)
+         == 'skg://skg rerender messages' then found = buf end
+    end
+    assert.is_truthy(found)
+    local text = table.concat(
+      vim.api.nvim_buf_get_lines(found, 0, -1, false), '\n')
+    assert.is_truthy(text:find('^%* errors\n%*%* view failed'), text)
+    assert.is_truthy(text:find('\n%* warnings\n%*%* audit warning'), text)
+  end)
+
   it('sends a foreign choice of the repo-set switch without a name',
      function ()
     -- Mirrors test-skg-restrict-repo-set-sends-a-foreign-choice-without-a-name.

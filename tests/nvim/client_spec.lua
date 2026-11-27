@@ -54,6 +54,38 @@ describe('skg.client', function ()
     vim.fn.delete(config_dir, 'rf')
   end)
 
+  -- Mirrors test-skg-connect-failure-points-to-startup-logs.
+  it('names the cause of a failed connection, as libuv says it',
+     function ()
+    local config_dir = vim.fn.tempname()
+    vim.fn.mkdir(config_dir, 'p')
+    local config_file = config_dir .. '/skgconfig.toml'
+    vim.fn.writefile({ 'port = 1' }, config_file) -- nothing listens on 1
+    config.config_file_path = config_file
+    client.port = nil
+    local ok, err = pcall(client.connect)
+    vim.fn.delete(config_dir, 'rf')
+    assert.is_false(ok)
+    assert.are.equal('Connection error: ECONNREFUSED',
+                     vim.split(tostring(err), '\n')[7])
+  end)
+
+  -- Mirrors test-skg-connect-before-init-says-so.
+  it('refuses before init, saying how to initialize, and tries no'
+     .. ' connection', function ()
+    config.config_file_path = nil
+    client.port = nil
+    local tried = false
+    local real_new_tcp = vim.uv.new_tcp
+    vim.uv.new_tcp = function () tried = true return real_new_tcp() end
+    local ok, err = pcall(client.connect)
+    vim.uv.new_tcp = real_new_tcp
+    assert.is_false(ok)
+    assert.are.equal('skg: not initialized; run :SkgInit <skgconfig.toml>',
+                     require('skg.keymaps').refusal_line(err))
+    assert.is_false(tried)
+  end)
+
   it('names the run folder in words when the config is unknown',
      function ()
     config.config_file_path = nil
@@ -260,6 +292,23 @@ describe('skg.client', function ()
       assert.is_truthy(text:find(
         "* skgconfig.toml sets 'max_role_tree_depth'", 1, true))
       assert.is_truthy(text:find("'max_roleTree_depth'", 1, true))
+    end)
+
+    -- Mirrors test-skg-a-new-connection-asks-for-the-server-warnings:
+    -- a connection already open asks again for nothing.
+    it('asks once per connection, not again while connected', function ()
+      local asked = 0
+      server = fake_server(function (line, respond)
+        if line:find('server warnings', 1, true) then
+          asked = asked + 1
+          respond(helpers.framed_server_warnings({})) end
+      end, false)
+      client.port = server.port
+      client.connect()
+      vim.wait(2000, function () return asked == 1 end, 10)
+      client.connect()
+      vim.wait(200, function () return asked > 1 end, 10)
+      assert.are.equal(1, asked)
     end)
 
     it('an empty answer opens nothing', function ()

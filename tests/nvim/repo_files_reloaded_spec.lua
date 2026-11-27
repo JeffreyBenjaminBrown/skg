@@ -149,6 +149,51 @@ describe('skg.repo_files_reloaded', function ()
     assert.are.same({}, requested)
   end)
 
+  -- Mirrors test-skg-repo-files-reloaded-real-warnings-go-to-the-warnings-buffer.
+  it('shows the server-warnings buffer in a window when a warning came',
+     function ()
+    repo_files_reloaded.handler(sexpr.read(
+      '((response-type repo-files-reloaded) '
+      .. '(reloaded ((first 2))) '
+      .. '(warnings ("Node bad-id changed on disk but could not be read.")) '
+      .. '(view-ids ()))'))
+    local shown = nil
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_get_name(buf) == server_warnings.buffer_name then
+        shown = buf end
+    end
+    assert.is_truthy(shown)
+    assert.are_not.same({}, vim.fn.win_findbuf(shown))
+  end)
+
+  -- Mirrors test-skg-repo-files-reloaded-rerenders-the-clean-views-it-names.
+  it('asks, from its handler, for a rerender of all views excluding all'
+     .. ' but the clean views it names', function ()
+    local client = require('skg.client')
+    local sent = {}
+    local original_send = client.send_string
+    client.send_string = function (text) table.insert(sent, text) end
+    rerender.request_rerender_views_excluding = real_request
+    table.insert(buffers, view_buffer('named-clean', false))
+    table.insert(buffers, view_buffer('named-dirty', true))
+    table.insert(buffers, view_buffer('unnamed', false))
+    local ok, err = pcall(function ()
+      repo_files_reloaded.handler(sexpr.read(
+        '((response-type repo-files-reloaded) (reloaded ((mine 1)))'
+        .. ' (warnings ()) (view-ids (named-clean named-dirty)))'))
+      vim.wait(2000, function () return #sent > 0 end, 10)
+    end)
+    client.send_string = original_send
+    assert(ok, err)
+    assert.are.equal(1, #sent)
+    assert.is_truthy(sent[1]:find('(request . "rerender all views")', 1, true),
+                     sent[1])
+    assert.is_truthy(sent[1]:find('(exclude-view-ids ', 1, true), sent[1])
+    assert.is_truthy(sent[1]:find('"named-dirty"', 1, true), sent[1])
+    assert.is_truthy(sent[1]:find('"unnamed"', 1, true), sent[1])
+    assert.is_falsy(sent[1]:find('"named-clean"', 1, true), sent[1])
+  end)
+
   it('gives up after its last try, naming the command that rerenders',
      function ()
     table.insert(buffers, view_buffer('named-clean', false))

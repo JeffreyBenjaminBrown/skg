@@ -164,6 +164,20 @@ describe('a handler that fails on the server answer says so', function ()
     -- The error's own words, without the Lua path 'error ()' adds.
     assert.is_truthy(shown[1]:find('failed (skg-gone-after-reload)', 1, true))
   end)
+
+  -- Mirrors test-skg-dispatch-error-is-told.
+  it('the dispatcher, for an answer it cannot read', function ()
+    local shown = {}
+    local real_notify = vim.notify
+    vim.notify = function (message) table.insert(shown, message) end
+    length_prefix.dispatch_by_type('(')
+    vim.notify = real_notify
+    assert.are.equal(1, #shown)
+    local wanted = 'skg: the server may have acted (saved, say), but the'
+      .. ' client did not finish handling its answer: applying the'
+      .. " server's unreadable answer failed ("
+    assert.are.equal(wanted, shown[1]:sub(1, #wanted))
+  end)
 end)
 
 describe('a handler Emacs names says its own error', function ()

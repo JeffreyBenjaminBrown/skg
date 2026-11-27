@@ -151,6 +151,29 @@ describe('skg.reload', function ()
     vim.api.nvim_buf_delete(view, { force = true })
   end)
 
+  -- Mirrors test-skg-reload-refreshes-keymap-bindings.
+  it("binds a view's clobbered key to its command again", function ()
+    local view = vim.api.nvim_create_buf(true, false)
+    vim.b[view].skg_view_id = 'view-with-a-clobbered-key'
+    require('skg.keymaps').attach_content_view(view)
+    local clobbered = false
+    vim.keymap.set('n', '<localleader>gg', function () clobbered = true end,
+                   { buffer = view })
+    reload.reload()
+    local went = false
+    local id_search = require('skg.id_search')
+    local real_goto = id_search.goto_id_near_point
+    id_search.goto_id_near_point = function () went = true end
+    local bound = vim.api.nvim_buf_call(view, function ()
+      return vim.fn.maparg('<localleader>gg', 'n', false, true) end)
+    local ok, err = pcall(bound.callback)
+    id_search.goto_id_near_point = real_goto
+    vim.api.nvim_buf_delete(view, { force = true })
+    assert(ok, err)
+    assert.is_true(went)
+    assert.is_false(clobbered)
+  end)
+
   it('leaves zippy first, as Emacs unloading skg-zippy-mode does: no'
      .. " buffer keeps zippy's keys, nor the cursor its colour", function ()
     local guicursor = vim.o.guicursor
@@ -201,6 +224,20 @@ describe('skg.reload', function ()
     assert.is_false(reload_failing_to_load()) -- the error propagates
     local reloaded = require('skg.herald_rules')
     assert.are.equal(rules, reloaded.get_rules())
+  end)
+
+  -- Mirrors test-skg-reload-preserves-herald-rules-on-load-error.
+  it('preserves the skgrepo label table even when the reload fails',
+     function ()
+    local herald_rules = require('skg.herald_rules')
+    herald_rules.install_skgrepo_labels(require('skg.sexpr.parse').read(
+      '(skgrepoLabels ("main" "m"))'))
+    local labels = herald_rules.get_skgrepo_labels()
+    assert.is_false(reload_failing_to_load()) -- the error propagates
+    local reloaded = require('skg.herald_rules')
+    assert.are_not.equal(herald_rules, reloaded)
+    assert.are.equal(labels, reloaded.get_skgrepo_labels())
+    assert.are.same({ main = 'm' }, reloaded.get_skgrepo_labels())
   end)
 
   it('preserves the linkstack across a reload, even one that fails',
