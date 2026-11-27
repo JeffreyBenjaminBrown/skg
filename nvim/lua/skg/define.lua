@@ -108,14 +108,38 @@ function M.matches (phrase, candidates)
   return {}
 end
 
----Open TERM's file, folds opened, with the cursor where TERM is
+---Open TERM's file, the folds hiding the line opened, with the cursor where TERM is
 ---defined.
 ---@param term skg.DefinedTerm
 function M.visit (term)
   vim.cmd.edit(vim.fn.fnameescape(
     text_search.repo_root() .. '/' .. term.file))
-  vim.cmd('silent! %foldopen!')
-  vim.api.nvim_win_set_cursor(0, { term.line, term.column })
+  local line = M.defining_line(term)
+  local text = vim.api.nvim_buf_get_lines(0, line - 1, line, false)[1] or ''
+  vim.api.nvim_win_set_cursor(0, { line, math.min(term.column, #text) })
+  vim.cmd('silent! normal! zv') -- open the folds hiding it
+end
+
+---The line (1-based) of the current buffer, which visits TERM's file,
+---that defines TERM. TERM's line is the file's on disk; when the buffer
+---is modified, it is the line, of those with the same text as that
+---line on disk, nearest that number, if any is. Mirrors
+---skg-define--defining-line-start.
+---@param term skg.DefinedTerm
+---@return integer
+function M.defining_line (term)
+  local count = vim.api.nvim_buf_line_count(0)
+  if vim.bo.modified then
+    local text = M.file_lines(term.file)[term.line]
+    local best = nil
+    for index, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+      if line == text and (best == nil
+           or math.abs(index - term.line) < math.abs(best - term.line)) then
+        best = index end
+    end
+    if best then return best end
+  end
+  return math.min(term.line, count)
 end
 
 ---Every term the glossary and the command reference define, glossary

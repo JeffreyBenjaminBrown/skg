@@ -138,7 +138,8 @@ and hide INTERNAL from M-x completion."
   (progn;; text search
     (define-key map (kbd "C-c f RET") #'skg-search)
     (define-key map (kbd "C-c f i")   #'skg-search-interactive)
-    (define-key map (kbd "C-c f l")   #'skg-search-make-link))
+    (define-key map (kbd "C-c f l")   #'skg-search-make-link)
+    (define-key map (kbd "C-c f d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto) ;; Shadows org-open-at-point, which cannot follow skg links.
     (define-key map (kbd "C-c g RET") #'skg-goto)
@@ -257,7 +258,8 @@ and hide INTERNAL from M-x completion."
   (setcdr map nil)
   (progn;; text search
     (define-key map (kbd "C-c f RET") #'skg-search)
-    (define-key map (kbd "C-c f i")   #'skg-search-interactive))
+    (define-key map (kbd "C-c f i")   #'skg-search-interactive)
+    (define-key map (kbd "C-c f d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto) ;; Shadows org-open-at-point, which cannot follow skg links.
     (define-key map (kbd "C-c g RET") #'skg-goto)

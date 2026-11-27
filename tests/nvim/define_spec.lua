@@ -101,6 +101,20 @@ describe('skg.define', function ()
       shown[#shown])
   end)
 
+  it('finds the line by its text in an open, edited doc', function ()
+    define.define('stale')
+    local buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(buf, 0, 0, false,
+                               { '* an added headline', 'added text' })
+    vim.cmd('enew')
+    define.define('stale')
+    assert.are.equal(buf, vim.api.nvim_get_current_buf())
+    assert.are.equal('*** baseline, stale, edited, unedited',
+                     vim.api.nvim_get_current_line())
+    vim.bo[buf].modified = false
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
   it("is bound to '<localleader>fd' in views, reports and .skg files",
      function ()
     local keymaps = require('skg.keymaps')

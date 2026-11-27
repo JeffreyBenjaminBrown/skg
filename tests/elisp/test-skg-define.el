@@ -99,6 +99,41 @@ matches are offered again, narrowed; none is said."
                      (expand-file-name file skg--project-root)) ))
           (when buf (kill-buffer buf)))))))
 
+(ert-deftest test-skg-define-in-an-open-edited-narrowed-doc ()
+  "When the doc is already open, edited (a line added above the term)
+and narrowed elsewhere, skg-define widens it, finds the defining line
+by its text, and opens only the folds around it, not every fold."
+  (let* (( file (expand-file-name "docs/glossary.org" skg--project-root) )
+         ( buf (find-file-noselect file) ))
+    (unwind-protect
+        (with-current-buffer buf
+          (goto-char (point-min))
+          (insert "* an added headline\nadded text\n")
+          (goto-char (point-max))
+          (narrow-to-region (- (point-max) 10) (point-max))
+          (widen)
+          (org-overview)
+          (narrow-to-region (- (point-max) 10) (point-max))
+          (skg-define "stale")
+          (should (eq (current-buffer) buf))
+          (should-not (buffer-narrowed-p))
+          (should (looking-at-p "\\*\\*\\* baseline, stale, edited, unedited"))
+          (should-not (invisible-p (point)))
+          (goto-char (point-min))
+          (search-forward "added text")
+          (should (invisible-p (point)))) ;; that fold stays closed
+      (with-current-buffer buf (set-buffer-modified-p nil))
+      (kill-buffer buf))))
+
+(ert-deftest test-skg-define-keyed-in-zippy-mode ()
+  "C-c f d is bound in content views and reports too, so zippy mode,
+which reads only those maps, reaches it as \"f d\"."
+  (require 'skg-keymaps-and-aliases)
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c f d"))
+              'skg-define))
+  (should (eq (lookup-key skg-report-mode-map (kbd "C-c f d"))
+              'skg-define)))
+
 (ert-deftest test-skg-define-keybinding ()
   "C-c f d is bound globally to skg-define."
   (require 'skg-keymaps-and-aliases)

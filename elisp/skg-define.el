@@ -85,13 +85,45 @@ shown form contains PHRASE ignoring case."
          candidates))))
 
 (defun skg-define--visit (term)
-  "Open TERM's file, folds opened, with point where TERM is defined."
-  (find-file (expand-file-name (skg-define--term-file term)
-                               (skg-define--repo-root)))
-  (org-fold-show-all)
-  (goto-char (point-min))
-  (forward-line (1- (skg-define--term-line term)))
-  (forward-char (skg-define--term-column term)))
+  "Open TERM's file, widened, with point where TERM is defined and the
+folds hiding it opened. The line comes from the file on disk; in a
+buffer edited since, it is found again by its text
+\(`skg-define--defining-line-start')."
+  (let (( file (expand-file-name (skg-define--term-file term)
+                                 (skg-define--repo-root)) ))
+    (find-file file)
+    (widen)
+    (goto-char (skg-define--defining-line-start term file))
+    (forward-char (min (skg-define--term-column term)
+                       (- (line-end-position) (point))))
+    (org-reveal)))
+
+(defun skg-define--defining-line-start (term file)
+  "Where the line that defines TERM starts in the current buffer, which
+visits FILE, widened. TERM's line number is FILE's on disk; when the
+buffer is modified, the line is the one, of those with the same text
+as that line on disk, nearest that number, if any is."
+  (let (( line (skg-define--term-line term) ))
+    (save-excursion
+      (or (and (buffer-modified-p)
+               (let (( text (with-temp-buffer
+                              (insert-file-contents file)
+                              (forward-line (1- line))
+                              (buffer-substring-no-properties
+                               (point) (line-end-position))) )
+                     ( best nil ))
+                 (goto-char (point-min))
+                 (while (re-search-forward
+                         (concat "^" (regexp-quote text) "$") nil t)
+                   (let (( found (line-beginning-position) ))
+                     (when (or (null best)
+                               (< (abs (- (line-number-at-pos found) line))
+                                  (abs (- (line-number-at-pos best) line))))
+                       (setq best found))))
+                 best))
+          (progn (goto-char (point-min))
+                 (forward-line (1- line))
+                 (point))))))
 
 (defun skg-define--repo-root ()
   "The repo root, or a user error when it is unknown."
