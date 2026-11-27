@@ -197,6 +197,7 @@ pub struct TantivyIndex {
   pub is_title_field            : Field,
   pub had_id_field              : Field,
   pub body_field                : Field,
+  pub title_words_field         : Field, // How many words 'title_or_alias_field' holds ('words_in_text'), a fast field: the search's title-length threshold reads it.
 }
 
 //

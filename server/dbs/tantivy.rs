@@ -8,8 +8,9 @@
 //! - 'background_writer': the queue a save's index update goes through.
 //! - 'prominence_update': rewriting each document's 'prominence_source'.
 //! - 'escape': making a typed query's operator characters literal.
-//! - 'query_words': counting the words of a title and of a query, for
-//!   the search's title-length threshold.
+//! - 'query_words': counting the words of a title (stored in each
+//!   document's 'title_words') and of a query, for the search's
+//!   title-length threshold.
 //! The search request's handler, which ranks and shows the matches, is
 //! 'serve/handlers/text_search.rs'. See the Tantivy section of
 //! 'docs/glossary.org'.
@@ -64,6 +65,8 @@ pub(crate) fn tantivy_index_from_index (
     schema . get_field ("had_id") ?;
   let body_field : schema::Field =
     schema . get_field ("body") ?;
+  let title_words_field : schema::Field =
+    schema . get_field ("title_words") ?;
   Ok ( TantivyIndex {
     index              : Arc::new (index),
     reader,
@@ -76,11 +79,15 @@ pub(crate) fn tantivy_index_from_index (
     prominence_source_field,
     is_title_field,
     had_id_field,
-    body_field, } ) }
+    body_field,
+    title_words_field, } ) }
 
 /// The Tantivy schema.
 /// Fields:
-/// - "id":                  STRING | STORED — the node's primary ID.
+/// - "id":                  STRING | STORED | FAST — the node's primary ID.
+///                          FAST so that a search can learn the IDs of many
+///                          documents without loading them
+///                          ('gnids_of_documents').
 /// - "title_or_alias":      TEXT   | STORED — searchable titles and aliases,
 ///                          with links reduced to their labels.
 /// - "raw_title":           STRING | STORED — the un-reduced title, stored
@@ -90,7 +97,8 @@ pub(crate) fn tantivy_index_from_index (
 ///                          was selected below the node's home.
 /// - "no_search_matching":  STRING | STORED — "true" when this
 ///                          document must not directly match text search.
-/// - "repo":              STRING | STORED — the skgrepo name.
+/// - "repo":              STRING | STORED | FAST — the skgrepo name. FAST
+///                          as "id" is.
 /// - "prominence_source": STRING | STORED — Root/CycleMember/Target/…
 /// - "is_title":            STRING | STORED — "true" for the primary title,
 ///                          "false" for alias docs.
@@ -103,11 +111,16 @@ pub(crate) fn tantivy_index_from_index (
 ///                          (The body is also on disk in the .skg file,
 ///                          so this is duplication — revisit once origin
 ///                          types are computed before indexing.)
+/// - "title_words":         u64    | FAST   — how many words 'title_or_alias'
+///                          holds ('words_in_text'), so that the search's
+///                          title-length threshold is a range condition
+///                          in the query, not a count per hit
+///                          ('search_index_split_by_title_words').
 pub(super) fn mk_tantivy_schema() -> schema::Schema {
   let mut schema_builder : schema::SchemaBuilder =
     schema::Schema::builder();
   schema_builder . add_text_field(
-    "id", schema::STRING | schema::STORED);
+    "id", schema::STRING | schema::STORED | schema::FAST);
   schema_builder . add_text_field(
     "title_or_alias", schema::TEXT | schema::STORED);
   schema_builder . add_text_field(
@@ -117,7 +130,7 @@ pub(super) fn mk_tantivy_schema() -> schema::Schema {
   schema_builder . add_text_field(
     "no_search_matching", schema::STRING | schema::STORED);
   schema_builder . add_text_field(
-    "repo", schema::STRING | schema::STORED);
+    "repo", schema::STRING | schema::STORED | schema::FAST);
   schema_builder . add_text_field(
     "prominence_source", schema::STRING | schema::STORED);
   schema_builder . add_text_field(
@@ -126,6 +139,8 @@ pub(super) fn mk_tantivy_schema() -> schema::Schema {
     "had_id", schema::STRING | schema::STORED);
   schema_builder . add_text_field(
     "body", schema::TEXT | schema::STORED);
+  schema_builder . add_u64_field(
+    "title_words", schema::FAST);
   schema_builder . build() }
 
 /// Look up the canonical title and skgrepo for a node by its exact primary ID.

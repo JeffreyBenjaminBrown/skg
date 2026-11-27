@@ -6,6 +6,7 @@
 
 use crate::consts::{TANTIVY_PER_ID_LOOKUP_LIMIT, TANTIVY_WRITER_BUFFER_BYTES};
 use crate::dbs::tantivy::background_writer::lock_tantivy_writes;
+use crate::dbs::tantivy::query_words::words_in_text;
 use crate::dbs::tantivy::string_field;
 use crate::dbs::tantivy::write::tantivy_commit_with_status;
 use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
@@ -62,7 +63,9 @@ pub fn update_prominence_sources (
 /// The document 'retrieved_doc' rebuilt with 'pid' as its ID and
 /// 'prominence_source' as its prominence source. Each other field is
 /// read back from what 'retrieved_doc' stores; an absent one becomes
-/// its default ("" or "false").
+/// its default ("" or "false"). Its 'title_words', which is not
+/// stored, is counted again from its 'title_or_alias', as
+/// 'create_documents_from_node' counts it.
 fn document_with_prominence_source (
   tantivy_index     : &TantivyIndex,
   retrieved_doc     : &TantivyDocument,
@@ -91,6 +94,8 @@ fn document_with_prominence_source (
   doc! (
     tantivy_index . id_field =>
       pid . as_str (),
+    tantivy_index . title_words_field =>
+      words_in_text (&title_or_alias) as u64,
     tantivy_index . title_or_alias_field =>
       title_or_alias . as_str (),
     tantivy_index . raw_title_field =>

@@ -6,6 +6,7 @@
 
 use crate::consts::TANTIVY_WRITER_BUFFER_BYTES;
 use crate::dbs::tantivy::background_writer::lock_tantivy_writes;
+use crate::dbs::tantivy::query_words::words_in_text;
 use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
 use crate::types::nodes::complete::{Flag, flag_is_true};
 use crate::types::nodes::tantivy::GraphnodeInTantivy;
@@ -181,13 +182,16 @@ fn create_documents_from_node (
     // alias docs get an empty string.
     let raw_title_for_this_doc : &str =
       if is_title { title_or_alias . as_str () } else { "" };
+    let searchable_title_or_alias : String =
+      replace_each_link_with_its_label (title_or_alias);
     documents . push (
       doc!(
         tantivy_index . id_field =>
           primary_gnid . as_str (),
+        tantivy_index . title_words_field =>
+          words_in_text (&searchable_title_or_alias) as u64,
         tantivy_index . title_or_alias_field =>
-          replace_each_link_with_its_label (
-            title_or_alias ),
+          searchable_title_or_alias,
         tantivy_index . raw_title_field =>
           raw_title_for_this_doc,
         tantivy_index . overPrivateText_telescope_field =>

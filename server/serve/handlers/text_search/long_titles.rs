@@ -2,14 +2,15 @@
 //! search document (a title, or an alias) whose text holds at least
 //! as many words as the search terms do plus the threshold
 //! ('TitleLengthRule'). The words are counted by
-//! 'dbs/tantivy/query_words.rs'. The threshold is the request's
-//! 'title-length-threshold', a whole number, else
+//! 'dbs/tantivy/query_words.rs': a document's when it is indexed (its
+//! field 'title_words'), so that the search reads the count instead
+//! of counting, and the search's when it runs. The threshold is the
+//! request's 'title-length-threshold', a whole number, else
 //! 'SEARCH_TITLE_LENGTH_THRESHOLD' ('title_length_threshold_of_request').
 //! What was left out is said in a notice ('left_out_notice'), which
 //! says how to rerun the search with another threshold.
 
 use crate::consts::SEARCH_TITLE_LENGTH_THRESHOLD;
-use crate::dbs::tantivy::query_words::words_in_text;
 use crate::types::sexp::extract_v_from_kv_pair_in_sexp;
 
 use super::TextSearchKind;
@@ -18,7 +19,8 @@ use sexp::Sexp;
 
 /// Which search documents are long: those whose text holds at least
 /// 'words_searched_for' plus 'threshold' words. A threshold too big
-/// to reach leaves nothing out.
+/// to reach leaves nothing out: the sum saturates at the largest u64,
+/// which no document's word count reaches.
 #[derive (Clone, Copy, Debug, PartialEq)]
 pub struct TitleLengthRule {
   pub words_searched_for : usize,
@@ -26,25 +28,13 @@ pub struct TitleLengthRule {
 }
 
 impl TitleLengthRule {
-  /// The rule that leaves nothing out.
-  pub fn keeping_every_title (
-  ) -> TitleLengthRule {
-    TitleLengthRule { words_searched_for : 0, threshold : u64::MAX } }
-
-  /// The fewest words a long text holds.
+  /// The fewest words a long text holds. The search compares it with
+  /// each document's word count as the index stores it
+  /// ('title_words', 'search_index_split_by_title_words').
   pub fn fewest_words_of_a_long_title (
     &self,
   ) -> u64 {
     ( self . words_searched_for as u64 ) . saturating_add ( self . threshold ) }
-
-  /// Whether the search leaves out the document whose searchable text
-  /// (its 'title_or_alias') is TITLE_OR_ALIAS.
-  pub fn is_long (
-    &self,
-    title_or_alias : &str,
-  ) -> bool {
-    words_in_text (title_or_alias) as u64
-      >= self . fewest_words_of_a_long_title () }
 }
 
 /// The request's title-length threshold: absent, the default

@@ -48,7 +48,12 @@ body: |2-
           parses it, operators never counted (the default search: the
           larger of its two readings' counts). A node is left out when
           every matching document of it was; the count of those the
-          restriction lets the user see is the notice below.
+          restriction lets the user see is the notice below. A title's
+          or alias's count is stored in the search index when it is
+          indexed (the fast field 'title_words'), so the search leaves
+          long ones out by a range condition in its query, counting no
+          words of a hit; of those it left out, it reads only the IDs
+          and skgrepos, from the fast fields 'id' and 'repo'.
         - "operators=true": preserve Tantivy phrase and operator syntax (AND / OR / phrase / +foo / -bar / grouping / field:). Intra-word operator chars still get escaped heuristically so C++ etc. remain findable. In regex mode, the query is parsed as a boolean expression over the per-token regexes: AND / OR / NOT / +foo / -bar, conventional precedence (NOT > AND > OR, bare adjacency = OR), and grouping via parens that stand alone between whitespace (a paren attached to a pattern is regex syntax within that piece). Malformed operator syntax is an error; phrase syntax does not apply. Detailed in docs/COMMANDS.org.
         - A query that cannot be read under the axes asked for is an
           error, a =search-results= message, which, when =regex= or

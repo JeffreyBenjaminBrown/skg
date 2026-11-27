@@ -51,6 +51,11 @@ fn groups (
         matched : TitleOrAlias::Title ( gnid . to_string () ) } ] } ))
     . collect () }
 
+fn gnids (
+  gnids : &[&str],
+) -> HashSet<ID> {
+  gnids . iter () . map ( |gnid| ID::from (*gnid) ) . collect () }
+
 fn gnids_of (
   groups : &MatchGroups,
 ) -> Vec<String> {
@@ -67,9 +72,9 @@ fn the_union_keeps_the_first_search_first_and_each_node_once () {
   let (kept, left_out) : (Vec<MatchGroups>, usize) =
     union_of_searches ( vec! [
       GroupedMatches { kept : groups (&[ "a", "b" ]),
-                       left_out_for_long_titles : groups (&[ "long", "c" ]) },
+                       left_out_for_long_titles : gnids (&[ "long", "c" ]) },
       GroupedMatches { kept : groups (&[ "b", "c", "d" ]),
-                       left_out_for_long_titles : groups (&[ "long", "a", "longer" ]) },
+                       left_out_for_long_titles : gnids (&[ "long", "a", "longer" ]) },
     ] );
   assert_eq! ( kept . len (), 2 );
   assert_eq! ( gnids_of (&kept [0]), vec! [ "a", "b" ] );
@@ -79,6 +84,6 @@ fn the_union_keeps_the_first_search_first_and_each_node_once () {
   let (kept, left_out) : (Vec<MatchGroups>, usize) =
     union_of_searches ( vec! [
       GroupedMatches { kept : groups (&[]),
-                       left_out_for_long_titles : groups (&[ "x" ]) } ] );
+                       left_out_for_long_titles : gnids (&[ "x" ]) } ] );
   assert! ( kept [0] . is_empty () );
   assert_eq! ( left_out, 1 ); }

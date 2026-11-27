@@ -1,7 +1,7 @@
 // cargo nextest run --test grouped_unit -E 'test(tantivy::)'
 
 use std::path::Path;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use tantivy::schema as schema;
 use tantivy::TantivyDocument;
 use tantivy::schema::document::Value;
@@ -11,8 +11,11 @@ use skg::dbs::init::wipe_then_init_tantivy_db;
 use skg::test_utils::IndexFolderForThisProcess;
 use skg::dbs::tantivy::title_and_skgrepo_by_gnid;
 use skg::dbs::tantivy::escape::{escape_tantivy_intra_word, escape_tantivy_literal};
+use skg::dbs::tantivy::prominence_update::update_prominence_sources;
+use skg::dbs::tantivy::query_words::words_in_text;
 use skg::dbs::tantivy::search::{
-  SearchOptions, has_overPrivateText_telescope, search_index};
+  SearchOptions, gnids_of_documents, has_overPrivateText_telescope,
+  search_index, search_index_split_by_title_words, text_query};
 use skg::dbs::tantivy::write::update_index_with_nodes;
 use skg::types::misc::{ID, MSV, SkgrepoName, TantivyIndex, rel_partners_at_relRepo_msv};
 use skg::types::nodes::tantivy::GraphnodeInTantivy;
@@ -900,3 +903,80 @@ fn overPrivateText_telescope_flag_survives_index_build_and_update (
     &[GraphnodeInTantivy::from (&node)], &tantivy_index )?;
   assert_eq! (stored_flag (&tantivy_index)?, "false");
   Ok (( )) }
+
+/// Each search document stores how many words its 'title_or_alias'
+/// holds ('title_words', counted by 'words_in_text', a link by its
+/// label), as the index is built, as a node is indexed again, and as
+/// the prominence update re-adds its documents. The search's split by
+/// that count reads it: with 3 words the fewest of a long title, the
+/// 6-word title is long and the 2-word alias is not. The ID of a long
+/// one is read from the fast fields, under the visibility asked for.
+#[test]
+fn each_document_stores_the_words_of_its_title_or_alias (
+) -> Result<(), Box<dyn std::error::Error>> {
+  let mut node : Graphnode = empty_graphnode ();
+  { node . pid = ID::new ("counted");
+    node . title = "C++ tips for [[id:x][grey heron]] - today" . to_string ();
+    node . aliases = rel_partners_at_relRepo_msv (
+      &node . home_skgrepo, MSV::Specified (vec! [ "Jeff's tips" . to_string () ])); }
+  let index_folder : IndexFolderForThisProcess =
+    IndexFolderForThisProcess::new ("/tmp/tantivy-test-title-words");
+  let (index, _) : (TantivyIndex, usize) =
+    wipe_then_init_tantivy_db ( &[node . clone ()], &index_folder . path ) ?;
+  assert_eq! ( stored_title_words (&index) ?,
+               vec! [ ( "C++ tips for grey heron - today" . to_string (), 6 ),
+                      ( "Jeff's tips" . to_string (), 2 ) ] );
+  node . title = "C++ tips" . to_string ();
+  update_index_with_nodes ( &[GraphnodeInTantivy::from (&node)], &index ) ?;
+  assert_eq! ( stored_title_words (&index) ?,
+               vec! [ ( "C++ tips" . to_string (), 2 ),
+                      ( "Jeff's tips" . to_string (), 2 ) ] );
+  node . title = "C++ tips for [[id:x][grey heron]] - today" . to_string ();
+  update_index_with_nodes ( &[GraphnodeInTantivy::from (&node)], &index ) ?;
+  update_prominence_sources (
+    &index, &HashMap::from ([ ( ID::new ("counted"), "Root" . to_string () ) ])) ?;
+  assert_eq! ( stored_title_words (&index) ?,
+               vec! [ ( "C++ tips for grey heron - today" . to_string (), 6 ),
+                      ( "Jeff's tips" . to_string (), 2 ) ],
+               "the prominence update keeps each document's count" );
+  let opts : SearchOptions = SearchOptions::default ();
+  let (short, long, searcher) = search_index_split_by_title_words (
+    &index, "tips", text_query (&index, "tips", &opts) ?, &opts, 3 ) ?;
+  let text_of = |address : &tantivy::DocAddress| -> String {
+    searcher . doc::<TantivyDocument> (*address) . unwrap ()
+      . get_first (index . title_or_alias_field) . unwrap ()
+      . as_str () . unwrap () . to_string () };
+  assert_eq! ( short . iter () . map ( |(_, a)| text_of (a) ) . collect::<Vec<_>> (),
+               vec! [ "Jeff's tips" ] );
+  assert_eq! ( long . iter () . map (text_of) . collect::<Vec<_>> (),
+               vec! [ "C++ tips for grey heron - today" ] );
+  assert_eq! ( gnids_of_documents (&searcher, &long, |_| true) ?,
+               HashSet::from ([ ID::new ("counted") ]) );
+  assert_eq! ( gnids_of_documents (
+                 &searcher, &long, |skgrepo| *skgrepo != node . home_skgrepo ) ?,
+               HashSet::new (),
+               "a document whose skgrepo is not visible yields no ID" );
+  Ok (( )) }
+
+/// Each document of the index, as its 'title_or_alias' and its stored
+/// 'title_words', sorted by text.
+fn stored_title_words (
+  index : &TantivyIndex,
+) -> Result<Vec<(String, u64)>, Box<dyn std::error::Error>> {
+  index . reader . reload () ?;
+  let searcher : tantivy::Searcher = index . reader . searcher ();
+  let mut found : Vec<(String, u64)> = Vec::new ();
+  for (segment_ord, segment) in searcher . segment_readers () . iter () . enumerate () {
+    let words : tantivy::columnar::Column<u64> =
+      segment . fast_fields () . u64 ("title_words") ?;
+    for doc in segment . doc_ids_alive () {
+      let document : TantivyDocument =
+        searcher . doc ( tantivy::DocAddress::new (segment_ord as u32, doc) ) ?;
+      let text : String =
+        document . get_first (index . title_or_alias_field)
+        . and_then ( |value| value . as_str () ) . unwrap_or ("") . to_string ();
+      assert_eq! ( words . first (doc), Some ( words_in_text (&text) as u64 ),
+                   "the count of {:?}", text );
+      found . push (( text, words . first (doc) . unwrap () )); }}
+  found . sort ();
+  Ok (found) }

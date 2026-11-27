@@ -4,18 +4,25 @@
 //! 'case_insensitive_regex_query'), over titles and aliases and
 //! optionally bodies. The query can be built alone ('text_query'),
 //! to learn whether the text can be read in a mode, and then run
-//! ('search_index_with_query'). Returns every match with its Tantivy score;
+//! ('search_index_with_query'), or run with its hits split by the
+//! length of their titles ('search_index_split_by_title_words', for
+//! the title-length threshold). Returns every match with its Tantivy score;
 //! reranking by context, truncation and the response are
 //! 'serve/handlers/text_search.rs'.
 
 use crate::consts::TANTIVY_SEARCH_LIMIT;
 use crate::dbs::tantivy::escape::{escape_tantivy_intra_word, escape_tantivy_literal};
-use crate::types::misc::TantivyIndex;
+use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
 
 use tantivy::Searcher;
-use tantivy::collector::TopDocs;
+use std::collections::{BTreeMap, HashSet};
+use std::ops::Bound;
+use tantivy::DocId;
+use tantivy::collector::{DocSetCollector, TopDocs};
+use tantivy::columnar::StrColumn;
+use tantivy::fastfield::FastFieldReaders;
 use tantivy::query::{
-  BooleanQuery, Occur, Query, QueryParser, RegexQuery, TermQuery};
+  BooleanQuery, Occur, Query, QueryParser, RangeQuery, RegexQuery, TermQuery};
 use tantivy::schema;
 use tantivy::Term;
 
@@ -73,12 +80,133 @@ pub fn search_index_with_query (
 ) -> Result <
     ( Vec< ( f32, tantivy::DocAddress )>, Searcher ),
     Box <dyn std::error::Error> > {
+  log_search (query_text, opts);
+  let searcher : Searcher = reloaded_searcher (tantivy_index) ?;
+  let best_matches : Vec < ( f32, tantivy::DocAddress ) > =
+    searcher . search (
+      &query_with_exclusions (
+        tantivy_index, opts, vec! [ (Occur::Must, text_query) ] ),
+      &TopDocs::with_limit (TANTIVY_SEARCH_LIMIT) . order_by_score () ) ?;
+  Ok (( best_matches, searcher )) }
+
+/// 'search_index_with_query', its hits split by how many words the
+/// title or alias each matched holds, read from the index
+/// ('title_words', counted when the document was indexed): those with
+/// fewer than FEWEST_WORDS_OF_A_LONG_TITLE, scored and ordered as
+/// 'search_index_with_query' returns them; and the others, unscored and
+/// in no order. Each is a range condition in its query, so no hit's
+/// words are counted at search time. Both are read through the one
+/// searcher returned.
+pub fn search_index_split_by_title_words (
+  tantivy_index : &TantivyIndex,
+  query_text    : &str,
+  text_query    : Box < dyn Query >,
+  opts          : &SearchOptions,
+  fewest_words_of_a_long_title : u64,
+) -> Result <
+    ( Vec< ( f32, tantivy::DocAddress )>,
+      Vec< tantivy::DocAddress >,
+      Searcher ),
+    Box <dyn std::error::Error> > {
+  log_search (query_text, opts);
+  let searcher : Searcher = reloaded_searcher (tantivy_index) ?;
+  let long : Box<dyn Query> = // the documents whose title or alias is long
+    Box::new ( RangeQuery::new (
+      Bound::Included ( Term::from_field_u64 (
+        tantivy_index . title_words_field, fewest_words_of_a_long_title )),
+      Bound::Unbounded ));
+  let short_matches : Vec < ( f32, tantivy::DocAddress ) > =
+    searcher . search (
+      &query_with_exclusions ( tantivy_index, opts, vec! [
+        (Occur::Must, text_query . box_clone ()),
+        (Occur::MustNot, long . box_clone ()) ] ),
+      &TopDocs::with_limit (TANTIVY_SEARCH_LIMIT) . order_by_score () ) ?;
+  let long_matches : Vec < tantivy::DocAddress > =
+    searcher . search (
+      &query_with_exclusions ( tantivy_index, opts, vec! [
+        (Occur::Must, text_query),
+        (Occur::Must, long) ] ),
+      &DocSetCollector ) ?
+    . into_iter () . collect ();
+  Ok (( short_matches, long_matches, searcher )) }
+
+/// The IDs of the documents at DOC_ADDRESSES whose skgrepo
+/// SKGREPO_IS_VISIBLE accepts, read from the fast fields 'id' and
+/// 'repo' rather than from the stored documents: a search can leave
+/// out many more documents than it shows (the title-length threshold),
+/// and loading each of them would cost more than the rest of the
+/// search. A document without a 'repo' value is judged as of the
+/// skgrepo "".
+pub fn gnids_of_documents (
+  searcher           : &Searcher,
+  doc_addresses      : &[tantivy::DocAddress],
+  skgrepo_is_visible : impl Fn (&SkgrepoName) -> bool,
+) -> Result < HashSet<ID>, Box <dyn std::error::Error> > {
+  let mut docs_by_segment : BTreeMap < u32, Vec<DocId> > = BTreeMap::new ();
+  for address in doc_addresses {
+    docs_by_segment . entry (address . segment_ord) . or_default ()
+      . push (address . doc_id); }
+  let mut gnids : HashSet<ID> = HashSet::new ();
+  for (segment_ord, docs) in docs_by_segment {
+    let fast_fields : &FastFieldReaders =
+      searcher . segment_reader (segment_ord) . fast_fields ();
+    let (Some (ids), Some (skgrepos)) : (Option<StrColumn>, Option<StrColumn>) =
+      ( fast_fields . str ("id") ?, fast_fields . str ("repo") ? )
+      else { return Err ( "The search index has no fast field 'id' or \
+                           'repo'." . into () ); };
+    let visible_skgrepo_ords : HashSet<u64> =
+      visible_term_ords (&skgrepos, &skgrepo_is_visible) ?;
+    let docs_without_skgrepo_are_visible : bool =
+      skgrepo_is_visible ( &SkgrepoName::from ("") );
+    let mut id_ords : Vec<u64> =
+      docs . iter ()
+      . filter ( |doc| match skgrepos . term_ords (**doc) . next () {
+        Some (ord) => visible_skgrepo_ords . contains (&ord),
+        None       => docs_without_skgrepo_are_visible, } )
+      . filter_map ( |doc| ids . term_ords (*doc) . next () )
+      . collect ();
+    id_ords . sort_unstable ();
+    id_ords . dedup ();
+    ids . dictionary () . sorted_ords_to_term_cb (
+      &id_ords,
+      |bytes| { gnids . insert ( ID::from (
+                  String::from_utf8_lossy (bytes) . into_owned () )); } ) ?; }
+  Ok (gnids) }
+
+/// The term ordinals of COLUMN whose terms, read as skgrepo names,
+/// SKGREPO_IS_VISIBLE accepts. A column of skgrepos holds few terms,
+/// so every one is read.
+fn visible_term_ords (
+  column             : &StrColumn,
+  skgrepo_is_visible : &impl Fn (&SkgrepoName) -> bool,
+) -> Result < HashSet<u64>, Box <dyn std::error::Error> > {
+  let every_ord : Vec<u64> = ( 0 .. column . num_terms () as u64 ) . collect ();
+  let mut visible : HashSet<u64> = HashSet::new ();
+  let mut ord : u64 = 0;
+  column . dictionary () . sorted_ords_to_term_cb (
+    &every_ord,
+    |bytes| {
+      if skgrepo_is_visible ( &SkgrepoName::from (
+           String::from_utf8_lossy (bytes) . as_ref () )) {
+        visible . insert (ord); }
+      ord += 1; } ) ?;
+  Ok (visible) }
+
+fn log_search (
+  query_text : &str,
+  opts       : &SearchOptions,
+) {
   tracing::info! (
     query = query_text,
     regex = opts . regex,
     body = opts . body,
     operators = opts . operators,
-    "Finding matches." );
+    "Finding matches." ); }
+
+/// A searcher of the index as of its latest tantivy-commit.
+fn reloaded_searcher (
+  tantivy_index : &TantivyIndex,
+) -> Result < Searcher, Box <dyn std::error::Error> > {
   // Tantivy index writes are tantivy-committed on a background worker (see
   // server/dbs/tantivy/background_writer.rs). The worker reloads the
   // shared reader after each tantivy-commit, but reloading again here, on the
@@ -88,25 +216,22 @@ pub fn search_index_with_query (
   // tantivy-committed write. Without this, a search right after a save could
   // occasionally observe a stale reader.
   tantivy_index . reader . reload () ?;
-  let searcher : Searcher =
-    tantivy_index . reader . searcher ();
-  let mut clauses : Vec<(Occur, Box<dyn Query>)> = vec! [
-    (Occur::Must, text_query),
-    (Occur::MustNot, no_search_matching_query (tantivy_index)),
-  ];
+  Ok ( tantivy_index . reader . searcher () ) }
+
+/// CLAUSES, less every document no search may match, and, when OPTS
+/// say so, the overPrivateText telescopes.
+fn query_with_exclusions (
+  tantivy_index : &TantivyIndex,
+  opts          : &SearchOptions,
+  clauses       : Vec<(Occur, Box<dyn Query>)>,
+) -> Box<dyn Query> {
+  let mut clauses : Vec<(Occur, Box<dyn Query>)> = clauses;
+  clauses . push ((
+    Occur::MustNot, no_search_matching_query (tantivy_index) ));
   if opts . exclude_overPrivateText_telescope {
     clauses . push ((
       Occur::MustNot, overPrivateText_telescope_query (tantivy_index) )); }
-  let query : Box<dyn Query> =
-    Box::new ( BooleanQuery::new (clauses) );
-  Ok (( {
-    let best_matches : Vec < ( f32, tantivy::DocAddress ) > =
-      searcher . search (
-        &query, &TopDocs::with_limit (
-          TANTIVY_SEARCH_LIMIT )
-          . order_by_score () )?;
-    best_matches },
-       searcher )) }
+  Box::new ( BooleanQuery::new (clauses) ) }
 
 /// Whether the current search index contains any telescope-coarse overPrivateText document.
 /// This is used only for search preflight; it returns no matching IDs.

@@ -57,7 +57,6 @@ use skg::serve::handlers::repo_files_reloaded::deliver_repo_change_notices;
 use skg::serve::handlers::single_root_view::handle_single_root_view_request;
 use skg::serve::handlers::text_search::{
   MatchGroups, group_matches_by_gnid, handle_text_search_request};
-use skg::serve::handlers::text_search::long_titles::TitleLengthRule;
 use skg::serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with_skgrepo_set;
 use skg::serve::handlers::export_to_org::handle_export_to_org_request;
 use skg::obsidian::export::export_skgrepo_to_vault;
@@ -253,8 +252,7 @@ fn search_finds_a_following_fork_by_its_kept_text_only () -> TestResult {
     let options : SearchOptions = SearchOptions { body : true, .. SearchOptions::default () };
     let (matches, searcher) = search_index (&index, terms, &options) ?;
     let groups : MatchGroups = group_matches_by_gnid (
-      matches, searcher, &index, terms, &options,
-      &TitleLengthRule::keeping_every_title (), &unrestricted ) . kept;
+      matches, &searcher, &index, terms, &options, &unrestricted );
     Ok ( groups . keys () . map ( |gnid| gnid . 0 . clone () ) . collect () ) };
   assert_eq! ( hits ("original") ?, BTreeSet::from ([ "n" . to_string () ]) );
   assert_eq! ( hits ("keeps") ?, BTreeSet::from ([ "g" . to_string () ]) );

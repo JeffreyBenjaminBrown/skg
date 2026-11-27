@@ -11,29 +11,22 @@ fn request (
 
 /// Long means at least (words searched for) + threshold words: with
 /// 2 words searched for and the threshold 8, a title of 10 words is
-/// long and one of 9 is not. Punctuation alone is no word.
+/// long and one of 9 is not; with the threshold 0, one of 2.
 #[test]
 fn a_title_is_long_from_the_words_searched_for_plus_the_threshold () {
-  let rule : TitleLengthRule =
-    TitleLengthRule { words_searched_for : 2, threshold : 8 };
-  assert! ( rule . is_long ("one two three four five six seven eight nine ten") );
-  assert! ( ! rule . is_long ("one two three four five six seven eight nine") );
-  assert! ( ! rule . is_long ("one two three four five six seven eight nine - & —") );
-  let zero : TitleLengthRule =
-    TitleLengthRule { words_searched_for : 2, threshold : 0 };
-  assert! ( zero . is_long ("two words") );
-  assert! ( ! zero . is_long ("one") ); }
+  assert_eq! ( TitleLengthRule { words_searched_for : 2, threshold : 8 }
+               . fewest_words_of_a_long_title (), 10 );
+  assert_eq! ( TitleLengthRule { words_searched_for : 2, threshold : 0 }
+               . fewest_words_of_a_long_title (), 2 ); }
 
-/// A huge threshold, or the rule that keeps every title, leaves
-/// nothing out, without overflowing.
+/// A huge threshold leaves nothing out, without overflowing: the
+/// fewest words of a long title saturate at the largest u64.
 #[test]
 fn a_huge_threshold_leaves_nothing_out () {
-  let long_title : String = vec! ["word"; 500] . join (" ");
-  assert! ( ! TitleLengthRule { words_searched_for : 3, threshold : 9_999_999 }
-              . is_long (&long_title) );
-  assert! ( ! TitleLengthRule { words_searched_for : 3, threshold : u64::MAX }
-              . is_long (&long_title) );
-  assert! ( ! TitleLengthRule::keeping_every_title () . is_long (&long_title) ); }
+  assert_eq! ( TitleLengthRule { words_searched_for : 3, threshold : 9_999_999 }
+               . fewest_words_of_a_long_title (), 10_000_002 );
+  assert_eq! ( TitleLengthRule { words_searched_for : 3, threshold : u64::MAX }
+               . fewest_words_of_a_long_title (), u64::MAX ); }
 
 /// Absent, the threshold is the default 8; digits are read, too many
 /// for a u64 meaning no threshold; a sign, a fraction, a word or an

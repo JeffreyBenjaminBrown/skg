@@ -118,7 +118,7 @@ pub fn union_of_searches (
       . filter ( |(gnid, _)| ! shown . contains (gnid) )
       . collect ();
     shown . extend ( new . keys () . cloned () );
-    left_out . extend ( left_out_for_long_titles . into_keys () );
+    left_out . extend (left_out_for_long_titles);
     kept_by_search . push (new); }
   let left_out_count : usize =
     left_out . iter () . filter ( |gnid| ! shown . contains (*gnid) ) . count ();
