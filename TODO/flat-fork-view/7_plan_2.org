@@ -1351,7 +1351,7 @@ sentence), 'docs/glossary.org' ("author priority", "novel member"),
 'docs/heralds.org' (the label), 'tools/skg-for-ai/README.org'.
 Size: about 10 files; risk low.
 
-** TODO Slice 2: the folder of mirrored content you keep elsewhere
+** DONE Slice 2: the folder of mirrored content you keep elsewhere
 What a user could see change: the subfolder, where something a mirror
 contains is kept elsewhere.
 What:

@@ -244,6 +244,7 @@ fn kinds_redrawing (
     Folder::IntegratedElsewhere
       | Folder::HiddenInForkPartner | Folder::HiddenByForker
       | Folder::HiddenOutsideOfForkPartners | Folder::HiddenMirroredContent
+      | Folder::IntegratedMirroredContent
       | Folder::AcquiredBy | Folder::Acquired
       | Folder::ID | Folder::IllegalEdit { .. } => Vec::new (), } }
 

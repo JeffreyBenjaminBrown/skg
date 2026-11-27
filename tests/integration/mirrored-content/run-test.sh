@@ -6,11 +6,13 @@
 # integrated, and a deletion refused ('docs/forks.org', "Mirrored
 # content, in one folder").
 # - Owned skgrepo "main" holds x, which forks N, contains a and hides
-#   w. Foreign skgrepo "theirs" holds N, which contains a, y and w; T,
-#   which forks N and contains z; y, with a body and a child yc.
+#   w, and p, which contains v. Foreign skgrepo "theirs" holds N, which
+#   contains a, y, w and v; T, which forks N and contains z; y, with a
+#   body and a child yc.
 # - The client opens x and asks for the folder: the forks folder lists
 #   N and T write-protected, bare; the mirrored-content folder lists
-#   first the folder of what x hides, with w, then z and y,
+#   first the folder of what x hides, with w, then the folder of what
+#   you keep elsewhere, with v (p keeps it), then z and y,
 #   write-protected, in reverse priority order (N's y last, next to a,
 #   x's first child).
 # - C-c i c C-c s e on the folder's headline, then a save: y and z
@@ -20,7 +22,8 @@
 #   save: the folder is dismissed, and the forks folder beside it is
 #   drawn afresh, N and T editable, z under T. C-c l u again draws the
 #   folder again, z in it.
-# - z's line deleted, then a save: refused, naming z; x.skg as it was.
+# - z's line deleted, and v with everything under it, then a save:
+#   refused, naming both; x.skg as it was.
 # The data is copied to a scratch folder first, so the saves write
 # nothing tracked; SKG_TEST_MAIN_DIR names its copy of "main".
 

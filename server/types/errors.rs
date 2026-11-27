@@ -159,12 +159,13 @@ pub enum BufferValidationError {
                                   Option<ID>, // the mirror the graph says stands for that original; None if the graph was unavailable
                                   HeadlineName), // the headline bearing the fact
   MadeEditableByTheirLines (Vec<(HeadlineName, String)>), // The occurrences the baseline drew write-protected that the buffer holds editable, each with the title its note reads as under the save's skgrepo restriction: their 'writeProtected' marks removed by hand, not asked for (C-c s e), or the buffer undone past a redraw ('error_for_occurrences_made_editable_by_their_lines').
-  MirroredContentEdit            (MirroredContentEdit), // A change in a mirrored-content folder, or in the folder of mirrored content its note hides, which no save reads ('errors_for_mirrored_content_edits').
+  MirroredContentEdit            (MirroredContentEdit), // A change in a mirrored-content folder, or in one of its two subfolders, which no save reads ('errors_for_mirrored_content_edits').
   Other                          (String),
 }
 
-/// A change the save refuses in a mirrored-content folder or in the
-/// folder of mirrored content its note hides
+/// A change the save refuses in a mirrored-content folder or in one of
+/// its two subfolders, of the mirrored content its note hides and of
+/// what the user keeps elsewhere
 /// ('server/from_text/mirrored_content_edits.rs'). Each names the
 /// headline, or, for one that left a folder, the node, by the title it
 /// reads as under the save's skgrepo restriction; and each that advises
@@ -216,20 +217,22 @@ pub enum MirroredContentEdit {
     why               : WhyNotIntegrated,
     shown_outside_too : bool, // whether the view also drew it outside the folders, whence it may have come
   },
-  /// A folder of either kind that the view did not draw there.
+  /// A folder of any of the three kinds that the view did not draw
+  /// there.
   FolderNotDrawnThere {
     headline : HeadlineName,
     folder   : MirroredContentFolderName, },
-  /// The folder of mirrored content a note hides, deleted while its
-  /// mirrored-content folder stands.
-  HiddenSubfolderDismissed {
+  /// One of the mirrored-content folder's two subfolders, deleted
+  /// while that folder stands.
+  SubfolderDismissed {
     folder : MirroredContentFolderName, },
-  /// The folder of mirrored content a note hides, standing outside any
-  /// mirrored-content folder: the buffer's structure says so, before
-  /// the save compares anything with the baseline
-  /// ('hidden_subfolder_outside_its_folder_error').
-  HiddenSubfolderOutsideItsFolder {
-    headline : HeadlineName, // the hidden subfolder's, titled as the clients label it
+  /// One of the mirrored-content folder's two subfolders, standing
+  /// outside any mirrored-content folder: the buffer's structure says
+  /// so, before the save compares anything with the baseline
+  /// ('subfolder_outside_its_folder_error').
+  SubfolderOutsideItsFolder {
+    headline  : HeadlineName, // the subfolder's, titled as the clients label it
+    subfolder : Folder, // its kind
   },
 }
 
@@ -241,16 +244,24 @@ pub enum WhyNotIntegrated {
   GoneFromTheGraph, // as drawn, but its note left the graph after the view was drawn
 }
 
-/// Which of the two folders a message speaks of, the title of the note
-/// x it stands under, and the two facts that decide what can be done
-/// with a member of it from the view: whose x is, and how the folder's
-/// occurrence of x is drawn.
+/// Which of the three folders a message speaks of, the title of the
+/// note x it stands under, and the two facts that decide what can be
+/// done with a member of it from the view: whose x is, and how the
+/// folder's occurrence of x is drawn.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MirroredContentFolderName {
-  pub hidden     : bool, // the folder of mirrored content x hides, else the mirrored-content folder
+  pub kind       : MirroredContentFolderKind,
   pub note       : String,
   pub owner      : NoteOwner,
   pub occurrence : NoteOccurrence,
+}
+
+/// The mirrored-content folder, or one of its two subfolders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MirroredContentFolderKind {
+  MirroredContent, // 'Folder::MirroredContent'
+  Hidden, // the folder of mirrored content x hides, 'Folder::HiddenMirroredContent'
+  KeptElsewhere, // the folder of mirrored content the user keeps elsewhere, 'Folder::IntegratedMirroredContent'
 }
 
 /// Whose note a mirrored-content folder stands under. A member moved
@@ -408,16 +419,26 @@ fn viewnode_ids_of_all (
   Some ( viewnode_ids . join (", ") ) }
 
 impl fmt::Display for MirroredContentFolderName {
-  /// "the mirrored-content folder of 'x'", or "the folder of mirrored
-  /// content 'x' hides".
+  /// "the mirrored-content folder of 'x'", "the folder of mirrored
+  /// content 'x' hides", or "the folder of the mirrored content of 'x'
+  /// you keep elsewhere".
   fn fmt (
     &self,
     f : &mut fmt::Formatter<'_>
   ) -> fmt::Result {
-    if self . hidden {
-      write! (f, "the folder of mirrored content '{}' hides", self . note)
-    } else {
-      write! (f, "the mirrored-content folder of '{}'", self . note) }}}
+    match self . kind {
+      MirroredContentFolderKind::MirroredContent =>
+        write! (f, "the mirrored-content folder of '{}'", self . note),
+      MirroredContentFolderKind::Hidden =>
+        write! (f, "the folder of mirrored content '{}' hides", self . note),
+      MirroredContentFolderKind::KeptElsewhere =>
+        write! (f, "the folder of the mirrored content of '{}' you keep elsewhere",
+                self . note), }}}
+
+/// What follows a change in the folder of mirrored content the user
+/// keeps elsewhere: why nothing there is saved, and where to make it.
+const KEPT_ELSEWHERE_ONLY_SHOWS : &str =
+  "That folder only shows where you keep what its mirrors contain; nothing in it is saved. Change it where you keep it.";
 
 impl MirroredContentEdit {
   /// The headline the error names, if it still stands in the buffer.
@@ -430,10 +451,10 @@ impl MirroredContentEdit {
         | MirroredContentEdit::MovedOut { headline, .. }
         | MirroredContentEdit::NotIntegrated { headline, .. }
         | MirroredContentEdit::FolderNotDrawnThere { headline, .. }
-        | MirroredContentEdit::HiddenSubfolderOutsideItsFolder { headline } =>
+        | MirroredContentEdit::SubfolderOutsideItsFolder { headline, .. } =>
         Some (headline),
       MirroredContentEdit::MemberLeft { .. }
-        | MirroredContentEdit::HiddenSubfolderDismissed { .. } =>
+        | MirroredContentEdit::SubfolderDismissed { .. } =>
         None, }}
 
   /// What the user is told: what changed, and what is allowed, as far
@@ -442,9 +463,14 @@ impl MirroredContentEdit {
     &self
   ) -> String {
     match self {
-      MirroredContentEdit::MemberLeft { title, folder, .. } if folder . hidden =>
+      MirroredContentEdit::MemberLeft { title, folder, .. }
+        if folder . kind == MirroredContentFolderKind::Hidden =>
         format! ( "'{}' left {}. The save does not read changes there yet. To dismiss the folder, delete the mirrored-content folder's headline with everything under it.",
                   title, folder ),
+      MirroredContentEdit::MemberLeft { title, folder, .. }
+        if folder . kind == MirroredContentFolderKind::KeptElsewhere =>
+        format! ( "'{}' left {}. {} To dismiss the folder, delete the mirrored-content folder's headline with everything under it.",
+                  title, folder, KEPT_ELSEWHERE_ONLY_SHOWS ),
       MirroredContentEdit::MemberLeft { title, folder, may_move, held_by } =>
         format! ( "'{}' left {}. The save does not read deletions there yet. {}",
                   title, folder, folder . after_a_member_left (title, *may_move, held_by . as_ref ()) ),
@@ -454,9 +480,14 @@ impl MirroredContentEdit {
       MirroredContentEdit::Changed { title, folder, detached : true, .. } =>
         format! ( "'{}' in {} was detached ('noClaim'), but nothing in that folder belongs to a list a save reads, so nothing there can be detached: undo it.",
                   title, folder ),
-      MirroredContentEdit::Changed { title, folder, .. } if folder . hidden =>
+      MirroredContentEdit::Changed { title, folder, .. }
+        if folder . kind == MirroredContentFolderKind::Hidden =>
         format! ( "'{}' in {} was changed; edits there are not saved.",
                   title, folder ),
+      MirroredContentEdit::Changed { title, folder, .. }
+        if folder . kind == MirroredContentFolderKind::KeptElsewhere =>
+        format! ( "'{}' in {} was changed. {}",
+                  title, folder, KEPT_ELSEWHERE_ONLY_SHOWS ),
       MirroredContentEdit::Changed { title, holder, folder, .. } => {
         let integrated : String = match holder {
           None => format! ("'{}'", title),
@@ -467,8 +498,10 @@ impl MirroredContentEdit {
         title, folder, now_stands, shown_outside_too,
         only_an_occurrence_moves, .. } => {
         let allowed : String =
-          if folder . hidden {
+          if folder . kind == MirroredContentFolderKind::Hidden {
             "Nothing may move out of that folder for now." . to_string ()
+          } else if folder . kind == MirroredContentFolderKind::KeptElsewhere {
+            format! ( "Nothing may move out of that folder. {}", KEPT_ELSEWHERE_ONLY_SHOWS )
           } else if *only_an_occurrence_moves {
             format! ( "Only a note the folder shows may move out of it, directly under '{}'; a restricted or unknown viewnode may not.",
                       folder . note )
@@ -503,19 +536,25 @@ impl MirroredContentEdit {
         title, folder, why : WhyNotIntegrated::GoneFromTheGraph, .. } =>
         format! ( "'{}' came from {} and stands directly under '{}', but its note is gone from the graph since this view was drawn (a pull or another view removed it), so it cannot be integrated. This view is stale: undo the move and save, then integrate only what the redrawn folder shows.",
                   title, folder, folder . note ),
-      MirroredContentEdit::FolderNotDrawnThere { folder, .. } if folder . hidden =>
+      MirroredContentEdit::FolderNotDrawnThere { folder, .. }
+        if folder . kind != MirroredContentFolderKind::MirroredContent =>
         format! ( "{} stands where this view did not draw it: typed, pasted, or saved without the view's baseline. Nothing in it is saved; delete it.",
                   capitalized (&folder . to_string ()) ),
       MirroredContentEdit::FolderNotDrawnThere { folder, .. } =>
         format! ( "A mirrored-content folder under '{}' that this view did not draw there: typed, pasted, outdented, or saved without the view's baseline. Nothing in it is saved; delete it with everything under it.",
                   folder . note ),
-      MirroredContentEdit::HiddenSubfolderDismissed { folder } =>
+      MirroredContentEdit::SubfolderDismissed { folder } =>
         format! ( "{} is drawn again at every save; it cannot be dismissed apart from the mirrored-content folder.",
                   capitalized (&folder . to_string ()) ),
-      MirroredContentEdit::HiddenSubfolderOutsideItsFolder { .. } =>
-        format! ( "The folder \"{}\" no longer stands in the mirrored-content folder, \"{}\": that folder's headline was deleted alone, and the headlines under it fell under the headline above, or this folder was moved out of it. Nothing in either folder is saved. Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.",
-                  folder_label (&Folder::HiddenMirroredContent),
-                  folder_label (&Folder::MirroredContent) ), }}
+      MirroredContentEdit::SubfolderOutsideItsFolder { subfolder, .. } => {
+        let after : &str = match subfolder {
+          Folder::IntegratedMirroredContent =>
+            "Nothing in these folders is saved. Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; what this folder lists you change where you keep it.",
+          _ => "Nothing in either folder is saved. Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.", };
+        format! ( "The folder \"{}\" no longer stands in the mirrored-content folder, \"{}\": that folder's headline was deleted alone, and the headlines under it fell under the headline above, or this folder was moved out of it. {}",
+                  folder_label (subfolder),
+                  folder_label (&Folder::MirroredContent),
+                  after ) }, }}
 }
 
 impl MirroredContentFolderName {

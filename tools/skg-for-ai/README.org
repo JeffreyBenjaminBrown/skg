@@ -1260,12 +1260,13 @@ writes shows 'letter' and 'aside' under 'box' in the forks folder.
 On an eleventh server, over the data of the mirrored-content
 integration test ('tests/integration/mirrored-content/data/'), it
 checks 'forest mirroredContent x': the view, x's forks folder with N
-and T bare, then the folder of what x hides, with w, then z and y, y
-last, next to a;
+and T bare, then the folder of what x hides, with w, then the folder
+of what you keep elsewhere, with v (which p keeps) and its containers
+folder, then z and y, y last, next to a;
 'editable' on the folder's handle and 'relRepo:NAME' on a member
 refused before the save; a member's handle removed, saved with
-'--yes', refused by the server, every file as it was; and a member
-moved directly under x, which x then contains.
+'--yes', refused by the server, every file as it was, and so v's; and
+a member moved directly under x, which x then contains.
 
 It prints PASS or each failure, and keeps the scratch files when
 something fails. '--update-expected' rewrites the expected
@@ -1638,7 +1639,11 @@ of it."
 whose mirrors it shows write-protected and bare, and last among the
 node's folders, right before its content, the mirrored-content
 folder, "Its mirrors contain these.": first in it, when the node hides
-some of them, the folder of those it hides; then every node the
+some of them, the folder of those it hides; next, when you keep some
+of them in another node of yours, the folder of those you keep
+elsewhere, "☮ Its mirrors contain these, and you keep them
+elsewhere.", each folded, with the folder of its containers naming
+where you keep it; then every node the
 mirrors show that the node neither contains nor hides and that you
 keep in no other node, each once, write-protected, in reverse priority
 order: the most urgent author's last (an author ranks as the
@@ -1650,11 +1655,12 @@ content, in one folder").
 member's handle and saved once, it makes them all editable, as 'C-c
 i c C-c s e' on the folder does in the clients. A save reads one
 gesture there: a member moved directly under the node, which it then
-contains. Every other change in the two folders (a member removed,
-edited, moved anywhere else, a headline typed there) is refused by
-the server, and nothing is written; 'relRepo:NAME' on a member is
-refused before the save, since the folders' membership is derived
-and no record of it exists to move. Removing the folder's line with
+contains. Every other change in the three folders (a member removed,
+edited, moved anywhere else, a headline typed there; anything in the
+folder of what you keep elsewhere, which only shows where you keep
+it) is refused by the server, and nothing is written; 'relRepo:NAME'
+on a member is refused before the save, since the folders' membership
+is derived and no record of it exists to move. Removing the folder's line with
 every line under it dismisses the folder, writing nothing, and the
 redraw shows the forks folder afresh, each mirror with its content
 under it again.

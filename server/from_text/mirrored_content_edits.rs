@@ -1,8 +1,9 @@
-//! What a save accepts in the mirrored-content folder and in the
-//! folder of mirrored content its note hides ('docs/glossary.org',
-//! "mirrored content"; 'docs/forks.org', "Mirrored content, in one
-//! folder"). The save reads nothing from either: it visits both as
-//! write-protected folders. One gesture leaves them: a member moved
+//! What a save accepts in the mirrored-content folder and in its two
+//! subfolders, the folder of mirrored content its note hides and the
+//! folder of mirrored content the user keeps elsewhere
+//! ('docs/glossary.org', "mirrored content"; 'docs/forks.org',
+//! "Mirrored content, in one folder"). The save reads nothing from
+//! any of the three: it visits them as write-protected folders. One gesture leaves them: a member moved
 //! directly under the editable occurrence of the folder's viewparent
 //! x, claiming, which x's contents then read as any child of x, so
 //! that x contains it. Every other change there is refused before
@@ -10,10 +11,10 @@
 //! server last drew for the buffer, which every client sends with a
 //! save, parsed by the save's own parser against the same graph
 //! ('what_the_baseline_shows'). Three rules:
-//! - Every folder of either kind in the buffer matches one the
+//! - Every folder of the three kinds in the buffer matches one the
 //!   baseline held: the same kind, under an occurrence of the same
-//!   note, editable in both or write-protected in both, the hidden
-//!   subfolder inside its folder. Folders under several
+//!   note, editable in both or write-protected in both, each subfolder
+//!   inside its folder, paired with the baseline's of its kind. Folders under several
 //!   write-protected occurrences of one note are matched as a
 //!   multiset.
 //! - Each matched folder shows what the baseline's showed: the same
@@ -22,10 +23,10 @@
 //!   write nothing are set aside ('as_compared'). A direct occurrence
 //!   member of the mirrored-content folder that the buffer shows
 //!   directly under x's editable occurrence may be absent. A folder
-//!   the buffer lacks is dismissed, but the hidden subfolder may not
-//!   be dismissed alone.
-//! - A node the baseline showed directly in either folder stands
-//!   outside the two folders only where the baseline also showed it,
+//!   the buffer lacks is dismissed, but neither subfolder may be
+//!   dismissed alone.
+//! - A node the baseline showed directly in any of the three stands
+//!   outside them only where the baseline also showed it,
 //!   or, once, as that gesture. Places are counted per node and place.
 //!   The gesture moves the member as the folder drew it, everything
 //!   under it alike (which is then counted nowhere), and its note
@@ -50,7 +51,8 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::errors::{
   BufferValidationError, HeadlineName, MirrorHoldingIt, MirroredContentEdit,
-  MirroredContentFolderName, NoteOccurrence, NoteOwner, WhyNotIntegrated};
+  MirroredContentFolderKind, MirroredContentFolderName, NoteOccurrence, NoteOwner,
+  WhyNotIntegrated};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::folder::Folder;
@@ -62,16 +64,17 @@ use ego_tree::{NodeId, NodeRef};
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 
-/// What a viewforest shows of the two folders
+/// What a viewforest shows of the three folders
 /// ('mirrored_content_folders_in'): the baseline's, gathered from the
 /// viewforest 'what_the_baseline_shows' parses, and the saved
 /// buffer's.
 #[derive(Debug, Default)]
 pub struct MirroredContentFolders {
   /// Each mirrored-content folder standing under an occurrence, with
-  /// its hidden subfolder inside it.
+  /// its subfolders inside it.
   pub folders : Vec<FolderUnderANote>,
-  /// Each node standing directly in a folder of either kind, by pid.
+  /// Each node standing directly in a folder of any of the three
+  /// kinds, by pid.
   pub members : BTreeMap<ID, MemberInTheBaseline>,
 }
 
@@ -112,7 +115,8 @@ pub enum Place {
   Elsewhere, // under a property, a change viewnode or a tombstone
 }
 
-/// A node the baseline shows directly in a folder of either kind.
+/// A node the baseline shows directly in a folder of any of the three
+/// kinds.
 #[derive(Debug, Clone, Default)]
 pub struct MemberInTheBaseline {
   /// Each folder it stands in directly: its kind, its viewparent's
@@ -122,12 +126,12 @@ pub struct MemberInTheBaseline {
   /// directly as an occurrence, the notes it may move under, each with
   /// the member's subtree as each such folder drew it.
   pub integrable_into : BTreeMap<ID, Vec<Subtree>>,
-  /// Every place the baseline shows it outside the two folders.
+  /// Every place the baseline shows it outside the three folders.
   pub places_outside : Vec<Place>,
 }
 
-/// One error per refused change in either folder, or per headline that
-/// left one, as the module doc says, but none naming a headline in
+/// One error per refused change in any of the three folders, or per
+/// headline that left one, as the module doc says, but none naming a headline in
 /// 'named', which another error names already.
 pub fn errors_for_mirrored_content_edits (
   viewforest  : &ViewForest,
@@ -219,7 +223,7 @@ pub fn draw_afresh_the_forks_folders_beside_dismissed_folders (
     remove_viewnode_transferring_focus (viewforest, member) ?; }
   Ok (( )) }
 
-/// The folders of the two kinds in 'viewforest' and their direct
+/// The folders of the three kinds in 'viewforest' and their direct
 /// members ('MirroredContentFolders').
 pub fn mirrored_content_folders_in (
   graph      : &InRustGraph,
@@ -228,9 +232,8 @@ pub fn mirrored_content_folders_in (
   let mut gathered : MirroredContentFolders =
     MirroredContentFolders::default ();
   for node in viewforest . root () . descendants () {
-    let ViewnodeKind::Folder (kind @ (Folder::MirroredContent
-                                      | Folder::HiddenMirroredContent)) =
-      &node . value () . kind else { continue; };
+    let ViewnodeKind::Folder (kind) = &node . value () . kind else { continue; };
+    if ! is_a_mirrored_content_folder (kind) { continue; }
     let Some (note) : Option<NodeRef<Viewnode>> =
       note_of_folder (node) else { continue; };
     let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
@@ -300,7 +303,7 @@ struct Within {
 impl<'a> Check<'a> {
 
   /// The third rule: one error per node the baseline showed directly in
-  /// a folder that stands outside the two folders at a place more
+  /// a folder that stands outside the three folders at a place more
   /// often than the baseline showed it there, the one gesture aside.
   fn nodes_moved_out_of_the_folders (
     &self,
@@ -405,8 +408,9 @@ impl<'a> Check<'a> {
       &shown . folder, &folder . folder,
       &shown . folder, &folder . folder, moved_out ) }
 
-  /// The direct children of a folder of either kind, 'shown' the
-  /// baseline's and 'folder' the buffer's, paired in any order.
+  /// The direct children of a folder of any of the three kinds,
+  /// 'shown' the baseline's and 'folder' the buffer's, paired in any
+  /// order; a subfolder with the baseline's of its kind.
   fn compare_members (
     &self,
     kind          : &Folder,
@@ -425,10 +429,11 @@ impl<'a> Check<'a> {
       match unpaired . iter () . position ( |then| then . identity == child . identity ) {
         Some (at) => {
           let then : &Subtree = unpaired . remove (at);
-          if let Identity::Folder (_) = child . identity {
-            // The hidden subfolder, matched inside its folder.
+          if let Identity::Folder (atom) = child . identity {
+            // A subfolder, matched inside its folder with the
+            // baseline's of its kind.
             edits . extend ( self . compare_members (
-              &Folder::HiddenMirroredContent, note, note_editable, then, child,
+              &subfolder_of_atom (atom), note, note_editable, then, child,
               whole_shown, whole_folder, moved_out ));
           } else {
             edits . extend ( self . compare_subtrees (
@@ -438,7 +443,8 @@ impl<'a> Check<'a> {
         None if matches! ( child . identity, Identity::Folder (_) ) =>
           edits . push ( MirroredContentEdit::FolderNotDrawnThere {
             headline : child . headline . clone (),
-            folder   : self . folder_name (&Folder::HiddenMirroredContent, note, note_editable), } ),
+            folder   : self . folder_name (&subfolder_of_identity (&child . identity),
+                                           note, note_editable), } ),
         None => edits . push ( MirroredContentEdit::NotDrawnThere {
           headline : child . headline . clone (),
           title    : self . name_of_headline (child),
@@ -446,8 +452,9 @@ impl<'a> Check<'a> {
     for then in unpaired {
       match &then . identity {
         Identity::Folder (_) =>
-          edits . push ( MirroredContentEdit::HiddenSubfolderDismissed {
-            folder : self . folder_name (&Folder::HiddenMirroredContent, note, note_editable), } ),
+          edits . push ( MirroredContentEdit::SubfolderDismissed {
+            folder : self . folder_name (&subfolder_of_identity (&then . identity),
+                                         note, note_editable), } ),
         Identity::Node (pid) if standings_within (whole_folder, pid)
                                   >= standings_within (whole_shown, pid)
                                 || moved_out . contains (pid) =>
@@ -591,7 +598,10 @@ impl<'a> Check<'a> {
     note_editable : bool,
   ) -> MirroredContentFolderName {
     MirroredContentFolderName {
-      hidden     : *kind == Folder::HiddenMirroredContent,
+      kind       : match kind {
+        Folder::HiddenMirroredContent => MirroredContentFolderKind::Hidden,
+        Folder::IntegratedMirroredContent => MirroredContentFolderKind::KeptElsewhere,
+        _ => MirroredContentFolderKind::MirroredContent, },
       note       : self . title_of (note),
       owner      : self . owner_of (note),
       occurrence :
@@ -708,7 +718,7 @@ fn notes_editable_in (
     . collect () }
 
 /// The buffer's vognodes of each node the baseline shows directly in a
-/// folder of either kind.
+/// folder of any of the three kinds.
 fn standings_in<'a> (
   graph      : &InRustGraph,
   viewforest : &'a ViewForest,
@@ -750,13 +760,39 @@ fn stands_directly_under_the_editable (
       && graph . pid_else_raw_id (&parent . gnid) == *note,
     _ => false, } ) }
 
-/// Whether a folder of either kind stands above 'node'.
+/// Whether a folder of any of the three kinds stands above 'node'.
 fn stands_inside_the_folders (
   node : NodeRef<Viewnode>,
 ) -> bool {
   node . ancestors () . any ( |ancestor| matches! (
     &ancestor . value () . kind,
-    ViewnodeKind::Folder (Folder::MirroredContent | Folder::HiddenMirroredContent) )) }
+    ViewnodeKind::Folder (folder) if is_a_mirrored_content_folder (folder) )) }
+
+/// Whether 'folder' is the mirrored-content folder or one of its two
+/// subfolders.
+fn is_a_mirrored_content_folder (
+  folder : &Folder,
+) -> bool {
+  matches! ( folder, Folder::MirroredContent | Folder::HiddenMirroredContent
+                     | Folder::IntegratedMirroredContent ) }
+
+/// The subfolder kind a mirrored-content folder's child folder names
+/// by its atom ('Identity::Folder'): the folder of what the user keeps
+/// elsewhere, else (the validation has refused any other folder there)
+/// the folder of what its note hides.
+fn subfolder_of_atom (
+  atom : &str,
+) -> Folder {
+  match Folder::from_client_string (atom) {
+    Some (Folder::IntegratedMirroredContent) => Folder::IntegratedMirroredContent,
+    _ => Folder::HiddenMirroredContent, }}
+
+fn subfolder_of_identity (
+  identity : &Identity,
+) -> Folder {
+  match identity {
+    Identity::Folder (atom) => subfolder_of_atom (atom),
+    _ => Folder::HiddenMirroredContent, }}
 
 /// The vognode a folder stands under, past any folder between.
 fn note_of_folder<'a> (

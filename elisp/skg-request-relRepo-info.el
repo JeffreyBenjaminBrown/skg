@@ -159,14 +159,17 @@ opens outside the network process filter."
     integratedElsewhereFolder
     hiddenInForkPartnerFolder hiddenByForkerFolder
     hiddenOutsideOfForkPartnersFolder
-    mirroredContentFolder hiddenMirroredContentFolder)
+    mirroredContentFolder hiddenMirroredContentFolder
+    integratedMirroredContentFolder)
   "The partner folder atoms where an explicit relRepo
 request is unsupported from this side.  The membership of
 hiddenOutsideOfForkPartnersFolder, a compound partner folder, is
 editable, but hide repos are still derived and cannot carry this
-request.  The membership of mirroredContentFolder and of
-hiddenMirroredContentFolder is derived from the mirrors' contents
-and the node's hides: no record of it exists for a relRepo to move.
+request.  The membership of mirroredContentFolder, of
+hiddenMirroredContentFolder and of integratedMirroredContentFolder
+is derived from the mirrors' contents, the node's hides and where
+the user keeps what they contain: no record of it exists for a
+relRepo to move.
 `skg-set-relRepo' refuses on a member of one of these:
 the relationship belongs to the other end, so setting its repo here would
 be meaningless.")

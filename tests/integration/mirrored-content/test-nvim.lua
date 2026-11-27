@@ -21,6 +21,7 @@ end
 -- headline leaves one there ('format_headline'; the final review's F10).
 local FOLDER = '%(skg %(vnid [%l%d]+%) mirroredContentFolder%) ?$'
 local HIDDEN = '%(skg %(vnid [%l%d]+%) hiddenMirroredContentFolder.*'
+local KEPT = '%(skg %(vnid [%l%d]+%) integratedMirroredContentFolder.*'
 
 ---The numbers and texts of BUF's headline lines of LEVEL stars whose
 ---rest (after the stars and a space) matches the Lua pattern PATTERN.
@@ -101,6 +102,14 @@ T.check(node_line(buf, 4, 'w').number == hidden.number + 1,
         'w stands in the hidden subfolder')
 T.check(hidden.number == require_line(buf, 2, FOLDER).number + 1,
         'the hidden subfolder stands first in the folder')
+local kept = require_line(buf, 3, KEPT)
+T.check(kept.number == node_line(buf, 4, 'w').number + 1,
+        'the folder of what you keep elsewhere follows the hidden subfolder')
+T.check(node_line(buf, 4, 'v').number == kept.number + 1
+          and node_line(buf, 4, 'v').text:find('writeProtected', 1, true),
+        'v, write-protected, stands in the folder of what you keep elsewhere')
+T.check(line_matching(buf, 3, '%(skg .*%) v$') == nil,
+        'v stands among the novel members no more')
 T.check(node_line(buf, 3, 'y').number == node_line(buf, 3, 'z').number + 1,
         "y follows z (reverse priority: T's z, then N's y)")
 T.check(node_line(buf, 2, 'a').number == node_line(buf, 3, 'y').number + 1,
@@ -192,10 +201,24 @@ require_line(buf, 2, FOLDER)
 T.check(node_line(buf, 3, 'z').text:find('writeProtected', 1, true),
         'the folder lists z, write-protected')
 
--- z's line deleted ('dd'), then a save: refused, naming z
+-- z's line deleted ('dd'), and v with what stands under it, then a
+-- save: refused, naming both
 local x_before = x_file()
 vim.api.nvim_win_set_cursor(0, { node_line(buf, 3, 'z').number, 0 })
 vim.cmd('normal! dd')
+do
+  local v_start = node_line(buf, 4, 'v').number
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local v_end = #lines
+  for number = v_start + 1, #lines do
+    local stars = lines[number]:match('^(%*+) ')
+    if stars and #stars <= 4 then
+      v_end = number - 1
+      break
+    end
+  end
+  vim.api.nvim_buf_set_lines(buf, v_start - 1, v_end, false, {})
+end
 print('Before the save:\n' .. T.buffer_text(buf))
 require('skg.save').request_save_buffer()
 T.wait_for_response()
@@ -207,8 +230,12 @@ T.check(errors:find('NOTHING WAS SAVED', 1, true) ~= nil,
         'the errors say nothing was saved')
 T.check(errors:find("'z' left the mirrored-content folder of 'x'", 1, true) ~= nil,
         'the errors name z')
+T.check(errors:find("'v' left the folder of the mirrored content of 'x' you keep elsewhere",
+                    1, true) ~= nil,
+        'the errors name v')
 T.check(x_file() == x_before, 'x.skg is as it was')
 T.pass('PASS: <localleader>lu drew the folders; <localleader>ic<localleader>se'
        .. ' and a save made every member editable; a member moved under x was'
        .. ' integrated; the folder dismissed drew the forks folder afresh;'
-       .. ' a deletion was refused, writing nothing')
+       .. ' deletions, one of what you keep elsewhere among them, were'
+       .. ' refused, writing nothing')

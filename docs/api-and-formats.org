@@ -609,7 +609,8 @@ So far there are these endpoints:
     'errors_for_mirrored_content_edits' in
     'server/from_text/mirrored_content_edits.rs'). The save reads
     nothing from that folder, nor from the =hiddenMirroredContentFolder=
-    in it, and accepts one change there: a member moved directly under
+    and the =integratedMirroredContentFolder= in it, and accepts one
+    change there: a member moved directly under
     the editable occurrence of the folder's note, as the folder drew
     it, which that note's content then reads. Every other change there
     refuses the
@@ -620,8 +621,9 @@ So far there are these endpoints:
     "'Y' left the mirrored-content folder of 'X'. The save does not
     read deletions there yet."; "'H' was not drawn in the
     mirrored-content folder of 'X'." (or "in the folder of mirrored
-    content 'X' hides"; a headline typed there, or standing deeper
-    than drawn); "'Y' in the mirrored-content folder of 'X' was
+    content 'X' hides", or "in the folder of the mirrored content of
+    'X' you keep elsewhere"; a headline typed there, or standing
+    deeper than drawn); "'Y' in the mirrored-content folder of 'X' was
     changed; edits there are not saved." (or "was detached
     ('noClaim')"); "'Y' came from the mirrored-content folder of 'X'
     and now stands under 'Z'." (or, where the view draws 'Y' outside
@@ -634,7 +636,11 @@ So far there are these endpoints:
     was drawn"); "A mirrored-content folder under 'P' that this view
     did not draw there"; "The folder of mirrored content 'X' hides is
     drawn again at every save; it cannot be dismissed apart from the
-    mirrored-content folder." What is allowed is said as it can be
+    mirrored-content folder." (and so of the folder of the mirrored
+    content of 'X' you keep elsewhere). Of a member of that last
+    folder, left, changed or moved out, the text says: "That folder
+    only shows where you keep what its mirrors contain; nothing in it
+    is saved. Change it where you keep it." What is allowed is said as it can be
     done from the view: where 'X' is not the user's, a move under it
     forks it, nothing hides a member from it, and where a note of the
     user's forks 'X', that note is named as the place to do either;
@@ -643,17 +649,19 @@ So far there are these endpoints:
     view of 'X' (C-c g RET); the advice to hide a member names a
     mirror holding it, and says when the cut would make 'X' fork that
     mirror. A headline the occurrence check above names is named for
-    that alone. A =hiddenMirroredContentFolder= standing outside any
+    that alone. A =hiddenMirroredContentFolder= or
+    =integratedMirroredContentFolder= standing outside any
     mirrored-content folder (that folder's headline deleted alone,
-    the subfolder standing first in it) is refused before this check, as "The folder
-    \"b hides these, which its mirrors contain.\" no longer stands in
-    the mirrored-content folder ...", the clients' labels naming both
-    folders, with how to undo it. A buffer that dismisses a
+    the subfolders standing first in it) is refused before this check,
+    one error for each, as "The folder \"b hides these, which its
+    mirrors contain.\" no longer stands in the mirrored-content folder
+    ...", the clients' labels naming both folders, with how to undo
+    it. A buffer that dismisses a
     mirrored-content folder (its headline deleted with everything under
     it) writes nothing for it, and its redraw draws the
     =forksFolder= beside it afresh. The fold and focus atoms, the viewnode
     IDs, the view facts and the view requests but =fork= are no
-    change. So a buffer holding either folder needs the baseline the
+    change. So a buffer holding any of these folders needs the baseline the
     server drew it with: with an empty one, its folder is refused as
     one the view did not draw there.
   - A save of a view the connection holds is refused, before the
@@ -1954,22 +1962,26 @@ other viewparent ('docs/glossary.org', "claims membership", lists
 them) no child claims, whatever it carries, and the server writes no
 =noClaim= there.
 
-The atoms =mirroredContentFolder= and =hiddenMirroredContentFolder=
-name the folder of a note's mirrored content and, first in it, the
-folder of the mirrored content the note hides ('docs/glossary.org',
-"mirrored content"). The first stands under an occurrence, after its
-=forksFolder= and last among its folders, which the refresh puts back
-there; the second only in the first, which the refresh puts back
-first. A save of a buffer that
-puts either elsewhere, or two of one kind in one place, is refused.
+The atoms =mirroredContentFolder=, =hiddenMirroredContentFolder= and
+=integratedMirroredContentFolder= name the folder of a note's mirrored
+content and, first in it, the folder of the mirrored content the note
+hides, then the folder of the mirrored content the user keeps
+elsewhere ('docs/glossary.org', "mirrored content"). The first stands
+under an occurrence, after its =forksFolder= and last among its
+folders, which the refresh puts back there; the other two only in the
+first, which the refresh puts back first and second. A save of a buffer that
+puts any of them elsewhere, or two of one kind in one place, is refused.
+The third is write-protected (its label carries ☮): its members claim
+nothing, and each carries a containers folder naming where the user
+keeps it.
 Each member claims as the graph says: the refresh redraws one written
 claiming nothing claiming, where the folder lists it, and drops it
-where the folder does not. No save reads their membership, and a save
-refuses every change in them but a member moved directly under the
-note (see "Save buffer"). Beside a
+where the folder does not. No save reads the membership of any of
+the three, and a save refuses every change in them but a member of
+the first moved directly under the note (see "Save buffer"). Beside a
 =mirroredContentFolder= every member of the =forksFolder= is drawn
 write-protected, its content standing in that folder. The server
-draws neither folder unless the buffer holds it or asks for it with
+draws none of them unless the buffer holds it or asks for it with
 =(folder mirroredContent)= (see "View requests").
 
 The atom =contentInPart= marks an editable member as such of a forks
@@ -3003,7 +3015,8 @@ remains the established bare non-vognode atom:
 =hiderFolder=, =hiddenFolder=, =integratedElsewhereFolder=,
 =hiddenInForkPartnerFolder=, =hiddenByForkerFolder=,
 =hiddenOutsideOfForkPartnersFolder=, =mirroredContentFolder=,
-=hiddenMirroredContentFolder=, =containerFolder=, =mentionerFolder=,
+=hiddenMirroredContentFolder=, =integratedMirroredContentFolder=,
+=containerFolder=, =mentionerFolder=,
 or, in the diff view only, =acquiredByFolder= or =acquiredFolder=;
 and, outside the diff view, =illegalEditFolder=.
 

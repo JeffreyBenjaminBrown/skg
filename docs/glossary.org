@@ -434,7 +434,7 @@ recorders that record its parent; for forking, one folder lists both:
    fork it), whichever roles each plays, and its indirect members: see
    "the forks folder".
 
-The six compound partner folders (see "compound partner folder")
+The seven compound partner folders (see "compound partner folder")
 each join several relationships -- forking, containment and, for
 four of them, hiding:
 - an *integratedElsewhereFolder*, under a member as such of a forks
@@ -453,7 +453,11 @@ four of them, hiding:
   "mirrored content");
 - a *hiddenMirroredContentFolder*, first in a mirrored-content folder,
   lists the nodes the note hides that a member of its forks folder
-  drawn write-protected contains, and none drawn editable.
+  drawn write-protected contains, and none drawn editable;
+- an *integratedMirroredContentFolder*, next in a mirrored-content
+  folder, lists what a member of its forks folder drawn write-protected
+  contains that the user keeps elsewhere than the note and that member
+  (see "mirrored content").
 
 The diff view adds two more, for nodeMerges since HEAD:
 - an *acquiredByFolder* ("it was acquired by"), under an acquiree's
@@ -539,7 +543,7 @@ does is in 'docs/data-model_technical.org', "The forks folder".
 *** compound partner folder
 A compound partner folder is a partner folder whose membership joins
 more than one relationship, as against the ordinary partner folders,
-which read one relation role. There are six. Three join three
+which read one relation role. There are seven. Three join three
 nodes -- a note N, a member S of N's forks folder and a hidden node
 H -- by S's membership there (N forks S, S forks N, or S is a mirror
 of N through others), by a hide of H, and by a containment of H.
@@ -594,9 +598,10 @@ neither. The save reads the hidden-outside folder's edits against
 the same partners ('apply_hiddenoutside_edits'), so a buffer that
 keeps that folder never hides again what a gesture under a forker
 as such unhid.
-The last two stand beside N's forks folder and join each member S of
+The last three stand beside N's forks folder and join each member S of
 it to what S contains, by S's membership there, by a containment and,
-for the second, by a hide (see "mirrored content"). The
+for the second, by a hide, for the third, by another containment, a
+note of the user's keeping it (see "mirrored content"). The
 *mirrored-content folder* (=mirroredContentFolder=, label "Its mirrors
 contain these.") stands under N, after its forks folder and last
 among N's folders, and holds N's mirrored content; the *folder of
@@ -612,7 +617,16 @@ containers folder. So every hide of N stands in one place: under a
 member drawn editable, in its hidden-in folder; in this folder, where
 only members drawn write-protected contain it; in the hidden-outside
 folder, where no member does. Neither folder carries ☮, but no save
-reads either's membership.
+reads either's membership. Next in the mirrored-content folder, the
+*folder of mirrored content the user keeps elsewhere*
+(=integratedMirroredContentFolder=, label "☮ Its mirrors contain
+these, and you keep them elsewhere.") holds what members of N's forks
+folder not drawn editable there contain that a note of the user's
+graph other than N and that member keeps. It shows no hide, and so
+has no parties: like the integrated-elsewhere folder, it describes N,
+two generations up, and relates each member to the notes of the
+user's graph that keep it, named in a containers folder under it. It
+is write-protected.
 *** the folder's viewparent
 A folder's *viewparent* is the headline the folder stands under: the
 node whose relationships the folder lists. A gesture on a member of
@@ -812,14 +826,35 @@ drawn write-protected contains and no member drawn editable contains
 (see "compound partner folder"), in reverse priority order too. Its members are drawn folded, born of
 x's hide, three generations up.
 
-Both folders are editable: their members claim, each takes the
+The *folder of mirrored content the user keeps elsewhere*
+('Folder::IntegratedMirroredContent', atom
+=integratedMirroredContentFolder=, label "☮ Its mirrors contain
+these, and you keep them elsewhere.") stands in the mirrored-content
+folder when nonempty, right after the folder of mirrored content x
+hides (first where that does not stand), and holds what the members
+of x's forks folder drawn write-protected contain that a note of the
+user's graph other than x and that member keeps (see "integrated"),
+less what x contains, which stands just below as x's content, what x
+hides, which stands in the folder of mirrored content x hides, what
+the folder lists among its novel members (a node one member shows and
+another keeps stands once, novel), and what a member drawn editable
+shows or keeps, which that member draws itself
+('integrated_mirrored_content'), in reverse priority order too. So
+the three parts are disjoint. It is write-protected: its members
+claim nothing and are drawn folded, raw, with no body, each with a
+folded containers folder naming where the user keeps it, as in a
+member's =integratedElsewhereFolder=; every change in it refuses the
+save.
+
+The mirrored-content folder and the folder of mirrored content x
+hides are editable: their members claim, each takes the
 graph's claim at every refresh, and one claiming nothing that the
-folder no longer lists vanishes. No save reads either folder's
-membership: a member moved directly under x as the folder drew it is
-integrated (x contains it), and every other change in either folder refuses the
+folder no longer lists vanishes. No save reads the membership of any
+of the three: a member moved directly under x as the folder drew it is
+integrated (x contains it), and every other change in them refuses the
 save, judged against the view's baseline ('docs/forks.org', "Mirrored
-content, in one folder"). A save of a buffer that puts either folder
-where it cannot stand is refused. The diff view draws neither.
+content, in one folder"). A save of a buffer that puts any of them
+where it cannot stand is refused. The diff view draws none of them.
 
 The folder is not "flat" (the flat forks folder is the forks folder),
 and its write-protected members are not "pruned" (see "tombstone").
@@ -2116,7 +2151,7 @@ The node that has an ID, as its PID or as an extra ID, is that ID's
 *** Folder, and its per-kind rules
 How a folder (see "partner folder") is built. It is the
 =ViewnodeKind::Folder= variant and the payload type =Folder=, one
-enum for the thirteen partner folders, the three property folders and
+enum for the fourteen partner folders, the three property folders and
 the illegal-edit folder.
 “Folder” here describes an org non-vognode that groups viewnodes; it
 does not mean a filesystem directory.  “Role col”, “relation col”,
@@ -2139,14 +2174,15 @@ acquire inconsistent treatment in different layers:
   =mirroredContentFolder= and the =hiddenMirroredContentFolder= in it
   are editable too, their members claiming, but no save reads their
   membership: the save visits each as it visits a write-protected
-  folder. Every other folder is
+  folder. Every other folder (the =integratedMirroredContentFolder=
+  among them) is
   write-protected: its membership follows from the graph, and the
   refresh redraws it from the graph (see [[*write-protected set][write-protected set]]).
 - =goal_is_ordered=: the viewparent's own file records the members'
   order, which the warranted members take: the editable folders,
   =hiddenFolder=, and =integratedElsewhereFolder= (in the order of the
-  member's own list). The mirrored-content folder takes the forks
-  folder's order of mirrors, then each mirror's list order. In the forks folder the forkees take it, and its
+  member's own list). The mirrored-content folder and its two
+  subfolders take reverse priority order (see "author priority"). In the forks folder the forkees take it, and its
   forker-only and indirect members follow them in the graph's and the
   config's order (see "the forks folder"); in the diff view's forks
   folder its forker-only members follow them in the order the view
@@ -2163,11 +2199,11 @@ acquire inconsistent treatment in different layers:
 - =members_carry_containerward_chain= (asked with whether the view is
   the diff view): every folder but the property folders, the two
   acquisition folders, =integratedElsewhereFolder=, the
-  mirrored-content folder and its hidden subfolder, and outside the
-  diff view but the forks folder; the members of the forks folder and
-  of =integratedElsewhereFolder= carry their chain in a containers
-  folder instead, and those of the mirrored-content folders carry
-  none.
+  mirrored-content folder and its two subfolders, and outside the
+  diff view but the forks folder; the members of the forks folder, of
+  =integratedElsewhereFolder= and of =integratedMirroredContentFolder=
+  carry their chain in a containers folder instead, and those of the
+  mirrored-content folder and its hidden subfolder carry none.
 
 The ☮ herald on a write-protected folder's headline is a
 herald-table fact only (=server/heralds.rs=), with no wire atom of

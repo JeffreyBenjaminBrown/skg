@@ -725,10 +725,11 @@ baseline's extraction):
   atoms, the viewnode IDs, the stats, and the view requests but
   'Fork'; a direct occurrence member of the mirrored-content folder
   that the buffer shows as the gesture moves it may be absent; a
-  folder the buffer lacks is dismissed, but the hidden subfolder not
-  apart from its folder (a hidden subfolder standing outside any
-  mirrored-content folder, after an outline edit, is refused by the
-  structural check, 'hidden_subfolder_outside_its_folder_error'); the
+  folder the buffer lacks is dismissed, but neither subfolder apart
+  from its folder (a subfolder standing outside any mirrored-content
+  folder, after an outline edit, is refused by the structural check,
+  'subfolder_outside_its_folder_error'); a subfolder is paired with
+  the baseline's of its kind; the
   save's redraw draws the forks folder beside a dismissed folder
   afresh ('draw_afresh_the_forks_folders_beside_dismissed_folders',
   which takes its members out of the saved view for the refresh to

@@ -2,8 +2,8 @@
 //! item no child stands for is drawn ('reinstate', 'draw_item'), and
 //! what a drawn child is gets booked ('after_drawing'): its
 //! editability, its containerward chain, or, for a member of a
-//! content view's forks folder or of an integrated-elsewhere folder,
-//! a containers folder ('add_containers_folder_under_member'), which a
+//! content view's forks folder or of a folder of what the user keeps
+//! elsewhere, a containers folder ('add_containers_folder_under_member'), which a
 //! member that stood in the buffer before gets at its visit, before
 //! the rungs ('add_containers_folder_to_a_standing_member'). Mirror
 //! substitution ('substitution.rs') draws through 'draw_item' and
@@ -77,8 +77,9 @@ pub(super) fn reinstate (
 /// Book what a drawn child is: an editable occurrence holds its
 /// node's editability ('Walk::hold_editability'); a folder member
 /// carries its chain, but for a member of a forks folder in a content
-/// view, or of a folder of what a member as such contains that the
-/// user keeps elsewhere, which carries it in a containers folder
+/// view, or of a folder of what a member as such, or the mirrored
+/// content of a note, holds that the user keeps elsewhere, which
+/// carries it in a containers folder
 /// ('add_containers_folder_under_member'); under a folder
 /// the refresh added to be drawn folded, it is drawn folded, and so it
 /// is under one of those kinds that already stood drawn folded
@@ -97,7 +98,7 @@ pub(super) fn after_drawing (
       ViewnodeKind::Folder (folder) =>
         ( folder . members_carry_containerward_chain (walk . is_diff_view ()),
           ( matches! ( folder, Folder::Forks ) && ! walk . is_diff_view () )
-          || matches! ( folder, Folder::IntegratedElsewhere ) ),
+          || keeps_its_members_containers (folder) ),
       _ => (false, false), }};
   if carries_chain {
     draw_containerward_chain (tree, treeid, walk) ?; }
@@ -123,6 +124,7 @@ fn stands_drawn_folded (
   let folder : NodeRef<Viewnode> = tree . get (parent) . unwrap ();
   if ! matches! ( folder . value () . kind,
                   ViewnodeKind::Folder ( Folder::IntegratedElsewhere
+                                         | Folder::IntegratedMirroredContent
                                          | Folder::HiddenInForkPartner
                                          | Folder::HiddenByForker
                                          | Folder::HiddenOutsideOfForkPartners
@@ -134,9 +136,8 @@ fn stands_drawn_folded (
   && others . iter () . all ( |child| child . value () . foldAndFocus . folded ) }
 
 /// Under the occurrence at 'member', just drawn into a forks folder of
-/// a content view (or into a folder of what a member as such contains
-/// that the user keeps elsewhere, where it shows where the user keeps
-/// it), a containers folder, drawn folded
+/// a content view (or into a folder of what the user keeps elsewhere,
+/// where it shows where the user keeps it), a containers folder, drawn folded
 /// ('Walk::folders_whose_drawn_members_are_folded'), whose members
 /// carry their chains: the member's containers but its view-ancestors
 /// ('Folder::omits_view_ancestors'). Where it would hold nothing its
@@ -168,8 +169,9 @@ pub(crate) fn add_containers_folder_under_member (
 /// - a member of a content view's forks folder that an
 ///   editable-view request extends (one standing write-protected and
 ///   bare, extended by C-c s e on its note);
-/// - a member of a folder of what a member as such contains that the
-///   user keeps elsewhere, whenever its containers folder would name
+/// - a member of a folder of what the user keeps elsewhere (of what a
+///   member as such contains, or of a note's mirrored content),
+///   whenever its containers folder would name
 ///   a keeper ('names_a_container_outside_its_view_ancestors'): one
 ///   whose only keeper was a view-ancestor stood there with none, and
 ///   a save can give it another. Such a member that has become a
@@ -192,7 +194,7 @@ pub(super) fn add_containers_folder_to_a_standing_member (
     Some (Folder::Forks) => {
       if carries_editableView_request (tree, member) {
         add_containers_folder_under_member (tree, member, walk); }},
-    Some (Folder::IntegratedElsewhere) => {
+    Some (folder) if keeps_its_members_containers (&folder) => {
       let is_a_repeat : bool =
         tree . get (member) . unwrap () . value () . occurrence_gnid ()
         . is_some_and ( |gnid| walk . is_a_repeat (gnid, member) );
@@ -204,6 +206,15 @@ pub(super) fn add_containers_folder_to_a_standing_member (
         _ => {}, }},
     _ => {}, }
   Ok (( )) }
+
+/// Whether 'folder' lists what the user keeps elsewhere, each member
+/// with a containers folder naming where: the folder of what a member
+/// as such contains that the user keeps elsewhere, and the folder of
+/// mirrored content the user keeps elsewhere.
+fn keeps_its_members_containers (
+  folder : &Folder,
+) -> bool {
+  matches! ( folder, Folder::IntegratedElsewhere | Folder::IntegratedMirroredContent ) }
 
 /// Whether a containers folder under the occurrence at 'member'
 /// would hold anything: a container of its node, by a record the

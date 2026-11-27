@@ -17,8 +17,8 @@ body: |2-
   folder among them is skipped, its members with it: on a node, C-c i c
   reaches the node's content; on a folder, a forks folder say, the
   folder's members. On the mirrored-content folder (C-c l u), C-c i c
-  C-c s e marks every member, passing over the folder of those its note
-  hides, and one save makes them all editable. Aliases, flags and the diff view's change headlines
+  C-c s e marks every member, passing over the folders of those its note
+  hides and of those you keep elsewhere, and one save makes them all editable. Aliases, flags and the diff view's change headlines
   are skipped too. So is a child where the command, typed there by
   hand, would refuse before changing anything, because it would do
   nothing there or write what the save refuses: a ghost, an unknown or

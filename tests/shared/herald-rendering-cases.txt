@@ -248,6 +248,10 @@
 (skg integratedElsewhereFolder)
 ---- text: ☮ It contains these, and you keep them elsewhere.
 ---- styles: crucial*1 -*1 message*47
+==== folders: what a note's mirrors contain that the user keeps elsewhere
+(skg integratedMirroredContentFolder)
+---- text: ☮ Its mirrors contain these, and you keep them elsewhere.
+---- styles: crucial*1 -*1 message*55
 ==== folders: hidden in a forkee or forker as such, by the note the great-grandparent
 (skg hiddenInForkPartnerFolder)
 ---- text: ☮ It contains these, but c hides them.

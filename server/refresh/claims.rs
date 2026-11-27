@@ -128,7 +128,9 @@ pub(super) fn mark_claims (
 /// elsewhere, whose members are derived each time from where the user
 /// keeps them: one the user keeps there no longer, or that a skgrepo
 /// narrowing keeps out of the user's graph, the member shows again
-/// among its content instead. So too, under a write-protected note,
+/// among its content instead (and so for the folder of mirrored
+/// content the user keeps elsewhere, whose members return to the
+/// mirrored-content folder's novel members). So too, under a write-protected note,
 /// the mirrored-content folder and its hidden subfolder, whose
 /// members are derived as well ('in_a_mirrored_content_folder').
 fn leaves_its_write_protected_folder (
@@ -138,7 +140,8 @@ fn leaves_its_write_protected_folder (
   walk   : &Walk,
 ) -> bool {
   matches! ( tree . get (parent) . unwrap () . value () . kind,
-             ViewnodeKind::Folder (Folder::IntegratedElsewhere) )
+             ViewnodeKind::Folder ( Folder::IntegratedElsewhere
+                                    | Folder::IntegratedMirroredContent ))
   || in_a_mirrored_content_folder (tree, parent)
   || unhidden_in_the_hides_folder (tree, parent, child, walk)
   || view_ancestor_in_its_folder (tree, parent, child, walk . truth . graph)

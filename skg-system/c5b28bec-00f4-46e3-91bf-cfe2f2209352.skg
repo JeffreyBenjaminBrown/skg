@@ -3,7 +3,7 @@ pid: c5b28bec-00f4-46e3-91bf-cfe2f2209352
 body: |2-
   A compound partner folder is a partner folder whose membership joins
   more than one relationship, as against the ordinary partner folders,
-  which read one relation role. There are six. Three join three
+  which read one relation role. There are seven. Three join three
   nodes -- a note N, a member S of N's forks folder and a hidden node
   H -- by S's membership there (N forks S, S forks N, or S is a mirror
   of N through others), by a hide of H, and by a containment of H.
@@ -58,9 +58,10 @@ body: |2-
   the same partners ('apply_hiddenoutside_edits'), so a buffer that
   keeps that folder never hides again what a gesture under a forker
   as such unhid.
-  The last two stand beside N's forks folder and join each member S of
+  The last three stand beside N's forks folder and join each member S of
   it to what S contains, by S's membership there, by a containment and,
-  for the second, by a hide (see "mirrored content"). The
+  for the second, by a hide, for the third, by another containment, a
+  note of the user's keeping it (see "mirrored content"). The
   *mirrored-content folder* (=mirroredContentFolder=, label "Its mirrors
   contain these.") stands under N, after its forks folder and last
   among N's folders, and holds N's mirrored content; the *folder of
@@ -76,4 +77,13 @@ body: |2-
   member drawn editable, in its hidden-in folder; in this folder, where
   only members drawn write-protected contain it; in the hidden-outside
   folder, where no member does. Neither folder carries ☮, but no save
-  reads either's membership.
+  reads either's membership. Next in the mirrored-content folder, the
+  *folder of mirrored content the user keeps elsewhere*
+  (=integratedMirroredContentFolder=, label "☮ Its mirrors contain
+  these, and you keep them elsewhere.") holds what members of N's forks
+  folder not drawn editable there contain that a note of the user's
+  graph other than N and that member keeps. It shows no hide, and so
+  has no parties: like the integrated-elsewhere folder, it describes N,
+  two generations up, and relates each member to the notes of the
+  user's graph that keep it, named in a containers folder under it. It
+  is write-protected.

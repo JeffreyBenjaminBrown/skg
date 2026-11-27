@@ -87,6 +87,7 @@ fn every_kind_atom (
     Folder::HiddenInForkPartner, Folder::HiddenByForker,
     Folder::HiddenOutsideOfForkPartners,
     Folder::MirroredContent, Folder::HiddenMirroredContent,
+    Folder::IntegratedMirroredContent,
     Folder::Container, Folder::Mentioner,
     Folder::AcquiredBy, Folder::Acquired, Folder::illegal_edit () ];
   for folder in &folders {
@@ -98,6 +99,7 @@ fn every_kind_atom (
         | Folder::HiddenInForkPartner | Folder::HiddenByForker
         | Folder::HiddenOutsideOfForkPartners
         | Folder::MirroredContent | Folder::HiddenMirroredContent
+        | Folder::IntegratedMirroredContent
         | Folder::Container | Folder::Mentioner
         | Folder::AcquiredBy | Folder::Acquired
         | Folder::IllegalEdit { .. } => (), } }

@@ -1,8 +1,8 @@
 // cargo nextest run --test grouped_forks -E 'test(mirrored_content_folder::)'
 //
 // The mirrored-content folder ('docs/glossary.org', "mirrored
-// content") and the folder of mirrored content its note hides, as the
-// refresh draws them where a buffer holds the folder under a note x,
+// content") and its two subfolders, of the mirrored content its note
+// hides and of what the user keeps elsewhere, as the refresh draws them where a buffer holds the folder under a note x,
 // and the forks folder beside them. Most buffers here are written with
 // its atom under x, then refreshed through the content-view path, as
 // a save's rerender refreshes it ('refreshed'); the last sub-tests ask
@@ -27,8 +27,9 @@
 // x's forks folder is N (its forkee), then x2 and T (indirect, two
 // forks away, 'main' before 'other'), then U (three away). Its
 // mirrored content is y, z, y2 and F: a is x's own, and v the user
-// keeps in p. w, which x hides and T contains, stands in the hidden
-// subfolder, first in the folder. The folder lists its members in
+// keeps in p, so v stands in the folder of what the user keeps
+// elsewhere, second in the folder. w, which x hides and T contains,
+// stands in the hidden subfolder, first in the folder. The folder lists its members in
 // reverse priority order ('docs/forks.org', "Mirrored content, in
 // one folder"): the config declares 'main', 'private', 'theirs',
 // 'other', so the authors rank the user (0), the owner of 'theirs'
@@ -71,6 +72,7 @@ pub const FORKS_MEET_FIXTURES : &str = "tests/forkers_drawn_editable/fixtures";
 
 pub const MIRRORED : &str = "(skg mirroredContentFolder)";
 pub const HIDDEN_MIRRORED : &str = "(skg hiddenMirroredContentFolder)";
+pub const KEPT_ELSEWHERE : &str = "(skg integratedMirroredContentFolder)";
 
 /// x, its forks folder bare, and the mirrored-content folder after it.
 pub const X_WITH_THE_FOLDER : &str = "\
@@ -93,6 +95,12 @@ fn all_tests
         a_member_made_editable_takes_its_content_from_the_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_hidden_subfolder_stays_first (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        what_the_user_keeps_elsewhere_stands_second (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        what_the_kept_elsewhere_subfolder_leaves_to_the_others (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_made_editable_takes_what_it_keeps_from_the_subfolder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         two_authors_with_two_mirrors_each_order_the_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -341,7 +349,8 @@ async fn a_member_made_editable_takes_its_content_from_the_folder (
   Ok (( )) }
 
 /// A buffer that put the hidden subfolder last in the folder is
-/// redrawn with it first.
+/// redrawn with it first; one that put the folder of what the user
+/// keeps elsewhere last, with it second.
 async fn the_hidden_subfolder_stays_first (
   config  : &SkgConfig,
   _tantivy : &mut TantivyIndex,
@@ -358,6 +367,106 @@ async fn the_hidden_subfolder_stays_first (
               |line| line . contains ("(gnid w)") ),
             "{}", moved );
   assert_eq! ( refreshed (config, &moved) ?, view, "redrawn as before:\n{}", moved );
+  let kept : String = std::iter::once ( line_containing (&view, KEPT_ELSEWHERE) )
+    . chain ( lines_under (&view, KEPT_ELSEWHERE) )
+    . map ( |line| format! ("{}\n", line) ) . collect ();
+  let kept_last : String = view
+    . replacen ( &kept, "", 1 )
+    . replacen ( &format! ("{}\n", last_member), &format! ("{}\n{}", last_member, kept), 1 );
+  assert! ( lines_under (&kept_last, MIRRORED) . iter ()
+              . filter ( |line| depth (line) == 3 ) . last ()
+              . is_some_and ( |line| line . contains (KEPT_ELSEWHERE) ),
+            "{}", kept_last );
+  assert_eq! ( refreshed (config, &kept_last) ?, view, "redrawn as before:\n{}", kept_last );
+  Ok (( )) }
+
+/// The folder of mirrored content the user keeps elsewhere stands
+/// second in the folder, right after the hidden subfolder, labelled
+/// with ☮: it holds v, which U contains and p, a note of the user's,
+/// keeps. v stands there write-protected, folded, raw, born of nothing,
+/// and claims nothing (no save reads that folder); under it a folded
+/// containers folder names p, where the user keeps it, and U. v stands
+/// among the novel members no more, nor anywhere else. a, which x
+/// contains (and N too), stands in no part of the folder: only as x's
+/// content. Saved unchanged, the view writes nothing.
+async fn what_the_user_keeps_elsewhere_stands_second (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let subfolders : Vec<&str> = lines_under (&view, MIRRORED) . into_iter ()
+    . filter ( |line| depth (line) == 3 && ! line . contains ("(gnid ") ) . collect ();
+  assert! ( subfolders . len () == 2 && subfolders [0] . contains (HIDDEN_MIRRORED)
+            && subfolders [1] . contains (KEPT_ELSEWHERE),
+            "the hidden subfolder, then the kept-elsewhere subfolder:\n{}", view );
+  let children : Vec<&str> = lines_under (&view, MIRRORED) . into_iter ()
+    . filter ( |line| depth (line) == 3 ) . collect ();
+  assert! ( children [1] . contains (KEPT_ELSEWHERE) && children [2] . contains ("(gnid F)"),
+            "the novel members follow the subfolders:\n{}", view );
+  assert_eq! ( members_of (&view, KEPT_ELSEWHERE), vec! ["v"], "{}", view );
+  assert_eq! ( members_of (&view, MIRRORED), vec! ["F", "y2", "z", "y"], "{}", view );
+  assert_eq! ( view . matches ("(gnid v)") . count (), 1, "v stands once:\n{}", view );
+  let v : &str = member_line (&view, KEPT_ELSEWHERE, "v");
+  assert! ( v . contains ("writeProtected") && v . contains ("folded")
+            && ! v . contains ("noClaim") && ! v . contains ("birth")
+            && ! v . contains ("inPlaceOf") && v . contains ("(nodeRepo other)"),
+            "v is write-protected, folded, raw, born of nothing:\n{}", view );
+  let under_v : Vec<&str> = lines_under (&view, "(gnid v)");
+  assert! ( under_v . first () . is_some_and ( |line| line . contains ("(skg containerFolder)") )
+            && under_v . iter () . any ( |line| line . contains ("(gnid p)") )
+            && under_v . iter () . any ( |line| line . contains ("(gnid U)") ),
+            "v's containers folder names p and U:\n{}", view );
+  assert_eq! ( view . matches ("(gnid a)") . count (), 1, "a stands once, as x's content:\n{}", view );
+  is_a_fixpoint_with_its_baseline (&view, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// In the test's copy of the fixture, x2, an owned mirror of x,
+/// contains q, which U contains too, and p keeps w, which x hides,
+/// besides v. x2, the one note of the user's containing q, shows q as
+/// novel, while U's q is kept (x2 keeps it): q stands once, among the
+/// novel members, a member still offering it. w stands in the hidden
+/// subfolder only. v stays in the kept-elsewhere subfolder.
+async fn what_the_kept_elsewhere_subfolder_leaves_to_the_others (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let dir = |skgrepo : &str| -> PathBuf {
+    config . skgrepos . get (&SkgrepoName::from (skgrepo)) . unwrap () . path . clone () };
+  fs::write ( dir ("other") . join ("q.skg"), "pid: q\ntitle: q\n" ) ?;
+  fs::write ( dir ("theirs") . join ("U.skg"),
+              "pid: U\ntitle: U\ncontains:\n- z\n- v\n- y2\n- F\n- q\nforks:\n- T\n" ) ?;
+  fs::write ( dir ("main") . join ("x2.skg"), "pid: x2\ntitle: x2\ncontains:\n- q\nforks:\n- N\n" ) ?;
+  fs::write ( dir ("private") . join ("p.skg"), "pid: p\ntitle: p\ncontains:\n- v\n- w\n" ) ?;
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"q" . to_string ())
+            && view . matches ("(gnid q)") . count () == 1,
+            "q stands once, novel:\n{}", view );
+  assert_eq! ( members_of (&view, KEPT_ELSEWHERE), vec! ["v"], "{}", view );
+  assert_eq! ( members_of (&view, HIDDEN_MIRRORED), vec! ["w"], "{}", view );
+  assert_eq! ( view . matches ("(gnid w)") . count (), 1, "w stands once:\n{}", view );
+  is_a_fixpoint_with_its_baseline (&view, "x", config, tantivy) . await ?;
+  Ok (( )) }
+
+/// C-c s e on U, in the forks folder beside the folder: U is drawn
+/// editable, with its content, and v, which it contains and p keeps,
+/// in its own folder of what the user keeps elsewhere; the
+/// mirrored-content folder's subfolder of it goes, so nothing stands
+/// twice.
+async fn a_member_made_editable_takes_what_it_keeps_from_the_subfolder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
+  let u_editable : String = refreshed (
+    config, &with_view_request (&view, "U", "editableView") ) ?;
+  assert! ( ! member_line (&u_editable, "(skg forksFolder)", "U") . contains ("writeProtected"),
+            "U is editable:\n{}", u_editable );
+  assert_eq! ( members_of (&u_editable, "(skg integratedElsewhereFolder)"), vec! ["v"],
+               "v stands in U's folder of what the user keeps elsewhere:\n{}", u_editable );
+  assert! ( ! u_editable . contains ("integratedMirroredContentFolder"),
+            "the kept-elsewhere subfolder goes:\n{}", u_editable );
+  assert_eq! ( u_editable . matches ("(gnid v)") . count (), 1, "v stands once:\n{}", u_editable );
+  is_a_fixpoint_with_its_baseline (&u_editable, "x", config, tantivy) . await ?;
   Ok (( )) }
 
 /// Two authors with two mirrors each: T2 ('other') forks N too, and
@@ -474,7 +583,8 @@ async fn a_member_made_editable_draws_its_body_and_content (
   Ok (( )) }
 
 /// Under a restriction keeping 'private' out, the user's note p is out
-/// of sight, so v, which p keeps, is no longer kept: it shows, once, at
+/// of sight, so v, which p keeps, is no longer kept: the folder of
+/// what the user keeps elsewhere goes, and v shows, once, at
 /// its place in U's list, read bottom up: F, y2, v, z, y. F follows the title of G, which is private,
 /// so it reads as the unreachable-text placeholder, '≡?'.
 async fn under_a_restriction_what_is_kept_out_of_sight_shows (
@@ -487,6 +597,8 @@ async fn under_a_restriction_what_is_kept_out_of_sight_shows (
   assert_eq! ( refreshed_from (config, &view, &main, Perspective::RootHomes) ?, view,
                "a refresh is a fixpoint" );
   assert_eq! ( members_of (&view, MIRRORED), vec! ["F", "y2", "v", "z", "y"], "{}", view );
+  assert! ( ! view . contains ("integratedMirroredContentFolder"),
+            "nothing is kept elsewhere, so no subfolder lists it:\n{}", view );
   let f : &str = member_line (&view, MIRRORED, "F");
   assert! ( f . contains ("(followed title unreachable)") && ! f . ends_with (" G"),
             "F's text is unreachable:\n{}", view );

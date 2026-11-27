@@ -771,7 +771,10 @@ The mirroredContentFolder, "Its mirrors contain these.", after the
 forksFolder, which it draws afresh, each mirror there write-protected
 and bare, and last among this node's folders, right before its
 content: first in it, when this node hides some of them, the folder
-of those it hides; then every node this node's mirrors show that it
+of those it hides; next, when you keep some of them in another note of
+yours, the folder of those you keep elsewhere, write-protected (☮),
+each with a folded containers folder naming where you keep it; then
+every node this node's mirrors show that it
 neither contains nor hides and that you keep in no other note, each
 once, write-protected, its home herald (⌂) naming its author where
 that is not this node's, in reverse priority order, the most urgent
@@ -1812,8 +1815,8 @@ occurrences of a node, ghosts, unknown and restricted viewnodes. A
 folder among them is skipped, its members with it: on a node, C-c i c
 reaches the node's content; on a folder, a forks folder say, the
 folder's members. On the mirrored-content folder (C-c l u), C-c i c
-C-c s e marks every member, passing over the folder of those its note
-hides, and one save makes them all editable. Aliases, flags and the diff view's change headlines
+C-c s e marks every member, passing over the folders of those its note
+hides and of those you keep elsewhere, and one save makes them all editable. Aliases, flags and the diff view's change headlines
 are skipped too. So is a child where the command, typed there by
 hand, would refuse before changing anything, because it would do
 nothing there or write what the save refuses: a ghost, an unknown or

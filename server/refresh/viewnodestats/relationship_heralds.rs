@@ -397,8 +397,10 @@ fn birth_facts_for_folder (
             NodeRelation::Contains, Side::In,
             generation_above_a_member (tree, folder_treeid, container) )) )
         . collect () },
-    // Mirrored content: no ancestor in the view relates to it.
-    Folder::MirroredContent => Vec::new (),
+    // Mirrored content, novel or kept elsewhere: no ancestor in the
+    // view relates to it (the note above contains none of what the
+    // folder of what you keep elsewhere lists).
+    Folder::MirroredContent | Folder::IntegratedMirroredContent => Vec::new (),
     // 'ParentKind::Folder' holds partner folders only.
     Folder::Alias | Folder::ID | Folder::Flags { .. } => Vec::new (),
     // What an illegal section contains is no relationship of the node's.

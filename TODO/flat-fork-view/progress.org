@@ -1107,3 +1107,218 @@ by gnid can hit an earlier copy of a node, so use 'member_line' with
 refusal for a subfolder outside its folder needs wording for the
 second kind. Neovim-parity builders are landing on main in
 'nvim/lua/skg/' at the same hours.
+** Slice 2
+Begun 2026-11-27T17:58Z; cut off by a usage limit from 18:11Z to
+about 21:30Z; the whole suite green at 2026-11-27T22:03Z. Built on main at
+2e0786cc0, rebased onto d08d535d3 after the break. The slice's
+headline in '7_plan_2.org' is flipped to DONE in this commit.
+*** Commits
+- One commit, "flat-fork-view plan 2 slice 2: the folder of mirrored
+  content you keep elsewhere": the code, its tests, the clients' and
+  the tool's atom lists, the integration test, the docs (notes and
+  exports), this record. Its hash is in the run's report (the rebase
+  at landing changes it).
+*** Suites
+- Narrow: 'cargo nextest run --test grouped_forks -E
+  "test(mirrored_content)"' (2 of 2; the folder's tests with three new
+  sub-tests, the saves' with one new and two adapted); 'python3
+  tools/skg-for-ai/test_skg_for_ai.py mirrored_content_checks' (port
+  2320): PASS; 'tests/integration/mirrored-content/' in each client:
+  PASS.
+- 'bash/nextest.sh' alone, before the docs: 1480 of 1480.
+- 'bash/all-tests.sh' (SKG_FOR_AI_TEST_PORT 2320), on d08d535d3: all
+  passed (nextest 1480 of 1480; Emacs unit 662 of 662; Neovim 695
+  specs, 0 failed or errored; doctests, team tools, AI reader,
+  generated docs: pass; integration 91 of 91).
+- Failures, while building: the expected adaptations listed below
+  ("Existing tests whose expectations changed"); none other.
+*** What a user sees now
+Only in a view holding the folder (C-c l u, '<localleader>lu',
+'forest mirroredContent ID'). In the plan's fixture, x's view was
+#+begin_example
+x
+  Its mirrors are these.
+    N
+    x2
+    T
+    U
+  Its mirrors contain these.
+    b hides these, which its mirrors contain.
+      w
+    F   ⌂:other
+    y2  ⌂:other
+    z   ⌂:other
+    y   ⌂:theirs
+  a
+#+end_example
+and is now
+#+begin_example
+x
+  Its mirrors are these.
+    N
+    x2
+    T
+    U
+  Its mirrors contain these.
+    b hides these, which its mirrors contain.
+      w
+    ☮ Its mirrors contain these, and you keep them elsewhere.
+      v   ⌂:other              (folded)
+        ☮ These also contain it.
+          U   ⌂:theirs
+          p   ⌂:private
+    F   ⌂:other
+    y2  ⌂:other
+    z   ⌂:other
+    y   ⌂:theirs
+  a
+#+end_example
+v was absent before: p, a note of the user's, keeps it. Every change
+in the new subfolder is refused, nothing written (v deleted, moved
+anywhere, its containers folder deleted, a relRepo request on it, the
+subfolder deleted or its line deleted alone); folding and C-c l c
+there pass. Deleting the mirrored-content folder's line alone now
+draws one refusal per subfolder standing (two in the fixture).
+*** Deviations from the plan's "how"
+- 'add_hidden_mirrored_content_folder' became
+  'add_mirrored_content_subfolders', which adds either subfolder that
+  is missing and would hold something; 'keep_subfolders_in_place'
+  moves the kept-elsewhere subfolder first, then the hidden one first,
+  so the hidden one leads and the other follows.
+- The goal ('integrated_mirrored_content' and
+  'integrated_mirrored_content_goal', 'goal/mirrored_content.rs') is
+  'integrated_elsewhere' of each not-editable member, less x's
+  contents, the novel list ('mirrored_content') and what each editable
+  member shows or keeps; the closure that computed what a member
+  shows became the private 'shown_by', shared by the two goals.
+- 'described_node' gives x for the new kind (two generations up), and
+  'compound_folder_parties' none: it shows no hide, as
+  'Folder::IntegratedElsewhere' shows none. The ancestry row
+  'ANC_HIDDEN_MIRRORED_CONTENT' is renamed
+  'ANC_IN_A_MIRRORED_CONTENT_FOLDER' and serves both subfolders.
+- The save's error texts: 'MirroredContentFolderName.hidden' (a bool)
+  became 'kind' ('MirroredContentFolderKind': MirroredContent, Hidden,
+  KeptElsewhere). The new kind displays as "the folder of the mirrored
+  content of 'x' you keep elsewhere" (the plan's "the folder of
+  mirrored content you keep elsewhere" named no x). Its members' texts
+  end "That folder only shows where you keep what its mirrors
+  contain; nothing in it is saved. Change it where you keep it." (the
+  plan's text, in one sentence more). A title edit of v is refused by
+  the write-protected check first ("Write-protected occurrence differs
+  from the graph"), as any write-protected member's is; the "changed"
+  text shows for a change to v's subtree (its containers folder
+  deleted).
+- 'HiddenSubfolderDismissed' and 'HiddenSubfolderOutsideItsFolder'
+  became 'SubfolderDismissed' and 'SubfolderOutsideItsFolder' (the
+  latter carrying the subfolder's kind), and
+  'hidden_subfolder_outside_its_folder_error' became
+  'subfolder_outside_its_folder_error'. The kept-elsewhere subfolder's
+  outside-its-folder text ends "what this folder lists you change
+  where you keep it" instead of the advice to integrate a member.
+- 'validate_hiddenMirroredContent_folder' became
+  'validate_mirroredContent_subfolder', taking the kind.
+- The members' containers folder: the two places that gave one to a
+  member of 'Folder::IntegratedElsewhere' ('after_drawing',
+  'add_containers_folder_to_a_standing_member') read the new
+  'keeps_its_members_containers', true of both kinds. The containers
+  folder lists every container but view-ancestors, so v's names U, the
+  mirror, beside p.
+- The integration data gained p (main, contains v) and v (theirs), N
+  containing v too, rather than T: under T, drawn afresh after the
+  dismissal, the line after T is asserted to be z, which a folder of
+  what T keeps would have displaced.
+- 'tests/shared/herald-rendering-cases.txt' gained a case for the new
+  label (both clients render it).
+- Docs: besides the plan's four ('docs/forks.org', the glossary,
+  'docs/api-and-formats.org', 'docs/heralds.org'), the glossary's
+  partner-folder list, "compound partner folder" (seven, now) and the
+  per-kind rules; 'docs/data-model_technical.org' (the renamed
+  structural check); the C-c l u and C-c i c entries of
+  'docs/COMMANDS.org' and 'docs/COMMANDS-nvim.org';
+  'server/herald_descriptions.rs'.
+*** Fixtures changed
+- 'tests/shared/herald-rules.sexp', regenerated: only the new label's
+  two rules.
+- 'tests/integration/mirrored-content/data/': 'main/p.skg' and
+  'theirs/v.skg' new, 'theirs/N.skg' containing v.
+- No fixture folder of the Rust tests changed; the new cases write into
+  the test's copy.
+*** Existing tests whose expectations changed
+All because the new subfolder stands where the fixture keeps v:
+- 'tests/mirrored_content_saves.rs': the folder's line deleted alone
+  leaves both subfolders outside it, two refusals
+  ('the_hidden_subfolder_outside_its_folder_is_refused' became
+  'the_subfolders_outside_their_folder_are_refused'); in
+  'the_folders_line_deleted_alone_without_a_hidden_subfolder_is_refused'
+  the kept-elsewhere subfolder, now first, meets the structural check,
+  and rule B is reached only where p keeps nothing either.
+- 'tests/refresh/ancestry.rs', 'tests/metadata_fields_table.rs': the
+  new kind in their lists.
+- 'tests/integration/mirrored-content/' (both clients) and
+  'tools/skg-for-ai/tests/mirrored_content_checks.py': the subfolder
+  asserted, v's deletion refused; the tool's handles shifted (folder
+  ⟨0t⟩, hidden subfolder ⟨0u⟩, w ⟨0v⟩, kept-elsewhere subfolder ⟨0w⟩,
+  v ⟨0x⟩, z ⟨1b⟩, y ⟨1c⟩, a ⟨0p⟩).
+*** Names removed or changed
+New: 'Folder::IntegratedMirroredContent', atom
+'integratedMirroredContentFolder'; 'integrated_mirrored_content',
+'integrated_mirrored_content_goal' and the private 'shown_by'
+('server/refresh/goal/mirrored_content.rs');
+'keeps_its_members_containers' ('server/refresh/reinstate.rs');
+'MirroredContentFolderKind' ('server/types/errors.rs');
+'is_a_mirrored_content_folder', 'subfolder_of_atom',
+'subfolder_of_identity' (private,
+'server/from_text/mirrored_content_edits.rs').
+Renamed: 'add_hidden_mirrored_content_folder' is
+'add_mirrored_content_subfolders' ('server/refresh/folders.rs');
+'ANC_HIDDEN_MIRRORED_CONTENT' is 'ANC_IN_A_MIRRORED_CONTENT_FOLDER';
+'MirroredContentEdit::HiddenSubfolderDismissed' is 'SubfolderDismissed',
+'HiddenSubfolderOutsideItsFolder' is 'SubfolderOutsideItsFolder';
+'hidden_subfolder_outside_its_folder_error' is
+'subfolder_outside_its_folder_error'; 'validate_hiddenMirroredContent_folder'
+is 'validate_mirroredContent_subfolder'; the field
+'MirroredContentFolderName.hidden' is 'kind'.
+Tests: new 'what_the_user_keeps_elsewhere_stands_second',
+'what_the_kept_elsewhere_subfolder_leaves_to_the_others',
+'a_member_made_editable_takes_what_it_keeps_from_the_subfolder' and
+the constant 'KEPT_ELSEWHERE' ('tests/mirrored_content_folder.rs');
+'changes_in_the_kept_elsewhere_subfolder_are_refused' and
+'KEPT_ELSEWHERE' ('tests/mirrored_content_saves.rs'); the tool's
+'check_a_member_kept_elsewhere_removed_refused'.
+*** Left unfinished
+Nothing of slice 2.
+*** For the next slices
+- Slice 3 reads a deletion of a novel member as a hide. The check
+  gathers the kept-elsewhere subfolder's members into
+  'MirroredContentFolders::members' with kind
+  'Folder::IntegratedMirroredContent'; 'MemberLeft' for that kind must
+  stay a refusal (D35): recognise gesture 1 only where the member's
+  folder is 'Folder::MirroredContent' and the subtree it left is the
+  folder's own children, not a subfolder's.
+- 'compare_members' now pairs a subfolder by its atom and recurses with
+  'subfolder_of_atom'; a gesture recognised there must check the kind
+  it was handed.
+- The fixture's x view has v in the kept-elsewhere subfolder with a
+  containers folder under it naming U and p; a helper that finds a
+  line by gnid finds U's first line in the forks folder, not in v's
+  containers folder, but 'p' and 'v' stand only there.
+- The folder's line deleted alone, in the fixture, now draws two
+  structural refusals (one per subfolder); a test that wants rule B
+  there must take away both w's hide and p's v.
+- 'has_mirrored_content', which decides whether a re-pointed root
+  (perspective switch) redraws the folder, asks of the novel list only:
+  a note whose mirrors hold only what the user keeps elsewhere loses
+  its folder at a switch. Slice 7 (Q11) reads the same function.
+*** What the plan got wrong
+- "members claim nothing, carry no chain" and "each with a folded
+  containers folder": true, but the containers folder names every
+  container, the mirror among them (U), not only where the user keeps
+  it.
+- The plan's text for a change in the subfolder ("'v' in the folder
+  ... was changed") is shown only for changes to v's subtree: a title
+  edit meets the write-protected check first.
+- The code map leaves out 'server/refresh/visit.rs'
+  ('is_mirrored_content_in_the_diff_view', 'keep_subfolders_in_place'),
+  'server/herald_descriptions.rs', 'tests/refresh/ancestry.rs',
+  'tests/metadata_fields_table.rs' and
+  'tests/shared/herald-rendering-cases.txt'.

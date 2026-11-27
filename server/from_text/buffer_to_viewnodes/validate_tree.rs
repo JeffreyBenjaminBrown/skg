@@ -109,7 +109,7 @@ pub fn find_buffer_errors_for_saving_in_graph (
       let _ = do_everywhere_in_tree_dfs_readonly(
         viewforest, root_gnid, true,
         &mut |node_ref| {
-          if let Some (error) = hidden_subfolder_outside_its_folder_error (node_ref) {
+          if let Some (error) = subfolder_outside_its_folder_error (node_ref) {
             errors . push (error);
           } else if let Err (e) = local::validate_local_structure(
                  viewforest, node_ref . id(), config) {
@@ -119,27 +119,30 @@ pub fn find_buffer_errors_for_saving_in_graph (
           Ok(( )) }); }}
   Ok (errors) }
 
-/// The folder of mirrored content a note hides at 'node', standing
-/// outside any mirrored-content folder, refused with what the user did
-/// and how to undo it, rather than as a structure violation: the
-/// mirrored-content folder's headline deleted alone leaves it, first
-/// under that headline, in the folder above (or directly under the
-/// note). Its headline is named by the clients' label, since it has no
-/// title. (A forks folder it falls into does not name it again,
-/// 'validate_forks_folder'.)
-fn hidden_subfolder_outside_its_folder_error (
+/// One of the mirrored-content folder's two subfolders at 'node' (of
+/// the mirrored content a note hides, or of what the user keeps
+/// elsewhere), standing outside any mirrored-content folder, refused
+/// with what the user did and how to undo it, rather than as a
+/// structure violation: the mirrored-content folder's headline deleted
+/// alone leaves each, first under that headline, in the folder above
+/// (or directly under the note). Its headline is named by the clients'
+/// label, since it has no title. (A forks folder it falls into does not
+/// name it again, 'validate_forks_folder'.)
+fn subfolder_outside_its_folder_error (
   node : NodeRef<Viewnode>,
 ) -> Option<BufferValidationError> {
-  if ! matches! ( node . value () . kind,
-                  ViewnodeKind::Folder (Folder::HiddenMirroredContent) ) { return None; }
+  let ViewnodeKind::Folder (subfolder @ (Folder::HiddenMirroredContent
+                                         | Folder::IntegratedMirroredContent)) =
+    &node . value () . kind else { return None; };
   if node . parent () . is_some_and ( |parent| matches! (
        parent . value () . kind, ViewnodeKind::Folder (Folder::MirroredContent) ))
   { return None; }
   Some ( BufferValidationError::MirroredContentEdit (
-    MirroredContentEdit::HiddenSubfolderOutsideItsFolder {
-      headline : HeadlineName::of (
+    MirroredContentEdit::SubfolderOutsideItsFolder {
+      headline  : HeadlineName::of (
         node . value () . viewnode_id . as_ref (), None,
-        &folder_label (&Folder::HiddenMirroredContent) ), } )) }
+        &folder_label (subfolder) ),
+      subfolder : subfolder . clone (), } )) }
 
 /// Transitional compatibility for direct validator tests.
 pub fn find_buffer_errors_for_saving (

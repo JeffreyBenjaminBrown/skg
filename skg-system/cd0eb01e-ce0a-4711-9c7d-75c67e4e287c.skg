@@ -48,7 +48,7 @@ body: |2-
      fork it), whichever roles each plays, and its indirect members: see
      "the forks folder".
 
-  The six compound partner folders (see "compound partner folder")
+  The seven compound partner folders (see "compound partner folder")
   each join several relationships -- forking, containment and, for
   four of them, hiding:
   - an *integratedElsewhereFolder*, under a member as such of a forks
@@ -67,7 +67,11 @@ body: |2-
     "mirrored content");
   - a *hiddenMirroredContentFolder*, first in a mirrored-content folder,
     lists the nodes the note hides that a member of its forks folder
-    drawn write-protected contains, and none drawn editable.
+    drawn write-protected contains, and none drawn editable;
+  - an *integratedMirroredContentFolder*, next in a mirrored-content
+    folder, lists what a member of its forks folder drawn write-protected
+    contains that the user keeps elsewhere than the note and that member
+    (see "mirrored content").
 
   The diff view adds two more, for nodeMerges since HEAD:
   - an *acquiredByFolder* ("it was acquired by"), under an acquiree's

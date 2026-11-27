@@ -511,6 +511,11 @@ pub fn herald_rule_table () -> HeraldRule {
       // no ancestor.
       write_protected_leaves (Folder::IntegratedElsewhere . repr_in_client (),
             "It contains these, and you keep them elsewhere."),
+      // In a mirrored-content folder, what its note's mirrors contain
+      // that the user keeps in a note but that note: names no
+      // ancestor.
+      write_protected_leaves (Folder::IntegratedMirroredContent . repr_in_client (),
+            "Its mirrors contain these, and you keep them elsewhere."),
       write_protected_leaves (Folder::Hidden . repr_in_client (),
             "It hides these from its forks."),
       write_protected_leaves (Folder::Hider . repr_in_client (),

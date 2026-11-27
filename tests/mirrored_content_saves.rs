@@ -44,10 +44,11 @@ use skg::types::save::SavePlan;
 use skg::types::tree::forest::ViewForest;
 use skg::types::views_state::ViewforestId;
 
-/// The fragments of the two folders' headlines, with viewnode IDs or
+/// The fragments of the three folders' headlines, with viewnode IDs or
 /// without.
 const MIRRORED : &str = " mirroredContentFolder)";
 const HIDDEN_MIRRORED : &str = " hiddenMirroredContentFolder)";
+const KEPT_ELSEWHERE : &str = " integratedMirroredContentFolder)";
 
 /// R, its forks folder bare, and its mirrored-content folder.
 const R_WITH_THE_FOLDER : &str = "\
@@ -93,6 +94,8 @@ fn all_tests
         requests_on_a_member_that_write_are_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         changes_in_the_hidden_subfolder_are_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        changes_in_the_kept_elsewhere_subfolder_are_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_member_moved_anywhere_but_directly_under_x_is_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -494,7 +497,7 @@ async fn outline_edits_that_move_more_than_one_headline_are_refused (
             &[ "'z' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
   refused ( &line_outdented (&view, &g ("z")), &view, "x", config, tantivy,
             &[ "'y' came from the mirrored-content folder of 'x' and now stands under 'z'" ] ) . await ?;
-  the_hidden_subfolder_outside_its_folder_is_refused (
+  the_subfolders_outside_their_folder_are_refused (
     &without_line (&view, MIRRORED), &view, config, tantivy ) . await ?;
   refused ( &without_line (&view, HIDDEN_MIRRORED), &view, "x", config, tantivy,
             &[ LEVEL_JUMP ] ) . await ?;
@@ -517,7 +520,11 @@ const LEVEL_JUMP : &str = "Node \"w\" at level 4 jumps too far between levels";
 /// Where x hides nothing (w unhidden in the test's copy of the
 /// fixture), no hidden subfolder stands, and w, which T contains,
 /// stands first among the novel members. The folder's line deleted
-/// alone: its members fall into the forks folder, refused by rule B.
+/// alone: the folder of what the user keeps elsewhere (v, which p
+/// keeps), now first, falls into the forks folder, refused by the
+/// structural check. Where p keeps nothing either, no subfolder
+/// stands, and v is novel: the folder's members fall into the forks
+/// folder, refused by rule B.
 async fn the_folders_line_deleted_alone_without_a_hidden_subfolder_is_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -526,7 +533,16 @@ async fn the_folders_line_deleted_alone_without_a_hidden_subfolder_is_refused (
               "pid: x\ntitle: x\ncontains:\n- a\nforks:\n- N\n" ) ?;
   let view : String = x_view (config) ?;
   assert! ( ! view . contains ("hiddenMirroredContentFolder")
+            && lines_under (&view, MIRRORED) [0] . contains (KEPT_ELSEWHERE)
             && members_of (&view, MIRRORED) == vec! ["w", "F", "y2", "z", "y"],
+            "{}", view );
+  refused ( &without_line (&view, MIRRORED), &view, "x", config, tantivy,
+            &[ "The folder \"☮ Its mirrors contain these, and you keep them elsewhere.\" no longer stands in the mirrored-content folder" ] ) . await ?;
+  fs::write ( skgrepo_dir (config, "private") . join ("p.skg"), "pid: p\ntitle: p\n" ) ?;
+  let view : String = x_view (config) ?;
+  assert! ( ! view . contains ("hiddenMirroredContentFolder")
+            && ! view . contains (KEPT_ELSEWHERE)
+            && members_of (&view, MIRRORED) == vec! ["w", "F", "y2", "v", "z", "y"],
             "{}", view );
   refused ( &without_line (&view, MIRRORED), &view, "x", config, tantivy,
             &[ "'w' came from the mirrored-content folder of 'x' and now stands in a forksFolder under 'x'",
@@ -690,6 +706,68 @@ async fn changes_in_the_hidden_subfolder_are_refused (
   refused ( &without_subtree (&view, HIDDEN_MIRRORED), &view, "x", config, tantivy,
             &[ "The folder of mirrored content 'x' hides is drawn again at every save; it cannot be dismissed apart from the mirrored-content folder" ] ) . await ?;
   Ok (( )) }
+
+/// The folder of mirrored content the user keeps elsewhere is a
+/// display: v, which it lists (p keeps it), deleted; moved directly
+/// under x, under a, into the hidden subfolder, among the novel
+/// members; its title changed (the write-protected check refuses it
+/// first); its containers folder deleted; a relRepo request on it; the subfolder
+/// deleted with v while the folder stands; the subfolder's line
+/// deleted alone, v falling into the hidden subfolder above. Each
+/// refused, nothing written. Unfolding v, and asking for its
+/// containers folder (C-c l c), only draw: saved, nothing is written.
+async fn changes_in_the_kept_elsewhere_subfolder_are_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let kept : &str = "the folder of the mirrored content of 'x' you keep elsewhere";
+  let only_shows : &str = "That folder only shows where you keep what its mirrors contain; nothing in it is saved. Change it where you keep it.";
+  refused ( &without_subtree (&view, &g ("v")), &view, "x", config, tantivy,
+            &[ &format! ("'v' left {}", kept), only_shows ] ) . await ?;
+  refused ( &moved_under (&view, &g ("v"), &g ("x")), &view, "x", config, tantivy,
+            &[ &format! ("'v' came from {} and now stands under 'x'", kept),
+               "Nothing may move out of that folder.", only_shows ] ) . await ?;
+  refused ( &moved_under (&view, &g ("v"), &g ("a")), &view, "x", config, tantivy,
+            &[ &format! ("'v' came from {} and now stands under 'a'", kept) ] ) . await ?;
+  refused ( &moved_under (&view, &g ("v"), HIDDEN_MIRRORED), &view, "x", config, tantivy,
+            &[ "'v' was not drawn in the folder of mirrored content 'x' hides" ] ) . await ?;
+  refused ( &moved_under (&view, &g ("v"), MIRRORED), &view, "x", config, tantivy,
+            &[ "'v' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
+  refused ( &with_line_changed ( &view, &g ("v"), &|line : &str| format! ("{} again", line) ),
+            &view, "x", config, tantivy,
+            &[ "Write-protected occurrence differs from the graph" ] ) . await ?;
+  refused ( &without_subtree (&view, "(skg containerFolder)"), &view, "x", config, tantivy,
+            &[ &format! ("'v' in {} was changed.", kept), only_shows ] ) . await ?;
+  refused ( &with_line_changed (
+              &view, &g ("v"),
+              &|line : &str| line . replacen ("(skgRepos (nodeRepo other))",
+                                              "(skgRepos (nodeRepo other)) (editRequest (relRepo main))", 1) ),
+            &view, "x", config, tantivy, &[] ) . await ?;
+  refused ( &without_subtree (&view, KEPT_ELSEWHERE), &view, "x", config, tantivy,
+            &[ &format! ("{} is drawn again at every save; it cannot be dismissed apart from the mirrored-content folder",
+                         capitalize_first (kept)) ] ) . await ?;
+  refused ( &without_line (&view, KEPT_ELSEWHERE), &view, "x", config, tantivy,
+            &[ "'v' was not drawn in the folder of mirrored content 'x' hides",
+               &format! ("{} is drawn again at every save", capitalize_first (kept)) ] ) . await ?;
+  let unfolded : String = with_line_changed (
+    &view, &g ("v"), &|line : &str| line . replacen ("(skg folded node", "(skg node", 1) );
+  assert! ( unfolded != view, "{}", unfolded );
+  saves_writing (&unfolded, &view, "x", config, tantivy, &[]) . await ?;
+  let containers_asked : String = saves_writing (
+    &with_view_request (&view, "v", "(folder containers)"), &view, "x", config, tantivy, &[] ) . await ?;
+  assert_eq! ( members_of (&without_viewnode_ids (&containers_asked), KEPT_ELSEWHERE), vec! ["v"],
+               "{}", containers_asked );
+  Ok (( )) }
+
+/// 'text' with its first letter in capitals.
+fn capitalize_first (
+  text : &str,
+) -> String {
+  let mut chars : std::str::Chars = text . chars ();
+  match chars . next () {
+    Some (first) => first . to_uppercase () . chain (chars) . collect (),
+    None => String::new (), }}
 
 /// y moved under a, a child of x; under x2, another owned note, a root
 /// of the view; under N, write-protected in the forks folder; under x2
@@ -1376,11 +1454,11 @@ async fn a_member_whose_node_vanished_since_the_draw_is_not_integrated (
 // ('TODO/flat-fork-view/6_final_review.org')
 //
 
-/// F6. The folder's headline deleted alone leaves the hidden subfolder,
-/// first in it, outside it: one refusal, naming
-/// it by its label, saying what happened and what to do, and nothing
-/// of the forks folder it fell into.
-async fn the_hidden_subfolder_outside_its_folder_is_refused (
+/// F6. The folder's headline deleted alone leaves its two subfolders,
+/// first in it, outside it: one refusal for each, naming it by its
+/// label, saying what happened and what to do, and nothing of the forks
+/// folder they fell into.
+async fn the_subfolders_outside_their_folder_are_refused (
   buf     : &str,
   view    : &str,
   config  : &SkgConfig,
@@ -1390,9 +1468,12 @@ async fn the_hidden_subfolder_outside_its_folder_is_refused (
     buf, view, "x", config, tantivy,
     &[ "The folder \"b hides these, which its mirrors contain.\" no longer stands in the mirrored-content folder, \"Its mirrors contain these.\": that folder's headline was deleted alone, and the headlines under it fell under the headline above, or this folder was moved out of it",
        "Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.",
-       "*** b hides these, which its mirrors contain." ] ) . await ?;
-  assert! ( ! refusal . contains ("Error 2") && ! refusal . contains ("(untitled)"),
-            "one error, naming the folder:\n{}", refusal );
+       "*** b hides these, which its mirrors contain.",
+       "The folder \"☮ Its mirrors contain these, and you keep them elsewhere.\" no longer stands in the mirrored-content folder, \"Its mirrors contain these.\": that folder's headline was deleted alone",
+       "Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; what this folder lists you change where you keep it.",
+       "*** ☮ Its mirrors contain these, and you keep them elsewhere." ] ) . await ?;
+  assert! ( ! refusal . contains ("Error 3") && ! refusal . contains ("(untitled)"),
+            "two errors, naming the two subfolders:\n{}", refusal );
   Ok (( )) }
 
 /// F2. Under N, foreign and forked by x: nothing there integrates or

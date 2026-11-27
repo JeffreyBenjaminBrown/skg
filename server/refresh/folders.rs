@@ -3,8 +3,9 @@
 //! afresh beside a mirrored-content folder a request adds
 //! ('redraw_forks_folder_for_mirrored_content'), the forks folder's
 //! hidden-outside folder ('add_hidden_outside_folder'), the
-//! mirrored-content folder's folder of mirrored content its note hides
-//! ('add_hidden_mirrored_content_folder'), and the lookup of a child
+//! mirrored-content folder's two subfolders, of the mirrored content
+//! its note hides and of what the user keeps elsewhere
+//! ('add_mirrored_content_subfolders'), and the lookup of a child
 //! folder of one kind ('child_folder'). The visit's
 //! own steps ('visit.rs'), its requests ('requests.rs'), substitution,
 //! reinstate and the containerward chain call them.
@@ -13,7 +14,8 @@ use crate::dbs::in_rust_graph::mirrors::mirrors_of;
 use crate::refresh::ancestry::described_node;
 use crate::refresh::claims::vanish;
 use crate::refresh::goal::forks_folder::hidden_outside_of_fork_partners;
-use crate::refresh::goal::mirrored_content::hidden_mirrored_content;
+use crate::refresh::goal::mirrored_content::{
+  hidden_mirrored_content, integrated_mirrored_content};
 use crate::refresh::Walk;
 use crate::types::misc::ID;
 use crate::types::tree::moves::{move_after, move_to_first_child};
@@ -139,13 +141,16 @@ pub(super) fn add_hidden_outside_folder (
     walk . folders_whose_drawn_members_are_folded . insert (hidden_outside); }}
 
 /// At the visit of a mirrored-content folder of a content view, at
-/// 'parent', the folder of mirrored content its note hides
-/// ('hidden_mirrored_content'), when the note hides some and the
-/// folder lacks one, appended (and then kept first,
+/// 'parent', each of its two subfolders that the folder lacks and that
+/// would hold something: the folder of mirrored content its note
+/// hides ('hidden_mirrored_content') and the folder of mirrored
+/// content the user keeps elsewhere ('integrated_mirrored_content').
+/// Each is appended (and then kept in its place, first and second,
 /// 'keep_subfolders_in_place'); new, its members are drawn folded
 /// ('Walk::folders_whose_drawn_members_are_folded'). Empty, it goes
-/// ('folder_goes_when_empty'). The diff view draws neither folder.
-pub(super) fn add_hidden_mirrored_content_folder (
+/// ('folder_goes_when_empty'). The diff view draws none of the three
+/// folders.
+pub(super) fn add_mirrored_content_subfolders (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
   walk   : &mut Walk,
@@ -153,16 +158,22 @@ pub(super) fn add_hidden_mirrored_content_folder (
   if walk . is_diff_view ()
      || ! matches! ( tree . get (parent) . unwrap () . value () . kind,
                      ViewnodeKind::Folder (Folder::MirroredContent) )
-     || child_folder (tree, parent, &Folder::HiddenMirroredContent) . is_some ()
   { return; }
   let Some (x_treeid) : Option<NodeId> = described_node (tree, parent) else { return; };
   let Some (x) : Option<ID> =
     tree . get (x_treeid) . unwrap () . value () . occurrence_gnid () . cloned ()
     else { return; };
-  if hidden_mirrored_content (tree, x_treeid, &x, walk) . is_empty () { return; }
-  let hidden : NodeId = tree . get_mut (parent) . unwrap ()
-    . append ( viewnode_of ( ViewnodeKind::Folder (Folder::HiddenMirroredContent) )) . id ();
-  walk . folders_whose_drawn_members_are_folded . insert (hidden); }
+  for kind in [ Folder::HiddenMirroredContent, Folder::IntegratedMirroredContent ] {
+    if child_folder (tree, parent, &kind) . is_some () { continue; }
+    let holds_something : bool = ! match kind {
+      Folder::HiddenMirroredContent =>
+        hidden_mirrored_content (tree, x_treeid, &x, walk),
+      _ => integrated_mirrored_content (tree, x_treeid, &x, walk), }
+      . is_empty ();
+    if ! holds_something { continue; }
+    let subfolder : NodeId = tree . get_mut (parent) . unwrap ()
+      . append ( viewnode_of ( ViewnodeKind::Folder (kind) )) . id ();
+    walk . folders_whose_drawn_members_are_folded . insert (subfolder); }}
 
 /// The child of 'under' that is a folder of the kind of 'folder' (a
 /// flags folder whatever its text), if any.

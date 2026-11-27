@@ -35,7 +35,7 @@ use crate::refresh::reinstate::{
   add_containers_folder_to_a_standing_member, reinstate};
 use crate::refresh::substitution::substitute_mirrors;
 use crate::refresh::folders::{
-  add_folders, add_hidden_mirrored_content_folder, add_hidden_outside_folder,
+  add_folders, add_hidden_outside_folder, add_mirrored_content_subfolders,
   child_folder};
 use crate::refresh::requests::fulfill_view_requests;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -62,7 +62,7 @@ pub(crate) fn visit_parent (
   add_default_folders (tree, parent, walk);
   add_illegal_edit_folder (tree, parent, walk);
   add_hidden_outside_folder_to_forks_folder (tree, parent, walk);
-  add_hidden_mirrored_content_folder (tree, parent, walk);
+  add_mirrored_content_subfolders (tree, parent, walk);
   let goal : Option<Goal> = goal_of_parent (tree, parent, walk);
   rekind_children (tree, parent, goal . as_ref (), walk) ?;
   viewnode_merge (tree, parent, walk) ?;
@@ -212,8 +212,8 @@ fn illegal_edit_is_gone (
      . is_none_or ( |pid| visible_illegal_edits (&pid, walk) . is_empty () ) }
 
 /// Whether the headline at 'child' is a mirrored-content folder, or
-/// the folder of mirrored content its note hides, in the diff view,
-/// which draws neither.
+/// one of its two subfolders, in the diff view, which draws none of
+/// them.
 fn is_mirrored_content_in_the_diff_view (
   tree  : &Tree<Viewnode>,
   child : NodeId,
@@ -222,7 +222,8 @@ fn is_mirrored_content_in_the_diff_view (
   walk . is_diff_view ()
   && matches! ( tree . get (child) . unwrap () . value () . kind,
                 ViewnodeKind::Folder ( Folder::MirroredContent
-                                       | Folder::HiddenMirroredContent )) }
+                                       | Folder::HiddenMirroredContent
+                                       | Folder::IntegratedMirroredContent )) }
 
 //
 // 1. re-kind
@@ -521,7 +522,9 @@ fn reorder (
 /// sibling it followed, so none would stay put by itself.
 /// - In a forks folder, its hidden-outside folder stands last.
 /// - In a mirrored-content folder, the folder of mirrored content its
-///   note hides stands first, before the novel members.
+///   note hides stands first, and the folder of mirrored content the
+///   user keeps elsewhere right after it (first where the other does
+///   not stand), before the novel members.
 /// - Under an occurrence, its mirrored-content folder stands last
 ///   among the folders that lead its children, so that the folder's
 ///   last line, its most urgent member ('in_reverse_priority_order'),
@@ -535,6 +538,8 @@ fn keep_subfolders_in_place (
       if let Some (hidden) = child_folder (tree, parent, &Folder::HiddenOutsideOfForkPartners) {
         move_to_last_child (tree, parent, hidden) ?; }},
     ViewnodeKind::Folder (Folder::MirroredContent) => {
+      if let Some (kept) = child_folder (tree, parent, &Folder::IntegratedMirroredContent) {
+        move_to_first_child (tree, parent, kept) ?; }
       if let Some (hidden) = child_folder (tree, parent, &Folder::HiddenMirroredContent) {
         move_to_first_child (tree, parent, hidden) ?; }},
     ViewnodeKind::Folder (_) => {},
@@ -586,7 +591,7 @@ fn entombstone_if_an_empty_folder (
 /// by the save, but goes too: it is drawn only when it holds
 /// something ('add_hidden_outside_folder'), so a view whose save
 /// emptied it is drawn as a fresh one is. So does the folder of
-/// mirrored content a note hides ('add_hidden_mirrored_content_folder').
+/// mirrored content a note hides ('add_mirrored_content_subfolders').
 pub(crate) fn folder_goes_when_empty (
   viewnode : &Viewnode,
 ) -> bool {

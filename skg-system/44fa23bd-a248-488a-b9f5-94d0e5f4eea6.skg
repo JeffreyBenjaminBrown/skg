@@ -5,13 +5,17 @@ body: |2-
   forksFolder, which it draws afresh, each mirror there write-protected
   and bare, and last among this node's folders, right before its
   content: first in it, when this node hides some of them, the folder
-  of those it hides; then every node this node's mirrors show that it
+  of those it hides; next, when you keep some of them in another note of
+  yours, the folder of those you keep elsewhere, write-protected (☮),
+  each with a folded containers folder naming where you keep it; then
+  every node this node's mirrors show that it
   neither contains nor hides and that you keep in no other note, each
   once, write-protected, in reverse priority order, the most urgent
   author's last, next to this node's content. As in Emacs
   ('docs/COMMANDS.org', "C-c l u"): <localleader>se on a member draws it
   editable; <localleader>ic<localleader>se on the folder's headline
-  marks every member, passing over the folder of those this node hides,
+  marks every member, passing over the folders of those this node hides
+  and of those you keep elsewhere,
   and one ':w' makes them all editable. A save reads one gesture there,
   a member moved directly under this node, which integrates it; every
   other change in the two folders is refused, and nothing is written.

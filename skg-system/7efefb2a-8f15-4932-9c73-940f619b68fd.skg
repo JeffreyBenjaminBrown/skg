@@ -62,22 +62,26 @@ body: |2-
   them) no child claims, whatever it carries, and the server writes no
   =noClaim= there.
 
-  The atoms =mirroredContentFolder= and =hiddenMirroredContentFolder=
-  name the folder of a note's mirrored content and, first in it, the
-  folder of the mirrored content the note hides ('docs/glossary.org',
-  "mirrored content"). The first stands under an occurrence, after its
-  =forksFolder= and last among its folders, which the refresh puts back
-  there; the second only in the first, which the refresh puts back
-  first. A save of a buffer that
-  puts either elsewhere, or two of one kind in one place, is refused.
+  The atoms =mirroredContentFolder=, =hiddenMirroredContentFolder= and
+  =integratedMirroredContentFolder= name the folder of a note's mirrored
+  content and, first in it, the folder of the mirrored content the note
+  hides, then the folder of the mirrored content the user keeps
+  elsewhere ('docs/glossary.org', "mirrored content"). The first stands
+  under an occurrence, after its =forksFolder= and last among its
+  folders, which the refresh puts back there; the other two only in the
+  first, which the refresh puts back first and second. A save of a buffer that
+  puts any of them elsewhere, or two of one kind in one place, is refused.
+  The third is write-protected (its label carries ☮): its members claim
+  nothing, and each carries a containers folder naming where the user
+  keeps it.
   Each member claims as the graph says: the refresh redraws one written
   claiming nothing claiming, where the folder lists it, and drops it
-  where the folder does not. No save reads their membership, and a save
-  refuses every change in them but a member moved directly under the
-  note (see "Save buffer"). Beside a
+  where the folder does not. No save reads the membership of any of
+  the three, and a save refuses every change in them but a member of
+  the first moved directly under the note (see "Save buffer"). Beside a
   =mirroredContentFolder= every member of the =forksFolder= is drawn
   write-protected, its content standing in that folder. The server
-  draws neither folder unless the buffer holds it or asks for it with
+  draws none of them unless the buffer holds it or asks for it with
   =(folder mirroredContent)= (see "View requests").
 
   The atom =contentInPart= marks an editable member as such of a forks

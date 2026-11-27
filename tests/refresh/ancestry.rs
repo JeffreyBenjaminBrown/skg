@@ -130,25 +130,29 @@ fn the_deep_rows_of_the_hidden_folders_reach_the_forker () {
               "its viewparent is a forks folder, but that folder's is a ghost" ); }}
 
 /// The two rows of the mirrored content: its folder under an
-/// occurrence, x; the folder of mirrored content x hides under that
-/// folder, then x. Each describes x, and the hidden subfolder's hider
-/// is x, two generations up. Elsewhere, each is unsayable: the
-/// hidden subfolder in a forks folder, the mirrored-content folder in
-/// another folder.
+/// occurrence, x; each of its two subfolders, of the mirrored content
+/// x hides and of what the user keeps elsewhere, under that folder,
+/// then x. Each describes x, and the hidden subfolder's hider is x, two
+/// generations up; the kept-elsewhere subfolder shows no hide and has
+/// no parties. Elsewhere, each is unsayable: a subfolder in a forks
+/// folder, the mirrored-content folder in another folder.
 #[test]
 fn the_rows_of_the_mirrored_content_folders () {
   assert_eq! ( required_ancestry ( &ViewnodeKind::Folder (Folder::MirroredContent) ),
                &[ ExpectedAncestor::Occurrence ] );
-  assert_eq! ( required_ancestry ( &ViewnodeKind::Folder (Folder::HiddenMirroredContent) ),
-               &[ ExpectedAncestor::Folder (Folder::MirroredContent),
-                  ExpectedAncestor::Occurrence ] );
+  for subfolder in [ Folder::HiddenMirroredContent, Folder::IntegratedMirroredContent ] {
+    assert_eq! ( required_ancestry ( &ViewnodeKind::Folder (subfolder) ),
+                 &[ ExpectedAncestor::Folder (Folder::MirroredContent),
+                    ExpectedAncestor::Occurrence ] ); }
   let forest : ViewForest = parse ( &formatdoc! ("
     * {} x
     ** (skg forksFolder)
     *** (skg mirroredContentFolder)
     *** (skg hiddenMirroredContentFolder)
+    *** (skg integratedMirroredContentFolder)
     ** (skg mirroredContentFolder)
     *** (skg hiddenMirroredContentFolder)
+    *** (skg integratedMirroredContentFolder)
     ", occurrence_metadata ("x", "") ), IdResolution::AsWritten );
   let outline : Vec<String> = forest . nodes ()
     . filter ( |node| matches! ( node . value () . kind, ViewnodeKind::Folder (_) ))
@@ -158,18 +162,23 @@ fn the_rows_of_the_mirrored_content_folders () {
   assert_eq! ( outline, vec! [ "forksFolder false",
                                "mirroredContentFolder true",
                                "hiddenMirroredContentFolder true",
+                               "integratedMirroredContentFolder true",
                                "mirroredContentFolder false",
-                               "hiddenMirroredContentFolder false" ] );
+                               "hiddenMirroredContentFolder false",
+                               "integratedMirroredContentFolder false" ] );
   let standing : Vec<NodeId> = forest . nodes ()
     . filter ( |node| matches! ( node . value () . kind, ViewnodeKind::Folder (_) )
                       && ! is_unsayable (&forest, node . id ()) )
     . map ( |node| node . id () )
     . collect ();
-  let (mirrored, hidden) : (NodeId, NodeId) = ( standing [1], standing [2] );
+  let (mirrored, hidden, kept) : (NodeId, NodeId, NodeId) =
+    ( standing [1], standing [2], standing [3] );
   let title_at : &dyn Fn (Option<NodeId>) -> Option<String> = &|treeid : Option<NodeId>| -> Option<String> {
     treeid . map ( |treeid| outline_line (&forest, treeid) ) };
   assert_eq! ( title_at ( described_node (&forest, mirrored) ), Some ("node x" . to_string ()) );
   assert_eq! ( title_at ( described_node (&forest, hidden) ), Some ("node x" . to_string ()) );
+  assert_eq! ( title_at ( described_node (&forest, kept) ), Some ("node x" . to_string ()) );
+  assert_eq! ( compound_folder_parties (&forest, kept), None );
   let parties : CompoundFolderParties =
     compound_folder_parties (&forest, hidden) . unwrap ();
   assert_eq! ( title_at ( Some (parties . hider) ), Some ("node x" . to_string ()) );

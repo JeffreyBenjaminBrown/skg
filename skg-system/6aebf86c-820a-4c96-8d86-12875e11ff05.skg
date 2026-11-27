@@ -7,7 +7,10 @@ body: |2-
   "Its mirrors contain these." ('docs/glossary.org', "mirrored
   content"). First in it, when your note hides some of them, stands the
   folder of the mirrored content your note hides, "b hides these, which
-  its mirrors contain." Then it lists every other node the members of
+  its mirrors contain." Next, when you keep some of them elsewhere,
+  stands the folder of the mirrored content you keep elsewhere, "☮ Its
+  mirrors contain these, and you keep them elsewhere." (see below).
+  Then it lists every other node the members of
   the forks folder show (see "What you keep elsewhere"), each once, its
   home herald (⌂) naming its author where that is not your note's, in
   /reverse priority order/, most urgent last: so the folder's last
@@ -20,8 +23,7 @@ body: |2-
   then, among one author's mirrors, the forks folder's order, then a
   node's place in the mirror's list. So each mirror's list reads bottom
   up, and a node that several mirrors contain stands once, at its most
-  urgent place. The folder of what your note hides keeps the same
-  order. Beside it the forks folder lists the mirrors bare:
+  urgent place. The two subfolders keep the same order. Beside it the forks folder lists the mirrors bare:
   write-protected, with their counts and no content.
 
   A fresh view draws neither folder: you ask for it on your note, with
@@ -42,8 +44,9 @@ body: |2-
   Say your note x forks N, a teammate's note (in the skgrepo 'theirs')
   containing a, which x contains too, and y; another teammate's T (in
   'other') forks N and contains y, z and w, which x hides; and the
-  first teammate's U, in 'theirs' too, forks T and contains z, y2 and
-  F, all three homed in 'other'. Your config declares 'theirs'
+  first teammate's U, in 'theirs' too, forks T and contains z, v, y2
+  and F, all four homed in 'other', v kept also by your note p. Your
+  config declares 'theirs'
   before 'other', so the first teammate is the more urgent author: his
   N, then his U, read bottom up, come last, and T adds nothing they do
   not place more urgently. Then x's view, with the folder, reads:
@@ -56,6 +59,8 @@ body: |2-
     Its mirrors contain these.
       b hides these, which its mirrors contain.
         w
+      ☮ Its mirrors contain these, and you keep them elsewhere.
+        v   ⌂:other
       F   ⌂:other
       y2  ⌂:other
       z   ⌂:other
@@ -66,6 +71,20 @@ body: |2-
   editable, its body and content under it; =C-c i c C-c s e= on the
   folder's headline marks every member, and one save makes them all
   editable.
+
+  The folder of what you keep elsewhere lists what a mirror shown
+  write-protected contains that a note of yours other than your note
+  and that mirror keeps (see "What you keep elsewhere"), but what your
+  note contains (it stands just below, as your note's content), what
+  your note hides (it stands in the folder of what your note hides),
+  and what another mirror still shows as new (it stands once, among the
+  members). Like a member's folder of the same words, it is
+  write-protected (☮): its members are folded, each with a folded
+  containers folder naming where you keep it, and nothing in it is
+  saved: change it where you keep it. It is drawn when it holds
+  something and goes when it holds nothing. =C-c s e= on a mirror in the
+  forks folder draws what that mirror contains that you keep in its own
+  such folder, and the subfolder no longer lists it.
 
   A save reads nothing from either folder but one gesture: a member
   moved directly under your note, claiming (cut and pasted, copied, or,
@@ -81,7 +100,7 @@ body: |2-
   content, which forks it, as any such edit does. To integrate a member
   elsewhere, move it under your note, save, and move it on.
 
-  Every other change in the two folders is refused, before anything is
+  Every other change in the three folders is refused, before anything is
   written, each refused headline named, with what is allowed:
   deleting or detaching a member, typing a headline there, editing a
   member or what stands under it, moving one anywhere but directly
@@ -89,12 +108,14 @@ body: |2-
   folder of what your note hides), demoting one under another,
   outdenting one so that those after it fall under it, deleting a
   folder's headline alone so that its members fall into the headline
-  above (where the folder of what your note hides stands first in the
-  folder, deleting the folder's headline alone leaves that folder there
-  too, which is refused for it alone; deleting that folder's own
-  headline alone leaves its members two levels below the folder's, which
-  the save cannot read), demoting your note's first child into the
-  folder, and any change to the folder of what your note hides. So is,
+  above (where a subfolder stands first in the folder, deleting the
+  folder's headline alone leaves the subfolders there too, which is
+  refused for them alone; deleting the first subfolder's own headline
+  alone leaves its members two levels below the folder's, which the
+  save cannot read, and deleting the folder of what you keep
+  elsewhere's headline alone, below the other, puts its members into
+  the folder of what your note hides), demoting your note's first
+  child into the folder, and any change to either subfolder. So is,
   as in every save, a write-protected headline whose =writeProtected=
   mark was removed by hand: read from its line, it would save with no
   body and no content. Ask for it with =C-c s e= instead (the metadata
@@ -118,6 +139,6 @@ body: |2-
 
   The save judges this against the view's baseline, the text the
   server last drew, which every client sends with a save. A buffer that
-  holds either folder and comes with an empty baseline, or holds one
+  holds any of the folders and comes with an empty baseline, or holds one
   where the view did not draw it (pasted under another note, say), is
   refused.

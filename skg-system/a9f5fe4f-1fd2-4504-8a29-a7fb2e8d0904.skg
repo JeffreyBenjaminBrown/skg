@@ -5,7 +5,10 @@ body: |2-
   forksFolder, which it draws afresh, each mirror there write-protected
   and bare, and last among this node's folders, right before its
   content: first in it, when this node hides some of them, the folder
-  of those it hides; then every node this node's mirrors show that it
+  of those it hides; next, when you keep some of them in another note of
+  yours, the folder of those you keep elsewhere, write-protected (☮),
+  each with a folded containers folder naming where you keep it; then
+  every node this node's mirrors show that it
   neither contains nor hides and that you keep in no other note, each
   once, write-protected, its home herald (⌂) naming its author where
   that is not this node's, in reverse priority order, the most urgent

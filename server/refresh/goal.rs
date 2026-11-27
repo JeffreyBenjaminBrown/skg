@@ -50,7 +50,7 @@ use crate::refresh::goal::forks_folder::{
   hidden_outside_of_fork_partners, indirect_members,
   note_forked_by_forker_as_such, note_of_member_as_such};
 use crate::refresh::goal::mirrored_content::{
-  hidden_mirrored_content_goal, mirrored_content_goal};
+  hidden_mirrored_content_goal, integrated_mirrored_content_goal, mirrored_content_goal};
 use crate::refresh::goal::users_graph::{
   integrated_elsewhere, what_the_member_shows};
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -379,6 +379,8 @@ fn folder_goal (
       mirrored_content_goal (tree, folder, walk),
     Folder::HiddenMirroredContent =>
       hidden_mirrored_content_goal (tree, folder, walk),
+    Folder::IntegratedMirroredContent =>
+      integrated_mirrored_content_goal (tree, folder, walk),
     Folder::Hider | Folder::Hidden
       | Folder::Container | Folder::Mentioner => {
       let goal : Goal = partnerFolder_goal (kind, &described_pid () ?, walk) ?;

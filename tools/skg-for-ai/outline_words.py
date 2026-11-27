@@ -27,13 +27,15 @@ from edited_compact_view import (
 # 'relRepo:NAME' and the flag words need of where they stand
 # ============================================================
 
-# The two folders of mirrored content, whose membership is derived
-# from the mirrors' contents and the note's hides.
+# The three folders of mirrored content, whose membership is derived
+# from the mirrors' contents, the note's hides and where the user
+# keeps what they contain.
 MIRRORED_CONTENT_FOLDERS = (
-  "mirroredContentFolder", "hiddenMirroredContentFolder" )
+  "mirroredContentFolder", "hiddenMirroredContentFolder",
+  "integratedMirroredContentFolder" )
 
 # The partner folders whose members' relationships belong to the other
-# end, and the two folders of mirrored content, so that no relRepo can
+# end, and the three folders of mirrored content, so that no relRepo can
 # be set from there ('skg--relRepo-unsupported-folder-atoms').
 RELREPO_UNSUPPORTED_FOLDERS = (
   "hiderFolder", "hiddenFolder",
@@ -189,8 +191,9 @@ def relRepo_problems (edited, index, headline_of_handle, ownership):
   folder = folder_atom (parent_metadata)
   if folder in MIRRORED_CONTENT_FOLDERS:
     return [ f"carries '{words [0]}', but stands in a {folder}, whose "
-             "membership is derived from the mirrors' contents and the "
-             "note's hides: no record of it exists to move." ]
+             "membership is derived from the mirrors' contents, the "
+             "note's hides and where you keep what they contain: no "
+             "record of it exists to move." ]
   if folder in RELREPO_UNSUPPORTED_FOLDERS:
     return [ f"carries '{words [0]}', but stands in a {folder}, whose "
              "relationships belong to the other end." ]

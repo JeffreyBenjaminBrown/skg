@@ -64,8 +64,10 @@ pub fn validate_local_structure (
           validate_hiddenOutsideOfForkPartners_folder(tree, treeid),
       ViewnodeKind::Folder (Folder::MirroredContent) =>
           validate_mirroredContent_folder(tree, treeid),
-      ViewnodeKind::Folder (Folder::HiddenMirroredContent) =>
-          validate_hiddenMirroredContent_folder(tree, treeid),
+      ViewnodeKind::Folder (
+        kind @ (Folder::HiddenMirroredContent
+                | Folder::IntegratedMirroredContent)) =>
+          validate_mirroredContent_subfolder(tree, treeid, kind),
       ViewnodeKind::Folder (
         role @ (Folder::Hidden
           | Folder::Hider
@@ -283,8 +285,9 @@ fn validate_hiddenOutsideOfForkPartners_folder (
 
 /// A mirrored-content folder stands under an occurrence, once, and
 /// holds its members (occurrences, tombstones, restricted or unknown
-/// viewnodes, one claiming child per node) and the folder of mirrored
-/// content its note hides.
+/// viewnodes, one claiming child per node) and its two subfolders, of
+/// the mirrored content its note hides and of what the user keeps
+/// elsewhere.
 fn validate_mirroredContent_folder (
   tree    : &Tree<Viewnode>,
   treeid  : NodeId,
@@ -299,8 +302,9 @@ fn validate_mirroredContent_folder (
     tombstone_or (|node| node . is_occurrence ()
            || matches!(&node . kind,
                     ViewnodeKind::Vognode (Vognode::GnidOnly (_))
-                      | ViewnodeKind::Folder (Folder::HiddenMirroredContent) )))
-    { errors . push("MirroredContentFolder's children must include only Occurrences, tombstones, restricted viewnodes, unknown viewnodes, or HiddenMirroredContentFolder." . to_string()); }
+                      | ViewnodeKind::Folder (Folder::HiddenMirroredContent
+                                              | Folder::IntegratedMirroredContent) )))
+    { errors . push("MirroredContentFolder's children must include only Occurrences, tombstones, restricted viewnodes, unknown viewnodes, HiddenMirroredContentFolder, or IntegratedMirroredContentFolder." . to_string()); }
   if !siblings_cannot_include(
     tree, treeid,
     |node| matches!(&node . kind,
@@ -313,38 +317,41 @@ fn validate_mirroredContent_folder (
         . to_string() ); }
   errors }
 
-/// The folder of mirrored content a note hides stands in a
-/// mirrored-content folder, once, and holds occurrences, tombstones,
-/// restricted or unknown viewnodes, one claiming child per node.
-fn validate_hiddenMirroredContent_folder (
+/// Each of the mirrored-content folder's two subfolders, 'kind' (of
+/// the mirrored content a note hides, or of what the user keeps
+/// elsewhere), stands in a mirrored-content folder, once, and holds
+/// occurrences, tombstones, restricted or unknown viewnodes, one
+/// claiming child per node.
+fn validate_mirroredContent_subfolder (
   tree    : &Tree<Viewnode>,
   treeid  : NodeId,
+  kind    : &Folder,
 ) -> Vec<String> {
+  let label : &str = match kind {
+    Folder::HiddenMirroredContent => "HiddenMirroredContentFolder",
+    _ => "IntegratedMirroredContentFolder", };
   let mut errors : Vec<String> = Vec::new();
   if !generation_exists_and_includes(
     tree, treeid, -1, false,
     |node| matches!(&node . kind,
                     ViewnodeKind::Folder (Folder::MirroredContent)))
-    { errors . push(
-        "HiddenMirroredContentFolder must have a MirroredContentFolder parent."
-        . to_string()); }
+    { errors . push( format! (
+        "{} must have a MirroredContentFolder parent.", label )); }
   if !generation_includes_only(
     tree, treeid, 1, true,
     tombstone_or (|node| node . is_occurrence ()
            || matches! ( &node . kind,
                          ViewnodeKind::Vognode (Vognode::GnidOnly (_)) )))
-    { errors . push("HiddenMirroredContentFolder's children must include only Occurrences, tombstones, restricted viewnodes or unknown viewnodes." . to_string()); }
+    { errors . push( format! ( "{}'s children must include only Occurrences, tombstones, restricted viewnodes or unknown viewnodes.", label )); }
   if !siblings_cannot_include(
     tree, treeid,
-    |node| matches!(&node . kind,
-                    ViewnodeKind::Folder (Folder::HiddenMirroredContent)))
-    { errors . push(
-        "HiddenMirroredContentFolder must be unique among its siblings."
-        . to_string()); }
+    |node| matches! ( &node . kind,
+                      ViewnodeKind::Folder (sibling) if sibling == kind ))
+    { errors . push( format! (
+        "{} must be unique among its siblings.", label )); }
   if !partnerFolder_children_have_distinct_gnids(tree, treeid)
-    { errors . push(
-        "HiddenMirroredContentFolder must not have duplicate Occurrence children."
-        . to_string() ); }
+    { errors . push( format! (
+        "{} must not have duplicate Occurrence children.", label )); }
   errors }
 
 fn validate_forks_folder (
@@ -364,9 +371,10 @@ fn validate_forks_folder (
                       | ViewnodeKind::Vognode (Vognode::Ghost (_)) // a former member, in the diff view; save-inert
                       | ViewnodeKind::Folder (
                           Folder::HiddenOutsideOfForkPartners
-                          // Misplaced, but it names itself
-                          // ('hidden_subfolder_outside_its_folder_error').
-                          | Folder::HiddenMirroredContent ) )))
+                          // Misplaced, but each names itself
+                          // ('subfolder_outside_its_folder_error').
+                          | Folder::HiddenMirroredContent
+                          | Folder::IntegratedMirroredContent ) )))
     { errors . push( "ForksFolder's children must include only Occurrences, tombstones, ghosts, restricted viewnodes, unknown viewnodes, or HiddenOutsideOfForkPartnersFolder." . to_string()); }
   // There is no duplicate-member check here: the forks folder is a
   // defining folder, and duplicate members of defining folders are

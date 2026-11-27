@@ -43,14 +43,35 @@ body: |2-
   (see "compound partner folder"), in reverse priority order too. Its members are drawn folded, born of
   x's hide, three generations up.
 
-  Both folders are editable: their members claim, each takes the
+  The *folder of mirrored content the user keeps elsewhere*
+  ('Folder::IntegratedMirroredContent', atom
+  =integratedMirroredContentFolder=, label "☮ Its mirrors contain
+  these, and you keep them elsewhere.") stands in the mirrored-content
+  folder when nonempty, right after the folder of mirrored content x
+  hides (first where that does not stand), and holds what the members
+  of x's forks folder drawn write-protected contain that a note of the
+  user's graph other than x and that member keeps (see "integrated"),
+  less what x contains, which stands just below as x's content, what x
+  hides, which stands in the folder of mirrored content x hides, what
+  the folder lists among its novel members (a node one member shows and
+  another keeps stands once, novel), and what a member drawn editable
+  shows or keeps, which that member draws itself
+  ('integrated_mirrored_content'), in reverse priority order too. So
+  the three parts are disjoint. It is write-protected: its members
+  claim nothing and are drawn folded, raw, with no body, each with a
+  folded containers folder naming where the user keeps it, as in a
+  member's =integratedElsewhereFolder=; every change in it refuses the
+  save.
+
+  The mirrored-content folder and the folder of mirrored content x
+  hides are editable: their members claim, each takes the
   graph's claim at every refresh, and one claiming nothing that the
-  folder no longer lists vanishes. No save reads either folder's
-  membership: a member moved directly under x as the folder drew it is
-  integrated (x contains it), and every other change in either folder refuses the
+  folder no longer lists vanishes. No save reads the membership of any
+  of the three: a member moved directly under x as the folder drew it is
+  integrated (x contains it), and every other change in them refuses the
   save, judged against the view's baseline ('docs/forks.org', "Mirrored
-  content, in one folder"). A save of a buffer that puts either folder
-  where it cannot stand is refused. The diff view draws neither.
+  content, in one folder"). A save of a buffer that puts any of them
+  where it cannot stand is refused. The diff view draws none of them.
 
   The folder is not "flat" (the flat forks folder is the forks folder),
   and its write-protected members are not "pruned" (see "tombstone").
