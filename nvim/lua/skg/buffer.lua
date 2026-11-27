@@ -447,11 +447,12 @@ end
 
 ---Run soon after any edit to BUF. If BUF has become dirty since it
 ---was last clean, and another view already has unsaved edits, ask
----whether to keep the edit; declining restores BUF's clean baseline.
----The analog of Emacs's first-change-hook confirmation, except that
----nvim has no hook that can refuse an edit before it happens, so this
----undoes it after. Skg's own rewrites of view text end clean, so they
----never ask.
+---Emacs's question; no restores BUF's clean baseline. The nearest
+---Neovim has to Emacs's first-change-hook confirmation, which refuses
+---the edit, asks, and replays it on yes: nvim has no hook that can
+---refuse an edit before it happens, so this asks after it, and undoes
+---it on no. Skg's own rewrites of view text end clean, so they never
+---ask.
 ---@param buf integer
 function M.confirm_before_dirtying_another_view (buf)
   if not vim.bo[buf].modified then
@@ -464,8 +465,8 @@ function M.confirm_before_dirtying_another_view (buf)
   if #M.unsaved_view_buffers(buf) == 0 then return end
   local keep = vim.fn.confirm(
     'WARNING: Another buffer has unsaved edits. If you edit this one'
-    .. ' as well, your edits could clobber each other.',
-    '&Edit anyway\n&Cancel edit', 2) == 1
+    .. ' as well, your edits could clobber each other. Edit anyway?',
+    '&Yes\n&No', 2) == 1
   if not keep then M.revert_to_clean_baseline(buf) end
 end
 

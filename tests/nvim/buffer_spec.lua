@@ -299,6 +299,22 @@ describe('skg.buffer confirmation before dirtying another view', function ()
     assert.is_true(vim.bo[a].modified)
   end)
 
+  it("asks Emacs's question, yes or no", function ()
+    local question, choices
+    vim.fn.confirm = function (text, options)
+      asked = asked + 1
+      question, choices = text, options
+      return 1 end
+    local a = open('a')
+    local b = open('b')
+    edit(a) settle()
+    edit(b) settle()
+    assert.are.equal('WARNING: Another buffer has unsaved edits. If you'
+      .. ' edit this one as well, your edits could clobber each other.'
+      .. ' Edit anyway?', question)
+    assert.are.equal('&Yes\n&No', choices)
+  end)
+
   it('asks again for each newly dirtied view', function ()
     answer(1)
     local a = open('a')
