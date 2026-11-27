@@ -286,7 +286,7 @@ cycling, and start the label over from that tree's leaf."
 (defun skg--linkstack-top-or-message ()
   "If possible, return the leaf (id title) of the top tree of
 `skg-linkstack': for a tree of one note, that note.
-Othewrise (because the stack is empty) print a message and return nil.
+Otherwise (because the stack is empty) print a message and return nil.
 Refuses a malformed top tree (`skg--linkstack-require-chain')."
   (if (null skg-linkstack)
       (progn (message "Linkstack is empty") nil)
