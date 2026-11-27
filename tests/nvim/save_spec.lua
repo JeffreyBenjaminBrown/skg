@@ -736,15 +736,16 @@ describe('skg.save pipeline', function ()
     server = helpers.connect_to_fake_server(function () end)
     open_view('* (skg node (gnid a)) a', 'skg://guard', 'view_id-guard')
     save.request_save_buffer()
-    local ok, err = pcall(save.request_save_buffer)
-    assert.is_false(ok)
-    -- Like Emacs, the buffer lock rejects first (there the message
-    -- was skg's own; here it is vim's modifiable error -- the
-    -- documented deviation); the stream-in-progress guard is the
-    -- second line of defense.
-    local message = tostring(err)
-    assert.is_truthy(message:find('already in progress')
-                     or message:find('modifiable'))
+    -- ':w' needs no modifiable buffer, so the stream-in-progress guard
+    -- refuses it, in Emacs's words.
+    local real_notify = vim.notify
+    local refused = {}
+    vim.notify = function (text, level)
+      table.insert(refused, { text, level }) end
+    vim.cmd('write')
+    vim.notify = real_notify
+    assert.are.same({ { 'skg: save blocked -- save already in progress',
+                        vim.log.levels.ERROR } }, refused)
   end)
 
   it('refuses to save a buffer with no view ID', function ()
