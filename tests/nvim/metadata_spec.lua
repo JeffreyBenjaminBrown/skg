@@ -173,6 +173,16 @@ describe('skg.metadata commands', function ()
     assert.is_false(subtree_p(result, '(skg node (skgRepos (nodeRepo public)))'))
   end)
 
+  it('a skgrepo move on a headline without skgRepos writes no ENSURE', function ()
+    -- Mirrors test-skg-change-repo-at-point-without-skgRepos: the
+    -- edit's ENSURE is an instruction, never buffer text.
+    buffer_with('* (skg node (gnid a)) a')
+    set_repo.change_repo_at_line(1, 'pub')
+    assert.are.equal(
+      '* (skg node (gnid a) (skgRepos (nodeRepo pub)) (view repoBoundary)) a',
+      buffer_text())
+  end)
+
   it('set_repo_recursive prunes noClaim children', function ()
     -- Mirrors test-skg-set-repo-recursive-prunes-noClaim-children.
     buffer_with(table.concat({

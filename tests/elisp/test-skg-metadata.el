@@ -210,6 +210,17 @@ move until the save recomputes the boundary."
                    result
                    '(skg node (skgRepos (nodeRepo public))))))))
 
+(ert-deftest test-skg-change-repo-at-point-without-skgRepos ()
+  "A skgrepo move on a headline without '(skgRepos ...)' writes the
+skgrepo, never the edit's ENSURE."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid a)) a")
+    (goto-char (point-min))
+    (skg--change-repo-at-point "pub")
+    (should (equal (buffer-string)
+                   "* (skg node (gnid a) (skgRepos (nodeRepo pub)) (view repoBoundary)) a"))))
+
 (ert-deftest test-skg-set-repo-keeps-one-repo-boundary ()
   "Test skg-set-repo on a node already at a home skgrepo boundary keeps
 its one '(view repoBoundary)', its herald naming the new skgrepo."

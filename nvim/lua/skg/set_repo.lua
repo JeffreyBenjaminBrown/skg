@@ -83,8 +83,7 @@ function M.change_repo_and_report (old_skgrepo, new_skgrepo, recursive)
   for _, gnid in ipairs(writeProtected_gnids) do
     vim.notify(
       'SkgSetRepo: write-protected occurrence not changed '
-        .. '(the save would refuse its edit): ' .. gnid,
-      vim.log.levels.WARN) end
+        .. '(the save would refuse its edit): ' .. gnid) end
   local summary = string.format(
     'Repo changed from %s to %s on %d node%s. Save to apply.',
     old_skgrepo, new_skgrepo, changed_count,
@@ -96,8 +95,7 @@ function M.change_repo_and_report (old_skgrepo, new_skgrepo, recursive)
       '  WARNING: %d write-protected node%s not changed -- the save '
         .. 'would refuse their edits. See :messages for the ID list.',
       #writeProtected_gnids,
-      #writeProtected_gnids == 1 and '' or 's'),
-      vim.log.levels.WARN) end
+      #writeProtected_gnids == 1 and '' or 's')) end
 end
 
 ---Set the skgrepo at LINE_NUMBER to NEW_SKGREPO, unless the occurrence
@@ -165,7 +163,9 @@ end
 
 ---Set the skgrepo at LINE_NUMBER to NEW_SKGREPO, and mark the headline a
 ---home skgrepo boundary ('(view repoBoundary)'), so that until the save
----its herald shows the pending move as "⌂:NEW". The server skips
+---its herald shows the pending move as "⌂:NEW". Each bare part, such as
+---'(skgRepos)', first gives a headline lacking that part an empty one,
+---for the ENSURE after it to act on. The server skips
 ---'(view ...)' when it reads a buffer, and the save redraws the
 ---headline with the boundary it computes.
 ---@param line_number integer
@@ -173,7 +173,7 @@ end
 ---@return integer 1
 function M.change_repo_at_line (line_number, new_skgrepo)
   metadata.edit_metadata_at_line(line_number, sexpr.read(string.format(
-    '(skg (skgRepos (ENSURE (nodeRepo %s))) (view) (view (ENSURE repoBoundary)))',
+    '(skg (skgRepos) (skgRepos (ENSURE (nodeRepo %s))) (view) (view (ENSURE repoBoundary)))',
     new_skgrepo)))
   return 1
 end
