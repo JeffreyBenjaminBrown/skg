@@ -126,4 +126,45 @@ describe('a redraw the user did not ask for', function ()
     assert.are_not.equal(-1, vim.fn.foldclosed(vim.fn.search('^body 19 one$', 'bnw')))
     assert.are.equal(9, vim.fn.winline())
   end)
+  it('keeps the cursor and folds of a view shown in no window, from when'
+     .. ' it is next shown', function ()
+    local buf = open_view(headlines(3))
+    goto_line('body 1 two', 3)
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, true))
+    rerender((changed_elsewhere(3)
+      :gsub('%(vnid v2%) ', '(vnid v2) bodyFolded ')))
+    vim.api.nvim_set_current_buf(buf)
+    assert.are.equal('body 1 two', cursor_line_text())
+    assert.are.equal(3, vim.api.nvim_win_get_cursor(0)[2])
+    assert.are_not.equal(
+      -1, vim.fn.foldclosed(vim.fn.search('^body 2 one$', 'nw')))
+  end)
+end)
+
+-- Emacs's get-buffer-window prefers the selected window.
+describe('a save\'s redraw of a view shown in two windows', function ()
+  before_each(function ()
+    vim.cmd('only')
+    helpers.wipe_skg_buffers()
+  end)
+  after_each(function () vim.cmd('only') end)
+
+  it('restores the cursor and folds in the current window', function ()
+    local buf = open_view(headlines(3))
+    vim.cmd('split')
+    for _, window in ipairs(vim.fn.win_findbuf(buf)) do
+      if window ~= buffer.first_window_showing(buf) then
+        vim.api.nvim_set_current_win(window) end end
+    assert.are_not.equal(buffer.first_window_showing(buf),
+                         vim.api.nvim_get_current_win())
+    require('skg.folds').set_up_window()
+    redraw_whole_view.replace_buffer_with_new_content(buf,
+      (headlines(3)
+        :gsub('%(vnid v1%) ', '(vnid v1) focused ')
+        :gsub('%(vnid v2%) ', '(vnid v2) bodyFolded ')),
+      { lines_below_focused_headline = 2, column = 4 })
+    assert.are.equal('body 1 two', cursor_line_text())
+    assert.are.equal(4, vim.api.nvim_win_get_cursor(0)[2])
+    assert.are_not.equal(-1, vim.fn.foldclosed(8))
+  end)
 end)

@@ -83,7 +83,9 @@ end
 ---to the start of the nearest headline that remains. A cursor whose
 ---headline has no viewnode ID (one typed since the last save, which a
 ---save held back marks focused) goes to the focused headline, as the
----server drew it. A buffer shown in no window has no cursor to keep.
+---server drew it. A buffer shown in no window keeps the cursor it was
+---left with ('"' mark) the same way, from when it is next shown
+---('M.call_where_shown').
 ---@param buf integer
 ---@param new_content string
 function M.replace_buffer_keeping_viewnode_points_and_folds (buf,
@@ -94,15 +96,19 @@ function M.replace_buffer_keeping_viewnode_points_and_folds (buf,
   for _, window in ipairs(vim.fn.win_findbuf(buf)) do
     positions_by_window[window] = vim.api.nvim_win_call(window, function ()
       return M.viewnode_point_position(old_headlines) end) end
-  local fold_window = buffer.first_window_showing(buf)
+  local fold_window = M.window_showing(buf)
+  local hidden_buffer_position = nil
   if fold_window then
     local fold_states_by_viewnode_id =
       vim.api.nvim_win_call(fold_window, function ()
         return M.fold_states_by_viewnode_id(old_headlines) end)
     new_content = M.content_with_fold_atoms(new_content,
-                                            fold_states_by_viewnode_id) end
-  M.replace_buffer_with_new_content(buf, new_content, nil)
-  local focused_line = M.focused_line_after_redraw(buf)
+                                            fold_states_by_viewnode_id)
+  else
+    hidden_buffer_position =
+      M.hidden_buffer_viewnode_point_position(buf, old_headlines) end
+  local focused_line =
+    M.replace_buffer_with_new_content(buf, new_content, nil)
   local old_ids = {}
   for _, headline in ipairs(old_headlines) do
     table.insert(old_ids, headline.id) end
@@ -112,6 +118,69 @@ function M.replace_buffer_keeping_viewnode_points_and_folds (buf,
     vim.api.nvim_win_call(window, function ()
       M.goto_viewnode_point_position(position, headline_lines,
                                      focused_line) end) end
+  if not fold_window then
+    M.call_where_shown(buf, function ()
+      M.goto_viewnode_point_position(hidden_buffer_position,
+                                     headline_lines, focused_line) end) end
+end
+
+---Where the cursor of BUF, shown in no window, stands
+---('M.viewnode_point_position'), read from its '"' mark, the cursor it
+---was left with; with no screen line, as it has no window.
+---@param buf integer
+---@param old_headlines table[]
+---@return table|nil
+function M.hidden_buffer_viewnode_point_position (buf, old_headlines)
+  local mark = vim.api.nvim_buf_get_mark(buf, '"')
+  return vim.api.nvim_buf_call(buf, function ()
+    local line = math.min(math.max(mark[1], 1),
+                          vim.api.nvim_buf_line_count(0))
+    vim.api.nvim_win_set_cursor(0, {
+      line, math.min(mark[2], #metadata.line_text(line)) })
+    local position = M.viewnode_point_position(old_headlines)
+    if position then position.screen_lines_below_window_start = nil end
+    return position
+  end)
+end
+
+---The window whose folds and cursor a redraw of BUF sets: the current
+---window when it shows BUF, else the first window showing it, else
+---nil. (Emacs's get-buffer-window prefers the selected window too.)
+---@param buf integer
+---@return integer|nil
+function M.window_showing (buf)
+  if vim.api.nvim_get_current_buf() == buf then
+    return vim.api.nvim_get_current_win() end
+  return buffer.first_window_showing(buf)
+end
+
+---Call FN in the window 'M.window_showing' gives for BUF; or, when BUF
+---is shown in no window, the next time it is shown, in that window
+---(BufWinEnter), unless BUF has changed since. Folds live on windows,
+---and a buffer shown in none has no cursor to set. A redraw of BUF
+---('M.replace_buffer_with_new_content') cancels what earlier redraws
+---left for its next showing.
+---@param buf integer
+---@param fn fun()
+function M.call_where_shown (buf, fn)
+  local window = M.window_showing(buf)
+  if window then
+    vim.api.nvim_win_call(window, fn)
+    return end
+  local changedtick = vim.b[buf].changedtick
+  vim.api.nvim_create_autocmd('BufWinEnter', {
+    group = vim.api.nvim_create_augroup(
+      M.when_shown_augroup_name(buf), { clear = false }),
+    buffer = buf, once = true,
+    callback = function ()
+      if vim.b[buf].changedtick == changedtick then fn() end end })
+end
+
+---The augroup of what 'M.call_where_shown' left for BUF's next showing.
+---@param buf integer
+---@return string
+function M.when_shown_augroup_name (buf)
+  return 'skg_redraw_when_shown_' .. buf
 end
 
 ---A table from the viewnode ID of each of OLD_HEADLINES
@@ -236,16 +305,6 @@ function M.line_with_fold_atoms (line, decisions)
          .. without_decided_atoms:sub(viewnode_id_end + 1)
 end
 
----The line of BUF's focused headline once a whole redraw has acted on
----its atoms: where that redraw left the cursor of the window it acted
----in, the first window showing BUF ('M.replace_buffer_with_new_content').
----@param buf integer
----@return integer|nil
-function M.focused_line_after_redraw (buf)
-  local window = buffer.first_window_showing(buf)
-  return window and vim.api.nvim_win_get_cursor(window)[1]
-end
-
 ---Where the current window's cursor stands: the save's measures
 ---('M.current_save_point_position'), with viewnode_ids, the viewnode
 ---IDs of OLD_HEADLINES ('redraw_delta.viewnode_id_headlines' of the
@@ -328,30 +387,32 @@ end
 ---replacement; the fold atoms the stripping removed become folds
 ---('folds.fold_headlines_by_atoms'), and the cursor goes to the
 ---headline that held the focus atom (else to the first line), then by
----SAVE_POINT_POSITION. Folds and the cursor are those of the first
----window showing BUF.
+---SAVE_POINT_POSITION, in the window 'M.call_where_shown' gives, which
+---for a buffer shown in no window is the next to show it. Returns the
+---line the focus atom marked, or 1.
 ---@param buf integer
 ---@param new_content string
 ---@param save_point_position table|nil
+---@return integer
 function M.replace_buffer_with_new_content (buf, new_content,
                                             save_point_position)
   local stripped_lines, atom_headlines =
     redraw_delta.stripped_lines_and_atom_headlines(new_content)
+  local focused_line = M.focused_headline_line(atom_headlines) or 1
+  vim.api.nvim_create_augroup(M.when_shown_augroup_name(buf),
+                              { clear = true })
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, stripped_lines)
-  local function fold_and_place_cursor ()
+  M.call_where_shown(buf, function ()
     folds.fold_headlines_by_atoms(atom_headlines)
-    vim.api.nvim_win_set_cursor(0, {
-      M.focused_headline_line(atom_headlines) or 1, 0 })
+    vim.api.nvim_win_set_cursor(0, { focused_line, 0 })
     M.restore_save_point_position(save_point_position)
-  end
-  local window = buffer.first_window_showing(buf)
-  if window then vim.api.nvim_win_call(window, fold_and_place_cursor)
-  else vim.api.nvim_buf_call(buf, fold_and_place_cursor) end
+  end)
   vim.bo[buf].modified = false
   buffer.capture_clean_baseline(buf)
   require('skg.link_annotations').refresh(buf)
   vim.notify('Buffer updated with processed content from Rust')
+  return focused_line
 end
 
 ---The line of the first of ATOM_HEADLINES
