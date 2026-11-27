@@ -145,9 +145,10 @@ function M.repo_paths_from_toml (file)
       local absolute = current_path
       if not absolute:match('^/') then
         absolute = config_dir .. '/' .. absolute end
+      -- 'vim.fs.normalize' removes '.' and '..' as the server does,
+      -- and expands a '~' only at the start, which 'absolute' lacks.
       table.insert(result, { name = current_name,
-                             path = vim.fn.fnamemodify(absolute, ':p')
-                                    :gsub('/$', '') })
+                             path = vim.fs.normalize(absolute) })
       current_name = nil
       current_path = nil end
   end

@@ -68,6 +68,20 @@ describe('skg.config', function ()
     assert.are.same({ 'public', 'private', 'foreign' }, path_names)
   end)
 
+  -- Mirrors test-repo-paths-take-a-tilde-literally.
+  it('resolves a repo path as the server does', function ()
+    local paths_file = config_dir .. '/paths.toml'
+    vim.fn.writefile({
+      '[[repos]]', 'name = "home"', 'path = "~/x"',
+      '[[repos]]', 'name = "rel"', 'path = "a/../b"',
+      '[[repos]]', 'name = "abs"', 'path = "/abs/p"' }, paths_file)
+    local dir = vim.fs.normalize(vim.fn.fnamemodify(paths_file, ':p:h'))
+    assert.are.same({ { name = 'home', path = dir .. '/~/x' },
+                      { name = 'rel', path = dir .. '/b' },
+                      { name = 'abs', path = '/abs/p' } },
+                    config.repo_paths_from_toml(paths_file))
+  end)
+
   -- Mirrors test-skgrepo-restriction-label-marks-the-most-private-repo
   -- and test-skgrepo-restriction-label-ignores-a-later-foreign-repo.
   it('marks the most private owned repo as no restriction', function ()
