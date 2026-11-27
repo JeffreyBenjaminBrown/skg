@@ -1098,12 +1098,16 @@ marks are set: its file may have changed in a way the diff view does
 not show, and no mark covers. Such a node goes in only with
 <localleader>rC, or with Git.
 
-It opens the buffer 'skg://commit-message' in a split, in which you
-write the commit message. There ':w' or '<localleader>cc' commits
-with that message and closes the split; '<localleader>ck' cancels and
-deletes the buffer. The buffer remembers whether <localleader>rc or
-<localleader>rC opened it last, and the notification on opening says
-which commit it makes. The message is sent as written, less its
+It opens the buffer 'skg://skg commit message', in which you write
+the commit message, as in magit, and moves the cursor there (to a
+window already showing it, or one opened beside the view as a message
+buffer is). There '<localleader>cc' (':SkgCommitMessageSend') commits
+with that message, and '<localleader>ck' (':SkgCommitMessageCancel')
+cancels and deletes the buffer; either one gives back its window,
+closing it if it was opened for the buffer. ':w' commits nothing: the
+buffer is no file's. The winbar says which commit '<localleader>cc'
+makes: the buffer remembers whether <localleader>rc or <localleader>rC
+opened it last. The message is sent as written, less its
 trailing whitespace; a blank one is refused. Nothing is asked. The
 notification afterward says what went in and what is left, and names
 each processed node that waits and what it waits for: "Committed 2
@@ -1136,7 +1140,7 @@ the same commit, so nothing waits. If some changed node is not
 processed, it first shows the processed summary and proceeds only if
 you type the word "yes"; any other answer, or an interrupt, leaves
 everything as it was and says "Not committed; your message is kept in
-skg://commit-message". (Emacs: C-c r C.)
+skg://skg commit message". (Emacs: C-c r C.)
 *** <localleader>rnc : :SkgDiffViewGotoNextChange
 Moves the cursor to the next headline with change facts after it: a headline
 whose metadata carries a '(leaves ...)' change fact, the server's count of
@@ -1232,8 +1236,9 @@ A gesture that would unmark more than one change (a recursive one, one
 on a folder of changes, or one on a modified node, which unmarks every
 change of the node itself) first asks "Unmarking this node processed
 will unmark every contributing decision. You might discard a lot of
-hard-won information. Continue? (yes or no)", and does nothing unless
-you type "yes"; an answer neither yes nor no asks again. Unmarking a single change asks nothing. The
+hard-won information. Continue? (yes or no)", and does nothing
+unless you type "yes"; another answer than yes or no asks again, and
+Esc cancels the gesture. Unmarking a single change asks nothing. The
 server counts the changes: each headline that names changes says how
 many, in its metadata's '(leaves N ...)'. Where the client cannot
 count them (what the server walks to, the changes a changeset marker's
@@ -1318,9 +1323,11 @@ move at point), then saves. (Emacs: C-c m h p.)
 As <localleader>mhp, but unmarks. (Emacs: C-c m h u.)
 *** <localleader>mhP : :SkgMarkHomeSkgrepoMoveProcessedRecursive
 Also marks every descendant whose home skgrepo moved between the same
-two skgrepos. (Emacs: C-u C-c m h p.)
+two skgrepos. <localleader>Mhp does the same. (Emacs: C-u C-c m h p,
+or C-u C-u C-c m h p.)
 *** <localleader>mhU : :SkgMarkHomeSkgrepoMoveUnprocessedRecursive
-As <localleader>mhP, but unmarks. (Emacs: C-u C-c m h u.)
+As <localleader>mhP, but unmarks. <localleader>Mhu does the same.
+(Emacs: C-u C-c m h u, or C-u C-u C-c m h u.)
 ** <localleader>m : other graph modifications
 *** <localleader>ma : :SkgReceipt
 On the headline of an item in a view of someone's mailbox to you

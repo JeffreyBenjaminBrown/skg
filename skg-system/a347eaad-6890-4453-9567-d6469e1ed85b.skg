@@ -19,12 +19,16 @@ body: |2-
   not show, and no mark covers. Such a node goes in only with
   <localleader>rC, or with Git.
 
-  It opens the buffer 'skg://commit-message' in a split, in which you
-  write the commit message. There ':w' or '<localleader>cc' commits
-  with that message and closes the split; '<localleader>ck' cancels and
-  deletes the buffer. The buffer remembers whether <localleader>rc or
-  <localleader>rC opened it last, and the notification on opening says
-  which commit it makes. The message is sent as written, less its
+  It opens the buffer 'skg://skg commit message', in which you write
+  the commit message, as in magit, and moves the cursor there (to a
+  window already showing it, or one opened beside the view as a message
+  buffer is). There '<localleader>cc' (':SkgCommitMessageSend') commits
+  with that message, and '<localleader>ck' (':SkgCommitMessageCancel')
+  cancels and deletes the buffer; either one gives back its window,
+  closing it if it was opened for the buffer. ':w' commits nothing: the
+  buffer is no file's. The winbar says which commit '<localleader>cc'
+  makes: the buffer remembers whether <localleader>rc or <localleader>rC
+  opened it last. The message is sent as written, less its
   trailing whitespace; a blank one is refused. Nothing is asked. The
   notification afterward says what went in and what is left, and names
   each processed node that waits and what it waits for: "Committed 2

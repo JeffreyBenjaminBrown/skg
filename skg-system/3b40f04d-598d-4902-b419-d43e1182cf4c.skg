@@ -42,8 +42,9 @@ body: |2-
   on a folder of changes, or one on a modified node, which unmarks every
   change of the node itself) first asks "Unmarking this node processed
   will unmark every contributing decision. You might discard a lot of
-  hard-won information. Continue? (yes or no)", and does nothing unless
-  you type "yes"; an answer neither yes nor no asks again. Unmarking a single change asks nothing. The
+  hard-won information. Continue? (yes or no)", and does nothing
+  unless you type "yes"; another answer than yes or no asks again, and
+  Esc cancels the gesture. Unmarking a single change asks nothing. The
   server counts the changes: each headline that names changes says how
   many, in its metadata's '(leaves N ...)'. Where the client cannot
   count them (what the server walks to, the changes a changeset marker's

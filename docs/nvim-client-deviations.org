@@ -214,12 +214,15 @@ refusal at error level without the Lua traceback and without the
   reads a buffer name without a scheme as a file's path in the working
   folder: a view is 'skg://TITLE' (Emacs's '*TITLE*'), a search
   'skg://?TERMS', the ancestry 'skg://Ancestry: TITLE', the startup
-  warnings 'skg://SKG Server Warnings'. A taken name gets '<2>', or
-  the skgrepo, as in Emacs. These buffers do not follow the rule yet:
-  'skg://messages/...', 'skg://unknown-node',
-  'skg://fork-confirmation', 'skg://commit-message',
-  'skg://linkstack', 'skg://repos', 'skg://git-diff/FILE' and
-  'skg://metadata-edit/...'.
+  warnings 'skg://SKG Server Warnings', the commit message 'skg://skg
+  commit message', the diff view's problems 'skg://SKG Diff View
+  Messages'. A taken name gets '<2>', or the skgrepo, as in Emacs.
+  These buffers do not follow the rule yet: 'skg://messages/...',
+  'skg://unknown-node', 'skg://fork-confirmation', 'skg://linkstack',
+  'skg://repos', 'skg://git-diff/FILE' and 'skg://metadata-edit/...'.
+- Emacs's header line, a line atop a buffer's window, is the window's
+  'winbar' in Neovim: the commit-message buffer's says what
+  '<localleader>cc' commits and that '<localleader>ck' cancels.
 * Small semantic notes
 - Editing a view while another holds unsaved edits: Emacs refuses
   the edit before it happens ("Edit paused: another skg buffer has
