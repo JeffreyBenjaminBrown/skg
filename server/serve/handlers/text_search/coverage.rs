@@ -7,23 +7,28 @@
 //! we multiply each hit's BM25 score by
 //! (matched/total)^SEARCH_COVERAGE_EXPONENT.
 //!
-//! Skipped (factor=1) in operators-mode queries, where the user
-//! has expressed explicit MUST/MUSTNOT semantics that don't
-//! translate cleanly to "fraction matched". Applied in literal
-//! mode (lowercased substring) and regex mode (case-insensitive
-//! Regex match).
+//! Skipped (factor=1) in operators-mode queries read by Tantivy's
+//! QueryParser, where the user has expressed explicit MUST/MUSTNOT
+//! semantics that don't translate cleanly to "fraction matched".
+//! Applied in literal mode (lowercased substring) and regex mode
+//! (case-insensitive Regex match), where with operators the terms
+//! are the patterns a matching title may hold: each pattern of the
+//! parsed expression that is not excluded ('positive_patterns').
+//! (A RegexQuery scores every match alike, so without coverage a
+//! regex search ranks by prominence alone.)
 
 use crate::consts::SEARCH_COVERAGE_EXPONENT;
-use crate::dbs::tantivy::search::SearchOptions;
+use crate::dbs::tantivy::search::{
+  RegexOpExpr, SearchOptions, parse_regex_operator_query};
 
 use regex::{Regex, RegexBuilder};
 
 /// Pre-built per-search machinery for computing the coverage
 /// multiplier of one match-doc.
 pub(super) enum CoverageMatcher {
-  None, // Skip coverage -- factor is always 1.0. Used for operator-mode queries (where the user has expressed explicit semantics that don't translate cleanly to "fraction of terms matched") and for queries that contain no coverage-relevant tokens at all.
+  None, // Skip coverage -- factor is always 1.0. Used for operator-mode queries read by the QueryParser (where the user has expressed explicit semantics that don't translate cleanly to "fraction of terms matched") and for queries that contain no coverage-relevant tokens at all.
   Literal (Vec<String>), // Literal mode: lowercased substring tokens.
-  Regex (Vec<Regex>), // Compiled case-insensitive patterns, one per whitespace-separated piece of the original query, mirroring how 'build_regex_query' splits the input.
+  Regex (Vec<Regex>), // Compiled case-insensitive patterns, one per whitespace-separated piece of the original query, mirroring how 'build_regex_query' splits the input; with operators, one per pattern that is not excluded ('positive_patterns').
 }
 
 /// Parse a search query the same way the query builders in
@@ -43,12 +48,31 @@ fn coverage_pieces (
       Some (stripped) } )
     . collect () }
 
+/// The patterns of a parsed regex-mode operator query that a hit may
+/// hold: every one but those excluded ('NOT x', '-x').
+fn positive_patterns (
+  expr : &RegexOpExpr,
+) -> Vec<&str> {
+  match expr {
+    RegexOpExpr::Piece (pattern) => vec! [ pattern . as_str () ],
+    RegexOpExpr::Not (_) => Vec::new (),
+    RegexOpExpr::Must (inner) => positive_patterns (inner),
+    RegexOpExpr::Or (children) | RegexOpExpr::And (children) =>
+      children . iter () . flat_map (positive_patterns) . collect (), }}
+
 pub(super) fn build_coverage_matcher (
   search_terms : &str,
   search_opts  : &SearchOptions,
 ) -> CoverageMatcher {
-  if search_opts . operators { return CoverageMatcher::None; }
-  let pieces : Vec<&str> = coverage_pieces (search_terms);
+  let parsed : Option<RegexOpExpr> =
+    if ! search_opts . operators { None }
+    else if ! search_opts . regex { return CoverageMatcher::None; }
+    else { match parse_regex_operator_query (search_terms) {
+      Ok (expr) => Some (expr),
+      Err (_)   => return CoverageMatcher::None, }};
+  let pieces : Vec<&str> = match &parsed {
+    Some (expr) => positive_patterns (expr),
+    None        => coverage_pieces (search_terms), };
   if pieces . is_empty () { return CoverageMatcher::None; }
   if search_opts . regex {
     // Compile each piece as a case-insensitive regex. If any one

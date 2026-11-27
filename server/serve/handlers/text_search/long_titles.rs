@@ -5,11 +5,14 @@
 //! 'dbs/tantivy/query_words.rs'. The threshold is the request's
 //! 'title-length-threshold', a whole number, else
 //! 'SEARCH_TITLE_LENGTH_THRESHOLD' ('title_length_threshold_of_request').
-//! What was left out is said in a notice ('left_out_notice').
+//! What was left out is said in a notice ('left_out_notice'), which
+//! says how to rerun the search with another threshold.
 
 use crate::consts::SEARCH_TITLE_LENGTH_THRESHOLD;
 use crate::dbs::tantivy::query_words::words_in_text;
 use crate::types::sexp::extract_v_from_kv_pair_in_sexp;
+
+use super::TextSearchKind;
 
 use sexp::Sexp;
 
@@ -62,11 +65,14 @@ pub fn title_length_threshold_of_request (
 
 /// What the user is told when the search left out LEFT_OUT hits, each
 /// a node every matching document of which was long. ANY_KEPT says
-/// whether other hits remain to be shown.
+/// whether other hits remain to be shown. The notice ends by saying
+/// how the interactive search reruns the search of KIND with another
+/// threshold ('how_to_change_the_threshold').
 pub fn left_out_notice (
   rule     : &TitleLengthRule,
   left_out : usize,
   any_kept : bool,
+  kind     : TextSearchKind,
 ) -> String {
   let hits : String =
     if left_out == 1 { "1 hit whose title has" . to_string () }
@@ -75,14 +81,34 @@ pub fn left_out_notice (
     if rule . words_searched_for == 1 { "the 1 word" . to_string () }
     else { format! ("the {} words", rule . words_searched_for) };
   format! (
-    "{}{} {} or more words ({} or more beyond {} searched for); \
-     the interactive search's option n changes the {}.",
+    "{}{} {} or more words ({} or more beyond {} searched for); {}.",
     if any_kept { "Left out " } else { "No hit has a short enough title. Left out " },
     hits,
     rule . fewest_words_of_a_long_title (),
     rule . threshold,
     searched,
-    rule . threshold ) }
+    how_to_change_the_threshold (rule . threshold, kind) ) }
+
+/// How the interactive search reruns a search of KIND with a threshold
+/// other than THRESHOLD: with the options that search used plus n. The
+/// interactive search runs one search at a time, so for the default
+/// search it names both of the default's.
+fn how_to_change_the_threshold (
+  threshold : u64,
+  kind      : TextSearchKind,
+) -> String {
+  match kind {
+    TextSearchKind::Default => format! (
+      "the interactive search's option n changes the {} (n alone \
+       searches literally, rtn by pattern)", threshold ),
+    TextSearchKind::Chosen { regex, body, operators } => {
+      let options : String =
+        [ (regex, 'r'), (body, 'b'), (operators, 't'), (true, 'n') ]
+        . iter () . filter ( |(on, _)| *on ) . map ( |(_, letter)| *letter )
+        . collect ();
+      format! ( "the interactive search with option{} {} changes the {}",
+                if options . len () == 1 { "" } else { "s" },
+                options, threshold ) }, }}
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/long_titles.rs"]

@@ -673,7 +673,7 @@ fn search_buffer_for_skgrepo_set (
   let (mut viewforest, search_results)
     : (skg::types::tree::forest::ViewForest, Vec<ID>) =
     skg::serve::handlers::text_search::build_search_viewforest (
-      matches_by_gnid, &HashSet::new ());
+      std::slice::from_ref (matches_by_gnid), &HashSet::new ());
   skg::serve::handlers::text_search::draw_search_buffer (
     &mut viewforest, &mut ViewnodeIdRecord::default (), graph, config,
     &search_results, restriction, false ) }

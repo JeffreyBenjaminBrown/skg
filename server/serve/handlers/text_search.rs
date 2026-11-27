@@ -1,4 +1,6 @@
 //! The "text search" request: search Tantivy ('dbs/tantivy/search.rs'),
+//! once with the axes the request names, or, for the default search,
+//! literally and then as a pattern ('text_search/default_search.rs');
 //! group the hits by node ('group_matches_by_gnid'), leaving out those
 //! with long titles ('text_search/long_titles.rs'), rank them (with
 //! 'text_search/coverage.rs'), and answer with a search buffer
@@ -6,9 +8,11 @@
 //! overPrivateText challenge when the hits might reveal such text.
 
 mod coverage;
+pub mod default_search;
 pub mod long_titles;
 
 use coverage::{CoverageMatcher, build_coverage_matcher, coverage_factor};
+use default_search::{default_searches, union_of_searches};
 use long_titles::{
   TitleLengthRule, left_out_notice, title_length_threshold_of_request};
 
@@ -25,7 +29,8 @@ use crate::dbs::tantivy::{
 use crate::dbs::tantivy::background_writer::wait_for_tantivy_writes_idle;
 use crate::dbs::tantivy::query_words::words_searched_for;
 use crate::dbs::tantivy::search::{
-  SearchOptions, has_overPrivateText_telescope, search_index};
+  SearchOptions, has_overPrivateText_telescope, search_index_with_query,
+  text_query};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::followed_text::title_of_note_under;
 use crate::dbs::in_rust_graph::mirrors::{
@@ -67,6 +72,7 @@ use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::net::TcpStream;
 use tantivy::{TantivyDocument, Searcher};
+use tantivy::query::Query;
 
 /// Maps each ID to its search hits ('MatchGroup').
 pub type MatchGroups =
@@ -80,6 +86,18 @@ pub type MatchGroups =
 pub struct GroupedMatches {
   pub kept                      : MatchGroups,
   pub left_out_for_long_titles  : MatchGroups,
+}
+
+/// Which search a text search request asks for
+/// ('docs/api-and-formats.org', "Text search").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TextSearchKind {
+  /// The default search ('text_search/default_search.rs'): the literal
+  /// search, then the other hits of the pattern search.
+  Default,
+  /// The one search the request's axes name (the interactive search's
+  /// options r, b and t).
+  Chosen { regex : bool, body : bool, operators : bool },
 }
 
 /// One node's search hits (plural -- IDs can have aliases,
@@ -153,7 +171,7 @@ fn text_search_response (
   restriction      : &SkgrepoRestriction,
 ) -> String {
   let TextSearchRequest {
-    sexp, search_choice, search_terms, title_length_threshold }
+    kind, search_choice, search_terms, title_length_threshold }
     : TextSearchRequest =
     match text_search_request_else_response (request) {
       Ok (read) => read,
@@ -175,27 +193,24 @@ fn text_search_response (
   let include_overPrivateText_telescopes : bool =
     restriction . is_unrestricted ()
     || search_choice == Some (SearchOverPrivateTextChoice::Include);
-  let search_opts : SearchOptions = SearchOptions {
-    regex     : bool_key ( &sexp, "regex" ),
-    body      : bool_key ( &sexp, "body" ),
-    operators : bool_key ( &sexp, "operators" ),
-    exclude_overPrivateText_telescope : ! include_overPrivateText_telescopes,
-  };
-  let (matches_by_gnid, notices) : (MatchGroups, Vec<String>) =
+  let (matches_by_search, notices) : (Vec<MatchGroups>, Vec<String>) =
     match visible_match_groups_else_response (
-      &runtime . tantivy_index, &search_terms, &search_opts,
+      &runtime . tantivy_index, &search_terms, kind,
+      ! include_overPrivateText_telescopes,
       title_length_threshold, restriction )
     { Ok (found) => found,
       Err (response) => return response, };
   let suppressed : HashSet<ID> =
     suppressed_result_gnids (
-      &matches_by_gnid,
+      &matches_by_search . iter () . flatten ()
+        . map ( |(gnid, group)| (gnid . clone (), group . clone ()) )
+        . collect (),
       &runtime . graph,
       &runtime . config,
       restriction );
   let (mut viewforest, search_results) : (ViewForest, Vec<ID>) =
     build_search_viewforest (
-      &matches_by_gnid,
+      &matches_by_search,
       &suppressed );
   if matches! (
     release_decision_before_the_draw (
@@ -233,12 +248,11 @@ fn text_search_response (
     restriction );
   mk_search_results_sexp ( &rendered, &warnings, &notices ) }
 
-/// What a text search request asks: its S-expression (which also
-/// holds the search's flags), the user's choice about overPrivateText
-/// telescopes if it was made, the search terms, and the title-length
-/// threshold ('long_titles.rs').
+/// What a text search request asks: which search, the user's choice
+/// about overPrivateText telescopes if it was made, the search terms,
+/// and the title-length threshold ('long_titles.rs').
 struct TextSearchRequest {
-  sexp                   : Sexp,
+  kind                   : TextSearchKind,
   search_choice          : Option<SearchOverPrivateTextChoice>,
   search_terms           : String,
   title_length_threshold : u64,
@@ -273,62 +287,139 @@ fn text_search_request_else_response (
     match title_length_threshold_of_request (&sexp) {
       Ok (threshold) => threshold,
       Err (error) => return Err ( search_results_text (&error) ), };
+  let kind : TextSearchKind =
+    text_search_kind_of_request (&sexp)
+    . map_err ( |error| search_results_text (&error) ) ?;
   Ok ( TextSearchRequest {
-    sexp, search_choice, search_terms, title_length_threshold } ) }
+    kind, search_choice, search_terms, title_length_threshold } ) }
+
+/// Which search the request asks for: the default one when its
+/// 'default' is "true", which then names no axis; else the one its
+/// axes 'regex', 'body' and 'operators' name, each "true" or not.
+fn text_search_kind_of_request (
+  sexp : &Sexp,
+) -> Result<TextSearchKind, String> {
+  const AXES : [&str; 3] = [ "regex", "body", "operators" ];
+  if bool_key (sexp, "default") {
+    match AXES . iter () . find (
+      |axis| extract_v_from_kv_pair_in_sexp (sexp, axis) . is_ok () ) {
+      Some (axis) => Err ( format! (
+        "The default search takes no '{}': it chooses its own way \
+         of searching.", axis )),
+      None => Ok (TextSearchKind::Default), }
+  } else {
+    Ok ( TextSearchKind::Chosen {
+      regex     : bool_key (sexp, "regex"),
+      body      : bool_key (sexp, "body"),
+      operators : bool_key (sexp, "operators") } ) }}
 
 /// The search's hits, grouped by node, that 'restriction' lets the
-/// user see and the title-length threshold keeps, with the notice of
-/// how many it left out, if any; else the 'search-results' text to
-/// answer with: the search index's error, that nothing matched, or
-/// that the threshold left out every hit. Only the hits the user may
-/// see are counted.
+/// user see and the title-length threshold keeps, one group per search
+/// run ('text_search_queries'), in the order the hits are shown, each
+/// node in the first group that has it ('union_of_searches'); with the
+/// notices: how many hits the threshold left out, if any, and what
+/// 'text_search_queries' says. Else the 'search-results' text to answer
+/// with: the search index's error, or that nothing matched, or that the
+/// threshold left out every hit, followed by those notices. Only the
+/// hits the user may see are counted. The threshold counts the words
+/// searched for as the search that counts the most does, so that it
+/// leaves out the fewest hits.
 fn visible_match_groups_else_response (
   tantivy_index          : &TantivyIndex,
   search_terms           : &str,
-  search_opts            : &SearchOptions,
+  kind                   : TextSearchKind,
+  exclude_overPrivateText_telescope : bool,
   title_length_threshold : u64,
   restriction            : &SkgrepoRestriction,
-) -> Result<(MatchGroups, Vec<String>), String> {
-  let (best_matches, searcher) : (Vec<(f32, tantivy::DocAddress)>, Searcher) =
-    match search_index ( tantivy_index,
-                         search_terms,
-                         search_opts ) {
-      Ok (found) => found,
-      Err (e) =>
-        return Err ( search_results_text (
-          & format! ("Error querying the search index: {}", e) )), };
-  if best_matches . is_empty () {
-    return Err ( search_results_text ("No matches found.") ); }
+) -> Result<(Vec<MatchGroups>, Vec<String>), String> {
+  let (searches, search_notices)
+    : (Vec<(SearchOptions, Box<dyn Query>)>, Vec<String>) =
+    text_search_queries (
+      tantivy_index, search_terms, kind, exclude_overPrivateText_telescope ) ?;
+  let mut words : usize = 0;
+  for (opts, _) in &searches {
+    words = words . max (
+      words_searched_for (search_terms, opts)
+      . map_err ( |error| search_results_text (&error) ) ? ); }
   let title_length_rule : TitleLengthRule = TitleLengthRule {
-    words_searched_for :
-      words_searched_for (search_terms, search_opts)
-      . map_err ( |error| search_results_text (&error) ) ?,
-    threshold : title_length_threshold };
-  let GroupedMatches { kept, left_out_for_long_titles } : GroupedMatches =
-    group_matches_by_gnid (
-      best_matches,
-      searcher,
-      tantivy_index,
-      search_terms,
-      search_opts,
-      &title_length_rule,
-      restriction );
-  let matches_by_gnid : MatchGroups =
-    filter_match_groups_to_unrestricted_skgrepos (kept, restriction);
-  let left_out : usize =
-    filter_match_groups_to_unrestricted_skgrepos (
-      left_out_for_long_titles, restriction )
-    . keys ()
-    . filter ( |gnid| ! matches_by_gnid . contains_key (*gnid) )
-    . count ();
+    words_searched_for : words,
+    threshold          : title_length_threshold };
+  let mut grouped_by_search : Vec<GroupedMatches> = Vec::new ();
+  for (opts, query) in searches {
+    let (best_matches, searcher) : (Vec<(f32, tantivy::DocAddress)>, Searcher) =
+      search_index_with_query ( tantivy_index, search_terms, query, &opts )
+      . map_err ( |e| search_results_text (
+        & format! ("Error querying the search index: {}", e) )) ?;
+    let GroupedMatches { kept, left_out_for_long_titles } : GroupedMatches =
+      group_matches_by_gnid (
+        best_matches, searcher, tantivy_index, search_terms, &opts,
+        &title_length_rule, restriction );
+    grouped_by_search . push ( GroupedMatches {
+      kept : filter_match_groups_to_unrestricted_skgrepos (kept, restriction),
+      left_out_for_long_titles :
+        filter_match_groups_to_unrestricted_skgrepos (
+          left_out_for_long_titles, restriction ) } ); }
+  let (matches_by_search, left_out) : (Vec<MatchGroups>, usize) =
+    union_of_searches (grouped_by_search);
+  let any_kept : bool =
+    matches_by_search . iter () . any ( |groups| ! groups . is_empty () );
   let notices : Vec<String> =
-    if left_out == 0 { Vec::new () }
-    else { vec! [ left_out_notice (
-      &title_length_rule, left_out, ! matches_by_gnid . is_empty () ) ] };
-  if matches_by_gnid . is_empty () {
-    return Err ( search_results_text (
-      notices . first () . map_or ("No matches found.", String::as_str) )); }
-  Ok ((matches_by_gnid, notices)) }
+    ( if left_out == 0 { None }
+      else { Some ( left_out_notice (
+        &title_length_rule, left_out, any_kept, kind ) ) } )
+    . into_iter () . chain (search_notices) . collect ();
+  if ! any_kept {
+    let outcome : Vec<String> =
+      if left_out == 0 {
+        std::iter::once ( "No matches found." . to_string () )
+          . chain (notices) . collect ()
+      } else { notices };
+    return Err ( search_results_text ( &outcome . join (" ") )); }
+  Ok ((matches_by_search, notices)) }
+
+/// The searches a text search runs, each with its query, in the order
+/// their hits are shown, and the notices to show with them: for the
+/// default search, those of 'default_searches'; for a chosen one, its
+/// one search. Else the 'search-results' text to answer with: the
+/// error that a query could not be built, which for a chosen search
+/// with option r or t says how to search literally.
+fn text_search_queries (
+  tantivy_index : &TantivyIndex,
+  search_terms  : &str,
+  kind          : TextSearchKind,
+  exclude_overPrivateText_telescope : bool,
+) -> Result < ( Vec<(SearchOptions, Box<dyn Query>)>, Vec<String> ),
+              String > {
+  let query_error = |error : &dyn Error, hint : &str| -> String {
+    search_results_text ( & format! (
+      "Error querying the search index: {}{}", error, hint )) };
+  match kind {
+    TextSearchKind::Default =>
+      default_searches (
+        tantivy_index, search_terms, exclude_overPrivateText_telescope )
+      . map_err ( |error| query_error (error . as_ref (), "") ),
+    TextSearchKind::Chosen { regex, body, operators } => {
+      let opts : SearchOptions = SearchOptions {
+        regex, body, operators, exclude_overPrivateText_telescope };
+      let query : Box<dyn Query> =
+        text_query (tantivy_index, search_terms, &opts)
+        . map_err ( |error| query_error (
+          error . as_ref (), &how_to_search_literally (regex, operators) )) ?;
+      Ok (( vec! [ (opts, query) ], Vec::new () )) }, }}
+
+/// What a chosen search whose terms could not be read says about
+/// searching them literally: which of the options r (REGEX) and t
+/// (OPERATORS) to leave off; nothing when neither was on.
+fn how_to_search_literally (
+  regex     : bool,
+  operators : bool,
+) -> String {
+  let options : &str = match (regex, operators) {
+    (true, true)   => "options r and t",
+    (true, false)  => "option r",
+    (false, true)  => "option t",
+    (false, false) => return String::new (), };
+  format! ( "\nTo search for the text literally, leave off {}.", options ) }
 
 /// Register the drawn search buffer as the view of its terms,
 /// replacing a prior search with the same terms.
@@ -547,9 +638,10 @@ fn mk_search_results_sexp (
 ///   (matched/total)^SEARCH_COVERAGE_EXPONENT, so at the default
 ///   exponent of 2 a hit that covers every term gets 1x and one
 ///   that covers half gets 0.25x. Skipped (factor=1) in operators
-///   mode, where the user has expressed explicit MUST/MUSTNOT
-///   semantics that don't translate cleanly to "fraction
-///   matched".
+///   mode read by Tantivy's QueryParser, where the user has
+///   expressed explicit MUST/MUSTNOT semantics that don't translate
+///   cleanly to "fraction matched"; in regex mode with operators,
+///   the terms are the patterns not excluded ('coverage.rs').
 /// - Context multiplier (Root, CycleMember, Mentioned, HadID,
 ///   MultiContained, or 1.0 for none).
 ///
@@ -713,27 +805,34 @@ fn hit_standing_among (
     . into_iter () . map ( |mirror| mirror . pid ) . min () }
 
 /// Builds the stub of the search buffer ('draw_search_buffer'): one
-/// root per hit, best first, each a write-protected occurrence titled
+/// root per hit, the hits of each of MATCHES_BY_SEARCH (the searches
+/// a text search ran, 'text_search_queries') after those of the one
+/// before, and each search's best first, each a write-protected occurrence titled
 /// by the best match of its title, or else of an alias (the refresh
 /// titles it from the graph). A hit found through an alias holds an
 /// empty alias folder, unfolded, which the refresh fills with all of
 /// the node's aliases. Returns the viewforest and the ordered list of
 /// result IDs.
 pub fn build_search_viewforest (
-  matches_by_gnid : &MatchGroups,
-  suppressed       : &HashSet<ID>,
+  matches_by_search : &[MatchGroups],
+  suppressed        : &HashSet<ID>,
 ) -> (ViewForest, Vec<ID>) {
   let mut viewforest : ViewForest =
     ViewForest::new ();
-  let mut id_entries : Vec < ( &ID, &MatchGroup ) > =
-    matches_by_gnid . iter () . collect ();
-  id_entries . sort_by ( |a, b| { // sort by best score (descending)
-    let score_a : f32 =
-      a . 1 . matches . first () . map ( |m| m . score ) . unwrap_or (0.0);
-    let score_b : f32 =
-      b . 1 . matches . first () . map ( |m| m . score ) . unwrap_or (0.0);
-    score_b . partial_cmp (& score_a)
-    . unwrap_or (std::cmp::Ordering::Equal) } );
+  let id_entries : Vec < ( &ID, &MatchGroup ) > =
+    matches_by_search . iter ()
+    . flat_map ( |matches_by_gnid| {
+      let mut entries : Vec < ( &ID, &MatchGroup ) > =
+        matches_by_gnid . iter () . collect ();
+      entries . sort_by ( |a, b| { // sort by best score (descending)
+        let score_a : f32 =
+          a . 1 . matches . first () . map ( |m| m . score ) . unwrap_or (0.0);
+        let score_b : f32 =
+          b . 1 . matches . first () . map ( |m| m . score ) . unwrap_or (0.0);
+        score_b . partial_cmp (& score_a)
+        . unwrap_or (std::cmp::Ordering::Equal) } );
+      entries } )
+    . collect ();
   let mut search_results : Vec < ID > = Vec::new ();
   for (gnid, group) in id_entries . iter ()
         // Suppress before truncation, so a dropped result frees a slot

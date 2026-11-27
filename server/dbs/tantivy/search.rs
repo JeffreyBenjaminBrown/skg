@@ -2,7 +2,9 @@
 //! through Tantivy's QueryParser, with or without operator syntax, or as
 //! a per-word regex that ignores case ('SearchOptions',
 //! 'case_insensitive_regex_query'), over titles and aliases and
-//! optionally bodies. Returns every match with its Tantivy score;
+//! optionally bodies. The query can be built alone ('text_query'),
+//! to learn whether the text can be read in a mode, and then run
+//! ('search_index_with_query'). Returns every match with its Tantivy score;
 //! reranking by context, truncation and the response are
 //! 'serve/handlers/text_search.rs'.
 
@@ -41,7 +43,36 @@ pub fn search_index (
              tantivy::DocAddress )>, // ID for a tantivy Document. (Not a filepath.)
       Searcher ),
     Box <dyn std::error::Error> > {
+  let text_query : Box < dyn Query > =
+    text_query ( tantivy_index, query_text, opts ) ?;
+  search_index_with_query ( tantivy_index, query_text, text_query, opts ) }
 
+/// The query QUERY_TEXT means under OPTS, before the exclusions
+/// 'search_index_with_query' adds; an error when QUERY_TEXT cannot be
+/// read in that mode (a regex that does not parse, malformed operator
+/// syntax). Building it searches nothing.
+pub fn text_query (
+  tantivy_index : &TantivyIndex,
+  query_text    : &str,
+  opts          : &SearchOptions,
+) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
+  if opts . regex {
+    build_regex_query (
+      tantivy_index, query_text, opts . body, opts . operators )
+  } else {
+    build_parser_query (
+      tantivy_index, query_text, opts . operators, opts . body ) }}
+
+/// 'search_index', given the query 'text_query' built from QUERY_TEXT
+/// under OPTS.
+pub fn search_index_with_query (
+  tantivy_index : &TantivyIndex,
+  query_text    : &str,
+  text_query    : Box < dyn Query >,
+  opts          : &SearchOptions,
+) -> Result <
+    ( Vec< ( f32, tantivy::DocAddress )>, Searcher ),
+    Box <dyn std::error::Error> > {
   tracing::info! (
     query = query_text,
     regex = opts . regex,
@@ -59,13 +90,6 @@ pub fn search_index (
   tantivy_index . reader . reload () ?;
   let searcher : Searcher =
     tantivy_index . reader . searcher ();
-  let text_query : Box < dyn Query > =
-    if opts . regex {
-      build_regex_query (
-        tantivy_index, query_text, opts . body, opts . operators ) ?
-    } else {
-      build_parser_query (
-        tantivy_index, query_text, opts . operators, opts . body ) ? };
   let mut clauses : Vec<(Occur, Box<dyn Query>)> = vec! [
     (Occur::Must, text_query),
     (Occur::MustNot, no_search_matching_query (tantivy_index)),
@@ -284,7 +308,7 @@ pub(super) fn case_insensitive_regex_query (
 /// whitespace-delimited regex patterns. 'Must' wraps a '+piece';
 /// 'Not' wraps a NOT operand or a '-piece'.
 #[derive (Clone, Debug, PartialEq)]
-pub(super) enum RegexOpExpr {
+pub(crate) enum RegexOpExpr {
   Or    (Vec<RegexOpExpr>),
   And   (Vec<RegexOpExpr>),
   Not   (Box<RegexOpExpr>),
@@ -309,7 +333,7 @@ pub(super) enum RegexOpExpr {
 /// its group. Double negation cancels. Malformed operator syntax
 /// (an unbalanced lone paren, a dangling keyword, an empty query)
 /// is a loud error, never silently reinterpreted.
-pub(super) fn parse_regex_operator_query (
+pub(crate) fn parse_regex_operator_query (
   pattern : &str,
 ) -> Result < RegexOpExpr, String > {
   let tokens : Vec<&str> =

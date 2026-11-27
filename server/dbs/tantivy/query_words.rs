@@ -32,7 +32,7 @@ pub fn words_in_text (
 /// - otherwise: the words ('words_in_text') of each literal of the
 ///   query that Tantivy's query grammar parses, after the same
 ///   escaping the search applies. Without operators every typed word
-///   is a literal (AND among them); with operators a quoted phrase
+///   is a literal (OR among them); with operators a quoted phrase
 ///   counts its words, and the operators are not literals.
 /// An error when the query does not parse, as the search's own
 /// error would say.

@@ -56,18 +56,27 @@ fn the_threshold_of_a_request () {
     assert! ( refusal . contains ("whole number, 0 or more"), "{}", refusal ); }}
 
 /// The notice says how many hits were left out and by what rule, in
-/// the singular or the plural, and whether any hit remains.
+/// the singular or the plural, and whether any hit remains; and how
+/// the interactive search reruns the search with another threshold:
+/// for the default search, either of its readings; for a chosen one,
+/// its own options plus n.
 #[test]
 fn the_notice_of_what_was_left_out () {
   let rule : TitleLengthRule =
     TitleLengthRule { words_searched_for : 2, threshold : 8 };
   assert_eq! (
-    left_out_notice (&rule, 3, true),
+    left_out_notice (&rule, 3, true, TextSearchKind::Default),
     "Left out 3 hits whose titles have 10 or more words (8 or more beyond \
-     the 2 words searched for); the interactive search's option n changes the 8." );
+     the 2 words searched for); the interactive search's option n changes \
+     the 8 (n alone searches literally, rtn by pattern)." );
   assert_eq! (
     left_out_notice (
-      &TitleLengthRule { words_searched_for : 1, threshold : 8 }, 1, false ),
+      &TitleLengthRule { words_searched_for : 1, threshold : 8 }, 1, false,
+      TextSearchKind::Chosen { regex : true, body : false, operators : true } ),
     "No hit has a short enough title. Left out 1 hit whose title has 9 or \
      more words (8 or more beyond the 1 word searched for); the interactive \
-     search's option n changes the 8." ); }
+     search with options rtn changes the 8." );
+  assert! ( left_out_notice (
+              &rule, 1, true,
+              TextSearchKind::Chosen { regex : false, body : false, operators : false } )
+            . ends_with ("the interactive search with option n changes the 8.") ); }

@@ -87,7 +87,7 @@ fn test_text_search_org_format (
           &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
       let (viewforest, _search_results) =
         build_search_viewforest (
-          &matches_by_gnid,
+          std::slice::from_ref (&matches_by_gnid),
           &std::collections::HashSet::new () );
       let result : String =
         viewforest_to_string ( &viewforest )
@@ -193,7 +193,7 @@ fn test_search_results_preserve_links_in_title (
         "science", &SearchOptions::default (),
         &TitleLengthRule::keeping_every_title (), &unrestricted () ) . kept;
       let (viewforest, _ids) = build_search_viewforest (
-        &matches_by_gnid, &std::collections::HashSet::new () );
+        std::slice::from_ref (&matches_by_gnid), &std::collections::HashSet::new () );
       let result : String =
         viewforest_to_string ( &viewforest )
         . expect ("search viewforest rendering never fails");

@@ -90,7 +90,9 @@ fn a_refused_pattern_is_quoted_as_typed () {
 
 /// The index splits "C++ tips" into "c" and "tips". 'C++' parses as
 /// '(C+)+', so ignoring case it finds the "c"; a pattern spelling out
-/// the pluses can match no token, and finds nothing.
+/// the pluses can match no token, and finds nothing. (The default
+/// search finds "C++ tips" literally first, before this reading's
+/// other hits: 'tests/search_buffer.rs'.)
 #[test]
 fn c_plus_plus_finds_the_c_the_index_keeps () {
   let (index, field) = index_of_titles ( &[ "C++ tips", "Grey Heron" ] );

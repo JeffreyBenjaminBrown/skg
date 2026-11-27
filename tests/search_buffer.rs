@@ -12,7 +12,10 @@
 // threshold, three roots: "grey heron" (2 words), "the heron that
 // stood all day in the cold mud" (10 words), and "the egret that
 // wades in shallow water for most of the day" (12 words), whose
-// alias is "little egret".
+// alias is "little egret". For the default search, titles with
+// punctuation: "Jeff's note", "e-mail etiquette", "2026-11-27 log",
+// "C++ tips", "Vitamin C", "[draft] plan", "a riddle", "foo fighters"
+// and "Foo - Bar".
 
 use indoc::indoc;
 use std::collections::HashSet;
@@ -64,12 +67,24 @@ fn all_tests
         a_threshold_in_the_request_redefines_long ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_regex_search_ignores_case ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        the_default_search_finds_what_the_literal_search_finds_first ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        the_default_search_adds_the_pattern_hits_after ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        terms_that_are_no_pattern_are_searched_literally_and_say_so ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        the_default_search_counts_the_words_of_the_reading_with_more ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
 
-/// The flags of the default search (C-c f RET): regex and Tantivy
-/// syntax, no body, and no threshold, so the server's default 8.
+/// The flags of the default search (C-c f RET): the default, and no
+/// threshold, so the server's default 8.
 const DEFAULT_SEARCH_FLAGS : &str =
-  "(regex . \"true\") (body . \"false\") (operators . \"true\")";
+  "(default . \"true\")";
+
+/// The flags of the literal search (C-c f i, no options).
+const LITERAL_SEARCH_FLAGS : &str =
+  "(regex . \"false\") (body . \"false\") (operators . \"false\")";
 
 /// Search for 'terms' under the skgrepo restriction its most private skgrepo (no restriction), and return every
 /// message the server sent, with the views state the search left.
@@ -79,8 +94,7 @@ fn search (
   terms   : &str,
 ) -> Result<(Vec<String>, ViewsState), Box<dyn Error>> {
   search_with_flags (
-    config, tantivy, terms,
-    "(regex . \"false\") (body . \"false\") (operators . \"false\")" ) }
+    config, tantivy, terms, LITERAL_SEARCH_FLAGS ) }
 
 /// Search as 'search' does, with FLAGS, the request's fields after
 /// its terms.
@@ -102,7 +116,8 @@ fn search_with_flags (
   handle_text_search_request (
     &mut server,
     &format! ( "((request . \"text search\") (terms . \"{}\") {})",
-               terms, flags ),
+               terms . replace ('\\', "\\\\") . replace ('"', "\\\""),
+               flags ),
     &env, &mut views_state, &all );
   drop (server);
   Ok (( read_all_lp_messages (&mut BufReader::new (client)),
@@ -220,14 +235,15 @@ fn hit_gnids (
                    . map (str::to_string) )
     . collect () }
 
-/// The default search (regex, Tantivy syntax, no body, threshold 8)
-/// leaves out each hit whose title has at least 8 words more than the
-/// search: "heron" (1 word) leaves out the 10-word title and keeps
-/// "grey heron", and the response's notice says so. The operator OR
-/// is no word: "heron OR stood" counts 2, so 10 words is still long;
-/// with a third pattern it is not. The egret, whose 12-word title is
-/// long, is kept by its short alias, drawn with its alias folder.
-/// Where every hit is long, the answer is the notice alone.
+/// The default search (threshold 8) leaves out each hit whose title
+/// has at least 8 words more than the search: "heron" (1 word) leaves
+/// out the 10-word title and keeps "grey heron", and the response's
+/// notice says so. The operator OR is no word as a pattern, but the
+/// literal search searches it, so "heron OR stood" counts 3 (the
+/// larger count), and 10 words is no longer long. The egret, whose
+/// 12-word title is long, is kept by its short alias, drawn with its
+/// alias folder. Where every hit is long, the answer is the notice
+/// alone.
 async fn the_default_search_leaves_out_long_titles_and_says_so (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -243,15 +259,19 @@ async fn the_default_search_leaves_out_long_titles_and_says_so (
   assert! ( messages [0] . contains (
               "(notices (\"Left out 1 hit whose title has 9 or more words \
                (8 or more beyond the 1 word searched for); the interactive \
-               search's option n changes the 8.\"))" ),
+               search's option n changes the 8 (n alone searches literally, \
+               rtn by pattern).\"))" ),
             "{}", messages [0] );
   let (messages, _) : (Vec<String>, ViewsState) =
-    search_with_flags (config, tantivy, "heron OR stood", DEFAULT_SEARCH_FLAGS) ?;
+    search_with_flags (config, tantivy, "heron OR stood", LITERAL_SEARCH_FLAGS
+                       . replace ("operators . \"false", "operators . \"true")
+                       . replace ("regex . \"false", "regex . \"true") . as_str ()) ?;
   assert_eq! ( hit_gnids ( &extract_string_field_from_sexp (&messages [0], "content")
                            . unwrap () ),
-               vec! [ "heron" ], "{}", messages [0] );
+               vec! [ "heron" ],
+               "as a pattern alone, OR is no word: {}", messages [0] );
   let (messages, _) : (Vec<String>, ViewsState) =
-    search_with_flags (config, tantivy, "heron OR stood OR grey", DEFAULT_SEARCH_FLAGS) ?;
+    search_with_flags (config, tantivy, "heron OR stood", DEFAULT_SEARCH_FLAGS) ?;
   let mut both : Vec<String> =
     hit_gnids ( &extract_string_field_from_sexp (&messages [0], "content") . unwrap () );
   both . sort ();
@@ -270,7 +290,8 @@ async fn the_default_search_leaves_out_long_titles_and_says_so (
     extract_string_field_from_sexp (&messages [0], "content") . unwrap (),
     "No hit has a short enough title. Left out 1 hit whose title has 9 or \
      more words (8 or more beyond the 1 word searched for); the interactive \
-     search's option n changes the 8." );
+     search's option n changes the 8 (n alone searches literally, rtn by \
+     pattern)." );
   assert! ( views_state . open_views . views . is_empty (),
             "no view is registered when every hit was left out" );
   Ok (( )) }
@@ -357,7 +378,7 @@ fn an_excluded_overPrivateText_container_leaves_no_trace (
   let drawn = |include_overPrivateText_telescopes : bool|
     -> Result<String, Box<dyn Error>> {
       let (mut viewforest, search_results) : (ViewForest, Vec<ID>) =
-        build_search_viewforest (&matches, &HashSet::new ());
+        build_search_viewforest (std::slice::from_ref (&matches), &HashSet::new ());
       draw_search_buffer (
         &mut viewforest, &mut ViewnodeIdRecord::default (), &graph, &config,
         &search_results, &restriction,
@@ -397,4 +418,142 @@ async fn a_regex_search_ignores_case (
     assert_eq! ( lowercase, vec! [ "heron" ], "{}", flags );
     for terms in [ "Heron", "HERON", "Her.*" ] {
       assert_eq! ( hits_of (terms) ?, lowercase, "{} {}", terms, flags ); }}
+  Ok (( )) }
+
+/// The content of the one message a search answers with.
+fn content_of (
+  messages : &[String],
+) -> String {
+  assert_eq! ( messages . len (), 1, "{:?}", messages );
+  extract_string_field_from_sexp (&messages [0], "content")
+    . expect ("the search results carry content") }
+
+/// For text with punctuation, which yesterday's literal default found
+/// and a pattern reading does not (or reads as something else, or
+/// cannot read), the default search finds what the literal search
+/// finds, first, and never answers with an error. (Hits the literal
+/// search scores alike, as both of "(foo" -- its coverage counts the
+/// typed "(foo", which no title holds -- may come in either order.)
+async fn the_default_search_finds_what_the_literal_search_finds_first (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  for (terms, literal_hits) in [
+    ( "Jeff's",           vec! [ "jeffs" ] ),
+    ( "e-mail",           vec! [ "email" ] ),
+    ( "2026-11-27",       vec! [ "dated" ] ),
+    ( "\"grey heron\"",   vec! [ "heron" ] ),
+    ( "C++ tips",         vec! [ "cplus", "vitamin" ] ),
+    ( "[draft]",          vec! [ "draft" ] ),
+    ( "(foo",             vec! [ "fighters", "foobar" ] ),
+    ( "Foo - Bar",        vec! [ "foobar", "fighters" ] ),
+    ( "the heron that stood all day in the cold mud",
+      vec! [ "heron-long", "egret", "heron" ] ),
+  ] {
+    let literal : Vec<String> = hit_gnids ( &content_of (
+      &search_with_flags (config, tantivy, terms, LITERAL_SEARCH_FLAGS) ? . 0 ));
+    let (messages, _) : (Vec<String>, ViewsState) =
+      search_with_flags (config, tantivy, terms, DEFAULT_SEARCH_FLAGS) ?;
+    let default : Vec<String> = hit_gnids ( &content_of (&messages) );
+    let sorted = |hits : &[String]| -> Vec<String> {
+      let mut hits : Vec<String> = hits . to_vec (); hits . sort (); hits };
+    if terms != "(foo" {
+      assert_eq! ( literal, literal_hits, "the literal search of {:?}", terms ); }
+    assert_eq! ( sorted (&literal), sorted ( &literal_hits . iter ()
+                   . map ( |s| s . to_string () ) . collect::<Vec<String>> () ),
+                 "the literal search of {:?}", terms );
+    assert! ( default . len () >= literal . len ()
+              && sorted ( &default [ .. literal . len () ] ) == sorted (&literal)
+              && ( terms == "(foo" || default . starts_with (&literal) ),
+              "the default search of {:?} finds {:?}, not first what the \
+               literal search finds, {:?}", terms, default, literal ); }
+  Ok (( )) }
+
+/// The pattern search's hits that the literal search did not give come
+/// after the literal ones, though they score more: "fight.* figh.*
+/// plan" finds "[draft] plan" literally (one word of three), and as a
+/// pattern "foo fighters" too (two of three). "[draft]" adds, as a
+/// pattern, the title holding the one-letter word "a".
+async fn the_default_search_adds_the_pattern_hits_after (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "fight.* figh.* plan", DEFAULT_SEARCH_FLAGS) ?;
+  assert_eq! ( hit_gnids ( &content_of (&messages) ),
+               vec! [ "draft", "fighters" ], "{}", messages [0] );
+  assert! ( messages [0] . contains ("(notices ())"), "{}", messages [0] );
+  let pattern_alone : Vec<String> = hit_gnids ( &content_of (
+    &search_with_flags (
+      config, tantivy, "fight.* figh.* plan",
+      "(regex . \"true\") (body . \"false\") (operators . \"true\")" ) ? . 0 ));
+  assert_eq! ( pattern_alone, vec! [ "fighters", "draft" ],
+               "as a pattern alone, the hit covering more ranks first" );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "[draft]", DEFAULT_SEARCH_FLAGS) ?;
+  assert_eq! ( hit_gnids ( &content_of (&messages) ),
+               vec! [ "draft", "riddle" ], "{}", messages [0] );
+  Ok (( )) }
+
+/// Terms that cannot be read as a pattern are searched literally, with
+/// a notice saying so and why; with no literal hit, the answer says
+/// that too. The interactive search, asked for a pattern, refuses them
+/// and says how to search literally. A default request naming an axis
+/// is refused.
+async fn terms_that_are_no_pattern_are_searched_literally_and_say_so (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "Foo - Bar", DEFAULT_SEARCH_FLAGS) ?;
+  assert_eq! ( hit_gnids ( &content_of (&messages) ),
+               vec! [ "foobar", "fighters" ], "{}", messages [0] );
+  assert! ( messages [0] . contains (
+              "(notices (\"Searched only literally: the terms cannot be read \
+               as a pattern (operator syntax: '-' needs a pattern attached).\"))" ),
+            "{}", messages [0] );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "(fooo", DEFAULT_SEARCH_FLAGS) ?;
+  let content : String = content_of (&messages);
+  assert! ( content . starts_with (
+              "No matches found. Searched only literally: the terms cannot \
+               be read as a pattern (" )
+            && content . ends_with ("(unclosed group).") && ! content . contains ('\n'),
+            "{}", content );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (
+      config, tantivy, "(foo",
+      "(regex . \"true\") (body . \"false\") (operators . \"true\")" ) ?;
+  let content : String = content_of (&messages);
+  assert! ( content . starts_with ("Error querying the search index: ")
+            && content . ends_with (
+              "\nTo search for the text literally, leave off options r and t." ),
+            "{}", content );
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (
+      config, tantivy, "heron",
+      "(default . \"true\") (regex . \"true\")" ) ?;
+  assert_eq! ( content_of (&messages),
+               "The default search takes no 'regex': it chooses its own way \
+                of searching." );
+  Ok (( )) }
+
+/// The threshold counts the words searched for as the reading that
+/// counts more does. "heron .* .*" is one word literally (".*" holds
+/// no letter) and three patterns: so the 10-word title is not long
+/// (it would be, at 1 + 8), and the literal search keeps it, first.
+async fn the_default_search_counts_the_words_of_the_reading_with_more (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  index_the_fixture (config, tantivy) ?;
+  let (messages, _) : (Vec<String>, ViewsState) =
+    search_with_flags (config, tantivy, "heron .* .*", DEFAULT_SEARCH_FLAGS) ?;
+  let mut literal_tier : Vec<String> =
+    hit_gnids ( &content_of (&messages) ) [ .. 2 ] . to_vec ();
+  literal_tier . sort ();
+  assert_eq! ( literal_tier, vec! [ "heron", "heron-long" ], "{}", messages [0] );
   Ok (( )) }
