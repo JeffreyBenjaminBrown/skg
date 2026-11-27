@@ -1324,3 +1324,21 @@ Nothing of slice 2.
   'server/herald_descriptions.rs', 'tests/refresh/ancestry.rs',
   'tests/metadata_fields_table.rs' and
   'tests/shared/herald-rendering-cases.txt'.
+** Orchestrator's notes after slice 2 (plan 2)
+Slice 2 landed as 7d3f7209c (and 235851d6f, a corrected time in the
+record): the write-protected subfolder "Its mirrors contain these, and
+you keep them elsewhere." ('Folder::IntegratedMirroredContent'), every
+change in it refused. Slice 3 is the first that reads a new gesture.
+Its builder takes from the entry above: a hide is recognised only for
+a member whose folder is 'Folder::MirroredContent' and that was a
+direct child of the folder itself, never of a subfolder; subfolders
+are paired by their atom and compared with that kind; in the fixture,
+deleting the folder's line alone meets two structural refusals; the
+tool's handles shifted. One gap was seen and left: at a perspective
+switch the server decides whether to redraw the folder from novel
+members only, so a note whose mirrors hold only what the user keeps
+elsewhere loses the folder there; slice 3 is to mend it if small, or
+record it as a pitfall for slice 7, which reads the same check.
+Jeff's questions on this plan (Q6 to Q12) were mailed on 2026-11-27
+and stand unanswered; slice 3 proceeds on the defaults (Q9: a deletion
+only hides, x forks nothing; Q10: built now, each undo case tested).
