@@ -1,6 +1,5 @@
--- Tests for nvim/lua/skg/log.lua (no elisp counterpart to mirror;
--- skg-log.el has no test file, but the port earns one since Lua's
--- stack-walking and JSON encoding differ from Emacs's).
+-- Tests for nvim/lua/skg/log.lua. Mirrored by
+-- tests/elisp/test-skg-log.el, case for case.
 
 local log = require('skg.log')
 
