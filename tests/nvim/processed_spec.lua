@@ -400,6 +400,40 @@ describe('skg.processed', function ()
                                   { 'y', 'no' }))
   end)
 
+  it('asks the wide unmark again until yes or no, in any case, and Esc writes nothing',
+     function ()
+    local lines = {
+      '* (skg ghost (gnid d) (skgRepos (nodeRepo r)) (diff (node removed) (rel removed) (leaves 2 node rel) (processed node rel))) d' }
+    local original_input = vim.fn.input
+    local original_save = save.request_save_buffer
+    local function ask (answers)
+      local buf = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+      vim.api.nvim_set_current_buf(buf)
+      local prompts, saves = 0, 0
+      vim.fn.input = function (opts)
+        prompts = prompts + 1
+        local answer = table.remove(answers, 1)
+        if answer == 'Esc' then return opts.cancelreturn end
+        return answer end
+      save.request_save_buffer = function () saves = saves + 1 end
+      local ok, err = pcall(processed.mark_both_unprocessed)
+      vim.fn.input = original_input
+      save.request_save_buffer = original_save
+      local after = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+      vim.api.nvim_buf_delete(buf, { force = true })
+      assert(ok, err)
+      return { prompts = prompts, saves = saves, after = after }
+    end
+    local said = ask({ 'y', 'yess', 'YES' })
+    assert.are.equal(3, said.prompts)
+    assert.are.equal(1, said.saves)
+    assert.is_truthy(said.after[1]:find('(editRequest (unprocessed node rel))', 1, true))
+    said = ask({ 'Esc' })
+    assert.are.equal(0, said.saves)
+    assert.are.same(lines, said.after)
+  end)
+
   it('counts the leaves a request touches as the server does', function ()
     -- An object the headline does not list counts two, so that
     -- unmarking it asks. Mirrors test-skg-processed-leaves-touched.
