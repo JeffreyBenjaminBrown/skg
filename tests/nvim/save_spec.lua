@@ -1052,6 +1052,20 @@ describe('skg.save envelope', function ()
       1, true))
   end)
 
+  it('counts the point column in characters, as Emacs does, both ways',
+     function ()
+    local sent = {}
+    client.send_string = function (text) table.insert(sent, text) end
+    local buf = open_view('* (skg node (gnid a)) a\nλλ body',
+                          'skg://columns', 'view_id-columns')
+    vim.api.nvim_win_set_cursor(0, { 2, 4 }) -- the space after 'λλ'
+    save.send_save_buffer(buf, 'view_id-columns')
+    assert.is_truthy(sent[1]:find('(point-column . "2")', 1, true))
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    require('skg.redraw_whole_view').restore_point_below_focused_headline(1, 2)
+    assert.are.same({ 2, 4 }, vim.api.nvim_win_get_cursor(0))
+  end)
+
   it('refuses a view without a baseline before sending anything',
      function ()
     local buf = open_view('* (skg node (gnid a)) a\n', 'skg://no-baseline',

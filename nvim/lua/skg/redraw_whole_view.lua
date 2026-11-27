@@ -368,15 +368,16 @@ end
 
 ---Point position data that survives the save's rerender: the line offset
 ---below the focused headline (stable because that headline rides the
----wire as metadata), the byte column within the line, and the screen
----line below the window top.
+---wire as metadata), the column within the line, in characters, as
+---Emacs counts it, and the screen line below the window top.
 ---@return table
 function M.current_save_point_position ()
   local cursor = vim.api.nvim_win_get_cursor(0)
   local headline_line = focus.owning_headline_line() or cursor[1]
   return {
     lines_below_focused_headline = cursor[1] - headline_line,
-    column = cursor[2],
+    column = vim.str_utfindex(vim.api.nvim_get_current_line(), 'utf-32',
+                              cursor[2], false),
     screen_lines_below_window_start = math.max(0, vim.fn.winline() - 1),
   }
 end
@@ -467,7 +468,7 @@ function M.put_cursor_on_screen_line (screen_lines)
 end
 
 ---Move LINE_OFFSET lines below the focused headline, then to COLUMN
----(byte offset; nil means 0). The target line is clamped to the
+---(in characters; nil means 0). The target line is clamped to the
 ---focused headline's own entry, and the column to the line's end.
 ---@param line_offset integer
 ---@param column integer|nil
@@ -482,8 +483,9 @@ function M.restore_point_below_focused_headline (line_offset, column)
   local target = headline_line + line_offset
   if target >= entry_end then target = entry_end - 1 end
   if target < 1 then target = 1 end
-  local line_length = #metadata.line_text(target)
-  local target_column = math.min(column or 0, line_length)
+  local line = metadata.line_text(target)
+  local target_column = math.min(
+    vim.str_byteindex(line, 'utf-32', column or 0, false), #line)
   vim.api.nvim_win_set_cursor(0, { target, target_column })
 end
 
