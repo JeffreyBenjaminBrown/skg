@@ -24,19 +24,12 @@
 -- the wrong skgrepo; see run-test.sh for why this test launches the
 -- server from a relative config path to reproduce the condition.
 --
--- DEVIATION: the nvim client has no magit. skg.goto_git.goto_in_git
--- opens neogit asynchronously (hard to assert headless), so this test
--- exercises the request_file_path -> open_plain_diff_at chain
--- goto_in_git itself falls back to when neogit is unavailable,
--- calling it directly. This lets the test assert the resolved path
--- itself, which is strictly more precise for this regression than
--- inspecting magit's toplevel afterward: a wrong/double-prefixed path
--- fails the comparison directly at its skgrepo, rather than via
--- magit's directory walk landing somewhere unexpected. b's own id is
--- not searched for within its own diff (there is no meaningful
--- "which file" ambiguity to resolve, unlike the parent-diff case in
--- view-magit-removed-member): the diff buffer's name already identifies the
--- file.
+-- DEVIATION: the nvim client has no magit. This test asserts the
+-- resolved path itself, which is strictly more precise for this
+-- regression than inspecting magit's toplevel afterward, then runs
+-- skg.goto_git.goto_in_git, which opens neogit, the nearest Neovim
+-- has, and lands on b.skg's line: in the skg-data gitrepo the line
+-- names the file alone, where the outer gitrepo would name its path.
 
 local T = dofile('../test-nvim-lib.lua')
 T.arm_timeout(45)
@@ -124,16 +117,22 @@ if resolved_path then
     .. " wrong-repo path.\n  Expected: %s\n  Got:      %s",
     expected_path, normalized_resolved))
 
-  goto_git.open_plain_diff_at(resolved_path, nil)
-  local diff_buf = T.wait_for_buffer('skg://git-diff/b.skg', 5)
-  T.check(diff_buf ~= nil, "diff buffer opened, named 'skg://git-diff/b.skg'")
-  if diff_buf then
-    local content = T.buffer_text(diff_buf)
-    print('  b.skg diff: ' .. content)
-    T.check(content:find('deleted file', 1, true) ~= nil,
-            "diff shows b.skg as a deleted file")
-  end
 end
+
+goto_git.goto_in_git()
+T.check(T.wait_for_response(20),
+        'Timeout waiting for goto_in_git response')
+local landed = T.wait_for(function ()
+  return vim.bo.filetype:lower():find('neogit')
+         and vim.api.nvim_get_current_line():find('b.skg', 1, true)
+end, 10)
+local line = vim.api.nvim_get_current_line()
+print('  Neogit line at point: ' .. line)
+T.check(landed, "neogit's status opened with the cursor on b.skg's line")
+T.check(not line:find('skg-data/', 1, true),
+        'neogit is rooted at the skg-data gitrepo, naming b.skg alone')
+T.check(line:lower():find('deleted', 1, true),
+        'the line says b.skg is deleted')
 
 print('')
 print('All view-magit-ghost-deleted-file tests passed!')

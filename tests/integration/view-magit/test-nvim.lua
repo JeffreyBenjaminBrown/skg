@@ -1,14 +1,9 @@
 -- Integration test for skg-goto-in-magit, nvim client. The Lua
 -- mirror of test-emacs.el in this directory.
 --
--- DEVIATION: the nvim client has no magit. goto_git.goto_in_git opens
--- neogit asynchronously (hard to assert headless), so this test
--- exercises the same request_file_path -> open_plain_diff_at chain
--- goto_in_git itself falls back to when neogit is unavailable,
--- calling it directly instead: request the file's path, then open a
--- plain 'git diff HEAD -- FILE' buffer for it. The buffer opening (or
--- not) is the observable analog of the file showing as modified (or
--- not) in a magit status listing.
+-- DEVIATION: the nvim client has no magit; goto_git.goto_in_git
+-- opens neogit, the nearest Neovim has, and lands on the file's line
+-- in the first section that lists it, as magit's status does.
 
 local T = dofile('../test-nvim-lib.lua')
 T.arm_timeout(30)
@@ -49,30 +44,6 @@ local function find_content_view_buffer_matching (needle, timeout_secs)
   end, timeout_secs)
 end
 
----Request the on-disk path and open a plain diff for the node at
----point, synchronously. The direct-node analog of goto_git.goto_in_git
----(see the file header for why we bypass it).
----@return integer|nil diff_buf
-local function open_plain_diff_for_node_at_point ()
-  local info = goto_git.node_info_at_point()
-  if not info then return nil end
-  local resolved_path
-  goto_git.request_file_path(info.id, info.repo,
-    function (path) resolved_path = path end)
-  if not T.wait_for_response() then return nil end
-  if not resolved_path then return nil end
-  print('Resolved path: ' .. resolved_path)
-  local before = vim.api.nvim_list_bufs()
-  goto_git.open_plain_diff_at(resolved_path, nil)
-  -- open_plain_diff_at only switches to a new buffer when the file has
-  -- changes; otherwise it just notifies. Report whichever happened.
-  local current = vim.api.nvim_get_current_buf()
-  for _, buf in ipairs(before) do
-    if buf == current then return nil end -- unchanged: no new buffer
-  end
-  return current
-end
-
 print('=== SKG View-Magit Integration Test ===')
 
 -- PHASE 0: connect and request a content view of x.
@@ -82,37 +53,36 @@ local content_view = find_content_view_buffer_matching('(gnid x)')
 if not content_view then T.fail('Timeout waiting for content view of x') end
 T.check(true, 'Content view of x loaded')
 
--- PHASE 1: from line 1 (node x, modified file), the diff buffer
--- should open showing x's uncommitted title change.
-print('=== PHASE 1: diff for x (modified file) ===')
+-- PHASE 1: from line 1 (node x, modified file), neogit's status
+-- should open with the cursor on x.skg's line among the unstaged
+-- changes.
+print('=== PHASE 1: goto_in_git from x (modified file) ===')
 vim.api.nvim_set_current_buf(content_view)
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
 print('Buffer content: ' .. T.buffer_text(content_view))
-local diff_buf_x = open_plain_diff_for_node_at_point()
-T.check(diff_buf_x ~= nil, 'diff buffer opened for x (it is modified)')
-if diff_buf_x then
-  T.check(vim.api.nvim_buf_get_name(diff_buf_x) == 'skg://git-diff/x.skg',
-          "diff buffer is named 'skg://git-diff/x.skg'")
-  local diff_text = T.buffer_text(diff_buf_x)
-  print('x.skg diff: ' .. diff_text)
-  -- DEVIATION: magit's per-file status wording ('modified   x.skg')
-  -- has no analog in a plain unified diff; a non-empty diff for x's
-  -- own file is the observable equivalent of "modified".
-  T.check(diff_text:find('title', 1, true) ~= nil,
-          "x.skg's diff shows the title change")
-end
+goto_git.goto_in_git()
+T.check(T.wait_for_response(10), 'file path response for x arrived')
+T.check(notified_containing('Point is on unstaged changes.'),
+        "x's file is said to be among the unstaged changes")
+local landed = T.wait_for(function ()
+  return vim.bo.filetype:lower():find('neogit')
+         and vim.api.nvim_get_current_line():find('x.skg', 1, true)
+end, 10)
+print('Neogit line at point: ' .. vim.api.nvim_get_current_line())
+T.check(landed, "neogit's status opened with the cursor on x.skg's line")
+T.check(vim.api.nvim_get_current_line():lower():find('modified', 1, true),
+        "the line says x.skg is modified")
 
--- PHASE 2: from line 2 (node y, unchanged file), no diff buffer
--- should open; the client should report there is nothing to show.
-print('=== PHASE 2: diff for y (unchanged file) ===')
+-- PHASE 2: from line 2 (node y, unchanged file), the client should
+-- say the file has not changed.
+print('=== PHASE 2: goto_in_git from y (unchanged file) ===')
 vim.api.nvim_set_current_buf(content_view)
-local lines = vim.api.nvim_buf_get_lines(content_view, 0, -1, false)
 vim.api.nvim_win_set_cursor(0, { 2, 0 })
-print('Line 2: ' .. (lines[2] or ''))
-local diff_buf_y = open_plain_diff_for_node_at_point()
-T.check(diff_buf_y == nil, 'no diff buffer opened for y (it is unchanged)')
-T.check(notified_containing('has no unstaged or staged changes'),
-        "notify reported y.skg has no changes")
+print('Line 2: ' .. vim.api.nvim_get_current_line())
+goto_git.goto_in_git()
+T.check(T.wait_for_response(10), 'file path response for y arrived')
+T.check(notified_containing('neogit: y.skg has not changed.'),
+        'y.skg is said to have not changed')
 
 print('')
 print('All view-magit tests passed!')

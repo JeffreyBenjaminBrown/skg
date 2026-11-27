@@ -12,24 +12,10 @@
 -- Phase 4: Verify a plain-diff buffer opened on a.skg (the parent)
 --          and that b's removal is present in it.
 --
--- DEVIATION: the nvim client has no magit; goto_in_git_parent opens a
--- plain diff buffer instead of a magit-status buffer landing point on
--- a section. That plain buffer's own name already identifies the file
--- (skg://git-diff/a.skg), which is the part of the elisp assertion
--- ("magit opened on a.skg's diff") this test can still make directly.
--- The elisp assertion further wanted point on the exact '^-- b$'
--- deletion line; goto_in_git_parent lands point on the first
--- occurrence of the child's id in the plain diff via a plain
--- substring search (skg.goto_git.search_all), and for this fixture's
--- single-letter id 'b' that search collides with git's own 'a/' and
--- 'b/' path prefixes in the 'diff --git a/a.skg b/a.skg' header line
--- (verified against a real 'git diff' run), so point lands there
--- (line 1) rather than on the deletion line further down. Real
--- magit's section-aware navigation has no such collision and has no
--- nvim analog. We assert the actual (deterministic) landing spot, and
--- separately assert -- by content, not cursor position -- that the
--- deletion line is present in the diff, preserving the substantive
--- intent of the elisp assertion.
+-- DEVIATION: the nvim client has no magit; goto_in_git_parent shows
+-- the parent file's first section in a plain diff buffer
+-- (skg://git-diff/a.skg) instead of a magit-status buffer, and lands
+-- on the first hunk line holding the child's ID, as magit's does.
 
 local T = dofile('../test-nvim-lib.lua')
 T.arm_timeout(45)
@@ -102,15 +88,8 @@ if diff_buf then
   local cursor = vim.api.nvim_win_get_cursor(0)
   local cursor_line = vim.api.nvim_get_current_line()
   print(string.format('  Cursor at row %d: %s', cursor[1], cursor_line))
-  T.check(cursor_line:find('b', 1, true) ~= nil,
-          "cursor line contains the searched id 'b'"
-          .. " (see DEVIATION comment above about which line)")
-  local found_deletion_line = false
-  for _, line in ipairs(vim.api.nvim_buf_get_lines(diff_buf, 0, -1, false)) do
-    if line == '-- b' then found_deletion_line = true break end
-  end
-  T.check(found_deletion_line,
-          "diff body contains b's deletion line ('-- b')")
+  T.check(cursor_line == '-- b',
+          "cursor is on b's deletion line ('-- b')")
 end
 
 print('')
