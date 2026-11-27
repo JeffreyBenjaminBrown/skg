@@ -2,8 +2,10 @@
 -- open a view of one. <localleader>gg (':SkgGoto',
 -- 'goto_id_near_point') opens a view of the nearest ID on the line
 -- ('nearest_id': a UUID, headline metadata, an [[id:..]] link or a
--- .skg filename); <localleader>gi ('goto_by_id') of a typed ID; with
--- 'G' for 'g' each also closes the buffer left behind, once the goto
+-- .skg filename), or, with the cursor on an Org link of another type,
+-- opens that file or web link ('open_non_id_link'); <localleader>gi
+-- ('goto_by_id') of a typed ID; with 'G' for 'g' each also closes the
+-- buffer left behind, once the goto
 -- has sent a request, asking first if that buffer has unsaved edits
 -- ('goto_then_close').
 -- <localleader>in / ]i and <localleader>ip / [i ('id_next',
@@ -304,11 +306,50 @@ end
 
 -- ── goto ───────────────────────────────────────────────────────────
 
+---The target of the Org bracket link ('[[TARGET]]' or
+---'[[TARGET][LABEL]]') whose brackets enclose the cursor, when its
+---type is not id; else nil.
+---@return string|nil
+function M.non_id_bracket_link_target_at_point ()
+  local line = metadata.line_text()
+  local pos = vim.api.nvim_win_get_cursor(0)[2] + 1
+  local start, _, inner =
+    M.match_containing(line, '%[%[(.-)%]%]', pos, false)
+  if not start then return nil end
+  local target = inner:match('^([^%]]*)')
+  if target:match('^id:') then return nil end
+  return target
+end
+
+---Open TARGET, an Org link's target that is not an id: a 'file:' or
+---bare path with ':edit' (a relative one from the current directory),
+---an 'http:' or 'https:' URL with 'vim.ui.open'. Any other type is
+---refused with a message.
+---@param target string
+---@return boolean opened whether it opened something
+function M.open_non_id_link (target)
+  local link_type, rest = target:match('^(%a[%w+.-]*):(.*)$')
+  if link_type == 'http' or link_type == 'https' then
+    vim.ui.open(target)
+    return true end
+  if link_type == nil or link_type == 'file' then
+    local path = (link_type == 'file' and rest or target)
+                   :gsub('::.*$', '') -- Org's 'file:PATH::SEARCH'
+    vim.cmd.edit(vim.fn.fnameescape(vim.fs.normalize(path)))
+    return true end
+  vim.notify('skg follows id:, file: and web links only.')
+  return false
+end
+
 ---Open a content view for the nearest ID on the current line. The
 ---requested node itself is the raw root; recursive content may still
----use mirror substitution.
----@return boolean sent whether it sent a request
+---use mirror substitution. When the cursor is inside an Org bracket
+---link whose type is not id (a file: or https: link, say), open that
+---link instead ('open_non_id_link').
+---@return boolean sent whether it sent a request or opened a link
 function M.goto_id_near_point ()
+  local link_target = M.non_id_bracket_link_target_at_point()
+  if link_target then return M.open_non_id_link(link_target) end
   local result = M.nearest_id()
   if result then
     vim.notify('Visiting node: ' .. result.id)

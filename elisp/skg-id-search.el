@@ -5,7 +5,8 @@
 ;;; Find the ID at or near point and open a view of it. 'skg-goto'
 ;;; (C-c g RET, or C-c C-o in a view) visits the nearest ID on the
 ;;; line ('skg-nearest-id': a UUID, headline metadata, an
-;;; [[id:..]] link or a .skg filename); 'skg-goto-by-id' (C-c g i)
+;;; [[id:..]] link or a .skg filename), or, with point on an Org link
+;;; of another type (file:, https:), opens that link as Org does; 'skg-goto-by-id' (C-c g i)
 ;;; visits a typed ID; with G for g ('skg-goto-and-close-this',
 ;;; 'skg-goto-by-id-and-close-this') each also kills the buffer left
 ;;; behind, once the goto has sent a request, asking first if that
@@ -157,8 +158,30 @@ nil (no ID on the line), or `ambiguous' (IDs on both sides of point)."
 The requested node itself is the raw root. Recursive content may
 still use mirror substitution. In a raw .skg file, IDs on both
 sides of point are ambiguous: it says so and visits nothing.
-Return non-nil exactly when it sent a request."
+When point is inside an Org bracket link whose type is not id (a
+file: or https: link, say), it opens that link as Org does instead.
+Return non-nil exactly when it sent a request or opened a link."
   (interactive)
+  (if (skg--non-id-bracket-link-at-point)
+      (progn (org-open-at-point)
+             t)
+    (skg--goto-nearest-id)))
+
+(defun skg--non-id-bracket-link-at-point ()
+  "The Org link at point, when point is between the [[ and ]] of a
+bracket link whose type is not id, in an Org buffer; else nil."
+  (when (derived-mode-p 'org-mode)
+    (let (( context (save-match-data (org-element-context)) ))
+      (when (and (eq (org-element-type context) 'link)
+                 (eq (org-element-property :format context) 'bracket)
+                 (not (equal (org-element-property :type context) "id"))
+                 (< (point) (- (org-element-property :end context)
+                               (org-element-property :post-blank context))))
+        context))))
+
+(defun skg--goto-nearest-id ()
+  "The part of `skg-goto' that visits the nearest ID on the line.
+Return non-nil exactly when it sent a request."
   (let (( result (skg-nearest-id) ))
     (cond
      ((eq result 'ambiguous)

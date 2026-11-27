@@ -543,3 +543,67 @@ the buffer stays."
           (should-not path-requested)
           (should (buffer-live-p buf)))
       (kill-buffer buf))))
+
+;;; skg-goto on a file or web link
+
+(ert-deftest test-skg-goto-on-a-file-link-opens-the-file ()
+  "With point inside a file: link, skg-goto opens the file and requests
+no view; with point elsewhere on the same headline, it visits the
+headline's node. C-c G RET on the link closes the view it left."
+  (let* (( file (make-temp-file "test-skg-goto-file-link" nil ".txt" "linked\n") )
+         ( text (format "* (skg node (gnid 1)) see [[file:%s][the file]] here\n"
+                        file) )
+         ( buf (test-skg--view-buffer-with text) ))
+    (unwind-protect
+        (test-skg--with-requests-recorded requested
+          (with-current-buffer buf
+            (org-mode)
+            (setq skg-view-id "test-view")
+            (search-forward "the file")
+            (should (skg-goto)))
+          (should (null requested))
+          (should (get-file-buffer file))
+          (kill-buffer (get-file-buffer file))
+          (with-current-buffer buf
+            (goto-char (point-min))
+            (search-forward "see")
+            (should (skg-goto)))
+          (should (equal requested '("1")))
+          (should-not (get-file-buffer file))
+          (with-current-buffer buf
+            (goto-char (point-min))
+            (search-forward "[[file")
+            (skg-goto-and-close-this))
+          (should (get-file-buffer file))
+          (should-not (buffer-live-p buf)))
+      (when (buffer-live-p buf) (kill-buffer buf))
+      (when (get-file-buffer file) (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
+
+(ert-deftest test-skg-goto-on-a-web-link-browses-it ()
+  "With point inside an https: link, skg-goto hands it to the browser;
+an id: link is still visited as a node, and point just past a link
+is not on it."
+  (let (( buf (test-skg--view-buffer-with
+               (concat "* (skg node (gnid 1)) [[https://example.com/x][web]] "
+                       "[[id:2][two]] end\n")) )
+        ( browsed nil ))
+    (unwind-protect
+        (test-skg--with-requests-recorded requested
+          (cl-letf (( (symbol-function 'browse-url)
+                      (lambda (url &rest _) (push url browsed)) ))
+            (with-current-buffer buf
+              (org-mode)
+              (search-forward "web")
+              (should (skg-goto))
+              (should (equal browsed '("https://example.com/x")))
+              (should (null requested))
+              (search-forward "two")
+              (skg-goto)
+              (should (equal requested '("2")))
+              (goto-char (point-min))
+              (search-forward "[[https://example.com/x][web]]")
+              (skg-goto) ;; on the space after the link: the nearest ID
+              (should (equal browsed '("https://example.com/x")))
+              (should (equal (length requested) 2)))))
+      (kill-buffer buf))))

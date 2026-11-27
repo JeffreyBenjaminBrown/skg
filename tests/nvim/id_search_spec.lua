@@ -259,3 +259,77 @@ describe('skg.id_search goto_then_close', function ()
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 end)
+
+-- Mirrors "skg-goto on a file or web link" in tests/elisp/test-skg-id-search.el.
+describe('skg.id_search goto on a file or web link', function ()
+  local content_view = require('skg.single_root_content_view')
+  local real_request, real_notify, real_open
+  local requested, opened, shown
+
+  before_each(function ()
+    real_request = content_view.request_single_root_content_view_from_id
+    real_notify, real_open = vim.notify, vim.ui.open
+    requested, opened, shown = {}, {}, {}
+    content_view.request_single_root_content_view_from_id =
+      function (gnid) table.insert(requested, gnid) end
+    vim.notify = function (message) table.insert(shown, message) end
+    vim.ui.open = function (url) table.insert(opened, url) end
+  end)
+
+  after_each(function ()
+    content_view.request_single_root_content_view_from_id = real_request
+    vim.notify, vim.ui.open = real_notify, real_open
+  end)
+
+  ---Put the cursor on the first byte of NEEDLE in the current line.
+  local function cursor_on (needle)
+    local col = vim.api.nvim_get_current_line():find(needle, 1, true)
+    vim.api.nvim_win_set_cursor(0, { 1, col - 1 })
+  end
+
+  it('opens a file link, and visits the node from elsewhere on the line',
+     function ()
+    local file = vim.fn.tempname() .. '.txt'
+    vim.fn.writefile({ 'linked' }, file)
+    local view = buffer_with({ '* (skg node (gnid 1)) see [[file:'
+                               .. file .. '][the file]] here' }, 1)
+    vim.b[view].skg_view_id = 'test-view'
+    vim.bo[view].modified = false
+    cursor_on('see')
+    assert.is_true(id_search.goto_id_near_point())
+    assert.are.same({ '1' }, requested)
+    cursor_on('the file')
+    assert.is_true(id_search.goto_id_near_point())
+    assert.are.same({ '1' }, requested)
+    assert.are.equal(vim.fs.normalize(file),
+                     vim.api.nvim_buf_get_name(0))
+    vim.api.nvim_set_current_buf(view)
+    cursor_on('[[file')
+    id_search.goto_and_close_this()
+    assert.is_false(vim.api.nvim_buf_is_valid(view))
+    assert.are.equal(vim.fs.normalize(file),
+                     vim.api.nvim_buf_get_name(0))
+    vim.api.nvim_buf_delete(0, { force = true })
+    os.remove(file)
+  end)
+
+  it('opens a web link, visits an id link, and refuses other types',
+     function ()
+    local buf = buffer_with({ '* (skg node (gnid 1)) [[https://example.com/x][web]]'
+                              .. ' [[id:2][two]] [[shell:ls][run]] end' }, 1)
+    cursor_on('web')
+    assert.is_true(id_search.goto_id_near_point())
+    assert.are.same({ 'https://example.com/x' }, opened)
+    cursor_on('two')
+    id_search.goto_id_near_point()
+    assert.are.same({ '2' }, requested)
+    cursor_on('run')
+    assert.is_false(id_search.goto_id_near_point())
+    assert.are.same({ 'skg follows id:, file: and web links only.' },
+                    { shown[#shown] })
+    cursor_on(' [[id') -- the space just after the web link
+    id_search.goto_id_near_point()
+    assert.are.same({ 'https://example.com/x' }, opened)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+end)

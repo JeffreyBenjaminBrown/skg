@@ -431,6 +431,8 @@ a bare UUID, or a .skg filename
 will open a new view from the ID it finds there,
 or go to the content view of it that was already open if that exists
 (a buffer of the diff view does not count: the node gets a new view).
+On a file or web link (an Org link whose type is not id),
+it opens the link: a file in this window, a web page in the browser.
 
 The requested node itself is the root, as itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
