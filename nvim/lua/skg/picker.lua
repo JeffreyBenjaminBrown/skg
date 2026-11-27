@@ -162,12 +162,13 @@ function M.prompt_for_repo_set (opts)
   end
 end
 
----Display an org buffer listing configured skgrepos and their paths.
+---Display an org buffer listing configured skgrepos and their paths,
+---in another window, the current one staying selected, as Emacs's
+---'display-buffer' shows it. Refuses when none is configured.
 function M.view_repo_list ()
   local repo_paths = config.repo_paths()
   if not repo_paths or #repo_paths == 0 then
-    vim.notify('No skg repos found')
-    return end
+    error('No skg repos found', 0) end
   local lines = {}
   for _, entry in ipairs(repo_paths) do
     table.insert(lines,
@@ -175,7 +176,12 @@ function M.view_repo_list ()
   end
   local buf = messages.scratch_org_buffer('skg://repos',
                                           table.concat(lines, '\n'))
-  vim.api.nvim_set_current_buf(buf)
+  local window = vim.fn.bufwinid(buf)
+  if window == -1 then
+    local current = vim.api.nvim_get_current_win()
+    window = vim.api.nvim_open_win(buf, false, { split = 'below', win = current })
+  end
+  vim.api.nvim_win_set_cursor(window, { 1, 0 })
 end
 
 return M

@@ -1,0 +1,40 @@
+-- Mirrors test-view-repo-list-includes-all-repos in
+-- tests/elisp/test-skg-insert-heading-repo-prompt.el: the list of
+-- configured skgrepos shows in another window, the current one staying
+-- selected, as Emacs's 'display-buffer' shows it; with none it refuses.
+
+local config = require('skg.config')
+local picker = require('skg.picker')
+
+describe('the skgrepo list', function ()
+  local real_repo_paths = config.repo_paths
+  after_each(function ()
+    config.repo_paths = real_repo_paths
+    vim.cmd('silent! only')
+    vim.cmd('silent! %bwipeout!')
+  end)
+
+  it('lists every skgrepo in another window, the current one kept', function ()
+    config.repo_paths = function ()
+      return { { name = 'public', path = '/x/public' },
+               { name = 'foreign', path = '/x/foreign' } } end
+    local window = vim.api.nvim_get_current_win()
+    local buf = vim.api.nvim_get_current_buf()
+    picker.view_repo_list()
+    assert.are.equal(window, vim.api.nvim_get_current_win())
+    assert.are.equal(buf, vim.api.nvim_get_current_buf())
+    local list = vim.fn.bufnr('skg://repos')
+    assert.are_not.equal(-1, vim.fn.bufwinid(list))
+    assert.are.same({ '* public', '/x/public', '* foreign', '/x/foreign' },
+                    vim.api.nvim_buf_get_lines(list, 0, -1, false))
+    picker.view_repo_list()
+    assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
+  end)
+
+  it('refuses with no skgrepo configured', function ()
+    config.repo_paths = function () return {} end
+    local ok, err = pcall(picker.view_repo_list)
+    assert.is_false(ok)
+    assert.are.equal('No skg repos found', err)
+  end)
+end)
