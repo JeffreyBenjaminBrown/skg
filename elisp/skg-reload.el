@@ -186,6 +186,7 @@ the old one open beside the one it makes on its next request."
      skg-link-annotations
      skg-file-minor-mode
      skg-zippy-mode
+     skg-iterate
      skg-view-ancestry
      skg-fork-dedup
      skg-overlays

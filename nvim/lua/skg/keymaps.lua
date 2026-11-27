@@ -1,6 +1,8 @@
 -- PURPOSE: Every skg key and ':Skg*' command, and which module and
 -- function each one runs. 'M.commands' maps each command name to its
--- module and function; 'M.content_view_bindings' maps each
+-- module and function, and, for a command that '<localleader>ic' and
+-- 'is' may run at each child or sibling ('skg.iterate'), how it runs
+-- ('iterate': 'edit' or 'save'); 'M.content_view_bindings' maps each
 -- '<localleader>' key of a view to a command name, and
 -- 'M.file_bindings' and 'M.report_bindings' do so for '.skg' files
 -- and report buffers. 'define_ex_commands' (called from
@@ -32,18 +34,21 @@ local M = {}
 
 ---One entry per user-facing command: the Ex name, the module and
 ---function that implement it, and its description.
----@type table<string, {module: string, fn: string, desc: string}>
+---@type table<string, {module: string, fn: string, desc: string, pass_buf: boolean|nil, iterate: string|nil, takes_command_name: boolean|nil}>
 M.commands = {
   Save = { module = 'skg.save', fn = 'request_save_buffer',
            desc = 'Save the view; the server rebuilds it' },
   ShowUnsavedChanges = { module = 'skg.recovery', fn = 'show_unsaved_changes',
                          desc = 'Archive this view baseline and unsaved text' },
   Delete = { module = 'skg.metadata', fn = 'delete',
-             desc = 'Mark the node at point for deletion' },
+             desc = 'Mark the node at point for deletion',
+             iterate = 'edit' },
   DeleteRecursive = { module = 'skg.metadata', fn = 'delete_recursive',
-                      desc = 'Mark the node and its descendants for deletion' },
+                      desc = 'Mark the node and its descendants for deletion',
+                      iterate = 'edit' },
   StripAttribution = { module = 'skg.metadata', fn = 'strip_attribution',
-                       desc = 'Ask the next save to remove the attribution of the fork at point' },
+                       desc = 'Ask the next save to remove the attribution of the fork at point',
+                       iterate = 'edit' },
   DeleteReferencesToAbsentNode = { module = 'skg.delete_references_to_absent_node',
                                    fn = 'delete_references_to_absent_node',
                                    desc = 'Remove owned references to the unknown viewnode at point' },
@@ -75,42 +80,57 @@ M.commands = {
                                   fn = 'goto_in_git_parent_and_close_this',
                                   desc = 'Goto in git parent, closing this buffer' },
   ShowFolderOfAliases = { module = 'skg.views', fn = 'show_folderOf_aliases',
-                            desc = 'Request the alias folder (auto-saves)' },
+                            desc = 'Request the alias folder (auto-saves)',
+                            iterate = 'save' },
   ShowFolderOfHides = { module = 'skg.views', fn = 'show_folderOf_hides',
-                          desc = 'Request the hide folders (auto-saves)' },
+                          desc = 'Request the hide folders (auto-saves)',
+                          iterate = 'save' },
   ShowFolderOfForks = { module = 'skg.views', fn = 'show_folderOf_forks',
-                        desc = 'Request the forks folder (auto-saves)' },
+                        desc = 'Request the forks folder (auto-saves)',
+                        iterate = 'save' },
   ShowFolderOfContainers = { module = 'skg.views', fn = 'show_folderOf_containers',
-                             desc = 'Request the container folder (auto-saves)' },
+                             desc = 'Request the container folder (auto-saves)',
+                             iterate = 'save' },
   ShowFolderOfMentioners = { module = 'skg.views', fn = 'show_folderOf_mentioners',
-                             desc = 'Request the mentioner folder (auto-saves)' },
+                             desc = 'Request the mentioner folder (auto-saves)',
+                             iterate = 'save' },
   ShowFolderOfFlags = { module = 'skg.views', fn = 'show_folderOf_flags',
-                             desc = 'Request the flags folder (auto-saves)' },
+                             desc = 'Request the flags folder (auto-saves)',
+                             iterate = 'save' },
   SetEditable = { module = 'skg.views', fn = 'request_editable_view',
-                    desc = 'Make this the editable view of its node' },
+                    desc = 'Make this the editable view of its node',
+                    iterate = 'edit' },
   RequestWriteProtected = { module = 'skg.views', fn = 'request_write_protected',
-                            desc = 'Request this view of its node write-protected' },
+                            desc = 'Request this view of its node write-protected',
+                            iterate = 'edit' },
   RequestWriteProtectedRecursive = { module = 'skg.views',
                                      fn = 'request_write_protected_recursive',
-                                     desc = 'Request this view and its content write-protected' },
+                                     desc = 'Request this view and its content write-protected',
+                                     iterate = 'edit' },
   SetMergeRequest = { module = 'skg.metadata', fn = 'set_merge_request',
                       desc = 'Request merging another node into this one' },
   RestoreDeletedNode = { module = 'skg.restore_requests', fn = 'restore_deleted_node',
-                         desc = 'Request writing back this deleted node (diff view)' },
+                         desc = 'Request writing back this deleted node (diff view)',
+                         iterate = 'edit' },
   RestoreRemovedMembership = { module = 'skg.restore_requests', fn = 'restore_removed_membership',
-                               desc = 'Request re-adding this removed membership (diff view)' },
+                               desc = 'Request re-adding this removed membership (diff view)',
+                               iterate = 'edit' },
   SetRepo = { module = 'skg.set_repo', fn = 'set_repo',
-                desc = "Change the node's repo (in-buffer; save applies)" },
+                desc = "Change the node's repo (in-buffer; save applies)",
+                iterate = 'edit' },
   SetRepoRecursive = { module = 'skg.set_repo', fn = 'set_repo_recursive',
-                         desc = 'Change repo here and in matching descendants' },
+                         desc = 'Change repo here and in matching descendants',
+                         iterate = 'edit' },
   SetRelRepo = { module = 'skg.relRepo_info', fn = 'set_relRepo',
                  desc = 'Request the relRepo of the relationship at point' },
   SetRelRepoRecursive = { module = 'skg.relRepo_info', fn = 'set_relRepo_recursive',
                           desc = 'Request a relRepo for each relationship of a kind in the subtree' },
   Detach = { module = 'skg.detach_attach', fn = 'detach',
-             desc = "Write noClaim: the save takes it out of its parent's list" },
+             desc = "Write noClaim: the save takes it out of its parent's list",
+             iterate = 'edit' },
   Attach = { module = 'skg.detach_attach', fn = 'attach',
-             desc = "Remove noClaim: the save puts it in its parent's list" },
+             desc = "Remove noClaim: the save puts it in its parent's list",
+             iterate = 'edit' },
   SetFlagSearchMatching = { module = 'skg.flag_state', fn = 'set_flag_search_matching',
                                 desc = 'Stage search matching for this node' },
   SetFlagSearchMatchingRecursive = { module = 'skg.flag_state',
@@ -148,7 +168,8 @@ M.commands = {
                        fn = 'cycle_perspective',
                        desc = "Show this view from the next perspective" },
   OrgBodyToggle = { module = 'skg.folds', fn = 'org_body_toggle',
-                    desc = "Hide or show the body of the headline at point" },
+                    desc = "Hide or show the body of the headline at point",
+                    iterate = 'edit' },
   ReadableIdsToggle = { module = 'skg.readable_ids', fn = 'toggle',
                         desc = 'Toggle shortened, title-annotated UUIDs' },
   ReadableIdsRefresh = { module = 'skg.readable_ids', fn = 'refresh',
@@ -159,6 +180,12 @@ M.commands = {
                           desc = 'Copy the selection, metadata stripped, to a new buffer' },
   DescribeAtPoint = { module = 'skg.describe_heralds', fn = 'describe_at_point',
                       desc = 'Say what the headline at point and each of its heralds mean' },
+  IterateOverChildren = { module = 'skg.iterate', fn = 'iterate_over_children',
+                          desc = 'Run the next command, or the one named, at each child',
+                          takes_command_name = true },
+  IterateOverSiblings = { module = 'skg.iterate', fn = 'iterate_over_siblings',
+                          desc = 'Run the next command, or the one named, at each sibling',
+                          takes_command_name = true },
   IdNext = { module = 'skg.id_search', fn = 'id_next',
              desc = 'Hop to the next id (metadata or inline link)' },
   IdPrev = { module = 'skg.id_search', fn = 'id_prev',
@@ -178,49 +205,71 @@ M.commands = {
   PopNode = { module = 'skg.linkstack', fn = 'pop_node',
               desc = 'Paste the top-of-stack node and pop it' },
   MarkNodeProcessed = { module = 'skg.processed', fn = 'mark_node_processed',
-    desc = 'Mark the node at point (its own leaves, not its relationship) processed, and save' },
+    desc = 'Mark the node at point (its own leaves, not its relationship) processed, and save',
+    iterate = 'save' },
   MarkNodeProcessedContentward = { module = 'skg.processed', fn = 'mark_node_processed_contentward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached contentward in the graph, processed, and save" },
+    desc = "Mark the node of every headline in the subtree, and new nodes reached contentward in the graph, processed, and save",
+    iterate = 'save' },
   MarkNodeProcessedOutward = { module = 'skg.processed', fn = 'mark_node_processed_outward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached along every relationship they record, processed, and save" },
+    desc = "Mark the node of every headline in the subtree, and new nodes reached along every relationship they record, processed, and save",
+    iterate = 'save' },
   MarkNodeUnprocessed = { module = 'skg.processed', fn = 'mark_node_unprocessed',
-    desc = 'Mark the node at point (its own leaves, not its relationship) unprocessed, and save' },
+    desc = 'Mark the node at point (its own leaves, not its relationship) unprocessed, and save',
+    iterate = 'save' },
   MarkNodeUnprocessedContentward = { module = 'skg.processed', fn = 'mark_node_unprocessed_contentward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached contentward in the graph, unprocessed, and save" },
+    desc = "Mark the node of every headline in the subtree, and new nodes reached contentward in the graph, unprocessed, and save",
+    iterate = 'save' },
   MarkNodeUnprocessedOutward = { module = 'skg.processed', fn = 'mark_node_unprocessed_outward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached along every relationship they record, unprocessed, and save" },
+    desc = "Mark the node of every headline in the subtree, and new nodes reached along every relationship they record, unprocessed, and save",
+    iterate = 'save' },
   MarkRelProcessed = { module = 'skg.processed', fn = 'mark_rel_processed',
-    desc = 'Mark the relationship of the headline at point to its viewparent processed, and save' },
+    desc = 'Mark the relationship of the headline at point to its viewparent processed, and save',
+    iterate = 'save' },
   MarkRelProcessedContentward = { module = 'skg.processed', fn = 'mark_rel_processed_contentward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached contentward in the graph, processed, and save" },
+    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached contentward in the graph, processed, and save",
+    iterate = 'save' },
   MarkRelProcessedOutward = { module = 'skg.processed', fn = 'mark_rel_processed_outward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached along every relationship they record, processed, and save" },
+    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached along every relationship they record, processed, and save",
+    iterate = 'save' },
   MarkRelUnprocessed = { module = 'skg.processed', fn = 'mark_rel_unprocessed',
-    desc = 'Mark the relationship of the headline at point to its viewparent unprocessed, and save' },
+    desc = 'Mark the relationship of the headline at point to its viewparent unprocessed, and save',
+    iterate = 'save' },
   MarkRelUnprocessedContentward = { module = 'skg.processed', fn = 'mark_rel_unprocessed_contentward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached contentward in the graph, unprocessed, and save" },
+    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached contentward in the graph, unprocessed, and save",
+    iterate = 'save' },
   MarkRelUnprocessedOutward = { module = 'skg.processed', fn = 'mark_rel_unprocessed_outward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached along every relationship they record, unprocessed, and save" },
+    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached along every relationship they record, unprocessed, and save",
+    iterate = 'save' },
   MarkBothProcessed = { module = 'skg.processed', fn = 'mark_both_processed',
-    desc = 'Mark the node at point and its relationship to its viewparent processed, and save' },
+    desc = 'Mark the node at point and its relationship to its viewparent processed, and save',
+    iterate = 'save' },
   MarkBothProcessedContentward = { module = 'skg.processed', fn = 'mark_both_processed_contentward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached contentward in the graph, processed, and save" },
+    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached contentward in the graph, processed, and save",
+    iterate = 'save' },
   MarkBothProcessedOutward = { module = 'skg.processed', fn = 'mark_both_processed_outward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached along every relationship they record, processed, and save" },
+    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached along every relationship they record, processed, and save",
+    iterate = 'save' },
   MarkBothUnprocessed = { module = 'skg.processed', fn = 'mark_both_unprocessed',
-    desc = 'Mark the node at point and its relationship to its viewparent unprocessed, and save' },
+    desc = 'Mark the node at point and its relationship to its viewparent unprocessed, and save',
+    iterate = 'save' },
   MarkBothUnprocessedContentward = { module = 'skg.processed', fn = 'mark_both_unprocessed_contentward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached contentward in the graph, unprocessed, and save" },
+    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached contentward in the graph, unprocessed, and save",
+    iterate = 'save' },
   MarkBothUnprocessedOutward = { module = 'skg.processed', fn = 'mark_both_unprocessed_outward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached along every relationship they record, unprocessed, and save" },
+    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached along every relationship they record, unprocessed, and save",
+    iterate = 'save' },
   MarkHomeSkgrepoMoveProcessed = { module = 'skg.processed', fn = 'mark_homeSkgrepo_move_processed',
-    desc = "Mark the node's home-skgrepo move processed, and save" },
+    desc = "Mark the node's home-skgrepo move processed, and save",
+    iterate = 'save' },
   MarkHomeSkgrepoMoveProcessedRecursive = { module = 'skg.processed', fn = 'mark_homeSkgrepo_move_processed_recursive',
-    desc = "Mark the node's home-skgrepo move and every move like it in the subtree processed, and save" },
+    desc = "Mark the node's home-skgrepo move and every move like it in the subtree processed, and save",
+    iterate = 'save' },
   MarkHomeSkgrepoMoveUnprocessed = { module = 'skg.processed', fn = 'mark_homeSkgrepo_move_unprocessed',
-    desc = "Mark the node's home-skgrepo move unprocessed, and save" },
+    desc = "Mark the node's home-skgrepo move unprocessed, and save",
+    iterate = 'save' },
   MarkHomeSkgrepoMoveUnprocessedRecursive = { module = 'skg.processed', fn = 'mark_homeSkgrepo_move_unprocessed_recursive',
-    desc = "Mark the node's home-skgrepo move and every move like it in the subtree unprocessed, and save" },
+    desc = "Mark the node's home-skgrepo move and every move like it in the subtree unprocessed, and save",
+    iterate = 'save' },
   DiffViewExtend = {
     module = 'skg.extend_diff_view',
     fn = 'diffView_extend',
@@ -319,9 +368,11 @@ function M.call_showing_refusal (fn, argument)
 end
 
 ---Invoke command NAME, resolving its module lazily, through
----M.call_showing_refusal.
+---M.call_showing_refusal. ARGUMENT, a command name, is passed on to a
+---command that takes one ('takes_command_name').
 ---@param name string a key of M.commands
-function M.invoke (name)
+---@param argument string|nil
+function M.invoke (name, argument)
   local spec = M.commands[name]
   if not spec then error('skg: unknown command ' .. name) end
   local ok, module = pcall(require, spec.module)
@@ -335,15 +386,27 @@ function M.invoke (name)
     vim.notify(string.format('skg: %s.%s is missing',
                              spec.module, spec.fn))
     return end
-  return M.call_showing_refusal(fn, spec.pass_buf and 0 or nil)
+  return M.call_showing_refusal(
+    fn, (spec.pass_buf and 0) or (spec.takes_command_name and argument)
+          or nil)
 end
 
----Define every :Skg* Ex command. Called once from plugin/skg.lua.
+---Define every :Skg* Ex command. Called once from plugin/skg.lua. A
+---command that takes a command name ('takes_command_name') takes it
+---as an optional argument, completed from the commands it runs.
 function M.define_ex_commands ()
   for name, spec in pairs(M.commands) do
-    vim.api.nvim_create_user_command('Skg' .. name, function ()
-      M.invoke(name)
-    end, { desc = spec.desc })
+    if spec.takes_command_name then
+      vim.api.nvim_create_user_command('Skg' .. name, function (opts)
+        M.invoke(name, opts.args ~= '' and opts.args or nil)
+      end, { desc = spec.desc, nargs = '?',
+             complete = function ()
+               return require('skg.iterate').iterable_command_names() end })
+    else
+      vim.api.nvim_create_user_command('Skg' .. name, function ()
+        M.invoke(name)
+      end, { desc = spec.desc })
+    end
   end
 end
 
@@ -445,6 +508,8 @@ M.content_view_bindings = {
   { 'vu', 'ToggleForkDedupOverlay' },      -- C-c v u
   { 'vw', 'ViewWithoutMetadata' },       -- C-c v w
   { 'v?', 'DescribeAtPoint' },           -- C-c v ?
+  { 'ic', 'IterateOverChildren' },       -- C-c i c
+  { 'is', 'IterateOverSiblings' },       -- C-c i s
   { 'in', 'IdNext' },                    -- C-c i n
   { 'ip', 'IdPrev' },                    -- C-c i p
   { 'u', 'PushId' },                     -- C-c u

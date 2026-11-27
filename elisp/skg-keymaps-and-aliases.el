@@ -213,6 +213,9 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v u") #'skg-toggle-fork-dedup-overlay)
     (define-key map (kbd "C-c v w") #'skg-view-without-metadata)
     (define-key map (kbd "C-c v ?") #'skg-describe-at-point) )
+  (progn;; iterate: run the next command at each child or sibling
+    (define-key map (kbd "C-c i c") #'skg-iterate-over-children)
+    (define-key map (kbd "C-c i s") #'skg-iterate-over-siblings))
   (progn;; id navigation (moving among IDs in the current buffer)
     (define-key map (kbd "C-c i n") #'skg-id-next)
     (define-key map (kbd "C-c i p") #'skg-id-prev)

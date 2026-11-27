@@ -1,0 +1,292 @@
+-- Mirrors tests/elisp/test-skg-iterate.el: '<localleader>ic' and
+-- '<localleader>is' (skg.iterate) read the next '<localleader>' key
+-- and run its command at each child, or each sibling, of the
+-- headline at point. Keys are fed as typeahead, so the iteration
+-- reads the command's keys as a user types them. Commands of the
+-- spec's own, added to skg.keymaps' tables for the test, change the
+-- buffer under the iteration, fail, or play a save.
+
+local helpers = dofile(
+  debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')
+local iterate = require('skg.iterate')
+local keymaps = require('skg.keymaps')
+local lock = require('skg.lock')
+local metadata = require('skg.metadata')
+
+local view_lines = {
+  '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
+  '** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a',
+  '** (skg (vnid f) forksFolder) forks',
+  '*** (skg (vnid m) node (gnid m) (skgRepos (nodeRepo r)) writeProtected) member',
+  '** (skg (vnid b) node (gnid b) (skgRepos (nodeRepo r)) writeProtected) b',
+  'body of b',
+  '*** (skg (vnid g) node (gnid g) (skgRepos (nodeRepo r)) writeProtected) grandchild',
+  '** (skg (vnid c) node (gnid c) (skgRepos (nodeRepo r)) writeProtected) c',
+  '* (skg (vnid q) node (gnid q) (skgRepos (nodeRepo r))) other root',
+}
+
+local leader = vim.api.nvim_replace_termcodes(
+  vim.g.maplocalleader or '\\', true, false, true)
+
+local function type_keys (keys)
+  vim.api.nvim_feedkeys(leader .. keys, 'x', false)
+end
+
+local function line_of (vnid)
+  return metadata.line_text(iterate.headline_line_of(0, vnid))
+end
+
+local function requests_editable (vnid)
+  return line_of(vnid):find('(viewRequests editableView)', 1, true) ~= nil
+end
+
+local function vnid_at_cursor ()
+  return metadata.metadata_vnid(metadata.metadata_sexp_at_line_or_nil(nil))
+end
+
+local function goto_vnid (vnid)
+  vim.api.nvim_win_set_cursor(0, { iterate.headline_line_of(0, vnid), 0 })
+end
+
+describe('skg.iterate', function ()
+  local real_notify
+  local notified
+  local visits
+  local test_commands
+
+  ---Add a command NAME of KIND running FN, bound to '~' .. KEY.
+  local function with_test_command (name, key, kind, fn)
+    package.loaded['skg.test_iterate_' .. name] = { run = fn }
+    keymaps.commands[name] = { module = 'skg.test_iterate_' .. name,
+                               fn = 'run', desc = 'a test command',
+                               iterate = kind }
+    table.insert(keymaps.content_view_bindings, { '~' .. key, name })
+    table.insert(test_commands, name)
+  end
+
+  before_each(function ()
+    notified, visits, test_commands = {}, {}, {}
+    real_notify = vim.notify
+    vim.notify = function (message) table.insert(notified, message) end
+    local buf = helpers.buffer_with(view_lines)
+    keymaps.attach_content_view(buf)
+  end)
+
+  after_each(function ()
+    vim.notify = real_notify
+    lock.stream_in_progress = nil
+    for _, name in ipairs(test_commands) do
+      keymaps.commands[name] = nil
+      package.loaded['skg.test_iterate_' .. name] = nil
+      for index, binding in ipairs(keymaps.content_view_bindings) do
+        if binding[2] == name then
+          table.remove(keymaps.content_view_bindings, index)
+          break end
+      end
+    end
+    pcall(vim.api.nvim_buf_delete,
+          vim.api.nvim_get_current_buf(), { force = true })
+  end)
+
+  it('binds ic and is in a view, beside in and ip', function ()
+    local bound = {}
+    for _, binding in ipairs(keymaps.content_view_bindings) do
+      bound[binding[1]] = binding[2] end
+    assert.are.equal('IterateOverChildren', bound.ic)
+    assert.are.equal('IterateOverSiblings', bound['is'])
+    assert.are.equal('IdNext', bound['in'])
+  end)
+
+  it('runs only commands whose kind is edit or save', function ()
+    for name in pairs(keymaps.commands) do
+      local kind = keymaps.commands[name].iterate
+      assert.is_true(kind == nil or kind == 'edit' or kind == 'save', name)
+    end
+    assert.are.equal('edit', keymaps.commands.SetEditable.iterate)
+  end)
+
+  it('ic se writes the editable-view request on each node child, and'
+     .. ' leaves the cursor on the parent', function ()
+    type_keys('ic' .. leader .. 'se')
+    for _, vnid in ipairs({ 'a', 'b', 'c' }) do
+      assert.is_true(requests_editable(vnid), vnid) end
+    for _, vnid in ipairs({ 'p', 'f', 'm', 'g', 'q' }) do
+      assert.is_false(requests_editable(vnid), vnid) end
+    assert.are.equal('Ran SetEditable on 3 children', notified[#notified])
+    assert.are.equal('p', vnid_at_cursor())
+  end)
+
+  it('is runs at every sibling, the headline at point among them',
+     function ()
+    with_test_command('TestVisit', 'v', 'edit', function ()
+      table.insert(visits, vnid_at_cursor()) end)
+    goto_vnid('b')
+    vim.api.nvim_win_set_cursor(0, { iterate.headline_line_of(0, 'b') + 1, 0 })
+    type_keys('is' .. leader .. '~v')
+    assert.are.same({ 'a', 'b', 'c' }, visits)
+    assert.are.equal('b', vnid_at_cursor())
+  end)
+
+  it('the siblings of a root are the roots', function ()
+    type_keys('is' .. leader .. 'se')
+    assert.is_true(requests_editable('p'))
+    assert.is_true(requests_editable('q'))
+    assert.is_false(requests_editable('a'))
+    assert.are.equal('Ran SetEditable on 2 siblings', notified[#notified])
+  end)
+
+  it("a folder's children are its members", function ()
+    goto_vnid('f')
+    type_keys('ic' .. leader .. 'se')
+    assert.is_true(requests_editable('m'))
+    assert.are.equal('Ran SetEditable on 1 child', notified[#notified])
+  end)
+
+  it('runs a command named to the Ex command', function ()
+    keymaps.define_ex_commands()
+    vim.cmd('SkgIterateOverChildren StripAttribution')
+    for _, vnid in ipairs({ 'a', 'b', 'c' }) do
+      assert.is_truthy(line_of(vnid):find('(editRequest stripAttribution)',
+                                          1, true)) end
+    assert.are.equal('Ran StripAttribution on 3 children',
+                     notified[#notified])
+  end)
+
+  it('finds each target again after a run moved it', function ()
+    with_test_command('TestInsert', 'i', 'edit', function ()
+      table.insert(visits, vnid_at_cursor())
+      vim.api.nvim_buf_set_lines(0, 0, 0, false,
+        { '* a new root, two lines long', 'with a body' })
+    end)
+    type_keys('ic' .. leader .. '~i')
+    assert.are.same({ 'a', 'b', 'c' }, visits)
+    assert.are.equal('p', vnid_at_cursor())
+  end)
+
+  it('skips a target that vanished, and counts it', function ()
+    with_test_command('TestKill', 'k', 'edit', function ()
+      table.insert(visits, vnid_at_cursor())
+      if vnid_at_cursor() == 'a' then
+        local b = iterate.headline_line_of(0, 'b')
+        vim.api.nvim_buf_set_lines(0, b - 1, b + 2, false, {}) end
+    end)
+    type_keys('ic' .. leader .. '~k')
+    assert.are.same({ 'a', 'c' }, visits)
+    assert.is_truthy(notified[#notified]:match(
+      'on 2 of 3 children: 1 was gone when its turn came$'))
+  end)
+
+  it('stops at a run that raises an error', function ()
+    with_test_command('TestFail', 'x', 'edit', function ()
+      table.insert(visits, vnid_at_cursor())
+      if vnid_at_cursor() == 'b' then error('Not here', 0) end
+    end)
+    type_keys('ic' .. leader .. '~x')
+    assert.are.same({ 'a', 'b' }, visits)
+    assert.are.equal(
+      'TestFail failed at child 2 of 3, after it ran on 1: Not here',
+      notified[#notified])
+  end)
+
+  it('refuses a command it does not run, itself, and an unbound key',
+     function ()
+    local before = helpers.buffer_text()
+    local function refusal (run)
+      local ok, err = pcall(run)
+      assert.is_false(ok)
+      return tostring(err)
+    end
+    assert.is_truthy(refusal(function ()
+      iterate.iterate_over_children('Search') end)
+      :match('does not run Search'))
+    assert.is_truthy(refusal(function ()
+      iterate.iterate_over_children('IterateOverSiblings') end)
+      :match('cannot run IterateOverChildren or IterateOverSiblings'))
+    vim.api.nvim_feedkeys(leader .. 'sz', 't', false)
+    assert.is_truthy(refusal(function () iterate.iterate_over_children() end)
+      :match('is undefined'))
+    assert.are.equal(before, helpers.buffer_text())
+  end)
+
+  it('refuses a target with no viewnode ID', function ()
+    vim.api.nvim_buf_set_lines(0, -1, -1, false,
+      { '** (skg node (gnid z) writeProtected) pasted' })
+    goto_vnid('q')
+    local ok, err = pcall(iterate.iterate_over_children, 'SetEditable')
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):match(
+      'Save first: 1 of the 1 children have no viewnode ID yet'))
+  end)
+
+  it('refuses a headline without children', function ()
+    goto_vnid('c')
+    assert.has_error(function ()
+      iterate.iterate_over_children('SetEditable') end)
+  end)
+
+  ---Mark the headline at the cursor, then play a save: begin a stream
+  ---that a timer ends, redrawing the buffer with a new root above (and
+  ---marking it saved) when REDRAW, else leaving it unsaved.
+  local function play_save (redraw)
+    assert.is_nil(lock.stream_in_progress)
+    table.insert(visits, vnid_at_cursor())
+    local line = metadata.current_line_number()
+    metadata.replace_line(line, metadata.line_text(line)
+      :gsub('%) (%S+)$', ' (viewRequests (folder forks))) %1'))
+    lock.stream_in_progress = 'save'
+    local buf = vim.api.nvim_get_current_buf()
+    vim.defer_fn(function ()
+      if redraw then
+        vim.api.nvim_buf_set_lines(buf, 0, 0, false,
+          { '* (skg (vnid n) node (gnid n)) drawn by a save' })
+        vim.bo[buf].modified = false
+      end
+      lock.stream_in_progress = nil
+    end, 100)
+  end
+
+  it('waits for each save before the next run', function ()
+    with_test_command('TestSave', 's', 'save', function ()
+      play_save(true) end)
+    iterate.iterate_over_children('TestSave')
+    assert.are.same({ 'a', 'b', 'c' }, visits)
+    local drawn = 0
+    for _, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+      if line:find('drawn by a save', 1, true) then drawn = drawn + 1 end
+    end
+    assert.are.equal(3, drawn)
+    for _, vnid in ipairs({ 'a', 'b', 'c' }) do
+      assert.is_truthy(line_of(vnid):find('(viewRequests (folder forks))',
+                                          1, true), vnid) end
+    assert.are.equal('p', vnid_at_cursor())
+    assert.are.equal('Ran TestSave on 3 children', notified[#notified])
+  end)
+
+  it('stops when a save leaves the view unsaved', function ()
+    with_test_command('TestUnsaved', 'u', 'save', function ()
+      play_save(false) end)
+    vim.bo.modified = false
+    iterate.iterate_over_children('TestUnsaved')
+    assert.are.same({ 'a' }, visits)
+    assert.is_truthy(notified[#notified]:match(
+      'failed at child 1 of 3, after it ran on 0: Its save did not finish'))
+  end)
+
+  it('refuses in a saved view while another view is unsaved', function ()
+    local view = vim.api.nvim_get_current_buf()
+    vim.bo[view].modified = false
+    local other = vim.api.nvim_create_buf(true, false)
+    vim.b[other].skg_view_id = 'other'
+    vim.api.nvim_buf_set_lines(other, 0, -1, false, { 'edited' })
+    local ok, err = pcall(iterate.iterate_over_children, 'SetEditable')
+    vim.api.nvim_buf_delete(other, { force = true })
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):match('Another skg view has unsaved edits'))
+  end)
+
+  it('refuses while a stream runs', function ()
+    lock.stream_in_progress = 'save'
+    assert.has_error(function ()
+      iterate.iterate_over_children('SetEditable') end)
+  end)
+end)

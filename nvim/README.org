@@ -91,6 +91,7 @@ names the module and function).
 - detach_attach.lua -- '<localleader>st'/'sa': take a headline out of its parent's list, or put it back
 - relRepo_info.lua -- '<localleader>sr'/'sR': the skgrepo that records a relationship
 - views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests, 'mf' fork
+- iterate.lua -- '<localleader>ic'/'is': run the next command at each child or sibling
 - modify_graph.lua -- branch to link, link to branch, biggest branch
 - receipt.lua -- '<localleader>ma': write a read receipt for a mailed item
 - flag_state.lua -- '<localleader>sx': stage whether a node matches searches

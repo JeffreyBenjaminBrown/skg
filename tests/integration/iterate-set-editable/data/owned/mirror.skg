@@ -1,0 +1,6 @@
+pid: mirror
+title: Mirror
+contains:
+- a
+- b
+- c

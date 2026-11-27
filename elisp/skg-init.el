@@ -47,6 +47,7 @@
 ;;; - 'skg-file-minor-mode.el': skg ID keys in buffers visiting .skg files.
 ;;; - 'skg-link-annotations.el': mark broken links; show home skgrepos.
 ;;; - 'skg-zippy-mode.el': type K to run what C-c K runs.
+;;; - 'skg-iterate.el': run the next command at each child or sibling.
 ;;;
 ;;; Drawing metadata:
 ;;; - 'heralds-minor-mode.el': draw headline metadata as heralds.
@@ -165,4 +166,5 @@
   (require 'skg-view-ancestry)
   (require 'skg-readable-ids)
   (require 'skg-file-minor-mode)
-  (require 'skg-zippy-mode) )
+  (require 'skg-zippy-mode)
+  (require 'skg-iterate) )
