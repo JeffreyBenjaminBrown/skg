@@ -4,7 +4,7 @@
 -- node its ID resolves to, if any, or else what the git history of
 -- every skgrepo says it used to be. It takes the ID from the unknown
 -- viewnode at point, or asks for one, and shows the answer, Org text,
--- in the read-only buffer 'skg://unknown-node' with the report keys
+-- in the read-only buffer 'skg://skg unknown node' with the report keys
 -- ('investigate_unknown_node_handler'). Removing references to the
 -- unknown node is skg.delete_references_to_absent_node's. The Lua
 -- port of elisp/skg-request-investigate-unknown-node.el.
@@ -20,7 +20,7 @@ local state = require('skg.state')
 
 local M = {}
 
-local BUFFER_NAME = 'skg://unknown-node'
+local BUFFER_NAME = 'skg://skg unknown node'
 
 ---Investigate the unknown viewnode at point; elsewhere, prompt for
 ---the ID. Esc at the prompt does nothing; an empty ID is refused. The

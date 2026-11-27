@@ -46,8 +46,8 @@ describe('skg stream consumers', function ()
     helpers.reset_client_state()
     helpers.wipe_skg_buffers()
     lock.end_stream()
-    wipe_named('skg://messages/rerender')
-    wipe_named('skg://unknown-node')
+    wipe_named('skg://skg rerender messages')
+    wipe_named('skg://skg unknown node')
   end)
 
   it('sends a streaming request after the prologue', function ()
@@ -354,7 +354,7 @@ describe('skg stream consumers', function ()
     local found = nil
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_get_name(buf)
-         == 'skg://messages/rerender' then found = buf end
+         == 'skg://skg rerender messages' then found = buf end
     end
     assert.is_truthy(found)
     assert.is_truthy(table.concat(
@@ -446,7 +446,7 @@ describe('skg stream consumers', function ()
     local answer = nil
     vim.wait(2000, function ()
       for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.api.nvim_buf_get_name(buf) == 'skg://unknown-node'
+        if vim.api.nvim_buf_get_name(buf) == 'skg://skg unknown node'
         then answer = buf end
       end
       return answer ~= nil

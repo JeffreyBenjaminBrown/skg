@@ -618,7 +618,7 @@ describe('skg.save pipeline', function ()
     local found = nil
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_get_name(buf)
-         == 'skg://messages/save-warnings' then found = buf end
+         == 'skg://SKG Save Warnings' then found = buf end
     end
     assert.is_truthy(found)
     local text = table.concat(
@@ -650,7 +650,7 @@ describe('skg.save pipeline', function ()
     local found = nil
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_get_name(buf)
-         == 'skg://messages/save-warnings' then found = buf end
+         == 'skg://SKG Save Warnings' then found = buf end
     end
     assert.is_truthy(found)
     local text = table.concat(
@@ -679,7 +679,7 @@ describe('skg.save pipeline', function ()
     local found = nil
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_get_name(buf)
-         == 'skg://messages/save-errors' then found = buf end
+         == 'skg://SKG Save Errors - Inconsistencies Found' then found = buf end
     end
     assert.is_truthy(found)
     local text = table.concat(
@@ -885,7 +885,8 @@ describe('skg.save baseline', function ()
       local found = nil
       for _, candidate in ipairs(vim.api.nvim_list_bufs()) do
         if vim.api.nvim_buf_get_name(candidate)
-           == 'skg://messages/save-errors' then found = candidate end
+           == 'skg://SKG Save Errors - Inconsistencies Found' then
+          found = candidate end
       end
       assert.is_truthy(found)
       assert.is_truthy(table.concat(
@@ -972,7 +973,7 @@ describe('skg.save fork confirmation', function ()
   ---The fork-confirmation buffer, or nil.
   local function confirmation_buffer ()
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.api.nvim_buf_get_name(buf) == 'skg://fork-confirmation' then
+      if vim.api.nvim_buf_get_name(buf) == 'skg://SKG Fork Confirmation' then
         return buf end end
     return nil
   end

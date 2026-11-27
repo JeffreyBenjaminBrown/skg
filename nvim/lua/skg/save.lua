@@ -562,17 +562,17 @@ function M.show_save_errors_and_warnings (errors, warnings,
   local has_warnings = #warnings > 0
   local buffer_name, message_text
   if has_errors and has_warnings then
-    buffer_name = 'skg://messages/save-errors-and-warnings'
+    buffer_name = 'skg://SKG Save Errors and Warnings'
     message_text = 'Save reported errors and warnings'
   elseif has_errors then
-    buffer_name = 'skg://messages/save-errors'
+    buffer_name = 'skg://SKG Save Errors - Inconsistencies Found'
     message_text = 'Save failed - errors shown in '
-                   .. 'skg://messages/save-errors'
+                   .. 'skg://SKG Save Errors - Inconsistencies Found'
   else
-    buffer_name = 'skg://messages/save-warnings'
+    buffer_name = 'skg://SKG Save Warnings'
     if content_present then
       message_text = 'Save succeeded with warnings - see '
-                     .. 'skg://messages/save-warnings'
+                     .. 'skg://SKG Save Warnings'
     else
       message_text = 'Save reported warnings' end
   end

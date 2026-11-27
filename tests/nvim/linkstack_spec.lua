@@ -186,7 +186,7 @@ end)
 describe('skg.linkstack stack buffer', function ()
   after_each(function ()
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.api.nvim_buf_get_name(buf) == 'skg://linkstack' then
+      if vim.api.nvim_buf_get_name(buf) == 'skg://skg-linkstack' then
         pcall(vim.api.nvim_buf_delete, buf, { force = true })
       end
     end
@@ -335,7 +335,7 @@ describe('skg.linkstack stack buffer', function ()
     state.linkstack = { { 'uuid-123', 'My Node' } }
     linkstack.view_linkstack()
     local buf = vim.api.nvim_get_current_buf()
-    assert.are.equal('skg://linkstack',
+    assert.are.equal('skg://skg-linkstack',
                      vim.api.nvim_buf_get_name(buf))
     assert.are.equal('* (skg node (gnid uuid-123) writeProtected) My Node',
       table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false),

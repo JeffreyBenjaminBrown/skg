@@ -317,7 +317,7 @@ describe('skg.sexpr_edit', function ()
     config.owned_repos = real_owned_skgrepos
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       local name = vim.api.nvim_buf_get_name(buf)
-      if name:find('skg://metadata%-edit') then
+      if name:find('skg://skg%-metadata%-edit') then
         pcall(vim.api.nvim_buf_delete, buf, { force = true })
       end
     end

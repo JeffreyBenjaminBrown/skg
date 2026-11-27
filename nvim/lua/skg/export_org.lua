@@ -76,11 +76,11 @@ function M.export_to_org_handler (response)
   else
     headline = 'Export to org complete' end
   messages.big_nonfatal_message(
-    'skg://messages/export', headline,
+    'skg://skg export to org', headline,
     content or 'Export produced no output.')
   if #errors > 0 or #warnings > 0 then
     messages.big_nonfatal_message(
-      'skg://messages/export-details', 'Export to org messages',
+      'skg://skg export to org messages', 'Export to org messages',
       messages.errors_and_warnings_to_org_string(errors, warnings))
   end
 end

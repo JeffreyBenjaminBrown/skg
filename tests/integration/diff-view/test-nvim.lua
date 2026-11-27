@@ -354,7 +354,7 @@ for lnum, line in ipairs(vim.api.nvim_buf_get_lines(view, 0, -1, false)) do
     vim.api.nvim_win_set_cursor(0, { lnum, 0 }) break end
 end
 require('skg.investigate_unknown_node').investigate_unknown_node()
-local answer = T.wait_for_buffer('skg://unknown-node', 20)
+local answer = T.wait_for_buffer('skg://skg unknown node', 20)
 if not answer then T.fail('No investigation buffer') end
 T.wait_for(function ()
   return T.buffer_text(answer):find('vanished at commit', 1, true) end)

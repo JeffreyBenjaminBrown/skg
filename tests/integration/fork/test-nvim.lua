@@ -40,7 +40,7 @@ vim.api.nvim_buf_set_lines(p_buf, n_line - 1, n_line, false,
 save.request_save_buffer()
 
 -- 4. The confirmation buffer appears and lists N.
-local confirm_buf = T.wait_for_buffer('skg://fork-confirmation', 10)
+local confirm_buf = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(confirm_buf, 'no fork-confirmation buffer appeared')
 vim.api.nvim_set_current_buf(confirm_buf)
 local confirm_text = T.buffer_text(confirm_buf)

@@ -23,7 +23,7 @@ describe('the skgrepo list', function ()
     picker.view_repo_list()
     assert.are.equal(window, vim.api.nvim_get_current_win())
     assert.are.equal(buf, vim.api.nvim_get_current_buf())
-    local list = vim.fn.bufnr('skg://repos')
+    local list = vim.fn.bufnr('skg://skg-repos')
     assert.are_not.equal(-1, vim.fn.bufwinid(list))
     assert.are.same({ '* public', '/x/public', '* foreign', '/x/foreign' },
                     vim.api.nvim_buf_get_lines(list, 0, -1, false))

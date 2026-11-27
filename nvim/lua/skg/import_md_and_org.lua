@@ -35,7 +35,7 @@ local function send (fields, input_directory, destination_skgrepo)
   state.register_response_handler('import-md-and-org-host-mapping-needed',
     function (_text, response)
       cleanup()
-      messages.big_nonfatal_message('skg://messages/import-host',
+      messages.big_nonfatal_message('skg://skg import host mapping',
         'Import needs a host root', payload.field_text(response, 'content') or '')
       vim.schedule(function ()
         local host_root = picker.read_string(
@@ -53,7 +53,7 @@ local function send (fields, input_directory, destination_skgrepo)
       cleanup()
       local content = payload.field_text(response, 'content') or ''
       local token = payload.field_text(response, 'approval-token')
-      messages.big_nonfatal_message('skg://messages/import-preview',
+      messages.big_nonfatal_message('skg://skg import preview',
         'Import preview', content)
       if token then vim.schedule(function ()
         if picker.yes_or_no('Import exactly this preview? ') then
@@ -65,7 +65,7 @@ local function send (fields, input_directory, destination_skgrepo)
   state.register_response_handler('import-md-and-org-result',
     function (_text, response)
       cleanup()
-      local buf = messages.big_nonfatal_message('skg://messages/import-result',
+      local buf = messages.big_nonfatal_message('skg://skg import result',
         'Import result', payload.field_text(response, 'content') or '')
       require('skg.keymaps').attach_report(buf)
       if payload.field_text(response, 'record-id') then

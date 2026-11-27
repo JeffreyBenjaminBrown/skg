@@ -246,7 +246,8 @@ end
 print('Before the save:\n' .. T.buffer_text(buf))
 require('skg.save').request_save_buffer()
 T.wait_for_response()
-local error_buf = T.wait_for_buffer('skg://messages/save-errors', 10)
+local error_buf = T.wait_for_buffer(
+  'skg://SKG Save Errors - Inconsistencies Found', 10)
 if not error_buf then T.fail('no error buffer') end
 local errors = T.buffer_text(error_buf)
 print('The errors:\n' .. errors)

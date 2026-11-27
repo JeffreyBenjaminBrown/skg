@@ -274,7 +274,7 @@ function M.view_repo_list ()
     table.insert(lines,
       string.format('* %s\n%s', entry.name, entry.path))
   end
-  local buf = messages.scratch_org_buffer('skg://repos',
+  local buf = messages.scratch_org_buffer('skg://skg-repos',
                                           table.concat(lines, '\n'))
   local window = vim.fn.bufwinid(buf)
   if window == -1 then

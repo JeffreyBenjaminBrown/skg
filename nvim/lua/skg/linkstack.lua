@@ -10,7 +10,7 @@
 -- ~/ O" (M.chain_display); a tree that is no chain (not connected,
 -- or not a line) is refused (M.tree_malformation).
 -- <localleader>vs ('view_linkstack') opens the stack as the editable
--- buffer 'skg://linkstack', each note a headline of ordinary metadata
+-- buffer 'skg://skg-linkstack', each note a headline of ordinary metadata
 -- (its ID, writeProtected, and its one relation to the headline above
 -- it, in '(view (rels ...))') drawn by skg.heralds, whose ':w'
 -- ('save_linkstack_buffer') replaces the stack. Finding the ID at the
@@ -756,7 +756,7 @@ function M.save_linkstack_buffer (buf)
 end
 
 ---The name of the stack buffer.
-M.buffer_name = 'skg://linkstack'
+M.buffer_name = 'skg://skg-linkstack'
 
 ---Open a buffer to view and edit the stack (M.format_linkstack_as_org),
 ---its metadata drawn as heralds (skg.heralds), as in a view, which

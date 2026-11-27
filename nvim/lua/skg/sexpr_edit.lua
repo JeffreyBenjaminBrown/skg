@@ -130,9 +130,8 @@ end
 ---@param kind table|nil the headline's kind, from 'shared/metadata-fields.json'
 function M.open_edit_buffer (org_text, source_buf, line_number,
                              metadata_start, metadata_length, kind)
-  local buf = vim.api.nvim_create_buf(true, false)
-  vim.api.nvim_buf_set_name(
-    buf, 'skg://metadata-edit/' .. tostring(buf))
+  local buf = require('skg.buffer').generate_new_buffer(
+    'skg://skg-metadata-edit')
   local lines = { M.help_text, '' }
   for _, line in ipairs(vim.split(org_text, '\n')) do
     table.insert(lines, line) end

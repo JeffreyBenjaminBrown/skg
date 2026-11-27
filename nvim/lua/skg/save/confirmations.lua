@@ -155,7 +155,7 @@ function M.finish_pending_fork_result (save_buf, response)
   end)
   if not ok then
     messages.big_nonfatal_message(
-      'skg://messages/fork-result',
+      'skg://SKG Fork Result',
       string.format('Forking %s: could not read the save result.', forks),
       string.format('* Forking %s: could not read the save result.\n%s\n',
                     forks, tostring(err)))
@@ -321,7 +321,7 @@ function M.strandeds_from_response (response)
 end
 
 ---The name of the buffer listing the stranded relationships.
-M.strandeds_buffer_name = 'skg://messages/stranded-relationships'
+M.strandeds_buffer_name = 'skg://SKG Stranded Relationships'
 
 ---List STRANDEDS in the buffer 'M.strandeds_buffer_name', shown where
 ---'messages.display_buffer' shows it, the current window staying
@@ -482,7 +482,7 @@ end
 ---@param save_buf integer
 ---@return integer bufnr
 function M.show_fork_confirmation (content, save_buf)
-  local name = 'skg://fork-confirmation'
+  local name = 'skg://SKG Fork Confirmation'
   local buf = nil
   for _, existing in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_valid(existing)

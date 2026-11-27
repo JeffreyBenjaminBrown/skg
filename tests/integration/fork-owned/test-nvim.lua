@@ -46,7 +46,7 @@ T.check(T.buffer_text(q_buf):find('(gnid M)', 1, true),
 vim.bo[q_buf].modified = true
 goto_owned_headline('M')
 view_requests.fork_node()
-T.check(not find_buffer_named('skg://fork-confirmation'),
+T.check(not find_buffer_named('skg://SKG Fork Confirmation'),
         'a dirty buffer must not produce a fork confirmation')
 print('forking a dirty buffer was refused')
 vim.bo[q_buf].modified = false
@@ -56,7 +56,7 @@ goto_owned_headline('M')
 view_requests.fork_node()
 
 -- 4. The confirmation buffer appears and lists M; APPROVE it.
-local confirm_buf = T.wait_for_buffer('skg://fork-confirmation', 10)
+local confirm_buf = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(confirm_buf, 'no fork-confirmation buffer appeared')
 vim.api.nvim_set_current_buf(confirm_buf)
 T.check(T.buffer_text(confirm_buf):find('(gnid M)', 1, true),
@@ -98,7 +98,7 @@ vim.api.nvim_set_current_buf(q2_buf)
 goto_owned_headline('M2')
 view_requests.fork_node()
 
-local decline_confirm_buf = T.wait_for_buffer('skg://fork-confirmation', 10)
+local decline_confirm_buf = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(decline_confirm_buf, 'no fork-confirmation buffer for M2 appeared')
 vim.api.nvim_set_current_buf(decline_confirm_buf)
 save_confirmations.decline_fork()
@@ -133,7 +133,7 @@ view_requests.fork_node()
 -- The M2 decline left a confirmation buffer open (it reuses one name),
 -- so wait until it actually shows M3 before dismissing it.
 local m3_confirm_buf = T.wait_for(function ()
-  local buf = find_buffer_named('skg://fork-confirmation')
+  local buf = find_buffer_named('skg://SKG Fork Confirmation')
   return buf and T.buffer_text(buf):find('(gnid M3)', 1, true) and buf
 end, 10)
 T.check(m3_confirm_buf, 'no fork-confirmation for M3 appeared')

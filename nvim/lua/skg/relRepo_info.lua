@@ -475,7 +475,7 @@ end
 -- The relationship-kind menu buffer's name, and, per menu buffer, the
 -- role each role headline's line offers and the continuation to call
 -- with the chosen kind.
-M.relationship_kind_menu_name = 'skg://relationship-kinds'
+M.relationship_kind_menu_name = 'skg://skg-relationship-kinds'
 local relationship_kind_menus = {}
 
 ---Show the menu of relation roles, an org buffer in another window:

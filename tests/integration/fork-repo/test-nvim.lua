@@ -50,7 +50,7 @@ save.request_save_buffer()
 
 -- 4. The confirmation buffer appears. Rotate the clone-to-be's skgrepo
 --    from the inferred "owned" to "owned2", then approve.
-local confirm_buf = T.wait_for_buffer('skg://fork-confirmation', 10)
+local confirm_buf = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(confirm_buf, 'no fork-confirmation buffer appeared')
 vim.api.nvim_set_current_buf(confirm_buf)
 -- The server always pre-fills the PICK-A-REPO placeholder and only

@@ -259,7 +259,7 @@ function M.rerender_done_handler (response)
       else
         headline = 'Rerender completed with warnings' end
       messages.big_nonfatal_message(
-        'skg://messages/rerender', headline,
+        'skg://skg rerender messages', headline,
         messages.errors_and_warnings_to_org_string(
           errors, warnings))
     end

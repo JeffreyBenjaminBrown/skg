@@ -11,7 +11,7 @@ picker.read_string = function () host_prompts = host_prompts + 1 return '' end
 picker.yes_or_no = function () approvals = approvals + 1 return true end
 
 require('skg.import_md_and_org').import_md_and_org(input_dir, 'main')
-local result = T.wait_for_buffer('skg://messages/import-result', 15)
+local result = T.wait_for_buffer('skg://skg import result', 15)
 T.check(result and T.buffer_text(result):find('Imported %d+ nodes'),
   'import result arrived')
 picker.read_string, picker.yes_or_no = original_read, original_yes_or_no

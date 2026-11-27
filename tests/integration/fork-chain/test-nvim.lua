@@ -51,7 +51,7 @@ vim.api.nvim_buf_set_lines(p_buf, n_line - 1, n_line, false,
 save.request_save_buffer()
 
 -- 3. Approve the foreign fork -> public clone C forks N.
-local confirm_buf_1 = T.wait_for_buffer('skg://fork-confirmation', 10)
+local confirm_buf_1 = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(confirm_buf_1, 'no fork-confirmation for N appeared')
 vim.api.nvim_set_current_buf(confirm_buf_1)
 local clone_line_1 = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
@@ -75,7 +75,7 @@ view_requests.fork_node()
 
 -- 6. In the confirmation buffer, rotate the clone-to-be's skgrepo to
 --    private, then approve -> private D forks C.
-local confirm_buf_2 = T.wait_for_buffer('skg://fork-confirmation', 10)
+local confirm_buf_2 = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(confirm_buf_2, 'no fork-confirmation for the clone appeared')
 vim.api.nvim_set_current_buf(confirm_buf_2)
 local clone_line_2 = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',

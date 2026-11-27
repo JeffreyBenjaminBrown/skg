@@ -167,7 +167,7 @@ describe('skg.single_root_content_view responses', function ()
     local messages_buf = nil
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_get_name(buf)
-         == 'skg://messages/content-view' then
+         == 'skg://SKG Content View Messages' then
         messages_buf = buf end
     end
     assert.is_truthy(messages_buf)

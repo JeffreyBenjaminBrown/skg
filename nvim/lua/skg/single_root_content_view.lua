@@ -169,7 +169,7 @@ function M.handle_content_view_sexp (payload_text, response, view_id,
       else
         headline = 'Content view completed with warnings' end
       messages.big_nonfatal_message(
-        'skg://messages/content-view', headline,
+        'skg://SKG Content View Messages', headline,
         messages.errors_and_warnings_to_org_string(errors, warnings))
     end
   end)

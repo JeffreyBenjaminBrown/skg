@@ -39,7 +39,8 @@ local function test_invalid_save ()
 
   T.check(T.wait_for_response(), 'response received for invalid save')
 
-  local error_buf = T.wait_for_buffer('skg://messages/save-errors', 5)
+  local error_buf = T.wait_for_buffer(
+    'skg://SKG Save Errors - Inconsistencies Found', 5)
   if not error_buf then
     T.fail('No error buffer was created')
   end

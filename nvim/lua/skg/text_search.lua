@@ -249,7 +249,7 @@ function M.display_warnings (response, headline)
   local warnings = payload.string_list(payload.field(response, 'warnings'))
   if #warnings > 0 then
     messages.big_nonfatal_message(
-      'skg://messages/search', headline,
+      'skg://SKG Search Warnings', headline,
       messages.errors_and_warnings_to_org_string({}, warnings))
   end
 end
