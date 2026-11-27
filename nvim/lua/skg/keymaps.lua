@@ -22,7 +22,10 @@
 --   <localleader>gg); capitals stay capital; delete (C-c backspace)
 --   is <localleader>dd, recursive <localleader>dR; id-next/prev also
 --   ride the ]i / [i motions; '^' toggles line start <-> title start
---   (the C-a toggle); and every command is an :Skg* Ex command.
+--   (the C-a toggle); C-c C-o is <localleader><C-o>, and in views and
+--   reports nvim-orgmode's open-at-point key runs it too, as C-c C-o
+--   shadows org's there ('wrap_org_open_at_point'); and every command
+--   is an :Skg* Ex command.
 --
 -- Commands resolve their modules lazily (at keypress), so loading
 -- this module loads none of them; 'tests/nvim/keymaps_spec.lua'
@@ -432,6 +435,7 @@ M.content_view_bindings = {
   { 'fi', 'SearchInteractive' },         -- C-c f i
   { 'fl', 'SearchMakeLink' },            -- C-c f l
   { 'fd', 'Define' },                    -- C-c f d
+  { '<C-o>', 'Goto' },                   -- C-c C-o
   { 'gg', 'Goto' },                      -- C-c g RET
   { 'GG', 'GotoAndCloseThis' },          -- C-c G RET
   { 'gb', 'GotoBiggestBranch' },         -- C-c g b
@@ -554,7 +558,7 @@ M.file_bindings = {
 ---investigation and the import result.
 M.report_bindings = {
   { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'fd', 'Define' },
-  { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
+  { '<C-o>', 'Goto' }, { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
   { 'gi', 'GotoById' }, { 'Gi', 'GotoByIdAndCloseThis' },
   { 'gm', 'GotoInGit' }, { 'Gm', 'GotoInGitAndCloseThis' },
   { 'gM', 'GotoInGitParent' }, { 'GM', 'GotoInGitParentAndCloseThis' },
@@ -586,10 +590,12 @@ function M.apply_bindings (buf, bindings)
 end
 
 ---Attach the full content-view surface to BUF: the localleader
----bindings, the ]i/[i motions, and the '^' title toggle.
+---bindings, the ]i/[i motions, and the '^' title toggle; and make
+---nvim-orgmode's open-at-point run Goto there (M.wrap_org_open_at_point).
 ---@param buf integer
 function M.attach_content_view (buf)
   M.apply_bindings(buf, M.content_view_bindings)
+  M.wrap_org_open_at_point()
   vim.keymap.set('n', ']i', function () M.invoke('IdNext') end,
                  { buffer = buf, desc = M.commands.IdNext.desc })
   vim.keymap.set('n', '[i', function () M.invoke('IdPrev') end,
@@ -627,11 +633,31 @@ function M.attach_file_buffer (buf)
                  { buffer = buf, desc = M.commands.IdPrev.desc })
 end
 
----Attach the report subset to BUF.
+---Attach the report subset to BUF, and make nvim-orgmode's
+---open-at-point run Goto there (M.wrap_org_open_at_point).
 ---@param buf integer
 function M.attach_report (buf)
   vim.b[buf].skg_report_buffer = true -- for skg.mode_line
   M.apply_bindings(buf, M.report_bindings)
+  M.wrap_org_open_at_point()
+end
+
+---Wrap nvim-orgmode's open-at-point (its 'org_open_at_point' key,
+---'<leader>oo' by default), so that in a view or a report it runs Goto,
+---as Emacs's C-c C-o there runs skg-goto in place of org's
+---open-at-point, which cannot follow skg links. The wrap is on the
+---class, so it reaches every buffer; elsewhere nvim-orgmode's own runs.
+---Idempotent; a no-op without nvim-orgmode.
+function M.wrap_org_open_at_point ()
+  local ok, org_mappings = pcall(require, 'orgmode.org.mappings')
+  if not ok or org_mappings.skg_wraps_open_at_point then return end
+  org_mappings.skg_wraps_open_at_point = true
+  local original = org_mappings.open_at_point
+  org_mappings.open_at_point = function (...)
+    if not (vim.b.skg_content_view or vim.b.skg_report_buffer) then
+      return original(...) end
+    M.invoke('Goto')
+  end
 end
 
 return M

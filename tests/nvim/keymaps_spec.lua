@@ -92,3 +92,63 @@ describe('skg.keymaps command table', function ()
     assert.are.same({}, undefined)
   end)
 end)
+
+-- Emacs binds C-c C-o to skg-goto in views and reports, in place of
+-- org's open-at-point, which cannot follow skg links.
+describe("skg.keymaps' twin of C-c C-o", function ()
+  local id_search = require('skg.id_search')
+  local real_goto = id_search.goto_id_near_point
+  local gotos
+
+  before_each(function ()
+    gotos = 0
+    id_search.goto_id_near_point = function () gotos = gotos + 1 end
+  end)
+
+  after_each(function ()
+    id_search.goto_id_near_point = real_goto
+    pcall(vim.api.nvim_buf_delete, vim.api.nvim_get_current_buf(),
+          { force = true })
+  end)
+
+  it('binds <localleader><C-o> to Goto in a view and a report', function ()
+    for _, bindings in ipairs({ keymaps.content_view_bindings,
+                                keymaps.report_bindings }) do
+      local bound = {}
+      for _, binding in ipairs(bindings) do bound[binding[1]] = binding[2] end
+      assert.are.equal('Goto', bound['<C-o>'])
+    end
+    local buf = helpers.buffer_with({ '* a' })
+    keymaps.attach_report(buf)
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(
+      (vim.g.maplocalleader or '\\') .. '<C-o>', true, false, true),
+      'x', false)
+    assert.are.equal(1, gotos)
+  end)
+
+  it("makes nvim-orgmode's open-at-point run Goto in a view, and only"
+     .. ' there', function ()
+    do -- nvim-orgmode and its parser, as in todo_cycle_spec.lua.
+      local busted = vim.api.nvim_get_runtime_file(
+        'lua/plenary/busted.lua', false)[1]
+      local start = vim.fn.fnamemodify(busted, ':h:h:h:h')
+      for _, plugin in ipairs({ 'orgmode', 'nvim-org-treesitter-parser' }) do
+        if vim.fn.isdirectory(start .. '/' .. plugin) == 1 then
+          vim.opt.runtimepath:append(start .. '/' .. plugin) end
+      end
+      require('orgmode').setup({})
+    end
+    local plain = helpers.buffer_with({ '* a' })
+    vim.bo[plain].filetype = 'org'
+    keymaps.wrap_org_open_at_point()
+    pcall(require('orgmode').action, 'org_mappings.open_at_point')
+    assert.are.equal(0, gotos)
+    vim.api.nvim_buf_delete(plain, { force = true })
+    local view = helpers.buffer_with({ '* a' })
+    vim.bo[view].filetype = 'org'
+    vim.b[view].skg_content_view = true
+    keymaps.attach_content_view(view)
+    require('orgmode').action('org_mappings.open_at_point')
+    assert.are.equal(1, gotos)
+  end)
+end)
