@@ -57,8 +57,11 @@ hook after the cycle bindings are installed."
 (defun skg--prompt-for-owned-repo (&optional prompt)
   "Prompt the user to choose an owned repo, with S-left/S-right cycling.
 PROMPT defaults to \"Repo: \".
-If there is only one owned repo, return it without prompting."
+If there is only one owned repo, return it without prompting; if there
+is none, refuse."
   (let ((owned-skgrepos (skg--owned-repos)))
+    (unless owned-skgrepos
+      (user-error "No owned skg repos found"))
     (if (= (length owned-skgrepos) 1)
         (car owned-skgrepos)
       (skg--completing-read-with-cycle

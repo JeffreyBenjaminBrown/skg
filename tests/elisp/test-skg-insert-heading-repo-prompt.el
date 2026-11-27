@@ -317,6 +317,23 @@ foreign = true, in declaration order."
    (lambda ()
      (should (equal (skg--owned-repos) '("public" "private"))))))
 
+(ert-deftest test-owned-repo-prompt-without-owned-repos-refuses ()
+  "With no owned repo configured, the owned-repo prompt refuses before
+asking, so that a headline's metadata never gets an empty repo."
+  (test--with-skg-content-view
+   "* x\n"
+   (concat "[[repos]]\n"
+           "name = \"foreign\"\n"
+           "path = \"theirs\"\n"
+           "foreign = true\n")
+   (lambda ()
+     (cl-letf (((symbol-function 'completing-read)
+                (lambda (&rest _) "")))
+       (should (equal (cadr (should-error (skg--populate-minimal-node-metadata)
+                                          :type 'user-error))
+                      "No owned skg repos found")))
+     (should (equal (buffer-string) "* x\n")))))
+
 (ert-deftest test-view-repo-list-includes-all-repos ()
   "skg-view-repo-list should list every configured repo and path."
   (test--with-skg-content-view
