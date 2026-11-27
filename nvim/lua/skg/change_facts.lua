@@ -20,6 +20,7 @@ local M = {}
 ---@param metadata_sexp any
 ---@return any|nil
 function M.processed_diff_form (metadata_sexp)
+  if not metadata_sexp then return nil end
   return metadata.child_with_head(metadata_sexp, 'diff')
 end
 
@@ -74,15 +75,15 @@ end
 
 ---Whether a folder member carries a change of its relationship to
 ---the folder's viewparent, and if so whether that change is processed.
----MEMBER_SEXP is the member's metadata; CHILD_SEXPS that of its own
----child headlines. The member carries such a change when its
+---MEMBER_SEXP is the member's metadata (nil when it has none);
+---CHILD_SEXPS that of its own child headlines. The member carries such a change when its
 ---'(diff ...)' has a '(rel ...)', or when one of its children is a
 ---'(relRepoMove ...)'. The change is processed when both of these hold:
 ---if the member has a '(rel ...)', its '(diff ...)' has a '(processed
 ---...)' that, when its '(leaves ...)' lists 'rel', names 'rel'; if
 ---it has a '(relRepoMove ...)' child, that child's '(diff ...)' has
 ---a '(processed ...)'.
----@param member_sexp any
+---@param member_sexp any|nil
 ---@param child_sexps any[]
 ---@return boolean|nil nil when the member carries no such change,
 ---else whether it is processed
@@ -136,8 +137,8 @@ function M.folder_change_processed_in_lines (lines, index)
   end
   local changed, processed = false, true
   for _, member in ipairs(members) do
-    local member_processed = member.sexp
-      and M.membership_change_processed(member.sexp, member.child_sexps)
+    local member_processed =
+      M.membership_change_processed(member.sexp, member.child_sexps)
     if member_processed ~= nil then
       changed = true
       processed = processed and member_processed end

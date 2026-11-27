@@ -472,6 +472,11 @@ describe('skg.processed', function ()
       local change = change_facts.folder_change_processed_in_lines(lines, 1)
       return change and { processed = change.processed } or nil
     end
+    -- A member without metadata counts by its relRepo moves, as Emacs
+    -- reads it (skg--membership-change-processed).
+    assert.are.same({ processed = false }, folder_change({
+      '** a member without metadata',
+      '*** (skg (relRepoMove (old x) (new y)) (diff (leaves 1)))' }))
     assert.are.same({ processed = true }, folder_change({ processed_member }))
     assert.are.same({ processed = false }, folder_change({ unprocessed_member }))
     assert.are.same({ processed = true }, folder_change({ processed_unknown }))
