@@ -13,10 +13,11 @@
 --
 -- Like the elisp version, the herald rule table and the skgrepo label
 -- table served beside it (fetched from the server at connect time,
--- session-only, no on-disk copy) are captured before the reload
--- and re-installed after -- protected so that a load error in some
--- other module cannot lose them for the rest of the session. The
--- reload error itself still propagates.
+-- session-only, no on-disk copy), and the user's linkstack
+-- ('state.linkstack'), are captured before the reload and re-installed
+-- after -- protected so that a load error in some other module cannot
+-- lose them for the rest of the session. The reload error itself still
+-- propagates.
 --
 -- The open TCP connection is closed before the module holding it is
 -- discarded, as Emacs's skg-reload closes it (skg-connection-end); a
@@ -29,6 +30,8 @@ local M = {}
 function M.reload ()
   local captured_herald_rules = M.herald_rules_if_loaded()
   local captured_skgrepo_labels = M.skgrepo_labels_if_loaded()
+  local captured_linkstack = package.loaded['skg.state']
+                             and package.loaded['skg.state'].linkstack
   do -- Close the live connection before its module is discarded.
     local state = package.loaded['skg.state']
     if state and type(state) == 'table'
@@ -49,6 +52,10 @@ function M.reload ()
   end
   if captured_skgrepo_labels then
     M.restore_herald_table('set_skgrepo_labels', captured_skgrepo_labels)
+  end
+  if captured_linkstack then
+    local state_loaded, state = pcall(require, 'skg.state')
+    if state_loaded then state.linkstack = captured_linkstack end
   end
   if not reload_succeeded then error(reload_error) end
   local annotations = require('skg.link_annotations')
