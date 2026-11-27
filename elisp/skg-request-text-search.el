@@ -231,7 +231,8 @@ the other."
            content
            (lambda ()
              (skg-content-view-mode)
-             (heralds-minor-mode))))
+             (heralds-minor-mode)
+             (skg-link-annotations-mode 1))))
         (setq skg-view-id view-id)
         ;; The server draws a search afresh, from its root homes,
         ;; even into a buffer an earlier search of the same terms

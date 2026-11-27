@@ -216,4 +216,21 @@ a hit is folded, and the buffer and its baseline hold no fold atom."
           (set-buffer-modified-p nil))
         (kill-buffer buffer-name)))))
 
+(ert-deftest test-skg-search-results-mark-broken-links ()
+  "The search buffer marks broken links, as every view does: its link
+annotations are on."
+  (let ((buffer-name (skg-search-buffer-name "link-test")))
+    (unwind-protect
+        (progn
+          (skg--display-search-results
+           "((response-type search-results) (content \"* (skg node (gnid a)) a hit\") (warnings ()))"
+           "link-test")
+          (with-current-buffer buffer-name
+            (should skg-link-annotations-mode)))
+      (when (get-buffer buffer-name)
+        (with-current-buffer buffer-name
+          (remove-hook 'kill-buffer-hook #'skg-send-close-view t)
+          (set-buffer-modified-p nil))
+        (kill-buffer buffer-name)))))
+
 (provide 'test-skg-search-results)
