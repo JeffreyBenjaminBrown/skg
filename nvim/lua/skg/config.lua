@@ -49,7 +49,7 @@ function M.port_from_toml (file)
     local port = line:match('^port[ \t]*=[ \t]*(%d+)')
     if port then return tonumber(port) end
   end
-  error('No port setting found in ' .. file)
+  error('No port setting found in ' .. file, 0)
 end
 
 ---Names of the owned skgrepos in FILE, in declaration order, which is
