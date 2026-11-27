@@ -183,4 +183,37 @@ hides the other."
           (set-buffer-modified-p nil))
         (kill-buffer buffer-name)))))
 
+(ert-deftest test-skg-search-results-act-on-their-fold-atoms ()
+  "The search buffer opens as a view does: what the server folds under
+a hit is folded, and the buffer and its baseline hold no fold atom."
+  (let ((buffer-name (skg-search-buffer-name "fold-test"))
+        (org-startup-folded nil))
+    (unwind-protect
+        (progn
+          (skg--display-search-results
+           (concat "((response-type search-results) (content \""
+                   "* (skg (vnid 0a) node (gnid a)) a hit\n"
+                   "** (skg (vnid 0b) folded containerFolder)\n"
+                   "*** (skg (vnid 0c) node (gnid b)) its container\")"
+                   " (warnings ()))")
+           "fold-test")
+          (with-current-buffer buffer-name
+            (let ((stripped
+                   (concat "* (skg (vnid 0a) node (gnid a)) a hit\n"
+                           "** (skg (vnid 0b) containerFolder)\n"
+                           "*** (skg (vnid 0c) node (gnid b)) its container\n")))
+              (should (equal stripped (buffer-substring-no-properties
+                                       (point-min) (point-max))))
+              (should (equal stripped skg-clean-baseline)))
+            (should-not (buffer-modified-p))
+            (goto-char (point-min))
+            (should-not (invisible-p (point)))
+            (forward-line 1)
+            (should (invisible-p (point)))))
+      (when (get-buffer buffer-name)
+        (with-current-buffer buffer-name
+          (remove-hook 'kill-buffer-hook #'skg-send-close-view t)
+          (set-buffer-modified-p nil))
+        (kill-buffer buffer-name)))))
+
 (provide 'test-skg-search-results)

@@ -729,21 +729,6 @@
   slice 5 would turn into patches; and the outbound buffer snapshot
   (60-75 ms, twice per fork), whose atoms are merged by a metadata
   edit per headline in a temporary buffer.
-** An opened view keeps the server's fold atoms as text (2026-11-12)
-  'skg-open-org-buffer-from-text' ('elisp/skg-buffer.el'), which
-  both the content view and the diff view open through, inserts the
-  server's text verbatim. A 'folded' or 'bodyFolded' atom in it is
-  neither applied as an org fold nor removed; the heralds hide it, so
-  the user sees an unfolded headline, and the atom sits in the
-  buffer and its baseline until the first whole redraw. Since the
-  buffer then differs from the stripped form of what it sent, the
-  first save after opening a diff view cannot be patched by its redraw
-  delta and redraws the whole buffer (plan 1_3, slice 2; measured on
-  Jeff's "all changes" buffer, where folder headlines open with
-  'folded'). Neovim's opener, 'open_org_buffer_from_text'
-  ('nvim/lua/skg/buffer.lua'), had the same defect; plan 1_3 slice 3
-  made it act on the atoms through 'act_on_fold_and_focus_atoms',
-  which its whole redraw shares.
 ** Requests holding a raw newline break the line-based protocol (2026-11-12)
 *** Only the streaming sender guards against it
    The server reads one request per line ('server/serve.rs'), and the

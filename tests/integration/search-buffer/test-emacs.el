@@ -47,9 +47,15 @@
       (assert-leaf-b-root-is-content content)
       (unless (string-match-p "(skgRepos (nodeRepo \"Mr Cheese\"))" content)
         (skg-test-fail "spaced repo name was not quoted"))
-      (unless (string-match-p
-               "^\\* (skg node (gnid leaf-b) .*\n\\*\\* (skg folded containerFolder.*\n\\*\\*\\* (skg node (gnid container-a) (skgRepos (nodeRepo \"Mr Cheese\")) writeProtected "
-               (skg-test-without-viewnode-ids content))
+      ;; The opened buffer acts on the server's 'folded' atom: the
+      ;; folder hides in leaf-b's fold, and the atom is gone.
+      (unless (and (string-match-p
+                    "^\\* (skg node (gnid leaf-b) .*\n\\*\\* (skg containerFolder.*\n\\*\\*\\* (skg node (gnid container-a) (skgRepos (nodeRepo \"Mr Cheese\")) writeProtected "
+                    (skg-test-without-viewnode-ids content))
+                   (with-current-buffer buf
+                     (goto-char (point-min))
+                     (re-search-forward "^\\*\\* (skg (vnid [^)]*) containerFolder")
+                     (invisible-p (line-beginning-position))))
         (message "✗ FAIL: the first search buffer lacks leaf-b's folded containers folder holding container-a")
         (message "Buffer content:\n%s" content)
         (kill-emacs 1))

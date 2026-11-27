@@ -132,3 +132,32 @@ server's."
               "** (skg (vnid n7) folded node (gnid g7)) seven\n")))))
 
 (provide 'test-skg-folds-across-redraw)
+
+(ert-deftest test-a-view-opens-with-its-fold-and-focus-atoms-acted-on ()
+  "A view opens as a save's redraw would draw the same text: the
+headlines the fold atoms mark are folded, point is on the focused
+headline, and the buffer and its baseline hold no fold or focus atom."
+  (let ((org-startup-folded nil)
+        (buffer (skg-open-org-buffer-from-text
+                 nil
+                 (concat "* (skg (vnid a0) node (gnid ga0)) A\nbody of A\n"
+                         "** (skg (vnid a1) folded node (gnid ga1)) A1\n"
+                         "* (skg (vnid c0) focused bodyFolded node (gnid gc0)) C\nbody of C\n")
+                 "*test-view-opens-with-atoms*" "view-opens-with-atoms")))
+    (unwind-protect
+        (with-current-buffer buffer
+          (let ((stripped
+                 (concat "* (skg (vnid a0) node (gnid ga0)) A\nbody of A\n"
+                         "** (skg (vnid a1) node (gnid ga1)) A1\n"
+                         "* (skg (vnid c0) node (gnid gc0)) C\nbody of C\n")))
+            (should (equal stripped
+                           (buffer-substring-no-properties
+                            (point-min) (point-max))))
+            (should (equal stripped skg-clean-baseline)))
+          (should-not (buffer-modified-p))
+          (should (looking-at-p "\\* (skg (vnid c0)"))
+          (should-not (test-skg-folds-across-redraw--invisible-p "A"))
+          (should (test-skg-folds-across-redraw--invisible-p "A1"))
+          (should-not (test-skg-folds-across-redraw--invisible-p "C"))
+          (should (test-skg-folds-across-redraw--body-hidden-p "C")))
+      (kill-buffer buffer))))

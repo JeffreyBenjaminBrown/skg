@@ -341,22 +341,32 @@ buffer widened."
      ;; text, making some headlines already folded here. We MUST unfold
      ;; before folding by the atoms.
      org-fold-show-all)
-    (let ((atom-headlines
-           (mapcar (lambda (headline)
-                     (cons (+ (point-min) (car headline)) (cdr headline)))
-                   (cdr stripped-and-atom-headlines))))
-      (skg-fold-headlines-by-atoms atom-headlines)
-      (goto-char (or (car (cl-find-if
-                           (lambda (headline)
-                             (member "focused" (cdr headline)))
-                           atom-headlines))
-                     (point-min))))
+    (skg--fold-and-focus-by-atom-headlines
+     (cdr stripped-and-atom-headlines))
     (skg--restore-save-point-position save-point-position)
     (set-buffer-modified-p nil)
     (skg--capture-clean-baseline)
     (when (fboundp 'skg-link-annotations-refresh)
       (skg-link-annotations-refresh)))
   (message "Buffer updated with processed content from Rust"))
+
+(defun skg--fold-and-focus-by-atom-headlines (atom-headlines)
+  "Fold what ATOM-HEADLINES mark (`skg-fold-headlines-by-atoms'), then
+move point to the headline that held the focus atom, else to the
+buffer's start. ATOM-HEADLINES are as
+`skg--stripped-text-and-atom-headlines' gives them for the buffer's
+text, each offset counted from the buffer's start. A whole redraw and
+the opening of a view (`skg-open-org-buffer-from-text') share this."
+  (let ((atom-headlines
+         (mapcar (lambda (headline)
+                   (cons (+ (point-min) (car headline)) (cdr headline)))
+                 atom-headlines)))
+    (skg-fold-headlines-by-atoms atom-headlines)
+    (goto-char (or (car (cl-find-if
+                         (lambda (headline)
+                           (member "focused" (cdr headline)))
+                         atom-headlines))
+                   (point-min)))))
 
 (defun skg--restore-save-point-position (save-point-position)
   "Restore point and window row from SAVE-POINT-POSITION, if available."

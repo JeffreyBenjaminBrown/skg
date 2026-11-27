@@ -227,10 +227,11 @@ the other."
       (with-current-buffer
           (get-buffer-create (skg-search-buffer-name search-terms))
         (let ((inhibit-read-only t))
-          (skg--replace-search-content content)
-          (skg-content-view-mode)
-          (heralds-minor-mode)
-          (goto-char (point-min)))
+          (skg--replace-search-content
+           content
+           (lambda ()
+             (skg-content-view-mode)
+             (heralds-minor-mode))))
         (setq skg-view-id view-id)
         ;; The server draws a search afresh, from its root homes,
         ;; even into a buffer an earlier search of the same terms
@@ -263,15 +264,18 @@ the other."
         ((null value) nil)
         (t (format "%s" value))))
 
-(defun skg--replace-search-content (content)
+(defun skg--replace-search-content (content enter-modes)
   "Replace current buffer text with CONTENT, trimmed, with trailing
-newline, and leave the buffer unmodified."
+newline, call ENTER-MODES, and leave the buffer unmodified. The fold
+and focus atoms CONTENT carries are acted on as a view's opening acts
+on them (`skg-insert-acting-on-fold-and-focus-atoms')."
   (let ((inhibit-read-only t)
         (skg--inhibit-dirty-view-confirmation t))
     (erase-buffer)
-    (insert (string-trim content))
-    (when (> (length content) 0)
-      (insert "\n")))
+    (skg-insert-acting-on-fold-and-focus-atoms
+     (concat (string-trim content)
+             (if (> (length content) 0) "\n" ""))
+     enter-modes))
   (set-buffer-modified-p nil))
 
 (provide 'skg-request-text-search)

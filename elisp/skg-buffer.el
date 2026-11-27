@@ -40,6 +40,11 @@
 (require 'skg-keymaps-and-aliases)
 (require 'skg-shared)
 
+;; Both files require this one, so it cannot require them; 'skg-client.el'
+;; loads them (through 'skg-request-save.el') before any view opens.
+(declare-function skg--stripped-text-and-atom-headlines "skg-redraw-delta" (text))
+(declare-function skg--fold-and-focus-by-atom-headlines "skg-redraw-whole-view"
+                  (atom-headlines))
 
 (defun skg--org-mode-with-options ()
   "Activate org-mode with skg-appropriate buffer-local settings."
@@ -342,7 +347,10 @@ and truncates to a reasonable length."
 (defun skg-open-org-buffer-from-text (_tcp-proc org-text buffer-name &optional view-id)
   "Open a new buffer and insert ORG-TEXT, enabling org-mode.
 If VIEW-ID is provided, set it as the buffer's skg-view-id;
-otherwise generate a new UUID."
+otherwise generate a new UUID. The fold and focus atoms ORG-TEXT
+carries are acted on as a save's redraw acts on them
+\(`skg-insert-acting-on-fold-and-focus-atoms'): the buffer and its
+baseline get the text without them."
   (let* ((skgrepo (skg-content-view-repo-name org-text))
          (buffer (skg--generate-contentView-buffer buffer-name skgrepo))
         (view-id (or view-id (org-id-uuid))))
@@ -350,17 +358,33 @@ otherwise generate a new UUID."
       (let ((inhibit-read-only t)
             (skg--inhibit-dirty-view-confirmation t))
         (erase-buffer)
-        (insert org-text)
-        (skg-content-view-mode)
-        (heralds-minor-mode)
-        (skg-link-annotations-mode 1))
+        (skg-insert-acting-on-fold-and-focus-atoms
+         org-text
+         (lambda ()
+           (skg-content-view-mode)
+           (heralds-minor-mode)
+           (skg-link-annotations-mode 1))))
       (setq skg-view-id view-id)
       (setq skg-contentView-initialRoot-repo skgrepo)
       (add-hook 'kill-buffer-hook #'skg-send-close-view nil t)
       (set-buffer-modified-p nil)
-      (skg--capture-clean-baseline)
-      (goto-char (point-min)))
+      (skg--capture-clean-baseline))
     (switch-to-buffer buffer)))
+
+(defun skg-insert-acting-on-fold-and-focus-atoms (org-text enter-modes)
+  "Insert ORG-TEXT without its fold and focus atoms
+\(`skg--stripped-text-and-atom-headlines'), call ENTER-MODES, then fold
+the headlines the atoms marked and put point on the focused one, else
+at the buffer's start (`skg--fold-and-focus-by-atom-headlines'). The
+folds come after the modes, since org folds need org-mode; what
+org-mode's own startup folds (`org-startup-folded') stays folded. The
+buffer should be empty: the atoms' offsets count from its start."
+  (let ((stripped-and-atom-headlines
+         (skg--stripped-text-and-atom-headlines org-text)))
+    (insert (car stripped-and-atom-headlines))
+    (funcall enter-modes)
+    (skg--fold-and-focus-by-atom-headlines
+     (cdr stripped-and-atom-headlines))))
 
 (defun skg-send-close-view-id (tcp-proc view-id)
   "Send a close-view message for VIEW-ID over TCP-PROC."
