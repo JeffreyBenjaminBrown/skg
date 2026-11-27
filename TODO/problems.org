@@ -146,6 +146,18 @@
   regex=true" there says the indexer "splits on whitespace"; Tantivy's
   default tokenizer, which 'title_or_alias' uses, splits at every
   character not a letter or digit (as "Jeff's" becomes "jeff" and "s").
+  FIXED 2026-11-27 (search-case, on the coordinator's judgment while
+  Jeff slept; his to confirm or revert): every regex piece is built
+  with the flag '(?i)' ('case_insensitive_regex_query',
+  'server/dbs/tantivy/search.rs'), in every regex mode, so "Heron"
+  finds what "heron" finds; '[A-Z]+' now matches lowercase tokens, and
+  '(?-i)' opts out. "C++" is the regex '(C+)+', so it now finds the
+  "c" the indexer keeps of "C++" (and every other lone "c"). The docs
+  say how the indexer splits. LEFT: a pattern that can match only
+  text holding punctuation ('C\+\+', "jeff's") still answers just "No
+  matches found.", never why; saying why needs the pattern's
+  automaton intersected with the letters-and-digits language, more
+  than a few lines.
 ** A search hit is ranked by its first match, not its best (2026-11-24)
   'build_search_viewforest' ('server/serve/handlers/text_search.rs')
   orders the hits by 'matches . first ()', the first document Tantivy
