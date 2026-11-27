@@ -15,7 +15,7 @@ use skg::dbs::tantivy::prominence_update::update_prominence_sources;
 use skg::dbs::tantivy::query_words::words_in_text;
 use skg::dbs::tantivy::search::{
   SearchOptions, gnids_of_documents, has_overPrivateText_telescope,
-  search_index, search_index_split_by_title_words, text_query};
+  quoted_phrase, search_index, search_index_split_by_title_words, text_query};
 use skg::dbs::tantivy::write::update_index_with_nodes;
 use skg::types::misc::{ID, MSV, SkgrepoName, TantivyIndex, rel_partners_at_relRepo_msv};
 use skg::types::nodes::tantivy::GraphnodeInTantivy;
@@ -980,3 +980,66 @@ fn stored_title_words (
       found . push (( text, words . first (doc) . unwrap () )); }}
   found . sort ();
   Ok (found) }
+
+/// Terms are quoted when one pair of double quotes wraps them whole,
+/// whitespace aside, with no other double quote inside.
+#[test]
+fn which_terms_are_quoted () {
+  for (terms, phrase) in [ ( "\"love and happiness\"", "love and happiness" ),
+                           ( "  \"x\" ", "x" ),
+                           ( "\"C++ (tips\"", "C++ (tips" ),
+                           ( "\"\"", "" ) ] {
+    assert_eq! ( quoted_phrase (terms), Some (phrase), "{:?}", terms ); }
+  for terms in [ "love", "\"love and\" happiness", "love \"and happiness\"",
+                 "\"a\" \"b\"", "\"unclosed", "\"" ] {
+    assert_eq! ( quoted_phrase (terms), None, "{:?}", terms ); }}
+
+/// A phrase search finds the titles holding the phrase's words
+/// adjacent and in order, tokenized as titles are: case, a comma and
+/// an apostrophe are ignored ("jeff's" is the words jeff and s, so
+/// "jeff s notes" holds it too), and no character is syntax. One word
+/// is a term search; text with no word finds nothing; with body, a
+/// body holding the phrase is found too.
+#[test]
+fn a_phrase_search_finds_the_words_adjacent_and_in_order (
+) -> Result<(), Box<dyn std::error::Error>> {
+  let titled = |pid : &str, title : &str, body : Option<&str>| -> Graphnode {
+    let mut node : Graphnode = empty_graphnode ();
+    node . pid = ID::new (pid);
+    node . title = title . to_string ();
+    node . body = body . map (str::to_string);
+    node };
+  let nodes : Vec<Graphnode> = vec! [
+    titled ("phrase",   "love and happiness",     None),
+    titled ("capital",  "Love and Happiness",     None),
+    titled ("comma",    "on love, and happiness", None),
+    titled ("reversed", "happiness and love",     None),
+    titled ("alone",    "love",                   Some ("of love and happiness")),
+    titled ("jeffs",    "jeff's notes",           None),
+    titled ("jeff-s",   "jeff s notes",           None),
+    titled ("cplus",    "C++ AND (tips",          None) ];
+  let index_folder : IndexFolderForThisProcess =
+    IndexFolderForThisProcess::new ("/tmp/tantivy-test-phrase");
+  let (index, _) : (TantivyIndex, usize) =
+    wipe_then_init_tantivy_db ( &nodes, &index_folder . path ) ?;
+  let hits = |terms : &str, body : bool| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let opts : SearchOptions =
+      SearchOptions { phrase : true, body, .. SearchOptions::default () };
+    let (matches, searcher) = search_index (&index, terms, &opts) ?;
+    let mut gnids : Vec<String> = Vec::new ();
+    for (_, address) in matches {
+      let document : TantivyDocument = searcher . doc (address) ?;
+      gnids . push ( document . get_first (index . id_field) . unwrap ()
+                     . as_str () . unwrap () . to_string () ); }
+    gnids . sort ();
+    Ok (gnids) };
+  assert_eq! ( hits ("\"love and happiness\"", false) ?,
+               vec! [ "capital", "comma", "phrase" ] );
+  assert_eq! ( hits ("\"love and happiness\"", true) ?,
+               vec! [ "alone", "capital", "comma", "phrase" ] );
+  assert_eq! ( hits ("\"Jeff's notes\"", false) ?, vec! [ "jeff-s", "jeffs" ] );
+  assert_eq! ( hits ("\"C++ AND (tips\"", false) ?, vec! [ "cplus" ] );
+  assert_eq! ( hits ("\"HAPPINESS\"", false) ?,
+               vec! [ "capital", "comma", "phrase", "reversed" ] );
+  assert! ( hits ("\"--\"", false) ? . is_empty () );
+  Ok (( )) }

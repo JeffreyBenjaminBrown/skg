@@ -13,7 +13,10 @@ body: |2-
   unless =n= redefines it. Unrecognized characters are ignored. With
   =r= or =t=, words that cannot be read in that syntax are an error,
   which ends by saying which options to leave off to search them
-  literally.
+  literally. Quotes mean a phrase only with =t=: with no option,
+  ="love and happiness"= finds a title holding any of the three words,
+  as the unquoted words do. (':SkgSearch' searches terms quoted
+  whole as a phrase; see above.)
   Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
   falling back to docs/COMMANDS.org if that file is missing), with
   all folds opened and the cursor searched onto this headline -- and

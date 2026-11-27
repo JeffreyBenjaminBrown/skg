@@ -51,8 +51,9 @@ fn the_threshold_of_a_request () {
 /// The notice says how many hits were left out and by what rule, in
 /// the singular or the plural, and whether any hit remains; and how
 /// the interactive search reruns the search with another threshold:
-/// for the default search, either of its readings; for a chosen one,
-/// its own options plus n.
+/// for the default search, either of its readings; for the quoted
+/// default search, the options that read the quotes as a phrase; for a
+/// chosen one, its own options plus n.
 #[test]
 fn the_notice_of_what_was_left_out () {
   let rule : TitleLengthRule =
@@ -72,4 +73,7 @@ fn the_notice_of_what_was_left_out () {
   assert! ( left_out_notice (
               &rule, 1, true,
               TextSearchKind::Chosen { regex : false, body : false, operators : false } )
-            . ends_with ("the interactive search with option n changes the 8.") ); }
+            . ends_with ("the interactive search with option n changes the 8.") );
+  assert! ( left_out_notice (&rule, 1, true, TextSearchKind::QuotedDefault)
+            . ends_with ("the interactive search with options tn changes the 8 \
+                          (option t reads the quotes as a phrase).") ); }

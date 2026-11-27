@@ -79,3 +79,16 @@ fn parser_operator_queries_count_their_literals () {
   ] {
     assert_eq! ( words_searched_for (query, &operators), Ok (words),
                  "query: {}", query ); }}
+
+/// A phrase search counts the words of the phrase, its enclosing
+/// quotes aside, punctuation as 'words_in_text' counts it.
+#[test]
+fn phrase_queries_count_the_words_of_the_phrase () {
+  let phrase : SearchOptions =
+    SearchOptions { phrase : true, .. SearchOptions::default () };
+  for (query, words) in [ ( "\"love and happiness\"", 3 ),
+                          ( " \"Foo - Bar\" ", 2 ),
+                          ( "\"C++ AND (tips\"", 3 ),
+                          ( "\"\"", 0 ) ] {
+    assert_eq! ( words_searched_for (query, &phrase), Ok (words),
+                 "{:?}", query ); }}

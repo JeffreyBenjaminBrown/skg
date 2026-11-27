@@ -104,7 +104,9 @@ def parse_command_line (argv):
     "--default", action = "store_true",
     help = ( "search as the clients' default search ('C-c f RET') does: "
              "literally, then the other hits of the terms read as regex with "
-             "Tantivy syntax; takes none of --regex, --body, --operators" ))
+             "Tantivy syntax; terms wrapped whole in double quotes (quoted "
+             "for the shell too: '\"love and happiness\"') only as that "
+             "phrase, literally; takes none of --regex, --body, --operators" ))
   search_parser . add_argument (
     "--regex", action = "store_true",
     help = "read each term as a regular expression ('C-c f i' option r)" )

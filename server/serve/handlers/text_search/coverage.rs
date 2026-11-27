@@ -9,7 +9,8 @@
 //!
 //! Skipped (factor=1) in operators-mode queries read by Tantivy's
 //! QueryParser, where the user has expressed explicit MUST/MUSTNOT
-//! semantics that don't translate cleanly to "fraction matched".
+//! semantics that don't translate cleanly to "fraction matched", and
+//! in a phrase search, whose every hit holds every word.
 //! Applied in literal mode (lowercased substring) and regex mode
 //! (case-insensitive Regex match), where with operators the terms
 //! are the patterns a matching title may hold: each pattern of the
@@ -64,6 +65,9 @@ pub(super) fn build_coverage_matcher (
   search_terms : &str,
   search_opts  : &SearchOptions,
 ) -> CoverageMatcher {
+  if search_opts . phrase {
+    // Every hit holds every word of the phrase.
+    return CoverageMatcher::None; }
   let parsed : Option<RegexOpExpr> =
     if ! search_opts . operators { None }
     else if ! search_opts . regex { return CoverageMatcher::None; }

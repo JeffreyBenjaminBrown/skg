@@ -22,6 +22,17 @@ body: |2-
   3. It searches titles and aliases, not bodies, and leaves out titles
      8 or more words longer than the search.
 
+  Terms wrapped whole in double quotes ask for a phrase instead:
+  ="love and happiness"= finds only the titles and aliases that hold
+  those words adjacent and in that order, case and punctuation between
+  the words ignored as the literal search ignores them (so =Love and
+  Happiness= and =on love, and happiness=, but not =happiness and
+  love= or =love=). The phrase is searched only so, literally: there is
+  no pattern reading, and no notice about one. Long titles are left out
+  as always, counting the words of the phrase. Unquoted, or quoted only
+  in part (="love and" happiness=), the same words are searched as
+  below, each alone, and =happiness and love= is found too.
+
   So =Jeff's=, =e-mail=, =2026-11-27=, =C++ tips=, =[draft] plan= and a
   pasted title find their notes first, and =histor.*= and =heron OR
   egret= work too; =(foo= and =Foo - Bar= are no patterns, so are

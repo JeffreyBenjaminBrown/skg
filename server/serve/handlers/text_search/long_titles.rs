@@ -82,7 +82,8 @@ pub fn left_out_notice (
 /// How the interactive search reruns a search of KIND with a threshold
 /// other than THRESHOLD: with the options that search used plus n. The
 /// interactive search runs one search at a time, so for the default
-/// search it names both of the default's.
+/// search it names both of the default's; for the quoted default
+/// search, the options that search the quotes as a phrase.
 fn how_to_change_the_threshold (
   threshold : u64,
   kind      : TextSearchKind,
@@ -91,6 +92,9 @@ fn how_to_change_the_threshold (
     TextSearchKind::Default => format! (
       "the interactive search's option n changes the {} (n alone \
        searches literally, rtn by pattern)", threshold ),
+    TextSearchKind::QuotedDefault => format! (
+      "the interactive search with options tn changes the {} (option \
+       t reads the quotes as a phrase)", threshold ),
     TextSearchKind::Chosen { regex, body, operators } => {
       let options : String =
         [ (regex, 'r'), (body, 'b'), (operators, 't'), (true, 'n') ]

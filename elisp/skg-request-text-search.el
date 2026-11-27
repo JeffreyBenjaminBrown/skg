@@ -41,9 +41,10 @@ Used to locate docs/COMMANDS.org for `skg-search-interactive' help.")
 (no body), first as `skg-search-interactive' with no option searches
 them (literally), then the other hits of searching them as regex
 with Tantivy syntax; text that is no pattern is searched literally
-only, and a notice says why. It leaves out each hit whose title has
-at least the server's default title-length threshold (8) of words
-more than the search. Searches all nodes; prominent ones (roots,
+only, and a notice says why. Terms wrapped whole in double quotes
+are searched only as one phrase, literally. It leaves out each hit
+whose title has at least the server's default title-length
+threshold (8) of words more than the search. Searches all nodes; prominent ones (roots,
 cycle members, link targets, hadID) are bumped in the ranking via
 their prominence multiplier."
   (interactive "sSearch terms: ")

@@ -14,7 +14,10 @@ body: |2-
   opens this documentation (unfolded, with point on this headline)
   and abandons the search. With =r= or =t=, words that cannot be read
   in that syntax are an error, which ends by saying which options to
-  leave off to search them literally.
+  leave off to search them literally. Quotes mean a phrase only with
+  =t=: with no option, ="love and happiness"= finds a title holding any
+  of the three words, as the unquoted words do. (=skg-search= searches
+  terms quoted whole as a phrase; see above.)
 
   - =r= (*regex*) — per-token regex instead of phrase search.
     Bypasses the query parser; each whitespace-separated piece

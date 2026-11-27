@@ -9,6 +9,8 @@ body: |2-
   are searched literally. Words without specials pass through.
   - *OR between words*. "dog cat" matches titles containing
     either word; a title with both outranks one with only one.
+  - *Quotes are text*. ="love and happiness"= matches what the
+    unquoted words match: each word alone, not the phrase.
   - *Literal special characters*. A title like "C++ tips",
     "[draft] plan", or "cat:dog" is findable by typing its
     literal text.

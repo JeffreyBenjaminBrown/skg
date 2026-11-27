@@ -12,7 +12,8 @@ pub mod default_search;
 pub mod long_titles;
 
 use coverage::{CoverageMatcher, build_coverage_matcher, coverage_factor};
-use default_search::{default_searches, union_of_searches};
+use default_search::{
+  default_searches, quoted_search_options, union_of_searches};
 use long_titles::{
   TitleLengthRule, left_out_notice, title_length_threshold_of_request};
 
@@ -30,7 +31,7 @@ use crate::dbs::tantivy::background_writer::wait_for_tantivy_writes_idle;
 use crate::dbs::tantivy::query_words::words_searched_for;
 use crate::dbs::tantivy::search::{
   SearchOptions, gnids_of_documents, has_overPrivateText_telescope,
-  search_index_split_by_title_words, text_query};
+  quoted_phrase, search_index_split_by_title_words, text_query};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::followed_text::title_of_note_under;
 use crate::dbs::in_rust_graph::mirrors::{
@@ -96,6 +97,10 @@ pub enum TextSearchKind {
   /// The default search ('text_search/default_search.rs'): the literal
   /// search, then the other hits of the pattern search.
   Default,
+  /// The default search of terms wrapped whole in one pair of double
+  /// quotes ('quoted_phrase'): the text between them, as one phrase,
+  /// literally ('quoted_search_options').
+  QuotedDefault,
   /// The one search the request's axes name (the interactive search's
   /// options r, b and t).
   Chosen { regex : bool, body : bool, operators : bool },
@@ -289,16 +294,18 @@ fn text_search_request_else_response (
       Ok (threshold) => threshold,
       Err (error) => return Err ( search_results_text (&error) ), };
   let kind : TextSearchKind =
-    text_search_kind_of_request (&sexp)
+    text_search_kind_of_request (&sexp, &search_terms)
     . map_err ( |error| search_results_text (&error) ) ?;
   Ok ( TextSearchRequest {
     kind, search_choice, search_terms, title_length_threshold } ) }
 
 /// Which search the request asks for: the default one when its
-/// 'default' is "true", which then names no axis; else the one its
-/// axes 'regex', 'body' and 'operators' name, each "true" or not.
+/// 'default' is "true", which then names no axis, and is the quoted one
+/// when SEARCH_TERMS are wrapped whole in double quotes; else the one
+/// its axes 'regex', 'body' and 'operators' name, each "true" or not.
 fn text_search_kind_of_request (
-  sexp : &Sexp,
+  sexp         : &Sexp,
+  search_terms : &str,
 ) -> Result<TextSearchKind, String> {
   const AXES : [&str; 3] = [ "regex", "body", "operators" ];
   if bool_key (sexp, "default") {
@@ -307,6 +314,8 @@ fn text_search_kind_of_request (
       Some (axis) => Err ( format! (
         "The default search takes no '{}': it chooses its own way \
          of searching.", axis )),
+      None if quoted_phrase (search_terms) . is_some () =>
+        Ok (TextSearchKind::QuotedDefault),
       None => Ok (TextSearchKind::Default), }
   } else {
     Ok ( TextSearchKind::Chosen {
@@ -386,10 +395,11 @@ fn visible_match_groups_else_response (
 
 /// The searches a text search runs, each with its query, in the order
 /// their hits are shown, and the notices to show with them: for the
-/// default search, those of 'default_searches'; for a chosen one, its
-/// one search. Else the 'search-results' text to answer with: the
-/// error that a query could not be built, which for a chosen search
-/// with option r or t says how to search literally.
+/// default search, those of 'default_searches'; for the quoted one,
+/// its one phrase search; for a chosen one, its one search. Else the
+/// 'search-results' text to answer with: the error that a query could
+/// not be built, which for a chosen search with option r or t says
+/// how to search literally.
 fn text_search_queries (
   tantivy_index : &TantivyIndex,
   search_terms  : &str,
@@ -405,9 +415,17 @@ fn text_search_queries (
       default_searches (
         tantivy_index, search_terms, exclude_overPrivateText_telescope )
       . map_err ( |error| query_error (error . as_ref (), "") ),
+    TextSearchKind::QuotedDefault => {
+      let opts : SearchOptions =
+        quoted_search_options (exclude_overPrivateText_telescope);
+      let query : Box<dyn Query> =
+        text_query (tantivy_index, search_terms, &opts)
+        . map_err ( |error| query_error (error . as_ref (), "") ) ?;
+      Ok (( vec! [ (opts, query) ], Vec::new () )) },
     TextSearchKind::Chosen { regex, body, operators } => {
       let opts : SearchOptions = SearchOptions {
-        regex, body, operators, exclude_overPrivateText_telescope };
+        regex, body, operators, phrase : false,
+        exclude_overPrivateText_telescope };
       let query : Box<dyn Query> =
         text_query (tantivy_index, search_terms, &opts)
         . map_err ( |error| query_error (

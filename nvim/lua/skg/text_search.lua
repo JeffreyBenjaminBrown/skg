@@ -37,9 +37,10 @@ M.search_buffer_setup_hooks = {}
 ---body), first as 'search_interactive' with no option searches them
 ---(literally), then the other hits of searching them as regex with
 ---Tantivy syntax; text that is no pattern is searched literally only,
----and a notice says why. It leaves out each hit whose title has at
----least the server's default title-length threshold (8) of words more
----than the search.
+---and a notice says why. Terms wrapped whole in double quotes are
+---searched only as one phrase, literally. It leaves out each hit whose
+---title has at least the server's default title-length threshold (8)
+---of words more than the search.
 ---@param search_terms string|nil prompted for when absent
 function M.search (search_terms)
   search_terms = search_terms or vim.fn.input('Search terms: ')

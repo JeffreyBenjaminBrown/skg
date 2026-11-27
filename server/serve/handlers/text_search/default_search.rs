@@ -8,7 +8,10 @@
 //! ('pattern_reading_differs'), and when they can be read as one; else
 //! a notice says the search was literal only
 //! ('literal_only_notice'). How the searches' hits are joined is
-//! 'union_of_searches'.
+//! 'union_of_searches'. Terms wrapped whole in one pair of double
+//! quotes ('quoted_phrase') are instead searched once, as one phrase,
+//! literally ('quoted_search_options'): "love and happiness" finds the
+//! titles holding those words, adjacent and in that order.
 
 use crate::dbs::tantivy::search::{SearchOptions, text_query};
 use crate::types::misc::{ID, TantivyIndex};
@@ -25,7 +28,7 @@ pub fn literal_search_options (
   exclude_overPrivateText_telescope : bool,
 ) -> SearchOptions {
   SearchOptions { regex : false, body : false, operators : false,
-                  exclude_overPrivateText_telescope } }
+                  phrase : false, exclude_overPrivateText_telescope } }
 
 /// The pattern search: each word a regex ignoring case, combined by
 /// Tantivy syntax, titles and aliases only.
@@ -33,7 +36,15 @@ pub fn pattern_search_options (
   exclude_overPrivateText_telescope : bool,
 ) -> SearchOptions {
   SearchOptions { regex : true, body : false, operators : true,
-                  exclude_overPrivateText_telescope } }
+                  phrase : false, exclude_overPrivateText_telescope } }
+
+/// The search of quoted terms ('quoted_phrase'): the text between the
+/// quotes as one phrase, literally, titles and aliases only.
+pub fn quoted_search_options (
+  exclude_overPrivateText_telescope : bool,
+) -> SearchOptions {
+  SearchOptions { regex : false, body : false, operators : false,
+                  phrase : true, exclude_overPrivateText_telescope } }
 
 /// Whether reading TERMS as a pattern could find hits that reading
 /// them literally does not: when a character is neither a letter, a

@@ -75,7 +75,15 @@ So far there are these endpoints:
       the answer, and a notice says so, quoting the parser's reason
       briefly. The title-length threshold applies to both searches,
       the words searched for counted as the reading that counts more
-      does.
+      does. Terms wrapped whole in one pair of double quotes (spaces
+      around them aside, no other double quote inside;
+      'quoted_phrase') are instead searched once, as one phrase,
+      literally: the text between the quotes, tokenized as titles
+      are, its words adjacent and in order ('build_phrase_query'); no
+      character of it is syntax, and no notice is about patterns. Its
+      threshold counts the phrase's words, and its notice names the
+      interactive options =tn=. Terms quoted only in part are read as
+      above.
     - Search returns every match whose title is not long. Prominent nodes (a root, a member of a
       cycle, a node linked to, a node that had an ID before import, or a
       multiply contained node; 'docs/glossary.org', "prominent") are ranked

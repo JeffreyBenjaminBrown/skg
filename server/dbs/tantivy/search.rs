@@ -1,7 +1,8 @@
 //! Running a text query against the search index ('search_index'):
-//! through Tantivy's QueryParser, with or without operator syntax, or as
+//! through Tantivy's QueryParser, with or without operator syntax, as
 //! a per-word regex that ignores case ('SearchOptions',
-//! 'case_insensitive_regex_query'), over titles and aliases and
+//! 'case_insensitive_regex_query'), or as one literal phrase
+//! ('build_phrase_query'), over titles and aliases and
 //! optionally bodies. The query can be built alone ('text_query'),
 //! to learn whether the text can be read in a mode, and then run
 //! ('search_index_with_query'), or run with its hits split by the
@@ -22,7 +23,9 @@ use tantivy::collector::{DocSetCollector, TopDocs};
 use tantivy::columnar::StrColumn;
 use tantivy::fastfield::FastFieldReaders;
 use tantivy::query::{
-  BooleanQuery, Occur, Query, QueryParser, RangeQuery, RegexQuery, TermQuery};
+  BooleanQuery, EmptyQuery, Occur, PhraseQuery, Query, QueryParser, RangeQuery,
+  RegexQuery, TermQuery};
+use tantivy::tokenizer::TextAnalyzer;
 use tantivy::schema;
 use tantivy::Term;
 
@@ -34,6 +37,7 @@ pub struct SearchOptions {
   pub regex     : bool, // Interpret the query as a per-token regex, ignoring case. Bypasses QueryParser and builds RegexQuery directly.
   pub body      : bool, // Also search node bodies (titles always searched).
   pub operators : bool, // Honor AND/OR/NOT/+/- operators between words. In non-regex mode these pass through Tantivy's QueryParser; in regex mode they combine per-piece RegexQueries at the document level.
+  pub phrase    : bool, // Search the text as one phrase, literally: its words, adjacent and in order ('build_phrase_query'), the text's enclosing double quotes ('quoted_phrase') not among them. Regex and operators are then ignored.
   pub exclude_overPrivateText_telescope : bool, // Apply telescope-coarse exclusion in the query, before TopDocs and ranking.
 }
 
@@ -63,7 +67,10 @@ pub fn text_query (
   query_text    : &str,
   opts          : &SearchOptions,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
-  if opts . regex {
+  if opts . phrase {
+    build_phrase_query (
+      tantivy_index, phrase_of_text (query_text), opts . body )
+  } else if opts . regex {
     build_regex_query (
       tantivy_index, query_text, opts . body, opts . operators )
   } else {
@@ -201,6 +208,7 @@ fn log_search (
     regex = opts . regex,
     body = opts . body,
     operators = opts . operators,
+    phrase = opts . phrase,
     "Finding matches." ); }
 
 /// A searcher of the index as of its latest tantivy-commit.
@@ -286,6 +294,59 @@ fn build_parser_query (
   let query_parser : QueryParser =
     QueryParser::for_index ( &tantivy_index . index, fields );
   Ok ( query_parser . parse_query ( &preprocessed ) ? ) }
+
+/// The text between the double quotes that wrap TEXT whole, its
+/// surrounding whitespace aside: TEXT is one pair of them with no
+/// other double quote inside, as in "love and happiness". Else None.
+pub fn quoted_phrase (
+  text : &str,
+) -> Option<&str> {
+  text . trim ()
+    . strip_prefix ('"') . and_then ( |rest| rest . strip_suffix ('"') )
+    . filter ( |inside| ! inside . contains ('"') ) }
+
+/// The phrase a phrase search ('SearchOptions', 'phrase') of TEXT
+/// searches for: what its double quotes wrap ('quoted_phrase'), else
+/// the whole text.
+pub fn phrase_of_text (
+  text : &str,
+) -> &str {
+  quoted_phrase (text) . unwrap_or (text) }
+
+/// The query of PHRASE as one phrase, literally: the tokens the
+/// field's tokenizer makes of it (so case, and every character not a
+/// letter or digit, count as they do in the literal search), adjacent
+/// and in order, in a title or alias, or, with BODY, a body. One token
+/// is a term query; none, a query that matches nothing. Built here,
+/// not by the QueryParser, so that no character of PHRASE is syntax.
+fn build_phrase_query (
+  tantivy_index : &TantivyIndex,
+  phrase        : &str,
+  body          : bool,
+) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
+  let fields : Vec<schema::Field> =
+    if body {
+      vec! [ tantivy_index . title_or_alias_field,
+             tantivy_index . body_field ]
+    } else {
+      vec! [ tantivy_index . title_or_alias_field ] };
+  let mut per_field : Vec<(Occur, Box<dyn Query>)> = Vec::new ();
+  for field in fields {
+    let mut tokenizer : TextAnalyzer =
+      tantivy_index . index . tokenizer_for_field (field) ?;
+    let mut terms : Vec<(usize, Term)> = Vec::new ();
+    tokenizer . token_stream (phrase) . process ( &mut |token| {
+      terms . push (( token . position,
+                      Term::from_field_text (field, &token . text) )); } );
+    let query : Box<dyn Query> = match terms . len () {
+      0 => Box::new (EmptyQuery),
+      1 => Box::new ( TermQuery::new (
+             terms . pop () . unwrap () . 1,
+             schema::IndexRecordOption::WithFreqs )),
+      _ => Box::new ( PhraseQuery::new_with_offset (terms) ), };
+    per_field . push (( Occur::Should, query )); }
+  Ok ( if per_field . len () == 1 { per_field . pop () . unwrap () . 1 }
+       else { Box::new ( BooleanQuery::new (per_field) ) } ) }
 
 /// Tantivy's default tokenizer, which titles and bodies use, splits
 /// at every character that is not a letter or digit and lowercases

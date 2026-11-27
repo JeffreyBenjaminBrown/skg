@@ -7,7 +7,7 @@
 
 use crate::dbs::tantivy::escape::{escape_tantivy_intra_word, escape_tantivy_literal};
 use crate::dbs::tantivy::search::{
-  RegexOpExpr, SearchOptions, parse_regex_operator_query};
+  RegexOpExpr, SearchOptions, parse_regex_operator_query, phrase_of_text};
 
 use tantivy::query_grammar::{UserInputAst, UserInputLeaf, parse_query};
 
@@ -25,6 +25,8 @@ pub fn words_in_text (
 
 /// How many words QUERY_TEXT searches for, under OPTS, as the query
 /// builders of 'dbs/tantivy/search.rs' read it:
+/// - a phrase: the words ('words_in_text') of the phrase, its
+///   enclosing quotes aside ('phrase_of_text').
 /// - regex with operators: each pattern of the parsed boolean
 ///   expression, an excluded one ('NOT x', '-x') included; the
 ///   keywords and grouping parens are not words.
@@ -40,7 +42,9 @@ pub fn words_searched_for (
   query_text : &str,
   opts       : &SearchOptions,
 ) -> Result<usize, String> {
-  if opts . regex {
+  if opts . phrase {
+    Ok ( words_in_text ( phrase_of_text (query_text) ) )
+  } else if opts . regex {
     if opts . operators {
       let expr : RegexOpExpr = parse_regex_operator_query (query_text) ?;
       Ok ( patterns_in_regex_expression (&expr) )
