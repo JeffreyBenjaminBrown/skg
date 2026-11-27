@@ -29,6 +29,14 @@ describe('skg.buffer naming', function ()
     assert.are.equal('...', sanitized:sub(-3))
   end)
 
+  it('truncates names by characters, never splitting one', function ()
+    -- Emacs's 'substring' counts characters.
+    local sanitized = buffer.sanitize_buffer_name(string.rep('é', 100))
+    assert.are.equal(string.rep('é', 77) .. '...', sanitized)
+    assert.are.equal(string.rep('é', 80),
+                     buffer.sanitize_buffer_name(string.rep('é', 80)))
+  end)
+
   it('names content views from their title', function ()
     assert.are.equal('skg://my title',
       buffer.content_view_buffer_name(
@@ -94,15 +102,65 @@ describe('skg.buffer lifecycle and registry', function ()
     assert.are.equal(2, vim.api.nvim_win_get_cursor(0)[1])
   end)
 
-  it('reuses the buffer bearing the same name', function ()
+  -- The next three mirror test-skg-view-id-persistence.el's.
+  it('gives a same-name view a numeric suffix, overwriting nothing',
+     function ()
     local first = buffer.open_org_buffer_from_text(
-      '* t\nold', 'skg://t', 'view_id-1')
+      '* first', 'skg://same-title', 'view_id-first')
+    vim.api.nvim_buf_set_lines(first, 1, 1, false, { 'unsaved edit' })
     local second = buffer.open_org_buffer_from_text(
-      '* t\nnew', 'skg://t', 'view_id-2')
+      '* second', 'skg://same-title', 'view_id-second')
+    assert.are_not.equal(first, second)
+    assert.are.equal('skg://same-title', vim.api.nvim_buf_get_name(first))
+    assert.are.equal('skg://same-title<2>',
+                     vim.api.nvim_buf_get_name(second))
+    assert.are.equal('* first\nunsaved edit', buffer.text(first))
+    assert.is_true(vim.bo[first].modified)
+    assert.are.equal('view_id-first', vim.b[first].skg_view_id)
+    assert.are.equal('* second', buffer.text(second))
+    assert.are.equal('view_id-second', vim.b[second].skg_view_id)
+  end)
+
+  it('names same-title views of different skgrepos by their skgrepos',
+     function ()
+    local public = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid public-id) (skgRepos (nodeRepo public))) cooking',
+      'skg://cooking', 'view-id-public')
+    local cheese = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid cheese-id) (skgRepos (nodeRepo Cheese))) cooking',
+      'skg://cooking', 'view-id-cheese')
+    assert.are.equal('skg://cooking <public>',
+                     vim.api.nvim_buf_get_name(public))
+    assert.are.equal('skg://cooking <Cheese>',
+                     vim.api.nvim_buf_get_name(cheese))
+    assert.are.equal('view-id-public', vim.b[public].skg_view_id)
+    assert.are.equal('view-id-cheese', vim.b[cheese].skg_view_id)
+    -- The old name is free again.
+    assert.is_nil(buffer.buffer_named('skg://cooking'))
+  end)
+
+  it('does not erase an unrelated buffer of the same name', function ()
+    local unrelated = vim.api.nvim_create_buf(true, true)
+    vim.api.nvim_buf_set_name(unrelated, 'skg://occupied-title')
+    vim.api.nvim_buf_set_lines(unrelated, 0, -1, false, { 'keep me' })
+    local opened = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid x) (skgRepos (nodeRepo public))) occupied title',
+      'skg://occupied-title', 'view-id-new')
+    assert.are_not.equal(unrelated, opened)
+    assert.are.equal('skg://occupied-title<2>',
+                     vim.api.nvim_buf_get_name(opened))
+    assert.are.equal('keep me', buffer.text(unrelated))
+    assert.is_nil(vim.b[unrelated].skg_view_id)
+    vim.api.nvim_buf_delete(unrelated, { force = true })
+  end)
+
+  it('refills the buffer of a search run again', function ()
+    local first = buffer.open_org_buffer_from_text(
+      '* t\nold', 'skg://?t', 'search:t')
+    local second = buffer.open_org_buffer_from_text(
+      '* t\nnew', 'skg://?t', 'search:t')
     assert.are.equal(first, second)
-    assert.are.equal('view_id-2', vim.b[second].skg_view_id)
-    assert.are.equal('new',
-      vim.api.nvim_buf_get_lines(second, 1, 2, false)[1])
+    assert.are.equal('* t\nnew', buffer.text(second))
   end)
 
   it('finds buffers by view_id', function ()

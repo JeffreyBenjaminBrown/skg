@@ -2,9 +2,10 @@
 -- its life from the server's text to its closing. Every view opens
 -- through 'open_org_buffer_from_text' (from
 -- skg.single_root_content_view, skg.text_search, skg.diff_view,
--- skg.view_new_empty), which fills the buffer of the name its caller
--- gives (a content view's, "skg://TITLE", from
--- 'content_view_buffer_name'), sets it up ('configure_view_buffer':
+-- skg.view_new_empty), which fills a new buffer named after the name
+-- its caller gives (a content view's, "skg://TITLE", from
+-- 'content_view_buffer_name'; qualified by skgrepo, or numbered, when
+-- taken: 'generate_contentView_buffer'), sets it up ('configure_view_buffer':
 -- heralds, link annotations, the keys, the fold model, and ':w'
 -- calling skg.save's 'request_save_buffer'), acts on the fold and
 -- focus atoms the server sent ('act_on_fold_and_focus_atoms') and
@@ -89,16 +90,114 @@ function M.extract_top_headline_title (org_text)
 end
 
 ---NAME sanitized for use as a buffer name: no nulls or newlines,
----trimmed, truncated to a reasonable length.
+---trimmed, truncated to a reasonable length, counted in characters.
 ---@param name string
 ---@return string
 function M.sanitize_buffer_name (name)
   local cleaned = name:gsub('%z', ''):gsub('[\n\r]', ' ')
   cleaned = vim.trim(cleaned)
   local max_len = 80
-  if #cleaned > max_len then
-    return cleaned:sub(1, max_len - 3) .. '...' end
+  if vim.fn.strchars(cleaned) > max_len then
+    return vim.fn.strcharpart(cleaned, 0, max_len - 3) .. '...' end
   return cleaned
+end
+
+---The skgrepo of the first headline in ORG_TEXT whose metadata opens
+---it, from its '(skgRepos (nodeRepo R))', or nil. Malformed or absent
+---metadata gives nil: it must not stop a view from opening. Mirrors
+---skg-content-view-repo-name.
+---@param org_text string|nil
+---@return string|nil
+function M.content_view_repo_name (org_text)
+  local metadata = require('skg.metadata')
+  for line in vim.gsplit(org_text or '', '\n', { plain = true }) do
+    if line:match('^%*+ +%(skg[%s%)]') then
+      return metadata.first_value_at_path(
+        metadata.metadata_on_line(line), { 'skg', 'skgRepos', 'nodeRepo' })
+    end
+  end
+  return nil
+end
+
+---BUFFER_NAME with SKGREPO in angle brackets after it.
+---@param buffer_name string
+---@param skgrepo string
+---@return string
+function M.repo_qualified_buffer_name (buffer_name, skgrepo)
+  return string.format('%s <%s>', buffer_name,
+                       M.sanitize_buffer_name(skgrepo))
+end
+
+---The buffer named NAME, listed or not, or nil.
+---@param name string
+---@return integer|nil
+function M.buffer_named (name)
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_get_name(buf) == name then return buf end end
+  return nil
+end
+
+---NAME if no buffer bears it, else NAME<N> for the least N from 2
+---that none bears, as Emacs's 'generate-new-buffer-name' does.
+---@param name string
+---@return string
+function M.generate_new_buffer_name (name)
+  if not M.buffer_named(name) then return name end
+  local suffix = 2
+  while M.buffer_named(string.format('%s<%d>', name, suffix)) do
+    suffix = suffix + 1 end
+  return string.format('%s<%d>', name, suffix)
+end
+
+---A new listed buffer named after NAME by 'generate_new_buffer_name',
+---as Emacs's 'generate-new-buffer' makes one.
+---@param name string
+---@param scratch boolean|nil a throwaway buffer ('nvim_create_buf')
+---@return integer bufnr
+function M.generate_new_buffer (name, scratch)
+  local buf = vim.api.nvim_create_buf(true, scratch == true)
+  vim.api.nvim_buf_set_name(buf, M.generate_new_buffer_name(name))
+  return buf
+end
+
+---Rename BUF to NEW_NAME. Neovim keeps the old name on a new unlisted
+---buffer, as the alternate file of ':file'; that one is wiped, so
+---that the old name is free, as it is after Emacs's 'rename-buffer'.
+---@param buf integer
+---@param new_name string
+function M.rename_buffer (buf, new_name)
+  local old_name = vim.api.nvim_buf_get_name(buf)
+  vim.api.nvim_buf_set_name(buf, new_name)
+  local leftover = M.buffer_named(old_name)
+  if leftover and leftover ~= buf and not vim.bo[leftover].buflisted
+     and not vim.api.nvim_buf_is_loaded(leftover) then
+    vim.api.nvim_buf_delete(leftover, { force = true }) end
+end
+
+---A new buffer for a content view named BUFFER_NAME, whose first root
+---is of SKGREPO (nil when unknown). When a view from another skgrepo
+---holds that name, both are named by their skgrepos
+---('repo_qualified_buffer_name'); otherwise a taken name gets a
+---numeric suffix ('generate_new_buffer_name'). No buffer is reused or
+---overwritten. Mirrors skg--generate-contentView-buffer.
+---@param buffer_name string
+---@param skgrepo string|nil
+---@return integer bufnr
+function M.generate_contentView_buffer (buffer_name, skgrepo)
+  local existing = M.buffer_named(buffer_name)
+  if not existing then return M.generate_new_buffer(buffer_name) end
+  local existing_skgrepo = M.buffer_p(existing)
+    and vim.b[existing].skg_contentView_initialRoot_repo or nil
+  local existing_name = existing_skgrepo
+    and M.repo_qualified_buffer_name(buffer_name, existing_skgrepo)
+  local new_name = skgrepo
+    and M.repo_qualified_buffer_name(buffer_name, skgrepo)
+  if existing_skgrepo and skgrepo and existing_skgrepo ~= skgrepo
+     and not M.buffer_named(existing_name)
+     and not M.buffer_named(new_name) then
+    M.rename_buffer(existing, existing_name)
+    return M.generate_new_buffer(new_name) end
+  return M.generate_new_buffer(buffer_name)
 end
 
 -- ── the registry ───────────────────────────────────────────────────
@@ -207,13 +306,14 @@ end
 
 -- ── lifecycle ──────────────────────────────────────────────────────
 
----Find-or-create the buffer named BUFFER_NAME, fill it with ORG_TEXT,
----mark it as an skg view (view_id = VIEW_ID or a fresh UUID), enable
----heralds, arm the lifecycle autocmds, switch to it, act on the fold
----and focus atoms ORG_TEXT carries as a save's redraw does
----('act_on_fold_and_focus_atoms'), and clear the modified flag. The
----text without those atoms becomes its baseline
----('capture_clean_baseline'). The port of
+---Open a new buffer named after BUFFER_NAME ('generate_contentView_buffer'),
+---fill it with ORG_TEXT, mark it as an skg view (view_id = VIEW_ID or
+---a fresh UUID), enable heralds, arm the lifecycle autocmds, switch to
+---it, act on the fold and focus atoms ORG_TEXT carries as a save's
+---redraw does ('act_on_fold_and_focus_atoms'), and clear the modified
+---flag. The text without those atoms becomes its baseline
+---('capture_clean_baseline'). A search run again, whose view ID is
+---the same, refills its own buffer, as Emacs's does. The port of
 ---'skg-open-org-buffer-from-text'.
 ---@param org_text string
 ---@param buffer_name string
@@ -221,23 +321,19 @@ end
 ---@return integer bufnr
 function M.open_org_buffer_from_text (org_text, buffer_name, view_id)
   local view_id = view_id or M.generate_uuid()
-  local buf = nil
-  for _, existing in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(existing)
-       and vim.api.nvim_buf_get_name(existing) == buffer_name then
-      buf = existing break end
-  end
-  if not buf then
-    buf = vim.api.nvim_create_buf(true, false)
-    vim.api.nvim_buf_set_name(buf, buffer_name)
-  end
+  local skgrepo = M.content_view_repo_name(org_text)
+  local same_view = M.buffer_named(buffer_name)
+  local buf = (same_view and vim.b[same_view].skg_view_id == view_id)
+    and same_view
+    or M.generate_contentView_buffer(buffer_name, skgrepo)
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false,
                              vim.split(org_text, '\n'))
-  -- A fresh view is drawn from its root homes, even in a buffer
-  -- reused by name from a view shown from another perspective. (Emacs
-  -- reuses a buffer only for a search run again, and resets it there.)
+  -- A fresh view is drawn from its root homes, even in a search's
+  -- buffer that an earlier search of the same terms switched to
+  -- another perspective.
   M.set_perspective(buf, nil, nil)
+  vim.b[buf].skg_contentView_initialRoot_repo = skgrepo
   M.configure_view_buffer(buf, view_id)
   vim.api.nvim_set_current_buf(buf)
   M.act_on_fold_and_focus_atoms(buf, nil)
