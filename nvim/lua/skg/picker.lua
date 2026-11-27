@@ -14,9 +14,9 @@
 -- them on completing-read with S-left/S-right cycling in the
 -- minibuffer; here they ride vim.fn.input with TAB completion plus
 -- temporary command-line mappings that cycle via setcmdline. One
--- deviation: the C-? list-all-repos helper key inside the prompt is
--- dropped (few terminals deliver C-?); :SkgViewRepoList shows the
--- same list.
+-- deviation: the skgrepo-change prompt's key that lists every skgrepo
+-- is '<C-x>?' ('repo_list_key'), where Emacs's is C-?, which few
+-- terminals deliver.
 
 local config = require('skg.config')
 local messages = require('skg.messages')
@@ -122,10 +122,11 @@ end
 ---else OPTS.initial_input's, else the first. With OPTS.require_match an
 ---answer that is no candidate, nor begins exactly one, is refused with
 ---"[No match]" and asked again, the answer kept in the input; an empty
----one is taken, as Emacs takes it.
+---one is taken, as Emacs takes it. With OPTS.repo_list_key, M.repo_list_key
+---shows every skgrepo (M.view_repo_list) while the prompt waits.
 ---@param prompt string
 ---@param collection string[]
----@param opts table|nil {initial_input, default, cycle_values, require_match}
+---@param opts table|nil {initial_input, default, cycle_values, require_match, repo_list_key}
 ---@return string|nil nil when the user cancels with Esc
 function M.completing_read_with_cycle (prompt, collection, opts)
   opts = opts or {}
@@ -154,6 +155,12 @@ function M.completing_read_with_cycle (prompt, collection, opts)
     vim.keymap.set('c', '<S-Right>', function () return cycle(1) end,
                    { expr = true })
   end
+  if opts.repo_list_key then
+    vim.keymap.set('c', M.repo_list_key, function ()
+      require('skg.keymaps').call_showing_refusal(M.view_repo_list)
+      vim.cmd.redraw()
+    end)
+  end
   local asked, filled = prompt, opts.initial_input or ''
   local answer = nil
   while true do
@@ -173,6 +180,7 @@ function M.completing_read_with_cycle (prompt, collection, opts)
     pcall(vim.keymap.del, 'c', '<S-Left>')
     pcall(vim.keymap.del, 'c', '<S-Right>')
   end
+  if opts.repo_list_key then pcall(vim.keymap.del, 'c', M.repo_list_key) end
   return answer
 end
 
@@ -190,16 +198,24 @@ function M.prompt_for_owned_repo (prompt)
     require_match = true, cycle_values = owned })
 end
 
+---The key that shows every skgrepo in the skgrepo-change prompt, in
+---Emacs's C-?'s place: few terminals deliver C-?, which many send for
+---Backspace.
+M.repo_list_key = '<C-x>?'
+
 ---Choose a skgrepo to replace CURRENT_REPO: free-typed names are
----accepted, S-arrows cycle owned skgrepos, TAB completes all names.
+---accepted, S-arrows cycle owned skgrepos, TAB completes all names,
+---and M.repo_list_key shows every skgrepo with its path.
 ---@param current_skgrepo string
 ---@return string|nil
 function M.prompt_for_repo_change (current_skgrepo)
   local owned = config.owned_repos() or {}
   local names = config.repo_names() or {}
   return M.completing_read_with_cycle(
-    'Repo (S-left/right cycle, TAB completes): ', names, {
-      initial_input = current_skgrepo, cycle_values = owned })
+    'Repo (S-left/right cycle; press ' .. M.repo_list_key
+      .. ' for a list of repos): ', names, {
+      initial_input = current_skgrepo, cycle_values = owned,
+      repo_list_key = true })
 end
 
 ---The skgrepo restriction picker's foreign-repos choices, by label.

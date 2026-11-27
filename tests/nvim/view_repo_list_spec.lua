@@ -31,6 +31,26 @@ describe('the skgrepo list', function ()
     assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
   end)
 
+  it("shows the list from the skgrepo-change prompt by its key, the"
+     .. " prompt waiting, as Emacs's C-? there does", function ()
+    config.repo_paths = function ()
+      return { { name = 'public', path = '/x/public' } } end
+    local real_owned, real_names = config.owned_repos, config.repo_names
+    config.owned_repos = function () return { 'public' } end
+    config.repo_names = function () return { 'public' } end
+    local windows_at_answer
+    vim.keymap.set('c', '<C-x>!', function ()
+      windows_at_answer = #vim.api.nvim_tabpage_list_wins(0) end)
+    vim.api.nvim_feedkeys(vim.keycode(picker.repo_list_key .. '<C-x>!<CR>'),
+                          't', false)
+    local answer = picker.prompt_for_repo_change('public')
+    vim.keymap.del('c', '<C-x>!')
+    config.owned_repos, config.repo_names = real_owned, real_names
+    assert.are.equal('public', answer)
+    assert.are.equal(2, windows_at_answer)
+    assert.are.equal('', vim.fn.maparg(picker.repo_list_key, 'c'))
+  end)
+
   it('refuses with no skgrepo configured', function ()
     config.repo_paths = function () return {} end
     local ok, err = pcall(picker.view_repo_list)
