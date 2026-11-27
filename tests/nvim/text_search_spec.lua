@@ -127,6 +127,30 @@ describe('skg.text_search', function ()
       '(overPrivateText-telescopes . "exclude")', 1, true))
   end)
 
+  it('answering the overPrivateText question keeps the threshold',
+     function ()
+    local original_send = client.send_string
+    local original_confirm = vim.fn.confirm
+    local sent = {}
+    client.send_string = function (line) table.insert(sent, line) end
+    vim.fn.confirm = function () return 2 end
+    local ok, err = pcall(function ()
+      search.request_text_search(
+        'dog', { regex = true, body = false, operators = true }, '12')
+      state.response_handler_map['overPrivateText-telescope-confirmation']
+        .handler('', {})
+    end)
+    client.send_string = original_send
+    vim.fn.confirm = original_confirm
+    assert(ok, err)
+    assert.are.equal(2, #sent)
+    assert.are.equal(
+      '((request . "text search") (terms . "dog")'
+      .. ' (regex . "true") (body . "false")'
+      .. ' (operators . "true") (title-length-threshold . "12")'
+      .. ' (overPrivateText-telescopes . "exclude"))\n', sent[2])
+  end)
+
   it('a search leaves the stream-in-progress guard alone', function ()
     server = helpers.connect_to_fake_server(function () end)
     lock.begin_stream('save')

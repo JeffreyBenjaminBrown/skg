@@ -127,6 +127,32 @@ search that makes a link."
             (lambda () (call-interactively 'skg-search-interactive))
             '("dog" "b")))))
 
+(ert-deftest test-skg-search-asked-about-overPrivateText-keeps-its-threshold ()
+  "Answering the server's overPrivateText question sends the search
+again with the axes and threshold it was first sent with, and the
+answer."
+  (let ((skg-response-handler-map nil)
+        (skg-lp--pending-count 0)
+        (sent nil))
+    (cl-letf (((symbol-function 'skg-tcp-connect-to-rust)
+               (lambda () 'fake-process))
+              ((symbol-function 'process-send-string)
+               (lambda (_process string) (push string sent)))
+              ((symbol-function 'y-or-n-p)
+               (lambda (&rest _) nil)))
+      (skg--request-text-search "dog" '(t nil t) "12")
+      (funcall (cadr (assoc 'overPrivateText-telescope-confirmation
+                            skg-response-handler-map))
+               'fake-process
+               "((response-type overPrivateText-telescope-confirmation) (prompt \"Include it?\"))"))
+    (should (equal (concat "((request . \"text search\") (terms . \"dog\")"
+                           " (regex . \"true\") (body . \"false\")"
+                           " (operators . \"true\")"
+                           " (title-length-threshold . \"12\")"
+                           " (overPrivateText-telescopes . \"exclude\"))\n")
+                   (car sent)))
+    (should (= 2 (length sent)))))
+
 (ert-deftest test-skg-search-results-show-their-notices ()
   "The notices of how the search went are shown in the echo area, after
 what the setup hook says (the link search's instruction), so neither
