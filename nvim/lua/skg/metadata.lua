@@ -703,9 +703,14 @@ end
 function M.delete ()
   M.require_occurrence_at_line(nil, 'be deleted')
   M.write_edit_request(sexpr.symbol('delete'), 'node')
-  local line = M.current_line_number()
-  if line < vim.api.nvim_buf_line_count(0) then
-    vim.api.nvim_win_set_cursor(0, { line + 1, 0 }) end
+  do -- as Emacs's 'forward-line': the next line's start, or on the
+     -- last line, its end
+    local line = M.current_line_number()
+    if line < vim.api.nvim_buf_line_count(0) then
+      vim.api.nvim_win_set_cursor(0, { line + 1, 0 })
+    else
+      vim.api.nvim_win_set_cursor(0, { line, #M.line_text(line) }) end
+  end
   vim.notify(
     'This change will only be applied when you save the buffer.')
 end
@@ -714,6 +719,7 @@ end
 ---'stripAttribution' becomes its edit request (M.write_edit_request).
 ---Does not save. Mirrors skg-strip-attribution.
 function M.strip_attribution ()
+  if not M.at_headline_p() then error('Not on a headline') end
   M.require_occurrence_at_line(nil, 'have its attribution stripped')
   M.write_edit_request(sexpr.symbol('stripAttribution'), 'node')
   vim.notify('The attribution goes when you save the buffer.')
@@ -761,6 +767,7 @@ function M.view_without_metadata ()
   vim.bo[buf].filetype = 'org'
   vim.bo[buf].modified = false
   vim.api.nvim_set_current_buf(buf)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
 end
 
 ---ORG_TEXT with all skg headline metadata removed.

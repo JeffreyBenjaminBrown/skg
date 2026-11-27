@@ -290,6 +290,15 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
       (should-not (skg-sexp-subtree-p
                    result '(skg node (editRequest delete)))))))
 
+(ert-deftest test-skg-strip-attribution-refuses-off-a-headline ()
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid 1)) title\nbody")
+    (should (equal (cadr (should-error (skg-strip-attribution)
+                                       :type 'user-error))
+                   "Not on a headline"))
+    (should (equal (buffer-string) "* (skg node (gnid 1)) title\nbody"))))
+
 (ert-deftest test-skg-install-linkstack-minibuffer-bindings ()
   "Test merge-request prompts install linkstack bindings."
   (with-temp-buffer

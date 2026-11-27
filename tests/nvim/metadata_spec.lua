@@ -83,6 +83,17 @@ describe('skg.metadata commands', function ()
       '(skg node (editRequest delete))'))
   end)
 
+  it('strip_attribution refuses off a headline', function ()
+    -- Mirrors test-skg-strip-attribution-refuses-off-a-headline.
+    buffer_with({ '* (skg node (gnid 1)) title', 'body' })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local ok, err = pcall(metadata.strip_attribution)
+    assert.is_false(ok)
+    assert.are.equal('Not on a headline', require('skg.keymaps').refusal_line(err))
+    assert.are.same({ '* (skg node (gnid 1)) title', 'body' },
+                    vim.api.nvim_buf_get_lines(0, 0, -1, false))
+  end)
+
   it('delete moves the cursor to the next line, as skg-delete does',
      function ()
     buffer_with({ '* (skg node (gnid 1)) one', 'body', '* (skg node (gnid 2)) two' })
@@ -90,7 +101,9 @@ describe('skg.metadata commands', function ()
     assert.are.equal(2, metadata.current_line_number())
     vim.api.nvim_win_set_cursor(0, { 3, 0 })
     metadata.delete()
-    assert.are.equal(3, metadata.current_line_number())
+    -- On the last line, Emacs's 'forward-line' goes to its end.
+    assert.are.same({ 3, #'* (skg node (gnid 2) (editRequest delete)) two' - 1 },
+                    vim.api.nvim_win_get_cursor(0))
     assert.is_true(subtree_p(metadata.metadata_sexp_at_line_or_nil(3),
       '(skg node (editRequest delete))'))
   end)
@@ -126,6 +139,7 @@ describe('skg.metadata commands', function ()
   end)
 
   it('view_without_metadata opens a stripped projection', function ()
+    -- Mirrors test-skg-view-without-metadata-opens-stripped-region.
     buffer_with('* (skg node (gnid 1)) root\n** (skg node (gnid 2)) child')
     vim.cmd('normal! ggVj\027')
     metadata.view_without_metadata()
@@ -151,6 +165,13 @@ describe('skg.metadata commands', function ()
     assert.are.equal('skg://skg-without-metadata<2>',
                      vim.api.nvim_buf_get_name(0))
     vim.api.nvim_buf_delete(first, { force = true })
+  end)
+
+  it('view_without_metadata does nothing without a selection', function ()
+    -- Mirrors test-skg-view-without-metadata-does-nothing-without-region.
+    local source = buffer_with('* (skg node (gnid 1)) root')
+    metadata.view_without_metadata()
+    assert.are.equal(source, vim.api.nvim_get_current_buf())
   end)
 
   it('set_repo replaces repo and marks the home skgrepo boundary', function ()
