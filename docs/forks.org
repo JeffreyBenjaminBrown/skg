@@ -369,10 +369,12 @@ mirrored content your note hides, "b hides these, which its mirrors
 contain." Beside it the forks folder lists the mirrors bare:
 write-protected, with their counts and no content.
 
-A fresh view draws neither folder: you ask for it, with the view
-request =(folder mirroredContent)= on your note, which the metadata
-editor (=C-c v m=) offers among the folder requests. The save that
-carries the request writes nothing; it adds your note's forks folder
+A fresh view draws neither folder: you ask for it on your note, with
+=C-c l u= in Emacs, =<localleader>lu= in Neovim, or 'forest
+mirroredContent ID' in skg-for-ai, each of which writes the view
+request =(folder mirroredContent)= on it and saves; the metadata
+editor (=C-c v m=) offers the request too, among the folder requests.
+The save that carries the request writes nothing; it adds your note's forks folder
 where the note holds none, else draws it afresh, its members bare, and
 right after it the mirrored-content folder. Once drawn, the folder
 stays through every redraw, empty or not, until you delete its

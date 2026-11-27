@@ -1,0 +1,8 @@
+title: x
+pid: x
+contains:
+- a
+forks:
+- N
+hides:
+- w

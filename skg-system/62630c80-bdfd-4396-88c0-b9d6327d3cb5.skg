@@ -5,7 +5,9 @@ body: |2-
   metadata of the node at point that, on save, causes the server to
   render the relation's folder viewnodes into the view, populated from
   the graph. Each builds both folders of its relation (but containers and
-  mentioners build one, as do aliases and flags, which are no relation).
+  mentioners build one, as do aliases and flags, which are no relation,
+  and <localleader>lu draws the forksFolder afresh and the
+  mirroredContentFolder after it).
   Under each member of a partner folder hangs its containerward chain,
   under a member of the forksFolder in a folded containers folder of its
   own (see <localleader>lc). The write-protected folder ☮
@@ -67,3 +69,4 @@ contains:
 - ea5aeead-3c37-4cea-895d-d3cb160150ff
 - f258d99a-bf3c-4ef0-8130-87ef66bc88cc
 - 7ae1b2dd-9cb1-46ff-8616-ad8a171ee111
+- 44fa23bd-a248-488a-b9f5-94d0e5f4eea6

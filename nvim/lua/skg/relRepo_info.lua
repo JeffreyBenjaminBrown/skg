@@ -151,14 +151,17 @@ end
 ---unsupported from this side: the relationship belongs to the other
 ---end. The membership of hiddenOutsideOfForkPartnersFolder, a compound
 ---partner folder, is editable, but hide repos are still derived and
----cannot carry this request. Mirrors
----skg--relRepo-unsupported-folder-atoms.
+---cannot carry this request. The membership of mirroredContentFolder
+---and of hiddenMirroredContentFolder is derived from the mirrors'
+---contents and the node's hides: no record of it exists for a relRepo
+---to move. Mirrors skg--relRepo-unsupported-folder-atoms.
 M.relRepo_unsupported_folder_atoms = {
   'hiderFolder', 'hiddenFolder',
   'containerFolder', 'mentionerFolder', 'acquiredByFolder',
   'acquiredFolder', 'illegalEditFolder', 'integratedElsewhereFolder',
   'hiddenInForkPartnerFolder', 'hiddenByForkerFolder',
-  'hiddenOutsideOfForkPartnersFolder' }
+  'hiddenOutsideOfForkPartnersFolder',
+  'mirroredContentFolder', 'hiddenMirroredContentFolder' }
 
 ---The partner folder atoms whose members' relationships are writable
 ---from this side, each with its relation's wire name. The folder's

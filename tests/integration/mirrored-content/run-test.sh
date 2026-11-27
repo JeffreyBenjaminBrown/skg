@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# Integration test for the mirrored-content folder through each
+# client: C-c l u ('skg-show-folderOf-mirroredContent'; Neovim
+# '<localleader>lu'), then C-c i c C-c s e on the folder, a member
+# integrated, and a deletion refused ('docs/forks.org', "Mirrored
+# content, in one folder").
+# - Owned skgrepo "main" holds x, which forks N, contains a and hides
+#   w. Foreign skgrepo "theirs" holds N, which contains a, y and w; T,
+#   which forks N and contains z; y, with a body and a child yc.
+# - The client opens x and asks for the folder: the forks folder lists
+#   N and T write-protected, bare; the mirrored-content folder lists y
+#   and z, write-protected, and last the folder of what x hides, with
+#   w.
+# - C-c i c C-c s e on the folder's headline, then a save: y and z
+#   editable, y's body and yc drawn, the hidden subfolder unchanged.
+# - y moved directly under x, then a save: x contains y.
+# - z's line deleted, then a save: refused, naming z; x.skg as it was.
+# The data is copied to a scratch folder first, so the saves write
+# nothing tracked; SKG_TEST_MAIN_DIR names its copy of "main".
+
+set -e
+
+TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$TEST_DIR/../../.." && pwd)"
+
+source "$TEST_DIR/../test-lib.sh"
+
+echo "=== SKG Mirrored-content Folder Integration Test ==="
+
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/skg-mirrored-content-XXXXXX")
+cp -r "$TEST_DIR/data/main" "$TEST_DIR/data/theirs" "$WORK_DIR/"
+trap 'cleanup; rm -rf "$WORK_DIR"' EXIT
+export SKG_TEST_MAIN_DIR="$WORK_DIR/main"
+
+AVAILABLE_PORT=$(find_available_port)
+echo "Using port $AVAILABLE_PORT for test server..."
+
+TEMP_CONFIG="$WORK_DIR/skgconfig.toml"
+write_test_config "$WORK_DIR/.index.tantivy" << EOF
+[[repos]]
+name = "main"
+path = "$WORK_DIR/main"
+
+[[repos]]
+name = "theirs"
+path = "$WORK_DIR/theirs"
+foreign = true
+EOF
+
+run_server_and_client_test_then_exit

@@ -5,8 +5,8 @@ body: |2-
   C-c s e, C-c s w, C-c s W, C-c <backspace> (and M-x
   skg-delete-recursive), M-x skg-strip-attribution, C-c s t, C-c s a,
   C-c s n, C-c s l, C-c s s, C-c s S and C-c v b. Saving: the folder
-  requests (C-c l a, C-c l h, C-c l f, C-c l p, C-c l c, C-c l m) and
-  the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
+  requests (C-c l a, C-c l h, C-c l f, C-c l p, C-c l c, C-c l m,
+  C-c l u) and the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
   u). 'skg-iterate--command-kinds' in 'elisp/skg-iterate.el' lists them.
 
   It refuses any other command before anything runs, saying so: one

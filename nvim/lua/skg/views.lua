@@ -3,8 +3,9 @@
 -- atom to its metadata, which the next save fulfills. The folder
 -- commands auto-save ('request_view_and_save'): the 'show_folderOf_*'
 -- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lf',
--- 'lp', 'lc', 'lm'), each draw the folders of a relation, or the
--- aliases or flags folder ('docs/COMMANDS.org', "C-c l"). The
+-- 'lp', 'lc', 'lm', 'lu'), each draw the folders of a relation, or the
+-- aliases or flags folder, or the forks folder afresh with the
+-- mirrored-content folder after it ('docs/COMMANDS.org', "C-c l"). The
 -- editable-view and write-protect requests do not auto-save:
 -- 'request_editable_view' (':SkgSetEditable', '<localleader>se'),
 -- 'request_write_protected' ('<localleader>sw') and
@@ -39,6 +40,7 @@ local command_rows = {
   { 'show_folderOf_flags', 'flags' },
   { 'show_folderOf_containers', '(folder containers)' },
   { 'show_folderOf_mentioners', '(folder mentioners)' },
+  { 'show_folderOf_mirroredContent', '(folder mirroredContent)' },
 }
 for _, row in ipairs(command_rows) do
   local name, form = row[1], row[2]

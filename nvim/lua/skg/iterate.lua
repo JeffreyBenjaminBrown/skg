@@ -14,7 +14,10 @@
 -- - The targets are the vognode headlines (metadata.vognode_sexp_p)
 --   among the direct children (or the siblings), in buffer order;
 --   folders, aliases and change viewnodes are skipped, not looked
---   through.
+--   through. On a folder's headline the targets are its members:
+--   '<localleader>ic<localleader>se' on the mirrored-content folder
+--   ('<localleader>lu') marks each member, passing over the folder of
+--   those the note hides.
 -- - Each target is named by its viewnode ID, found before the first
 --   run and looked for again before each, so that a run that changes
 --   the buffer (a save's redraw) cannot misdirect the next. A target

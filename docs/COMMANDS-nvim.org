@@ -567,7 +567,9 @@ These commands don't edit the graph. Each inserts a request into the
 metadata of the node at point that, on save, causes the server to
 render the relation's folder viewnodes into the view, populated from
 the graph. Each builds both folders of its relation (but containers and
-mentioners build one, as do aliases and flags, which are no relation).
+mentioners build one, as do aliases and flags, which are no relation,
+and <localleader>lu draws the forksFolder afresh and the
+mirroredContentFolder after it).
 Under each member of a partner folder hangs its containerward chain,
 under a member of the forksFolder in a folded containers folder of its
 own (see <localleader>lc). The write-protected folder ☮
@@ -690,6 +692,20 @@ redraw it.
 The mentionerFolder -- the nodes that link to this one. Write-protected
 (☮): a link lives in the linking node's text. On a node nothing links to,
 nothing appears.
+*** <localleader>lu : :SkgShowFolderOfMirroredContent
+The mirroredContentFolder, "Its mirrors contain these, which you have
+not integrated.", right after the forksFolder, which it draws afresh,
+each mirror there write-protected and bare: every node this node's
+mirrors show that it neither contains nor hides and that you keep in
+no other note, each once, write-protected; last in it, when this node
+hides some of them, the folder of those it hides. As in Emacs
+('docs/COMMANDS.org', "C-c l u"): <localleader>se on a member draws it
+editable; <localleader>ic<localleader>se on the folder's headline
+marks every member, passing over the folder of those this node hides,
+and one ':w' makes them all editable. A save reads one gesture there,
+a member moved directly under this node, which integrates it; every
+other change in the two folders is refused, and nothing is written.
+See 'docs/forks.org', "Mirrored content, in one folder".
 ** <localleader>s : setting node properties
 *** first some vocab: 'editable' and 'write-protected'
 A view of a node can be editable or write-protected.

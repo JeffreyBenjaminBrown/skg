@@ -692,6 +692,7 @@ describe('skg.metadata keybinding surface', function ()
     assert.is_nil(by_lhs['cb'])
     assert.are.equal('ShowFolderOfContainers', by_lhs['lc'])
     assert.are.equal('ShowFolderOfMentioners', by_lhs['lm'])
+    assert.are.equal('ShowFolderOfMirroredContent', by_lhs['lu'])
     for lhs, _ in pairs(by_lhs) do
       assert.is_nil(lhs:match('^p'), lhs)
     end

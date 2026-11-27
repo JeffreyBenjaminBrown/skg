@@ -27,15 +27,20 @@ from edited_compact_view import (
 # 'relRepo:NAME' and the flag words need of where they stand
 # ============================================================
 
+# The two folders of mirrored content, whose membership is derived
+# from the mirrors' contents and the note's hides.
+MIRRORED_CONTENT_FOLDERS = (
+  "mirroredContentFolder", "hiddenMirroredContentFolder" )
+
 # The partner folders whose members' relationships belong to the other
-# end, so that no relRepo can be set from there
-# ('skg--relRepo-unsupported-folder-atoms').
+# end, and the two folders of mirrored content, so that no relRepo can
+# be set from there ('skg--relRepo-unsupported-folder-atoms').
 RELREPO_UNSUPPORTED_FOLDERS = (
   "hiderFolder", "hiddenFolder",
   "containerFolder", "mentionerFolder", "acquiredByFolder",
   "acquiredFolder", "illegalEditFolder", "integratedElsewhereFolder",
   "hiddenInForkPartnerFolder", "hiddenByForkerFolder",
-  "hiddenOutsideOfForkPartnersFolder" )
+  "hiddenOutsideOfForkPartnersFolder" ) + MIRRORED_CONTENT_FOLDERS
 
 class OutlineWordCheck:
   """What reading the handles' words against the outline found:
@@ -182,6 +187,10 @@ def relRepo_problems (edited, index, headline_of_handle, ownership):
     return [ f"carries '{words [0]}', but is a root: there is no relationship "
              "here to set." ]
   folder = folder_atom (parent_metadata)
+  if folder in MIRRORED_CONTENT_FOLDERS:
+    return [ f"carries '{words [0]}', but stands in a {folder}, whose "
+             "membership is derived from the mirrors' contents and the "
+             "note's hides: no record of it exists to move." ]
   if folder in RELREPO_UNSUPPORTED_FOLDERS:
     return [ f"carries '{words [0]}', but stands in a {folder}, whose "
              "relationships belong to the other end." ]

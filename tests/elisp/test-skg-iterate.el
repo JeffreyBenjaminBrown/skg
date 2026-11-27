@@ -161,6 +161,31 @@ buffer order, the one at point among them, and leaves point on it."
     (should (equal (car test-skg-iterate--messages)
                    "Ran skg-set-editable on 1 child"))))
 
+(ert-deftest test-skg-iterate-set-editable-on-the-mirrored-content-folder ()
+  "C-c i c C-c s e on the mirrored-content folder (C-c l u) marks each
+member, passing over the folder of those the note hides and its
+member, as the save after it needs to make every member editable."
+  (test-skg-iterate--in-view
+      (concat
+       "* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x\n"
+       "** (skg (vnid f) forksFolder) forks\n"
+       "*** (skg (vnid n) node (gnid n) (skgRepos (nodeRepo t)) writeProtected) N\n"
+       "** (skg (vnid u) mirroredContentFolder) mirrored content\n"
+       "*** (skg (vnid y) node (gnid y) (skgRepos (nodeRepo t)) writeProtected) y\n"
+       "*** (skg (vnid z) node (gnid z) (skgRepos (nodeRepo t)) writeProtected) z\n"
+       "*** (skg (vnid h) hiddenMirroredContentFolder) hidden\n"
+       "**** (skg (vnid w) node (gnid w) (skgRepos (nodeRepo t)) writeProtected) w\n"
+       "** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo t))) a\n")
+    (test-skg-iterate--goto-vnid "u")
+    (test-skg-iterate--type "C-c i c C-c s e")
+    (dolist (vnid '("y" "z"))
+      (should (test-skg-iterate--requests-editable-p vnid)))
+    (dolist (vnid '("x" "n" "u" "h" "w" "a"))
+      (should-not (test-skg-iterate--requests-editable-p vnid)))
+    (should (equal (car test-skg-iterate--messages)
+                   "Ran skg-set-editable on 2 children"))
+    (should (equal (test-skg-iterate--vnid-at-point) "u"))))
+
 (ert-deftest test-skg-iterate-passes-the-prefix-argument-on ()
   "C-u C-c i c C-c <backspace> deletes each child recursively."
   (test-skg-iterate--in-view test-skg-iterate--view

@@ -223,14 +223,15 @@ containers, and so on, a set of mirrors listed once per view; so
 ('docs/mirrors.org', "Forests through mirrors"). The forks folder
 is flat: no member of it shows a forks folder of its own unless one
 is asked for there. The kinds:
-| KIND          | Emacs   | what it draws                                                                    |
-|---------------+---------+----------------------------------------------------------------------------------|
-| containers    | C-c l c | the containers folder: what contains the node                                    |
-| mentioners    | C-c l m | the mentioners folder: what links to it                                          |
-| forks         | C-c l f | the forks folder: every mirror, what it forks, what forks it, then the rest      |
-| hides         | C-c l h | the hidden folder (what it hides from its forks) and the hiders folder           |
-| aliases       | C-c l a | the aliases folder                                                               |
-| flags         | C-c l p | the flags folder: its true flags                                                 |
+| KIND            | Emacs   | what it draws                                                               |
+|-----------------+---------+-----------------------------------------------------------------------------|
+| containers      | C-c l c | the containers folder: what contains the node                               |
+| mentioners      | C-c l m | the mentioners folder: what links to it                                     |
+| forks           | C-c l f | the forks folder: every mirror, what it forks, what forks it, then the rest |
+| hides           | C-c l h | the hidden folder (what it hides from its forks) and the hiders folder      |
+| aliases         | C-c l a | the aliases folder                                                          |
+| flags           | C-c l p | the flags folder: its true flags                                            |
+| mirroredContent | C-c l u | the forks folder afresh, its mirrors bare, then the mirrored-content folder |
 A write-protected folder (☮) is one whose membership cannot be
 changed from there; an empty one is left out, an empty editable one
 shown as a place to add members. A fresh content view already carries
@@ -1034,7 +1035,8 @@ a client reads it from the headlines around. It compares the text;
 the styles the tool drops. Then it copies 'test-fixture/' to a
 temporary data root, starts a server there on port 1793
 ('SKG_FOR_AI_TEST_PORT' changes it), runs 'view', 'search',
-'links-here', 'contains' and 'forest' with every kind, and compares
+'links-here', 'contains' and 'forest' with every kind but
+'mirroredContent' (checked on the eleventh server), and compares
 each compact view with its file in 'test-expected/'. It also checks
 that each handle is the viewnode ID of the full view's headline on
 the same line. Then it sends a 'repos' and a 'herald rules' request
@@ -1246,6 +1248,15 @@ On a tenth server over the same mail, it checks 'fork-empty': without
 the suggestion; with both, the new note in 'mine' forks 'box', has its
 title and an attribution, contains and hides nothing, and the view it
 writes shows 'letter' and 'aside' under 'box' in the forks folder.
+
+On an eleventh server, over the data of the mirrored-content
+integration test ('tests/integration/mirrored-content/data/'), it
+checks 'forest mirroredContent x': the view, x's forks folder with N
+and T bare, then y and z, then the folder of what x hides, with w;
+'editable' on the folder's handle and 'relRepo:NAME' on a member
+refused before the save; a member's handle removed, saved with
+'--yes', refused by the server, every file as it was; and a member
+moved directly under x, which x then contains.
 
 It prints PASS or each failure, and keeps the scratch files when
 something fails. '--update-expected' rewrites the expected
@@ -1611,6 +1622,23 @@ view holds at most one editable occurrence of a node; the node is
 then placed write-protected, and the report says so: "Placed: ...,
 write-protected, since the view already holds an editable occurrence
 of it."
+
+'forest mirroredContent ID' draws, after the node's forks folder,
+whose mirrors it shows write-protected and bare, the mirrored-content
+folder, "Its mirrors contain these, which you have not integrated.":
+every node the mirrors show that the node neither contains nor hides
+and that you keep in no other node, each once, write-protected, and
+last in it, when the node hides some of them, the folder of those it
+hides ('docs/forks.org', "Mirrored content, in one folder").
+'editable' in a member's handle draws it editable; written in every
+member's handle and saved once, it makes them all editable, as 'C-c
+i c C-c s e' on the folder does in the clients. A save reads one
+gesture there: a member moved directly under the node, which it then
+contains. Every other change in the two folders (a member removed,
+edited, moved anywhere else, a headline typed there) is refused by
+the server, and nothing is written; 'relRepo:NAME' on a member is
+refused before the save, since the folders' membership is derived
+and no record of it exists to move.
 
 Placed in an editable folder of a 'forest' view, a node joins that
 folder's relation instead: in the forks folder ('forest forks ID')
@@ -2084,7 +2112,7 @@ round and its answer reads as it is.
 | C-c g m, M; C-c G m, M     | skg-goto-in-magit, ...-parent                    | Emacs-only by nature (magit); git reads the node's file directly                                                                                              |
 | C-c g v                    | skg-goto-viewnode-id                             | needs nothing: the handle is the viewnode ID; 'grep' finds it                                                                                                 |
 | C-c t r                    | skg-investigate-unknown-node                     | 'raw' only: "investigate unknown node"                                                                                                                        |
-| C-c l a, h, f, p, c, m     | skg-show-folderOf-*                              | 'forest KIND ID'; 'contains ID', 'links-here ID'; in its editable folders '⟨node:ID⟩' forks, and a removal under a member as such hides     |
+| C-c l a, h, f, p, c, m, u  | skg-show-folderOf-*                              | 'forest KIND ID'; 'contains ID', 'links-here ID'; in its editable folders '⟨node:ID⟩' forks, and a removal under a member as such hides     |
 | C-c s e                    | skg-set-editable                                 | 'editable' in the handle                                                                                                                                      |
 | C-c s w, C-c s W           | skg-request-write-protected(-recursive)          | 'write-protect', 'write-protect subtree' in the handle                                                                                                        |
 | C-c s t                    | skg-detach                                       | 'detach' in the handle; removing the headline also takes it out of its parent                                                                                 |

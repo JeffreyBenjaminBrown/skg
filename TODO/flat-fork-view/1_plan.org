@@ -1618,7 +1618,7 @@ Docs: 'docs/api-and-formats.org' ("View requests": the new RELNAME and
 what fulfilling it does); 'docs/forks.org' (how to ask for it).
 Size: about 6 files; risk low-medium.
 
-** TODO Slice 4: the clients
+** DONE Slice 4: the clients
 What a user could first see change: C-c l u, '<localleader>lu', 'forest
 mirroredContent ID'.
 What:

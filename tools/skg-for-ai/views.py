@@ -29,12 +29,13 @@ from heralds import fetch_herald_tables
 # containers folder, which a fresh content view already draws under
 # its root.
 FOREST_VIEW_REQUESTS = {
-  "containers"    : None,
-  "mentioners"    : "(folder mentioners)",
-  "forks"         : "(folder forks)",
-  "hides"         : "(folder hides)",
-  "aliases"       : "(folder aliases)",
-  "flags"         : "flags" }
+  "containers"      : None,
+  "mentioners"      : "(folder mentioners)",
+  "forks"           : "(folder forks)",
+  "hides"           : "(folder hides)",
+  "aliases"         : "(folder aliases)",
+  "flags"           : "flags",
+  "mirroredContent" : "(folder mirroredContent)" }
 
 # ============================================================
 # Fetching views

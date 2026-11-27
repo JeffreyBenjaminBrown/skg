@@ -9,11 +9,14 @@
 ;;; 'skg-show-folderOf-aliases' (C-c l a), 'skg-show-folderOf-hides'
 ;;; (C-c l h), 'skg-show-folderOf-forks' (C-c l f),
 ;;; 'skg-show-folderOf-flags' (C-c l p),
-;;; 'skg-show-folderOf-containers' (C-c l c) and
-;;; 'skg-show-folderOf-mentioners' (C-c l m). (folder RELNAME)
+;;; 'skg-show-folderOf-containers' (C-c l c),
+;;; 'skg-show-folderOf-mentioners' (C-c l m) and
+;;; 'skg-show-folderOf-mirroredContent' (C-c l u). (folder RELNAME)
 ;;; builds both folders of the relation (one for containers,
 ;;; mentioners and forks; aliases and flags are no relation and build
-;;; one). A containers folder carries, under each member, that
+;;; one; mirroredContent builds the forks folder, drawn afresh, its
+;;; members write-protected, and right after it the mirrored-content
+;;; folder). A containers folder carries, under each member, that
 ;;; member's containerward chain: its containers, theirs under them,
 ;;; up to the roots. See docs/COMMANDS.org, "C-c l".
 ;;;
@@ -75,7 +78,13 @@ an interactive command NAME that requests REQUEST-FORM and auto-saves."
 Under each member hangs its containerward chain: its containers, theirs
 under them, up to the roots.")
   (skg-show-folderOf-mentioners    (folder mentioners)
-    "Show the write-protected mentionerFolder: the nodes that link to this one."))
+    "Show the write-protected mentionerFolder: the nodes that link to this one.")
+  (skg-show-folderOf-mirroredContent (folder mirroredContent)
+    "Show the mirroredContentFolder, right after the forksFolder, which is
+drawn afresh, its members write-protected: what the node's mirrors
+contain that it neither contains nor hides and that you keep nowhere
+else, each node once. Last in it, when any, the folder of those the
+node hides."))
 
 (defun skg-request-editable-view ()
   "Edit metadata to request a editable view for the headline at point.

@@ -14,7 +14,9 @@
 ;;; - The targets are the vognode headlines ('skg--vognode-sexp-p')
 ;;;   among the direct children (or the siblings), in buffer order;
 ;;;   folders, aliases and change viewnodes are skipped, not looked
-;;;   through.
+;;;   through. On a folder's headline the targets are its members:
+;;;   C-c i c C-c s e on the mirrored-content folder (C-c l u) marks
+;;;   each member, passing over the folder of those the note hides.
 ;;; - Each target is named by its viewnode ID, found before the first
 ;;;   run and looked for again before each, so that a run that changes
 ;;;   the buffer (a save's redraw) cannot misdirect the next. A target
@@ -67,6 +69,7 @@
      ( skg-show-folderOf-flags                . save )
      ( skg-show-folderOf-containers           . save )
      ( skg-show-folderOf-mentioners           . save )
+     ( skg-show-folderOf-mirroredContent      . save )
      ( skg-mark-node-processed                . save )
      ( skg-mark-node-unprocessed              . save )
      ( skg-mark-rel-processed                 . save )

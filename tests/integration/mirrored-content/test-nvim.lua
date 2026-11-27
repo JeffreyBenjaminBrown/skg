@@ -1,0 +1,170 @@
+-- Integration test for the mirrored-content folder ('<localleader>lu'),
+-- nvim client. The Lua mirror of test-emacs.el in this directory;
+-- run-test.sh describes the data and the steps.
+
+local T = dofile('../test-nvim-lib.lua')
+T.arm_timeout(90)
+
+local lock = require('skg.lock')
+
+local leader = vim.api.nvim_replace_termcodes(
+  vim.g.maplocalleader or '\\', true, false, true)
+
+local notified = {}
+local real_notify = vim.notify
+vim.notify = function (message, level)
+  table.insert(notified, message)
+  real_notify(message, level)
+end
+
+local FOLDER = '%(skg %(vnid [%l%d]+%) mirroredContentFolder%)$'
+local HIDDEN = '%(skg %(vnid [%l%d]+%) hiddenMirroredContentFolder.*'
+
+---The numbers and texts of BUF's headline lines of LEVEL stars whose
+---rest (after the stars and a space) matches the Lua pattern PATTERN.
+local function lines_matching (buf, level, pattern)
+  local found = {}
+  local prefix = string.rep('*', level) .. ' '
+  for number, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    if line:sub(1, #prefix) == prefix
+       and line:sub(#prefix + 1, #prefix + 1) ~= '*'
+       and line:sub(#prefix + 1):match('^' .. pattern) then
+      table.insert(found, { number = number, text = line })
+    end
+  end
+  return found
+end
+
+---The one such line, or nil; fails when there are several.
+local function line_matching (buf, level, pattern)
+  local found = lines_matching(buf, level, pattern)
+  if #found > 1 then
+    T.fail(string.format('%d lines match %s in:\n%s', #found, pattern,
+                         T.buffer_text(buf))) end
+  return found[1]
+end
+
+local function require_line (buf, level, pattern)
+  local found = line_matching(buf, level, pattern)
+  if not found then
+    T.fail(string.format('no line of %d stars matches %s in:\n%s', level,
+                         pattern, T.buffer_text(buf))) end
+  return found
+end
+
+---The headline of the node titled TITLE at LEVEL stars.
+local function node_line (buf, level, title)
+  return require_line(buf, level, '%(skg .*%) ' .. vim.pesc(title) .. '$')
+end
+
+local function wait_for_saves ()
+  T.check(T.wait_for(function ()
+    return lock.stream_in_progress == nil
+           and T.state.lp_pending_count == 0 end, 30),
+          'the saves ended')
+end
+
+local function x_file ()
+  local handle = assert(io.open(os.getenv('SKG_TEST_MAIN_DIR') .. '/x.skg'))
+  local text = handle:read('*a')
+  handle:close()
+  return text
+end
+
+require('skg.single_root_content_view')
+  .request_single_root_content_view_from_id('x')
+local buf = T.wait_for_buffer('skg://x')
+if not buf then T.fail('no view of x') end
+T.wait_for_response()
+vim.api.nvim_set_current_buf(buf)
+print('The view:\n' .. T.buffer_text(buf))
+T.check(line_matching(buf, 2, FOLDER) == nil,
+        'a fresh view draws no mirrored-content folder')
+
+-- <localleader>lu on x
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.api.nvim_feedkeys(leader .. 'lu', 'x', false)
+wait_for_saves()
+print('After <localleader>lu:\n' .. T.buffer_text(buf))
+T.check(not vim.bo[buf].modified, 'the view is saved')
+require_line(buf, 2, '%(skg %(vnid [%l%d]+%) forksFolder%)$')
+require_line(buf, 2, FOLDER)
+for _, title in ipairs({ 'N', 'T', 'y', 'z' }) do
+  T.check(node_line(buf, 3, title).text:find('writeProtected', 1, true),
+          title .. ' is write-protected') end
+T.check(line_matching(buf, 4, '%(skg .*%) yc$') == nil,
+        'nothing is drawn under the write-protected y')
+local hidden = require_line(buf, 3, HIDDEN)
+T.check(node_line(buf, 4, 'w').number == hidden.number + 1,
+        'w stands in the hidden subfolder')
+T.check(hidden.number == node_line(buf, 3, 'z').number + 1,
+        'the hidden subfolder follows z, last in the folder')
+
+-- <localleader>ic<localleader>se on the folder, then a save
+local hidden_before = hidden.text
+vim.api.nvim_win_set_cursor(0, { require_line(buf, 2, FOLDER).number, 0 })
+vim.api.nvim_feedkeys(leader .. 'ic' .. leader .. 'se', 'x', false)
+T.check(notified[#notified] == 'Ran SetEditable on 2 children',
+        'it said it ran SetEditable on 2 children (it said: '
+        .. tostring(notified[#notified]) .. ')')
+for _, title in ipairs({ 'y', 'z' }) do
+  T.check(node_line(buf, 3, title).text:find('(viewRequests editableView)', 1, true),
+          title .. ' carries an editable-view request') end
+T.check(require_line(buf, 3, HIDDEN).text == hidden_before,
+        "the hidden subfolder's headline is unchanged")
+require('skg.save').request_save_buffer()
+wait_for_saves()
+print('After the save:\n' .. T.buffer_text(buf))
+T.check(not vim.bo[buf].modified, 'the view is saved')
+for _, title in ipairs({ 'y', 'z' }) do
+  T.check(not node_line(buf, 3, title).text:find('writeProtected', 1, true),
+          title .. ' is editable') end
+node_line(buf, 4, 'yc')
+T.check(vim.api.nvim_buf_get_lines(buf, node_line(buf, 3, 'y').number,
+                                   node_line(buf, 3, 'y').number + 1, false)[1]
+          == 'A reply of theirs.',
+        "y's body is drawn under it")
+T.check(require_line(buf, 3, HIDDEN).text == hidden_before,
+        "the hidden subfolder's headline is unchanged after the save")
+
+-- y, with what stands under it, moved directly under x, then a save
+do
+  local y_start = node_line(buf, 3, 'y').number
+  local z_start = node_line(buf, 3, 'z').number
+  local subtree = vim.api.nvim_buf_get_lines(buf, y_start - 1, z_start - 1, false)
+  for index, line in ipairs(subtree) do
+    if line:match('^%*') then subtree[index] = line:sub(2) end
+  end
+  vim.api.nvim_buf_set_lines(buf, y_start - 1, z_start - 1, false, {})
+  vim.api.nvim_buf_set_lines(buf, -1, -1, false, subtree)
+end
+print('Before the save:\n' .. T.buffer_text(buf))
+require('skg.save').request_save_buffer()
+wait_for_saves()
+print('After the save:\n' .. T.buffer_text(buf))
+T.check(not vim.bo[buf].modified, 'the view is saved')
+T.check(x_file():find('\ncontains:\n%- a\n%- y\n') ~= nil,
+        'x.skg contains y:\n' .. x_file())
+node_line(buf, 2, 'y')
+T.check(line_matching(buf, 3, '%(skg .*%) y$') == nil,
+        'the folder no longer lists y')
+
+-- z's line deleted ('dd'), then a save: refused, naming z
+local x_before = x_file()
+vim.api.nvim_win_set_cursor(0, { node_line(buf, 3, 'z').number, 0 })
+vim.cmd('normal! dd')
+print('Before the save:\n' .. T.buffer_text(buf))
+require('skg.save').request_save_buffer()
+T.wait_for_response()
+local error_buf = T.wait_for_buffer('skg://messages/save-errors', 10)
+if not error_buf then T.fail('no error buffer') end
+local errors = T.buffer_text(error_buf)
+print('The errors:\n' .. errors)
+T.check(errors:find('NOTHING WAS SAVED', 1, true) ~= nil,
+        'the errors say nothing was saved')
+T.check(errors:find("'z' left the mirrored-content folder of 'x'", 1, true) ~= nil,
+        'the errors name z')
+T.check(x_file() == x_before, 'x.skg is as it was')
+T.pass('PASS: <localleader>lu drew the folders; <localleader>ic<localleader>se'
+       .. ' and a save made every member editable; a member moved under x was'
+       .. ' integrated; a deletion was refused, writing nothing')

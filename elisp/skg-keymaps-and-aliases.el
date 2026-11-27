@@ -159,7 +159,8 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c l f") #'skg-show-folderOf-forks)
     (define-key map (kbd "C-c l p") #'skg-show-folderOf-flags)
     (define-key map (kbd "C-c l c") #'skg-show-folderOf-containers)
-    (define-key map (kbd "C-c l m") #'skg-show-folderOf-mentioners))
+    (define-key map (kbd "C-c l m") #'skg-show-folderOf-mentioners)
+    (define-key map (kbd "C-c l u") #'skg-show-folderOf-mirroredContent))
   (progn;; properties
     (define-key map (kbd "C-c s e") #'skg-set-editable)
     (define-key map (kbd "C-c s w") #'skg-request-write-protected)

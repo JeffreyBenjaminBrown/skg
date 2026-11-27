@@ -1,0 +1,16 @@
+title: '<localleader>lu : :SkgShowFolderOfMirroredContent'
+pid: 44fa23bd-a248-488a-b9f5-94d0e5f4eea6
+body: |2-
+  The mirroredContentFolder, "Its mirrors contain these, which you have
+  not integrated.", right after the forksFolder, which it draws afresh,
+  each mirror there write-protected and bare: every node this node's
+  mirrors show that it neither contains nor hides and that you keep in
+  no other note, each once, write-protected; last in it, when this node
+  hides some of them, the folder of those it hides. As in Emacs
+  ('docs/COMMANDS.org', "C-c l u"): <localleader>se on a member draws it
+  editable; <localleader>ic<localleader>se on the folder's headline
+  marks every member, passing over the folder of those this node hides,
+  and one ':w' makes them all editable. A save reads one gesture there,
+  a member moved directly under this node, which integrates it; every
+  other change in the two folders is refused, and nothing is written.
+  See 'docs/forks.org', "Mirrored content, in one folder".

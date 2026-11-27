@@ -99,6 +99,10 @@ M.commands = {
   ShowFolderOfFlags = { module = 'skg.views', fn = 'show_folderOf_flags',
                              desc = 'Request the flags folder (auto-saves)',
                              iterate = 'save' },
+  ShowFolderOfMirroredContent = { module = 'skg.views',
+                                  fn = 'show_folderOf_mirroredContent',
+                                  desc = 'Request the mirrored-content folder (auto-saves)',
+                                  iterate = 'save' },
   SetEditable = { module = 'skg.views', fn = 'request_editable_view',
                     desc = 'Make this the editable view of its node',
                     iterate = 'edit' },
@@ -440,6 +444,7 @@ M.content_view_bindings = {
   { 'lp', 'ShowFolderOfFlags' },         -- C-c l p
   { 'lc', 'ShowFolderOfContainers' },    -- C-c l c
   { 'lm', 'ShowFolderOfMentioners' },    -- C-c l m
+  { 'lu', 'ShowFolderOfMirroredContent' }, -- C-c l u
   { 'se', 'SetEditable' },             -- C-c s e
   { 'sw', 'RequestWriteProtected' },     -- C-c s w
   { 'sW', 'RequestWriteProtectedRecursive' }, -- C-c s W

@@ -143,6 +143,32 @@ describe('skg.iterate', function ()
     assert.are.equal('Ran SetEditable on 1 child', notified[#notified])
   end)
 
+  it('ic se on the mirrored-content folder marks each member, passing'
+     .. ' over the folder of those the note hides', function ()
+    -- Mirrors test-skg-iterate-set-editable-on-the-mirrored-content-folder.
+    vim.api.nvim_buf_delete(vim.api.nvim_get_current_buf(), { force = true })
+    local buf = helpers.buffer_with({
+      '* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x',
+      '** (skg (vnid f) forksFolder) forks',
+      '*** (skg (vnid n) node (gnid n) (skgRepos (nodeRepo t)) writeProtected) N',
+      '** (skg (vnid u) mirroredContentFolder) mirrored content',
+      '*** (skg (vnid y) node (gnid y) (skgRepos (nodeRepo t)) writeProtected) y',
+      '*** (skg (vnid z) node (gnid z) (skgRepos (nodeRepo t)) writeProtected) z',
+      '*** (skg (vnid h) hiddenMirroredContentFolder) hidden',
+      '**** (skg (vnid w) node (gnid w) (skgRepos (nodeRepo t)) writeProtected) w',
+      '** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo t))) a' })
+    vim.b[buf].skg_view_id = 'test-iterate-mirrored-content'
+    keymaps.attach_content_view(buf)
+    goto_vnid('u')
+    type_keys('ic' .. leader .. 'se')
+    for _, vnid in ipairs({ 'y', 'z' }) do
+      assert.is_true(requests_editable(vnid), vnid) end
+    for _, vnid in ipairs({ 'x', 'n', 'u', 'h', 'w', 'a' }) do
+      assert.is_false(requests_editable(vnid), vnid) end
+    assert.are.equal('Ran SetEditable on 2 children', notified[#notified])
+    assert.are.equal('u', vnid_at_cursor())
+  end)
+
   it('runs a command named to the Ex command', function ()
     keymaps.define_ex_commands()
     vim.cmd('SkgIterateOverChildren StripAttribution')

@@ -534,3 +534,117 @@ it; it stays a recorded pitfall.
 An adversarial review of slice 2's check was launched beside slice 3
 (to be written to 'TODO/flat-fork-view/5_review_of_slice_2.org'); its
 findings, if any, are mended by a fixer of their own, not by slice 4.
+** Slice 4
+Begun 2026-11-27T12:43Z; the whole suite green at 2026-11-27T12:59Z. Built on
+main at 22750d1c5, rebased onto 4bdfd6ee5 (the review of slice 2, a
+TODO file only). The slice's headline in '1_plan.org' is flipped to
+DONE in this commit.
+*** Commits
+- One commit, "flat-fork-view plan 1 slice 4: C-c l u, <localleader>lu
+  and 'forest mirroredContent' ask for the mirrored-content folder":
+  the clients, the tool, their tests, the docs (notes and exports),
+  this record. Its hash is in the run's report.
+*** Suites
+- Narrow: the Emacs tests of 'test-skg-iterate.el' and
+  'test-skg-metadata.el' (67 of 67); the Neovim specs 'iterate_spec'
+  (25 of 25) and 'metadata_spec' (61 of 61); 'python3
+  tools/skg-for-ai/test_skg_for_ai.py mirrored_content_checks' (port
+  2150): PASS; 'tests/integration/mirrored-content/' with each client:
+  PASS.
+- 'bash/all-tests.sh' (port 2150), after the rebase: all passed
+  (nextest 1466 of 1466; Emacs unit 661 of 661, the new iterate case
+  above main's 660; Neovim unit 0 failed or errored; doctests, team
+  tools, AI reader, generated docs: pass; integration 91 of 91, the new
+  'mirrored-content' once per client above main's 89).
+- Failures: during the building of the Emacs integration test, one, of
+  the test as first written (below, "What the plan got wrong"); none
+  in the suite.
+*** What a user can do now
+- Emacs: C-c l u ('skg-show-folderOf-mirroredContent') on a note
+  writes '(viewRequests (folder mirroredContent))' and saves, drawing
+  the forks folder afresh, its mirrors bare, and the mirrored-content
+  folder after it. C-c i c C-c s e on the folder's headline marks y
+  and z (the hidden subfolder passed over: "Ran skg-set-editable on 2
+  children"), and one save makes both editable, y's body and child
+  drawn; the hidden subfolder's headline is unchanged. C-c i c and
+  C-c i s may run C-c l u.
+- Neovim: '<localleader>lu', ':SkgShowFolderOfMirroredContent', the
+  same, its command-table entry carrying "iterate = 'save'";
+  '<localleader>ic<localleader>se' on the folder likewise ("Ran
+  SetEditable on 2 children").
+- skg-for-ai: 'forest mirroredContent ID'.
+- All three refuse a relRepo request on a member of either folder
+  before the save (D26): the two atoms are in
+  'skg--relRepo-unsupported-folder-atoms', its Neovim twin and
+  'RELREPO_UNSUPPORTED_FOLDERS'. The tool's message says the folders'
+  membership is derived ('MIRRORED_CONTENT_FOLDERS'); the clients'
+  says, as for every such folder, "Cannot set the relationship's repo
+  from this write-protected mirroredContentFolder position".
+*** The baseline on every save path
+Every save of each client goes through one function that sends the
+baseline: Emacs 'skg--send-save-buffer-widened' (which the narrowed
+save, widened since 366026b6c, and every C-c l command and C-c i c's
+saving runs reach through 'skg-request-save-buffer'), refusing when
+'skg-clean-baseline' is missing; Neovim 'send_save_buffer' with
+'saved_buffer_baseline'; skg-for-ai's 'save' and 'forest' (the fresh
+view's text). The integration tests save a view holding the folder
+four times in each client, each accepted or refused as rule A0, A or B
+says, never for a missing baseline; the tool's checks save it five
+times.
+*** Deviations from the plan's "how"
+- The plan's "skg-iterate.el ... skips folders" is still so; since the
+  plan's base the modifier also skips, and counts, the children a
+  command refuses by hand (ghosts, unknown and restricted viewnodes).
+  Nothing of that stood in the way: the folder's members are
+  occurrences, and the hidden subfolder is a folder. The promise was
+  proved, not mended: no client code but the tables changed.
+- The deletion in the Emacs integration test is C-k C-k, not C-k: C-k
+  on a folded line kills the line's text and leaves its newline, a
+  blank line that the folder above takes as its body, and the save is
+  refused by the structural check ("mirroredContentFolder node has a
+  body (not allowed)"), naming the folder, not the member. Nothing is
+  written either way. (Any folder's member deleted so meets it; it
+  predates the plan.)
+- The integration test has its own small data
+  ('tests/integration/mirrored-content/data/': x forks N, contains a,
+  hides w; N contains a, y and w; T forks N and contains z; y has a
+  body and yc), copied to a scratch folder per run, rather than slice
+  1's Rust fixture, whose followed text and private skgrepo the client
+  test does not need. The tool's new check group,
+  'mirrored_content_checks', on an eleventh scratch server, runs over
+  the same data, as 'perspective_checks' runs over its integration
+  test's.
+- The tool's checks add one the plan does not list: a member moved
+  directly under x is integrated (the tool's baseline accepted).
+- The unit tests of both clients gain a case each: C-c i c C-c s e on
+  a mirrored-content folder marks the members, not the hidden
+  subfolder or its member.
+- Docs: besides the plan's three, the 'docs/forks.org' paragraph that
+  named the metadata editor now names the three commands (as the
+  notes after slice 3 asked). The glossary entry was left as it is: it
+  names the request, not a key.
+*** Fixtures changed
+None existing. New: 'tests/integration/mirrored-content/data/'.
+*** Names removed or changed
+None removed or renamed. New: 'skg-show-folderOf-mirroredContent'
+(Emacs); 'ShowFolderOfMirroredContent' and
+'show_folderOf_mirroredContent' (Neovim); 'MIRRORED_CONTENT_FOLDERS'
+('tools/skg-for-ai/outline_words.py'); the check module
+'tools/skg-for-ai/tests/mirrored_content_checks.py'
+('copy_mirrored_content_fixture', 'failures_of_mirrored_content').
+*** Left unfinished
+Nothing of slice 4. The plan's final review (the words, and the probe
+of "Agreed behavior") is the orchestrator's.
+*** Seen, not mended
+- After the save that makes the members editable, the Neovim client
+  shows the mirrored-content folder's headline with a trailing space,
+  "(skg (vnid 0q) mirroredContentFolder) ", which Emacs does not; the
+  next saves pass. Not traced.
+- The review of slice 2 (4bdfd6ee5) found faults of the save's check
+  (R1 to R5). None stands in the integration test's way: there y's
+  subtree holds no other member (R3's case). A user who opens y where
+  y's fork also stands in the folder meets R3 until the fixer lands.
+*** What the plan got wrong
+- "delete another (Emacs C-k on its folded line)": C-k alone leaves a
+  blank line, refused as the folder's body, the message not naming
+  the member (see the deviations).

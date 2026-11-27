@@ -20,6 +20,8 @@ this order:
 - 'perspective_checks': 'perspective', on the eighth.
 - 'receipts_checks': 'receipt', on the ninth.
 - 'fork_empty_checks': 'fork-empty', on the tenth.
+- 'mirrored_content_checks': 'forest mirroredContent', and what a save
+  accepts and refuses in its folders, on the eleventh.
 'tests/harness.py' holds what they share: the scratch servers,
 'run_tool', the 'require_*' checks, starting a daemon.
 
@@ -118,7 +120,12 @@ In order, it:
 - on a ninth scratch server, over mail, writes read receipts with
   'receipt';
 - on a tenth, over the same mail, makes an empty fork with
-  'fork-empty', and checks the view it writes.
+  'fork-empty', and checks the view it writes;
+- on an eleventh, over the data of the mirrored-content integration
+  test, draws a note's mirrored content with 'forest mirroredContent',
+  refuses 'editable' on the folder and 'relRepo:NAME' on a member
+  before the save, sees the server refuse a member removed, writing
+  nothing, and integrates a member moved directly under the note.
 '--update-expected' rewrites the expected files instead of comparing.
 Given the names of groups ('daemon_checks reviewing_checks'), it runs
 only those, in the order above.
@@ -155,6 +162,8 @@ from reading_checks import failures_of_reading
 from receipts_checks import (
   failures_of_receipts, write_receipt_fixture )
 from fork_empty_checks import failures_of_fork_empty
+from mirrored_content_checks import (
+  copy_mirrored_content_fixture, failures_of_mirrored_content )
 from reviewing_checks import failures_of_reviewing
 from two_owned_skgrepos_checks import failures_of_two_owned_skgrepos
 from writing_checks import failures_of_writing
@@ -217,8 +226,9 @@ def failures_of_checks_needing_no_server ():
 # owned skgrepos gitrepos; each on its own copy of the fixture. Then
 # the checks of a view's perspective, on an eighth, over a copy of
 # the perspective integration test's data. Then the receipts', on a
-# ninth, over mail ('RECEIPT_FIXTURE_FILES'). Last, the empty fork's,
-# on a tenth, over the same mail.
+# ninth, over mail ('RECEIPT_FIXTURE_FILES'). Then the empty fork's,
+# on a tenth, over the same mail. Last, the mirrored-content folder's,
+# on an eleventh, over a copy of its integration test's data.
 SCRATCH_SERVER_GROUPS = [
   ( "reading_checks",
     lambda update_expected : failures_on_a_scratch_server (
@@ -249,7 +259,11 @@ SCRATCH_SERVER_GROUPS = [
       failures_of_receipts, make_data_root = write_receipt_fixture )),
   ( "fork_empty_checks",
     lambda update_expected : failures_on_a_scratch_server (
-      failures_of_fork_empty, make_data_root = write_receipt_fixture )) ]
+      failures_of_fork_empty, make_data_root = write_receipt_fixture )),
+  ( "mirrored_content_checks",
+    lambda update_expected : failures_on_a_scratch_server (
+      failures_of_mirrored_content,
+      make_data_root = copy_mirrored_content_fixture )) ]
 GROUP_NAMES = ( [ "no_server_checks" ]
                 + [ name for name, _ in SCRATCH_SERVER_GROUPS ] )
 

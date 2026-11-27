@@ -1,0 +1,174 @@
+"""The checks of 'test_skg_for_ai.py' on the eleventh scratch server,
+over the data of the mirrored-content integration test: 'forest
+mirroredContent', and what a save accepts and refuses in the two
+folders it draws ('docs/forks.org', "Mirrored content, in one
+folder")."""
+
+import os
+import shutil
+
+from harness import (
+  REPO_ROOT, CaseFailure, compact_line_starting, edit_compact,
+  read_compact, read_file, require_equal, require_save_succeeds,
+  require_tool_run, run_save, skg_list )
+
+# ============================================================
+# The data of the mirrored-content integration test: x, in owned
+# skgrepo "main", forks N, contains a and hides w; N, in foreign
+# skgrepo "theirs", contains a, y and w; T, in "theirs", forks N and
+# contains z; y has a body and a child yc. So x's forks folder lists
+# N and T, and its mirrored-content folder y and z, then the folder
+# of what x hides, with w.
+# ============================================================
+
+MIRRORED_CONTENT_DATA = os . path . join (
+  REPO_ROOT, "tests", "integration", "mirrored-content", "data" )
+BASE_NAME = "forest-mirroredContent_x"
+X_WITH_THE_FOLDERS = (
+  "* x ⟨0a C1 K1 H1 ⌂:main⟩\n"
+  "** ⟨0n Its mirrors are these.⟩\n"
+  "*** N ⟨0o ☮ C1/3 2bK ⌂:theirs⟩\n"
+  "*** T ⟨0p ☮ C1/ K1 ⌂:theirs⟩\n"
+  "** ⟨0q Its mirrors contain these, which you have not integrated.⟩\n"
+  "*** y ⟨0r ☮B 1C1 ⌂:theirs⟩\n"
+  "*** z ⟨0s ☮ 1C ⌂:theirs⟩\n"
+  "*** ⟨0t b hides these, which its mirrors contain.⟩\n"
+  "**** w ⟨0u ☮ 1C c•H ⌂:theirs folded⟩\n"
+  "** a ⟨0m 2aC ⌂:theirs⟩\n" )
+
+def copy_mirrored_content_fixture (data_root):
+  """The integration test's data, with a config naming its owned
+  skgrepo and its foreign one."""
+  for folder in ( "main", "theirs" ):
+    shutil . copytree ( os . path . join (MIRRORED_CONTENT_DATA, folder),
+                        os . path . join (data_root, folder) )
+  with open ( os . path . join (data_root, "skgconfig.toml"), "w",
+              encoding = "utf-8" ) as config_file:
+    config_file . write (
+      'tantivy_folder = ".index.tantivy"\nport = 0\ntiming_log = false\n'
+      'beep_when_server_becomes_available = false\n\n'
+      '[[repos]]\nname = "main"\npath = "main"\n\n'
+      '[[repos]]\nname = "theirs"\npath = "theirs"\nforeign = true\n' )
+
+def failures_of_mirrored_content (scratch, data_root):
+  context = { "scratch"   : scratch,
+              "data_root" : data_root,
+              "main_repo" : os . path . join (data_root, "main") }
+  for case in [ check_forest_draws_both_folders,
+                check_editable_on_the_folder_refused,
+                check_relRepo_on_a_member_refused,
+                check_a_removed_member_refused,
+                check_a_member_moved_under_x_integrated ]:
+    try:
+      case (context)
+    except CaseFailure as failure:
+      return [ case . __name__ + ": " + str (failure) ]
+  return []
+
+def fresh_forest (context, name):
+  """'forest mirroredContent x' into a folder of its own, NAME."""
+  folder = os . path . join ( context [ "scratch" ], "mirrored-content", name )
+  require_tool_run ([ "forest", "mirroredContent", "x", "--out-dir", folder,
+                      "--no-summary" ])
+  return folder
+
+def headlines (folder):
+  """The compact view's headline lines, its comment lines left out."""
+  return "" . join ( line + "\n"
+                     for line in read_compact (folder, BASE_NAME) . split ("\n")
+                     if line . startswith ("*") )
+
+def every_skg_file (context):
+  """{PATH: TEXT} of every '.skg' file of the data root."""
+  files = {}
+  for folder, _, names in os . walk ( context [ "data_root" ] ):
+    for name in names:
+      if name . endswith (".skg"):
+        files [ os . path . join (folder, name) ] = read_file (
+          os . path . join (folder, name) )
+  return files
+
+def append_word (folder, start, word):
+  """Write WORD at the end of the handle of the compact headline that
+  starts with START; its line number in the compact view."""
+  line = compact_line_starting (folder, start, BASE_NAME)
+  edit_compact ( folder, [ ( line, line [ : -1 ] + " " + word + "⟩" ) ],
+                 BASE_NAME )
+  return read_compact (folder, BASE_NAME) . split ("\n") . index (
+    line [ : -1 ] + " " + word + "⟩" ) + 1
+
+def require_refused (completed, error_text, context, files_before):
+  """The save exited 1, printing ERROR_TEXT, and left every '.skg' file
+  as it was."""
+  if completed . returncode != 1 or error_text not in completed . stdout:
+    raise CaseFailure (
+      f"the save printed {completed . stdout!r}, {completed . stderr!r}, "
+      f"exit {completed . returncode}" )
+  require_equal ( "the files after the refused save",
+                  every_skg_file (context), files_before )
+
+def check_forest_draws_both_folders (context):
+  """'forest mirroredContent x' draws, after x's forks folder, whose
+  members are write-protected and bare, the mirrored-content folder
+  (y and z, write-protected, each with its home herald), and last in
+  it the folder of what x hides, with w. The save that asks for it
+  writes nothing."""
+  files_before = every_skg_file (context)
+  folder = fresh_forest (context, "drawn")
+  require_equal ( "the view", headlines (folder), X_WITH_THE_FOLDERS )
+  require_equal ( "the files after 'forest mirroredContent'",
+                  every_skg_file (context), files_before )
+
+def check_editable_on_the_folder_refused (context):
+  """'editable' on the folder's handle is refused, as on any folder,
+  before the save."""
+  folder = fresh_forest (context, "editable-folder")
+  line_number = append_word ( folder, "** ⟨0q ", "editable" )
+  require_refused (
+    run_save (folder, "--yes"),
+    f"Error: ⟨0q⟩ on line {line_number} of the compact view carries 'editable', but "
+    "is not a node occurrence; only a node takes it.",
+    context, every_skg_file (context) )
+
+def check_relRepo_on_a_member_refused (context):
+  """'relRepo:NAME' on a member is refused before the save: the
+  folder's membership is derived, and no record of it exists to
+  move."""
+  folder = fresh_forest (context, "relRepo")
+  line_number = append_word ( folder, "*** y ⟨0r ", "relRepo:main" )
+  require_refused (
+    run_save (folder, "--yes"),
+    f"Error: ⟨0r⟩ on line {line_number} of the compact view carries "
+    "'relRepo:main', "
+    "but stands in a mirroredContentFolder, whose membership is derived "
+    "from the mirrors' contents and the note's hides: no record of it "
+    "exists to move.",
+    context, every_skg_file (context) )
+
+def check_a_removed_member_refused (context):
+  """A member's handle removed, saved with '--yes', is refused by the
+  server, naming the member, and writes nothing."""
+  folder = fresh_forest (context, "removed")
+  line = compact_line_starting (folder, "*** z ⟨0s ", BASE_NAME)
+  edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
+  require_refused (
+    run_save (folder, "--yes"),
+    "'z' left the mirrored-content folder of 'x'. The save does not read "
+    "deletions there yet.",
+    context, every_skg_file (context) )
+
+def check_a_member_moved_under_x_integrated (context):
+  """A member moved directly under x is integrated: x contains it, and
+  the redrawn folder no longer lists it."""
+  folder = fresh_forest (context, "integrated")
+  line = compact_line_starting (folder, "*** y ⟨0r ", BASE_NAME)
+  edit_compact ( folder, [ ( line + "\n", "" ),
+                           ( "** a ⟨0m 2aC ⌂:theirs⟩\n",
+                             "** a ⟨0m 2aC ⌂:theirs⟩\n" + line [ 1 : ] + "\n" ) ],
+                 BASE_NAME )
+  require_save_succeeds (folder)
+  require_equal ( "x's content", skg_list (context, "x", "contains"),
+                  [ "a", "y" ] )
+  if "*** y ⟨" in read_compact (folder, BASE_NAME):
+    raise CaseFailure ( "the redrawn folder still lists y:\n"
+                        + read_compact (folder, BASE_NAME) )
