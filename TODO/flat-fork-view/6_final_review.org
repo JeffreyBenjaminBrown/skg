@@ -1,0 +1,398 @@
+#+title: flat-fork-view plan 1: the final review
+#+startup: overview
+
+Reviews the plan '1_plan.org' as built: slices 1 to 4 and the repair
+of the review of slice 2, main at 410b865d3 (the commits of 'git log
+--grep=flat-fork-view 654f7ea97..410b865d3'). Probed end to end as a
+user would, through real clients: Emacs in batch mode and Neovim
+headless, each loading the repo's client as 'tests/integration/*/'
+do, and skg-for-ai; every save checked by diffing the scratch '.skg'
+files before and after. Debug build, a scratch server of my own on
+port 27461, in a worktree since removed. CONFIRMED means I ran it;
+PLAUSIBLE means read only.
+
+* Verdict
+No write nobody asked for was found, and no false refusal of an
+ordinary save that the folder alone causes, but one: undoing the
+redraw of C-c l u (F1). The one gesture (a member moved directly
+under x) wrote exactly 'x.skg', every time, in every client and in
+the tool, alone, two at once, mixed with unrelated edits, under a
+restriction, from a second view, from inside another note's forks
+folder. Every other change in the folders was refused and wrote
+nothing. What needs work is the words: several refusals tell the
+user to do what fails in that view, or blame him for what he did not
+do (F2, F4, F5, F7). Cost is no worse than the view the folder
+replaces: an unchanged save is 0.55 to 0.85 of the same save
+without it.
+
+Two MEDIUM, nine LOW (one of them harmless).
+
+* The scratch data
+Five skgrepos: 'main' (owned), 'private' (owned, more private),
+'u2', 'u3', 'u4' (foreign).
+- main: x (contains a, c; forks P; hides h1); x2 (forks x, contains
+  t1, an owned mirror); t1; lonely (contains l1, no mirrors); l1.
+- private: q (contains p1).
+- u3: P (contains a, p1, s1, h1); a, p1, s1, h1.
+- u2: N2 (forks x; contains a, n1, s1, m); n1 (body "n1 body",
+  contains n1c); n1c; c (contains m); m.
+- u4: N4 (forks N2, a mirror of a mirror; contains n4a, s1, m2);
+  n4a, m2.
+So x's forks folder is P, x2, N2, N4; its mirrored content is s1
+(shared by three mirrors), t1 (owned member), n1, m (also in x's own
+content, under c), n4a, m2; h1 (hidden) stands in the hidden
+subfolder; p1 is kept by q (absent), and shows under the
+restriction to 'main'. A variant adds main/hub (contains x) for a
+second view of x.
+
+* Findings, most severe first
+** F1 MEDIUM: an undo of C-c l u leaves the view unsaveable, and every save then blames the user for removing write-protected marks
+- Status: CONFIRMED, both clients.
+- Steps (Emacs): open x; C-c l u (the folder appears); C-/ once.
+  In batch I put an undo boundary before and after the redraw, where
+  the command loop and the process filter put them interactively
+  (that one C-/ undoes exactly the redraw interactively is
+  PLAUSIBLE; in batch it did). The
+  buffer shows the fresh view again, forks folder full, no
+  mirrored-content folder, and 'buffer-modified-p' is nil. Type
+  anything, or nothing, and save. Neovim the same: '<localleader>lu',
+  then 'u' ("11 more lines"; 'modified' false), then ':w'.
+- What happened: refused, nothing written, with twelve errors, one
+  per editable line of the fresh view's forks folder: "'P' was drawn
+  write-protected, and its 'writeProtected' mark was removed by
+  hand. ... restore the mark and ask for an editable view instead
+  (C-c s e ...)", then the same for s1, x2, t1, N2, n1, N4, n4a, m2,
+  and two rule-B errors (h1, m, s1 "came from the ... folder ... now
+  stands under 'N2'"). Every later save of that buffer is refused the
+  same way until it is reopened (or redone).
+- Control: the same undo after C-c l h, then a retitle of x, saves
+  ('x.skg' retitled, nothing else).
+- Why it is wrong: undo is how a user backs out of a command he did
+  not like, in his first ten minutes. The buffer says it is clean;
+  each of the twelve errors names a cause he never did (R1's rule, 'occurrences_made_editable_by_their_lines', reads the
+  fresh view's editable mirrors against the baseline's bare ones).
+  The plan accepts "an undo past a redraw ... is refused"; it did not
+  foresee that the refusal would accuse, nor that C-c l u is the
+  redraw a user is most likely to undo. Nothing is written, so not
+  HIGH.
+- Smallest fix: in the clients, make a redraw cut the undo history
+  ('buffer-undo-list' set to nil after 'skg-replace-buffer-with-new-content';
+  Neovim 'undolevels' trick around the replacement), so no undo
+  crosses a redraw; or, server side, when the buffer holds no
+  mirrored-content folder where the baseline holds one and R1 fires,
+  say instead "This buffer differs from what the server last drew
+  (an undo past a redraw?): redo, or reopen the view."
+
+** F2 MEDIUM: the refusals' advice fails where x is foreign or write-protected, and the hide advice forks a forker unannounced
+- Status: CONFIRMED (three cases).
+- (a) Foreign x. Open x, C-c l u, C-c v p (the perspective of u2:
+  the root is N2, foreign, with its folder: c, n4a, m2, t1, h1).
+  Delete c: refused, "To hide 'c', open the mirror holding it in the
+  forks folder (C-c s e) and delete it there." Do so: C-c s e on x in
+  N2's forks folder, save, delete c under x, save: refused, "Cannot
+  change what N2 ('N2') shows of x ('x'), its forkee: N2 is foreign,
+  and only a note of your own can change what it hides." The advice
+  cannot work under any foreign x.
+- (b) Write-protected x (a search hit). Search N2; C-c l u on the
+  hit; delete c: "To integrate 'c', move it directly under 'N2'."
+  Do so (c pasted as a direct child of the hit): refused, "'c' came
+  from the mirrored-content folder of 'N2' and now stands under 'N2'.
+  It may move only directly under 'N2' for now." The message
+  contradicts itself; what is missing is "under N2's editable
+  occurrence", which the search buffer does not hold.
+- (c) The hide advice on a forker. In x's view with the folder, C-c
+  s e on x2 (an owned forker) in the forks folder, save, delete t1
+  under it, save. 'x.skg' gains 'hides: t1' and 'forks: x2' (x and x2
+  now fork each other); the save's report says only "Hides 't1' from
+  'x', as content of 'x2'." Likewise deleting m under N2 added
+  'forks: N2'. Three of the four mirrors here are forkers; only P
+  hides without a fork. This is the documented "Cutting from a
+  forker", Jeff's rule, so not HIGH; but the message that sends the
+  user there says only "To hide".
+- Smallest fix: 'MirroredContentEdit::text' takes two facts it can
+  compute ('note_editable' of the folder, x owned or foreign): omit
+  the hide advice under a foreign x; under a write-protected x say
+  "directly under an editable occurrence of 'N2' (open N2's own view)";
+  and add to the hide advice "(from a mirror that forks 'x', the cut
+  also makes 'x' fork it)", or name the forkee rows only.
+
+** F3 LOW: dismissing the folder leaves the forks folder bare until the view is reopened
+- Status: CONFIRMED.
+- Steps: x, C-c l u, delete the folder's headline with everything
+  under it, save (writes nothing), save again. The forks folder still
+  lists P, x2, N2, N4 write-protected with no content, no folder of
+  what x hides in them; C-c l f changes nothing (a forks folder
+  stands). Deleting the forks folder too and C-c l f restores the
+  full one; so does reopening the view.
+- Why it is wrong: the docs say dismissal "writes nothing" and stop
+  there; the user is left with a forks folder that looks as if the
+  mirrors had nothing in them, and the usual gestures there (hide by
+  cutting) need a C-c s e per mirror first.
+- Smallest fix: in 'docs/forks.org' and C-c l u's entry, one sentence:
+  "To see the mirrors' content under them again, delete the forks
+  folder too and ask for it (C-c l f), or reopen the view." Or have
+  the redraw after a dismissal draw the forks folder afresh, as the
+  request did.
+
+** F4 LOW: an editable copy pasted from another view is refused as a mark "removed by hand"
+- Status: CONFIRMED.
+- Steps: x with the folder; open n1's own view (n1 editable there,
+  with n1c); copy its subtree; paste it as a direct child of x; save.
+- What happened: refused, "'n1' was drawn write-protected, and its
+  'writeProtected' mark was removed by hand ...". Copying the
+  folder's own (write-protected) n1 instead is integrated, writing
+  'x.skg' only.
+- Control: the same paste into x's fresh view (no folder) is refused
+  too, by "ID has multiple defining containers" (N2 draws n1
+  editable). So only the message is new, and it is false.
+- Also: the rule is by node, wherever the occurrence stands when the
+  baseline drew the node within x only (code
+  'drawn_only_write_protected'); 'docs/api-and-formats.org' says
+  "Under the folder's note ... a headline the baseline drew
+  writeProtected that the buffer shows without that atom", which is
+  narrower (PLAUSIBLE: an editable copy pasted into another root of
+  the same buffer is refused too).
+- Smallest fix: name both cases in the text ("drawn write-protected
+  here, and now editable: its mark removed, or an editable copy
+  pasted from elsewhere"), and widen the doc sentence to match.
+
+** F5 LOW: a node that also stands elsewhere, moved or copied from there directly under x, is told it came from the folder
+- Status: CONFIRMED.
+- Steps: x with the folder; m stands in the folder and under c (x's
+  content). Cut m from under c, paste it as a direct child of x;
+  save.
+- What happened: refused, "'m' came from the mirrored-content folder
+  of 'x' and stands directly under 'x', but not as the folder drew
+  it, so it is not integrated. Move it there as drawn ...". The same
+  move to under a instead gets rule B's text with the plan's hint ("If
+  you moved another occurrence of 'm', dismiss the folder and save
+  first, then move it."); the 'NotIntegrated' text has no such hint.
+- Why it is wrong: this is the plan's one acknowledged false refusal,
+  and the plan says its message tells the user to dismiss first; for
+  the place most worth moving to, it does not, and it says the node
+  came from where it did not.
+- Smallest fix: when 'places_outside' of the member is not empty,
+  append the same hint to 'NotIntegrated' (pass 'shown_outside_too').
+
+** F6 LOW: outline slips meet structural refusals that name the wrong thing
+- Status: CONFIRMED.
+- Steps and texts:
+  - The folder's headline deleted alone (C-k C-k on it): "Local
+    structure violation: - ID: x - ForksFolder's children must
+    include only Occurrences, tombstones, ghosts, restricted
+    viewnodes, unknown viewnodes, or HiddenOutsideOfForkPartnersFolder.
+    *** (untitled)" and "HiddenMirroredContentFolder must have a
+    MirroredContentFolder parent. *** (untitled)".
+  - A member outdented alone (M-left on t1), or the last member with
+    its subtree (M-S-left on m2): "- ID: m2 -
+    HiddenMirroredContentFolder must have a MirroredContentFolder
+    parent. *** (untitled)".
+  - C-c s t (detach) on a member: "'n1' ... was changed; edits there
+    are not saved. Move 'n1' directly under 'x' first, then edit it
+    there."
+- Why it is wrong: nothing is written, but none says what the user
+  did or how to undo it (rule B's text, which does, is never reached
+  while the hidden subfolder stands, as slice 2's record noted). And
+  'docs/forks.org' offers "outdented when nothing follows it in the
+  folder" as a way to integrate: whenever x hides any mirrored
+  content, the hidden subfolder follows the last member, so that way
+  never works.
+- Smallest fix: run the mirrored-content check before the structural
+  one, or add to those two structural texts, when the misplaced
+  folder is a hidden subfolder, "a mirrored-content folder's headline
+  or a member was moved alone; undo". In the docs: "outdented when
+  nothing follows it in the folder (not even the folder of what your
+  note hides)".
+
+** F7 LOW: Neovim shows "(<localleader>se in Emacs, <localleader>se in Neovim, ...)"
+- Status: CONFIRMED.
+- Steps: Neovim, x, '<localleader>lu', delete ' writeProtected' from
+  N2's line, ':w'.
+- What happened: the error buffer reads "ask for an editable view
+  instead (<localleader>se in Emacs, <localleader>se in Neovim, the
+  word 'editable' in skg-for-ai)": the client's key translation
+  ('nvim/lua/skg/messages.lua') rewrote the server's "C-c s e". In
+  skg-for-ai the hide advice reads "(C-c s e)", the Emacs key.
+- Smallest fix: the server says "C-c s e" once and lets each client
+  translate, as every other message does; the tool may translate it
+  to "'editable' in the handle".
+
+** F8 LOW: Emacs C-k on the first member names the folder, not the member
+- Status: CONFIRMED (the builder's lead).
+- Steps: x with the folder; C-k on s1's line (the first member); save.
+- What happened: "mirroredContentFolder node has a body (not
+  allowed): - Title: *** (untitled)". On any later member the same
+  C-k leaves a blank line that becomes the previous member's body,
+  which the parser takes as no body, and the refusal names the
+  member ("'n1' left ..."). So only the first member, and the first
+  of any folder, meets it.
+- Why: 'body_refusal' ('server/from_text/buffer_to_viewnodes/viewnode_metadata.rs')
+  refuses 'body . is_some ()', and a whitespace-only body is Some for
+  a folder, while a node's is read as none (PLAUSIBLE, from the
+  behaviour). Predates the plan for every folder.
+- Smallest fix: treat a body of whitespace alone as none there.
+
+** F9 LOW: a stale refusal says "the hides" changed when they did not
+- Status: CONFIRMED.
+- Steps: Emacs: x, C-c l u. Then skg-for-ai, on its own connection:
+  'forest mirroredContent x', n1 moved under x, 'save --yes'
+  ('x.skg' gains n1, nothing else). Back in Emacs, retitle x, save.
+- What happened: refused (correctly, nothing written): "Changed
+  since this buffer was rendered: the content (gained n1, lost none);
+  the hides." Without the folder in the Emacs view the same steps say
+  only "the content (gained n1, lost none)". x's hides did not
+  change.
+- Why: PLAUSIBLE, the baseline's parse of x reads no hides where its
+  mirrors are drawn bare (no visibility signal), and the description
+  compares that with the graph. The decision is right; the words are
+  not.
+- Smallest fix: leave the hides out of the description where the
+  baseline holds a mirrored-content folder for x, or compare the
+  graph then with the graph now.
+
+** F10 LOW, harmless: Neovim's trailing space on a folder headline
+- Status: CONFIRMED, traced.
+- Steps: Neovim, x, '<localleader>lu' with the cursor on x (the
+  forks folder gets it), or '<localleader>ic<localleader>se' on the
+  folder then ':w' (the mirrored-content folder gets it).
+- Trace: the server sends "** (skg (vnid 1h) focused
+  mirroredContentFolder)" (the cursor's headline); the whole redraw
+  removes 'focused' with 'metadata.edit_metadata_at_line', whose
+  'format_headline' writes STARS METADATA " " TITLE, the title empty.
+  The parser trims it, the next save passes, and its headline patch
+  restores the server's text. Not a symptom of the folder: any
+  untitled headline holding the focus at a whole redraw; predates the
+  plan.
+- Smallest fix: 'format_headline' (both clients) adds the space only
+  before a nonempty title.
+
+** F11 LOW: skg-for-ai's preview of a refused save says to run it again with '--yes'
+- Status: CONFIRMED. Pre-existing, met at every refusal here.
+- Steps: 'forest mirroredContent x'; remove n1's line from the
+  compact view; 'save' without '--yes'.
+- What happened: the server's refusal, then "Not saved. Run again
+  with '--yes' to save." ('tools/skg-for-ai/save.py:138'); with
+  '--yes' it is refused the same.
+- Smallest fix: print that line only when the preview shows no
+  error.
+
+* Cost
+Debug build, one scratch server, my own Python client over TCP
+('tools/skg-for-ai/server_connection.py'), wall clock per request,
+two runs per data set (each after a restart; first number of each
+pair below). x (owned) contains a; M foreign notes fork x, each
+containing K items of its own with a one-line body. "Move" is one
+item moved directly under x (without the folder, from under its
+mirror in the forks folder, which also makes x fork that forker).
+
+| seconds                                  | 50 x 40 | 200 x 10 |
+|------------------------------------------+---------+----------|
+| headlines, fresh view / with the folder  | 2053 / 2054 | 2203 / 2204 |
+| fresh view, no folder (view request)     | 0.16, 0.15 | 0.18, 0.17 |
+| unchanged save, no folder (median of 3)  | 0.67, 0.67 | 1.18, 1.17 |
+| move under x, no folder (median of 3)    | 0.67, 0.68 | 1.28, 1.21 |
+| C-c l u: the save carrying the request   | 0.64, 0.67 | 1.27, 1.20 |
+| unchanged save, folder (median of 3)     | 0.55, 0.58 | 0.67, 0.63 |
+| move a member under x, folder (median)   | 0.57, 0.58 | 0.66, 0.62 |
+Ratios, folder over no folder: unchanged save 0.82 to 0.87 (50 x
+40) and 0.54 to 0.57 (200 x 10); the accepted move 0.85 and 0.51 to
+0.52; the request against an unchanged save without the folder 0.96
+to 1.08. The folder cannot be drawn by a view request; against the
+plain fresh view (no save) its request costs 4x and 7x, which is the
+cost of any save and redraw of that view. Nothing here is worth
+optimizing.
+
+* Checked and found sound
+All CONFIRMED by a run, '.skg' files diffed after each save.
+- C-c l u on x draws the forks folder afresh (P, x2, N2, N4 bare,
+  write-protected), the folder after it (s1, t1, n1, m, n4a, m2, in
+  the forks folder's order, each once), and last the hidden subfolder
+  (h1); writes nothing. Twice in a row: the second changes nothing.
+  On lonely (no mirrors): an empty forks folder and an empty
+  mirrored-content folder, as the plan says. Neovim '<localleader>lu'
+  draws the same; skg-for-ai 'forest mirroredContent x' the same,
+  with the home heralds (⌂:u2, ⌂:u3, ⌂:u4; none on t1).
+- The one gesture, in each client and the tool: s1 alone; n1 and m2
+  in one save; n4a with x retitled and a new child typed under x
+  (writes exactly those three things); a copy of n1 (keeping it in
+  the folder); an editable n1 with n1c after C-c s e; under the
+  restriction to 'main' (p1 appears, integrated; lifting the
+  restriction redraws sanely); from hub's view, in the second view
+  of x; from inside P's forks folder after C-c l u on x there (x a
+  forker as such of P). Each wrote 'x.skg' alone.
+- Refused, nothing written, the member named, as the plan's texts
+  say: C-k C-k, org-cut-subtree or 'dd' on a member; a retitle (by
+  the write-protected check); refile under c (rule B); a demote
+  (rule A); a headline typed in the folder; the hidden subfolder
+  deleted alone, h1 deleted, h1 moved under x; an editable member's
+  body edited in place; a member deleted narrowed to the folder.
+  Undo after each refusal restored the clean text, and the next save
+  passed and wrote nothing.
+- Pass and write nothing: reordering members (redrawn in order);
+  folding the folder; saves narrowed to the folder and to one member
+  (Emacs saves widened); C-c l c on a member (its containers folder
+  drawn, next save passes); C-c i c C-c s e on the folder ("Ran
+  skg-set-editable on 5 children" in Emacs, "Ran SetEditable on 6
+  children" in Neovim; one save made them all editable, the hidden
+  subfolder untouched; m's editable occurrence moved from under c to
+  the folder, as C-c s e does); C-c s w on a member and on a mirror
+  (its children stay under it, the folder lists them again; deleting
+  one writes nothing); C-c i c C-c l u on the folder (an empty pair
+  of folders under each member, which then travel with a member
+  integrated: clutter, no write).
+- The hide advice where it works: C-c s e on P (a forkee) and s1
+  deleted under it: 'hides: s1' and nothing else; the report "Hides
+  's1' from 'x', as content of 'P' and 'N2' and 'N4'".
+- Second view: hub's view of x with its own folder; an integration
+  in either view redraws the other (the member leaves its folder and
+  stands under x), and the other's next save passes. The client
+  refuses an edit in one view while another has unsaved edits. A
+  stale view (the tool saved on another connection) is refused,
+  nothing written (but see F9).
+- Perspective switches (C-c v p) through u2, u3, u4 and back: the
+  re-pointed root (N2, P, N4) gets its own forks folder and folder,
+  sane; each unchanged save passes and writes nothing.
+- The diff view (scratch skgrepos made git repositories): x shown
+  with its change; C-c l u there draws nothing and writes nothing.
+- Search hit N2: C-c l u draws both folders under the write-protected
+  hit; an unchanged save passes; a deletion is refused.
+- Closing and reopening the view: the fresh view has no folder, as
+  Q1's default has it ("only on request ..., and then kept" means
+  through the rerenders of that buffer). The docs say "stays through
+  every redraw", which is true; nothing claims it survives closing.
+- skg-for-ai: a member's line removed, preview and '--yes', refused
+  with the server's text, files unchanged; 'editable' in two members'
+  handles, one save, both drawn editable (n1 with n1c); s1 moved
+  under x, 'x.skg' only.
+- The builders' leads: Neovim's trailing space (F10, harmless); the
+  Emacs C-k (F8).
+- Docs read against the runs: 'docs/forks.org' "Mirrored content, in
+  one folder", 'docs/COMMANDS.org' and 'docs/COMMANDS-nvim.org' (C-c
+  l u, '<localleader>lu', C-c i c), 'docs/glossary.org' "mirrored
+  content", 'docs/api-and-formats.org' (save buffer, atoms, view
+  requests), 'tools/skg-for-ai/README.org' ('forest mirroredContent'):
+  true as run, but for the sentences named in F3, F4 and F6.
+- Not mine to judge but seen: headless Neovim draws the view with
+  every fold closed ('dd' then deletes the whole fold), and joins a
+  script's changes into one undo step; I opened the folds and broke
+  the undo sequence by hand. Both are artifacts of the headless
+  harness, not of the client a user runs.
+
+* For Jeff
+Today C-c l u (Neovim '<localleader>lu', skg-for-ai 'forest
+mirroredContent') puts one folder under your note listing, once each
+and write-protected, what its mirrors contain that you have not
+taken in, with the mirrors themselves listed bare above it; C-c s e
+(or C-c i c C-c s e on the folder) opens members, and moving a
+member directly under your note integrates it, writing that note's
+file and nothing else. It refuses every other change in the folder
+(deleting, editing, moving elsewhere, anything in the hidden part),
+writing nothing, which I could not get around in two clients and the
+tool. I would warn a first user of three things: do not press undo
+to get rid of the folder, delete its headline instead (an undo leaves
+the view unsaveable until reopened, with errors that blame you); the
+"to hide it" advice, from any mirror but one your note forks, also
+makes your note fork that mirror, and does not work at all under a
+note that is not yours; and after dismissing the folder, reopen the
+view (or delete and re-ask for the forks folder) to see the mirrors'
+content again.
