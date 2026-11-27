@@ -41,8 +41,6 @@ body: |2-
     Emacs's 'read-multiple-choice' (the delete-from and stranded
     relationships questions) is Neovim's 'confirm', which reads the
     same one key.
-  - A search's notices (what it left out) are a notification
-    ('vim.notify'); Emacs shows them in the echo area.
   - The 'M-x' cosmetic machinery (alias names, completion-predicate
     hiding of internal names) has no analog; the ':Skg*' commands are
     the public names.
@@ -56,6 +54,9 @@ body: |2-
     selecting a window of the current tab page that shows it, or else
     in the current window; Emacs's 'pop-to-buffer' may instead split
     the frame or use another window.
+  - A failed connection's message ends with its cause as libuv names
+    it ("Connection error: ECONNREFUSED"); Emacs's ends with the error
+    its network process raised, which says "Connection refused".
   - A rebuild of the session-lifetime stores rings the bell, as Emacs's
     'ding' does, through 'nvim_ui_send', which Neovim 0.11 lacks; there
     it rings nothing.

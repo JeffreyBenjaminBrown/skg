@@ -5,6 +5,3 @@ body: |2-
     while typing; edits to it are discarded at commit (the strip step
     drops the title group whatever it holds). Emacs rejected the edits
     at type time.
-  - The fork-confirmation buffer similarly relies on commit-time
-    validation (the placeholder-skgrepo refusal) rather than type-time
-    protection.

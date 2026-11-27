@@ -135,9 +135,6 @@ begins "Error running timer:" and quotes with curly apostrophes.
   while typing; edits to it are discarded at commit (the strip step
   drops the title group whatever it holds). Emacs rejected the edits
   at type time.
-- The fork-confirmation buffer similarly relies on commit-time
-  validation (the placeholder-skgrepo refusal) rather than type-time
-  protection.
 * Folding (necessary: vim folds are line ranges on windows)
 - A closed fold always displays vim's one-line fold placeholder; org
   hid the text entirely. A folded headline's placeholder shows what
@@ -284,8 +281,6 @@ begins "Error running timer:" and quotes with curly apostrophes.
   Emacs's 'read-multiple-choice' (the delete-from and stranded
   relationships questions) is Neovim's 'confirm', which reads the
   same one key.
-- A search's notices (what it left out) are a notification
-  ('vim.notify'); Emacs shows them in the echo area.
 - The 'M-x' cosmetic machinery (alias names, completion-predicate
   hiding of internal names) has no analog; the ':Skg*' commands are
   the public names.
@@ -299,6 +294,9 @@ begins "Error running timer:" and quotes with curly apostrophes.
   selecting a window of the current tab page that shows it, or else
   in the current window; Emacs's 'pop-to-buffer' may instead split
   the frame or use another window.
+- A failed connection's message ends with its cause as libuv names
+  it ("Connection error: ECONNREFUSED"); Emacs's ends with the error
+  its network process raised, which says "Connection refused".
 - A rebuild of the session-lifetime stores rings the bell, as Emacs's
   'ding' does, through 'nvim_ui_send', which Neovim 0.11 lacks; there
   it rings nothing.
