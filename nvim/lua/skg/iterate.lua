@@ -155,11 +155,17 @@ end
 ---make VIEW_BUF go from saved to unsaved, which asks whether to keep
 ---the edit (skg.buffer.confirm_before_dirtying_another_view), and
 ---a 'Cancel' would undo every run: when VIEW_BUF is saved, or when the
----command, of KIND, saves it after each run. Mirrors
----skg-iterate--refuse-if-a-run-would-ask.
+---command, of KIND, saves it after each run. In a buffer with view
+---keys that is no view (the fork confirmation), no edit asks, and a
+---command of KIND 'save' is refused: such a buffer is not saved.
+---Mirrors skg-iterate--refuse-if-a-run-would-ask.
 ---@param view_buf integer
 ---@param kind string
 function M.refuse_if_a_run_would_ask (view_buf, kind)
+  if vim.b[view_buf].skg_view_id == nil then
+    if kind == 'save' then
+      error('<localleader>ic runs a saving command only in a view', 0) end
+    return end
   if (not vim.bo[view_buf].modified or kind == 'save')
      and #require('skg.buffer').unsaved_view_buffers(view_buf) > 0 then
     error('Another skg view has unsaved edits: save or revert it first', 0)
@@ -305,7 +311,7 @@ function M.run_at_each (view_buf, name, kind, target_vnids, targets_word,
       else
         stopped = M.stop_message(name, err, targets_word,
                                  ran + gone + M.skipped(skips) + 1,
-                                 total, ran)
+                                 total, ran, lock.stream_in_progress ~= nil)
         break end
     end
   end
@@ -375,20 +381,26 @@ end
 
 ---What the user is told when the run of NAME at target POSITION of
 ---TOTAL, after RAN runs, raised ERR: an interrupt stops, anything else
----fails.
+---fails. An interrupt while the run's save is still IN_FLIGHT counts
+---that run, and says so.
 ---@param name string
 ---@param err any
 ---@param targets_word string
 ---@param position integer
 ---@param total integer
 ---@param ran integer
+---@param in_flight boolean|nil
 ---@return string
-function M.stop_message (name, err, targets_word, position, total, ran)
+function M.stop_message (name, err, targets_word, position, total, ran,
+                         in_flight)
   local text = require('skg.keymaps').refusal_line(err)
   local singular = M.singular(targets_word)
   if text:match('Keyboard interrupt') then
-    return string.format('Stopped at %s %d of %d, after %s ran on %d',
-                         singular, position, total, name, ran) end
+    return string.format('Stopped at %s %d of %d, after %s ran on %d%s',
+                         singular, position, total, name,
+                         in_flight and ran + 1 or ran,
+                         in_flight and '; its save is still running' or '')
+  end
   return string.format('%s failed at %s %d of %d, after it ran on %d: %s',
                        name, singular, position, total, ran, text)
 end

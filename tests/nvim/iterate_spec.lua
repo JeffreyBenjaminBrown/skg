@@ -69,6 +69,7 @@ describe('skg.iterate', function ()
     real_notify = vim.notify
     vim.notify = function (message) table.insert(notified, message) end
     local buf = helpers.buffer_with(view_lines)
+    vim.b[buf].skg_view_id = 'test-iterate'
     keymaps.attach_content_view(buf)
   end)
 
@@ -388,6 +389,39 @@ describe('skg.iterate', function ()
     metadata.headline_refusals_skip = false
     assert.is_false(ok)
     assert.are.same({ skg_skip = 'with no change to mark' }, err)
+  end)
+
+  it('an interrupt while a save is in flight counts the run, and says'
+     .. ' the save is still running', function ()
+    with_test_command('TestEndless', 'w', 'save', function ()
+      table.insert(visits, vnid_at_cursor())
+      lock.stream_in_progress = 'save' end)
+    local real_wait = vim.wait
+    vim.wait = function () return false, -2 end
+    iterate.iterate_over_children('TestEndless')
+    vim.wait = real_wait
+    assert.are.same({ 'a' }, visits)
+    assert.are.equal('Stopped at child 1 of 3, after TestEndless ran on 1;'
+                     .. ' its save is still running', notified[#notified])
+  end)
+
+  it('outside a view runs only editing commands', function ()
+    local view = vim.api.nvim_get_current_buf()
+    vim.b[view].skg_view_id = nil
+    vim.bo[view].modified = false
+    local other = vim.api.nvim_create_buf(true, false)
+    vim.b[other].skg_view_id = 'other'
+    vim.api.nvim_buf_set_lines(other, 0, -1, false, { 'edited' })
+    with_test_command('TestSave', 's', 'save', function ()
+      play_save(true) end)
+    local ok, err = pcall(iterate.iterate_over_children, 'TestSave')
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):match('runs a saving command only in a view'))
+    assert.are.same({}, visits)
+    iterate.iterate_over_children('SetEditable')
+    vim.api.nvim_buf_delete(other, { force = true })
+    for _, vnid in ipairs({ 'a', 'b', 'c' }) do
+      assert.is_true(requests_editable(vnid), vnid) end
   end)
 
   it('refuses while a stream runs', function ()

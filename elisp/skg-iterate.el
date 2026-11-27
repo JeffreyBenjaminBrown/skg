@@ -160,11 +160,18 @@ each target with PREFIX-ARGUMENT. TARGETS-WORD, \"children\" or
   "Refuse when another view has unsaved edits and a run's edit would
 make this view go from saved to unsaved, which pauses the edit to ask
 \(`skg--confirm-before-dirtying-another-view'): when this view is
-saved, or when the command, of KIND, saves it after each run."
-  (when (and (or (not (buffer-modified-p))
-                 (eq kind 'save))
-             (skg--unsaved-view-buffers (current-buffer)))
-    (user-error "Another skg view has unsaved edits: save or revert it first")))
+saved, or when the command, of KIND, saves it after each run. In a
+buffer with view keys that is no view (the fork confirmation), no
+edit asks, and a command of KIND `save' is refused: such a buffer is
+not saved."
+  (cond
+   ((not skg-view-id)
+    (when (eq kind 'save)
+      (user-error "C-c i c runs a saving command only in a view")))
+   ((and (or (not (buffer-modified-p))
+             (eq kind 'save))
+         (skg--unsaved-view-buffers (current-buffer)))
+    (user-error "Another skg view has unsaved edits: save or revert it first"))))
 
 (defun skg-iterate--target-viewnode-ids (headline-starts targets-word)
   "The viewnode ID of each vognode headline among HEADLINE-STARTS, in
@@ -259,10 +266,15 @@ happened, naming the targets TARGETS-WORD."
                    (if entry
                        (cl-incf (cdr entry))
                      (push (cons (cadr refusal) 1) skips))))))))
-      (quit (setq stopped (format "Stopped at %s %d of %d, after %s ran on %d"
-                                  (skg-iterate--singular targets-word)
-                                  (+ ran gone (skg-iterate--skipped skips) 1)
-                                  total command ran)))
+      (quit (let ((in-flight skg--stream-in-progress)) ;; its run's save
+              (setq stopped (format "Stopped at %s %d of %d, after %s ran on %d%s"
+                                    (skg-iterate--singular targets-word)
+                                    (+ ran gone (skg-iterate--skipped skips) 1)
+                                    total command
+                                    (if in-flight (1+ ran) ran)
+                                    (if in-flight
+                                        "; its save is still running"
+                                      "")))))
       (error (setq stopped (format "%s failed at %s %d of %d, after it ran on %d: %s"
                                    command (skg-iterate--singular targets-word)
                                    (+ ran gone (skg-iterate--skipped skips) 1)

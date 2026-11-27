@@ -42,7 +42,7 @@ folder between them, then a second root.")
   "What `message' showed during a test, latest first.")
 
 (defmacro test-skg-iterate--in-view (text &rest body)
-  "Run BODY in a content view holding TEXT, shown in the selected
+  "Run BODY in a content view (with a view ID) holding TEXT, shown in the selected
 window, with `message' recorded in `test-skg-iterate--messages'.
 Afterwards unbind C-c ~ and kill the view."
   (declare (indent 1))
@@ -58,6 +58,7 @@ Afterwards unbind C-c ~ and kill the view."
                               test-skg-iterate--messages)))))
            (with-current-buffer view
              (skg-content-view-mode)
+             (setq skg-view-id "test-iterate")
              (insert ,text)
              (goto-char (point-min)))
            (switch-to-buffer view)
@@ -312,6 +313,42 @@ confirmation) stops the iteration after its run."
       (should (string-match-p
                "failed at child 1 of 3, after it ran on 0: Its save did not finish"
                (car test-skg-iterate--messages))))))
+
+(ert-deftest test-skg-iterate-quit-during-a-save-counts-the-run ()
+  "C-g while a run's save is in flight stops the iteration; that run
+counts as run, and the message says its save is still running."
+  (test-skg-iterate--in-view test-skg-iterate--view
+    (test-skg-iterate--with-test-command "w" 'save
+        (lambda () (interactive)
+          (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
+          (setq skg--stream-in-progress "save")) ;; a save that never ends
+      (cl-letf (((symbol-function 'accept-process-output)
+                 (lambda (&rest _) (signal 'quit nil))))
+        (test-skg-iterate--type "C-c i c C-c ~ w"))
+      (should (equal test-skg-iterate--visits '("a")))
+      (should (string-match-p
+               "Stopped at child 1 of 3, after .* ran on 1; its save is still running\\'"
+               (car test-skg-iterate--messages))))))
+
+(ert-deftest test-skg-iterate-outside-a-view-runs-only-editing-commands ()
+  "In a buffer with view keys that is no view (the fork confirmation,
+whose source view is unsaved by construction), C-c i c runs a command
+that only edits, since no edit there asks; a saving command it
+refuses, since that buffer cannot be saved."
+  (test-skg-iterate--in-view test-skg-iterate--view
+    (setq skg-view-id nil)
+    (set-buffer-modified-p nil)
+    (test-skg-iterate--with-another-unsaved-view
+      (test-skg-iterate--with-test-command "s" 'save
+          (lambda () (interactive) (test-skg-iterate--play-save t))
+        (should (string-match-p
+                 "runs a saving command only in a view"
+                 (cadr (should-error (test-skg-iterate--type "C-c i c C-c ~ s")
+                                     :type 'user-error))))
+        (should (null test-skg-iterate--visits)))
+      (test-skg-iterate--type "C-c i c C-c s e")
+      (dolist (vnid '("a" "b" "c"))
+        (should (test-skg-iterate--requests-editable-p vnid))))))
 
 (ert-deftest test-skg-iterate-refuses-while-a-stream-runs ()
   (test-skg-iterate--in-view test-skg-iterate--view
