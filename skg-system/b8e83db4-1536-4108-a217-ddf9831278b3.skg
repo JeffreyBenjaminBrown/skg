@@ -17,7 +17,14 @@ body: |2-
   were gone when its turn came". A child pasted since the last save has
   no viewnode ID yet, so C-c i c refuses, asking you to save first.
 
-  A run that fails (the command refuses at some child), or C-g, stops
-  the iteration there: the message says at which child, and on how many
-  it ran. In a view without unsaved edits, while another view has some,
-  C-c i c refuses: the first run's edit would pause to ask.
+  A run that fails otherwise, or C-g, stops the iteration there: the
+  message says at which child, and on how many it ran; C-g during a
+  run's save counts that run, and says its save is still running.
+
+  While another view has unsaved edits, C-c i c refuses, once it has
+  read the command and before any run, wherever a run's edit would
+  pause to ask: in a view without unsaved edits, and, for a command
+  that saves, in any view, since its first save leaves this view
+  saved. No run ever asks. In a buffer with view keys that is no view
+  (the fork confirmation), it runs a command that only edits, and
+  refuses one that saves.

@@ -6,8 +6,12 @@ body: |2-
   will open a new view from the ID it finds there,
   or go to the content view of it that was already open if that exists
   (a buffer of the diff view does not count: the node gets a new view).
-  On a file or web link (an Org link whose type is not id),
-  it opens the link: a file in this window, a web page in the browser.
+  On a file: link, or an untyped target that is a path (it starts with
+  /, ~, ./ or ../), it opens the file in this window, a =::= search
+  ignored; on an http: or https: link, the web page in the browser. Any
+  other link (shell:, elisp:, a =[[*Heading]]= or other search, a custom
+  type) it refuses, saying "skg follows id:, file: and web links
+  only.", as Emacs does.
 
   The requested node itself is the root, as itself: a fresh view is
   drawn from the root homes, where the root's own skgrepo decides. A

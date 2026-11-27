@@ -2,9 +2,11 @@ title: 'C-c i c : skg-iterate-over-children'
 pid: 492e6367-02c8-4837-8f73-eca3eca9e9cc
 body: |2-
   C-c i c, then the keys of another command, runs that command once at
-  each child of the headline at point. C-c i c C-c s e, say, asks that
-  each child become the editable occurrence of its node, as C-c s e on
-  each would; the next save (C-x C-s) makes them so. After C-c i c, M-x
+  each child of the headline at point, exactly as that command's key
+  would there. C-c i c C-c s e, say, asks that each child become the
+  editable occurrence of its node, as C-c s e on each would; the next
+  save (C-x C-s) makes them so. On a child already editable, that asks,
+  as C-c s e there does, that its content be extended. After C-c i c, M-x
   reads the name of a command that has no key, such as
   skg-strip-attribution. A prefix argument typed before C-c i c goes to
   each run: C-u C-c i c C-c <backspace> marks each child, and the
@@ -15,7 +17,16 @@ body: |2-
   folder among them is skipped, its members with it: on a node, C-c i c
   reaches the node's content; on a folder, a forks folder say, the
   folder's members. Aliases, flags and the diff view's change headlines
-  are skipped too.
+  are skipped too. So is a child where the command, typed there by
+  hand, would refuse before changing anything, because it would do
+  nothing there or write what the save refuses: a ghost, an unknown or
+  a restricted viewnode for C-c s e, C-c s w, C-c s W, a folder
+  request, C-c <backspace>, C-c s s or skg-strip-attribution, which
+  take only a node's occurrence; a second occurrence of a node that
+  already requests an editable view here, for C-c s e; a node with no
+  change to mark, for a processed mark. Such children are counted:
+  "Ran skg-set-editable on 4 of 7 children; skipped 3 that cannot be
+  made editable".
 
   The runs go in buffer order, top to bottom. Afterwards point is back
   on the headline it started from, and the echo area says what ran:

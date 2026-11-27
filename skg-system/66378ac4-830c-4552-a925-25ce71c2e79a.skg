@@ -2,5 +2,7 @@ title: '<localleader>GG : :SkgGotoAndCloseThis'
 pid: 66378ac4-830c-4552-a925-25ce71c2e79a
 body: |2-
   Like Goto, but also closes the buffer it was called from:
-  only once the goto has found something to visit, and asking first
-  if that buffer has unsaved edits.
+  only once the goto has found something to visit. If that buffer has
+  unsaved edits, it asks first, before the goto sends its request, so
+  that no view opens under the question; on no the goto still runs and
+  the buffer stays.

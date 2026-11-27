@@ -102,8 +102,12 @@ A narrowed view (C-x n s, say) is saved whole: the save sends every
 headline, not only those the narrowing shows. After the save, and
 after any redraw of the view, it is narrowed again to the same
 headlines, found by their viewnode IDs: from the headline where the
-narrowing began to the one after where it ended. If that first
-headline is gone, the view is left widened, and the echo area says so.
+narrowing began to the one after where it ended. If either of those
+cannot be found again (typed since the view was drawn, deleted or
+replaced, or the narrowing's text all deleted), the view is left
+widened, never narrowed to other headlines, and the echo area says
+so, naming the buffer. A narrowing that begins or ends inside a body
+comes back to whole headlines.
 *** what a save does to other views
 A save rerenders every other open view that shows what it changed,
 and brings it up to date with the graph, saying nothing of what it
@@ -490,8 +494,13 @@ a bare UUID, or a .skg filename
 will open a new view from the ID it finds there,
 or go to the content view of it that was already open if that exists
 (a buffer of the diff view does not count: the node gets a new view).
-On a file or web link (an Org link whose type is not id),
-it opens the link, as Org does.
+On a file: link (or a bare path, which Org reads as one) it visits
+the file in Emacs, never through Org's opener, which can hand a file
+to an outside program; a =::= search is ignored. On an http: or https:
+link it opens the browser. Any other link type (shell:, elisp:, a
+=[[*Heading]]= or other search, file+sys:, a custom type) it refuses,
+saying "skg follows id:, file: and web links only.", and does
+nothing: notes can come from other people's skgrepos.
 
 The requested node itself is the root, as itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
@@ -509,8 +518,12 @@ skg-goto does from an ID at point. It has no key; skg-goto and
 skg-goto-by-id are usually more convenient.
 *** C-c G RET : skg-goto-and-close-this
 Like skg-goto, but also closes the buffer it was called from:
-only once the goto has found something to visit, and asking first
-if that buffer has unsaved edits.
+only once the goto has found something to visit. If that buffer has
+unsaved edits, it asks first, before the goto sends its request, so
+that no view opens under the question; on no the goto still runs and
+the buffer stays.
+A buffer that is neither a view nor visits a file (dired, after a
+mark) has nothing to save, and is closed unasked.
 *** C-c g b   : skg-goto-biggest-branch
 Go to the branch near point with the most recursive content,
 estimated by counting viewdescendants in the current buffer.
@@ -1688,9 +1701,11 @@ It changes nothing and saves nothing.
 ** C-c i c, C-c i s : run a command at each child or sibling
 *** C-c i c : skg-iterate-over-children
 C-c i c, then the keys of another command, runs that command once at
-each child of the headline at point. C-c i c C-c s e, say, asks that
-each child become the editable occurrence of its node, as C-c s e on
-each would; the next save (C-x C-s) makes them so. After C-c i c, M-x
+each child of the headline at point, exactly as that command's key
+would there. C-c i c C-c s e, say, asks that each child become the
+editable occurrence of its node, as C-c s e on each would; the next
+save (C-x C-s) makes them so. On a child already editable, that asks,
+as C-c s e there does, that its content be extended. After C-c i c, M-x
 reads the name of a command that has no key, such as
 skg-strip-attribution. A prefix argument typed before C-c i c goes to
 each run: C-u C-c i c C-c <backspace> marks each child, and the
@@ -1701,7 +1716,16 @@ occurrences of a node, ghosts, unknown and restricted viewnodes. A
 folder among them is skipped, its members with it: on a node, C-c i c
 reaches the node's content; on a folder, a forks folder say, the
 folder's members. Aliases, flags and the diff view's change headlines
-are skipped too.
+are skipped too. So is a child where the command, typed there by
+hand, would refuse before changing anything, because it would do
+nothing there or write what the save refuses: a ghost, an unknown or
+a restricted viewnode for C-c s e, C-c s w, C-c s W, a folder
+request, C-c <backspace>, C-c s s or skg-strip-attribution, which
+take only a node's occurrence; a second occurrence of a node that
+already requests an editable view here, for C-c s e; a node with no
+change to mark, for a processed mark. Such children are counted:
+"Ran skg-set-editable on 4 of 7 children; skipped 3 that cannot be
+made editable".
 
 The runs go in buffer order, top to bottom. Afterwards point is back
 on the headline it started from, and the echo area says what ran:
@@ -1743,10 +1767,17 @@ is skipped, and counted: "Ran skg-set-editable on 5 of 7 children: 2
 were gone when its turn came". A child pasted since the last save has
 no viewnode ID yet, so C-c i c refuses, asking you to save first.
 
-A run that fails (the command refuses at some child), or C-g, stops
-the iteration there: the message says at which child, and on how many
-it ran. In a view without unsaved edits, while another view has some,
-C-c i c refuses: the first run's edit would pause to ask.
+A run that fails otherwise, or C-g, stops the iteration there: the
+message says at which child, and on how many it ran; C-g during a
+run's save counts that run, and says its save is still running.
+
+While another view has unsaved edits, C-c i c refuses, once it has
+read the command and before any run, wherever a run's edit would
+pause to ask: in a view without unsaved edits, and, for a command
+that saves, in any view, since its first save leaves this view
+saved. No run ever asks. In a buffer with view keys that is no view
+(the fork confirmation), it runs a command that only edits, and
+refuses one that saves.
 ** C-c {i|u|o} : IDs, links and the linkstack
 *** some background
 **** IDs are mostly invisible, but good to know about.
@@ -1874,8 +1905,11 @@ and pop, naming what is wrong, and nothing changes: one not
 connected (a note below the first that records no relation to the
 note above it, or a first note that records one, as a note
 outdented in the stack buffer does), or not a line (a note with
-more than one note below it, or a note reached twice). Only a stack
-edited by hand holds one.
+more than one note below it, or a note reached twice). A stack edited
+by hand can hold one, and so can one pushed before a reload that
+changed these rules; the refusal says that C-c v s edits the stack,
+which is the remedy. In the minibuffer, a pop whose text cannot be
+made leaves its tree on the stack.
 **** C-c O l : skg-pop-link
 Like skg-paste-link,
 but also removes from the stack the tree it pasted.
@@ -1912,7 +1946,10 @@ edge as =aC=, =aK= and so on (see skg-push-ancestry). A chain is
 nested headlines. Saving refuses what it cannot read as notes: text
 before the first headline or below one, a headline naming no note,
 or one recording two relations to the headline above it. A tree that
-is no chain it keeps, and a paste refuses (see skg-paste-link).
+is no chain it keeps, and a paste refuses (see skg-paste-link). A
+narrowed stack buffer (C-x n s) is read whole when saved. Opening it
+again (C-c v s) while it holds unsaved edits asks before discarding
+them.
 ** C-c z : skg-zippy-mode, typing without C-c
 In zippy mode, typing a key sequence K runs what C-c K runs, and
 typing inserts no text: 'r r' cycles the processed mark, 'v d' opens the

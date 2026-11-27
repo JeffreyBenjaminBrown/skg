@@ -8,3 +8,5 @@ body: |2-
   view (<localleader>vh toggles them). Saving refuses text before the
   first headline or below one, and a headline naming no note; a
   headline's level is not read, since this stack holds single notes.
+  Opening it again (<localleader>vs) while it holds unsaved edits asks
+  before discarding them.
