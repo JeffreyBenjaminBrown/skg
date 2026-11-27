@@ -17,9 +17,10 @@ body: |2-
   default title-length threshold, 8 (see "what a search leaves out:
   long titles", above). So =AND=, =OR=, =NOT=, a paren alone and a =+=
   or =-= prefix are operators, and every other word is a regex matched
-  against the lowercased words of titles: =heron= finds "Grey Heron",
-  =Heron= finds nothing, and neither does =C++= ("Query syntax with
-  regex=true", below).
+  against the words of titles, ignoring case: =heron= and =Heron=
+  both find "Grey Heron". A word of the index holds only letters and
+  digits, so =C++= (as a regex, =(C+)+=) finds the =c= of "C++", and
+  =C\+\+= finds nothing ("Query syntax with regex=true", below).
 
   Under a skgrepo restriction, if the search index contains any overPrivateText
   telescope (one whose selected title or body lies below home), Skg asks

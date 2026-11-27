@@ -189,7 +189,7 @@ prints that view's paths instead, and says why on standard error.
 the top level, with the containers of each hit beneath it. Its
 options are those of the clients' 'skg-search-interactive' ('C-c f
 i'), each off unless given: '--regex' reads each term as a regular
-expression, matched against the lowercased words ('fre.*'); '--body'
+expression, matched ignoring case against the words ('fre.*'); '--body'
 searches the bodies too; '--operators' keeps Tantivy's phrase and
 operator syntax (quotes, AND, OR, +word, -word, grouping;
 'docs/COMMANDS.org' says more); '--title-length-threshold N' (option

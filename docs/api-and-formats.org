@@ -63,7 +63,7 @@ So far there are these endpoints:
       multiply contained node; 'docs/glossary.org', "prominent") are ranked
       higher, via their prominence multiplier.
     - =regex=, =body=, =operators= are optional; each defaults to "false".
-      - "regex=true": interpret the query as a per-token regex; a RegexQuery is built directly and the QueryParser is bypassed.
+      - "regex=true": interpret the query as a per-token regex, ignoring case (each pattern gets the flag (?i)); a RegexQuery is built directly and the QueryParser is bypassed.
       - "body=true": also search node bodies (titles are always searched).
       - =title-length-threshold=: the search leaves out each search
         document (a title, or an alias) whose text has at least as
