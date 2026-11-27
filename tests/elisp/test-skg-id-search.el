@@ -150,6 +150,16 @@ not the headline's metadata ID and title."
     (insert "* (skg node (gnid the-id) writeProtected) the label\n")
     (should (equal (skg-validate-linkstack-buffer)
                    '(success (("the-id" "the label"))) )))
+  (dolist (content '( "*   (skg node (gnid id) writeProtected)   label\n" ;; spaces are ignored
+                      "* (skg node (gnid id)) label" )) ;; no final newline
+    (with-temp-buffer
+      (insert content)
+      (should (equal (skg-validate-linkstack-buffer)
+                     '(success (("id" "label")))))))
+  (dolist (content '( "" "\n" "\n\n" " \n" " \n \n" )) ;; an empty stack
+    (with-temp-buffer
+      (insert content)
+      (should (equal (skg-validate-linkstack-buffer) '(success nil)))))
   (with-temp-buffer ;; Two headlines. First headline = head of stack.
     (insert "* (skg node (gnid the-id) writeProtected) the label\n")
     (insert "\n")
@@ -178,40 +188,6 @@ not the headline's metadata ID and title."
     (insert "  an-id\n")
     (should (equal (skg-validate-linkstack-buffer)
                    '(error "headline 'okay' has text below it; an element is its headline alone"))) ))
-
-(ert-deftest test-skg-replace-linkstack-from-buffer_empty-inputs ()
-  "Test that empty/whitespace buffers result in empty stack."
-  (dolist (content '( ""
-                      "\n"
-                      "\n\n"
-                      " \n"
-                      " \n \n" ))
-    (setq skg-linkstack '(("old" "stuff"))) ;; Start with non-empty stack
-    (with-temp-buffer
-      (insert content)
-      (skg-replace-linkstack-from-buffer) )
-    (should (equal skg-linkstack nil)) ))
-
-(ert-deftest test-skg-replace-linkstack-from-buffer_single-headline ()
-  "Test single headline."
-  (dolist (content
-           '( "*   (skg node (gnid id) writeProtected)   label\n" ;; spaces are ignored
-              "* (skg node (gnid id)) label" )) ;; writeProtected is written, not required
-    (setq skg-linkstack nil)
-    (with-temp-buffer
-      (insert content)
-      (skg-replace-linkstack-from-buffer) )
-    (should (equal skg-linkstack '(("id" "label")) )) ))
-
-(ert-deftest test-skg-replace-linkstack-from-buffer_two-headlines ()
-  "Test two headlines - first headline = head of stack."
-  (setq skg-linkstack nil)
-  (with-temp-buffer
-    (insert "* (skg node (gnid id)) label\n* (skg node (gnid id-2)) label-2\n")
-    (skg-replace-linkstack-from-buffer) )
-  (should (equal skg-linkstack
-                 '( ("id" "label")
-                    ("id-2" "label-2") )) ))
 
 (ert-deftest test-skg--format-linkstack-as-org ()
   "Test that skg--format-linkstack-as-org produces correct org format."

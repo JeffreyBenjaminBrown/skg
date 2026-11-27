@@ -453,16 +453,6 @@ title comes from the stack entry."
     (define-key map (kbd "C-c O l") #'skg-pop-link)
     (use-local-map map)))
 
-(defun skg-replace-linkstack-from-buffer ()
-  "Replace `skg-linkstack' with contents parsed from current buffer.
-Uses `skg-validate-linkstack-buffer' to parse and validate.
-On success, sets `skg-linkstack' to the parsed result.
-On failure, prints error message and leaves `skg-linkstack' unchanged."
-  (let (( validation-result (skg-validate-linkstack-buffer) ))
-    (if (eq (car validation-result) 'success)
-        (setq skg-linkstack (cadr validation-result))
-      (message "Invalid ID buffer: %s" (cadr validation-result)) )))
-
 (defun skg--save-linkstack-buffer ()
   "Save handler for the linkstack buffer.
 Validates and replaces `skg-linkstack' with buffer contents, and
