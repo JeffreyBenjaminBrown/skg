@@ -90,7 +90,11 @@ describe('skg.fork_empty', function ()
     assert.is_truthy(sent[1]:find(
       '(id . "n") (into . "mine") (context . "p")', 1, true))
     require('skg.lock').end_stream()
-    picker.completing_read_with_cycle = function () return '' end
+    picker.completing_read_with_cycle = function (_prompt, _choices, opts)
+      -- The picker answers an empty input with the default, and asks
+      -- again after a wrong one.
+      assert.is_true(opts.require_match)
+      return opts.default end
     rerender.after_empty_stream()
     assert.is_truthy(sent[2]:find('(into . "mine-private")', 1, true))
   end)

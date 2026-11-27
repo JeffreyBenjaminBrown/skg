@@ -178,10 +178,11 @@ function M.replace_content_with_link ()
   local split = metadata.split_as_stars_metadata_title(
     metadata.line_text(line))
   if split.title:find(M.headline_org_link_pattern) then
-    if #vim.api.nvim_list_uis() > 0
-       and vim.fn.confirm(M.link_title_into_link_question,
-                         '&Yes\n&No', 2) ~= 1 then
-      error('Canceled') end
+    if #vim.api.nvim_list_uis() > 0 then
+      local answer = require('skg.picker').y_or_n(M.link_title_into_link_question)
+      if answer == nil then return end -- Esc, as C-g in Emacs
+      if not answer then error('Canceled') end
+    end
   end
   local label = M.read_link_label(
     M.replace_headline_links_with_labels(split.title))

@@ -12,7 +12,6 @@ T.arm_timeout(40)
 
 local content_view = require('skg.single_root_content_view')
 local fork_empty = require('skg.fork_empty')
-local picker = require('skg.picker')
 
 ---The .skg files of owned2 but P's.
 local function forks_in_owned2 ()
@@ -55,8 +54,8 @@ T.goto_line_containing('(gnid N)', "could not find N's headline")
 
 -- 2. The command; the skgrepo prompt takes its default.
 local prompts = {}
-picker.completing_read_with_cycle = function (prompt, _choices, _opts)
-  table.insert(prompts, prompt)
+vim.fn.input = function (opts)
+  table.insert(prompts, opts.prompt)
   return '' -- Enter, which takes the default
 end
 fork_empty.fork_empty()

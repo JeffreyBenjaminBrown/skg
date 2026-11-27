@@ -129,12 +129,13 @@ describe('skg.modify_graph replacements', function ()
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
     local asked
     local original_list_uis = vim.api.nvim_list_uis
-    local original_confirm = vim.fn.confirm
+    local picker = require('skg.picker')
+    local original_confirm = picker.y_or_n
     vim.api.nvim_list_uis = function () return { {} } end
-    vim.fn.confirm = function (question) asked = question; return 2 end
+    picker.y_or_n = function (question) asked = question; return false end
     local ok, err = pcall(modify_graph.replace_content_with_link)
     vim.api.nvim_list_uis = original_list_uis
-    vim.fn.confirm = original_confirm
+    picker.y_or_n = original_confirm
     assert.is_false(ok)
     assert.is_truthy(tostring(err):find('Canceled', 1, true))
     assert.are.equal(
