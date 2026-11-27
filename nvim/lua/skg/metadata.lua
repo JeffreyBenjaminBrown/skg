@@ -915,6 +915,21 @@ function M.ancestor_headline_indices_in_lines (lines, index, count)
   return ancestor_indices
 end
 
+---The indices in LINES of the folders, read from their metadata,
+---among the two nearest ancestor headlines of the headline
+---LINES[INDEX], nearest first: the folders whose herald reads that
+---headline's metadata. Mirrors skg--folder-ancestor-starts-on-line.
+---@param lines string[]
+---@param index integer
+---@return integer[]
+function M.folder_ancestor_indices_in_lines (lines, index)
+  return vim.tbl_filter(
+    function (ancestor_index)
+      return M.folder_atom(M.metadata_on_line(lines[ancestor_index])) ~= nil
+    end,
+    M.ancestor_headline_indices_in_lines(lines, index, 2))
+end
+
 ---The indices in LINES of the headlines at most DEPTH levels below the
 ---headline LINES[INDEX], in order: those of its subtree, which ends at
 ---the next headline of its level or above. Empty when LINES[INDEX] is

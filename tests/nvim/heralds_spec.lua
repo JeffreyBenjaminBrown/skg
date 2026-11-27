@@ -276,6 +276,32 @@ describe('skg.heralds', function ()
                       stripped('x:😀') })
   end)
 
+  it('re-heralds after an edit the folders among the two nearest'
+     .. ' ancestors, read from their metadata', function ()
+    -- Mirrors heralds--refresh-folders-above: a folder three levels up,
+    -- or a node whose title says "Folder", is left as it was.
+    local buf = helpers.buffer_with({
+      '* (skg node (gnid g)) Folder of everything',
+      '** (skg containerFolder) its containers',
+      '*** (skg node (gnid p)) Folder in a title',
+      '**** (skg node (gnid c)) child',
+      '***** (skg node (gnid d)) grandchild' })
+    heralds.enable(buf)
+    local redrawn = {}
+    local original = heralds.reapply_to_line
+    heralds.reapply_to_line = function (b, row, lines)
+      redrawn[row + 1] = true
+      original(b, row, lines) end
+    heralds.reapply_to_folder_ancestors(
+      buf, 4, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    assert.are.same({}, redrawn) -- its folder is three levels up
+    heralds.reapply_to_folder_ancestors(
+      buf, 3, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    assert.are.same({ [2] = true }, redrawn)
+    heralds.reapply_to_line = original
+    heralds.disable(buf)
+  end)
+
   ---The display text of the herald on the last of LINES, with heralds
   ---on, or nil when it has none.
   local function last_line_display (lines)

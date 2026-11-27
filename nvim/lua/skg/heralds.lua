@@ -558,10 +558,12 @@ function M.reapply_to_line (buf, row, lines)
   M.apply_to_line(buf, row, lines)
 end
 
----Re-render the heralds of the folder headlines among the headline
----at or above 0-based line ROW of LINES (BUF's lines) and its
----ancestors: a folder's herald depends on the lines below it, so an
----edit after ROW can change it.
+---Re-render the heralds of the folders whose herald reads the
+---headline at or above 0-based line ROW of LINES (BUF's lines): that
+---headline, when it is a folder, and the folders among its two
+---nearest ancestors (skg.metadata.folder_ancestor_indices_in_lines),
+---since a folder's herald depends on its members and on their
+---children, so an edit after ROW can change it.
 ---@param buf integer
 ---@param row integer
 ---@param lines string[]
@@ -571,13 +573,13 @@ function M.reapply_to_folder_ancestors (buf, row, lines)
         and not metadata().headline_level_on_line(lines[headline_index]) do
     headline_index = headline_index - 1 end
   if headline_index < 1 then return end -- also when ROW < 0
-  local indices = metadata().ancestor_headline_indices_in_lines(
-    lines, headline_index, math.huge)
-  table.insert(indices, 1, headline_index)
+  local indices = metadata().folder_ancestor_indices_in_lines(
+    lines, headline_index)
+  if metadata().folder_atom(metadata().metadata_on_line(
+       lines[headline_index])) then
+    table.insert(indices, 1, headline_index) end
   for _, index in ipairs(indices) do
-    if lines[index]:find('Folder', 1, true) then
-      M.reapply_to_line(buf, index - 1, lines) end
-  end
+    M.reapply_to_line(buf, index - 1, lines) end
 end
 
 ---The buffers whose edits M.watch_buffer leaves alone, set by

@@ -211,10 +211,8 @@ function M.reherald_after_rewrites (buf, indices)
   for _, index in ipairs(indices) do
     reherald_indices[index] = true
     for _, ancestor_index in ipairs(
-          metadata.ancestor_headline_indices_in_lines(lines, index, 2)) do
-      if lines[ancestor_index]:find('Folder', 1, true) then
-        reherald_indices[ancestor_index] = true end
-    end
+          metadata.folder_ancestor_indices_in_lines(lines, index)) do
+      reherald_indices[ancestor_index] = true end
     for _, descendant_index in ipairs(
           metadata.descendant_headline_indices_in_lines(lines, index, 2)) do
       reherald_indices[descendant_index] = true end
