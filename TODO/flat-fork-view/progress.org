@@ -1632,3 +1632,19 @@ named), kept where it found something or pins a decision.
   and C-c s w: each refused, nothing hidden. Kept.
 - A cut here pasted into another view, both orders (M11). Kept.
 - The hide report's undo advice, followed: x stops hiding y. Kept.
+** Orchestrator's notes after slice 3 (plan 2)
+Slice 3 landed as 1e457fe71: under an editable occurrence of an owned
+x, a novel member deleted with everything under it is hidden in x; the
+save reports each hide; nothing else in the folders is read. Because
+each earlier review of built code in this work found a write nobody
+asked for, slice 3 as built gets an adversarial review of its own
+(to be written to '9_review_of_plan_2_slice_3.org') before slice 4 is
+launched; its findings are mended by a fixer first. Slice 4's builder
+takes from the entry above: 'MirroredContentGestures' holds only
+'hides'; 'compare_members' takes the buffer's folder and a list of
+deleted members; 'undos_past_a_redraw' pins Q10's cases 2 and 4 as
+refused, which slice 4 changes; gesture 2's hide can reuse
+'hide_floor_of_the_members_that_showed' and
+'LoweredNodeIntents::raise_hide_floor'; the report's undo line becomes
+the plan's text, and the clients' integration test and the tool's
+checks assert its wording.
