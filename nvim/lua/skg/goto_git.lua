@@ -220,23 +220,27 @@ function M.open_plain_diff_at (resolved_path, search_id)
 end
 
 ---Open the git status view for the node at point's file.
+---@return boolean sent whether it sent a request
 function M.goto_in_git ()
   local info = M.node_info_at_point()
-  if not info then return end
+  if not info then return false end
   M.request_file_path(info.id, info.repo,
                       M.open_git_status_at_file)
+  return true
 end
 
 ---Open the parent's file's diff at the first line containing this
 ---node's id.
+---@return boolean sent whether it sent a request
 function M.goto_in_git_parent ()
   local node = M.node_info_at_point()
-  if not node then return end
+  if not node then return false end
   local parent = M.parent_info_at_point()
-  if not parent then return end
+  if not parent then return false end
   M.request_file_path(parent.id, parent.repo, function (path)
     M.open_plain_diff_at(path, node.id)
   end)
+  return true
 end
 
 function M.goto_in_git_and_close_this ()

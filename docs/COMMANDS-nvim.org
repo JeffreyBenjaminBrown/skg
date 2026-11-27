@@ -444,7 +444,9 @@ use IdNext and IdPrev (the ]i / [i motions, or <localleader>in /
 <localleader>ip)
 to identify where those are.
 *** <localleader>GG : :SkgGotoAndCloseThis
-Like Goto, but also closes the buffer it was called from.
+Like Goto, but also closes the buffer it was called from:
+only once the goto has found something to visit, and asking first
+if that buffer has unsaved edits.
 *** <localleader>gb : :SkgGotoBiggestBranch
 Go to the branch near point with the most recursive content,
 estimated by counting viewdescendants in the current buffer.

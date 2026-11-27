@@ -445,3 +445,101 @@ in body text does not count."
   (require 'skg-keymaps-and-aliases)
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c g v"))
               'skg-goto-viewnode-id)))
+
+;;; "And close this": close only when the goto went somewhere
+
+(defmacro test-skg--with-requests-recorded (requested &rest body)
+  "Run BODY with view requests recorded into the list REQUESTED
+\(a symbol bound around BODY) instead of sent, and messages silenced."
+  (declare (indent 1))
+  `(let (( ,requested nil ))
+     (cl-letf (( (symbol-function 'skg-request-single-root-content-view-from-id)
+                 (lambda (gnid &rest _) (push gnid ,requested)) )
+               ( (symbol-function 'message) #'ignore ))
+       ,@body)))
+
+(defun test-skg--view-buffer-with (text)
+  "A fresh buffer holding TEXT, marked as a view, point at its start."
+  (let (( buf (generate-new-buffer "test-skg-close-this") ))
+    (with-current-buffer buf
+      (insert text)
+      (setq skg-view-id "test-view")
+      (set-buffer-modified-p nil)
+      (goto-char (point-min)))
+    buf))
+
+(ert-deftest test-skg-goto-and-close-this-without-an-id-keeps-the-buffer ()
+  "On a line with no ID (an alias headline, say) nothing is requested
+and the buffer stays, though the line above has an ID."
+  (let (( buf (test-skg--view-buffer-with
+               (concat "* (skg node (gnid 0)) zero\n"
+                       "** an alias, without metadata\n")) ))
+    (unwind-protect
+        (test-skg--with-requests-recorded requested
+          (with-current-buffer buf
+            (forward-line 1)
+            (skg-goto-and-close-this))
+          (should (null requested))
+          (should (buffer-live-p buf)))
+      (kill-buffer buf))))
+
+(ert-deftest test-skg-goto-and-close-this-with-an-id-closes-a-clean-buffer ()
+  "On a line with an ID the view is requested and a clean buffer is
+closed without a question."
+  (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") ))
+    (test-skg--with-requests-recorded requested
+      (cl-letf (( (symbol-function 'yes-or-no-p)
+                  (lambda (&rest _) (error "Asked about a clean buffer")) ))
+        (with-current-buffer buf (skg-goto-and-close-this)))
+      (should (equal requested '("1")))
+      (should-not (buffer-live-p buf)))))
+
+(ert-deftest test-skg-goto-and-close-this-asks-about-unsaved-edits ()
+  "A buffer with unsaved edits is closed only on yes; on no it stays,
+and the view is requested either way."
+  (dolist (answer '(nil t))
+    (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") )
+          ( asked nil ))
+      (with-current-buffer buf
+        (goto-char (point-max))
+        (insert "typed")
+        (goto-char (point-min)))
+      (unwind-protect
+          (test-skg--with-requests-recorded requested
+            (cl-letf (( (symbol-function 'yes-or-no-p)
+                        (lambda (prompt) (setq asked prompt) answer) ))
+              (with-current-buffer buf (skg-goto-and-close-this)))
+            (should (equal requested '("1")))
+            (should (equal asked
+                           "This view has unsaved edits. Close it anyway? "))
+            (should (eq (buffer-live-p buf) (not answer))))
+        (when (buffer-live-p buf) (kill-buffer buf))))))
+
+(ert-deftest test-skg-goto-by-id-and-close-this-with-a-blank-id ()
+  "A blank or whitespace ID sends nothing and closes nothing."
+  (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") ))
+    (unwind-protect
+        (test-skg--with-requests-recorded requested
+          (with-current-buffer buf
+            (skg-goto-by-id-and-close-this "")
+            (skg-goto-by-id-and-close-this "  "))
+          (should (null requested))
+          (should (buffer-live-p buf)))
+      (kill-buffer buf))))
+
+(ert-deftest test-skg-goto-in-magit-and-close-this-without-metadata-keeps-the-buffer ()
+  "With no node metadata on the line, no file path is requested and
+the buffer stays."
+  (require 'skg-request-file-path)
+  (let (( buf (test-skg--view-buffer-with "* an alias, without metadata\n") )
+        ( path-requested nil ))
+    (unwind-protect
+        (cl-letf (( (symbol-function 'skg--request-file-path-with-handler)
+                    (lambda (&rest _) (setq path-requested t)) )
+                  ( (symbol-function 'message) #'ignore ))
+          (with-current-buffer buf
+            (skg-goto-in-magit-and-close-this)
+            (skg-goto-in-magit-parent-and-close-this))
+          (should-not path-requested)
+          (should (buffer-live-p buf)))
+      (kill-buffer buf))))

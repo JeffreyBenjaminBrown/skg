@@ -8,7 +8,8 @@
 ;;; [[id:..]] link or a .skg filename); 'skg-goto-by-id' (C-c g i)
 ;;; visits a typed ID; with G for g ('skg-goto-and-close-this',
 ;;; 'skg-goto-by-id-and-close-this') each also kills the buffer left
-;;; behind. 'skg-id-next' and 'skg-id-prev' (C-c i n, C-c i p) hop
+;;; behind, once the goto has sent a request, asking first if that
+;;; buffer has unsaved edits ('skg--goto-then-close'). 'skg-id-next' and 'skg-id-prev' (C-c i n, C-c i p) hop
 ;;; between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to the
 ;;; headline a message names by its viewnode ID. Requesting the view
 ;;; is 'skg-request-single-root-content-view.el's
@@ -155,23 +156,30 @@ nil (no ID on the line), or `ambiguous' (IDs on both sides of point)."
   "Open a content view for the nearest ID on the current line.
 The requested node itself is the raw root. Recursive content may
 still use mirror substitution. In a raw .skg file, IDs on both
-sides of point are ambiguous: it says so and visits nothing."
+sides of point are ambiguous: it says so and visits nothing.
+Return non-nil exactly when it sent a request."
   (interactive)
   (let (( result (skg-nearest-id) ))
     (cond
      ((eq result 'ambiguous)
-      (message "Point sits between IDs; move onto (or nearer to) one."))
+      (message "Point sits between IDs; move onto (or nearer to) one.")
+      nil)
      (result
       (let (( gnid (car result) ))
         (message "Visiting node: %s" gnid)
-        (skg-request-single-root-content-view-from-id gnid)))
-     (t (message "No ID found on this line")) )))
+        (skg-request-single-root-content-view-from-id gnid)
+        t))
+     (t (message "No ID found on this line")
+        nil) )))
 
 (defun skg-goto-by-id (gnid)
-  "Open a content view for ID, prompting when called interactively. (skg-goto is usually more convenient.)"
+  "Open a content view for ID, prompting when called interactively. (skg-goto is usually more convenient.)
+A blank ID sends nothing. Return non-nil exactly when it sent a request."
   (interactive "sNode ID: ")
-  (message "Visiting node: %s" gnid)
-  (skg-request-single-root-content-view-from-id gnid))
+  (unless (string-blank-p gnid)
+    (message "Visiting node: %s" gnid)
+    (skg-request-single-root-content-view-from-id gnid)
+    t))
 
 ;; Find a headline by its viewnode ID
 
@@ -204,22 +212,38 @@ position, or nil (with a message) when no headline carries the ID."
       headline-start)))
 
 (defun skg--goto-then-close (goto-fn)
-  "Call GOTO-FN, then kill the buffer it was called from, if it is
-still live. The commands whose names end in -and-close-this use it."
+  "Call GOTO-FN; when it returns non-nil (it sent a request), kill
+the buffer it was called from, if that is still live, asking first
+when it has unsaved edits. When the goto went nowhere, the buffer
+stays, and the goto's own message says why. The commands whose
+names end in -and-close-this use it."
   (let ((buf (current-buffer)))
-    (funcall goto-fn)
-    (when (buffer-live-p buf)
+    (when (funcall goto-fn)
+      (skg--kill-buffer-asking-if-unsaved buf))))
+
+(defun skg--kill-buffer-asking-if-unsaved (buf)
+  "Kill BUF if it is live. If it has unsaved edits, ask first; on no,
+keep it. On yes, its edits are discarded without a second question."
+  (when (buffer-live-p buf)
+    (if (and (buffer-modified-p buf)
+             (not (yes-or-no-p
+                   (format "This %s has unsaved edits. Close it anyway? "
+                           (if (buffer-local-value 'skg-view-id buf)
+                               "view" "buffer")))))
+        (message "Kept %s: it has unsaved edits" (buffer-name buf))
+      (with-current-buffer buf
+        (set-buffer-modified-p nil)) ;; so a file's buffer asks no more
       (kill-buffer buf))))
 
 (defun skg-goto-and-close-this ()
   "Like `skg-goto', but also kill the buffer it was called from
-once the goto request has been issued."
+once the goto request has been issued (see `skg--goto-then-close')."
   (interactive)
   (skg--goto-then-close #'skg-goto))
 
 (defun skg-goto-by-id-and-close-this (gnid)
   "Like `skg-goto-by-id', but also kill the buffer it was called
-from once the goto request has been issued."
+from once the goto request has been issued (see `skg--goto-then-close')."
   (interactive "sNode ID: ")
   (skg--goto-then-close (lambda () (skg-goto-by-id gnid))))
 

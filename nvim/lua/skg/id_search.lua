@@ -3,7 +3,9 @@
 -- 'goto_id_near_point') opens a view of the nearest ID on the line
 -- ('nearest_id': a UUID, headline metadata, an [[id:..]] link or a
 -- .skg filename); <localleader>gi ('goto_by_id') of a typed ID; with
--- 'G' for 'g' each also closes the buffer left behind.
+-- 'G' for 'g' each also closes the buffer left behind, once the goto
+-- has sent a request, asking first if that buffer has unsaved edits
+-- ('goto_then_close').
 -- <localleader>in / ]i and <localleader>ip / [i ('id_next',
 -- 'id_prev') hop between IDs; <localleader>gv ('goto_viewnode_id')
 -- moves to the headline a message names by its viewnode ID. Requesting
@@ -305,23 +307,28 @@ end
 ---Open a content view for the nearest ID on the current line. The
 ---requested node itself is the raw root; recursive content may still
 ---use mirror substitution.
+---@return boolean sent whether it sent a request
 function M.goto_id_near_point ()
   local result = M.nearest_id()
   if result then
     vim.notify('Visiting node: ' .. result.id)
     content_view.request_single_root_content_view_from_id(result.id)
-  else
-    vim.notify('No ID found on this line')
+    return true
   end
+  vim.notify('No ID found on this line')
+  return false
 end
 
----Open a content view for ID, prompting when not given.
+---Open a content view for ID, prompting when not given. A blank ID
+---sends nothing.
 ---@param gnid string|nil
+---@return boolean sent whether it sent a request
 function M.goto_by_id (gnid)
   gnid = gnid or vim.fn.input('Node ID: ')
-  if gnid == nil or gnid == '' then return end
+  if gnid == nil or vim.trim(gnid) == '' then return false end
   vim.notify('Visiting node: ' .. gnid)
   content_view.request_single_root_content_view_from_id(gnid)
+  return true
 end
 
 ---Move the cursor to the headline carrying VIEWNODE_ID, prompting
@@ -361,17 +368,34 @@ function M.visit_link ()
   end
 end
 
----Run GOTO_FN, then close the buffer it was called from, discarding
----its edits. The '*_and_close_this' functions here and in skg.goto_git
----use it.
----@param goto_fn fun() the goto to run before closing this buffer
+---Run GOTO_FN; when it returns true (it sent a request), close the
+---buffer it was called from, if that is still valid, asking first
+---when it has unsaved edits. When the goto went nowhere, the buffer
+---stays, and the goto's own message says why. The '*_and_close_this'
+---functions here and in skg.goto_git use it.
+---@param goto_fn fun(): boolean the goto to run before closing this buffer
 function M.goto_then_close (goto_fn)
   local buf = vim.api.nvim_get_current_buf()
-  goto_fn()
-  if vim.api.nvim_buf_is_valid(buf) then
-    vim.bo[buf].modified = false
-    vim.api.nvim_buf_delete(buf, { force = true })
+  if goto_fn() then M.close_buffer_asking_if_unsaved(buf) end
+end
+
+---Close BUF if it is valid. If it has unsaved edits, ask first; on
+---no, keep it. On yes, its edits are discarded.
+---@param buf integer
+function M.close_buffer_asking_if_unsaved (buf)
+  if not vim.api.nvim_buf_is_valid(buf) then return end
+  if vim.bo[buf].modified then
+    local noun = vim.b[buf].skg_view_id ~= nil and 'view' or 'buffer'
+    local answer = vim.fn.confirm(
+      'This ' .. noun .. ' has unsaved edits. Close it anyway?',
+      '&Yes\n&No', 2)
+    if answer ~= 1 then
+      vim.notify('Kept ' .. vim.api.nvim_buf_get_name(buf)
+                 .. ': it has unsaved edits')
+      return end
   end
+  vim.bo[buf].modified = false
+  vim.api.nvim_buf_delete(buf, { force = true })
 end
 
 function M.goto_and_close_this ()

@@ -455,7 +455,9 @@ Prompts for a node ID and opens a content view of that node, as
 skg-goto does from an ID at point. It has no key; skg-goto and
 skg-goto-by-id are usually more convenient.
 *** C-c G RET : skg-goto-and-close-this
-Like skg-goto, but also closes the buffer it was called from.
+Like skg-goto, but also closes the buffer it was called from:
+only once the goto has found something to visit, and asking first
+if that buffer has unsaved edits.
 *** C-c g b   : skg-goto-biggest-branch
 Go to the branch near point with the most recursive content,
 estimated by counting viewdescendants in the current buffer.

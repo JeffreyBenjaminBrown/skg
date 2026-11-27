@@ -33,12 +33,14 @@
 (defun skg-goto-in-magit ()
   "Open magit-status and go to the first section for the .skg file
 of the node at point. If the file appears in multiple sections
-\(unstaged, staged, untracked\), go to the first and warn the user."
+\(unstaged, staged, untracked\), go to the first and warn the user.
+Return non-nil exactly when it sent a request."
   (interactive)
   (let (( info (skg--magit-node-info-at-point) ))
     (when info
       (skg--request-file-path-with-handler
-       (car info) (cdr info) #'skg--magit-goto-handle-response))))
+       (car info) (cdr info) #'skg--magit-goto-handle-response)
+      t)))
 
 (defun skg-goto-in-magit-parent ()
   "Open magit-status on the parent's .skg file, and go to the first
@@ -46,7 +48,8 @@ line in the parent's magit section that contains this node's ID.
 Warn the user if the ID appears multiple times in that section,
 or if the parent has multiple sections.
 If the ID does not appear at all, point is placed on the parent's
-file section and the user is informed."
+file section and the user is informed.
+Return non-nil exactly when it sent a request."
   (interactive)
   (let (( node-info (skg--magit-node-info-at-point) ))
     (when node-info
@@ -57,17 +60,18 @@ file section and the user is informed."
            (car parent-info) (cdr parent-info)
            (lambda (tcp-proc payload)
              (skg--magit-goto-in-parent-handle-response
-              node-gnid tcp-proc payload))))))))
+              node-gnid tcp-proc payload)))
+          t)))))
 
 (defun skg-goto-in-magit-and-close-this ()
   "Like `skg-goto-in-magit', but also kill the buffer it was called
-from once the request has been issued."
+from once the request has been issued (see `skg--goto-then-close')."
   (interactive)
   (skg--goto-then-close #'skg-goto-in-magit))
 
 (defun skg-goto-in-magit-parent-and-close-this ()
   "Like `skg-goto-in-magit-parent', but also kill the buffer it was
-called from once the request has been issued."
+called from once the request has been issued (see `skg--goto-then-close')."
   (interactive)
   (skg--goto-then-close #'skg-goto-in-magit-parent))
 

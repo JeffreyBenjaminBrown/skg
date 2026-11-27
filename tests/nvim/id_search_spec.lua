@@ -173,3 +173,89 @@ describe('skg.id_search.goto_viewnode_id', function ()
         '- viewnode ID: 0b. To find it: C-c g v 0b'))
   end)
 end)
+
+-- Mirrors the "And close this" tests of tests/elisp/test-skg-id-search.el.
+describe('skg.id_search goto_then_close', function ()
+  local content_view = require('skg.single_root_content_view')
+  local goto_git = require('skg.goto_git')
+  local real_request, real_notify, real_confirm, real_file_path
+  local requested
+
+  before_each(function ()
+    real_request = content_view.request_single_root_content_view_from_id
+    real_notify, real_confirm = vim.notify, vim.fn.confirm
+    real_file_path = goto_git.request_file_path
+    requested = {}
+    content_view.request_single_root_content_view_from_id =
+      function (gnid) table.insert(requested, gnid) end
+    vim.notify = function () end
+  end)
+
+  after_each(function ()
+    content_view.request_single_root_content_view_from_id = real_request
+    vim.notify, vim.fn.confirm = real_notify, real_confirm
+    goto_git.request_file_path = real_file_path
+  end)
+
+  ---A fresh view buffer holding LINES, the cursor on line LINE.
+  local function view_with (lines, line)
+    local buf = buffer_with(lines, line)
+    vim.b[buf].skg_view_id = 'test-view'
+    vim.bo[buf].modified = false
+    return buf
+  end
+
+  it('keeps the buffer when the line has no ID', function ()
+    local buf = view_with({ '* (skg node (gnid 0)) zero',
+                            '** an alias, without metadata' }, 2)
+    id_search.goto_and_close_this()
+    assert.are.same({}, requested)
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it('closes a clean buffer without asking once it has gone', function ()
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    vim.fn.confirm = function () error('asked about a clean buffer') end
+    id_search.goto_and_close_this()
+    assert.are.same({ '1' }, requested)
+    assert.is_false(vim.api.nvim_buf_is_valid(buf))
+  end)
+
+  it('asks about unsaved edits, and keeps the buffer on no', function ()
+    for _, answer in ipairs({ 2, 1 }) do
+      requested = {}
+      local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+      vim.bo[buf].modified = true
+      local asked = nil
+      vim.fn.confirm = function (prompt) asked = prompt return answer end
+      id_search.goto_and_close_this()
+      assert.are.same({ '1' }, requested)
+      assert.are.equal(
+        'This view has unsaved edits. Close it anyway?', asked)
+      assert.are.equal(answer ~= 1, vim.api.nvim_buf_is_valid(buf))
+      if vim.api.nvim_buf_is_valid(buf) then
+        vim.api.nvim_buf_delete(buf, { force = true }) end
+    end
+  end)
+
+  it('sends nothing and closes nothing for a blank ID', function ()
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    id_search.goto_by_id_and_close_this('')
+    id_search.goto_by_id_and_close_this('  ')
+    assert.are.same({}, requested)
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it('keeps the buffer when the git goto finds no metadata', function ()
+    local buf = view_with({ '* an alias, without metadata' }, 1)
+    local path_requested = false
+    goto_git.request_file_path = function () path_requested = true end
+    goto_git.goto_in_git_and_close_this()
+    goto_git.goto_in_git_parent_and_close_this()
+    assert.is_false(path_requested)
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+end)
