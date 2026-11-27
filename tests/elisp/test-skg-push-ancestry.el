@@ -289,8 +289,9 @@ among them."
         (kill-buffer "*skg-linkstack*")))))
 
 (ert-deftest test-skg-linkstack-view-reads-what-it-cannot-hold-as-errors ()
-  "Saving refuses text the stack cannot hold, and leaves chain shape to
-the paste: a child recording no relation is read, with no edge."
+  "Saving refuses text the stack cannot hold, a relation no paste
+prints among it, and leaves chain shape to the paste: a child
+recording no relation is read, with no edge."
   (dolist (text '("* a\na\n"                                         ;; the old form: no metadata, an ID body
                   "Hi\n* (skg node (gnid a)) a\n"                    ;; text before the first headline
                   "* (skg node (gnid a)) a\nbody\n"                  ;; text below a headline
@@ -300,6 +301,10 @@ the paste: a child recording no relation is read, with no edge."
     (with-temp-buffer
       (insert text)
       (should (eq (car (skg-validate-linkstack-buffer)) 'error))))
+  (with-temp-buffer ;; a relation no paste prints, which a hand edit can write
+    (insert "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contain (in 1 (ancestors 1)))))) b\n")
+    (should (equal (skg-validate-linkstack-buffer)
+                   '(error "headline 'b' records the relation contain to the headline above it; a chain's relation is one of contains, forks, linksTo, hides"))))
   (with-temp-buffer
     (insert "* (skg node (gnid a)) a\n** (skg node (gnid b)) b\n")
     (should (equal (skg-validate-linkstack-buffer)
@@ -311,6 +316,23 @@ the paste: a child recording no relation is read, with no edge."
     (should (equal (skg-validate-linkstack-buffer)
                    '(success (("a" "a" nil (("b" "b" (contains in))
                                             ("c" "c")))))))))
+
+(ert-deftest test-skg-linkstack-save-names-the-trees-that-will-not-paste ()
+  "Saving the stack buffer keeps a tree that is no chain, and says
+which one, and why no paste would take it."
+  (let (( skg-linkstack nil )
+        ( said nil ))
+    (with-temp-buffer
+      (insert (concat "* (skg node (gnid x)) x\n"
+                      "* (skg node (gnid a)) a\n"
+                      "** (skg node (gnid b)) b\n"))
+      (cl-letf (((symbol-function 'message)
+                 (lambda (format-string &rest arguments)
+                   (setq said (apply #'format format-string arguments)))))
+        (skg--save-linkstack-buffer)))
+    (should (equal skg-linkstack '(("x" "x") ("a" "a" nil (("b" "b"))))))
+    (should (equal said
+                   "Linkstack updated (2 items). Item 2 will not paste: it is not connected: \"b\" records no relation to \"a\", the note above it"))))
 
 (ert-deftest test-skg-linkstack-chain-display-shortens-a-fork-before-content ()
   "A fork followed by a content step shows one side: its first note,

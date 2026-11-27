@@ -92,6 +92,11 @@ Trailing nils are dropped, so a tree of one note is (GNID LABEL)."
   "The last note of TREE's chain: the one its push started from."
   (car (last (skg--linkstack-tree-chain tree))))
 
+(defconst skg--ancestry-relations '(contains forks linksTo hides)
+  "The relations an ancestry edge can be, in the order
+`skg--ancestry-edge' prefers them when no birth fact chooses one:
+those `skg--linkstack-edge-text' has a text for.")
+
 (defun skg--linkstack-edge-text (edge)
   "What EDGE, joining a tree-parent (written first) to its child, reads
 as between their links in a pasted chain: \"/\" the parent contains
@@ -460,7 +465,9 @@ On failure, prints error message and leaves `skg-linkstack' unchanged."
 
 (defun skg--save-linkstack-buffer ()
   "Save handler for the linkstack buffer.
-Validates and replaces `skg-linkstack' with buffer contents.
+Validates and replaces `skg-linkstack' with buffer contents, and
+names each tree so read that no paste would take
+\(`skg--linkstack-tree-malformation'), keeping it.
 Bound to C-x C-s (which normally calls `save-buffer')
 by `skg-linkstack-mode'."
   (interactive)
@@ -469,9 +476,24 @@ by `skg-linkstack-mode'."
         (progn
           (setq skg-linkstack (cadr validation-result))
           (set-buffer-modified-p nil)
-          (message "Linkstack updated (%d items)"
-                   (length skg-linkstack)) )
+          (message "Linkstack updated (%d items)%s"
+                   (length skg-linkstack)
+                   (skg--linkstack-malformations-text skg-linkstack)) )
       (message "Invalid ID buffer: %s" (cadr validation-result)) )))
+
+(defun skg--linkstack-malformations-text (trees)
+  "\". Item N will not paste: WHY\" for each of TREES, the stack, that
+no paste would take (`skg--linkstack-tree-malformation'), N counting
+from 1 at the top; \"\" when every one would paste."
+  (let (( position 0 ))
+    (mapconcat
+     (lambda (tree)
+       (setq position (1+ position))
+       (let (( problem (skg--linkstack-tree-malformation tree) ))
+         (if problem
+             (format ". Item %d will not paste: %s" position problem)
+           "")))
+     trees "")))
 
 (defun skg-validate-linkstack-buffer ()
   "Read the current buffer, the linkstack's (`skg-view-linkstack'), as
@@ -488,7 +510,8 @@ with the first top-level headline's first in the list.
 Returns (error MESSAGE) if the buffer holds anything else: text before
 the first headline or below one, a headline naming no note or with no
 label, or one recording more than one relation to the headline above
-it. A narrowed buffer is read whole, as a view's save reads it."
+it, or a relation no paste prints (none of `skg--ancestry-relations').
+A narrowed buffer is read whole, as a view's save reads it."
   (save-excursion
    (save-restriction
     (widen)
@@ -520,6 +543,11 @@ it. A narrowed buffer is read whole, as a view's save reads it."
               (setq error-msg
                     (format "headline '%s' records %d relations to the headline above it; an element records one"
                             title (length edges))))
+             ((and edges (not (memq (car (car edges)) skg--ancestry-relations)))
+              (setq error-msg
+                    (format "headline '%s' records the relation %s to the headline above it; a chain's relation is one of %s"
+                            title (car (car edges))
+                            (mapconcat #'symbol-name skg--ancestry-relations ", "))))
              (t (push (list level gnid title (car edges)) headlines)) )))
          ((looking-at "^[ \t]*$"))
          (headlines

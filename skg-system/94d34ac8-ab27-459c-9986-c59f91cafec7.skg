@@ -11,8 +11,10 @@ body: |2-
   edge as =aC=, =aK= and so on (see skg-push-ancestry). A chain is
   nested headlines. Saving refuses what it cannot read as notes: text
   before the first headline or below one, a headline naming no note,
-  or one recording two relations to the headline above it. A tree that
-  is no chain it keeps, and a paste refuses (see skg-paste-link). A
+  or one recording two relations to the headline above it, or a
+  relation no paste prints (one other than contains, forks, linksTo and
+  hides). A tree that is no chain it keeps, saying which and why no
+  paste would take it, and a paste refuses (see skg-paste-link). A
   narrowed stack buffer (C-x n s) is read whole when saved. Opening it
   again (C-c v s) while it holds unsaved edits asks before discarding
   them.

@@ -32,10 +32,6 @@
 (require 'skg-sexpr-search)
 (require 'skg-state)
 
-(defconst skg--ancestry-relations '(contains forks linksTo hides)
-  "The relations an ancestry edge can be, in the order
-`skg--ancestry-edge' prefers them when no birth fact chooses one.")
-
 (defun skg-push-ancestry ()
   "Push to `skg-linkstack' the view-ancestry of the headline at point:
 a tree whose root is the view's top-level note above it, and whose
