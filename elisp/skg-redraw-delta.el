@@ -14,8 +14,11 @@
 ;;; point. After the rewrite the buffer must equal the stripped form
 ;;; of the new text; when it does not, the caller redraws the whole
 ;;; buffer, which is 'skg-redraw-whole-view.el's. That file also uses
-;;; the stripping here ('skg--stripped-text-and-atom-headlines'). Its
-;;; Neovim twin is 'nvim/lua/skg/redraw_delta.lua'.
+;;; the stripping here ('skg--stripped-text-and-atom-headlines'), and
+;;; 'skg--call-with-view-widened', which every redraw of a view runs
+;;; in: it widens a narrowed view, and narrows it again after, to the
+;;; same headlines, found by viewnode ID. Its Neovim twin is
+;;; 'nvim/lua/skg/redraw_delta.lua' (Neovim has no narrowing).
 ;;;
 ;;; The stripped form is one rule the server and both clients
 ;;; implement. All three test against
@@ -44,6 +47,67 @@
   "A headline line beginning with its viewnode ID, as the server renders
 it ('viewnode_to_string_where_it_stands'); group 1 is the ID.")
 
+;;; Redrawing a narrowed view
+
+(defun skg--call-with-view-widened (thunk)
+  "Call THUNK with the current view widened, then narrow it again to
+the same headlines, found by their viewnode IDs, since a redraw may
+change every position (`skg--narrowing-by-viewnode-ids',
+`skg--narrow-by-viewnode-ids'). Return THUNK's value. Called within
+itself, the inner call finds the view widened and changes nothing."
+  (let ((narrowing (skg--narrowing-by-viewnode-ids)))
+    (widen)
+    (unwind-protect
+        (funcall thunk)
+      (when narrowing
+        (skg--narrow-by-viewnode-ids narrowing)))))
+
+(defun skg--narrowing-by-viewnode-ids ()
+  "The current buffer's narrowing, as (START . END), or nil when it is
+not narrowed. START is the viewnode ID of the headline at or above the
+narrowing's start, END that of the first headline at or after its end;
+a headline without one (typed since the view was drawn) is passed
+over. START is nil when no headline above has one, and END when none
+below does: the narrowing then runs from the buffer's start, or to its
+end."
+  (when (buffer-narrowed-p)
+    (let ((case-fold-search nil)
+          (narrowing-start (point-min))
+          (narrowing-end (point-max)))
+      (save-restriction
+        (widen)
+        (save-excursion
+          (cons (progn (goto-char narrowing-start)
+                       (end-of-line) ;; so that its own line's headline counts
+                       (and (re-search-backward
+                             skg--viewnode-id-at-headline-start-regexp nil t)
+                            (match-string-no-properties 1)))
+                (progn (goto-char narrowing-end)
+                       (and (re-search-forward
+                             skg--viewnode-id-at-headline-start-regexp nil t)
+                            (match-string-no-properties 1)))))))))
+
+(defun skg--narrow-by-viewnode-ids (narrowing)
+  "Narrow the widened current buffer to NARROWING
+\(`skg--narrowing-by-viewnode-ids'): from the start of its start
+headline's line to the end of the line before its end headline, as
+`org-narrow-to-subtree' ends. When the start headline is gone, the
+buffer stays widened, and the echo area says so; when the end headline
+is gone, or now comes before the start, the narrowing runs to the
+buffer's end."
+  (let* ((start-id (car narrowing))
+         (end-id (cdr narrowing))
+         (headline-starts (skg--headline-starts-by-viewnode-id
+                           (delq nil (list start-id end-id))))
+         (start (if start-id (gethash start-id headline-starts) (point-min)))
+         (end-headline-start (and end-id (gethash end-id headline-starts))))
+    (if (not start)
+        (message "skg: the headline the view was narrowed to is gone; showing the whole view.")
+      (narrow-to-region start
+                        (if (and end-headline-start (> end-headline-start start))
+                            (1- end-headline-start)
+                          (point-max))))))
+
 ;;; Patching
 
 (defun skg--patch-buffer-with-delta (new-content viewnode-ids)
@@ -56,9 +120,12 @@ buffer otherwise. Return nil without editing when
 the fold style is not 'overlays' or some viewnode ID is missing from
 the buffer or from NEW-CONTENT; return nil after editing when the
 buffer differs from the stripped form, or on an error, which it logs.
-Leaves folds and point as they are."
+Leaves folds and point as they are. A narrowed view is patched whole,
+then narrowed again to the same headlines (`skg--call-with-view-widened')."
   (condition-case err
-      (skg--patch-buffer-with-delta-or-signal new-content viewnode-ids)
+      (skg--call-with-view-widened
+       (lambda ()
+         (skg--patch-buffer-with-delta-or-signal new-content viewnode-ids)))
     (error (skg-log 'error 'save "redraw patch error: %S" err)
            nil)))
 

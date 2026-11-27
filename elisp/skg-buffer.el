@@ -218,13 +218,16 @@ view-forest edits do not change it.")
 (put 'skg-contentView-initialRoot-repo 'permanent-local t)
 
 (defun skg--capture-clean-baseline ()
-  "Record the current normalized view text and available context."
+  "Record the current normalized view text, whole, narrowed or not, and
+available context."
   ;; A baseline is protocol/recovery data, not display data.  Interactive
   ;; fontification can attach face and other text properties to the buffer;
   ;; retaining them makes `prin1-to-string' emit Emacs's #(...) syntax when
   ;; this baseline later travels in a save envelope.
   (setq skg-clean-baseline
-        (buffer-substring-no-properties (point-min) (point-max)))
+        (save-restriction
+          (widen)
+          (buffer-substring-no-properties (point-min) (point-max))))
   (setq skg-clean-baseline-context
         (list :skgrepo-restriction "unavailable")))
 

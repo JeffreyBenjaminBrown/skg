@@ -460,19 +460,22 @@ HOST-SEXP when there was no fork request, so callers can detect a no-op."
 
 (defun skg-strip-fork-requests-in-buffer ()
   "Remove every (viewRequests ... fork ...) fork request from the headlines
-of the current buffer. Used on fork-decline so a lingering explicit-fork
-atom does not silently re-fork on the next save."
-  (save-excursion
-    (goto-char (point-min))
-    (while (re-search-forward org-heading-regexp nil t)
-      (beginning-of-line)
-      (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
-        (when sexp
-          (let ((stripped (skg--remove-fork-from-viewrequests sexp)))
-            (unless (equal stripped sexp)
-              (skg--rewrite-metadata-at-point
-               (lambda (_metadata-sexp) stripped))))))
-      (forward-line 1))))
+of the current buffer, narrowed or not, since a save sends the whole
+view. Used on fork-decline so a lingering explicit-fork atom does not
+silently re-fork on the next save."
+  (save-restriction
+    (widen)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward org-heading-regexp nil t)
+        (beginning-of-line)
+        (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
+          (when sexp
+            (let ((stripped (skg--remove-fork-from-viewrequests sexp)))
+              (unless (equal stripped sexp)
+                (skg--rewrite-metadata-at-point
+                 (lambda (_metadata-sexp) stripped))))))
+        (forward-line 1)))))
 
 (defun skg-edit-metadata-at-point (edits)
   "Use EDITS to edit the metadata of the headline at point.

@@ -41,9 +41,12 @@ the TCP sentinel, and the busy-initializing handler.")
   (error "skg: buffer locked -- save in progress"))
 
 (defun skg--lock-for-save ()
-  "Lock the current buffer against edits using an overlay."
+  "Lock the current buffer, all of it, narrowed or not, against edits
+using an overlay."
   (unless skg--save-lock-overlay
-    (let ((ov (make-overlay (point-min) (point-max))))
+    (let ((ov (save-restriction
+                (widen)
+                (make-overlay (point-min) (point-max)))))
       (overlay-put ov 'modification-hooks       '(skg--save-lock-signal))
       (overlay-put ov 'insert-in-front-hooks    '(skg--save-lock-signal))
       (overlay-put ov 'insert-behind-hooks      '(skg--save-lock-signal))

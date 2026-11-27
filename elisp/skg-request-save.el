@@ -13,7 +13,9 @@
 ;;; save-result); 'skg--save-result-handler' ends the stream, and
 ;;; 'skg--redraw-saved-buffer' draws the saved view, showing errors
 ;;; and warnings ('skg-show-save-errors-and-warnings'), the processed
-;;; summary and what the save hid ('skg--save-hides-message').
+;;; summary and what the save hid ('skg--save-hides-message'). A
+;;; narrowed view is sent whole, and redrawn whole, then narrowed again
+;;; to the same headlines ('skg--call-with-view-widened').
 ;;;
 ;;; What it leaves to other files: rewriting only the headlines the
 ;;; save changed is 'skg-redraw-delta.el's; redrawing a whole view,
@@ -94,7 +96,19 @@ It rides this save and its retries only, never cached."
                                             strandeds-review
                                             delete-from)
   "Serialize and send a save once `skg--stream-in-progress' is set and
-the buffers are locked."
+the buffers are locked. A narrowed view is sent whole: everything here
+reads the buffer widened."
+  (save-restriction
+    (widen)
+    (skg--send-save-buffer-widened approved-forks fork-skgrepos
+                                   approved-hoist-pids strandeds-review
+                                   delete-from)))
+
+(defun skg--send-save-buffer-widened (approved-forks fork-skgrepos
+                                                    approved-hoist-pids
+                                                    strandeds-review
+                                                    delete-from)
+  "The body of `skg--send-save-buffer', run with the buffer widened."
   (when (org-before-first-heading-p)
     ;; Rather than complain, save as if point were at the first headline.
     (goto-char (point-min))
@@ -278,13 +292,20 @@ headline holding point."
     headline-atoms))
 
 (defun skg--buffer-snapshot-with-save-metadata ()
-  "Return the current buffer's text, without text properties, with the
-transient save atoms (`skg--transient-save-atoms') merged into its
-headlines' metadata.  The atoms are written into a copy, so the buffer
-itself, its folds, and its modification hooks are untouched.  Text
-properties are an Emacs presentation concern: `prin1-to-string' would
-emit them as #(\"...\" ...) syntax, which the Rust reader does not
-accept."
+  "Return the current buffer's whole text, narrowed or not, without
+text properties, with the transient save atoms
+\(`skg--transient-save-atoms') merged into its headlines' metadata.
+The atoms are written into a copy, so the buffer itself, its folds,
+and its modification hooks are untouched.  Text properties are an
+Emacs presentation concern: `prin1-to-string' would emit them as
+#(\"...\" ...) syntax, which the Rust reader does not accept."
+  (save-restriction
+    (widen) ;; so that the atoms' positions are the whole text's too
+    (skg--buffer-snapshot-with-save-metadata-widened)))
+
+(defun skg--buffer-snapshot-with-save-metadata-widened ()
+  "The body of `skg--buffer-snapshot-with-save-metadata', run with the
+buffer widened."
   (let ((headline-atoms (skg--transient-save-atoms))
         (headline-regexp outline-regexp)
         (text (buffer-substring-no-properties (point-min) (point-max))))
@@ -300,7 +321,8 @@ accept."
       (buffer-substring-no-properties (point-min) (point-max)))))
 
 (defun skg--other-view-buffer-snapshots (saved-buffer)
-  "Return the structured states of every live view except SAVED-BUFFER."
+  "Return the structured states of every live view except SAVED-BUFFER,
+each view's text whole, narrowed or not."
   (let (result)
     (dolist (buffer (buffer-list) (nreverse result))
       (when (and (not (eq buffer saved-buffer))
@@ -314,8 +336,10 @@ accept."
                                 `(present ,(substring-no-properties
                                             skg-clean-baseline))
                               'unavailable))
-                 (current ,(buffer-substring-no-properties
-                            (point-min) (point-max))))
+                 (current ,(save-restriction
+                             (widen)
+                             (buffer-substring-no-properties
+                              (point-min) (point-max)))))
              `((view-id ,skg-view-id) (dirty false)))
            result))))))
 
@@ -519,7 +543,17 @@ the response's '(changed-headlines (V ...))', is present, rewrite only
 the headlines it names (`skg--patch-buffer-with-delta'), leaving folds
 and point as they are; otherwise, or when the patch fails, redraw the
 whole buffer, restoring folds and point from the atoms and
-SAVE-POINT-POSITION."
+SAVE-POINT-POSITION. A narrowed view is redrawn whole, then narrowed
+again to the same headlines (`skg--call-with-view-widened')."
+  (skg--call-with-view-widened
+   (lambda ()
+     (skg--redraw-saved-buffer-widened
+      new-content changed-headlines-entry save-point-position))))
+
+(defun skg--redraw-saved-buffer-widened (new-content
+                                          changed-headlines-entry
+                                          save-point-position)
+  "The body of `skg--redraw-saved-buffer', run with the buffer widened."
   (if (and changed-headlines-entry
            (skg--patch-buffer-with-delta
             new-content (cadr changed-headlines-entry)))

@@ -25,7 +25,9 @@ With OVERWRITE non-nil, replace an existing PATH without prompting."
   (let* ((source-buffer (current-buffer))
          (destination (expand-file-name path))
          (baseline skg-clean-baseline)
-         (current (buffer-substring-no-properties (point-min) (point-max)))
+         (current (save-restriction ;; the whole view, narrowed or not
+                    (widen)
+                    (buffer-substring-no-properties (point-min) (point-max))))
          (document
           (skg--unsaved-changes-document baseline current)))
     (when (and (file-exists-p destination)

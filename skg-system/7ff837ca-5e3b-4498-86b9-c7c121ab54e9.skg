@@ -94,6 +94,13 @@ body: |2-
   write nothing, but a new node it put under a container would make that
   container stale and edited, refusing the save, and a new root of the view would be
   created twice. Reopen the view to go on.
+
+  A narrowed view (C-x n s, say) is saved whole: the save sends every
+  headline, not only those the narrowing shows. After the save, and
+  after any redraw of the view, it is narrowed again to the same
+  headlines, found by their viewnode IDs: from the headline where the
+  narrowing began to the one after where it ended. If that first
+  headline is gone, the view is left widened, and the echo area says so.
 contains:
 - 3322bb86-221f-4879-98a2-9f47f597d5d7
 - 7de55650-4078-47a4-9689-d8007fdbf22b

@@ -97,6 +97,13 @@ the save would apply a second time. Its edits of existing nodes would
 write nothing, but a new node it put under a container would make that
 container stale and edited, refusing the save, and a new root of the view would be
 created twice. Reopen the view to go on.
+
+A narrowed view (C-x n s, say) is saved whole: the save sends every
+headline, not only those the narrowing shows. After the save, and
+after any redraw of the view, it is narrowed again to the same
+headlines, found by their viewnode IDs: from the headline where the
+narrowing began to the one after where it ended. If that first
+headline is gone, the view is left widened, and the echo area says so.
 *** what a save does to other views
 A save rerenders every other open view that shows what it changed,
 and brings it up to date with the graph, saying nothing of what it

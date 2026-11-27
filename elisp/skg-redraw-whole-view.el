@@ -12,11 +12,14 @@
 ;;; for a redraw the user did not ask for; and
 ;;; 'skg-replace-buffer-with-new-content', for the saved buffer, whose
 ;;; point 'skg--current-save-point-position' measured before the save
-;;; and 'skg--restore-save-point-position' puts back. Rewriting only
-;;; the headlines a save changed is 'skg-redraw-delta.el's; choosing
-;;; between that and a whole redraw, for the saved buffer, is
-;;; 'skg-request-save.el's ('skg--redraw-saved-buffer'). Its Neovim
-;;; twin is 'nvim/lua/skg/redraw_whole_view.lua'.
+;;; and 'skg--restore-save-point-position' puts back. Each widens a
+;;; narrowed view and narrows it again after, to the same headlines
+;;; ('skg--call-with-view-widened', 'skg-redraw-delta.el').
+;;; Rewriting only the headlines a save changed is
+;;; 'skg-redraw-delta.el's; choosing between that and a whole redraw,
+;;; for the saved buffer, is 'skg-request-save.el's
+;;; ('skg--redraw-saved-buffer'). Its Neovim twin is
+;;; 'nvim/lua/skg/redraw_whole_view.lua'.
 ;;;
 ;;; Code:
 
@@ -105,7 +108,17 @@ viewnode ID, which a rerender keeps ('docs/api-and-formats.org',
 A point whose viewnode is gone goes to the start of the nearest
 headline that remains. A point whose headline has no viewnode ID (one
 typed since the last save, which a save held back marks focused) goes
-to the focused headline, as the server drew it."
+to the focused headline, as the server drew it.
+A narrowed view is redrawn whole, then narrowed again to the same
+headlines (`skg--call-with-view-widened')."
+  (skg--call-with-view-widened
+   (lambda ()
+     (skg--replace-buffer-keeping-viewnode-points-and-folds-widened
+      new-content))))
+
+(defun skg--replace-buffer-keeping-viewnode-points-and-folds-widened (new-content)
+  "The body of `skg--replace-buffer-keeping-viewnode-points-and-folds',
+run with the buffer widened."
   (let* ((old-headlines (skg--viewnode-id-headlines))
          (fold-states-by-viewnode-id
           (skg--fold-states-by-viewnode-id old-headlines))
@@ -305,7 +318,17 @@ the modification hooks run once rather than once per atom; the fold
 atoms the stripping removed become org folds
 \(`skg-fold-headlines-by-atoms'), and point goes to the headline that
 held the focus atom (else to the buffer's start), then by
-SAVE-POINT-POSITION."
+SAVE-POINT-POSITION. A narrowed view is redrawn whole, then narrowed
+again to the same headlines (`skg--call-with-view-widened')."
+  (skg--call-with-view-widened
+   (lambda ()
+     (skg--replace-buffer-with-new-content-widened
+      new-content save-point-position))))
+
+(defun skg--replace-buffer-with-new-content-widened (new-content
+                                                     save-point-position)
+  "The body of `skg-replace-buffer-with-new-content', run with the
+buffer widened."
   (let* ((inhibit-read-only t)
          (skg--inhibit-dirty-view-confirmation t)
          (stripped-and-atom-headlines
