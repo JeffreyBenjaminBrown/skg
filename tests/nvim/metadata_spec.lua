@@ -362,6 +362,22 @@ describe('skg.metadata commands', function ()
       shown('* (skg node (gnid r)) r', 'public', false))
   end)
 
+  it('set_merge_request does nothing when Esc leaves its prompt', function ()
+    -- As C-g quits Emacs's prompt; an empty answer is refused.
+    local real_input = vim.fn.input
+    buffer_with('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title')
+    vim.fn.input = function (opts) return opts.cancelreturn end
+    local esc_ok, esc_err = pcall(metadata.set_merge_request)
+    vim.fn.input = function () return '' end
+    local empty_ok, empty_err = pcall(metadata.set_merge_request)
+    vim.fn.input = real_input
+    assert(esc_ok, esc_err)
+    assert.are.equal('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title',
+                     buffer_text())
+    assert.is_false(empty_ok)
+    assert.is_truthy(tostring(empty_err):find('Acquiree ID cannot be empty', 1, true))
+  end)
+
   it('set_merge_request accepts a bare id', function ()
     buffer_with('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title')
     metadata.set_merge_request('acquiree')

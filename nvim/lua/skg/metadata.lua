@@ -816,8 +816,11 @@ end
 ---acquirer. Does not save.
 ---@param acquiree_id_or_link string|nil
 function M.set_merge_request (acquiree_id_or_link)
+  local cancelled = '\0skg: cancelled'
   local answer = acquiree_id_or_link
-                 or vim.fn.input('Acquiree ID or link: ')
+                 or vim.fn.input({ prompt = 'Acquiree ID or link: ',
+                                   cancelreturn = cancelled })
+  if answer == cancelled then return end -- Esc, as Emacs's C-g
   if answer == nil or answer == '' then
     error('Acquiree ID cannot be empty') end
   local acquiree_gnid = metadata_fields.extract_id_from_text(answer)

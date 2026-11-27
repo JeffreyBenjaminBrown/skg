@@ -125,7 +125,11 @@ function M.receipt ()
   local line = headline_line_at_or_above(metadata.current_line_number())
   local item = line and metadata.node_id(metadata.metadata_sexp_at_line_or_nil(line))
   if not item then error("Point must be on a node's headline", 0) end
-  local text = vim.fn.input('Receipt (default ' .. M.default_text .. '): ')
+  local cancelled = '\0skg: cancelled'
+  local text = vim.fn.input({
+    prompt = 'Receipt (default ' .. M.default_text .. '): ',
+    cancelreturn = cancelled })
+  if text == cancelled then return end -- Esc, as Emacs's C-g, sends nothing
   if text == '' then text = M.default_text end
   M.send(item, text, nil, nil)
 end

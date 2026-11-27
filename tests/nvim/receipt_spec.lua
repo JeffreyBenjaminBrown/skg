@@ -67,6 +67,14 @@ describe('skg.receipt', function ()
     assert.is_truthy(state.response_handler_map['receipt'])
   end)
 
+  it('sends nothing when Esc leaves the prompt, as C-g quits in Emacs',
+     function ()
+    mailbox_view()
+    vim.fn.input = function (opts) return opts.cancelreturn end
+    receipt.receipt()
+    assert.are.same({}, sent)
+  end)
+
   it('shows what it wrote', function ()
     receipt.handler('m1', 'Read.', nil, nil, sexpr.read(
       '((response-type receipt) (preview false) (lines ("Forks \'message'
