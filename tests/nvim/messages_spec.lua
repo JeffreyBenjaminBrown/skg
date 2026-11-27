@@ -1,7 +1,9 @@
 -- Coverage for where skg.messages shows a message buffer: where
 -- Emacs's 'display-buffer' would (skg-big-nonfatal-message), keeping
 -- the cursor in the window it was in, and with the window's cursor on
--- the start of what was appended (skg--append-to-server-warnings).
+-- the start of what was appended (skg--append-to-server-warnings);
+-- and how 'quit_window' gives such a window back, as Emacs's
+-- 'quit-window' does.
 
 local messages = require('skg.messages')
 
@@ -86,5 +88,32 @@ describe('skg.messages display', function ()
     assert.are.equal(windows, #vim.api.nvim_tabpage_list_wins(0))
     assert.are.equal(shown, window_showing(buf))
     assert.are.same({ 4, 0 }, vim.api.nvim_win_get_cursor(shown))
+  end)
+
+  it('quit_window closes a window made for the buffer', function ()
+    vim.o.columns, vim.o.lines = 100, 40
+    local view = vim.api.nvim_get_current_win()
+    local buf = messages.big_nonfatal_message(
+      'skg://test messages', 'said', '* one')
+    messages.quit_window(buf)
+    assert.are.same({ view }, vim.api.nvim_tabpage_list_wins(0))
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+  end)
+
+  it('quit_window gives a borrowed window its earlier buffer', function ()
+    vim.o.columns, vim.o.lines = 100, 40
+    vim.cmd('split')
+    local view = vim.api.nvim_get_current_win()
+    local other = vim.tbl_filter(function (window) return window ~= view end,
+                                 vim.api.nvim_tabpage_list_wins(0))[1]
+    local earlier = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_win_set_buf(other, earlier)
+    local buf = messages.big_nonfatal_message(
+      'skg://test messages', 'said', '* one')
+    assert.are.equal(buf, vim.api.nvim_win_get_buf(other))
+    messages.quit_window(buf)
+    assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
+    assert.are.equal(earlier, vim.api.nvim_win_get_buf(other))
+    vim.api.nvim_buf_delete(earlier, { force = true })
   end)
 end)

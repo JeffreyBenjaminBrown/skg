@@ -74,13 +74,7 @@ function M.open_commit_message_buffer (processed_only)
   local buf = M.commit_message_buffer()
   if buf == nil then buf = M.create_commit_message_buffer() end
   vim.b[buf].skg_commit_processed_only = processed_only
-  local windows_before = vim.api.nvim_list_wins()
-  local showing_before = vim.fn.win_findbuf(buf)
   local window = require('skg.messages').display_buffer(buf)
-  if not vim.tbl_contains(showing_before, window) then
-    -- whether M.hide closes it or gives it back its buffer
-    vim.w[window].skg_made_for_commit_message =
-      not vim.tbl_contains(windows_before, window) end
   vim.api.nvim_set_current_win(window)
   M.show_header_line(buf, window)
 end
@@ -165,8 +159,8 @@ function M.commit_message_send ()
   M.send_from_buffer(vim.api.nvim_get_current_buf())
 end
 
----Kill this buffer, giving back its window (M.hide), and commit
----nothing. Refuses outside the commit-message buffer.
+---Kill this buffer, giving back its window ('messages.quit_window'),
+---and commit nothing. Refuses outside the commit-message buffer.
 function M.commit_message_cancel ()
   require_commit_message_buffer()
   M.cancel(vim.api.nvim_get_current_buf())
@@ -174,9 +168,9 @@ end
 
 ---Commit with the text of BUF, the commit-message buffer, less its
 ---trailing whitespace: the processed nodes, or every changed node,
----whichever command opened BUF last. Then hide BUF (M.hide), which
----keeps the text until the message is moot (M.report_result). A blank
----message is refused.
+---whichever command opened BUF last. Then give back its windows
+---('messages.quit_window'), keeping BUF, and its text, until the
+---message is moot (M.report_result). A blank message is refused.
 ---@param buf integer
 function M.send_from_buffer (buf)
   local message = table.concat(
@@ -186,33 +180,16 @@ function M.send_from_buffer (buf)
   M.require_saved_views()
   M.send(message, vim.b[buf].skg_commit_processed_only ~= false, false)
   vim.bo[buf].modified = false
-  M.hide(buf)
+  require('skg.messages').quit_window(buf)
 end
 
 ---Kill BUF, the commit-message buffer, giving back its windows
----(M.hide), and commit nothing.
+---('messages.quit_window'), and commit nothing.
 ---@param buf integer
 function M.cancel (buf)
-  M.hide(buf)
+  require('skg.messages').quit_window(buf)
   vim.api.nvim_buf_delete(buf, { force = true })
   vim.notify('Commit canceled; nothing was staged or committed.')
-end
-
----Give back each window showing BUF, keeping BUF, as Emacs's
----quit-window does: a window made for it
----(M.open_commit_message_buffer) closes, unless it is the last one;
----any other shows the buffer it showed before
----(buffer.replacement_buffer).
----@param buf integer
-function M.hide (buf)
-  for _, window in ipairs(vim.fn.win_findbuf(buf)) do
-    if vim.w[window].skg_made_for_commit_message
-       and #vim.api.nvim_list_wins() > 1 then
-      vim.api.nvim_win_close(window, false)
-    else
-      vim.api.nvim_win_set_buf(window, buffer.replacement_buffer(window, buf))
-    end
-  end
 end
 
 ---Where the commit message is kept, as a sentence opening with

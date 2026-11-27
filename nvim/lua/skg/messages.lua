@@ -1,7 +1,8 @@
 -- PURPOSE: The message buffers in which the client shows
 -- what the server reported -- a save's or a rerender's errors and
 -- warnings, say -- shown where Emacs's 'display-buffer' would show
--- them ('display_buffer'), without taking the cursor
+-- them ('display_buffer', and given back by 'quit_window'), without
+-- taking the cursor
 -- ('big_nonfatal_message', 'big_nonfatal_message_appended',
 -- 'errors_and_warnings_to_org_string'); and 'with_neovim_bindings',
 -- which rewrites the Emacs chords and command names a server message
@@ -174,7 +175,8 @@ end
 ---at least 80 lines tall ('split-height-threshold'), beside it when it
 ---is at least 160 columns wide ('split-width-threshold'), and below it
 ---when it is the only window; else another window, which shows BUF
----in place of its own.
+---in place of its own. A new window is marked as made for BUF, and a
+---borrowed one as not, so that 'quit_window' closes only the first.
 ---@param buf integer
 ---@return integer window
 function M.display_buffer (buf)
@@ -192,13 +194,33 @@ function M.display_buffer (buf)
     or (vim.api.nvim_win_get_width(largest) >= 160 and 'right')
     or (#windows == 1 and 'below')
   if split then
-    return vim.api.nvim_open_win(buf, false, { split = split, win = largest })
+    local window =
+      vim.api.nvim_open_win(buf, false, { split = split, win = largest })
+    vim.w[window].skg_made_for_buffer = buf
+    return window
   end
   local current = vim.api.nvim_get_current_win()
   local other = vim.tbl_filter(function (window) return window ~= current end,
                                windows)[1]
   vim.api.nvim_win_set_buf(other, buf)
+  vim.w[other].skg_made_for_buffer = nil
   return other
+end
+
+---Give back each window showing BUF, keeping BUF, as Emacs's
+---'quit-window' does: a window 'display_buffer' made for BUF closes,
+---unless it is the last one; any other shows the buffer it showed
+---before ('buffer.replacement_buffer').
+---@param buf integer
+function M.quit_window (buf)
+  for _, window in ipairs(vim.fn.win_findbuf(buf)) do
+    if vim.w[window].skg_made_for_buffer == buf
+       and #vim.api.nvim_list_wins() > 1 then
+      vim.api.nvim_win_close(window, true)
+    else
+      vim.api.nvim_win_set_buf(
+        window, require('skg.buffer').replacement_buffer(window, buf)) end
+  end
 end
 
 ---Find-or-create a scratch org buffer named NAME holding CONTENT.

@@ -111,26 +111,14 @@ end
 
 ---Close the confirmation CONFIRM_BUF once its forks are approved, and
 ---record FORK_SKGREPOS on SOURCE as its pending fork result. Each window
----showing CONFIRM_BUF is given back: one made for it
----('display_without_selecting') is closed, and one it borrowed shows
----its earlier buffer again (or SOURCE), so no split is left
----unexplained. The notification says the save is under way.
+---showing CONFIRM_BUF is given back ('messages.quit_window'), so no
+---split is left unexplained. The notification says the save is under
+---way.
 ---@param confirm_buf integer
 ---@param source integer
 ---@param fork_skgrepos table[]
 function M.close_fork_confirmation (confirm_buf, source, fork_skgrepos)
-  for _, window in ipairs(vim.fn.win_findbuf(confirm_buf)) do
-    if vim.w[window].skg_made_for_display
-       and #vim.api.nvim_list_wins() > 1 then
-      vim.api.nvim_win_close(window, true)
-    else
-      local earlier = vim.api.nvim_win_call(window, function ()
-        return vim.fn.bufnr('#') end)
-      vim.api.nvim_win_set_buf(window,
-        (earlier > 0 and earlier ~= confirm_buf
-         and vim.api.nvim_buf_is_valid(earlier)) and earlier or source)
-    end
-  end
+  messages.quit_window(confirm_buf)
   vim.b[source].skg_pending_fork_result = fork_skgrepos
   vim.api.nvim_buf_delete(confirm_buf, { force = true })
   vim.notify(string.format('Fork approved; saving %s...',
@@ -172,24 +160,6 @@ function M.finish_pending_fork_result (save_buf, response)
       string.format('* Forking %s: could not read the save result.\n%s\n',
                     forks, tostring(err)))
   end
-end
-
----Show BUF in a window beside the current one, which stays current, as
----Emacs's display-buffer does: in the window already showing it, if
----any, else in a new split, to the right in a window wide enough for
----two (160 columns, Emacs's split-width-threshold), else below. A new
----window is marked as made for BUF, so that closing BUF's purpose can
----close it ('close_fork_confirmation'). Returns the window.
----@param buf integer
----@return integer
-function M.display_without_selecting (buf)
-  local showing = vim.fn.win_findbuf(buf)
-  if #showing > 0 then return showing[1] end
-  local window = vim.api.nvim_open_win(buf, false, {
-    split = vim.api.nvim_win_get_width(0) >= 160 and 'right' or 'below',
-    win = 0 })
-  vim.w[window].skg_made_for_display = true
-  return window
 end
 
 ---Handle the text-free terminal Hoist challenge. Nothing was skgsave-committed.
@@ -353,8 +323,9 @@ end
 ---The name of the buffer listing the stranded relationships.
 M.strandeds_buffer_name = 'skg://messages/stranded-relationships'
 
----List STRANDEDS in the buffer 'M.strandeds_buffer_name', beside the
----current window ('display_without_selecting'), where it stays.
+---List STRANDEDS in the buffer 'M.strandeds_buffer_name', shown where
+---'messages.display_buffer' shows it, the current window staying
+---current.
 ---@param strandeds table[]
 ---@return integer bufnr
 function M.show_strandeds (strandeds)
@@ -367,7 +338,7 @@ function M.show_strandeds (strandeds)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].modifiable = false
   vim.bo[buf].modified = false
-  M.display_without_selecting(buf)
+  messages.display_buffer(buf)
   return buf
 end
 
@@ -497,8 +468,9 @@ function M.fork_choose_placeholder_repos (buf)
   end)
 end
 
----Show CONTENT in the fork-confirmation buffer, beside the current
----window, which stays current ('display_without_selecting'), recording
+---Show CONTENT in the fork-confirmation buffer where
+---'messages.display_buffer' shows it, the current window staying
+---current, recording
 ---SAVE_BUF as its source; returns the buffer. It is a navigable,
 ---editable content view (so the user can rotate each clone's skgrepo),
 ---but not an ordinary save target: it has no view ID (tripping the
@@ -567,7 +539,7 @@ function M.show_fork_confirmation (content, save_buf)
       end })
   end
   vim.bo[buf].modified = false
-  M.display_without_selecting(buf)
+  messages.display_buffer(buf)
   return buf
 end
 
