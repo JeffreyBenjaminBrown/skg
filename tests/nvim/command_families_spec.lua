@@ -367,11 +367,13 @@ describe('skg.view_ancestry and view_new_empty', function ()
   it('names the buffer by the vnid, if any, and the title', function ()
     for _, case in ipairs({
       { '** (skg node (vnid 0c) (gnid abc) (source main)) the title',
-        'skg://ancestry/(vnid 0c): the title' },
+        'skg://Ancestry (vnid 0c): the title' },
       { '** (skg node (gnid abc)) no vnid here',
-        'skg://ancestry/no vnid here' },
+        'skg://Ancestry: no vnid here' },
       { '** a plain org headline',
-        'skg://ancestry/a plain org headline' } }) do
+        'skg://Ancestry: a plain org headline' },
+      { '** (skg node (gnid abc) unclosed',
+        'skg://Ancestry: ** (skg node (gnid abc) unclosed' } }) do
       local buf = buffer_with(
         '* (skg node (vnid 01) (gnid p)) parent\n' .. case[1])
       vim.bo[buf].filetype = 'org'
@@ -383,6 +385,39 @@ describe('skg.view_ancestry and view_new_empty', function ()
       vim.api.nvim_buf_delete(buf, { force = true })
       assert.are.equal(case[2], name)
     end
+  end)
+
+  it('gives a second ancestry of one headline a buffer of its own',
+     function ()
+    local buf = buffer_with('* a')
+    vim.bo[buf].filetype = 'org'
+    require('skg.view_ancestry').view_ancestry()
+    local first = vim.api.nvim_get_current_buf()
+    vim.api.nvim_set_current_buf(buf)
+    require('skg.view_ancestry').view_ancestry()
+    local second = vim.api.nvim_get_current_buf()
+    assert.are_not.equal(first, second)
+    assert.are.equal('skg://Ancestry: a<2>',
+                     vim.api.nvim_buf_get_name(second))
+    vim.api.nvim_buf_delete(first, { force = true })
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it('rebuilds each line as org-get-heading gives it', function ()
+    -- What Emacs's ancestry shows of these lines: org reads a TODO
+    -- keyword only right after the stars, and always reads the tags.
+    local buf = buffer_with(table.concat({
+      '* (skg node (vnid 01) (gnid p)) TODO parent :tag1:',
+      '** TODO [#A] (skg node (gnid q)) mid  :t2:é:',
+      '*** COMMENT (skg node (gnid r) unclosed child :x:' }, '\n'))
+    vim.bo[buf].filetype = 'org'
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    require('skg.view_ancestry').view_ancestry()
+    assert.are.equal(table.concat({
+      '* (skg node (vnid 01) (gnid p)) TODO parent',
+      '** (skg node (gnid q)) mid',
+      '*** (skg node (gnid r) unclosed child' }, '\n'), buffer_text())
+    vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
   it('view_new_empty opens a blank skg content view', function ()
