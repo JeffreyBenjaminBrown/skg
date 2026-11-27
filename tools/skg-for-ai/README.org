@@ -372,8 +372,10 @@ it. See "The skgrepo restriction and overPrivateText".
 'linkstack ACTION' keeps the clients' linkstack in a file,
 'skg-for-ai.linkstack.org' in '--out-dir', which reads as their
 'skg-view-linkstack' ('C-c v s') shows it: a headline per entry, its
-label the title and its ID the body, the top first; it may be edited
-by hand. 'linkstack push ID' ('C-c u') pushes the node ID with its
+ordinary metadata naming its note, '(skg node (gnid ID)
+writeProtected)', then its label, the top first; it may be edited by
+hand, but each entry is one such headline, at the top level, with
+nothing below it. 'linkstack push ID' ('C-c u') pushes the node ID with its
 title, which it asks the server for; 'linkstack push
 "[[id:ID][LABEL]]"' pushes the link's ID and label. 'linkstack show'
 prints the stack. 'linkstack paste id', 'paste link' and 'paste node'
@@ -400,9 +402,17 @@ mirror shown in place of a note N ('(inPlaceOf N)') is joined to the
 note above through N, which that note contains and the mirror forks
 or is forked by: '[[id:P][p]] / [[id:N][n]] ~ [[id:M][n]]', N
 labelled with the mirror's title, the one the view shows where N
-stands. Where no edge joins a note to the one above (an indirect
-member of a forks folder, or a mirror shown in place of a note it
-reaches only through other mirrors, say), it refuses, naming both.
+stands. A fork followed by a note the fork's far side contains
+shows by its near side alone, as a paste shows it: '[[id:P][p]] /
+[[id:N][n]] ~/ [[id:C][c]]' for p / n ~ n' / c, the link N's, and
+'M ~~/ O' for M ~ M' ~ M'' / O; a fork that ends the chain, or is
+followed by another edge, shows both sides. Where no edge joins a
+note to the one above (an indirect member of a forks folder, or a
+mirror shown in place of a note it reaches only through other
+mirrors, say), it refuses, naming both; where the chain reaches a
+note twice (through a cycle, or back to a mirror's original from
+the mirror's forks folder), it refuses, naming that note, as the
+clients' push does.
 It needs no server, and keeps
 no stack: write what it prints where the chain is wanted.
 

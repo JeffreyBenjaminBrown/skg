@@ -9,9 +9,15 @@
 ;;; or n ('skg-paste-id', 'skg-paste-link', 'skg-paste-node') inserts
 ;;; the top's ID, a link (a chain of links for a tree), or a
 ;;; write-protected headline; C-c O ('skg-pop-id', 'skg-pop-link',
-;;; 'skg-pop-node') does the same and pops. 'skg-view-linkstack'
-;;; (C-c v s) opens the stack as the editable buffer *skg-linkstack*,
-;;; whose C-x C-s ('skg--save-linkstack-buffer') replaces the stack.
+;;; 'skg-pop-node') does the same and pops. A chain pastes with a
+;;; fork shown by one side where a content step follows it, "N / M ~/
+;;; O" ('skg--linkstack-chain-display'); a tree that is no chain (not
+;;; connected, or not a line) is refused ('skg--linkstack-tree-malformation').
+;;; 'skg-view-linkstack' (C-c v s) opens the stack as the editable
+;;; buffer *skg-linkstack*, each note a headline of ordinary metadata
+;;; (its ID, writeProtected, and its one relation to the headline above
+;;; it, in '(view (rels ...))') drawn by 'heralds-minor-mode', whose
+;;; C-x C-s ('skg--save-linkstack-buffer') replaces the stack.
 ;;; 'skg--read-id-or-link' reads an ID or link in a minibuffer where
 ;;; C-c o and C-c O paste and pop the stack ('skg-set-merge-request',
 ;;; in 'skg-metadata.el', prompts with it).
@@ -24,6 +30,7 @@
 (require 'cl-lib)
 (require 'subr-x)
 (require 'skg-buffer)
+(require 'heralds-minor-mode)
 (require 'skg-id-search)
 (require 'skg-metadata)
 (require 'skg-sexpr-search)
@@ -85,34 +92,6 @@ Trailing nils are dropped, so a tree of one note is (GNID LABEL)."
   "The last note of TREE's chain: the one its push started from."
   (car (last (skg--linkstack-tree-chain tree))))
 
-(defconst skg--linkstack-relation-letters
-  '((contains . "C") (linksTo . "L") (forks . "K") (hides . "H"))
-  "Each relation an ancestry edge can be, and its herald letter
-\='docs/heralds.org', \"Letters and sides\").")
-
-(defun skg--linkstack-edge-herald (edge)
-  "EDGE, a (RELATION SIDE...), as the herald-like token the stack view
-shows before a child's label: the relation's letter, with the
-tree-parent's ancestor flag \='a' before it when the parent relates
-to the child (side \='in') and after it when the child relates to
-the parent (side \='out'), as the heralds of a view do. So \='aC':
-the parent contains the child; \='Ka': the child forks the parent;
-\='aKa': each forks the other."
-  (concat (if (memq 'in (cdr edge)) "a" "")
-          (or (alist-get (car edge) skg--linkstack-relation-letters)
-              (error "No herald letter for the relation %s" (car edge)))
-          (if (memq 'out (cdr edge)) "a" "")))
-
-(defun skg--linkstack-edge-from-herald (herald)
-  "The edge (RELATION SIDE...) HERALD writes (see
-`skg--linkstack-edge-herald'), or nil if it writes none."
-  (when (string-match "\\`\\(a?\\)\\([CLKH]\\)\\(a?\\)\\'" herald)
-    (let (( relation (car (rassoc (match-string 2 herald)
-                                  skg--linkstack-relation-letters)) )
-          ( sides (append (and (> (length (match-string 1 herald)) 0) '(in))
-                          (and (> (length (match-string 3 herald)) 0) '(out)) )))
-      (when sides (cons relation sides)) )))
-
 (defun skg--linkstack-edge-text (edge)
   "What EDGE, joining a tree-parent (written first) to its child, reads
 as between their links in a pasted chain: \"/\" the parent contains
@@ -128,34 +107,123 @@ the child hides the parent."
       ('hides    (if in "hides" "is hidden by"))
       (_ (error "No text for the relation %s" (car edge))) )))
 
-(defun skg--linkstack-tree-text (tree leaf-label)
-  "TREE as a paste inserts it: each note of its chain a link, joined by
-its edge's text (`skg--linkstack-edge-text'), the root first, the leaf
-labelled LEAF-LABEL. A tree of one note is just its link."
-  (let (( chain (skg--linkstack-tree-chain tree) ))
-    (mapconcat
-     (lambda (node)
-       (let (( link (format "[[id:%s][%s]]"
-                            (car node)
-                            (if (eq node (car (last chain)))
-                                leaf-label (cadr node))) )
+(defun skg--linkstack-forks-lead-to-content-p (nodes)
+  "Whether the first of NODES, a chain's notes from one joined to the
+note before it by a fork, is followed by notes joined by forks alone
+and then by one its predecessor contains (\"/\"): the notes a chain's
+display leaves out (`skg--linkstack-chain-display')."
+  (let (( rest (cdr nodes) ))
+    (while (and rest (eq (car (skg--linkstack-tree-edge (car rest))) 'forks))
+      (setq rest (cdr rest)))
+    (and rest
+         (skg--linkstack-tree-edge (car rest))
+         (equal (skg--linkstack-edge-text (skg--linkstack-tree-edge (car rest)))
+                "/")) ))
+
+(defun skg--linkstack-chain-display (tree)
+  "TREE's chain as a paste shows it: a list of (NOTE . JOINER), the root
+first, JOINER the text before NOTE's link (nil at the root, \"\" where
+NOTE records no edge). A run of forks followed by a note its
+predecessor contains shows only the run's first note, then a \"~\" for
+each fork and the \"/\": \"N / M ~ M' / O\" shows as \"N / M ~/ O\",
+\"M ~ M' ~ M'' / O\" as \"M ~~/ O\". A fork that ends the chain, or
+is followed by another edge, shows both its sides. TREE keeps every
+note; only the display shortens."
+  (let* (( chain (skg--linkstack-tree-chain tree) )
+         ( shown (list (cons (car chain) nil)) )
+         ( forks "" )
+         ( rest (cdr chain) ))
+    (while rest
+      (let* (( node (car rest) )
              ( edge (skg--linkstack-tree-edge node) ))
-         (if edge
-             (concat (skg--linkstack-edge-text edge) " " link)
+        (if (and (eq (car edge) 'forks)
+                 (skg--linkstack-forks-lead-to-content-p rest))
+            (setq forks (concat forks "~"))
+          (push (cons node (concat forks
+                                   (if edge (skg--linkstack-edge-text edge) "")))
+                shown)
+          (setq forks "")) )
+      (setq rest (cdr rest)))
+    (nreverse shown) ))
+
+(defun skg--linkstack-tree-text (tree leaf-label)
+  "TREE as a paste inserts it: each note its display shows
+\(`skg--linkstack-chain-display') a link, joined by its edge's text
+\(`skg--linkstack-edge-text'), the root first, the leaf labelled
+LEAF-LABEL. A tree of one note is just its link."
+  (let (( leaf (skg--linkstack-tree-leaf tree) ))
+    (mapconcat
+     (lambda (step)
+       (let (( link (format "[[id:%s][%s]]"
+                            (car (car step))
+                            (if (eq (car step) leaf)
+                                leaf-label (cadr (car step)))) )
+             ( joiner (cdr step) ))
+         (if (and joiner (> (length joiner) 0))
+             (concat joiner " " link)
            link) ))
-     chain " " )))
+     (skg--linkstack-chain-display tree) " " )))
 
 (defun skg--linkstack-tree-prefix-for-prompt (tree)
-  "TREE's chain but its leaf, as labels and edge texts, ending in the
-leaf's edge text and a space: \"a / b ~ \". Empty for a tree of one note."
-  (mapconcat
-   (lambda (node)
-     (let (( edge (skg--linkstack-tree-edge node) ))
-       (concat (if edge (concat (skg--linkstack-edge-text edge) " ") "")
-               (if (eq node (skg--linkstack-tree-leaf tree))
-                   ""
-                 (concat (cadr node) " ")) )))
-   (skg--linkstack-tree-chain tree) "" ))
+  "TREE's displayed chain (`skg--linkstack-chain-display') but its
+leaf, as labels and edge texts, ending in the leaf's edge text and a
+space: \"a / b ~ \". Empty for a tree of one note."
+  (let (( leaf (skg--linkstack-tree-leaf tree) ))
+    (mapconcat
+     (lambda (step)
+       (let (( joiner (cdr step) ))
+         (concat (if (and joiner (> (length joiner) 0)) (concat joiner " ") "")
+                 (if (eq (car step) leaf)
+                     ""
+                   (concat (cadr (car step)) " ")) )))
+     (skg--linkstack-chain-display tree) "" )))
+
+;;
+;; Refusing a malformed chain
+;;
+
+(defun skg--linkstack-tree-malformation (tree)
+  "Why TREE is no chain a paste can insert, or nil when it is one. A
+chain is connected (its root records no edge, as nothing is above it,
+and every other note records one, to the note above it) and a line (no
+note has more than one note below it, and no note appears twice). Only
+a hand-edited stack (`skg-view-linkstack') or an ancestry that
+revisits a note (`skg-push-ancestry') holds anything else."
+  (let (( seen nil )
+        ( problem nil )
+        ( node tree )
+        ( above nil ))
+    (when (skg--linkstack-tree-edge tree)
+      (setq problem
+            (format "it is not connected: its first note, \"%s\", records a relation to a note above it, which the stack does not hold"
+                    (cadr tree))))
+    (while (and node (not problem))
+      (let (( children (skg--linkstack-tree-children node) ))
+        (cond
+         ((and above (not (skg--linkstack-tree-edge node)))
+          (setq problem
+                (format "it is not connected: \"%s\" records no relation to \"%s\", the note above it"
+                        (cadr node) (cadr above))))
+         ((member (car node) seen)
+          (setq problem
+                (format "it is not a line: it reaches %s (\"%s\") twice"
+                        (car node) (cadr node))))
+         ((> (length children) 1)
+          (setq problem
+                (format "it is not a line: %d notes are below \"%s\""
+                        (length children) (cadr node)))))
+        (push (car node) seen)
+        (setq above node
+              node (car children)) ))
+    problem ))
+
+(defun skg--linkstack-require-chain (tree what)
+  "Signal a `user-error' naming what is wrong when TREE is malformed
+\(`skg--linkstack-tree-malformation'), WHAT saying what is refused:
+\"paste\" or \"push this ancestry\"."
+  (let (( problem (skg--linkstack-tree-malformation tree) ))
+    (when problem
+      (user-error "Cannot %s: %s" what problem)) ))
 
 ;;
 ;; Choosing the tree to paste, and its leaf's label
@@ -210,18 +278,22 @@ cycling, and start the label over from that tree's leaf."
 (defun skg--linkstack-top-or-message ()
   "If possible, return the leaf (id title) of the top tree of
 `skg-linkstack': for a tree of one note, that note.
-Othewrise (because the stack is empty) print a message and return nil."
+Othewrise (because the stack is empty) print a message and return nil.
+Refuses a malformed top tree (`skg--linkstack-require-chain')."
   (if (null skg-linkstack)
       (progn (message "Linkstack is empty") nil)
+    (skg--linkstack-require-chain (car skg-linkstack) "paste")
     (skg--linkstack-tree-leaf (car skg-linkstack)) ))
 
 (defun skg--insert-link-from-stack (pop)
   "Insert at point a tree of `skg-linkstack' as links
 \=(`skg--linkstack-tree-text'), asking which tree and its leaf's label
 \=(`skg--linkstack-choose-tree-and-label'). If POP, remove that tree
-from the stack."
+from the stack. Refuses a malformed tree, changing nothing
+\=(`skg--linkstack-require-chain')."
   (let* (( choice (skg--linkstack-choose-tree-and-label) )
          ( tree (nth (car choice) skg-linkstack) ))
+    (skg--linkstack-require-chain tree "paste")
     (when pop
       (setq skg-linkstack (append (seq-take skg-linkstack (car choice))
                                   (nthcdr (1+ (car choice)) skg-linkstack))))
@@ -306,12 +378,15 @@ Does not modify the stack."
 Does not modify the stack.
 Prompts for the link label, defaulting to the title from the stack.
 A tree that `skg-push-ancestry' pushed pastes as a chain of links,
-the root first, joined by what joins them in the graph
+the root first, joined by what joins them in the graph, a fork shown
+by one side where a content step follows it, \"M ~/ O\"
 \=(`skg--linkstack-tree-text'); only the last link's label is asked for.
 In the prompt, S-left and S-right paste another tree of the stack
-instead (`skg--linkstack-choose-tree-and-label')."
+instead (`skg--linkstack-choose-tree-and-label'). A malformed tree is
+refused (`skg--linkstack-tree-malformation')."
   (interactive)
-  (when (skg--linkstack-top-or-message)
+  (if (null skg-linkstack)
+      (message "Linkstack is empty")
     (skg--insert-link-from-stack nil) ))
 
 (defun skg-paste-node ()
@@ -338,7 +413,8 @@ Prompts for the link label, defaulting to the title from the stack.
 Like `skg-paste-link', a chain pastes as one, and S-left and S-right
 choose another tree: the tree pasted is the one popped."
   (interactive)
-  (when (skg--linkstack-top-or-message)
+  (if (null skg-linkstack)
+      (message "Linkstack is empty")
     (skg--insert-link-from-stack t) ))
 
 (defun skg-pop-node ()
@@ -392,106 +468,90 @@ by `skg-linkstack-mode'."
       (message "Invalid ID buffer: %s" (cadr validation-result)) )))
 
 (defun skg-validate-linkstack-buffer ()
-  "Validate current buffer as an linkstack buffer and return the stack.
-Each headline must have a non-empty title and exactly one body line (the ID).
-A headline below another is a child of it in its tree (see
-`skg-linkstack'): one level deeper at most, and its title begins with
-its edge to it, as `skg--format-linkstack-as-org' writes it, \"(aC) \".
+  "Read the current buffer, the linkstack's (`skg-view-linkstack'), as
+the stack. Each headline is an element: ordinary metadata naming its
+note, (skg node (gnid ID) ...), then its label. A headline below
+another is a child of the nearest one above it at a lesser level, and
+the one relation its metadata records to it, in the (view (rels ...))
+heralds draw (an ancestor generation, `ancestors', counting levels, as
+in a view; `skg--linkstack-relations-naming'), is its edge. Whether
+the trees so read are chains is asked only when one is pasted
+\(`skg--linkstack-tree-malformation').
 Returns (success RESULT) where RESULT is a list of trees,
 with the first top-level headline's first in the list.
-Returns (error MESSAGE) if validation fails."
+Returns (error MESSAGE) if the buffer holds anything else: text before
+the first headline or below one, a headline naming no note or with no
+label, or one recording more than one relation to the headline above
+it."
   (save-excursion
     (goto-char (point-min))
     (let ( ( headlines nil ) ;; (LEVEL ID LABEL EDGE), the last first
-           ( error-msg nil )
-           ( headline-regex "^\\(\\*+\\) +\\([^ \n].*\\)$" ))
-      (progn ;; Check no content before first headline
-        (skip-chars-forward " \t\n")
-        (when (and (not (eobp))
-                   (not (looking-at "^\\*")) )
-          (setq error-msg "content before first headline") ))
+           ( error-msg nil ))
       (while (and (not error-msg) (not (eobp)))
-        (if (looking-at headline-regex)
-            ;; Current line is a headline with non-empty title.
-            (let* ( ( level (length (match-string 1)) )
-                    ( title (match-string 2) )
-                    ( above-level (if headlines (car (car headlines)) 0) )
-                    ( body-lines (skg--linkstack-headline-body-lines) )
-                    ( edge-and-label
-                      (if (= level 1)
-                          (cons nil title)
-                        (skg--linkstack-edge-and-label-of-title title)) )
-                    ( headline-error
-                      (skg--linkstack-headline-error
-                       title level above-level edge-and-label body-lines) ))
-              (if headline-error
-                  (setq error-msg headline-error)
-                (push (list level
-                            (string-trim (car body-lines)) ;; the id
-                            (cdr edge-and-label)
-                            (car edge-and-label))
-                      headlines) ))
-          (;; Not a headline with a valid title.
-           ;; Could be a blank line, or a headline with empty title.
-           if (looking-at "^\\*")
-              ;; Looks like headline but has no title - that's an error.
-              (setq error-msg "headline with empty title")
-            ( ;; Not a headline at all (blank line), so skip it.
-             forward-line 1) ) ))
+        (cond
+         ((looking-at "^\\(\\*+\\)\\(?: \\|$\\)")
+          (let* (( level (length (match-string 1)) )
+                 ( parent (cl-find-if (lambda (headline) (< (car headline) level))
+                                      headlines) )
+                 ( split (skg-split-as-stars-metadata-title
+                          (skg-get-current-headline-text)) )
+                 ( title (or (nth 2 split) "") )
+                 ( gnid (skg--node-id (skg--metadata-sexp-at-point-or-nil)) )
+                 ( edges (and gnid
+                              (skg--linkstack-relations-naming
+                               (skg--metadata-sexp-at-point-or-nil)
+                               (and parent (- level (car parent))))) ))
+            (cond
+             ((string-empty-p title)
+              (setq error-msg "headline with empty title"))
+             ((not gnid)
+              (setq error-msg
+                    (format "headline '%s' names no note: its metadata must be (skg node (gnid ID) ...)"
+                            title)))
+             ((> (length edges) 1)
+              (setq error-msg
+                    (format "headline '%s' records %d relations to the headline above it; an element records one"
+                            title (length edges))))
+             (t (push (list level gnid title (car edges)) headlines)) )))
+         ((looking-at "^[ \t]*$"))
+         (headlines
+          (setq error-msg
+                (format "headline '%s' has text below it; an element is its headline alone"
+                        (nth 2 (car headlines)))))
+         (t (setq error-msg "content before first headline")) )
+        (forward-line 1))
       (if error-msg
           (list 'error error-msg)
         ;; nreverse so first headline in buffer = head of stack
         (list 'success (skg--linkstack-forest-of-headlines
                         (nreverse headlines) )) )) ))
 
-(defun skg--linkstack-headline-body-lines ()
-  "The non-blank lines of the body of the linkstack buffer's headline
-at point, each as written. Leaves point where the body ends: at the
-next headline, or at the end of the buffer."
-  (let ( ( body-start (1+ (line-end-position)) )
-         ( body-end nil ))
-    (progn ;; Find where the body ends:
-      ;; either at the next headline or at end of buffer.
-      (forward-line 1)
-      (setq body-end
-            (if (re-search-forward "^\\*" nil t)
-                (progn (beginning-of-line) (point))
-              (point-max) )))
-    (let ( ( body-text (buffer-substring-no-properties
-                        body-start body-end) ))
-      (seq-filter
-       (lambda (line)
-         (not (string-empty-p
-               (string-trim line) )))
-       (split-string body-text "\n") )) ))
+(defun skg--linkstack-relations-naming (sexp generation)
+  "The edges (RELATION SIDE...) of the relations in SEXP's (view (rels
+...)) whose sides name the ancestor GENERATION levels up, or, when
+GENERATION is nil, any ancestor. SIDE is \\='in where the ancestor
+relates to the headline's note and \\='out the reverse, as
+`skg--ancestry-edge' reads them."
+  (let (( rels (cdr (assq 'rels (skg-sexp-cdr-at-path sexp '(skg view))))) )
+    (delq nil
+          (mapcar
+           (lambda (relation-form)
+             (let (( sides (skg--rels-sides-naming relation-form generation) ))
+               (when sides (cons (car relation-form) sides)) ))
+           rels)) ))
 
-(defun skg--linkstack-headline-error
-    (title level above-level edge-and-label body-lines)
-  "Why the linkstack buffer's headline titled TITLE is invalid, or nil.
-LEVEL is its level and ABOVE-LEVEL that of the headline above it (0
-when it is the first). EDGE-AND-LABEL is what
-`skg--linkstack-edge-and-label-of-title' read of TITLE (nil when TITLE
-has no edge), or (nil . TITLE) for a top-level headline. BODY-LINES
-are the non-blank lines of its body."
-  (cond
-   ((> level (1+ above-level))
-    (format "headline '%s' is more than one level below the headline above it"
-            title) )
-   ((not edge-and-label)
-    (format "headline '%s' must begin with its edge to the headline above it, such as (aC)"
-            title) )
-   ((/= (length body-lines) 1)
-    (format "headline '%s' must have exactly one body line"
-            title) )) )
-
-(defun skg--linkstack-edge-and-label-of-title (title)
-  "(EDGE . LABEL) of TITLE, the title of a linkstack buffer's headline
-below another: \"(HERALD) LABEL\", HERALD an edge as
-`skg--linkstack-edge-herald' writes it. Nil if TITLE is not that."
-  (when (string-match "\\`(\\([^)]*\\)) +\\([^ ].*\\)\\'" title)
-    (let* (( label (match-string 2 title) )
-           ( edge (skg--linkstack-edge-from-herald (match-string 1 title)) ))
-      (when edge (cons edge label)) )))
+(defun skg--rels-sides-naming (relation-form generation)
+  "The sides, of \\='in and \\='out, of RELATION-FORM, one relation's
+form in a (view (rels ...)) such as (contains (in 1 (ancestors 1))),
+that name GENERATION among their ancestors (any ancestor, when
+GENERATION is nil)."
+  (cl-remove-if-not
+   (lambda (side)
+     (let (( ancestors (assq 'ancestors (cdr (assq side (cdr relation-form))))) )
+       (if generation
+           (memql generation (cdr ancestors))
+         (cdr ancestors)) ))
+   '(in out)) )
 
 (defun skg--linkstack-forest-of-headlines (headlines)
   "The trees of HEADLINES, (LEVEL ID LABEL EDGE) in buffer order, each
@@ -513,7 +573,8 @@ headline the child of the nearest one above it at a lesser level."
 (defun skg-view-linkstack ()
   "Open a buffer to edit `skg-linkstack'.
 The buffer displays the stack in org format
-(label headlines and ID bodies).
+\(`skg--format-linkstack-as-org'), its metadata drawn as heralds by
+`heralds-minor-mode', as in a view.
 Saving (C-x C-s) validates and updates `skg-linkstack'
 without writing to disk."
   (interactive)
@@ -523,15 +584,16 @@ without writing to disk."
     (insert (skg--format-linkstack-as-org))
     (goto-char (point-min))
     (skg--org-mode-with-options)
+    (heralds-minor-mode 1)
     (skg-linkstack-mode 1)
     (set-buffer-modified-p nil)
     (message "Edit the linkstack. C-x C-s to save changes.") ))
 
 (defun skg--format-linkstack-as-org ()
   "Format `skg-linkstack' as org-mode text.
-Each tree's note becomes a headline, the label its title and the id its
-body; a child's headline is one level below its parent's, its title
-starting with its edge to it (`skg--linkstack-edge-herald'), \"(aC) \".
+Each tree's note becomes a headline: its ordinary metadata
+\(`skg--linkstack-element-metadata'), then its label. A child's
+headline is one level below its parent's.
 Head of stack (most recently pushed) appears at top of buffer."
   (mapconcat (lambda (tree) (skg--format-linkstack-tree-as-org tree 1))
              skg-linkstack
@@ -540,20 +602,34 @@ Head of stack (most recently pushed) appears at top of buffer."
 (defun skg--format-linkstack-tree-as-org (tree level)
   "TREE as `skg--format-linkstack-as-org' writes it, its root a headline
 of LEVEL."
-  (let (( edge (skg--linkstack-tree-edge tree) ))
-    (mapconcat
-     #'identity
-     (cons (format "%s %s%s\n%s"
-                   (make-string level ?*)
-                   (if edge
-                       (format "(%s) " (skg--linkstack-edge-herald edge))
-                     "")
-                   (cadr tree)
-                   (car tree))
-           (mapcar (lambda (child)
-                     (skg--format-linkstack-tree-as-org child (1+ level)))
-                   (skg--linkstack-tree-children tree)))
-     "\n" )))
+  (mapconcat
+   #'identity
+   (cons (format "%s %s %s"
+                 (make-string level ?*)
+                 (skg--linkstack-element-metadata
+                  (car tree) (skg--linkstack-tree-edge tree))
+                 (cadr tree))
+         (mapcar (lambda (child)
+                   (skg--format-linkstack-tree-as-org child (1+ level)))
+                 (skg--linkstack-tree-children tree)))
+   "\n" ))
+
+(defun skg--linkstack-element-metadata (gnid edge)
+  "The metadata of the linkstack buffer's headline for the note GNID,
+joined to its parent by EDGE (nil at a root): only its ID, that it is
+write-protected, and EDGE as the one relation of its (view (rels
+...)), the parent its ancestor 1. So (contains in), the parent
+contains it, is (contains (in 1 (ancestors 1))), which heralds draw
+as aC; (forks in out), a mutual fork, draws as aKa."
+  (format "(skg node (gnid %s) writeProtected%s)"
+          gnid
+          (if edge
+              (format " (view (rels (%s %s)))"
+                      (car edge)
+                      (mapconcat (lambda (side)
+                                   (format "(%s 1 (ancestors 1))" side))
+                                 (cdr edge) " "))
+            "")))
 
 (define-minor-mode skg-linkstack-mode
   "Minor mode for editing the skg linkstack.

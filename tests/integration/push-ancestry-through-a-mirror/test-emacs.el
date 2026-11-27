@@ -1,8 +1,10 @@
 ;;; Integration test: pushing the ancestry of a headline under, or
 ;;; on, a mirror shown in place of its original ('skg-push-ancestry').
 ;;; See run-test.sh for the data. N2 stands in N's place under P, and
-;;; N, in N2's forks folder, below it. From each of C, N2 and that N
-;;; the push runs through N, which P contains and N2 forks.
+;;; N, in N2's forks folder, below it. From C and N2 the push runs
+;;; through N, which P contains and N2 forks, and the chain from C
+;;; pastes with that fork shown by N alone, 'N ~/ C'. From that N it
+;;; would reach N twice, which is no line: the push is refused.
 
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
@@ -39,14 +41,27 @@ tree's text, pasted, its leaf keeping its label."
     (with-current-buffer buf
       (unless (string-match-p "(gnid N2) .*(inPlaceOf N)" (test--text))
         (skg-test-fail "N2 does not stand in N's place:\n%s" (test--text)))
-      (dolist (case '(("C"  "[[id:R][R]] / [[id:P][P]] / [[id:N][N]] ~ [[id:N2][N]] / [[id:C][C]]")
-                      ("N2" "[[id:R][R]] / [[id:P][P]] / [[id:N][N]] ~ [[id:N2][N]]")
-                      ("N"  "[[id:R][R]] / [[id:P][P]] / [[id:N][N]] ~ [[id:N2][N]] ~ [[id:N][N]]")))
+      (dolist (case '(("C"  "[[id:R][R]] / [[id:P][P]] / [[id:N][N]] ~/ [[id:C][C]]")
+                      ("N2" "[[id:R][R]] / [[id:P][P]] / [[id:N][N]] ~ [[id:N2][N]]")))
         (let ((pasted (test--chain-pushed-from (car case))))
           (unless (equal pasted (cadr case))
             (skg-test-fail "the chain pushed from %s pastes as %s, not %s"
                            (car case) pasted (cadr case)))
           (message "✓ from %s: %s" (car case) pasted)))
+      (progn ;; From N, in N2's forks folder, the chain reaches N twice.
+        (goto-char (point-max))
+        (search-backward "(gnid N)")
+        (let ((skg-linkstack nil))
+          (condition-case err
+              (progn (skg-push-ancestry)
+                     (skg-test-fail "the push from N, which reaches N twice, was not refused"))
+            (user-error
+             (unless (equal (cadr err)
+                            "Cannot push this ancestry: it is not a line: it reaches N (\"N\") twice")
+               (skg-test-fail "the push from N was refused as %S" (cadr err)))))
+          (when skg-linkstack
+            (skg-test-fail "the refused push from N pushed %S" skg-linkstack)))
+        (message "✓ from N: refused, as it reaches N twice"))
       (goto-char (point-max))
       (search-backward "(gnid C)")
       (let ((skg-linkstack nil))

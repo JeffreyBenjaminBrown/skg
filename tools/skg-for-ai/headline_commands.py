@@ -10,7 +10,9 @@ from sexp import metadata_form, sexp_to_text
 from server_connection import (
   SkgConnection, SkgToolError, request_line, require_response_type,
   response_field )
-from full_view import headline_gnid, headline_viewnode_id, relation_side
+from full_view import (
+  headline_gnid, headline_kind, headline_viewnode_id, parse_full_view,
+  relation_side )
 from compact_view import fetch_link_statuses_of_ids
 from heralds import herald_contexts
 from views import (
@@ -21,8 +23,8 @@ from edited_compact_view import (
 
 # The linkstack's file, in the folder '--out-dir' names: the stack as
 # the clients' 'skg-view-linkstack' ('C-c v s') shows it, a headline
-# per entry, its label as the title and its ID as the body, the top
-# first. It may be edited by hand, as that buffer may.
+# per entry, its ordinary metadata naming its ID, then its label, the
+# top first. It may be edited by hand, as that buffer may.
 LINKSTACK_FILE_NAME = "skg-for-ai.linkstack.org"
 LINK_WITH_LABEL_PATTERN = re . compile ( r'\[\[id:([^\]\[]+)\](?:\[([^\]]*)\])?\]' )
 
@@ -86,8 +88,10 @@ def command_chain (arguments):
   headlines skipped, each a link '[[id:ID][TITLE]]', joined by the
   edge the metadata records between them ('ancestry_edge'); a mirror
   shown in place of a note is joined to it through that note
-  ('steps_through_the_original'). Refuses, naming the two notes, where
-  no edge joins a note to the one above."""
+  ('steps_through_the_original'). A fork followed by a content step
+  shows by one side ('chain_display_text'). Refuses, naming the two
+  notes, where no edge joins a note to the one above, and, naming it,
+  where the chain reaches a note twice ('require_a_line')."""
   parsed_view = load_saved_view (arguments . view_files) . parsed_view
   headlines = [ line for line in parsed_view if line . is_headline ]
   index = next ( ( i for i, line in enumerate (headlines)
@@ -101,36 +105,85 @@ def command_chain (arguments):
   print ( chain_text ( headlines, index ))
 
 def chain_text (headlines, index):
-  """The chain of the headline HEADLINES [INDEX], root first."""
+  """The chain of the headline HEADLINES [INDEX], root first, as a
+  paste shows it ('chain_display_text'). Refuses a chain that reaches
+  a note twice ('require_a_line')."""
   below = headlines [index]
-  pieces = [ chain_link (below) ]
+  # Each note (GNID, TITLE, JOINER), the leaf first; JOINER is the
+  # text of the edge joining it to the note above, None at the root.
+  notes = []
+  joined_below = ( headline_gnid (below . metadata), below . title )
   while True:
     found = nearest_note_above (headlines, headlines . index (below))
     if found is None:
-      return " " . join ( reversed (pieces) )
+      notes . append ( joined_below + ( None, ) )
+      chain = list ( reversed (notes) )
+      require_a_line (chain)
+      return chain_display_text (chain)
     above, generation = found
     through_the_original = steps_through_the_original (below, generation)
     if through_the_original is not None:
-      pieces += through_the_original + [ "/", chain_link (above) ]
-      below = above
-      continue
-    edge = ancestry_edge ( below . metadata, generation )
-    if edge is None:
-      raise SkgToolError (
-        f"No edge of the graph joins '{below . title}' to '{above . title}', "
-        "the note above it in this view, so no chain runs through them." )
-    relation, sides = edge
-    pieces += [ ANCESTRY_EDGE_TEXTS [relation] [ sides [0] ], chain_link (above) ]
+      fork_text, original = through_the_original
+      notes += [ joined_below + ( fork_text, ), original + ( "/", ) ]
+    else:
+      edge = ancestry_edge ( below . metadata, generation )
+      if edge is None:
+        raise SkgToolError (
+          f"No edge of the graph joins '{below . title}' to '{above . title}', "
+          "the note above it in this view, so no chain runs through them." )
+      relation, sides = edge
+      notes . append ( joined_below + ( ANCESTRY_EDGE_TEXTS [relation] [ sides [0] ], ) )
     below = above
+    joined_below = ( headline_gnid (above . metadata), above . title )
+
+def require_a_line (chain):
+  """Refuse CHAIN, its notes (GNID, TITLE, JOINER) root first, when it
+  reaches a note twice, as an ancestry through a cycle, or back to a
+  note's own fork partner, does: it is no line, and the clients'
+  'skg-push-ancestry' refuses it too ('skg--linkstack-tree-malformation')."""
+  seen = set ()
+  for gnid, title, joiner in chain:
+    if gnid in seen:
+      raise SkgToolError (
+        f"No chain runs through this headline: it is not a line: it reaches "
+        f"{gnid} (\"{title}\") twice." )
+    seen . add (gnid)
+
+def chain_display_text (chain):
+  """CHAIN, its notes (GNID, TITLE, JOINER) root first, as links joined
+  by their edges' texts, as the clients' 'skg-paste-link' pastes it
+  ('skg--linkstack-chain-display'): a run of forks followed by a note
+  its predecessor contains shows only the run's first note, then a '~'
+  for each fork and the '/', so 'N / M ~ M2 / O' shows as 'N / M ~/ O'
+  and 'M ~ M2 ~ M3 / O' as 'M ~~/ O'. A fork that ends the chain, or
+  is followed by another edge, shows both its sides."""
+  pieces = []
+  forks = ""
+  for position, ( gnid, title, joiner ) in enumerate (chain):
+    if joiner == "~" and forks_lead_to_content ( chain [ position + 1 : ] ):
+      forks += "~"
+      continue
+    link = f"[[id:{gnid}][{title}]]"
+    pieces . append ( link if joiner is None else f"{forks}{joiner} {link}" )
+    forks = ""
+  return " " . join (pieces)
+
+def forks_lead_to_content (rest):
+  """Whether REST, a chain's notes after one joined to the note before
+  it by a fork, are joined by forks alone and then by '/'."""
+  for gnid, title, joiner in rest:
+    if joiner != "~":
+      return joiner == "/"
+  return False
 
 def steps_through_the_original (headline, generation):
   """For HEADLINE shown in place of a note N ('(inPlaceOf N)'), its
-  viewparent GENERATION levels up: the fork joining it to N, as its
-  birth fact '(forks SIDE)' records it, and N's link, as
-  'skg--ancestry-steps-through-the-original' reads them. Its
-  viewparent contains N: only content stands in another's place
-  (docs/mirrors.org, "Mirror substitution"). N's title is not in the
-  view, so N is labelled with HEADLINE's, the title shown where N
+  viewparent GENERATION levels up: the text of the fork joining it to
+  N, as its birth fact '(forks SIDE)' records it, and N as a note
+  (GNID, TITLE), as 'skg--ancestry-steps-through-the-original' reads
+  them. Its viewparent contains N: only content stands in another's
+  place (docs/mirrors.org, "Mirror substitution"). N's title is not in
+  the view, so N is labelled with HEADLINE's, the title shown where N
   stands. None when HEADLINE stands for itself, when the note above
   is not its viewparent, or when no one fork joins it to N (a mirror
   reaching N only through other mirrors has no birth fact)."""
@@ -143,11 +196,8 @@ def steps_through_the_original (headline, generation):
      or generation != 1:
     return None
   original = sexp_to_text ( in_place_of [1] )
-  return [ ANCESTRY_EDGE_TEXTS [ "forks" ] [ str ( fork_birth [1] ) ],
-           f"[[id:{original}][{headline . title}]]" ]
-
-def chain_link (headline):
-  return f"[[id:{headline_gnid (headline . metadata)}][{headline . title}]]"
+  return ( ANCESTRY_EDGE_TEXTS [ "forks" ] [ str ( fork_birth [1] ) ],
+           ( original, headline . title ) )
 
 def nearest_note_above (headlines, index):
   """( HEADLINE, GENERATION ) of the nearest ancestor of HEADLINES
@@ -272,30 +322,34 @@ def linkstack_entry_to_push (argument, port):
 
 def read_linkstack (path):
   """[(ID, LABEL)] of the linkstack file at PATH, the top first; [] when
-  there is none."""
+  there is none. Each entry is a headline of ordinary metadata naming
+  its note, then its label, as 'linkstack_text' writes it; a headline
+  below another, or text below one, is refused, as is a headline naming
+  no note: the tool's stack holds single notes."""
   try:
-    lines = read_text_file (path) . split ("\n")
+    text = read_text_file (path)
   except FileNotFoundError:
     return []
   stack = []
-  index = 0
-  while index < len (lines):
-    line = lines [index]
-    if not line . strip ():
-      index += 1
+  for line in parse_full_view (text):
+    if not line . text . strip ():
       continue
-    if ( not line . startswith ("* ") or index + 1 >= len (lines)
-         or not lines [ index + 1 ] . strip ()
-         or lines [ index + 1 ] . startswith ("*") ):
+    gnid = ( headline_gnid (line . metadata)
+             if line . is_headline and line . metadata is not None
+             and headline_kind (line . metadata) == "node" else None )
+    if line . stars != "*" or gnid is None or not line . title . strip ():
       raise SkgToolError (
-        f"Line {index + 1} of {path} is not an entry: a headline '* LABEL' "
-        "with the ID on the next line." )
-    stack . append (( lines [ index + 1 ] . strip (), line [ 2 : ] . strip () ))
-    index += 2
+        f"Line {line . line_number} of {path} is not an entry: a headline "
+        "'* (skg node (gnid ID) writeProtected) LABEL'." )
+    stack . append (( gnid, line . title . strip () ))
   return stack
 
 def linkstack_text (stack):
-  return "" . join ( f"* {label}\n{gnid}\n" for gnid, label in stack )
+  """STACK, [(ID, LABEL)] the top first, as the linkstack file holds it:
+  a headline per entry, its metadata only its ID and writeProtected,
+  as the clients' stack buffer writes a note ('skg--linkstack-element-metadata')."""
+  return "" . join ( f"* (skg node (gnid {gnid}) writeProtected) {label}\n"
+                     for gnid, label in stack )
 
 def write_linkstack (path, stack):
   os . makedirs ( os . path . dirname ( os . path . abspath (path) ), exist_ok = True )

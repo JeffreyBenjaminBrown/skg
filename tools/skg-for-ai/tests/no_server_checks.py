@@ -126,8 +126,9 @@ def failures_of_forks_folder_claims ():
 # Jeff's example: a contains b, whose forks folder holds c, which b
 # forks; a mentioner folder's member, born of its link though it also
 # contains the note; a mirror joined to its folder's note by no edge;
-# n2, shown in place of n, which b contains and n2 forks, and k under
-# it; and s, shown in place of t, which no one fork joins it to.
+# n2, shown in place of n, which b contains and n2 forks, with k under
+# it and n in its forks folder; and s, shown in place of t, which no
+# one fork joins it to.
 CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ** (skg (vnid 0b) node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b
 *** (skg (vnid 0c) forksFolder)
@@ -138,13 +139,16 @@ CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ***** (skg (vnid 0h) node (gnid h) (view (rels (hides (out 1 (ancestors 1)))))) h
 *** (skg (vnid 0m) node (gnid n2) (inPlaceOf n) (view (rels (forks (out 1))) (birth (forks out)))) n's fork
 **** (skg (vnid 0n) node (gnid k) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) k
+**** (skg (vnid 0p) forksFolder)
+***** (skg (vnid 0q) node (gnid n) (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) n
 *** (skg (vnid 0o) node (gnid s) (inPlaceOf t) (view (rels (forks (out 1))))) s
 """
 
 def failures_of_chains ():
   """A chain joins each note to the one above it by the edge its
-  metadata records, folders skipped, and refuses a step no edge
-  joins; 'chain' prints it."""
+  metadata records, folders skipped, shows a fork followed by content
+  by one side, and refuses a step no edge joins and a chain reaching a
+  note twice; 'chain' prints it."""
   headlines = [ line for line in full_view . parse_full_view (CHAIN_VIEW)
                 if line . is_headline ]
   def chain_of (handle):
@@ -162,8 +166,11 @@ def failures_of_chains ():
       ( "0h", "[[id:a][a]] / [[id:b][b]] <- [[id:r][r]] is hidden by [[id:h][h]]" ),
       ( "0e", "refused: No edge of the graph joins 'm' to 'b', the note above "
               "it in this view, so no chain runs through them." ),
-      ( "0n", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's fork]] ~ "
-              "[[id:n2][n's fork]] / [[id:k][k]]" ),
+      ( "0n", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's fork]] ~/ [[id:k][k]]" ),
+      ( "0m", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's fork]] ~ "
+              "[[id:n2][n's fork]]" ),
+      ( "0q", "refused: No chain runs through this headline: it is not a "
+              "line: it reaches n (\"n\") twice." ),
       ( "0o", "refused: No edge of the graph joins 's' to 'b', the note above "
               "it in this view, so no chain runs through them." ) ]:
     if chain_of (handle) != expected:
@@ -178,6 +185,66 @@ def failures_of_chains ():
   if printed . stdout . strip () != "[[id:a][a]] / [[id:b][b]] ~ [[id:c][c]]":
     failures . append ( f"'chain' printed {printed . stdout!r} {printed . stderr!r}" )
   shutil . rmtree (folder, ignore_errors = True)
+  return failures + failures_of_chain_display ()
+
+def failures_of_chain_display ():
+  """Which forks a chain's display shortens, as the clients'
+  'skg--linkstack-chain-display' does ('test-skg-linkstack-chain-display-rules'
+  in 'tests/elisp/test-skg-push-ancestry.el')."""
+  failures = []
+  for chain, expected in [
+      ( [ ( "n", "N", None ), ( "m", "M", "/" ), ( "m2", "M two", "~" ), ( "o", "O", "/" ) ],
+        "[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]" ),
+      ( [ ( "m", "M", None ), ( "m2", "M", "~" ), ( "m3", "M", "~" ), ( "o", "O", "/" ) ],
+        "[[id:m][M]] ~~/ [[id:o][O]]" ),
+      ( [ ( "n", "N", None ), ( "m", "M", "/" ), ( "m2", "M", "~" ) ],
+        "[[id:n][N]] / [[id:m][M]] ~ [[id:m2][M]]" ),
+      ( [ ( "m", "M", None ), ( "m2", "M", "~" ), ( "m3", "M", "~" ) ],
+        "[[id:m][M]] ~ [[id:m2][M]] ~ [[id:m3][M]]" ),
+      ( [ ( "m", "M", None ), ( "m2", "M", "~" ), ( "o", "O", "\\" ) ],
+        "[[id:m][M]] ~ [[id:m2][M]] \\ [[id:o][O]]" ),
+      ( [ ( "a", "A", None ), ( "b", "B", "/" ), ( "b2", "B", "~" ),
+          ( "c", "C", "/" ), ( "c2", "C", "~" ), ( "d", "D", "/" ) ],
+        "[[id:a][A]] / [[id:b][B]] ~/ [[id:c][C]] ~/ [[id:d][D]]" ) ]:
+    shown = headline_commands . chain_display_text (chain)
+    if shown != expected:
+      failures . append ( f"the chain {chain!r} shows as {shown!r}, not {expected!r}" )
+  return failures
+
+def failures_of_linkstack_files ():
+  """The linkstack's file holds a headline of ordinary metadata per
+  entry, and reads back as it was written; a file in the old form (the
+  ID in the body), a headline below another, text below one, or a
+  headline naming no note is refused, naming its line."""
+  failures = []
+  folder = tempfile . mkdtemp ( prefix = "skg-for-ai-linkstack-" )
+  path = os . path . join (folder, headline_commands . LINKSTACK_FILE_NAME)
+  try:
+    stack = [ ( "id-2", "second" ), ( "id-1", "first" ) ]
+    headline_commands . write_linkstack (path, stack)
+    written = read_file (path)
+    if written != ( "* (skg node (gnid id-2) writeProtected) second\n"
+                    "* (skg node (gnid id-1) writeProtected) first\n" ):
+      failures . append ( f"the linkstack file reads {written!r}" )
+    if headline_commands . read_linkstack (path) != stack:
+      failures . append ( f"the linkstack file reads back as "
+                          f"{headline_commands . read_linkstack (path)!r}" )
+    for text, line_number in [
+        ( "* the label\nthe-id\n", 1 ),
+        ( "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))))) b\n", 2 ),
+        ( "* (skg node (gnid a)) a\nbody\n", 2 ),
+        ( "* (skg node (gnid a)) a\n* (skg folded) b\n", 2 ),
+        ( "* (skg node (gnid a))\n", 1 ) ]:
+      with open ( path, "w", encoding = "utf-8" ) as file:
+        file . write (text)
+      try:
+        headline_commands . read_linkstack (path)
+        failures . append ( f"the linkstack file {text!r} was not refused" )
+      except server_connection . SkgToolError as error:
+        if not str (error) . startswith ( f"Line {line_number} of {path} is not an entry" ):
+          failures . append ( f"the linkstack file {text!r} was refused as {error}" )
+  finally:
+    shutil . rmtree (folder, ignore_errors = True)
   return failures
 
 # ============================================================

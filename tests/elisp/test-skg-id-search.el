@@ -147,15 +147,13 @@ not the headline's metadata ID and title."
 (ert-deftest test-skg-validate-linkstack-buffer_valid-input ()
   "Test skg-validate-linkstack-buffer with valid inputs."
   (with-temp-buffer ;; Single headline
-    (insert "* the label\n")
-    (insert "  the-id\n")
+    (insert "* (skg node (gnid the-id) writeProtected) the label\n")
     (should (equal (skg-validate-linkstack-buffer)
                    '(success (("the-id" "the label"))) )))
   (with-temp-buffer ;; Two headlines. First headline = head of stack.
-    (insert "* the label\n")
-    (insert "  the-id\n")
-    (insert "* label 2\n")
-    (insert "  id-2\n")
+    (insert "* (skg node (gnid the-id) writeProtected) the label\n")
+    (insert "\n")
+    (insert "* (skg node (gnid id-2)) label 2\n")
     (should (equal (skg-validate-linkstack-buffer)
                    '(success ( ("the-id" "the label")
                                ("id-2" "label 2") )))) ))
@@ -164,29 +162,22 @@ not the headline's metadata ID and title."
   "Test skg-validate-linkstack-buffer rejects invalid inputs."
   (with-temp-buffer ;; Text before first headline
     (insert "Hello!\n")
-    (insert "* okay\n")
-    (insert "  okay-id\n")
-    (should (eq (car (skg-validate-linkstack-buffer)) 'error)) )
+    (insert "* (skg node (gnid okay-id)) okay\n")
+    (should (equal (skg-validate-linkstack-buffer)
+                   '(error "content before first headline"))) )
   (with-temp-buffer ;; looks like a headline but has no title
     (insert "* \n")
-    (insert "  okay-id\n")
     (should (eq (car (skg-validate-linkstack-buffer)) 'error)) )
-  (with-temp-buffer ;; Headline without body
-    (insert "* okay\n")
-    (insert "  okay-id\n")
+  (with-temp-buffer ;; Headline whose metadata names no note
+    (insert "* (skg node (gnid okay-id)) okay\n")
     (insert "* label without ID\n")
-    (insert "* okay\n")
-    (insert "  okay-id\n")
-    (should (eq (car (skg-validate-linkstack-buffer)) 'error)) )
-  (with-temp-buffer ;; Headline with multi-line body
-    (insert "* okay\n")
-    (insert "  okay-id\n")
-    (insert "* label with too much ID stuff\n")
+    (should (equal (skg-validate-linkstack-buffer)
+                   '(error "headline 'label without ID' names no note: its metadata must be (skg node (gnid ID) ...)"))) )
+  (with-temp-buffer ;; The ID in the body, as the stack once wrote it
+    (insert "* (skg node (gnid okay-id)) okay\n")
     (insert "  an-id\n")
-    (insert "  invalid-extra-stuff\n")
-    (insert "* okay\n")
-    (insert "  okay-id\n")
-    (should (eq (car (skg-validate-linkstack-buffer)) 'error)) ))
+    (should (equal (skg-validate-linkstack-buffer)
+                   '(error "headline 'okay' has text below it; an element is its headline alone"))) ))
 
 (ert-deftest test-skg-replace-linkstack-from-buffer_empty-inputs ()
   "Test that empty/whitespace buffers result in empty stack."
@@ -202,10 +193,10 @@ not the headline's metadata ID and title."
     (should (equal skg-linkstack nil)) ))
 
 (ert-deftest test-skg-replace-linkstack-from-buffer_single-headline ()
-  "Test single headline with body."
+  "Test single headline."
   (dolist (content
-           '( "*   label\n  id\n" ;; leading space is ignored
-              "* label\nid\n" )) ;; leading space is not needed, except the bit after the bullet
+           '( "*   (skg node (gnid id) writeProtected)   label\n" ;; spaces are ignored
+              "* (skg node (gnid id)) label" )) ;; writeProtected is written, not required
     (setq skg-linkstack nil)
     (with-temp-buffer
       (insert content)
@@ -216,7 +207,7 @@ not the headline's metadata ID and title."
   "Test two headlines - first headline = head of stack."
   (setq skg-linkstack nil)
   (with-temp-buffer
-    (insert "* label\nid\n* label-2\n  id-2\n")
+    (insert "* (skg node (gnid id)) label\n* (skg node (gnid id-2)) label-2\n")
     (skg-replace-linkstack-from-buffer) )
   (should (equal skg-linkstack
                  '( ("id" "label")
@@ -227,11 +218,13 @@ not the headline's metadata ID and title."
   (let (( skg-linkstack nil )) ;; Empty stack
     (should (equal (skg--format-linkstack-as-org) "")) )
   (let (( skg-linkstack '(("id-1" "label one")) )) ;; Single item
-    (should (equal (skg--format-linkstack-as-org) "* label one\nid-1")) )
+    (should (equal (skg--format-linkstack-as-org)
+                   "* (skg node (gnid id-1) writeProtected) label one")) )
   (let (( skg-linkstack '(("id-2" "second") ("id-1" "first")) )) ;; Two items
     ;; Head of stack (most recent) appears first in buffer
     (should (equal (skg--format-linkstack-as-org)
-                   "* second\nid-2\n* first\nid-1")) ))
+                   (concat "* (skg node (gnid id-2) writeProtected) second\n"
+                           "* (skg node (gnid id-1) writeProtected) first"))) ))
 
 (ert-deftest test-skg-paste-node ()
   "Test that skg-paste-node inserts a write-protected node without popping."
@@ -314,7 +307,8 @@ Return (BUFFER-TEXT . LAST-MESSAGE)."
   (let (( skg-linkstack '(("uuid-123" "My Node")) ))
     (skg-view-linkstack)
     (should (equal (buffer-name) "*skg-linkstack*"))
-    (should (equal (buffer-string) "* My Node\nuuid-123"))
+    (should (equal (buffer-string)
+                   "* (skg node (gnid uuid-123) writeProtected) My Node"))
     (should skg-linkstack-mode)
     (kill-buffer "*skg-linkstack*") ))
 
@@ -329,7 +323,7 @@ For that binding to work, the function must satisfy `commandp'
   (let (( skg-linkstack '(("old-id" "old label")) ))
     (skg-view-linkstack)
     (erase-buffer)
-    (insert "* new label\nnew-id\n* another\nanother-id\n")
+    (insert "* (skg node (gnid new-id)) new label\n* (skg node (gnid another-id)) another\n")
     (skg--save-linkstack-buffer)
     ;; First headline = head of stack
     (should (equal skg-linkstack

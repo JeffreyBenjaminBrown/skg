@@ -67,7 +67,7 @@ joined to it only through other mirrors: it has no birth fact.")
 (ert-deftest test-skg-push-ancestry-through-a-mirror-shown-in-place ()
   "No edge joins n2 to p, but p contains n, which n2 forks: from c
 the chain runs r / p / n ~ n2 / c, n labelled with the title shown
-in its place. From n2 it ends at n2."
+in its place, and pastes as r / p / n ~/ c. From n2 it ends at n2."
   (let (( skg-linkstack nil ))
     (test-skg-push-ancestry--from test-skg-push-ancestry-mirror-buffer
                                   "gnid c")
@@ -85,7 +85,25 @@ in its place. From n2 it ends at n2."
                             (("c" "c" (contains in)))))))))))))
     (should (equal (skg--linkstack-tree-text (cadr skg-linkstack) "c")
                    (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]]"
-                           " ~ [[id:n2][n's fork]] / [[id:c][c]]")))))
+                           " ~/ [[id:c][c]]")))
+    (should (equal (skg--linkstack-tree-text (car skg-linkstack) "n2")
+                   (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]]"
+                           " ~ [[id:n2][n2]]")))))
+
+(ert-deftest test-skg-push-ancestry-refuses-a-chain-reaching-a-note-twice ()
+  "An ancestry through a cycle reaches a note twice: it is no line, so
+the push is refused, naming the note, and pushes nothing."
+  (let (( skg-linkstack '(("old" "old")) ))
+    (let (( err (should-error
+                 (test-skg-push-ancestry--from
+                  (concat "* (skg node (gnid a)) a\n"
+                          "** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))))) b\n"
+                          "*** (skg node (gnid a) (view (rels (contains (in 1 (ancestors 1)))))) a again\n")
+                  "a again")
+                 :type 'user-error) ))
+      (should (equal (cadr err)
+                     "Cannot push this ancestry: it is not a line: it reaches a (\"a again\") twice")))
+    (should (equal skg-linkstack '(("old" "old"))))))
 
 (ert-deftest test-skg-push-ancestry-refuses-a-mirror-no-one-fork-joins ()
   "s stands in t's place, but no one fork joins them, nor any edge s
@@ -140,7 +158,11 @@ fact chooses contains over the relation order."
                   1)
                  '(linksTo in))))
 
-(ert-deftest test-skg-linkstack-edge-text-and-herald ()
+(ert-deftest test-skg-linkstack-edge-text-and-metadata ()
+  "Each edge's text in a paste, and the ordinary metadata the stack
+buffer writes for it, which reads back as the same edge and which
+heralds draw as the edge's herald."
+  (skg-test-install-herald-rules)
   (dolist (case '( ((contains in)     "/"            "aC")
                    ((contains out)    "\\"           "Ca")
                    ((linksTo in)      "->"           "aL")
@@ -150,9 +172,15 @@ fact chooses contains over the relation order."
                    ((forks in out)    "~"            "aKa")
                    ((hides in)        "hides"        "aH")
                    ((hides out)       "is hidden by" "Ha") ))
-    (should (equal (skg--linkstack-edge-text (car case)) (nth 1 case)))
-    (should (equal (skg--linkstack-edge-herald (car case)) (nth 2 case)))
-    (should (equal (skg--linkstack-edge-from-herald (nth 2 case)) (car case)))))
+    (let* (( text (skg--linkstack-element-metadata "x" (car case)) )
+           ( sexp (car (read-from-string text)) ))
+      (should (equal (skg--linkstack-edge-text (car case)) (nth 1 case)))
+      (should (equal (skg--linkstack-relations-naming sexp 1) (list (car case))))
+      (should (equal (skg--node-id sexp) "x"))
+      (should (skg--node-write-protected-p sexp))
+      (should (string-match-p (regexp-quote (nth 2 case))
+                              (substring-no-properties
+                               (heralds-from-metadata text)))))))
 
 (ert-deftest test-skg-linkstack-tree-text-is-a-chain-of-links ()
   (should (equal (skg--linkstack-tree-text test-skg-push-ancestry-tree "c, edited")
@@ -224,24 +252,196 @@ the tree pasted, and popped, is the one shown when the label is given."
     (should (equal thrown '(-1 1)))))
 
 (ert-deftest test-skg-linkstack-view-round-trips-trees ()
-  "The stack view draws a tree as nested headlines, each child's title
-led by its edge; saving it reads the same trees back."
+  "The stack view draws a tree as nested headlines of ordinary metadata,
+each child's naming its one relation to its parent; saving it reads the
+same trees back."
   (let (( skg-linkstack (list test-skg-push-ancestry-tree '("x" "x")) ))
     (should (equal (skg--format-linkstack-as-org)
-                   (concat "* a\na\n** (aC) b\nb\n*** (aK) c\nc\n* x\nx")))
+                   (concat "* (skg node (gnid a) writeProtected) a\n"
+                           "** (skg node (gnid b) writeProtected (view (rels (contains (in 1 (ancestors 1)))))) b\n"
+                           "*** (skg node (gnid c) writeProtected (view (rels (forks (in 1 (ancestors 1)))))) c\n"
+                           "* (skg node (gnid x) writeProtected) x")))
     (with-temp-buffer
       (insert (skg--format-linkstack-as-org))
       (should (equal (skg-validate-linkstack-buffer)
                      (list 'success skg-linkstack))))))
 
-(ert-deftest test-skg-linkstack-view-refuses-a-child-without-an-edge ()
-  (dolist (text '("* a\na\n** b\nb\n"            ;; no edge
-                  "* a\na\n** (xC) b\nb\n"       ;; no edge herald
-                  "* a\na\n*** (aC) b\nb\n"      ;; two levels down
-                  "** (aC) b\nb\n"))             ;; a child of nothing
+(ert-deftest test-skg-linkstack-view-draws-heralds ()
+  "The stack buffer is drawn by the ordinary herald mode: each
+headline's metadata shows as its heralds, the relation to its parent
+among them."
+  (skg-test-install-herald-rules)
+  (let (( skg-linkstack (list test-skg-push-ancestry-tree) ))
+    (save-window-excursion
+      (skg-view-linkstack)
+      (unwind-protect
+          (progn
+            (should heralds-minor-mode)
+            (should skg-linkstack-mode)
+            (should (eq (key-binding (kbd "C-c v h")) 'skg-view-heralds-mode))
+            (goto-char (point-min))
+            (search-forward "gnid b")
+            (let (( shown (cl-find-if (lambda (overlay) (overlay-get overlay 'heralds))
+                                      (overlays-at (point))) ))
+              (should shown)
+              (should (string-match-p "aC" (substring-no-properties
+                                            (overlay-get shown 'display))))))
+        (kill-buffer "*skg-linkstack*")))))
+
+(ert-deftest test-skg-linkstack-view-reads-what-it-cannot-hold-as-errors ()
+  "Saving refuses text the stack cannot hold, and leaves chain shape to
+the paste: a child recording no relation is read, with no edge."
+  (dolist (text '("* a\na\n"                                         ;; the old form: no metadata, an ID body
+                  "Hi\n* (skg node (gnid a)) a\n"                    ;; text before the first headline
+                  "* (skg node (gnid a)) a\nbody\n"                  ;; text below a headline
+                  "* (skg node (gnid a))\n"                          ;; no label
+                  "* (skg folded) a\n"                               ;; names no note
+                  "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1))) (linksTo (in 1 (ancestors 1)))))) b\n"))
     (with-temp-buffer
       (insert text)
-      (should (eq (car (skg-validate-linkstack-buffer)) 'error)))))
+      (should (eq (car (skg-validate-linkstack-buffer)) 'error))))
+  (with-temp-buffer
+    (insert "* (skg node (gnid a)) a\n** (skg node (gnid b)) b\n")
+    (should (equal (skg-validate-linkstack-buffer)
+                   '(success (("a" "a" nil (("b" "b"))))))))
+  (with-temp-buffer ;; two levels down: its relation must name its parent two levels up
+    (insert (concat "* (skg node (gnid a)) a\n"
+                    "*** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 2)))))) b\n"
+                    "*** (skg node (gnid c) (view (rels (contains (in 1 (ancestors 1)))))) c\n"))
+    (should (equal (skg-validate-linkstack-buffer)
+                   '(success (("a" "a" nil (("b" "b" (contains in))
+                                            ("c" "c")))))))))
+
+(ert-deftest test-skg-linkstack-chain-display-shortens-a-fork-before-content ()
+  "A fork followed by a content step shows one side: its first note,
+the one joined to the note before it, labelled and linked as itself.
+The tree keeps both notes."
+  (let (( tree '("n" "N" nil
+                 (("m" "M" (contains in)
+                   (("m2" "M" (forks out)
+                     (("o" "O" (contains in)))))))) ))
+    (should (equal (skg--linkstack-tree-text tree "O")
+                   "[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]"))
+    (should (equal (skg--linkstack-tree-prefix-for-prompt tree) "N / M ~/ "))
+    (should (equal (mapcar #'car (skg--linkstack-tree-chain tree))
+                   '("n" "m" "m2" "o")))))
+
+(defun test-skg-linkstack--chain (&rest notes)
+  "The linkstack tree of NOTES, a chain: each (ID LABEL EDGE), the
+root first, its EDGE nil."
+  (let (( tree nil ))
+    (dolist (note (reverse notes))
+      (setq tree (skg--linkstack-tree (nth 0 note) (nth 1 note) (nth 2 note)
+                                      (and tree (list tree)))))
+    tree))
+
+(ert-deftest test-skg-linkstack-chain-display-rules ()
+  "Which forks a chain's display shortens: one followed by content,
+whatever the titles; a chain of forks before content, to one '~' a
+fork; not a fork that ends the chain, nor one followed by another
+edge."
+  (dolist (case
+           (list
+            ;; the two titles differ: still one side
+            (list (test-skg-linkstack--chain
+                   '("n" "N" nil) '("m" "M" (contains in))
+                   '("m2" "M two" (forks in)) '("o" "O" (contains in)))
+                  "[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]")
+            ;; a chain of forks, then content
+            (list (test-skg-linkstack--chain
+                   '("m" "M" nil) '("m2" "M" (forks in))
+                   '("m3" "M" (forks in out)) '("o" "O" (contains in)))
+                  "[[id:m][M]] ~~/ [[id:o][O]]")
+            ;; the fork ends the chain
+            (list (test-skg-linkstack--chain
+                   '("n" "N" nil) '("m" "M" (contains in)) '("m2" "M" (forks out)))
+                  "[[id:n][N]] / [[id:m][M]] ~ [[id:m2][M]]")
+            ;; a chain of forks ends it
+            (list (test-skg-linkstack--chain
+                   '("m" "M" nil) '("m2" "M" (forks in)) '("m3" "M" (forks in)))
+                  "[[id:m][M]] ~ [[id:m2][M]] ~ [[id:m3][M]]")
+            ;; another edge follows the fork
+            (list (test-skg-linkstack--chain
+                   '("m" "M" nil) '("m2" "M" (forks in)) '("o" "O" (contains out)))
+                  "[[id:m][M]] ~ [[id:m2][M]] \\ [[id:o][O]]")
+            ;; two forks, each before content
+            (list (test-skg-linkstack--chain
+                   '("a" "A" nil) '("b" "B" (contains in)) '("b2" "B" (forks out))
+                   '("c" "C" (contains in)) '("c2" "C" (forks out))
+                   '("d" "D" (contains in)))
+                  "[[id:a][A]] / [[id:b][B]] ~/ [[id:c][C]] ~/ [[id:d][D]]")))
+    (let (( tree (car case) ))
+      (should (equal (skg--linkstack-tree-text
+                      tree (cadr (skg--linkstack-tree-leaf tree)))
+                     (cadr case))))))
+
+(ert-deftest test-skg-linkstack-tree-malformation ()
+  "A chain must be connected and a line; each way to fail is named."
+  (dolist (case
+           '( (("a" "a") nil)
+              (("a" "a" nil (("b" "b" (contains in)))) nil)
+              (("a" "a" nil (("b" "b")))
+               "it is not connected: \"b\" records no relation to \"a\", the note above it")
+              (("b" "b" (contains in) (("c" "c" (forks in))))
+               "it is not connected: its first note, \"b\", records a relation to a note above it, which the stack does not hold")
+              (("a" "a" nil (("b" "b" (contains in)) ("c" "c" (contains in))))
+               "it is not a line: 2 notes are below \"a\"")
+              (("a" "a" nil (("b" "b" (contains in) (("a" "a, again" (contains in))))))
+               "it is not a line: it reaches a (\"a, again\") twice") ))
+    (should (equal (skg--linkstack-tree-malformation (car case)) (cadr case)))))
+
+(ert-deftest test-skg-linkstack-paste-refuses-a-malformed-chain ()
+  "Every paste and pop of a malformed tree is refused, naming what is
+wrong, and changes neither the buffer nor the stack."
+  (let* (( broken '("a" "a" nil (("b" "b" (contains in)) ("c" "c" (contains in)))) )
+         ( skg-linkstack (list broken '("x" "x")) ))
+    (dolist (command '(skg-paste-link skg-pop-link skg-paste-id skg-pop-id
+                       skg-paste-node skg-pop-node))
+      (cl-letf (((symbol-function 'read-string) (lambda (&rest _) "label")))
+        (with-temp-buffer
+          (org-mode)
+          (insert "before")
+          (let (( err (should-error (funcall command) :type 'user-error) ))
+            (should (equal (cadr err)
+                           "Cannot paste: it is not a line: 2 notes are below \"a\"")))
+          (should (equal (buffer-string) "before"))
+          (should (equal skg-linkstack (list broken '("x" "x")))))))))
+
+(ert-deftest test-skg-linkstack-hand-edited-stack-pastes-only-chains ()
+  "A stack edited by hand: outdenting a chain's middle note splits it
+into a tree of one note and a tree whose first note records a relation
+to a note above it; deleting a relation disconnects a chain. Saving
+keeps what was written; pasting the broken trees is refused, pasting
+the sound one works."
+  (let (( skg-linkstack (list test-skg-push-ancestry-tree) ))
+    (with-temp-buffer
+      (insert (skg--format-linkstack-as-org))
+      (goto-char (point-min))
+      (search-forward "** (skg node (gnid b)")
+      (beginning-of-line)
+      (delete-char 1)                            ;; b, now a root, keeps its relation to a
+      (search-forward "*** (skg node (gnid c)")
+      (beginning-of-line)
+      (delete-char 1)                            ;; c stays below b
+      (goto-char (point-max))
+      (insert "\n* (skg node (gnid p) writeProtected) p"
+              "\n** (skg node (gnid q) writeProtected) q") ;; q records no relation to p
+      (skg--save-linkstack-buffer))
+    (should (equal skg-linkstack
+                   '(("a" "a")
+                     ("b" "b" (contains in) (("c" "c" (forks in))))
+                     ("p" "p" nil (("q" "q"))))))
+    (with-temp-buffer
+      (skg-paste-id)
+      (should (equal (buffer-string) "a")))
+    (setq skg-linkstack (cdr skg-linkstack))
+    (with-temp-buffer
+      (should (string-match-p "not connected: its first note, \"b\""
+                              (cadr (should-error (skg-paste-id) :type 'user-error)))))
+    (setq skg-linkstack (cdr skg-linkstack))
+    (with-temp-buffer
+      (should (string-match-p "not connected: \"q\" records no relation to \"p\""
+                              (cadr (should-error (skg-paste-id) :type 'user-error)))))))
 
 (ert-deftest test-skg-id-push-is-an-obsolete-alias-of-skg-push-id ()
   (should (eq (indirect-function 'skg-id-push) (indirect-function 'skg-push-id)))

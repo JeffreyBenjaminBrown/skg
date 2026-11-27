@@ -235,7 +235,8 @@ and hide INTERNAL from M-x completion."
 
 (let ((map skg-linkstack-mode-map))
   (setcdr map nil)
-  (define-key map (kbd "C-x C-s") #'skg--save-linkstack-buffer))
+  (define-key map (kbd "C-x C-s") #'skg--save-linkstack-buffer)
+  (define-key map (kbd "C-c v h") #'skg-view-heralds-mode))
 
 (defvar skg-report-mode-map (make-sparse-keymap)
   "Keymap for `skg-report-mode'.")

@@ -5,8 +5,9 @@
 -- link to it, or a write-protected headline of it; <localleader>O
 -- ('pop_id', 'pop_link', 'pop_node') does the same and pops it.
 -- <localleader>vs ('view_linkstack') opens the stack as an editable
--- buffer, 'skg://linkstack', whose ':w' replaces the stack
--- ('save_linkstack_buffer'). Finding the ID at the cursor is
+-- buffer, 'skg://linkstack', each entry a headline of ordinary
+-- metadata (its ID and writeProtected) drawn by skg.heralds, whose
+-- ':w' replaces the stack ('save_linkstack_buffer'). Finding the ID at the cursor is
 -- skg.id_search's. The Lua port of elisp/skg-linkstack.el, without
 -- its trees: there an entry can be a view-ancestry
 -- (skg-push-ancestry); here each is one note.
@@ -17,6 +18,7 @@
 -- minibuffer bindings. In a prompt, the link label is taken from the
 -- stack without asking, as elisp does under minibufferp.
 
+local heralds = require('skg.heralds')
 local id_search = require('skg.id_search')
 local metadata = require('skg.metadata')
 local state = require('skg.state')
@@ -206,53 +208,61 @@ end
 
 -- ── the editable stack buffer ──────────────────────────────────────
 
----The stack as org text: each {id, label} becomes a headline (label)
----with the id as its body; the head of the stack is at the top.
+---The metadata of the stack buffer's headline for the note GNID: only
+---its ID and that it is write-protected, as Emacs's
+---'skg--linkstack-element-metadata' writes a note with no edge (this
+---stack holds no chains).
+---@param gnid string
+---@return string
+function M.element_metadata (gnid)
+  return string.format('(skg node (gnid %s) writeProtected)', gnid)
+end
+
+---The stack as org text: each {id, label} becomes a headline of
+---ordinary metadata (M.element_metadata) and its label; the head of
+---the stack is at the top.
 ---@return string
 function M.format_linkstack_as_org ()
   local blocks = {}
   for _, entry in ipairs(state.linkstack) do
-    table.insert(blocks,
-                 string.format('* %s\n%s', entry[2], entry[1]))
+    table.insert(blocks, string.format('* %s %s',
+                                       M.element_metadata(entry[1]),
+                                       entry[2]))
   end
   return table.concat(blocks, '\n')
 end
 
----Validate BUF as an linkstack buffer. Each headline must have a
----non-empty title and exactly one non-blank body line (the id); no
----content may precede the first headline. Returns ok, result-or-error
----where result lists {id, label} pairs in buffer order (first
----headline = head of stack).
+---Read BUF, the stack buffer, as the stack. Each headline is an entry:
+---ordinary metadata naming its note, (skg node (gnid ID) ...), then its
+---label. No content may precede the first headline, and none may stand
+---below one. A headline's level is not read: this stack holds single
+---notes. Returns ok, result-or-error where result lists {id, label}
+---pairs in buffer order (first headline = head of stack).
 ---@param buf integer
 ---@return boolean ok
 ---@return any
 function M.validate_linkstack_buffer (buf)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local result = {}
-  local index = 1
-  while index <= #lines and vim.trim(lines[index]) == '' do
-    index = index + 1 end
-  if index <= #lines and not lines[index]:match('^%*') then
-    return false, 'content before first headline' end
-  while index <= #lines do
-    local line = lines[index]
-    local label = line:match('^%*+ +([^%s].*)$')
-    if label then
-      local body_lines = {}
-      index = index + 1
-      while index <= #lines and not lines[index]:match('^%*') do
-        if vim.trim(lines[index]) ~= '' then
-          table.insert(body_lines, vim.trim(lines[index])) end
-        index = index + 1
-      end
-      if #body_lines ~= 1 then
+  for _, line in ipairs(lines) do
+    if metadata.headline_level_on_line(line) or line:match('^%*+$') then
+      local split = metadata.split_as_stars_metadata_title(line)
+      local title = split and split.title or ''
+      if title == '' then
+        return false, 'headline with empty title' end
+      local gnid = metadata.node_id(metadata.metadata_on_line(line))
+      if not gnid then
         return false, string.format(
-          "headline '%s' must have exactly one body line", label) end
-      table.insert(result, { body_lines[1], label })
-    elseif line:match('^%*') then
-      return false, 'headline with empty title'
-    else
-      index = index + 1 end
+          "headline '%s' names no note: its metadata must be"
+          .. ' (skg node (gnid ID) ...)', title) end
+      table.insert(result, { gnid, title })
+    elseif vim.trim(line) ~= '' then
+      if #result == 0 then
+        return false, 'content before first headline' end
+      return false, string.format(
+        "headline '%s' has text below it; an element is its headline alone",
+        result[#result][2])
+    end
   end
   return true, result
 end
@@ -270,8 +280,9 @@ function M.save_linkstack_buffer (buf)
   end
 end
 
----Open a buffer to view and edit the stack; ':w' validates and
----updates it without touching disk.
+---Open a buffer to view and edit the stack, its metadata drawn as
+---heralds (skg.heralds), as in a view; ':w' validates and updates it
+---without touching disk.
 function M.view_linkstack ()
   local name = 'skg://linkstack'
   local buf = nil
@@ -298,6 +309,7 @@ function M.view_linkstack ()
       callback = function () M.save_linkstack_buffer(buf) end })
   end
   vim.api.nvim_set_current_buf(buf)
+  heralds.enable(buf)
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   vim.notify('Edit the linkstack. :w to save changes.')
 end

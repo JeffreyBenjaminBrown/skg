@@ -193,17 +193,19 @@ describe('skg.linkstack stack buffer', function ()
     state.linkstack = {}
     assert.are.equal('', linkstack.format_linkstack_as_org())
     state.linkstack = { { 'id-1', 'label one' } }
-    assert.are.equal('* label one\nid-1',
+    assert.are.equal('* (skg node (gnid id-1) writeProtected) label one',
                      linkstack.format_linkstack_as_org())
     state.linkstack = { { 'id-2', 'second' }, { 'id-1', 'first' } }
-    assert.are.equal('* second\nid-2\n* first\nid-1',
+    assert.are.equal('* (skg node (gnid id-2) writeProtected) second\n'
+                     .. '* (skg node (gnid id-1) writeProtected) first',
                      linkstack.format_linkstack_as_org())
   end)
 
   it('validates good stack buffers', function ()
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false,
-      { '* the label', '  the-id', '* label 2', '  id-2' })
+      { '* (skg node (gnid the-id) writeProtected) the label', '',
+        '*   (skg node (gnid id-2))   label 2' })
     local ok, result = linkstack.validate_linkstack_buffer(buf)
     assert.is_true(ok)
     assert.are.same({ { 'the-id', 'the label' },
@@ -213,18 +215,26 @@ describe('skg.linkstack stack buffer', function ()
 
   it('rejects the invalid stack-buffer shapes', function ()
     local cases = {
-      { 'Hello!', '* okay', '  okay-id' },          -- text before
-      { '* ', '  okay-id' },                        -- empty title
-      { '* okay', '  okay-id', '* label without ID',
-        '* okay', '  okay-id' },                    -- no body
-      { '* okay', '  okay-id', '* too much', '  an-id',
-        '  extra', '* okay', '  okay-id' },         -- multi-line body
+      { { 'Hello!', '* (skg node (gnid okay-id)) okay' },
+        'content before first headline' },
+      { { '* ' }, 'headline with empty title' },
+      { { '* (skg node (gnid okay-id))' }, 'headline with empty title' },
+      { { '* (skg node (gnid okay-id)) okay', '* label without ID' },
+        "headline 'label without ID' names no note: its metadata must be"
+        .. ' (skg node (gnid ID) ...)' },
+      { { '* okay', '  okay-id' }, -- the ID in the body, as it once was
+        "headline 'okay' names no note: its metadata must be"
+        .. ' (skg node (gnid ID) ...)' },
+      { { '* (skg node (gnid okay-id)) okay', '  okay-id' },
+        "headline 'okay' has text below it; an element is its headline"
+        .. ' alone' },
     }
-    for _, lines in ipairs(cases) do
+    for _, case in ipairs(cases) do
       local buf = vim.api.nvim_create_buf(true, false)
-      vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-      local ok = linkstack.validate_linkstack_buffer(buf)
-      assert.is_false(ok, vim.inspect(lines))
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, case[1])
+      local ok, message = linkstack.validate_linkstack_buffer(buf)
+      assert.is_false(ok, vim.inspect(case[1]))
+      assert.are.equal(case[2], message)
       vim.api.nvim_buf_delete(buf, { force = true })
     end
   end)
@@ -241,6 +251,25 @@ describe('skg.linkstack stack buffer', function ()
     end
   end)
 
+  it('view_linkstack draws the metadata as heralds, as in a view',
+     function ()
+    helpers.install_fixture_herald_rules()
+    state.linkstack = { { 'uuid-123', 'My Node' } }
+    linkstack.view_linkstack()
+    local buf = vim.api.nvim_get_current_buf()
+    local heralds = require('skg.heralds')
+    assert.is_true(heralds.enabled_p(buf))
+    local marks = vim.api.nvim_buf_get_extmarks(
+      buf, heralds.namespace, 0, -1, { details = true })
+    assert.is_true(#marks > 0)
+    local shown = ''
+    for _, mark in ipairs(marks) do
+      for _, chunk in ipairs(mark[4].virt_text or {}) do
+        shown = shown .. chunk[1] end
+    end
+    assert.is_truthy(shown:find('☮', 1, true), shown)
+  end)
+
   it('view_linkstack opens the editable stack; :w updates the stack',
      function ()
     state.linkstack = { { 'uuid-123', 'My Node' } }
@@ -248,11 +277,12 @@ describe('skg.linkstack stack buffer', function ()
     local buf = vim.api.nvim_get_current_buf()
     assert.are.equal('skg://linkstack',
                      vim.api.nvim_buf_get_name(buf))
-    assert.are.equal('* My Node\nuuid-123',
+    assert.are.equal('* (skg node (gnid uuid-123) writeProtected) My Node',
       table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false),
                    '\n'))
     vim.api.nvim_buf_set_lines(buf, 0, -1, false,
-      { '* new label', 'new-id', '* another', 'another-id' })
+      { '* (skg node (gnid new-id)) new label',
+        '* (skg node (gnid another-id)) another' })
     vim.cmd('write')
     assert.are.same({ { 'new-id', 'new label' },
                       { 'another-id', 'another' } }, state.linkstack)

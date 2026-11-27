@@ -10,9 +10,12 @@
 ;;; skipped. A mirror shown in place of a note (its '(inPlaceOf N)')
 ;;; is joined to the note above it through N, which the tree gains
 ;;; ('skg--ancestry-steps-through-the-original'). It refuses, naming
-;;; the two notes, when a note has no edge to the note above it.
+;;; the two notes, when a note has no edge to the note above it, and
+;;; refuses a chain that reaches a note twice, which no paste takes
+;;; ('skg--linkstack-require-chain').
 ;;; 'skg-paste-link' (C-c o l) then pastes the
-;;; tree as a chain of links joined by those edges. The linkstack's
+;;; tree as a chain of links joined by those edges, a fork shown by one
+;;; side where a content step follows ('skg--linkstack-chain-display'). The linkstack's
 ;;; trees, and pasting them, are 'skg-linkstack.el's
 ;;; ('skg--linkstack-tree'). The pushed tree records the graph when it
 ;;; was pushed; it is not kept current.
@@ -42,13 +45,16 @@ the graph edge its metadata records between them
 \(`skg--ancestry-edge'); a mirror shown in place of a note N is
 joined to it through N (`skg--ancestry-steps-through-the-original').
 Refuses, naming the two notes, when some note has no edge to the note
-above it. Paste it with
-`skg-paste-link': links joined by those edges, as
+above it, and, naming it, when the chain reaches a note twice, as an
+ancestry through a cycle or back to a note's own fork partner does
+\(`skg--linkstack-tree-malformation'), since no paste would take it.
+Paste it with `skg-paste-link': links joined by those edges, as
 \"[[id:A][a]] / [[id:B][b]] ~ [[id:C][c]]\".
 The pushed tree records the graph when it was pushed; it is not
 kept current."
   (interactive)
   (let (( tree (skg--ancestry-tree-at-point) ))
+    (skg--linkstack-require-chain tree "push this ancestry")
     (push tree skg-linkstack)
     (message "pushed to stack: %s%s"
              (skg--linkstack-tree-prefix-for-prompt tree)
@@ -179,12 +185,8 @@ keeps the side its birth fact names, else \\='in."
 
 (defun skg--ancestry-sides (view relation generation)
   "The sides, of \\='in and \\='out, of RELATION in VIEW's `(rels ...)'
-that name GENERATION among their ancestors."
-  (let (( relation-form (assq relation (cdr (assq 'rels view))) ))
-    (cl-remove-if-not
-     (lambda (side)
-       (memql generation
-              (cdr (assq 'ancestors (cdr (assq side (cdr relation-form)))))))
-     '(in out)) ))
+that name GENERATION among their ancestors (`skg--rels-sides-naming')."
+  (skg--rels-sides-naming (assq relation (cdr (assq 'rels view)))
+                          generation))
 
 (provide 'skg-push-ancestry)

@@ -131,7 +131,8 @@ def check_linkstack (scratch):
   require_output ( linkstack ("push", "[[id:root-id][the root]]"),
                    "Pushed: 'the root' (root-id).\n" )
   require_output ( linkstack ("show"),
-                   "* the root\nroot-id\n* Contained twice\nshared-id\n" )
+                   "* (skg node (gnid root-id) writeProtected) the root\n"
+                   "* (skg node (gnid shared-id) writeProtected) Contained twice\n" )
   require_output ( linkstack ("paste", "link"), "[[id:root-id][the root]]\n" )
   require_output ( linkstack ("paste", "id"), "root-id\n" )
   require_output ( linkstack ("pop", "node"), "the root ⟨node:root-id⟩\n" )
