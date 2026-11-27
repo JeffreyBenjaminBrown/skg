@@ -193,15 +193,22 @@ expression, matched ignoring case against the words ('fre.*'); '--body'
 searches the bodies too; '--operators' keeps Tantivy's phrase and
 operator syntax (quotes, AND, OR, +word, -word, grouping;
 'docs/COMMANDS.org' says more); '--title-length-threshold N' (option
-n) sets the title-length threshold. So 'search TERMS --regex
---operators' is the clients' default search ('C-c f RET'), and
-'search TERMS' a literal one. Every search leaves out each hit whose
+n) sets the title-length threshold. So 'search TERMS' is a literal
+search, and 'search TERMS --regex --operators' a pattern search.
+'--default' (which takes none of '--regex', '--body', '--operators')
+asks for the clients' default search ('C-c f RET'): the literal
+search's hits, then the pattern search's others, terms that are no
+pattern searched literally only, with a notice saying why
+('docs/COMMANDS.org', "C-c f RET"). Every search leaves out each hit whose
 title has at least N words more than the search terms, N being 8
 without the flag; a huge N, such as 9999999, leaves none out
 ('docs/COMMANDS.org', "what a search leaves out: long titles"). The
-server's notice of how many it left out goes to standard error, after
-'skg server: '. A search with no match writes nothing and says so, as
-does one whose every hit was left out.
+server's notices (how many it left out, and that a default search
+searched only literally) go to standard error, after 'skg server: '.
+A notice names the clients' interactive options ("option n"): here
+the flags of the same names stand for them. A search with no match
+writes nothing and says so, as does one whose every hit was left
+out.
 
 'forest KIND ID' writes the node's view with the folder KIND under it,
 as the clients' 'C-c l' commands draw it ('docs/COMMANDS.org', "C-c
@@ -447,7 +454,7 @@ for 'save' (see "Retyped headlines"); '--fork-into REPO' for 'save'
 '--strandeds reset|keep' for 'save', answering the server's questions
 (see "The server's answer"); '--show-overPrivateText' for the view
 commands, 'save', 'restrict' and 'perspective' (see "The skgrepo
-restriction and overPrivateText"); '--regex', '--body', '--operators' and
+restriction and overPrivateText"); '--regex', '--body', '--operators', '--default' and
 '--title-length-threshold N' for 'search'; '--host-root PATH' for 'import'; '--leave-links' for
 'delete-references'; '--foreign shown|hidden' for 'restrict'; for the
 view commands and 'fork-empty' also '--out-dir DIR', '--name BASE' to name the files
@@ -1039,7 +1046,9 @@ file of the fixture as it was.
 The reading server's run also checks the search options ('--body'
 finds a word only a body holds, '--regex' reads 'fre.*' as a regular
 expression, '--operators' keeps a phrase and 'OR', narrowing what the
-same words find without it, '--title-length-threshold' leaves out
+same words find without it, '--default' finds what the literal search
+finds and what only a pattern finds, and refuses another option,
+'--title-length-threshold' leaves out
 long titles, says so on standard error and refuses a negative, and a
 search with no match writes nothing), the linkstack (push an ID and a link, show, paste and pop
 each form, an empty stack and an ID the graph lacks refused), and
@@ -2066,7 +2075,7 @@ round and its answer reads as it is.
 | C-u C-c <backspace>        | skg-delete-recursive                             | 'delete subtree' in the handle                                                                                                                                |
 | C-c d a                    | skg-delete-references-to-absent-node             | 'delete-references ID --yes', its confirmation approved by '--leave-links'                                                                                    |
 | C-c m a                    | skg-receipt                                      | 'receipt ITEM TEXT --yes'; '--mailbox ID' and '--fork-into REPO' answer its refusals (see "Read receipts")                                                    |
-| C-c f RET                  | skg-search                                       | 'search TERMS --regex --operators'                                                                                                                            |
+| C-c f RET                  | skg-search                                       | 'search TERMS --default'                                                                                                                                      |
 | C-c f i                    | skg-search-interactive                           | 'search TERMS' with '--regex', '--body', '--operators', '--title-length-threshold N'                                                                          |
 | C-c f l                    | skg-search-make-link                             | 'search', then type '[[id:ID][label]]', the ID from the full view                                                                                             |
 | C-c g RET, C-c g i, M-x    | skg-goto, skg-goto-by-id, ...-from-id            | 'view ID'                                                                                                                                                     |

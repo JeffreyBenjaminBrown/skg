@@ -74,9 +74,11 @@ def check_search_options (scratch):
   """'--body' finds a word only a body holds, '--regex' reads a term as
   a regular expression over the lowercased words, and '--operators'
   keeps Tantivy's syntax, which here narrows what the same words find
-  without it. '--title-length-threshold N' leaves out titles with N
-  words more than the search, says so on standard error, and refuses
-  a negative N. A search with no match writes nothing and says so."""
+  without it. '--default' searches as 'C-c f RET' does: literally,
+  then as a pattern, and alone. '--title-length-threshold N' leaves
+  out titles with N words more than the search, says so on standard
+  error, and refuses a negative N. A search with no match writes
+  nothing and says so."""
   folder = os . path . join (scratch, "search-options")
   completed = run_tool ([ "search", "unnumbered", "--out-dir", folder ])
   require_output ( completed, "", expected_returncode = 1 )
@@ -95,7 +97,13 @@ def check_search_options (scratch):
       ( [ "Fred's note" ], "search_Fred-s-note",
         [ "An aside of Fred's", "Fred's note", "A detail of Fred's" ] ),
       ( [ "+Fred's +note", "--operators" ], "search_Fred-s-note",
-        [ "Fred's note" ] ) ]:
+        [ "Fred's note" ] ),
+      # The default search finds what the literal search finds (the
+      # pattern "Fred's" matches no word), and what only a pattern finds.
+      ( [ "Fred's note", "--default", "--name", "default_Fred" ], "default_Fred",
+        [ "An aside of Fred's", "Fred's note", "A detail of Fred's" ] ),
+      ( [ "fre.*", "--default", "--name", "default_fre" ], "default_fre",
+        [ "An aside of Fred's", "Fred's note", "A detail of Fred's" ] ) ]:
     require_tool_run ([ "search" ] + arguments + [ "--out-dir", folder ])
     # sorted: hits that rank alike come in no fixed order
     require_equal ( "the hits of 'search " + " " . join (arguments) + "'",
@@ -114,10 +122,19 @@ def check_search_options (scratch):
                   completed . stderr,
                   "skg server: Left out 2 hits whose titles have 4 or more "
                   "words (2 or more beyond the 2 words searched for); the "
-                  "interactive search's option n changes the 2.\n" )
+                  "interactive search with option n changes the 2.\n" )
   require_equal ( "the sidecar's request of a search with a threshold",
                   read_sidecar (folder, "search_Fred-s-note") [ "request" ],
                   { "terms" : "Fred's note", "title-length-threshold" : "2" } )
+  require_equal ( "the sidecar's request of the default search",
+                  read_sidecar (folder, "default_fre") [ "request" ],
+                  { "terms" : "fre.*", "default" : True } )
+  refused = run_tool ([ "search", "fre.*", "--default", "--regex",
+                        "--out-dir", folder ])
+  require_equal ( "'--default' with another option, refused",
+                  ( refused . returncode, refused . stderr ),
+                  ( 1, "skg_for_ai: '--default' takes no '--regex': the "
+                       "default search chooses its own way of searching.\n" ))
   refused = run_tool ([ "search", "Fred's note", "--title-length-threshold",
                         "-1", "--out-dir", folder ])
   if refused . returncode != 2 or "whole number, 0 or more" not in refused . stderr:

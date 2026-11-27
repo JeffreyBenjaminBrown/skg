@@ -79,21 +79,28 @@ def fetch_single_root_view (connection, node_id, show_overPrivateText = False):
 # Its option n is the flag '--title-length-threshold N'.
 SEARCH_OPTIONS = ( "regex", "body", "operators" )
 
+# The option of 'search' that asks for the server's default search, as
+# 'C-c f RET' does; it takes none of SEARCH_OPTIONS.
+DEFAULT_SEARCH = "default"
+
 def fetch_search_view (connection, terms, options = (),
                        show_overPrivateText = False,
                        title_length_threshold = None):
   """The search buffer for TERMS, searched with the OPTIONS named
-  (among SEARCH_OPTIONS), as 'skg-search-interactive' asks, and with
-  TITLE_LENGTH_THRESHOLD, digits, when given (else the server's
-  default). Under a skgrepo restriction the server may first ask
+  (among SEARCH_OPTIONS), as 'skg-search-interactive' asks, or, when
+  OPTIONS is just DEFAULT_SEARCH, by the server's default search, as
+  'skg-search' asks; and with TITLE_LENGTH_THRESHOLD, digits, when
+  given (else the server's default). Under a skgrepo restriction the
+  server may first ask
   whether to include overPrivateText telescopes: SHOW_OVERPRIVATETEXT
   includes them, and otherwise they are excluded, as a client's "no"
   does; a line on standard error says which. The server's notices,
   which say what the search left out, go to standard error too."""
   line = request_line (
     "text search", ( "terms", terms ),
-    * [ ( option, "true" if option in options else "false" )
-        for option in SEARCH_OPTIONS ],
+    * ( [ ( DEFAULT_SEARCH, "true" ) ] if DEFAULT_SEARCH in options else
+        [ ( option, "true" if option in options else "false" )
+          for option in SEARCH_OPTIONS ] ),
     * ( [ ( "title-length-threshold", title_length_threshold ) ]
         if title_length_threshold is not None else [] ) )
   response = connection . request (line)

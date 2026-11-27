@@ -17,7 +17,7 @@ from server_connection import (
 from full_view import headline_gnid, parse_full_view
 from compact_view import fetch_repo_ownership
 from views import (
-  RenderedView, SEARCH_OPTIONS, SIDECAR_SUFFIX, base_name_of_sidecar,
+  DEFAULT_SEARCH, RenderedView, SEARCH_OPTIONS, SIDECAR_SUFFIX, base_name_of_sidecar,
   close_view_on_server, fetch_forest_view, fetch_search_view,
   fetch_single_root_view, load_saved_view, mark_sidecar_closed,
   read_sidecar, release_view, require_port_of_sidecar,
@@ -64,7 +64,7 @@ def run_view_command (arguments):
     elif arguments . command == "search":
       view = fetch_search_view (
         connection, " " . join (arguments . terms),
-        [ option for option in SEARCH_OPTIONS if getattr (arguments, option) ],
+        search_options_of (arguments),
         show, arguments . title_length_threshold )
     require_view_has_headlines (view)
     view . command = arguments . command
@@ -77,6 +77,20 @@ def run_view_command (arguments):
     connection . close ()
   for path in written_paths:
     print (path)
+
+def search_options_of (arguments):
+  """The options 'fetch_search_view' takes for the flags of 'search':
+  DEFAULT_SEARCH alone for '--default', which takes no other of them;
+  else those of SEARCH_OPTIONS given."""
+  options = [ option for option in SEARCH_OPTIONS
+              if getattr (arguments, option) ]
+  if not arguments . default:
+    return options
+  if options:
+    raise SkgToolError (
+      "'--default' takes no '--" + "', '--" . join (options) + "': the "
+      "default search chooses its own way of searching." )
+  return [ DEFAULT_SEARCH ]
 
 def default_base_name (arguments):
   if arguments . command == "search":
