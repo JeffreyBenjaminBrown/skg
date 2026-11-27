@@ -16,8 +16,8 @@ body: |2-
     "the linkstack").
   - In a terminal buffer: <localleader>oi, ol, Oi and Ol (paste or pop
     an ID or a link from the linkstack, sent to the terminal's job).
-  - In the metadata editor (<localleader>vm): ':w' or <localleader>cc
-    applies the edit, and S-Left / S-Right cycle a field's value.
+  - In the metadata editor (<localleader>vm): <localleader>cc applies
+    the edit, and S-Left / S-Right cycle a field's value.
   - In the fork-confirmation buffer: <localleader>cc approves and
     <localleader>ck declines.
   - In the linkstack's buffer (<localleader>vs): ':w' saves the stack,

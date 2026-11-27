@@ -8,15 +8,18 @@ body: |2-
     the edit, and on no restores the view's clean text ("Edit
     cancelled").
   - The Lua sexp printer renders the empty list as '()' where elisp
-    prints 'nil'; the server's parser accepts both, and the reader maps
-    both to the same value.
+    prints 'nil': the server reads 'nil' as a symbol where it wants a
+    list, which Emacs's save envelope avoids the same way.
+  - The Lua sexp reader does not read Emacs's "'x", '`x', ',x', '#...'
+    and '[...]' syntaxes, which nothing on the wire holds; there those
+    characters are atom characters. Its printer escapes them in a symbol,
+    as Emacs's does.
   - 'view-without-metadata' takes the visual selection (or the last
     visual marks); Emacs took the active region.
-  - In the metadata editor, S-Left/S-Right read and rewrite a value
-    headline's whole title, so a TODO keyword or tags typed on one are
-    read as part of the value and dropped by the cycle; Emacs's
-    'org-edit-headline' keeps them. Skg writes neither on a value
-    headline, and keeping them would need org's keyword set in Neovim.
+  - After <localleader>ic or is, the keys read are a view's
+    '<localleader>' keys (every command the iteration runs has one), or
+    ':' and a command's name, the twin of M-x; Emacs reads any key
+    sequence, and names the command a non-view key runs in its refusal.
   - 'search-interactive''s 'h' option opens docs/COMMANDS-nvim.org
     (falling back to COMMANDS.org).
   - 'search-interactive''s 'n' option: an empty answer to the

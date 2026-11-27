@@ -890,7 +890,8 @@ every skgrepo from inside the minibuffer) has no cmdline analog --
 few terminals deliver C-? reliably -- so it's dropped; run
 ':SkgViewRepoList' beforehand (or afterward) instead. It shows
 the same thing: an org buffer listing every configured skgrepo name
-as a headline, with that skgrepo's path as the headline body.
+as a headline, with that skgrepo's path as the headline body, in
+another window, the cursor staying where it was.
 
 The command only edits the node's metadata in the current buffer.
 Until the save, the headline's herald shows the move,
@@ -978,12 +979,13 @@ edit request's one slot.
 Like 'SetRelRepo', but applied throughout the subtree at point (the
 node at point's own relationship to its viewparent included).
 
-It first asks, with Neovim's selection menu, which role the
-view-children should play toward their viewparents: one entry per
-role of the schema's four node-node relations. Only two roles are
-settable from the child's position -- =content= (ordinary content)
-and =forkee= (a claiming forksFolder member); choosing any other role
-says why its relationship cannot be set from there.
+It first asks, in a menu buffer, which role the view-children should
+play toward their viewparents: the schema's four node-node relations,
+each with its roles under it, each role explained. <CR> on a role
+picks it; q leaves. Only two roles are settable from the child's
+position -- =content= (ordinary content) and =forkee= (a claiming
+forksFolder member); <CR> on any other role says why its relationship
+cannot be set from there, and leaves the menu open.
 
 It then prompts for a skgrepo over every skgrepo, plus the
 no-override choice, which instead removes the pending requests
@@ -1507,9 +1509,9 @@ passing through folders, ghosts, tombstones, unknown viewnodes and
 restricted viewnodes; a root, or a headline whose walk up meets an alias, an
 ID, a flag or a change viewnode first, or meets no occurrence,
 needs its skgrepo chosen explicitly.
-nvim-orgmode's insert-heading actions (org_meta_return and
-org_insert_heading_respect_content) prompt for it when the new
-headline cannot inherit one; '<localleader>ss' on a headline
+nvim-orgmode's org_insert_heading_respect_content (the twin of
+C-RET) prompts for it when the new headline cannot inherit one, as
+C-RET does in Emacs; org_meta_return asks nothing, as M-RET does not; '<localleader>ss' on a headline
 typed by hand does the same.
 Save validation catches a node whose skgrepo is missing.
 *** <localleader>vh : :SkgHeraldsToggle
@@ -1612,8 +1614,9 @@ public, private (no restriction)".
 *** <localleader>vm : :SkgViewMetadata
 When called from a node in a view of the graph,
 this switches to a view of the metadata of that node,
-with one field per org branch. ':w' (or <localleader>cc) applies
-the edited tree back into the source headline; ':bd!' cancels;
+with one field per org branch. <localleader>cc applies the edited
+tree back into the source headline, leaving the cursor at the end of
+its metadata; ':bd' cancels; ':w' writes nothing;
 S-Left / S-Right cycle a field's value (writeProtected, noClaim,
 editRequest, viewRequests, nodeRepo, ...).
 Each field a user may set on the headline's kind is shown,
@@ -1763,7 +1766,9 @@ key's command once at each child of the headline at point:
 editable occurrence of its node, and the next ':w' makes them so.
 ':SkgIterateOverChildren NAME' runs the command NAME (completed from
 those it runs) without reading keys, for one with no key, such as
-StripAttribution. Escape or Ctrl-C while it reads keys cancels it.
+StripAttribution; so does ':' and the command's name typed after
+<localleader>ic, as M-x after C-c i c. Escape or Ctrl-C while it reads
+keys or the name runs nothing.
 
 Which headlines are children, which commands it runs and which it
 refuses, the order, the waiting for each save, a child gone or
@@ -1780,7 +1785,9 @@ Outward and Recursive forms too) saving. Their 'iterate' field in
 'M.commands' of 'nvim/lua/skg/keymaps.lua' says so.
 
 DEVIATION: Neovim has no prefix argument to pass on; the recursive
-forms are commands of their own (DeleteRecursive, say). And it waits
+forms are commands of their own, each with a key the iteration runs
+('<localleader>ic<localleader>dR' for C-u C-c i c C-c <backspace>).
+And it waits
 at most ten minutes for one run's save, then stops, saying so, where
 Emacs waits until the save ends or C-g.
 *** <localleader>is : :SkgIterateOverSiblings
@@ -1986,8 +1993,8 @@ anywhere.
   "the linkstack").
 - In a terminal buffer: <localleader>oi, ol, Oi and Ol (paste or pop
   an ID or a link from the linkstack, sent to the terminal's job).
-- In the metadata editor (<localleader>vm): ':w' or <localleader>cc
-  applies the edit, and S-Left / S-Right cycle a field's value.
+- In the metadata editor (<localleader>vm): <localleader>cc applies
+  the edit, and S-Left / S-Right cycle a field's value.
 - In the fork-confirmation buffer: <localleader>cc approves and
   <localleader>ck declines.
 - In the linkstack's buffer (<localleader>vs): ':w' saves the stack,
@@ -2007,10 +2014,12 @@ the title (the text after the stars and any =(skg ...)= metadata).
 The nvim analog of the Emacs client's C-a toggle. On a
 non-headline, it's just beginning-of-line.
 *** cit / ciT : cycle the TODO keyword
-Cycles the headline's TODO keyword forward (=cit=) or backward
-(=ciT=) without corrupting its metadata: the =(skg ...)= sexp is
-stripped before org's own TODO-cycling runs, then re-inserted
-after the stars and before the (possibly new) keyword.
+Cycles the TODO keyword of the headline at or above the cursor
+forward (=cit=) or backward (=ciT=), through nvim-orgmode's keywords,
+without corrupting its metadata: the keyword goes after the =(skg
+...)= sexp, before the title. Every other route into nvim-orgmode's
+TODO commands does the same in a view, or on a headline with
+metadata.
 ** importing Markdown and Org
 *** :SkgImportMdAndOrg
 With the server running, choose an absolute input directory in the

@@ -3,8 +3,9 @@ pid: 25ecb0bb-9f1a-4fff-8920-f895c2ef3e63
 body: |2-
   When called from a node in a view of the graph,
   this switches to a view of the metadata of that node,
-  with one field per org branch. ':w' (or <localleader>cc) applies
-  the edited tree back into the source headline; ':bd!' cancels;
+  with one field per org branch. <localleader>cc applies the edited
+  tree back into the source headline, leaving the cursor at the end of
+  its metadata; ':bd' cancels; ':w' writes nothing;
   S-Left / S-Right cycle a field's value (writeProtected, noClaim,
   editRequest, viewRequests, nodeRepo, ...).
   Each field a user may set on the headline's kind is shown,

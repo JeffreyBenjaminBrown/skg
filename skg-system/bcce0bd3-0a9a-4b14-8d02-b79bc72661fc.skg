@@ -7,8 +7,8 @@ body: |2-
   restricted viewnodes; a root, or a headline whose walk up meets an alias, an
   ID, a flag or a change viewnode first, or meets no occurrence,
   needs its skgrepo chosen explicitly.
-  nvim-orgmode's insert-heading actions (org_meta_return and
-  org_insert_heading_respect_content) prompt for it when the new
-  headline cannot inherit one; '<localleader>ss' on a headline
+  nvim-orgmode's org_insert_heading_respect_content (the twin of
+  C-RET) prompts for it when the new headline cannot inherit one, as
+  C-RET does in Emacs; org_meta_return asks nothing, as M-RET does not; '<localleader>ss' on a headline
   typed by hand does the same.
   Save validation catches a node whose skgrepo is missing.

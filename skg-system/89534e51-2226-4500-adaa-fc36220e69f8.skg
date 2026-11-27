@@ -4,12 +4,13 @@ body: |2-
   Like 'SetRelRepo', but applied throughout the subtree at point (the
   node at point's own relationship to its viewparent included).
 
-  It first asks, with Neovim's selection menu, which role the
-  view-children should play toward their viewparents: one entry per
-  role of the schema's four node-node relations. Only two roles are
-  settable from the child's position -- =content= (ordinary content)
-  and =forkee= (a claiming forksFolder member); choosing any other role
-  says why its relationship cannot be set from there.
+  It first asks, in a menu buffer, which role the view-children should
+  play toward their viewparents: the schema's four node-node relations,
+  each with its roles under it, each role explained. <CR> on a role
+  picks it; q leaves. Only two roles are settable from the child's
+  position -- =content= (ordinary content) and =forkee= (a claiming
+  forksFolder member); <CR> on any other role says why its relationship
+  cannot be set from there, and leaves the menu open.
 
   It then prompts for a skgrepo over every skgrepo, plus the
   no-override choice, which instead removes the pending requests

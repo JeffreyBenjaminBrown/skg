@@ -5,7 +5,9 @@ body: |2-
     mnemonic letters ('C-c s e' -> '<localleader>se'); where Emacs ended
     a chord with RET the family letter doubles ('C-c g RET' ->
     '<localleader>gg'); capitals stay capitals. 'C-x C-s' becomes ':w'
-    (skg buffers are 'acwrite'; ':w' runs the save pipeline). Every
+    (skg buffers are 'acwrite'; ':w' runs the save pipeline). In the
+    metadata editor, which is no file, ':w' refuses (E382) where Emacs's
+    C-x C-s offers to write a file; '<localleader>cc' applies. Every
     command is also an ':Skg*' Ex command. The full table lives in
     nvim/lua/skg/keymaps.lua and docs/COMMANDS-nvim.org.
   - Neovim has no prefix argument, so each recursive form that Emacs
@@ -18,8 +20,11 @@ body: |2-
   - Extra vim-idiomatic surfaces beyond the Emacs set: ']i' / '[i' as
     id-next/prev motions; '^' plays the C-a title toggle; '<Tab>'
     toggles the fold at point and '<S-Tab>' global visibility.
-  - TODO-keyword cycling is 'cit' / 'ciT' (wrapping the org plugin so
-    metadata survives, as the Emacs org-todo advice did). Vim's fold
+  - TODO-keyword cycling is 'cit' / 'ciT', nvim-orgmode's own keys; every
+    route into its TODO commands keeps the metadata, as the Emacs
+    org-todo advice does (and from a body line, cycles the headline
+    above, where Emacs's corrupts the metadata). Tags are kept as typed,
+    not re-aligned to a tags column. Vim's fold
     cycling is two-state (open/closed) rather than org's three-state
     cycle.
   - The minibuffer linkstack bindings ('C-c o i' etc. in prompts) become
@@ -43,11 +48,6 @@ body: |2-
     gives them (docs/COMMANDS-nvim.org, "keys outside content views").
   - Emacs also binds 'C-c C-o' to skg-goto, in place of org's
     open-at-point; Neovim has only '<localleader>gg'.
-  - The relationship-kind menu of the recursive relRepo gesture
-    ('<localleader>sR') is Neovim's selection menu ('vim.ui.select'),
-    one entry per relation role, where Emacs pops up an org buffer of
-    the relations and their roles; choosing a role that cannot be set
-    says why, as RET on it does in Emacs.
   - The skgrepo prompts cycle with S-Left/S-Right and complete with TAB,
     as in Emacs; the 'C-?' show-all-skgrepos helper key inside the prompt
     is dropped (terminals rarely deliver C-?); ':SkgViewRepoList'
