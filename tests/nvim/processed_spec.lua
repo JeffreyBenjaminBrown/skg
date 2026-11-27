@@ -146,6 +146,20 @@ describe('skg.processed', function ()
       assert.are.equal('Headline has no skg metadata', refusal)
       assert.are.equal(line, after)
     end
+    -- A one-level gesture there says so too; a recursive one finds
+    -- nothing to mark, as skg--processed-requests-for-subtree does.
+    for command, text in pairs({
+        mark_node_processed = 'Headline has no skg metadata',
+        mark_both_unprocessed = 'Headline has no skg metadata',
+        mark_node_processed_contentward = 'Its node has no change to mark here' }) do
+      local buf = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '* plain' })
+      vim.api.nvim_set_current_buf(buf)
+      local ok, refusal = pcall(processed[command])
+      vim.api.nvim_buf_delete(buf, { force = true })
+      assert.is_false(ok, command)
+      assert.are.equal(text, refusal, command)
+    end
   end)
 
   it('names the letters among the listed objects', function ()

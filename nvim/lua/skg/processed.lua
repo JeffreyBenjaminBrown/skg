@@ -288,13 +288,15 @@ end
 ---headline at LINE_NUMBER, marking (PROCESSED true) or unmarking: on a
 ---headline that names leaves, one, naming what objects_named_by_letters
 ---says; on a changed folder, one on each child that names some of them.
+---Refuses a headline without metadata, as
+---skg--current-headline-metadata-sexp does.
 ---@param line_number integer
 ---@param letter_objects string[]
 ---@param processed boolean
 ---@return table[]
 function M.requests_at_line (line_number, letter_objects, processed)
   local metadata_sexp = metadata.metadata_sexp_at_line_or_nil(line_number)
-  if not metadata_sexp then return {} end
+  if not metadata_sexp then error('Headline has no skg metadata', 0) end
   local named = M.objects_named_by_letters(metadata_sexp, letter_objects, true)
   if named then
     return { M.request_at_line(line_number, processed, named) } end
