@@ -22,11 +22,14 @@ local sexpr = require('skg.sexpr.parse')
 local M = {}
 
 ---Request VIEW_REQUEST_TEXT (e.g. '(folder aliases)', 'flags', 'fork') for the headline owning point, then save.
+---VERB_PHRASE completes the refusal on a headline that is no node's
+---occurrence, "Only a node's occurrence can ..."; 'show a folder' if nil.
 ---@param view_request_text string
-function M.request_view_and_save (view_request_text)
+---@param verb_phrase string|nil
+function M.request_view_and_save (view_request_text, verb_phrase)
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
-  metadata.require_occurrence_at_line(line, 'show a folder')
+  metadata.require_occurrence_at_line(line, verb_phrase or 'show a folder')
   metadata.edit_metadata_at_line(line, sexpr.read(string.format(
     '(skg node (viewRequests %s))', view_request_text)))
   require('skg.save').request_save_buffer()
@@ -125,7 +128,7 @@ function M.fork_node ()
   if vim.bo.modified then
     vim.notify('Save the buffer before forking.')
     return end
-  M.request_view_and_save('fork')
+  M.request_view_and_save('fork', 'be forked')
 end
 
 return M

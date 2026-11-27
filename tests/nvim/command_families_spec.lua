@@ -292,6 +292,23 @@ describe('skg.views', function ()
     assert.are.equal(0, saved_count)
     vim.bo[buf].modified = false
   end)
+
+  -- Mirrors test-skg-fork-refuses-a-folder.
+  it('fork refuses a folder, writing nothing and not saving', function ()
+    local buf = buffer_with(table.concat({
+      '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
+      '** (skg (vnid f) aliasFolder) its aliases' }, '\n'))
+    vim.bo[buf].modified = false
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local before = buffer_text()
+    local ok, err = pcall(view_requests.fork_node)
+    assert.is_false(ok)
+    assert.is_truthy(tostring(err):find(
+      "Only a node's occurrence can be forked; this headline's kind is folder",
+      1, true))
+    assert.are.equal(before, buffer_text())
+    assert.are.equal(0, saved_count)
+  end)
 end)
 
 describe('skg.sexpr_edit', function ()
