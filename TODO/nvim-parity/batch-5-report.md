@@ -1,51 +1,51 @@
 # Batch 5 report: search, going places, prompts
 
 Builder of batch 5, 2026-11-27. Commits are named by their short hash
-on branch nvp5 as rebased onto main before landing; the titles below are
+on main; the titles below are
 the catalog notes' titles.
 
 ## Per difference
 
 ### search and going places
-- empty search terms send nothing — mended (f2f00055f): ':SkgSearch',
+- empty search terms send nothing — mended (ccb306c9e): ':SkgSearch',
   ':SkgSearchInteractive' and ':SkgSearchMakeLink' send empty terms (the
   server answers "No matches found."); Esc at their prompts sends nothing.
-- a search with no hits drops its notices — mended (f2f00055f): a
+- a search with no hits drops its notices — mended (ccb306c9e): a
   'search-results' without content opens no buffer and still shows its
   warnings and notices. (The server answers a search with no hits with
   the content "No matches found.", so this path is only reached by an
   answer without content.)
-- a search hook's error is swallowed — mended (f2f00055f): no pcall.
+- a search hook's error is swallowed — mended (ccb306c9e): no pcall.
 - a bare ID in a .skg file counts only under the cursor — mended
-  (b7085f372): 'nearest_uuid_on_line_by_proximity', and "Point sits
+  (7ee36b164): 'nearest_uuid_on_line_by_proximity', and "Point sits
   between IDs; move onto (or nearer to) one."
-- id-prev stops at the link it is in — mended (b7085f372). Confirmed in
+- id-prev stops at the link it is in — mended (7ee36b164). Confirmed in
   Emacs first: its backward search from point-1 finds only a link ending
   there.
-- file links followed anywhere, from the cwd — mended (b7085f372): only
+- file links followed anywhere, from the cwd — mended (7ee36b164): only
   in Org buffers; a relative path from the folder of the file the buffer
   visits (the cwd for a buffer visiting none, the nearest Neovim has to a
   view's 'default-directory'); 'a.skg-x' and 'a.skg_x' name a.skg, as
   Org's word boundary has it (checked: '-' and '_' are symbol
   constituents in org-mode).
-- goto-viewnode-id on nothing is silent — mended (b7085f372): an empty ID
+- goto-viewnode-id on nothing is silent — mended (7ee36b164): an empty ID
   says "No headline here carries viewnode ID "; Esc says nothing.
-- the close-this gotos ask differently — mended (b7085f372): asks only
+- the close-this gotos ask differently — mended (7ee36b164): asks only
   about a modified view or file, as 'yes-or-no-p'; goto-by-id reads the
   ID first; Esc does nothing; "Kept NAME" names a file by its name alone.
-- search-make-link: Enter also picks — mended (f2f00055f): only
+- search-make-link: Enter also picks — mended (ccb306c9e): only
   '<localleader>cc'; the hint says so.
-- define reads the Neovim command list — nearest equivalent (b2aa6b4c9):
+- define reads the Neovim command list — nearest equivalent (0ae046b21):
   it offers the terms of COMMANDS.org, as Emacs's does, and those of
   COMMANDS-nvim.org too (server messages name Emacs keys); the no-match
   message is Emacs's; a wrong pick among several asks again. Recorded in
   docs/nvim-client-deviations.org.
-- the search help option — nearest equivalent (f2f00055f): opens
+- the search help option — nearest equivalent (ccb306c9e): opens
   COMMANDS-nvim.org, Neovim's twin of COMMANDS.org, now searched from its
   top. Recorded in the deviations doc.
 - the git jumps use neogit — inherent, recorded, not built (the
   deviations doc, "The git jumps", says neogit and the plain buffer).
-- the git jumps say different things — mended (8583a8eda): sections from
+- the git jumps say different things — mended (befba6e96): sections from
   'git status' (an untracked file is a section, without hunks); Emacs's
   messages, said at once, "neogit:" where Emacs says "magit:"; the parent
   jump shows the first section and counts the ID in its hunks only; a
@@ -53,32 +53,32 @@ the catalog notes' titles.
   path.
 - the absent-reference result is a notice — mended by batch 2
   (c80110b3c), in its own file; nothing left here.
-- investigating no ID is a warning — mended (58549a363): refused "No ID
+- investigating no ID is a warning — mended (ad38d40c3): refused "No ID
   to investigate"; Esc at the prompt does nothing.
-- import with no folder or repo is silent — mended (c1849b19e): an empty
+- import with no folder or repo is silent — mended (930b1d7c3): an empty
   folder is sent; Esc at the folder or skgrepo prompt sends nothing. With
   no owned skgrepo Neovim still says "No owned skg repos found": the
   catalog's "no owned skgrepos" finds Emacs in the wrong there (for the
   Emacs batch).
 - handler errors reach the dispatcher (investigate-unknown-node and
-  export-to-org, named for this batch) — mended (58549a363): each says
+  export-to-org, named for this batch) — mended (ad38d40c3): each says
   "skg: NAME handler error: ERR"; the skgrepo-restriction handlers say
   "skg-list-repo-sets: ERR" and the like, as Emacs's do.
 
 ### prompts and questions
 - Esc at a prompt goes on — mended where this batch's files ask: the
-  search options and threshold (f2f00055f), export's folder (58549a363),
-  import's host root (c1849b19e), with 'picker.read_string'. Receipt and
+  search options and threshold (ccb306c9e), export's folder (ad38d40c3),
+  import's host root (930b1d7c3), with 'picker.read_string'. Receipt and
   merge are batch 6's (done on its branch); replace-link
   (modify_graph.lua) is batch 6's; the clone-skgrepo prompt was batch 3's
   (Esc leaves the confirmation open).
-- an empty threshold abandons the search — mended (f2f00055f): asks
+- an empty threshold abandons the search — mended (ccb306c9e): asks
   again; Esc abandons. Its deviation note is removed.
 - Esc at the fork question declines it — mended by batch 3 (2bfd62018);
-  the question is now 'yes_or_no' (1b15f1a71), Esc still deciding
+  the question is now 'yes_or_no' (54ad80597), Esc still deciding
   nothing.
-- yes-or-no questions are dialogs — mended (1b15f1a71, and in this
-  batch's files f2f00055f, b7085f372, 58549a363, c1849b19e):
+- yes-or-no questions are dialogs — mended (54ad80597, and in this
+  batch's files ccb306c9e, 7ee36b164, ad38d40c3, 930b1d7c3):
   'picker.yes_or_no' wants "yes" or "no" typed and asks again
   ("Please answer yes or no."), 'picker.y_or_n' reads one key, as Emacs's
   do; the fork, hoist, text release, dirty view, recovery overwrite,
@@ -90,27 +90,26 @@ the catalog notes' titles.
   delete-from and strandeds choices (Emacs's 'read-multiple-choice')
   stay Neovim's 'confirm', which reads the same one key; recorded.
   After batch 6 landed, modify_graph.lua's link-title-into-link
-  question ('y-or-n-p' in Emacs) takes one key too (031bee04a).
-- a wrong answer closes the prompt — mended in the picker (156ff6c9d):
+  question ('y-or-n-p' in Emacs) takes one key too (49f4bbe2a).
+- a wrong answer closes the prompt — mended in the picker (4d0c20d50):
   a prompt that needs a match says "[No match]" and asks again, keeping
   the answer, and completes an answer that begins exactly one choice;
   the skgrepo pickers, define and, after batch 6 landed, fork-empty's
-  skgrepo prompt (031bee04a) use it. The metadata editor's one-of
+  skgrepo prompt (49f4bbe2a) use it. The metadata editor's one-of
   arguments (sexpr_cycling.lua) and the relRepo role menu
   (relRepo_info.lua) are batch 6's, mended there.
 - default prompts start filled in — mended: the restriction prompt
-  (156ff6c9d, 'opts.default' apart from 'initial_input'), the clone
-  skgrepo (1ba5fe4ac). Fork-empty's was mended by batch 6 (faad7f71d);
+  (4d0c20d50, 'opts.default' apart from 'initial_input'), the clone
+  skgrepo (fccfffe69). Fork-empty's was mended by batch 6 (faad7f71d);
   it now passes 'default' and 'require_match' to the picker
-  (031bee04a).
+  (49f4bbe2a).
 - receipt choices cancel instead of resending — not touched: receipt.lua
   is batch 6's.
 
 ## Suites
-'bash/all-tests.sh' green in the worktree, on main at 07ee54c44
-(batches 1, 2, 3 landed): nextest 1480, Emacs 662, Neovim 783 specs,
-integration 91/91 (45 Neovim). If main moved before landing, see the
-landing note in the final commit.
+'bash/all-tests.sh' green in the worktree on main at 86494e28a (batches 1,
+2, 3, 4 and 6 landed): nextest 1480, Emacs 671, Neovim 830 specs,
+integration 91/91.
 
 ## What a Neovim user notices at once
 - Yes/no questions are typed ("yes"/"no", Enter), as in Emacs, not
