@@ -21,12 +21,6 @@ body: |2-
     skg-investigate-unknown-node, skg-set-relRepo and
     skg-set-flag-search-matching, which become their ':Skg*' twins.
     Any other Emacs name a message carries stays as it is.
-  - The fork confirmation: the server's notification ("N node(s) will
-    be forked. Save again to approve, or kill this buffer to
-    decline.") names no key. In Neovim the client asks at once
-    ("Fork the listed node(s)?"); later, '<localleader>cc' in the
-    confirmation buffer approves and '<localleader>ck' declines, while
-    ':w' there refuses and names those two keys.
   - A view shown from a perspective other than its root homes
     (<localleader>vp, ':SkgCyclePerspective') is not marked by
     default: Emacs's mode name reads "SKG:the perspective of tracy",

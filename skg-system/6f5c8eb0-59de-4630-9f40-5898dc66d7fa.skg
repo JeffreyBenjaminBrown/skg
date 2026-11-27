@@ -10,14 +10,21 @@ body: |2-
   Refuses if the buffer has unsaved changes ("Save the buffer
   before forking."), so the clone's saved state matches what you see.
   Otherwise it stamps the node and auto-saves; the server returns
-  the usual fork-confirmation buffer (=skg://fork-confirmation=).
-  There you must set the clone's skgrepo with 'SetRepo'
-  (<localleader>ss) (it starts as the placeholder PICK-A-REPO,
-  with your first-declared owned skgrepo suggested above it), then
-  approve with <localleader>cc; or decline with <localleader>ck
-  (which also strips the fork request so the next save does not
-  re-fork). ':w' on the fork-confirmation buffer refuses and points
-  you back at these two keys.
+  the usual fork-confirmation buffer (=skg://fork-confirmation=), shown
+  beside the view, and Neovim asks at once. For each clone still
+  showing the placeholder PICK-A-REPO it prompts "Repo for the clone
+  "TITLE" (default SKGREPO): ", over the skgrepos you own, the default
+  being the skgrepo suggested above the clone, else your
+  first-declared owned skgrepo; then it asks "Fork the listed
+  node(s)?": yes approves, no declines (which also strips the fork
+  request so the next save does not re-fork). Cancelling a prompt with
+  Esc leaves the confirmation buffer open: there set a clone's skgrepo
+  with <localleader>ss, approve with <localleader>cc, or decline with
+  <localleader>ck. ':w' on the fork-confirmation buffer refuses and
+  points you back at these two keys. Approving closes the confirmation
+  and says "Fork approved; saving 1 node into skgrepo A..."; when that
+  save ends, "Forked 1 node into skgrepo A.", or that the forking
+  failed.
 
   The clone forks the node, and the original
   keeps its own (owned) content. If a note you own already forks

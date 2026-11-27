@@ -110,10 +110,6 @@ refusal at error level without the Lua traceback and without the
 - A buffer locked during a save/rerender stream rejects edits with
   vim's generic "E21: Cannot make changes, 'modifiable' is off"
   instead of Emacs's custom "skg: buffer locked -- save in progress".
-- Consequently a second save attempted mid-stream is refused by the
-  lock (E21) rather than by the stream-in-progress guard's message;
-  the guard still exists as the second line of defense, exactly as
-  in Emacs.
 * Read-only text regions (necessary: nvim has no per-range read-only)
 - The metadata edit buffer's display-only title group is editable
   while typing; edits to it are discarded at commit (the strip step
@@ -129,11 +125,13 @@ refusal at error level without the Lua traceback and without the
   single-line fold). A 'bodyFolded' atom on such a body degrades
   gracefully: the body stays visible and the atom is simply not
   re-recorded at the next save. Multi-line bodies body-fold normally.
-- Fold state lives on windows, so fold restoration after a save/
-  rerender applies to a window showing the buffer; a collateral view
-  updated while not displayed anywhere gets its fold atoms stripped but
-  has no fold state to restore into, and appears fully open when next
-  displayed. (Emacs restored folds even in undisplayed buffers.)
+- Fold state lives on windows, so a redraw restores the folds and the
+  cursor of one window showing the view: the current window, if it
+  shows it, else the first (Emacs's get-buffer-window prefers the
+  selected window the same way). A view redrawn while shown in no
+  window gets them when it is next shown; its folds are then the ones
+  the server drew, those of its last save, where Emacs keeps the
+  folds the buffer had.
 - For the same reason the body toggle ('<localleader>vb', Emacs's
   'C-c v b') leaves a one-line body shown, and says so; org hid it.
   (Closing a one-line fold would also mark it closed, so that the
@@ -173,12 +171,6 @@ refusal at error level without the Lua traceback and without the
   skg-investigate-unknown-node, skg-set-relRepo and
   skg-set-flag-search-matching, which become their ':Skg*' twins.
   Any other Emacs name a message carries stays as it is.
-- The fork confirmation: the server's notification ("N node(s) will
-  be forked. Save again to approve, or kill this buffer to
-  decline.") names no key. In Neovim the client asks at once
-  ("Fork the listed node(s)?"); later, '<localleader>cc' in the
-  confirmation buffer approves and '<localleader>ck' declines, while
-  ':w' there refuses and names those two keys.
 - A view shown from a perspective other than its root homes
   (<localleader>vp, ':SkgCyclePerspective') is not marked by
   default: Emacs's mode name reads "SKG:the perspective of tracy",
@@ -197,12 +189,6 @@ refusal at error level without the Lua traceback and without the
   'skg://messages/...', 'skg://unknown-node', 'skg://diff-view: ...',
   etc.
 * Small semantic notes
-- 'point-column' in the save round-trip is a byte offset here and a
-  character offset in Emacs. The server merely echoes it, so each
-  client round-trips its own convention; on lines containing
-  multibyte characters before point, a buffer saved in one client and
-  restored in the other would land point a few cells off. Harmless in
-  single-client use.
 - The Lua sexp printer renders the empty list as '()' where elisp
   prints 'nil'; the server's parser accepts both, and the reader maps
   both to the same value.

@@ -1,12 +1,6 @@
 title: Small semantic notes
 pid: 706de6b3-3e9a-412e-b397-3f401eeac87f
 body: |2-
-  - 'point-column' in the save round-trip is a byte offset here and a
-    character offset in Emacs. The server merely echoes it, so each
-    client round-trips its own convention; on lines containing
-    multibyte characters before point, a buffer saved in one client and
-    restored in the other would land point a few cells off. Harmless in
-    single-client use.
   - The Lua sexp printer renders the empty list as '()' where elisp
     prints 'nil'; the server's parser accepts both, and the reader maps
     both to the same value.
