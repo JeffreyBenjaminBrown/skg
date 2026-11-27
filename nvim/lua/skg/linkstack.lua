@@ -776,8 +776,8 @@ function M.view_linkstack ()
   end
   vim.api.nvim_set_current_buf(buf)
   if vim.bo[buf].modified
-     and vim.fn.confirm('The linkstack buffer has unsaved edits. Discard them?',
-                        '&Yes\n&No', 2) ~= 1 then
+     and require('skg.picker').yes_or_no(
+       'The linkstack buffer has unsaved edits. Discard them? ') ~= true then
     vim.notify("Kept the linkstack buffer's unsaved edits. :w saves them.")
     return end
   vim.bo[buf].modifiable = true

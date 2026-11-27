@@ -29,13 +29,13 @@ describe('skg.perspective', function ()
     helpers.reset_client_state()
     sent, shown = {}, {}
     real_send, real_notify, real_confirm =
-      client.send_string, vim.notify, vim.fn.confirm
+      client.send_string, vim.notify, require('skg.picker').y_or_n
     client.send_string = function (text) table.insert(sent, text) end
     vim.notify = function (message) table.insert(shown, message) end
   end)
 
   after_each(function ()
-    client.send_string, vim.notify, vim.fn.confirm =
+    client.send_string, vim.notify, require('skg.picker').y_or_n =
       real_send, real_notify, real_confirm
     helpers.reset_client_state()
     helpers.wipe_skg_buffers()
@@ -147,7 +147,7 @@ describe('skg.perspective', function ()
 
   it('retries with the approved pids after a privacy challenge', function ()
     local buf = view('r')
-    vim.fn.confirm = function () return 1 end
+    require('skg.picker').y_or_n = function () return true end
     perspective.cycle_perspective()
     length_prefix.dispatch_by_type(
       '((response-type overPrivateText-telescope-confirmation)'

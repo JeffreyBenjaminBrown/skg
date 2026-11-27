@@ -63,6 +63,7 @@ end
 ---@param prompt string
 ---@return boolean|nil
 function M.yes_or_no (prompt)
+  if not prompt:match(' $') then prompt = prompt .. ' ' end
   local asked = prompt .. '(yes or no) '
   while true do
     local answer = M.read_string(asked)

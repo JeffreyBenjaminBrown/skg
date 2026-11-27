@@ -191,7 +191,7 @@ end)
 describe('skg.save withheld rerender', function ()
   local server
   local real_list_uis = vim.api.nvim_list_uis
-  local real_confirm = vim.fn.confirm
+  local real_confirm = require('skg.picker').yes_or_no
 
   before_each(function ()
     helpers.install_fixture_herald_rules()
@@ -201,7 +201,7 @@ describe('skg.save withheld rerender', function ()
 
   after_each(function ()
     vim.api.nvim_list_uis = real_list_uis
-    vim.fn.confirm = real_confirm
+    require('skg.picker').yes_or_no = real_confirm
     if server then server.close() server = nil end
     helpers.reset_client_state()
     helpers.wipe_skg_buffers()
@@ -235,7 +235,7 @@ describe('skg.save withheld rerender', function ()
       end
     end)
     vim.api.nvim_list_uis = function () return { {} } end
-    vim.fn.confirm = function () return 1 end -- Include
+    require('skg.picker').yes_or_no = function () return true end -- Include
     local buf = open_view(
       '* (skg node (gnid tele) (skgRepos (nodeRepo main))) A title kept private\n'
       .. '** a new node',
@@ -431,8 +431,8 @@ describe('skg.save pipeline', function ()
   it('save atoms leave a clean buffer clean, so nothing asks to confirm',
      function ()
     local asked = 0
-    local real_confirm = vim.fn.confirm
-    vim.fn.confirm = function () asked = asked + 1 return 2 end
+    local real_confirm = require('skg.picker').yes_or_no
+    require('skg.picker').yes_or_no = function () asked = asked + 1 return false end
     local dirty = open_view('* (skg node (gnid a)) a', 'skg://a', 'view_id-a')
     vim.api.nvim_buf_set_lines(dirty, 1, 1, false, { 'edit' })
     local clean = open_view(
@@ -441,7 +441,7 @@ describe('skg.save pipeline', function ()
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
     save.buffer_snapshot_with_save_metadata(clean)
     vim.wait(100, function () return false end)
-    vim.fn.confirm = real_confirm
+    require('skg.picker').yes_or_no = real_confirm
     assert.are.equal(0, asked)
     assert.is_false(vim.bo[clean].modified)
   end)
@@ -922,7 +922,7 @@ describe('skg.save fork confirmation', function ()
   -- Mirrors tests/elisp/test-skg-fork-confirmation.el.
   local server
   local real_list_uis = vim.api.nvim_list_uis
-  local real_confirm = vim.fn.confirm
+  local real_confirm = require('skg.picker').yes_or_no
   local real_notify = vim.notify
   local picker = require('skg.picker')
   local real_completing_read = picker.completing_read_with_cycle
@@ -939,7 +939,7 @@ describe('skg.save fork confirmation', function ()
 
   after_each(function ()
     vim.api.nvim_list_uis = real_list_uis
-    vim.fn.confirm = real_confirm
+    require('skg.picker').yes_or_no = real_confirm
     vim.notify = real_notify
     picker.completing_read_with_cycle = real_completing_read
     if server then server.close() server = nil end
@@ -1140,14 +1140,14 @@ describe('skg.save fork confirmation', function ()
     picker.completing_read_with_cycle = function (_prompt, _owned, opts)
       table.insert(offered, opts.initial_input)
       return '' end -- the user accepts the default
-    vim.fn.confirm = function (question)
+    require('skg.picker').yes_or_no = function (question)
       table.insert(asked, question)
-      return 1 end -- Yes
+      return true end -- Yes
     local _, requests = save_and_get_confirmation()
     vim.wait(3000, function ()
       return #requests >= 2 and lock.stream_in_progress == nil end, 10)
     assert.are.same({ 'my-repo' }, offered)
-    assert.are.same({ 'Fork the listed node(s)?' }, asked)
+    assert.are.same({ 'Fork the listed node(s)? ' }, asked)
     assert.is_truthy(requests[2]:find(
       '(fork-repos (("foreign-1" . "my-repo")))', 1, true))
   end)
@@ -1157,7 +1157,7 @@ describe('skg.save fork confirmation', function ()
     local asked = 0
     vim.api.nvim_list_uis = function () return { {} } end
     picker.completing_read_with_cycle = function () return nil end -- Esc
-    vim.fn.confirm = function () asked = asked + 1 return 1 end
+    require('skg.picker').yes_or_no = function () asked = asked + 1 return true end
     local source, requests, confirm = save_and_get_confirmation()
     vim.wait(100, function () return false end)
     assert.are.equal(0, asked)
@@ -1171,7 +1171,7 @@ describe('skg.save fork confirmation', function ()
      .. ' question is cancelled', function ()
     vim.api.nvim_list_uis = function () return { {} } end
     picker.completing_read_with_cycle = function () return 'my-repo' end
-    vim.fn.confirm = function () return 0 end -- Esc
+    require('skg.picker').yes_or_no = function () return nil end -- Esc
     local source, requests, confirm = save_and_get_confirmation()
     vim.wait(100, function () return false end)
     assert.are.equal(1, #requests)

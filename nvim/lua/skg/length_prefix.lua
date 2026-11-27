@@ -82,8 +82,7 @@ function M.when_overPrivateText_approved (response, default_prompt,
                                           on_approval)
   local prompt = payload.field_text(response, 'prompt') or default_prompt
   local pids = payload.string_list(payload.field(response, 'pids'))
-  if vim.fn.confirm(prompt, '&Include\n&Decline', 2) == 1 then
-    on_approval(pids) end
+  if require('skg.picker').y_or_n(prompt) then on_approval(pids) end
 end
 
 ---Register the handler of an overPrivateText-telescope-confirmation,

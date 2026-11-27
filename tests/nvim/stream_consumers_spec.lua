@@ -188,10 +188,10 @@ describe('skg stream consumers', function ()
     -- Mirrors
     -- test-skg-restrict-repo-set-confirmation-cancels-its-answer-and-retries.
     local sent = {}
-    local original_send, original_confirm =
-      client.send_string, vim.fn.confirm
+    local original_send, original_y_or_n =
+      client.send_string, picker.y_or_n
     client.send_string = function (text) table.insert(sent, text) end
-    vim.fn.confirm = function () return 1 end
+    picker.y_or_n = function () return true end
     local ok, err = pcall(function ()
       repo_sets.restrict_repo_set('public')
       assert.are.equal(1, #sent)
@@ -215,7 +215,7 @@ describe('skg stream consumers', function ()
         sent[2])
       assert.is_truthy(state.response_handler_map['skgrepo-restriction'])
     end)
-    client.send_string, vim.fn.confirm = original_send, original_confirm
+    client.send_string, picker.y_or_n = original_send, original_y_or_n
     assert(ok, err)
   end)
 
@@ -223,17 +223,17 @@ describe('skg stream consumers', function ()
      function ()
     -- Mirrors test-skg-restrict-repo-set-sends-a-foreign-choice-without-a-name.
     local sent = {}
-    local original_send, original_confirm =
-      client.send_string, vim.fn.confirm
+    local original_send, original_y_or_n =
+      client.send_string, picker.y_or_n
     client.send_string = function (text) table.insert(sent, text) end
-    vim.fn.confirm = function () return 1 end
+    picker.y_or_n = function () return true end
     local ok, err = pcall(function ()
       repo_sets.restrict_repo_set(picker.foreign_repos_choices[2])
       assert.are.equal(
         '((request . "set skgrepo restriction") (foreign-repos . "hidden"))\n',
         sent[1])
     end)
-    client.send_string, vim.fn.confirm = original_send, original_confirm
+    client.send_string, picker.y_or_n = original_send, original_y_or_n
     assert(ok, err)
   end)
 

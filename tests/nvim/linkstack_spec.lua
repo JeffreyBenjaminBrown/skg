@@ -280,13 +280,14 @@ describe('skg.linkstack stack buffer', function ()
     local buf = vim.api.nvim_get_current_buf()
     vim.api.nvim_buf_set_lines(buf, -1, -1, false,
                                { '* (skg node (gnid typed)) typed' })
-    local real_confirm = vim.fn.confirm
-    vim.fn.confirm = function () return 2 end
+    local picker = require('skg.picker')
+    local real_yes_or_no = picker.yes_or_no
+    picker.yes_or_no = function () return false end
     linkstack.view_linkstack()
     assert.are.equal(2, vim.api.nvim_buf_line_count(buf))
-    vim.fn.confirm = function () return 1 end
+    picker.yes_or_no = function () return true end
     linkstack.view_linkstack()
-    vim.fn.confirm = real_confirm
+    picker.yes_or_no = real_yes_or_no
     assert.are.same({ '* (skg node (gnid uuid-123) writeProtected) My Node' },
                     vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     assert.is_false(vim.bo[buf].modified)

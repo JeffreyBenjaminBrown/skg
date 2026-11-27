@@ -132,13 +132,14 @@ describe('skg.readable_ids', function ()
     helpers.buffer_with(id_c)
     readable_ids.annotate_buffer(0)
     assert.are.equal(1, #sent)
-    local original_confirm = vim.fn.confirm
-    vim.fn.confirm = function () return 1 end
+    local picker = require('skg.picker')
+    local original_y_or_n = picker.y_or_n
+    picker.y_or_n = function () return true end
     length_prefix.dispatch_by_type(string.format(
       '((response-type overPrivateText-telescope-confirmation)'
         .. ' (operation titles-by-ids) (pids (%q))'
         .. ' (prompt "Include lower text?"))', id_c))
-    vim.fn.confirm = original_confirm
+    picker.y_or_n = original_y_or_n
     assert.are.equal(2, #sent)
     assert.is_truthy(sent[2]:find('approved-overPrivateText-pids', 1, true))
     assert.is_truthy(sent[2]:find(id_c, 1, true))

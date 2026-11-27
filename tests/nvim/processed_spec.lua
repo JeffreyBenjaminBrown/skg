@@ -31,10 +31,14 @@ local function run (lines, line_number, command, answer)
   picker.completing_read_with_cycle = function ()
     error('a gesture asked which object')
   end
-  vim.fn.input = function (prompt)
+  -- ANSWER may be a list of answers, asked in turn; the last decides.
+  local answers = type(answer) == 'table' and vim.deepcopy(answer) or { answer }
+  if type(answer) == 'table' then answer = answer[#answer] end
+  vim.fn.input = function (opts)
     assert.is_not_nil(answer, 'the wide-unmark question must not be asked')
-    assert.are.equal(processed.WIDE_UNMARK_QUESTION, prompt)
-    return answer
+    assert.is_truthy(opts.prompt:find(
+      processed.WIDE_UNMARK_QUESTION .. '(yes or no) ', 1, true))
+    return table.remove(answers, 1)
   end
   local ok, err = pcall(command)
   save.request_save_buffer = original_save
@@ -370,6 +374,9 @@ describe('skg.processed', function ()
       '** (skg (oldText title) (diff (leaves 1) (processed))) txt',
       '** (skg (homeSkgrepoMove (old x) (new r)) (diff (leaves 1) (processed)))' }
     assert.are.same(modified, run(modified, 1, processed.mark_node_unprocessed, 'no'))
+    -- As 'yes-or-no-p', "y" is no answer: it asks again.
+    assert.are.same(modified, run(modified, 1, processed.mark_node_unprocessed,
+                                  { 'y', 'no' }))
   end)
 
   it('counts the leaves a request touches as the server does', function ()

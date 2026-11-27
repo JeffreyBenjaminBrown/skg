@@ -84,12 +84,11 @@ function M.fork_confirmation_handler (save_buf, response, strandeds_review,
     -- <localleader>ss and approve with <localleader>cc, or decline
     -- with <localleader>ck.
     if not M.fork_choose_placeholder_repos(confirm_buf) then return end
-    local answer = vim.fn.confirm('Fork the listed node(s)?',
-                                  '&Yes\n&No', 2)
+    local answer = require('skg.picker').yes_or_no('Fork the listed node(s)? ')
     local keymaps = require('skg.keymaps')
-    if answer == 1 then
+    if answer == true then
       keymaps.call_showing_refusal(M.approve_fork, confirm_buf)
-    elseif answer == 2 then
+    elseif answer == false then
       keymaps.call_showing_refusal(M.decline_fork, confirm_buf) end
   end
 end
@@ -220,7 +219,9 @@ function M.telescope_hoist_confirmation_handler (
                  .. '; nothing was saved')
       return
     end
-    if vim.fn.confirm(prompt, '&Hoist\n&Abort', 2) == 1 then
+    local hoist = require('skg.picker').yes_or_no(prompt)
+    if hoist == nil then return end -- Esc, as C-g in Emacs
+    if hoist then
       vim.api.nvim_buf_call(save_buf, function ()
         save.request_save_buffer(
           approved_forks, fork_skgrepos, approved_pids,
@@ -312,7 +313,7 @@ function M.strandeds_confirmation_handler (
       vim.fn.confirm(prompt, '&All\n&None\n&Choose each\n&Quit', 4)]
     local review = M.strandeds_review_from_choice(strandeds, choice,
       function (question)
-        return vim.fn.confirm(question, '&Yes\n&No', 2) == 1 end)
+        return require('skg.picker').y_or_n(question) == true end)
     if not review then
       vim.notify('Nothing was saved.')
       return
@@ -430,7 +431,9 @@ function M.save_text_release_confirmation_handler (response)
                  .. table.concat(approved_pids, ', '))
       return
     end
-    if vim.fn.confirm(prompt, '&Include\n&Keep withheld', 2) == 1 then
+    local release = require('skg.picker').yes_or_no(prompt)
+    if release == nil then return end -- Esc, as C-g in Emacs
+    if release then
       require('skg.rerender_all_views').request_rerender_views(
         withheld_view_ids, approved_pids)
     else

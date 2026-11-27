@@ -232,8 +232,9 @@ describe('skg.buffer lifecycle and registry', function ()
 
   it('captures clean baselines and allows multiple dirty views', function ()
     local asked = 0
-    local real_confirm = vim.fn.confirm
-    vim.fn.confirm = function () asked = asked + 1 return 1 end
+    local picker = require('skg.picker')
+    local real_confirm = picker.yes_or_no
+    picker.yes_or_no = function () asked = asked + 1 return true end
     local first = buffer.open_org_buffer_from_text(
       '* one', 'skg://one', 'view_id-one')
     assert.are.equal('* one', vim.b[first].skg_clean_baseline)
@@ -244,7 +245,7 @@ describe('skg.buffer lifecycle and registry', function ()
       '* two', 'skg://two', 'view_id-two')
     vim.api.nvim_buf_set_lines(second, 1, 1, false, { 'edit two' })
     vim.wait(200, function () return asked > 0 end)
-    vim.fn.confirm = real_confirm
+    picker.yes_or_no = real_confirm
     assert.are.equal(1, asked) -- the second dirty view asked, and was kept
     assert.is_true(vim.bo[second].modified)
     assert.is_true(vim.bo[first].modified)
@@ -259,14 +260,15 @@ describe('skg.buffer confirmation before dirtying another view', function ()
       vim.bo[buf].modified = false
       vim.api.nvim_buf_delete(buf, { force = true })
     end
-    real_confirm = vim.fn.confirm
+    real_confirm = require('skg.picker').yes_or_no
     asked = 0
   end)
-  after_each(function () vim.fn.confirm = real_confirm end)
+  after_each(function () require('skg.picker').yes_or_no = real_confirm end)
 
-  ---Make confirm answer CHOICE (1 keeps the edit, 2 cancels it).
+  ---Make the question answer CHOICE (1 keeps the edit, 2 cancels it).
   local function answer (choice)
-    vim.fn.confirm = function () asked = asked + 1 return choice end
+    require('skg.picker').yes_or_no = function ()
+      asked = asked + 1 return choice == 1 end
   end
   local function open (name)
     return buffer.open_org_buffer_from_text(
@@ -300,19 +302,18 @@ describe('skg.buffer confirmation before dirtying another view', function ()
   end)
 
   it("asks Emacs's question, yes or no", function ()
-    local question, choices
-    vim.fn.confirm = function (text, options)
+    local question
+    require('skg.picker').yes_or_no = function (text)
       asked = asked + 1
-      question, choices = text, options
-      return 1 end
+      question = text
+      return true end
     local a = open('a')
     local b = open('b')
     edit(a) settle()
     edit(b) settle()
     assert.are.equal('WARNING: Another buffer has unsaved edits. If you'
       .. ' edit this one as well, your edits could clobber each other.'
-      .. ' Edit anyway?', question)
-    assert.are.equal('&Yes\n&No', choices)
+      .. ' Edit anyway? ', question)
   end)
 
   it('asks again for each newly dirtied view', function ()

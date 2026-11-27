@@ -26,8 +26,8 @@ describe('skg absent-reference cleanup', function ()
 
   it('requires a clean Unknown, confirms, retries, and reports success', function ()
     local requests, notices = {}, {}
-    local original_confirm, original_notify = vim.fn.confirm, vim.notify
-    vim.fn.confirm = function () return 1 end
+    local original_confirm, original_notify = require('skg.picker').yes_or_no, vim.notify
+    require('skg.picker').yes_or_no = function () return true end
     vim.notify = function (text) table.insert(notices, text) end
     server = helpers.connect_to_fake_server(function (line, respond)
       table.insert(requests, line)
@@ -58,7 +58,7 @@ describe('skg absent-reference cleanup', function ()
     vim.wait(3000, function ()
       return #requests == 2 and #notices > 0 and lock.stream_in_progress == nil
     end, 10)
-    vim.fn.confirm, vim.notify = original_confirm, original_notify
+    require('skg.picker').yes_or_no, vim.notify = original_confirm, original_notify
     assert.are.equal(2, #requests, vim.inspect(requests))
     assert.is_truthy(requests[1]:find('delete references to absent node', 1, true))
     assert.is_truthy(requests[1]:find('(id . "gone")', 1, true))
@@ -76,8 +76,8 @@ describe('skg absent-reference cleanup', function ()
     -- The second preview used to fail with E95, showing nothing and
     -- asking nothing.
     local requests, asked = {}, 0
-    local original_confirm, original_notify = vim.fn.confirm, vim.notify
-    vim.fn.confirm = function () asked = asked + 1 return 2 end
+    local original_confirm, original_notify = require('skg.picker').yes_or_no, vim.notify
+    require('skg.picker').yes_or_no = function () asked = asked + 1 return false end
     vim.notify = function () end
     server = helpers.connect_to_fake_server(function (line, respond)
       table.insert(requests, line)
@@ -102,7 +102,7 @@ describe('skg absent-reference cleanup', function ()
       vim.wait(3000, function ()
         return asked == run and lock.stream_in_progress == nil end, 10)
     end
-    vim.fn.confirm, vim.notify = original_confirm, original_notify
+    require('skg.picker').yes_or_no, vim.notify = original_confirm, original_notify
     assert.are.equal(2, asked)
     local warning = buffer.buffer_named(cleanup.warning_buffer_name)
     assert.are.same({ '* preview 2' },

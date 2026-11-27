@@ -86,10 +86,12 @@ function M.show_unsaved_changes (path, overwrite)
     vim.fn.fnamemodify(vim.fn.getcwd(), ':~') .. '/', 'file')
   if not path or path == '' then return nil end
   local destination = vim.fn.fnamemodify(path, ':p')
-  if vim.fn.filereadable(destination) == 1 and not overwrite
-     and vim.fn.confirm('Overwrite recovery document ' .. destination .. '?',
-                        '&Yes\n&No', 2) ~= 1 then
-    error('Recovery document was not written') end
+  if vim.fn.filereadable(destination) == 1 and not overwrite then
+    local replace = require('skg.picker').yes_or_no(
+      'Overwrite recovery document ' .. destination .. '? ')
+    if replace == nil then return nil end -- Esc, as C-g in Emacs
+    if not replace then error('Recovery document was not written') end
+  end
   local document = M.document(source_buf)
   local file, open_error = vim.uv.fs_open(destination, 'w', 420)
   if not file then error('Could not open recovery document: ' .. open_error) end

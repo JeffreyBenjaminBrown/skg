@@ -52,7 +52,7 @@ local function send (gnid, approved_preview)
         payload.field_text(response, 'content') or '')
       local approval = payload.field_text(response, 'approved-preview') or ''
       show_preview(content)
-      if vim.fn.confirm('Remove the structured references?', '&Yes\n&No', 2) == 1 then
+      if require('skg.picker').yes_or_no('Remove the structured references? ') then
         rerender.after_empty_stream = function () send(gnid, approval) end end
     end,
     { ['delete-references-result'] = function (_text, response)

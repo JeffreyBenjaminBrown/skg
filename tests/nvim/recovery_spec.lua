@@ -95,11 +95,11 @@ describe('skg.recovery', function ()
     local existing = vim.fn.tempname() .. '-skg-recovery-test.org'
     table.insert(paths, existing)
     vim.fn.writefile({ 'do not replace' }, existing)
-    local original_confirm = vim.fn.confirm
-    vim.fn.confirm = function () return 2 end
+    local original_confirm = require('skg.picker').yes_or_no
+    require('skg.picker').yes_or_no = function () return false end
     local overwrite_ok = pcall(
       recovery.show_unsaved_changes, existing, false)
-    vim.fn.confirm = original_confirm
+    require('skg.picker').yes_or_no = original_confirm
     assert.is_false(overwrite_ok)
     assert.are.same({ 'do not replace' }, vim.fn.readfile(existing))
 

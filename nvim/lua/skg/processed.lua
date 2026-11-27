@@ -41,7 +41,7 @@ local M = {}
 M.WIDE_UNMARK_QUESTION =
   'Unmarking this node processed will unmark every contributing'
   .. ' decision. You might discard a lot of hard-won information.'
-  .. ' Continue (yes/no)? '
+  .. ' Continue? '
 
 ---What a gesture with LETTER_OBJECTS says when it names nothing.
 ---@param letter_objects string[]
@@ -422,14 +422,14 @@ function M.unmarks_several_leaves_p (requests)
   return leaves > 1
 end
 
----Write REQUESTS, first asking when they unmark more than one leaf;
----only the typed word "yes" proceeds. On refusal, write nothing and
----return false.
+---Write REQUESTS, first asking when they unmark more than one leaf,
+---yes or no, as Emacs's 'yes-or-no-p' asks. On no, or Esc, write
+---nothing and return false.
 ---@param requests table[]
 ---@return boolean
 function M.write_requests_if_confirmed (requests)
   if M.unmarks_several_leaves_p(requests)
-     and vim.fn.input(M.WIDE_UNMARK_QUESTION) ~= 'yes' then
+     and require('skg.picker').yes_or_no(M.WIDE_UNMARK_QUESTION) ~= true then
     return false end
   for _, request in ipairs(requests) do
     M.write_processed_request(request.line, request.processed, request.objects)

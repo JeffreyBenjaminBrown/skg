@@ -465,10 +465,9 @@ function M.confirm_before_dirtying_another_view (buf)
     return end
   vim.b[buf].skg_dirtiness_vetted = true -- ask at most once per dirty spell
   if #M.unsaved_view_buffers(buf) == 0 then return end
-  local keep = vim.fn.confirm(
+  local keep = require('skg.picker').yes_or_no(
     'WARNING: Another buffer has unsaved edits. If you edit this one'
-    .. ' as well, your edits could clobber each other. Edit anyway?',
-    '&Yes\n&No', 2) == 1
+    .. ' as well, your edits could clobber each other. Edit anyway? ')
   if not keep then M.revert_to_clean_baseline(buf) end
 end
 
