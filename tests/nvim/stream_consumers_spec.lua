@@ -131,6 +131,38 @@ describe('skg stream consumers', function ()
     assert.is_nil(lock.stream_in_progress)
   end)
 
+  it('refuses a request holding a newline before the stream begins',
+     function ()
+    -- Mirrors test-skg-send-streaming-request-refuses-a-request-holding-a-newline.
+    local sent = {}
+    local original_send = client.send_string
+    client.send_string = function (text) table.insert(sent, text) end
+    local ok, err = pcall(rerender.send_streaming_request,
+      'the label', 'the-answer',
+      { sexpr.pair(sexpr.symbol('request'), 'a request'),
+        sexpr.pair(sexpr.symbol('text'), 'two\nlines') },
+      function () end, nil, function () end)
+    client.send_string = original_send
+    assert.is_false(ok)
+    assert.are.equal(
+      'skg: the label: the request holds a newline, so it was not sent', err)
+    assert.are.same({}, sent)
+    assert.is_nil(lock.stream_in_progress)
+    assert.are.same({}, state.response_handler_map)
+    assert.are.equal(0, state.lp_pending_count)
+  end)
+
+  it('names the stream of a rerender after an import', function ()
+    local labels = {}
+    local real_send = rerender.send_streaming_request
+    rerender.send_streaming_request = function (label)
+      table.insert(labels, label) end
+    rerender.request_rerender_clean_views_after_import()
+    rerender.request_rerender_all_views()
+    rerender.send_streaming_request = real_send
+    assert.are.same({ 'import rerender', 'rerender' }, labels)
+  end)
+
   it("cancels the repo-set switch's answer on a confirmation and"
      .. ' retries with the approved PIDs', function ()
     -- Mirrors

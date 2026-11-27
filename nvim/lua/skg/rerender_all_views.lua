@@ -42,7 +42,7 @@ function M.request_rerender_all_views ()
     vim.notify('skg: not rerendered, having unsaved edits: '
                .. table.concat(names, ', '))
   end
-  return M.request_rerender_all_views_with_approval(nil, dirty_view_ids)
+  return M.request_rerender_views_excluding('rerender', dirty_view_ids)
 end
 
 ---The view IDs of the skg view buffers with unsaved edits, and the
@@ -61,36 +61,34 @@ function M.dirty_view_buffers ()
 end
 
 ---Ask the server to rerender every open view but EXCLUDED_VIEW_IDS.
+---LABEL names the stream. APPROVED_PIDS approve the text a privacy
+---challenge asked about; a challenge accepted asks again with them.
+---@param label string
 ---@param excluded_view_ids string[]
-function M.request_rerender_views_excluding (excluded_view_ids)
-  return M.request_rerender_all_views_with_approval(nil, excluded_view_ids)
-end
-
-function M.request_rerender_clean_views_after_import ()
-  local dirty_view_ids = M.dirty_view_buffers()
-  return M.request_rerender_all_views_with_approval(nil, dirty_view_ids)
-end
-
-function M.request_rerender_all_views_with_approval (approved_pids,
-                                                     excluded_view_ids)
+---@param approved_pids string[]|nil
+function M.request_rerender_views_excluding (label, excluded_view_ids,
+                                             approved_pids)
+  local excluded = { sexpr.symbol('exclude-view-ids') }
+  for _, view_id in ipairs(excluded_view_ids) do
+    table.insert(excluded, view_id) end
   local request = {
-    sexpr.pair(
-      sexpr.symbol('request'),
-      'rerender all views') }
-  if excluded_view_ids then
-    local excluded = { sexpr.symbol('exclude-view-ids') }
-    for _, view_id in ipairs(excluded_view_ids) do
-      table.insert(excluded, view_id) end
-    table.insert(request, excluded)
-  end
+    sexpr.pair(sexpr.symbol('request'), 'rerender all views'),
+    excluded }
   if approved_pids and #approved_pids > 0 then
     local approval = { sexpr.symbol('approved-overPrivateText-pids') }
     for _, pid in ipairs(approved_pids) do table.insert(approval, pid) end
     table.insert(request, approval) end
-  M.send_streaming_request('rerender', nil, request, nil, nil,
+  M.send_streaming_request(label, nil, request, nil, nil,
     function (pids)
-      M.request_rerender_all_views_with_approval(pids, excluded_view_ids)
+      M.request_rerender_views_excluding(label, excluded_view_ids, pids)
     end)
+end
+
+---Refresh the clean views after an import, leaving each with unsaved
+---edits as it is.
+function M.request_rerender_clean_views_after_import ()
+  return M.request_rerender_views_excluding('import rerender',
+                                            (M.dirty_view_buffers()))
 end
 
 ---Ask the server to rerender the open views VIEW_IDS, approving the
@@ -112,7 +110,9 @@ function M.request_rerender_views (view_ids, approved_pids)
 end
 
 ---Send REQUEST, a list of sexpr pairs, for a command whose answer a
----rerender stream follows. First begin the stream (LABEL names it in
+---rerender stream follows. A request whose printed form holds a
+---newline is refused before anything begins: the server reads one
+---request per line. First begin the stream (LABEL names it in
 ---the error when another is in flight), lock every skg buffer,
 ---register the rerender stream's handlers and, one-shot, HANDLER for
 ---RESPONSE_TYPE, then reset the receiver. RESPONSE_TYPE and HANDLER
@@ -135,6 +135,11 @@ end
 function M.send_streaming_request (label, response_type, request,
                                    handler, other_handlers,
                                    overPrivateText_retry)
+  local request_line = sexpr.to_string(request)
+  if request_line:find('\n', 1, true) then
+    error(string.format(
+      'skg: %s: the request holds a newline, so it was not sent', label), 0)
+  end
   lock.begin_stream(label)
   local ok, err = pcall(function ()
     lock.lock_all_skg_buffers()
@@ -147,7 +152,7 @@ function M.send_streaming_request (label, response_type, request,
       M.register_rerender_overPrivateText_confirmation(overPrivateText_retry,
                                               response_type) end
     state.lp_reset()
-    client.send_string(sexpr.to_string(request) .. '\n')
+    client.send_string(request_line .. '\n')
   end)
   if not ok then
     local registered_types = { 'rerender-lock', 'rerender-view',

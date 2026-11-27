@@ -44,17 +44,21 @@ describe('skg.repo_files_reloaded', function ()
   local real_notify
   local real_request
   local requested
+  local requested_label
 
   before_each(function ()
     buffers = {}
     requested = nil
+    requested_label = nil
     wipe_warnings_buffer()
     lock.end_stream()
     real_notify = vim.notify
     vim.notify = function () end
     real_request = rerender.request_rerender_views_excluding
     rerender.request_rerender_views_excluding =
-      function (excluded) requested = excluded end
+      function (label, excluded)
+        requested_label = label
+        requested = excluded end
   end)
 
   after_each(function ()
@@ -120,6 +124,7 @@ describe('skg.repo_files_reloaded', function ()
       { 'named-clean', 'named-dirty' }, 0)
     table.sort(requested)
     assert.are.same({ 'named-dirty', 'unnamed' }, requested)
+    assert.are.equal('repo-change rerender', requested_label)
   end)
 
   it('asks for nothing when no named view is clean', function ()
@@ -142,5 +147,20 @@ describe('skg.repo_files_reloaded', function ()
     lock.end_stream()
     deferred.fn()
     assert.are.same({}, requested)
+  end)
+
+  it('gives up after its last try, naming the command that rerenders',
+     function ()
+    table.insert(buffers, view_buffer('named-clean', false))
+    local notified = nil
+    vim.notify = function (text) notified = text end
+    lock.begin_stream('save')
+    repo_files_reloaded.rerender_views_changed_on_disk(
+      { 'named-clean' }, repo_files_reloaded.retry_limit)
+    lock.end_stream()
+    assert.is_nil(requested)
+    assert.are.equal('skg: views showing files changed on disk were not'
+                     .. ' rerendered; rerender them with :SkgRerenderAllViews',
+                     notified)
   end)
 end)

@@ -143,10 +143,12 @@ function M.rerender_views_changed_on_disk (view_ids, attempt)
       end, M.retry_milliseconds)
     else
       vim.notify('skg: views showing files changed on disk were not '
-                 .. 'rerendered; open them again to see the changes') end
+                 .. 'rerendered; rerender them with :SkgRerenderAllViews')
+    end
     return
   end
-  require('skg.rerender_all_views').request_rerender_views_excluding(excluded)
+  require('skg.rerender_all_views').request_rerender_views_excluding(
+    'repo-change rerender', excluded)
 end
 
 return M
