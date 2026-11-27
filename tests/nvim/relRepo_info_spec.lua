@@ -162,3 +162,35 @@ describe('skg.relRepo_info', function ()
     assert.is_truthy(metadata.line_text(3):find('(relRepo trusted)', 1, true))
   end)
 end)
+
+describe('the relRepo policy tables', function ()
+  -- Neovim holds its own copy of two tables of
+  -- elisp/skg-request-relRepo-info.el; this keeps the copies from
+  -- drifting apart.
+  local function elisp_source ()
+    local handle = assert(io.open(_G.skg_test_repo_root()
+                                  .. '/elisp/skg-request-relRepo-info.el'))
+    local text = handle:read('*a')
+    handle:close()
+    return text
+  end
+
+  it("match Emacs's", function ()
+    local sexpr = require('skg.sexpr.parse')
+    local source = elisp_source()
+    local function quoted_list_after (name)
+      local start = assert(source:find('(defconst ' .. name, 1, true))
+      local quote = assert(source:find("'(", start, true))
+      return sexpr.read(source, quote + 1)
+    end
+    local atoms = {}
+    for _, atom in ipairs(quoted_list_after('skg--relRepo-unsupported-folder-atoms')) do
+      table.insert(atoms, sexpr.atom_text(atom)) end
+    assert.are.same(atoms, relRepo_info.relRepo_unsupported_folder_atoms)
+    local relations = {}
+    for _, pair in ipairs(quoted_list_after('skg--writable-folder-relations')) do
+      table.insert(relations, { atom = sexpr.atom_text(pair.car),
+                                relation = pair.cdr }) end
+    assert.are.same(relations, relRepo_info.writable_folder_relations)
+  end)
+end)
