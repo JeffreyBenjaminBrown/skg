@@ -85,7 +85,8 @@ function M.convert_sexp (sexp, level)
       table.insert(lines, M.make_headline(level + 1, element))
     elseif #element == 1 then -- one atom in parens
       table.insert(lines, string.rep('*', level + 1)
-                            .. ' (' .. parse.atom_text(element[1]) .. ')')
+                            .. ' (' .. (parse.is_nil(element[1]) and 'nil'
+                                        or parse.atom_text(element[1])) .. ')')
     else
       table.insert(lines, M.convert_sexp(element, level + 1)) end
   end
@@ -98,7 +99,8 @@ end
 ---@param text any
 ---@return string
 function M.make_headline (level, text)
-  return string.rep('*', level) .. ' ' .. parse.atom_text(text)
+  return string.rep('*', level) .. ' '
+         .. (parse.is_nil(text) and 'nil' or parse.atom_text(text))
 end
 
 -- ── org to sexp ────────────────────────────────────────────────────
@@ -168,14 +170,17 @@ function M.validate_child_homogeneity (headlines)
   end
 end
 
----TEXT as an atom, preserving numbers: if TEXT renders back
----identically from its numeric reading, it becomes a number,
----otherwise a symbol (possibly containing spaces).
+---TEXT as an atom, as Emacs's 'org-to-sexp--text-to-atom' makes it:
+---a number when TEXT reads as one that prints back as TEXT, and is not
+---zero, or TEXT is '0'; else a symbol (possibly containing spaces,
+---which the printer escapes).
 ---@param text string
 ---@return any
 function M.text_to_atom (text)
-  local number = tonumber(text)
-  if number ~= nil and text == parse.number_to_text(number) then
+  if text == '0' then return 0 end
+  local number = parse.token_as_number(text)
+  if number ~= nil and parse.atom_text(number) == text
+     and (parse.is_number_box(number) and number.value or number) ~= 0 then
     return number end
   return parse.symbol(text)
 end

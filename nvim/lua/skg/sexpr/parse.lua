@@ -16,17 +16,28 @@
 --   are bare integers; dotted notation appears in a few responses
 --   (busy-initializing, titles-by-ids).
 -- - what the server parses: the Rust 'sexp' crate (Cargo.toml), which
---   has strings, integers, floats, symbols and lists -- no comment
---   syntax and no quote ('x) syntax. Accordingly this reader treats
---   ';' and "'" as ordinary atom characters. (Emacs 'read' would not,
---   but nothing on the wire contains them outside strings.)
+--   has strings, integers, floats, symbols and lists.
+-- Beyond those, it reads and prints as Emacs's 'read' and
+-- 'prin1-to-string' do, so that what either client writes the other
+-- reads alike: a backslash escapes a symbol's character, as in
+-- 'my\ repo', and the printer escapes what Emacs's escapes; ';'
+-- begins a comment; strings take Emacs's escapes; '##' is the empty
+-- symbol. Emacs's other syntaxes ("'x", '`x', ',x', '#...', '[...]')
+-- are not read: here those characters are ordinary atom characters,
+-- as nothing on the wire holds them outside strings, and the printer
+-- escapes them in a symbol, as Emacs does.
 --
 -- VALUE REPRESENTATION
 -- - proper list  -> plain Lua array table
 -- - symbol       -> interned table {name = ...}; interning makes '=='
 --                   behave like elisp 'eq', and 'assert.are.same' work
 -- - string       -> Lua string
--- - number       -> Lua number (integers and floats)
+-- - number       -> Lua number (integers and floats), except two Lua
+--                   cannot carry as Emacs does: a float with a whole
+--                   value ('1.0') is M.whole_float, so that it prints
+--                   with its point; an integer beyond 2^53 is
+--                   M.big_integer, its digits kept. Both are interned,
+--                   so '==' compares them.
 -- - dotted pair  -> M.pair(car, cdr); '(a b . c)' right-folds to
 --                   pair(a, pair(b, c)), true cons semantics. On the
 --                   wire pairs only ever appear as 2-element alist
@@ -47,6 +58,49 @@ local pair_metatable = {
                .. tostring(self.cdr) .. ')' end }
 
 local interned_symbols = {}
+
+-- A number Lua's one number type cannot carry as Emacs does: a float
+-- whose value is whole, or an integer too big for a double. Its 'text'
+-- is how Emacs prints it.
+local number_box_metatable = {
+  __tostring = function (self) return self.text end }
+
+local interned_number_boxes = {}
+
+---The interned box of a number Lua cannot carry, printed as TEXT;
+---VALUE is its nearest Lua number.
+---@param text string
+---@param value number
+---@return table
+local function number_box (text, value)
+  local existing = interned_number_boxes[text]
+  if existing then return existing end
+  local fresh = setmetatable({ text = text, value = value },
+                             number_box_metatable)
+  interned_number_boxes[text] = fresh
+  return fresh
+end
+
+---The float VALUE, whose value is whole, as Emacs prints it ('1.0').
+---@param value number
+---@return table
+function M.whole_float (value)
+  return number_box(M.float_text(value), value)
+end
+
+---The integer whose decimal digits are DIGITS, too big for a double.
+---@param digits string
+---@return table
+function M.big_integer (digits)
+  return number_box(digits, tonumber(digits))
+end
+
+---@param value any
+---@return boolean is it M.whole_float's or M.big_integer's box?
+function M.is_number_box (value)
+  return type(value) == 'table'
+         and getmetatable(value) == number_box_metatable
+end
 
 ---The interned symbol named NAME. Two calls with the same name return
 ---the same table, so '==' compares like elisp 'eq'.
@@ -112,6 +166,7 @@ function M.atom_text (value)
   if M.is_symbol(value) then return value.name end
   if type(value) == 'string' then return value end
   if type(value) == 'number' then return M.number_to_text(value) end
+  if M.is_number_box(value) then return value.text end
   error('skg.sexpr.atom_text: not an atom: ' .. vim.inspect(value))
 end
 
@@ -181,14 +236,13 @@ function M.read_list (text, position)
 end
 
 ---Read a string body. POSITION is just after the opening quote.
----Escapes follow the elisp reader: \n and \t become newline and tab,
----any other backslashed byte becomes itself (covering the \\ and \"
----the server emits). A literal newline inside a string also passes
----through, which is how the server sends multi-line content.
+---Escapes follow the elisp reader (M.string_escape). A literal newline
+---inside a string also passes through, which is how the server sends
+---multi-line content.
 ---@param text string
 ---@param position integer
----@return string value
----@return integer position_after
+---@return string
+---@return integer
 function M.read_string (text, position)
   local chunks = {}
   while true do
@@ -198,57 +252,131 @@ function M.read_string (text, position)
     if byte == '"' then
       return table.concat(chunks), position + 1 end
     if byte == '\\' then
-      position = position + 1
-      if position > #text then
+      if position + 1 > #text then
         error('skg.sexpr.read: dangling backslash in string') end
-      local escaped = text:sub(position, position)
-      if escaped == 'n' then escaped = '\n'
-      elseif escaped == 't' then escaped = '\t' end
-      table.insert(chunks, escaped)
+      local character
+      character, position = M.string_escape(text, position + 1)
+      table.insert(chunks, character)
     else
-      table.insert(chunks, byte) end
-    position = position + 1
+      table.insert(chunks, byte)
+      position = position + 1 end
   end
 end
 
----Read a bare atom: number if the whole token is numeric, else symbol.
+-- The characters a backslash and a letter stand for in an elisp string.
+local string_escape_letters = {
+  a = '\a', b = '\b', t = '\t', n = '\n', v = '\v', f = '\f',
+  r = '\r', e = '\27', s = ' ', d = '\127' }
+
+---The character the escape at POSITION, just after a string's
+---backslash, stands for, and the position after the escape, as the
+---elisp reader reads it: a letter of 'string_escape_letters'; a
+---backslashed newline or space, nothing; octal digits, '\xHEX',
+---'\uHHHH', '\UHHHHHHHH' and '\N{U+HEX}', that code point; '\^C' and
+---'\C-C', the control character; any other byte, itself.
 ---@param text string
 ---@param position integer
----@return any value
----@return integer position_after
+---@return string
+---@return integer
+function M.string_escape (text, position)
+  local byte = text:sub(position, position)
+  if string_escape_letters[byte] then
+    return string_escape_letters[byte], position + 1 end
+  if byte == '\n' or byte == ' ' then return '', position + 1 end
+  local function code_point (digits, base, after)
+    return vim.fn.nr2char(tonumber(digits, base)), after
+  end
+  local octal = text:match('^[0-7][0-7]?[0-7]?', position)
+  if octal then return code_point(octal, 8, position + #octal) end
+  local hex = text:match('^x(%x+)', position)
+  if hex then return code_point(hex, 16, position + 1 + #hex) end
+  local four = text:match('^u(%x%x%x%x)', position)
+  if four then return code_point(four, 16, position + 5) end
+  local eight = text:match('^U(%x%x%x%x%x%x%x%x)', position)
+  if eight then return code_point(eight, 16, position + 9) end
+  local named = text:match('^N{U%+(%x+)}', position)
+  if named then return code_point(named, 16, position + 5 + #named) end
+  local control_of = text:match('^%^(.)', position)
+    or text:match('^C%-(.)', position)
+  if control_of then
+    local after = position + (byte == '^' and 2 or 3)
+    if control_of == '?' then return '\127', after end
+    return string.char(control_of:upper():byte() % 32), after end
+  return byte, position + 1
+end
+
+---Read a bare atom: a number if the whole token is one
+---(M.token_as_number), else a symbol. A backslash takes the byte after
+---it into the symbol, delimiter or not, and makes the token a symbol
+---whatever it reads like; '##' is the empty symbol.
+---@param text string
+---@param position integer
+---@return any
+---@return integer
 function M.read_atom (text, position)
+  local chunks, escaped = {}, false
   local token_end = position
-  while token_end <= #text
-        and not M.is_delimiter(text:sub(token_end, token_end)) do
-    token_end = token_end + 1 end
-  local token = text:sub(position, token_end - 1)
+  while token_end <= #text do
+    local byte = text:sub(token_end, token_end)
+    if byte == '\\' then
+      if token_end == #text then
+        error('skg.sexpr.read: dangling backslash in a symbol') end
+      table.insert(chunks, text:sub(token_end + 1, token_end + 1))
+      escaped = true
+      token_end = token_end + 2
+    elseif M.is_delimiter(byte) then break
+    else
+      table.insert(chunks, byte)
+      token_end = token_end + 1 end
+  end
+  local token = table.concat(chunks)
+  if escaped then return M.symbol(token), token_end end
   if token == '' then
     error('skg.sexpr.read: empty atom at byte ' .. position) end
+  if token == '##' then return M.symbol(''), token_end end
   if token == 'nil' then return M.NIL, token_end end
   local number = M.token_as_number(token)
   if number ~= nil then return number, token_end end
   return M.symbol(token), token_end
 end
 
----A number if TOKEN is entirely numeric, else nil. Deliberately
----stricter than Lua's 'tonumber' (no hex, no leading/trailing junk),
----so UUID-shaped tokens like '3861db2c-...' stay symbols.
+---TOKEN as a number when Emacs reads it as one, else nil: an optional
+---sign, then digits with an optional trailing point (an integer), or
+---digits with a fractional part or an exponent (a float), or
+---'1.0e+INF' and '0.0e+NaN'. Hexadecimal and the like stay symbols,
+---as do UUID-shaped tokens like '3861db2c-...'. An integer beyond
+---2^53 is a M.big_integer, a float with a whole value a M.whole_float.
 ---@param token string
----@return number|nil
+---@return any|nil
 function M.token_as_number (token)
-  if token:match('^-?%d+$') then return tonumber(token) end
-  if token:match('^-?%d+%.%d*$')
-     or token:match('^-?%.%d+$')
-     or token:match('^-?%d+%.?%d*[eE][+-]?%d+$') then
-    return tonumber(token) end
-  return nil
+  local sign, rest = token:match('^([+-]?)(.*)$')
+  local integer_digits = rest:match('^(%d+)%.?$')
+  if integer_digits then
+    local digits = integer_digits:gsub('^0+(%d)', '%1')
+    local signed = (sign == '-' and digits ~= '0') and ('-' .. digits) or digits
+    if #digits >= 16 and tonumber(digits) >= 2^53 then
+      return M.big_integer(signed) end
+    return tonumber(signed) end
+  local special = rest:match('^%d+%.%d+e%+(%a+)$')
+  if special == 'INF' then return sign == '-' and -math.huge or math.huge end
+  if special == 'NaN' then return 0 / 0 end
+  local mantissa, exponent = rest:match('^(%d*%.?%d*)([eE][+-]?%d+)$')
+  if not mantissa then mantissa, exponent = rest, '' end
+  if not (mantissa:match('^%d+%.?%d*$') or mantissa:match('^%.%d+$')) then
+    return nil end
+  if exponent == '' and not mantissa:match('%.%d') then return nil end
+  local value = tonumber((sign == '-' and '-' or '') .. mantissa .. exponent)
+  if value == nil then return nil end
+  if value == math.floor(value) and math.abs(value) ~= math.huge then
+    return M.whole_float(value) end
+  return value
 end
 
 ---Is BYTE a token delimiter?
 ---@param byte string
 ---@return boolean
 function M.is_delimiter (byte)
-  return byte == '(' or byte == ')' or byte == '"'
+  return byte == '(' or byte == ')' or byte == '"' or byte == ';'
          or byte == ' ' or byte == '\t'
          or byte == '\n' or byte == '\r'
 end
@@ -267,24 +395,41 @@ end
 ---@param position integer
 ---@return integer
 function M.skip_whitespace (text, position)
-  local after = text:find('[^ \t\n\r]', position)
-  return after or (#text + 1)
+  while true do
+    local after = text:find('[^ \t\n\r]', position)
+    if not after then return #text + 1 end
+    if text:sub(after, after) ~= ';' then return after end
+    local line_end = text:find('\n', after, true)
+    if not line_end then return #text + 1 end
+    position = line_end + 1
+  end
 end
 
 -- ── Printing ───────────────────────────────────────────────────────
 
 ---Render VALUE as s-expression text the server's parser (and Emacs
----'read') accepts. The analog of 'prin1-to-string'. The empty list
----prints as '()' rather than elisp's 'nil'; both read back as NIL.
+---'read') accepts, as 'prin1-to-string' does, a chain of pairs as
+---'(a b . c)'; but the empty list as '()', not elisp's 'nil', since
+---the server reads 'nil' as a symbol, where it wants a list (Emacs's
+---save envelope writes '()' for that reason).
 ---@param value any
 ---@return string
 function M.to_string (value)
-  if M.is_symbol(value) then return value.name end
+  if M.is_symbol(value) then return M.symbol_text(value.name) end
+  if M.is_number_box(value) then return value.text end
   if type(value) == 'string' then return M.quote_string(value) end
   if type(value) == 'number' then return M.number_to_text(value) end
   if M.is_pair(value) then
-    return '(' .. M.to_string(value.car)
-           .. ' . ' .. M.to_string(value.cdr) .. ')' end
+    local rendered = {}
+    local rest = value
+    while M.is_pair(rest) do
+      table.insert(rendered, M.to_string(rest.car))
+      rest = rest.cdr end
+    if not M.is_nil(rest) then
+      table.insert(rendered, '.')
+      table.insert(rendered, M.to_string(rest)) end
+    return '(' .. table.concat(rendered, ' ') .. ')' end
+  if M.is_nil(value) then return '()' end
   if M.is_list(value) then
     local rendered = {}
     for _, element in ipairs(value) do
@@ -303,16 +448,61 @@ function M.quote_string (text)
   return '"' .. text:gsub('\\', '\\\\'):gsub('"', '\\"') .. '"'
 end
 
----Integers render without a decimal point (Lua 5.1's tostring would
----give '7' anyway, but LuaJIT can carry floats that are whole).
+---A symbol named NAME as Emacs's 'prin1' prints it: a backslash before
+---each character the reader would otherwise take for syntax ('"', '\',
+---"'", ';', '#', '(', ')', ',', '`', '[', ']', a space, a control
+---character, a no-break space), and before the first character of a
+---name that would read as a number, or that begins with '?' or '.';
+---the empty name as '##'.
+---@param name string
+---@return string
+function M.symbol_text (name)
+  if name == '' then return '##' end
+  local confusing = M.token_as_number(name) ~= nil
+    or name:sub(1, 1) == '?' or name:sub(1, 1) == '.'
+  local escaped = name:gsub('[%z\1-\127\194-\244][\128-\191]*',
+    function (character)
+      local escape = confusing
+        or (#character == 1
+            and (character:byte() <= 32
+                 or ('"\\\';#(),`[]'):find(character, 1, true) ~= nil))
+        or character == '\194\160'
+      confusing = false
+      return escape and ('\\' .. character) or character
+    end)
+  return escaped
+end
+
+---NUMBER as Emacs prints it: an integer without a point; a float with
+---the fewest digits (15 to 17) that read back as it, a point added
+---when they have none and no exponent ('100000.0'); infinities and
+---NaN as '1.0e+INF', '-1.0e+INF' and '0.0e+NaN'. A Lua number whose
+---value is whole prints as an integer: a float read with its point
+---is a M.whole_float.
 ---@param number number
 ---@return string
 function M.number_to_text (number)
   if number == math.floor(number)
-     and number == number -- not NaN
      and math.abs(number) ~= math.huge then
-    return string.format('%d', number) end
-  return tostring(number)
+    return string.format('%.0f', number) end
+  return M.float_text(number)
+end
+
+---The float NUMBER as Emacs prints it (M.number_to_text), its point
+---kept when its value is whole.
+---@param number number
+---@return string
+function M.float_text (number)
+  if number ~= number then return '0.0e+NaN' end
+  if number == math.huge then return '1.0e+INF' end
+  if number == -math.huge then return '-1.0e+INF' end
+  local text
+  for precision = 15, 17 do
+    text = string.format('%.' .. precision .. 'g', number)
+    if tonumber(text) == number then break end
+  end
+  if not text:find('[.e]') then text = text .. '.0' end
+  return text
 end
 
 -- ── Line-level scanning ────────────────────────────────────────────
@@ -339,6 +529,7 @@ function M.find_sexp_end (text, start_position)
     if inside_string then
       if byte == '\\' then position = position + 1
       elseif byte == '"' then inside_string = false end
+    elseif byte == '\\' then position = position + 1 -- an escaped character
     elseif byte == '"' then inside_string = true
     elseif byte == '(' then depth = depth + 1
     elseif byte == ')' then

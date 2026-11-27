@@ -125,3 +125,29 @@ describe('skg.sexpr.org_bijection numeric headlines', function ()
       bijection.org_to_sexp('* a\n** 007'))
   end)
 end)
+
+describe('skg.sexpr.org_bijection headlines as Emacs reads and prints them', function ()
+  -- Mirrors test-org-to-sexp-headline-text-as-emacs-reads-it.
+  it('keeps a value of several words one symbol, printed escaped', function ()
+    -- The metadata editor saves what this prints.
+    local sexp = bijection.org_to_sexp('* skg\n** skgRepos\n*** nodeRepo\n**** my repo')
+    assert.are.equal('(skg (skgRepos (nodeRepo my\\ repo)))',
+                     sexpr.to_string(sexp))
+  end)
+
+  it('reads a number only where Emacs does', function ()
+    local function atom_printed (text)
+      return sexpr.to_string(bijection.text_to_atom(text)) end
+    assert.are.equal('1.0', atom_printed('1.0'))
+    assert.are.equal('0', atom_printed('0'))
+    assert.are.equal('\\0.0', atom_printed('0.0'))
+    assert.are.equal('\\-0', atom_printed('-0'))
+    assert.are.equal('\\1.', atom_printed('1.'))
+    assert.are.equal('\\1e5', atom_printed('1e5'))
+  end)
+
+  it('shows a nil inside metadata', function ()
+    assert.are.equal('* skg\n** nil\n** (nil)',
+                     bijection.sexp_to_org(sexpr.read('(skg nil (nil))')))
+  end)
+end)

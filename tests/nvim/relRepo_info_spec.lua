@@ -109,6 +109,14 @@ describe('skg.relRepo_info', function ()
                         vim.log.levels.ERROR } }, shown)
   end)
 
+  it('writes a skgrepo name with a space as one symbol', function ()
+    -- As Emacs's prin1 writes '(relRepo my\\ repo)'.
+    helpers.buffer_with(content_child, 2)
+    relRepo_info.apply_relRepo_choice(2, 'my repo')
+    assert.is_truthy(metadata.line_text(2):find('(relRepo my\\ repo)', 1, true))
+    assert.are.equal('my repo', relRepo_info.relRepo_requested_value(2))
+  end)
+
   it('starts at the default when the current is more public', function ()
     -- Mirrors test-relRepo-handler-more-public-current-prefills-default.
     helpers.buffer_with(content_child, 2)

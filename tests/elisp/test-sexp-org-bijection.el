@@ -240,5 +240,20 @@ DESCRIPTION is used in error messages."
   "(a ((b) a)) is not atom-headed."
   (should-not (sexp-atom-headed-p '(a ((b) a)))))
 
+(ert-deftest test-org-to-sexp-headline-text-as-emacs-reads-it ()
+  "A value of several words is one symbol, printed escaped; a headline
+is a number only where it prints back as itself; a nil inside metadata
+shows as 'nil'. The Neovim client's twin is in
+tests/nvim/org_bijection_spec.lua."
+  (should (equal (prin1-to-string
+                  (org-to-sexp "* skg\n** skgRepos\n*** nodeRepo\n**** my repo"))
+                 "(skg (skgRepos (nodeRepo my\\ repo)))"))
+  (should (equal (mapcar (lambda (text)
+                           (prin1-to-string (org-to-sexp--text-to-atom text)))
+                         '("1.0" "0" "0.0" "-0" "1." "1e5"))
+                 '("1.0" "0" "\\0.0" "\\-0" "\\1." "\\1e5")))
+  (should (equal (sexp-to-org '(skg nil (nil)))
+                 "* skg\n** nil\n** (nil)")))
+
 (provide 'test-sexp-org-bijection)
 ;;; test-sexp-org-bijection.el ends here

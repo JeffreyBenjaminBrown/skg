@@ -1,0 +1,43 @@
+# How each client reads an s-expression and prints it again: Emacs's
+# 'read' and 'prin1-to-string', and Neovim's stand-ins for them.
+# One contract, two implementations, each tested against these cases:
+#   Emacs:  the built-ins (tests/elisp/test-skg-sexp-reader-printer-cases.el)
+#   Neovim: nvim/lua/skg/sexpr/parse.lua
+#           (tests/nvim/sexp_reader_printer_cases_spec.lua)
+#
+# Format: a case is a line '< TEXT', the text read, then a line
+# '> TEXT', what printing it gives. Other lines are comments.
+#
+# Ordinary metadata.
+< (skg node (gnid a-b-c) (skgRepos (nodeRepo main)))
+> (skg node (gnid a-b-c) (skgRepos (nodeRepo main)))
+# A symbol's escaped characters, and a name of several words.
+< (relRepo my\ repo)
+> (relRepo my\ repo)
+< (a\(b a\)b a\"b a\\b a\;b a\#b a\'b a\`b a\,b a\[b a\]b)
+> (a\(b a\)b a\"b a\\b a\;b a\#b a\'b a\`b a\,b a\[b a\]b)
+# Names that would read as numbers, or begin with '?' or '.'.
+< (\1 \-1 \1.5 \1e5 \+1 \.5 \1. \. \.. \?a a?b - + a.b)
+> (\1 \-1 \1.5 \1e5 \+1 \.5 \1. \. \.. \?a a?b - + a.b)
+# The empty symbol.
+< (##)
+> (##)
+# Integers, a sign and a trailing point dropped; beyond 2^53 kept whole.
+< (1 -1 +1 1. 007 -0 12345678901234567890 -12345678901234567890 9007199254740993)
+> (1 -1 1 1 7 0 12345678901234567890 -12345678901234567890 9007199254740993)
+# Floats, a whole one keeping its point.
+< (1.0 1.5 0.1 -0.0 .5 -.5 1e5 1.e5 1e-5 100000.0 1e15 1e16 1e21 2.5e-10 0.0001 1.0e+INF -1.0e+INF)
+> (1.0 1.5 0.1 -0.0 0.5 -0.5 100000.0 100000.0 1e-05 100000.0 1e+15 1e+16 1e+21 2.5e-10 0.0001 1.0e+INF -1.0e+INF)
+# Symbols that only look like numbers.
+< (1a 1e e5 0x10 1/2 inf -1.5e3x 3861db2c-1d3b-4f0e-9c4e-0a1b2c3d4e5f)
+> (1a 1e e5 0x10 1/2 inf -1.5e3x 3861db2c-1d3b-4f0e-9c4e-0a1b2c3d4e5f)
+# String escapes that print as plain text.
+< ("plain" "a\"b" "a\\b" "\x41\ B" "\101" "\u00e9" "\U0001F600" "\N{U+E9}" "a\ b" "\q")
+> ("plain" "a\"b" "a\\b" "AB" "A" "é" "😀" "é" "ab" "q")
+# Dotted pairs. (The empty list differs: Emacs prints it 'nil', Neovim
+# '()', which the server reads as a list where it wants one.)
+< ((a . b) (a b . c) (a . (b . c)))
+> ((a . b) (a b . c) (a b . c))
+# Characters beyond ASCII.
+< (⌂:public é\ x)
+> (⌂:public é\ x)

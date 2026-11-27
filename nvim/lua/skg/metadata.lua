@@ -327,7 +327,8 @@ function M.sexp_cdr_at_path (sexp, path)
      or sexpr.is_list(sexp[1])
      or sexpr.atom_text(sexp[1]) ~= path[1] then
     return nil end
-  if #path == 1 then
+  if #path == 1 then -- nothing after the label is nil, as in elisp
+    if #sexp == 1 then return nil end
     local rest = {}
     for i = 2, #sexp do table.insert(rest, sexp[i]) end
     return rest end
