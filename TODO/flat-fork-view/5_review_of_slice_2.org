@@ -1,0 +1,387 @@
+#+title: flat-fork-view plan 1: review of slice 2
+#+startup: overview
+
+Reviews commit 26b7d45dd ("flat-fork-view plan 1 slice 2"), with
+slice 1 (720ec3c55) where it bears on a save, against main at
+90b3bdef6. Adversarial and narrow: a buffer and baseline whose save is
+accepted and writes what the user did not ask for, is accepted when it
+should be refused, or is refused when the user changed nothing in the
+folders. Each CONFIRMED finding was run, in a scratch worktree, as a
+subtest of 'tests/mirrored_content_saves.rs' (debug build, the
+'grouped_forks' binary); its code is below, written to assert the
+right behaviour, so each fails on main today. PLAUSIBLE means read,
+not run.
+
+* Verdict
+Six subtests, five findings: two HIGH, one MEDIUM, two LOW.
+
+Both HIGH findings write without being asked. Both come from one fault
+that is older than this plan: the save reads an occurrence's
+editability from its line alone ('children_are_its_whole_content',
+'server/from_text/local_fieldintent_collection/predicates.rs:76-79';
+the plan's pitfall "An occurrence's editability is read from its line").
+The plan says rule A refuses that fault inside the folder, and it does.
+But the folder now reaches that fault in two places that rules A0, A
+and B do not cover:
+- the forks folder beside it, whose members slice 1 draws
+  write-protected (R1);
+- the gesture itself, whose occurrence under x is never compared with
+  the member the folder drew (R2).
+
+Repairing R2 the obvious way (the gesture must carry the member as
+drawn) also repairs R3 and R5.
+
+* Findings, most severe first
+** R1 HIGH: a forks-folder member beside the folder, its 'writeProtected' mark removed, hides all it showed in x and makes x fork it
+- Status: CONFIRMED (test 'a_forks_folder_member_made_editable_by_its_line_beside_the_folder_is_refused').
+- Where: slice 1, 'beside_a_mirrored_content_folder'
+  ('server/refresh/editability.rs:300-323'), draws every member of x's
+  forks folder write-protected whenever the mirrored-content folder
+  stands. Slice 2's check ('server/from_text/mirrored_content_edits.rs')
+  compares only the two folders. Nothing compares the forks folder
+  beside them with the baseline. The save reads the member's
+  editability from its line, and 'visit_forks_folder' then emits
+  'MemberAsSuchVisibility' with nothing visible
+  ('traverse.rs:233-250').
+- Buffer: x's view with the folder (the fixture of
+  'tests/mirrored_content_folder.rs'). In x's forks folder, T's line,
+  '*** (skg node (gnid T) (skgRepos (nodeRepo other)) noClaim writeProtected ...) T',
+  loses ' writeProtected' (Emacs C-c v m cycles it; Neovim the same by
+  hand). Nothing else changes. Baseline: the view as drawn.
+- What happens: the save is accepted, with no confirmation. x.skg is
+  rewritten: 'hides: [w, y, z]' (y and z added) and 'forks: [N, T]'
+  (T added). These are T's content, read as cut from a forker as such
+  ('forker.rs', "Cutting from a forker").
+- Why it is wrong: the user changed one atom on one line and asked for
+  no hide and no fork. Without the folder this member is drawn editable,
+  its content under it, so the fault arises only for a member that is
+  write-protected for some other reason (budget, repeat). With the
+  folder, every member of the forks folder is write-protected, all the
+  time. That is "around the folders", and the plan's whitelist
+  (D27: "A whitelist refuses whatever no one thought of") does not
+  reach it. The plan's hazard list ("Hazards that exist already and
+  that the folder makes commoner") does not name it.
+- Smallest fix: in 'errors_for_mirrored_content_edits', also gather
+  each forks folder whose viewparent occurrence holds a
+  mirrored-content folder, in both baseline and buffer. Pair its direct
+  members by pid. Refuse one whose 'is_writeProtected' differs from
+  the baseline's ("'T' in the forks folder beside the mirrored-content
+  folder of 'x' was made editable; use C-c s e"). The general repair
+  is D23's: an occurrence editable in the buffer whose node every
+  baseline occurrence shows write-protected, and that carries no
+  content the baseline drew for it, is refused anywhere. It would
+  cover R2 too.
+
+** R2 HIGH: the gesture accepts the moved member made editable by its line, which erases it (owned) or clones it empty (foreign)
+- Status: CONFIRMED (tests
+  'a_member_moved_under_r_and_made_editable_by_its_line_is_refused' and
+  'a_member_moved_under_x_and_made_editable_by_its_line_is_refused').
+- Where: 'nodes_moved_out_of_the_folders' and 'is_integrated'
+  ('mirrored_content_edits.rs:209-250, 402-408', 'is_integrated_under'
+  483-495). These accept as the gesture any claiming occurrence of the
+  member directly under x's editable occurrence. They never compare it
+  with the member the baseline drew. The write-protected check
+  ('errors_for_writeProtected_occurrences') skips it, since it is no
+  longer write-protected.
+- Buffer, owned: the forks-meet fixture, with Y given a body and a
+  child ('Y.skg': body "The body of Y.", 'contains: [Yc]'; 'Yc.skg'
+  new). R's view with the folder; Y's subtree cut from the folder and
+  pasted as R's last child, and ' writeProtected' removed from its
+  line. Baseline: the view as drawn.
+- What happens: accepted, no confirmation. 'R.skg' gains Y, and
+  'Y.skg' is rewritten as 'title: Y / pid: Y': the body and 'contains:
+  [Yc]' are gone.
+- Buffer, foreign: x's view; y moved directly under x, its mark
+  removed. Accepted (forks approved): a clone of y is written in main
+  with no body, 'hides: [yc]', 'forks: [y]', and x contains it.
+  Without approval the save asks to fork y, for an edit the user never
+  made.
+- Why it is wrong: the plan says "A write-protected member would stay
+  write-protected, keeping its content as on disk". Its pitfall "An
+  occurrence's editability is read from its line" says this fault
+  would be met most in this folder, and that "rule A refuses it". Rule
+  A refuses it only while the member stands in the folder. One cut and
+  paste and one C-c v m (the likeliest way to say "I want to edit what
+  I just integrated") erase an owned note.
+- Smallest fix: the gesture must carry the member as drawn. In rule B
+  and in 'is_integrated', count a standing directly under x as the
+  gesture only if its subtree compares equal ('compare_subtrees' with
+  no errors) to the baseline's subtree of that member in the folder it
+  left. Otherwise refuse it as a member moved out ("'Y' moved under 'R'
+  but changed; move it as drawn, save, then edit it there"). Editing an
+  integrated member then takes a second save, which is what the
+  slice's own test does ('an_editable_member_moved_under_r_keeps_its_file_and_is_then_edited_there').
+- PLAUSIBLE variant (read, not run): with the folder under a
+  write-protected x (slice 3's search hit) and a second write-protected
+  occurrence of x elsewhere in the view, removing the mark from that
+  second occurrence and moving a member under it is accepted the same
+  way. A0 does not look at that occurrence, so the save sets x's
+  contents to that member alone. The same fix does not cover this. R1's
+  general fix (D23) does.
+
+** R3 MEDIUM: the gesture is refused for an editable member whose drawn subtree holds another member, so y cannot be integrated after C-c s e
+- Status: CONFIRMED (test 'an_editable_member_whose_subtree_holds_another_member_moves_under_x'), on the stock fixture.
+- Where: rule B ('nodes_moved_out_of_the_folders'). Every standing of
+  a baseline member outside the two folders counts, including those
+  inside the subtree of the member the gesture just moved.
+- Buffer: x's view; C-c s e on y and a save. y is now drawn editable
+  with its forks folder (y2 forks y, and y2 is also a member of the
+  folder) and yc. Then y's whole subtree is moved directly under x.
+  Baseline: that view.
+- What happens: refused. "'y2' came from the mirrored-content folder
+  of 'x' and now stands in a forksFolder under 'y' ... move the member
+  with its subtree", which is exactly what the user did. The same
+  happens after C-c s w on y (its children stay under it), and wherever
+  an editable member contains another member (the review's R4 fixture,
+  where T contains yc: "'yc' ... now stands under 'y'").
+- Why it is wrong: this is the one gesture, in the case the plan names
+  ("An editable member (after C-c s e) would carry its subtree, drawn
+  whole"). y and y2 are the plan's own "Duplicates, and mirrors of each
+  other" example (a note and a fork of it in different mirrors), so
+  this is the common case, not a corner. Nothing would be written but
+  x's contains: the subtree is as drawn. The slice's test used Y in R's
+  view, which holds no other member, so it missed this. The workaround
+  is to write-protect y, redraw it bare, and only then move it.
+- Smallest fix: R2's fix. Once the moved subtree is known to equal the
+  baseline's member subtree, leave out of rule B every standing inside
+  that subtree. The tree is as drawn, so the save reads nothing new
+  from it.
+
+** R4 LOW: a member deleted from the folder is accepted when it also stands deeper in the folder
+- Status: CONFIRMED (test 'a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused').
+- Where: 'compare_members' ('mirrored_content_edits.rs:336-340'). A
+  baseline member absent from the folder's top level is excused when
+  'holds (whole_folder, pid)'. The assumption is that it was moved
+  deeper and another error names it there. But it may have stood
+  deeper in the baseline already, unchanged.
+- Buffer: T contains yc too ('T.skg' gains '- yc'), so yc is a member;
+  C-c s e on y draws yc under y as well. The line of yc directly in the
+  folder is deleted ('dd'). Baseline: that view.
+- What happens: accepted. Nothing is written, and the redraw puts yc
+  back. The same holds for a member of the hidden subfolder that an
+  editable member also draws (in R's view with 'R hides Z' and 'Y
+  contains Z', Z stands in both places; read, not run).
+- Why it is wrong: the plan says every other change is refused, with a
+  message that says how to hide ("open the mirror holding it in the
+  forks folder (C-c s e) and delete it there"). Here the user deletes,
+  sees the save go through, and the node comes back with no word why.
+  No write, hence LOW.
+- Smallest fix: excuse it only if the buffer's folder holds more
+  standings of that pid than the baseline's folder did, so that it
+  really moved deeper. Or drop the excuse and accept two errors for
+  one headline.
+
+** R5 LOW: a member whose node vanished from disk since the draw is integrated as a dangling contains edge
+- Status: CONFIRMED (test 'a_member_whose_node_vanished_since_the_draw_is_not_integrated').
+- Where: 'mirrored_content_folders_in' marks a member integrable by
+  its parsed kind ('is_occurrence'), and both baseline and buffer still
+  parse y's line as an occurrence. 'errors_for_writeProtected_occurrences'
+  skips an occurrence the graph lacks.
+- Buffer: x's view drawn; then 'theirs/y.skg' is removed (a pull). The
+  unchanged save passes (good). Then y is moved directly under x.
+- What happens: accepted. 'x.skg' gets 'contains: [a, y]', a node the
+  graph lacks, and the redraw shows '(skg unknown (gnid y))' under x.
+- Why it is wrong: D29 says an unknown viewnode may not be integrated.
+  Moving any stale write-protected occurrence under x would do the
+  same, so this is old behaviour, made reachable here. Hence LOW.
+- Smallest fix: in the gesture's test, require 'graph . pid_of (pid)'
+  to be some; else refuse as for a restricted viewnode ("a restricted
+  or unknown viewnode may not ...").
+
+* The tests
+Add these lines to 'all_tests' in 'tests/mirrored_content_saves.rs',
+then the functions below. Each fails on 90b3bdef6. R3 fails with the
+y2 refusal; the others fail on "the save must be refused; it saved".
+'std::fs' and 'PathBuf' are already imported there.
+
+#+begin_src rust
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_forks_folder_member_made_editable_by_its_line_beside_the_folder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FORKS_MEET_FIXTURES),
+        a_member_moved_under_r_and_made_editable_by_its_line_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_moved_under_x_and_made_editable_by_its_line_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        an_editable_member_whose_subtree_holds_another_member_moves_under_x (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_whose_node_vanished_since_the_draw_is_not_integrated (&s . config, &mut s . tantivy) . await);
+#+end_src
+
+#+begin_src rust
+/// The skgrepo folder 'skgrepo' of the fixture.
+fn skgrepo_dir (
+  config  : &SkgConfig,
+  skgrepo : &str,
+) -> PathBuf {
+  config . skgrepos . get (&SkgrepoName::from (skgrepo)) . unwrap () . path . clone () }
+
+/// R1. Beside the folder every member of x's forks folder is drawn
+/// write-protected (slice 1). T's 'writeProtected' mark removed (C-c v
+/// m) makes it read as an editable member as such showing nothing: the
+/// save hides in x all T showed (y, z) and makes x fork T. It must be
+/// refused, as the same edit of a member of the mirrored-content folder
+/// is.
+async fn a_forks_folder_member_made_editable_by_its_line_beside_the_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let t_line : &str = view . lines ()
+    . find ( |line| line . contains (&g ("T")) && line . contains ("noClaim") ) . unwrap ();
+  assert! ( t_line . contains ("writeProtected"), "T is drawn write-protected:\n{}", view );
+  let flipped : String = view . replacen ( t_line, &t_line . replacen (" writeProtected", "", 1), 1 );
+  refused (&flipped, &view, "x", config, tantivy, &[]) . await ?;
+  Ok (( )) }
+
+/// R2, owned. Y, with a body and content, moved directly under R (the
+/// gesture) and its 'writeProtected' mark removed there: the save
+/// accepts it as the gesture and rewrites Y with no body and no
+/// content. It must be refused.
+async fn a_member_moved_under_r_and_made_editable_by_its_line_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "main") . join ("Yc.skg"), "pid: Yc\ntitle: Yc\n" ) ?;
+  fs::write ( skgrepo_dir (config, "main") . join ("Y.skg"),
+              "pid: Y\ntitle: Y\nbody: |2-\n  The body of Y.\ncontains:\n- Yc\n" ) ?;
+  let view : String = refreshed (config, R_WITH_THE_FOLDER) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"Y" . to_string ()), "{}", view );
+  let moved : String = with_line_changed (
+    &moved_under (&view, &g ("Y"), &g ("R")), &g ("Y"),
+    &|line : &str| line . replacen (" writeProtected", "", 1) );
+  refused (&moved, &view, "R", config, tantivy, &[]) . await ?;
+  Ok (( )) }
+
+/// R2, foreign. The same edit of y in x's view: the save (forks
+/// approved) clones y as a note with no body that hides yc, and x
+/// contains the clone. It must be refused.
+async fn a_member_moved_under_x_and_made_editable_by_its_line_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let moved : String = with_line_changed (
+    &moved_under (&view, &g ("y"), &g ("x")), &g ("y"),
+    &|line : &str| line . replacen (" writeProtected", "", 1) );
+  refused (&moved, &view, "x", config, tantivy, &[]) . await ?;
+  Ok (( )) }
+
+/// R3. C-c s e on y draws y's forks folder (y2 forks y, and y2 is a
+/// member too) and yc. y moved with all of that directly under x is the
+/// one gesture, made as the refusals advise ("move the member with its
+/// subtree"); it is refused because y2 now stands outside the folders.
+async fn an_editable_member_whose_subtree_holds_another_member_moves_under_x (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let y_editable : String = saves_writing (
+    &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  assert! ( lines_under (&y_editable, &g ("y")) . iter () . any ( |line| line . contains (&g ("y2")) ),
+            "y2 stands under the editable y:\n{}", y_editable );
+  let y_file : String = file_of (config, "theirs", "y") ?;
+  saves_writing ( &moved_under (&y_editable, &g ("y"), &g ("x")), &y_editable, "x",
+                  config, tantivy, &["main/x.skg"] ) . await ?;
+  assert_eq! ( contains_of (config, "x") ?, ids (&["a", "y"]) );
+  assert_eq! ( file_of (config, "theirs", "y") ?, y_file );
+  Ok (( )) }
+
+/// R4. T contains yc too, so yc is a member, and stands under the
+/// editable y as well. yc's line directly in the folder deleted: the
+/// save is accepted (the comparison excuses a member absent from the
+/// folder's top level when it stands deeper in the folder), writes
+/// nothing, and the redraw puts yc back. It must be refused.
+async fn a_direct_member_deleted_while_it_stands_deeper_in_the_folder_is_refused (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "other") . join ("T.skg"),
+              "pid: T\ntitle: T\ncontains:\n- y\n- z\n- w\n- yc\nforks:\n- N\n" ) ?;
+  let view : String = x_view (config) ?;
+  let y_editable : String = saves_writing (
+    &with_view_request (&view, "y", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let direct_yc : &str = member_line (&y_editable, MIRRORED, "yc");
+  let deleted : String = y_editable . lines () . filter ( |line| *line != direct_yc )
+    . map ( |line| format! ("{}\n", line) ) . collect ();
+  refused ( &deleted, &y_editable, "x", config, tantivy,
+            &[ "'yc' left the mirrored-content folder of 'x'" ] ) . await ?;
+  Ok (( )) }
+
+/// R5. y's file is gone from disk after the view was drawn (a pull
+/// removed it). y moved directly under x: the save accepts it as the
+/// gesture and writes 'y' into x's contains, a node the graph lacks;
+/// the redraw shows '(skg unknown (gnid y))' under x. An unknown
+/// member may not be integrated (D29): it must be refused.
+async fn a_member_whose_node_vanished_since_the_draw_is_not_integrated (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  fs::remove_file ( skgrepo_dir (config, "theirs") . join ("y.skg") ) ?;
+  saves_writing (&view, &view, "x", config, tantivy, &[]) . await ?;
+  refused ( &moved_under (&view, &g ("y"), &g ("x")), &view, "x", config, tantivy, &[] ) . await ?;
+  Ok (( )) }
+#+end_src
+
+* Checked and found sound
+Run in the scratch worktree:
+- An editable member's content is drawn whole, with no filtering. In
+  R's view with 'Y contains [X1, Z, k1]', 'R contains X1' and 'R hides
+  Z', C-c s e on Y draws X1 (write-protected, a repeat), Z (editable;
+  Z also stands write-protected in the hidden subfolder) and k1. The
+  save of that request, and an unchanged save after it, write nothing.
+  So a self-writer in the folder writes nothing when unchanged.
+- An editable member with no other member under it (z, holding zc),
+  moved with its subtree directly under x, writes only 'x.skg'.
+- An unchanged save of a view whose member vanished from disk passes
+  and writes nothing (the stale case before R5's move).
+- x twice as a root, each with the folder, is refused by "ID has
+  multiple defining containers" before the check runs. The progress
+  note's open question does not reach the folder.
+
+Read and judged sound:
+- Rule A compares every node inside any folder, at every depth, in
+  order below the top level. A copy of a deeper node that is not a
+  member out of the folder is an ordinary edit of where it lands, and
+  writes only what the user typed. A move of one changes its parent's
+  subtree, which is refused.
+- 'note_of_folder' skips a folder whose nearest vognode is not an
+  occurrence. That cannot hide a folder from A0: the structural
+  validation requires an occurrence parent for the folder
+  ('ANC_OCCURRENCE', 'server/refresh/ancestry.rs:215-227') and a
+  mirrored-content parent for the hidden subfolder, and it runs first.
+- An editable copy of an editable member next to the original is
+  refused by 'Multiple_Defining_Viewnodes'. A write-protected moved
+  member whose title or home was changed, or that carries an edit
+  request, is refused by the write-protected check, which runs first.
+- The gesture onto a write-protected x, under a child of x, under
+  another note, into the forks folder or to the buffer root, and the
+  gesture by a hidden-subfolder member or a restricted viewnode: all
+  refused by rule B as the slice's tests show. 'integrable_into' is
+  filled only from mirrored-content folders, and only for occurrences.
+- A member in two folders (x's and another note's), removed from one
+  and moved under the other's note, is refused for the one it left,
+  since 'is_integrated' is asked per folder note.
+- Folders are matched by note pid and editability as a multiset. A
+  folder line duplicated, outdented, pasted under another note, or
+  moved between an editable and a write-protected occurrence of x is
+  refused. Reordered among x's children, it passes and is redrawn in
+  place.
+- A missing or empty baseline gives no folders, so any folder in the
+  buffer is refused (A0). A baseline that holds a folder the buffer
+  lacks is a dismissal; its members are still held to rule B.
+- The preview path is the same function ('parse_and_validate_buffer'),
+  so a preview is refused with the same message.
+- Clients: Emacs and Neovim capture the baseline at every redraw,
+  collateral ones included ('nvim/lua/skg/redraw_whole_view.lua:331-339').
+  skg-for-ai places existing nodes write-protected
+  ('tools/skg-for-ai/save.py:354-356'), so its moves do not meet R2.
+- The first refresh after an accepted gesture draws the integrated
+  member under x, write-protected, and drops it from every folder
+  (both forms, with and without viewnode IDs, and from a folder under a
+  write-protected x), as the slice's tests check.
+- Children left under a member after C-c s w cannot be deleted, since
+  deleting them is a change in the folder. The plan's "Agreed behavior"
+  says so, so this is not a finding.
