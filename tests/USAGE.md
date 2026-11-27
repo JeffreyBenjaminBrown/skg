@@ -12,6 +12,7 @@ There are three kinds of tests.
 3. **Integration tests**: `bash/integration-tests.sh`
    - End-to-end tests in `tests/integration/*/run-test.sh`
    - Starts and exercises the Skg server
+   - Runs each test once per client: Emacs, then Neovim where the folder has a `test-nvim.lua` (`SKG_SKIP_NVIM_INTEGRATION=1` skips Neovim). One `run-test.sh` alone runs Emacs, or Neovim with `SKG_TEST_CLIENT=nvim`.
 
 Note that `tests/nvim/` holds the Neovim client's tests.
 

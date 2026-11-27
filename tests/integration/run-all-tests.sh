@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # Master integration test runner for skg
-# Runs all integration tests in parallel and aggregates results
+# Runs all integration tests in parallel, once per client, and
+# aggregates results
 
 set -e  # Exit on any error
 
@@ -32,10 +33,21 @@ done
 
 echo "Found ${#TEST_DIRS[@]} tests: ${TEST_DIRS[*]}"
 
-# Function to run a single test in its directory
+# Each test directory runs once per client, as in 'bash/all-tests.sh':
+# Emacs, then Neovim where the directory has a 'test-nvim.lua'. The
+# clients run one after the other, since a directory's test resets its
+# own data. Skip the Neovim pass with SKG_SKIP_NVIM_INTEGRATION=1.
+CLIENTS=(emacs nvim)
+if [ "${SKG_SKIP_NVIM_INTEGRATION:-0}" = "1" ]; then
+  CLIENTS=(emacs)
+fi
+
+# Function to run a single test in its directory, for the client
+# SKG_TEST_CLIENT names
 run_single_test() {
   local test_dir="$1"
   local test_path="$INTEGRATION_DIR/$test_dir"
+  local name="$SKG_TEST_CLIENT/$test_dir"
 
   if [ ! -d "$test_path" ]; then
     echo "ERROR: Test directory $test_path does not exist!"
@@ -47,7 +59,7 @@ run_single_test() {
     return 1
   fi
 
-  echo "Starting test: $test_dir"
+  echo "Starting test: $name"
   cd "$test_path"
 
   # Run the test and capture all output to test.log
@@ -55,9 +67,9 @@ run_single_test() {
   local exit_code=$?
 
   if [ $exit_code -eq 0 ]; then
-    echo "✓ Test $test_dir PASSED"
+    echo "✓ Test $name PASSED"
   else
-    echo "✗ Test $test_dir FAILED (exit code: $exit_code)"
+    echo "✗ Test $name FAILED (exit code: $exit_code)"
   fi
 
   return $exit_code
@@ -65,9 +77,10 @@ run_single_test() {
 
 # Clear the master log file
 > "$TESTS_LOG"
-
-echo ""
-echo "Running ${#TEST_DIRS[@]} tests in parallel..."
+echo "# SKG Integration Test Results" >> "$TESTS_LOG"
+echo "" >> "$TESTS_LOG"
+echo "Generated on: $(date)" >> "$TESTS_LOG"
+echo "" >> "$TESTS_LOG"
 
 # Max parallel tests. Each test spins up a server (graph + Tantivy init),
 # so too many at once can starve the system, especially under an RT kernel.
@@ -75,84 +88,84 @@ DEFAULT_PARALLEL="$(skg_default_jobs 2)"
 MAX_PARALLEL="$(skg_positive_int_or_default "${SKG_TEST_PARALLEL:-}" "$DEFAULT_PARALLEL")"
 echo "Running up to $MAX_PARALLEL integration test(s) at once. Override with SKG_TEST_PARALLEL."
 
-# Start tests in batches, with nice/ionice to reduce system impact.
-declare -a pids=()
-declare -a test_results=()
+declare -a all_names=()
+declare -a all_results=()
+overall_result=0
 
-for test_dir in "${TEST_DIRS[@]}"; do
-  skg_low_priority bash -c "$(declare -f run_single_test); INTEGRATION_DIR='$INTEGRATION_DIR' run_single_test '$test_dir'" &
-  pids+=($!)
+for client in "${CLIENTS[@]}"; do
+  client_dirs=()
+  for test_dir in "${TEST_DIRS[@]}"; do
+    if [ "$client" = "nvim" ] \
+       && [ ! -f "$INTEGRATION_DIR/$test_dir/test-nvim.lua" ]; then
+      continue
+    fi
+    client_dirs+=("$test_dir")
+  done
 
-  # Throttle: when we hit MAX_PARALLEL, wait for one to finish.
-  while [ "$(jobs -rp | wc -l)" -ge "$MAX_PARALLEL" ]; do
-    sleep 0.2
+  echo ""
+  echo "Running ${#client_dirs[@]} tests in parallel ($client client)..."
+
+  # Start tests in batches, with nice/ionice to reduce system impact.
+  pids=()
+  for test_dir in "${client_dirs[@]}"; do
+    skg_low_priority bash -c "$(declare -f run_single_test); INTEGRATION_DIR='$INTEGRATION_DIR' SKG_TEST_CLIENT='$client' run_single_test '$test_dir'" &
+    pids+=($!)
+
+    # Throttle: when we hit MAX_PARALLEL, wait for one to finish.
+    while [ "$(jobs -rp | wc -l)" -ge "$MAX_PARALLEL" ]; do
+      sleep 0.2
+    done
+  done
+
+  # Wait for this client's tests, then aggregate their logs into the
+  # master log before the next client's pass overwrites them.
+  for i in "${!pids[@]}"; do
+    # Capture the exit code
+    # and prevent set -e from killing the script
+    set +e  # Temporarily disable exit on error
+    wait "${pids[$i]}"
+    exit_code=$?
+    set -e  # Re-enable exit on error
+    test_dir="${client_dirs[$i]}"
+    test_log="$INTEGRATION_DIR/$test_dir/test.log"
+    all_names+=("$client/$test_dir")
+    all_results+=($exit_code)
+    if [ $exit_code -ne 0 ]; then
+      overall_result=1
+    fi
+
+    echo "## Test: $client/$test_dir" >> "$TESTS_LOG"
+    echo "" >> "$TESTS_LOG"
+    if [ $exit_code -eq 0 ]; then
+      echo "**Status: PASSED** ✓" >> "$TESTS_LOG"
+    else
+      echo "**Status: FAILED** ✗ (exit code: $exit_code)" >> "$TESTS_LOG"
+    fi
+    echo "" >> "$TESTS_LOG"
+    echo "\`\`\`" >> "$TESTS_LOG"
+    if [ -f "$test_log" ]; then
+      cat "$test_log" >> "$TESTS_LOG"
+    else
+      echo "ERROR: Log file $test_log not found!" >> "$TESTS_LOG"
+    fi
+    echo "\`\`\`" >> "$TESTS_LOG"
+    echo "" >> "$TESTS_LOG"
+    echo "---" >> "$TESTS_LOG"
+    echo "" >> "$TESTS_LOG"
   done
 done
 
-# Wait for all tests to complete and collect results
-overall_result=0
-for i in "${!pids[@]}"; do
-  # Capture the exit code
-  # and prevent set -e from killing the script
-  set +e  # Temporarily disable exit on error
-  wait "${pids[$i]}"
-  exit_code=$?
-  set -e  # Re-enable exit on error
-  test_results+=($exit_code)
-  if [ $exit_code -ne 0 ]; then
-    overall_result=1
-  fi
-done
-
 echo ""
-echo "All tests completed. Aggregating results..."
-
-# Aggregate all test logs into the master log file
-echo "# SKG Integration Test Results" >> "$TESTS_LOG"
-echo "" >> "$TESTS_LOG"
-echo "Generated on: $(date)" >> "$TESTS_LOG"
-echo "" >> "$TESTS_LOG"
-
-for i in "${!TEST_DIRS[@]}"; do
-  test_dir="${TEST_DIRS[$i]}"
-  exit_code="${test_results[$i]}"
-  test_log="$INTEGRATION_DIR/$test_dir/test.log"
-
-  echo "## Test: $test_dir" >> "$TESTS_LOG"
-  echo "" >> "$TESTS_LOG"
-
-  if [ $exit_code -eq 0 ]; then
-    echo "**Status: PASSED** ✓" >> "$TESTS_LOG"
-  else
-    echo "**Status: FAILED** ✗ (exit code: $exit_code)" >> "$TESTS_LOG"
-  fi
-
-  echo "" >> "$TESTS_LOG"
-  echo "\`\`\`" >> "$TESTS_LOG"
-
-  if [ -f "$test_log" ]; then
-    cat "$test_log" >> "$TESTS_LOG"
-  else
-    echo "ERROR: Log file $test_log not found!" >> "$TESTS_LOG"
-  fi
-
-  echo "\`\`\`" >> "$TESTS_LOG"
-  echo "" >> "$TESTS_LOG"
-  echo "---" >> "$TESTS_LOG"
-  echo "" >> "$TESTS_LOG"
-done
+echo "All tests completed."
 
 # Print summary
 echo ""
 echo "=== Test Suite Summary ==="
-for i in "${!TEST_DIRS[@]}"; do
-  test_dir="${TEST_DIRS[$i]}"
-  exit_code="${test_results[$i]}"
-
-  if [ $exit_code -eq 0 ]; then
-    echo "  ✓ $test_dir: PASSED"
+for i in "${!all_names[@]}"; do
+  if [ "${all_results[$i]}" -eq 0 ]; then
+    echo "  ✓ ${all_names[$i]}: PASSED"
   else
-    echo "  ✗ $test_dir: FAILED (exit code: $exit_code)"
+    echo "  ✗ ${all_names[$i]}: FAILED (exit code: ${all_results[$i]})"
   fi
 done
 
