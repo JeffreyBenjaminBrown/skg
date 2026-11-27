@@ -26,7 +26,8 @@ M.buffer_name = 'skg://messages/server-warnings'
 ---@param tcp any the just-connected tcp handle
 function M.request_server_warnings (tcp)
   state.register_response_handler('server-warnings',
-    function (_payload, response) M.server_warnings_handler(response) end,
+    require('skg.length_prefix').handler_telling_its_error('server-warnings',
+      function (_payload, response) M.server_warnings_handler(response) end),
     true)
   tcp:write('((request . "server warnings"))\n')
 end

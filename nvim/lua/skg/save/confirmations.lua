@@ -296,23 +296,33 @@ end
 ---@param response any
 function M.save_text_release_confirmation_handler (response)
   save.end_save_stream({ 'save-result' })
-  local approved_pids =
-    payload.string_list(payload.field(response, 'pids'))
-  local withheld_view_ids =
-    payload.string_list(payload.field(response, 'view-ids'))
-  local prompt = payload.field_text(response, 'prompt')
-    or 'Display staged text from overPrivateText telescopes?'
-  if #vim.api.nvim_list_uis() == 0 then
-    vim.notify('Saved, but protected rerender text was withheld for '
-               .. table.concat(approved_pids, ', '))
-    return
-  end
-  if vim.fn.confirm(prompt, '&Include\n&Keep withheld', 2) == 1 then
-    require('skg.rerender_all_views').request_rerender_views(
-      withheld_view_ids, approved_pids)
-  else
-    vim.notify('Save succeeded; protected rerender text remains withheld'
-               .. ' and buffers are unchanged.')
+  local ok, err = pcall(function ()
+    local approved_pids =
+      payload.string_list(payload.field(response, 'pids'))
+    local withheld_view_ids =
+      payload.string_list(payload.field(response, 'view-ids'))
+    local prompt = payload.field_text(response, 'prompt')
+      or 'Display staged text from overPrivateText telescopes?'
+    if #vim.api.nvim_list_uis() == 0 then
+      vim.notify('Saved, but protected rerender text was withheld for '
+                 .. table.concat(approved_pids, ', '))
+      return
+    end
+    if vim.fn.confirm(prompt, '&Include\n&Keep withheld', 2) == 1 then
+      require('skg.rerender_all_views').request_rerender_views(
+        withheld_view_ids, approved_pids)
+    else
+      vim.notify('Save succeeded; protected rerender text remains withheld'
+                 .. ' and buffers are unchanged.')
+    end
+  end)
+  if not ok then
+    log.log('error', 'save',
+            'save text-release confirmation handler error: %s',
+            tostring(err))
+    length_prefix.tell_answer_not_applied(
+      'overPrivateText-telescope-confirmation', err,
+      'the server saved, but the views it withheld were not redrawn')
   end
 end
 

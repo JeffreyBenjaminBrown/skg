@@ -46,7 +46,8 @@ M.retry_limit = 120
 ---Register the handler as the unprompted one for its response type.
 function M.register ()
   state.unprompted_response_handler_map['repo-files-reloaded'] =
-    function (_payload_text, response) M.handler(response) end
+    require('skg.length_prefix').handler_telling_its_error('repo-files-reloaded',
+      function (_payload_text, response) M.handler(response) end)
 end
 
 ---Show the counts and warnings of a parsed repo-files-reloaded

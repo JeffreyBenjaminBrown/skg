@@ -42,8 +42,33 @@ function M.tell_answer_not_applied (answer, err, consequence)
   vim.notify(string.format(
                "skg: %s: applying the server's %s answer failed (%s)",
                consequence or M.answer_not_applied_default_consequence,
-               answer, tostring(err)),
+               answer, M.error_text(err)),
              vim.log.levels.ERROR)
+end
+
+---The text of ERR, an error raised in Lua, without the "FILE:LINE: "
+---prefixes 'error ()' adds: what Emacs's 'error-message-string' gives.
+---@param err any
+---@return string
+function M.error_text (err)
+  return require('skg.keymaps').refusal_line(err)
+end
+
+---HANDLER, a response handler, made to catch its own error and say
+---"skg: NAME handler error: ERR", as Emacs's handlers of the server's
+---startup warnings, its unprompted reloads and its streamed commits
+---do. The dispatcher then sees no error, so a one-shot HANDLER is
+---removed.
+---@param name string
+---@param handler fun(payload_text: string, response: any)
+---@return fun(payload_text: string, response: any)
+function M.handler_telling_its_error (name, handler)
+  return function (payload_text, response)
+    local ok, err = pcall(handler, payload_text, response)
+    if not ok then
+      vim.notify(string.format('skg: %s handler error: %s',
+                               name, M.error_text(err))) end
+  end
 end
 
 ---Ask the prompt of RESPONSE, an overPrivateText-telescope-confirmation
@@ -104,7 +129,7 @@ function M.handle_generic_chunk (chunk)
     elseif step.kind == 'error' then
       state.lp_buffer = ''
       state.lp_bytes_left = nil
-      error(step.message)
+      error(step.message, 0)
     end
   end
 end

@@ -124,6 +124,14 @@ describe('a handler that fails on the server answer says so', function ()
                 'strandeds-confirmation', CONFIRMATION_FAILED)
   end)
 
+  it('save text-release confirmation', function ()
+    -- Mirrors test-skg-save-text-release-confirmation-error-is-told.
+    assert_told(told_by(function ()
+                  save_confirmations.save_text_release_confirmation_handler({}) end),
+                'overPrivateText-telescope-confirmation',
+                'the server saved, but the views it withheld were not redrawn')
+  end)
+
   it('rerender-lock', function ()
     assert_told(told_by(function ()
                   rerender_all_views.register_rerender_stream_handlers()
@@ -153,5 +161,72 @@ describe('a handler that fails on the server answer says so', function ()
     assert_told(shown, 'save-result',
                 'the server may have acted (saved, say), but the client'
                   .. ' did not finish handling its answer')
+    -- The error's own words, without the Lua path 'error ()' adds.
+    assert.is_truthy(shown[1]:find('failed (skg-gone-after-reload)', 1, true))
+  end)
+end)
+
+describe('a handler Emacs names says its own error', function ()
+  -- As Emacs's handlers of the server's startup warnings, its
+  -- unprompted reloads, a commit and an extended diff view do: "skg:
+  -- NAME handler error: ERR"; the dispatcher then removes a one-shot.
+  before_each(function ()
+    state.response_handler_map = {}
+    state.unprompted_response_handler_map = {}
+    state.lp_pending_count = 0
+  end)
+
+  ---Dispatch an answer of RESPONSE_TYPE with the payload accessors
+  ---throwing; returns the notifications shown.
+  local function told_by_dispatch (response_type)
+    return told_by(function ()
+      length_prefix.dispatch_by_type(
+        '((response-type ' .. response_type .. '))') end)
+  end
+
+  ---The handler a streaming request of MODULE_NAME's function
+  ---FUNCTION_NAME registers for its answer, called with ARGUMENTS.
+  local function streamed_handler (module_name, function_name, ...)
+    local captured = nil
+    local real_send = rerender_all_views.send_streaming_request
+    rerender_all_views.send_streaming_request =
+      function (_label, _type, _request, handler) captured = handler end
+    pcall(require(module_name)[function_name], ...)
+    rerender_all_views.send_streaming_request = real_send
+    return captured
+  end
+
+  it('server-warnings', function ()
+    require('skg.server_warnings').request_server_warnings(
+      { write = function () end })
+    assert.are.same({ 'skg: server-warnings handler error: skg-gone-after-reload' },
+                    told_by_dispatch('server-warnings'))
+    assert.is_nil(state.response_handler_map['server-warnings'])
+    assert.are.equal(0, state.lp_pending_count)
+  end)
+
+  it('repo-files-reloaded', function ()
+    require('skg.repo_files_reloaded').register()
+    assert.are.same(
+      { 'skg: repo-files-reloaded handler error: skg-gone-after-reload' },
+      told_by_dispatch('repo-files-reloaded'))
+  end)
+
+  it('stage-and-commit', function ()
+    local handler = streamed_handler('skg.stage_and_commit', 'send',
+                                     'a message')
+    assert.are.same(
+      { 'skg: stage-and-commit handler error: skg-gone-after-reload' },
+      told_by(function () handler('', {}) end))
+  end)
+
+  it('extend-diff-view', function ()
+    vim.b.skg_view_id = 'a-diff-view'
+    local handler = streamed_handler('skg.extend_diff_view',
+                                     'diffView_extend')
+    vim.b.skg_view_id = nil
+    assert.are.same(
+      { 'skg: extend-diff-view handler error: skg-gone-after-reload' },
+      told_by(function () handler('', {}) end))
   end)
 end)

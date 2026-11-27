@@ -190,7 +190,8 @@ function M.send (message, processed_only, confirmed)
                                      sexpr.symbol('t'))) end
   rerender.send_streaming_request('stage and commit', 'stage-and-commit',
     request,
-    function (_payload_text, response) M.handler(message, response) end)
+    require('skg.length_prefix').handler_telling_its_error('stage-and-commit',
+      function (_payload_text, response) M.handler(message, response) end))
 end
 
 ---'(message-lines "LINE" ...)': MESSAGE one string per line, since

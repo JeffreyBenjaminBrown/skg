@@ -23,7 +23,8 @@ function M.diffView_extend ()
     'extend-diff-view',
     { sexpr.pair(sexpr.symbol('request'), 'extend diff view'),
       sexpr.pair(sexpr.symbol('view-id'), view_id) },
-    function (_payload_text, response) M.handler(response) end)
+    require('skg.length_prefix').handler_telling_its_error('extend-diff-view',
+      function (_payload_text, response) M.handler(response) end))
 end
 
 ---Show the processed summary in RESPONSE, or its errors.
