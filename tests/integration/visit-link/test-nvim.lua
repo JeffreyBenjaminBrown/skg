@@ -13,7 +13,8 @@ local id_search = require('skg.id_search')
 ---@return integer search_buf
 local function phase_0_search ()
   print("=== PHASE 0: Searching for 'has' ===")
-  search.request_text_search('has', false, false, false)
+  search.request_text_search('has',
+    { regex = false, body = false, operators = false })
   print('Sent text-search request')
 
   local search_buf = T.wait_for_buffer(buffer.search_buffer_name('has'), 5)

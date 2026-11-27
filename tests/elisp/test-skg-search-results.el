@@ -3,6 +3,7 @@
 (require 'ert)
 (require 'skg-client)
 (require 'skg-request-text-search)
+(require 'skg-search-make-link)
 
 (ert-deftest test-skg-local-search-send-failure-unwinds-handlers ()
   (let ((skg-response-handler-map nil)
@@ -12,7 +13,7 @@
               ((symbol-function 'process-send-string)
                (lambda (&rest _) (error "synthetic send failure"))))
       (should-error
-       (skg--request-text-search "fails" nil nil nil)
+       (skg--request-text-search "fails" '(nil nil nil))
        :type 'error))
     (should (= skg-lp--pending-count 0))
     (dolist (response-type
@@ -29,11 +30,11 @@
                (lambda () 'fake-process))
               ((symbol-function 'process-send-string)
                (lambda (_process string) (push string sent))))
-      (skg--request-text-search "while saving" nil nil nil)
+      (skg--request-text-search "while saving" '(nil nil nil))
       (should sent)
       (should (equal skg--stream-in-progress "save"))
       (setq skg--stream-in-progress nil)
-      (skg--request-text-search "then" nil nil nil)
+      (skg--request-text-search "then" '(nil nil nil))
       (should-not skg--stream-in-progress))))
 
 (ert-deftest test-skg-search-results-establish-a-clean-baseline ()
@@ -94,14 +95,18 @@ arguments, its prompts answered in order by ANSWERS."
     (car sent)))
 
 (ert-deftest test-skg-search-sends-the-default-options ()
-  "The default search is regex with Tantivy syntax, no body, and no
-threshold, so the server's default one."
-  (should (equal
-           (concat "((request . \"text search\") (terms . \"dog\")"
-                   " (regex . \"true\") (body . \"false\")"
-                   " (operators . \"true\"))\n")
-           (test-skg-search--sent-by
-            (lambda () (skg-search "dog")) '()))))
+  "The default search asks for the server's default search, naming no
+axis, and no threshold, so the server's default one. So does the
+search that makes a link."
+  (let ((default (concat "((request . \"text search\") (terms . \"dog\")"
+                         " (default . \"true\"))\n")))
+    (should (equal default
+                   (test-skg-search--sent-by
+                    (lambda () (skg-search "dog")) '())))
+    (should (equal default
+                   (test-skg-search--sent-by
+                    (lambda () (skg-search-make-link "dog")) '())))
+    (setq skg--link-from-search-pending nil)))
 
 (ert-deftest test-skg-search-interactive-option-n-asks-for-the-threshold ()
   "Option n asks for the threshold until the answer is a whole number,
@@ -123,7 +128,9 @@ threshold, so the server's default one."
             '("dog" "b")))))
 
 (ert-deftest test-skg-search-results-show-their-notices ()
-  "The notices of what the search left out are shown in the echo area."
+  "The notices of how the search went are shown in the echo area, after
+what the setup hook says (the link search's instruction), so neither
+hides the other."
   (let ((buffer-name (skg-search-buffer-name "notice-test"))
         (shown nil))
     (unwind-protect
@@ -135,7 +142,15 @@ threshold, so the server's default one."
                    " (content \"* (skg node (gnid a)) a hit\")"
                    " (warnings ()) (notices (\"Left out 2 hits.\")))")
            "notice-test")
-          (should (equal "Left out 2 hits." shown)))
+          (should (equal "Left out 2 hits." shown))
+          (let ((skg--search-buffer-setup-hook
+                 (list (lambda () "Pick a result.") (lambda () nil))))
+            (skg--display-search-results
+             (concat "((response-type search-results)"
+                     " (content \"* (skg node (gnid a)) a hit\")"
+                     " (warnings ()) (notices (\"Left out 2 hits.\")))")
+             "notice-test"))
+          (should (equal "Pick a result.\nLeft out 2 hits." shown)))
       (when (get-buffer buffer-name)
         (with-current-buffer buffer-name
           (remove-hook 'kill-buffer-hook #'skg-send-close-view t)

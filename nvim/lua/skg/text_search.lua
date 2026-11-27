@@ -1,6 +1,7 @@
 -- PURPOSE: Text search. <localleader>ff (':SkgSearch', 'search')
--- searches titles by per-token regex with Tantivy syntax, leaving out
--- long titles (the server's default title-length threshold);
+-- asks the server for its default search (docs/COMMANDS-nvim.org, "the
+-- default search": the literal search of the titles, then their
+-- pattern search's other hits, leaving out long titles);
 -- <localleader>fi (':SkgSearchInteractive', 'search_interactive')
 -- first asks for options: regex, body text, Tantivy syntax, a
 -- title-length threshold, or help. Both send the request through
@@ -8,9 +9,10 @@
 -- whether to include overPrivateText telescopes. One 'search-results'
 -- message carries the search buffer, each hit with what the
 -- enrichment draws under it (docs/api-and-formats.org, "Text
--- search"), and the notices of what the search left out;
+-- search"), and the notices of how the search went;
 -- 'display_search_results' opens it as a view under the view ID
--- 'search:TERMS' and shows the notices. Inserting a link to a hit is
+-- 'search:TERMS' and shows the notices, with what the setup hooks
+-- say. Inserting a link to a hit is
 -- skg.search_make_link's, through 'search_buffer_setup_hooks'. The
 -- Lua port of elisp/skg-request-text-search.el.
 
@@ -25,20 +27,24 @@ local state = require('skg.state')
 local M = {}
 
 ---Functions run inside a freshly populated search buffer (with it
----current). Used by skg.search_make_link to upgrade the buffer to
----link-creation mode.
----@type fun()[]
+---current). Each may return a string to show the user, which
+---'display_search_results' shows with the search's notices. Used by
+---skg.search_make_link to upgrade the buffer to link-creation mode.
+---@type (fun(): string|nil)[]
 M.search_buffer_setup_hooks = {}
 
----Text search with the default options: per-token regex with Tantivy
----operator syntax, titles only (no body), leaving out each hit whose
----title has at least the server's default title-length threshold (8)
----of words more than the search.
+---The default text search, which the server defines: titles only (no
+---body), first as 'search_interactive' with no option searches them
+---(literally), then the other hits of searching them as regex with
+---Tantivy syntax; text that is no pattern is searched literally only,
+---and a notice says why. It leaves out each hit whose title has at
+---least the server's default title-length threshold (8) of words more
+---than the search.
 ---@param search_terms string|nil prompted for when absent
 function M.search (search_terms)
   search_terms = search_terms or vim.fn.input('Search terms: ')
   if search_terms == nil or search_terms == '' then return end
-  M.request_text_search(search_terms, true, false, true)
+  M.request_text_search(search_terms, 'default')
 end
 
 ---Text search choosing axes by typing option characters: 'r' for
@@ -65,9 +71,9 @@ function M.search_interactive (search_terms, options, title_length_threshold)
     title_length_threshold = M.read_title_length_threshold()
     if not title_length_threshold then return end end
   M.request_text_search(search_terms,
-                        options:find('r', 1, true) ~= nil,
-                        options:find('b', 1, true) ~= nil,
-                        options:find('t', 1, true) ~= nil,
+                        { regex = options:find('r', 1, true) ~= nil,
+                          body = options:find('b', 1, true) ~= nil,
+                          operators = options:find('t', 1, true) ~= nil },
                         title_length_threshold)
 end
 
@@ -121,19 +127,18 @@ function M.bool_to_string (b)
   return b and 'true' or 'false'
 end
 
----Request a text search; REGEX, BODY, OPERATORS are booleans.
----TITLE_LENGTH_THRESHOLD, a string of digits, is sent when given;
----without it the server applies its default.
+---Request a text search. AXES is 'default', for the server's default
+---search, or a table of the booleans regex, body and operators, each
+---sent as 'true'/'false'. TITLE_LENGTH_THRESHOLD, a string of digits,
+---is sent when given; without it the server applies its default.
 ---@param search_terms string
----@param regex boolean
----@param body boolean
----@param operators boolean
+---@param axes 'default'|{ regex: boolean, body: boolean, operators: boolean }
 ---@param title_length_threshold string|nil
-function M.request_text_search (search_terms, regex, body, operators,
+function M.request_text_search (search_terms, axes,
                                 title_length_threshold,
                                 overPrivateText_choice)
   local ok, err = pcall(
-    M.send_text_search_request, search_terms, regex, body, operators,
+    M.send_text_search_request, search_terms, axes,
     title_length_threshold, overPrivateText_choice)
   if not ok then
     M.cancel_locally_failed_search()
@@ -141,16 +146,19 @@ function M.request_text_search (search_terms, regex, body, operators,
 end
 
 ---Register handlers and send one text-search request.
-function M.send_text_search_request (search_terms, regex, body, operators,
+function M.send_text_search_request (search_terms, axes,
                                      title_length_threshold,
                                      overPrivateText_choice)
   local request_form = {
     sexpr.pair(sexpr.symbol('request'), 'text search'),
-    sexpr.pair(sexpr.symbol('terms'), search_terms),
-    sexpr.pair(sexpr.symbol('regex'), M.bool_to_string(regex)),
-    sexpr.pair(sexpr.symbol('body'), M.bool_to_string(body)),
-    sexpr.pair(sexpr.symbol('operators'),
-               M.bool_to_string(operators)) }
+    sexpr.pair(sexpr.symbol('terms'), search_terms) }
+  if axes == 'default' then
+    table.insert(request_form, sexpr.pair(sexpr.symbol('default'), 'true'))
+  else
+    for _, axis in ipairs({ 'regex', 'body', 'operators' }) do
+      table.insert(request_form,
+        sexpr.pair(sexpr.symbol(axis), M.bool_to_string(axes[axis]))) end
+  end
   if title_length_threshold then
     table.insert(request_form,
       sexpr.pair(sexpr.symbol('title-length-threshold'),
@@ -175,7 +183,7 @@ function M.send_text_search_request (search_terms, regex, body, operators,
       local choice = vim.fn.confirm(
         prompt, '&Include\n&Exclude', 2) == 1 and 'include' or 'exclude'
       M.request_text_search(
-        search_terms, regex, body, operators, title_length_threshold, choice)
+        search_terms, axes, title_length_threshold, choice)
     end, false)
   state.lp_reset()
   client.send_string(request)
@@ -195,8 +203,9 @@ function M.cancel_locally_failed_search ()
 end
 
 ---Display the search buffer: a view buffer registered under the
----view_id 'search:TERMS'. The notices, which say what the search
----left out, are shown last.
+---view_id 'search:TERMS'. The notices, which say how the search went,
+---are shown last, in one notification after what the setup hooks
+---return, so that neither hides the other.
 ---@param response any
 ---@param search_terms string
 function M.display_search_results (response, search_terms)
@@ -207,13 +216,16 @@ function M.display_search_results (response, search_terms)
     buffer.search_buffer_name(search_terms),
     'search:' .. search_terms)
   vim.bo[buf].modified = false
+  local shown = {}
   for _, hook in ipairs(M.search_buffer_setup_hooks) do
-    pcall(hook)
+    local ok, said = pcall(hook)
+    if ok and type(said) == 'string' then table.insert(shown, said) end
   end
   M.display_warnings(response, 'Search completed with warnings')
   local notices = payload.string_list(payload.field(response, 'notices'))
-  if #notices > 0 then
-    vim.notify(table.concat(notices, ' '), vim.log.levels.INFO) end
+  if #notices > 0 then table.insert(shown, table.concat(notices, ' ')) end
+  if #shown > 0 then
+    vim.notify(table.concat(shown, '\n'), vim.log.levels.INFO) end
 end
 
 function M.display_warnings (response, headline)

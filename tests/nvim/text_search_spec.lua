@@ -34,7 +34,8 @@ describe('skg.text_search', function ()
     server = helpers.connect_to_fake_server(function (line)
       if line:find('text search', 1, true) then seen = line end
     end)
-    search.request_text_search('dog cat', true, false, true)
+    search.request_text_search(
+      'dog cat', { regex = true, body = false, operators = true })
     vim.wait(2000, function () return seen ~= nil end, 10)
     assert.are.equal(
       '((request . "text search") (terms . "dog cat")'
@@ -58,13 +59,19 @@ describe('skg.text_search', function ()
     return seen
   end
 
-  it('the default search sends regex and Tantivy syntax, no threshold',
+  local default_request = '((request . "text search") (terms . "dog")'
+    .. ' (default . "true"))'
+
+  it("the default search asks for the server's default, no threshold",
      function ()
-    assert.are.equal(
-      '((request . "text search") (terms . "dog")'
-      .. ' (regex . "true") (body . "false")'
-      .. ' (operators . "true"))',
+    assert.are.equal(default_request,
       sent_by(function () search.search('dog') end, {}))
+  end)
+
+  it("the search that makes a link asks for the server's default",
+     function ()
+    assert.are.equal(default_request,
+      sent_by(function () search_make_link.search_make_link('dog') end, {}))
   end)
 
   it("option n asks for the threshold until it is a whole number",
@@ -82,7 +89,8 @@ describe('skg.text_search', function ()
                           { 'dog', 'n', '' }))
   end)
 
-  it('shows the notices of what the search left out', function ()
+  it('shows the notices of how the search went, after the hooks say theirs',
+     function ()
     local shown = nil
     local original_notify = vim.notify
     vim.notify = function (text) shown = text end
@@ -92,8 +100,19 @@ describe('skg.text_search', function ()
         .. ' (content "* (skg node (gnid a)) a hit")'
         .. ' (warnings ()) (notices ("Left out 2 hits.")))')),
       'notice-test')
-    vim.notify = original_notify
     assert.are.equal('Left out 2 hits.', shown)
+    local original_hooks = search.search_buffer_setup_hooks
+    search.search_buffer_setup_hooks = {
+      function () return 'Pick a result.' end, function () end }
+    search.display_search_results(
+      (require('skg.sexpr.parse').read(
+        '((response-type search-results)'
+        .. ' (content "* (skg node (gnid a)) a hit")'
+        .. ' (warnings ()) (notices ("Left out 2 hits.")))')),
+      'notice-test')
+    search.search_buffer_setup_hooks = original_hooks
+    vim.notify = original_notify
+    assert.are.equal('Pick a result.\nLeft out 2 hits.', shown)
   end)
 
   it('serializes the explicit overPrivateText telescope search choice', function ()
@@ -102,7 +121,7 @@ describe('skg.text_search', function ()
       if line:find('text search', 1, true) then seen = line end
     end)
     search.request_text_search(
-      'dog cat', false, false, false, nil, 'exclude')
+      'dog cat', 'default', nil, 'exclude')
     vim.wait(2000, function () return seen ~= nil end, 10)
     assert.is_truthy(seen:find(
       '(overPrivateText-telescopes . "exclude")', 1, true))
@@ -111,10 +130,12 @@ describe('skg.text_search', function ()
   it('a search leaves the stream-in-progress guard alone', function ()
     server = helpers.connect_to_fake_server(function () end)
     lock.begin_stream('save')
-    search.request_text_search('while saving', false, false, false)
+    search.request_text_search('while saving',
+    { regex = false, body = false, operators = false })
     assert.are.equal('save', lock.stream_in_progress)
     lock.end_stream()
-    search.request_text_search('then', false, false, false)
+    search.request_text_search('then',
+    { regex = false, body = false, operators = false })
     assert.is_nil(lock.stream_in_progress)
   end)
 
@@ -122,7 +143,8 @@ describe('skg.text_search', function ()
     local original_send = client.send_string
     client.send_string = function () error('synthetic send failure') end
     local ok, err = pcall(
-      search.request_text_search, 'fails locally', false, false, false)
+      search.request_text_search, 'fails locally',
+      { regex = false, body = false, operators = false })
     client.send_string = original_send
     assert.is_false(ok)
     assert.is_truthy(tostring(err):find('synthetic send failure', 1, true))

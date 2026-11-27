@@ -53,7 +53,7 @@ M.commands = {
                                    fn = 'delete_references_to_absent_node',
                                    desc = 'Remove owned references to the unknown viewnode at point' },
   Search = { module = 'skg.text_search', fn = 'search',
-             desc = 'Text search with the defaults: regex, Tantivy syntax, no body, no long titles' },
+             desc = 'Text search: literal hits, then pattern hits; no body, no long titles' },
   SearchInteractive = { module = 'skg.text_search', fn = 'search_interactive',
                         desc = 'Text search choosing r/b/t/n options' },
   SearchMakeLink = { module = 'skg.search_make_link', fn = 'search_make_link',

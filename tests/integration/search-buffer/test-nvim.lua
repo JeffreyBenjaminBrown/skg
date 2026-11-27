@@ -47,7 +47,8 @@ end
 print('=== SKG Search In One Message Integration Test ===')
 
 print("=== search for 'bravo' ===")
-search.request_text_search('bravo', false, false, false)
+search.request_text_search('bravo',
+    { regex = false, body = false, operators = false })
 
 local buf = T.wait_for_buffer(buffer.search_buffer_name('bravo'))
 T.check(buf ~= nil, 'search buffer never created')

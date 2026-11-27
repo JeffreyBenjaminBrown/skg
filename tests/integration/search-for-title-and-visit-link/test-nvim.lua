@@ -17,7 +17,8 @@ local id_search = require('skg.id_search')
 ---@return integer search_buf
 local function test_title_search ()
   print("=== PHASE 1: Requesting title matches for 'apples' ===")
-  search.request_text_search('apples', false, false, false)
+  search.request_text_search('apples',
+    { regex = false, body = false, operators = false })
   print('Called request_text_search')
 
   local search_buffer = T.wait_for_buffer(buffer.search_buffer_name('apples'))

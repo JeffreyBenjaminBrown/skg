@@ -4,7 +4,9 @@
 # operator characters ('+', '[', ']', ':', ...).
 # Fixtures: three nodes whose titles exercise different specials.
 # Each is queried by its literal title text; the test verifies
-# the node's id appears in the search buffer.
+# the node's id appears in the search buffer. Then the default search
+# of a punctuated piece of each title ('C++', '[draft]', 'cat:') must
+# show that node first.
 
 set -e
 

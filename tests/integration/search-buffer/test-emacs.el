@@ -33,7 +33,7 @@
   (skg-test-use-test-port)
 
   (message "=== search for 'bravo' ===")
-  (skg--request-text-search "bravo" nil nil nil)
+  (skg--request-text-search "bravo" '(nil nil nil))
   (setq integration-test-phase "search-sent")
 
   (let ((buf (skg-test-wait-for-buffer

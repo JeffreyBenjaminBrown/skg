@@ -39,7 +39,10 @@ end
 ---If a search-make-link was pending, configure the current (freshly
 ---populated search) buffer for it: record the target buffer-locally,
 ---bind the pick keys, and clear the pending state so a later plain
----search does not inherit it.
+---search does not inherit it. Returns how to pick a result, which
+---skg.text_search shows with the search's notices; nil when no link
+---was pending.
+---@return string|nil
 function M.maybe_activate_link_from_search_mode ()
   if not M.pending then return end
   local buf = vim.api.nvim_get_current_buf()
@@ -54,8 +57,7 @@ function M.maybe_activate_link_from_search_mode ()
   vim.keymap.set('n', '<CR>', finish,
                  { buffer = buf,
                    desc = 'Pick this result; insert a link to it' })
-  vim.notify('Pick a result with <CR> (or <localleader>cc)'
-             .. ' to insert a link')
+  return 'Pick a result with <CR> (or <localleader>cc) to insert a link'
 end
 
 ---Pick the result at point: kill the search buffer, return to the

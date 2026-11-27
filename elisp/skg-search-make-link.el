@@ -87,14 +87,15 @@ this buffer at the position point currently has."
 Called from `skg--display-search-results' immediately after the
 search buffer is set up. Sets the buffer-local target and turns
 on `skg-search-make-link-mode'; clears the pending var so a later
-plain search doesn't accidentally inherit the state."
+plain search doesn't accidentally inherit the state. Returns how to
+pick a result, which `skg--display-search-results' shows with the
+search's notices; nil when no link was pending."
   (when skg--link-from-search-pending
     (setq skg--link-from-search-target skg--link-from-search-pending)
     (skg-search-make-link-mode 1)
     (setq skg--link-from-search-pending nil)
-    (message
-     (substitute-command-keys
-      "Pick a result with \\[skg-search-make-link-finish] to insert a link"))))
+    (substitute-command-keys
+     "Pick a result with \\[skg-search-make-link-finish] to insert a link")))
 
 (defun skg-search-make-link-finish ()
   "Pick the result at point; insert a link in the source buffer.

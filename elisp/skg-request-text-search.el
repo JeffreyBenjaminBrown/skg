@@ -2,20 +2,20 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; Text search. 'skg-search' (C-c f RET) searches titles by
-;;; per-token regex with Tantivy syntax, leaving out long titles (the
-;;; server's default title-length threshold); 'skg-search-interactive'
-;;; (C-c f i) first asks for options: regex, body text, Tantivy
-;;; syntax, a title-length threshold, or help (which opens
-;;; docs/COMMANDS.org). Both send the request through
-;;; 'skg--request-text-search', which asks again when the server asks
-;;; whether to include overPrivateText telescopes. One
-;;; 'search-results' message carries the search buffer, each hit with
-;;; what the enrichment draws under it, and the notices of what the
-;;; search left out; 'skg--display-search-results' opens it as a view
-;;; under the view ID "search:TERMS" and shows the notices. Inserting a
-;;; link to a hit is 'skg-search-make-link.el's, through
-;;; 'skg--search-buffer-setup-hook'.
+;;; Text search. 'skg-search' (C-c f RET) asks the server for its
+;;; default search (docs/COMMANDS.org, "the default search": the
+;;; literal search of the titles, then their pattern search's other
+;;; hits, leaving out long titles); 'skg-search-interactive' (C-c f i)
+;;; first asks for options: regex, body text, Tantivy syntax, a
+;;; title-length threshold, or help (which opens docs/COMMANDS.org).
+;;; Both send the request through 'skg--request-text-search', which
+;;; asks again when the server asks whether to include overPrivateText
+;;; telescopes. One 'search-results' message carries the search
+;;; buffer, each hit with what the enrichment draws under it, and the
+;;; notices of how the search went; 'skg--display-search-results' opens
+;;; it as a view under the view ID "search:TERMS" and shows the notices,
+;;; with what the setup hook says. Inserting a link to a hit is
+;;; 'skg-search-make-link.el's, through 'skg--search-buffer-setup-hook'.
 ;;;
 ;;; DATA USED/ASSUMED: See docs/api-and-formats.org, "Text search".
 ;;;
@@ -37,14 +37,17 @@
 Used to locate docs/COMMANDS.org for `skg-search-interactive' help.")
 
 (defun skg-search (search-terms)
-  "Text search with the default options: per-token regex with
-Tantivy operator syntax, titles only (no body), leaving out each
-hit whose title has at least the server's default title-length
-threshold (8) of words more than the search. Searches all nodes;
-prominent ones (roots, cycle members, link targets, hadID) are
-bumped in the ranking via their prominence multiplier."
+  "The default text search, which the server defines: titles only
+(no body), first as `skg-search-interactive' with no option searches
+them (literally), then the other hits of searching them as regex
+with Tantivy syntax; text that is no pattern is searched literally
+only, and a notice says why. It leaves out each hit whose title has
+at least the server's default title-length threshold (8) of words
+more than the search. Searches all nodes; prominent ones (roots,
+cycle members, link targets, hadID) are bumped in the ranking via
+their prominence multiplier."
   (interactive "sSearch terms: ")
-  (skg--request-text-search search-terms t nil t))
+  (skg--request-text-search search-terms 'default))
 
 (defun skg-search-interactive (search-terms options
                                             &optional title-length-threshold)
@@ -70,9 +73,9 @@ leaving out long titles by the default threshold."
       (skg--search-interactive-help)
     (skg--request-text-search
      search-terms
-     (and (string-search "r" options) t)
-     (and (string-search "b" options) t)
-     (and (string-search "t" options) t)
+     (list (and (string-search "r" options) t)
+           (and (string-search "b" options) t)
+           (and (string-search "t" options) t))
      title-length-threshold)))
 
 (defconst skg--title-length-threshold-prompt
@@ -117,22 +120,32 @@ headline documenting `skg-search-interactive'."
 ;; under it (docs/api-and-formats.org, "Text search"). The search
 ;; buffer is an ordinary view from that message on.
 
-(defun skg--request-text-search (search-terms regex body operators
+(defun skg--request-text-search (search-terms axes
                                               &optional title-length-threshold
                                               overPrivateText-choice)
   "Request a text search from the Rust server.
-REGEX, BODY, OPERATORS are booleans; sent as \"true\"/\"false\".
-TITLE-LENGTH-THRESHOLD, a string of digits, is sent when non-nil;
-without it the server applies its default."
+AXES is the symbol `default', for the server's default search, or a
+list (REGEX BODY OPERATORS) of booleans, each sent as
+\"true\"/\"false\". TITLE-LENGTH-THRESHOLD, a string of digits, is
+sent when non-nil; without it the server applies its default."
   (condition-case err
       (skg--send-text-search-request
-       search-terms regex body operators title-length-threshold
-       overPrivateText-choice)
+       search-terms axes title-length-threshold overPrivateText-choice)
     (error
      (skg--cancel-locally-failed-search)
      (signal (car err) (cdr err)))))
 
-(defun skg--send-text-search-request (search-terms regex body operators
+(defun skg--search-axes-fields (axes)
+  "The request's fields saying which search AXES asks for: see
+`skg--request-text-search'."
+  (if (eq axes 'default)
+      '((default . "true"))
+    (pcase-let ((`(,regex ,body ,operators) axes))
+      `((regex     . ,(skg--bool-to-string regex))
+        (body      . ,(skg--bool-to-string body))
+        (operators . ,(skg--bool-to-string operators))))))
+
+(defun skg--send-text-search-request (search-terms axes
                                                    title-length-threshold
                                                    overPrivateText-choice)
   "Register handlers and send one text-search request."
@@ -144,10 +157,8 @@ without it the server applies its default."
           (concat (prin1-to-string
                    (append
                     `((request   . "text search")
-                      (terms     . ,clean-terms)
-                      (regex     . ,(skg--bool-to-string regex))
-                      (body      . ,(skg--bool-to-string body))
-                      (operators . ,(skg--bool-to-string operators)))
+                      (terms     . ,clean-terms))
+                    (skg--search-axes-fields axes)
                     (when title-length-threshold
                       `((title-length-threshold . ,title-length-threshold)))
                     (when overPrivateText-choice
@@ -171,7 +182,7 @@ without it the server applies its default."
                           "include"
                         "exclude")))
          (skg--request-text-search
-          clean-terms regex body operators title-length-threshold choice)))
+          clean-terms axes title-length-threshold choice)))
      nil)
     (skg-lp-reset)
     (process-send-string tcp-proc request-s-exp)))
@@ -189,20 +200,24 @@ and the response it was counted as."
 (defvar skg--search-buffer-setup-hook nil
   "Hook run inside a freshly populated search buffer.
 Each function is called with no arguments, with the search buffer
-as `current-buffer'. Used by `skg-search-make-link' to upgrade the
-buffer to link-creation mode.")
+as `current-buffer', and may return a string to show the user, which
+`skg--display-search-results' shows with the search's notices. Used
+by `skg-search-make-link' to upgrade the buffer to link-creation
+mode.")
 
 (defun skg--display-search-results (payload search-terms)
   "Display the search buffer.
 Sets skg-view-id to \"search:TERMS\" and registers a
 kill-buffer-hook to send close-view to the server. The notices,
-which say what the search left out, are shown last, in the echo
-area."
+which say how the search went, are shown last, in the echo area,
+after what the setup hook's functions return, so that neither hides
+the other."
   (let* ((response (read payload))
          (content (skg--as-string (cadr (assoc 'content response))))
          (warnings (cadr (assoc 'warnings response)))
          (notices (cadr (assoc 'notices response)))
-         (view-id (concat "search:" search-terms)))
+         (view-id (concat "search:" search-terms))
+         (hook-messages nil))
     (when content
       (with-current-buffer
           (get-buffer-create (skg-search-buffer-name search-terms))
@@ -218,15 +233,23 @@ area."
         (skg--set-perspective nil nil)
         (skg--capture-clean-baseline)
         (add-hook 'kill-buffer-hook #'skg-send-close-view nil t)
-        (run-hooks 'skg--search-buffer-setup-hook)
+        (run-hook-wrapped
+         'skg--search-buffer-setup-hook
+         (lambda (hook)
+           (let ((said (funcall hook)))
+             (when (stringp said) (push said hook-messages)))
+           nil))
         (switch-to-buffer (current-buffer)) ))
     (when warnings
       (skg-big-nonfatal-message
        "*SKG Search Warnings*"
        "Search completed with warnings"
        (skg-errors-and-warnings-to-org-string nil warnings)))
-    (when notices
-      (message "%s" (mapconcat #'identity notices " ")))))
+    (let ((shown (append (nreverse hook-messages)
+                         (when notices
+                           (list (mapconcat #'identity notices " "))))))
+      (when shown
+        (message "%s" (mapconcat #'identity shown "\n"))))))
 
 (defun skg--as-string (value)
   "Convert VALUE to a string. Symbols become their name."
