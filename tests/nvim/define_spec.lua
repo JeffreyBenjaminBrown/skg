@@ -52,6 +52,12 @@ describe('skg.define', function ()
     assert.is_not_nil(key)
     assert.is_not_nil(command)
     assert.are.equal(key.line, command.line)
+    -- Emacs's terms too, as Emacs's define offers them.
+    local emacs_key = candidate(candidates, 'C-c f i (COMMANDS.org)')
+    assert.is_not_nil(emacs_key)
+    assert.is_truthy(line_of(emacs_key):find('skg-search-interactive', 1, true))
+    assert.is_not_nil(candidate(candidates,
+                                'skg-search-interactive (COMMANDS.org)'))
     -- A section title is not a candidate: only keys and commands are.
     assert.is_nil(candidate(candidates, 'text search (COMMANDS-nvim.org)'))
   end)
@@ -113,6 +119,22 @@ describe('skg.define', function ()
                      vim.api.nvim_get_current_line())
     vim.bo[buf].modified = false
     vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it('offers several matches again until the choice is one of them',
+     function ()
+    local real_input = vim.fn.input
+    local prompts = {}
+    vim.fn.input = function (opts)
+      table.insert(prompts, opts.prompt)
+      return #prompts == 1 and 'not one of them'
+        or ':SkgGotoAndCloseThis (COMMANDS-nvim.org)' end
+    local ok, err = pcall(define.define, 'andCLOSEthis')
+    vim.fn.input = real_input
+    assert(ok, err)
+    assert.are.same({ 'Define: ', 'Define: [No match] ' }, prompts)
+    assert.is_truthy(vim.api.nvim_get_current_line()
+                       :find(':SkgGotoAndCloseThis', 1, true))
   end)
 
   it("is bound to '<localleader>fd' in views, reports and .skg files",

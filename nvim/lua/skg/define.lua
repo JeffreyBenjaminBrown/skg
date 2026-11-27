@@ -4,11 +4,13 @@
 -- folds opened. The terms ('candidates') are each comma-separated name
 -- in a headline of docs/glossary.org, each term set in bold there
 -- ('*stale*'), and each key and command name in a headline of
--- docs/COMMANDS-nvim.org (falling back to docs/COMMANDS.org, as the
--- search's help does): '<localleader>fi', ':SkgSearchInteractive'.
+-- docs/COMMANDS.org, the terms Emacs offers ('C-c f i',
+-- 'skg-search-interactive'), then of its Neovim twin,
+-- docs/COMMANDS-nvim.org ('<localleader>fi', ':SkgSearchInteractive').
 -- Typed text that is no candidate is matched ignoring case: a term
 -- equal to it, or else one containing it, is visited; several are
--- offered again; none is said. The Lua port of elisp/skg-define.el.
+-- offered again, a choice among them required; none is said. The Lua
+-- port of elisp/skg-define.el.
 --
 -- Lines are 1-based; columns are 0-based bytes, as the cursor's.
 
@@ -33,15 +35,10 @@ function M.display (term)
                        vim.fn.fnamemodify(term.file, ':t'))
 end
 
----The command reference: docs/COMMANDS-nvim.org, or docs/COMMANDS.org
----when that is missing. Relative to the repo root.
----@return string
-function M.commands_file ()
-  if vim.fn.filereadable(text_search.repo_root()
-                         .. '/docs/COMMANDS-nvim.org') == 1 then
-    return 'docs/COMMANDS-nvim.org' end
-  return 'docs/COMMANDS.org'
-end
+---The command references, relative to the repo root: Emacs's, which
+---Emacs's define reads, and its Neovim twin. Server messages name
+---Emacs's keys, so a Neovim user may look one up.
+M.commands_files = { 'docs/COMMANDS.org', 'docs/COMMANDS-nvim.org' }
 
 ---Open the doc that defines PHRASE, at the line that defines it,
 ---asking for PHRASE when not given (completing over 'candidates').
@@ -142,12 +139,13 @@ function M.defining_line (term)
   return math.min(term.line, count)
 end
 
----Every term the glossary and the command reference define, glossary
+---Every term the glossary and the command references define, glossary
 ---first, each name shown once per file.
 ---@return skg.DefinedTerm[]
 function M.candidates ()
   local all = M.glossary_terms(M.glossary_file)
-  vim.list_extend(all, M.commands_terms(M.commands_file()))
+  for _, file in ipairs(M.commands_files) do
+    vim.list_extend(all, M.commands_terms(file)) end
   local shown, unique = {}, {}
   for _, term in ipairs(all) do
     local display = M.display(term)
