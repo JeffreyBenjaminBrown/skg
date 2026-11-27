@@ -1,3 +1,33 @@
+* The default search, being regex, finds nothing for a capital letter (2026-11-27; fixed 2026-11-27)
+  Since the default search (C-c f RET) became regex with Tantivy
+  syntax, each typed word is a 'RegexQuery' over the index's
+  lowercased tokens: "Heron" finds nothing where "heron" finds "Grey
+  Heron", and "C++" (no pattern that matches a token) finds nothing,
+  with no error. 'docs/COMMANDS.org' says so; a case-insensitive
+  pattern ('(?i)' or lowercasing literal letters) would remove the
+  trap, and is a design choice for Jeff. Also, "Query syntax with
+  regex=true" there says the indexer "splits on whitespace"; Tantivy's
+  default tokenizer, which 'title_or_alias' uses, splits at every
+  character not a letter or digit (as "Jeff's" becomes "jeff" and "s").
+  FIXED 2026-11-27 (search-case, on the coordinator's judgment while
+  Jeff slept; his to confirm or revert): every regex piece is built
+  with the flag '(?i)' ('case_insensitive_regex_query',
+  'server/dbs/tantivy/search.rs'), in every regex mode, so "Heron"
+  finds what "heron" finds; '[A-Z]+' now matches lowercase tokens, and
+  '(?-i)' opts out. "C++" is the regex '(C+)+', so it now finds the
+  "c" the indexer keeps of "C++" (and every other lone "c"). The docs
+  say how the indexer splits. LEFT: a pattern that can match only
+  text holding punctuation ('C\+\+', "jeff's") still answers just "No
+  matches found.", never why; saying why needs the pattern's
+  automaton intersected with the letters-and-digits language, more
+  than a few lines.
+  Fixed further (search-union, 2026-11-27): the default search is the
+  literal search's hits, then the pattern search's others
+  ('server/serve/handlers/text_search/default_search.rs'), so "Jeff's",
+  "C++ tips" and "[draft] plan" are found literally first, and text
+  that is no pattern is searched literally with a notice saying why.
+  What is left of LEFT, for an explicit pattern in the interactive
+  search, stays in TODO/problems.org as its own entry.
 * 'graphnode_by_gnid' takes a config it ignores (2026-09-25; fixed 2026-11-22)
    'graphnode_by_gnid' ('server/dbs/node_lookup.rs') ignores its
    '_config' argument; its callers include tests
