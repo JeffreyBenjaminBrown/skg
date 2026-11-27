@@ -66,6 +66,50 @@ describe('skg absent-reference cleanup', function ()
     assert.is_truthy(table.concat(notices, '\n')
       :find('Absent%-reference cleanup complete'))
     assert.is_true(vim.bo[unknown].modifiable)
+    -- The report has its buffer, as Emacs's has.
+    local report = buffer.buffer_named(cleanup.report_buffer_name)
+    assert.are.same({ '* Absent-reference cleanup complete' },
+                    vim.api.nvim_buf_get_lines(report, 0, -1, false))
+  end)
+
+  it('shows each preview in the one warning buffer', function ()
+    -- The second preview used to fail with E95, showing nothing and
+    -- asking nothing.
+    local requests, asked = {}, 0
+    local original_confirm, original_notify = vim.fn.confirm, vim.notify
+    vim.fn.confirm = function () asked = asked + 1 return 2 end
+    vim.notify = function () end
+    server = helpers.connect_to_fake_server(function (line, respond)
+      table.insert(requests, line)
+      respond(helpers.framed(string.format(
+        '((response-type delete-references-confirmation)'
+        .. ' (approved-preview "token") (content "* preview %d"))',
+        #requests)))
+      respond(helpers.framed(
+        '((response-type rerender-lock) (lock-views ()))'))
+      respond(helpers.framed(
+        '((response-type rerender-done) (errors ()) (warnings ()))'))
+    end)
+    local unknown = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid recorder)) recorder\n** (skg unknown (gnid gone))',
+      'skg://recorder', 'cleanup-view_id')
+    local view_window = vim.api.nvim_get_current_win()
+    for run = 1, 2 do
+      vim.api.nvim_set_current_win(view_window)
+      vim.api.nvim_set_current_buf(unknown)
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+      cleanup.delete_references_to_absent_node()
+      vim.wait(3000, function ()
+        return asked == run and lock.stream_in_progress == nil end, 10)
+    end
+    vim.fn.confirm, vim.notify = original_confirm, original_notify
+    assert.are.equal(2, asked)
+    local warning = buffer.buffer_named(cleanup.warning_buffer_name)
+    assert.are.same({ '* preview 2' },
+                    vim.api.nvim_buf_get_lines(warning, 0, -1, false))
+    -- As Emacs's 'pop-to-buffer', it is shown and selected.
+    assert.are.equal(warning, vim.api.nvim_get_current_buf())
+    assert.are_not.equal(view_window, vim.api.nvim_get_current_win())
   end)
 
   it('refuses a non-Unknown point and every dirty view', function ()
@@ -73,12 +117,12 @@ describe('skg absent-reference cleanup', function ()
       '* (skg node (gnid recorder)) recorder', 'skg://recorder', 'normal-view_id')
     local ok, err = pcall(cleanup.delete_references_to_absent_node)
     assert.is_false(ok)
-    assert.is_truthy(tostring(err):find('unknown viewnode', 1, true))
+    assert.is_truthy(tostring(err):find('Point must be on an unknown viewnode', 1, true))
     vim.api.nvim_buf_set_lines(normal, 0, -1, false, {
       '* (skg unknown (gnid gone))' })
     vim.bo[normal].modified = true
     ok, err = pcall(cleanup.delete_references_to_absent_node)
     assert.is_false(ok)
-    assert.is_truthy(tostring(err):find('save or revert', 1, true))
+    assert.is_truthy(tostring(err):find('Save or revert every skg view', 1, true))
   end)
 end)
