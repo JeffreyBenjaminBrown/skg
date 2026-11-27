@@ -77,6 +77,12 @@ end
 function M.send_save_buffer (save_buf, saved_view_id, approved_forks, fork_skgrepos,
                              approved_hoist_pids,
                              strandeds_review, delete_from)
+  if not focus.owning_headline_line() then
+    -- Rather than complain, save as if the cursor were on the first
+    -- headline.
+    local first_headline = metadata.next_headline_line(0)
+    if first_headline then
+      vim.api.nvim_win_set_cursor(0, { first_headline, 0 }) end end
   local save_point_position = redraw_whole_view.current_save_point_position()
   local buffer_contents = M.buffer_snapshot_with_save_metadata(save_buf)
   local wire_content = M.serialize_save_envelope(

@@ -1035,6 +1035,23 @@ describe('skg.save envelope', function ()
                        :find('a body line', 1, true))
   end)
 
+  it('saves from above the first headline as from the first headline',
+     function ()
+    local sent = {}
+    client.send_string = function (text) table.insert(sent, text) end
+    local buf = open_view('a preamble line\n* (skg node (gnid a)) a\nbody',
+                          'skg://preamble', 'view_id-preamble')
+    vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    save.send_save_buffer(buf, 'view_id-preamble')
+    assert.are.same({ 2, 0 }, vim.api.nvim_win_get_cursor(0))
+    assert.are.equal(
+      'a preamble line\n* (skg focused node (gnid a)) a\nbody',
+      payload.field_text(sexpr.read(sent[#sent]), 'saved-buffer'))
+    assert.is_truthy(sent[1]:find(
+      '(point-lines-below-focused-headline . "0") (point-column . "0")',
+      1, true))
+  end)
+
   it('refuses a view without a baseline before sending anything',
      function ()
     local buf = open_view('* (skg node (gnid a)) a\n', 'skg://no-baseline',
