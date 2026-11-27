@@ -1011,3 +1011,16 @@ describe('a forks-folder member born only of forking its viewparent', function (
     assert.is_false(born_only('(skg node (gnid f))'))
   end)
 end)
+
+-- As skg--processed-leaves reads it, the cdr of the form.
+describe('skg.change_facts leaves', function ()
+  it('reads a count and objects, and a bare (leaves) as no leaf',
+     function ()
+    local leaves = function (text)
+      return change_facts.processed_leaves(sexpr.read(text)) end
+    assert.are.same({ count = 2, objects = { 'node', 'rel' } },
+                    leaves('(skg node (gnid a) (diff (leaves 2 node rel)))'))
+    assert.is_nil(leaves('(skg node (gnid a) (diff (leaves)))'))
+    assert.is_nil(leaves('(skg node (gnid a) (diff (rel added)))'))
+  end)
+end)

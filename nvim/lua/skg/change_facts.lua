@@ -35,13 +35,15 @@ function M.processed_form (metadata_sexp, key)
 end
 
 ---The '(leaves N OBJECT...)' fact of the headline with METADATA_SEXP,
----as { count = N, objects = OBJECTS }, or nil when it names no leaf.
+---as { count = N, objects = OBJECTS }, or nil when it names no leaf,
+---as a bare '(leaves)' does.
 ---@param metadata_sexp any
 ---@return table|nil
 function M.processed_leaves (metadata_sexp)
   local form = M.processed_form(metadata_sexp, 'leaves')
   if not form then return nil end
   local atoms = metadata.arguments(form)
+  if #atoms == 0 then return nil end
   return { count = tonumber(atoms[1]) or 0,
            objects = vim.list_slice(atoms, 2) }
 end
