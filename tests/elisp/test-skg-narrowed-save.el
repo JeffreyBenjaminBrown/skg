@@ -172,6 +172,18 @@ narrowed view keeps the narrowing, though the text above it grew."
       (should (equal (test-skg-narrowed-save--visible)
                      (test-skg-narrowed-save--a-subtree new))))))
 
+(defconst test-skg-narrowed-save--lost-message
+  "skg: %s shows the whole view: the headlines its narrowing began or ended at cannot be found again."
+  "What the echo area says, of buffer %s, when a narrowing is not restored.")
+
+(defmacro test-skg-narrowed-save--saying (said &rest body)
+  "Run BODY with the last message it shows put in SAID, a symbol."
+  (declare (indent 1))
+  `(cl-letf (((symbol-function 'message)
+              (lambda (format-string &rest args)
+                (setq ,said (apply #'format format-string args)))))
+     ,@body))
+
 (ert-deftest test-skg-narrowed-save-start-headline-gone-shows-the-whole-view ()
   "When the headline the view was narrowed to is gone after a redraw,
 the view stays widened, and the echo area says so."
@@ -179,31 +191,70 @@ the view stays widened, and the echo area says so."
     (let ((new (concat "* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo main))) r\n"
                        "** (skg (vnid 0d) node (gnid b) (skgRepos (nodeRepo main))) b\n"))
           (said nil))
-      (cl-letf (((symbol-function 'message)
-                 (lambda (format-string &rest args)
-                   (setq said (apply #'format format-string args)))))
+      (test-skg-narrowed-save--saying said
         (skg--replace-buffer-keeping-viewnode-points-and-folds new))
       (should-not (buffer-narrowed-p))
       (should (equal (test-skg-narrowed-save--whole) new))
-      (should (equal said "skg: the headline the view was narrowed to is gone; showing the whole view.")))))
+      (should (equal said (format test-skg-narrowed-save--lost-message
+                                  "test-narrowed-start-gone"))))))
 
-(ert-deftest test-skg-narrowed-save-end-headline-gone-runs-to-the-end ()
-  "When only the headline after the narrowing is gone, the narrowing
-runs from its start headline to the end of the buffer."
+(ert-deftest test-skg-narrowed-save-end-headline-gone-shows-the-whole-view ()
+  "When only the headline after the narrowing is gone, the view stays
+widened, since running the narrowing on to some other headline would
+show text it did not hold; the echo area says so, naming the buffer."
   (test-skg-narrowed-save--in-view "test-narrowed-end-gone"
     (let ((new (concat "* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo main))) r\n"
                        "** (skg (vnid 0b) node (gnid a) (skgRepos (nodeRepo main))) a\n"
-                       "a's body\n")))
-      (skg--replace-buffer-keeping-viewnode-points-and-folds new)
-      (should (buffer-narrowed-p))
-      (should (equal (test-skg-narrowed-save--visible)
-                     (concat "** (skg (vnid 0b) node (gnid a) (skgRepos (nodeRepo main))) a\n"
-                             "a's body\n"))))))
+                       "a's body\n"
+                       "** (skg (vnid 0e) node (gnid e) (skgRepos (nodeRepo main))) e\n"))
+          (said nil))
+      (test-skg-narrowed-save--saying said
+        (skg--replace-buffer-keeping-viewnode-points-and-folds new))
+      (should-not (buffer-narrowed-p))
+      (should (equal said (format test-skg-narrowed-save--lost-message
+                                  "test-narrowed-end-gone"))))))
+
+(ert-deftest test-skg-narrowed-save-new-first-headline-shows-the-whole-view ()
+  "A headline typed at the top of the narrowing (M-RET on a's headline)
+has no viewnode ID to find it by after the save; the view is left
+widened, and the echo area says so. The narrowing does not move to the
+headline above."
+  (test-skg-narrowed-save--in-view "test-narrowed-new-first"
+    (goto-char (point-min))
+    (insert "** typed above a\n")
+    (should (equal (skg--narrowing-by-viewnode-ids) '(gone . "0d")))
+    (let ((new (replace-regexp-in-string
+                "^\\*\\* (skg (vnid 0b)"
+                "** (skg (vnid 0n) node (gnid n) (skgRepos (nodeRepo main))) typed above a\n** (skg (vnid 0b)"
+                test-skg-narrowed-save--view t t))
+          (said nil))
+      (test-skg-narrowed-save--saying said
+        (skg--replace-buffer-keeping-viewnode-points-and-folds new))
+      (should-not (buffer-narrowed-p))
+      (should (equal said (format test-skg-narrowed-save--lost-message
+                                  "test-narrowed-new-first"))))))
+
+(ert-deftest test-skg-narrowed-save-emptied-narrowing-shows-the-whole-view ()
+  "A narrowing whose text was all deleted holds no headline to find
+again; the view is left widened, not narrowed to the headline above."
+  (test-skg-narrowed-save--in-view "test-narrowed-emptied"
+    (delete-region (point-min) (point-max))
+    (let ((new (concat "* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo main))) r\n"
+                       "** (skg (vnid 0d) node (gnid b) (skgRepos (nodeRepo main))) b\n"))
+          (said nil))
+      (test-skg-narrowed-save--saying said
+        (skg--replace-buffer-keeping-viewnode-points-and-folds new))
+      (should-not (buffer-narrowed-p))
+      (should (equal said (format test-skg-narrowed-save--lost-message
+                                  "test-narrowed-emptied"))))))
 
 (ert-deftest test-skg-narrowed-save-narrowing-by-viewnode-ids ()
   "The narrowing is recorded by the viewnode IDs of the headline at or
-above its start and the first at or after its end, passing over
-headlines without one; nil ends mean the buffer's ends."
+above its start and the first headline at or after its end; one of
+those without a viewnode ID (typed since the view was drawn) is
+recorded as `gone', never passed over; nil ends mean the buffer's
+ends. A start on the newline that ends a line counts from the next
+line."
   (with-temp-buffer
     (insert test-skg-narrowed-save--view
             "** typed, without a viewnode ID\n"
@@ -216,9 +267,19 @@ headlines without one; nil ends mean the buffer's ends."
     (should (equal (skg--narrowing-by-viewnode-ids) '("0b" . "0d")))
     (widen)
     (goto-char (point-min))
+    (search-forward "a's body") ;; the newline that ends a's body
+    (narrow-to-region (point) (progn (search-forward ") a1") (point)))
+    (should (equal (skg--narrowing-by-viewnode-ids) '("0c" . "0d")))
+    (widen)
+    (goto-char (point-min))
+    (search-forward "(vnid 0d)")
+    (narrow-to-region (line-beginning-position) (line-end-position))
+    (should (equal (skg--narrowing-by-viewnode-ids) '("0d" . gone)))
+    (widen)
+    (goto-char (point-min))
     (search-forward "typed")
     (narrow-to-region (line-beginning-position) (line-end-position))
-    (should (equal (skg--narrowing-by-viewnode-ids) '("0d" . "0e")))
+    (should (equal (skg--narrowing-by-viewnode-ids) '(gone . "0e")))
     (widen)
     (goto-char (point-min))
     (search-forward "(vnid 0e)")

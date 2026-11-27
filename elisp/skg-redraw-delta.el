@@ -17,7 +17,8 @@
 ;;; the stripping here ('skg--stripped-text-and-atom-headlines'), and
 ;;; 'skg--call-with-view-widened', which every redraw of a view runs
 ;;; in: it widens a narrowed view, and narrows it again after, to the
-;;; same headlines, found by viewnode ID. Its Neovim twin is
+;;; same headlines, found by viewnode ID, or leaves it widened, saying
+;;; so, when they cannot be found again. Its Neovim twin is
 ;;; 'nvim/lua/skg/redraw_delta.lua' (Neovim has no narrowing).
 ;;;
 ;;; The stripped form is one rule the server and both clients
@@ -62,51 +63,93 @@ itself, the inner call finds the view widened and changes nothing."
       (when narrowing
         (skg--narrow-by-viewnode-ids narrowing)))))
 
+(defconst skg--any-headline-regexp "^\\*+ "
+  "The start of any headline line, with or without skg metadata.")
+
 (defun skg--narrowing-by-viewnode-ids ()
   "The current buffer's narrowing, as (START . END), or nil when it is
-not narrowed. START is the viewnode ID of the headline at or above the
-narrowing's start, END that of the first headline at or after its end;
-a headline without one (typed since the view was drawn) is passed
-over. START is nil when no headline above has one, and END when none
-below does: the narrowing then runs from the buffer's start, or to its
-end."
+not narrowed. START names the headline at or above the narrowing's
+start (counted from the next line when the start is the newline ending
+a line), END the first headline at or after its end. Each is that
+headline's viewnode ID; nil when there is no such headline (the
+narrowing then runs from the buffer's start, or to its end); or `gone'
+when the headline has no viewnode ID (typed since the view was drawn),
+which no redraw can find again. START is `gone' too when the
+narrowing holds nothing but whitespace (its text was deleted)."
   (when (buffer-narrowed-p)
     (let ((case-fold-search nil)
           (narrowing-start (point-min))
           (narrowing-end (point-max)))
-      (save-restriction
-        (widen)
-        (save-excursion
-          (cons (progn (goto-char narrowing-start)
-                       (end-of-line) ;; so that its own line's headline counts
-                       (and (re-search-backward
-                             skg--viewnode-id-at-headline-start-regexp nil t)
-                            (match-string-no-properties 1)))
-                (progn (goto-char narrowing-end)
-                       (and (re-search-forward
-                             skg--viewnode-id-at-headline-start-regexp nil t)
-                            (match-string-no-properties 1)))))))))
+      (if (string-blank-p (buffer-substring-no-properties
+                           narrowing-start narrowing-end))
+          (cons 'gone
+                (save-restriction
+                  (widen)
+                  (save-excursion
+                    (skg--viewnode-id-of-headline-at-or-after narrowing-end))))
+        (save-restriction
+          (widen)
+          (save-excursion
+            (cons (skg--viewnode-id-of-headline-at-or-above narrowing-start)
+                  (skg--viewnode-id-of-headline-at-or-after narrowing-end))))))))
+
+(defun skg--viewnode-id-of-headline-at-or-above (pos)
+  "In the widened buffer, the viewnode ID of the headline whose line
+holds POS or that is the nearest above it, nil when none is, `gone'
+when it has none. POS on the newline ending a non-empty line counts as
+the start of the next line. Moves point."
+  (goto-char pos)
+  (when (and (eolp) (not (bolp)) (not (eobp)))
+    (forward-char 1))
+  (end-of-line) ;; so that its own line's headline counts
+  (when (re-search-backward skg--any-headline-regexp nil t)
+    (skg--viewnode-id-of-headline-at-point)))
+
+(defun skg--viewnode-id-of-headline-at-or-after (pos)
+  "In the widened buffer, the viewnode ID of the first headline whose
+line starts at or after POS, nil when none does, `gone' when it has
+none. Moves point."
+  (goto-char pos)
+  (when (re-search-forward skg--any-headline-regexp nil t)
+    (beginning-of-line)
+    (skg--viewnode-id-of-headline-at-point)))
+
+(defun skg--viewnode-id-of-headline-at-point ()
+  "The viewnode ID the headline line at point begins with, or `gone'."
+  (save-excursion
+    (beginning-of-line)
+    (if (looking-at skg--viewnode-id-at-headline-start-regexp)
+        (match-string-no-properties 1)
+      'gone)))
 
 (defun skg--narrow-by-viewnode-ids (narrowing)
   "Narrow the widened current buffer to NARROWING
 \(`skg--narrowing-by-viewnode-ids'): from the start of its start
 headline's line to the end of the line before its end headline, as
-`org-narrow-to-subtree' ends. When the start headline is gone, the
-buffer stays widened, and the echo area says so; when the end headline
-is gone, or now comes before the start, the narrowing runs to the
-buffer's end."
+`org-narrow-to-subtree' ends. When either headline cannot be found
+again (it was `gone' already, or the redraw removed it) or the end now
+comes before the start, the buffer stays widened, and the echo area
+says so, naming the buffer: narrowing to other headlines would show
+text the narrowing did not hold."
   (let* ((start-id (car narrowing))
          (end-id (cdr narrowing))
          (headline-starts (skg--headline-starts-by-viewnode-id
-                           (delq nil (list start-id end-id))))
-         (start (if start-id (gethash start-id headline-starts) (point-min)))
-         (end-headline-start (and end-id (gethash end-id headline-starts))))
-    (if (not start)
-        (message "skg: the headline the view was narrowed to is gone; showing the whole view.")
-      (narrow-to-region start
-                        (if (and end-headline-start (> end-headline-start start))
-                            (1- end-headline-start)
-                          (point-max))))))
+                           (cl-remove-if-not #'stringp (list start-id end-id))))
+         (start (cond ((null start-id) (point-min))
+                      ((stringp start-id) (gethash start-id headline-starts))))
+         (end (cond ((null end-id) (point-max))
+                    ((stringp end-id)
+                     (let ((end-headline-start
+                            (gethash end-id headline-starts)))
+                       (and end-headline-start start
+                            (> end-headline-start start)
+                            (1- end-headline-start)))))))
+    (if (and start end)
+        (narrow-to-region start end)
+      (skg-log 'info 'view "%s left widened: narrowing %S not found again"
+               (buffer-name) narrowing)
+      (message "skg: %s shows the whole view: the headlines its narrowing began or ended at cannot be found again."
+               (buffer-name)))))
 
 ;;; Patching
 
