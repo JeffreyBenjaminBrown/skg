@@ -118,6 +118,17 @@ describe('skg.text_search', function ()
               { 'dog', 'n', '', '3' }))
   end)
 
+  -- Mirrors test-skg-search-interactive-option-n-asks-for-the-threshold
+  -- (its second case: without n no threshold is sent).
+  it('options without n send no threshold', function ()
+    assert.are.equal(
+      '((request . "text search") (terms . "dog")'
+      .. ' (regex . "false") (body . "true")'
+      .. ' (operators . "false"))',
+      sent_by(function () search.search_interactive() end,
+              { 'dog', 'b' }))
+  end)
+
   it('sends empty terms, as Emacs does, and nothing after Esc', function ()
     assert.are.equal(
       '((request . "text search") (terms . "") (default . "true"))',
@@ -317,6 +328,61 @@ describe('skg.text_search', function ()
     assert.is_nil(state.response_handler_map['search-results'])
   end)
 
+  local function read (text)
+    return (require('skg.sexpr.parse').read(text))
+  end
+
+  -- Mirrors test-skg-search-results-mark-broken-links.
+  it('the search buffer marks broken links: its link annotations are on',
+     function ()
+    search.display_search_results(read(
+      '((response-type search-results)'
+      .. ' (content "* (skg node (gnid a)) a hit") (warnings ()))'),
+      'link-test')
+    local buf = buffer.find_buffer_by_view_id('search:link-test')
+    assert.is_truthy(buf)
+    assert.is_true(vim.b[buf].skg_link_annotations_enabled)
+  end)
+
+  -- Mirrors test-skg-search-run-again-shows-its-root-homes.
+  it('a search run again shows its root homes, not a perspective chosen'
+     .. ' before', function ()
+    local response = read(
+      '((response-type search-results)'
+      .. ' (content "* (skg node (gnid a)) a hit") (warnings ()))')
+    search.display_search_results(response, 'again-test')
+    local buf = buffer.find_buffer_by_view_id('search:again-test')
+    buffer.set_perspective(buf, 'skgrepo main', 'the perspective of main')
+    assert.are.equal('skgrepo main', vim.b[buf].skg_perspective)
+    search.display_search_results(response, 'again-test')
+    assert.are.equal(buf, buffer.find_buffer_by_view_id('search:again-test'))
+    assert.is_nil(vim.b[buf].skg_perspective)
+    assert.is_nil(vim.b[buf].skg_perspective_name)
+  end)
+
+  -- Mirrors test-skg-search-results-act-on-their-fold-atoms.
+  it('the search buffer acts on its fold atoms, as a view does',
+     function ()
+    search.display_search_results(read(
+      '((response-type search-results) (content "'
+      .. '* (skg (vnid 0a) node (gnid a)) a hit\\n'
+      .. '** (skg (vnid 0b) folded containerFolder)\\n'
+      .. '*** (skg (vnid 0c) node (gnid b)) its container")'
+      .. ' (warnings ()))'),
+      'fold-test')
+    local buf = buffer.find_buffer_by_view_id('search:fold-test')
+    local stripped = '* (skg (vnid 0a) node (gnid a)) a hit\n'
+      .. '** (skg (vnid 0b) containerFolder)\n'
+      .. '*** (skg (vnid 0c) node (gnid b)) its container\n'
+    assert.are.equal(stripped, buffer.text(buf))
+    assert.are.equal(stripped, vim.b[buf].skg_clean_baseline)
+    assert.is_false(vim.bo[buf].modified)
+    assert.are.equal(buf, vim.api.nvim_get_current_buf())
+    -- Line 1 heads the closed fold, so it shows; line 2 is hidden in it.
+    assert.are.equal(1, vim.fn.foldclosed(1))
+    assert.are.equal(1, vim.fn.foldclosed(2))
+  end)
+
   it('search_make_link finish inserts a link at the recorded spot',
      function ()
     server = helpers.connect_to_fake_server(function (line, respond)
@@ -350,6 +416,28 @@ describe('skg.text_search', function ()
       vim.api.nvim_buf_get_lines(skgrepo, 0, -1, false), '\n')
     assert.is_truthy(text:find(
       '[[id:pick-me][chosen with link title]]', 1, true))
+  end)
+
+  -- Mirrors test-skg-search-make-link-finish-link-at-point.
+  it('finish on an inline link inserts a link to its target', function ()
+    local dest_buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(dest_buf, 0, -1, false, { 'before-AFTER' })
+    local search_buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(search_buf, 0, -1, false, {
+      '* (skg node (gnid outer-id)) outer headline with'
+      .. ' [[id:inner-id][inner label]] inside' })
+    vim.api.nvim_set_current_buf(search_buf)
+    local line = vim.api.nvim_buf_get_lines(search_buf, 0, 1, false)[1]
+    local _, label_end = line:find('inner label', 1, true)
+    -- 0-based column of Emacs's point after 'backward-char 4'.
+    vim.api.nvim_win_set_cursor(0, { 1, label_end - 4 })
+    vim.b[search_buf].skg_link_target_buf = dest_buf
+    vim.b[search_buf].skg_link_target_cursor = { 1, #'before-' }
+    search_make_link.finish()
+    assert.is_false(vim.api.nvim_buf_is_valid(search_buf))
+    assert.are.equal('before-[[id:inner-id][inner label]]AFTER',
+      table.concat(vim.api.nvim_buf_get_lines(dest_buf, 0, -1, false), '\n'))
+    vim.api.nvim_buf_delete(dest_buf, { force = true })
   end)
 
   it('finish errors helpfully with no target', function ()

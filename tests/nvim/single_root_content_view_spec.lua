@@ -180,6 +180,56 @@ describe('skg.single_root_content_view responses', function ()
     vim.api.nvim_buf_delete(messages_buf, { force = true })
   end)
 
+  ---The text of the buffer named NAME, or nil when none is.
+  local function text_of_buffer_named (name)
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_get_name(buf) == name then
+        return table.concat(
+          vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'), buf end
+    end
+  end
+
+  ---Call handle_content_view_sexp on RESPONSE_TEXT for view-1, its
+  ---notifications silenced.
+  local function handle (response_text)
+    local original_notify = vim.notify
+    vim.notify = function () end
+    local ok, err = pcall(content_view.handle_content_view_sexp,
+      response_text, require('skg.sexpr.parse').read(response_text),
+      'view-1', 'node-x')
+    vim.notify = original_notify
+    assert(ok, err)
+  end
+
+  -- Mirrors
+  -- test-content-view-success-with-warnings-opens-content-and-shows-warning.
+  it('content with warnings opens the view and shows the warnings',
+     function ()
+    handle('((content "* root\n") (errors ()) (warnings ("audit warning")))')
+    local view = buffer.find_buffer_by_view_id('view-1')
+    assert.is_truthy(view)
+    assert.are.equal('* root', vim.api.nvim_buf_get_lines(view, 0, 1, false)[1])
+    local text, messages_buf =
+      text_of_buffer_named('skg://SKG Content View Messages')
+    assert.is_truthy(text)
+    assert.is_truthy(text:find('* warnings\n** audit warning', 1, true))
+    vim.api.nvim_buf_delete(messages_buf, { force = true })
+  end)
+
+  -- Mirrors test-content-view-failure-with-errors-shows-error_without_opening.
+  it('errors without content show the errors and open no view',
+     function ()
+    local buffers_before = #vim.api.nvim_list_bufs()
+    handle('((content "") (errors ("restricted repo")) (warnings ()))')
+    assert.is_nil(buffer.find_buffer_by_view_id('view-1'))
+    local text, messages_buf =
+      text_of_buffer_named('skg://SKG Content View Messages')
+    assert.is_truthy(text)
+    assert.is_truthy(text:find('* errors\n** restricted repo', 1, true))
+    vim.api.nvim_buf_delete(messages_buf, { force = true })
+    assert.are.equal(buffers_before, #vim.api.nvim_list_bufs())
+  end)
+
   it('nests the headlines a message names under it', function ()
     -- Mirrors test-messages-nest-the-headlines-they-name.
     local messages = require('skg.messages')

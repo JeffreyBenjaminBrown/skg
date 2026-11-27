@@ -145,6 +145,70 @@ describe('skg.modify_graph replacements', function ()
     assert.are.equal(0, saved_count)
   end)
 
+  -- Mirrors test-skg-replace-content-with-link-confirms-linked-headline.
+  it('answering yes links a title that holds links, their labels'
+     .. ' reduced', function ()
+    buffer_with(table.concat({
+      '* (skg node (gnid r) (skgRepos (nodeRepo public))) R',
+      '** (skg node (gnid p) (skgRepos (nodeRepo public)))'
+      .. ' P has [[https://x][X]] and [[id:y]]' }, '\n'))
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local asked
+    local picker = require('skg.picker')
+    local real_uis, real_input, real_confirm =
+      vim.api.nvim_list_uis, vim.fn.input, picker.y_or_n
+    vim.api.nvim_list_uis = function () return { {} } end
+    vim.fn.input = function (opts) return opts.default end
+    picker.y_or_n = function (question) asked = question; return true end
+    local ok, err = pcall(modify_graph.replace_content_with_link)
+    vim.api.nvim_list_uis, vim.fn.input, picker.y_or_n =
+      real_uis, real_input, real_confirm
+    assert(ok, err)
+    assert.are.equal(modify_graph.link_title_into_link_question, asked)
+    assert.are.equal(table.concat({
+      '* (skg node (gnid r) (skgRepos (nodeRepo public))) R',
+      '** [[id:p][P has X and id:y]]' }, '\n'), buffer_text())
+    assert.are.equal(1, saved_count)
+  end)
+
+  -- Mirrors test-skg-replace-link-with-content-from-body.
+  it('replaces a link with content from the body of a metadata-less'
+     .. ' leaf', function ()
+    buffer_with(table.concat({
+      '* (skg node (gnid r) (skgRepos (nodeRepo public))) R',
+      '** note',
+      'see [[id:p][P]]',
+      '** (skg node (gnid s) (skgRepos (nodeRepo public))) sibling' }, '\n'))
+    vim.api.nvim_win_set_cursor(0, { 3, #'see [[id:p][P]]' - 1 })
+    modify_graph.replace_link_with_content()
+    assert.are.equal(table.concat({
+      '* (skg node (gnid r) (skgRepos (nodeRepo public))) R',
+      '** (skg node (gnid p) writeProtected (viewRequests editableView)) P',
+      '** (skg node (gnid s) (skgRepos (nodeRepo public))) sibling' }, '\n'),
+      buffer_text())
+    assert.are.equal(1, saved_count)
+  end)
+
+  -- Mirrors
+  -- test-skg-replace-link-with-content-rejects-write-protected-container.
+  it('replacing a link with content refuses a write-protected container',
+     function ()
+    local text = table.concat({
+      '* (skg node (gnid r) (skgRepos (nodeRepo public)) writeProtected) R',
+      '** [[id:p][P]]' }, '\n')
+    buffer_with(text)
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local ok, err = pcall(modify_graph.replace_link_with_content)
+    assert.is_false(ok)
+    -- Emacs's words exactly: its container check is shared with the
+    -- link-making command.
+    assert.are.equal(
+      'Cannot replace this branch with a link: container is write-protected',
+      require('skg.keymaps').refusal_line(err))
+    assert.are.equal(text, buffer_text())
+    assert.are.equal(0, saved_count)
+  end)
+
   it('rejects a node with no id', function ()
     buffer_with(table.concat({
       '* (skg node (gnid parent) (skgRepos (nodeRepo public))) container',
@@ -366,6 +430,102 @@ describe('skg.sexpr_edit', function ()
       buffer_text())
   end)
 
+  ---ORG_TEXT's headlines, each as { level, text }.
+  local function headlines_of (org_text)
+    local result = {}
+    for _, headline in ipairs(
+        require('skg.sexpr.org_bijection').extract_headlines(org_text)) do
+      table.insert(result, { headline.level, headline.text }) end
+    return result
+  end
+
+  ---The text of the metadata edit buffer EDIT_BUF.
+  local function edit_text (edit_buf)
+    return table.concat(
+      vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false), '\n')
+  end
+
+  -- Mirrors test-empty-node-org-text-with-title.
+  it('the empty-node text pre-fills the repo and leaves the other fields'
+     .. ' childless', function ()
+    assert.are.same({
+      { 1, 'title' }, { 2, 'my title' },
+      { 1, 'skg' }, { 2, 'node' },
+      { 2, 'skgRepos' }, { 3, 'nodeRepo' }, { 4, 'only' },
+      { 2, 'noClaim' }, { 2, 'writeProtected' },
+      { 2, 'editRequest' }, { 2, 'viewRequests' } },
+      headlines_of(sexpr_edit.empty_node_org_text('only', 'my title')))
+  end)
+
+  -- Mirrors test-empty-node-org-text-blank-title.
+  it('the empty-node text puts nothing under a blank title', function ()
+    local headlines = headlines_of(sexpr_edit.empty_node_org_text('only', ''))
+    assert.are.same({ 1, 'title' }, headlines[1])
+    assert.are.same({ 1, 'skg' }, headlines[2])
+  end)
+
+  -- Mirrors test-edit-metadata-empty-opens-view.
+  it('the empty-node view stamps minimal metadata and shows no value'
+     .. ' lines', function ()
+    stub_owned_repos({ 'only' })
+    local source_buf = buffer_with('* a new node')
+    sexpr_edit.view_metadata()
+    local edit_buf = vim.api.nvim_get_current_buf()
+    assert.are_not.equal(source_buf, edit_buf)
+    assert.are.equal('* (skg node (skgRepos (nodeRepo only))) a new node',
+      vim.api.nvim_buf_get_lines(source_buf, 0, 1, false)[1])
+    local content = '\n' .. edit_text(edit_buf) .. '\n'
+    assert.is_truthy(content:find(
+      '\n** skgRepos\n*** nodeRepo\n**** only\n', 1, true))
+    assert.is_truthy(content:find('\n** writeProtected\n', 1, true))
+    assert.is_truthy(content:find('\n** viewRequests\n', 1, true))
+    assert.is_falsy(content:find('\n*** false', 1, true))
+    assert.is_falsy(content:find('\n*** none', 1, true))
+    assert.is_truthy(content:find('\n* title\n', 1, true))
+    assert.is_truthy(content:find('\n** a new node\n', 1, true))
+  end)
+
+  -- Mirrors test-edit-metadata-empty-apply-with-write-protected.
+  it('a field populated in the empty-node view survives its apply',
+     function ()
+    stub_owned_repos({ 'only' })
+    local source_buf = buffer_with('* a new node')
+    sexpr_edit.view_metadata()
+    local edit_buf = vim.api.nvim_get_current_buf()
+    local added = false
+    for line = 1, vim.api.nvim_buf_line_count(edit_buf) do
+      if metadata.line_text(line) == '** writeProtected' then
+        vim.api.nvim_buf_set_lines(edit_buf, line, line, false,
+                                   { '*** true' })
+        added = true
+        break
+      end
+    end
+    assert.is_true(added)
+    sexpr_edit.apply(edit_buf)
+    assert.are.equal(source_buf, vim.api.nvim_get_current_buf())
+    assert.are.equal(
+      '* (skg node (skgRepos (nodeRepo only)) writeProtected) a new node',
+      buffer_text())
+  end)
+
+  -- Mirrors test-edit-existing-metadata-opens-edit-buffer.
+  it('existing metadata opens the edit buffer, the title under its'
+     .. ' group', function ()
+    local source_buf = buffer_with(
+      '* (skg node (gnid x) (skgRepos (nodeRepo public))) x')
+    sexpr_edit.view_metadata()
+    local edit_buf = vim.api.nvim_get_current_buf()
+    assert.are_not.equal(source_buf, edit_buf)
+    assert.are.equal(source_buf, vim.b[edit_buf].skg_edit_source_buf)
+    local headlines = {}
+    for _, line in ipairs(vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false)) do
+      if line:match('^%*+ ') then table.insert(headlines, line) end
+    end
+    assert.are.equal('* title', headlines[1])
+    assert.are.equal('** x', headlines[2])
+  end)
+
   it('cycles field values by their parent field', function ()
     buffer_with(table.concat({
       sexpr_edit.help_text, '',
@@ -480,9 +640,23 @@ describe('skg.view_ancestry and view_new_empty', function ()
   it('view_new_empty opens a blank skg content view', function ()
     local server = helpers.connect_to_fake_server(function () end)
     local before = vim.api.nvim_get_current_buf()
-    require('skg.view_new_empty').view_new_empty()
+    -- Mirrors test-skg-view-new-empty-opens-blank-content-view's
+    -- check that no skgrepo is asked for.
+    local picker = require('skg.picker')
+    local prompt_names = { 'prompt_for_owned_repo', 'prompt_for_repo_change',
+                           'prompt_for_repo_set', 'completing_read_with_cycle',
+                           'read_string' }
+    local real_prompts, prompts_made = {}, 0
+    for _, name in ipairs(prompt_names) do
+      real_prompts[name] = picker[name]
+      picker[name] = function () prompts_made = prompts_made + 1 end
+    end
+    local ok, err = pcall(require('skg.view_new_empty').view_new_empty)
+    for _, name in ipairs(prompt_names) do picker[name] = real_prompts[name] end
     server.close()
     helpers.reset_client_state()
+    assert(ok, err)
+    assert.are.equal(0, prompts_made)
     local buf = vim.api.nvim_get_current_buf()
     assert.are_not.equal(before, buf)
     -- Emacs's '*skg-empty*'

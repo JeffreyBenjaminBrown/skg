@@ -202,6 +202,57 @@ describe('skg.buffer lifecycle and registry', function ()
     assert.are.equal('view_id-3', vim.b[buf].skg_view_id)
   end)
 
+  -- Mirrors test-view-id-survives-erase-and-insert.
+  it('the view_id survives its text being replaced', function ()
+    local buf = buffer.open_org_buffer_from_text(
+      '* hello', 'skg://erase', 'view-id-erase')
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false,
+                               { '* completely new content' })
+    assert.are.equal('view-id-erase', vim.b[buf].skg_view_id)
+    require('skg.redraw_whole_view').replace_buffer_with_new_content(
+      buf, '* (skg node (gnid y)) redrawn content')
+    assert.are.equal('* (skg node (gnid y)) redrawn content',
+                     buffer.text(buf))
+    assert.are.equal('view-id-erase', vim.b[buf].skg_view_id)
+  end)
+
+  -- Mirrors test-view-id-gone-after-kill-and-recreate.
+  it('a buffer made anew under a dead view\'s name has no view_id',
+     function ()
+    local buf = buffer.open_org_buffer_from_text(
+      '* hello', 'skg://recreate', 'view-id-old')
+    buffer.kill_buffer(buf)
+    local new_buf = vim.api.nvim_create_buf(true, true)
+    vim.api.nvim_buf_set_name(new_buf, 'skg://recreate')
+    assert.is_nil(vim.b[new_buf].skg_view_id)
+    assert.is_nil(vim.b[new_buf].skg_content_view)
+    assert.is_false(buffer.buffer_p(new_buf))
+    assert.is_nil(buffer.find_buffer_by_view_id('view-id-old'))
+    vim.api.nvim_buf_delete(new_buf, { force = true })
+  end)
+
+  -- Mirrors test-view-id-survives-revert-buffer, through skg's own
+  -- revert, 'revert_to_clean_baseline'.
+  it('the view_id survives a revert to the clean baseline', function ()
+    local buf = buffer.open_org_buffer_from_text(
+      '* hello', 'skg://revert', 'view-id-revert')
+    vim.api.nvim_buf_set_lines(buf, 1, 1, false, { 'edit' })
+    buffer.revert_to_clean_baseline(buf)
+    assert.are.equal('* hello', buffer.text(buf))
+    assert.is_false(vim.bo[buf].modified)
+    assert.are.equal('view-id-revert', vim.b[buf].skg_view_id)
+  end)
+
+  -- Mirrors test-view-id-survives-rename-buffer.
+  it('the view_id survives the user renaming the buffer', function ()
+    local buf = buffer.open_org_buffer_from_text(
+      '* hello', 'skg://rename', 'view-id-rename')
+    vim.api.nvim_buf_set_name(buf, 'skg://renamed')
+    assert.are.equal('skg://renamed', vim.api.nvim_buf_get_name(buf))
+    assert.are.equal('view-id-rename', vim.b[buf].skg_view_id)
+    assert.are.equal(buf, buffer.find_buffer_by_view_id('view-id-rename'))
+  end)
+
   it('close_all spares a real file the user merely opened', function ()
     -- Mirrors test-skg-close-all.el's core concern.
     local view = buffer.open_org_buffer_from_text(
@@ -353,6 +404,20 @@ describe('skg.buffer confirmation before dirtying another view', function ()
     edit(b) settle()
     assert.are.equal(0, asked)
     assert.is_true(vim.bo[b].modified)
+  end)
+
+  -- Mirrors test-skg-dirty-view-confirmation-ignores-view-id-less-buffers.
+  it('a dirty buffer without a view ID does not count as another dirty'
+     .. ' view', function ()
+    answer(2)
+    local a = open('a')
+    local b = open('b')
+    vim.b[b].skg_view_id = nil
+    edit(b) settle()
+    assert.is_true(vim.bo[b].modified)
+    edit(a) settle()
+    assert.are.equal(0, asked)
+    assert.is_true(vim.bo[a].modified)
   end)
 
   it('does not ask when skg rerenders a view', function ()
