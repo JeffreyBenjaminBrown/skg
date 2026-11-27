@@ -15,5 +15,5 @@ body: |2-
   visited, several are offered again (an answer that is none of them
   asks again), and none is said.
 
-  Bound in views, in read-only reports and in buffers reading a .skg
-  file; ':SkgDefine' works anywhere.
+  Bound in every buffer, as in Emacs, and in views and reports, so that
+  zippy reaches it there.

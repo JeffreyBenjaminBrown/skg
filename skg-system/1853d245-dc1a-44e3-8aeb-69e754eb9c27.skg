@@ -24,3 +24,8 @@ body: |2-
   use IdNext and IdPrev (the ]i / [i motions, or <localleader>in /
   <localleader>ip)
   to identify where those are.
+
+  <localleader><C-o>, Emacs's C-c C-o, runs it too, in views and
+  reports; there nvim-orgmode's open-at-point key ('<leader>oo' by
+  default) runs it as well, in place of nvim-orgmode's, which cannot
+  follow skg links.

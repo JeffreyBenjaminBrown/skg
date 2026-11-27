@@ -518,8 +518,8 @@ equal to it, or else every term containing it. One match is
 visited, several are offered again (an answer that is none of them
 asks again), and none is said.
 
-Bound in views, in read-only reports and in buffers reading a .skg
-file; ':SkgDefine' works anywhere.
+Bound in every buffer, as in Emacs, and in views and reports, so that
+zippy reaches it there.
 ** <localleader>g : going to a node
 *** <localleader>gg : :SkgGoto
 Calling this when the cursor is on a link, a node's metadata,
@@ -545,6 +545,15 @@ If you're not sure whether the cursor is on something visitable
 use IdNext and IdPrev (the ]i / [i motions, or <localleader>in /
 <localleader>ip)
 to identify where those are.
+
+<localleader><C-o>, Emacs's C-c C-o, runs it too, in views and
+reports; there nvim-orgmode's open-at-point key ('<leader>oo' by
+default) runs it as well, in place of nvim-orgmode's, which cannot
+follow skg links.
+*** :SkgRequestSingleRootContentViewFromId
+Prompts for a node ID and opens a content view of that node, as
+Goto does from an ID at point. It has no key; Goto and GotoById are
+usually more convenient. Esc at the prompt sends nothing.
 *** <localleader>GG : :SkgGotoAndCloseThis
 Like Goto, but also closes the buffer it was called from:
 only once the goto has found something to visit. If that buffer has
@@ -896,13 +905,11 @@ text. You can type the new skgrepo name directly,
 or use S-Left / S-Right to cycle through owned skgrepos;
 TAB completes among all configured skgrepo names.
 
-The Emacs client's C-? helper (which opened an org buffer listing
-every skgrepo from inside the minibuffer) has no cmdline analog --
-few terminals deliver C-? reliably -- so it's dropped; run
-':SkgViewRepoList' beforehand (or afterward) instead. It shows
-the same thing: an org buffer listing every configured skgrepo name
-as a headline, with that skgrepo's path as the headline body, in
-another window, the cursor staying where it was.
+<C-x>? in the prompt, where Emacs has C-? (which few terminals
+deliver), shows every skgrepo while the prompt waits, as
+':SkgViewRepoList' does: an org buffer listing every configured
+skgrepo name as a headline, with that skgrepo's path as the headline
+body, in another window, the cursor staying where it was.
 
 The command only edits the node's metadata in the current buffer.
 Until the save, the headline's herald shows the move,
@@ -2002,18 +2009,64 @@ take it, and a paste refuses (see PasteLink). Neovim has no
 narrowing: a save reads the whole stack, whatever is folded. Opening
 it again (<localleader>vs) while it holds unsaved edits asks before
 discarding them.
+** <localleader>z : :SkgZippyMode, typing without <localleader>
+In zippy, typing a key sequence K runs what <localleader>K runs, and
+typing edits nothing: 'mnp' marks the node processed, 'vd' opens the
+diff view, 'icse' runs SetEditable at each child. 'z' leaves zippy
+(':SkgZippyExit').
+
+The mode is global: <localleader>z turns it on in every skg buffer at
+once (content views, reports, buffers reading .skg files, and those
+opened later), z turns it off in all of them, and other buffers are
+never affected. While it is on, those buffers show " Zippy" among
+the statusline marks (=require('skg.mode_line').marks()=), and while
+the current window shows one of them the cursor is green (the field
+=require('skg.zippy').cursor_color=; the highlight group
+'SkgZippyCursor' is added to 'guicursor', so the cursor keeps its
+shape and blinking; elsewhere, and when zippy is off, 'guicursor' is
+what it was).
+
+Each buffer's keys are its own kind's table of <localleader> keys,
+read as each key is typed, so a key added to the table later works in
+zippy too. Only skg's keys count; nvim-orgmode's are left out. A key
+that begins a longer one waits for the next, with no timeout; Escape
+or Ctrl-C there runs nothing. The digits stay Neovim's count, which
+the command finds in 'v:count'. Any other printable key that
+<localleader> does not take just says so ("Zippy: x is unbound here
+(z leaves zippy)"), and keys that begin none, "dw is undefined".
+Every other key works as usual: ':', the leader and <localleader>
+(so <localleader>vd still opens the diff view), Escape, the arrows and
+the control keys, which move the cursor. Control keys bound under
+<localleader> are zippy keys too: <C-o> follows a link
+(<localleader><C-o>). Neovim's letter motions and operators are
+zippy's or unbound while it is on, as Emacs's printable keys are.
 ** keys outside content views
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere; every ':Skg' command works
 anywhere.
-- In a buffer reading a .skg file: <localleader>fd (go to where the
-  docs define a term), <localleader>gg and <localleader>GG, ]i and
-  [i (also <localleader>in and <localleader>ip), and the linkstack's
-  paste and pop keys (<localleader>oi, ol, on, Oi, Ol, On).
+- In every buffer: <localleader>ff, fi and fl (search),
+  <localleader>fd (go to where the docs define a term),
+  <localleader>gi (go to a typed ID) and <localleader>vl (switch the
+  skgrepo restriction), as global keys, which another plugin's keys
+  in a buffer can shadow.
+- In neogit's buffers: <localleader>gg and <localleader>GG (go to
+  the node whose ID is at point), and <localleader>in and ip (move
+  among IDs). Neogit's buffers cannot be written to, so the linkstack
+  keys are absent.
+- In netrw's and oil's directory listings: <localleader>gg
+  (':SkgDiredGoto', go to the node whose .skg file is on the line,
+  wherever the cursor is on it; on any other line it says "Not a .skg
+  file") and <localleader>GG (':SkgDiredGotoAndCloseThis', the same,
+  then close the listing).
+- In a buffer reading a .skg file: <localleader>gg and
+  <localleader>GG, ]i and [i (also <localleader>in and
+  <localleader>ip), the linkstack's paste and pop keys
+  (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z.
 - In a read-only report (an unknown graphnode's investigation, the import
-  result): <localleader>ff, fi and fd, the <localleader>g / G keys but
-  gb and gv, <localleader>ve, vl and vs, <localleader>in and ip, and
-  the linkstack keys (<localleader>u, U, oi, ol, on, Oi, Ol, On).
+  result): <localleader>ff, fi and fd, <localleader><C-o> and the
+  <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,
+  <localleader>in and ip, the linkstack keys (<localleader>u, U, oi,
+  ol, on, Oi, Ol, On), and <localleader>z.
 - In a command-line prompt: <C-x>i, <C-x>l, <C-x>I and <C-x>L (see
   "the linkstack").
 - In a terminal buffer: <localleader>oi, ol, Oi and Ol (paste or pop

@@ -40,7 +40,7 @@ body: |2-
     perspective other than its root homes, "skg-fork-ask",
     "skg-commit-message") and the lighters of skg's minor modes (" ⟪Y⟫"
     heralds, " skg-titles" readable IDs, " Linkstack", " skg-link",
-    " SExp-Edit", " skg-file", " skg-report"). The Neovim client draws no
+    " SExp-Edit", " skg-file", " skg-report", " Zippy"). The Neovim client draws no
     statusline, and setting one would override the user's;
     =%{v:lua.require'skg.mode_line'.marks()}= in a 'statusline' or
     'winbar' shows them, "SKG:the perspective of tracy ⟪Y⟫", say

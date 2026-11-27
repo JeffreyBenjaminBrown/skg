@@ -91,20 +91,35 @@ refusal at error level without the Lua traceback and without the
   Emacs reads a narrowed one whole. The linkstack's label prompt is a
   command-line prompt: S-Left/S-Right cycle the trees as in Emacs, and
   <Esc> cancels it where Emacs has C-g.
-- Emacs binds a few keys outside its content views: search, go-to-ID
-  and the switch of the skgrepo restriction in every buffer, and
-  go-to-node and id-next/prev in magit. Neovim binds no key globally
-  in normal mode (only the linkstack keys of the command line and of
-  terminal buffers above), and none in
-  neogit; every ':Skg*' command works from any buffer instead. Its
-  .skg file buffers and report buffers get the same subsets Emacs
-  gives them (docs/COMMANDS-nvim.org, "keys outside content views").
-- Emacs also binds 'C-c C-o' to skg-goto, in place of org's
-  open-at-point; Neovim has only '<localleader>gg'.
+- Emacs's global keys (search, define, go to a typed ID, the switch of
+  the skgrepo restriction) are global '<localleader>' keys in Neovim,
+  which buffer-local '<localleader>' keys of other plugins can shadow.
+  Magit's keys are neogit's, given to each buffer whose filetype
+  begins 'Neogit'; dired's are those of netrw's and oil's listings,
+  where netrw's word, or oil's entry, under the cursor names the file
+  (docs/COMMANDS-nvim.org, "keys outside content views").
+- 'C-c C-o' is '<localleader><C-o>', and in views and reports
+  nvim-orgmode's open-at-point key ('<leader>oo' by default) runs it
+  too, as Emacs's 'C-c C-o' shadows org's open-at-point there.
 - The skgrepo prompts cycle with S-Left/S-Right and complete with TAB,
-  as in Emacs; the 'C-?' show-all-skgrepos helper key inside the prompt
-  is dropped (terminals rarely deliver C-?); ':SkgViewRepoList'
-  shows the same list.
+  as in Emacs. The skgrepo-change prompt lists every skgrepo on
+  '<C-x>?', where Emacs's does on 'C-?', which few terminals deliver
+  and many send for Backspace.
+- Zippy ('<localleader>z') takes Neovim's printable keys, as Emacs's
+  takes Emacs's: Neovim's letter motions, its operators, '/' and 'q'
+  are zippy keys or unbound there, and the cursor moves by the arrows
+  and control keys, as Emacs's does. It spares what plays Emacs's
+  non-printable keys: ':' (M-x), the leader and the local leader (C-x
+  and C-c), Escape (C-g). The digits stay Neovim's count, which the
+  command finds in 'v:count', as Emacs's give a prefix argument; '-'
+  is unbound (Neovim has no negative count). A key that begins a
+  longer one waits for the next with no timeout, as an Emacs prefix
+  key does. Neovim has one cursor where Emacs has one per frame: zippy
+  colours it by adding its group 'SkgZippyCursor' to 'guicursor'
+  while the current window shows an skg buffer, and leaves an empty
+  'guicursor' alone, as Emacs leaves a terminal frame alone. The
+  colour is 'require('skg.zippy').cursor_color' (default "green"), a
+  field where Emacs has the variable 'skg-zippy-cursor-color'.
 * Buffer locking (necessary: nvim has no overlay modification hooks)
 - A buffer locked during a save/rerender stream rejects edits with
   vim's generic "E21: Cannot make changes, 'modifiable' is off"
@@ -199,7 +214,7 @@ refusal at error level without the Lua traceback and without the
   perspective other than its root homes, "skg-fork-ask",
   "skg-commit-message") and the lighters of skg's minor modes (" ⟪Y⟫"
   heralds, " skg-titles" readable IDs, " Linkstack", " skg-link",
-  " SExp-Edit", " skg-file", " skg-report"). The Neovim client draws no
+  " SExp-Edit", " skg-file", " skg-report", " Zippy"). The Neovim client draws no
   statusline, and setting one would override the user's;
   =%{v:lua.require'skg.mode_line'.marks()}= in a 'statusline' or
   'winbar' shows them, "SKG:the perspective of tracy ⟪Y⟫", say

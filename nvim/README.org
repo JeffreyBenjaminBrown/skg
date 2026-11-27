@@ -61,10 +61,12 @@ names the module and function).
 - server_warnings.lua -- show the server's startup warnings
 - misc_requests.lua -- ping the server, rebuild stores, strip body whitespace
 - reload.lua -- ':SkgReload': reload the client code from disk
+- zippy.lua -- '<localleader>z': typing K runs what '<localleader>K' runs, until 'z'
 - log.lua -- debugging log of client actions, off by default
 *** Opening and finding views
 - single_root_content_view.lua -- open a view of one node (behind ':SkgGoto')
 - id_search.lua -- find, hop between, and open views of IDs
+- dired_goto.lua -- in netrw or oil, open the node of the .skg file on the line
 - text_search.lua -- '<localleader>ff'/'fi': text search and its results buffer
 - search_make_link.lua -- '<localleader>fl': search, pick a result, insert a link
 - define.lua -- '<localleader>fd': go to where the docs define a term

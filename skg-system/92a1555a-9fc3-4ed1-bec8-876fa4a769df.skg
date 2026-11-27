@@ -1,0 +1,6 @@
+title: :SkgRequestSingleRootContentViewFromId
+pid: 92a1555a-9fc3-4ed1-bec8-876fa4a769df
+body: |2-
+  Prompts for a node ID and opens a content view of that node, as
+  Goto does from an ID at point. It has no key; Goto and GotoById are
+  usually more convenient. Esc at the prompt sends nothing.

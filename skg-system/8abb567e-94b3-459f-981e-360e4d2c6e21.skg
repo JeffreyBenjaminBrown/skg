@@ -1,0 +1,33 @@
+title: '<localleader>z : :SkgZippyMode, typing without <localleader>'
+pid: 8abb567e-94b3-459f-981e-360e4d2c6e21
+body: |2-
+  In zippy, typing a key sequence K runs what <localleader>K runs, and
+  typing edits nothing: 'mnp' marks the node processed, 'vd' opens the
+  diff view, 'icse' runs SetEditable at each child. 'z' leaves zippy
+  (':SkgZippyExit').
+
+  The mode is global: <localleader>z turns it on in every skg buffer at
+  once (content views, reports, buffers reading .skg files, and those
+  opened later), z turns it off in all of them, and other buffers are
+  never affected. While it is on, those buffers show " Zippy" among
+  the statusline marks (=require('skg.mode_line').marks()=), and while
+  the current window shows one of them the cursor is green (the field
+  =require('skg.zippy').cursor_color=; the highlight group
+  'SkgZippyCursor' is added to 'guicursor', so the cursor keeps its
+  shape and blinking; elsewhere, and when zippy is off, 'guicursor' is
+  what it was).
+
+  Each buffer's keys are its own kind's table of <localleader> keys,
+  read as each key is typed, so a key added to the table later works in
+  zippy too. Only skg's keys count; nvim-orgmode's are left out. A key
+  that begins a longer one waits for the next, with no timeout; Escape
+  or Ctrl-C there runs nothing. The digits stay Neovim's count, which
+  the command finds in 'v:count'. Any other printable key that
+  <localleader> does not take just says so ("Zippy: x is unbound here
+  (z leaves zippy)"), and keys that begin none, "dw is undefined".
+  Every other key works as usual: ':', the leader and <localleader>
+  (so <localleader>vd still opens the diff view), Escape, the arrows and
+  the control keys, which move the cursor. Control keys bound under
+  <localleader> are zippy keys too: <C-o> follows a link
+  (<localleader><C-o>). Neovim's letter motions and operators are
+  zippy's or unbound while it is on, as Emacs's printable keys are.

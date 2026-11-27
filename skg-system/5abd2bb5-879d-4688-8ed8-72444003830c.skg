@@ -4,14 +4,29 @@ body: |2-
   Most keys above are bound only in a content view, a buffer showing
   part of the graph. A few work elsewhere; every ':Skg' command works
   anywhere.
-  - In a buffer reading a .skg file: <localleader>fd (go to where the
-    docs define a term), <localleader>gg and <localleader>GG, ]i and
-    [i (also <localleader>in and <localleader>ip), and the linkstack's
-    paste and pop keys (<localleader>oi, ol, on, Oi, Ol, On).
+  - In every buffer: <localleader>ff, fi and fl (search),
+    <localleader>fd (go to where the docs define a term),
+    <localleader>gi (go to a typed ID) and <localleader>vl (switch the
+    skgrepo restriction), as global keys, which another plugin's keys
+    in a buffer can shadow.
+  - In neogit's buffers: <localleader>gg and <localleader>GG (go to
+    the node whose ID is at point), and <localleader>in and ip (move
+    among IDs). Neogit's buffers cannot be written to, so the linkstack
+    keys are absent.
+  - In netrw's and oil's directory listings: <localleader>gg
+    (':SkgDiredGoto', go to the node whose .skg file is on the line,
+    wherever the cursor is on it; on any other line it says "Not a .skg
+    file") and <localleader>GG (':SkgDiredGotoAndCloseThis', the same,
+    then close the listing).
+  - In a buffer reading a .skg file: <localleader>gg and
+    <localleader>GG, ]i and [i (also <localleader>in and
+    <localleader>ip), the linkstack's paste and pop keys
+    (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z.
   - In a read-only report (an unknown graphnode's investigation, the import
-    result): <localleader>ff, fi and fd, the <localleader>g / G keys but
-    gb and gv, <localleader>ve, vl and vs, <localleader>in and ip, and
-    the linkstack keys (<localleader>u, U, oi, ol, on, Oi, Ol, On).
+    result): <localleader>ff, fi and fd, <localleader><C-o> and the
+    <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,
+    <localleader>in and ip, the linkstack keys (<localleader>u, U, oi,
+    ol, on, Oi, Ol, On), and <localleader>z.
   - In a command-line prompt: <C-x>i, <C-x>l, <C-x>I and <C-x>L (see
     "the linkstack").
   - In a terminal buffer: <localleader>oi, ol, Oi and Ol (paste or pop

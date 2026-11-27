@@ -7,13 +7,11 @@ body: |2-
   or use S-Left / S-Right to cycle through owned skgrepos;
   TAB completes among all configured skgrepo names.
 
-  The Emacs client's C-? helper (which opened an org buffer listing
-  every skgrepo from inside the minibuffer) has no cmdline analog --
-  few terminals deliver C-? reliably -- so it's dropped; run
-  ':SkgViewRepoList' beforehand (or afterward) instead. It shows
-  the same thing: an org buffer listing every configured skgrepo name
-  as a headline, with that skgrepo's path as the headline body, in
-  another window, the cursor staying where it was.
+  <C-x>? in the prompt, where Emacs has C-? (which few terminals
+  deliver), shows every skgrepo while the prompt waits, as
+  ':SkgViewRepoList' does: an org buffer listing every configured
+  skgrepo name as a headline, with that skgrepo's path as the headline
+  body, in another window, the cursor staying where it was.
 
   The command only edits the node's metadata in the current buffer.
   Until the save, the headline's herald shows the move,
