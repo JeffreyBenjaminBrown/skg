@@ -1,0 +1,332 @@
+Reviews 1_plan.org as it stood when read (written at 654f7ea97; the
+code read at 9deeb7559, whose commits since the base touch only the
+search and the linkstack, so every name the plan cites still stands).
+#+title: flat-fork-view plan 1: review
+#+startup: overview
+
+* What was done with each finding
+| Finding                                                        | Where it went                                                                                     |
+|----------------------------------------------------------------+---------------------------------------------------------------------------------------------------|
+| HIGH 1: the save reads the folders against the saved buffer's forks folder | repaired in the plan at "What a save would do" (intro, "as a set"), Pitfalls ("What the folders drew is the baseline's"), Slice 2 (item 2, tests), D14 |
+| HIGH 2: a hide from the folder can stand more publicly than the records that explain it | repaired at "The gestures, one by one" (deleting), Pitfalls ("A hide's floor"), Code map, Slice 2 (item 5, tests), D15, Q3 |
+| MEDIUM 1: stale views and the baseline's own extraction        | repaired at Pitfalls ("Stale buffers", rewritten), Slice 2 tests                                  |
+| MEDIUM 2: an editable folder's claims have readers the plan does not name | repaired at Pitfalls ("Claims under the two folders"), "The gestures" (detaching), Slice 1 (item 11, tests), Code map, D16 |
+| MEDIUM 3: C-c s w on a mirror beside the folder draws its content twice | repaired at "What the forks folder would show beside it", Agreed behavior, Slice 1 tests, D17 |
+| MEDIUM 4: wrong fixture expectations                           | repaired at the fixture paragraph and Slice 1 tests                                               |
+| LOW 1: the hide report cannot tell where a hide came from      | repaired at "The save's messages", "The gestures", Slice 2 item 4                                 |
+| LOW 2: the hidden subfolder is not kept last                    | repaired at Pitfalls ("Folders that go when empty, and the last one"), Code map, Slice 1 item 5   |
+| LOW 3: an empty folder goes at a perspective switch             | repaired at "When it would appear" and Pitfalls ("Re-pointed roots")                              |
+| LOW 4: what a user can meet before asking                       | repaired at the paragraph opening "Implementation sequence" and "What would change"               |
+| LOW 5: filing reaches content the forks folder never files      | left as designed (the plan's reason holds); recorded as D18                                       |
+| LOW 6: the cost paragraph leaves out heralds and the second extraction | repaired at "Under the skgrepo restriction, and the cost", Slice 3 (a timing in the record)  |
+| LOW 7: deleting the hidden subfolder's headline                 | repaired at "The gestures, one by one"                                                            |
+| LOW 8: C-c l u on a write-protected occurrence                  | repaired at "When it would appear"                                                                |
+| LOW 9: tests that save without a baseline                       | repaired at the paragraph opening "Implementation sequence" and Slice 2 tests                     |
+
+* Verdict
+No flaw is fatal: every finding is fixed inside the slices as cut. Two
+of them would have written to Jeff's files what he did not mean. HIGH 1
+hides a mirror's whole content, and unhides what stood under it, when
+he only deletes, moves or unforks that mirror. HIGH 2 records a hide
+in a public skgrepo when only a private record explains it. Both
+are repaired in the plan, and after the repairs the plan is ready to
+build slice by slice. Line numbers below refer to 1_plan.org as it was
+read. Code citations are at 9deeb7559.
+
+On the two properties the brief asked about. Invisibility: slices 1
+and 2 really are invisible. Every new code path is reached only
+through a folder atom no client writes. Slice 3 adds one choice to the
+metadata editor's folder requests (the parser reads its arguments from
+'shared/metadata-fields.json', so this cannot be avoided). Slice 4
+changes C-c s e on a folder headline, which until now has made the
+buffer unsavable. The plan said only the first; it now says both
+(LOW 4). Cheap reversal: each default is confined to the slices it
+names. Q3's default needed one more piece, the hide floor of HIGH 2.
+Answering Q3 "yes" would make that floor unnecessary, but it would do
+no harm.
+
+* Findings, most severe first
+** HIGH 1: the save reads the two folders against the saved buffer's forks folder
+- What is wrong. "Drawn there" is the folder's goal by the graph before
+  the save, "with the editability of x's forks-folder members as the
+  saved buffer showed it" (l.489-492). The goal's step 4 drops what an
+  editable member shows (l.373-374). The hidden subfolder's domain is
+  built the same way (l.587-588), and slice 2 item 2 restates it
+  (l.936-939). A member the buffer lacks counts as not editable
+  (l.869-870).
+- Failure. Within one save, the forks folder can lose an editable member
+  without the mirrored-content folder changing. That happens when the
+  user deletes the member (for T, an indirect member, the save hides it:
+  'resolve_forks_folder_removals',
+  'resolve_visibility/forks_folder_removals.rs:60-76'), moves it out,
+  unforks a forkee N by deleting it, or deletes the forks folder's
+  headline. The save then counts that member as not editable. Its
+  content (z, and y, which it drew under itself) joins what the
+  mirrored-content folder "drew". The buffer's mirrored-content folder
+  never held those nodes, so the new step reads each as removed and
+  hides it in x. And w, which x hides and which stood in T's folder of
+  what x hides in it, joins the hidden subfolder's domain. The buffer's
+  hidden subfolder lacks w, so the set edit unhides it. The user deleted
+  one mirror; the save rewrote x's hides. The forks folder's own steps
+  are immune to this: 'forks_folder_members_drawn'
+  (resolve_visibility.rs:187-203) reads the graph and the note's
+  forkees from disk, never the buffer.
+- Fix (repaired). Read what each folder drew from the buffer's
+  baseline, which every client save carries ('SaveRequestEnvelope.baseline',
+  'server/serve/handlers/save_buffer.rs:106-112';
+  'what_the_baseline_shows', 'save_staleness.rs:130-182').
+  'WhatTheBaselineShows' would gain, for each note, the pids its
+  mirrored-content folder and its hidden subfolder showed under its
+  editable occurrence. A removal would then be a node the baseline
+  showed there that the members still show by the graph and the buffer
+  no longer shows there. The hidden subfolder's domain would be its
+  baseline members that x still hides by visible records. An unhide by
+  the mirrored-content step would be a node the buffer shows there that
+  the baseline did not. A save with no baseline (only the test entry
+  'buffer_to_validated_saveplan_in_graph', from_text.rs:93-105) would
+  read no removals or unhides there. This also removes, at no extra
+  cost, the stale-view hazards of MEDIUM 1. Recorded as D14.
+- Tests added to slice 2: delete an editable T from the forks folder
+  beside the folder (x hides T alone; z and y are not hidden; w stays
+  hidden); delete the forks folder's headline while T is editable
+  (nothing hidden or unhidden); unfork an editable N by deleting it
+  (y is not hidden).
+
+** HIGH 2: a hide inferred from the folder can stand more publicly than the records that explain it
+- What is wrong. A new hide's relRepo comes from 'hide_skgrepo'
+  ('server/from_text/supplement_from_disk.rs:573-645'). Its partners on
+  record are x's forkees and forkers only. Of an indirect member the
+  docs say "it is no partner on record, and raises no such floor"
+  ('docs/sharing-model.org', line 64). In the forks folder this has
+  been harmless. There, a cut from an indirect member makes x fork it
+  ('resolve_forker_visibility', 'forker.rs:113-118'), so the member is a
+  partner on record when the hide is supplemented, and its records
+  raise the floor. The plan's Q3 default drops that fork
+  (l.531-532), and the plan relies on 'hide_skgrepo' as it stands
+  (l.530-531).
+- Failure. x is in 'main' and forks N. Jeff's P, in 'private', also
+  forks N (so P is an indirect member of x) and contains q, a foreign
+  reply. Nothing but P's record links q to x. Deleting q from the
+  mirrored-content folder records "x hides q" at relRepo 'main'. The
+  only floor is the endpoint floor, because a foreign q raises none. So
+  the public skgrepo would name a node only a private record ties to
+  x. The same gesture made under P in the forks folder records it at
+  'private'.
+- Fix (repaired). For a hide that one of the two new steps adds, the
+  step would also count, as a partner on record, each member of x's
+  forks folder that showed the node. An indirect member's fork record
+  would be taken where the fork a cut would write stands (the more
+  private of x's home and the member's). The supplement would raise
+  the new hide's relRepo to that floor. Nothing more would be written:
+  only where the one record goes would change. Recorded as D15, with
+  the alternative (Q3 "yes" gives the floor through a real fork). The
+  test fixture gains a small second scenario for it.
+
+** MEDIUM 1: stale views lean on the baseline machinery, and the baseline is extracted through the new step
+- What is wrong. The "Stale buffers" pitfall (l.729-736) says the new
+  step would read the graph and use the baseline only for the
+  placement refusal. As drafted, a stale view escapes bad hides only
+  through 'without_unedited_stale_saves' (save_staleness.rs:214-246).
+  The baseline is extracted through
+  'extract_nonmergeSavePlan_locally_in_graph' (save_staleness.rs:158-164),
+  so it runs the new steps itself and infers the same stale hide. x's
+  write is then dropped when the buffer did not edit x. When it did (for
+  instance by integrating a member, the folder's main gesture), the
+  whole save is refused as stale. The plan names neither.
+  Worse, the placement, foreign-x and conflict refusals also run inside
+  the baseline's own extraction. Unless that extraction is handed its
+  own folder members as the exemption, any stale view holding a member
+  that vanished fails with "The saved buffer's baseline ... could not
+  be read ... Nothing was saved" (save_staleness.rs:139-141). So would
+  any stale view of a foreign x whose mirror gained content.
+- Fix (repaired). With HIGH 1's fix, the baseline read as its own
+  baseline infers nothing from the two folders. The pitfall now says
+  'what_the_baseline_shows' must pass the baseline's own folder members
+  into its extraction, as it passes its occurrences (save_staleness.rs:156-163).
+  Slice 2 gains tests: a mirror gains content under the view, and saves
+  that edit an unrelated note and that integrate a member both write no
+  hide of it; another view hid y, and a stale view still showing y in
+  the folder does not unhide it; a stale view of a foreign x saves.
+
+** MEDIUM 2: 'is_editable' true has readers beyond the save, and the plan does not say how members claim
+- What is wrong. The plan makes both kinds 'is_editable' (l.859-860)
+  and lists the per-kind rules (l.700-708). It names none of the
+  readers of 'parent_reads_claims' (ancestry.rs:89-100), which turns
+  true under an editable folder of an editable x: 'mark_claims' and
+  'claim_forks_folder_members_as_the_graph_does' (claims.rs:35-103),
+  'set_warrants' (visit.rs:424-447), 'reinstate' (reinstate.rs:241), the
+  stats pass (viewnodestats.rs:136, 180), the printer's 'noClaim'
+  (org_to_text.rs:84), the distinct-ID and claim validators
+  (buffer_to_viewnodes/local.rs:646, 694, 730), the orphan warning
+  (local_fieldintent_collection/mod.rs:182-234), and the clients'
+  'skg--reads-claims-p' (elisp/skg-detach-attach.el:124-133) and its
+  Neovim twin. The plan's signal reads members "claiming" (l.503), so
+  members must be drawn claiming, but no slice says so.
+- Failure. The plan reads a detached member (C-c s t, 'noClaim') as a
+  removal, so x hides it (l.521-522). Under an editable parent, a child
+  that claims nothing stays ('mark_claims', claims.rs:59-63). After the
+  save, the hidden member would stand both in the folder (claiming
+  nothing, unwarranted) and in the hidden subfolder, and it would stay
+  there.
+- Fix (repaired). In slice 1, members the goal names would take the
+  claim the graph gives (claiming), as forks-folder members do. An
+  unwarranted member claiming nothing would vanish from either folder,
+  as a hidden forker vanishes from the forks folder
+  ('is_hidden_by_the_forks_folders_viewparent'). The new pitfall lists
+  every reader. Recorded as D16.
+
+** MEDIUM 3: C-c s w on a mirror beside the folder keeps its content under it
+- What is wrong. "C-c s w on it would put it back" (l.355) and "nothing
+  would be drawn twice" (l.353-354). 'write_protect' changes only the
+  occurrence's own editability ('types/viewnode.rs:539-541'). The
+  request keeps its children ('skg-request-write-protected' docstring,
+  elisp/skg-request-views.el). A write-protected occurrence reads no
+  claims and reinstates nothing, so the children stay.
+- Failure. After C-c s w on T, the folder lists T's content again (T is
+  no longer editable), while T's old children still stand under T.
+  It is safe, because nothing under a write-protected occurrence emits
+  (traverse.rs:169-180), but the plan's promise is false and no test
+  would catch it.
+- Fix (repaired). The plan now says what happens: the children stay
+  until deleted, which saves nothing, and the folder lists the content
+  again. Slice 1 gains that test. Recorded as D17. (A cleaner "put back"
+  would vanish the children. That would be a new rule, and Jeff may not
+  want it.)
+
+** MEDIUM 4: the fixture's expectations are wrong in three places
+- x2 forks N, so it belongs to x's mirror family at distance 2
+  ('indirect_members', 'goal/forks_folder.rs:100-120'; 'mirrors_of').
+  x's forks folder is N, x2, T, U (homes in declaration order, main
+  before other), not "N, T, U" (l.838-839, l.895).
+- With T editable, T shows both y and z, since x neither contains nor
+  hides y and no owned note keeps it ('what_the_member_shows',
+  'goal/users_graph.rs:32-58'). Step 4 drops both, so the folder holds
+  y2, F, not "y, y2, F" (l.897-899).
+- The restricted list names v twice (l.843-844). The fixture never says
+  where y, z, a, w or v are homed, but slice 1 asserts their heralds
+  (l.892-893).
+- Fix (repaired). Every node now has a home, x2 is listed, the T case
+  reads y2, F, and the duplicate v is gone. The rest checked out: y, z,
+  y2, F; w in the hidden subfolder; N's own view z, w, y2, F.
+
+** LOW 1: the hide report cannot tell where a hide came from
+'hide_report_lines' compares the plan with the graph, not the
+inference's steps ('server/from_text/hide_report.rs:8-18'). Its "Hides
+nothing" lines come from children that left an owned note's content.
+So "as mirrored content of 'x'" (l.648-649) has nothing to read, and a
+member that left the folder is no departure the report can see.
+Repaired: the tag is dropped (a hide is reported as any hide is), and
+the removal step hands the save its kept departures (the node and the
+note keeping it), from which the "Hides nothing" line is printed.
+
+** LOW 2: the hidden subfolder is not kept last
+'reorder' (visit.rs:476-501) lets a child the goal does not name ride
+after the sibling it followed. The hidden-outside folder is kept last by
+'keep_hidden_outside_folder_last' (visit.rs:503-517), which the plan
+does not name. Repaired in the pitfall, the code map and slice 1 item 5.
+
+** LOW 3: an empty folder goes at a perspective switch
+'redraw_folders' draws an editable folder only where 'has_members' says
+the node has members (substitution.rs:192-194). So an empty
+mirrored-content folder would go when the root is re-pointed, against
+D10's "stays when empty". This is also the cautious outcome. Repaired:
+the plan now says it, as it already holds for an empty forks folder.
+
+** LOW 4: what a user can meet before asking
+The plan says slices 1 and 2 are invisible and slice 3 is the first a
+user could see (l.816-822). Both claims hold. But it does not say that
+slice 4's guard changes C-c s e on every folder headline, whoever asks,
+or that the guard's message speaks of a folder when the headline might
+be an alias or a ghost. Repaired: the opening paragraph and "What would
+change" now say this, and the message reads "C-c s e acts on a node
+occurrence; this headline is none."
+
+** LOW 5: filing reaches content the forks folder never files
+'forkee_members_written_in' (file_what_is_written_in.rs:114-117) files
+only a claiming forkee's content. The plan would file anything written
+in within the new folder, indirect members' content included, so
+typing a reply under y files it from the new folder and not from under
+T. Left: the plan's reason holds (a reply typed there must show where
+it lives), and a write is a deliberate gesture. Recorded as D18 so
+that the asymmetry is on record.
+
+** LOW 6: the cost paragraph is incomplete
+Each member headline also gets its relationship heralds and its home
+voice from the stats pass, and the save runs both new steps twice, once
+for the buffer and once for its baseline. Repaired in the cost
+paragraph, and slice 3's record would carry one timing of a large
+generated view.
+
+** LOW 7: deleting the hidden subfolder's headline
+Not stated. As with the hidden-outside folder ('apply_hiddenoutside_edits'
+reads only a submitted edit, hidden_outside.rs:48), no signal would be
+sent and nothing unhidden. Repaired.
+
+** LOW 8: C-c l u on a write-protected occurrence
+A search hit or a repeat could carry the request. Repaired: the folders
+would be drawn, the forks folder's members write-protected, and the save
+would read nothing there, since no claims are read under a
+write-protected x.
+
+** LOW 9: tests that save without a baseline
+Most existing tests save through the entry that carries no baseline.
+After HIGH 1's fix, such a save reads no removals from the folder.
+Repaired: slice 2's tests save with the drawn view as the baseline, as
+'tests/members_as_such_and_stale_buffers.rs' does
+('saves_unchanged_writing_nothing').
+
+* What I checked and found sound
+- The citations. About forty of them were spot-checked against the code,
+  names and line ranges both: 'forks_folder_members_shown',
+  'what_the_member_shows', 'owned_notes_containing', the order of the
+  resolution steps, 'forks_folder_members_drawn', 'apply_hiddenoutside_edits',
+  'file_forkee_members_written_in' and its helpers,
+  'member_as_such_may_be_editable', 'extend_requested_content',
+  'fulfill_editableView_requests', 'occurrence_from_truth',
+  'folder_goes_when_empty', 'add_folders', 'redraw_folders',
+  'kinds_redrawing', 'has_members', 'fulfill_view_requests',
+  'folder_request_rank', the 'Folder' per-kind rules and 'all',
+  'required_ancestry', 'parent_reads_claims', 'birth_facts_for_folder',
+  'release_candidates', 'set_skgrepo_at_boundary', the herald labels,
+  the traverse dispatch and its emission guard, and skg-for-ai's
+  'FOREST_VIEW_REQUESTS', 'RELREPO_UNSUPPORTED_FOLDERS' and its refusal
+  of 'editable' on a non-node.
+- The keys. C-c l u and '<localleader>lu' are free
+  ('elisp/skg-keymaps-and-aliases.el:145-152'; 'nvim/lua/skg/keymaps.lua').
+  C-c i is taken only by 'skg-id-next' and 'skg-id-prev' (n, p).
+- The visit order. The walk is level order ('walk_in_level_order',
+  'server/refresh/mod.rs:185-195'), and an explicit editable-view
+  request is fulfilled before the walk. A request on x is fulfilled at
+  x's parent's visit. So the goal's reading of members' editability at
+  the folder's visit is what the buffer shows, as the plan says. The
+  plan's own risk, 'merge_editability', remains.
+- Only an editable member emits (traverse.rs:169-187), so write-protected
+  forks-folder members beside the folder are safe.
+- The two hidden-folder domains are disjoint: the hidden-outside domain
+  counts every member's content, editability aside
+  (hidden_outside.rs:64-74).
+- The birth fact '(hides in 3)', the home herald's boundary rule
+  (x is the nearest occurrence above every member), and the raw drawing
+  of members.
+- Following forks. A write-protected F reads the placeholder from the
+  graph, as the write-protected check compares. Typing under an
+  unreachable foreign F would fork it. No Save that keeps the
+  placeholder as its own title passes 'errors_for_reserved_titles'
+  (from_text.rs:342-356, called at 168-172), so the placeholder cannot
+  reach a file as kept text. I did not trace whether the clone is
+  refused or follows; slice 2 now tests it and records which. The
+  text-release question covers every drawn pid.
+- Privacy beyond HIGH 2. Under a skgrepo restriction the goals go
+  through the gated accessors. Content of an owned mirror more private
+  than x is drawn only where the forks folder already draws it. Org and
+  Obsidian exports draw no folders.
+- Double counting. The members' 'C' and '(unintegrated N)' counts are
+  unchanged, and the folder's step 4 keeps each node in one place but
+  for HIGH 1's same-save edits and MEDIUM 3's C-c s w.
+- Slice order. Each rule lands with its mechanism. Slice 1 alone leaves
+  the suite green: the atoms are reached only by tests. Slice 2's
+  reading needs only slice 1's kinds and the baseline field it adds
+  itself.
+- Parity. Every client reader of folder atoms outside the server is
+  named (the 'git grep' at l.717-720 is complete for
+  'hiddenOutsideOfForkPartnersFolder' too).
