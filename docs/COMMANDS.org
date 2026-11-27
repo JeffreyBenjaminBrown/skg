@@ -745,7 +745,9 @@ its author where that is not this node's; last in it, when this node
 hides some of them, the folder of those it hides. The save that asks
 writes nothing; asked again where the folder stands, it leaves the
 forksFolder as it is. The folder stays, empty or not, until you delete
-its headline with everything under it. C-c s e on a member draws it
+its headline with everything under it; that save writes nothing, and
+draws the forksFolder afresh, each mirror with what it shows under it
+again. C-c s e on a member draws it
 editable, its body and content under it; C-c i c C-c s e on the
 folder's headline marks every member, passing over the folder of
 those this node hides, and one save makes them all editable. A save

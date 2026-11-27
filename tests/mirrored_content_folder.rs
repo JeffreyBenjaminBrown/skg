@@ -497,9 +497,9 @@ async fn a_misplaced_folder_is_refused (
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg mirroredContentFolder)\n** (skg mirroredContentFolder)\n",
       "MirroredContentFolder must be unique among its siblings" ),
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg hiddenMirroredContentFolder)\n",
-      "HiddenMirroredContentFolder must have a MirroredContentFolder parent" ),
+      "no longer stands in the mirrored-content folder" ),
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg forksFolder)\n*** (skg hiddenMirroredContentFolder)\n",
-      "HiddenMirroredContentFolder must have a MirroredContentFolder parent" ),
+      "no longer stands in the mirrored-content folder" ),
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg mirroredContentFolder)\n*** (skg hiddenMirroredContentFolder)\n*** (skg hiddenMirroredContentFolder)\n",
       "HiddenMirroredContentFolder must be unique among its siblings" ), ]
   { let refusal : String = refusal_of (buffer, "x", config, tantivy) . await ?;

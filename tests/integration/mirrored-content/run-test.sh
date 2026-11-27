@@ -15,6 +15,10 @@
 # - C-c i c C-c s e on the folder's headline, then a save: y and z
 #   editable, y's body and yc drawn, the hidden subfolder unchanged.
 # - y moved directly under x, then a save: x contains y.
+# - The folder's headline deleted with everything under it, then a
+#   save: the folder is dismissed, and the forks folder beside it is
+#   drawn afresh, N and T editable, z under T. C-c l u again draws the
+#   folder again, z in it.
 # - z's line deleted, then a save: refused, naming z; x.skg as it was.
 # The data is copied to a scratch folder first, so the saves write
 # nothing tracked; SKG_TEST_MAIN_DIR names its copy of "main".

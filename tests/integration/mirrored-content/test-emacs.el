@@ -178,6 +178,41 @@ PATTERN (a regexp matched after the stars and a space), or nil."
    (not (skg-mirrored-content-test--line 3 "(skg .*) y$"))
    "the folder still lists y")
 
+  (setq integration-test-phase "the folder deleted whole, and saved: dismissed")
+  (skg-mirrored-content-test--goto-line-of
+   2 skg-mirrored-content-test--folder-pattern)
+  (org-cut-subtree)
+  (skg-request-save-buffer)
+  (skg-mirrored-content-test--wait-for-saves)
+  (message "After the save:\n%s" (buffer-string))
+  (skg-mirrored-content-test--require (not (buffer-modified-p)) "the view is not saved")
+  (skg-mirrored-content-test--require
+   (not (skg-mirrored-content-test--line 2 skg-mirrored-content-test--folder-pattern))
+   "the folder is still drawn")
+  (dolist (title '("N" "T"))
+    (skg-mirrored-content-test--require
+     (not (string-match-p "writeProtected"
+                          (skg-mirrored-content-test--node-line 3 title)))
+     (format "%s is still drawn bare, write-protected" title)))
+  (skg-mirrored-content-test--require
+   (string-match-p "^\\*\\*\\*\\* .* z$"
+                   (save-excursion
+                     (skg-mirrored-content-test--goto-line-of 3 "(skg .*) T$")
+                     (forward-line 1)
+                     (buffer-substring-no-properties
+                      (line-beginning-position) (line-end-position))))
+   "z, T's content, is not drawn under T")
+
+  (setq integration-test-phase "C-c l u on x again")
+  (goto-char (point-min))
+  (execute-kbd-macro (kbd "C-c l u"))
+  (skg-mirrored-content-test--wait-for-saves)
+  (message "After C-c l u:\n%s" (buffer-string))
+  (skg-mirrored-content-test--require-line 2 skg-mirrored-content-test--folder-pattern)
+  (skg-mirrored-content-test--require
+   (string-match-p "writeProtected" (skg-mirrored-content-test--node-line 3 "z"))
+   "the folder does not list z, write-protected")
+
   ;; C-k alone would leave the line's newline, a blank line that the
   ;; folder above would take as its body, which a folder may not have:
   ;; that refusal names the folder, not z. C-k C-k deletes the line.
@@ -204,7 +239,7 @@ PATTERN (a regexp matched after the stars and a space), or nil."
     (skg-mirrored-content-test--require
      (equal x-before (skg-mirrored-content-test--x-file))
      "x.skg changed"))
-  (message "✓ PASS: C-c l u drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; a deletion was refused, writing nothing")
+  (message "✓ PASS: C-c l u drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the forks folder afresh; a deletion was refused, writing nothing")
   (kill-emacs 0))
 
 (progn

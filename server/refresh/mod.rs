@@ -51,6 +51,7 @@ pub mod viewnodestats;
 mod visit;
 
 pub(crate) use tail::prune_childless_tombstones;
+pub(crate) use tail::remove_viewnode_transferring_focus;
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::skgrepo_sets::SkgrepoRestriction;

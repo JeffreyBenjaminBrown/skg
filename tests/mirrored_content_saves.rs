@@ -23,7 +23,7 @@ use crate::mirrored_content_folder::{
   FIXTURES, FORKS_MEET_FIXTURES, X_WITH_THE_FOLDER,
   lines_under, member_line, members_of, refreshed};
 use crate::view_and_save_helpers::{
-  content_of, contains_of, depth, drawn, files_changed, hides_of, ids, is_a_fixpoint_with_its_baseline,
+  content_of, contains_of, depth, drawn, files_changed, forks_of, hides_of, ids, is_a_fixpoint_with_its_baseline,
   line_containing, line_of, refusal_of, refused, save_with_baseline, saves_writing,
   skg_files, with_view_request, with_view_request_on_line};
 use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
@@ -136,6 +136,16 @@ fn all_tests
         a_member_moved_under_x_but_changed_is_not_integrated (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_write_protected_member_with_children_moves_under_x (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        refusals_under_a_note_not_yours_say_what_works_there (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_hide_advice_names_the_mirror_and_whether_x_would_fork_it (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_node_moved_from_its_other_place_is_not_said_to_come_from_the_folder (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_stale_refusal_names_only_what_changed (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //
@@ -439,7 +449,8 @@ async fn a_member_moved_under_a_foreign_note_forks_it (
 //
 
 /// z deleted, with what stands under it (zc is not drawn: z is
-/// write-protected); a member detached (C-c s t).
+/// write-protected): the advice names T, the mirror holding z, which x
+/// would come to fork. A member detached (C-c s t).
 async fn deletions_and_detaching_are_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -448,11 +459,11 @@ async fn deletions_and_detaching_are_refused (
   refused ( &without_subtree (&view, &g ("z")), &view, "x", config, tantivy,
             &[ "'z' left the mirrored-content folder of 'x'",
                "To integrate 'z', move it directly under 'x'",
-               "open the mirror holding it in the forks folder (C-c s e) and delete it there" ] ) . await ?;
+               "To hide 'z', open 'T', a mirror holding it, in the forks folder (C-c s e; in skg-for-ai, the word 'editable') and delete 'z' there. Since 'x' does not fork 'T', that save will also make 'x' fork it." ] ) . await ?;
   refused ( &with_line_changed ( &view, &g ("z"),
                                  &|line : &str| line . replacen (" writeProtected", " noClaim writeProtected", 1) ),
             &view, "x", config, tantivy,
-            &[ "'z' in the mirrored-content folder of 'x' was changed" ] ) . await ?;
+            &[ "'z' in the mirrored-content folder of 'x' was detached ('noClaim'), but nothing in that folder belongs to a list a save reads, so nothing there can be detached: undo it." ] ) . await ?;
   Ok (( )) }
 
 /// Outline edits in x's view that move headlines the user did not
@@ -470,10 +481,8 @@ async fn outline_edits_that_move_more_than_one_headline_are_refused (
   let view : String = x_view (config) ?;
   refused ( &shifted_in_place (&view, &g ("z"), 1), &view, "x", config, tantivy,
             &[ "'z' was not drawn in the mirrored-content folder of 'x'" ] ) . await ?;
-  refused ( &line_outdented (&view, &g ("z")), &view, "x", config, tantivy,
-            &[ "HiddenMirroredContentFolder must have a MirroredContentFolder parent" ] ) . await ?;
-  refused ( &without_line (&view, MIRRORED), &view, "x", config, tantivy,
-            &[ "HiddenMirroredContentFolder must have a MirroredContentFolder parent" ] ) . await ?;
+  for slip in [ line_outdented (&view, &g ("z")), without_line (&view, MIRRORED) ] {
+    the_hidden_subfolder_outside_its_folder_is_refused (&slip, &view, config, tantivy) . await ?; }
   refused ( &shifted_in_place (&view, MIRRORED, -1), &view, "x", config, tantivy,
             &[ "MirroredContentFolder must have an Occurrence parent" ] ) . await ?;
   let editable : String = x_view_every_member_editable (config, tantivy) . await ?;
@@ -758,6 +767,10 @@ async fn making_members_editable_and_write_protected_passes (
 
 /// The folder's headline deleted with everything under it: the folder
 /// is dismissed, nothing is written, and the redraw draws it no more.
+/// The forks folder beside it, whose members it drew bare, is drawn
+/// afresh, as in a view that never held the folder (F3 of the final
+/// review): each member editable, with what it shows under it. Asked
+/// for again (C-c l u), the folder lists the members' content again.
 async fn the_folder_deleted_whole_is_dismissed (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -766,6 +779,22 @@ async fn the_folder_deleted_whole_is_dismissed (
   let saved : String = saves_writing (
     &without_subtree (&view, MIRRORED), &view, "x", config, tantivy, &[] ) . await ?;
   assert! ( ! saved . contains ("mirroredContentFolder"), "{}", saved );
+  let saved : String = without_viewnode_ids (&saved);
+  let without_the_folder : String = refreshed (config, "\
+* (skg node (gnid x) (skgRepos (nodeRepo main))) x
+** (skg forksFolder)
+") ?;
+  assert_eq! ( saved, without_the_folder, "the forks folder is drawn as if the folder never stood" );
+  for member in ["N", "T", "U"] {
+    assert! ( ! member_line (&saved, "(skg forksFolder)", member) . contains ("writeProtected"),
+              "{}:\n{}", member, saved ); }
+  assert! ( lines_under (&saved, &g ("T")) . iter () . any ( |line| line . contains (&g ("z")) ),
+            "z stands under T again:\n{}", saved );
+  is_a_fixpoint_with_its_baseline (&saved, "x", config, tantivy) . await ?;
+  let asked_again : String = saves_writing (
+    &with_view_request (&saved, "x", "(folder mirroredContent)"), &saved, "x",
+    config, tantivy, &[] ) . await ?;
+  assert_eq! ( without_viewnode_ids (&asked_again), view, "the folder is drawn again as it was" );
   Ok (( )) }
 
 /// The folders left alone, a save writes only its edit elsewhere: x's
@@ -1246,4 +1275,167 @@ async fn a_member_whose_node_vanished_since_the_draw_is_not_integrated (
   refused ( &moved_under (&view, &g ("y"), &g ("x")), &view, "x", config, tantivy,
             &[ "'y' came from the mirrored-content folder of 'x' and stands directly under 'x', but its note is gone from the graph",
                "This view is stale" ] ) . await ?;
+  Ok (( )) }
+
+
+//
+// Repairs after the final review
+// ('TODO/flat-fork-view/6_final_review.org')
+//
+
+/// F6. The folder's headline deleted alone, or a member outdented
+/// alone, leaves the hidden subfolder outside it: one refusal, naming
+/// it by its label, saying what happened and what to do, and nothing
+/// of the forks folder it fell into.
+async fn the_hidden_subfolder_outside_its_folder_is_refused (
+  buf     : &str,
+  view    : &str,
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let refusal : String = refused (
+    buf, view, "x", config, tantivy,
+    &[ "The folder \"b hides these, which its mirrors contain.\" no longer stands in the mirrored-content folder, \"Its mirrors contain these, which you have not integrated.\": that folder's headline was deleted alone, or one of its members was outdented",
+       "Undo that. To dismiss the mirrored-content folder, delete its headline with everything under it; to integrate a member, move it, with everything under it, directly under the note the folder stands under.",
+       "*** b hides these, which its mirrors contain." ] ) . await ?;
+  assert! ( ! refusal . contains ("Error 2") && ! refusal . contains ("(untitled)"),
+            "one error, naming the folder:\n{}", refusal );
+  Ok (( )) }
+
+/// F2. Under N, foreign and forked by x: nothing there integrates or
+/// hides a member (deleted, or edited after C-c s e), and the refusal
+/// says to do it in x. Under T,
+/// foreign and forked by no note of the user's: integrating forks T,
+/// and nothing hides it.
+async fn refusals_under_a_note_not_yours_say_what_works_there (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let n_view : String = refreshed (config, "\
+* (skg node (gnid N) (skgRepos (nodeRepo theirs))) N
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?;
+  let refusal : String = refused (
+    &without_subtree (&n_view, &g ("z")), &n_view, "N", config, tantivy,
+    &[ "'z' left the mirrored-content folder of 'N'. The save does not read deletions there yet. 'N' is not yours, and your note 'x' forks it, so nothing here can integrate 'z' or hide it: open 'x' and do it there. To dismiss the folder, delete its headline with everything under it." ] ) . await ?;
+  assert! ( ! refusal . contains ("To hide") && ! refusal . contains ("To integrate"), "{}", refusal );
+  let z_editable : String = saves_writing (
+    &with_view_request (&n_view, "z", "editableView"), &n_view, "N", config, tantivy, &[] ) . await ?;
+  refused ( &with_line_changed ( &z_editable, &g ("z"), &|line : &str| format! ("{} retitled", line) ),
+            &z_editable, "N", config, tantivy,
+            &[ "'z' in the mirrored-content folder of 'N' was changed; edits there are not saved. 'N' is not yours, and your note 'x' forks it, so nothing here can integrate 'z': open 'x' and do it there." ] ) . await ?;
+  let t_view : String = refreshed (config, "\
+* (skg node (gnid T) (skgRepos (nodeRepo other))) T
+** (skg forksFolder)
+** (skg mirroredContentFolder)
+") ?;
+  refused ( &without_subtree (&t_view, &g ("y2")), &t_view, "T", config, tantivy,
+            &[ "To integrate 'y2', move it directly under 'T'. Since 'T' is not yours, that save will ask to fork it, and your fork will contain 'y2'.",
+               "Since 'T' is not yours, nothing can hide 'y2' from it." ] ) . await ?;
+  Ok (( )) }
+
+/// F2. The folder under a write-protected x, in N's forks folder (as on
+/// a search hit). With no editable x in the buffer, a member deleted is
+/// sent to x's own view, and one moved directly under the
+/// write-protected x is told so rather than told to move there. With
+/// an editable x elsewhere in the buffer, it is sent there.
+async fn refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let n_view : String = refreshed (config, "\
+* (skg node (gnid N) (skgRepos (nodeRepo theirs))) N
+** (skg forksFolder)
+") ?;
+  let n_view : String = without_viewnode_ids ( &drawn (
+    &with_view_request (&n_view, "x", "writeProtectedView"), "N", config, tantivy ) . await ? );
+  let x_member : &str = line_containing (&n_view, &g ("x"));
+  let view : String = drawn (
+    &n_view . replacen ( x_member, &format! ("{}\n**** (skg mirroredContentFolder)", x_member), 1 ),
+    "N", config, tantivy ) . await ?;
+  refused ( &without_subtree (&view, &g ("y")), &view, "N", config, tantivy,
+            &[ "To integrate 'y', open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and move it there directly under 'x'; this occurrence of 'x' is write-protected.",
+               "To hide 'y', open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and delete it there under a mirror holding it" ] ) . await ?;
+  let refusal : String = refused (
+    &moved_under (&view, &g ("y"), line_containing (&view, &g ("x"))), &view, "N", config, tantivy,
+    &[ "now stands under 'x', where this view did not draw it. It may move only directly under an editable occurrence of 'x', and this buffer holds none: open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and move it there." ] ) . await ?;
+  assert! ( ! refusal . contains ("It may move only directly under 'x'"), "{}", refusal );
+  let with_an_editable_x : String = the_folder_under_a_write_protected_x (config, tantivy) . await ?;
+  refused ( &without_subtree (&with_an_editable_x, &g ("y")), &with_an_editable_x, "N", config, tantivy,
+            &[ "To integrate 'y', move it directly under the editable occurrence of 'x' in this buffer; this one is write-protected." ] ) . await ?;
+  Ok (( )) }
+
+/// F2. The hide advice names a mirror holding the member, one x forks
+/// where there is one: y, which N (x's forkee) holds, hides without a
+/// fork; z, which only T (a forker of N, not of x) holds, would make x
+/// fork T, and the advice says so. Followed, it does.
+async fn the_hide_advice_names_the_mirror_and_whether_x_would_fork_it (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = x_view (config) ?;
+  let refusal : String = refused (
+    &without_subtree (&view, &g ("y")), &view, "x", config, tantivy,
+    &[ "To hide 'y', open 'N', a mirror holding it, in the forks folder (C-c s e; in skg-for-ai, the word 'editable') and delete 'y' there." ] ) . await ?;
+  assert! ( ! refusal . contains ("fork it"), "{}", refusal );
+  refused ( &without_subtree (&view, &g ("z")), &view, "x", config, tantivy,
+            &[ "open 'T', a mirror holding it,",
+               "Since 'x' does not fork 'T', that save will also make 'x' fork it." ] ) . await ?;
+  let t_editable : String = saves_writing (
+    &with_view_request (&view, "T", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let z_under_t : String = lines_under (&t_editable, &g ("T")) . into_iter ()
+    . find ( |line| line . contains (&g ("z")) ) . unwrap () . to_string ();
+  saves_writing ( &without_subtree (&t_editable, &z_under_t), &t_editable, "x", config, tantivy,
+                  &["main/x.skg"] ) . await ?;
+  assert_eq! ( hides_of (config, "x") ?, ids (&["w", "z"]) );
+  assert! ( forks_of (config, "x") ? . contains (&ID::from ("T")), "x forks T" );
+  Ok (( )) }
+
+/// F5. a contains z too, so z stands under a (x's content) and in the
+/// folder. z moved from under a directly under x is not as the folder
+/// drew it (it is editable there, zc under it), so it is not
+/// integrated; the refusal does not say it came from the folder, and
+/// gives the plan's hint. Moved from under a into the forks folder,
+/// the same.
+async fn a_node_moved_from_its_other_place_is_not_said_to_come_from_the_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  fs::write ( skgrepo_dir (config, "theirs") . join ("a.skg"), "pid: a\ntitle: a\ncontains:\n- z\n" ) ?;
+  let view : String = x_view (config) ?;
+  let a_line : &str = view . lines ()
+    . find ( |line| line . starts_with ("** ") && line . contains (&g ("a")) ) . unwrap ();
+  let z_under_a : String = lines_under (&view, a_line) . into_iter ()
+    . find ( |line| line . contains (&g ("z")) ) . unwrap () . to_string ();
+  assert! ( ! z_under_a . contains ("writeProtected")
+            && members_of (&view, MIRRORED) . contains (&"z" . to_string ()),
+            "z stands editable under a, and in the folder:\n{}", view );
+  let hint : &str = "If you moved another occurrence of 'z', from elsewhere in this view, dismiss the folder and save first, then move it.";
+  let refusal : String = refused (
+    &moved_under (&view, &z_under_a, &g ("x")), &view, "x", config, tantivy,
+    &[ "'z' stands directly under 'x', but not as the mirrored-content folder of 'x' drew it, so it is not integrated.",
+       hint ] ) . await ?;
+  assert! ( ! refusal . contains ("came from"), "{}", refusal );
+  let refusal : String = refused (
+    &moved_under (&view, &z_under_a, " forksFolder)"), &view, "x", config, tantivy,
+    &[ "'z', which the mirrored-content folder of 'x' shows, now stands in a forksFolder under 'x', where this view did not draw it.",
+       "If you moved another occurrence of 'z', dismiss the folder and save first, then move it." ] ) . await ?;
+  assert! ( ! refusal . contains ("came from"), "{}", refusal );
+  Ok (( )) }
+
+/// F9. x's view with the folder; another view then integrates y into x.
+/// A save of the first view editing x is refused as stale, naming the
+/// content's change alone: x's hides did not change.
+async fn a_stale_refusal_names_only_what_changed (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let view : String = drawn (&x_view (config) ?, "x", config, tantivy) . await ?;
+  fs::write ( skgrepo_dir (config, "main") . join ("x.skg"),
+              "pid: x\ntitle: x\ncontains:\n- a\n- y\nforks:\n- N\nhides:\n- w\n" ) ?;
+  let x_line : &str = view . lines () . next () . unwrap ();
+  refused ( &view . replacen ( x_line, &format! ("{} retitled", x_line), 1 ), &view, "x",
+            config, tantivy,
+            &[ "Changed since this buffer was rendered: the content (gained y, lost none).\n" ] ) . await ?;
   Ok (( )) }

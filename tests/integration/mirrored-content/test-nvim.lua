@@ -17,7 +17,9 @@ vim.notify = function (message, level)
   real_notify(message, level)
 end
 
-local FOLDER = '%(skg %(vnid [%l%d]+%) mirroredContentFolder%)$'
+-- A space may follow: the redraw that moves the focus off an untitled
+-- headline leaves one there ('format_headline'; the final review's F10).
+local FOLDER = '%(skg %(vnid [%l%d]+%) mirroredContentFolder%) ?$'
 local HIDDEN = '%(skg %(vnid [%l%d]+%) hiddenMirroredContentFolder.*'
 
 ---The numbers and texts of BUF's headline lines of LEVEL stars whose
@@ -149,6 +151,41 @@ node_line(buf, 2, 'y')
 T.check(line_matching(buf, 3, '%(skg .*%) y$') == nil,
         'the folder no longer lists y')
 
+-- The folder's headline deleted with everything under it, then a save:
+-- dismissed, the forks folder beside it drawn afresh
+do
+  local folder_start = require_line(buf, 2, FOLDER).number
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local folder_end = #lines
+  for number = folder_start + 1, #lines do
+    if lines[number]:match('^%*%* ') or lines[number]:match('^%* ') then
+      folder_end = number - 1
+      break
+    end
+  end
+  vim.api.nvim_buf_set_lines(buf, folder_start - 1, folder_end, false, {})
+end
+print('Before the save:\n' .. T.buffer_text(buf))
+require('skg.save').request_save_buffer()
+wait_for_saves()
+print('After the save:\n' .. T.buffer_text(buf))
+T.check(not vim.bo[buf].modified, 'the view is saved')
+T.check(line_matching(buf, 2, FOLDER) == nil, 'the folder is dismissed')
+for _, title in ipairs({ 'N', 'T' }) do
+  T.check(not node_line(buf, 3, title).text:find('writeProtected', 1, true),
+          title .. ' is drawn afresh, editable') end
+T.check(node_line(buf, 4, 'z').number == node_line(buf, 3, 'T').number + 1,
+        'z, T\'s content, stands under T')
+
+-- <localleader>lu on x again: the folder lists z again
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.api.nvim_feedkeys(leader .. 'lu', 'x', false)
+wait_for_saves()
+print('After <localleader>lu:\n' .. T.buffer_text(buf))
+require_line(buf, 2, FOLDER)
+T.check(node_line(buf, 3, 'z').text:find('writeProtected', 1, true),
+        'the folder lists z, write-protected')
+
 -- z's line deleted ('dd'), then a save: refused, naming z
 local x_before = x_file()
 vim.api.nvim_win_set_cursor(0, { node_line(buf, 3, 'z').number, 0 })
@@ -167,4 +204,5 @@ T.check(errors:find("'z' left the mirrored-content folder of 'x'", 1, true) ~= n
 T.check(x_file() == x_before, 'x.skg is as it was')
 T.pass('PASS: <localleader>lu drew the folders; <localleader>ic<localleader>se'
        .. ' and a save made every member editable; a member moved under x was'
-       .. ' integrated; a deletion was refused, writing nothing')
+       .. ' integrated; the folder dismissed drew the forks folder afresh;'
+       .. ' a deletion was refused, writing nothing')

@@ -31,17 +31,26 @@
 //!   under it alike (which is then counted nowhere), and its note
 //!   still in the graph ('Arrival').
 //! So whatever the parser makes of an outline edit's stars, a save
-//! writes nothing through the folders. What the baseline drew
+//! writes nothing through the folders. Each refusal says what can be
+//! done from the view it is shown in ('MirroredContentFolderName').
+//! A folder dismissed has the forks folder beside it drawn afresh at
+//! the save's redraw
+//! ('draw_afresh_the_forks_folders_beside_dismissed_folders'). What the baseline drew
 //! write-protected stays write-protected here as in every save
 //! ('error_for_occurrences_made_editable_by_their_lines'); a headline
 //! that rule names is named for that alone.
 
 use crate::dbs::in_rust_graph::InRustGraph;
+use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::followed_text::title_of_note_under_else_gnid;
+use crate::from_text::fork::existing_owned_fork_of;
+use crate::refresh::goal::forks_folder::forks_folder_members_shown;
+use crate::refresh::remove_viewnode_transferring_focus;
 use crate::skgrepo_sets::SkgrepoRestriction;
+use crate::types::config::SkgConfig;
 use crate::types::errors::{
-  BufferValidationError, HeadlineName, MirroredContentEdit,
-  MirroredContentFolderName, WhyNotIntegrated};
+  BufferValidationError, HeadlineName, MirrorHoldingIt, MirroredContentEdit,
+  MirroredContentFolderName, NoteOccurrence, NoteOwner, WhyNotIntegrated};
 use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::folder::Folder;
@@ -51,6 +60,7 @@ use crate::types::viewnode::{
 
 use ego_tree::{NodeId, NodeRef};
 use std::collections::{BTreeMap, BTreeSet};
+use std::error::Error;
 
 /// What a viewforest shows of the two folders
 /// ('mirrored_content_folders_in'): the baseline's, gathered from the
@@ -105,9 +115,9 @@ pub enum Place {
 /// A node the baseline shows directly in a folder of either kind.
 #[derive(Debug, Clone, Default)]
 pub struct MemberInTheBaseline {
-  /// Each folder it stands in directly: its kind, and its viewparent's
-  /// pid.
-  pub folders : Vec<(Folder, ID)>,
+  /// Each folder it stands in directly: its kind, its viewparent's
+  /// pid, and whether that occurrence is editable.
+  pub folders : Vec<(Folder, ID, bool)>,
   /// The viewparents of the mirrored-content folders it stands in
   /// directly as an occurrence, the notes it may move under, each with
   /// the member's subtree as each such folder drew it.
@@ -122,6 +132,7 @@ pub struct MemberInTheBaseline {
 pub fn errors_for_mirrored_content_edits (
   viewforest  : &ViewForest,
   graph       : &InRustGraph,
+  config      : &SkgConfig,
   restriction : &SkgrepoRestriction,
   baseline    : &MirroredContentFolders,
   named       : &[&HeadlineName],
@@ -132,9 +143,10 @@ pub fn errors_for_mirrored_content_edits (
   if buffer . folders . is_empty () && baseline . folders . is_empty () {
     return Vec::new (); }
   let mut check : Check = Check {
-    graph, restriction, baseline,
+    graph, config, restriction, baseline,
     standings : standings_in (graph, viewforest, baseline),
-    arrivals  : BTreeMap::new (), };
+    arrivals  : BTreeMap::new (),
+    notes_editable_here : notes_editable_in (graph, viewforest), };
   let arrivals : BTreeMap<NodeId, Arrival> = check . arrivals_in_the_buffer ();
   check . arrivals = arrivals;
   let mut edits : Vec<MirroredContentEdit> =
@@ -155,6 +167,57 @@ pub fn errors_for_mirrored_content_edits (
       BufferValidationError::MirroredContentEdit (edit);
     if ! errors . contains (&error) { errors . push (error); }}
   errors }
+
+/// Where the saved buffer dismissed a mirrored-content folder the
+/// baseline held (its headline deleted with everything under it), the
+/// forks folder beside it drawn afresh by the save's redraw, as a forks
+/// folder is drawn where no mirrored-content folder stands: its members
+/// leave the saved view, so that its own visit draws each again, with
+/// what it shows under it (beside the folder they were drawn bare,
+/// 'docs/forks.org', "Mirrored content, in one folder"). The save has
+/// read the buffer already, so nothing it holds is lost. A dismissed
+/// folder is paired with its note as the check pairs folders: a
+/// baseline's folder under an occurrence of the note, editable or not,
+/// that the buffer holds one fewer of. Each occurrence of that note,
+/// so drawn, holding a forks folder and no mirrored-content folder, has
+/// its forks folder drawn afresh: where the same note stood twice so,
+/// both are, which draws from the graph and writes nothing.
+pub fn draw_afresh_the_forks_folders_beside_dismissed_folders (
+  viewforest : &mut ViewForest,
+  graph      : &InRustGraph,
+  baseline   : &MirroredContentFolders,
+) -> Result<(), Box<dyn Error>> {
+  if baseline . folders . is_empty () { return Ok (( )); }
+  let mut dismissed : Vec<(ID, bool)> =
+    baseline . folders . iter ()
+    . map ( |folder| ( folder . note . clone (), folder . note_editable ))
+    . collect ();
+  for folder in mirrored_content_folders_in (graph, viewforest) . folders {
+    if let Some (at) = dismissed . iter () . position ( |note|
+         *note == ( folder . note . clone (), folder . note_editable ))
+    { dismissed . remove (at); }}
+  if dismissed . is_empty () { return Ok (( )); }
+  let members : Vec<NodeId> =
+    viewforest . root () . descendants ()
+    . filter ( |node| match &node . value () . kind {
+      ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =>
+        dismissed . contains (&( graph . pid_else_raw_id (&occurrence . gnid),
+                                 ! occurrence . is_writeProtected () ))
+        && ! node . children () . any ( |child| matches! (
+               child . value () . kind, ViewnodeKind::Folder (Folder::MirroredContent) )),
+      _ => false, } )
+    . flat_map ( |note| note . children ()
+                 . filter ( |child| matches! (
+                   child . value () . kind, ViewnodeKind::Folder (Folder::Forks) ))
+                 . flat_map ( |forks_folder| forks_folder . children () )
+                 . filter ( |member| matches! ( member . value () . kind,
+                                                ViewnodeKind::Vognode (_) ))
+                 . map ( |member| member . id () )
+                 . collect::<Vec<NodeId>> () )
+    . collect ();
+  for member in members {
+    remove_viewnode_transferring_focus (viewforest, member) ?; }
+  Ok (( )) }
 
 /// The folders of the two kinds in 'viewforest' and their direct
 /// members ('MirroredContentFolders').
@@ -183,7 +246,8 @@ pub fn mirrored_content_folders_in (
         else { continue; };
       let member : &mut MemberInTheBaseline =
         gathered . members . entry (pid) . or_default ();
-      member . folders . push (( kind . clone (), note_pid . clone () ));
+      member . folders . push (( kind . clone (), note_pid . clone (),
+                                 ! occurrence . is_writeProtected () ));
       if *kind == Folder::MirroredContent && child . value () . is_occurrence () {
         member . integrable_into . entry ( note_pid . clone () ) . or_default ()
           . push ( subtree_of (graph, child) ); }}}
@@ -199,10 +263,12 @@ pub fn mirrored_content_folders_in (
 /// What the check reads, besides each folder pair it compares.
 struct Check<'a> {
   graph       : &'a InRustGraph,
+  config      : &'a SkgConfig,
   restriction : &'a SkgrepoRestriction,
   baseline    : &'a MirroredContentFolders,
   standings   : BTreeMap<ID, Vec<Standing<'a>>>, // the buffer's vognodes of each node the baseline shows directly in a folder
   arrivals    : BTreeMap<NodeId, Arrival>, // the standings where the one gesture puts a member ('arrival_of')
+  notes_editable_here : BTreeSet<ID>, // the pids of the buffer's editable occurrences, where a member may move
 }
 
 /// How a vognode of a node the baseline showed directly in a
@@ -273,19 +339,20 @@ impl<'a> Check<'a> {
               member   : pid . clone (),
               headline : standing . node . value () . headline_name (),
               title    : self . name_of_node (pid, standing . node . value () . title ()),
-              folder   : self . folder_name (&Folder::MirroredContent, note),
+              folder   : self . folder_name (&Folder::MirroredContent, note, true),
               why      : if arrival == Arrival::Gone { WhyNotIntegrated::GoneFromTheGraph }
-                         else { WhyNotIntegrated::ChangedOnTheWay }, } );
+                         else { WhyNotIntegrated::ChangedOnTheWay },
+              shown_outside_too : ! member . places_outside . is_empty (), } );
             break; },
           _ => {}, }
-        let (kind, note) : &(Folder, ID) = member . folders . first ()
+        let (kind, note, note_editable) : &(Folder, ID, bool) = member . folders . first ()
           . expect ("a member stands in some folder");
         let standing : &Standing = in_the_buffer . last () . unwrap ();
         edits . push ( MirroredContentEdit::MovedOut {
           member      : pid . clone (),
           headline    : standing . node . value () . headline_name (),
           title       : self . name_of_node (pid, standing . node . value () . title ()),
-          folder      : self . folder_name (kind, note),
+          folder      : self . folder_name (kind, note, *note_editable),
           now_stands  : self . description_of (place),
           shown_outside_too : ! member . places_outside . is_empty (),
           only_an_occurrence_moves :
@@ -322,7 +389,8 @@ impl<'a> Check<'a> {
           edits . extend ( self . compare_folders (shown, folder, moved_out) ); },
         None => edits . push ( MirroredContentEdit::FolderNotDrawnThere {
           headline : folder . folder . headline . clone (),
-          folder   : self . folder_name (&Folder::MirroredContent, &folder . note), } ), }}
+          folder   : self . folder_name (&Folder::MirroredContent, &folder . note,
+                                         folder . note_editable ), } ), }}
     edits }
 
   /// The second rule, for one pair of mirrored-content folders.
@@ -333,7 +401,7 @@ impl<'a> Check<'a> {
     moved_out : &BTreeSet<ID>,
   ) -> Vec<MirroredContentEdit> {
     self . compare_members (
-      &Folder::MirroredContent, &folder . note,
+      &Folder::MirroredContent, &folder . note, folder . note_editable,
       &shown . folder, &folder . folder,
       &shown . folder, &folder . folder, moved_out ) }
 
@@ -343,13 +411,14 @@ impl<'a> Check<'a> {
     &self,
     kind          : &Folder,
     note          : &ID, // the folder's viewparent x
+    note_editable : bool, // whether that occurrence of x is editable
     shown         : &Subtree,
     folder        : &Subtree,
     whole_shown   : &Subtree, // the baseline's mirrored-content folder: 'shown', or the one holding it
     whole_folder  : &Subtree, // the buffer's mirrored-content folder: 'folder', or the one holding it
     moved_out     : &BTreeSet<ID>,
   ) -> Vec<MirroredContentEdit> {
-    let name : MirroredContentFolderName = self . folder_name (kind, note);
+    let name : MirroredContentFolderName = self . folder_name (kind, note, note_editable);
     let mut edits : Vec<MirroredContentEdit> = Vec::new ();
     let mut unpaired : Vec<&Subtree> = shown . children . iter () . collect ();
     for child in &folder . children {
@@ -359,7 +428,7 @@ impl<'a> Check<'a> {
           if let Identity::Folder (_) = child . identity {
             // The hidden subfolder, matched inside its folder.
             edits . extend ( self . compare_members (
-              &Folder::HiddenMirroredContent, note, then, child,
+              &Folder::HiddenMirroredContent, note, note_editable, then, child,
               whole_shown, whole_folder, moved_out ));
           } else {
             edits . extend ( self . compare_subtrees (
@@ -369,7 +438,7 @@ impl<'a> Check<'a> {
         None if matches! ( child . identity, Identity::Folder (_) ) =>
           edits . push ( MirroredContentEdit::FolderNotDrawnThere {
             headline : child . headline . clone (),
-            folder   : self . folder_name (&Folder::HiddenMirroredContent, note), } ),
+            folder   : self . folder_name (&Folder::HiddenMirroredContent, note, note_editable), } ),
         None => edits . push ( MirroredContentEdit::NotDrawnThere {
           headline : child . headline . clone (),
           title    : self . name_of_headline (child),
@@ -378,7 +447,7 @@ impl<'a> Check<'a> {
       match &then . identity {
         Identity::Folder (_) =>
           edits . push ( MirroredContentEdit::HiddenSubfolderDismissed {
-            folder : self . folder_name (&Folder::HiddenMirroredContent, note), } ),
+            folder : self . folder_name (&Folder::HiddenMirroredContent, note, note_editable), } ),
         Identity::Node (pid) if standings_within (whole_folder, pid)
                                   >= standings_within (whole_shown, pid)
                                 || moved_out . contains (pid) =>
@@ -394,7 +463,11 @@ impl<'a> Check<'a> {
         _ => edits . push ( MirroredContentEdit::MemberLeft {
           title    : self . name_of_headline (then),
           folder   : name . clone (),
-          may_move : *kind == Folder::MirroredContent && then . viewnode . is_occurrence (), } ), }}
+          may_move : *kind == Folder::MirroredContent && then . viewnode . is_occurrence (),
+          held_by  : match &then . identity {
+            Identity::Node (pid) if *kind == Folder::MirroredContent =>
+              self . mirror_holding (note, pid),
+            _ => None, }, } ), }}
     edits }
 
   /// A viewnode of the baseline in a folder, 'then', and the buffer's
@@ -416,7 +489,8 @@ impl<'a> Check<'a> {
       headline : now . headline . clone (),
       title    : self . name_of_headline (now),
       holder   : within . holder . clone (),
-      folder   : within . folder . clone (), };
+      folder   : within . folder . clone (),
+      detached : is_detached (&then . viewnode, &now . viewnode), };
     let mut edits : Vec<MirroredContentEdit> = Vec::new ();
     let mut used : Vec<bool> = vec! [ false; then . children . len () ];
     let mut kept_in_order : bool = true;
@@ -488,7 +562,7 @@ impl<'a> Check<'a> {
       self . baseline . members . get (pid) ? . integrable_into . get (note) ?;
     let now : Subtree = subtree_of (self . graph, standing . node);
     let within : Within = Within {
-      folder : self . folder_name (&Folder::MirroredContent, note),
+      folder : self . folder_name (&Folder::MirroredContent, note, true),
       holder : None };
     Some (
       if ! drawn . iter () . any ( |then|
@@ -507,14 +581,69 @@ impl<'a> Check<'a> {
       self . arrivals . get ( &ancestor . id () )
       . is_some_and ( |arrival| *arrival != Arrival::Changed )) }
 
+  /// The folder of kind 'kind' under an occurrence of 'note', editable
+  /// or not, as its messages name it, with what can be done there
+  /// ('MirroredContentFolderName').
   fn folder_name (
     &self,
-    kind : &Folder,
-    note : &ID,
+    kind          : &Folder,
+    note          : &ID,
+    note_editable : bool,
   ) -> MirroredContentFolderName {
     MirroredContentFolderName {
-      hidden : *kind == Folder::HiddenMirroredContent,
-      note   : title_of_note_under_else_gnid (self . graph, note, Some (self . restriction)), } }
+      hidden     : *kind == Folder::HiddenMirroredContent,
+      note       : self . title_of (note),
+      owner      : self . owner_of (note),
+      occurrence :
+        if note_editable { NoteOccurrence::Editable }
+        else { NoteOccurrence::WriteProtected {
+                 editable_elsewhere : self . notes_editable_here . contains (note) }}, } }
+
+  fn title_of (
+    &self,
+    pid : &ID,
+  ) -> String {
+    title_of_note_under_else_gnid (self . graph, pid, Some (self . restriction)) }
+
+  /// Whose 'note' is: the user's, where an owned skgrepo homes it;
+  /// else, if one of his notes forks it, that one's, as the fork guard
+  /// asks ('existing_owned_fork_of').
+  fn owner_of (
+    &self,
+    note : &ID,
+  ) -> NoteOwner {
+    let owned : bool = self . graph . nodes . get ( &self . graph . pid_else_raw_id (note) )
+      . is_some_and ( |node| self . config . skgrepo_is_owned (&node . home_skgrepo) );
+    if owned { return NoteOwner::Yours; }
+    match existing_owned_fork_of (self . config, self . graph, note) {
+      Some (fork) => NoteOwner::ForkedByYours ( self . title_of (&fork) ),
+      None => NoteOwner::NotYours, }}
+
+  /// The mirror of 'note' to hide 'pid' from, by the records the
+  /// skgrepo restriction shows: of the members of its forks folder
+  /// ('forks_folder_members_shown') that contain 'pid', the first one
+  /// 'note' forks, else the first.
+  fn mirror_holding (
+    &self,
+    note : &ID,
+    pid  : &ID,
+  ) -> Option<MirrorHoldingIt> {
+    let pids_of = |gnids : Vec<ID>| -> Vec<ID> {
+      gnids . iter () . map ( |gnid| self . graph . pid_else_raw_id (gnid) ) . collect () };
+    let forkees : Vec<ID> = pids_of ( self . graph . outbound_gnids_for_relation_gated (
+      note, NodeRelation::Forks, self . restriction ));
+    let holding : Vec<ID> =
+      forks_folder_members_shown (self . graph, self . restriction, note, &forkees)
+      . into_iter ()
+      . filter ( |mirror| pids_of ( self . graph . outbound_gnids_for_relation_gated (
+                   mirror, NodeRelation::Contains, self . restriction ))
+                 . contains (pid) )
+      . collect ();
+    let mirror : &ID = holding . iter () . find ( |mirror| forkees . contains (mirror) )
+      . or ( holding . first () ) ?;
+    Some ( MirrorHoldingIt {
+      title              : self . title_of (mirror),
+      forked_by_the_note : forkees . contains (mirror), } ) }
 
   /// What a message calls the node 'pid': the title it reads as under
   /// the save's skgrepo restriction, or 'typed', the headline's, for a
@@ -551,6 +680,32 @@ impl<'a> Check<'a> {
       Place::InFolder (atom, pid) => format! ( "in a {} under '{}'", atom, title (pid) ),
       Place::Elsewhere => "elsewhere in the buffer" . to_string (), }}
 }
+
+/// Whether 'now', the buffer's viewnode, differs from 'then', the
+/// baseline's, only by the claim it lost: a detachment (C-c s t).
+fn is_detached (
+  then : &Viewnode,
+  now  : &Viewnode,
+) -> bool {
+  let claiming = |viewnode : &Viewnode| -> Viewnode {
+    let mut claiming : Viewnode = viewnode . clone ();
+    claiming . set_claim (true);
+    claiming };
+  then . claims () == Some (true) && now . claims () == Some (false)
+    && claiming (then) == claiming (now) }
+
+/// The pids of the editable occurrences in 'viewforest'.
+fn notes_editable_in (
+  graph      : &InRustGraph,
+  viewforest : &ViewForest,
+) -> BTreeSet<ID> {
+  viewforest . root () . descendants ()
+    . filter_map ( |node| match &node . value () . kind {
+      ViewnodeKind::Vognode (Vognode::Occurrence (occurrence))
+        if ! occurrence . is_writeProtected () =>
+        Some ( graph . pid_else_raw_id (&occurrence . gnid) ),
+      _ => None, } )
+    . collect () }
 
 /// The buffer's vognodes of each node the baseline shows directly in a
 /// folder of either kind.

@@ -615,16 +615,36 @@ So far there are these endpoints:
     mirrored-content folder of 'X'." (or "in the folder of mirrored
     content 'X' hides"; a headline typed there, or standing deeper
     than drawn); "'Y' in the mirrored-content folder of 'X' was
-    changed; edits there are not saved."; "'Y' came from the
-    mirrored-content folder of 'X' and now stands under 'Z'."; "'Y'
-    came from the mirrored-content folder of 'X' and stands directly
-    under 'X', but not as the folder drew it" (or "but its note is gone
-    from the graph since this view was drawn"); "A
-    mirrored-content folder under 'P' that this view did not draw
-    there"; "The folder of mirrored content 'X' hides is drawn again
-    at every save; it cannot be dismissed apart from the
-    mirrored-content folder." A headline the occurrence check above
-    names is named for that alone. The fold and focus atoms, the viewnode
+    changed; edits there are not saved." (or "was detached
+    ('noClaim')"); "'Y' came from the mirrored-content folder of 'X'
+    and now stands under 'Z'." (or, where the view draws 'Y' outside
+    the folders too, "'Y', which the mirrored-content folder of 'X'
+    shows, now stands under 'Z', where this view did not draw it.");
+    "'Y' came from the mirrored-content folder of 'X' and stands
+    directly under 'X', but not as the folder drew it" (or "'Y' stands
+    directly under 'X', but not as the mirrored-content folder of 'X'
+    drew it", or "but its note is gone from the graph since this view
+    was drawn"); "A mirrored-content folder under 'P' that this view
+    did not draw there"; "The folder of mirrored content 'X' hides is
+    drawn again at every save; it cannot be dismissed apart from the
+    mirrored-content folder." What is allowed is said as it can be
+    done from the view: where 'X' is not the user's, a move under it
+    forks it, nothing hides a member from it, and where a note of the
+    user's forks 'X', that note is named as the place to do either;
+    where the folder's occurrence of 'X' is write-protected, a member
+    is sent to an editable occurrence of 'X', in the buffer or in the
+    view of 'X' (C-c g RET); the advice to hide a member names a
+    mirror holding it, and says when the cut would make 'X' fork that
+    mirror. A headline the occurrence check above names is named for
+    that alone. A =hiddenMirroredContentFolder= standing outside any
+    mirrored-content folder (that folder's headline deleted alone, or
+    a member outdented) is refused before this check, as "The folder
+    \"b hides these, which its mirrors contain.\" no longer stands in
+    the mirrored-content folder ...", the clients' labels naming both
+    folders, with how to undo it. A buffer that dismisses a
+    mirrored-content folder (its headline deleted with everything under
+    it) writes nothing for it, and its redraw draws the
+    =forksFolder= beside it afresh. The fold and focus atoms, the viewnode
     IDs, the view facts and the view requests but =fork= are no
     change. So a buffer holding either folder needs the baseline the
     server drew it with: with an empty one, its folder is refused as

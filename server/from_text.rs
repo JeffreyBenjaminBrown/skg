@@ -326,7 +326,7 @@ fn parse_and_validate_buffer (
       made_editable . iter () . flat_map ( BufferValidationError::named_headlines ) . collect ();
     let mirrored_content : Vec<BufferValidationError> =
       mirrored_content_edits::errors_for_mirrored_content_edits (
-        &viewforest, graph, skgrepo_restriction, &baseline . mirrored_content,
+        &viewforest, graph, config, skgrepo_restriction, &baseline . mirrored_content,
         &named );
     let errors : Vec<BufferValidationError> =
       made_editable . iter () . cloned () . chain (mirrored_content) . collect ();

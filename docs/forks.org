@@ -410,7 +410,8 @@ editable.
 
 A save reads nothing from either folder but one gesture: a member
 moved directly under your note, claiming (cut and pasted, copied, or
-outdented when nothing follows it in the folder), is integrated: your note contains
+outdented when nothing follows it in the folder, not even the folder
+of what your note hides), is integrated: your note contains
 it, as it contains any child you place there. It must arrive as the
 folder drew it: a write-protected member stays so, its own text as it
 was; an editable one carries what stands under it, unchanged, and
@@ -434,9 +435,19 @@ as in every save, a write-protected headline whose =writeProtected=
 mark was removed by hand: read from its line, it would save with no
 body and no content. Ask for it with =C-c s e= instead (the metadata
 editor, =C-c v m=, offers that request in place of the mark). To hide
-a member, do as before: =C-c s e= on the mirror holding it, in the
-forks folder, and delete it there. Deleting the folder's headline
-with everything under it dismisses the folder, and writes nothing.
+a member, do as before: =C-c s e= on a mirror holding it, in the
+forks folder, and delete it there; from a mirror your note does not
+fork, that also makes your note fork it (see "Cutting from a
+forker"). Under a note you do not own, nothing hides a member, and
+where a note of yours forks that note, nothing there integrates one
+either: do it in your note. Under a write-protected occurrence of
+the note (a search hit, say), a member may move only directly under
+an editable occurrence of it, in the same buffer or in the note's own
+view. Each refusal gives the advice that works where it is shown.
+Deleting the folder's headline with everything under it dismisses
+the folder, and writes nothing; the save's redraw draws the forks
+folder beside it afresh, each mirror with what it shows under it, as
+in a view that never held the folder.
 Reordering the members, folding them, and view requests on them
 (=C-c s e=, =C-c s w=, =C-c l c=) write nothing and pass; the refresh
 puts the members back in their order.

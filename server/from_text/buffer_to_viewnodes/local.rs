@@ -363,7 +363,10 @@ fn validate_forks_folder (
                     ViewnodeKind::Vognode (Vognode::GnidOnly (_))
                       | ViewnodeKind::Vognode (Vognode::Ghost (_)) // a former member, in the diff view; save-inert
                       | ViewnodeKind::Folder (
-                          Folder::HiddenOutsideOfForkPartners) )))
+                          Folder::HiddenOutsideOfForkPartners
+                          // Misplaced, but it names itself
+                          // ('hidden_subfolder_outside_its_folder_error').
+                          | Folder::HiddenMirroredContent ) )))
     { errors . push( "ForksFolder's children must include only Occurrences, tombstones, ghosts, restricted viewnodes, unknown viewnodes, or HiddenOutsideOfForkPartnersFolder." . to_string()); }
   // There is no duplicate-member check here: the forks folder is a
   // defining folder, and duplicate members of defining folders are

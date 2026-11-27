@@ -389,7 +389,7 @@ fn change_since_rendered (
     ( "forks",
       relationships_changed (&then . forks, &now . forks) ),
     ( "hides",
-      relationships_changed (&then . hides, &now . hides) ), ] {
+      relationships_changed (&hides_less_the_gained_content (&then, &now), &now . hides) ), ] {
     if changed { aspects . push ( StaleAspect { name, detail : None } ); }}
   if let Some (home) = &changes . home {
     aspects . push ( StaleAspect {
@@ -401,6 +401,27 @@ fn change_since_rendered (
     body_lines : if changes . body_changed {
                    body_line_diff ( then . body . as_deref (), now . body . as_deref () )
                  } else { Vec::new () }, } }
+
+/// The hides of 'then', the baseline's copy of a note, less each of
+/// what 'now', the graph's, contains and 'then' does not. The baseline
+/// is extracted against the graph as it is now, which reads such a
+/// node's absence from the note's content as a cut, and a cut hides
+/// what no mirror drawn editable shows (beside the mirrored-content
+/// folder the mirrors are drawn bare). That hide restates the content's
+/// change, which the report names already; the hides did not change.
+fn hides_less_the_gained_content (
+  then : &GraphnodeInRust,
+  now  : &GraphnodeInRust,
+) -> MSV<RelPartner<ID>> {
+  let gained : BTreeSet<&ID> =
+    now . contains . iter () . map ( |partner| &partner . member )
+    . filter ( |member| ! then . contains . iter () . any ( |partner| partner . member == **member ))
+    . collect ();
+  match &then . hides {
+    MSV::Specified (hides) => MSV::Specified (
+      hides . iter () . filter ( |hide| ! gained . contains (&hide . member) )
+      . cloned () . collect () ),
+    MSV::Unspecified => MSV::Unspecified, }}
 
 /// Whether a relationship list the baseline specifies differs from the
 /// graph's, as the noop filter judges it: an unspecified list matches

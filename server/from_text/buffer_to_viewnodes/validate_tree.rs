@@ -22,7 +22,9 @@ use crate::types::viewnode::{Vognode, Occurrence};
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::Perspective;
 use crate::types::tree::generic::do_everywhere_in_tree_dfs_readonly;
-use crate::types::errors::{BufferValidationError, HeadlineName, with_org_subheadlines};
+use crate::types::errors::{
+  BufferValidationError, HeadlineName, MirroredContentEdit, folder_label,
+  with_org_subheadlines};
 use crate::nodeMerge::validate_nodeMerge::validate_nodeMerge_requests;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use contradictory_instructions::{
@@ -107,13 +109,37 @@ pub fn find_buffer_errors_for_saving_in_graph (
       let _ = do_everywhere_in_tree_dfs_readonly(
         viewforest, root_gnid, true,
         &mut |node_ref| {
-          if let Err (e) = local::validate_local_structure(
+          if let Some (error) = hidden_subfolder_outside_its_folder_error (node_ref) {
+            errors . push (error);
+          } else if let Err (e) = local::validate_local_structure(
                  viewforest, node_ref . id(), config) {
             errors . push(
               BufferValidationError::LocalStructureViolation(
                 e . message, e . gnid, e . headline )); }
           Ok(( )) }); }}
   Ok (errors) }
+
+/// The folder of mirrored content a note hides at 'node', standing
+/// outside any mirrored-content folder, refused with what the user did
+/// and how to undo it, rather than as a structure violation: an outline
+/// edit near the mirrored-content folder (its headline deleted alone,
+/// or a member outdented) leaves it there, as the last headline in that
+/// folder. Its headline is named by the clients' label, since it has no
+/// title. (A forks folder it falls into does not name it again,
+/// 'validate_forks_folder'.)
+fn hidden_subfolder_outside_its_folder_error (
+  node : NodeRef<Viewnode>,
+) -> Option<BufferValidationError> {
+  if ! matches! ( node . value () . kind,
+                  ViewnodeKind::Folder (Folder::HiddenMirroredContent) ) { return None; }
+  if node . parent () . is_some_and ( |parent| matches! (
+       parent . value () . kind, ViewnodeKind::Folder (Folder::MirroredContent) ))
+  { return None; }
+  Some ( BufferValidationError::MirroredContentEdit (
+    MirroredContentEdit::HiddenSubfolderOutsideItsFolder {
+      headline : HeadlineName::of (
+        node . value () . viewnode_id . as_ref (), None,
+        &folder_label (&Folder::HiddenMirroredContent) ), } )) }
 
 /// Transitional compatibility for direct validator tests.
 pub fn find_buffer_errors_for_saving (
