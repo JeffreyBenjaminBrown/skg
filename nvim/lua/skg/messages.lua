@@ -1,7 +1,8 @@
 -- PURPOSE: The 'skg://messages/...' buffers in which the client shows
 -- what the server reported -- a save's or a rerender's errors and
--- warnings, say -- split open beside the view without taking the
--- cursor ('big_nonfatal_message', 'big_nonfatal_message_appended',
+-- warnings, say -- shown where Emacs's 'display-buffer' would show
+-- them ('display_buffer'), without taking the cursor
+-- ('big_nonfatal_message', 'big_nonfatal_message_appended',
 -- 'errors_and_warnings_to_org_string'); and 'with_neovim_bindings',
 -- which rewrites the Emacs chords and command names a server message
 -- names as this client's '<localleader>' keys and ':Skg*' commands.
@@ -118,47 +119,85 @@ function M.errors_and_warnings_to_org_string (errors, warnings)
 end
 
 ---Display CONTENT in an org scratch buffer named BUFFER_NAME (shown
----in a split without stealing focus) and echo MESSAGE_TEXT.
+---as 'display_buffer' shows it, the cursor on its first line, without
+---stealing focus) and echo MESSAGE_TEXT.
 ---@param buffer_name string
 ---@param message_text string
 ---@param content string
 ---@return integer bufnr
 function M.big_nonfatal_message (buffer_name, message_text, content)
   local buf = M.scratch_org_buffer(buffer_name, content)
-  M.show_without_stealing_focus_and_notify(buf, message_text)
+  M.show_without_stealing_focus_and_notify(buf, message_text, 1)
   return buf
 end
 
 ---Like big_nonfatal_message, but CONTENT goes after whatever the
----buffer named BUFFER_NAME already holds, erasing none of it.
+---buffer named BUFFER_NAME already holds, erasing none of it, and the
+---cursor goes to the start of CONTENT.
 ---@param buffer_name string
 ---@param message_text string
 ---@param content string
 ---@return integer bufnr
 function M.big_nonfatal_message_appended (buffer_name, message_text,
                                           content)
-  local buf = M.scratch_org_buffer_appended(buffer_name, content)
-  M.show_without_stealing_focus_and_notify(buf, message_text)
+  local buf, first_appended_line =
+    M.scratch_org_buffer_appended(buffer_name, content)
+  M.show_without_stealing_focus_and_notify(
+    buf, message_text, first_appended_line)
   return buf
 end
 
----Show BUF in a split, unless a window already shows it, keeping
----the current window current; then echo MESSAGE_TEXT.
+---Show BUF as 'display_buffer' does, keeping the current window
+---current, with the cursor of the window showing it on LINE; then
+---echo MESSAGE_TEXT.
 ---@param buf integer
 ---@param message_text string
-function M.show_without_stealing_focus_and_notify (buf, message_text)
-  local already_visible = false
-  for _, win in ipairs(vim.api.nvim_list_wins()) do
-    if vim.api.nvim_win_get_buf(win) == buf then
-      already_visible = true break end
-  end
-  if not already_visible then
-    local current_win = vim.api.nvim_get_current_win()
-    vim.cmd('split')
-    vim.api.nvim_win_set_buf(vim.api.nvim_get_current_win(), buf)
-    vim.api.nvim_set_current_win(current_win)
-  end
+---@param line integer
+function M.show_without_stealing_focus_and_notify (buf, message_text, line)
+  local window = M.display_buffer(buf)
+  pcall(vim.api.nvim_win_set_cursor, window, { line, 0 })
   vim.notify(message_text)
+end
+
+---The normal (not floating) windows of the current tab page.
+---@return integer[]
+local function normal_windows ()
+  return vim.tbl_filter(function (window)
+    return vim.api.nvim_win_get_config(window).relative == '' end,
+    vim.api.nvim_tabpage_list_wins(0))
+end
+
+---Show BUF as Emacs's 'display-buffer' does by default, and return
+---the window, which is not selected: a window already showing BUF;
+---else a new one split off the largest window, below it when that is
+---at least 80 lines tall ('split-height-threshold'), beside it when it
+---is at least 160 columns wide ('split-width-threshold'), and below it
+---when it is the only window; else another window, which shows BUF
+---in place of its own.
+---@param buf integer
+---@return integer window
+function M.display_buffer (buf)
+  local windows = normal_windows()
+  for _, window in ipairs(windows) do
+    if vim.api.nvim_win_get_buf(window) == buf then return window end end
+  local largest = windows[1]
+  for _, window in ipairs(windows) do
+    if vim.api.nvim_win_get_width(window) * vim.api.nvim_win_get_height(window)
+       > vim.api.nvim_win_get_width(largest)
+         * vim.api.nvim_win_get_height(largest) then
+      largest = window end end
+  local split =
+    (vim.api.nvim_win_get_height(largest) >= 80 and 'below')
+    or (vim.api.nvim_win_get_width(largest) >= 160 and 'right')
+    or (#windows == 1 and 'below')
+  if split then
+    return vim.api.nvim_open_win(buf, false, { split = split, win = largest })
+  end
+  local current = vim.api.nvim_get_current_win()
+  local other = vim.tbl_filter(function (window) return window ~= current end,
+                               windows)[1]
+  vim.api.nvim_win_set_buf(other, buf)
+  return other
 end
 
 ---Find-or-create a scratch org buffer named NAME holding CONTENT.
@@ -182,6 +221,7 @@ end
 ---@param name string
 ---@param content string
 ---@return integer bufnr
+---@return integer the line on which CONTENT starts
 function M.scratch_org_buffer_appended (name, content)
   local buf = M.find_or_create_scratch_buffer(name)
   vim.bo[buf].modifiable = true
@@ -193,7 +233,7 @@ function M.scratch_org_buffer_appended (name, content)
                              vim.split(content, '\n'))
   vim.bo[buf].filetype = 'org'
   vim.bo[buf].modified = false
-  return buf
+  return buf, first_line_to_replace + 1
 end
 
 ---The scratch buffer named NAME, created (listed, unbacked by any
