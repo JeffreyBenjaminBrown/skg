@@ -110,13 +110,17 @@ function M.handler (id, title, context, response)
   if #choices > 0 then
     local default = payload.field_text(response, 'suggested-skgrepo') or choices[1]
     rerender.after_empty_stream = function ()
+      -- The input starts empty, Enter taking the default, and cycling
+      -- starts from the first choice, as in Emacs.
       local choice = require('skg.picker').completing_read_with_cycle(
         string.format('Repo for the clone "%s" (default %s): ', title, default),
-        choices,
-        { initial_input = default, cycle_values = choices,
-          require_match = true })
+        choices, { cycle_values = choices })
       if choice == nil then return end -- aborted
-      M.send(id, title, context, choice ~= '' and choice or default)
+      if choice == '' then choice = default end
+      if not vim.tbl_contains(choices, choice) then
+        vim.notify(string.format('Not a valid choice: %s', choice))
+        return end
+      M.send(id, title, context, choice)
     end
   else
     vim.notify('skg fork-empty: ' .. refusal)

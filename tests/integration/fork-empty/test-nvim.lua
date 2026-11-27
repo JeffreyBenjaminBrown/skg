@@ -55,9 +55,9 @@ T.goto_line_containing('(gnid N)', "could not find N's headline")
 
 -- 2. The command; the skgrepo prompt takes its default.
 local prompts = {}
-picker.completing_read_with_cycle = function (prompt, _choices, opts)
+picker.completing_read_with_cycle = function (prompt, _choices, _opts)
   table.insert(prompts, prompt)
-  return opts.initial_input
+  return '' -- Enter, which takes the default
 end
 fork_empty.fork_empty()
 

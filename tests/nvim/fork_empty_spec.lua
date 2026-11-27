@@ -82,11 +82,17 @@ describe('skg.fork_empty', function ()
       assert.are.equal('Repo for the clone "their note" (default mine-private): ',
                        prompt)
       assert.are.same({ 'mine', 'mine-private' }, choices)
-      assert.are.equal('mine-private', opts.initial_input)
+      -- The input starts empty, as in Emacs, where Enter takes the
+      -- default.
+      assert.is_nil(opts.initial_input)
       return 'mine' end
     rerender.after_empty_stream()
     assert.is_truthy(sent[1]:find(
       '(id . "n") (into . "mine") (context . "p")', 1, true))
+    require('skg.lock').end_stream()
+    picker.completing_read_with_cycle = function () return '' end
+    rerender.after_empty_stream()
+    assert.is_truthy(sent[2]:find('(into . "mine-private")', 1, true))
   end)
 
   it('shows what it wrote, then opens the fork after the stream', function ()
