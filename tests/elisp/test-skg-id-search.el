@@ -515,6 +515,63 @@ and the view is requested either way."
             (should (eq (buffer-live-p buf) (not answer))))
         (when (buffer-live-p buf) (kill-buffer buf))))))
 
+(ert-deftest test-skg-goto-and-close-this-asks-before-the-request ()
+  "The question about unsaved edits comes before the request is sent,
+so no view can arrive while it waits; on no the request is still sent
+and the buffer stays."
+  (dolist (answer '(nil t))
+    (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") )
+          ( requested-when-asked 'not-asked ))
+      (with-current-buffer buf
+        (goto-char (point-max)) (insert "typed") (goto-char (point-min)))
+      (unwind-protect
+          (test-skg--with-requests-recorded requested
+            (cl-letf (( (symbol-function 'yes-or-no-p)
+                        (lambda (_) (setq requested-when-asked requested)
+                          answer) ))
+              (with-current-buffer buf (skg-goto-and-close-this)))
+            (should (null requested-when-asked))
+            (should (equal requested '("1")))
+            (should (eq (buffer-live-p buf) (not answer))))
+        (when (buffer-live-p buf) (kill-buffer buf))))))
+
+(ert-deftest test-skg-goto-and-close-this-does-not-ask-about-a-buffer-with-nothing-to-save ()
+  "A modified buffer that is neither a view nor visits a file (dired
+after a mark, say) is closed without a question."
+  (let (( buf (generate-new-buffer "test-skg-nothing-to-save") ))
+    (with-current-buffer buf
+      (insert "* (skg node (gnid 1)) one\n")
+      (goto-char (point-min)))
+    (should (buffer-modified-p buf))
+    (unwind-protect
+        (test-skg--with-requests-recorded requested
+          (cl-letf (( (symbol-function 'yes-or-no-p)
+                      (lambda (&rest _) (error "Asked about a buffer with nothing to save")) ))
+            (with-current-buffer buf (skg-goto-and-close-this)))
+          (should (equal requested '("1")))
+          (should-not (buffer-live-p buf)))
+      (when (buffer-live-p buf) (kill-buffer buf)))))
+
+(ert-deftest test-skg-goto-and-close-this-keeps-the-modified-flag-when-the-kill-is-refused ()
+  "When something refuses the kill after yes (server.el for a buffer
+with clients, say), the buffer keeps its edits marked unsaved."
+  (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") ))
+    (with-current-buffer buf
+      (goto-char (point-max))
+      (insert "typed")
+      (goto-char (point-min))
+      (add-hook 'kill-buffer-query-functions #'ignore nil t))
+    (unwind-protect
+        (test-skg--with-requests-recorded requested
+          (cl-letf (( (symbol-function 'yes-or-no-p) (lambda (_) t) ))
+            (with-current-buffer buf (skg-goto-and-close-this)))
+          (should (equal requested '("1")))
+          (should (buffer-live-p buf))
+          (should (buffer-modified-p buf)))
+      (with-current-buffer buf
+        (remove-hook 'kill-buffer-query-functions #'ignore t))
+      (kill-buffer buf))))
+
 (ert-deftest test-skg-goto-by-id-and-close-this-with-a-blank-id ()
   "A blank or whitespace ID sends nothing and closes nothing."
   (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") ))

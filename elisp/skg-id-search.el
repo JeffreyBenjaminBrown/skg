@@ -10,8 +10,8 @@
 ;;; ('skg--follow-non-id-link'); 'skg-goto-by-id'
 ;;; (C-c g i) visits a typed ID; with G for g ('skg-goto-and-close-this',
 ;;; 'skg-goto-by-id-and-close-this') each also kills the buffer left
-;;; behind, once the goto has sent a request, asking first if that
-;;; buffer has unsaved edits ('skg--goto-then-close'). In dired,
+;;; behind, once the goto has sent a request, asking before the goto
+;;; if that buffer has unsaved edits ('skg--goto-then-close'). In dired,
 ;;; 'skg-dired-goto' (C-c g RET) visits the node of the .skg file on
 ;;; the line, and 'skg-dired-goto-and-close-this' (C-c G RET) also
 ;;; kills the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c i n,
@@ -265,27 +265,45 @@ position, or nil (with a message) when no headline carries the ID."
 
 (defun skg--goto-then-close (goto-fn)
   "Call GOTO-FN; when it returns non-nil (it sent a request), kill
-the buffer it was called from, if that is still live, asking first
-when it has unsaved edits. When the goto went nowhere, the buffer
-stays, and the goto's own message says why. The commands whose
-names end in -and-close-this use it."
-  (let ((buf (current-buffer)))
+the buffer it was called from, if that is still live. When that
+buffer has unsaved edits, ask BEFORE the goto whether to close it, so
+that no view arrives while the question waits (it would open in
+another window); on no, the goto still runs and the buffer stays.
+When the goto went nowhere, the buffer stays, and the goto's own
+message says why. The commands whose names end in -and-close-this
+use it."
+  (let* (( buf (current-buffer) )
+         ( close (skg--may-close-buffer-p buf) ))
     (when (funcall goto-fn)
-      (skg--kill-buffer-asking-if-unsaved buf))))
+      (if close
+          (skg--kill-buffer-keeping-its-edits-if-refused buf)
+        (message "Kept %s: it has unsaved edits" (buffer-name buf))))))
 
-(defun skg--kill-buffer-asking-if-unsaved (buf)
-  "Kill BUF if it is live. If it has unsaved edits, ask first; on no,
-keep it. On yes, its edits are discarded without a second question."
+(defun skg--may-close-buffer-p (buf)
+  "Whether BUF may be closed: t when it has no unsaved edits worth
+asking about, else the answer to a question. Only a view or a buffer
+visiting a file has edits to lose; another buffer (dired with a mark,
+say) can be modified with nothing to save, and is not asked about."
+  (or (not (buffer-modified-p buf))
+      (not (or (buffer-local-value 'skg-view-id buf)
+               (buffer-file-name buf)))
+      (yes-or-no-p
+       (format "This %s has unsaved edits. Close it anyway? "
+               (if (buffer-local-value 'skg-view-id buf)
+                   "view" "buffer")))))
+
+(defun skg--kill-buffer-keeping-its-edits-if-refused (buf)
+  "Kill BUF if it is live, discarding its edits without a second
+question. If the kill is refused (a `kill-buffer-query-functions'
+entry, such as server.el's for a buffer with clients, says no), BUF
+keeps its modified flag, so Emacs still offers to save it."
   (when (buffer-live-p buf)
-    (if (and (buffer-modified-p buf)
-             (not (yes-or-no-p
-                   (format "This %s has unsaved edits. Close it anyway? "
-                           (if (buffer-local-value 'skg-view-id buf)
-                               "view" "buffer")))))
-        (message "Kept %s: it has unsaved edits" (buffer-name buf))
+    (let (( modified (buffer-modified-p buf) ))
       (with-current-buffer buf
         (set-buffer-modified-p nil)) ;; so a file's buffer asks no more
-      (kill-buffer buf))))
+      (unless (kill-buffer buf)
+        (with-current-buffer buf
+          (set-buffer-modified-p modified))))))
 
 (defun skg-goto-and-close-this ()
   "Like `skg-goto', but also kill the buffer it was called from

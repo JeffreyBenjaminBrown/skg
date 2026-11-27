@@ -239,6 +239,26 @@ describe('skg.id_search goto_then_close', function ()
     end
   end)
 
+  it('asks before the request is sent', function ()
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    vim.bo[buf].modified = true
+    local requested_when_asked = nil
+    vim.fn.confirm = function ()
+      requested_when_asked = vim.deepcopy(requested) return 2 end
+    id_search.goto_and_close_this()
+    assert.are.same({}, requested_when_asked)
+    assert.are.same({ '1' }, requested)
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it('closes the buffer after a goto by a typed ID', function ()
+    local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
+    id_search.goto_by_id_and_close_this('7')
+    assert.are.same({ '7' }, requested)
+    assert.is_false(vim.api.nvim_buf_is_valid(buf))
+  end)
+
   it('sends nothing and closes nothing for a blank ID', function ()
     local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
     id_search.goto_by_id_and_close_this('')

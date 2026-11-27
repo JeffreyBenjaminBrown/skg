@@ -6,8 +6,8 @@
 -- opens that file or web link ('open_non_id_link'); <localleader>gi
 -- ('goto_by_id') of a typed ID; with 'G' for 'g' each also closes the
 -- buffer left behind, once the goto
--- has sent a request, asking first if that buffer has unsaved edits
--- ('goto_then_close').
+-- has sent a request, asking before the goto if that buffer has
+-- unsaved edits ('goto_then_close').
 -- <localleader>in / ]i and <localleader>ip / [i ('id_next',
 -- 'id_prev') hop between IDs; <localleader>gv ('goto_viewnode_id')
 -- moves to the headline a message names by its viewnode ID. Requesting
@@ -421,31 +421,39 @@ function M.visit_link ()
 end
 
 ---Run GOTO_FN; when it returns true (it sent a request), close the
----buffer it was called from, if that is still valid, asking first
----when it has unsaved edits. When the goto went nowhere, the buffer
----stays, and the goto's own message says why. The '*_and_close_this'
+---buffer it was called from, if that is still valid. When that buffer
+---has unsaved edits, ask BEFORE the goto whether to close it, so that
+---no view arrives while the question waits; on no, the goto still runs
+---and the buffer stays. When the goto went nowhere, the buffer stays,
+---and the goto's own message says why. The '*_and_close_this'
 ---functions here and in skg.goto_git use it.
 ---@param goto_fn fun(): boolean the goto to run before closing this buffer
 function M.goto_then_close (goto_fn)
   local buf = vim.api.nvim_get_current_buf()
-  if goto_fn() then M.close_buffer_asking_if_unsaved(buf) end
+  local close = M.may_close_buffer(buf)
+  if goto_fn() then
+    if close then M.close_buffer(buf)
+    else vim.notify('Kept ' .. vim.api.nvim_buf_get_name(buf)
+                    .. ': it has unsaved edits') end
+  end
 end
 
----Close BUF if it is valid. If it has unsaved edits, ask first; on
----no, keep it. On yes, its edits are discarded.
+---Whether BUF may be closed: true when it has no unsaved edits, else
+---the answer to a question.
 ---@param buf integer
-function M.close_buffer_asking_if_unsaved (buf)
+---@return boolean
+function M.may_close_buffer (buf)
+  if not vim.bo[buf].modified then return true end
+  local noun = vim.b[buf].skg_view_id ~= nil and 'view' or 'buffer'
+  return vim.fn.confirm(
+    'This ' .. noun .. ' has unsaved edits. Close it anyway?',
+    '&Yes\n&No', 2) == 1
+end
+
+---Close BUF if it is valid, discarding its edits.
+---@param buf integer
+function M.close_buffer (buf)
   if not vim.api.nvim_buf_is_valid(buf) then return end
-  if vim.bo[buf].modified then
-    local noun = vim.b[buf].skg_view_id ~= nil and 'view' or 'buffer'
-    local answer = vim.fn.confirm(
-      'This ' .. noun .. ' has unsaved edits. Close it anyway?',
-      '&Yes\n&No', 2)
-    if answer ~= 1 then
-      vim.notify('Kept ' .. vim.api.nvim_buf_get_name(buf)
-                 .. ': it has unsaved edits')
-      return end
-  end
   vim.bo[buf].modified = false
   vim.api.nvim_buf_delete(buf, { force = true })
 end
@@ -456,7 +464,7 @@ end
 
 ---@param gnid string|nil
 function M.goto_by_id_and_close_this (gnid)
-  M.goto_then_close(function () M.goto_by_id(gnid) end)
+  M.goto_then_close(function () return M.goto_by_id(gnid) end)
 end
 
 return M
