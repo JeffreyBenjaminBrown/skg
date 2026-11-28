@@ -948,11 +948,11 @@ describe('skg.processed moving between headlines with change facts', function ()
                    diff_view_motions.diffView_goto_previous_change, 1))
   end)
 
-  -- A ☮ member whose node stands editable nowhere in the buffer is
-  -- visited. Mirrors tests/elisp/test-skg-processed.el; see the
-  -- docstrings of its two buffers below.
+  -- A new fork stands as a root, and its mention in its original's
+  -- forks folder is skipped. Mirrors tests/elisp/test-skg-processed.el;
+  -- see the docstrings of its two buffers below.
 
-  local a_fork_drawn_only_in_its_originals_forks_folder = {
+  local a_new_fork_and_its_mention = {
     '* (skg (vnid 0a) node (gnid above) (skgRepos (nodeRepo claude-public))) above',
     '** (skg (vnid 0b) node (gnid container) (skgRepos (nodeRepo claude-public))) its container',
     '*** (skg (vnid 0w) node (gnid 74e19c28-e328-48b1-9041-faaf2e0a37a7) (skgRepos (nodeRepo claude-public)) (view (rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1)))) (forks (in 1))) (birth (contains in 1)))) two faults found, and mended',
@@ -961,7 +961,11 @@ describe('skg.processed moving between headlines with change facts', function ()
     'Both were mended in 410b865d3, with tests. A final review with real',
     'clients was running when this was written.',
     '**** (skg (vnid 0x) forksFolder)',
-    '***** (skg (vnid 0y) node (gnid c6078cd2-b0d7-4e83-9cbd-a0b01946d5c7) (skgRepos (nodeRepo decid)) noClaim writeProtected (view omittedBody (rels (contains (out 1 (unintegrated 1))) (forks (out 1 (ancestors 2)))) (birth (forks out 2)) (attribution claude-public) repoBoundary) (diff (node added) (rel added) (leaves 3 node rel))) two faults found, and mended' }
+    '***** (skg (vnid 0y) node (gnid c6078cd2-b0d7-4e83-9cbd-a0b01946d5c7) (skgRepos (nodeRepo decid)) noClaim writeProtected (view omittedBody (rels (contains (out 1 (unintegrated 1))) (forks (out 1 (ancestors 2)))) (birth (forks out 2)) (attribution claude-public) repoBoundary) (diff (node added) (rel added) (leaves 3 node rel))) two faults found, and mended',
+    '* (skg (vnid 0z) node (gnid c6078cd2-b0d7-4e83-9cbd-a0b01946d5c7) (skgRepos (nodeRepo decid)) (view (rels (contains (out 1)) (forks (out 1))) (attribution claude-public) repoBoundary) (diff (node added) (leaves 1 node))) two faults found, and mended',
+    '** (skg (vnid 10) forksFolder)',
+    '*** (skg (vnid 11) node (gnid 74e19c28-e328-48b1-9041-faaf2e0a37a7) (skgRepos (nodeRepo claude-public)) writeProtected (view omittedBody (rels (contains (in 1) (out 1)) (forks (in 1 (ancestors 2)))) (birth (forks in 2))) (diff (rel added) (leaves 1 rel))) two faults found, and mended',
+    '** (skg (vnid 12) node (gnid kid) (skgRepos (nodeRepo claude-public)) writeProtected (view (rels (contains (in 2 (ancestors 1)))) (birth (contains in 1))) (diff (rel added) (leaves 1 rel))) its one child' }
 
   local every_kind_of_change_in_every_place = {
     '* (skg (vnid 01) node (gnid top) (skgRepos (nodeRepo main))) top, unchanged',
@@ -984,9 +988,9 @@ describe('skg.processed moving between headlines with change facts', function ()
     '*** (skg (vnid 0h) alias (diff (rel added) (leaves 1))) another name',
     '** (skg (vnid 0i) containerFolder)',
     '*** (skg (vnid 0j) node (gnid c1) (skgRepos (nodeRepo main)) writeProtected (view (birth (contains out 2))) (diff (rel added) (leaves 1 rel))) c1, editable on line 33',
-    '*** (skg (vnid 0k) node (gnid c2) (skgRepos (nodeRepo main)) noClaim writeProtected (view (birth (contains out 2))) (diff (node added) (rel added) (leaves 2 node rel))) c2, editable nowhere',
+    '*** (skg (vnid 0k) node (gnid c2) (skgRepos (nodeRepo main)) noClaim writeProtected (view (birth (contains out 2))) (diff (node added) (rel added) (leaves 2 node rel))) c2, editable on line 39',
     '** (skg (vnid 0l) mentionerFolder)',
-    '*** (skg (vnid 0m) node (gnid y) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (birth (linksTo out 2))) (diff (rel added) (properties changed) (leaves 1 node))) y, editable nowhere',
+    '*** (skg (vnid 0m) node (gnid y) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (birth (linksTo out 2))) (diff (rel added) (properties changed) (leaves 1 node))) y, editable on line 41',
     '** (skg (vnid 0n) hiderFolder)',
     '*** (skg (vnid 0o) ghost (gnid g) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed) (leaves 2 node rel))) g, a deleted hider',
     '** (skg (vnid 0p) hiddenFolder)',
@@ -1001,9 +1005,12 @@ describe('skg.processed moving between headlines with change facts', function ()
     '* (skg (vnid 0y) node (gnid f1) (skgRepos (nodeRepo dec)) (view (rels (forks (out 1))))) f1',
     '** (skg (vnid 0z) forksFolder)',
     '*** (skg (vnid 10) node (gnid top) (skgRepos (nodeRepo main)) writeProtected (view (birth (forks in 2))) (diff (rel added) (leaves 1 rel))) top',
-    '* (skg (vnid 11) node (gnid x) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) x, at level 1' }
+    '* (skg (vnid 11) node (gnid x) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) x, at level 1',
+    '* (skg (vnid 20) node (gnid c2) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)))) (diff (node added) (leaves 1 node))) c2',
+    '** (skg (vnid 21) node (gnid top) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) top',
+    '* (skg (vnid 22) node (gnid y) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) y' }
   vim.list_extend(every_kind_of_change_in_every_place,
-                  { unpack(a_fork_drawn_only_in_its_originals_forks_folder, 2) })
+                  { unpack(a_new_fork_and_its_mention, 2) })
 
   ---The lines COMMAND visits, run from FROM (the top when nil) of LINES
   ---until it stops moving.
@@ -1047,28 +1054,30 @@ describe('skg.processed moving between headlines with change facts', function ()
     return found
   end
 
-  it("visits a fork drawn only in its original's forks folder (Jeff's report)",
+  it("skips a new fork's mention in its original's forks folder and visits its root (Jeff's report)",
      function ()
-    local lines = a_fork_drawn_only_in_its_originals_forks_folder
-    assert.are.same({ 9, 'No further unprocessed change' },
-      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change, 2))
-    assert.are.same({ 9, 'No further change' },
-      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change, 2))
+    local lines = a_new_fork_and_its_mention
+    assert.are.same({ 10, 12, 13, 'No further unprocessed change' },
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change, 4))
+    assert.are.same({ 10, 12, 13, 'No further change' },
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change, 4))
     local with_an_empty_last_line = vim.list_extend({ unpack(lines) }, { '' })
-    assert.are.same({ 9 },
-      goto_changes(with_an_empty_last_line, 10,
-                   diff_view_motions.diffView_goto_previous_unprocessed_change, 1))
-    assert.are.same({ 9 },
-      goto_changes(with_an_empty_last_line, 10,
-                   diff_view_motions.diffView_goto_previous_change, 1))
+    assert.are.same({ 13, 12, 10, 'No earlier unprocessed change but ☮ ones in "(other files)" folders; <localleader>rpU visits them' },
+      goto_changes(with_an_empty_last_line, 14,
+                   diff_view_motions.diffView_goto_previous_unprocessed_change, 4))
+    assert.are.same({ 9, 10, 12, 13 },
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change_anywhere, 4))
+    assert.are.same({ 9, 10, 12, 13 },
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change_anywhere, 4))
+    assert.are.same({ 9 }, skipped_changes_are_drawn_editable(with_an_empty_last_line))
     assert.are.same({ 'No further processed change' },
       goto_changes(lines, 1, diff_view_motions.diffView_goto_next_processed_change, 1))
   end)
 
-  it('reaches, walked from the top, every unprocessed change but a ☮ member drawn editable elsewhere',
+  it('reaches, walked from the top, every unprocessed change but a ☮ mention drawn editable elsewhere',
      function ()
     local lines = every_kind_of_change_in_every_place
-    assert.are.equal(46, #lines)
+    assert.are.equal(53, #lines)
     local unprocessed = unprocessed_change_lines(lines)
     local visited = walk(lines, diff_view_motions.diffView_goto_next_unprocessed_change)
     local is_visited = {}
@@ -1077,12 +1086,12 @@ describe('skg.processed moving between headlines with change facts', function ()
     for _, line_number in ipairs(unprocessed) do
       if not is_visited[line_number] then table.insert(skipped, line_number) end
     end
-    assert.are.same({ 20, 31 }, skipped)
-    assert.are.same(#unprocessed - 2, #visited)
-    assert.are.equal(46, visited[#visited])
-    assert.are.same({ 20, 31 }, skipped_changes_are_drawn_editable(lines))
+    assert.are.same({ 20, 21, 23, 31, 49 }, skipped)
+    assert.are.same(#unprocessed - 5, #visited)
+    assert.are.equal(53, visited[#visited])
+    assert.are.same({ 20, 21, 23, 31, 49 }, skipped_changes_are_drawn_editable(lines))
     local backward = walk(lines,
-      diff_view_motions.diffView_goto_previous_unprocessed_change, 46)
+      diff_view_motions.diffView_goto_previous_unprocessed_change, 53)
     local expected_backward = {}
     for i = #visited - 1, 1, -1 do table.insert(expected_backward, visited[i]) end
     assert.are.same(expected_backward, backward)

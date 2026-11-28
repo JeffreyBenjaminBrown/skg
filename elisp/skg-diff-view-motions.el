@@ -21,10 +21,10 @@
 ;;; standing directly in a folder whose changed label says "(other files)"
 ;;; ('other_files' in 'shared/herald-styles.json'): the member records that
 ;;; relationship in its own file, and its change is drawn, and visited, at
-;;; its node's editable occurrence; they visit it when the buffer holds no
-;;; such occurrence. The commands ending in '-anywhere' (a capital last
-;;; letter) visit every headline with change facts. So in any buffer of
-;;; the diff view the plain commands reach each change at least once.
+;;; its node's editable occurrence. The commands ending in '-anywhere'
+;;; (a capital last letter) visit every headline with change facts.
+;;; Only the headline and its parent are read: in a diff view extended to
+;;; every change, the plain commands reach each change at least once.
 ;;;
 ;;; Code:
 
@@ -183,14 +183,10 @@ of other files: one listed by 'other_files', in 'folder_heralds' of
 'shared/herald-styles.json'; or a forksFolder, where the occurrence is
 born only of forking the folder's viewparent
 \(`skg--born-only-forking-its-folders-viewparent-p'), which it records
-in its own file; and its node stands editable elsewhere in the buffer
-\(`skg--diffView-node-stands-editable-in-buffer-p'). Its changes are
-drawn at that editable occurrence, so the plain motions skip it. Where
-the buffer holds none, they visit it: its changes are drawn nowhere
-else, and none that a commit of the processed waits for may be out of
-their reach. A ghost is visited: a deleted forker's fork, say, is
-drawn nowhere else. So is a forkee or a mutual in a forksFolder: the
-viewparent records that fork."
+in its own file. Its changes are drawn at its own node's editable
+occurrence, so the plain motions skip it. A ghost is visited: a
+deleted forker's fork, say, is drawn nowhere else. So is a forkee or a
+mutual in a forksFolder: the viewparent records that fork."
   (and (skg--node-write-protected-p metadata-sexp)
        (save-excursion
          (and (org-up-heading-safe)
@@ -202,31 +198,7 @@ viewparent records that fork."
                                  (skg-shared-folder-heralds 'other_files))
                          (and (eq folder 'forksFolder)
                               (skg--born-only-forking-its-folders-viewparent-p
-                               metadata-sexp)))))))
-       (skg--diffView-node-stands-editable-in-buffer-p
-        (skg--metadata-gnid metadata-sexp))))
-
-(defun skg--diffView-node-stands-editable-in-buffer-p (gnid)
-  "Non-nil when some headline of the buffer is an occurrence of GNID
-that is not write-protected: where the refresh draws every change the
-node records. A buffer not extended to every change can lack one, as
-after an empty fork (C-c m e) redraws it with its roots kept: the new
-fork then stands only in its original's forks folder."
-  (and gnid
-       (save-excursion
-         (goto-char (point-min))
-         (let ((needle (format "(gnid %s)" gnid)))
-           (cl-loop
-            while (search-forward needle nil t)
-            thereis
-            (save-excursion
-              (beginning-of-line)
-              (and (looking-at "^\\*+ (skg")
-                   (let ((occurrence (ignore-errors
-                                       (skg--metadata-sexp-at-point-or-nil))))
-                     (and (skg--occurrence-sexp-p occurrence)
-                          (equal (skg--metadata-gnid occurrence) gnid)
-                          (not (skg--node-write-protected-p occurrence)))))))))))
+                               metadata-sexp)))))))))
 
 (defun skg--born-only-forking-its-folders-viewparent-p (metadata-sexp)
   "Non-nil when METADATA-SEXP's birth facts name '(forks out 2)' and no
