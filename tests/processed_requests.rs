@@ -10,6 +10,7 @@ use crate::git_fixture::{Fixture, OwnedSkgrepos, save_view, with_git_fixture};
 use skg::diff_view::change_leaves::{LeafKey, NodeAspect, RelationshipAspect};
 use skg::dbs::in_rust_graph::relation_accessors::{NodeRelation, RelationshipKey};
 use skg::diff_view::processed_store::ProcessedStore;
+use skg::graph_straddle::types::GraphStraddle;
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::types::misc::ID;
 use skg::types::views_state::ViewforestId;
@@ -17,6 +18,7 @@ use skg::types::views_state::ViewforestId;
 use std::collections::HashSet;
 use std::error::Error;
 use std::path::Path;
+use std::sync::Arc;
 
 const FIXTURES : &str = "tests/processed_requests/fixtures";
 
@@ -106,4 +108,44 @@ fn a_save_marks_and_unmarks_the_leaves_its_requests_name (
                   "\n*** b\n- graphnode ID: b\n- viewnode ID: 0z. To find it: C-c g v 0z\n" )),
                 "the warning names the headline as a subheadline: {:?}",
                 response . warnings ); }
+    Ok (( )) }) }
+
+/// A save that only consumes processed requests writes nothing, so the
+/// connection keeps its graph straddle, and what the straddle computed
+/// (the change-forest, the buffer sets) serves the next request
+/// without being computed again. A save that writes, and consumes
+/// requests over the straddle, re-pairs it with the new graph.
+#[test]
+fn a_save_that_writes_nothing_keeps_the_graph_straddle (
+) -> Result<(), Box<dyn Error>> {
+  with_git_fixture ( Path::new (FIXTURES), OwnedSkgrepos::OnlyMain, &[], |f| {
+    save (f, "\
+* (skg node (gnid r) (skgRepos (nodeRepo main))) r, retitled
+** (skg node (gnid a) (skgRepos (nodeRepo main)) (editRequest (processed rel))) a
+** (skg node (gnid b) (skgRepos (nodeRepo main))) b
+") ?;
+    let first : Arc<GraphStraddle> = f . views_state . graph_straddle . clone ()
+      . expect ("consuming requests built the graph straddle");
+    save (f, "\
+* (skg node (gnid r) (skgRepos (nodeRepo main)) (editRequest (processed node))) r, retitled
+** (skg node (gnid a) (skgRepos (nodeRepo main))) a
+** (skg node (gnid b) (skgRepos (nodeRepo main))) b
+") ?;
+    assert_eq! ( marked_keys (f),
+                 [ r_contains_a (), r_text () ] . into_iter () . collect () );
+    let second : Arc<GraphStraddle> = f . views_state . graph_straddle . clone ()
+      . expect ("the straddle stays");
+    assert! ( Arc::ptr_eq (&first, &second),
+              "a save that writes nothing keeps the graph straddle" );
+    save (f, "\
+* (skg node (gnid r) (skgRepos (nodeRepo main))) r, retitled again
+** (skg node (gnid a) (skgRepos (nodeRepo main)) (editRequest (unprocessed rel))) a
+** (skg node (gnid b) (skgRepos (nodeRepo main))) b
+") ?;
+    let third : Arc<GraphStraddle> = f . views_state . graph_straddle . clone ()
+      . expect ("the straddle stays");
+    assert! ( ! Arc::ptr_eq (&second, &third),
+              "a save that writes re-pairs the graph straddle" );
+    assert! ( Arc::ptr_eq (&third . after, &f . graph . load_full ()),
+              "with the graph it wrote" );
     Ok (( )) }) }

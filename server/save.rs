@@ -246,6 +246,14 @@ impl PreparedSave {
     &self . final_candidate
   }
 
+  /// Whether applying this would change nothing: the save has neither
+  /// nodeInstructions nor NodeMerges, as one that only consumes
+  /// processed requests.
+  pub(crate) fn writes_nothing (
+    &self,
+  ) -> bool {
+    self . prepared_save . is_none () && self . prepared_nodeMerge . is_none () }
+
   /// The NodeMerge triples, as built from the graph that the save's
   /// ordinary nodeInstructions leave.
   pub fn nodeMerges (

@@ -74,7 +74,7 @@ use crate::serve::util::{
   send_response_with_length_prefix,
   tag_sexp_response };
 use crate::from_text::fork::build_fork_confirmation_buffer;
-use crate::types::env::SkgEnv;
+use crate::types::env::{RuntimeGeneration, SkgEnv};
 use crate::types::errors::{BufferValidationError, SaveError, format_save_error_as_org};
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
@@ -532,6 +532,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     .unwrap_or_default ();
   send_relaxed_lock_and_log_collateral_views (
     stream, &collateral_viewforest_ids, other_views );
+  let writes_nothing : bool = prepared_save . writes_nothing ();
   { // Apply the already-checked preparation. Prominence sources are
     // computed from the post-save graph in the ordinary apply path.
     let _span : tracing::span::EnteredSpan = tracing::info_span!(
@@ -539,8 +540,15 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     prepared_save . apply (
       (*runtime . config) . clone (), &mut working_tantivy, &working_graph )
     .map_err ( |e| backfill_parse_warnings (e, &parse_warnings) ) ? }
-  let swapped_in = env . runtime . swap_in (
-    runtime . config . clone (), working_graph . load_full (), working_tantivy);
+  let swapped_in : Arc<RuntimeGeneration> =
+    // A save that writes nothing (one that only marks changes
+    // processed, say) keeps the generation it read: its graph is the
+    // one the connection's graph straddle is paired with, so the
+    // straddle, and the change-forest and buffer sets it computed, still
+    // serve ('current_graph_straddle_in_slot').
+    if writes_nothing { runtime . clone () }
+    else { env . runtime . swap_in (
+      runtime . config . clone (), working_graph . load_full (), working_tantivy) };
   // Rerender reads the newly swapped-in graph but performs no authoritative
   // mutation, so it must not lengthen the writer critical section.
   drop (mutation_guard);
