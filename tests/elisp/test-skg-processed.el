@@ -622,18 +622,21 @@ ANYWHERE, a capital's, and otherwise a plain one's."
         (forward-line 1))
       (nreverse visited))))
 
-(defun test-skg-processed--skipped-changes-are-drawn-editable-p (lines)
+(defun test-skg-processed--skipped-changes-are-drawn-editable-p
+    (lines &optional visited all)
   "Check, on the diff view LINES, the property the plain motions
-promise in a view extended to every change: each headline with change
-facts that C-c r n c skips is a ☮ member of a folder of other files'
-relationships, and its node stands editable elsewhere in the buffer,
-where the plain motion visits what it names: when it names 'node', a
-headline there or under it; when it names 'rel', a headline under it
-standing for the folder's viewparent, the relationship's other end.
-Returns the skipped lines."
-  (let* ((visited (test-skg-processed--visited-lines lines nil))
+promise: each headline with change facts that C-c r n c skips is a ☮
+member of a folder of other files' relationships, and its node stands
+editable elsewhere in the buffer, where the plain motion visits what
+it names: when it names 'node', a headline there or under it; when it
+names 'rel', a headline under it standing for the folder's viewparent,
+the relationship's other end. VISITED and ALL, when given, are the
+lines a plain motion visits and those its capital would, in place of
+C-c r n c's and C-c r n C's. Returns the skipped lines."
+  (let* ((visited (or visited (test-skg-processed--visited-lines lines nil)))
          (skipped (seq-difference
-                   (test-skg-processed--visited-lines lines t) visited)))
+                   (or all (test-skg-processed--visited-lines lines t))
+                   visited)))
     (with-temp-buffer
       (org-mode)
       (insert (mapconcat #'identity lines "\n") "\n")
@@ -711,7 +714,8 @@ are visited inside the folder."
 other files is visited: a deleted hider's hide stands only there. A
 restricted member is visited: its relationship's recorder cannot be
 drawn editable. A member of the forks folder that the viewparent
-forks (no birth of forking it alone) is visited."
+forks (no birth of forking it alone) is visited. The ☮ member c, whose
+node stands editable on the last line, is skipped."
   (let ((lines
          '("* (skg node (gnid x) (skgRepos (nodeRepo main))) x"
            "** (skg hiderFolder)"
@@ -720,7 +724,8 @@ forks (no birth of forking it alone) is visited."
            "*** (skg restricted (gnid h) (diff (rel added) (leaves 1 rel)))"
            "*** (skg node (gnid c) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) c"
            "** (skg forksFolder)"
-           "*** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) e")))
+           "*** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) e"
+           "* (skg node (gnid c) (skgRepos (nodeRepo main))) c")))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-change 4)
                    '(3 5 8 "No further change")))
@@ -728,21 +733,188 @@ forks (no birth of forking it alone) is visited."
                     lines 1 #'skg-diffView-goto-next-change-anywhere 4)
                    '(3 5 6 8)))))
 
+;;; A ☮ member whose node stands editable nowhere in the buffer is visited
+
+(defconst test-skg-processed--a-fork-drawn-only-in-its-originals-forks-folder
+  '("* (skg (vnid 0a) node (gnid above) (skgRepos (nodeRepo claude-public))) above"
+    "** (skg (vnid 0b) node (gnid container) (skgRepos (nodeRepo claude-public))) its container"
+    "*** (skg (vnid 0w) node (gnid 74e19c28-e328-48b1-9041-faaf2e0a37a7) (skgRepos (nodeRepo claude-public)) (view (rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1)))) (forks (in 1))) (birth (contains in 1)))) two faults found, and mended"
+    "A review of the save as built found two faults that wrote what"
+    "nobody asked for."
+    "Both were mended in 410b865d3, with tests. A final review with real"
+    "clients was running when this was written."
+    "**** (skg (vnid 0x) forksFolder)"
+    "***** (skg (vnid 0y) node (gnid c6078cd2-b0d7-4e83-9cbd-a0b01946d5c7) (skgRepos (nodeRepo decid)) noClaim writeProtected (view omittedBody (rels (contains (out 1 (unintegrated 1))) (forks (out 1 (ancestors 2)))) (birth (forks out 2)) (attribution claude-public) repoBoundary) (diff (node added) (rel added) (leaves 3 node rel))) two faults found, and mended")
+  "The end of a buffer of the diff view that Jeff reported, its body
+completed, under two headlines of ours. An empty fork (C-c m e) of the
+note on line 3 made the fork on line 9 after the buffer opened; the
+redraw kept the buffer's roots, so the fork, new and unprocessed,
+stands only there, as a ☮ forker in its original's forks folder.")
+
+(ert-deftest test-skg-diffView-plain-motions-visit-a-fork-drawn-only-in-its-originals-forks-folder ()
+  "Jeff's report: C-c r n u, from above, lands on the last line, a new
+fork standing editable nowhere in the buffer, where the plain motions
+once skipped it as a change drawn at its node's editable occurrence.
+So do C-c r n c and, backward, C-c r p u and C-c r p c."
+  (let ((lines test-skg-processed--a-fork-drawn-only-in-its-originals-forks-folder))
+    (dolist (command '(skg-diffView-goto-next-unprocessed-change
+                       skg-diffView-goto-next-change))
+      (should (equal (test-skg-processed--goto-changes lines 1 command 2)
+                     (list 9 (if (eq command 'skg-diffView-goto-next-change)
+                                 "No further change"
+                               "No further unprocessed change")))))
+    (dolist (command '(skg-diffView-goto-previous-unprocessed-change
+                       skg-diffView-goto-previous-change))
+      (should (equal (test-skg-processed--goto-changes lines nil command 1)
+                     '(9))))
+    (should (equal (test-skg-processed--goto-changes
+                    lines 1 #'skg-diffView-goto-next-processed-change 1)
+                   '("No further processed change")))))
+
+(defconst test-skg-processed--every-kind-of-change-in-every-place
+  (append
+   '("* (skg (vnid 01) node (gnid top) (skgRepos (nodeRepo main))) top, unchanged"
+     "** (skg (vnid 02) node (gnid n) (skgRepos (nodeRepo main)) (diff (node added) (rel added) (leaves 2 node rel))) n, new, with a body"
+     "Its body."
+     "** (skg (vnid 03) node (gnid b) (skgRepos (nodeRepo main)) (view omittedBody) (diff (rel added) (leaves 1 rel) (processed rel))) b, its body omitted, processed"
+     "** (skg (vnid 04) node (gnid t) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) t, retitled"
+     "*** (skg (vnid 05) (oldText title) (diff (leaves 1))) t's old title"
+     "** (skg (vnid 06) node (gnid half) (skgRepos (nodeRepo main)) (diff (node added) (rel added) (leaves 2 node rel) (processed node))) half, its node processed, its rel not"
+     "** (skg (vnid 07) node (gnid h) (skgRepos (nodeRepo priv)) (diff (leaves 1 node))) h, its home skgrepo moved"
+     "*** (skg (vnid 08) (homeSkgrepoMove (old main) (new priv)) (diff (leaves 1)))"
+     "** (skg (vnid 09) node (gnid o) (skgRepos (nodeRepo main)) (diff (leaves 1 node))) o, a list of it reordered"
+     "*** (skg (vnid 0a) (otherChanges contentOrder) (diff (leaves 1)))"
+     "** (skg (vnid 0b) (changesetMarker content) (diff (leaves 1 rel)))"
+     "** (skg (vnid 0c) ghost (gnid d) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed) (leaves 2 node rel))) d, deleted"
+     "** (skg (vnid 0d) restricted (gnid q) (diff (rel added) (leaves 1 rel)))"
+     "** (skg (vnid 0e) node (gnid w) (skgRepos (nodeRepo main) (relRepo priv)) noClaim writeProtected (diff (leaves 1 rel))) w, write-protected, claiming nothing"
+     "*** (skg (vnid 0f) (relRepoMove (old main) (new priv)) (diff (leaves 1)))"
+     "** (skg (vnid 0g) aliasFolder)"
+     "*** (skg (vnid 0h) alias (diff (rel added) (leaves 1))) another name"
+     "** (skg (vnid 0i) containerFolder)"
+     "*** (skg (vnid 0j) node (gnid c1) (skgRepos (nodeRepo main)) writeProtected (view (birth (contains out 2))) (diff (rel added) (leaves 1 rel))) c1, editable on line 33"
+     "*** (skg (vnid 0k) node (gnid c2) (skgRepos (nodeRepo main)) noClaim writeProtected (view (birth (contains out 2))) (diff (node added) (rel added) (leaves 2 node rel))) c2, editable nowhere"
+     "** (skg (vnid 0l) mentionerFolder)"
+     "*** (skg (vnid 0m) node (gnid y) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (birth (linksTo out 2))) (diff (rel added) (properties changed) (leaves 1 node))) y, editable nowhere"
+     "** (skg (vnid 0n) hiderFolder)"
+     "*** (skg (vnid 0o) ghost (gnid g) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed) (leaves 2 node rel))) g, a deleted hider"
+     "** (skg (vnid 0p) hiddenFolder)"
+     "*** (skg (vnid 0q) node (gnid hid) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) hid, newly hidden"
+     "** (skg (vnid 0r) mirroredContentFolder)"
+     "*** (skg (vnid 0s) node (gnid mir) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) mir, new content of a mirror"
+     "** (skg (vnid 0t) forksFolder)"
+     "*** (skg (vnid 0u) node (gnid f1) (skgRepos (nodeRepo dec)) noClaim writeProtected (view (birth (forks out 2))) (diff (rel added) (leaves 1 rel))) f1, a forker editable on line 35"
+     "*** (skg (vnid 0v) node (gnid kee) (skgRepos (nodeRepo main)) writeProtected (view (birth (forks in 2))) (diff (rel added) (leaves 1 rel))) kee, a forkee"
+     "* (skg (vnid 0w) node (gnid c1) (skgRepos (nodeRepo main)) (view (rels (contains (out 1))))) c1"
+     "** (skg (vnid 0x) node (gnid top) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) top"
+     "* (skg (vnid 0y) node (gnid f1) (skgRepos (nodeRepo dec)) (view (rels (forks (out 1))))) f1"
+     "** (skg (vnid 0z) forksFolder)"
+     "*** (skg (vnid 10) node (gnid top) (skgRepos (nodeRepo main)) writeProtected (view (birth (forks in 2))) (diff (rel added) (leaves 1 rel))) top"
+     "* (skg (vnid 11) node (gnid x) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) x, at level 1")
+   (cdr test-skg-processed--a-fork-drawn-only-in-its-originals-forks-folder))
+  "A made-up buffer of the diff view with each kind of change in each
+kind of place: a new node with a body, an omitted body (processed, the
+only processed headline), old text, a half-processed headline, a home
+skgrepo move, other changes, a changeset marker, a ghost, a restricted
+member, a write-protected member claiming nothing with a relRepo move,
+an alias, the members of a containers, mentioners, hiders, hidden,
+mirrored content and forks folder, a change at level 1, and Jeff's
+fork as the buffer's last line. Of the ☮ members of folders of other
+files, c1 (line 20) and f1 (line 31) stand editable elsewhere, where
+their changes are drawn (lines 34 and 37); c2 (21), y (23) and the
+fork on the last line stand editable nowhere.")
+
+(defun test-skg-processed--walk (lines command)
+  "The lines COMMAND visits, run from the top of LINES until it stops
+moving."
+  (with-temp-buffer
+    (org-mode)
+    (insert (mapconcat #'identity lines "\n") "\n")
+    (goto-char (point-min))
+    (let ((visited '())
+          (moved t))
+      (cl-letf (((symbol-function 'message) #'ignore))
+        (while moved
+          (let ((before (point)))
+            (funcall command)
+            (setq moved (/= before (point)))
+            (when moved (push (line-number-at-pos) visited)))))
+      (nreverse visited))))
+
+(defun test-skg-processed--unprocessed-change-lines (lines)
+  "The lines of LINES that are headlines with change facts not processed."
+  (with-temp-buffer
+    (org-mode)
+    (insert (mapconcat #'identity lines "\n") "\n")
+    (goto-char (point-min))
+    (let ((found '()))
+      (while (not (eobp))
+        (when (looking-at "^\\*+ (skg")
+          (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
+            (when (and (skg--processed-leaves sexp)
+                       (not (skg--processed-p sexp)))
+              (push (line-number-at-pos) found))))
+        (forward-line 1))
+      (nreverse found))))
+
+(ert-deftest test-skg-diffView-next-unprocessed-reaches-every-unprocessed-change ()
+  "Walked from the top of a buffer of the diff view to its end, C-c r n
+u visits every headline with an unprocessed change, but a ☮ member of
+a folder of other files whose node stands editable elsewhere, where it
+visits what that member names. Nothing that holds back a commit of the
+processed is out of its reach. C-c r p u, walked from the end, visits
+the same headlines."
+  (let* ((lines test-skg-processed--every-kind-of-change-in-every-place)
+         (unprocessed (test-skg-processed--unprocessed-change-lines lines))
+         (visited (test-skg-processed--walk
+                   lines #'skg-diffView-goto-next-unprocessed-change))
+         (skipped (seq-difference unprocessed visited)))
+    (should (= (length lines) 46))
+    (should (equal skipped '(20 31)))
+    (should (null (seq-difference visited unprocessed)))
+    (should (memq (length lines) visited))
+    (should (equal (test-skg-processed--skipped-changes-are-drawn-editable-p
+                    lines visited unprocessed)
+                   '(20 31)))
+    (should (equal (with-temp-buffer
+                     (org-mode)
+                     (insert (mapconcat #'identity lines "\n") "\n")
+                     (let ((visited-backward '())
+                           (moved t))
+                       (cl-letf (((symbol-function 'message) #'ignore))
+                         (while moved
+                           (let ((before (point)))
+                             (skg-diffView-goto-previous-unprocessed-change)
+                             (setq moved (/= before (point)))
+                             (when moved
+                               (push (line-number-at-pos) visited-backward)))))
+                       visited-backward))
+                   visited))
+    (should (equal (test-skg-processed--walk
+                    lines #'skg-diffView-goto-next-processed-change)
+                   '(4)))
+    (should (equal (test-skg-processed--walk
+                    lines #'skg-diffView-goto-next-change)
+                   (sort (cons 4 (copy-sequence visited)) #'<)))))
+
 (ert-deftest test-skg-diffView-no-change-message-names-the-capital-key ()
   "When a plain motion finds nothing but the capital would, it says so
-and names the capital's key."
-  (let ((lines (seq-take test-skg-processed--complete-diff-view 9)))
+and names the capital's key. The complete view's roots r2, s and y
+come first here, so that from a's containers folder (line 17) only
+its skipped members are left."
+  (let* ((complete test-skg-processed--complete-diff-view)
+         (lines (append (nthcdr 9 complete) (seq-take complete 9))))
     (should (equal (test-skg-processed--goto-changes
-                    lines 3 #'skg-diffView-goto-next-change 1)
+                    lines 17 #'skg-diffView-goto-next-change 1)
                    '("No further change but ☮ ones in \"(other files)\" folders; C-c r n C visits them")))
     (should (equal (test-skg-processed--goto-changes
-                    lines 3 #'skg-diffView-goto-next-unprocessed-change 1)
+                    lines 17 #'skg-diffView-goto-next-unprocessed-change 1)
                    '("No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c r n U visits them")))
     (should (equal (test-skg-processed--goto-changes
-                    lines 3 #'skg-diffView-goto-next-processed-change 1)
+                    lines 17 #'skg-diffView-goto-next-processed-change 1)
                    '("No further processed change")))
     (should (equal (test-skg-processed--goto-changes
-                    (list (nth 2 lines) (nth 3 lines)) nil
+                    (list (nth 9 complete) (nth 2 complete) (nth 3 complete)) nil
                     #'skg-diffView-goto-previous-change 1)
                    '("No earlier change but ☮ ones in \"(other files)\" folders; C-c r p C visits them")))))
 
