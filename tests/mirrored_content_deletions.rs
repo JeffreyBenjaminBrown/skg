@@ -28,7 +28,7 @@ use crate::mirrored_content_saves::{
   with_text_after_subtree, with_x_body, with_x2_retitled, without_line,
   without_subtree, x_view, x_view_every_member_editable, x_view_with_x2};
 use crate::view_and_save_helpers::{
-  contains_of, drawn, files_changed, hides_of, ids, is_a_fixpoint_with_its_baseline,
+  contains_of, drawn, files_changed, forks_of, hides_of, ids, is_a_fixpoint_with_its_baseline,
   node, refused, save_with_baseline, saves_writing, skg_files, with_view_request,
   with_view_request_on_line};
 use skg::dbs::in_rust_graph::InRustGraphHandle;
@@ -86,6 +86,10 @@ fn all_tests
         a_preview_lists_the_hide_and_writes_nothing (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         attacks (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_hide_tied_to_x_only_by_a_private_fork_stands_privately (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_privately (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //
@@ -124,6 +128,14 @@ fn hide_records_of_x (
 ) -> Result<Vec<(ID, SkgrepoName)>, Box<dyn Error>> {
   Ok ( node (config, "x") ? . hides . or_default () . iter ()
        . map ( |hide| ( hide . member . clone (), hide . relRepo . clone () ))
+       . collect () ) }
+
+/// x's forks on disk, each with its relRepo.
+fn fork_records_of_x (
+  config : &SkgConfig,
+) -> Result<Vec<(ID, SkgrepoName)>, Box<dyn Error>> {
+  Ok ( node (config, "x") ? . forks . or_default () . iter ()
+       . map ( |fork| ( fork . member . clone (), fork . relRepo . clone () ))
        . collect () ) }
 
 /// Write 'text' as the file of 'pid' in the skgrepo 'skgrepo' of the
@@ -270,8 +282,8 @@ async fn a_member_an_owned_note_keeps_after_the_save_is_not_hidden (
 /// D15. P, in 'private', forks N and contains q (in 'theirs'), which
 /// nothing else names: x's forks folder shows P, an indirect member,
 /// and the folder shows q. q deleted: x hides q by a record in
-/// 'private' (a section of x there), the more private of x's home and
-/// P's, not in 'main', where 'hide_skgrepo' alone would put it (no
+/// 'private' (a section of x there), where P's home and its record of
+/// forking N, which join P to x, stand, not in 'main', where 'hide_skgrepo' alone would put it (no
 /// partner of x on record contains q). With P in 'main' instead: in
 /// 'main'. z, which T and U (foreign) show, hides in 'main', x's home.
 async fn the_hide_stands_as_privately_as_the_mirrors_that_showed_it (
@@ -842,4 +854,90 @@ async fn attacks (
     Err (error) => assert! ( format! ("{:?}", error) . contains ("node x hides itself; a note may not hide itself"),
                              "{:?}", error ), }
   assert_eq! ( skg_files (config) ?, before, "nothing is written" );
+  Ok (( )) }
+
+//
+// The review of slice 3 ('TODO/flat-fork-view/9_review_of_plan_2_slice_3.org')
+//
+
+/// H1. x forks K by a record in 'private' alone (a section of x
+/// there); J, a teammate's, forks K and contains q, which nothing else
+/// names. J is an indirect member of x only through that private
+/// record, and q stands in the folder. q deleted: the hide must not
+/// name q in 'main', which would tell main's readers that x is tied to
+/// J's family, a tie only 'private' records (D15's reason; 2_review.org
+/// HIGH 2).
+async fn a_hide_tied_to_x_only_by_a_private_fork_stands_privately (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "x", "pid: x\nforks:\n- K\n") ?;
+  write_node (config, "theirs", "K", "pid: K\ntitle: K\n") ?;
+  write_node (config, "other", "J", "pid: J\ntitle: J\ncontains:\n- q\nforks:\n- K\n") ?;
+  write_node (config, "other", "q", "pid: q\ntitle: q\n") ?;
+  let view : String = x_view (config) ?;
+  assert! ( members_of (&view, " forksFolder)") . contains (&"J" . to_string ())
+            && members_of (&view, MIRRORED) . contains (&"q" . to_string ()), "{}", view );
+  let response : SaveResponse = save_with_baseline (
+    &without_subtree (&view, member_line (&view, MIRRORED, "q")), &view, "x", config, tantivy ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( hide_records_of_x (config) ?
+              . contains (&( ID::from ("q"), SkgrepoName::from ("private") )),
+            "q's hide stands in 'private': {:?}", hide_records_of_x (config) ? );
+  assert! ( ! skg_files (config) ? . get ("main/x.skg") . unwrap () . contains ("- q"),
+            "main/x.skg names q:\n{}", skg_files (config) ? . get ("main/x.skg") . unwrap () );
+  Ok (( )) }
+
+/// H1, the forks folder's own gestures, on H1's graph (J tied to x
+/// only by x's fork of K in 'private'). q cut from under J in the
+/// forks folder (C-c s e on J, q's line deleted there): x forks J and
+/// hides q, both by records in 'private'; 'main/x.skg' names neither.
+/// J deleted from the forks folder: x hides J in 'private'. And where
+/// J forks N instead (x's fork of N standing in 'main'), the same cut
+/// writes both in 'main', as it always has.
+async fn the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_privately (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let originals : BTreeMap<String, String> = skg_files (config) ?;
+  let privately_tied = |config : &SkgConfig, forkee : &str| -> Result<(), Box<dyn Error>> {
+    write_node (config, "private", "x", "pid: x\nforks:\n- K\n") ?;
+    write_node (config, "theirs", "K", "pid: K\ntitle: K\n") ?;
+    write_node (config, "other", "J", & format! ( "pid: J\ntitle: J\ncontains:\n- q\nforks:\n- {}\n", forkee )) ?;
+    write_node (config, "other", "q", "pid: q\ntitle: q\n") ?;
+    Ok (( )) };
+  privately_tied (config, "K") ?;
+  let view : String = x_view (config) ?;
+  let j_editable : String = saves_writing (
+    &with_view_request (&view, "J", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let q_under_j : String = lines_under (&j_editable, &g ("J")) . into_iter ()
+    . find ( |line| line . contains (&g ("q")) ) . unwrap () . to_string ();
+  saves_writing ( &without_subtree (&j_editable, &q_under_j), &j_editable, "x", config, tantivy,
+                  &["main/x.skg", "private/x.skg"] ) . await ?;
+  assert! ( fork_records_of_x (config) ? . contains (&( ID::from ("J"), SkgrepoName::from ("private") ))
+            && hide_records_of_x (config) ? . contains (&( ID::from ("q"), SkgrepoName::from ("private") )),
+            "forks {:?}, hides {:?}", fork_records_of_x (config) ?, hide_records_of_x (config) ? );
+  let main_x : String = file_of (config, "main", "x") ?;
+  assert! ( ! main_x . contains ("- J") && ! main_x . contains ("- q"), "main/x.skg names J or q:\n{}", main_x );
+  restore (config, &originals) ?;
+  privately_tied (config, "K") ?;
+  let view : String = x_view (config) ?;
+  saves_writing ( &without_subtree (&view, member_line (&view, " forksFolder)", "J")), &view, "x",
+                  config, tantivy, &["main/x.skg", "private/x.skg"] ) . await ?;
+  assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("J"), SkgrepoName::from ("private") )),
+            "{:?}", hide_records_of_x (config) ? );
+  assert! ( ! file_of (config, "main", "x") ? . contains ("- J"), "{}", file_of (config, "main", "x") ? );
+  restore (config, &originals) ?;
+  privately_tied (config, "N") ?;
+  let view : String = x_view (config) ?;
+  let j_editable : String = saves_writing (
+    &with_view_request (&view, "J", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let q_under_j : String = lines_under (&j_editable, &g ("J")) . into_iter ()
+    . find ( |line| line . contains (&g ("q")) ) . unwrap () . to_string ();
+  saves_writing ( &without_subtree (&j_editable, &q_under_j), &j_editable, "x", config, tantivy,
+                  &["main/x.skg"] ) . await ?;
+  assert! ( forks_of (config, "x") ? . contains (&ID::from ("J")), "x forks J" );
+  assert! ( file_of (config, "main", "x") ? . contains ("- J"), "{}", file_of (config, "main", "x") ? );
+  assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("q"), SkgrepoName::from ("main") )),
+            "{:?}", hide_records_of_x (config) ? );
   Ok (( )) }

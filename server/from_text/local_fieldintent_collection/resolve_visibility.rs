@@ -31,6 +31,7 @@
 //! and the forker's own post-save contains -- a finished entry
 //! elsewhere in the same map.
 
+mod chain_floor;
 mod conflicts;
 mod contains_removals;
 mod forkee;

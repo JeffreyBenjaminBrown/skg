@@ -1,6 +1,7 @@
 //! The forker-visibility step of visibility resolution
 //! ('resolve_forker_visibility'); its doc gives its policy.
 
+use super::chain_floor::fork_chain_floor;
 use super::{
   forks_folder_members_drawn, kept_elsewhere_before_save,
   members_with_visible_records, owned_notes_containing_after_save,
@@ -14,7 +15,7 @@ use crate::from_text::local_fieldintent_collection::types::{
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::errors::BufferValidationError;
 use crate::types::config::SkgConfig;
-use crate::types::misc::{ID, members_of};
+use crate::types::misc::{ID, SkgrepoName, members_of};
 use crate::types::nodes::complete::Graphnode;
 
 use std::collections::HashSet;
@@ -37,8 +38,10 @@ use std::error::Error;
 ///   F, nor in F's folder of what the user keeps elsewhere or of what
 ///   N hides in it (where a stale buffer may show a child the graph
 ///   has since stopped keeping or hiding), was cut from it. A cut
-///   makes N fork F, but for a forker N already forks (a mutual the
-///   user detached there, in the same save: the detachment stands),
+///   makes N fork F (by a record at least as private as the fork
+///   records that join N to F, 'fork_record_floor'), but for a forker
+///   N already forks (a mutual the user detached there, in the same
+///   save: the detachment stands),
 ///   and N hides each child cut that neither N nor an owned note but
 ///   F contains after the save ('owned_notes_containing_after_save').
 /// A foreign N can record neither a fork nor a hide, so a save that
@@ -115,7 +118,8 @@ pub(super) fn resolve_forker_visibility<'a> (
           . any ( |forkee| key (forkee) == forker_from_disk . pid );
         if ! note_forks_forker {
           lowered . add_forkee_to_note (
-            note_from_disk . clone (), &forker_from_disk . pid ); }
+            note_from_disk . clone (), &forker_from_disk . pid,
+            fork_record_floor ( graph, config, &note_from_disk, &forker_from_disk )); }
         let note_contains : HashSet<ID> =
           lowered . note_contains_after_save (&note_from_disk) . iter ()
           . map (key) . collect ();
@@ -129,3 +133,22 @@ pub(super) fn resolve_forker_visibility<'a> (
     lowered . apply_hiderel_delta_to_hider (
       note_from_disk, &inferred_hides, &inferred_unhides ); }
   Ok (( )) }
+
+/// Where the record "'note' forks 'forker'" a cut writes must stand,
+/// where that is more private than the save would place a new record:
+/// the floor of the fork records, by the graph whatever the skgrepo
+/// restriction, that join the note to the forker
+/// ('fork_chain_floor'). An indirect member joined to the note only
+/// through a private record would otherwise be named as the note's
+/// forkee in the note's home, telling its readers of that tie. None
+/// where the save's own placement is as private.
+fn fork_record_floor (
+  graph  : &InRustGraph,
+  config : &SkgConfig,
+  note   : &Graphnode,
+  forker : &Graphnode,
+) -> Option<SkgrepoName> {
+  let floor : SkgrepoName = fork_chain_floor (
+    graph, config, &SkgrepoRestriction::unrestricted (config), note, &forker . pid ) ?;
+  let placed : SkgrepoName = config . default_relRepo (&note . home_skgrepo, &forker . home_skgrepo);
+  config . is_strictly_more_public (&placed, &floor) . then_some (floor) }

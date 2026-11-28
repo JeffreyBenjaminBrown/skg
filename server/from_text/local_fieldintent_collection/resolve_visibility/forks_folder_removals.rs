@@ -1,6 +1,7 @@
 //! The step of visibility resolution that hides in a note each member
 //! deleted from its forks folder ('resolve_forks_folder_removals').
 
+use super::chain_floor::fork_chain_floor;
 use super::forks_folder_members_drawn;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
@@ -9,7 +10,7 @@ use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::local_fieldintent_collection::types::ForksFolderMembers;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
-use crate::types::misc::ID;
+use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 
 use std::collections::HashSet;
@@ -32,7 +33,11 @@ use std::error::Error;
 /// hidden. A member whose record the restriction keeps out was never drawn, and
 /// one whose node it keeps out stood as a restricted viewnode, whose
 /// line edits no relationship, so neither is hidden here. Only an
-/// owned N is written. This runs before the edits of the
+/// owned N is written. Each hide stands at least as privately as the
+/// fork records, by the graph whatever the restriction, that join N to
+/// the member it names ('fork_chain_floor'): a member tied to N only
+/// through a private record is not named in a more public one. This
+/// runs before the edits of the
 /// hidden-outside folder, which may unhide it again.
 pub(super) fn resolve_forks_folder_removals (
   lowered             : &mut LoweredNodeIntents,
@@ -71,7 +76,16 @@ pub(super) fn resolve_forks_folder_removals (
                           && ! hidden . contains (member)
                           && ! graph . node_is_restricted (member, skgrepo_restriction) )
       . collect ();
-    if ! deleted . is_empty () {
-      lowered . apply_hiderel_delta_to_hider (
-        note_from_disk, &deleted, &[] ); }}
+    if deleted . is_empty () { continue; }
+    let floors : Vec<(ID, SkgrepoName)> = // each hide no more public than the fork records joining the note to the member it names
+      deleted . iter ()
+      . filter_map ( |member| fork_chain_floor (
+          graph, config, &SkgrepoRestriction::unrestricted (config), &note_from_disk, member )
+        . map ( |floor| ( member . clone (), floor ) ))
+      . collect ();
+    let note_pid : ID = note_from_disk . pid . clone ();
+    lowered . apply_hiderel_delta_to_hider (
+      note_from_disk, &deleted, &[] );
+    for (member, floor) in floors {
+      lowered . raise_hide_floor (&note_pid, &member, floor, config); }}
   Ok (( )) }

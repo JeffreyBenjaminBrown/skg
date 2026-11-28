@@ -581,12 +581,14 @@ impl LoweredNodeIntents {
         contains . iter () . map ( |gnid| (gnid . clone (), None) ) . collect () ); }}
 
   /// This adds 'forkee', once, to the forks of 'note', at the relRepo
-  /// the save derives for a new record. A Delete nodeIntent is left
-  /// untouched, because deleting wins.
+  /// the save derives for a new record, or at 'relRepo' where given (as
+  /// a buffer's '(relRepo NAME)' request is, and checked as one). A
+  /// Delete nodeIntent is left untouched, because deleting wins.
   pub fn add_forkee_to_note (
     &mut self,
-    note   : Graphnode,
-    forkee : &ID,
+    note    : Graphnode,
+    forkee  : &ID,
+    relRepo : Option<SkgrepoName>,
   ) {
     if ! self . by_pid . contains_key (&note . pid) {
       self . order . push (note . pid . clone ());
@@ -602,7 +604,7 @@ impl LoweredNodeIntents {
           members_of ( note . forks . or_default () ) . into_iter ()
           . map ( |gnid| (gnid, None) ) . collect (), };
     if ! forks . iter () . any ( |(gnid, _)| gnid == forkee ) {
-      forks . push (( forkee . clone (), None )); }
+      forks . push (( forkee . clone (), relRepo )); }
     intent . forks = MSV::Specified (forks); }
 
   /// This applies inferred hides/unhides to the hider's
@@ -639,9 +641,10 @@ impl LoweredNodeIntents {
   /// of 'hider' must stand, as 'apply_hiderel_delta_to_hider' leaves
   /// one), its relRepo is to be at least as private as 'floor'
   /// ('supplement_from_disk.rs', the hides of
-  /// 'apply_sticky_relRepos_in_graph'). Only a gesture of the
-  /// mirrored-content folder calls it; a floor already set stays where
-  /// it is more private.
+  /// 'apply_sticky_relRepos_in_graph'). The gestures of the forks
+  /// folder and the mirrored-content folder call it
+  /// ('resolve_visibility/chain_floor.rs'); a floor already set stays
+  /// where it is more private.
   pub fn raise_hide_floor (
     &mut self,
     hider  : &ID,
