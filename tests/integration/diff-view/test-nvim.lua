@@ -5,10 +5,15 @@
 -- Phase 1: Open the diff view; its buffers open, and <localleader>rnu,
 --          walked from the top of the "all changes" buffer, reaches
 --          every unprocessed change.
+-- Phase 1b: His example: alpha's new ym forks gamma's yt, which
+--          gamma's xt contains, which forks alpha's xm. ym is drawn
+--          under the root xm, through xm's forks folder, xt and yt's
+--          forks folder, editable there and nowhere else, and
+--          '<localleader>mbP' on xm marks it.
 -- Phase 2: Mark and unmark with each letter and each walk, and see
---          what the server says is processed: 4 of 9 changed nodes
---          (m, n, n2 and n3).
--- Phase 3: Commit the processed (<localleader>rc): those 4 go in, in
+--          what the server says is processed: 5 of 10 changed nodes
+--          (m, n, n2, n3 and ym).
+-- Phase 3: Commit the processed (<localleader>rc): those 5 go in, in
 --          alpha and beta; the other 5 are left, and r keeps its mark
 --          on its new child n.
 -- Phase 4: Mark every change processed, through '<localleader>mbP'
@@ -173,10 +178,43 @@ end
 vim.api.nvim_set_current_buf(all_changes)
 check_the_walk_reaches_every_unprocessed_change('the "all changes" buffer as it opened')
 
--- PHASE 2: mark with each letter and each walk.
-print('=== PHASE 2: Mark and unmark ===')
-vim.api.nvim_set_current_buf(all_changes)
 local processed = require('skg.processed')
+
+-- PHASE 1b: his example.
+print('=== PHASE 1b: A fork reached through someone else\'s notes ===')
+vim.api.nvim_set_current_buf(all_changes)
+do
+  local lines = vim.api.nvim_buf_get_lines(all_changes, 0, -1, false)
+  local root = nil
+  for lnum, line in ipairs(lines) do
+    if line:find('^%* %(skg .*%(gnid xm%)') then root = lnum; break end
+  end
+  if not root then T.fail('xm is no root of the "all changes" buffer:\n' .. T.buffer_text(all_changes)) end
+  local outline = {}
+  for lnum = root, #lines do
+    local line = lines[lnum]
+    if lnum > root and line:find('^%* ') then break end
+    local stars = line:match('^(%*+) %(skg')
+    if stars then
+      local what = line:find('^%*+ %(skg forksFolder') and 'forksFolder'
+        or line:match('%(gnid [a-z0-9]+%)')
+      if what then table.insert(outline, #stars .. ' ' .. what) end
+    end
+  end
+  T.check(vim.deep_equal(outline, { '1 (gnid xm)', '2 forksFolder', '3 (gnid xt)', '4 (gnid yt)',
+                                    '5 forksFolder', '6 (gnid ym)' }),
+          "xm's tree is his example: " .. vim.inspect(outline))
+  local editable_ym = 0
+  for lnum, line in ipairs(lines) do
+    if line:match('^%*+ %(skg') and line:find('(gnid ym)', 1, true) then
+      local sexp = metadata.metadata_sexp_at_line_or_nil(lnum)
+      if metadata.occurrence_sexp_p(sexp) and not metadata.node_write_protected_p(sexp) then
+        editable_ym = editable_ym + 1 end
+      T.check(not line:find('^%* '), 'ym is no root of its own')
+    end
+  end
+  T.check(editable_ym == 1, 'ym is editable exactly once: ' .. editable_ym)
+end
 
 ---@param needle string plain text
 ---@return integer the first line of the "all changes" buffer holding NEEDLE
@@ -215,6 +253,13 @@ local function expect_processed (needle, processed_text, what)
     T.check(not line:find('(processed', 1, true), what .. ': ' .. line) end
 end
 
+mark_at('(gnid xm)', processed.mark_both_processed_contentward, 'mbP on xm')
+expect_processed('(gnid ym)', '(processed node rel))',
+                 'mbP on xm marks ym, reached through xt and yt')
+
+-- PHASE 2: mark with each letter and each walk.
+print('=== PHASE 2: Mark and unmark ===')
+vim.api.nvim_set_current_buf(all_changes)
 -- Each letter, without a walk, on the deleted node d.
 mark_at('ghost (gnid d)', processed.mark_node_processed, 'mnp on d')
 expect_processed('ghost (gnid d)', '(processed node))', 'mnp on d')
@@ -264,8 +309,8 @@ do
   local _, line = line_matching(r_n)
   T.check(line:find('(processed node rel))', 1, true) ~= nil, "mrp on r's n: " .. line)
 end
-expect_summary('4 of 9 changed nodes are processed, 1 node changed in foreign skgrepos',
-               'm, n, n2 and n3 are the processed nodes; r is not')
+expect_summary('5 of 10 changed nodes are processed, 1 node changed in foreign skgrepos',
+               'm, n, n2, n3 and ym are the processed nodes; r is not')
 
 ---Open the commit-message buffer by OPENER, write COMMIT_MESSAGE in it,
 ---and send it, answering "yes" if asked; return the line reporting
@@ -310,7 +355,7 @@ do
   local line, prompts = commit_from_the_message_buffer(
     require('skg.stage_and_commit').stage_and_commit,
     'integration commit of the processed')
-  T.check(line:find('^Committed 4 nodes, in alpha %([0-9a-f]+%), beta %([0-9a-f]+%)%. 5 changed nodes are left%.$') ~= nil,
+  T.check(line:find('^Committed 5 nodes, in alpha %([0-9a-f]+%), beta %([0-9a-f]+%)%. 5 changed nodes are left%.$') ~= nil,
           'the commit of the processed: ' .. line)
   T.check(#prompts == 0, 'the commit of the processed asked nothing: ' .. vim.inspect(prompts))
 end
@@ -320,7 +365,8 @@ T.check(git_head_summary('owned/beta') == 'integration commit of the processed',
         'beta was committed')
 for _, left in ipairs({ 't.skg', 'r.skg', 'x.skg' }) do
   T.check(git_modified('owned/alpha', left), left .. ', not processed, was left') end
-T.check(not git_modified('owned/alpha', 'n3.skg'), 'n3, processed, was committed')
+for _, committed in ipairs({ 'n3.skg', 'ym.skg' }) do
+  T.check(not git_modified('owned/alpha', committed), committed .. ', processed, was committed') end
 T.check(T.wait_for(function ()
   return not T.buffer_text(all_changes):find('homeSkgrepoMove', 1, true) end, 10),
   'the buffer was rerendered after the commit')

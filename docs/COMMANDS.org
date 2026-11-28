@@ -1587,6 +1587,13 @@ when an owned skgrepo is not in a git repository or has no HEAD
 commit (the refusal names the skgrepo). As each buffer opens, the
 minibuffer shows its processed summary, as after a save (see C-c m).
 
+A changed note of yours is drawn under the root of yours it hangs
+from, even where it hangs from it only through someone else's notes:
+your fork of a note of theirs that their fork of your note contains,
+say, is drawn under your note, through its forks folder, their fork,
+their note and that note's forks folder, editable there, and is no
+root of its own ('docs/diff-view.org', "R and U").
+
 Once the diff view's buffers are open, a switch of the
 skgrepo restriction ('skg-restrict-repo-set', C-c v l) rerenders them under
 the new one: a buffer of the diff view then draws no ghost of a graphnode the skgrepo restriction keeps out, and

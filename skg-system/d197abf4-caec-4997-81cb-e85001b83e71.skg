@@ -4,5 +4,35 @@ body: |2-
   From each node of C the containerward walk climbs through the union
   of the two graphs, following single containers, until it reaches a
   content origin: a node with no container or with several, or the
-  members of a rootlike cycle. R is the content origins reached. U, the
-  nodes to extend contentward, is C, R and every node on those walks.
+  members of a rootlike cycle. Where the content origins it reaches
+  include a settled note of the user's -- an owned node with a
+  container, or one with none that forks nothing or whose fork partners
+  are all the user's -- the walk ends there.
+
+  Where they do not, the walk goes on through mirrors: they are someone
+  else's notes, or a fork of the user's, with no container, of someone
+  else's note (the fork that editing someone else's note makes). From
+  each node the climb passed it takes a fork step, to the nodes that
+  fork it and those it forks; from each of those it climbs every
+  container, and takes fork steps in turn, until it reaches an owned
+  node with no container. That node is the root: of those the fewest
+  fork steps away, the one with the least ID. A fork step goes only
+  along a forks relationship the worktree has, between two nodes it
+  has. The walk visits each node once, so a cycle of forks or
+  containment ends it. Where it reaches no such node, the content
+  origins stand ('server/diff_view/root_walk.rs').
+
+  So a changed note of the user's that hangs from the user's notes only
+  through someone else's is drawn under them, through the forks folders.
+  Take x, the user's, forked by someone else's xf, which contains their
+  y, which the user's new yf forks. yf has no container and forks y, so
+  its walk steps to y, climbs to xf, and steps to x, the root; the
+  buffer draws x, its forks folder, xf, y, y's forks folder and yf
+  (see "the in-folders and out-folders"). A note of the user's that
+  forks only the user's notes stays a root of its own, as does one with
+  nothing of the user's beyond its mirrors.
+
+  R is the content origins reached, and the roots reached through
+  mirrors. U, the nodes to extend contentward, is C, R and every node
+  on those walks; of a walk through mirrors, the nodes on its path to
+  the root, not every node it tried.

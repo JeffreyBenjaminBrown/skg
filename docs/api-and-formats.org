@@ -1290,7 +1290,9 @@ keeps them as text ('TODO/problems.org').
     node shown only as a write-protected folder member counts as shown
     nowhere, since the extension makes no folder member editable (an
     editable-view request, C-c s e, can, and its node then counts as
-    shown there). The buffer
+    shown there), but for a member of a forks folder that a fork step
+    of the root walk draws there, which the walk reaches through that
+    folder ('docs/diff-view.org', "R and U"). The buffer
     then gains, as roots at the end in ID order, the origins of D it
     makes editable nowhere; R is deduplicated with the buffer's roots
     pinned, so that a changed cycle that already has a root gains no

@@ -12,15 +12,21 @@ body: |2-
   relRepo move puts only the recorder in C, and a change of order alone
   puts nothing in it. *R*, the content origins, is the set of content
   origins reached from C by walking containerward through the union of
-  the straddle. A *content origin* is a node with no
+  the straddle, and, where those include no settled note of the user's,
+  the roots its walk through mirrors reaches. A *content origin* is a node with no
   container, a multiply-contained node, or a member of a rootlike cycle
-  (the stop rule of 'server/prominence.rs'). *U*, the nodes to
+  (the stop rule of 'server/prominence.rs'). The *walk through mirrors*
+  goes on from the nodes the climb passed by *fork steps*, each from a
+  node to one that forks it or that it forks, climbing every container
+  between them, to the owned node with no container the fewest fork
+  steps away ('docs/diff-view.org', "R and U"). *U*, the nodes to
   extend contentward, is R, C and every node on a containerward path
-  from a node of C to an origin. *D*, the deduplicated content origins,
+  from a node of C to an origin, or on a walk through mirrors to its
+  root. *D*, the deduplicated content origins,
   the roots of the "all changes" buffer, is what remains of R when each
-  origin, in ID order, is discarded if its own containerward walk within
-  U reaches another origin still kept; of two origins on one cycle,
-  exactly one is kept.
+  origin, in ID order, is discarded if its own walk within U (up its
+  containers, and along the fork steps taken from it) reaches another
+  origin still kept; of two origins on one cycle, exactly one is kept.
 
   A user-visible message that must name one of these sets says its long
   name, then the letter in parentheses, then where the algorithm is

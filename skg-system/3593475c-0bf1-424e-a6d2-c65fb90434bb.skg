@@ -10,5 +10,8 @@ body: |2-
   an occurrence like any other here: a node whose first drawn
   occurrence is a removed member (one its only container dropped, say,
   or one first reached through a container that dropped it) is
-  editable there ("Removed members"). An occurrence the buffer holds
+  editable there ("Removed members"). So is a member of the forks
+  folder of a node that a fork step of the root walk reached from it
+  ("R and U"), as a member as such: the diff view keeps every other
+  folder member write-protected. An occurrence the buffer holds
   keeps its editability.

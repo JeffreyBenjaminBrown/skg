@@ -12,6 +12,13 @@ body: |2-
   names the skgrepo). As each buffer opens, a notification shows its
   processed summary, as after a save (see <localleader>m).
 
+  A changed note of yours is drawn under the root of yours it hangs
+  from, even where it hangs from it only through someone else's notes:
+  your fork of a note of theirs that their fork of your note contains,
+  say, is drawn under your note, through its forks folder, their fork,
+  their note and that note's forks folder, editable there, and is no
+  root of its own ('docs/diff-view.org', "R and U").
+
   Once the diff view's buffers are open, a switch of the
   skgrepo restriction (':SkgRestrictRepoSet', <localleader>vl)
   rerenders them under the new one: a buffer of the diff view then

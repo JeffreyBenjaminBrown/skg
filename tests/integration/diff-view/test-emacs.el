@@ -4,10 +4,15 @@
 ;;; Phase 1: Open the diff view; its buffers open, and C-c r n u,
 ;;;          walked from the top of the "all changes" buffer, reaches
 ;;;          every unprocessed change.
+;;; Phase 1b: His example: alpha's new ym forks gamma's yt, which
+;;;          gamma's xt contains, which forks alpha's xm. ym is drawn
+;;;          under the root xm, through xm's forks folder, xt and yt's
+;;;          forks folder, editable there and nowhere else, and
+;;;          'C-u C-c m b p' on xm marks it.
 ;;; Phase 2: Mark and unmark with each letter and each prefix, and
-;;;          see what the server says is processed: 4 of 9 changed
-;;;          nodes (m, n, n2 and n3).
-;;; Phase 3: Commit the processed (C-c r c): those 4 go in, in alpha
+;;;          see what the server says is processed: 5 of 10 changed
+;;;          nodes (m, n, n2, n3 and ym).
+;;; Phase 3: Commit the processed (C-c r c): those 5 go in, in alpha
 ;;;          and beta; the other 5 are left, and r keeps its mark on
 ;;;          its new child n.
 ;;; Phase 4: Mark every change processed, through 'C-u C-c m b p' on
@@ -95,6 +100,34 @@
   (with-current-buffer (all-changes-buffer)
     (check-the-walk-reaches-every-unprocessed-change
      "the \"all changes\" buffer as it opened")))
+
+(defun phase-1b-a-fork-reached-through-someone-elses-notes ()
+  (setq integration-test-phase "phase-1b")
+  (switch-to-buffer (all-changes-buffer))
+  (let ((outline nil))
+    (save-excursion
+      (goto-char (point-min))
+      (unless (re-search-forward "^\\* (skg [^\n]*(gnid xm)" nil t)
+        (skg-test-fail "xm is no root of the \"all changes\" buffer:\n%s" (buffer-string)))
+      (beginning-of-line)
+      (let ((end (save-excursion (org-end-of-subtree t t) (point))))
+        (while (< (point) end)
+          (when (looking-at "^\\(\\*+\\) (skg [^\n]*?\\(forksFolder\\|(gnid [a-z0-9]+)\\)")
+            (push (format "%d %s" (length (match-string 1)) (match-string 2)) outline))
+          (forward-line 1))))
+    (unless (equal (nreverse outline)
+                   '("1 (gnid xm)" "2 forksFolder" "3 (gnid xt)" "4 (gnid yt)"
+                     "5 forksFolder" "6 (gnid ym)"))
+      (skg-test-fail "xm's tree is not his example:\n%s" (buffer-string))))
+  (unless (equal (length (editable-occurrence-lines "ym")) 1)
+    (skg-test-fail "ym is not editable exactly once:\n%s" (buffer-string)))
+  (when (save-excursion (goto-char (point-min))
+                        (re-search-forward "^\\* (skg [^\n]*(gnid ym)" nil t))
+    (skg-test-fail "ym is a root of its own:\n%s" (buffer-string)))
+  (test-pass "ym is drawn under xm, through the forks folders, editable once")
+  (mark-at "^\\* (skg [^\n]*(gnid xm)" #'skg-mark-both-processed '(4))
+  (expect-processed "^\\*+ (skg [^\n]*(gnid ym)" "(processed node rel))"
+                    "C-u C-c m b p on xm marks ym, reached through xt and yt"))
 
 (defun unprocessed-change-lines ()
   "The lines of the current buffer that are headlines with change facts
@@ -230,8 +263,8 @@ or, when that is nil, carries no '(processed ...)'."
   ;; r's membership of n, one of r's two changes (it also lost d).
   (mark-at "^\\*\\* .*(gnid n)" #'skg-mark-rel-processed)
   (expect-processed "^\\*\\* .*(gnid n)" "(processed node rel))" "C-c m r p on r's n")
-  (expect-summary "^4 of 9 changed nodes are processed, 1 node changed in foreign skgrepos$"
-                  "m, n, n2 and n3 are the processed nodes; r is not"))
+  (expect-summary "^5 of 10 changed nodes are processed, 1 node changed in foreign skgrepos$"
+                  "m, n, n2, n3 and ym are the processed nodes; r is not"))
 
 (defun expect-summary (regexp what)
   "Fail unless the newest processed summary shown matches REGEXP."
@@ -284,7 +317,7 @@ last written, so a left-out file of unchanged size looks clean there."
   (let ((line (commit-from-the-message-buffer
                #'skg-stage-and-commit "integration commit of the processed")))
     (unless (string-match-p
-             "^Committed 4 nodes, in alpha ([0-9a-f]+), beta ([0-9a-f]+)\\. 5 changed nodes are left\\.$"
+             "^Committed 5 nodes, in alpha ([0-9a-f]+), beta ([0-9a-f]+)\\. 5 changed nodes are left\\.$"
              line)
       (skg-test-fail "The commit of the processed reported %S" line))
     (when test-prompts
@@ -297,8 +330,9 @@ last written, so a left-out file of unchanged size looks clean there."
   (dolist (left '("t.skg" "r.skg" "x.skg"))
     (unless (git-modified-p "owned/alpha" left)
       (skg-test-fail "%s, not processed, was committed" left)))
-  (when (git-modified-p "owned/alpha" "n3.skg")
-    (skg-test-fail "n3, processed, was not committed"))
+  (dolist (committed '("n3.skg" "ym.skg"))
+    (when (git-modified-p "owned/alpha" committed)
+      (skg-test-fail "%s, processed, was not committed" committed)))
   (with-current-buffer (all-changes-buffer)
     (unless (skg-test-wait-for
              (lambda ()
@@ -470,6 +504,7 @@ last written, so a left-out file of unchanged size looks clean there."
 (defun run-all-tests ()
   (message "=== SKG Diff View Integration Test ===")
   (phase-1-open-the-diff-view)
+  (phase-1b-a-fork-reached-through-someone-elses-notes)
   (phase-2-mark-and-unmark)
   (phase-3-commit-the-processed)
   (phase-4-mark-everything-but-t)

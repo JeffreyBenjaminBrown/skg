@@ -9,10 +9,11 @@
 // cargo test --release --test grouped_repos -- --ignored opening_time --nocapture
 
 use crate::git_fixture::{OwnedSkgrepos, graph_straddle, with_git_fixture};
-use crate::pruned_change_view::common::open_all_changes_buffer;
+use crate::pruned_change_view::common::{open_all_changes_buffer, save};
 
 use skg::diff_view::pruned_change_view::prunedChangeView_sets;
 use skg::graph_straddle::types::GraphStraddle;
+use skg::serve::handlers::save_buffer::response::SaveResponse;
 
 use std::error::Error;
 use std::fs;
@@ -121,4 +122,18 @@ fn opening_time_of_the_diff_view_on_a_made_up_graph (
       Ok (took) }) ?;
     println! ( "opening the all-changes buffer, straddle built afresh: {:?} ({} lines)",
                open_took, lines );
+    let buffer : String = open_all_changes_buffer (f) ?;
+    let mut editable_per_node : std::collections::HashMap<String, usize> =
+      std::collections::HashMap::new ();
+    for line in buffer . lines () . filter ( |line| line . starts_with ('*')
+                                              && line . contains (" node (gnid ")
+                                              && ! line . contains ("writeProtected") ) {
+      let gnid : String = line . split (" node (gnid ") . nth (1) . unwrap ()
+        . split (')') . next () . unwrap () . to_string ();
+      *editable_per_node . entry (gnid) . or_default () += 1; }
+    println! ( "nodes drawn editable more than once: {}",
+               editable_per_node . values () . filter ( |count| **count > 1 ) . count () );
+    let response : SaveResponse = save (f, &buffer) ?;
+    println! ( "changes not editable in the buffer: {}",
+               response . processed_summary . unwrap () . changes_not_editable_here );
     Ok (( )) }) }
