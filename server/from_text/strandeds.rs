@@ -223,7 +223,7 @@ fn default_relRepo (
 ) -> SkgrepoName {
   if relation == NodeRelation::Hides {
     return hide_skgrepo (
-      graph, config, recorder, recorder_home, member, forkees, resolve, home_of ); }
+      graph, config, recorder, recorder_home, member, forkees, None, resolve, home_of ); }
   match home_of (member) {
     Some (member_home) => config . default_relRepo (recorder_home, &member_home),
     None => recorder_home . clone (), } }

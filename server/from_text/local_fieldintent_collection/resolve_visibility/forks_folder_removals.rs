@@ -33,9 +33,10 @@ use std::error::Error;
 /// hidden. A member whose record the restriction keeps out was never drawn, and
 /// one whose node it keeps out stood as a restricted viewnode, whose
 /// line edits no relationship, so neither is hidden here. Only an
-/// owned N is written. Each hide stands at least as privately as the
-/// fork records, by the graph whatever the restriction, that join N to
-/// the member it names ('fork_chain_floor'): a member tied to N only
+/// owned N is written. The fork records that join N to the member a
+/// hide names, by the graph whatever the restriction, explain the hide
+/// as a partner on record would ('fork_chain_floor'), and no partner on
+/// record contains the member as a rule, so a member tied to N only
 /// through a private record is not named in a more public one. This
 /// runs before the edits of the
 /// hidden-outside folder, which may unhide it again.
@@ -87,5 +88,5 @@ pub(super) fn resolve_forks_folder_removals (
     lowered . apply_hiderel_delta_to_hider (
       note_from_disk, &deleted, &[] );
     for (member, floor) in floors {
-      lowered . raise_hide_floor (&note_pid, &member, floor, config); }}
+      lowered . add_explained_hide_floor (&note_pid, &member, floor, config); }}
   Ok (( )) }

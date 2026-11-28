@@ -378,9 +378,9 @@ fn has_restricted_sections (
 ///   inference that a private fork exists. Hides carry no
 ///   explicit-repo path: the folder that displays them is write-protected
 ///   (the set-relRepo gesture refuses there). A new hide that a gesture
-///   of the mirrored-content folder writes is raised further, to the
-///   floor of the mirrors that showed the node ('hide_floors',
-///   'apply_mirrored_content_gestures'), since that gesture forks none.
+///   of a forks folder or a mirrored-content folder writes counts the
+///   mirrors that showed the node as partners too ('hide_floors',
+///   'hide_skgrepo''s 'explained'), whether or not x forks them.
 #[cfg(test)]
 pub(crate) fn apply_sticky_relRepos_in_graph (
   supplemented : Graphnode,
@@ -524,16 +524,14 @@ fn apply_sticky_relRepos_in_graph_with_prospective_homes (
         let unclamped : SkgrepoName = match sticky {
           Some (skgrepo) => skgrepo,
           None => {
-            let derived : SkgrepoName = hide_skgrepo (
+            // A hide a gesture of a forks folder or a mirrored-content
+            // folder writes may be explained by mirrors that are no
+            // partners on record: the floor they give
+            // ('resolve_visibility/chain_floor.rs') counts as one more.
+            hide_skgrepo (
               graph, config, &recorder_pid, &recorder_home, &m . member,
-              &forkees, &resolve, &home_of );
-            // A hide a gesture of the mirrored-content folder writes, x
-            // forking no mirror for it, stands at least as privately as
-            // the mirrors that showed the node would place it
-            // ('apply_mirrored_content_gestures').
-            match explicit . hide_floors . get ( &resolve (&submitted) ) {
-              Some (floor) => config . more_private_of ( derived, floor . clone () ),
-              None => derived, }}, };
+              &forkees, explicit . hide_floors . get ( &resolve (&submitted) ),
+              &resolve, &home_of ) }, };
         m . relRepo = config . more_private_of (
           unclamped, recorder_home . clone () );
         m . member = raw_disk_member (disk, &submitted); }} }
@@ -599,6 +597,13 @@ fn apply_sticky_relRepos_to_aliases (
 /// record, not what a view draws, so it counts every record the graph
 /// has, whatever the skgrepo restriction, and a forker the hider hides
 /// too, whose records a reader of the hide sees all the same.
+/// 'explained' is the floor of the mirrors that showed the node where
+/// the gesture that hid it acted on mirrors that are no partners on
+/// record ('LoweredNodeIntents::add_explained_hide_floor'): it counts
+/// as one more partner. So does a mirror the restriction keeps out:
+/// a restriction keeps out only owned skgrepos more private than every
+/// one it shows, so such a partner never takes the hide out of sight
+/// where a mirror the view drew explains it.
 pub(crate) fn hide_skgrepo (
   graph         : &InRustGraph,
   config        : &SkgConfig,
@@ -606,6 +611,7 @@ pub(crate) fn hide_skgrepo (
   recorder_home : &SkgrepoName,
   hidden        : &ID,
   forkees       : &[RelPartner<ID>],
+  explained     : Option<&SkgrepoName>,
   resolve       : &dyn Fn (&ID) -> ID,
   home_of       : &dyn Fn (&ID) -> Option<SkgrepoName>,
 ) -> SkgrepoName {
@@ -644,6 +650,7 @@ pub(crate) fn hide_skgrepo (
         . filter_map ( |forker| graph . relRepo (&forker, NodeRelation::Forks, recorder)
                                 . map ( |fork_relRepo| (forker, fork_relRepo) ))
         . flat_map ( |(forker, fork_relRepo)| floors_through_partner (&forker, &fork_relRepo) ))
+    . chain ( explained . cloned () )
     . collect ();
   let fork_floor : Option<SkgrepoName> =
     skgrepos_of_partners_on_record . into_iter ()

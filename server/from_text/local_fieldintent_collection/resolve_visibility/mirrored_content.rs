@@ -27,10 +27,12 @@ use crate::types::nodes::complete::Graphnode;
 /// refused, its write of the hide being an edit.) Where none contains
 /// it any more (a mirror dropped it since the draw), nothing is
 /// hidden: no mirror offers it, and the hide would only stand in the
-/// forks folder's folder of what x hides outside its mirrors. x forks no mirror for the hide, so its
-/// relRepo is raised to the floor those members give
-/// ('hide_floor_of_the_members_that_showed'), read where a new hide's
-/// relRepo is chosen. The hide names y as the first such member's list
+/// forks folder's folder of what x hides outside its mirrors. x forks
+/// no mirror for the hide, so those members count as partners on
+/// record where a new hide's relRepo is chosen, at the floor they give
+/// by what this view sees ('hide_floor_of_the_members_that_showed'):
+/// the hide stands where the forks folder's own cut from one of them
+/// would put it. The hide names y as the first such member's list
 /// names it.
 pub(super) fn apply_mirrored_content_gestures (
   lowered             : &mut LoweredNodeIntents,
@@ -67,4 +69,4 @@ pub(super) fn apply_mirrored_content_gestures (
     let hider : ID = x . pid . clone ();
     lowered . apply_hiderel_delta_to_hider (x, &[named], &[]);
     if let Some (floor) = floor {
-      lowered . raise_hide_floor (&hider, &y, floor, config); }}}
+      lowered . add_explained_hide_floor (&hider, &y, floor, config); }}}

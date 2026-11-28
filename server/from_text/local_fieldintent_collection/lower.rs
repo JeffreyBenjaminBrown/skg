@@ -59,7 +59,7 @@ pub struct NodeSaveIntent {
   pub aliases           : MSV<(String, Option<SkgrepoName>)>,
   pub forks             : MSV<(ID, Option<SkgrepoName>)>,
   pub hides             : MSV<ID>,
-  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the least private skgrepo a new hide of it may land in ('LoweredNodeIntents::raise_hide_floor'); empty but where a gesture of the mirrored-content folder hides
+  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the floor of the mirrors that explain a new hide of it ('LoweredNodeIntents::add_explained_hide_floor'); empty but where a gesture of a forks folder or a mirrored-content folder hides
   pub flags              : Vec<Flag>,
   pub flag_request  : Option<(Flag, bool)>,
   pub attribution        : Option<Attribution>, // None from a buffer, which never shows it; the save supplements it from disk
@@ -86,8 +86,9 @@ pub struct RequestedRelRepos {
   pub aliases           : HashMap<String, SkgrepoName>,
   pub forks             : HashMap<ID, SkgrepoName>,
   /// Not a request of the buffer's but the save's: by the hidden
-  /// node's pid, the floor of a new hide that a gesture of the
-  /// mirrored-content folder writes ('NodeSaveIntent::hide_floors').
+  /// node's pid, the floor of the mirrors that explain a new hide that
+  /// a gesture of a forks folder or a mirrored-content folder writes
+  /// ('NodeSaveIntent::hide_floors').
   pub hide_floors       : HashMap<ID, SkgrepoName>,
 }
 
@@ -639,13 +640,12 @@ impl LoweredNodeIntents {
 
   /// Where the save writes a new hide of 'hidden' by 'hider' (a Save
   /// of 'hider' must stand, as 'apply_hiderel_delta_to_hider' leaves
-  /// one), its relRepo is to be at least as private as 'floor'
-  /// ('supplement_from_disk.rs', the hides of
-  /// 'apply_sticky_relRepos_in_graph'). The gestures of the forks
-  /// folder and the mirrored-content folder call it
-  /// ('resolve_visibility/chain_floor.rs'); a floor already set stays
-  /// where it is more private.
-  pub fn raise_hide_floor (
+  /// one), mirrors whose floor is 'floor' explain it, as a partner on
+  /// record would ('hide_skgrepo' in 'supplement_from_disk.rs'). The
+  /// gestures of the forks folder and the mirrored-content folder call
+  /// it ('resolve_visibility/chain_floor.rs'); of two floors for one
+  /// hide, the more public stands, either explaining it.
+  pub fn add_explained_hide_floor (
     &mut self,
     hider  : &ID,
     hidden : &ID,
@@ -654,7 +654,7 @@ impl LoweredNodeIntents {
   ) {
     let Some (NodeIntent::Save (intent)) = self . by_pid . get_mut (hider)
       else { return; };
-    let raised : SkgrepoName = match intent . hide_floors . get (hidden) {
-      Some (set) => config . more_private_of ( set . clone (), floor ),
-      None => floor, };
-    intent . hide_floors . insert ( hidden . clone (), raised ); }}
+    let explained : SkgrepoName = match intent . hide_floors . get (hidden) {
+      Some (set) if config . is_strictly_more_public (set, &floor) => set . clone (),
+      _ => floor, };
+    intent . hide_floors . insert ( hidden . clone (), explained ); }}
