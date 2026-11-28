@@ -828,14 +828,11 @@ write-protected occurrence standing directly in a forks folder that
 is born only of '(forks out 2)': a forker, which records that fork
 in its own file; they visit a forkee or a mutual there. A member made editable
 inside such a folder (C-c s e) is not skipped, nor is anything under
-it, since its changes are then drawn there. Nor is such a member whose
-node stands editable nowhere in the buffer: a buffer not extended to
-every change can lack that occurrence, as when an empty fork (C-c m e)
-redraws it with its roots kept and the new fork stands only in its
-original's forks folder; its changes are then drawn, and visited,
-there alone. So in any buffer of the diff view the plain motions
-reach each change, and none that a commit of the processed holds back
-is out of their reach. Under a skipped
+it, since its changes are then drawn there. Every redraw draws each
+changed note as an occurrence of its own, never only as such a
+mention, so in any buffer of the diff view the plain motions reach
+each change, and none that a commit of the processed holds back is
+out of their reach. Under a skipped
 member they still visit its relRepo move, a change of the member's
 file seen from the other side. The same six keys with a capital last
 letter (C-c r n C, ...) skip nothing. When a plain motion finds
