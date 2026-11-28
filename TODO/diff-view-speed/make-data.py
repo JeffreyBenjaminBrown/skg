@@ -4,7 +4,11 @@
 Usage: python3 -I make-data.py DATA_ROOT PORT [SCALE]
 
 SCALE (default 1) multiplies the unchanged notes; the changes stay
-the same.
+the same. With SKGDV_FORKS=1 in the environment, 30 notes of the big
+subtree change too: 15 newly fork a foreign note (an "its forks
+changed" folder under each, the foreign note and its chain in it) and
+15 newly contain one, so that foreign notes and forks folders stand
+between the owned ones a recursive mark there walks.
 
 Writes DATA_ROOT/skgconfig.toml and four skgrepos, each its own
 gitrepo: 'fred' (foreign), 'pub' (owned, public), 'priv' (owned,
@@ -196,6 +200,14 @@ def main ():
       NODES [parent] . contains . remove (pid)
       changed . add (parent)
     deleted . append (pid)
+  if os.environ.get ("SKGDV_FORKS") == "1":
+    foreign = fred_nodes + ed_nodes
+    untouched = [ p for p in big_desc if p not in changed and p not in deleted ]
+    for pid in RNG.sample (untouched, 30) [:15]:
+      NODES [pid] . forks . append (RNG.choice (foreign) . pid); changed . add (pid)
+    untouched = [ p for p in big_desc if p not in changed and p not in deleted ]
+    for pid in RNG.sample (untouched, 15):
+      NODES [pid] . contains . append (RNG.choice (foreign) . pid); changed . add (pid)
   # A new tree of a few hundred notes, under a public topic.
   topic = NODES [pub_root.contains [1]]
   budget = [250]

@@ -13,24 +13,36 @@ scripts time them, on made-up data only, so the numbers can be re-run.
   the unchanged ones); then about 590 owned notes change, uncommitted:
   311 existing ones edited (titles, bodies, children moved between
   parents), 250 new in one new tree, 10 new forks of foreign notes, 20
-  deleted, and 20 foreign notes edited. The generator is seeded: every
-  run writes the same data. At SCALE 1 the diff view's "all changes"
-  buffer has 2,184 headlines in 3,185 lines (448 KB); Jeff's of
-  2026-11-12 had 2,624 headlines in 3,413 lines.
+  deleted, and 20 foreign notes edited. With 'SKGDV_FORKS=1', 30 more
+  notes of the big subtree newly fork or contain a foreign note, so
+  that forks folders (28) and foreign notes (247 headlines) stand
+  between the owned notes a recursive mark walks. The generator is
+  seeded: every run writes the same data. At SCALE 1 the diff view's
+  "all changes" buffer has 2,184 headlines in 3,185 lines (448 KB);
+  Jeff's of 2026-11-12 had 2,624 headlines in 3,413 lines.
 - 'start-server.sh BINARY DATA_ROOT' starts a server on it and waits
   for "Server ready.", recording its PID in 'DATA_ROOT/server.pid'.
-- 'time-gestures.el' drives a client against it: opens the diff view,
-  marks subtrees recursively ('C-u C-c m b p', and unmarks), marks one
-  headline, saves the diff view unchanged and after a one-word edit,
-  then does the same saves in a content view of 636 headlines.
-- 'run-pairing.sh SERVER_BINARY ELISP_DIR OUT_FILE [PORT]' does all of
+- 'time-gestures.el' drives an Emacs client against it: opens the diff
+  view, marks subtrees recursively ('C-u C-c m b p', and unmarks, among
+  them from the top of the largest tree), marks one headline, saves the
+  diff view unchanged and after a one-word edit, then opens a content
+  view of 636 headlines and saves it the same two ways.
+  'time-gestures.lua' does the same in headless Neovim.
+- 'run-pairing.sh SERVER_BINARY CLIENT_DIR OUT_FILE [PORT]' does all of
   it on fresh data in this worktree's 'target/dvdata', and stops the
-  server. With 'SKGDV_TTY=1' the client is a terminal Emacs (60 rows,
-  200 columns, under 'script'), so redisplay and font-lock run as for a
-  user; otherwise batch Emacs. 'SKGDV_SCALE=N' scales the unchanged
-  notes, 'SKGDV_OPEN_VIEWS=K' opens K content views first, and
-  'SKGDV_PROFILE=1' writes a CPU profile of each step to
-  'OUT_FILE.profile'.
+  server. CLIENT_DIR is an 'elisp/' folder, or with
+  'SKGDV_CLIENT=nvim' an 'nvim/' one. With 'SKGDV_TTY=1' the Emacs is
+  a terminal one (60 rows, 200 columns, under 'script'), so redisplay
+  and font-lock run as for a user; otherwise batch Emacs.
+  'SKGDV_SCALE=N' scales the unchanged notes, 'SKGDV_FORKS=1' adds the
+  forks, 'SKGDV_OPEN_VIEWS=K' opens K content views first,
+  'SKGDV_HEAP_MB=N' keeps N MB of live objects in the Emacs (as a
+  long-running one holds), and 'SKGDV_PROFILE=1' ('=mem') writes a CPU
+  (memory) profile of each step to 'OUT_FILE.profile'.
+- 'compare.sh OUT_DIR ROUNDS LABEL=SERVER:CLIENT_DIR...' runs pairings
+  interleaved, ROUNDS times, and prints each column's least value per
+  step ('fastest-runs.py'): the machine is shared, and the least run is
+  the least disturbed.
 
 For example, from the top of a worktree, after 'cargo build --release
 --bin skg' and 'bash/compile-elisp.sh':
@@ -40,34 +52,71 @@ For example, from the top of a worktree, after 'cargo build --release
 Each step is timed from the gesture to the answer handled, in ms:
 "before" is the client up to the last byte of its request sent;
 "after" is the client's handling of the answers (redraw, heralds,
-overlays, folds); "server" is the rest: the server, and the wire.
-"redisplay" is the terminal's redisplay after the step (0 in batch).
-"saves" counts the save requests the step sent. The server's span
-times for each step are written below its row in OUT_FILE.
+overlays, folds); "server" is the rest: the server, and the wire (in
+Neovim it also holds the herald refreshes the edits scheduled, which
+run while the client waits). "redisplay" is the terminal's redisplay
+after the step (0 in batch). "saves" counts the save requests the step
+sent. "client CPU" is the client process's CPU time over the step,
+"server busy" the server's outermost save span; the load of a shared
+machine disturbs these two less. Below each row OUT_FILE has the
+server's spans, the client's time in its main functions, and the
+garbage collections.
 
 * Results
-Release server, compiled client, the container's Emacs 31.1, 16 cores.
-Batch Emacs leaves out redisplay and font-lock; a terminal Emacs
-includes them, but not a graphical one's costs nor Jeff's own modes.
+Release server, compiled client, the container's Emacs 31.1 and its
+Neovim, 16 cores shared with other agents. Batch Emacs leaves out
+redisplay and font-lock; a terminal Emacs includes them, but not a
+graphical one's costs nor Jeff's own modes. "Before" is main at
+686de20db; "link fix" is cff634dae; "after" is bba05ba9b.
 
-** At SCALE 1, before and after the link annotations' clear of the edited lines alone
-"Before" is main at 686de20db.
-| step                                     | batch before | batch after | terminal before | terminal after |
-|------------------------------------------+--------------+-------------+-----------------+----------------|
-| open the diff view                       |          476 |         475 |             909 |            844 |
-| C-u C-c m b p, 10 headlines              |          154 |         153 |             338 |            268 |
-| C-u C-c m b p, 88 headlines              |          221 |         190 |             527 |            383 |
-| C-u C-c m b p, 309 headlines             |          464 |         349 |            1005 |            609 |
-| C-u C-c m b p, top of a tree, 1774 h.    |         1172 |         652 |            2921 |           1503 |
-| C-u C-c m b u, top of a tree, 1774 h.    |         1262 |         747 |            3029 |           1467 |
-| C-u C-c m b p, a new tree, 334 h.        |          292 |         218 |             708 |            488 |
-| C-c m b p, one headline                  |          162 |         153 |             327 |            284 |
-| unchanged save of the diff view          |          154 |         145 |             277 |            249 |
-| diff view save after a one-word edit     |          154 |         148 |             288 |            240 |
-| unchanged save of a content view         |           47 |          46 |              94 |             77 |
-
+** Terminal Emacs, SCALE 1, wall time, one run each on a quiet machine
+| step                                  | before | link fix |
+|---------------------------------------+--------+----------|
+| open the diff view                    |    909 |      844 |
+| C-u C-c m b p, 10 headlines           |    338 |      268 |
+| C-u C-c m b p, 88 headlines           |    527 |      383 |
+| C-u C-c m b p, 309 headlines          |   1005 |      609 |
+| C-u C-c m b p, top of a tree, 1774 h. |   2921 |     1503 |
+| C-u C-c m b u, top of a tree, 1774 h. |   3029 |     1467 |
+| C-u C-c m b p, a new tree, 334 h.     |    708 |      488 |
+| C-c m b p, one headline               |    327 |      284 |
+| unchanged save of the diff view       |    277 |      249 |
+| diff view save after a one-word edit  |    288 |      240 |
+| unchanged save of a content view      |     94 |       77 |
 Every gesture made one save. The server's share of a diff-view save
-was 105 to 130 ms whatever the gesture; in a content view, 30 to 40 ms.
+was 105 to 130 ms whatever the gesture (its busy time 105 to 120 ms);
+in a content view, 30 to 40 ms.
+
+** Terminal Emacs, client CPU, least of 3 interleaved runs, loaded machine
+The load average was 16 to 24 ('cmp-tty'); CPU time grows with it too,
+less than wall time.
+| step                                  | before | after |
+|---------------------------------------+--------+-------|
+| C-u C-c m b p, 309 headlines          |    763 |   666 |
+| C-u C-c m b u, 309 headlines          |    858 |   574 |
+| C-u C-c m b p, top of a tree, 1774 h. |   3269 |  1855 |
+| C-u C-c m b p, a new tree, 334 h.     |    558 |   472 |
+| unchanged save of the diff view       |    142 |   141 |
+
+** Terminal Emacs with forks folders and foreign notes in the subtrees
+'SKGDV_FORKS=1', least of 3 interleaved runs, load average about 7.
+The buffer has 3,568 lines.
+| step                                  | before wall | after wall | before CPU | after CPU |
+|---------------------------------------+-------------+------------+------------+-----------|
+| C-u C-c m b p, 90 headlines           |         535 |        468 |        417 |       338 |
+| C-u C-c m b p, 343 headlines          |        1065 |        701 |        910 |       580 |
+| C-u C-c m b p, top of a tree, 1896 h. |        3020 |       1561 |       2877 |      1439 |
+| C-u C-c m b u, top of a tree, 1896 h. |        3012 |       1643 |       2869 |      1505 |
+| C-u C-c m b p, a new tree, 326 h.     |         718 |        575 |        596 |       446 |
+| unchanged save of the diff view       |         303 |        306 |        166 |       181 |
+
+** Neovim, SCALE 1, least of 3 interleaved runs
+| step                                  | before wall | after wall | before CPU | after CPU |
+|---------------------------------------+-------------+------------+------------+-----------|
+| mbP, 309 headlines                    |         216 |        208 |        159 |       136 |
+| mbP, top of a tree, 1774 headlines    |         519 |        465 |        517 |       464 |
+| mbU, top of a tree, 1774 headlines    |         537 |        438 |        535 |       437 |
+| unchanged save of the diff view       |         153 |        154 |         45 |        53 |
 
 ** The pairings Jeff may run (batch, SCALE 1)
 Main's server with the elisp of 654f7ea97 (2026-11-26) times as main's
@@ -75,10 +124,21 @@ server with main's elisp: both patch the saved buffer by the server's
 delta, and both send one save per gesture. The server of 654f7ea97
 times as main's (116 to 132 ms a diff-view save).
 
+** Where the Emacs client's time goes
+In a terminal Emacs, half of a big recursive mark's time was garbage
+collection (35 collections, 691 ms of 1,443 ms after the link fix):
+the gesture allocates about 75 MB, spread over the per-headline work
+of the heralds and the metadata, 22 MB while writing the requests and
+28 MB while patching in the answer. With 300 MB of live objects
+('SKGDV_HEAP_MB=300') collections are rarer (2, 225 ms): Emacs 31's
+'gc-cons-percentage' of 1.0 lets the heap double between them, so
+their cost follows what the client allocates.
+
 ** At SCALE 8 (24,605 notes; the same changes)
 The server's share of a diff-view save grows from about 117 to about
 195 ms; the client's does not. Of the server's 184 ms for an unchanged
 save: 45 ms parse the baseline ('what_the_baseline_shows'), 45 ms parse
 the saved buffer, 23 ms recompute the change-forest and 22 ms the
-buffer's sets (the save swaps in a new live graph, so the straddle is
-re-paired and computes them again), and 35 ms refresh the rest.
+buffer's sets, and 35 ms refresh the rest. Since bba05ba9b a save that
+writes nothing (a mark) keeps the straddle, so the 45 ms of the
+change-forest and the sets are not spent again.

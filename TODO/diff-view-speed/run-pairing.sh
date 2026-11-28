@@ -17,7 +17,7 @@ python3 -I "$HERE/make-data.py" "$DATA" "$PORT" "$SCALE" > "$OUT.manifest"
 bash "$HERE/start-server.sh" "$BINARY" "$DATA"
 trap 'kill "$(cat "$DATA/server.pid")" 2>/dev/null || true' EXIT
 echo "server $BINARY, client $ELISP" >> "$OUT"
-export SKGDV_OPEN_VIEWS="${SKGDV_OPEN_VIEWS:-0}" SKGDV_PROFILE="${SKGDV_PROFILE:-}" SKGDV_ELISP="$ELISP" SKGDV_DATA="$DATA" SKGDV_OUT="$OUT"
+export SKGDV_HEAP_MB="${SKGDV_HEAP_MB:-0}" SKGDV_OPEN_VIEWS="${SKGDV_OPEN_VIEWS:-0}" SKGDV_PROFILE="${SKGDV_PROFILE:-}" SKGDV_ELISP="$ELISP" SKGDV_DATA="$DATA" SKGDV_OUT="$OUT"
 if [ "${SKGDV_CLIENT:-emacs}" = nvim ]; then
   # ELISP_DIR is then the client's nvim/ folder.
   SKGDV_NVIM="$ELISP" timeout 1200 nvim --headless -i NONE -l "$HERE/time-gestures.lua" \

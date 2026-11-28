@@ -40,6 +40,12 @@
        (null skg-lp--bytes-left)
        (= 0 (length skg-lp--buf))))
 
+;; SKGDV_HEAP_MB=N keeps about N MB of small live objects, as a user's
+;; long-running Emacs holds: each garbage collection marks them all.
+(defvar skgdv-ballast
+  (let ((mb (string-to-number (or (getenv "SKGDV_HEAP_MB") "0"))))
+    (cl-loop repeat (* mb 1024 16) collect (list (random) (random) "x"))))
+
 ;;; Instrumentation
 
 (defvar skgdv-saves 0)
@@ -48,6 +54,15 @@
 (defvar skgdv-streamed 0.0)
 (defvar skgdv-depth 0)
 (defvar skgdv-redisplay 0.0)
+(defvar skgdv-cpu-at-start 0.0)
+(defvar skgdv-chunks 0)
+(defvar skgdv-chunk-bytes 0)
+(defvar skgdv-gcs-at-start 0)
+(defvar skgdv-gc-elapsed-at-start 0.0)
+(advice-add 'skg-lp-handle-generic-chunk :before
+            (lambda (_proc chunk)
+              (setq skgdv-chunks (1+ skgdv-chunks)
+                    skgdv-chunk-bytes (+ skgdv-chunk-bytes (string-bytes chunk)))))
 
 (defun skgdv-around-handler (kind)
   (lambda (orig &rest args)
@@ -105,6 +120,17 @@
 (defvar skgdv-log-offset 0)
 (defun skgdv-log-mark ()
   (setq skgdv-log-offset (file-attribute-size (file-attributes (skgdv-server-log)))))
+(defun skgdv-server-busy ()
+  "The server's busy time in ms for the step's saves, or the diff
+view's and content view's requests: the outermost spans it logged."
+  (let ((total 0.0))
+    (dolist (span (skgdv-log-spans))
+      (when (string-match "\\`\\(update_from_and_rerender_buffer\\|single_root_view\\|diff_view_buffer\\)=\\([0-9.]+\\)\\(µs\\|ms\\|s\\)\\'" span)
+        (let ((value (string-to-number (match-string 2 span)))
+              (unit (match-string 3 span)))
+          (setq total (+ total (* value (pcase unit ("µs" 0.001) ("ms" 1) ("s" 1000))))))))
+    (format "%d" (round total))))
+
 (defun skgdv-log-spans ()
   "The span closes the server logged since 'skgdv-log-mark': (NAME . BUSY)."
   (with-temp-buffer
@@ -125,7 +151,7 @@
 
 (defun skgdv-write-profile-1 (label)
   (profiler-report)
-  (let ((report (cl-find-if (lambda (b) (string-match-p "CPU-Profiler-Report" (buffer-name b)))
+  (let ((report (cl-find-if (lambda (b) (string-match-p "Profiler-Report" (buffer-name b)))
                             (buffer-list))))
     (with-current-buffer report
       (goto-char (point-min))
@@ -139,20 +165,28 @@
 
 (defun skgdv-reset ()
   (setq skgdv-saves 0 skgdv-t-sent nil
-        skgdv-after 0.0 skgdv-streamed 0.0 skgdv-redisplay 0.0)
+        skgdv-after 0.0 skgdv-streamed 0.0 skgdv-redisplay 0.0
+        skgdv-chunks 0 skgdv-chunk-bytes 0)
   (clrhash skgdv-wrapped-times)
   (skgdv-log-mark)
-  (garbage-collect))
+  (garbage-collect)
+  (setq skgdv-gcs-at-start gcs-done skgdv-gc-elapsed-at-start gc-elapsed
+        skgdv-cpu-at-start (float-time (get-internal-run-time))))
 
 (defun skgdv-report (label t0 t-end)
   (let* ((sent (or skgdv-t-sent t0))
          (after (+ skgdv-after skgdv-streamed))
          (ms (lambda (s) (round (* 1000 s)))))
-    (skgdv-say "| %s | %d | %d | %d | %d | %d | %d | %d |"
+    (skgdv-say "| %s | %d | %d | %d | %d | %d | %d | %d | %d | %s |"
                label (funcall ms (- t-end t0)) (funcall ms (- sent t0))
                (funcall ms (- t-end sent after))
                (funcall ms after) (funcall ms skgdv-redisplay)
-               skgdv-saves (count-lines (point-min) (point-max)))
+               skgdv-saves (count-lines (point-min) (point-max))
+               (funcall ms (- (float-time (get-internal-run-time)) skgdv-cpu-at-start))
+               (skgdv-server-busy))
+    (skgdv-say "    received %d chunks, %d bytes; %d garbage collections, %d ms"
+               skgdv-chunks skgdv-chunk-bytes (- gcs-done skgdv-gcs-at-start)
+               (funcall ms (- gc-elapsed skgdv-gc-elapsed-at-start)))
     (let (rows)
       (maphash (lambda (k v) (push (cons k v) rows)) skgdv-wrapped-times)
       (skgdv-say "    client: %s"
@@ -164,7 +198,7 @@
   "Time BODY, a gesture, until its answer is handled, as step LABEL."
   `(progn
      (skgdv-reset)
-     (when skgdv-profile (profiler-start 'cpu))
+     (when skgdv-profile (profiler-start (if (equal (getenv "SKGDV_PROFILE") "mem") 'mem 'cpu)))
      (let ((t0 (float-time)))
        (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) t)))
          ,@body)
@@ -233,7 +267,7 @@ whose subtree's headline count is nearest TARGET."
 (let ((manifest (json-read-file (concat skgdv-data "manifest.json"))))
   (defvar skgdv-manifest manifest))
 
-(skgdv-say "| step | total ms | before | server | after | redisplay | saves | lines |")
+(skgdv-say "| step | total ms | before | server | after | redisplay | saves | lines | client CPU | server busy |")
 ;; SKGDV_OPEN_VIEWS=K opens content views of the first K topics first,
 ;; as a user has views open while using the diff view.
 (let ((k (string-to-number (or (getenv "SKGDV_OPEN_VIEWS") "0")))
