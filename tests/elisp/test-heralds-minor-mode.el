@@ -510,3 +510,26 @@ of times and then disables itself instead of spinning forever."
                              (overlays-in (point-min) (point-max))))))))
 
 (provide 'test-heralds-minor-mode)
+
+(ert-deftest test-heralds-an-edit-reheralds-each-line-it-touched ()
+  "An edit of several lines draws the herald of each, the last line of
+the buffer included, and of no line it did not touch."
+  (with-temp-buffer
+    (insert "(skg node (gnid 1) (view (rels (contains (out 2))))) one\n")
+    (heralds-minor-mode 1)
+    (let ((heralded-lines
+           (lambda ()
+             (sort (delete-dups
+                    (cl-loop for overlay in (overlays-in (point-min) (point-max))
+                             when (overlay-get overlay 'heralds)
+                             collect (line-number-at-pos (overlay-start overlay))))
+                   #'<))))
+      (should (equal (funcall heralded-lines) '(1)))
+      (goto-char (point-max))
+      (insert "(skg node (gnid 2) (view (rels (contains (out 2))))) two\n"
+              "no herald here\n"
+              "(skg node (gnid 3) (view (rels (contains (out 2))))) three")
+      (should (equal (funcall heralded-lines) '(1 2 4)))
+      (goto-char (point-min))
+      (insert "plain\n")
+      (should (equal (funcall heralded-lines) '(2 3 5))))))

@@ -265,14 +265,15 @@ what forks-folder members restate (`skg-fork-dedup-refresh-buffer')."
   (when heralds-minor-mode
     (save-excursion
       (let* ((lbeg (progn (goto-char beg) (line-beginning-position)) )
-             (lend (progn (goto-char end) (line-end-position)) )
-             (start-line (line-number-at-pos lbeg))
-             (end-line   (line-number-at-pos lend)) )
+             (lend (progn (goto-char end) (line-end-position)) ) )
         (heralds-clear-overlays-in-region lbeg lend)
         (goto-char lbeg)
-        (dotimes (_ (1+ (- end-line start-line)) )
-          (heralds-apply-to-line)
-          (forward-line 1))
+        ;; Each line from LBEG's to LEND's, counted by moving through
+        ;; them, not by line numbers, which count from the buffer's
+        ;; start at every edit.
+        (while (progn (heralds-apply-to-line)
+                      (and (< (line-end-position) lend)
+                           (zerop (forward-line 1)))))
         (heralds--refresh-folders-above lbeg)
         (skg-fork-dedup-refresh-region lbeg lend) )) ))
 
