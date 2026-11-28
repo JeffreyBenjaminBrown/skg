@@ -92,6 +92,14 @@ fn all_tests
         the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_privately (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_restricted_view_hides_where_the_forks_folder_would (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_deletion_hidden_already_out_of_sight_says_so (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        deleting_xs_own_forkee_hides_it_as_the_forks_folder_does (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_hidden_mirror_of_x_is_reported_as_one (&s . config, &mut s . tantivy) . await);
+      reset_then_run_subtest! (s . reset (FIXTURES),
+        a_member_x_contains_out_of_sight_is_not_hidden (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
 //
@@ -329,7 +337,7 @@ async fn the_hide_stands_as_privately_as_the_mirrors_that_showed_it (
 /// L5. N contains x2, itself a mirror of x (it forks N): x2 stands in
 /// the forks folder and among the novel members. Deleted from the
 /// novel members, x hides x2, as cutting x2 from N in the forks folder
-/// does. At the redraw x2 is no member of the forks folder any more,
+/// does, and the report says x2 leaves the forks folder, x2b with it. At the redraw x2 is no member of the forks folder any more,
 /// and stands among what x hides; what only x2 contains (x2b, in the
 /// test's copy) has left the folder.
 async fn a_member_that_is_a_mirror_of_x_deleted_is_hidden (
@@ -348,7 +356,8 @@ async fn a_member_that_is_a_mirror_of_x_deleted_is_hidden (
     &without_subtree (&view, member_line (&view, MIRRORED, "x2")), &view, "x",
     config, tantivy, &["main/x.skg"] ) . await ?;
   assert_eq! ( hides_of (config, "x") ?, ids (&["w", "x2"]) );
-  assert_eq! ( hides, vec! [ format! ("Hides 'x2' from 'x', as content of 'N'.{}", how_to_undo ("x2")) ] );
+  assert_eq! ( hides, vec! [ format! ("Hides 'x2' from 'x', as content of 'N'. 'x2' is a mirror of 'x': it leaves the forks folder of 'x', and with it 'x2b' leaves the mirrored-content folder.{}",
+                                      how_to_undo ("x2")) ] );
   assert! ( ! members_of (&saved, " forksFolder)") . contains (&"x2" . to_string ()),
             "x2 is no member of the forks folder:\n{}", saved );
   assert! ( ! members_of (&saved, MIRRORED) . contains (&"x2b" . to_string ())
@@ -912,8 +921,8 @@ async fn the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_p
   privately_tied (config, "K") ?;
   let view : String = x_view (config) ?;
   let j_editable : String = saves_writing (
-    &with_view_request (&view, "J", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
-  let q_under_j : String = lines_under (&j_editable, &g ("J")) . into_iter ()
+    &with_view_request_on_line (&view, member_line (&view, " forksFolder)", "J"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let q_under_j : String = lines_under (&j_editable, member_line (&j_editable, " forksFolder)", "J")) . into_iter ()
     . find ( |line| line . contains (&g ("q")) ) . unwrap () . to_string ();
   saves_writing ( &without_subtree (&j_editable, &q_under_j), &j_editable, "x", config, tantivy,
                   &["main/x.skg", "private/x.skg"] ) . await ?;
@@ -945,8 +954,8 @@ async fn the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_p
   privately_tied (config, "N") ?;
   let view : String = x_view (config) ?;
   let j_editable : String = saves_writing (
-    &with_view_request (&view, "J", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
-  let q_under_j : String = lines_under (&j_editable, &g ("J")) . into_iter ()
+    &with_view_request_on_line (&view, member_line (&view, " forksFolder)", "J"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let q_under_j : String = lines_under (&j_editable, member_line (&j_editable, " forksFolder)", "J")) . into_iter ()
     . find ( |line| line . contains (&g ("q")) ) . unwrap () . to_string ();
   saves_writing ( &without_subtree (&j_editable, &q_under_j), &j_editable, "x", config, tantivy,
                   &["main/x.skg"] ) . await ?;
@@ -959,12 +968,11 @@ async fn the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_p
 /// M1. M, the user's, in 'private', forks x and contains z, which T and
 /// U (foreign, reached through x's public fork of N) show too. In a
 /// view restricted to 'main', M is out of sight and z stands novel,
-/// shown by T and U alone. Deleting z must hide it in 'main', as the
-/// forks folder's own way does in the same view (C-c s e on T, z cut:
-/// x forks T and hides z in 'main'); the save refuses instead, "its
-/// hides record of z would land in repo 'private'", because the floor
-/// is combined with 'hide_skgrepo' (which counts the unseen M) by the
-/// more private of the two.
+/// shown by T and U alone. Deleting z hides it in 'main', as the forks
+/// folder's own way does in the same view (C-c s e on T, z cut: x forks
+/// T and hides z in 'main'): T and U explain the hide as M does, and
+/// the most public explanation stands, so the unseen M does not take
+/// the hide out of the view's sight.
 async fn a_restricted_view_hides_where_the_forks_folder_would (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -987,9 +995,9 @@ async fn a_restricted_view_hides_where_the_forks_folder_would (
   write_node (config, "private", "M", "pid: M\ntitle: M\ncontains:\n- z\nforks:\n- x\n") ?;
   let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
   let response : SaveResponse = save_under (
-    &with_view_request (&view, "T", "editableView"), &view, config, tantivy, &main ) . await ?;
+    &with_view_request_on_line (&view, member_line (&view, " forksFolder)", "T"), "editableView"), &view, config, tantivy, &main ) . await ?;
   let t_editable : String = response . saved_view;
-  let z_under_t : String = lines_under (&t_editable, &g ("T")) . into_iter ()
+  let z_under_t : String = lines_under (&t_editable, member_line (&t_editable, " forksFolder)", "T")) . into_iter ()
     . find ( |line| line . contains (&g ("z")) ) . unwrap () . to_string ();
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let response : SaveResponse = save_under (
@@ -999,4 +1007,110 @@ async fn a_restricted_view_hides_where_the_forks_folder_would (
   assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("z"), SkgrepoName::from ("main") ))
             && fork_records_of_x (config) ? . contains (&( ID::from ("T"), SkgrepoName::from ("main") )),
             "forks {:?}, hides {:?}", fork_records_of_x (config) ?, hide_records_of_x (config) ? );
+  Ok (( )) }
+
+/// L1. x hides y by a record in 'private'. Restricted to 'main', that
+/// hide is out of sight, so y stands novel. y deleted: the save
+/// passes and writes nothing, and the redraw shows y novel again. It says why ("Hides nothing: ..."), and writes nothing.
+async fn a_deletion_hidden_already_out_of_sight_says_so (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "x", "pid: x\nhides:\n- y\n") ?;
+  let main : SkgrepoRestriction = SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
+  let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"y" . to_string ()), "{}", view );
+  let before : BTreeMap<String, String> = skg_files (config) ?;
+  let response : SaveResponse = save_under (
+    &without_subtree (&view, member_line (&view, MIRRORED, "y")), &view, config, tantivy, &main ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( response . hides . iter () . any ( |line| line . contains ("'y'") ),
+            "the save says nothing of y, which the redraw shows novel again: {:?}", response . hides );
+  assert_eq! ( response . hides, vec! [
+    "Hides nothing: 'y' left the mirrored-content folder of 'x', which hides it already by a record in 'private', a skgrepo this view leaves out." . to_string () ] );
+  assert_eq! ( skg_files (config) ?, before, "nothing is written" );
+  Ok (( )) }
+
+/// L2. U (an indirect member) contains N, which x forks: N stands
+/// among the novel members. Deleted there, x hides N, beside its fork
+/// of N, as the forks folder's own cut of N from U does (C-c s e on U,
+/// N's line deleted under it, where x stands in N's place): N, a note x forks, stays in the forks
+/// folder, and what it contains in the mirrored-content folder. The
+/// report says so, and how to stop forking it.
+async fn deleting_xs_own_forkee_hides_it_as_the_forks_folder_does (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let originals : BTreeMap<String, String> = skg_files (config) ?;
+  write_node (config, "theirs", "U", "pid: U\ntitle: U\ncontains:\n- z\n- v\n- y2\n- F\n- N\nforks:\n- T\n") ?;
+  let view : String = x_view (config) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"N" . to_string ()), "{}", view );
+  let (saved, hides) = saves_reporting (
+    &without_subtree (&view, member_line (&view, MIRRORED, "N")), &view, "x",
+    config, tantivy, &["main/x.skg"] ) . await ?;
+  assert_eq! ( hides_of (config, "x") ?, ids (&["w", "N"]) );
+  assert! ( forks_of (config, "x") ? . contains (&ID::from ("N")), "x still forks N" );
+  assert_eq! ( hides, vec! [ format! (
+    "Hides 'N' from 'x', as content of 'U'. 'N' is a note 'x' forks: it stays in the forks folder of 'x', and what it contains stays in the mirrored-content folder. To stop forking it, delete it from the forks folder.{}",
+    how_to_undo ("N") ) ] );
+  assert! ( members_of (&saved, " forksFolder)") . contains (&"N" . to_string ())
+            && members_of (&saved, MIRRORED) . contains (&"y" . to_string ())
+            && hidden_in (&saved) . contains (&"N" . to_string ()), "{}", saved );
+  let by_the_gesture : BTreeMap<String, String> = skg_files (config) ?;
+  restore (config, &originals) ?;
+  write_node (config, "theirs", "U", "pid: U\ntitle: U\ncontains:\n- z\n- v\n- y2\n- F\n- N\nforks:\n- T\n") ?;
+  let view : String = x_view (config) ?;
+  let u_editable : String = saves_writing (
+    &with_view_request_on_line (&view, member_line (&view, " forksFolder)", "U"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let n_under_u : String = // drawn as x, a mirror of N, in N's place
+    lines_under (&u_editable, member_line (&u_editable, " forksFolder)", "U")) . into_iter ()
+    . find ( |line| line . contains ("(inPlaceOf N)") ) . unwrap () . to_string ();
+  saves_writing ( &without_subtree (&u_editable, &n_under_u), &u_editable, "x", config, tantivy,
+                  &["main/x.skg"] ) . await ?;
+  assert_eq! ( hides_of (config, "x") ?, ids (&["w", "N"]) );
+  assert! ( forks_of (config, "x") ? . contains (&ID::from ("N")) && forks_of (config, "x") ? . contains (&ID::from ("U")),
+            "the forks folder's cut forks U too, and keeps the fork of N" );
+  assert! ( members_of (&x_view (config) ?, " forksFolder)") . contains (&"N" . to_string ()) );
+  assert_eq! ( by_the_gesture . get ("main/x.skg") . map ( |text| text . contains ("- N") ), Some (true) );
+  Ok (( )) }
+
+/// L3 (L5). x2, a fork of N, which N contains, deleted from the novel
+/// members: the save hides x2, which takes x2 out of the forks folder
+/// and everything only x2 contains (x2b) out of the folder; the report
+/// says that x2 is a mirror of x and leaves the forks folder.
+async fn a_hidden_mirror_of_x_is_reported_as_one (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "theirs", "N", "pid: N\ntitle: N\ncontains:\n- a\n- y\n- x2\n") ?;
+  write_node (config, "main", "x2", "pid: x2\ntitle: x2\ncontains:\n- x2b\nforks:\n- N\n") ?;
+  write_node (config, "theirs", "x2b", "pid: x2b\ntitle: x2b\n") ?;
+  let view : String = x_view (config) ?;
+  let response : SaveResponse = save_with_baseline (
+    &without_subtree (&view, member_line (&view, MIRRORED, "x2")), &view, "x", config, tantivy ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( response . hides . iter () . any ( |line| line . contains ("'x2'") && line . contains ("mirror of 'x'") ),
+            "the report does not say x2 is a mirror of x, now gone from its forks folder: {:?}", response . hides );
+  Ok (( )) }
+
+/// L4. x contains y by a record in 'private'; restricted to 'main',
+/// that record is out of sight and y stands novel (N shows it). y
+/// deleted: the plan says nothing is hidden where x contains y after
+/// the save, and it does (the supplement keeps the private record), so
+/// nothing is hidden, and the report says why.
+async fn a_member_x_contains_out_of_sight_is_not_hidden (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  write_node (config, "private", "x", "pid: x\ncontains:\n- y\n") ?;
+  let main : SkgrepoRestriction = SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
+  let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
+  assert! ( members_of (&view, MIRRORED) . contains (&"y" . to_string ()), "{}", view );
+  let response : SaveResponse = save_under (
+    &without_subtree (&view, member_line (&view, MIRRORED, "y")), &view, config, tantivy, &main ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( contains_of (config, "x") ? . contains (&ID::from ("y")) );
+  assert_eq! ( hides_of (config, "x") ?, ids (&["w"]), "x hides y while containing it" );
+  assert_eq! ( response . hides, vec! [
+    "Hides nothing: 'y' left the mirrored-content folder of 'x', which contains it by a record in 'private', a skgrepo this view leaves out." . to_string () ] );
   Ok (( )) }

@@ -1,7 +1,7 @@
 //! The last step of visibility resolution: the hides the gestures of
 //! the mirrored-content folder write ('apply_mirrored_content_gestures').
 
-use super::{forks_folder_members_drawn, members_with_visible_records};
+use super::{forks_folder_members_drawn, members_with_visible_records, skgrepo_of_a_record_out_of_sight};
 use super::chain_floor::hide_floor_of_the_members_that_showed;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
@@ -18,7 +18,10 @@ use crate::types::nodes::complete::Graphnode;
 /// an occurrence of x whose content the save writes ('MemberDeleted',
 /// which only the check of that folder names, against the baseline),
 /// x hides y, unless x or a note of the user's graph other than the
-/// members that showed y contains y after the save. The members that
+/// members that showed y contains y after the save, or x hides y
+/// already. A record of x's hiding or containing y that the skgrepo
+/// restriction keeps out counts: the view could not show it, and the
+/// save keeps it. The members that
 /// showed y are read from the graph before the save, as the view drew
 /// them ('forks_folder_members_drawn'): each member of x's forks folder
 /// containing y, by the records the skgrepo restriction shows. (Where
@@ -47,6 +50,9 @@ pub(super) fn apply_mirrored_content_gestures (
     if graph . pid_of (member) . is_none () { continue; }
     let key = |gnid : &ID| -> ID { graph . pid_else_raw_id (gnid) };
     let y : ID = key (member);
+    if skgrepo_of_a_record_out_of_sight (x . hides . or_default (), &y, graph, skgrepo_restriction) . is_some ()
+       || skgrepo_of_a_record_out_of_sight (&x . contains, &y, graph, skgrepo_restriction) . is_some ()
+    { continue; } // x hides y already, or contains it after the save, by a record this view leaves out
     let showed : Vec<(ID, ID)> = // each member that showed y, with y as its list names it
       forks_folder_members_drawn (graph, skgrepo_restriction, &x, false)
       . into_iter ()

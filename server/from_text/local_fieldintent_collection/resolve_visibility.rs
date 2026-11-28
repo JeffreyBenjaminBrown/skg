@@ -61,7 +61,7 @@ use crate::from_text::local_fieldintent_collection::types::{
   ForksFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
-use crate::types::misc::{ID, RelPartner};
+use crate::types::misc::{ID, RelPartner, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 use crate::types::save::PostSkgsaveCommitNoticeCandidate;
 
@@ -227,6 +227,22 @@ fn members_with_visible_records (
       skgrepo_restriction, &member . relRepo ))
     . map ( |member| member . member . clone () )
     . collect () }
+
+/// The skgrepo of a record of 'list' naming 'gnid' (by pid) that the
+/// skgrepo restriction keeps out, if one does. The buffer cannot have
+/// shown that record, and the save keeps it ('preserve_invisible_members'
+/// in 'supplement_from_disk.rs'), so it stands after the save whatever
+/// the buffer says.
+pub(crate) fn skgrepo_of_a_record_out_of_sight (
+  list                : &[RelPartner<ID>],
+  gnid                : &ID,
+  graph               : &InRustGraph,
+  skgrepo_restriction : &SkgrepoRestriction,
+) -> Option<SkgrepoName> {
+  list . iter ()
+    . find ( |record| graph . pid_else_raw_id (&record . member) == graph . pid_else_raw_id (gnid)
+                      && ! SkgrepoRestriction::record_is_visible (skgrepo_restriction, &record . relRepo) )
+    . map ( |record| record . relRepo . clone () ) }
 
 /// The member of 'members' that 'gnid', a child removed from a
 /// forker, stands for: 'gnid' itself when it is one; otherwise

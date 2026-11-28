@@ -25,9 +25,12 @@
 //! A hide that deleting a member of the mirrored-content folder wrote
 //! (gesture 1, 'apply_mirrored_content_gestures') adds to its line how
 //! to undo it, since the save cannot tell a deletion from a cut that
-//! was pasted into another view; and such a deletion that hid nothing,
-//! because an owned note keeps the member after the save, earns a
-//! "Hides nothing:" line too. Nothing else of the gestures is
+//! was pasted into another view, and, where the member hidden is a
+//! mirror of the note, what becomes of it in the forks folder and what
+//! leaves the folder with it; and such a deletion that hid nothing,
+//! because an owned note keeps the member after the save, or because
+//! the note hides or contains it by a record the skgrepo restriction
+//! keeps out, earns a "Hides nothing:" line too. Nothing else of the gestures is
 //! reported here: a restricted member deleted, or one whose note left
 //! the graph, edits no hide, and its line comes back at the redraw.
 
@@ -35,7 +38,8 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::followed_text::title_of_note_under_else_gnid;
 use crate::from_text::mirrored_content_edits::{MemberDeleted, MirroredContentGestures};
-use crate::from_text::local_fieldintent_collection::resolve_visibility::member_it_stands_for;
+use crate::from_text::local_fieldintent_collection::resolve_visibility::{
+  member_it_stands_for, skgrepo_of_a_record_out_of_sight};
 use crate::refresh::goal::forks_folder::forks_folder_members_shown;
 use crate::refresh::goal::users_graph::{ContainsAfterSave, owned_notes_containing};
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -139,6 +143,36 @@ pub fn hide_report_lines (
       let containers : String = containers_of (member);
       if containers . is_empty () { String::new () }
       else { format! (", as content of {}", containers) } };
+    let what_only_it_shows = |mirror : &ID| -> Vec<String> {
+      // What 'mirror', a member of the forks folder, contains that no
+      // other member does, and that the note neither contains nor
+      // hides after the save: the folder's content that leaves with it.
+      partner_contents . iter ()
+        . find ( |(partner, _)| partner == mirror )
+        . map ( |(_, content)| content . iter ()
+                . filter ( |gnid| ! partner_contents . iter () . any ( |(partner, other)|
+                                    partner != mirror && other . contains (gnid) )
+                                  && ! hides_after . contains (gnid)
+                                  && ! contains_after_save . get (&node . pid)
+                                       . is_some_and ( |content| content . contains (gnid) ))
+                . map (label) . collect () )
+        . unwrap_or_default () };
+    let what_a_mirror_hidden_does = |member : &ID| -> String {
+      // Where the member hidden from the mirrored-content folder is a
+      // mirror of the note too: a forkee stays in its forks folder, any
+      // other leaves it, and what only it showed leaves with it.
+      if forkees . contains (member) {
+        format! ( " {} is a note {} forks: it stays in the forks folder of {}, and what it contains stays in the mirrored-content folder. To stop forking it, delete it from the forks folder.",
+                  label (member), label (&node . pid), label (&node . pid) )
+      } else if partner_contents . iter () . any ( |(partner, _)| partner == member ) {
+        let leaving : Vec<String> = what_only_it_shows (member);
+        format! ( " {} is a mirror of {}: it leaves the forks folder of {}{}.",
+                  label (member), label (&node . pid), label (&node . pid),
+                  if leaving . is_empty () { String::new () }
+                  else { format! ( ", and with it {} {} the mirrored-content folder",
+                                   leaving . join (" and "),
+                                   if leaving . len () == 1 { "leaves" } else { "leave" } ) } )
+      } else { String::new () }};
     let hidden : Vec<&ID> = hides_after . iter ()
       . filter ( |member| ! disk_hides . contains (member) )
       . filter ( |member| ! deleted . contains (*member) )
@@ -150,7 +184,8 @@ pub fn hide_report_lines (
     for member in &hidden {
       let undo : String =
         if deleted_from_the_folder (&node . pid, member) {
-          format! ( " If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the forks folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
+          format! ( "{} If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the forks folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
+                    what_a_mirror_hidden_does (member),
                     label (member), label (&node . pid), label (member), label (&node . pid) )
         } else { String::new () };
       changes . push ( format! ( "Hides {} from {}{}.{}",
@@ -226,6 +261,15 @@ pub fn hide_report_lines (
         Some (MSV::Specified (hides)) => visible_members (hides),
         _ => visible_members (x . hides . or_default ()), };
     if hides_after . contains (&member) { continue; }
+    let out_of_sight : Option<String> = // x hides or contains it by a record the restriction keeps out, so the gesture wrote nothing
+      skgrepo_of_a_record_out_of_sight (x . hides . or_default (), &member, graph, restriction)
+      . map ( |skgrepo| format! ( "which hides it already by a record in '{}', a skgrepo this view leaves out", skgrepo ))
+      . or_else ( || skgrepo_of_a_record_out_of_sight (&x . contains, &member, graph, restriction)
+        . map ( |skgrepo| format! ( "which contains it by a record in '{}', a skgrepo this view leaves out", skgrepo )) );
+    if let Some (why) = out_of_sight {
+      nothings . push ( format! ( "Hides nothing: {} left the mirrored-content folder of {}, {}.",
+                                  label (&member), label (&note), why ));
+      continue; }
     let mirrors_containing_it : Vec<ID> =
       forks_folder_members_shown (
         graph, restriction, &note, &visible_members (x . forks . or_default ()) )
