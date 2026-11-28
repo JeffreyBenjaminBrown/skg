@@ -223,4 +223,31 @@ describe('skg.link_annotations', function ()
     annotations.disable(buf)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it('wipes at an edit only the marks of the lines it touched', function ()
+    -- Mirrors test-skg-link-annotations-an-edit-drops-only-its-lines-annotations:
+    -- a gesture edits many headlines one by one, and the marks elsewhere
+    -- moved with their text.
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false,
+      { '* first [[id:gone][gone]]', '* second [[id:also-gone][also gone]]' })
+    annotations.cache.gone = { 'missing' }
+    annotations.cache['also-gone'] = { 'missing' }
+    annotations.enable(buf)
+    local function marked_rows ()
+      local rows = {}
+      for _, mark in ipairs(marks(buf)) do table.insert(rows, mark[2]) end
+      table.sort(rows)
+      return rows
+    end
+    assert.are.same({ 0, 1 }, marked_rows())
+    vim.api.nvim_buf_set_text(buf, 0, 2, 0, 2, { 'new ' })
+    assert.are.same({ 1 }, marked_rows())
+    vim.wait(1000, function () return #marks(buf) == 2 end, 10)
+    assert.are.same({ 0, 1 }, marked_rows())
+    vim.api.nvim_buf_set_lines(buf, 1, 2, false, {})
+    assert.are.same({ 0 }, marked_rows())
+    annotations.disable(buf)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

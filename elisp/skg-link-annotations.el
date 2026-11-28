@@ -61,6 +61,16 @@ positions), positions those `skg-link-annotations--scan' found.")
   "Remove only this feature's overlays from the current buffer."
   (skg-delete-overlays-tagged 'skg-link-annotation (point-min) (point-max)))
 
+(defun skg-link-annotations--clear-lines (beg end)
+  "Remove this feature's overlays from the lines BEG to END touch, the
+newline ending the last one included, so that a suffix at its end goes
+too."
+  (save-excursion
+    (skg-delete-overlays-tagged
+     'skg-link-annotation
+     (progn (goto-char beg) (line-beginning-position))
+     (progn (goto-char end) (min (point-max) (1+ (line-end-position)))))))
+
 (defun skg-link-annotations--scan ()
   "Return (label-start label-end link-end literal-ID) for this buffer.
 Link syntax in text Org shows literally is an example, not a link."
@@ -299,10 +309,15 @@ used only while the buffer's text is the scanned text."
   (clrhash skg-link-annotations--requests)
   (skg-link-annotations-invalidate-all))
 
-(defun skg-link-annotations--after-change (&rest _ignored)
-  "Debounce link scans after edits, including server view replacement."
+(defun skg-link-annotations--after-change (beg end _old-length)
+  "Debounce link scans after edits, including server view replacement.
+Until the scan repaints, drop the annotations on the lines the edit
+from BEG to END touched, which may no longer sit on their links; the
+others moved with their text. Only those lines, since a gesture edits
+many headlines one by one, and a clear of the whole buffer reads every
+overlay in it, the heralds' among them."
   (when skg-link-annotations-mode
-    (skg-link-annotations--clear)
+    (skg-link-annotations--clear-lines beg end)
     (when (timerp skg-link-annotations--timer)
       (cancel-timer skg-link-annotations--timer))
     (let ((buffer (current-buffer)))

@@ -286,12 +286,18 @@ function M.connection_changed ()
 end
 
 ---After an edit to BUF, its server's replacement of the view among
----them: wipe every annotation at once, since the old ones may no
----longer sit on their links, and re-scan once the edits have paused
----for 150 ms.
+---them, of the lines from FIRSTLINE up to (not including) NEW_LASTLINE,
+---as 'on_lines' counts them, or of the line FIRSTLINE when a deletion
+---left none: wipe the annotations of those lines, which
+---may no longer sit on their links, and re-scan once the edits have
+---paused for 150 ms. The other annotations moved with their text. Only
+---those lines, since a gesture edits many headlines one by one.
 ---@param buf integer
-function M.after_change (buf)
-  vim.api.nvim_buf_clear_namespace(buf, M.namespace, 0, -1)
+---@param firstline integer
+---@param new_lastline integer
+function M.after_change (buf, firstline, new_lastline)
+  vim.api.nvim_buf_clear_namespace(buf, M.namespace, firstline,
+                                   math.max(new_lastline, firstline + 1))
   local serial = (vim.b[buf].skg_link_annotations_edit_serial or 0) + 1
   vim.b[buf].skg_link_annotations_edit_serial = serial
   vim.defer_fn(function ()
@@ -308,13 +314,13 @@ function M.watch_buffer (buf)
   if vim.b[buf].skg_link_annotations_watched then return end
   vim.b[buf].skg_link_annotations_watched = true
   vim.api.nvim_buf_attach(buf, false, {
-    on_lines = function ()
+    on_lines = function (_, _, _, firstline, _, new_lastline)
       if not valid(buf) then
         if vim.api.nvim_buf_is_valid(buf) then
           vim.b[buf].skg_link_annotations_watched = false end
         return true -- detach
       end
-      M.after_change(buf)
+      M.after_change(buf, firstline, new_lastline)
     end })
 end
 

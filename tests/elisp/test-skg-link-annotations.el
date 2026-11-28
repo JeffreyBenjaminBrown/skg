@@ -187,3 +187,38 @@ as the end of a node's body does on the server."
     (should (equal (mapcar (lambda (position) (nth 3 position))
                            (skg-link-annotations--scan))
                    '("b")))))
+
+(ert-deftest test-skg-link-annotations-an-edit-drops-only-its-lines-annotations ()
+  "An edit drops the annotations of the lines it touched, which may no
+longer sit on their links, and leaves the others, which moved with
+their text, until the debounced scan paints them all again. A gesture
+edits many headlines one by one; at each edit only those lines' overlays
+are read."
+  (let ((skg-link-annotations--cache (make-hash-table :test 'equal)))
+    (puthash "gone" '(missing) skg-link-annotations--cache)
+    (puthash "also-gone" '(missing) skg-link-annotations--cache)
+    (with-temp-buffer
+      (insert "* first [[id:gone][gone]]\n"
+              "* second [[id:also-gone][also gone]]\n")
+      (skg-content-view-mode)
+      (skg-link-annotations-mode 1)
+      (let ((annotated-labels
+             (lambda ()
+               (sort (cl-loop for overlay in (overlays-in (point-min) (point-max))
+                              when (overlay-get overlay 'skg-link-annotation)
+                              collect (buffer-substring-no-properties
+                                       (overlay-start overlay)
+                                       (overlay-end overlay)))
+                     #'string<))))
+        (should (equal (funcall annotated-labels) '("also gone" "gone")))
+        (goto-char (point-min))
+        (insert "new ")
+        (should (equal (funcall annotated-labels) '("also gone")))
+        (should (timerp skg-link-annotations--timer))
+        (skg-link-annotations-refresh)
+        (should (equal (funcall annotated-labels) '("also gone" "gone")))
+        (goto-char (point-max))
+        (forward-line -1)
+        (end-of-line)
+        (delete-region (line-beginning-position) (point))
+        (should (equal (funcall annotated-labels) '("gone")))))))
