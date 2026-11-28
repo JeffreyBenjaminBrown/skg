@@ -1150,10 +1150,10 @@ processed to commit, commits everything unconfirmed ('commit --all':
 nothing happens), restores the deleted node with 'restoreNode',
 commits with '--yes' and reads 'git log' and an empty diff view. Then it retitles the root, writes the diff view
 (the root's first child write-protected in it), retitles that child's
-new child through a content view, runs 'extend' on the diff buffer
-and checks its output, that the child and the grandchild are now
-editable there, and that a save of the buffer retitles the grandchild
-again. Last, it checks that a blank commit message is refused.
+new child through a content view (whose redraw of the diff buffer
+already extends it), runs 'extend' on the diff buffer and checks its
+output, that the child and the grandchild are now editable there, and
+that a save of the buffer retitles the grandchild again. Last, it checks that a blank commit message is refused.
 
 The reviewing server's run ends with 'processed rel subtree' on the
 retitled root of a diff buffer, refused since no relationship there
@@ -2050,11 +2050,14 @@ HEAD had it. The server refuses either anywhere else.
 ** Extending a buffer to the changes it does not make editable
 A buffer of the diff view makes a change editable where it holds an
 editable occurrence of the node that records it. A fresh buffer
-('diff') makes every change editable, but a save makes nothing
-editable and adds no root, so a change made since (by another view's
-save, or by this save itself) may not be editable in the buffer the
-save writes. The processed summary then says "N changes are not
-editable in this buffer".
+('diff') makes every change editable, and so does every redraw: a
+save that would leave a changed note with no editable occurrence in
+the buffer extends it, as 'extend' does ('docs/diff-view.org', "A
+redraw holds every changed note definitively"). Only under a skgrepo
+restriction, where the server does not extend, can a change made
+since (by another view's save, or by this save itself) be left not
+editable in the buffer the save writes; the processed summary then
+says "N changes are not editable in this buffer".
 
 'extend SIDECAR' extends the buffer to them, as the clients' 'C-c r u'
 does: the server makes each changed node editable at its first

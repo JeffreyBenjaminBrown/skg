@@ -214,9 +214,12 @@ def check_confirmed_commit (context):
 def check_extending_the_diff_view (context):
   """A buffer of the diff view shows a retitled root and, write-protected
   beneath it, a child whose own child another view then retitles. The
-  buffer, as it stands, does not make that change editable; 'extend'
-  makes the child editable, which draws the retitled grandchild,
-  editable too, and a save of the buffer then retitles it again."""
+  redraw that save sends the buffer would leave that change held
+  definitively nowhere, so it extends the buffer as 'extend' does
+  ('docs/diff-view.org', "A redraw holds every changed note
+  definitively"): the child is editable, which draws the retitled
+  grandchild, editable too. 'extend' then finds nothing not editable,
+  and a save of the buffer retitles the grandchild again."""
   root_view = fresh_root_view (context, "extend-root")
   edit_compact ( root_view, [ ( "* The fixture root ⟨0a ",
                                 "* The fixture root, retitled ⟨0a " ) ])
@@ -231,8 +234,7 @@ def check_extending_the_diff_view (context):
   require_save_succeeds (grandchild_view)
   require_output (
     run_tool ([ "extend", sidecar_of_diff (folder) ]),
-    "Before extending: 0 of 2 changed nodes are processed, 1 changes are "
-    "not editable in this buffer.\n"
+    "Before extending: 0 of 2 changed nodes are processed.\n"
     "Extended: 0 of 2 changed nodes are processed.\n" +
     diff_written_paths (folder) )
   require_in_diff_compact (
