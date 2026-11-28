@@ -479,7 +479,14 @@ mirror still names it). A member that is itself a mirror of your note
 (a fork of the note your note forks, which another mirror contains,
 say) is hidden like any other: it then leaves the forks folder and
 stands among what your note hides, and what only it contained leaves
-the folder.
+the folder; the save's report says so. A note your note forks, which
+another mirror contains, is hidden like any other too, beside the
+fork, as cutting it from that mirror in the forks folder does: it
+stays in the forks folder, and what it contains in the folder; to
+stop forking it, delete it from the forks folder. Where the skgrepo
+restriction keeps out a record of your note's that hides the member
+already, or contains it, the deletion hides nothing, and the save
+says why.
 
 Every other change in the three folders is refused, before anything is
 written, each refused headline named, with what is allowed:

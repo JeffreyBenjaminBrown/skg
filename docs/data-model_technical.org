@@ -724,9 +724,11 @@ the last step of visibility resolution,
 ('resolve_visibility/mirrored_content.rs'): N hides the member
 unless N or a note of the user's graph but the members of N's forks
 folder containing it (by the graph before the save) contains it after
-the save, its hide's relRepo raised to the floor of those members
-('NodeSaveIntent::hide_floors', read where 'apply_sticky_relRepos'
-chooses a new hide's relRepo). The traversal reads nothing of either.
+the save, or N hides or contains it already by a record the skgrepo
+restriction keeps out; those members count as partners on record
+where 'apply_sticky_relRepos' chooses the hide's relRepo, at the
+floor of the fork records that join each to N
+('NodeSaveIntent::hide_floors', 'resolve_visibility/chain_floor.rs'). The traversal reads nothing of either.
 Every other change there is refused:
 - every folder of either kind in the buffer must match one the
   baseline held under an occurrence of the same note, editable in

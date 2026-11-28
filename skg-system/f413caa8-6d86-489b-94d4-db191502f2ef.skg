@@ -176,13 +176,24 @@ body: |2-
            no member of the forks folder shows it ('docs/forks.org', "What you keep
            elsewhere").
          A hide that deleting a member of S's mirrored-content folder
-         wrote ends: =If you moved 'M' into another view rather than
-         deleting it, unhide it: open a mirror holding it in the forks
-         folder of 'S' for editing, and move 'M' out of the folder of
-         what 'S' hides in that mirror.=; such a deletion that hid
-         nothing since an owned note Y keeps M after the save reads
-         =Hides nothing: 'M' left the mirrored-content folder of 'S',
-         but 'Y' keeps it.= ('docs/forks.org', "Mirrored content, in one
+         wrote ends, where M is a note S forks, with ='M' is a note 'S'
+         forks: it stays in the forks folder of 'S', and what it contains
+         stays in the mirrored-content folder. To stop forking it,
+         delete it from the forks folder.=, or, where M is another
+         mirror of S, with ='M' is a mirror of 'S': it leaves the forks
+         folder of 'S', and with it 'C' leaves the mirrored-content
+         folder.= (naming what only M showed, if anything); then =If
+         you moved 'M' into another view rather than deleting it,
+         unhide it: open a mirror holding it in the forks folder of 'S'
+         for editing, and move 'M' out of the folder of what 'S' hides
+         in that mirror.= Such a deletion that hid nothing since an
+         owned note Y keeps M after the save reads =Hides nothing: 'M'
+         left the mirrored-content folder of 'S', but 'Y' keeps it.=,
+         and one where S hides or contains M already by a record in a
+         skgrepo R the restriction keeps out reads =Hides nothing: 'M'
+         left the mirrored-content folder of 'S', which hides it
+         already (contains it) by a record in 'R', a skgrepo this view
+         leaves out.= ('docs/forks.org', "Mirrored content, in one
          folder").
          Each quoted name is a title, as the save leaves it. A fork's
          clone counts as a forker with no hides on disk, named =the

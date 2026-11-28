@@ -136,7 +136,14 @@ body: |2-
       winning; and at least the more private of the two homes. A partner
       on record is any fork partner the graph has, whatever the skgrepo
       restriction, a forker the hider hides included: the floor asks
-      who can read the hide, not what a view draws. Removals infer hides only from
+      who can read the hide, not what a view draws. A hide a gesture
+      of a forks folder or a mirrored-content folder writes counts the
+      mirrors that showed the node (or the member it names) as such
+      partners too, each at the most private record or owned home on
+      the most public chain of =forks= records joining it to the hider;
+      and the =forks= record a cut in the forks folder writes stands at
+      least as privately as that chain ('docs/sharing-model.org').
+      Removals infer hides only from
       what the set shows: the note's visible forkees, forkers and
       indirect members (less those it hides), their contents by visible
       records, and its visible hides, so that re-adding a member drops no restricted

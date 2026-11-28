@@ -770,7 +770,31 @@ and be read where a new hide's relRepo is chosen. A restricted
 viewnode deleted would hide nothing (its line edits no relationship,
 as in the hidden-outside folder), and would be drawn again; nor would
 a member whose node the graph no longer holds (R5), which the redraw
-drops. The hide report would say it as any hide ("Hides 'y' from 'x',
+drops.
+
+Corrected after the review of slice 3 ('9_review_of_plan_2_slice_3.org',
+H1 and M1): the floor above leaks, and its combination refuses
+falsely. An indirect member's tie to x is not the two homes: it is the
+chain of =forks= records that makes it a mirror, and a member tied
+only through x's private fork record (x forks K in 'private'; J forks
+K and contains q) was hidden in 'main'. As built since: each member
+that showed y counts at the more private of its chain's floor (the
+most private record or owned home along the most public chain of
+=forks= records joining it to x, a foreign one counting as x's home)
+and its contains record; and those floors join the partners on record
+of 'hide_skgrepo', the most public of all standing, rather than
+raising its answer: a partner the restriction keeps out (always more
+private than all it shows) then never takes the hide out of sight.
+The same chain floor now places the forks folder's own records: the
+=forks= record a cut writes, and the hide of a member deleted from the
+forks folder ('resolve_visibility/chain_floor.rs'). N10's claim that
+the floor "matches the forks folder wherever a real partner explains
+the hide" was false in both ways: the forks folder's cut leaked the
+same way, and a partner out of sight refused the gesture. Also as
+built (L1 to L4): a member x hides or contains already by a record out
+of sight is not hidden, and the report says why; x's own forkee is
+hidden beside its fork and stays in the forks folder, as the forks
+folder's cut of it does; a hidden mirror of x is reported as one. The hide report would say it as any hide ("Hides 'y' from 'x',
 as content of 'N' and 'T'."), followed, for a hide this gesture
 writes, by: "If you moved 'y' into another view rather than deleting
 it, unhide it there: move it out of the folder of what 'x' hides."
@@ -1181,7 +1205,11 @@ tests must assert the members bare.
 'hide_skgrepo' counts only x's forkees and forkers as partners on
 record (supplement_from_disk.rs:591). A hide made without a fork needs
 D15's floor, or a node only a private indirect member ties to x is
-named in a more public skgrepo ('2_review.org', HIGH 2). "The members
+named in a more public skgrepo ('2_review.org', HIGH 2). Corrected
+after the review of slice 3: D15's floor as written leaked through a
+private fork record on the chain; see Gesture 1's note, and use
+'hide_floor_of_the_members_that_showed' and
+'LoweredNodeIntents::add_explained_hide_floor' as they stand. "The members
 that showed it" are read from the graph before the save
 ('forks_folder_members_shown' with x's forkees as on disk), never from
 the saved buffer's forks folder (D14).

@@ -1648,3 +1648,70 @@ refused, which slice 4 changes; gesture 2's hide can reuse
 'LoweredNodeIntents::raise_hide_floor'; the report's undo line becomes
 the plan's text, and the clients' integration test and the tool's
 checks assert its wording.
+** Repairs after the review of slice 3 (plan 2)
+The review is '9_review_of_plan_2_slice_3.org'. Each finding's test is
+the review's, adapted, in 'tests/mirrored_content_deletions.rs'; each
+failed on cae8a55c3 and passes after its commit.
+- H1 (9af626155, refined by M1's commit). Decided: a record a gesture
+  of the forks folder or the mirrored-content folder writes stands no
+  more publicly than the chain of =forks= records that makes the mirror
+  it acted on a mirror of x ('fork_chain_floor' in
+  'resolve_visibility/chain_floor.rs'): the most private record or
+  owned home on the chain (a foreign one counting as x's home), the
+  most public chain counting. Used by: gesture 1's hide
+  ('hide_floor_of_the_members_that_showed', moved there from
+  'mirrored_content.rs'), the =forks= record the forks folder's cut
+  writes ('fork_record_floor' in 'forker.rs', passed to
+  'add_forkee_to_note' as an explicit relRepo, only where more private
+  than the save's own placement), and the hide of a member deleted from
+  the forks folder ('forks_folder_removals.rs'). The older gestures
+  read the chain by the graph, whatever the restriction, so they write
+  differently only where a record more private than x's home stands on
+  every chain: the leaking cases. Tests: the review's, and
+  'the_forks_folders_own_gestures_tied_to_x_only_by_a_private_fork_stand_privately'
+  (the cut, the removal, and two public controls).
+- M1 (b1304f7fe). Decided: the floor the mirrors give joins
+  'hide_skgrepo''s partners on record as one more ('explained'), the
+  most public of all standing; 'raise_hide_floor' is
+  'add_explained_hide_floor', two floors for one hide combining by the
+  more public. A skgrepo restriction keeps out only owned skgrepos more
+  private than all it shows, so a partner out of sight never takes the
+  hide out of reach where a drawn mirror explains it, and the hide
+  stands where the forks folder's cut would put it (tested in the same
+  restricted view). The "refuse where they conflict" case the
+  orchestrator asked for cannot arise: the view's floor is never more
+  public than the graph's, and is always in sight; the existing
+  'RecordSkgrepoRestricted' refusal, which names the skgrepo and says
+  the restriction keeps it out, stands as the backstop.
+- L1, L2, L3, L4 (8698714eb). L1, L4: a member x hides or contains by
+  a record out of sight is not hidden ('skgrepo_of_a_record_out_of_sight'),
+  and the report says "Hides nothing: ... which hides it already
+  (contains it) by a record in 'S', a skgrepo this view leaves out." It
+  is still drawn novel: not drawing it would tell the restricted view
+  of the record it keeps out, and the forks folder draws the same way.
+  L2: the code was right and 'docs/forks.org' wrong: the forks folder's
+  own cut of x's forkee N (C-c s e on U, x in N's place deleted under
+  it) also writes "x hides N" beside "x forks N", and N stays in the
+  forks folder; gesture 1 now says so in its report, with how to stop
+  forking it, and the docs say it. L3: a hidden mirror of x is reported
+  as leaving the forks folder, with what only it showed.
+- Docs (the last commit): 'docs/glossary.org' ("hides"),
+  'docs/sharing-model.org', 'docs/data-model_technical.org',
+  'docs/forks.org', 'docs/api-and-formats.org' (the report's lines, the
+  floor); '7_plan_2.org' gets "corrected after the review of slice 3"
+  notes under Gesture 1 and the pitfall on hides.
+- Left: a child removed from x's own content that only an indirect
+  member tied by a private record still contains is hidden in x at
+  'hide_skgrepo''s floor, in public ('contains_removals.rs'). That is no
+  gesture of the two folders, and mending it by the chain floor would
+  change, in rare cases, where hides with a public explanation stand;
+  it needs a decision of its own. Written in 'docs/sharing-model.org'.
+For slice 4's builder: gesture 2's hide (a novel member moved into the
+hidden subfolder) is gesture 1's: call 'hide_floor_of_the_members_that_showed'
+with the view's restriction over the members that showed it, then
+'add_explained_hide_floor' after 'apply_hiderel_delta_to_hider'. Never
+combine a floor with 'hide_skgrepo''s answer by the more private: it
+is one more explanation, and the most public one stands. A record
+written for a mirror x does not fork goes through 'fork_chain_floor'.
+And 'hide_report_lines' now adds, for a gesture-1 hide of a mirror of
+x, the mirror sentence before the undo line, which slice 4 rewrites.

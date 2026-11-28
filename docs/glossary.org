@@ -235,11 +235,13 @@ skgrepo restriction, a forker the hider hides included, that
 contains the hidden node; the hide is no more public than the most
 public such pair of records (the =forks= record and the =contains=
 record). A forker the hider hides explains no hide, but is a partner
-on record. A hide made by deleting a member of the hider's
-mirrored-content folder, which forks nothing, is raised further: no
-more public than it would be were every mirror that showed the node
-a partner on record, an indirect member's =forks= record taken as the
-more private of the two notes' homes (see "mirrored-content gesture";
+on record. A hide made by a gesture of the hider's forks folder or
+mirrored-content folder counts the mirrors that showed the node (or
+the member it names) as partners on record too, whether or not the
+hider forks them, each joined to the hider by the chain of =forks=
+records that makes it a mirror: such a mirror's =forks= record is
+the most private record or owned home along that chain, the most
+public chain counting (see "mirrored-content gesture";
 'docs/sharing-model.org'). A *relationship* is one instance of a relation: this
 node contains that one. (Graph theory would call it an edge; we don't,
 because the word is opaque to newcomers.)
