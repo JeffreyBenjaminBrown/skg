@@ -20,7 +20,9 @@
 use crate::git_fixture::{Fixture, graph_straddle};
 use crate::pruned_change_view::common::{
   all_changes_view, assert_saves_back_unchanged, ids, open_all_changes_buffer,
-  rerendered_view_content, save, with_fixture_and_foreign};
+  rerender_all_views_for_the_all_changes_buffer, rerendered_view_content,
+  retitle_in_a_content_view, save, with_fixture, with_fixture_and_foreign,
+  write_and_reload_as_another_writer};
 
 use skg::diff_view::buffer_rerender::changed_notes_held_definitively_nowhere;
 use skg::graph_straddle::build::current_graph_straddle_in_slot;
@@ -299,4 +301,80 @@ fn every_changed_note_stands_definitively_once_after_every_redraw (
       assert_every_changed_note_stands_definitively_once (f, &format! ("{} opened", case)) ?;
       save (f, &buffer) ?;
       assert_every_changed_note_stands_definitively_once (f, &format! ("{} saved", case)) }) ?; }
+  Ok (( )) }
+
+/// How a note absent from the buffer changes, in
+/// 'a_changed_note_the_buffer_did_not_show_becomes_a_root_at_the_next_redraw'.
+#[derive(Clone, Copy, Debug)]
+enum AbsentNoteChange {
+  SaveOfAnotherView,
+  FileChangeAndReload, }
+
+/// How that buffer is then redrawn.
+#[derive(Clone, Copy, Debug)]
+enum Redraw {
+  RerenderAllViews,
+  UnchangedSave, }
+
+/// The roots of 'buffer', each cut before its skgRepos, without
+/// viewnode IDs.
+fn roots_of (
+  buffer : &str,
+) -> Vec<String> {
+  without_viewnode_ids (buffer) . lines ()
+    . filter ( |line| line . starts_with ("* ") )
+    . map ( |line| line . split (" (skgRepos") . next () . unwrap () . to_string () )
+    . collect () }
+
+/// Jeff's question: a note of his that the open buffer does not show at
+/// all changes, by a save of another view or by a file change and the
+/// repo reload. In the 'fresh' fixture s, unchanged and contained by
+/// nothing, is absent from the buffer, whose roots are q and r. After
+/// the change, a redraw of the buffer -- the "rerender all views" a
+/// client sends, or a save of the buffer unchanged -- appends s as a
+/// root after the standing ones, editable, its old title under it; s
+/// stands editable exactly once, and every changed note stands
+/// definitively once.
+#[test]
+fn a_changed_note_the_buffer_did_not_show_becomes_a_root_at_the_next_redraw (
+) -> Result<(), Box<dyn Error>> {
+  for change in [ AbsentNoteChange::SaveOfAnotherView,
+                  AbsentNoteChange::FileChangeAndReload ] {
+    for redraw in [ Redraw::RerenderAllViews, Redraw::UnchangedSave ] {
+      let what : String = format! ("{:?}, then {:?}", change, redraw);
+      with_fixture ("fresh", &["main"], |f| {
+        let opened : String = open_all_changes_buffer (f) ?;
+        let roots_before : Vec<String> = roots_of (&opened);
+        assert! ( ! opened . contains ("(gnid s)"),
+                  "{}: s is absent from the buffer as it opens:\n{}", what, opened );
+        let held : String = match change {
+          AbsentNoteChange::SaveOfAnotherView =>
+            retitle_in_a_content_view (f, "s", "s retitled", &opened) ?,
+          AbsentNoteChange::FileChangeAndReload => {
+            write_and_reload_as_another_writer (
+              f, "main", "s", "pid: s\ntitle: s retitled\ncontains:\n- s1\n" ) ?;
+            opened . clone () }, };
+        let shown : String = match redraw {
+          Redraw::RerenderAllViews =>
+            rerender_all_views_for_the_all_changes_buffer (f) ?,
+          Redraw::UnchangedSave => save (f, &held) ? . saved_view, };
+        let roots : Vec<String> = roots_of (&shown);
+        assert_eq! ( roots . len (), roots_before . len () + 1,
+                     "{}: one root is appended:\n{}", what, shown );
+        assert_eq! ( roots [ .. roots_before . len () ], roots_before [..],
+                     "{}: the standing roots keep their order:\n{}", what, shown );
+        let appended : &str = roots . last () . unwrap ();
+        assert! ( appended . contains (" node (gnid s)")
+                  && ! appended . contains ("writeProtected"),
+                  "{}: s is the appended root, editable:\n{}", what, shown );
+        let editable_s : usize = without_viewnode_ids (&shown) . lines ()
+          . filter ( |line| line . starts_with ('*')
+                            && line . contains (" node (gnid s) ")
+                            && ! line . contains ("writeProtected") )
+          . count ();
+        assert_eq! ( editable_s, 1, "{}: s stands editable once:\n{}", what, shown );
+        assert! ( without_viewnode_ids (&shown) . lines ()
+                    . any ( |line| line . starts_with ("** (skg (oldText title)") ),
+                  "{}: s's old title is shown under it:\n{}", what, shown );
+        assert_every_changed_note_stands_definitively_once (f, &what) }) ?; } }
   Ok (( )) }
