@@ -601,6 +601,23 @@ function M.call_without_watching (buf, edit)
   if not ok then error(err, 0) end
 end
 
+-- The lines of a buffer as of one changedtick, which the refreshes
+-- M.watch_buffer schedules share: a gesture edits many lines one by
+-- one, and each edit's refresh, run after them all, would otherwise
+-- read the whole buffer again.
+local lines_at_tick = { buf = nil, tick = nil, lines = nil }
+
+---BUF's lines, read once per changedtick. Callers only read them.
+---@param buf integer
+---@return string[]
+function M.lines_at_current_tick (buf)
+  local tick = vim.api.nvim_buf_get_changedtick(buf)
+  if lines_at_tick.buf ~= buf or lines_at_tick.tick ~= tick then
+    lines_at_tick.buf, lines_at_tick.tick = buf, tick
+    lines_at_tick.lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false) end
+  return lines_at_tick.lines
+end
+
 ---Refresh heralds on the lines an edit touched, and on the folders
 ---above them, via nvim_buf_attach. Detaches (by returning true from
 ---the callback) once heralds are disabled or the buffer is gone.
@@ -622,7 +639,7 @@ function M.watch_buffer (buf)
       vim.schedule(function ()
         if not vim.api.nvim_buf_is_valid(buf)
            or not M.enabled_p(buf) then return end
-        local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        local lines = M.lines_at_current_tick(buf)
         local last = math.min(new_last, #lines)
         vim.api.nvim_buf_clear_namespace(
           buf, M.namespace, first, last)

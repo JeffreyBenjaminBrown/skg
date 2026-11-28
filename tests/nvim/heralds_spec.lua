@@ -179,6 +179,27 @@ describe('skg.heralds', function ()
     assert.are.equal(1, #herald_extmarks(buf))
   end)
 
+  it('re-heralds many edits in a row with one read of the buffer',
+     function ()
+    -- A gesture edits many headlines one by one; the refreshes the
+    -- edits schedule run after them all and share one read of the lines.
+    local buf = helpers.buffer_with({ 'a', 'b', 'c' })
+    heralds.enable(buf)
+    local reads, get_lines = 0, vim.api.nvim_buf_get_lines
+    vim.api.nvim_buf_get_lines = function (b, start, finish, strict)
+      if b == buf and start == 0 and finish == -1 then reads = reads + 1 end
+      return get_lines(b, start, finish, strict)
+    end
+    for row = 0, 2 do
+      vim.api.nvim_buf_set_lines(buf, row, row + 1, false, {
+        '* (skg node (gnid ' .. row .. ') (view (rels (contains (out 2))))) h' })
+    end
+    vim.wait(200, function () return #herald_extmarks(buf) == 3 end, 10)
+    vim.api.nvim_buf_get_lines = get_lines
+    assert.are.equal(3, #herald_extmarks(buf))
+    assert.are.equal(1, reads)
+  end)
+
   it('reapply_to_line replaces the one line\'s herald', function ()
     -- Mirrors heralds-reapply-to-line: an edit the watcher leaves
     -- alone is drawn by it, the old herald gone.
