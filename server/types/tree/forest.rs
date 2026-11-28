@@ -6,7 +6,7 @@
 
 use crate::types::misc::ID;
 use crate::types::viewnode::{
-  Viewnode, ViewnodeKind, Vognode, viewforest_root_viewnode};
+  ViewRequest, Viewnode, ViewnodeKind, Vognode, viewforest_root_viewnode};
 
 use ego_tree::{NodeId, NodeMut, NodeRef, Tree};
 use std::collections::HashSet;
@@ -35,7 +35,21 @@ impl Forest<Viewnode> {
     &mut self,
   ) {
     for viewnode in self . values_mut () {
-      viewnode . consume_edit_request_after_save (); }}}
+      viewnode . consume_edit_request_after_save (); }}
+
+  /// Drop the fork request from every occurrence in a successfully
+  /// skgsave-committed saved view. A fork request is the save's, which
+  /// the refresh leaves where it stands; the save has made the fork
+  /// it asked for. Left on a note the view goes on showing, it would
+  /// ask every later save of the buffer to fork the note again, which
+  /// the fork operation's guard refuses.
+  pub fn consume_fork_requests_after_save (
+    &mut self,
+  ) {
+    for viewnode in self . values_mut () {
+      if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
+        &mut viewnode . kind
+      { occurrence . view_requests . remove (&ViewRequest::Fork); }}}}
 
 /// The IDs of the nodes that have an editable occurrence in the
 /// viewforest ('Viewnode::editable_gnid').

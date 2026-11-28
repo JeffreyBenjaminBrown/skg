@@ -194,6 +194,8 @@ fn all_tests
         each_view_of_a_new_forkee_gains_a_forks_folder ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_forked_note_the_saved_view_goes_on_showing_gains_a_forks_folder ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        the_save_that_forks_consumes_the_fork_request ( &s . config, &mut s . tantivy ) . await);
       let mail : &str = "tests/fork/fixtures-mail";
       reset_then_run_subtest! (s . reset (mail),
         a_reply_under_an_unread_message_integrates_it ( &s . config, &mut s . tantivy ) . await);
@@ -722,6 +724,61 @@ async fn a_forked_note_the_saved_view_goes_on_showing_gains_a_forks_folder (
               && line . contains (& format! ("(gnid {})", clone . pid . 0))
               && line . ends_with ("N1-edited") ),
     "its forks folder lists the clone, which holds the edit:\n{}", saved );
+  Ok (( )) }
+
+/// The explicit fork of an owned note that is no root: P's new child,
+/// in P's skgrepo, which holds the clone too, so the child goes on
+/// standing in the saved view. The save has made the fork, so the
+/// redrawn child no longer asks for one, and the buffer saves again
+/// as it is; a request left there would make every later save of the
+/// buffer ask to fork the child again, which the fork operation's
+/// guard refuses ('ForkAlreadyExists'). The child, a new forkee, holds
+/// its forks folder, which lists the clone.
+async fn the_save_that_forks_consumes_the_fork_request (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  let mut views_state : ViewsState = empty_views_state ();
+  let with_child : String = { // P gains a child of its own
+    let text : String = single_root_view_text (
+      config, Some (tantivy), &ID::from ("P") ) ?;
+    save_ignoring_streamed_messages (
+      & format! ("{}** owned child\n", text), config, tantivy, &graph,
+      &Err ( String::new () ), &mut views_state ) . await ? . saved_view };
+  let child_line : &str = with_child . lines ()
+    . find ( |line| line . ends_with (" owned child") )
+    . ok_or_else ( || format! ("the new child is shown:\n{}", with_child) ) ?;
+  let asking_to_fork : String = with_child . replacen (
+    child_line, & child_line . replacen (" node (gnid ", " node (viewRequests fork) (gnid ", 1), 1 );
+  assert! ( asking_to_fork . contains ("(viewRequests fork)"), "{}", with_child );
+  let (mut stream, _read_end) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  let response = update_from_and_rerender_buffer_with_fork_approval_test (
+    &mut stream, &asking_to_fork, config, tantivy, &graph,
+    &Err ( String::new () ), &mut views_state,
+    /* approved_forks = */ true ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  let saved : &str = & response . saved_view;
+  assert! ( ! saved . contains ("(viewRequests fork)"),
+    "the fork is made, so nothing asks for it any more:\n{}", saved );
+  let from_child : Vec<&str> = saved . lines ()
+    . skip_while ( |line| ! ( line . starts_with ("** ")
+                              && line . ends_with (" owned child") ))
+    . collect ();
+  assert! ( from_child . first () . is_some_and ( |line| ! line . contains ("inPlaceOf") )
+            && from_child . get (1) . is_some_and ( |line|
+                 line . starts_with ("*** ") && line . contains ("forksFolder") )
+            && from_child . get (2) . is_some_and ( |line|
+                 line . starts_with ("**** ") && line . ends_with (" owned child") ),
+    "the child goes on standing, and holds its forks folder, which lists the clone:\n{}",
+    saved );
+  let again = update_from_and_rerender_buffer_with_fork_approval_test (
+    &mut stream, saved, config, tantivy, &graph,
+    &Err ( String::new () ), &mut views_state,
+    /* approved_forks = */ false ) . await ?;
+  assert! ( again . errors . is_empty (),
+    "the redrawn buffer saves again as it is: {:?}", again . errors );
   Ok (( )) }
 
 /// Under a restricted skgrepo-set, the clone-repo default must prefer an
