@@ -1074,6 +1074,22 @@ describe('skg.processed moving between headlines with change facts', function ()
       goto_changes(lines, 1, diff_view_motions.diffView_goto_next_processed_change, 1))
   end)
 
+  it('under a skgrepo restriction, reaches a changed note standing only as a mention by the capitals',
+     function ()
+    -- A redraw under a restriction does not extend: the first nine
+    -- lines of Jeff's buffer, the new fork's root missing. Mirrors
+    -- test-skg-diffView-under-a-restriction-a-mention-alone-is-reached-by-the-capitals.
+    local lines = { unpack(a_new_fork_and_its_mention, 1, 9) }
+    assert.are.same({ 'No further unprocessed change but ☮ ones in "(other files)" folders; <localleader>rnU visits them' },
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change, 1))
+    assert.are.same({ 9, 'No further unprocessed change' },
+      goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change_anywhere, 2))
+    local with_an_empty_last_line = vim.list_extend({ unpack(lines) }, { '' })
+    assert.are.same({ 9 },
+      goto_changes(with_an_empty_last_line, 10,
+                   diff_view_motions.diffView_goto_previous_unprocessed_change_anywhere, 1))
+  end)
+
   it('reaches, walked from the top, every unprocessed change but a ☮ mention drawn editable elsewhere',
      function ()
     local lines = every_kind_of_change_in_every_place

@@ -785,6 +785,23 @@ backward, C-c r p u. The capitals visit the mention too."
                     lines 1 #'skg-diffView-goto-next-processed-change 1)
                    '("No further processed change")))))
 
+(ert-deftest test-skg-diffView-under-a-restriction-a-mention-alone-is-reached-by-the-capitals ()
+  "Under a skgrepo restriction a redraw does not extend, so a changed
+note can stand only as a ☮ mention: the first nine lines of Jeff's
+buffer, the new fork's root missing. The plain motions skip the
+mention whatever else the buffer holds, and say which capital visits
+it; C-c r n U and C-c r p U reach it."
+  (let ((lines (seq-take test-skg-processed--a-new-fork-and-its-mention 9)))
+    (should (equal (test-skg-processed--goto-changes
+                    lines 1 #'skg-diffView-goto-next-unprocessed-change 1)
+                   '("No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c r n U visits them")))
+    (should (equal (test-skg-processed--goto-changes
+                    lines 1 #'skg-diffView-goto-next-unprocessed-change-anywhere 2)
+                   '(9 "No further unprocessed change")))
+    (should (equal (test-skg-processed--goto-changes
+                    lines nil #'skg-diffView-goto-previous-unprocessed-change-anywhere 1)
+                   '(9)))))
+
 (defconst test-skg-processed--every-kind-of-change-in-every-place
   (append
    '("* (skg (vnid 01) node (gnid top) (skgRepos (nodeRepo main))) top, unchanged"
