@@ -321,9 +321,11 @@ end
 ---the server expands from the graph, through new nodes only, whatever
 ---the buffer shows or write-protects, the letters naming both the
 ---headline's own objects and the kinds of leaf the walk marks; so the
----walk skips the rest of that node's subtree. The letters are sent
----whole there even where the headline lists fewer, since without them
----the walk would name every kind.
+---walk skips the rest of that node's subtree, but for each forks
+---folder in it (metadata.recursive_reach_enters_mirror_p), which the
+---server's walk does not follow, and which it walks as it walks the
+---subtree. The letters are sent whole there even where the headline
+---lists fewer, since without them the walk would name every kind.
 ---@param line_number integer
 ---@param letter_objects string[]
 ---@param processed boolean
@@ -332,26 +334,30 @@ end
 function M.requests_for_subtree_at_line (line_number, letter_objects,
                                          processed, walk_object)
   local requests = {}
-  local handed_over_level = nil -- while in a handed-over subtree, its level
+  local handed_over = {} -- { { level, 'handed' or 'resumed' }, ... }, nearest last
   for _, line in ipairs(M.subtree_lines(line_number)) do
     local level = metadata.outline_level(line) or 0
-    if handed_over_level and level <= handed_over_level then
-      handed_over_level = nil end
-    if not handed_over_level then
-      local headline = metadata.metadata_sexp_at_line_or_nil(line)
+    local headline = metadata.metadata_sexp_at_line_or_nil(line)
+    while #handed_over > 0 and handed_over[#handed_over][1] >= level do
+      table.remove(handed_over) end
+    local within_handed = #handed_over > 0
+                          and handed_over[#handed_over][2] == 'handed'
+    if not (within_handed
+            and not metadata.recursive_reach_enters_mirror_p(headline, nil)) then
+      if within_handed then table.insert(handed_over, { level, 'resumed' }) end
       local at_root = line == line_number
-      local handed_over = false
+      local hands_over = false
       if headline then
-        if at_root then handed_over = change_facts.processed_node_added_p(headline)
-        else handed_over = M.hands_to_the_server_p(line, headline) end end
+        if at_root then hands_over = change_facts.processed_node_added_p(headline)
+        else hands_over = M.hands_to_the_server_p(line, headline) end end
       local named = nil
-      if handed_over then
+      if hands_over then
         named = vim.list_extend(vim.deepcopy(letter_objects), { walk_object })
       elseif headline then
         named = M.objects_named_by_letters(headline, letter_objects, at_root) end
       if named then
         table.insert(requests, M.request_at_line(line, processed, named)) end
-      if handed_over then handed_over_level = level end
+      if hands_over then table.insert(handed_over, { level, 'handed' }) end
     end
   end
   return requests

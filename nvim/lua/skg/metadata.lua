@@ -751,24 +751,249 @@ function M.strip_attribution ()
   vim.notify('The attribution goes when you save the buffer.')
 end
 
----Mark the headline at point, and every occurrence viewdescendant,
----for deletion. Non-occurrence descendants (ghosts, folders, ...) are
----skipped. Does not save.
+-- A recursive gesture (delete_recursive, set_repo_recursive, the
+-- recursive processed marks) reaches the headlines below the one at
+-- point content-ward, and forker-ward and forkee-ward through the
+-- forks folders, whoever owns what stands between; each also passes
+-- through the folders it always passed through. Where it passes
+-- through a forks folder, M.recursive_reach_enters_mirror_p alone
+-- says.
+
+---Does a recursive gesture pass forker-ward or forkee-ward into what
+---stands below the headline with METADATA_SEXP, whose viewparent's
+---metadata is PARENT_SEXP? It does a forks folder, and an editable
+---occurrence standing directly in one (a mirror of the folder's
+---viewparent, which shows its content there) that is not a removed
+---member (a fork only HEAD has). A write-protected member of a forks
+---folder holds its containerward chain or nothing, so no gesture
+---passes below it, though each may act on it by its own rule.
+---Mirrors skg--recursive-reach-enters-mirror-p.
+---@param metadata_sexp any|nil
+---@param parent_sexp any|nil
+---@return boolean
+function M.recursive_reach_enters_mirror_p (metadata_sexp, parent_sexp)
+  if M.folder_atom(metadata_sexp) == 'forksFolder' then return true end
+  return M.folder_atom(parent_sexp) == 'forksFolder'
+         and M.occurrence_sexp_p(metadata_sexp)
+         and not M.node_write_protected_p(metadata_sexp)
+         and not M.relationship_removed_p(metadata_sexp)
+end
+
+---Call FN(LINE, METADATA_SEXP, ABOVE) on the headline at START_LINE and
+---on each headline below it, in buffer order: METADATA_SEXP is its
+---metadata or nil, ABOVE the metadata of the headlines above it up to
+---the one at START_LINE, nearest first. Where FN returns false, skip
+---what stands below that headline. Mirrors
+---skg--walk-subtree-with-ancestors.
+---@param start_line integer
+---@param fn fun(line: integer, metadata_sexp: any, above: any[]): boolean
+function M.walk_subtree_with_ancestors (start_line, fn)
+  local start_level = M.outline_level(start_line)
+  local above = {} -- { { level, metadata_sexp }, ... }, nearest last
+  local pruned_level = nil
+  local line = start_line
+  while line and (line == start_line
+                  or (M.outline_level(line) or 0) > start_level) do
+    local level = M.outline_level(line) or 0
+    if not (pruned_level and level > pruned_level) then
+      pruned_level = nil
+      while #above > 0 and above[#above][1] >= level do
+        table.remove(above) end
+      local metadata_sexp = M.metadata_sexp_at_line_or_nil(line)
+      local nearest_first = {}
+      for i = #above, 1, -1 do table.insert(nearest_first, above[i][2]) end
+      if fn(line, metadata_sexp, nearest_first) then
+        table.insert(above, { level, metadata_sexp })
+      else
+        pruned_level = level end
+    end
+    line = M.next_headline_line(line)
+  end
+end
+
+---Does a headline whose ABOVE (from M.walk_subtree_with_ancestors,
+---the gesture's own headline last) pass a forks folder below the
+---gesture's headline: is it a mirror, or under one? Mirrors
+---skg--reached-through-mirror-p.
+---@param above any[]
+---@return boolean
+function M.reached_through_mirror_p (above)
+  for i = 1, #above - 1 do
+    if M.recursive_reach_enters_mirror_p(above[i], above[i + 1]) then
+      return true end
+  end
+  return false
+end
+
+---Does a headline whose ABOVE is as for M.reached_through_mirror_p
+---stand, below the gesture's headline, in a containers folder or a
+---containerward chain: under a containerFolder, or under a
+---write-protected occurrence standing directly in a folder (a partner
+---folder's member, which holds its chain)? Mirrors
+---skg--stands-containerward-p.
+---@param above any[]
+---@return boolean
+function M.stands_containerward_p (above)
+  for i = 1, #above - 1 do
+    if M.folder_atom(above[i]) == 'containerFolder'
+       or (M.node_write_protected_p(above[i])
+           and M.folder_atom(above[i + 1]) ~= nil) then
+      return true end
+  end
+  return false
+end
+
+---The IDs of the occurrences this buffer shows outside the subtree at
+---START_LINE, as a set. Mirrors skg--gnids-shown-outside-subtree.
+---@param start_line integer
+---@return table<string, boolean>
+function M.gnids_shown_outside_subtree (start_line)
+  local after = M.next_headline_after_subtree(start_line)
+  local gnids = {}
+  for line = 1, vim.api.nvim_buf_line_count(0) do
+    if (line < start_line or (after and line >= after))
+       and M.at_headline_p(line) then
+      local gnid = M.node_id(M.metadata_sexp_at_line_or_nil(line))
+      if gnid then gnids[gnid] = true end
+    end
+  end
+  return gnids
+end
+
+---COUNT and NOUN, made plural unless COUNT is one: "1 note", "2 notes".
+---Mirrors skg--count-noun.
+---@param count integer
+---@param noun string
+---@return string
+function M.count_noun (count, noun)
+  return string.format('%d %s%s', count, noun, count == 1 and '' or 's')
+end
+
+---The question a recursive gesture asks before it acts on COUNT notes,
+---VERB_PHRASE saying how ("Mark %s for deletion"), when PARTS, its
+---{ count, words } of the cases a careful user might not expect, holds
+---a count above zero; else nil. Mirrors skg--recursive-reach-question.
+---@param verb_phrase string
+---@param count integer
+---@param parts table[]
+---@return string|nil
+function M.recursive_reach_question (verb_phrase, count, parts)
+  local named = {}
+  for _, part in ipairs(parts) do
+    if part[1] > 0 then
+      table.insert(named, string.format('%d %s', part[1], part[2])) end
+  end
+  if #named == 0 then return nil end
+  return string.format(verb_phrase, M.count_noun(count, 'note'))
+         .. '? Of them, ' .. table.concat(named, '; ') .. '. '
+end
+
+M.RECURSIVE_REACH_THROUGH_MIRROR_WORDS =
+  'reached through a forks folder (a mirror, or what stands under one)'
+M.RECURSIVE_REACH_OUTSIDE_SUBTREE_WORDS =
+  'also shown in this buffer outside this subtree'
+
+---How many of ITEMS PREDICATE holds for.
+---@param items any[]
+---@param predicate fun(item: any): boolean
+---@return integer
+local function count_where (items, predicate)
+  local count = 0
+  for _, item in ipairs(items) do
+    if predicate(item) then count = count + 1 end
+  end
+  return count
+end
+M.count_where = count_where
+
+---What delete_recursive marks from the headline at START_LINE: the
+---targets, each { line, gnid, through_mirror, containerward,
+---write_protected }, in buffer order -- that headline, and each
+---occurrence below it of a note that is not foreign, but a
+---write-protected one whose node an editable target stands for --
+---and how many foreign occurrences it passes through. Mirrors
+---skg--recursive-delete-reach.
+---@param start_line integer
+---@return table[], integer
+function M.recursive_delete_reach (start_line)
+  local foreign = {}
+  for _, skgrepo in ipairs(require('skg.config').foreign_repos() or {}) do
+    foreign[skgrepo] = true end
+  local candidates = {}
+  local foreign_count = 0
+  M.walk_subtree_with_ancestors(start_line, function (line, metadata_sexp, above)
+    if M.occurrence_sexp_p(metadata_sexp) then
+      local skgrepo = M.node_repo(metadata_sexp)
+      if line ~= start_line and skgrepo and foreign[skgrepo] then
+        foreign_count = foreign_count + 1
+      else
+        table.insert(candidates, {
+          line = line,
+          gnid = M.node_id(metadata_sexp),
+          through_mirror = M.reached_through_mirror_p(above),
+          containerward = M.stands_containerward_p(above),
+          write_protected = M.node_write_protected_p(metadata_sexp) })
+      end
+    end
+    return true
+  end)
+  local editable_gnids = {}
+  for _, target in ipairs(candidates) do
+    if not target.write_protected and target.gnid then
+      editable_gnids[target.gnid] = true end
+  end
+  local targets = {}
+  for _, target in ipairs(candidates) do
+    if not (target.write_protected and editable_gnids[target.gnid]) then
+      table.insert(targets, target) end
+  end
+  return targets, foreign_count
+end
+
+---Mark the headline at point for deletion, and every occurrence below
+---it of a note you own: below it in content, through every folder,
+---and through each forks folder to the mirrors and what stands under
+---them (M.recursive_reach_enters_mirror_p). A foreign occurrence is
+---passed through untouched, and a write-protected one whose node the
+---walk marks at an editable occurrence is skipped, the delete standing
+---there. Other headlines (ghosts, folders, ...) are skipped. Before
+---marking, asks yes or no when it reaches notes a careful user might
+---not expect: through a forks folder, also shown outside the subtree,
+---or in a containers folder or a containerward chain. Does not save.
+---Mirrors skg-delete-recursive.
 function M.delete_recursive ()
   if not M.at_headline_p() then error('Not on a headline') end
   local start_line = M.current_line_number()
   M.require_occurrence_at_line(start_line, 'be deleted')
-  local start_level = M.outline_level(start_line)
-  M.write_edit_request_at_line(start_line, sexpr.symbol('delete'), 'node')
-  local line = M.next_headline_line(start_line)
-  while line and (M.outline_level(line) or 0) > start_level do
-    local meta = M.metadata_sexp_at_line_or_nil(line)
-    if meta and M.occurrence_sexp_p(meta) then
-      M.write_edit_request_at_line(line, sexpr.symbol('delete'), 'node') end
-    line = M.next_headline_line(line)
-  end
-  vim.notify(
-    'This change will only be applied when you save the buffer.')
+  local targets, foreign_count = M.recursive_delete_reach(start_line)
+  local outside = M.gnids_shown_outside_subtree(start_line)
+  local question = M.recursive_reach_question(
+    'Mark %s for deletion', #targets,
+    { { count_where(targets, function (target)
+                      return target.through_mirror end),
+        M.RECURSIVE_REACH_THROUGH_MIRROR_WORDS },
+      { count_where(targets, function (target)
+                      return target.gnid ~= nil and outside[target.gnid] == true end),
+        M.RECURSIVE_REACH_OUTSIDE_SUBTREE_WORDS },
+      { count_where(targets, function (target)
+                      return target.containerward end),
+        'in a containers folder or a containerward chain (containing what is here, not contained by it; the save refuses a delete there)' } })
+  if question and require('skg.picker').yes_or_no(question) ~= true then
+    vim.notify('Nothing marked for deletion.')
+    return end
+  for _, target in ipairs(targets) do
+    M.write_edit_request_at_line(target.line, sexpr.symbol('delete'), 'node') end
+  local message = 'Marked ' .. M.count_noun(#targets, 'note') .. ' for deletion'
+  if foreign_count > 0 then
+    message = message .. '; '
+      .. M.count_noun(foreign_count, 'foreign note') .. ' passed through untouched' end
+  local write_protected = count_where(targets, function (target)
+                                         return target.write_protected end)
+  if write_protected > 0 then
+    message = message .. string.format(
+      '; %d of them write-protected here, which the save refuses', write_protected) end
+  vim.notify(message
+    .. '. This change will only be applied when you save the buffer.')
 end
 
 ---Copy the visual selection exactly, as Emacs copies the region, to a

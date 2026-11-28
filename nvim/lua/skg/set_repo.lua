@@ -1,7 +1,8 @@
 -- PURPOSE: Move a node to another skgrepo, its home: 'set_repo'
 -- (':SkgSetRepo', <localleader>ss) prompts for the new skgrepo of the
 -- node at point, and 'set_repo_recursive' (':SkgSetRepoRecursive', sS)
--- also moves each member descendant that shared its old one. Neither
+-- also moves each member descendant that shared its old one, reached
+-- content-ward and through the forks folders. Neither
 -- saves; each marks the moved headline a home skgrepo boundary, so its
 -- herald shows the pending move. On a headline without metadata,
 -- 'set_repo' writes a node's minimal metadata instead
@@ -32,7 +33,11 @@ end
 
 ---Prompt for and change the skgrepo of the node at point (S-arrows
 ---cycle owned skgrepos; typed names accepted). With RECURSIVE, also
----changes every true content descendant whose skgrepo matches. On
+---changes every true content descendant whose skgrepo matches, and
+---those reached through the forks folders below them
+---(M.recursive_repo_move_targets), asking first where it would move a
+---note reached through a forks folder or also shown outside the
+---subtree. On
 ---a metadata-less headline, populates it minimally instead.
 ---Write-protected occurrences are not changed -- the save would
 ---refuse their skgrepo edits -- and produce a loud warning, with the
@@ -67,7 +72,8 @@ end
 ---The body of set_repo once a real move is requested: retarget the
 ---skgrepos (skipping write-protected occurrences) and report --
 ---loudly, when write-protected occurrences were skipped: one
----message per skipped ID, then the summary.
+---message per skipped ID, then the summary. A recursive move the user
+---declines (M.change_repo_recursive) changes nothing.
 ---@param old_skgrepo string
 ---@param new_skgrepo string
 ---@param recursive boolean|nil
@@ -80,6 +86,9 @@ function M.change_repo_and_report (old_skgrepo, new_skgrepo, recursive)
     changed_count, writeProtected_gnids =
       M.change_repo_at_line_unless_write_protected(
         metadata.current_line_number(), new_skgrepo) end
+  if not changed_count then
+    vim.notify('Nothing moved.')
+    return end
   for _, gnid in ipairs(writeProtected_gnids) do
     vim.notify(
       'SkgSetRepo: write-protected occurrence not changed '
@@ -112,9 +121,11 @@ function M.change_repo_at_line_unless_write_protected (line_number,
   return M.change_repo_at_line(line_number, new_skgrepo), {}
 end
 
----Change OLD_SKGREPO to NEW_SKGREPO in this content subtree (root
----inclusive; only member descendants (no noClaim atom) are
----traversed).
+---Change OLD_SKGREPO to NEW_SKGREPO in this content subtree, through
+---its forks folders too (M.recursive_repo_move_targets). Returns
+---nothing when the user declines the question it asks first where it
+---would move a note reached through a forks folder or also shown
+---outside the subtree (metadata.recursive_reach_question).
 ---A write-protected occurrence is not edited -- the save would
 ---refuse its skgrepo edit -- and its ID is returned instead, for the
 ---caller to warn about, unless the walk also changed that ID's
@@ -124,41 +135,77 @@ end
 ---effect even under a write-protected parent.
 ---@param old_skgrepo string
 ---@param new_skgrepo string
----@return integer changed node count
----@return string[] the skipped write-protected IDs
+---@return integer|nil changed node count
+---@return string[]|nil the skipped write-protected IDs
 function M.change_repo_recursive (old_skgrepo, new_skgrepo)
+  local start_line = metadata.current_line_number()
+  local targets = M.recursive_repo_move_targets(start_line, old_skgrepo)
+  local moved = vim.tbl_filter(function (target)
+                                 return not target.write_protected end,
+                               targets)
+  local outside = metadata.gnids_shown_outside_subtree(start_line)
+  local question = metadata.recursive_reach_question(
+    string.format('Move %%s from %s to %s', old_skgrepo, new_skgrepo), #moved,
+    { { metadata.count_where(moved, function (target)
+                               return target.through_mirror end),
+        metadata.RECURSIVE_REACH_THROUGH_MIRROR_WORDS },
+      { metadata.count_where(moved, function (target)
+                               return target.gnid ~= nil and outside[target.gnid] == true end),
+        metadata.RECURSIVE_REACH_OUTSIDE_SUBTREE_WORDS } })
+  if question and picker.yes_or_no(question) ~= true then return nil end
   local changed_count = 0
   local changed_gnids = {}
   local writeProtected_gnids = {}
-  local function change_or_skip (line)
-    local metadata_sexp = metadata.metadata_sexp_at_line_or_nil(line)
-    if metadata.node_write_protected_p(metadata_sexp) then
-      table.insert(writeProtected_gnids,
-                   metadata.node_id(metadata_sexp) or '(no id)')
+  for _, target in ipairs(targets) do
+    if target.write_protected then
+      table.insert(writeProtected_gnids, target.gnid or '(no id)')
     else
-      local gnid = metadata.node_id(metadata_sexp)
-      if gnid then changed_gnids[gnid] = true end
+      if target.gnid then changed_gnids[target.gnid] = true end
       changed_count = changed_count
-        + M.change_repo_at_line(line, new_skgrepo) end
-  end
-  local start_line = metadata.current_line_number()
-  local start_level = metadata.outline_level(start_line)
-  change_or_skip(start_line)
-  local line = metadata.next_headline_line(start_line)
-  while line and (metadata.outline_level(line) or 0) > start_level do
-    local metadata_sexp = metadata.metadata_sexp_at_line_or_nil(line)
-    if not (metadata.occurrence_sexp_p(metadata_sexp)
-            and metadata.claims_membership_p(metadata_sexp)) then
-      line = metadata.next_headline_after_subtree(line)
-    else
-      if metadata.node_repo(metadata_sexp) == old_skgrepo then
-        change_or_skip(line) end
-      line = metadata.next_headline_line(line) end
+        + M.change_repo_at_line(target.line, new_skgrepo) end
   end
   return changed_count,
          vim.tbl_filter(function (gnid)
                           return not changed_gnids[gnid] end,
                         writeProtected_gnids)
+end
+
+---The headlines a recursive skgrepo move from START_LINE covers, each
+---{ line, gnid, through_mirror, write_protected }, in buffer order:
+---that root, and every viewdescendant reached through member
+---occurrences whose skgrepo is OLD_SKGREPO. It passes through each
+---forks folder below a reached occurrence and each member of it
+---metadata.recursive_reach_enters_mirror_p admits, claiming or not,
+---and moves such a member, as any reached occurrence, when its
+---skgrepo is OLD_SKGREPO; a member it does not admit (a
+---write-protected one, holding its containerward chain or nothing) is
+---moved by the member rule alone, and nothing below it is reached.
+---Mirrors skg--recursive-repo-move-targets.
+---@param start_line integer
+---@param old_skgrepo string
+---@return table[]
+function M.recursive_repo_move_targets (start_line, old_skgrepo)
+  local targets = {}
+  metadata.walk_subtree_with_ancestors(start_line, function (line, metadata_sexp, above)
+    local root = line == start_line
+    local parent_sexp = above[1]
+    local member = metadata.occurrence_sexp_p(metadata_sexp)
+                   and metadata.claims_membership_p(metadata_sexp)
+    local enters = not root and metadata.recursive_reach_enters_mirror_p(
+                                  metadata_sexp, parent_sexp)
+    local in_forks_folder = metadata.folder_atom(parent_sexp) == 'forksFolder'
+    local reached = root or member or enters
+    if reached and (root or (metadata.occurrence_sexp_p(metadata_sexp)
+                             and metadata.node_repo(metadata_sexp) == old_skgrepo)) then
+      table.insert(targets, {
+        line = line,
+        gnid = metadata.node_id(metadata_sexp),
+        through_mirror = not root and metadata.reached_through_mirror_p(above),
+        write_protected = metadata.node_write_protected_p(metadata_sexp) }) end
+    if in_forks_folder and not enters then return false end
+    return reached
+  end)
+  return targets
 end
 
 ---Set the skgrepo at LINE_NUMBER to NEW_SKGREPO, and mark the headline a
