@@ -2,6 +2,8 @@
 //! graph straddle ('server/graph_straddle/'). 'docs/diff-view.org'
 //! describes it; this module implements it:
 //! - 'pruned_change_view.rs': C, R, U and D, and each buffer's sets;
+//! - 'root_walk.rs': the walk from a changed node to its root,
+//!   containerward and through mirrors;
 //! - 'buffer_rerender.rs': a whole buffer, its stub roots, its first
 //!   rendering and its refresh, each a refresh in diff-view mode
 //!   ('server/refresh/diff_view.rs');
@@ -32,4 +34,5 @@ pub mod processed_requests;
 pub mod processed_store;
 pub mod processed_summary;
 pub mod restore_requests;
+pub mod root_walk;
 pub mod other_changes;

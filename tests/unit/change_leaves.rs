@@ -50,7 +50,8 @@ fn straddle (
     Arc::new ( InRustGraph::from_graphnodes (&before) ),
     Arc::new ( InRustGraph::from_graphnodes (&after) ),
     String::new (),
-    0 ) }
+    0,
+    HashSet::new () ) }
 
 fn node_key (
   pid    : &str,

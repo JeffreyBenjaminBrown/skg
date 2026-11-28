@@ -206,7 +206,8 @@ pub fn check_candidate (
       "Nothing was committed: the commit would leave {} naming {}, which it lacks. {}",
       new_dangling [0] . recorder, new_dangling [0] . member, NOT_EXPECTED )); }
   let candidate_straddle : GraphStraddle = GraphStraddle::new (
-    Arc::new (candidate), straddle . after . clone (), String::new (), 0 );
+    Arc::new (candidate), straddle . after . clone (), String::new (), 0,
+    straddle . owned_skgrepos . clone () );
   let leaves_of = |straddle : &GraphStraddle, pids : Option<&BTreeSet<ID>>|
     -> HashSet<(LeafKey, u64)> {
     let leaves = straddle . change_leaves ();

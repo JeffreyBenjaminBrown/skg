@@ -164,6 +164,40 @@ pub(crate) fn changed_partner_folder_kinds (
       Some (role) => recorders_changed (kind, role . relation), } )
     . collect () }
 
+/// Whether every change of a 'forks' relationship between 'pid' and
+/// another node is one with 'partner': a member as such of the forks
+/// folder of 'partner' shows that change on its own headline, so it
+/// draws no forks folder of its own for it.
+pub(crate) fn forks_changed_only_with (
+  leaves  : &ChangeLeaves,
+  pid     : &ID,
+  partner : &ID,
+) -> bool {
+  let is_forks : &dyn Fn (&LeafKey) -> Option<(ID, ID)> =
+    &|key : &LeafKey| -> Option<(ID, ID)> { match key {
+      LeafKey::Relationship { relationship, .. }
+        if relationship . relation == NodeRelation::Forks =>
+        Some (( relationship . recorder . clone (), relationship . member . clone () )),
+      _ => None, } };
+  leaves . leaves_under (pid) . iter ()
+    . filter_map ( |leaf| is_forks (&leaf . key) . map ( |(_, member)| member ) )
+    . chain ( leaves . leaves_naming_member (pid)
+              . filter_map ( |leaf| is_forks (&leaf . key) . map ( |(recorder, _)| recorder ) ))
+    . all ( |other| other == *partner ) }
+
+/// 'kinds', in the order 'PARTNER_FOLDERS' gives, with the forks
+/// folder among them when 'with_forks' says: a node a fork step of
+/// the root walk reaches shows its forks folder, changed or not, since
+/// the walk passes through it ('PrunedChangeViewSets::fork_steps').
+pub(crate) fn with_the_forks_folder_if (
+  kinds      : Vec<Folder>,
+  with_forks : bool,
+) -> Vec<Folder> {
+  if ! with_forks || kinds . contains (&Folder::Forks) { return kinds; }
+  PARTNER_FOLDERS . into_iter ()
+    . filter ( |kind| *kind == Folder::Forks || kinds . contains (kind) )
+    . collect () }
+
 /// The node's alias, ID and flags folders whose list changed, drawn
 /// empty: the refresh fills each from its goal, the union of the two
 /// graphs' lists.

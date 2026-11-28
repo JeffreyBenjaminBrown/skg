@@ -27,7 +27,7 @@ use skg::types::views_state::{Perspective, ViewnodeIdRecord};
 use skg::refresh::mode::RefreshMode;
 
 use ego_tree::{NodeId, NodeRef, Tree};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::sync::Arc;
 use tempfile::TempDir;
@@ -67,7 +67,7 @@ fn fixture () -> Result<Fixture, Box<dyn Error>> {
     create_empty_tantivy_index (&dir . path () . join ("tantivy")) ? );
   Ok ( Fixture {
     _dir     : dir,
-    straddle : GraphStraddle::new (before, after, String::new (), 0),
+    straddle : GraphStraddle::new (before, after, String::new (), 0, HashSet::new ()),
     runtime  : env . runtime_snapshot (), } ) }
 
 /// A tree holding the editable root r, and its treeid.

@@ -12,9 +12,10 @@ use crate::git_ops::git_snapshot_types::GraphSnapshot;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::telescope::invariants::TelescopeViolation;
 use crate::types::config::SkgConfig;
-use crate::types::misc::ID;
+use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 impl GraphStraddle {
@@ -45,7 +46,8 @@ impl GraphStraddle {
       . map_err ( |e| format! ("At HEAD: {}", e) ) ?;
     Ok ( GraphStraddle::new (
       Arc::new (before), live, head_identity,
-      foreign_changed_node_count (config) )) }
+      foreign_changed_node_count (config),
+      owned_skgrepos_of (config) )) }
 
   /// The same before-graph, paired with a newer live graph.
   pub fn with_after (
@@ -54,8 +56,17 @@ impl GraphStraddle {
   ) -> GraphStraddle {
     GraphStraddle::new (
       self . before . clone (), live, self . head_identity . clone (),
-      self . foreign_changed_nodes ) }
+      self . foreign_changed_nodes, self . owned_skgrepos . clone () ) }
 }
+
+/// The names of the skgrepos 'config' owns.
+pub fn owned_skgrepos_of (
+  config : &SkgConfig,
+) -> HashSet<SkgrepoName> {
+  config . skgrepos . iter ()
+    . filter ( |(_, skgrepo)| skgrepo . owned )
+    . map ( |(name, _)| name . clone () )
+    . collect () }
 
 /// The graph straddle held in 'slot' (a connection's
 /// 'ViewsState::graph_straddle'), brought up to date: rebuilt when an

@@ -272,7 +272,7 @@ pub(crate) fn drawn_occurrence_editability (
     ( children_are_editable_content (tree, parent, walk)
       || matches! ( tree . get (parent) . unwrap () . value () . kind,
                     ViewnodeKind::BufferRoot )
-      || member_as_such_may_be_editable (tree, parent, walk) )
+      || member_as_such_may_be_editable (tree, parent, pid, walk) )
     && ! walk . editability_is_held (pid);
   if ! may_be_editable { return DrawnEditability::WriteProtected; }
   let requested : bool = carries_editableView_request (tree, parent);
@@ -283,26 +283,35 @@ pub(crate) fn drawn_occurrence_editability (
       DrawnEditability::Editable,
     RefreshMode::DiffView { .. } => DrawnEditability::WriteProtected, } }
 
-/// Whether an occurrence in the folder at 'parent' may be editable as
-/// a member as such (a forkee as such, claiming, or a forker as such,
-/// claiming nothing): in a content view, the folder is a forks folder
+/// Whether an occurrence of 'pid' in the folder at 'parent' may be
+/// editable as a member as such (a forkee as such, claiming, or a
+/// forker as such, claiming nothing): the folder is a forks folder
 /// whose members' claims the save reads, since the note it describes
 /// is editable ('parent_reads_claims'), and that holds no
 /// mirrored-content folder beside it ('beside_a_mirrored_content_folder').
 /// The folder's children are not
 /// editable content: they are partners, drawn as content is only as
-/// members as such. Never in the diff view, which keeps every folder's
-/// members write-protected.
+/// members as such. In the diff view, which keeps every other
+/// folder member write-protected, only where a fork step of the root
+/// walk reaches the described note from 'pid'
+/// ('PrunedChangeViewSets::fork_steps').
 fn member_as_such_may_be_editable (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
+  pid    : &ID,
   walk   : &Walk,
 ) -> bool {
-  ! walk . is_diff_view ()
-  && matches! ( tree . get (parent) . unwrap () . value () . kind,
-                ViewnodeKind::Folder (Folder::Forks) )
+  matches! ( tree . get (parent) . unwrap () . value () . kind,
+             ViewnodeKind::Folder (Folder::Forks) )
   && parent_reads_claims (tree, parent)
-  && ! beside_a_mirrored_content_folder (tree, parent) }
+  && ! beside_a_mirrored_content_folder (tree, parent)
+  && match walk . mode {
+    RefreshMode::ContentView => true,
+    RefreshMode::DiffView { straddle, buffer_kind, .. } =>
+      tree . get (parent) . unwrap () . parent ()
+      . and_then ( |described| described . value () . occurrence_gnid () . cloned () )
+      . is_some_and ( |described| prunedChangeView_sets_of_buffer (straddle, buffer_kind)
+                                  . has_fork_step (pid, &described) ), } }
 
 /// Whether the folder at 'folder' has a mirrored-content folder among
 /// its siblings: the forks folder of a note whose mirrored content the

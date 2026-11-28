@@ -16,6 +16,7 @@
 use crate::diff_view::pruned_change_view::{
   PrunedChangeViewSets, kept_content_origins, nodes_editable_in_diffView,
   prunedChangeView_sets_of_buffer, union_containers};
+use crate::diff_view::root_walk::RootWalkGraph;
 use crate::diff_view::change_viewnodes::mk_historical_viewnode;
 use crate::diff_view::processed_store::ProcessedStore;
 use crate::followed_text::title_and_body_of_note_under;
@@ -214,10 +215,10 @@ pub fn contentOrigins_missing_from_buffer (
 ) -> Vec<ID> {
   let sets : &PrunedChangeViewSets =
     prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind);
-  let containers_of = |gnid : &ID| -> Vec<ID> {
-    union_containers (straddle, gnid) };
+  let graph : RootWalkGraph = RootWalkGraph::new (straddle);
+  let up_of = |gnid : &ID| -> Vec<ID> { sets . up_within_walks (&graph, gnid) };
   let editable : HashSet<ID> = nodes_editable_in_diffView (viewforest);
-  kept_content_origins (&sets . r, &sets . u, &containers_of, standing_roots)
+  kept_content_origins (&sets . r, &sets . u, &up_of, standing_roots)
     . into_iter ()
     . filter ( |content_origin| ! editable . contains (content_origin)
                                 && ! standing_roots . contains (content_origin) )
@@ -269,11 +270,12 @@ pub fn ensure_editableOccurrences_exist (
   diffView_buffer_kind : DiffViewBufferKind,
   viewforest           : &mut ViewForest,
 ) {
-  let u : &BTreeSet<ID> =
-    & prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind) . u;
+  let sets : &PrunedChangeViewSets =
+    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind);
+  let u : &BTreeSet<ID> = &sets . u;
   let mut editable : HashSet<ID> = editable_gnids (viewforest);
   let occurrences : Vec<NodeId> =
-    content_occurrences_in_level_order (viewforest);
+    content_occurrences_in_level_order (viewforest, sets);
   for treeid in occurrences {
     if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &mut viewforest . get_mut (treeid) . unwrap () . value () . kind
@@ -292,21 +294,33 @@ pub fn ensure_editableOccurrences_exist (
 
 /// The viewforest's occurrences in content position
 /// ('in_content_position') that are roots, members or removed members
-/// there, in level order. The walk passes through a ghost
-/// in content position, to its old content, the removed
-/// members under it.
+/// there, in level order, and those a fork step of the root walk
+/// draws in a forks folder ('stands_where_a_fork_step_draws_it'). The
+/// walk passes through a ghost in content position, to its old
+/// content, the removed members under it, and through the forks
+/// folder of an occurrence, to such members.
 fn content_occurrences_in_level_order (
   viewforest : &ViewForest,
+  sets       : &PrunedChangeViewSets,
 ) -> Vec<NodeId> {
   let mut occurrences : Vec<NodeId> = Vec::new ();
   let mut queue : VecDeque<NodeRef<Viewnode>> =
     viewforest . roots () . collect ();
   while let Some (node) = queue . pop_front () {
-    if ! in_content_position (node) { continue; }
+    if matches! ( node . value () . kind, ViewnodeKind::Folder (Folder::Forks) )
+       && node . parent () . is_some_and (
+            |parent| in_content_position (parent)
+                     || stands_where_a_fork_step_draws_it (parent, sets) ) {
+      queue . extend ( node . children ()
+                       . filter ( |member| stands_where_a_fork_step_draws_it (*member, sets) ));
+      continue; }
+    if ! in_content_position (node)
+       && ! stands_where_a_fork_step_draws_it (node, sets) { continue; }
     match &node . value () . kind {
       ViewnodeKind::Vognode (Vognode::Occurrence (t)) => {
         let is_root_or_member : bool =
           t . claimsMembership
+          || stands_where_a_fork_step_draws_it (node, sets)
           || node . parent () . is_some_and ( |parent| match parent . value () . kind {
                ViewnodeKind::BufferRoot => true,
                ViewnodeKind::Vognode (
@@ -321,3 +335,20 @@ fn content_occurrences_in_level_order (
       _ => continue, }
     queue . extend ( node . children () ); }
   occurrences }
+
+/// Whether 'node' is an occurrence standing in the forks folder of an
+/// occurrence that a fork step of the root walk reaches from it
+/// ('PrunedChangeViewSets::fork_steps'): the refresh draws it
+/// editable there, its content under it.
+pub fn stands_where_a_fork_step_draws_it (
+  node : NodeRef<Viewnode>,
+  sets : &PrunedChangeViewSets,
+) -> bool {
+  let Some (member) : Option<&ID> = node . value () . occurrence_gnid ()
+    else { return false; };
+  node . parent ()
+    . filter ( |folder| matches! ( folder . value () . kind,
+                                   ViewnodeKind::Folder (Folder::Forks) ))
+    . and_then ( |folder| folder . parent () )
+    . and_then ( |described| described . value () . occurrence_gnid () . cloned () )
+    . is_some_and ( |described| sets . has_fork_step (member, &described) ) }

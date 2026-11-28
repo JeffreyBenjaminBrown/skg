@@ -44,3 +44,7 @@ mod one_child_per_key;
 mod commit_processed;
 #[path = "pruned_change_view/forks_folder.rs"]
 mod forks_folder;
+#[path = "pruned_change_view/through_mirrors.rs"]
+mod through_mirrors;
+#[path = "pruned_change_view/opening_time.rs"]
+mod opening_time;

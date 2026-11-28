@@ -3,12 +3,16 @@
 //!
 //! C is the set of changed graphnodes. R is the set of content
 //! origins reached from C by walking containerward through the union
-//! of the graph straddle; U is R, C and every node on those walks; D
-//! is R minus the content origins that another kept content origin
-//! reaches containerward inside U. The view extends contentward from
-//! each d in D: a node in U is shown editable with its whole content
-//! list, a member outside U is a write-protected member shown without
-//! its content. The refresh draws the viewforest in diff-view mode
+//! of the graph straddle, and, where that reaches no settled note of
+//! the user's, through mirrors too, to the roots of the user's beyond
+//! them ('server/diff_view/root_walk.rs'); U is R, C and every node on
+//! those walks; D is R minus the content origins that another kept
+//! content origin reaches inside U, containerward or by the walks'
+//! fork steps. The view extends contentward from each d in D, and
+//! forkerward or forkeeward along each fork step: a node in U is
+//! shown editable with its whole content list, a member outside U is
+//! a write-protected member shown without its content. The refresh
+//! draws the viewforest in diff-view mode
 //! ('server/refresh/diff_view.rs').
 //!
 //! The merges and skgrepo-changes buffers render pruned change views over
@@ -22,6 +26,7 @@ use crate::graph_straddle::types::GraphStraddle;
 use crate::diff_view::change_leaves::{
   ChangeLeaves, LeafKey, NodeAspect, RelationshipAspect};
 use crate::prominence::climb_containerward_to_content_origins_via;
+use crate::diff_view::root_walk::{RootWalkGraph, WalkThroughMirrors};
 use crate::diff_view::processed_store::ProcessedStore;
 use crate::diff_view::processed_requests::set_processed_facts_in_viewforest;
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -42,6 +47,42 @@ pub struct PrunedChangeViewSets {
   pub r : BTreeSet<ID>,
   pub u : BTreeSet<ID>,
   pub d : BTreeSet<ID>,
+  /// The fork steps the walks through mirrors took, each '(from,
+  /// to)': 'to' is drawn above 'from', which stands, editable, in its
+  /// forks folder.
+  pub fork_steps : BTreeSet<(ID, ID)>,
+}
+
+impl PrunedChangeViewSets {
+  /// Where the walk within U goes up from 'gnid': its containers, and
+  /// the nodes the fork steps from it reach.
+  pub fn up_within_walks (
+    &self,
+    graph : &RootWalkGraph,
+    gnid  : &ID,
+  ) -> Vec<ID> {
+    let mut up : Vec<ID> = graph . containers (gnid);
+    up . extend ( self . fork_steps . range (
+                    ( gnid . clone (), ID::from ("") ) .. )
+                  . take_while ( |(from, _)| from == gnid )
+                  . map ( |(_, to)| to . clone () ));
+    up }
+
+  /// Whether a fork step reaches 'to' from 'from': the member 'from'
+  /// of the forks folder of 'to' is drawn editable.
+  pub fn has_fork_step (
+    &self,
+    from : &ID,
+    to   : &ID,
+  ) -> bool {
+    self . fork_steps . contains (&( from . clone (), to . clone () )) }
+
+  /// Whether a fork step reaches 'to': its forks folder is drawn.
+  pub fn is_reached_by_a_fork_step (
+    &self,
+    to : &ID,
+  ) -> bool {
+    self . fork_steps . iter () . any ( |(_, reached)| reached == to ) }
 }
 
 /// The pruned change view sets of each buffer kind, each computed on
@@ -94,19 +135,26 @@ pub fn prunedChangeView_sets_over (
   straddle : &GraphStraddle,
   c        : BTreeSet<ID>,
 ) -> PrunedChangeViewSets {
-  let containers_of = |gnid : &ID| -> Vec<ID> {
-    union_containers (straddle, gnid) };
-  let mut r : BTreeSet<ID> = BTreeSet::new ();
-  let mut u : BTreeSet<ID> = c . clone ();
-  for changed in &c {
+  let graph : RootWalkGraph = RootWalkGraph::new (straddle);
+  let containers_of = |gnid : &ID| -> Vec<ID> { graph . containers (gnid) };
+  let mut sets : PrunedChangeViewSets = PrunedChangeViewSets {
+    u : c . clone (), c, .. PrunedChangeViewSets::default () };
+  for changed in sets . c . clone () {
     let (walk, content_origins) : (Vec<ID>, HashSet<ID>) =
-      climb_containerward_to_content_origins_via (&containers_of, changed);
-    u . extend (walk);
-    r . extend (content_origins); }
-  u . extend ( r . iter () . cloned () );
-  let d : BTreeSet<ID> =
-    kept_content_origins (&r, &u, &containers_of, &BTreeSet::new ());
-  PrunedChangeViewSets { c, r, u, d } }
+      climb_containerward_to_content_origins_via (&containers_of, &changed);
+    if ! graph . content_origins_are_settled (&content_origins) {
+      if let Some (beyond) = graph . walk_through_mirrors (&walk) {
+        let WalkThroughMirrors { passed, root, fork_steps } = beyond;
+        sets . u . extend (passed);
+        sets . r . insert (root);
+        sets . fork_steps . extend (fork_steps); }}
+    sets . u . extend (walk);
+    sets . r . extend (content_origins); }
+  sets . u . extend ( sets . r . iter () . cloned () );
+  sets . d = {
+    let up_of = |gnid : &ID| -> Vec<ID> { sets . up_within_walks (&graph, gnid) };
+    kept_content_origins (&sets . r, &sets . u, &up_of, &BTreeSet::new ()) };
+  sets }
 
 /// The sets of the merges buffer's pruned change view, over the nodes
 /// involved in nodeMerges since HEAD: for each acquiree (a node of the
@@ -159,16 +207,17 @@ pub fn union_containers (
     . collect () }
 
 /// D: process R sorted by ID; discard each content origin whose
-/// containerward walk within U reaches a content origin still kept. Of
+/// walk within U, up 'up_of' (its containers and the fork steps from
+/// it), reaches a content origin still kept. Of
 /// two content origins on a shared cycle, exactly one is kept. The
 /// 'pinned' nodes (a buffer's standing roots, at a rerender) are kept
 /// before the rest is processed, and never discarded; those not in R
 /// are not returned.
 pub(crate) fn kept_content_origins (
-  r             : &BTreeSet<ID>,
-  u             : &BTreeSet<ID>,
-  containers_of : &dyn Fn (&ID) -> Vec<ID>,
-  pinned        : &BTreeSet<ID>,
+  r      : &BTreeSet<ID>,
+  u      : &BTreeSet<ID>,
+  up_of  : &dyn Fn (&ID) -> Vec<ID>,
+  pinned : &BTreeSet<ID>,
 ) -> BTreeSet<ID> {
   let mut kept : BTreeSet<ID> = r . union (pinned) . cloned () . collect ();
   for content_origin in r . difference (pinned) {
@@ -177,12 +226,12 @@ pub(crate) fn kept_content_origins (
       let mut frontier : Vec<ID> = vec! [ content_origin . clone () ];
       let mut found : bool = false;
       while let Some (current) = frontier . pop () {
-        for container in containers_of (&current) {
-          if ! u . contains (&container) || ! seen . insert (container . clone ()) {
+        for up in up_of (&current) {
+          if ! u . contains (&up) || ! seen . insert (up . clone ()) {
             continue; }
-          if kept . contains (&container) {
+          if kept . contains (&up) {
             found = true; break; }
-          frontier . push (container); }
+          frontier . push (up); }
         if found { break; }}
       found };
     if reaches_a_kept_content_origin {

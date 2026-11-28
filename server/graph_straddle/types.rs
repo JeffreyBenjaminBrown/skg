@@ -14,7 +14,7 @@ use crate::types::misc::{ID, SkgrepoChange, SkgrepoName};
 use crate::types::nodes::complete::Flag;
 use crate::types::viewnode::diff::Existence;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::sync::{Arc, OnceLock};
 
 /// A straddle stands with one foot in the committed graph and one in
@@ -31,6 +31,9 @@ pub struct GraphStraddle {
   /// read at their worktrees in both halves, so the straddle shows none
   /// of those changes.
   pub foreign_changed_nodes : usize,
+  /// The skgrepos the user owns: the root walk through mirrors asks
+  /// whose a note is ('docs/diff-view.org', "R and U").
+  pub owned_skgrepos : HashSet<SkgrepoName>,
   /// Computed on first use; see 'GraphStraddle::changed_pids'.
   pub(super) changed_pids : OnceLock<ChangedPids>,
   /// Computed on first use; see 'GraphStraddle::change_leaves'.
@@ -84,8 +87,9 @@ impl GraphStraddle {
     after                 : Arc<InRustGraph>,
     head_identity         : String,
     foreign_changed_nodes : usize,
+    owned_skgrepos        : HashSet<SkgrepoName>,
   ) -> GraphStraddle {
-    GraphStraddle { before, after, head_identity, foreign_changed_nodes,
+    GraphStraddle { before, after, head_identity, foreign_changed_nodes, owned_skgrepos,
                 changed_pids  : OnceLock::new (),
                 change_leaves : OnceLock::new (),
                 prunedChangeView_cache   : PrunedChangeViewCache::default () } }

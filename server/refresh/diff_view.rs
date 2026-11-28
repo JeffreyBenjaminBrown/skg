@@ -26,7 +26,8 @@ use crate::diff_view::change_viewnodes::{
   old_text_in_straddle};
 use crate::diff_view::changes::{
   ChangedAspects, changed_partner_folder_kinds,
-  model_of_front_change_viewnodes, union_with_existence};
+  forks_changed_only_with, model_of_front_change_viewnodes, union_with_existence,
+  with_the_forks_folder_if};
 use crate::diff_view::pruned_change_view::{
   PrunedChangeViewSets, prunedChangeView_sets_of_buffer};
 use crate::graph_straddle::types::{GraphStraddle, Partner};
@@ -36,6 +37,7 @@ use crate::refresh::ancestry::{described_node, view_ancestor_gnids};
 use crate::refresh::extent::is_chain_parent;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child};
+use crate::refresh::goal::forks_folder::note_of_member_as_such;
 use crate::refresh::id_rule::entombstone;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::refresh::visit::children_of;
@@ -347,7 +349,11 @@ pub(crate) fn change_is_gone (
 /// at 'parent' should hold, in order, as freshly drawn: for an
 /// editable occurrence of a node in C, or of a root of the order-only
 /// buffer, its front change viewnodes, then its changed partner
-/// folders, then its changeset markers and its other changes, the
+/// folders (and, for a node a fork step of the root walk reaches, in
+/// C or not, its forks folder, where that walk passes; but no forks
+/// folder for a member as such of a forks folder whose only fork
+/// change is with that folder's note, which its headline shows), then its
+/// changeset markers and its other changes, the
 /// last before its content; for an old text, its body diff
 /// when the body changed; for a ghost where content stands, its
 /// acquired-by folder. Empty for anything else.
@@ -378,12 +384,24 @@ fn expected_change_viewnodes (
         &|viewnode : &Viewnode| -> bool {
         matches! ( change_key (viewnode),
                    Some ( ChangeKey::ChangesetMarker (_) | ChangeKey::OtherChanges )) };
-      let partner_folders : Vec<Viewnode> =
+      let note_of_member : Option<ID> = note_of_member_as_such (tree, parent);
+      let changed_partner_folders : Vec<Folder> =
         if in_c { changed_partner_folder_kinds (
-                    &aspects, &view_ancestor_gnids (tree, parent, walk . truth . graph) ) . into_iter ()
-                  . map ( |kind| viewnode_of (ViewnodeKind::Folder (kind)) )
+                    &aspects, &view_ancestor_gnids (tree, parent, walk . truth . graph) )
+                  . into_iter ()
+                  . filter ( |kind| *kind != Folder::Forks
+                                    || ! note_of_member . as_ref () . is_some_and (
+                                         |note| forks_changed_only_with (
+                                           straddle . change_leaves (), pid, note )) )
                   . collect () }
         else { Vec::new () };
+      let partner_folders : Vec<Viewnode> =
+        with_the_forks_folder_if (
+          changed_partner_folders,
+          sets (walk) . is_some_and ( |sets| sets . is_reached_by_a_fork_step (pid) ))
+        . into_iter ()
+        . map ( |kind| viewnode_of (ViewnodeKind::Folder (kind)) )
+        . collect ();
       fronts . iter () . filter ( |viewnode| ! is_marker (viewnode) ) . cloned ()
         . chain (partner_folders)
         . chain ( fronts . iter () . filter ( |viewnode| is_marker (viewnode) ) . cloned () )

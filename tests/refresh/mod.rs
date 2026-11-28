@@ -12,6 +12,7 @@ use crate::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use crate::org_to_text::viewforest_to_string;
 use crate::from_text::buffer_to_viewnodes::add_missing_info::IdResolution;
 use crate::diff_view::processed_store::ProcessedStore;
+use crate::graph_straddle::build::owned_skgrepos_of;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::test_utils::refresh_reaches_fixpoint;
@@ -115,7 +116,7 @@ pub(super) fn straddle (
   after  : &[Graphnode],
 ) -> GraphStraddle {
   GraphStraddle::new ( Arc::new (graph (before)), Arc::new (graph (after)),
-                       "head" . to_string (), 0 ) }
+                       "head" . to_string (), 0, owned_skgrepos_of (&config ()) ) }
 
 /// 'refresh_viewforest', then the render of the forest, as every
 /// caller of the refresh renders it.

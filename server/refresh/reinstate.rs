@@ -75,8 +75,8 @@ pub(super) fn reinstate (
   Ok (( )) }
 
 /// Book what a drawn child is: an editable occurrence holds its
-/// node's editability ('Walk::hold_editability'); a folder member
-/// carries its chain, but for a member of a forks folder in a content
+/// node's editability ('Walk::hold_editability'); a write-protected
+/// folder member carries its chain, but for a member of a forks folder in a content
 /// view, or of a folder of what a member as such, or the mirrored
 /// content of a note, holds that the user keeps elsewhere, which
 /// carries it in a containers folder
@@ -92,11 +92,14 @@ pub(super) fn after_drawing (
 ) -> Result<(), Box<dyn Error>> {
   if let Some (gnid) = tree . get (treeid) . unwrap () . value () . editable_gnid () . cloned () {
     walk . hold_editability (&gnid, treeid); }
+  let write_protected : bool = // an editable member holds its content, never its chain
+    tree . get (treeid) . unwrap () . value () . editable_gnid () . is_none ();
   let (carries_chain, carries_containers_folder) : (bool, bool) =
     if ! tree . get (treeid) . unwrap () . value () . is_occurrence () { (false, false) }
     else { match &tree . get (parent) . unwrap () . value () . kind {
       ViewnodeKind::Folder (folder) =>
-        ( folder . members_carry_containerward_chain (walk . is_diff_view ()),
+        ( write_protected
+          && folder . members_carry_containerward_chain (walk . is_diff_view ()),
           ( matches! ( folder, Folder::Forks ) && ! walk . is_diff_view () )
           || keeps_its_members_containers (folder) ),
       _ => (false, false), }};
