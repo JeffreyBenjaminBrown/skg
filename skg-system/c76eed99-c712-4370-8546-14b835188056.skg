@@ -78,11 +78,15 @@ body: |2-
   is born only of '(forks out 2)': a forker, which records that fork
   in its own file; they visit a forkee or a mutual there. A member made editable
   inside such a folder (C-c s e) is not skipped, nor is anything under
-  it, since its changes are then drawn there. Every redraw draws each
-  changed note as an occurrence of its own, never only as such a
-  mention, so in any buffer of the diff view the plain motions reach
-  each change, and none that a commit of the processed holds back is
-  out of their reach. Under a skipped
+  it, since its changes are then drawn there. Every redraw of an
+  unrestricted buffer draws each changed note as an occurrence of its
+  own, never only as such a mention ("A redraw holds every changed note
+  definitively"), so there the plain motions reach each change, and
+  none that a commit of the processed holds back is out of their reach.
+  Under a skgrepo restriction, where a redraw does not extend, a changed
+  note can stand only as a mention: the plain motions skip it there
+  too, by what it is, and the capitals reach it, as the plain motions
+  do once the restriction is lifted. Under a skipped
   member they still visit its relRepo move, a change of the member's
   file seen from the other side. The same six keys with a capital last
   letter (C-c r n C, ...) skip nothing. When a plain motion finds

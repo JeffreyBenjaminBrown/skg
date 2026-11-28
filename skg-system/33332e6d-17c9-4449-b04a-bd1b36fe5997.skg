@@ -15,6 +15,10 @@ body: |2-
   further change but ☮ ones in "(other files)" folders; C-c r n C visits
   them". It works in any skg buffer; outside the
   diff view no headline names a change, so it finds none.
-  Every redraw of the diff view draws each changed note as an
-  occurrence of its own, never only as such a ☮ member (a new empty
-  fork, C-c m e, becomes a root at once), so it reaches every change.
+  Every redraw of an unrestricted buffer of the diff view draws each
+  changed note as an occurrence of its own, never only as such a ☮
+  member (a new empty fork, C-c m e, becomes a root at once), so it
+  reaches every change. Under a skgrepo restriction a redraw does not
+  extend, so a changed note can stand only as such a member; it skips
+  it there too, and C-c r n U and its like reach it, as it does once
+  the restriction is lifted (C-c v l).
