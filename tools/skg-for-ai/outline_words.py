@@ -258,7 +258,7 @@ def expand_subtree_words (edited, headline_of_handle, ownership, check):
       if word in PROCESSED_TOKENS:
         pass # 'resolve_processed_words'
       elif word == "delete":
-        expand_delete_subtree (edited, index, headline_of_handle)
+        expand_delete_subtree (edited, index, headline_of_handle, ownership, check)
       elif word . startswith (REPO_WORD_PREFIX):
         expand_repo_subtree (edited, index, word, headline_of_handle, check)
       elif word . startswith (RELREPO_WORD_PREFIX):
@@ -288,14 +288,144 @@ def walk_below (outline, index, visit):
     if not visit (later):
       pruned_level = outline [later] . level
 
-def expand_delete_subtree (edited, root, headline_of_handle):
-  """'delete subtree', the clients' 'skg-delete-recursive' ('C-u C-c
-  <backspace>'): every node occurrence below is deleted too; the other
-  headlines (folders, ghosts, unknown viewnodes) are skipped."""
-  for later in descendant_indices (edited, root):
-    metadata = handled_metadata (edited, later, headline_of_handle)
+def recursive_reach_enters_mirror (metadata, parent_metadata):
+  """Whether a recursive word ('delete subtree', 'repo:NAME subtree', a
+  processed 'subtree' or 'outward') passes forker-ward or forkee-ward
+  into what stands below the headline with METADATA, whose viewparent
+  has PARENT_METADATA: a forks folder, and an editable occurrence
+  standing directly in one (a mirror of the folder's viewparent, which
+  shows its content there) that is not a removed member (a fork only
+  HEAD has). A write-protected member holds its containerward chain or
+  nothing, so no word passes below it, though each may act on it by
+  its own rule. The clients' 'skg--recursive-reach-enters-mirror-p'."""
+  if metadata is None:
+    return False
+  if folder_atom (metadata) == "forksFolder":
+    return True
+  return ( parent_metadata is not None
+           and folder_atom (parent_metadata) == "forksFolder"
+           and headline_kind (metadata) == "node"
+           and not metadata_has_atom (metadata, "writeProtected")
+           and not relationship_removed (metadata) )
+
+def relationship_removed (metadata):
+  """Whether METADATA's '(diff ...)' says its relationship was removed,
+  by a '(rel removed)'."""
+  rel = metadata_form ( metadata_form (metadata, "diff"), "rel" )
+  return rel is not None and len (rel) == 2 and is_symbol_named ( rel [1], "removed" )
+
+def headlines_between (edited, index, root):
+  """( HEADLINE, ITS PARENT ) for each headline above the one at INDEX,
+  nearest first, below the one at ROOT."""
+  pairs = []
+  above = edited [index] . parent
+  while above is not None and above != root:
+    pairs . append (( above, edited [above] . parent ))
+    above = edited [above] . parent
+  return pairs
+
+def reached_through_mirror (edited, index, root, headline_of_handle):
+  """Whether the headline at INDEX passes a forks folder below the one
+  at ROOT: it is a mirror, or stands under one
+  ('skg--reached-through-mirror-p')."""
+  metadata_of = lambda at: outline_metadata (edited, at, headline_of_handle)
+  return any ( recursive_reach_enters_mirror ( metadata_of (above), metadata_of (parent) )
+               for above, parent in headlines_between (edited, index, root) )
+
+def stands_containerward (edited, index, root, headline_of_handle):
+  """Whether the headline at INDEX stands, below the one at ROOT, in a
+  containers folder or a containerward chain: under a containerFolder,
+  or under a write-protected occurrence standing directly in a folder
+  ('skg--stands-containerward-p')."""
+  metadata_of = lambda at: outline_metadata (edited, at, headline_of_handle)
+  for above, parent in headlines_between (edited, index, root):
+    above_metadata = metadata_of (above)
+    parent_metadata = metadata_of (parent)
+    if above_metadata is None:
+      continue
+    if ( folder_atom (above_metadata) == "containerFolder"
+         or ( metadata_has_atom (above_metadata, "writeProtected")
+              and parent_metadata is not None
+              and folder_atom (parent_metadata) is not None )):
+      return True
+  return False
+
+def gnids_shown_outside_subtree (edited, root, headline_of_handle):
+  """The IDs of the node headlines outside the subtree at ROOT."""
+  inside = set ( [ root ] + descendant_indices (edited, root) )
+  gnids = set ()
+  for index in range ( len (edited) ):
+    metadata = None if index in inside else handled_metadata (
+      edited, index, headline_of_handle )
     if metadata is not None and headline_kind (metadata) == "node":
-      give_subtree_word (edited, later, "delete", root)
+      gnids . add ( headline_gnid (metadata) )
+  return gnids
+
+def count_noun (count, noun):
+  return f"{count} {noun}{'' if count == 1 else 's'}"
+
+def recursive_reach_cases_text (parts):
+  """The cases a careful user might not expect among PARTS, each
+  ( COUNT, WORDS ), joined as the clients' question joins them, or
+  None when every COUNT is zero."""
+  named = [ f"{count} {words}" for count, words in parts if count > 0 ]
+  return "; " . join (named) if named else None
+
+THROUGH_MIRROR_WORDS = "reached through a forks folder (a mirror, or what stands under one)"
+OUTSIDE_SUBTREE_WORDS = "also shown in this view outside this subtree"
+
+def expand_delete_subtree (edited, root, headline_of_handle, ownership, check):
+  """'delete subtree', the clients' 'skg-delete-recursive' ('C-u C-c
+  <backspace>'): every node occurrence below of a note that is not
+  foreign is deleted too, through every folder and through the forks
+  folders; a foreign one is passed through untouched, and a
+  write-protected one whose note is deleted where it stands editable
+  is skipped; the other headlines (folders, ghosts, unknown viewnodes)
+  are skipped. Where it reaches a note through a forks folder, one
+  shown outside the subtree, or one in a containers folder or a
+  containerward chain, a note says how many, as the clients ask."""
+  metadata_of = lambda at: handled_metadata (edited, at, headline_of_handle)
+  candidates = []
+  foreign_count = 0
+  for later in descendant_indices (edited, root):
+    metadata = metadata_of (later)
+    if metadata is None or headline_kind (metadata) != "node":
+      continue
+    if ownership . get ( headline_node_repo (metadata) ) is False:
+      foreign_count += 1
+      continue
+    candidates . append (later)
+  editable_gnids = { headline_gnid ( metadata_of (index) )
+                     for index in [ root ] + candidates
+                     if metadata_of (index) is not None
+                     and not metadata_has_atom ( metadata_of (index), "writeProtected" ) }
+  targets = [ index for index in candidates
+              if not ( metadata_has_atom ( metadata_of (index), "writeProtected" )
+                       and headline_gnid ( metadata_of (index) ) in editable_gnids ) ]
+  for target in targets:
+    give_subtree_word (edited, target, "delete", root)
+  outside = gnids_shown_outside_subtree (edited, root, headline_of_handle)
+  marked = [ root ] + targets
+  cases = recursive_reach_cases_text ([
+    ( sum ( 1 for index in targets
+            if reached_through_mirror (edited, index, root, headline_of_handle) ),
+      THROUGH_MIRROR_WORDS ),
+    ( sum ( 1 for index in marked
+            if metadata_of (index) is not None
+            and headline_gnid ( metadata_of (index) ) in outside ),
+      OUTSIDE_SUBTREE_WORDS ),
+    ( sum ( 1 for index in targets
+            if stands_containerward (edited, index, root, headline_of_handle) ),
+      "in a containers folder or a containerward chain (containing what is "
+      "here, not contained by it; the save refuses a delete there)" ) ])
+  if cases is not None or foreign_count > 0:
+    check . note_lines . append (
+      f"'delete subtree' on ⟨{edited [root] . handle}⟩ deletes "
+      f"{count_noun ( len (marked), 'note' )}"
+      + ( f"; of them, {cases}" if cases is not None else "" )
+      + ( f"; {count_noun (foreign_count, 'foreign note')} passed through untouched"
+          if foreign_count > 0 else "" )
+      + "." )
 
 def home_skgrepo_move (metadata):
   """( OLD, NEW ) of a home skgrepo move viewnode's
@@ -375,7 +505,9 @@ def processed_requests_of_gesture (edited, root, letter_objects, walk_object,
   'newOutward': every headline in the subtree that names some of them,
   but at a new node in content position the letters and WALK_OBJECT,
   which the server expands from the graph, whatever the buffer shows;
-  the rest of that node's subtree is skipped."""
+  the rest of that node's subtree is skipped, but for each forks folder
+  in it ('recursive_reach_enters_mirror'), which the server's walk does
+  not follow, and which is walked as the subtree is."""
   metadata_of = lambda index: handled_metadata (edited, index, headline_of_handle)
   root_metadata = metadata_of (root)
   if walk_object is None:
@@ -397,9 +529,11 @@ def processed_requests_of_gesture (edited, root, letter_objects, walk_object,
     return requests
   requests = []
   def visit (index):
+    """Request on the headline at INDEX; whether it hands its subtree
+    to the server."""
     metadata = metadata_of (index)
     if metadata is None:
-      return True
+      return False
     at_root = index == root
     parent = edited [index] . parent
     parent_metadata = None if parent is None else metadata_of (parent)
@@ -409,9 +543,19 @@ def processed_requests_of_gesture (edited, root, letter_objects, walk_object,
               processed_objects_named_by_letters (metadata, letter_objects, at_root) )
     if named is not None:
       requests . append ( ( index, named ) )
-    return not handed_over
-  if visit (root):
-    walk_below (edited, root, visit)
+    return handed_over
+  handed_over = [] # [ ( LEVEL, "handed" or "resumed" ) ], nearest last
+  for index in [ root ] + descendant_indices (edited, root):
+    level = edited [index] . level
+    while handed_over and handed_over [-1] [0] >= level:
+      handed_over . pop ()
+    within_handed = bool (handed_over) and handed_over [-1] [1] == "handed"
+    if within_handed and not recursive_reach_enters_mirror ( metadata_of (index), None ):
+      continue
+    if within_handed:
+      handed_over . append (( level, "resumed" ))
+    if visit (index):
+      handed_over . append (( level, "handed" ))
   return requests
 
 def processed_objects_named_by_letters (metadata, letter_objects, at_gesture = False):
@@ -464,12 +608,19 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
   """'repo:NAME subtree', the clients' 'skg-set-repo-recursive' ('C-c s
   S'): the node and every node below it reached through member
   occurrences whose home skgrepo is the node's move to NAME
-  ('skg--do-at-recursive-repo-move-occurrences'). A write-protected
-  occurrence is not moved (the save would refuse its edit) and is
-  noted, unless the move reaches the node's editable occurrence."""
+  ('skg--recursive-repo-move-targets'), and through each forks folder
+  below a reached occurrence and each member of it
+  'recursive_reach_enters_mirror' admits, claiming or not; nothing is
+  reached below a write-protected member of a forks folder. A
+  write-protected occurrence is not moved (the save would refuse its
+  edit) and is noted, unless the move reaches the node's editable
+  occurrence. Where it moves a note reached through a forks folder,
+  or one shown outside the subtree, a note says how many, as the
+  clients ask."""
   root_metadata = headline_of_handle [ edited [root] . handle ] . metadata
   old_skgrepo = headline_node_repo (root_metadata)
   moved_gnids = set ()
+  moved = [ root ] if not metadata_has_atom (root_metadata, "writeProtected") else []
   write_protected = []
   def consider (target):
     metadata = handled_metadata (edited, target, headline_of_handle)
@@ -479,17 +630,40 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
         edited [root] . dropped_words . add (word)
       return
     moved_gnids . add ( headline_gnid (metadata) )
+    if target != root:
+      moved . append (target)
     give_subtree_word (edited, target, word, root)
   consider (root)
   def visit (later):
     metadata = handled_metadata (edited, later, headline_of_handle)
-    if ( metadata is None or headline_kind (metadata) != "node"
-         or metadata_has_atom (metadata, "noClaim") ):
-      return False
-    if headline_node_repo (metadata) == old_skgrepo:
+    parent_metadata = outline_metadata (
+      edited, edited [later] . parent, headline_of_handle )
+    is_node = metadata is not None and headline_kind (metadata) == "node"
+    member = is_node and not metadata_has_atom (metadata, "noClaim")
+    enters = recursive_reach_enters_mirror (metadata, parent_metadata)
+    in_forks_folder = ( parent_metadata is not None
+                        and folder_atom (parent_metadata) == "forksFolder" )
+    reached = member or enters
+    if reached and is_node and headline_node_repo (metadata) == old_skgrepo:
       consider (later)
-    return True
+    if in_forks_folder and not enters:
+      return False
+    return reached
   walk_below (edited, root, visit)
+  outside = gnids_shown_outside_subtree (edited, root, headline_of_handle)
+  cases = recursive_reach_cases_text ([
+    ( sum ( 1 for index in moved
+            if index != root
+            and reached_through_mirror (edited, index, root, headline_of_handle) ),
+      THROUGH_MIRROR_WORDS ),
+    ( sum ( 1 for index in moved
+            if headline_gnid ( handled_metadata (edited, index, headline_of_handle) )
+               in outside ),
+      OUTSIDE_SUBTREE_WORDS ) ])
+  if cases is not None:
+    check . note_lines . append (
+      f"'{word} subtree' on ⟨{edited [root] . handle}⟩ moves "
+      f"{count_noun ( len (moved), 'note' )}; of them, {cases}." )
   for target in write_protected:
     gnid = headline_gnid ( handled_metadata (edited, target, headline_of_handle) )
     if gnid not in moved_gnids:

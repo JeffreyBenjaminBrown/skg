@@ -153,6 +153,7 @@ from no_server_checks import (
   failures_of_link_annotations, failures_of_linkstack_files,
   failures_of_no_default_port,
   failures_of_perspective_names, failures_of_preview_support,
+  failures_of_recursive_reach,
   failures_of_save_envelope, failures_of_shared_herald_cases,
   failures_of_title_matching )
 from perspective_checks import (
@@ -211,7 +212,8 @@ def failures_of_checks_needing_no_server ():
            + failures_of_chains ()
            + failures_of_linkstack_files ()
            + failures_of_describe_requests ()
-           + failures_of_perspective_names () )
+           + failures_of_perspective_names ()
+           + failures_of_recursive_reach () )
 
 # ============================================================
 # The scratch server

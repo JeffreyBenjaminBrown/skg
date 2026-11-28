@@ -120,6 +120,78 @@ def failures_of_forks_folder_claims ():
   return failures
 
 # ============================================================
+# The recursive words' reach through forks folders
+# ============================================================
+
+# Jeff's example, as 'test-skg-recursive-reach.el' has it: his x; its
+# forks folder; your x', which forks x and contains your y; y's forks
+# folder; his y', which forks y. x' copied x's child a, a
+# write-protected repeat under it.
+RECURSIVE_REACH_VIEW = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine))) x
+** (skg (vnid 0b) node (gnid a) (skgRepos (nodeRepo mine))) a
+** (skg (vnid 0c) forksFolder)
+*** (skg (vnid 0d) node (gnid x2) (skgRepos (nodeRepo yours)) noClaim) x'
+**** (skg (vnid 0e) node (gnid a) (skgRepos (nodeRepo mine)) writeProtected) a
+**** (skg (vnid 0f) node (gnid y) (skgRepos (nodeRepo yours))) y
+***** (skg (vnid 0g) forksFolder)
+****** (skg (vnid 0h) node (gnid y2) (skgRepos (nodeRepo mine)) noClaim) y'
+* (skg (vnid 0i) node (gnid other) (skgRepos (nodeRepo mine))) other
+"""
+RECURSIVE_REACH_COMPACT = ( "* x ⟨0a WORD subtree⟩\n** a ⟨0b⟩\n** ⟨0c⟩\n*** x' ⟨0d⟩\n"
+                            "**** a ⟨0e⟩\n**** y ⟨0f⟩\n***** ⟨0g⟩\n****** y' ⟨0h⟩\n"
+                            "* other ⟨0i⟩\n" )
+
+def failures_of_recursive_reach ():
+  """'delete subtree' and 'repo:NAME subtree' from x reach y', past
+  x' and y, which they leave untouched; the delete skips the
+  write-protected repeat of a; each notes that y' is reached through
+  a forks folder. A processed 'subtree' walks the forks folder under
+  a new node handed to the server."""
+  ownership = { "mine" : True, "private" : True, "yours" : False }
+  headline_of_handle = views . headlines_by_viewnode_id (
+    full_view . parse_full_view (RECURSIVE_REACH_VIEW) )
+  failures = []
+  for word, expected, note in [
+      ( "delete", [ 1, 7 ],
+        "'delete subtree' on ⟨0a⟩ deletes 3 notes; of them, 1 reached through "
+        "a forks folder (a mirror, or what stands under one); 2 foreign notes "
+        "passed through untouched." ),
+      ( "repo:private", [ 1, 7 ],
+        "'repo:private subtree' on ⟨0a⟩ moves 3 notes; of them, 1 reached "
+        "through a forks folder (a mirror, or what stands under one)." ) ]:
+    edited = edited_compact_view . parse_edited_compact_view (
+      RECURSIVE_REACH_COMPACT . replace ("WORD", word) )
+    check = outline_words . OutlineWordCheck ()
+    outline_words . expand_subtree_words (edited, headline_of_handle, ownership, check)
+    given = [ index for index, headline in enumerate (edited)
+              if word in headline . subtree_words ]
+    if given != expected:
+      failures . append ( f"'{word} subtree' reached {given!r}, not {expected!r}" )
+    if note not in check . note_lines:
+      failures . append ( f"'{word} subtree' noted {check . note_lines!r}, not {note!r}" )
+  handed_view = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x
+** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n
+*** (skg (vnid 0c) node (gnid n2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n2
+*** (skg (vnid 0d) forksFolder)
+**** (skg (vnid 0e) node (gnid m) (skgRepos (nodeRepo mine)) noClaim (diff (node added) (rel added) (leaves 2 node rel))) m
+***** (skg (vnid 0f) node (gnid m2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m2
+****** (skg (vnid 0g) node (gnid m3) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m3
+"""
+  handed_headlines = views . headlines_by_viewnode_id (
+    full_view . parse_full_view (handed_view) )
+  edited = edited_compact_view . parse_edited_compact_view (
+    "* x ⟨0a⟩\n** n ⟨0b⟩\n*** n2 ⟨0c⟩\n*** ⟨0d⟩\n**** m ⟨0e⟩\n"
+    "***** m2 ⟨0f⟩\n****** m3 ⟨0g⟩\n" )
+  requests = outline_words . processed_requests_of_gesture (
+    edited, 0, [ "node", "rel" ], "newContent", handed_headlines )
+  expected_requests = [ ( 0, [ "node" ] ), ( 1, [ "node", "rel", "newContent" ] ),
+                        ( 4, [ "node", "rel" ] ), ( 5, [ "node", "rel", "newContent" ] ) ]
+  if requests != expected_requests:
+    failures . append ( f"a processed 'subtree' under a new node gave {requests!r}, "
+                        f"not {expected_requests!r}" )
+  return failures
+
+# ============================================================
 # Chains ('chain VIEW HANDLE')
 # ============================================================
 

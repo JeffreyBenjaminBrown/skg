@@ -1376,7 +1376,8 @@ headline's metadata as '(editRequest delete)', the request the clients'
 'skg-delete' ('C-c <backspace>') writes, and the save deletes the node.
 Only an editable node occurrence can carry it; the server refuses it
 elsewhere. 'delete subtree' deletes every node occurrence below it too
-(see "Words in a handle").
+of a note that is not foreign, through every folder and through the
+forks folders (see "Words in a handle").
 ** Words in a handle
 Each word below is a gesture of the clients, written into the handle
 of the headline it acts on, '⟨0d aC1 write-protect⟩', and saved. The
@@ -1446,8 +1447,13 @@ there. A write-protected occurrence is refused (the save would refuse
 its edit; write it on the editable occurrence), and so is the skgrepo
 the node is in already. With 'subtree', as 'C-c s S', the node and
 every node below it that was in the same skgrepo move, through member
-occurrences; a write-protected one is left, and a 'Not moved:' line
-names it, unless the move reaches the node's editable occurrence.
+occurrences and through the forks folders below them, into each
+editable mirror there and what stands under it (nothing below a
+write-protected mirror); a write-protected one is left, and a 'Not
+moved:' line names it, unless the move reaches the node's editable
+occurrence. A note says how many of the moved nodes it reached
+through a forks folder, and how many the view also shows outside the
+subtree, as the clients ask before moving them.
 What a move leaves behind is the strandeds question (see "The
 server's answer"). On a new headline, '⟨new repo:NAME⟩' makes it in
 NAME.
@@ -1455,7 +1461,15 @@ NAME.
 'subtree' asks for the subtree form of the other words of its handle,
 as a prefix argument (C-u) does in the clients: 'delete subtree'
 deletes the node and every node occurrence below it
-('skg-delete-recursive', C-u C-c <backspace>); 'processed both
+('skg-delete-recursive', C-u C-c <backspace>), through every folder
+and through the forks folders to the mirrors and what stands under
+them, passing a foreign note untouched and skipping a write-protected
+repeat of a note it deletes where it stands editable; a note says how
+many it deletes, how many of them it reached through a forks folder,
+how many the view also shows outside the subtree, how many stand in a
+containers folder or a containerward chain (the save refuses those),
+and how many foreign notes it passed, as the clients ask before
+marking; 'processed both
 subtree' and the like mark or unmark the subtree's changes (see
 "Marking changes processed"); and 'write-protect', 'relRepo:NAME',
 'noSearchMatching', 'searchMatching' and 'repo:NAME' as above. The
@@ -2009,7 +2023,9 @@ does: each headline that names some of what the letter names, but at
 a new node in content position the server walks the graph contentward
 from it, through new nodes only, whatever the view shows, and marks
 the letter's kinds of change there ('(processed node rel newContent)');
-the rest of that node's subtree is skipped. 'outward' does the same
+the rest of that node's subtree is skipped, but for its forks folders,
+which the server's walk does not follow, and which are walked as the
+subtree is. 'outward' does the same
 with the walk along every relationship each new node records
 ('newOutward'), as C-u C-u does. On a home skgrepo move ('⌂ -OLD
 +NEW'), 'processed node subtree' instead marks every move between the
