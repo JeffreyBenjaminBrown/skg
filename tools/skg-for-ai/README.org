@@ -1789,7 +1789,12 @@ again, on the same connection, with '(approved-forks . "true")' and
 clone's skgrepo, the placeholder replaced by the '--fork-into' or
 default skgrepo. The answer to that save is the ordinary one, and its
 re-rendered view, written over the files, shows the clone in the
-original's place, marked 'Kĥ'. '--yes' approves only the forks the
+original's place, marked 'Kĥ'. Where the view goes on showing the
+original instead (a view drawn from the original's skgrepo, say, of
+which the save warns), the original's headline gains its forks
+folder, 'Its mirrors are these.', which lists the clone; so does each
+other view the daemon holds that goes on showing it ('docs/forks.org',
+"Where the note goes on standing"). '--yes' approves only the forks the
 report listed: if the server lists another, nothing is saved, and the
 tool says which.
 
@@ -1815,7 +1820,9 @@ content; a chain of forks deepens this way. As the clients refuse
 to fork from a buffer with unsaved changes, so that the clone is the
 node as saved, a 'fork' beside any other edit of the compact view is
 an error: save the other edits first. The confirmation and its
-approval are those of an implicit fork.
+approval are those of an implicit fork. A root forked this way is
+replaced in the view by its clone; anywhere else the original stands
+as before, and gains its forks folder, which lists the clone.
 ** Read receipts
 When you have handled an item someone mailed you (a child of their
 note addressed to you, which a note of yours forks: your fork of

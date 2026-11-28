@@ -93,7 +93,8 @@ you own. =C=:
   view of a note in =N='s skgrepo: that is drawn from =N='s skgrepo,
   where =N= itself stands, so =N= stays there, unedited, until you
   switch the view to =C='s skgrepo's perspective, =C-c v p=, as the
-  save's warning says; see
+  save's warning says; the save draws =N='s forks folder there, which
+  lists =C=: "Where the note goes on standing", below; see
   [[./mirrors.org][mirrors.org]], "Mirror substitution");
 - *hides* any child of =N= that your forking edit /deleted/, so what
   you dismissed does not come straight back as unintegrated forked
@@ -220,6 +221,29 @@ fork shown — deepening the chain, never re-forking the node it stands for.
 If you already fork the node, =skg-fork-node= is rejected by the same
 guard (below); deepen the chain by forking your /fork/, not the
 already-forked node.
+** Where the note goes on standing
+A clone is shown in its original's place only from a perspective that
+ranks it first ([[./mirrors.org][mirrors.org]], "Mirror substitution"). Elsewhere the
+original goes on standing after the save that forked it: a note you
+own and forked with =C-c m f=, in a view drawn from the note's own
+skgrepo; a foreign note you edited in a view of another foreign note,
+drawn from that note's skgrepo. There the clone would be out of
+sight, though you surely want to see what you just made.
+
+So the save gives each view of the forked note its forks folder (the
+next section), which lists the clone. It does so in the saved buffer
+and in every other open buffer the save redraws, at each headline
+where the note stands as a root or as content and holds no forks
+folder yet; and likewise at a headline where another of the note's
+mirrors than the clone stands in its place.
+
+It adds none where the clone itself stands, since there you see it:
+in the original's place, or as the root of the saved buffer, which a
+fork of a root re-roots at the clone. Nor does it add one to a member
+of a folder, to a note of a containerward chain, or in the diff view.
+Only the save that makes the fork does this, by asking for the folder
+as =C-c l f= does; no later redraw adds one, and a buffer opened
+afresh shows what a fresh view shows.
 ** Unintegrated content: the forks folder
 Because =C= forks =N=, a generated *forksFolder* ("Its mirrors are
 these.") appears under =C= listing =N=, claiming, as a

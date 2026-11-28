@@ -100,7 +100,17 @@ body: |2-
   which shows one only when asked ('(folder forks)'): the folder it
   stands in lists every mirror already. A forks folder already
   standing under a member stays, as the refresh keeps what a buffer
-  holds. An editable member as such of a forks folder (a forkee or
+  holds. A save that forks asks for one more
+  (=ask_for_forks_folder_where_a_new_forkee_stands= in
+  =server/rerender_pass.rs=; 'docs/forks.org', "Where the note goes on
+  standing"): once it has refreshed a content view it redraws, the
+  saved one or a collateral one, each occurrence there that shows a
+  note the save forked, or another of its mirrors than the clone in
+  its place, standing as a root or as content outside the
+  containerward chain and holding no forks folder, is given a
+  '(folder forks)' request, and the view is refreshed once more, which
+  fulfills it. The refresh itself learns nothing of the save: the
+  request stands in the buffer, as one the user made. An editable member as such of a forks folder (a forkee or
   forker as such) shows, first, the folder of what it contains that the
   user keeps elsewhere ('Folder::IntegratedElsewhere',
   'integrated_elsewhere'), then the folder of what the note whose

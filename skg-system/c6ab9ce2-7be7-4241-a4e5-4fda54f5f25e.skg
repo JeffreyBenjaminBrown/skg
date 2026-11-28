@@ -21,7 +21,8 @@ body: |2-
     view of a note in =N='s skgrepo: that is drawn from =N='s skgrepo,
     where =N= itself stands, so =N= stays there, unedited, until you
     switch the view to =C='s skgrepo's perspective, =C-c v p=, as the
-    save's warning says; see
+    save's warning says; the save draws =N='s forks folder there, which
+    lists =C=: "Where the note goes on standing", below; see
     [[id:e6bc021f-1cb8-4ab0-9a5f-53874e60e14b][mirrors.org]], "Mirror substitution");
   - *hides* any child of =N= that your forking edit /deleted/, so what
     you dismissed does not come straight back as unintegrated forked
