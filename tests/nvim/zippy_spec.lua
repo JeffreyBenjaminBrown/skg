@@ -115,7 +115,8 @@ describe('skg.zippy', function ()
       '* (skg node (gnid x) (skgRepos (nodeRepo main))) x',
       '** (skg mentionerFolder)',
       '*** (skg node (gnid y) (skgRepos (nodeRepo main)) writeProtected (diff (properties changed) (leaves 1 node))) y',
-      '** (skg node (gnid z) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) z' })
+      '** (skg node (gnid z) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) z',
+      '* (skg node (gnid y) (skgRepos (nodeRepo main))) y' })
     zippy.set(true)
     assert.are.equal('DiffViewGotoNextChangeAnywhere',
                      (zippy.lookup(keymaps.content_view_bindings, 'rnC')))

@@ -88,14 +88,15 @@ still the ordinary prefix."
 (ert-deftest test-skg-zippy-a-capital-last-letter-is-its-own-motion ()
   "In zippy, 'r n C' runs the motion that visits every change, and
 is not shift-translated to 'r n c', which skips a ☮ member of a folder
-of other files."
+of other files whose node stands editable elsewhere."
   (test-skg-zippy--with-buffers
       ((view (skg-content-view-mode)))
     (with-current-buffer view
       (insert "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n"
               "** (skg mentionerFolder)\n"
               "*** (skg node (gnid y) (skgRepos (nodeRepo main)) writeProtected (diff (properties changed) (leaves 1 node))) y\n"
-              "** (skg node (gnid z) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) z\n"))
+              "** (skg node (gnid z) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) z\n"
+              "* (skg node (gnid y) (skgRepos (nodeRepo main))) y\n"))
     (switch-to-buffer view)
     (skg-zippy-mode 1)
     (should (eq (key-binding (kbd "r n C"))
