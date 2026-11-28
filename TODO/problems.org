@@ -170,6 +170,17 @@
   from the matches sorted by adjusted score, so only the order is
   affected. Fixing it changes the order of search results.
 * Server: from_text and save ('server/from_text/', 'server/save.rs', 'server/nodeMerge.rs')
+** The warning of a fork the view will not show speaks of an edit after a fork by request (2026-11-28)
+  'forks_the_view_will_not_show' ('server/from_text/fork.rs') words
+  every such fork as an edit: "Your edit of 'my child' forked it into
+  your skgrepo 'main', but this view ... goes on showing the original
+  there, without your edit." After the explicit gesture ('C-c m f',
+  '(viewRequests fork)') nothing was edited: the clone is the note as
+  saved. Seen on a scratch server, forking an owned child of an owned
+  root into the one skgrepo. The 'ForkSpec' does not say which gesture
+  made it; 'explicit_fork_spec_or_error' and the implicit path
+  ('server/from_text.rs') would have to record that for the warning
+  to say "Your fork of ..." there.
 ** A fork's clone hides a child the same save keeps in an owned note (2026-11-24)
   Found while pinning the hide report ('the_hide_report_names_a_clone_as_the_fork'
   in 'tests/fork.rs'). Under foreign N (contains N1, N2), a bare new
@@ -382,6 +393,19 @@
    says "subscribee" any more (a member as such of a forks folder is
    the nearest successor); I did not test a Delete request there.
 * Server: refresh and heralds ('server/refresh/', 'server/heralds.rs' and kin)
+** A view that gains a forks folder from a forking save is refreshed twice (2026-11-28)
+  'refresh_view' ('server/rerender_pass.rs') refreshes a content
+  view, and where the view then shows a note the save forked without
+  its clone ('ask_for_forks_folder_where_a_new_forkee_stands'), gives
+  those occurrences a '(folder forks)' request and refreshes the view
+  again. Which occurrences go on showing the note is known only once
+  mirror substitution has run, and the refresh decides from the
+  buffer and the truth alone, so the request cannot be placed before
+  the first refresh: placed there, it would also draw a forks folder
+  under each clone that stands in its original's place. The second
+  refresh runs only in such a view, after a fork, so the cost is
+  small; a rung of the walk that asked after substitution would need
+  the save's forks carried into the 'Walk'.
 ** 'detach' can show where no save would detach anything (2026-11-20)
   The clients draw =detach= ('pendingDetachment', 'docs/heralds.org')
   from a headline's own metadata and its parent's, so it can be wrong
