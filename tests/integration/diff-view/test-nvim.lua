@@ -2,7 +2,9 @@
 -- Lua mirror of test-emacs.el in this directory; see run-test.sh for
 -- the data.
 --
--- Phase 1: Open the diff view; its buffers open.
+-- Phase 1: Open the diff view; its buffers open, and <localleader>rnu,
+--          walked from the top of the "all changes" buffer, reaches
+--          every unprocessed change.
 -- Phase 2: Mark and unmark with each letter and each walk, and see
 --          what the server says is processed: 4 of 9 changed nodes
 --          (m, n, n2 and n3).
@@ -19,6 +21,10 @@
 --          rerenders every view; open a view of r beside the
 --          buffers of the diff view, one of which r is a root of,
 --          and investigate the unknown node d.
+-- Phase 7: Fork t empty (<localleader>me) into beta from the "all
+--          changes" buffer, which the fork redraws with its roots
+--          kept: the new fork stands only in t's forks folder, and
+--          <localleader>rnu, walked from the top, visits it there.
 
 local T = dofile('../test-nvim-lib.lua')
 T.arm_timeout(180)
@@ -91,6 +97,81 @@ do
             'the "all changes" buffer shows ' .. expected)
   end
 end
+
+local metadata = require('skg.metadata')
+local change_facts = require('skg.change_facts')
+local diff_view_motions = require('skg.diff_view_motions')
+
+---@return integer[] the lines of the current buffer that are headlines
+---with change facts not processed
+local function unprocessed_change_lines ()
+  local found = {}
+  for lnum, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+    local sexp = line:match('^%*+ %(skg') and metadata.metadata_sexp_at_line_or_nil(lnum)
+    if sexp and change_facts.processed_leaves(sexp)
+       and not require('skg.processed').processed_p(sexp) then
+      table.insert(found, lnum) end
+  end
+  return found
+end
+
+---@return integer[] the lines <localleader>rnu visits, run from the top
+---of the current buffer until it stops moving; the first line counts
+---when it is an unprocessed change the walk would not skip
+local function lines_the_walk_visits ()
+  local visited = {}
+  if diff_view_motions.diffView_change_start_on_line(1, 'unprocessed', false) then
+    table.insert(visited, 1) end
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  while true do
+    local before = vim.api.nvim_win_get_cursor(0)[1]
+    diff_view_motions.diffView_goto_next_unprocessed_change()
+    local after = vim.api.nvim_win_get_cursor(0)[1]
+    if after == before then break end
+    table.insert(visited, after)
+  end
+  return visited
+end
+
+---@param gnid string
+---@return boolean does the current buffer hold an occurrence of GNID
+---that is not write-protected?
+local function stands_editable (gnid)
+  for lnum, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+    if line:match('^%*+ %(skg') and line:find('(gnid ' .. gnid .. ')', 1, true) then
+      local sexp = metadata.metadata_sexp_at_line_or_nil(lnum)
+      if metadata.occurrence_sexp_p(sexp) and not metadata.node_write_protected_p(sexp) then
+        return true end
+    end
+  end
+  return false
+end
+
+---Check that <localleader>rnu, walked from the top of the current
+---buffer, visits every unprocessed change but a ☮ member of a folder of
+---other files whose node stands editable elsewhere in the buffer. WHAT
+---names the buffer's state. Returns the lines visited.
+local function check_the_walk_reaches_every_unprocessed_change (what)
+  local visited = lines_the_walk_visits()
+  local is_visited = {}
+  for _, v in ipairs(visited) do is_visited[v] = true end
+  for _, lnum in ipairs(unprocessed_change_lines()) do
+    if not is_visited[lnum] then
+      local sexp = metadata.metadata_sexp_at_line_or_nil(lnum)
+      T.check(metadata.node_write_protected_p(sexp)
+              and stands_editable(metadata.metadata_gnid(sexp)),
+              'in ' .. what .. ', <localleader>rnu skips line ' .. lnum
+              .. ' only where its node stands editable:\n'
+              .. T.buffer_text(vim.api.nvim_get_current_buf()))
+    end
+  end
+  T.check(true, 'in ' .. what .. ', <localleader>rnu visits every unprocessed change ('
+          .. #visited .. ')')
+  return visited
+end
+
+vim.api.nvim_set_current_buf(all_changes)
+check_the_walk_reaches_every_unprocessed_change('the "all changes" buffer as it opened')
 
 -- PHASE 2: mark with each letter and each walk.
 print('=== PHASE 2: Mark and unmark ===')
@@ -367,6 +448,37 @@ do
     T.check(text:find(expected, 1, true) ~= nil,
             'the investigation shows ' .. expected)
   end
+end
+
+-- PHASE 7: fork t empty into beta from the "all changes" buffer, and
+-- walk <localleader>rnu from its top.
+print('=== PHASE 7: A fork drawn only in its original\'s forks folder ===')
+vim.api.nvim_set_current_buf(all_changes)
+vim.api.nvim_win_set_cursor(0, { line_holding('(gnid t)'), 0 })
+do
+  local picker = require('skg.picker')
+  local completing_read_with_cycle = picker.completing_read_with_cycle
+  picker.completing_read_with_cycle = function () return 'beta' end
+  require('skg.fork_empty').fork_empty()
+  T.check(T.wait_for(function ()
+    return T.buffer_text(all_changes):find('forksFolder', 1, true) end, 20),
+    't\'s forks folder appeared in the "all changes" buffer')
+  T.wait_for(function () return not require('skg.lock').stream_in_progress end, 20)
+  picker.completing_read_with_cycle = completing_read_with_cycle
+end
+vim.api.nvim_set_current_buf(all_changes)
+do
+  local fork_line = line_holding('forksFolder') + 1
+  local fork_text = vim.api.nvim_buf_get_lines(all_changes, fork_line - 1, fork_line, false)[1]
+  T.check(fork_text:find('noClaim writeProtected', 1, true)
+          and fork_text:find('(birth (forks out 2))', 1, true)
+          and fork_text:find('(node added)', 1, true),
+          't\'s forks folder holds a new ☮ forker: ' .. fork_text)
+  local visited = check_the_walk_reaches_every_unprocessed_change(
+    'the "all changes" buffer after an empty fork of t')
+  T.check(vim.tbl_contains(visited, fork_line),
+          '<localleader>rnu visits the new fork, drawn only in t\'s forks folder:\n'
+          .. T.buffer_text(all_changes))
 end
 
 print('')

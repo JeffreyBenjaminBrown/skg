@@ -1,7 +1,9 @@
 ;;; Integration test: the diff view, end to end. See run-test.sh
 ;;; for the data.
 ;;;
-;;; Phase 1: Open the diff view; its buffers open.
+;;; Phase 1: Open the diff view; its buffers open, and C-c r n u,
+;;;          walked from the top of the "all changes" buffer, reaches
+;;;          every unprocessed change.
 ;;; Phase 2: Mark and unmark with each letter and each prefix, and
 ;;;          see what the server says is processed: 4 of 9 changed
 ;;;          nodes (m, n, n2 and n3).
@@ -18,6 +20,10 @@
 ;;;          rerenders every view; open a view of r beside the
 ;;;          buffers of the diff view, one of which r is a root of,
 ;;;          and investigate the unknown node d.
+;;; Phase 7: Fork t empty (C-c m e) into beta from the "all changes"
+;;;          buffer, which the fork redraws with its roots kept: the
+;;;          new fork stands only in t's forks folder, and C-c r n u,
+;;;          walked from the top, visits it there.
 
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
@@ -85,7 +91,75 @@
       (unless (string-match-p (regexp-quote expected) all-changes)
         (skg-test-fail "The \"all changes\" buffer lacks %s:\n%s"
                        expected all-changes)))
-    (test-pass "The diff view opened: %S" names)))
+    (test-pass "The diff view opened: %S" names))
+  (with-current-buffer (all-changes-buffer)
+    (check-the-walk-reaches-every-unprocessed-change
+     "the \"all changes\" buffer as it opened")))
+
+(defun unprocessed-change-lines ()
+  "The lines of the current buffer that are headlines with change facts
+not processed."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((found nil))
+      (while (not (eobp))
+        (when (looking-at "^\\*+ (skg")
+          (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
+            (when (and (skg--processed-leaves sexp)
+                       (not (skg--processed-p sexp)))
+              (push (line-number-at-pos) found))))
+        (forward-line 1))
+      (nreverse found))))
+
+(defun lines-the-walk-visits ()
+  "The lines C-c r n u visits, run from the top of the current buffer
+until it stops moving. The first line counts when it is an unprocessed
+change the walk would not skip."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((visited (and (skg--diffView-change-start-on-line 'unprocessed nil)
+                        (list 1)))
+          (moved t))
+      (while moved
+        (let ((before (point)))
+          (skg-diffView-goto-next-unprocessed-change)
+          (setq moved (/= before (point)))
+          (when moved (push (line-number-at-pos) visited))))
+      (nreverse visited))))
+
+(defun editable-occurrence-lines (gnid)
+  "The lines of the current buffer that are occurrences of GNID that
+are not write-protected."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((found nil))
+      (while (re-search-forward
+              (format "^\\*+ (skg .*(gnid %s)" (regexp-quote gnid)) nil t)
+        (let ((sexp (save-excursion (beginning-of-line)
+                                    (skg--metadata-sexp-at-point-or-nil))))
+          (when (and (skg--occurrence-sexp-p sexp)
+                     (not (skg--node-write-protected-p sexp)))
+            (push (line-number-at-pos) found))))
+      found)))
+
+(defun check-the-walk-reaches-every-unprocessed-change (what)
+  "Fail unless C-c r n u, walked from the top of the current buffer,
+visits every unprocessed change but a ☮ member of a folder of other
+files whose node stands editable elsewhere in the buffer. WHAT names
+the buffer's state. Returns the lines visited."
+  (let* ((visited (lines-the-walk-visits))
+         (skipped (seq-difference (unprocessed-change-lines) visited)))
+    (dolist (line skipped)
+      (save-excursion
+        (goto-char (point-min)) (forward-line (1- line))
+        (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
+          (unless (and (skg--node-write-protected-p sexp)
+                       (editable-occurrence-lines (skg--metadata-gnid sexp)))
+            (skg-test-fail "In %s, C-c r n u skips line %d, an unprocessed change drawn editable nowhere:\n%s"
+                           what line (buffer-string))))))
+    (test-pass "In %s, C-c r n u visits every unprocessed change (%d), skipping %S"
+               what (length visited) skipped)
+    visited))
 
 (defun root-headline-positions ()
   "The positions of the current buffer's root headlines."
@@ -359,6 +433,40 @@ last written, so a left-out file of unchanged size looks clean there."
           (skg-test-fail "The investigation lacks %S:\n%s" expected text)))
       (test-pass "d's history:\n%s" text))))
 
+(defun phase-7-a-fork-drawn-only-in-its-originals-forks-folder ()
+  (setq integration-test-phase "phase-7")
+  (switch-to-buffer (all-changes-buffer))
+  (goto-char (point-min))
+  (re-search-forward "(gnid t)")
+  (beginning-of-line)
+  (setq test-messages nil)
+  (cl-letf (((symbol-function 'skg--completing-read-with-cycle)
+             (lambda (&rest _) "beta")))
+    (skg-fork-empty)
+    (unless (skg-test-wait-for
+             (lambda ()
+               (with-current-buffer (all-changes-buffer)
+                 (string-match-p "forksFolder" (buffer-string))))
+             20)
+      (skg-test-fail "t's forks folder never appeared in the \"all changes\" buffer:\n%s"
+                     (with-current-buffer (all-changes-buffer) (buffer-string)))))
+  (skg-test-wait-for (lambda () (not skg--stream-in-progress)) 20)
+  (set-buffer (all-changes-buffer))
+  (let ((fork-line
+         (save-excursion
+           (goto-char (point-min))
+           (re-search-forward "forksFolder")
+           (forward-line 1)
+           (unless (looking-at ".*noClaim writeProtected .*(birth (forks out 2)).*(node added)")
+             (skg-test-fail "t's forks folder holds no new ☮ forker:\n%s" (buffer-string)))
+           (line-number-at-pos)))
+        (visited (check-the-walk-reaches-every-unprocessed-change
+                  "the \"all changes\" buffer after an empty fork of t")))
+    (unless (memq fork-line visited)
+      (skg-test-fail "C-c r n u passed the new fork on line %d, visiting %S:\n%s"
+                     fork-line visited (buffer-string)))
+    (test-pass "C-c r n u visits the new fork, drawn only in t's forks folder")))
+
 (defun run-all-tests ()
   (message "=== SKG Diff View Integration Test ===")
   (phase-1-open-the-diff-view)
@@ -367,6 +475,7 @@ last written, so a left-out file of unchanged size looks clean there."
   (phase-4-mark-everything-but-t)
   (phase-5-commit-everything)
   (phase-6-investigate-the-deleted-node)
+  (phase-7-a-fork-drawn-only-in-its-originals-forks-folder)
   (message "")
   (test-pass "All diff-view tests passed!")
   (kill-emacs 0))
