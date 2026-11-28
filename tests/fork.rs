@@ -190,6 +190,10 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures), explicit_fork_on_unknown_node_errors ( &s . config ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         explicit_fork_round_trip_and_refork_refusal ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        each_view_of_a_new_forkee_gains_a_forks_folder ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
+        a_forked_note_the_saved_view_goes_on_showing_gains_a_forks_folder ( &s . config, &mut s . tantivy ) . await);
       let mail : &str = "tests/fork/fixtures-mail";
       reset_then_run_subtest! (s . reset (mail),
         a_reply_under_an_unread_message_integrates_it ( &s . config, &mut s . tantivy ) . await);
@@ -467,7 +471,8 @@ async fn a_reply_deeper_in_an_unread_message_integrates_the_message (
 /// (declared before the third party's) above the third party's. Its reply under
 /// 'm1' forks 'm1' into its own skgrepo; the view goes on drawing the
 /// original, without the reply, and 'f' cannot be written, so nothing
-/// is filed. The save says so, and how to see the fork.
+/// is filed. The save says so, and draws under 'm1' its forks folder,
+/// which lists the fork, the reply in it.
 async fn a_third_partys_reply_in_anothers_unread_list_warns (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -486,13 +491,28 @@ async fn a_third_partys_reply_in_anothers_unread_list_warns (
                SkgrepoName::from ("third") );
   assert_eq! ( members_of (& node_from_disk (config, "f") ? . contains),
                vec! [ ID::from ("d") ], "f is foreign here: nothing is filed" );
-  assert! ( subtree_of (&response . saved_view, "m1") . len () == 2
-            && ! response . saved_view . contains ("a third party's reply"),
-    "the view is drawn from the perspective of reader: it draws m1 raw, with its question only:\n{}",
+  let clone_gnid : ID = clone_forking_on_disk (config, "m1") ? . pid;
+  let m1_shown : Vec<&str> = subtree_of (&response . saved_view, "m1");
+  assert! ( m1_shown . first () . is_some_and ( |line|
+              line . contains ("(gnid m1)") && ! line . contains ("inPlaceOf") )
+            && m1_shown . iter () . filter ( |line| line . starts_with ("***** ") )
+               . map ( |line| line . contains ("forksFolder") )
+               . eq ([ true, false ]),
+    "the view is drawn from the perspective of reader: it draws m1 raw, \
+     its content its question only, after the forks folder:\n{}",
+    response . saved_view );
+  assert! ( m1_shown . get (2) . is_some_and ( |line|
+              line . starts_with ("****** ")
+              && line . contains (& format! ("(gnid {})", clone_gnid . 0)) )
+            && m1_shown . get (3) . is_some_and ( |line|
+              line . starts_with ("******* ")
+              && line . ends_with (" a third party's reply") ),
+    "m1's forks folder lists the fork, the reply in it:\n{}",
     response . saved_view );
   assert! ( response . warnings . iter () . any ( |warning|
               warning . contains ("'message one' forked it into your skgrepo 'third'")
-              && warning . contains ("from the perspective of reader") ),
+              && warning . contains ("from the perspective of reader")
+              && warning . contains ("stands in the forks folder drawn there") ),
     "the save must say where the reply went: {:?}", response . warnings );
   Ok (( )) }
 
@@ -582,6 +602,126 @@ async fn explicit_fork_round_trip_and_refork_refusal (
     other => panic! (
       "expected ForkAlreadyExists rejecting the re-fork, got {:?}",
       other ), }
+  Ok (( )) }
+
+/// The lines of 'view' from the first forks folder to the end of its
+/// subtree: the folder's own line, then every deeper line after it.
+fn first_forks_folder_with_its_members (
+  view : &str,
+) -> Vec<&str> {
+  let depth = |line : &str| -> usize {
+    line . chars () . take_while ( |c| *c == '*' ) . count () };
+  let mut lines = view . lines ()
+    . skip_while ( |line| ! line . contains ("forksFolder") );
+  let Some (folder) = lines . next () else { return Vec::new (); };
+  once (folder)
+    . chain ( lines . take_while ( |line| depth (line) > depth (folder) ))
+    . collect () }
+
+/// ('docs/forks.org', "Where the note goes on standing"): the explicit
+/// fork of owned P re-roots the saved view at the clone, which the
+/// user therefore sees, and which gains no forks folder. Another open
+/// view of P, which the save redraws as a collateral view, goes on
+/// showing P: the clone lands in P's own skgrepo, which shows P
+/// itself. P had no fork partner, so that view held no forks folder;
+/// after the save it holds one, listing the clone.
+async fn each_view_of_a_new_forkee_gains_a_forks_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  let ( text, pids, p_view ) = single_root_view (
+    config, Some (tantivy), &ID::from ("P") ) ?;
+  assert! ( ! text . contains ("forksFolder"),
+    "before the fork P has no fork partner, so no forks folder:\n{}", text );
+  let saved_viewforest_id : ViewforestId =
+    ViewforestId::ContentView ("saved-P" . to_string ());
+  let collateral_viewforest_id : ViewforestId =
+    ViewforestId::ContentView ("another-P" . to_string ());
+  let mut views_state : ViewsState = empty_views_state ();
+  let graph_snap = graph . load_full ();
+  for viewforest_id in [ &saved_viewforest_id, &collateral_viewforest_id ] {
+    views_state . open_views . register_view (
+      &graph_snap, viewforest_id . clone (), p_view . clone (), &pids,
+      &SkgrepoRestriction::unrestricted (config) ); }
+  let (mut stream, _read_end) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  let buffer : String = { // the view as drawn, P asking to be forked
+    let p_line : &str = text . lines () . next () . unwrap ();
+    assert! ( p_line . contains ("(gnid P)"), "{}", text );
+    text . replacen (
+      p_line, &p_line . replacen ("(gnid P)", "(gnid P) (viewRequests fork)", 1), 1 ) };
+  let response = update_from_and_rerender_buffer_with_fork_approval_test (
+    &mut stream, &buffer, config, tantivy, &graph,
+    &Ok (saved_viewforest_id), &mut views_state,
+    /* approved_forks = */ true ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  let clone : Graphnode = clone_forking_on_disk (config, "P") ?;
+  assert! ( response . saved_view . lines () . next () . unwrap ()
+              . contains (& format! ("(gnid {})", clone . pid . 0))
+            && ! response . saved_view . contains ("forksFolder"),
+    "the saved view is re-rooted at the clone, and draws no forks folder:\n{}",
+    response . saved_view );
+  let collateral_text : String = viewforest_to_string (
+    views_state . open_views . viewforest_id_to_view (&collateral_viewforest_id)
+      . ok_or ("the other view of P must remain open") ? ) ?;
+  let root_line : &str = collateral_text . lines () . next () . unwrap ();
+  assert! ( root_line . starts_with ("* ") && root_line . contains ("(gnid P)")
+            && ! root_line . contains ("inPlaceOf"),
+    "the other view goes on showing P itself:\n{}", collateral_text );
+  let folder : Vec<&str> = first_forks_folder_with_its_members (&collateral_text);
+  assert! ( folder . first () . is_some_and ( |line| line . starts_with ("** ") ),
+    "the other view's P holds a forks folder:\n{}", collateral_text );
+  assert! ( folder . iter () . any ( |line|
+              line . starts_with ("*** ")
+              && line . contains (& format! ("(gnid {})", clone . pid . 0)) ),
+    "its forks folder lists the clone {}:\n{}", clone . pid . 0, collateral_text );
+  Ok (( )) }
+
+/// ('docs/forks.org', "Where the note goes on standing"): a view of
+/// foreign N is drawn from N's skgrepo, so its foreign child N1,
+/// forked by an edit, goes on standing there as itself, unedited. It
+/// had no fork partner, so no forks folder; the save draws one under
+/// it, listing the clone, which holds the edit.
+async fn a_forked_note_the_saved_view_goes_on_showing_gains_a_forks_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  let text : String = single_root_view_text (
+    config, Some (tantivy), &ID::from ("N") ) ?;
+  let n1_line : &str = text . lines ()
+    . find ( |line| line . starts_with ("** ") && line . contains ("(gnid N1)") )
+    . ok_or_else ( || format! ("N1 is shown under N:\n{}", text) ) ?;
+  assert! ( ! n1_line . contains ("writeProtected")
+            && ! text . contains ("forksFolder"), "{}", text );
+  let buffer : String = text . replacen (
+    n1_line, & format! ("{}-edited", n1_line), 1 );
+  let mut views_state : ViewsState = empty_views_state ();
+  let (mut stream, _read_end) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  let response = update_from_and_rerender_buffer_with_fork_approval_test (
+    &mut stream, &buffer, config, tantivy, &graph,
+    &Err ( String::new () ), &mut views_state,
+    /* approved_forks = */ true ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  let clone : Graphnode = clone_forking_on_disk (config, "N1") ?;
+  let saved : &str = & response . saved_view;
+  let from_n1 : Vec<&str> = saved . lines ()
+    . skip_while ( |line| ! ( line . starts_with ("** ")
+                              && line . contains ("(gnid N1)") ))
+    . collect ();
+  assert! ( from_n1 . first () . is_some_and ( |line|
+              line . ends_with (") N1") && ! line . contains ("inPlaceOf") ),
+    "under N, N1 goes on standing as itself, unedited:\n{}", saved );
+  assert! ( from_n1 . get (1) . is_some_and ( |line|
+              line . starts_with ("*** ") && line . contains ("forksFolder") ),
+    "N1 holds a forks folder:\n{}", saved );
+  assert! ( from_n1 . get (2) . is_some_and ( |line|
+              line . starts_with ("**** ")
+              && line . contains (& format! ("(gnid {})", clone . pid . 0))
+              && line . ends_with ("N1-edited") ),
+    "its forks folder lists the clone, which holds the edit:\n{}", saved );
   Ok (( )) }
 
 /// Under a restricted skgrepo-set, the clone-repo default must prefer an
@@ -1092,7 +1232,9 @@ async fn fork_round_trip (
 /// the buffer and the graph as they are now, not from which view made
 /// the fork. Editing P as well as forking N makes the second P
 /// view collateral through the normal changed-PID path; no
-/// fork-specific invalidation or rendering path participates.
+/// fork-specific invalidation or rendering path participates. Where
+/// the clone stands the user sees it, so no view gains a forks folder
+/// ('each_view_of_a_new_forkee_gains_a_forks_folder' is the other case).
 async fn fork_collateral_rerender_substitutes_too (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1116,6 +1258,9 @@ async fn fork_collateral_rerender_substitutes_too (
     &Ok (saved_viewforest_id), &mut views_state ) . await ?;
   assert! ( response . saved_view . contains ("(inPlaceOf N)"),
     "the saved view must substitute the clone:\n{}", response . saved_view );
+  assert! ( ! response . saved_view . contains ("forksFolder"),
+    "the clone stands in N's place, so the save draws no forks folder:\n{}",
+    response . saved_view );
 
   let collateral = views_state . open_views
     . viewforest_id_to_view (&collateral_viewforest_id)
@@ -1124,4 +1269,7 @@ async fn fork_collateral_rerender_substitutes_too (
   assert! ( collateral_text . contains ("(inPlaceOf N)")
             && ! collateral_text . contains ("(gnid N)"),
     "the collateral view must substitute the clone:\n{}", collateral_text );
+  assert! ( ! collateral_text . contains ("forksFolder"),
+    "there too the clone stands in N's place, so no forks folder is drawn:\n{}",
+    collateral_text );
   Ok (( )) }

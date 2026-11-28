@@ -489,10 +489,14 @@ pub fn build_fork_clone (
 /// contains it. A fork of a root re-roots the view at the clone
 /// ('replace_saved_view_fork_roots'), so under the root homes it
 /// shows; a view switched to a skgrepo substitutes it like any root.
-/// The warning says how to see the fork: the perspective of its own
-/// skgrepo, if that shows it; else none does, since that skgrepo holds
-/// another mirror that stands there (the original itself, when the
-/// fork is cloned into the original's skgrepo).
+/// The warning says how to see the fork: in the forks folder the
+/// save's redraw gives what stands there
+/// ('ask_for_forks_folder_where_a_new_forkee_stands' in
+/// 'server/rerender_pass.rs'), and in the original's place from the
+/// perspective of the fork's own skgrepo, if that shows it; else no
+/// perspective does, since that skgrepo holds another mirror that
+/// stands there (the original itself, when the fork is cloned into
+/// the original's skgrepo).
 pub fn forks_the_view_will_not_show (
   viewforest         : &ViewForest,
   graph              : &InRustGraph,
@@ -532,7 +536,8 @@ pub fn forks_the_view_will_not_show (
       == spec . clone . 0 . pid;
     let how_to_see_it : &str =
       if shown_from_the_clones_home {
-        "To see your fork, switch the view's perspective (C-c v p)." }
+        "Your fork stands in the forks folder drawn there; to see it \
+         in the original's place, switch the view's perspective (C-c v p)." }
       else { "No perspective shows your fork there: its skgrepo holds \
               another of the mirrors, which stands there. It stands in \
               the forks folder of what is shown." };

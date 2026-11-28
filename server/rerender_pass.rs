@@ -10,7 +10,10 @@
 //! ('register_and_send_rerendered_views'). Each view is refreshed in
 //! the mode its own buffer gives ('RerenderMode', 'refresh_view'): a
 //! content view ('server/update_buffer.rs') or a buffer of the diff
-//! view ('server/diff_view/buffer_rerender.rs').
+//! view ('server/diff_view/buffer_rerender.rs'). After a save that
+//! forks, a content view that goes on showing a forked note without
+//! its clone draws the note's forks folder
+//! ('ask_for_forks_folder_where_a_new_forkee_stands').
 
 use crate::diff_view::buffer_rerender::refresh_diffView_buffer_over_current_straddle;
 use crate::diff_view::processed_summary::{BufferProcessedSummary, buffer_processed_summary_for};
@@ -28,18 +31,19 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::env::{RuntimeGeneration, SkgEnv};
 use crate::types::misc::ID;
 use crate::types::save::ForkSpec;
-use crate::types::tree::forest::ViewForest;
+use crate::types::tree::forest::{
+  ViewForest, in_content_position, stands_in_containerward_chain};
 use crate::types::errors::{HeadlineName, with_org_subheadlines};
 use crate::types::viewnode::{
-  Editability, ViewRequest, ViewnodeKind, Vognode};
+  Editability, ViewRequest, Viewnode, ViewnodeKind, Vognode};
 use crate::types::viewnode::folder::{Folder, FolderRelation};
 use crate::types::views_state::{
   DiffViewBufferKind, Perspective, ViewState, ViewforestId, ViewnodeIdRecord,
   pids_from_viewforest};
 use crate::update_buffer::refresh_content_view;
 
-use ego_tree::NodeId;
-use std::collections::HashSet;
+use ego_tree::{NodeId, NodeRef};
+use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -62,6 +66,10 @@ pub struct RerenderPassContext<'a> {
   /// What the rerender of a buffer of the diff view does beyond its
   /// refresh.
   pub diffView_buffer_rerender  : DiffViewBufferRerender,
+  /// The forks the pass's save made, the pid of each forked note with
+  /// its clone's: what 'ask_for_forks_folder_where_a_new_forkee_stands'
+  /// reads. Empty in a pass that follows no forking save.
+  pub clone_of_each_new_forkee  : HashMap<ID, ID>,
 }
 
 impl<'a> RerenderPassContext<'a> {
@@ -75,6 +83,7 @@ impl<'a> RerenderPassContext<'a> {
     RerenderPassContext {
       env, runtime, skgrepo_restriction, graph_straddle,
       diffView_buffer_rerender,
+      clone_of_each_new_forkee : HashMap::new (),
       errors   : Vec::new (),
       warnings : Vec::new (), } }
 }
@@ -151,6 +160,10 @@ pub fn update_views_after_save (
     env, runtime, skgrepo_restriction,
     views_state . graph_straddle . clone (),
     DiffViewBufferRerender::RefreshOnly );
+  context . clone_of_each_new_forkee = fork_specs . iter ()
+    . map ( |spec| ( spec . original_gnid . clone (),
+                     spec . clone . 0 . pid . clone () ))
+    . collect ();
   let mut saved : SavedView = SavedView {
     diffView_buffer_kind :
       // A held view is what the connection registered; an unheld one, what the request names.
@@ -382,6 +395,53 @@ fn replace_saved_view_fork_roots (
   Ok (())
 }
 
+/// A save that forks a note leaves its clone out of sight wherever
+/// the view goes on showing the note itself, or another of its
+/// mirrors than the clone, in its place ('docs/forks.org', "Where
+/// the note goes on standing"): an owned note forked on purpose
+/// stands as before, and so does a foreign one in a view drawn from
+/// its own skgrepo. So each such occurrence in the refreshed content
+/// view 'viewforest' that holds no forks folder is asked for one
+/// ('(folder forks)'), as the user would ask, which the view's next
+/// refresh draws, listing the clone. Only where the note stands as a
+/// root or as content ('in_content_position'), outside the
+/// containerward chain: a member of a folder says what relates to
+/// another note, and the chain lists mirrors by its own rule
+/// ('server/refresh/chain.rs'). 'clone_of_each_new_forkee' is the
+/// save's forks ('RerenderPassContext'). Returns whether it asked
+/// anywhere.
+fn ask_for_forks_folder_where_a_new_forkee_stands (
+  viewforest               : &mut ViewForest,
+  clone_of_each_new_forkee : &HashMap<ID, ID>,
+  graph                    : &InRustGraph, // after the save
+) -> bool {
+  if clone_of_each_new_forkee . is_empty () { return false; }
+  let shows_a_new_forkee_without_its_clone = |node : &NodeRef<Viewnode>| -> bool {
+    let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) : &ViewnodeKind =
+      &node . value () . kind else { return false; };
+    let shown : ID = graph . pid_else_raw_id (&occurrence . gnid);
+    let stands_for : ID = occurrence . in_place_of . as_ref ()
+      . map ( |original| graph . pid_else_raw_id (original) )
+      . unwrap_or_else ( || shown . clone () );
+    clone_of_each_new_forkee . get (&stands_for)
+      . is_some_and ( |clone| *clone != shown ) };
+  let asked : Vec<NodeId> = viewforest . nodes ()
+    . filter ( |node|
+        shows_a_new_forkee_without_its_clone (node)
+        && in_content_position (*node)
+        && ! stands_in_containerward_chain (*node, false)
+        && ! node . children () . any ( |child| matches! (
+               child . value () . kind, ViewnodeKind::Folder (Folder::Forks) )) )
+    . map ( |node| node . id () )
+    . collect ();
+  for treeid in &asked {
+    if let Some (mut node) = viewforest . get_mut (*treeid) {
+      if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
+        &mut node . value () . kind
+      { occurrence . view_requests . insert (
+          ViewRequest::Folder (FolderRelation::Forks) ); }}}
+  ! asked . is_empty () }
+
 /// Rerender each of the open views 'viewforest_ids' in memory
 /// ('rerender_open_view'), in order; a view that fails adds its error
 /// to the context and is left out.
@@ -473,7 +533,10 @@ impl RerenderMode {
 /// content-view mode ('refresh_content_view'); a buffer of the diff
 /// view in diff-view mode, over the graph straddle, brought up to date
 /// in 'context' ('refresh_diffView_buffer_over_current_straddle',
-/// which says what extending the buffer adds).
+/// which says what extending the buffer adds). A content view that,
+/// refreshed, shows a note the pass's save forked without its clone
+/// is refreshed once more, to draw the forks folders it then asks for
+/// ('ask_for_forks_folder_where_a_new_forkee_stands').
 pub fn refresh_view (
   viewforest         : &mut ViewForest,
   viewnode_id_record : &mut ViewnodeIdRecord, // the view's, which assigns the viewnode IDs its new viewnodes get
@@ -484,8 +547,14 @@ pub fn refresh_view (
   let _span : tracing::span::EnteredSpan = tracing::info_span!(
     "refresh_viewforest" ). entered();
   match mode {
-    RerenderMode::ContentView { perspective } => refresh_content_view (
-      viewforest, viewnode_id_record, context, perspective ) ?,
+    RerenderMode::ContentView { perspective } => {
+      refresh_content_view (
+        viewforest, viewnode_id_record, context, perspective . clone () ) ?;
+      if ask_for_forks_folder_where_a_new_forkee_stands (
+           viewforest, &context . clone_of_each_new_forkee,
+           &context . runtime . graph )
+      { refresh_content_view (
+          viewforest, viewnode_id_record, context, perspective ) ?; }},
     RerenderMode::DiffView { buffer_kind, extend } => refresh_diffView_buffer_over_current_straddle (
       context, buffer_kind, extend, viewforest, viewnode_id_record ) ?, };
   tracing::debug!("refresh_view: done ({:.3}s)",
