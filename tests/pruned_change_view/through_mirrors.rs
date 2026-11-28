@@ -17,9 +17,19 @@
 //   (main) contains, one fork step away, and which r0 (main) forks,
 //   two away. Its root is S1.
 
-use crate::git_fixture::graph_straddle;
+use crate::git_fixture::{Fixture, graph_straddle};
 use crate::pruned_change_view::common::{
-  assert_saves_back_unchanged, ids, open_all_changes_buffer, save, with_fixture_and_foreign};
+  all_changes_view, assert_saves_back_unchanged, ids, open_all_changes_buffer,
+  rerendered_view_content, save, with_fixture_and_foreign};
+
+use skg::diff_view::buffer_rerender::changed_notes_held_definitively_nowhere;
+use skg::graph_straddle::build::current_graph_straddle_in_slot;
+use skg::org_to_text::viewforest_to_string;
+use skg::serve::handlers::fork_empty::handle_fork_empty_request;
+use skg::skgrepo_sets::SkgrepoRestriction;
+use skg::test_utils::{mk_test_tcp_stream_pair, skg_env_from_parts};
+use skg::types::env::SkgEnv;
+use skg::types::tree::forest::ViewForest;
 
 use skg::diff_view::pruned_change_view::{
   PrunedChangeViewSets, prunedChangeView_sets_of_buffer};
@@ -31,6 +41,9 @@ use skg::types::views_state::DiffViewBufferKind;
 
 use std::collections::BTreeSet;
 use std::error::Error;
+use std::io::Read;
+use std::net::TcpStream;
+use std::sync::Arc;
 
 fn through_mirrors_sets (
 ) -> Result<PrunedChangeViewSets, Box<dyn Error>> {
@@ -175,4 +188,115 @@ fn the_walk_through_mirrors_changes_no_set_but_r_u_and_d (
   let sets : PrunedChangeViewSets = through_mirrors_sets () ?;
   let changed : BTreeSet<ID> = ids (&[ "oc", "pf", "sf", "y", "yf", "yf2", "zf" ]);
   assert_eq! ( sets . c, changed );
+  Ok (( )) }
+
+/// Send the empty fork of 'original' into 'skgrepo' from the "all
+/// changes" buffer, as C-c m e does; return what the handler sent.
+fn fork_empty_from_the_buffer (
+  f        : &mut Fixture,
+  original : &str,
+  skgrepo  : &str,
+) -> Result<String, Box<dyn Error>> {
+  let mut env : SkgEnv = skg_env_from_parts (&f . config, &f . tantivy, &f . graph);
+  let restriction : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
+  let (mut stream, mut read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  handle_fork_empty_request (
+    &mut stream,
+    &format! ( "((request . \"fork-empty\") (id . \"{}\") (into . \"{}\"))", original, skgrepo ),
+    &mut env, &mut f . views_state, &restriction );
+  drop (stream);
+  let mut response : String = String::new ();
+  read_end . read_to_string (&mut response) ?;
+  Ok (response) }
+
+/// Fail unless every changed note of the "all changes" buffer's C that
+/// the commit counts has exactly one definitive occurrence in the
+/// buffer the connection holds: none held definitively nowhere
+/// ('changed_notes_held_definitively_nowhere'), and none drawn
+/// editable twice.
+fn assert_every_changed_note_stands_definitively_once (
+  f    : &mut Fixture,
+  what : &str,
+) -> Result<(), Box<dyn Error>> {
+  let straddle : Arc<GraphStraddle> = current_graph_straddle_in_slot (
+    &mut f . views_state . graph_straddle, &f . config, f . graph . load_full () ) ?;
+  let viewforest : &ViewForest = f . views_state . open_views
+    . viewforest_id_to_view (&all_changes_view ())
+    . ok_or ("the all-changes buffer is registered") ?;
+  let nowhere : Vec<ID> = changed_notes_held_definitively_nowhere (
+    &straddle, DiffViewBufferKind::AllChanges, viewforest );
+  assert! ( nowhere . is_empty (), "{}: held definitively nowhere: {:?}\n{}",
+            what, nowhere, viewforest_to_string (viewforest) ? );
+  let text : String = viewforest_to_string (viewforest) ?;
+  let sets : &PrunedChangeViewSets =
+    prunedChangeView_sets_of_buffer (&straddle, DiffViewBufferKind::AllChanges);
+  for pid in &sets . c {
+    let editable : usize = text . lines ()
+      . filter ( |line| line . starts_with ('*')
+                        && line . contains (&format! (" node (gnid {}) ", pid))
+                        && ! line . contains ("writeProtected") )
+      . count ();
+    assert! ( editable <= 1, "{}: {} is drawn editable {} times:\n{}", what, pid, editable, text ); }
+  Ok (( )) }
+
+/// His remaining case: an empty fork of his own x, made from the
+/// buffer (C-c m e), forks only a note of his, so it hangs from no
+/// one's note through mirrors. The redraw, which would otherwise show
+/// it only as a mention in x's forks folder, appends it as a root,
+/// last and editable, the roots before it in their order; its mention
+/// in x's forks folder stays write-protected.
+#[test]
+fn an_empty_fork_of_his_own_note_made_from_the_buffer_is_appended_as_a_root (
+) -> Result<(), Box<dyn Error>> {
+  with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
+    let opened : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
+    let roots_before : Vec<String> = opened . lines ()
+      . filter ( |line| line . starts_with ("* ") )
+      . map ( |line| line . split (" (skgRepos") . next () . unwrap () . to_string () )
+      . collect ();
+    let response : String = fork_empty_from_the_buffer (f, "x", "main") ?;
+    let shown : String = without_viewnode_ids (&rerendered_view_content (&response));
+    let roots : Vec<&str> = shown . lines () . filter ( |line| line . starts_with ("* ") ) . collect ();
+    assert_eq! ( roots . len (), roots_before . len () + 1, "{}", shown );
+    for (before, now) in roots_before . iter () . zip (&roots) {
+      assert! ( now . starts_with (before . as_str ()), "the roots keep their order:\n{}", shown ); }
+    let fork_root : &str = roots . last () . unwrap ();
+    assert! ( fork_root . contains ("(node added)") && ! fork_root . contains ("writeProtected"),
+              "the new fork is the last root, editable:\n{}", shown );
+    let fork_id : &str = fork_root . split (" node (gnid ") . nth (1) . unwrap ()
+      . split (')') . next () . unwrap ();
+    let mentions : Vec<&str> = shown . lines ()
+      . filter ( |line| ! line . starts_with ("* ")
+                        && line . contains (&format! (" node (gnid {}) ", fork_id)) )
+      . collect ();
+    assert! ( ! mentions . is_empty ()
+              && mentions . iter () . all ( |line| line . contains ("writeProtected") ),
+              "its mention in x's forks folder stays write-protected:\n{}", shown );
+    assert_every_changed_note_stands_definitively_once (f, "after the empty fork") }) }
+
+/// The invariant, on every fixture of the diff view: each changed note
+/// the commit counts has exactly one definitive occurrence in the
+/// buffer as it opens and after it is saved unchanged.
+#[test]
+fn every_changed_note_stands_definitively_once_after_every_redraw (
+) -> Result<(), Box<dyn Error>> {
+  let fixtures : [(&str, &[&str], &[&str]); 12] = [
+    ("buffers",            &["public", "private"], &[]),
+    ("folder_member",      &["main"],              &[]),
+    ("foreign",            &["main"],              &["foreign"]),
+    ("fresh",              &["main"],              &[]),
+    ("historical_content", &["main"],              &[]),
+    ("kinds",              &["public", "private"], &[]),
+    ("mirrors",            &["main"],              &[]),
+    ("partner_ids",        &["main"],              &[]),
+    ("removed_partners",   &["main"],              &[]),
+    ("sets",               &["main"],              &[]),
+    ("shared",             &["main"],              &[]),
+    ("through_mirrors",    &["main"],              &["foreign"]), ];
+  for (case, skgrepos, foreign) in fixtures {
+    with_fixture_and_foreign (case, skgrepos, foreign, |f| {
+      let buffer : String = open_all_changes_buffer (f) ?;
+      assert_every_changed_note_stands_definitively_once (f, &format! ("{} opened", case)) ?;
+      save (f, &buffer) ?;
+      assert_every_changed_note_stands_definitively_once (f, &format! ("{} saved", case)) }) ?; }
   Ok (( )) }

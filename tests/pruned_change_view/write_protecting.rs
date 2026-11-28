@@ -86,10 +86,11 @@ fn refusal_errors (
 
 /// c, typed under a and so created, is a node of U whose creation is
 /// marked processed. Write-protecting its only editable occurrence saves,
-/// c keeps its processed facts, and the summary counts its change
+/// c keeps its processed facts, and the save, which would leave c held
+/// definitively nowhere, makes it editable again: no change is counted
 /// as not editable.
 #[test]
-fn write_protecting_the_only_editable_occurrence_of_a_node_of_u_saves (
+fn write_protecting_the_only_editable_occurrence_of_a_node_of_u_saves_and_is_undone (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("shared", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
@@ -112,7 +113,10 @@ fn write_protecting_the_only_editable_occurrence_of_a_node_of_u_saves (
     assert! ( node_lines (&response . saved_view, "c") . iter ()
                 . all ( |line| line . contains ("(processed ") ),
               "{}", response . saved_view );
-    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 1 );
+    assert! ( node_lines (&response . saved_view, "c") . iter ()
+                . any ( |line| ! line . contains ("writeProtected") ),
+              "c is editable again:\n{}", response . saved_view );
+    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 0 );
     Ok (( )) }) }
 
 /// A child typed under n under y, a write-protected occurrence,

@@ -26,9 +26,10 @@
 ;;;          buffers of the diff view, one of which r is a root of,
 ;;;          and investigate the unknown node d.
 ;;; Phase 7: Fork t empty (C-c m e) into beta from the "all changes"
-;;;          buffer, which the fork redraws with its roots kept: the
-;;;          new fork stands only in t's forks folder, and C-c r n u,
-;;;          walked from the top, visits it there.
+;;;          buffer. The fork's redraw, which would otherwise show it
+;;;          only in t's forks folder, appends it as a root, last and
+;;;          editable; C-c r n u, walked from the top, visits it there
+;;;          and skips its mention under t.
 
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
@@ -347,10 +348,14 @@ last written, so a left-out file of unchanged size looks clean there."
 (defun phase-4-mark-everything-but-t ()
   (setq integration-test-phase "phase-4")
   (switch-to-buffer (all-changes-buffer))
-  ;; Every root, recursively. Each gesture saves, which rerenders the
-  ;; buffer, so the i-th root is found afresh.
+  ;; Every root that holds a change, recursively: xm's tree, whose
+  ;; change phase 3 committed, holds none. Each gesture saves, which
+  ;; rerenders the buffer, so the i-th root is found afresh.
   (dotimes (i (length (root-headline-positions)))
     (goto-char (nth i (root-headline-positions)))
+    (when (save-excursion
+            (let ((end (save-excursion (org-end-of-subtree t t) (point))))
+              (re-search-forward "(leaves " end t)))
     (setq test-messages nil)
     (skg-mark-both-processed '(4))
     (unless (skg-test-wait-for
@@ -358,7 +363,7 @@ last written, so a left-out file of unchanged size looks clean there."
                (cl-some (lambda (m) (string-match-p "changed nodes are processed" m))
                         test-messages))
              20)
-      (skg-test-fail "No processed summary after the gesture on root %d" i)))
+      (skg-test-fail "No processed summary after the gesture on root %d" i))))
   (let ((summary (cl-find-if
                   (lambda (m) (string-match-p "changed nodes are processed" m))
                   test-messages)))
@@ -467,7 +472,14 @@ last written, so a left-out file of unchanged size looks clean there."
           (skg-test-fail "The investigation lacks %S:\n%s" expected text)))
       (test-pass "d's history:\n%s" text))))
 
-(defun phase-7-a-fork-drawn-only-in-its-originals-forks-folder ()
+;; The line of the current buffer that is a root naming a new node, or nil.
+(defun new-root-line ()
+  (save-excursion
+    (goto-char (point-min))
+    (when (re-search-forward "^\\* (skg [^\n]*(node added)" nil t)
+      (line-number-at-pos))))
+
+(defun phase-7-an-empty-fork-of-a-note-of-his-becomes-a-root ()
   (setq integration-test-phase "phase-7")
   (switch-to-buffer (all-changes-buffer))
   (goto-char (point-min))
@@ -478,28 +490,40 @@ last written, so a left-out file of unchanged size looks clean there."
              (lambda (&rest _) "beta")))
     (skg-fork-empty)
     (unless (skg-test-wait-for
-             (lambda ()
-               (with-current-buffer (all-changes-buffer)
-                 (string-match-p "forksFolder" (buffer-string))))
+             (lambda () (with-current-buffer (all-changes-buffer) (new-root-line)))
              20)
-      (skg-test-fail "t's forks folder never appeared in the \"all changes\" buffer:\n%s"
+      (skg-test-fail "The new fork never became a root of the \"all changes\" buffer:\n%s"
                      (with-current-buffer (all-changes-buffer) (buffer-string)))))
   (skg-test-wait-for (lambda () (not skg--stream-in-progress)) 20)
   (set-buffer (all-changes-buffer))
-  (let ((fork-line
-         (save-excursion
-           (goto-char (point-min))
-           (re-search-forward "forksFolder")
-           (forward-line 1)
-           (unless (looking-at ".*noClaim writeProtected .*(birth (forks out 2)).*(node added)")
-             (skg-test-fail "t's forks folder holds no new ☮ forker:\n%s" (buffer-string)))
-           (line-number-at-pos)))
-        (visited (check-the-walk-reaches-every-unprocessed-change
-                  "the \"all changes\" buffer after an empty fork of t")))
-    (unless (memq fork-line visited)
-      (skg-test-fail "C-c r n u passed the new fork on line %d, visiting %S:\n%s"
-                     fork-line visited (buffer-string)))
-    (test-pass "C-c r n u visits the new fork, drawn only in t's forks folder")))
+  (let* ((root-line (new-root-line))
+         (root-text (save-excursion (goto-char (point-min)) (forward-line (1- root-line))
+                                    (buffer-substring (line-beginning-position) (line-end-position))))
+         (fork-gnid (progn (string-match "(gnid \\([^)]+\\))" root-text)
+                           (match-string 1 root-text)))
+         (last-root (car (last (mapcar #'line-number-at-pos (root-headline-positions)))))
+         (mention-line (save-excursion
+                         (goto-char (point-min))
+                         (re-search-forward "(gnid t)")
+                         (when (re-search-forward (format "(gnid %s)" (regexp-quote fork-gnid)) nil t)
+                           (line-number-at-pos))))
+         (visited (check-the-walk-reaches-every-unprocessed-change
+                   "the \"all changes\" buffer after an empty fork of t")))
+    (when (string-match-p "writeProtected" root-text)
+      (skg-test-fail "The new fork's root is write-protected: %s" root-text))
+    (unless (= root-line last-root)
+      (skg-test-fail "The new fork is not the last root:\n%s" (buffer-string)))
+    (unless (and mention-line (/= mention-line root-line)
+                 (save-excursion (goto-char (point-min)) (forward-line (1- mention-line))
+                                 (looking-at ".*writeProtected")))
+      (skg-test-fail "The new fork has no write-protected mention in t's forks folder:\n%s"
+                     (buffer-string)))
+    (unless (memq root-line visited)
+      (skg-test-fail "C-c r n u passed the new fork's root on line %d, visiting %S:\n%s"
+                     root-line visited (buffer-string)))
+    (when (memq mention-line visited)
+      (skg-test-fail "C-c r n u stopped on the new fork's mention on line %d" mention-line))
+    (test-pass "The new fork is the last root, editable, visited there, its mention skipped")))
 
 (defun run-all-tests ()
   (message "=== SKG Diff View Integration Test ===")
@@ -510,7 +534,7 @@ last written, so a left-out file of unchanged size looks clean there."
   (phase-4-mark-everything-but-t)
   (phase-5-commit-everything)
   (phase-6-investigate-the-deleted-node)
-  (phase-7-a-fork-drawn-only-in-its-originals-forks-folder)
+  (phase-7-an-empty-fork-of-a-note-of-his-becomes-a-root)
   (message "")
   (test-pass "All diff-view tests passed!")
   (kill-emacs 0))

@@ -1,10 +1,32 @@
-title: A save makes nothing editable and appends no root
+title: A redraw holds every changed note definitively
 pid: 8d0b3dc9-f5a5-4190-9d5d-104827a11e90
 body: |2-
   After a save, a buffer's sets are recomputed, and the refresh extends
   by the recomputed U wherever it draws something new. Nothing the buffer
-  holds editable is write-protected again by the server. But the server
-  makes no occurrence editable and appends no root on its own: a change
-  recorded by a node the buffer holds no editable occurrence of is not
-  editable in this view, and the processed summary counts it, until the
-  buffer is extended (below).
+  holds editable is write-protected again by the server.
+
+  Every redraw keeps one invariant: each changed note the commit counts
+  (a node of the buffer's C that records a change-forest leaf) has
+  exactly one definitive occurrence in the buffer, an editable
+  occurrence or its ghost where content stands
+  ('changed_notes_held_definitively_nowhere'). A redraw (a save of the
+  buffer or of another view, an empty fork, a commit, any rerender)
+  that would leave one held definitively nowhere extends the buffer as
+  C-c r u does (below), and refreshes it again: each node of U is made
+  editable where it first stands, and the roots the buffer lacks are
+  appended after the standing ones, in ID order
+  ('refresh_diffView_buffer_over_current_straddle'). That covers a new
+  empty fork of the user's own note (C-c m e), which a redraw would
+  otherwise show only as a ☮ member of its original's forks folder: it
+  becomes a root of its own, last. It covers too a change made in
+  another view under a write-protected member or under an origin the
+  buffer does not show, a root the user deleted from the buffer, and an
+  occurrence of a changed note the user write-protected: the next
+  redraw brings each back, so the user cannot drop, or write-protect
+  away, the only definitive occurrence of a changed note. Where nothing
+  is held definitively nowhere, a redraw makes no occurrence editable
+  and appends no root. Under a skgrepo restriction, where C-c r u is
+  refused, a redraw does not extend, and the processed summary counts
+  such a change as not editable in this view. The test
+  'every_changed_note_stands_definitively_once_after_every_redraw' in
+  'tests/pruned_change_view/through_mirrors.rs' pins the invariant.

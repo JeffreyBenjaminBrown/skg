@@ -41,7 +41,7 @@ fn run_steps (
       f, &all_changes_view (), &with_request (&buffer, marked, step . request) ) ?;
     assert! ( response . warnings . is_empty (),
               "{}: {:?}", step . request, response . warnings );
-    buffer = response . saved_view;
+    buffer = standing_roots_of (&response . saved_view, &buffer);
     for (line_test, diff) in step . expected {
       assert_eq! ( diff_of ( &the_line (&buffer, line_test) ), diff,
                    "after {}:\n{}", step . request, buffer ); }}
@@ -210,7 +210,8 @@ fn marking_a_modified_node_leaves_its_childrens_containment (
       edit_line (&opened, "* (skg node (gnid ln)", |line| format! ("{}, retitled", line));
     let only_ln : String = // r's content marker would match too
       only_the_root (&retitled, "* (skg node (gnid ln)");
-    let buffer : String = save_cleanly (f, &all_changes_view (), &only_ln) ? . saved_view;
+    let buffer : String = standing_roots_of (
+      &save_cleanly (f, &all_changes_view (), &only_ln) ? . saved_view, &only_ln );
     let ln     : LineTest = &|line| line . starts_with ("* (skg node (gnid ln)");
     let marker : LineTest = &|line| line . starts_with ("** (skg (changesetMarker content)");
     let lo     : LineTest = &|line| line . starts_with ("** (skg node (gnid lo)");
@@ -275,7 +276,8 @@ fn each_letter_each_way_on_a_changeset_marker (
     let only_r : String = buffer . lines () // dropping cy2, ln and mc, whose marker is ln's
       . skip_while ( |line| ! without_viewnode_ids (line) . starts_with ("* (skg node (gnid r)") )
       . collect::<Vec<&str>> () . join ("\n") + "\n";
-    let buffer : String = save_cleanly (f, &all_changes_view (), &only_r) ? . saved_view;
+    let buffer : String = standing_roots_of (
+      &save_cleanly (f, &all_changes_view (), &only_r) ? . saved_view, &only_r );
     let marker : LineTest = &|line| line . starts_with ("** (skg (changesetMarker content)");
     run_steps ( f, buffer, marker, vec! [
       Step { request : "(processed node)",
@@ -379,8 +381,9 @@ fn node_on_a_changeset_marker_marks_a_modified_members_own_leaves (
     let opened : String = open_all_changes_buffer (f) ?;
     let lo_retitled : String =
       edit_line (&opened, "** (skg node (gnid lo)", |line| format! ("{}, retitled", line));
-    let buffer : String = save_cleanly ( f, &all_changes_view (),
-      &only_the_root (&lo_retitled, "* (skg node (gnid ln)") ) ? . saved_view;
+    let only_ln : String = only_the_root (&lo_retitled, "* (skg node (gnid ln)");
+    let buffer : String = standing_roots_of (
+      &save_cleanly ( f, &all_changes_view (), &only_ln ) ? . saved_view, &only_ln );
     let marker : LineTest = &|line| line . starts_with ("** (skg (changesetMarker content)");
     let lo     : LineTest = &|line| line . starts_with ("** (skg node (gnid lo)");
     let lo_diff = |processed : &str| -> &'static str { Box::leak ( format! (
@@ -442,6 +445,22 @@ fn only_the_root (
     . position ( |line| line . starts_with ("* ") )
     . map_or ( lines . len (), |offset| start + 1 + offset );
   lines [start .. end] . join ("\n") + "\n" }
+
+/// 'saved' cut to as many roots as 'sent' had, with what stands under
+/// them. A save of a buffer cut to some of its roots appends, after
+/// them, the roots of the changes it no longer holds
+/// ('refresh_diffView_buffer_over_current_straddle'); the steps read
+/// and mark the ones the buffer sent.
+fn standing_roots_of (
+  saved : &str,
+  sent  : &str,
+) -> String {
+  let roots : usize = sent . lines () . filter ( |line| line . starts_with ("* ") ) . count ();
+  let lines : Vec<&str> = saved . lines () . collect ();
+  let end : usize = lines . iter () . enumerate ()
+    . filter ( |(_, line)| line . starts_with ("* ") )
+    . nth (roots) . map_or ( lines . len (), |(at, _)| at );
+  lines [.. end] . join ("\n") + "\n" }
 
 /// Every leaf a gesture without a prefix could reach before 'all' went
 /// is reached by some mark without a prefix: in each fixture's buffer,

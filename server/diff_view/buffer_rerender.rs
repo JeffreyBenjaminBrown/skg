@@ -69,15 +69,16 @@ pub fn refresh_diffView_viewforest (
 
 /// Bring an open buffer of the diff view up to date: bring the
 /// straddle in the context's slot up to date, and refresh the buffer
-/// over it; it renders nothing. Only if 'extend' (the "extend diff
-/// view" request, and the "rerender all views" after a reload;
-/// 'DiffViewBufferRerender') does it make
-/// occurrences editable or append roots, both before the one refresh:
-/// each node of the recomputed U without an editable occurrence
-/// becomes editable at its first content occurrence, and the content
-/// origins of the recomputed D that the buffer makes editable nowhere
-/// are appended as stub roots, for the refresh to draw. Its standing
-/// roots stay.
+/// over it; it renders nothing. If 'extend' (the "extend diff view"
+/// request, and the "rerender all views" after a reload;
+/// 'DiffViewBufferRerender'), it first extends the buffer
+/// ('extend_diffView_buffer'). Otherwise it refreshes, and then, with
+/// no skgrepo restriction, if some changed note the commit counts is
+/// held definitively nowhere in the buffer
+/// ('holds_a_changed_note_definitively_nowhere'), it extends the buffer
+/// so and refreshes it again: no redraw leaves a changed note of the
+/// user's standing only as a write-protected mention. Its standing
+/// roots stay, in their order; appended ones go last.
 pub fn refresh_diffView_buffer_over_current_straddle (
   context              : &mut RerenderPassContext<'_>,
   diffView_buffer_kind : DiffViewBufferKind,
@@ -93,17 +94,69 @@ pub fn refresh_diffView_buffer_over_current_straddle (
     . map_err ( |e| format! (
       "Cannot rerender the diff view buffer: {}", e )) ?;
   if extend {
-    let standing_roots : BTreeSet<ID> = root_gnids_of_buffer (viewforest);
-    ensure_editableOccurrences_exist (&straddle, diffView_buffer_kind, viewforest);
-    let new_roots : Vec<ID> = contentOrigins_missing_from_buffer (
-      &straddle, diffView_buffer_kind, viewforest, &standing_roots );
-    append_contentOrigins_to_buffer (
-      runtime, &straddle, diffView_buffer_kind, restriction,
-      viewforest, &new_roots ) ?; }
+    extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, restriction, viewforest) ?; }
   let store : MutexGuard<ProcessedStore> = context . env . runtime . lock_processed_store ();
   refresh_diffView_viewforest (
     runtime, &straddle, diffView_buffer_kind, &store, restriction,
-    viewforest, viewnode_id_record ) }
+    viewforest, viewnode_id_record ) ?;
+  if ! extend && restriction . is_unrestricted ()
+     && holds_a_changed_note_definitively_nowhere (&straddle, diffView_buffer_kind, viewforest) {
+    extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, restriction, viewforest) ?;
+    refresh_diffView_viewforest (
+      runtime, &straddle, diffView_buffer_kind, &store, restriction,
+      viewforest, viewnode_id_record ) ?; }
+  Ok (( )) }
+
+/// Extend the buffer to the changes it does not show, before a
+/// refresh: each node of the recomputed U without an editable
+/// occurrence becomes editable at its first content occurrence
+/// ('ensure_editableOccurrences_exist'), and the content origins of the
+/// recomputed D that the buffer makes editable nowhere are appended as
+/// stub roots, after its standing ones, for the refresh to draw.
+fn extend_diffView_buffer (
+  runtime              : &RuntimeGeneration,
+  straddle             : &GraphStraddle,
+  diffView_buffer_kind : DiffViewBufferKind,
+  restriction          : &SkgrepoRestriction,
+  viewforest           : &mut ViewForest,
+) -> Result<(), Box<dyn Error>> {
+  let standing_roots : BTreeSet<ID> = root_gnids_of_buffer (viewforest);
+  ensure_editableOccurrences_exist (straddle, diffView_buffer_kind, viewforest);
+  let new_roots : Vec<ID> = contentOrigins_missing_from_buffer (
+    straddle, diffView_buffer_kind, viewforest, &standing_roots );
+  append_contentOrigins_to_buffer (
+    runtime, straddle, diffView_buffer_kind, restriction,
+    viewforest, &new_roots ) }
+
+/// The changed notes of the buffer's C that the commit counts (those
+/// that record a change-forest leaf) which the buffer holds
+/// definitively nowhere: no editable occurrence of them, nor a ghost
+/// where content stands ('nodes_editable_in_diffView'). In ID order.
+pub fn changed_notes_held_definitively_nowhere (
+  straddle             : &GraphStraddle,
+  diffView_buffer_kind : DiffViewBufferKind,
+  viewforest           : &ViewForest,
+) -> Vec<ID> {
+  let sets : &PrunedChangeViewSets =
+    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind);
+  let definitive : HashSet<ID> = nodes_editable_in_diffView (viewforest);
+  let leaves = straddle . change_leaves ();
+  sets . c . iter ()
+    . filter ( |pid| ! leaves . leaves_under (pid) . is_empty ()
+                     && ! definitive . contains (*pid) )
+    . cloned ()
+    . collect () }
+
+/// Whether some changed note of the buffer's C that the commit counts
+/// is held definitively nowhere in it
+/// ('changed_notes_held_definitively_nowhere').
+fn holds_a_changed_note_definitively_nowhere (
+  straddle             : &GraphStraddle,
+  diffView_buffer_kind : DiffViewBufferKind,
+  viewforest           : &ViewForest,
+) -> bool {
+  ! changed_notes_held_definitively_nowhere (
+      straddle, diffView_buffer_kind, viewforest ) . is_empty () }
 
 /// A buffer of the diff view, rendered: its text, the pids to register
 /// it under, and its viewforest.

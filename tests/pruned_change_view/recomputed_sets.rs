@@ -73,13 +73,14 @@ fn subtree_starting<'a> (
     . collect () }
 
 /// w changes after the buffer opened, while the buffer shows it only
-/// as a write-protected member without its content. After the next save it is
-/// still one, and its change is counted as not editable. The command makes it editable,
-/// with its change shown, and its members, outside U, write-protected.
-/// Its origin r is shown already, so no root is added, and no change
-/// is counted as not editable.
+/// as a write-protected member without its content. The next save
+/// holds it definitively nowhere, so it extends the buffer as the
+/// command would: w is editable, with its change shown, and its
+/// members, outside U, write-protected. Its origin r is shown already,
+/// so no root is added, and no change is counted as not editable. The
+/// command then changes nothing.
 #[test]
-fn a_write_protected_leaf_that_changes_becomes_editable_by_the_command (
+fn a_write_protected_leaf_that_changes_becomes_editable_at_the_next_save (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("fresh", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
@@ -87,64 +88,53 @@ fn a_write_protected_leaf_that_changes_becomes_editable_by_the_command (
     let buffer : String = retitle_in_a_content_view (f, "w", "w retitled", &buffer) ?;
     let response : SaveResponse = save_cleanly (f, &all_changes_view (), &buffer) ?;
     let saved : &str = &response . saved_view;
-    assert! ( ! node_lines (saved, "w") . is_empty ()
-              && ! shown_editable (saved, "w"),
-              "w must stay a write-protected member without its content:\n{}", saved );
-    assert! ( node_lines (saved, "w1") . is_empty (), "{}", saved );
-    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 1 );
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
-    assert! ( shown_editable (&shown, "w"), "w must be editable:\n{}", shown );
-    assert! ( without_viewnode_ids (&shown) . contains ("*** (skg (oldText title) (diff (leaves 1))) w"),
-              "w's old title must be shown:\n{}", shown );
+    assert! ( shown_editable (saved, "w"), "w must be editable:\n{}", saved );
+    assert! ( without_viewnode_ids (saved) . contains ("*** (skg (oldText title) (diff (leaves 1))) w"),
+              "w's old title must be shown:\n{}", saved );
     for member in [ "w1", "w2" ] {
-      assert! ( ! node_lines (&shown, member) . is_empty ()
-                && ! shown_editable (&shown, member),
-                "{} must be a write-protected member without its content:\n{}", member, shown ); }
-    assert_eq! ( root_ids (&shown), vec! [ "q", "r" ] );
+      assert! ( ! node_lines (saved, member) . is_empty ()
+                && ! shown_editable (saved, member),
+                "{} must be a write-protected member without its content:\n{}", member, saved ); }
+    assert_eq! ( root_ids (saved), vec! [ "q", "r" ] );
+    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 0 );
+    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
+    assert_eq! ( shown, response . saved_view, "the command changes nothing" );
     assert_eq! ( not_editable, 0 );
     Ok (( )) }) }
 
 /// w1a, two levels under the write-protected member w without its content,
-/// changes. The next save shows nothing of it and counts it as not editable. The command
-/// makes w, w1 and w1a editable and shows w1a's change under them;
-/// w2 stays write-protected.
+/// changes. The next save extends the buffer to it: w, w1 and w1a are
+/// editable, w1a's change shown under them; w2 stays write-protected.
 #[test]
-fn a_change_two_levels_under_a_write_protected_leaf_is_shown_by_the_command (
+fn a_change_two_levels_under_a_write_protected_leaf_is_shown_at_the_next_save (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("fresh", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     assert! ( node_lines (&buffer, "w1a") . is_empty (), "{}", buffer );
     let buffer : String = retitle_in_a_content_view (f, "w1a", "w1a retitled", &buffer) ?;
     let response : SaveResponse = save_cleanly (f, &all_changes_view (), &buffer) ?;
-    assert! ( node_lines (&response . saved_view, "w1a") . is_empty (),
-              "{}", response . saved_view );
-    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 1 );
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
+    let shown : &str = &response . saved_view;
     for node in [ "w", "w1", "w1a" ] {
-      assert! ( shown_editable (&shown, node),
+      assert! ( shown_editable (shown, node),
                 "{} must be editable:\n{}", node, shown ); }
-    assert! ( ! shown_editable (&shown, "w2"), "{}", shown );
-    assert! ( without_viewnode_ids (&shown) . contains ("***** (skg (oldText title) (diff (leaves 1))) w1a"),
+    assert! ( ! shown_editable (shown, "w2"), "{}", shown );
+    assert! ( without_viewnode_ids (shown) . contains ("***** (skg (oldText title) (diff (leaves 1))) w1a"),
               "w1a's old title must be shown under w1:\n{}", shown );
-    assert_eq! ( not_editable, 0 );
+    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 0 );
     Ok (( )) }) }
 
 /// s1 changes, under s, an origin the buffer does not show. The next
-/// save appends no root and counts the change as not editable. The command
-/// appends s as a root, after the standing ones, rendered as a first
-/// rendering renders a context root, with s1's change under it; a
-/// further save and a further command change nothing.
+/// save appends s as a root, after the standing ones, rendered as a
+/// first rendering renders a context root, with s1's change under it;
+/// a further save and the command change nothing.
 #[test]
-fn a_change_under_a_new_origin_is_appended_as_a_root_by_the_command (
+fn a_change_under_a_new_origin_is_appended_as_a_root_at_the_next_save (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("fresh", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     let buffer : String = retitle_in_a_content_view (f, "s1", "s1 retitled", &buffer) ?;
     let response : SaveResponse = save_cleanly (f, &all_changes_view (), &buffer) ?;
-    assert_eq! ( root_ids (&response . saved_view), vec! [ "q", "r" ],
-                 "{}", response . saved_view );
-    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 1 );
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
+    let shown : String = response . saved_view;
     assert_eq! ( root_ids (&shown), vec! [ "q", "r", "s" ], "{}", shown );
     let s_subtree : Vec<&str> = subtree_starting (&shown, "* (skg bodyFolded node (gnid s) ");
     assert! ( s_subtree . iter () . any ( |line|
@@ -152,11 +142,11 @@ fn a_change_under_a_new_origin_is_appended_as_a_root_by_the_command (
                 && ! line . contains ("writeProtected") )
               && s_subtree . iter () . any ( |line| without_viewnode_ids (line) == "*** (skg (oldText title) (diff (leaves 1))) s1" ),
               "s1's change must be shown under s:\n{}", shown );
-    assert_eq! ( not_editable, 0 );
+    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 0 );
     let again : SaveResponse = save_cleanly (f, &all_changes_view (), &shown) ?;
     assert_eq! ( again . saved_view, shown, "a further save adds nothing" );
     assert_eq! ( extend_diff_view (f) ? . 0, shown,
-                 "a further command adds nothing" );
+                 "the command adds nothing" );
     Ok (( )) }) }
 
 /// w1a, under the write-protected member w, changes: the command
@@ -215,18 +205,16 @@ fn the_rerender_after_a_reload_extends_the_buffer_to_a_change_it_did_not_show (
     Ok (( )) }) }
 
 /// s1 is retitled by a save of a content view, not on disk: no reload
-/// names the buffer, so "rerender all views" only refreshes it, and s
-/// is not appended until the command.
+/// names the buffer, but its "rerender all views" leaves s1 held
+/// definitively nowhere, so it extends the buffer: s is appended.
 #[test]
-fn a_rerender_with_no_reload_does_not_extend_the_buffer (
+fn a_rerender_with_no_reload_extends_the_buffer_to_a_change_held_nowhere (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("fresh", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     retitle_in_a_content_view (f, "s1", "s1 retitled", &buffer) ?;
     let shown : String = rerender_all_views_for_the_all_changes_buffer (f) ?;
-    assert_eq! ( root_ids (&shown), vec! [ "q", "r" ], "{}", shown );
-    let (extended, _) : (String, usize) = extend_diff_view (f) ?;
-    assert_eq! ( root_ids (&extended), vec! [ "q", "r", "s" ], "{}", extended );
+    assert_eq! ( root_ids (&shown), vec! [ "q", "r", "s" ], "{}", shown );
     Ok (( )) }) }
 
 /// The new cycle of p and q gains a member: q now contains z, which
@@ -265,11 +253,10 @@ fn a_changed_cycle_membership_appends_no_second_root (
     Ok (( )) }) }
 
 /// The user write-protects a, whose body changed, at its only
-/// occurrence. It stays write-protected through saves, its change
-/// counted as not editable, until the command makes it editable again, its
-/// change shown.
+/// occurrence. The save would leave a held definitively nowhere, so it
+/// makes a editable there again, its change shown.
 #[test]
-fn a_node_the_user_write_protected_stays_so_until_the_command (
+fn a_changed_node_write_protected_at_its_only_occurrence_is_editable_again_after_the_save (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("fresh", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
@@ -278,18 +265,10 @@ fn a_node_the_user_write_protected_stays_so_until_the_command (
       "node (gnid a) (skgRepos (nodeRepo main)) ",
       "node (gnid a) (skgRepos (nodeRepo main)) (viewRequests writeProtectedView) ", 1 );
     let saved : SaveResponse = save_cleanly (f, &all_changes_view (), &requested) ?;
-    let again : SaveResponse = save_cleanly (f, &all_changes_view (), &saved . saved_view) ?;
-    for response in [ &saved, &again ] {
-      assert! ( ! shown_editable (&response . saved_view, "a")
-                && ! without_viewnode_ids (&response . saved_view) . contains ("(oldText body)"),
-                "a must stay write-protected:\n{}", response . saved_view );
-      assert! ( response . processed_summary . as_ref () . unwrap ()
-                . changes_not_editable_here > 0 ); }
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
-    assert! ( shown_editable (&shown, "a")
-              && without_viewnode_ids (&shown) . contains ("*** (skg (oldText body) (diff (leaves 1)))"),
-              "a must be editable, its change shown:\n{}", shown );
-    assert_eq! ( not_editable, 0 );
+    assert! ( shown_editable (&saved . saved_view, "a")
+              && without_viewnode_ids (&saved . saved_view) . contains ("*** (skg (oldText body) (diff (leaves 1)))"),
+              "a must be editable, its change shown:\n{}", saved . saved_view );
+    assert_eq! ( saved . processed_summary . unwrap () . changes_not_editable_here, 0 );
     Ok (( )) }) }
 
 /// On a buffer that shows every change, the command changes nothing.
@@ -499,28 +478,20 @@ fn after_a_commit_the_lingering_nodes_remain_editable (
     assert! ( ! content . contains ("(diff "), "{}", content );
     Ok (( )) }) }
 
-/// The 'folder_member' fixture (one skgrepo, main): m contains a,
-/// whose body changed; c1 and c2, unchanged, each contain m. So m is
-/// the buffer's one root, and c1 and c2 are shown only as members of
-/// its container folder. c1 changes after the buffer opened. After
-/// the next save it is still write-protected there, its change
-/// counted as not editable. The command leaves it write-protected
-/// there, as a folder's member stays, and appends it, an origin
-/// shown nowhere else, as a root after m, editable, with its change
-/// shown and its content list (m) under it. A further save changes
-/// nothing.
+/// c1 changes after the buffer opened, while the buffer shows it only
+/// in its container folder. The next save leaves it write-protected
+/// there, as a folder's member stays, and appends it, an origin shown
+/// nowhere else, as a root after m, editable, with its change shown
+/// and its content list (m) under it. A further save changes nothing.
 #[test]
-fn a_change_shown_only_in_a_container_folder_is_appended_as_a_root_by_the_command (
+fn a_change_shown_only_in_a_container_folder_is_appended_as_a_root_at_the_next_save (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("folder_member", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     assert! ( ! shown_editable (&buffer, "c1"), "{}", buffer );
     let buffer : String = retitle_in_a_content_view (f, "c1", "c1 retitled", &buffer) ?;
     let response : SaveResponse = save_cleanly (f, &all_changes_view (), &buffer) ?;
-    assert! ( ! shown_editable (&response . saved_view, "c1"),
-              "{}", response . saved_view );
-    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 1 );
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
+    let shown : String = response . saved_view;
     let c1_in_the_folder : &str = subtree_starting (&shown, "*** (skg node (gnid c1) ") [0];
     assert! ( c1_in_the_folder . contains ("writeProtected"),
               "c1 stays write-protected in the container folder:\n{}", shown );
@@ -532,7 +503,7 @@ fn a_change_shown_only_in_a_container_folder_is_appended_as_a_root_by_the_comman
               && c1_root . iter () . any ( |line|
                    without_viewnode_ids (line) . starts_with ("** (skg node (gnid m) ") ),
               "c1's change and content must be shown under it:\n{}", shown );
-    assert_eq! ( not_editable, 0 );
+    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 0 );
     let again : SaveResponse = save_cleanly (f, &all_changes_view (), &shown) ?;
     assert_eq! ( again . saved_view, shown,
                  "c1 stays a root, and every viewnode keeps its viewnode ID" );
@@ -605,11 +576,11 @@ fn the_occurrences_made_editable_include_a_member_under_a_ghost (
     assert_eq! ( m_under_h_is_editable (&viewforest), Some (true) );
     Ok (( )) } ) }
 
-/// The same fixture: once the user write-protects m under h, the
-/// command makes it editable there again, so every change is
-/// editable in the buffer, and m stays editable through a save of it.
+/// The same fixture: once the user write-protects m under h, the save
+/// makes it editable there again, so every change is editable in the
+/// buffer, and m stays editable through a further save.
 #[test]
-fn the_command_makes_a_member_under_a_ghost_editable (
+fn the_save_makes_a_member_under_a_ghost_editable_again (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("historical_content", &["main"], |f| {
     let m_line : &str = "*** (skg node (gnid m) (skgRepos (nodeRepo main)) (view ghostWarrant) (diff (rel removed) (properties changed) (leaves 2 node rel))) m, retitled";
@@ -618,15 +589,13 @@ fn the_command_makes_a_member_under_a_ghost_editable (
     let requested : String = buffer . replacen (
       "node (gnid m) (skgRepos (nodeRepo main)) ",
       "node (gnid m) (skgRepos (nodeRepo main)) (viewRequests writeProtectedView) ", 1 );
-    let protected : String =
-      save_cleanly (f, &all_changes_view (), &requested) ? . saved_view;
-    assert! ( ! shown_editable (&protected, "m"), "{}", protected );
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
-    assert_eq! ( not_editable, 0, "{}", shown );
-    assert! ( without_viewnode_ids (&shown) . contains (m_line), "{}", shown );
-    let response : SaveResponse = save_cleanly (f, &all_changes_view (), &shown) ?;
+    let response : SaveResponse = save_cleanly (f, &all_changes_view (), &requested) ?;
     assert! ( without_viewnode_ids (&response . saved_view) . contains (m_line),
               "{}", response . saved_view );
+    assert_eq! ( response . processed_summary . unwrap () . changes_not_editable_here, 0 );
+    let again : SaveResponse = save_cleanly (f, &all_changes_view (), &response . saved_view) ?;
+    assert! ( without_viewnode_ids (&again . saved_view) . contains (m_line),
+              "{}", again . saved_view );
     Ok (( )) } ) }
 
 /// The 'removed_partners' fixture (described in 'buffer.rs'): x

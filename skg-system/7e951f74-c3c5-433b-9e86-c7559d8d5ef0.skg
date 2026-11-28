@@ -32,11 +32,17 @@ body: |2-
   committing) keeps what you folded. A save (of it or of another view)
   decides what it adds anew by what changed: a new member that changed,
   or leads to a change, is editable with its content, and any other new
-  member is a write-protected member shown without its content. But a
-  save makes nothing editable that the buffer already shows, and
-  appends no root: the processed summary counts a change since the
-  buffer opened that it holds nowhere editable as not editable in this
-  view. C-c r u extends the buffer to such changes. Nothing the
+  member is a write-protected member shown without its content. A save
+  leaves no changed note of yours without a definitive occurrence in
+  the buffer: where it would (a new empty fork shown only in its
+  original's forks folder, a change made in another view under a
+  write-protected member, a root you deleted, an occurrence you
+  write-protected), it extends the buffer as C-c r u does, making
+  editable where it stands what it can and appending the missing roots
+  last. Otherwise a save makes nothing editable that the buffer
+  already shows, and appends no root. Under a skgrepo restriction it
+  does not extend, and the processed summary counts such a change as
+  not editable in this view. Nothing the
   buffer holds editable is write-protected again by the server. An
   editable-view request (C-c s e) works as in any view, except that
   'initial_node_limit' refuses only the extension of a node outside U

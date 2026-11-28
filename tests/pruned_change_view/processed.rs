@@ -9,7 +9,7 @@ use crate::git_fixture::{
   Fixture, OwnedSkgrepos, edit_line, save_cleanly, with_git_fixture};
 use crate::git_fixture_helpers::without_lines_containing;
 use crate::pruned_change_view::common::{
-  all_changes_view, insert_after_line_starting, extend_diff_view,
+  all_changes_view, insert_after_line_starting,
   open_all_changes_buffer, open_buffer, save_buffer, with_fixture,
   with_fixture_and_foreign};
 
@@ -215,9 +215,9 @@ fn editing_a_node_lapses_its_mark (
 /// (retitled), del and delc (deleted), ln (gains lo) and r (loses
 /// del); their seven leaves are the two text changes, the two
 /// deletions, and the relationships ln-lo, r-del and del-delc. Roots
-/// the user drops from the buffer are origins it no longer shows: the
-/// save leaves them out and counts their changes as not editable, and the
-/// "extend diff view" request appends them again.
+/// the user drops from the buffer are origins of changes it would then
+/// hold definitively nowhere: the save appends them again, after r, so
+/// that no change is not editable there.
 #[test]
 fn the_save_reports_the_processed_summary (
 ) -> Result<(), Box<dyn Error>> {
@@ -237,18 +237,14 @@ fn the_save_reports_the_processed_summary (
         . expect ("r is a root");
       lines [start ..] . join ("\n") + "\n" };
     let response : SaveResponse = save_cleanly (f, &all_changes_view (), &only_r) ?;
-    assert_eq! ( response . saved_view . lines ()
-                   . filter ( |line| line . starts_with ("* ") ) . count (), 1,
-                 "the dropped roots stay dropped:\n{}", response . saved_view );
-    assert_eq! ( summary_of (&response), summary (1, 6, 3) );
-    let (shown, not_editable) : (String, usize) = extend_diff_view (f) ?;
+    let shown : &str = &response . saved_view;
     let roots : Vec<&str> = shown . lines ()
       . filter ( |line| line . starts_with ("* ") ) . collect ();
     assert! ( roots . len () == 4 && without_viewnode_ids (roots [0]) . starts_with ("* (skg node (gnid r)")
               && roots [1] . contains ("(gnid cy2)") && roots [2] . contains ("(gnid ln)")
               && roots [3] . contains ("(gnid mc)"),
               "the dropped roots return, after r:\n{}", shown );
-    assert_eq! ( not_editable, 0 );
+    assert_eq! ( summary_of (&response), summary (1, 6, 0) );
     Ok (( )) }) }
 
 /// A save of the merges buffer of the 'buffers' fixture (described in

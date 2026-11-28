@@ -499,9 +499,13 @@ So far there are these endpoints:
        change view sets recomputed after the save: a new member in U is editable,
        with its content list, and any other new member is a
        write-protected member shown without its content. It
-       makes no occurrence editable and appends no root; the "extend
-       diff view" request below does, and so does the rerender that
-       follows a "Repo files reloaded" message. An editable-view request
+       makes no occurrence editable and appends no root, unless that
+       would leave a changed note the commit counts with no definitive
+       occurrence in it (no editable occurrence, no ghost where content
+       stands): then, unrestricted, it extends the buffer as the "extend
+       diff view" request below does, and refreshes it again. The
+       rerender that follows a "Repo files reloaded" message extends it
+       always. An editable-view request
        cascades as in any view. Every extension spends
        =initial_node_limit=, but the budget refuses only the extension
        of a node outside U; nothing else in the buffer is bounded by
