@@ -4,7 +4,17 @@ body: |2-
   Like 'SetRepo', but it also
   changes the skgrepo of every content descendent of the node at point
   whose skgrepo matches the original skgrepo of the node at point.
-  Only member descendents (those without the 'noClaim' atom) are traversed.
+  Only member descendents (those without the 'noClaim' atom) are
+  traversed, and each forks folder below them: an editable member of
+  one, claiming or not, is traversed as a member is, so a note of yours
+  standing only under someone else's note moves too (from your x,
+  through their x' and y, to your y', your fork of y). A write-protected
+  member of a forks folder is moved by the member rule alone, and
+  nothing under it is traversed: it holds its containerward chain, or
+  nothing. Before moving a note reached through a forks folder, or one
+  the buffer also shows outside the subtree, it asks "Move N notes from
+  OLD to NEW? Of them, ..." (yes or no), counting each; no answer moves
+  nothing.
   The write-protected warning and the save's handling of relationships
   described under <localleader>ss apply here too, across the whole
   subtree.

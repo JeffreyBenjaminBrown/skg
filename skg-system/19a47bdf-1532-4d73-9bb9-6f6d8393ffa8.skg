@@ -1,9 +1,31 @@
 title: 'C-u C-c <backspace> : skg-delete-recursive'
 pid: 19a47bdf-1532-4d73-9bb9-6f6d8393ffa8
 body: |2-
-  Same as skg-delete, but also marks every occurrence viewdescendant
-  of the node at point. Descendent headlines that are not occurrences
-  (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.) are skipped.
+  Same as skg-delete, but also marks every occurrence below the node at
+  point of a note you own: its content, through every folder, and
+  through each forks folder to the mirrors in it and what stands under
+  them, whoever owns what stands between. A foreign occurrence is
+  passed through untouched. So from your x, it reaches your y', your
+  fork of y, where y is someone else's note in their x', their fork of
+  x, all drawn under x: x and y' are marked, x' and y are not. A
+  write-protected occurrence of a note it marks where the note stands
+  editable is skipped; any other write-protected occurrence is marked,
+  and the save refuses it. Descendent headlines that are not
+  occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
+  are skipped. A note counts as reached through a forks folder where a
+  forks folder, or an editable member of one that HEAD does not alone
+  record, stands between it and the node at point ('skg--recursive-reach-enters-mirror-p').
+
+  Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
+  or no) when among them are notes reached through a forks folder (a
+  mirror, or what stands under one), notes the buffer also shows
+  outside the subtree, or notes in a containers folder or a
+  containerward chain (they contain what is here; the save refuses a
+  delete there), counting each; no answer marks nothing. In a view of
+  your fork of a mailbox, say, that reaches every receipt of yours the
+  view draws under the items. Then it says how many notes it marked,
+  how many foreign notes it passed through, and how many of the marked
+  are write-protected there.
 
   Prefix-arg variant of skg-delete; callable directly via M-x
   as skg-delete-recursive.

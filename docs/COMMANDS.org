@@ -180,9 +180,31 @@ others as they are, so the node's ID dangles there; all owned records
 removes them too, as a save with no skgrepo restriction does. Cancel
 saves nothing. The choice applies to that save alone.
 *** C-u C-c <backspace> : skg-delete-recursive
-Same as skg-delete, but also marks every occurrence viewdescendant
-of the node at point. Descendent headlines that are not occurrences
-(ghosts, unknown viewnodes, aliasFolder, idFolder, etc.) are skipped.
+Same as skg-delete, but also marks every occurrence below the node at
+point of a note you own: its content, through every folder, and
+through each forks folder to the mirrors in it and what stands under
+them, whoever owns what stands between. A foreign occurrence is
+passed through untouched. So from your x, it reaches your y', your
+fork of y, where y is someone else's note in their x', their fork of
+x, all drawn under x: x and y' are marked, x' and y are not. A
+write-protected occurrence of a note it marks where the note stands
+editable is skipped; any other write-protected occurrence is marked,
+and the save refuses it. Descendent headlines that are not
+occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
+are skipped. A note counts as reached through a forks folder where a
+forks folder, or an editable member of one that HEAD does not alone
+record, stands between it and the node at point ('skg--recursive-reach-enters-mirror-p').
+
+Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
+or no) when among them are notes reached through a forks folder (a
+mirror, or what stands under one), notes the buffer also shows
+outside the subtree, or notes in a containers folder or a
+containerward chain (they contain what is here; the save refuses a
+delete there), counting each; no answer marks nothing. In a view of
+your fork of a mailbox, say, that reaches every receipt of yours the
+view draws under the items. Then it says how many notes it marked,
+how many foreign notes it passed through, and how many of the marked
+are write-protected there.
 
 Prefix-arg variant of skg-delete; callable directly via M-x
 as skg-delete-recursive.
@@ -944,7 +966,17 @@ that answer, or not at all if you quit.
 Like 'skg-set-repo', but it also
 changes the skgrepo of every content descendent of the node at point
 whose skgrepo matches the original skgrepo of the node at point.
-Only member descendents (those without the 'noClaim' atom) are traversed.
+Only member descendents (those without the 'noClaim' atom) are
+traversed, and each forks folder below them: an editable member of
+one, claiming or not, is traversed as a member is, so a note of yours
+standing only under someone else's note moves too (from your x,
+through their x' and y, to your y', your fork of y). A write-protected
+member of a forks folder is moved by the member rule alone, and
+nothing under it is traversed: it holds its containerward chain, or
+nothing. Before moving a note reached through a forks folder, or one
+the buffer also shows outside the subtree, it asks "Move N notes from
+OLD to NEW? Of them, ..." (yes or no), counting each; no answer moves
+nothing.
 The write-protected warning and the save's handling of relationships
 described under =C-c s s= apply here too, across the whole subtree.
 *** C-c s x : skg-set-flag-search-matching
@@ -1336,6 +1368,13 @@ existence, with r their content relationships (and the new node's own
 relationship to the headline above it), with b both. With two prefix
 arguments (C-u C-u), the server instead follows every relationship
 each new node records (contains, forks, hides).
+The walk in the buffer passes through every folder, and so through
+each forks folder to the mirrors in it and what stands under them,
+whoever owns what stands between: from your x, a mark reaches your
+y', your fork of y, where y is someone else's note in their x', their
+fork of x, all drawn under x. Inside a subtree left to the server it
+still walks each forks folder, which the server's walk does not
+follow, as it walks the subtree.
 Every mark works on write-protected headlines too.
 *** C-c m n p : skg-mark-node-processed
 Marks the node at point processed, then saves: the changes of the node

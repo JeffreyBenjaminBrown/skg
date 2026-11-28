@@ -392,7 +392,8 @@ it, with everything under them. The recursive gestures walk it: the
 recursive flag gesture ('skg-set-flag-search-matching' with =C-u=,
 =C-u C-c s x=; =<localleader>sX= in Neovim) and the recursive
 skgrepo gesture ('skg-set-repo' with =C-u=, =C-u C-c s s=;
-=<localleader>sS=).
+=<localleader>sS=), which also passes through the forks folders below
+it, into each editable mirror and its true-content subtree.
 *** partner folder
 Recall that viewnodes and graphnodes are distinct.
 Some viewnodes correspond to individual graphnodes.

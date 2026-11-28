@@ -28,9 +28,10 @@ body: |2-
   among them. It deletes nothing it contains. A child of =C= that no
   other note contains, such as your reply, is left in no list (an
   orphan graphnode); to delete it as well, mark it for deletion in the
-  same save. The recursive delete (=C-u C-c <backspace>=) will not do
-  it where =N= has children: =C= contains them too, they are foreign,
-  and the save refuses to delete them.
+  same save. The recursive delete (=C-u C-c <backspace>=) does it,
+  passing untouched the foreign children =C= shares with =N=; it also
+  marks what the view draws of yours in =C='s forks folder and under
+  it, and asks first where it reaches a note so.
 
   Removing =C='s headline, without deleting it, is another gesture: it
   takes =N= out of the list =C= stood in, as removing any child does.

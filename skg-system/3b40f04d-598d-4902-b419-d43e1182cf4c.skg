@@ -76,7 +76,15 @@ body: |2-
   existence, with r their content relationships (and the new node's own
   relationship to the headline above it), with b both. A capital 'M'
   ('Mnp', 'Mbu') is Emacs's C-u C-u: the server instead follows every
-  relationship each new node records (contains, forks, hides). Every mark works on write-protected headlines too.
+  relationship each new node records (contains, forks, hides).
+  The walk in the buffer passes through every folder, and so through
+  each forks folder to the mirrors in it and what stands under them,
+  whoever owns what stands between: from your x, a mark reaches your
+  y', your fork of y, where y is someone else's note in their x', their
+  fork of x, all drawn under x. Inside a subtree left to the server it
+  still walks each forks folder, which the server's walk does not
+  follow, as it walks the subtree.
+  Every mark works on write-protected headlines too.
 contains:
 - 89b112a9-ead3-46ee-be26-b5e4f8147165
 - e93529f8-9bc9-4f6f-980e-248968204bae
