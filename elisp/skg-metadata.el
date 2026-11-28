@@ -115,25 +115,219 @@ Does not save; call `skg-request-save-buffer' afterward."
     (forward-line)
     (message "This change will only be applied when you save the buffer.")))
 
+;; A recursive gesture (C-u C-c <backspace>, C-c s S, C-u C-c m ...)
+;; reaches the headlines below the one at point content-ward, and
+;; forker-ward and forkee-ward through the forks folders, whoever owns
+;; what stands between; each also passes through the folders it always
+;; passed through. Where it passes through a forks folder,
+;; `skg--recursive-reach-enters-mirror-p' alone says.
+
+(defun skg--recursive-reach-enters-mirror-p (metadata-sexp parent-sexp)
+  "Non-nil where a recursive gesture passes forker-ward or forkee-ward
+into what stands below the headline with METADATA-SEXP, whose
+viewparent's metadata is PARENT-SEXP: a forks folder, and an editable
+occurrence standing directly in one (a mirror of the folder's
+viewparent, which shows its content there) that is not a removed
+member (a fork only HEAD has). A write-protected member of a forks
+folder holds its containerward chain or nothing, so no gesture passes
+below it, though each may act on it by its own rule."
+  (or (eq (skg--folder-atom metadata-sexp) 'forksFolder)
+      (and (eq (skg--folder-atom parent-sexp) 'forksFolder)
+           (skg--occurrence-sexp-p metadata-sexp)
+           (not (skg--node-write-protected-p metadata-sexp))
+           (not (skg--relationship-removed-p metadata-sexp)))))
+
+(defun skg--walk-subtree-with-ancestors (fn)
+  "Call FN with point on the headline at point and on each headline
+below it, in buffer order, passing its metadata (or nil) and the
+metadata of the headlines above it up to the one at point, nearest
+first. Where FN returns nil, skip what stands below that headline.
+FN must not edit the buffer. Restores point."
+  (save-excursion
+    (org-back-to-heading t)
+    (let ((end (save-excursion (org-end-of-subtree t t) (point)))
+          (above '()) ;; ((LEVEL . METADATA-SEXP) ...), nearest first
+          (pruned-level nil))
+      (while (< (point) end)
+        (let ((level (org-outline-level)))
+          (unless (and pruned-level (> level pruned-level))
+            (setq pruned-level nil)
+            (while (and above (>= (caar above) level))
+              (pop above))
+            (let ((metadata-sexp (skg--metadata-sexp-at-point-or-nil)))
+              (if (save-excursion
+                    (funcall fn metadata-sexp (mapcar #'cdr above)))
+                  (push (cons level metadata-sexp) above)
+                (setq pruned-level level)))))
+        (outline-next-heading)))))
+
+(defun skg--reached-through-mirror-p (above)
+  "Non-nil when a headline whose ABOVE (from
+`skg--walk-subtree-with-ancestors': the metadata of the headlines above
+it, nearest first, the gesture's own headline last) passes a forks
+folder below the gesture's headline: it is a mirror, or stands under
+one."
+  (let ((found nil))
+    (while (and (cdr above) (not found))
+      (setq found (skg--recursive-reach-enters-mirror-p
+                   (car above) (cadr above)))
+      (setq above (cdr above)))
+    found))
+
+(defun skg--stands-containerward-p (above)
+  "Non-nil when a headline whose ABOVE is as for
+`skg--reached-through-mirror-p' stands, below the gesture's headline,
+in a containers folder or a containerward chain: under a
+containerFolder, or under a write-protected occurrence standing
+directly in a folder (a partner folder's member, which holds its
+chain)."
+  (let ((found nil))
+    (while (and (cdr above) (not found))
+      (setq found (or (eq (skg--folder-atom (car above)) 'containerFolder)
+                      (and (skg--node-write-protected-p (car above))
+                           (skg--folder-atom (cadr above)))))
+      (setq above (cdr above)))
+    found))
+
+(defun skg--gnids-shown-outside-subtree ()
+  "The IDs of the occurrences this buffer shows outside the subtree
+at point, as a hash table."
+  (let ((gnids (make-hash-table :test #'equal))
+        (start (save-excursion (org-back-to-heading t) (point)))
+        (end (save-excursion (org-back-to-heading t)
+                             (org-end-of-subtree t t) (point))))
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward org-heading-regexp nil t)
+        (beginning-of-line)
+        (unless (and (>= (point) start) (< (point) end))
+          (let ((gnid (skg--node-id (skg--metadata-sexp-at-point-or-nil))))
+            (when gnid (puthash gnid t gnids))))
+        (end-of-line)))
+    gnids))
+
+(defun skg--count-noun (count noun)
+  "COUNT and NOUN, made plural unless COUNT is one: \"1 note\", \"2 notes\"."
+  (format "%d %s%s" count noun (if (= count 1) "" "s")))
+
+(defun skg--recursive-reach-question (verb-phrase count parts)
+  "The question a recursive gesture asks before it acts on COUNT notes,
+VERB-PHRASE saying how (\"Mark %s for deletion\"), when PARTS, its
+(COUNT . WORDS) of the cases a careful user might not expect, holds a
+COUNT above zero; else nil."
+  (let ((named (seq-filter (lambda (part) (> (car part) 0)) parts)))
+    (when named
+      (concat (format verb-phrase (skg--count-noun count "note"))
+              "? Of them, "
+              (mapconcat (lambda (part) (format "%d %s" (car part) (cdr part)))
+                         named "; ")
+              ". "))))
+
+(defconst skg--recursive-reach-through-mirror-words
+  "reached through a forks folder (a mirror, or what stands under one)"
+  "How a recursive gesture's question names the notes it reaches
+through a forks folder.")
+
+(defconst skg--recursive-reach-outside-subtree-words
+  "also shown in this buffer outside this subtree"
+  "How a recursive gesture's question names the notes it acts on that
+the buffer also shows outside the subtree.")
+
 (defun skg-delete-recursive ()
-  "Mark the headline at point, and every occurrence viewdescendant of it,
-for deletion. Descendent headlines that are not occurrences (ghosts,
-unknown viewnodes, aliasFolder, id-folder, etc.) are skipped. Does not save;
-call `skg-request-save-buffer' afterward."
+  "Mark the headline at point for deletion, and every occurrence below it
+of a note you own: below it in content, through every folder, and
+through each forks folder to the mirrors and what stands under them
+\(`skg--recursive-reach-enters-mirror-p'). A foreign occurrence is
+passed through untouched, and a write-protected one whose node the walk
+marks at an editable occurrence is skipped, the delete standing there.
+Other headlines (ghosts, unknown viewnodes, aliasFolder, idFolder,
+etc.) are skipped. Before marking, asks yes or no when it reaches notes
+a careful user might not expect: through a forks folder, also shown
+outside the subtree, or in a containers folder or a containerward
+chain. Does not save; call `skg-request-save-buffer' afterward."
   (interactive)
   (unless (org-at-heading-p)
     (user-error "Not on a headline"))
   (skg--require-occurrence-at-point "be deleted")
-  (save-excursion
-    (let ((start-level (org-outline-level)))
-      (skg--write-edit-request 'delete 'node) ;; mark this one
-      (outline-next-heading)
-      (while (and (not (eobp))
-                  (> (org-outline-level) start-level))
-        (when (skg--occurrence-sexp-p (skg--metadata-sexp-at-point-or-nil))
-          (skg--write-edit-request 'delete 'node)) ;; mark a descendent
-        (outline-next-heading))))
-  (message "This change will only be applied when you save the buffer."))
+  (let* ((reach (skg--recursive-delete-reach))
+         (targets (plist-get reach :targets))
+         (outside (skg--gnids-shown-outside-subtree))
+         (question
+          (skg--recursive-reach-question
+           "Mark %s for deletion" (length targets)
+           (list (cons (seq-count (lambda (target) (nth 2 target)) targets)
+                       skg--recursive-reach-through-mirror-words)
+                 (cons (seq-count (lambda (target)
+                                    (and (nth 1 target)
+                                         (gethash (nth 1 target) outside)))
+                                  targets)
+                       skg--recursive-reach-outside-subtree-words)
+                 (cons (seq-count (lambda (target) (nth 3 target)) targets)
+                       "in a containers folder or a containerward chain (containing what is here, not contained by it; the save refuses a delete there)")))))
+    (if (and question (not (yes-or-no-p question)))
+        (progn (skg--release-recursive-reach-markers targets)
+               (message "Nothing marked for deletion."))
+      (save-excursion
+        (dolist (target targets)
+          (goto-char (car target))
+          (skg--write-edit-request 'delete 'node)))
+      (skg--release-recursive-reach-markers targets)
+      (message "%s"
+               (concat
+                (format "Marked %s for deletion"
+                        (skg--count-noun (length targets) "note"))
+                (let ((foreign (plist-get reach :foreign-count)))
+                  (when (> foreign 0)
+                    (format "; %s passed through untouched"
+                            (skg--count-noun foreign "foreign note"))))
+                (let ((write-protected
+                       (seq-count (lambda (target) (nth 4 target)) targets)))
+                  (when (> write-protected 0)
+                    (format "; %d of them write-protected here, which the save refuses"
+                            write-protected)))
+                ". This change will only be applied when you save the buffer.")))))
+
+(defun skg--recursive-delete-reach ()
+  "What `skg-delete-recursive' marks from the headline at point:
+\(:targets TARGETS :foreign-count F). Each target is (MARKER GNID
+THROUGH-MIRROR CONTAINERWARD WRITE-PROTECTED), in buffer order: the
+headline at point, and each occurrence below it of a note that is not
+foreign, but a write-protected one whose node an editable target
+stands for. F counts the foreign occurrences passed through."
+  (let ((foreign-skgrepos (skg--foreign-repo-names))
+        (candidates '())
+        (foreign-count 0)
+        (root t))
+    (skg--walk-subtree-with-ancestors
+     (lambda (metadata-sexp above)
+       (when (skg--occurrence-sexp-p metadata-sexp)
+         (if (and (not root)
+                  (member (skg--node-repo metadata-sexp) foreign-skgrepos))
+             (setq foreign-count (1+ foreign-count))
+           (push (list (copy-marker (line-beginning-position))
+                       (skg--node-id metadata-sexp)
+                       (skg--reached-through-mirror-p above)
+                       (skg--stands-containerward-p above)
+                       (skg--node-write-protected-p metadata-sexp))
+                 candidates)))
+       (setq root nil)
+       t))
+    (let* ((candidates (nreverse candidates))
+           (editable-gnids
+            (delq nil (mapcar (lambda (target)
+                                (and (not (nth 4 target)) (nth 1 target)))
+                              candidates)))
+           (targets '()))
+      (dolist (target candidates)
+        (if (and (nth 4 target) (member (nth 1 target) editable-gnids))
+            (set-marker (car target) nil)
+          (push target targets)))
+      (list :targets (nreverse targets) :foreign-count foreign-count))))
+
+(defun skg--release-recursive-reach-markers (targets)
+  "Release the marker each of TARGETS begins with."
+  (dolist (target targets)
+    (set-marker (car target) nil)))
 
 (defun skg-strip-attribution ()
   "Ask the next save to remove the attribution of the node at point: the

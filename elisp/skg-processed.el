@@ -319,33 +319,44 @@ request names LETTER-OBJECTS and WALK-OBJECT, `newContent' or
 `newOutward', which the server expands from the graph, through new
 nodes only, whatever the buffer shows or write-protects, the letters
 naming both the headline's own objects and the kinds of leaf the walk
-marks; so the walk skips the rest of that node's subtree. The letters
-are sent whole there even where the headline lists fewer, since
-without them the walk would name every kind."
+marks; so the walk skips the rest of that node's subtree, but for each
+forks folder in it (`skg--recursive-reach-enters-mirror-p'), which the
+server's walk does not follow, and which it walks as it walks the
+subtree. The letters are sent whole there even where the headline
+lists fewer, since without them the walk would name every kind."
   (org-back-to-heading t)
   (let ((root (point))
         (end (save-excursion (org-end-of-subtree t t) (point)))
-        (requests '()))
+        (requests '())
+        (handed-over '())) ;; ((LEVEL . handed-or-resumed) ...), nearest first
     (while (< (point) end)
-      (let* ((headline-sexp (skg--metadata-sexp-at-point-or-nil))
-             (at-root (= (point) root))
-             (handed-over (and headline-sexp
-                               (if at-root
-                                   (skg--processed-node-added-p headline-sexp)
-                                 (skg--processed-hands-to-the-server-p
-                                  headline-sexp))))
-             (named (cond (handed-over
-                           (list (append letter-objects (list walk-object))))
-                          (headline-sexp
-                           (skg--processed-objects-named-by-letters
-                            headline-sexp letter-objects at-root)))))
-        (when named
-          (push (save-excursion
-                  (skg--processed-request-at-point processed (car named)))
-                requests))
-        (if handed-over
-            (org-end-of-subtree t t)
-          (outline-next-heading))))
+      (let ((level (org-outline-level))
+            (headline-sexp (skg--metadata-sexp-at-point-or-nil)))
+        (while (and handed-over (>= (caar handed-over) level))
+          (pop handed-over))
+        (unless (and (eq (cdar handed-over) 'handed)
+                     (not (skg--recursive-reach-enters-mirror-p
+                           headline-sexp nil)))
+          (when (eq (cdar handed-over) 'handed)
+            (push (cons level 'resumed) handed-over))
+          (let* ((at-root (= (point) root))
+                 (hands-over (and headline-sexp
+                                  (if at-root
+                                      (skg--processed-node-added-p headline-sexp)
+                                    (skg--processed-hands-to-the-server-p
+                                     headline-sexp))))
+                 (named (cond (hands-over
+                               (list (append letter-objects (list walk-object))))
+                              (headline-sexp
+                               (skg--processed-objects-named-by-letters
+                                headline-sexp letter-objects at-root)))))
+            (when named
+              (push (save-excursion
+                      (skg--processed-request-at-point processed (car named)))
+                    requests))
+            (when hands-over
+              (push (cons level 'handed) handed-over)))))
+      (outline-next-heading))
     (nreverse requests)))
 
 (defun skg--processed-hands-to-the-server-p (metadata-sexp)
