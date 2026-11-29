@@ -3,8 +3,7 @@
 //! the request is a preview, write it and rerender the open views
 //! that show the note forked or a mirror of it. Every answer is a
 //! "fork-empty" response followed by a rerender stream, empty for a
-//! preview or a refusal, as the "receipt" request's is
-//! ('server/serve/handlers/receipt.rs'). The request is itself the
+//! preview or a refusal. The request is itself the
 //! approval of the fork, so no fork confirmation is asked.
 
 use crate::dbs::in_rust_graph::mirrors::mirror_pids_ignoring_restriction;

@@ -14,7 +14,7 @@
 //! server: 'repos', 'skgrepo_sets', 'herald_rules', 'server_warnings',
 //! 'rebuild_session_lifetime_stores'. Bulk changes:
 //! 'delete_references_to_absent_node', 'strip_body_whitespace',
-//! 'receipt', 'fork_empty', 'export_to_org', 'import_md_and_org'. Unrequested:
+//! 'fork_empty', 'export_to_org', 'import_md_and_org'. Unrequested:
 //! 'repo_files_reloaded', what the repo watcher reloaded.
 
 pub mod close_view;
@@ -45,5 +45,4 @@ pub mod titles_by_gnids;
 pub mod diff_view;
 pub mod link_statuses;
 pub mod perspective;
-pub mod receipt;
 pub mod fork_empty;

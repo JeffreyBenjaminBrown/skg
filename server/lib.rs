@@ -32,7 +32,6 @@
 //! - 'from_text': a saved buffer to a validated plan.
 //! - 'save': carrying the plan out.
 //! - 'nodeMerge': merging two nodes.
-//! - 'receipt': a read receipt.
 //! - 'fork_empty': an empty fork, which takes nothing of its original's content.
 //! - 'attribution': what a fork records of its original.
 //! - 'followed_text': what a note that follows its forkee's title or
@@ -60,7 +59,6 @@ pub mod telescope;
 pub mod attribution;
 pub mod consts;
 pub mod prominence;
-pub mod receipt;
 pub mod fork_empty;
 pub mod followed_text;
 pub mod delete_references_to_absent_node;

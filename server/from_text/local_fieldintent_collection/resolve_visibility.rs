@@ -12,8 +12,8 @@
 //! folder ('hidden_outside'), and the hides the gestures of the
 //! mirrored-content folder write ('mirrored_content'), which its check
 //! named against the baseline before extraction. This file keeps the helpers several
-//! steps share, and 'member_it_stands_for', which the receipt and the
-//! hide report read too.
+//! steps share, and 'member_it_stands_for', which the hide report
+//! reads too.
 //! .
 //! Each step compares children by pid ('InRustGraph::pid_else_raw_id'):
 //! a list may name a child by an extra ID (after a nodeMerge), and the
