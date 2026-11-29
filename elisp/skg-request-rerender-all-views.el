@@ -7,8 +7,8 @@
 ;;; naming those it skips. The same rerender stream follows every
 ;;; request sent through 'skg--send-streaming-request', the prologue
 ;;; those requests share: switching the skgrepo restriction, cycling a
-;;; perspective, a receipt, stage-and-commit, extending the diff view,
-;;; deleting references to an absent node.
+;;; perspective, stage-and-commit, extending the diff view, deleting
+;;; references to an absent node.
 ;;; 'skg--request-rerender-views' releases a save's withheld rerender
 ;;; (called from 'skg-save-confirmations.el');
 ;;; 'skg--request-rerender-views-excluding' serves

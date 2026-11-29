@@ -159,8 +159,6 @@ M.commands = {
            desc = 'Fork the owned node at point into a private clone' },
   ForkEmpty = { module = 'skg.fork_empty', fn = 'fork_empty',
                 desc = "Fork the node at point taking none of its content, and show the fork" },
-  Receipt = { module = 'skg.receipt', fn = 'receipt',
-              desc = 'Write a read receipt for the mailed item at point, and hide it' },
   ReplaceContentWithLink = { module = 'skg.modify_graph', fn = 'replace_content_with_link',
                              desc = 'Turn the branch at point into a link (saves)' },
   DiffViewOpen = { module = 'skg.diff_view', fn = 'diffView_open',
@@ -521,7 +519,6 @@ M.content_view_bindings = {
   { 'mc', 'ReplaceLinkWithContent' },    -- C-c m c
   { 'mf', 'Fork' },                      -- C-c m f
   { 'me', 'ForkEmpty' },                 -- C-c m e
-  { 'ma', 'Receipt' },                   -- C-c m a
   { 'ml', 'ReplaceContentWithLink' },    -- C-c m l
   { 'vb', 'OrgBodyToggle' },             -- C-c v b
   { 'vd', 'DiffViewOpen' },              -- C-c v d

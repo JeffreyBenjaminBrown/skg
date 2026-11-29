@@ -4,8 +4,8 @@
 -- The same rerender stream (rerender-lock -> rerender-view* ->
 -- rerender-done) follows every request sent through
 -- 'send_streaming_request': switching the skgrepo restriction,
--- cycling a perspective, a receipt, stage-and-commit, extending the
--- diff view, deleting references to an absent node.
+-- cycling a perspective, stage-and-commit, extending the diff view,
+-- deleting references to an absent node.
 -- 'request_rerender_views' releases a save's withheld rerender;
 -- 'request_rerender_views_excluding' serves skg.repo_files_reloaded.
 -- Redrawing each view is skg.redraw_whole_view's

@@ -99,7 +99,6 @@ names the module and function).
 - views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests, 'mf' fork
 - iterate.lua -- '<localleader>ic'/'is': run the next command at each child or sibling
 - modify_graph.lua -- branch to link, link to branch, biggest branch
-- receipt.lua -- '<localleader>ma': write a read receipt for a mailed item
 - flag_state.lua -- '<localleader>sx': stage whether a node matches searches
 - delete_references_to_absent_node.lua -- '<localleader>da': drop references to an unknown node
 - sexpr_edit.lua -- '<localleader>vm': edit a headline's metadata as an org tree
