@@ -1013,6 +1013,23 @@ check the server gap (relationships into a node moved more private).
    and cargo-watch runs only with '--hot-reload', watching server/;
    the rerun loop rereads the config only when the server restarts.
 * Tools ('tools/')
+** skg-for-ai's daemon holds every view it ever wrote, and each one slows every save (2026-11-29)
+  A save of one note through the daemon of 'data/claude/views' took
+  over two minutes; the server did it in 1.37 s
+  ('update_from_and_rerender_buffer' in its log), and the same save
+  through a daemon just started took 0.3 s. The old daemon held 217
+  views, left by sessions since it started: nothing releases a view
+  but 'close SIDECAR' or the daemon's stop. Two costs grow with them.
+  Before a save, 'other_views_text' ('tools/skg-for-ai/daemon.py')
+  reads the three files of every held view to say whether its compact
+  view has unsaved edits. After it, 'rewrite_rerendered_view' writes
+  again each held view the server redraws, 22 that time, three to
+  five seconds apiece for a search result of a megabyte (4,000 to
+  5,000 headlines), each with its own 'link statuses', 'repos' and
+  'herald rules' requests. Candidates: release a view whose files
+  were not read for some hours; a 'close --all'; fetch the herald
+  rules and the skgrepos once per pass, not per view; and say in the
+  log how many views a daemon holds.
 ** The save profiler reads names the server renamed on 2026-10-05 (2026-11-24)
   'tools/introspect/profile-with-org-report/' did not follow
   "Homogenize vocabulary" (b97ae20d1) and its neighbours, so a rerun
