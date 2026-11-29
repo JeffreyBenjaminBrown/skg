@@ -1,7 +1,8 @@
 """The commands that send the server a request of their own instead of
 writing a view: 'raw', 'import', 'delete-references' and
-'restrict'."""
+'restrict'; and 'describe-views', which asks the daemon alone."""
 
+import server_connection
 from sexp import parse_sexp, quote_string, sexp_to_text
 from server_connection import (
   IMPORT_TIMEOUT_SECONDS, SkgConnection, SkgToolError,
@@ -163,6 +164,19 @@ def command_restrict (arguments):
   finally:
     connection . close ()
   print (described)
+
+def command_describe_views (arguments):
+  """Print the views the daemon that runs this command holds
+  ('SkgForAiDaemon.described_views' in 'daemon'). Run in a process of
+  its own, no daemon took the command, so no view is held."""
+  daemon = server_connection . RUNNING_DAEMON
+  if daemon is None:
+    print ( "No daemon runs" +
+            ( f" for port {arguments . port}"
+              if arguments . port is not None else " there" ) +
+            ": no view is held." )
+    return
+  print ( daemon . described_views () )
 
 def skgrepo_rung_label (rung, rungs):
   """How the clients show a rung ('skg--skgrepo-restriction-label'):

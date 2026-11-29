@@ -350,10 +350,12 @@ def skg_files (context):
            if name . endswith (".skg") }
 
 def run_tool (tool_arguments, standard_input = "", port = PORT,
-              bypassing_daemons = False):
+              bypassing_daemons = False, environment_additions = None):
   """Run the tool; with PORT None, without '--port'. BYPASSING_DAEMONS:
-  where it finds no daemon for its port."""
+  where it finds no daemon for its port. ENVIRONMENT_ADDITIONS: more
+  variables for its environment."""
   environment = dict (os . environ)
+  environment . update ( environment_additions or {} )
   if bypassing_daemons:
     environment [ "XDG_RUNTIME_DIR" ] = tempfile . mkdtemp (
       prefix = "skg-for-ai-test-no-daemon-" )
@@ -413,9 +415,10 @@ SECOND_SERVER_PORT = PORT + 1
 # What a daemon prints once its socket answers.
 DAEMON_READY_LINE = "The daemon listens on"
 
-def start_daemon (context):
-  """Start a daemon for the daemon folder, on the scratch server, and
-  wait until its socket answers; return its process."""
+def start_daemon (context, more_arguments = ()):
+  """Start a daemon for the daemon folder, on the scratch server, with
+  MORE_ARGUMENTS after the others, and wait until its socket answers;
+  return its process."""
   folder = context [ "daemon_folder" ]
   output_path = os . path . join ( context [ "scratch" ], "daemon-output.txt" )
   ready_lines_before = ( read_file (output_path) . count (DAEMON_READY_LINE)
@@ -423,7 +426,8 @@ def start_daemon (context):
   with open (output_path, "a") as output:
     process = subprocess . Popen (
       [ sys . executable, os . path . join (TOOL_FOLDER, "skg_for_ai.py"),
-        "daemon", "--out-dir", folder, "--port", str (PORT) ],
+        "daemon", "--out-dir", folder, "--port", str (PORT) ]
+      + list (more_arguments),
       stdout = output, stderr = subprocess . STDOUT )
   context [ "processes" ] . append (process)
   context [ "daemon" ] = process

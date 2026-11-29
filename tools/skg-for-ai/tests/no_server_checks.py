@@ -3,8 +3,8 @@ perspective's names, the forks folder's claims, chains, what heralds
 mean, the save envelope, a commit's result text, the preview, no
 default port, 'python3 -I', link annotations, the title matching of
 retyped headlines, the report of a save's changes, the shared
-herald rendering cases, and what a daemon remembers of files it
-found clean."""
+herald rendering cases, the process a command's views belong to, and
+what a daemon remembers of files it found clean."""
 
 import json
 import os
@@ -30,6 +30,7 @@ import view_commands
 import diff_and_commit
 import headline_commands
 import skg_for_ai
+import processes
 import daemon
 
 from harness import (
@@ -749,6 +750,69 @@ def shared_herald_cases ():
       elif name and metadata is None:
         metadata = line
   return cases
+
+# ============================================================
+# The process a command's views belong to
+# ============================================================
+
+OWNER_PRINTING_PROGRAM = (
+  "import json, sys; sys.path.insert (0, sys.argv [1]); import processes; "
+  "print ( json.dumps ( processes.owner_of_this_command () ))" )
+
+def owner_a_command_finds (through_a_shell, environment_additions = None):
+  """What 'owner_of_this_command' returns in a command this process
+  runs, directly or THROUGH_A_SHELL that outlives it."""
+  command = [ sys . executable, "-c", OWNER_PRINTING_PROGRAM, TOOL_FOLDER ]
+  if through_a_shell:
+    command = [ "sh", "-c", '"$@"; true', "sh" ] + command
+  environment = dict (os . environ)
+  environment . pop ( processes . OWNER_ENVIRONMENT_VARIABLE, None )
+  environment . update ( environment_additions or {} )
+  completed = subprocess . run (
+    command, capture_output = True, text = True, env = environment )
+  return ( json . loads (completed . stdout) if completed . returncode == 0
+           else completed . stderr )
+
+def failures_of_command_owner ():
+  """The owner of a command's views is its nearest ancestor that is no
+  shell: this process, whether it runs the command itself or through
+  a shell. SKG_FOR_AI_OWNER names another, which lives until it is
+  killed, and must be a process ID. Without '/proc' there is nothing
+  to check."""
+  if processes . process_facts ( os . getpid () ) is None:
+    return []
+  failures = []
+  for through_a_shell in ( False, True ):
+    owner = owner_a_command_finds (through_a_shell)
+    if not ( isinstance (owner, dict) and owner [ "pid" ] == os . getpid ()
+             and processes . process_is_alive (owner) ):
+      failures . append (
+        f"a command run {'through a shell' if through_a_shell else 'directly'} "
+        f"finds the owner {owner!r}, not this process, {os . getpid ()}" )
+  sleeper = subprocess . Popen ([ "sleep", "600" ])
+  try:
+    named = owner_a_command_finds (
+      False, { processes . OWNER_ENVIRONMENT_VARIABLE : str (sleeper . pid) } )
+    if not ( isinstance (named, dict) and named [ "pid" ] == sleeper . pid
+             and named [ "name" ] == "sleep" and processes . process_is_alive (named) ):
+      failures . append ( f"the named owner is found as {named!r}" )
+    described = processes . described_process (named) if isinstance (named, dict) else None
+    if described != f"process {sleeper . pid} (sleep)":
+      failures . append ( f"the named owner is described as {described!r}" )
+    sleeper . kill () # ended, and not yet waited for: it runs no more
+    deadline = time . time () + 10
+    while processes . process_is_alive (named) and time . time () < deadline:
+      time . sleep (0.05)
+    if processes . process_is_alive (named):
+      failures . append ( "a killed owner still counts as alive" )
+  finally:
+    sleeper . kill ()
+    sleeper . wait (timeout = 30)
+  refusal = owner_a_command_finds (
+    False, { processes . OWNER_ENVIRONMENT_VARIABLE : "claude" } )
+  if "SKG_FOR_AI_OWNER must be a process ID, not 'claude'." not in str (refusal):
+    failures . append ( f"an owner that is no process ID gives {refusal!r}" )
+  return failures
 
 # ============================================================
 # What a daemon remembers of files it found clean

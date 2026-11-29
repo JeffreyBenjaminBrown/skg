@@ -41,8 +41,10 @@ In order, it:
   ('tests/shared/herald-rendering-cases.txt') as they render it, with
   the rule table and label table pinned beside it and each case's
   context, and compares the text;
-- checks that a daemon remembers files it found clean only until one
-  changes, and never files just modified;
+- checks that the owner of a command's views is its nearest ancestor
+  that is no shell, or the process SKG_FOR_AI_OWNER names, and that a
+  killed owner counts as gone; and that a daemon remembers files it
+  found clean only until one changes, and never files just modified;
 - copies 'test-fixture/' to a scratch data root, starts a server
   there on port SKG_FOR_AI_TEST_PORT (default 1793, or in a linked
   git worktree a port derived from its path), and runs each
@@ -104,6 +106,11 @@ In order, it:
   an interactive 'commit --all' beside it, each rewrite its held buffer of
   the diff view; 'close' and 'daemon --stop' release its views; a
   socket a killed daemon left is replaced, and SIGTERM stops a daemon;
+  a save through it says how many views it holds and how many are the
+  sender's; 'describe-views' lists them, an unsaved edit among them;
+  it releases the view of an owner that is gone, once the view has no
+  unsaved edits, and a view no command has named for
+  '--release-after-hours';
 - on a seventh scratch server, whose fixture gains a second owned
   skgrepo, 'private' ('add_private_skgrepo'), both gitrepos, through a
   daemon: restricts the connection, and under it views, searches and
@@ -149,7 +156,7 @@ from daemon_checks import failures_of_daemon
 from more_words_checks import failures_of_more_words
 from no_server_checks import (
   failures_of_chains, failures_of_change_report_lines,
-  failures_of_clean_files_memory,
+  failures_of_clean_files_memory, failures_of_command_owner,
   failures_of_commit_result_text,
   failures_of_describe_requests, failures_of_forks_folder_claims,
   failures_of_isolated_run, failures_of_link_annotation_round_trip,
@@ -217,6 +224,7 @@ def failures_of_checks_needing_no_server ():
            + failures_of_describe_requests ()
            + failures_of_perspective_names ()
            + failures_of_recursive_reach ()
+           + failures_of_command_owner ()
            + failures_of_clean_files_memory () )
 
 # ============================================================

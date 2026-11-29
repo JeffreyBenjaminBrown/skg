@@ -5,6 +5,8 @@ this process (which may be a daemon's)."""
 import argparse
 import os
 
+from daemon_client import DEFAULT_RELEASE_AFTER_HOURS
+
 from views import FOREST_VIEW_REQUESTS
 from save import command_save
 from view_commands import (
@@ -13,8 +15,8 @@ from diff_and_commit import command_commit, command_diff, command_extend
 from receipts import command_receipt
 from fork_empty import command_fork_empty
 from request_commands import (
-  command_delete_references, command_import, command_raw,
-  command_restrict )
+  command_delete_references, command_describe_views, command_import,
+  command_raw, command_restrict )
 from headline_commands import (
   command_chain, command_describe, command_linkstack )
 
@@ -40,11 +42,24 @@ def run_command (arguments):
     "receipt"           : command_receipt,
     "fork-empty"        : command_fork_empty,
     "restrict"          : command_restrict,
+    "describe-views"    : command_describe_views,
     "linkstack"         : command_linkstack,
     "chain"             : command_chain,
     "describe"          : command_describe,
   } . get (arguments . command, run_view_command)
   command_function (arguments)
+
+def positive_hours (text):
+  """TEXT, a number of hours above 0, as a float; else an argparse
+  error."""
+  try:
+    hours = float (text)
+  except ValueError:
+    hours = 0
+  if not hours > 0:
+    raise argparse . ArgumentTypeError (
+      "must be a number of hours above 0, not " + repr (text) )
+  return hours
 
 def whole_number (text):
   """TEXT, a whole number, 0 or more, as its digits; else an argparse
@@ -338,6 +353,15 @@ def parse_command_line (argv):
     "--show-overPrivateText", action = "store_true",
     help = ( "approve releasing text from overPrivateText telescopes the "
              "views would show under the new restriction" ))
+  describe_views_parser = commands . add_parser (
+    "describe-views",
+    help = ( "list the views the daemon holds: each one's files, its "
+             "owner, when a command last named it, its size, and whether "
+             "it has unsaved edits" ),
+    parents = [ port_option ] )
+  describe_views_parser . add_argument (
+    "--out-dir", default = None,
+    help = "the folder whose daemon to ask, if the command names no port" )
   chain_parser = commands . add_parser (
     "chain",
     help = ( "print the chain of the headline HANDLE in VIEW: links to the "
@@ -393,4 +417,9 @@ def parse_command_line (argv):
   daemon_parser . add_argument (
     "--stop", action = "store_true",
     help = "stop the daemon running in '--out-dir'" )
+  daemon_parser . add_argument (
+    "--release-after-hours", type = positive_hours, metavar = "HOURS",
+    default = DEFAULT_RELEASE_AFTER_HOURS,
+    help = ( "release a view that no command has named for HOURS, unless "
+             f"it has unsaved edits (default: {DEFAULT_RELEASE_AFTER_HOURS})" ))
   return parser . parse_args (argv)

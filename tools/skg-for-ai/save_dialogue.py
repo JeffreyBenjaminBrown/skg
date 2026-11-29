@@ -47,6 +47,7 @@ def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
   rerendered = rerendered_view_of_save ( terminal, saved_view . sidecar )
   connection . log_view_event (
     "saved", saved_view . directory, saved_view . base_name )
+  connection . note_save_succeeded ()
   written_paths = write_view_files (
     connection, rerendered, saved_view . directory, saved_view . base_name,
     saved_view . sidecar [ "summary" ] )

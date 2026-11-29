@@ -126,6 +126,12 @@ class SkgConnection:
   def forget_view (self, view_id):
     pass
 
+  def note_save_succeeded (self):
+    """A save on this connection was written. A daemon's connection
+    then reports, with the save's answer, how long it took and how
+    many views it holds."""
+    pass
+
   def log_event (self, text):
     pass
 

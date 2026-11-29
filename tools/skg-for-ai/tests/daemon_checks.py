@@ -3,6 +3,9 @@ gitrepo: 'daemon', what it rewrites and logs, 'close', 'daemon
 --stop', a stale socket."""
 
 import os
+import re
+import subprocess
+import time
 
 from harness import (
   DIFF_BASE_NAME, PORT, CaseFailure, daemon_log, edit_compact, git,
@@ -20,6 +23,14 @@ from harness import (
 # ============================================================
 
 RELOADED_ONE_MAIN_FILE = "changed on disk: reloaded 1 file from repo main"
+# What a save through a daemon says on standard error after its
+# answer: how long it took, the views held, and the sender's.
+SAVE_CONFIRMATION_PATTERN = re . compile (
+  r"^Save succeeded in \d+\.\d seconds with (\d+) open views, (\d+) of them "
+  r"yours\. Run 'describe-views' for details\.$", re . MULTILINE )
+RELEASE_RULE_LINE = (
+  "It releases a view that no command has named for {}, and one whose owner "
+  "is gone, unless its compact view has unsaved edits." )
 
 def failures_of_daemon (scratch, data_root):
   context = { "scratch"       : scratch,
@@ -30,16 +41,19 @@ def failures_of_daemon (scratch, data_root):
   try:
     for case in [ check_daemon_starts, check_daemon_writes_what_a_command_writes,
                   check_daemon_rewrites_a_collateral_rerender,
+                  check_describe_views_lists_the_held_views,
                   check_daemon_rewrites_after_a_change_on_disk,
                   check_daemon_keeps_unsaved_edits,
                   check_daemon_logs_a_reload_warning,
                   check_daemon_declares_its_unsaved_views,
                   check_daemon_takes_a_command_for_its_port,
+                  check_daemon_releases_the_views_of_an_owner_that_is_gone,
                   check_second_daemon_on_the_port_refused,
                   check_daemon_commits_and_rewrites_a_diffView_buffer,
                   check_interactive_commit_tells_the_daemon,
                   check_daemon_closes_a_view, check_daemon_stops,
-                  check_daemon_replaces_a_stale_socket ]:
+                  check_daemon_replaces_a_stale_socket,
+                  check_daemon_releases_a_view_no_command_names ]:
       try:
         case (context)
       except CaseFailure as failure:
@@ -88,7 +102,9 @@ def check_daemon_rewrites_a_collateral_rerender (context):
   """A save through the daemon of one view retitles a node another
   held view shows: the server rerenders that view as collateral, and
   the daemon rewrites its files, before the save returns, and logs
-  why."""
+  why. After its answer the save says, on standard error, how long it
+  took, how many views the daemon holds and how many of them are the
+  sender's: all four, written by commands this process ran."""
   folder = context [ "daemon_folder" ]
   require_routed_run ( context, [ "view", "child-a-id" ] )
   edit_compact ( folder, [ ( "* First child ⟨0a ",
@@ -98,6 +114,11 @@ def check_daemon_rewrites_a_collateral_rerender (context):
                            "--yes" ], port = None )
   if completed . returncode != 0 or "Server: saved," not in completed . stdout:
     raise CaseFailure ( f"the save printed {completed . stdout!r}, {completed . stderr!r}" )
+  confirmation = SAVE_CONFIRMATION_PATTERN . search (completed . stderr)
+  require_equal (
+    "the views the save says are open, and the sender's (on standard error: "
+    f"{completed . stderr!r})",
+    confirmation and confirmation . groups (), ( "4", "4" ) )
   require_in_file ( folder, "view_root-id",
                     "** First child, renamed through the daemon ⟨0d aC1⟩\n" )
   require_log_line ( context, "saved view_child-a-id" )
@@ -106,6 +127,57 @@ def check_daemon_rewrites_a_collateral_rerender (context):
     "re-rendered view_root-id because of 'save view_child-a-id.view.json --yes' "
     "on the daemon's connection; 'First child, renamed through the daemon' "
     "changed: title, was 'First child'" )
+
+def described_views_through_the_daemon ():
+  """What 'describe-views' prints, by line, asked of the daemon for
+  the scratch server's port."""
+  return require_tool_run ([ "describe-views" ]) . stdout . splitlines ()
+
+def line_describing (described_lines, files):
+  """The line of DESCRIBED_LINES for the view whose files 'describe-views'
+  names FILES; None when it lists no such view."""
+  return next ( ( line for line in described_lines
+                  if line . startswith (files + ": ") ), None )
+
+def check_describe_views_lists_the_held_views (context):
+  """'describe-views' says which daemon answers, when it releases a
+  view, and a line per held view, the one a command named last first:
+  whose it is (this process's, the nearest ancestor of each command
+  that is no shell), when it was last named, how large its full view
+  is, and whether its compact view has unsaved edits, which an edit
+  made after the files were last found clean shows. Asked where no
+  daemon answers, it says no view is held."""
+  folder = context [ "daemon_folder" ]
+  with open ( "/proc/self/comm", encoding = "utf-8" ) as name_file:
+    own_name = name_file . read () . strip ()
+  described = described_views_through_the_daemon ()
+  require_equal (
+    "what 'describe-views' says of the daemon", described [ : 2 ],
+    [ f"The daemon for port {PORT} (process {context [ 'daemon' ] . pid}, in "
+      f"{os . path . realpath (folder)}) holds 4 open views, 4 of them yours. "
+      f"You are process {os . getpid ()} ({own_name}).",
+      RELEASE_RULE_LINE . format ("12 hours") ] )
+  require_equal (
+    "the views 'describe-views' lists, the one named last first",
+    [ re . sub ( r"named \d+ seconds? ago; \d+ KB", "named N seconds ago; N KB", line )
+      for line in described [ 2 : ] ],
+    [ name + ": yours; named N seconds ago; N KB"
+      for name in ( "view_child-a-id", "search_Fred", "links-here_child-b-id",
+                    "view_root-id" ) ] )
+  time . sleep (2.2) # the files settle, so that finding them clean is remembered
+  described_views_through_the_daemon ()
+  edit_compact ( folder, [ ( "* An aside of Fred's ⟨", "* An aside of Fred's, edited ⟨" ) ],
+                 "search_Fred" )
+  edited_line = line_describing ( described_views_through_the_daemon (), "search_Fred" )
+  if edited_line is None or not edited_line . endswith ("; unsaved edits"):
+    raise CaseFailure ( f"the edited view is described as {edited_line!r}" )
+  edit_compact ( folder, [ ( "* An aside of Fred's, edited ⟨", "* An aside of Fred's ⟨" ) ],
+                 "search_Fred" )
+  restored_line = line_describing ( described_views_through_the_daemon (), "search_Fred" )
+  if restored_line is None or restored_line . endswith ("; unsaved edits"):
+    raise CaseFailure ( f"the restored view is described as {restored_line!r}" )
+  require_output ( run_tool ( [ "describe-views" ], bypassing_daemons = True ),
+                   f"No daemon runs for port {PORT}: no view is held.\n" )
 
 def check_daemon_rewrites_after_a_change_on_disk (context):
   """A save on the second server writes a file the daemon's server did
@@ -212,6 +284,48 @@ def check_daemon_takes_a_command_for_its_port (context):
     "changed: title, was 'Contained twice'" )
   require_in_file ( other_folder, "view_shared-id",
                     "* Contained twice, retitled through the daemon ⟨" )
+
+def check_daemon_releases_the_views_of_an_owner_that_is_gone (context):
+  """A view belongs to the process its command ran under, here one
+  SKG_FOR_AI_OWNER names. Once that process is gone, the daemon
+  releases the view before the next command it runs, as 'close'
+  does; but not while its compact view has unsaved edits, which it
+  logs once."""
+  owned_folder = os . path . join ( context [ "scratch" ], "daemon-owned" )
+  owner = subprocess . Popen ([ "sleep", "600" ])
+  context [ "processes" ] . append (owner)
+  completed = run_tool ( [ "search", "aside", "--out-dir", owned_folder ],
+                         environment_additions = { "SKG_FOR_AI_OWNER" : str (owner . pid) } )
+  if completed . returncode != 0:
+    raise CaseFailure ( f"the search failed: {completed . stdout}{completed . stderr}" )
+  stem = os . path . join ( os . path . realpath (owned_folder), "search_aside" )
+  described_owner = f"process {owner . pid} (sleep)"
+  owned_line = line_describing ( described_views_through_the_daemon (), stem )
+  if owned_line is None or not owned_line . startswith ( f"{stem}: {described_owner}; named " ):
+    raise CaseFailure ( f"the owned view is described as {owned_line!r}" )
+  edit_compact ( owned_folder, [ ( "* An aside of Fred's ⟨", "* An aside of Fred's, edited ⟨" ) ],
+                 "search_aside" )
+  owner . kill ()
+  owner . wait (timeout = 30)
+  kept_line = line_describing ( described_views_through_the_daemon (), stem )
+  if ( kept_line is None
+       or not kept_line . startswith ( f"{stem}: {described_owner}, gone; named " )
+       or not kept_line . endswith ("; unsaved edits") ):
+    raise CaseFailure ( f"the edited view of a gone owner is described as {kept_line!r}" )
+  kept_log_line = ( f"kept {stem}: its owner, {described_owner}, is gone, but its "
+                    "compact view has unsaved edits" )
+  require_log_line (context, kept_log_line)
+  require_equal ( "how often the log says the view is kept",
+                  daemon_log (context) . count (kept_log_line), 1 )
+  require_equal ( "the kept view's 'closed'",
+                  read_sidecar (owned_folder, "search_aside") [ "closed" ], False )
+  edit_compact ( owned_folder, [ ( "* An aside of Fred's, edited ⟨", "* An aside of Fred's ⟨" ) ],
+                 "search_aside" )
+  require_equal ( "the line of the released view",
+                  line_describing ( described_views_through_the_daemon (), stem ), None )
+  require_log_line ( context, f"released {stem}: its owner, {described_owner}, is gone" )
+  require_equal ( "the released view's 'closed'",
+                  read_sidecar (owned_folder, "search_aside") [ "closed" ], True )
 
 def check_second_daemon_on_the_port_refused (context):
   """A second daemon for the same port, in another folder, refuses to
@@ -357,3 +471,32 @@ def check_daemon_replaces_a_stale_socket (context):
   require_equal ( "whether the socket remains after SIGTERM",
                   os . path . lexists (socket_path), False )
   require_log_line ( context, "stopped: released 1 view" )
+
+def check_daemon_releases_a_view_no_command_names (context):
+  """A daemon started with '--release-after-hours' releases a view
+  that no command has named for that long, as 'close' does. A command
+  on the view's sidecar names it: its age starts again."""
+  folder = context [ "daemon_folder" ]
+  start_daemon ( context, [ "--release-after-hours", "0.002" ] ) # 7.2 seconds
+  require_routed_run ( context, [ "view", "shared-id" ] )
+  require_equal ( "the rule 'describe-views' states",
+                  described_views_through_the_daemon () [1],
+                  RELEASE_RULE_LINE . format ("7 seconds") )
+  time . sleep (4)
+  run_tool ( [ "save", os . path . join (folder, "view_shared-id.view.json") ],
+             port = None )
+  time . sleep (4)
+  if line_describing ( described_views_through_the_daemon (), "view_shared-id" ) is None:
+    raise CaseFailure ( "the view was released 4 seconds after a command named it" )
+  time . sleep (8)
+  require_equal ( "the line of the view unnamed for 8 seconds",
+                  line_describing ( described_views_through_the_daemon (),
+                                    "view_shared-id" ), None )
+  require_log_line ( context, "released view_shared-id: no command has named it "
+                              "for 7 seconds" )
+  require_equal ( "the released view's 'closed'",
+                  read_sidecar (folder, "view_shared-id") [ "closed" ], True )
+  context [ "daemon" ] . terminate ()
+  require_equal ( "the exit code after SIGTERM",
+                  context [ "daemon" ] . wait (timeout = 30), 0 )
+  require_log_line ( context, "stopped: released 0 views" )

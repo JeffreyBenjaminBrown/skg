@@ -81,7 +81,10 @@ whatever folder it writes into, and runs there; so is every command
 whose '--out-dir' (or whose sidecar's folder) is DIR and that names no
 port, over 'DIR/skg-for-ai.sock'. Without a daemon, each command opens
 its own connection. One daemon runs per port. 'daemon --stop --out-dir
-DIR' stops it.
+DIR' stops it. It releases a view whose owner (the process the
+commands that wrote it ran under) is gone, and one that no command
+has named for twelve hours ('--release-after-hours'); 'describe-views'
+lists the views it holds, and each save through it says how many.
 
 Standard library only. The README beside this file explains the
 formats; the protocol is in 'docs/api-and-formats.org'.
@@ -120,9 +123,10 @@ from daemon import command_daemon
 #     'receipts': 'receipt'.
 #     'fork_empty': 'fork-empty'.
 #     'request_commands': 'raw', 'import', 'delete-references',
-#       'restrict'.
+#       'restrict', 'describe-views'.
 #     'headline_commands': 'chain', 'describe', 'linkstack'.
-#     'daemon': 'daemon'; 'daemon_client': how a command reaches one.
+#     'daemon': 'daemon'; 'daemon_client': how a command reaches one;
+#       'processes': the process a command's views belong to.
 #   Below the commands: 'outline_words' (a handle's words read against
 #   the outline, and 'subtree' expanded) and 'edited_compact_view' (an
 #   edited compact view, read for a save); 'views' (fetching a view, writing its three files,
@@ -159,7 +163,7 @@ def command_needs_named_port (arguments):
     return False
   if arguments . command == "linkstack":
     return arguments . action == "push"
-  if arguments . command in ( "chain", "describe" ):
+  if arguments . command in ( "chain", "describe", "describe-views" ):
     return False
   if arguments . command == "delete-references":
     return arguments . yes

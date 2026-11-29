@@ -14,7 +14,13 @@ the views you write stay current: when a save, a git-commit or a
 teammate's change touches a node a view shows, it rewrites that
 view's files, and it notes each such event in 'DIR/skg-for-ai.log'.
 Every later command for that server runs through it, wherever it
-writes. 'daemon --stop --out-dir DIR' ends it.
+writes. 'daemon --stop --out-dir DIR' ends it. Stop it when the
+session ends: a daemon left running goes on holding the views of the
+sessions before, and each one it holds slows every save. It lets go
+by itself of a view whose owner is gone, and of one that no command
+has named for twelve hours; each save through it says how many it
+holds, and 'describe-views' lists them ("Which views it goes on
+holding").
 
 To read, view a node: 'view ID --out-dir DIR' writes 'view_ID.full.org'
 (the view exactly as the server drew it), 'view_ID.compact.org' (the
@@ -266,7 +272,15 @@ connections" for why it is needed only with a daemon.
 'daemon --out-dir DIR' runs until stopped, taking every command for
 its server, holding on one connection every view they write, and
 rewriting a view's files when the server rerenders it; 'daemon --stop
---out-dir DIR' stops it. See "The daemon".
+--out-dir DIR' stops it. '--release-after-hours HOURS' says how long
+it holds a view that no command names (12 without it). See "The
+daemon".
+
+'describe-views' lists the views the daemon for the command's port
+holds (or, with no port named, the daemon of '--out-dir'): whose each
+is, when a command last named it, its size, and whether it has
+unsaved edits; where no daemon answers, it says no view is held. It
+needs no server. See "Which views it goes on holding".
 
 Following a link is just 'view' on the link's ID.
 
@@ -469,13 +483,14 @@ for 'save' (see "Retyped headlines"); '--fork-into REPO' for 'save'
 commands, 'save', 'restrict' and 'perspective' (see "The skgrepo
 restriction and overPrivateText"); '--regex', '--body', '--operators', '--default' and
 '--title-length-threshold N' for 'search'; '--host-root PATH' for 'import'; '--leave-links' for
-'delete-references'; '--foreign shown|hidden' for 'restrict'; for the
+'delete-references'; '--foreign shown|hidden' for 'restrict';
+'--release-after-hours HOURS' for 'daemon'; for the
 view commands and 'fork-empty' also '--out-dir DIR', '--name BASE' to name the files
 'BASE.full.org' and so on instead of 'COMMAND_ARGUMENT', and
 '--no-summary' to leave the summary out of the compact view;
 '--out-dir DIR' for 'linkstack' (its file's folder), and for
-'delete-references', 'receipt' and 'restrict' (the folder whose daemon to run
-through).
+'delete-references', 'receipt', 'restrict' and 'describe-views' (the
+folder whose daemon to run through).
 Every command that writes a view fetches the server's herald rule
 table once, with the 'herald rules' request.
 ** The port
@@ -937,6 +952,63 @@ rewrites them, and a save of them runs on its own connection. Viewing
 a node again into the same files replaces the held view with a fresh
 one, and a new 'diff' replaces the buffers written under the same
 names. 'close SIDECAR' releases one view.
+** Which views it goes on holding
+A daemon serves every command for its port, so every session and
+every agent that uses one server shares it, and it would go on
+holding the views each wrote long after anyone reads them. A held
+view is not free: the server redraws it, and the daemon writes its
+files again, whenever a save touches a node it shows, which for a
+search result of a megabyte takes seconds. So the daemon releases a
+view nobody uses any more, as 'close' releases it (closed on the
+server, its sidecar marked closed, its files left as they are), in
+two cases. It looks before each command it runs, and once a minute
+while idle.
+
+Its owner is gone. A view belongs to the process the command that
+last wrote or named it ran under: the nearest ancestor of that
+command that is neither a shell nor a wrapper that starts one program
+('timeout', 'env', 'nohup' and the like), so an agent's harness, a
+terminal, a program that runs the tool. SKG_FOR_AI_OWNER, a process
+ID, names another. A command typed into a shell that the system's
+first process started has no owner, and nor has any command where the
+system has no '/proc'; its views are released only by their age.
+
+No command has named it for twelve hours, or for the
+'--release-after-hours' the daemon was started with. A command names
+a view when it writes it ('view', 'search', 'forest', 'contains',
+'links-here', 'diff', 'new', 'fork-empty') or is given its sidecar
+('save', 'extend', 'perspective'); the view is then that command's
+owner's, and its age starts again. The daemon's own rewriting of a
+view names nothing, and nor do 'describe' and 'chain', which only
+read its files.
+
+A view whose compact view has unsaved edits is never released; the
+log says once that it is kept. A released view is not lost: its files
+stay, no longer kept current, and a save of them runs on a connection
+of its own, refused only if it would write a node that changed
+meanwhile ("Handles across saves").
+
+After the answer of each save it runs, the daemon says on standard
+error how long the save took, the rewriting of the views it changed
+included, and how many views it holds:
+: Save succeeded in 0.3 seconds with 14 open views, 9 of them yours. Run 'describe-views' for details.
+"Yours" are the views of the command's owner. 'describe-views' prints
+the daemon, the rule, and a line per view, the one named last first:
+#+begin_example
+The daemon for port 1761 (process 2240389, in /home/me/notes) holds 3 open views, 2 of them yours. You are process 2158085 (claude).
+It releases a view that no command has named for 12 hours, and one whose owner is gone, unless its compact view has unsaved edits.
+view_root-id: yours; named 40 seconds ago; 3 KB; unsaved edits
+search_Fred: yours; named 5 minutes ago; 921 KB
+/home/other/scratch/view_child-a-id: process 2101 (claude), gone; named 2.5 hours ago; 4 KB; unsaved edits
+#+end_example
+The size is that of the full view. The last of these is kept only for
+its unsaved edits.
+
+Before a save, the daemon tells the server which held views have
+unsaved edits ("What happens to the views"). It reads a view's files
+for that only when one of them changed since it last found them
+without edits, by their sizes and modification times; what it read of
+a file modified in the last two seconds it does not remember.
 ** What it does not see
 A save on another connection to the same server (an editor on that
 server, or a command that reached no daemon: an 'import', or one run
@@ -958,6 +1030,10 @@ lines is joined into one with ' | '. The events:
   'released BASE: its view ID now shows OTHER'; 'closed BASE'. BASE
   is the files' base name in the daemon's folder, and their folder's
   real path joined to it elsewhere ('/home/me/notes/view_ID').
+- 'released BASE: its owner, process N (NAME), is gone', and
+  'released BASE: no command has named it for 12 hours'; 'kept BASE:
+  ..., but its compact view has unsaved edits', once, for a view
+  either would release ("Which views it goes on holding").
 - 'saved BASE', 'saved new root TITLE', 'extended BASE', for the
   commands that write to the graph; 'perspective of BASE: NAME' (the
   server's name for it, 'the perspective of main', say) for
@@ -972,7 +1048,8 @@ lines is joined into one with ' | '. The events:
   was 'OLD', body, metadata" (the metadata holds its relationships,
   among other facts), the first six and a count of the rest, or "no
   node changed".
-- 'kept BASE: ...', a rerender not written over unsaved edits.
+- 'kept BASE: the server rerendered it ...' and 'kept BASE: files
+  changed on disk ...', a rerender not written over unsaved edits.
 - 'changed on disk: reloaded N files from repo NAME; ...' when the
   server reloaded files that changed on disk.
 - 'warning: TEXT' for every warning the server sends the connection:

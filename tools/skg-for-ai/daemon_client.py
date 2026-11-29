@@ -9,11 +9,15 @@ import socket
 import sys
 
 from server_connection import SkgToolError
+from processes import owner_of_this_command
 from views import read_sidecar, sidecar_path_of
 
 # The daemon's files, in the folder whose views it holds.
 DAEMON_SOCKET_NAME = "skg-for-ai.sock"
 DAEMON_LOG_NAME = "skg-for-ai.log"
+# How long a daemon holds a view that no command names, unless
+# 'daemon --release-after-hours' says otherwise.
+DEFAULT_RELEASE_AFTER_HOURS = 12
 # The commands that name a sidecar, whose port is the sidecar's.
 SIDECAR_COMMANDS = ( "save", "extend", "close", "perspective" )
 # The commands that always run in their own process: 'raw' speaks the
@@ -55,7 +59,9 @@ def exit_code_of_command_sent_to_daemon (arguments, argv):
   no port (by '--port' or SKG_PORT) and has no sidecar to take one
   from goes to the daemon in its folder, which talks to its own
   server; there is no default port to try after it. A socket nobody
-  answers on is one a daemon left when it died."""
+  answers on is one a daemon left when it died. The command also
+  says whose it is ('owner_of_this_command'): the daemon releases
+  the views of an owner that is gone."""
   if ( arguments . command in COMMANDS_NEVER_SENT_TO_A_DAEMON
        or ( arguments . command == "commit" and arguments . all
             and not arguments . yes )):
@@ -72,7 +78,8 @@ def exit_code_of_command_sent_to_daemon (arguments, argv):
   for socket_path in socket_paths:
     reply = daemon_reply_if_one_answers (
       socket_path, { "argv" : argv, "cwd" : os . getcwd (),
-                     "named_port" : named_port } )
+                     "named_port" : named_port,
+                     "owner" : owner_of_this_command () } )
     if reply is not None:
       print_daemon_reply (reply)
       return reply [ "exit_code" ]

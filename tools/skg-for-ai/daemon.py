@@ -1,7 +1,10 @@
 """The daemon ('daemon --out-dir DIR'): one long-lived connection,
 holding the views its commands write and rewriting their files when
-the server rerenders them ('SkgForAiDaemon', 'DaemonConnection'). How a
-command reaches it is in 'daemon_client'."""
+the server rerenders them ('SkgForAiDaemon', 'DaemonConnection'). It
+releases a view whose owner is gone, or that no command has named
+for long ('release_forgotten_views'), and says after a save how many
+it holds ('save_confirmation_line'); 'describe-views' lists them. How
+a command reaches it is in 'daemon_client'."""
 
 import collections
 import contextlib
@@ -27,14 +30,16 @@ from server_connection import (
   require_response_type, response_field, response_type )
 from full_view import headline_gnid, headline_kind, parse_full_view
 from views import (
-  RenderedView, SavedView, close_view_on_server, mark_sidecar_closed,
-  perspective_fields_of_sidecar, sidecar_path_of_files_stem,
-  write_view_files )
+  RenderedView, SavedView, base_name_of_sidecar, close_view_on_server,
+  mark_sidecar_closed, perspective_fields_of_sidecar, read_sidecar,
+  sidecar_path_of, sidecar_path_of_files_stem, write_view_files )
 from save import compact_view_has_edits, current_buffer_of_edited_view
 from daemon_client import (
-  DAEMON_LOG_NAME, DAEMON_SOCKET_NAME, SIDECAR_COMMANDS, daemon_reply,
-  in_folder, port_daemon_socket_path, received_until_closed,
-  stop_daemon )
+  DAEMON_LOG_NAME, DAEMON_SOCKET_NAME, DEFAULT_RELEASE_AFTER_HOURS,
+  SIDECAR_COMMANDS, daemon_reply,
+  daemon_sidecar_argument, in_folder, port_daemon_socket_path,
+  received_until_closed, stop_daemon )
+from processes import described_process, process_is_alive, same_process
 from command_line import parse_command_line, run_command
 
 # How often the daemon's idle wait looks up from its sockets, to
@@ -44,6 +49,9 @@ DAEMON_IDLE_POLL_SECONDS = 0.5
 DAEMON_CLIENT_TIMEOUT_SECONDS = 10
 # How many changed nodes a log line names before it counts the rest.
 LOGGED_CHANGED_NODES_LIMIT = 6
+# How often an idle daemon looks for views to release; it also looks
+# before each command.
+RELEASE_CHECK_SECONDS = 60
 # A file modified this recently may be modified again without its
 # modification time changing, where the filesystem keeps time
 # coarsely: what was read of it is not remembered.
@@ -67,7 +75,8 @@ def command_daemon (arguments):
   if arguments . port is None:
     raise SkgToolError (NO_PORT_MESSAGE)
   os . makedirs (folder, exist_ok = True)
-  SkgForAiDaemon (folder, arguments . port) . run ()
+  SkgForAiDaemon ( folder, arguments . port,
+                   arguments . release_after_hours * 3600 ) . run ()
 
 class SkgForAiDaemon:
   """One connection to the server on PORT, kept until the daemon
@@ -79,11 +88,17 @@ class SkgForAiDaemon:
   arrived meanwhile: it rewrites the files of each view the server
   rerendered, asking for the rerender of the views a
   'repo-files-reloaded' message names, as the clients do, and logs
-  each event to FOLDER's log."""
+  each event to FOLDER's log. Before each command, and now and then
+  while idle, it releases the views nobody uses any more
+  ('release_forgotten_views'): one unnamed for
+  RELEASE_AFTER_SECONDS, or whose owner is gone."""
 
-  def __init__ (self, folder, port):
+  def __init__ (self, folder, port,
+                release_after_seconds = DEFAULT_RELEASE_AFTER_HOURS * 3600):
     self . folder = folder
     self . port = port
+    self . release_after_seconds = release_after_seconds
+    self . release_checked_at = time . time ()
     self . socket_path = os . path . join (folder, DAEMON_SOCKET_NAME)
     self . port_socket_path = port_daemon_socket_path (port)
     self . log_path = os . path . join (folder, DAEMON_LOG_NAME)
@@ -146,6 +161,8 @@ class SkgForAiDaemon:
         if self . connection . buffered:
           self . read_unrequested_message ()
           continue
+        if time . time () - self . release_checked_at > RELEASE_CHECK_SECONDS:
+          self . release_forgotten_views ()
         readable, _, _ = select . select (
           [ self . connection . socket ] +
           [ listener for listener, _ in self . listeners ], [], [],
@@ -197,7 +214,11 @@ class SkgForAiDaemon:
     """Do what REQUEST asks: stop (before answering); describe this
     daemon, as a second one asks before it refuses to start; rerender
     the held buffers of the diff view, as a commit on another
-    connection asks; or run a command, '{argv, cwd, named_port}'."""
+    connection asks; or run a command, '{argv, cwd, named_port,
+    owner}'. A command that saved is told, after its answer, how long
+    that took, the rewriting of the views it changed included, and how
+    many views the daemon holds ('save_confirmation_line')."""
+    received_at = time . time ()
     if request . get ("stop"):
       self . shut_down ()
       return { "stdout" : f"Stopped the daemon in {self . folder}.\n",
@@ -211,24 +232,32 @@ class SkgForAiDaemon:
       reply = { "stdout" : "", "stderr" : "", "exit_code" : 0 }
     else:
       reply = self . reply_to_command (
-        request [ "argv" ], request [ "cwd" ], request . get ("named_port") )
+        request [ "argv" ], request [ "cwd" ], request . get ("named_port"),
+        request . get ("owner") )
     # Before the answer, so that the files a command's save rerendered
     # are rewritten by the time it returns, and not while its caller
     # edits them.
     self . handle_waiting_messages ()
+    if self . connection . save_succeeded_in_command:
+      self . connection . save_succeeded_in_command = False
+      reply [ "stderr" ] += self . save_confirmation_line (
+        time . time () - received_at, request . get ("owner") ) + "\n"
     return reply
 
-  def reply_to_command (self, argv, cwd, named_port):
+  def reply_to_command (self, argv, cwd, named_port, owner):
     """Run ARGV in the folder CWD, the sender's current one, on the
-    port NAMED_PORT when the sender named one; return what it printed
-    and its exit code."""
+    port NAMED_PORT when the sender named one, for the process OWNER
+    (None when the sender has none), which owns the views it writes
+    or names; return what it printed and its exit code."""
     standard_output = io . StringIO ()
     standard_error = io . StringIO ()
     description = described_command (argv)
     daemon_cwd = os . getcwd ()
-    self . connection . begin_command (description)
+    self . connection . begin_command (description, owner)
     try:
       os . chdir (cwd)
+      self . name_the_view_of_a_sidecar_command (argv)
+      self . release_forgotten_views ()
       with contextlib . redirect_stdout (standard_output), \
            contextlib . redirect_stderr (standard_error):
         exit_code = self . exit_code_of_command (argv, named_port, description)
@@ -264,6 +293,121 @@ class SkgForAiDaemon:
       traceback . print_exc ()
       self . log ( f"error: '{description}' failed: {error!r}" )
       return 1
+
+  def name_the_view_of_a_sidecar_command (self, argv):
+    """When ARGV is a command on a sidecar ('save', 'extend', 'close',
+    'perspective') whose view the daemon holds for those files, the
+    command names that view: it is its owner's now, and its age
+    starts again. Whatever is wrong with the command line or the
+    sidecar, the command itself says."""
+    try:
+      with contextlib . redirect_stdout ( io . StringIO () ), \
+           contextlib . redirect_stderr ( io . StringIO () ):
+        arguments = parse_command_line (argv)
+      if arguments . command not in SIDECAR_COMMANDS:
+        return
+      sidecar_path = sidecar_path_of ( daemon_sidecar_argument (arguments) )
+      view_id = read_sidecar (sidecar_path) . get ("view_id")
+    except ( SkgToolError, SystemExit, OSError, ValueError, AttributeError ):
+      return
+    if ( self . connection . holds_view (view_id)
+         and not self . connection . holds_view_for_other_files (
+           view_id, os . path . dirname ( os . path . abspath (sidecar_path) ),
+           base_name_of_sidecar (sidecar_path) )):
+      self . connection . name_view (view_id)
+
+  def release_forgotten_views (self):
+    """Release each held view nobody uses any more: one whose owner,
+    the process that last wrote or named it, is gone, or that no
+    command has named for 'release_after_seconds'. It is released as
+    'close' releases it: closed on the server, its sidecar marked
+    closed, its files left as they are. A view whose compact view has
+    unsaved edits stays held, and the log says so once."""
+    self . release_checked_at = now = time . time ()
+    connection = self . connection
+    alive_by_owner = {}
+    def owner_is_gone (owner):
+      key = ( owner [ "pid" ], owner . get ("started") )
+      if key not in alive_by_owner:
+        alive_by_owner [key] = process_is_alive (owner)
+      return not alive_by_owner [key]
+    for view_id, files_stem in connection . held_views ():
+      facts = connection . facts_of_held_view (view_id)
+      if facts . owner is not None and owner_is_gone (facts . owner):
+        why = f"its owner, {described_process (facts . owner)}, is gone"
+      elif now - facts . named_at > self . release_after_seconds:
+        why = ( "no command has named it for " +
+                described_duration (self . release_after_seconds) )
+      else:
+        continue
+      described_files = connection . described_view_files (files_stem)
+      if connection . unsaved_edits_of_held_view (files_stem) is not None:
+        if not facts . kept_for_its_edits:
+          facts . kept_for_its_edits = True
+          self . log ( f"kept {described_files}: {why}, but its compact "
+                       "view has unsaved edits" )
+        continue
+      try:
+        close_view_on_server (connection, view_id)
+      except SkgToolError as error:
+        self . log ( f"error: releasing {described_files}: {error}" )
+        continue
+      connection . mark_released (files_stem)
+      connection . drop_held_view (view_id)
+      self . log ( f"released {described_files}: {why}" )
+
+  def save_confirmation_line (self, seconds, owner):
+    """What a command that saved is told after its answer: how long
+    the save took, how many views the daemon holds, and how many of
+    them are the command's owner's."""
+    held = self . connection . held_views ()
+    owned_count = sum (
+      1 for view_id, _ in held
+      if same_process ( self . connection . facts_of_held_view (view_id) . owner,
+                        owner ))
+    return ( f"Save succeeded in {seconds:.1f} seconds with " +
+             counted_open_views ( len (held), owned_count, owner ) +
+             ". Run 'describe-views' for details." )
+
+  def described_views (self):
+    """What 'describe-views' prints: the daemon, when it releases a
+    view, and a line for each view it holds, the one named last first:
+    its files, its owner, when a command last named it, the size of
+    its full view, and whether its compact view has unsaved edits."""
+    connection = self . connection
+    owner = connection . command_owner
+    held = sorted (
+      connection . held_views (),
+      key = lambda held_view :
+        - connection . facts_of_held_view ( held_view [0] ) . named_at )
+    owned_count = sum (
+      1 for view_id, _ in held
+      if same_process ( connection . facts_of_held_view (view_id) . owner, owner ))
+    now = time . time ()
+    lines = [
+      f"The daemon for port {self . port} (process {os . getpid ()}, in "
+      f"{self . folder}) holds " +
+      counted_open_views ( len (held), owned_count, owner ) + "." +
+      ( f" You are {described_process (owner)}." if owner is not None
+        else " This command has no owner process." ),
+      "It releases a view that no command has named for " +
+      described_duration (self . release_after_seconds) +
+      ", and one whose owner is gone, unless its compact view has "
+      "unsaved edits." ]
+    for view_id, files_stem in held:
+      facts = connection . facts_of_held_view (view_id)
+      lines . append (
+        connection . described_view_files (files_stem) + ": " +
+        ( "no owner" if facts . owner is None
+          else "yours" if same_process (facts . owner, owner)
+          else described_process (facts . owner) +
+               ( "" if process_is_alive (facts . owner) else ", gone" )) +
+        "; named " + described_duration ( now - facts . named_at ) + " ago; " +
+        described_size_of_full_view (files_stem) +
+        ( "; unsaved edits"
+          if connection . unsaved_edits_of_held_view (files_stem) is not None
+          else "" ))
+    return "\n" . join (lines)
 
   def use_own_port_unless_named (self, arguments, named_port):
     """A command the daemon runs talks to the port its sender named
@@ -427,6 +571,7 @@ class SkgForAiDaemon:
                        f"{error}" )
         released_count += 1
       self . connection . files_stem_of_held_view . clear ()
+      self . connection . facts_by_held_view . clear ()
       self . connection . disconnect ()
     for listener, socket_path in self . listeners:
       listener . close ()
@@ -435,6 +580,35 @@ class SkgForAiDaemon:
     self . listeners = []
     self . log ( f"stopped: released {released_count} "
                  f"view{'' if released_count == 1 else 's'}" )
+
+def counted_open_views (held_count, owned_count, owner):
+  """'14 open views, 9 of them yours'; without an OWNER, the count
+  alone."""
+  counted = f"{held_count} open view{'' if held_count == 1 else 's'}"
+  if owner is None:
+    return counted
+  if held_count == 1:
+    return counted + ( ", yours" if owned_count == 1 else ", not yours" )
+  return counted + f", {owned_count} of them yours"
+
+def described_duration (seconds):
+  """SECONDS as a count of the largest unit that fits: '12 hours', '5
+  minutes', '40 seconds'."""
+  for unit, unit_seconds in [ ( "hour", 3600 ), ( "minute", 60 ) ]:
+    if seconds >= unit_seconds:
+      count = seconds / unit_seconds
+      text = f"{count:.1f}" . rstrip ("0") . rstrip (".")
+      return f"{text} {unit}{'' if text == '1' else 's'}"
+  count = int (seconds)
+  return f"{count} second{'' if count == 1 else 's'}"
+
+def described_size_of_full_view (files_stem):
+  """The size of the full view of FILES_STEM, as '84 KB'."""
+  try:
+    size = os . stat ( files_stem + ".full.org" ) . st_size
+  except OSError:
+    return "its full view is gone"
+  return f"{max (1, round (size / 1024))} KB"
 
 def files_signature (files_stem):
   """What tells whether the three files of FILES_STEM changed, without
@@ -480,6 +654,16 @@ class CleanFilesMemory:
 
   def forget (self, files_stem):
     self . clean_signature_of_files . pop (files_stem, None)
+
+class HeldViewFacts:
+  """What the daemon knows of a view it holds, beside its files: the
+  process that owns it (None when it has none), when a command last
+  wrote or named it, and whether the log already says it is kept only
+  for its unsaved edits."""
+  def __init__ (self, owner, named_at):
+    self . owner = owner
+    self . named_at = named_at
+    self . kept_for_its_edits = False
 
 def listening_unix_socket (socket_path):
   """A socket listening at SOCKET_PATH. It is bound under a temporary
@@ -606,7 +790,8 @@ class DaemonConnection (SkgConnection):
   """The daemon's connection, kept until the daemon stops. It holds
   every view written on it, wherever its files are, each view ID for
   one set of files, which it knows by their stem: their folder's real
-  path joined to their base name. The messages that carry a rerendered view, and the
+  path joined to their base name. Of each it also knows its owner and
+  when a command last named it ('HeldViewFacts'). The messages that carry a rerendered view, and the
   unprompted ones, wait among 'waiting_messages' for the daemon to
   handle between commands; the warnings of save results and rerender
   streams are logged as they are read."""
@@ -616,7 +801,11 @@ class DaemonConnection (SkgConnection):
     self . folder = folder
     self . log = log
     self . files_stem_of_held_view = {}
+    self . facts_by_held_view = {} # {VIEW ID: HeldViewFacts}
     self . clean_files_memory = CleanFilesMemory ()
+    self . command_owner = None # the process the running command belongs to
+    self . runs_a_command = False
+    self . save_succeeded_in_command = False
     self . views_written_by_command = set ()
     self . waiting_messages = collections . deque () # (PAYLOAD, CAUSE)
     self . cause = None # why the server rerenders what it sends now
@@ -645,6 +834,29 @@ class DaemonConnection (SkgConnection):
   def held_views (self):
     return list ( self . files_stem_of_held_view . items () )
 
+  def facts_of_held_view (self, view_id):
+    """The HeldViewFacts of VIEW_ID; a view held without any is the
+    running command's, if one runs, and named now."""
+    if view_id not in self . facts_by_held_view:
+      self . facts_by_held_view [view_id] = HeldViewFacts (
+        self . command_owner if self . runs_a_command else None,
+        time . time () )
+    return self . facts_by_held_view [view_id]
+
+  def name_view (self, view_id):
+    """A command names the held view VIEW_ID: it is the command's
+    owner's now, and its age starts again."""
+    self . facts_by_held_view [view_id] = HeldViewFacts (
+      self . command_owner, time . time () )
+
+  def drop_held_view (self, view_id):
+    """Hold VIEW_ID no more; return the stem of its files, or None."""
+    self . facts_by_held_view . pop (view_id, None)
+    files_stem = self . files_stem_of_held_view . pop (view_id, None)
+    if files_stem is not None:
+      self . clean_files_memory . forget (files_stem)
+    return files_stem
+
   def unsaved_edits_of_held_view (self, files_stem):
     """The SavedView of FILES_STEM when its compact view has unsaved
     edits; None when it has none, or its files cannot be read. That it
@@ -670,6 +882,9 @@ class DaemonConnection (SkgConnection):
                for _, files_stem in self . held_views () )
              if saved_view is not None ]
 
+  def note_save_succeeded (self):
+    self . save_succeeded_in_command = True
+
   def holds_view_for_other_files (self, view_id, directory, base_name):
     held_files_stem = self . files_stem_of_held_view . get (view_id)
     return ( held_files_stem is not None
@@ -680,13 +895,18 @@ class DaemonConnection (SkgConnection):
     return self . files_stem_of_held_view . get (view_id)
 
   def note_view_written (self, view_id, out_dir, base_name):
-    """Hold VIEW_ID for the files BASE_NAME, written into OUT_DIR. A
+    """Hold VIEW_ID for the files BASE_NAME, written into OUT_DIR; a
+    command that writes them names the view ('name_view'). A
     view ID shows one set of files, and a set of files one view: a
     later view under the same view ID releases the earlier files
     (their sidecar is marked closed), and a later view written over
     the same files closes the earlier view."""
     files_stem = view_files_stem (out_dir, base_name)
     self . views_written_by_command . add (view_id)
+    if self . runs_a_command:
+      # The daemon's own rewrite of a view the server rerendered names
+      # nothing: only a command's writing says the view is in use.
+      self . name_view (view_id)
     previous_files_stem = self . files_stem_of_held_view . get (view_id)
     if previous_files_stem == files_stem:
       return
@@ -698,13 +918,13 @@ class DaemonConnection (SkgConnection):
         self . files_stem_of_held_view . items () ):
       if other_files_stem == files_stem and other_view_id != view_id:
         close_view_on_server (self, other_view_id)
-        del self . files_stem_of_held_view [other_view_id]
+        self . drop_held_view (other_view_id)
     self . files_stem_of_held_view [view_id] = files_stem
     self . log ( f"holding {self . described_view_files (files_stem)} "
                  f"(view ID {view_id})" )
 
   def forget_view (self, view_id):
-    files_stem = self . files_stem_of_held_view . pop (view_id, None)
+    files_stem = self . drop_held_view (view_id)
     if files_stem is not None:
       self . log ( "closed " + self . described_view_files (files_stem) )
 
@@ -713,7 +933,7 @@ class DaemonConnection (SkgConnection):
     again; its files are no longer held until the command writes the
     new view."""
     close_view_on_server (self, view_id)
-    self . mark_released ( self . files_stem_of_held_view . pop (view_id) )
+    self . mark_released ( self . drop_held_view (view_id) )
 
   def mark_released (self, files_stem):
     """Mark the sidecar of FILES_STEM closed, if it is still there."""
@@ -772,7 +992,10 @@ class DaemonConnection (SkgConnection):
           parse_sexp (payload), "warnings" ) or []:
         self . log ( "warning: " + sexp_to_text (warning) )
 
-  def begin_command (self, description):
+  def begin_command (self, description, owner):
+    self . command_owner = owner
+    self . runs_a_command = True
+    self . save_succeeded_in_command = False
     self . views_written_by_command . clear ()
     self . herald_tables = None # fetched afresh, once per command, as on a command's own connection
     self . cause = f"of '{description}' on the daemon's connection"
@@ -788,6 +1011,7 @@ class DaemonConnection (SkgConnection):
                    in self . views_written_by_command ))
     self . views_written_by_command . clear ()
     self . cause = None
+    self . runs_a_command = False
 
 def view_files_stem (directory, base_name):
   """The real path of DIRECTORY joined to BASE_NAME: what names a
