@@ -44,6 +44,10 @@ DAEMON_IDLE_POLL_SECONDS = 0.5
 DAEMON_CLIENT_TIMEOUT_SECONDS = 10
 # How many changed nodes a log line names before it counts the rest.
 LOGGED_CHANGED_NODES_LIMIT = 6
+# A file modified this recently may be modified again without its
+# modification time changing, where the filesystem keeps time
+# coarsely: what was read of it is not remembered.
+UNSETTLED_FILE_SECONDS = 2
 
 # ============================================================
 # The daemon: one long-lived connection, holding the views its
@@ -301,11 +305,9 @@ class SkgForAiDaemon:
     for view_id in response_field (message, "view-ids") or []:
       view_id = sexp_to_text (view_id)
       files_stem = self . connection . files_stem_of_held_view . get (view_id)
-      saved_view = ( self . held_saved_view (view_id, files_stem)
-                     if files_stem is not None else None )
-      if saved_view is None:
+      if files_stem is None:
         continue
-      if compact_view_has_edits (saved_view):
+      if self . connection . unsaved_edits_of_held_view (files_stem) is not None:
         self . log ( f"kept {self . connection . described_view_files (files_stem)}: "
                      "files changed on disk change a node it shows, but its "
                      "compact view has unsaved edits; its save is refused if it "
@@ -433,6 +435,51 @@ class SkgForAiDaemon:
     self . listeners = []
     self . log ( f"stopped: released {released_count} "
                  f"view{'' if released_count == 1 else 's'}" )
+
+def files_signature (files_stem):
+  """What tells whether the three files of FILES_STEM changed, without
+  reading them: each one's size and modification time. None when one
+  is missing."""
+  try:
+    stats = [ os . stat (files_stem + suffix)
+              for suffix in ( ".full.org", ".compact.org", ".view.json" ) ]
+  except OSError:
+    return None
+  return tuple ( ( file_stat . st_size, file_stat . st_mtime_ns )
+                 for file_stat in stats )
+
+def signature_is_settled (signature):
+  """Whether every file of SIGNATURE was last modified long enough ago
+  that a later modification must change its modification time
+  (UNSETTLED_FILE_SECONDS)."""
+  newest_ns = max ( modified_ns for _, modified_ns in signature )
+  return time . time_ns () - newest_ns > UNSETTLED_FILE_SECONDS * 10 ** 9
+
+class CleanFilesMemory:
+  """Which views' files were read and found to hold no unsaved edits:
+  each by its 'files_signature' then, so that the files are read
+  again only once that differs. What was read of files modified
+  within UNSETTLED_FILE_SECONDS is not remembered."""
+  def __init__ (self):
+    self . clean_signature_of_files = {} # {FILES STEM: SIGNATURE}
+
+  def says_clean (self, files_stem):
+    """Whether FILES_STEM's files are as they were when last
+    remembered clean."""
+    signature = files_signature (files_stem)
+    return ( signature is not None
+             and self . clean_signature_of_files . get (files_stem) == signature )
+
+  def remember_clean (self, files_stem, signature):
+    """FILES_STEM's files, whose signature was SIGNATURE before they
+    were read, held no unsaved edits."""
+    if signature is not None and signature_is_settled (signature):
+      self . clean_signature_of_files [files_stem] = signature
+    else:
+      self . forget (files_stem)
+
+  def forget (self, files_stem):
+    self . clean_signature_of_files . pop (files_stem, None)
 
 def listening_unix_socket (socket_path):
   """A socket listening at SOCKET_PATH. It is bound under a temporary
@@ -569,6 +616,7 @@ class DaemonConnection (SkgConnection):
     self . folder = folder
     self . log = log
     self . files_stem_of_held_view = {}
+    self . clean_files_memory = CleanFilesMemory ()
     self . views_written_by_command = set ()
     self . waiting_messages = collections . deque () # (PAYLOAD, CAUSE)
     self . cause = None # why the server rerenders what it sends now
@@ -596,6 +644,31 @@ class DaemonConnection (SkgConnection):
 
   def held_views (self):
     return list ( self . files_stem_of_held_view . items () )
+
+  def unsaved_edits_of_held_view (self, files_stem):
+    """The SavedView of FILES_STEM when its compact view has unsaved
+    edits; None when it has none, or its files cannot be read. That it
+    has none is remembered ('CleanFilesMemory'), and the files are
+    read again only once they change, so that a save does not parse
+    every view the daemon holds."""
+    if self . clean_files_memory . says_clean (files_stem):
+      return None
+    signature = files_signature (files_stem)
+    self . clean_files_memory . forget (files_stem)
+    try:
+      saved_view = SavedView ( sidecar_path_of_files_stem (files_stem) )
+    except ( OSError, ValueError ):
+      return None
+    if compact_view_has_edits (saved_view):
+      return saved_view
+    self . clean_files_memory . remember_clean (files_stem, signature)
+    return None
+
+  def held_views_with_unsaved_edits (self):
+    return [ saved_view for saved_view in (
+               self . unsaved_edits_of_held_view (files_stem)
+               for _, files_stem in self . held_views () )
+             if saved_view is not None ]
 
   def holds_view_for_other_files (self, view_id, directory, base_name):
     held_files_stem = self . files_stem_of_held_view . get (view_id)
@@ -673,16 +746,14 @@ class DaemonConnection (SkgConnection):
     and its current text the buffer its save would send; the server
     refuses a save that would change what a dirty view shows. One
     whose files cannot be read is left clean: the daemon closes it
-    when it next rewrites it."""
+    when it next rewrites it. Only a view whose files changed since
+    they were last found clean is read ('unsaved_edits_of_held_view')."""
     entries = []
     for view_id, files_stem in self . files_stem_of_held_view . items ():
       if view_id == saved_view_id:
         continue
-      try:
-        saved_view = SavedView ( sidecar_path_of_files_stem (files_stem) )
-      except ( OSError, ValueError ):
-        saved_view = None
-      if saved_view is None or not compact_view_has_edits (saved_view):
+      saved_view = self . unsaved_edits_of_held_view (files_stem)
+      if saved_view is None:
         entries . append ( "((view-id " + quote_string (view_id) + ") (dirty false))" )
         continue
       entries . append (

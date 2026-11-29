@@ -41,6 +41,8 @@ In order, it:
   ('tests/shared/herald-rendering-cases.txt') as they render it, with
   the rule table and label table pinned beside it and each case's
   context, and compares the text;
+- checks that a daemon remembers files it found clean only until one
+  changes, and never files just modified;
 - copies 'test-fixture/' to a scratch data root, starts a server
   there on port SKG_FOR_AI_TEST_PORT (default 1793, or in a linked
   git worktree a port derived from its path), and runs each
@@ -147,6 +149,7 @@ from daemon_checks import failures_of_daemon
 from more_words_checks import failures_of_more_words
 from no_server_checks import (
   failures_of_chains, failures_of_change_report_lines,
+  failures_of_clean_files_memory,
   failures_of_commit_result_text,
   failures_of_describe_requests, failures_of_forks_folder_claims,
   failures_of_isolated_run, failures_of_link_annotation_round_trip,
@@ -213,7 +216,8 @@ def failures_of_checks_needing_no_server ():
            + failures_of_linkstack_files ()
            + failures_of_describe_requests ()
            + failures_of_perspective_names ()
-           + failures_of_recursive_reach () )
+           + failures_of_recursive_reach ()
+           + failures_of_clean_files_memory () )
 
 # ============================================================
 # The scratch server

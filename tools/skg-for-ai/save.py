@@ -22,9 +22,8 @@ from server_connection import (
 from full_view import METADATA_PARTS, headline_node_repo
 from compact_view import fetch_repo_ownership
 from views import (
-  SavedView, load_saved_view, metadata_text_with_part,
-  perspective_of_sidecar, require_port_of_sidecar,
-  sidecar_path_of_files_stem )
+  load_saved_view, metadata_text_with_part, perspective_of_sidecar,
+  require_port_of_sidecar )
 from edited_compact_view import (
   MERGE_WORD_PREFIX, NEW_NODE_HANDLE_WORD, RELREPO_WORD_PREFIX,
   REPO_WORD_PREFIX, VIEW_REQUEST_TOKENS, WRITE_PROTECT_SUBTREE_REQUEST,
@@ -266,15 +265,10 @@ def refuse_while_held_views_have_edits (connection, what):
   """Refuse WHAT while a view CONNECTION holds has unsaved edits, as
   the clients refuse a request whose rerender would replace an unsaved
   buffer. A command's own connection holds none."""
-  for view_id, files_stem in connection . held_views ():
-    try:
-      saved_view = SavedView ( sidecar_path_of_files_stem (files_stem) )
-    except ( OSError, ValueError ):
-      continue
-    if compact_view_has_edits (saved_view):
-      raise SkgToolError (
-        f"Nothing was sent: {saved_view . compact_path} has unsaved edits, "
-        f"which {what} would rerender away; save them, or undo them, first." )
+  for saved_view in connection . held_views_with_unsaved_edits ():
+    raise SkgToolError (
+      f"Nothing was sent: {saved_view . compact_path} has unsaved edits, "
+      f"which {what} would rerender away; save them, or undo them, first." )
 
 # ============================================================
 # Rebuilding the full buffer

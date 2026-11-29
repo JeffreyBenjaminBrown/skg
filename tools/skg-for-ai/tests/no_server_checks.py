@@ -2,8 +2,9 @@
 perspective's names, the forks folder's claims, chains, what heralds
 mean, the save envelope, a commit's result text, the preview, no
 default port, 'python3 -I', link annotations, the title matching of
-retyped headlines, the report of a save's changes, and the shared
-herald rendering cases."""
+retyped headlines, the report of a save's changes, the shared
+herald rendering cases, and what a daemon remembers of files it
+found clean."""
 
 import json
 import os
@@ -12,6 +13,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 
 import sexp
 import server_connection
@@ -28,6 +30,7 @@ import view_commands
 import diff_and_commit
 import headline_commands
 import skg_for_ai
+import daemon
 
 from harness import (
   SHARED_HERALD_CASES, SHARED_HERALD_RULES, SHARED_SKGREPO_LABELS,
@@ -746,3 +749,50 @@ def shared_herald_cases ():
       elif name and metadata is None:
         metadata = line
   return cases
+
+# ============================================================
+# What a daemon remembers of files it found clean
+# ============================================================
+
+def failures_of_clean_files_memory ():
+  """'CleanFilesMemory' remembers that a view's three files held no
+  unsaved edits only while none of them changes, and only of files
+  last modified long enough ago: a file modified again without a new
+  modification time would be read as it was."""
+  failures = []
+  folder = tempfile . mkdtemp ( prefix = "skg-for-ai-test-clean-files-" )
+  stem = os . path . join (folder, "view_x")
+  def write (suffix, text, seconds_ago):
+    with open (stem + suffix, "w", encoding = "utf-8") as view_file:
+      view_file . write (text)
+    modified = time . time () - seconds_ago
+    os . utime ( stem + suffix, ( modified, modified ) )
+  def expect (what, actual, expected):
+    if actual != expected:
+      failures . append ( f"{what}: {actual!r}, not {expected!r}" )
+  try:
+    memory = daemon . CleanFilesMemory ()
+    expect ( "the signature of files that are not there",
+             daemon . files_signature (stem), None )
+    for suffix in ( ".full.org", ".compact.org", ".view.json" ):
+      write (suffix, "as written\n", 60)
+    expect ( "whether unread files count as clean", memory . says_clean (stem), False )
+    memory . remember_clean ( stem, daemon . files_signature (stem) )
+    expect ( "whether files remembered clean count as clean",
+             memory . says_clean (stem), True )
+    write (".compact.org", "as edited\n", 30)
+    expect ( "whether an edited compact view counts as clean",
+             memory . says_clean (stem), False )
+    memory . remember_clean ( stem, daemon . files_signature (stem) )
+    write (".compact.org", "as edited, again\n", 0)
+    memory . remember_clean ( stem, daemon . files_signature (stem) )
+    expect ( "whether files modified just now are remembered clean",
+             memory . says_clean (stem), False )
+    write (".compact.org", "as edited, again\n", 60)
+    memory . remember_clean ( stem, daemon . files_signature (stem) )
+    memory . forget (stem)
+    expect ( "whether forgotten files count as clean", memory . says_clean (stem), False )
+  finally:
+    shutil . rmtree (folder)
+  return failures
+

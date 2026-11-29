@@ -260,6 +260,11 @@ class SkgConnection:
     """[(VIEW ID, FILES STEM)] of the views the connection holds."""
     return []
 
+  def held_views_with_unsaved_edits (self):
+    """The SavedView of each view the connection holds whose compact
+    view has unsaved edits. A command's own connection holds none."""
+    return []
+
   def extend_diff_view (self, view_id):
     """Send "extend diff view" for VIEW_ID; return its
     response, parsed, and the 'rerender-view' message for VIEW_ID in
