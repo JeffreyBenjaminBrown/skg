@@ -187,10 +187,10 @@ own* — for example a public clone =C= you made above, which you now want
 to layer a /private/ version =D= on top of — there is an explicit
 command, *=skg-fork-node=* (=C-c m f=, alias =skg-fork=).
 
-Put point on the node's headline and run it. It refuses if the buffer has
-unsaved changes ("Save the buffer before forking.") — so the clone is
-built from the node's saved state, exactly what you see. Otherwise it
-marks the node and auto-saves, and you get the *same fork-confirmation
+Put point on the node's headline and run it. It marks the node, and
+saves nothing. The clone is built from the node's saved state: where
+the same save also edits the node, the edits go to the node, and the
+clone has none of them. At your next save you get the *same fork-confirmation
 buffer* as the implicit fork: pick the clone's skgrepo at the prompt —
 e.g. your /private/ skgrepo — (or set it with =C-c s s=), then approve
 with =C-c C-c=, or decline with =C-c C-k= (which here also strips the
@@ -408,7 +408,8 @@ write-protected, with their counts and no content.
 A fresh view draws neither folder: you ask for it on your note, with
 =C-c l u= in Emacs, =<localleader>lu= in Neovim, or 'forest
 mirroredContent ID' in skg-for-ai, each of which writes the view
-request =(folder mirroredContent)= on it and saves; the metadata
+request =(folder mirroredContent)= on it (skg-for-ai also saves; in an
+editor the save is yours); the metadata
 editor (=C-c v m=) offers the request too, among the folder requests.
 The save that carries the request writes nothing; it adds your note's forks folder
 where the note holds none, else draws it afresh, its members bare, and

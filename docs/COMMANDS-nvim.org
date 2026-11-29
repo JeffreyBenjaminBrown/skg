@@ -661,7 +661,10 @@ mirroredContentFolder after it).
 Under each member of a partner folder hangs its containerward chain,
 under a member of the forksFolder in a folded containers folder of its
 own (see <localleader>lc). The write-protected folder ☮
-marks a folder you cannot change from here. Every command auto-saves.
+marks a folder you cannot change from here. None of these commands
+saves: each leaves its request on the headline, with a herald to show
+it, and the next save (':w') draws the folders. So several may be
+asked for, on one headline or on many, before one save.
 Without such a request, an editable node shows only its forksFolder,
 where it has a fork partner, either way, unless it is itself a member
 of a forksFolder, which lists every mirror already (plus, on an
@@ -1327,8 +1330,11 @@ fork of x, all drawn under x. Inside a subtree left to the server it
 still walks each forks folder, which the server's walk does not
 follow, as it walks the subtree.
 Every mark works on write-protected headlines too.
+No mark saves: each writes its request on the headline, which shows a
+'request:' herald, and the next save (':w') sets or clears the marks.
+So many may be marked before one save.
 *** <localleader>mnp : :SkgMarkNodeProcessed
-Marks the node at point processed, then saves: the changes of the node
+Marks the node at point processed, at the next save: the changes of the node
 itself, not its relationship to the headline above it. (Emacs: C-c m n p.)
 *** <localleader>mnu : :SkgMarkNodeUnprocessed
 As <localleader>mnp, but unmarks. (Emacs: C-c m n u.)
@@ -1344,7 +1350,7 @@ they record. (Emacs: C-u C-u C-c m n p.)
 As <localleader>Mnp, but unmarks. (Emacs: C-u C-u C-c m n u.)
 *** <localleader>mrp : :SkgMarkRelProcessed
 Marks processed the relationship of the headline at point to the
-headline above it (its ~), then saves. (Emacs: C-c m r p.)
+headline above it (its ~), at the next save. (Emacs: C-c m r p.)
 *** <localleader>mru : :SkgMarkRelUnprocessed
 As <localleader>mrp, but unmarks. (Emacs: C-c m r u.)
 *** <localleader>mrP : :SkgMarkRelProcessedContentward
@@ -1359,7 +1365,7 @@ they record. (Emacs: C-u C-u C-c m r p.)
 As <localleader>Mrp, but unmarks. (Emacs: C-u C-u C-c m r u.)
 *** <localleader>mbp : :SkgMarkBothProcessed
 Marks processed both the node at point and its relationship to the
-headline above it, then saves: everything the headline shows. (Emacs: C-c m b p.)
+headline above it, at the next save: everything the headline shows. (Emacs: C-c m b p.)
 *** <localleader>mbu : :SkgMarkBothUnprocessed
 As <localleader>mbp, but unmarks. (Emacs: C-c m b u.)
 *** <localleader>mbP : :SkgMarkBothProcessedContentward
@@ -1374,7 +1380,7 @@ they record. (Emacs: C-u C-u C-c m b p.)
 As <localleader>Mbp, but unmarks. (Emacs: C-u C-u C-c m b u.)
 *** <localleader>mhp : :SkgMarkHomeSkgrepoMoveProcessed
 Marks processed the home-skgrepo move of the node at point (or the
-move at point), then saves. (Emacs: C-c m h p.)
+move at point), at the next save. (Emacs: C-c m h p.)
 *** <localleader>mhu : :SkgMarkHomeSkgrepoMoveUnprocessed
 As <localleader>mhp, but unmarks. (Emacs: C-c m h u.)
 *** <localleader>mhP : :SkgMarkHomeSkgrepoMoveProcessedRecursive
@@ -1387,7 +1393,9 @@ As <localleader>mhP, but unmarks. <localleader>Mhu does the same.
 ** <localleader>m : other graph modifications
 *** <localleader>mc : :SkgReplaceLinkWithContent
 Replace the leaf at point with a content relationship to the
-node it links to, then save the buffer.
+node it links to. It does not save: until the next save the headline
+shows only the link's label, and that save draws the node's own
+title, body and content.
 
 Point can be on the headline or in the node body. The node at
 point can be new or already in the graph. If it already has an
@@ -1410,9 +1418,10 @@ implicit fork (which is triggered by editing a /foreign/ node);
 use it to deepen a fork chain, e.g. to layer a private =D=
 over a public clone =C= that already forks a foreign =N=.
 
-Refuses if the buffer has unsaved changes ("Save the buffer
-before forking."), so the clone's saved state matches what you see.
-Otherwise it stamps the node and auto-saves; the server returns
+It stamps the node (herald =req:fork=) and does not save. The clone
+is the node as it was last saved: where the same save also edits the
+node, the edits go to the node, and the clone has none of them. The
+next save answers with
 the usual fork-confirmation buffer (=skg://SKG Fork Confirmation=), shown
 beside the view, and Neovim asks at once. For each clone still
 showing the placeholder PICK-A-REPO it prompts "Repo for the clone
@@ -1461,7 +1470,7 @@ edits, which the redraw would replace; other buffers with unsaved
 edits are not redrawn. See =docs/forks.org=, "The empty fork".
 *** <localleader>ml : :SkgReplaceContentWithLink
 Replace the branch at point with a link to the node that used to
-be there, then save the buffer.
+be there. It does not save.
 
 Point can be on the headline or in the node body.
 The command uses the headline either way.
@@ -1844,7 +1853,7 @@ StripAttribution; so does ':' and the command's name typed after
 keys or the name runs nothing.
 
 Which headlines are children, which commands it runs and which it
-refuses, the order, the waiting for each save, a child gone or
+refuses, the order, a child gone or
 pasted, a child skipped where the command would refuse by hand, a
 failing run, the refusal while another view is unsaved, and the
 message are as in Emacs
@@ -1852,17 +1861,14 @@ message are as in Emacs
 SetEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
 Delete, DeleteRecursive, StripAttribution, Detach, Attach,
 RestoreDeletedNode, RestoreRemovedMembership, SetRepo,
-SetRepoRecursive and OrgBodyToggle without saving; the
+SetRepoRecursive and OrgBodyToggle, the
 ShowFolderOf commands and every Mark command (the Contentward,
-Outward and Recursive forms too) saving. Their 'iterate' field in
-'M.commands' of 'nvim/lua/skg/keymaps.lua' says so.
+Outward and Recursive forms too). None of them saves. Their 'iterate' field in
+'M.commands' of 'nvim/lua/skg/keymaps.lua' marks them.
 
 DEVIATION: Neovim has no prefix argument to pass on; the recursive
 forms are commands of their own, each with a key the iteration runs
 ('<localleader>ic<localleader>dR' for C-u C-c i c C-c <backspace>).
-And it waits
-at most ten minutes for one run's save, then stops, saying so, where
-Emacs waits until the save ends or C-g.
 *** <localleader>is : :SkgIterateOverSiblings
 The same, at each sibling of the headline at point, it among them;
 the siblings of a view root are the roots.

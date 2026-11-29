@@ -6,10 +6,10 @@ body: |2-
   to layer a /private/ version =D= on top of — there is an explicit
   command, *=skg-fork-node=* (=C-c m f=, alias =skg-fork=).
 
-  Put point on the node's headline and run it. It refuses if the buffer has
-  unsaved changes ("Save the buffer before forking.") — so the clone is
-  built from the node's saved state, exactly what you see. Otherwise it
-  marks the node and auto-saves, and you get the *same fork-confirmation
+  Put point on the node's headline and run it. It marks the node, and
+  saves nothing. The clone is built from the node's saved state: where
+  the same save also edits the node, the edits go to the node, and the
+  clone has none of them. At your next save you get the *same fork-confirmation
   buffer* as the implicit fork: pick the clone's skgrepo at the prompt —
   e.g. your /private/ skgrepo — (or set it with =C-c s s=), then approve
   with =C-c C-c=, or decline with =C-c C-k= (which here also strips the

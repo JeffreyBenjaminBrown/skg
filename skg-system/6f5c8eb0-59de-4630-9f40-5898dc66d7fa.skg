@@ -7,9 +7,10 @@ body: |2-
   use it to deepen a fork chain, e.g. to layer a private =D=
   over a public clone =C= that already forks a foreign =N=.
 
-  Refuses if the buffer has unsaved changes ("Save the buffer
-  before forking."), so the clone's saved state matches what you see.
-  Otherwise it stamps the node and auto-saves; the server returns
+  It stamps the node (herald =req:fork=) and does not save. The clone
+  is the node as it was last saved: where the same save also edits the
+  node, the edits go to the node, and the clone has none of them. The
+  next save answers with
   the usual fork-confirmation buffer (=skg://SKG Fork Confirmation=), shown
   beside the view, and Neovim asks at once. For each clone still
   showing the placeholder PICK-A-REPO it prompts "Repo for the clone

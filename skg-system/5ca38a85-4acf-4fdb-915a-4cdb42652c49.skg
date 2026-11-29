@@ -2,7 +2,9 @@ title: '<localleader>mc : :SkgReplaceLinkWithContent'
 pid: 5ca38a85-4acf-4fdb-915a-4cdb42652c49
 body: |2-
   Replace the leaf at point with a content relationship to the
-  node it links to, then save the buffer.
+  node it links to. It does not save: until the next save the headline
+  shows only the link's label, and that save draws the node's own
+  title, body and content.
 
   Point can be on the headline or in the node body. The node at
   point can be new or already in the graph. If it already has an

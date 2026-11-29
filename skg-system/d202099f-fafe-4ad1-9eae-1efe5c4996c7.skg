@@ -2,7 +2,7 @@ title: '<localleader>ml : :SkgReplaceContentWithLink'
 pid: d202099f-fafe-4ad1-9eae-1efe5c4996c7
 body: |2-
   Replace the branch at point with a link to the node that used to
-  be there, then save the buffer.
+  be there. It does not save.
 
   Point can be on the headline or in the node body.
   The command uses the headline either way.

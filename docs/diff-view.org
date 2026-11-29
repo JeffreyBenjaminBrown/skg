@@ -753,7 +753,7 @@ new nodes reached. There is no object 'all'; the parser refuses it.
 ** Processed requests and gestures
 A gesture writes processed requests, '(processed OBJECTS)' or '(unprocessed
 OBJECTS)', into a headline's '(editRequest ...)' (creating the form if
-the headline lacks one) and saves; the save
+the headline lacks one), and leaves the buffer for the user to save; that save
 consumes them after its graph edits succeed (not when it stops for a
 confirmation), in any buffer, marking or unmarking the leaves each
 headline names at their current fingerprints. A request naming no

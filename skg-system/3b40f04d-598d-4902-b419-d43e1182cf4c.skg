@@ -85,6 +85,9 @@ body: |2-
   still walks each forks folder, which the server's walk does not
   follow, as it walks the subtree.
   Every mark works on write-protected headlines too.
+  No mark saves: each writes its request on the headline, which shows a
+  'request:' herald, and the next save (':w') sets or clears the marks.
+  So many may be marked before one save.
 contains:
 - 89b112a9-ead3-46ee-be26-b5e4f8147165
 - e93529f8-9bc9-4f6f-980e-248968204bae

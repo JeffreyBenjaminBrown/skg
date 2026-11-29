@@ -667,7 +667,10 @@ after it).
 Under each member of a partner folder hangs its containerward chain,
 under a member of the forksFolder in a folded containers folder of its
 own (see C-c l c). The write-protected folder ☮
-marks a folder you cannot change from here. Every command auto-saves.
+marks a folder you cannot change from here. None of these commands
+saves: each leaves its request on the headline, with a herald to show
+it, and the next save (C-x C-s) draws the folders. So several may be
+asked for, on one headline or on many, before one save.
 Without such a request, an editable node shows only its forksFolder,
 where it has a fork partner, either way, unless it is itself a member
 of a forksFolder, which lists every mirror already (plus, on an
@@ -1380,8 +1383,11 @@ fork of x, all drawn under x. Inside a subtree left to the server it
 still walks each forks folder, which the server's walk does not
 follow, as it walks the subtree.
 Every mark works on write-protected headlines too.
+No mark saves: each writes its request on the headline, which shows a
+'request:' herald, and the next save (C-x C-s) sets or clears the
+marks. So many may be marked before one save.
 *** C-c m n p : skg-mark-node-processed
-Marks the node at point processed, then saves: the changes of the node
+Marks the node at point processed, at the next save: the changes of the node
 itself, not its relationship to the headline above it. With C-u, the
 node of every headline in the subtree; with C-u C-u, the same, the
 server walking outward from new nodes (see the preamble).
@@ -1389,7 +1395,7 @@ server walking outward from new nodes (see the preamble).
 As C-c m n p, but unmarks.
 *** C-c m r p : skg-mark-rel-processed
 Marks processed the relationship of the headline at point to the
-headline above it (its ~), then saves. With C-u, that of every
+headline above it (its ~), at the next save. With C-u, that of every
 headline in the subtree, and the content relationships of the new
 nodes the server walks to; with C-u C-u, every relationship they
 record.
@@ -1397,7 +1403,7 @@ record.
 As C-c m r p, but unmarks.
 *** C-c m b p : skg-mark-both-processed
 Marks processed both the node at point and its relationship to the
-headline above it, then saves: everything the headline shows. With
+headline above it, at the next save: everything the headline shows. With
 C-u (or C-u C-u), everything in the subtree, as above. Below a new
 node only the server's walk marks, and it reaches new nodes alone: an
 existing node drawn there keeps its own changes unmarked until marked
@@ -1406,7 +1412,7 @@ where it stands.
 As C-c m b p, but unmarks.
 *** C-c m h p : skg-mark-homeSkgrepo-move-processed
 Marks processed the home-skgrepo move of the node at point (or the
-move at point), then saves. With a prefix argument (C-u C-c m h p), it
+move at point), at the next save. With a prefix argument (C-u C-c m h p), it
 does the same to every descendant whose home skgrepo moved between the
 same two skgrepos.
 *** C-c m h u : skg-mark-homeSkgrepo-move-unprocessed
@@ -1414,7 +1420,9 @@ As C-c m h p, but unmarks.
 ** C-c m : other graph modifications
 *** C-c m c : skg-replace-link-with-content
 Replace the leaf at point with a content relationship to the
-node it links to, then save the buffer.
+node it links to. It does not save: until the next save the headline
+shows only the link's label, and that save draws the node's own
+title, body and content.
 
 Point can be on the headline or in the node body. The node at
 point can be new or already in the graph. If it already has an
@@ -1437,10 +1445,11 @@ implicit fork (which is triggered by editing a /foreign/ node);
 use it to deepen a fork chain, e.g. to layer a private =D=
 over a public clone =C= that already forks a foreign =N=.
 
-Refuses if the buffer has unsaved changes ("Save the buffer
-before forking."), so the clone's saved state matches what you see.
-Otherwise it stamps the node and auto-saves; the server returns
-the usual fork-confirmation buffer, and Emacs asks at once. For each
+It stamps the node (herald =req:fork=) and does not save. The next
+save answers with
+the usual fork-confirmation buffer, and Emacs asks at once. The clone
+is the node as it was last saved: where the same save also edits the
+node, the edits go to the node, and the clone has none of them. For each
 clone still showing the placeholder PICK-A-REPO it prompts "Repo for
 the clone "TITLE" (default SKGREPO): ", over the skgrepos you own,
 the default being the skgrepo suggested above the clone, else your
@@ -1492,7 +1501,7 @@ keep one; a reply in a dialog should. See =docs/forks.org=,
 "Attribution".
 *** C-c m l : skg-replace-content-with-link
 Replace the branch at point with a link to the node that used to
-be there, then save the buffer.
+be there. It does not save.
 
 Point can be on the headline or in the node body.
 The command uses the headline either way.
@@ -1881,47 +1890,43 @@ one of a set of write-protected occurrences asks for all of them to be
 editable, as C-c i c C-c s e on their parent would. The siblings of a
 view root are the roots.
 *** which commands C-c i c runs
-Those that act on the headline at point alone. Without saving:
+Those that act on the headline at point alone, each only editing the
+buffer:
 C-c s e, C-c s w, C-c s W, C-c <backspace> (and M-x
 skg-delete-recursive), M-x skg-strip-attribution, C-c s t, C-c s a,
-C-c s n, C-c s l, C-c s s, C-c s S and C-c v b. Saving: the folder
+C-c s n, C-c s l, C-c s s, C-c s S and C-c v b; the folder
 requests (C-c l a, C-c l h, C-c l f, C-c l p, C-c l c, C-c l m,
-C-c l u) and the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
-u). 'skg-iterate--command-kinds' in 'elisp/skg-iterate.el' lists them.
+C-c l u); and the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
+u). 'skg-iterate--commands' in 'elisp/skg-iterate.el' lists them.
 
 It refuses any other command before anything runs, saying so: one
 that acts on the whole buffer (a save, a search, a diff-view motion),
-opens another buffer (C-c g RET, C-c v m), asks the server outside a
-save (C-c s r, C-c v ?), or forks (a fork's save ends in a
-confirmation buffer); and C-c i c and C-c i s themselves.
-*** prompts, saves, and a buffer that changes
+opens another buffer (C-c g RET, C-c v m), or asks the server
+(C-c s r, C-c v ?); the fork (C-c m f) and the two link commands
+(C-c m c, C-c m l); and C-c i c and C-c i s themselves.
+*** prompts, and a buffer that changes
 A command that asks something (C-c s s asks for the repo) asks it at
 each child.
 
-A command that saves runs at the first child; then C-c i c waits until
-that save is over and its redraw drawn, and runs at the next. It stops
-after a save that left the view unsaved: one the server refused, or
-one awaiting a confirmation (a review of what a repo move strands,
-say), which it leaves for you to answer.
+No command C-c i c runs saves. It ends with the buffer modified, and
+one save (C-x C-s) then carries every request it wrote: after C-c i c
+C-c l a, say, that one save draws the aliases folder of each child.
 
 Each child is found before the first run by its viewnode ID, and found
-again by it before its own run, so a run that changes the buffer, as a
-save's redraw does, misdirects none. A child gone when its turn comes
+again by it before its own run, so a run that changes the buffer
+misdirects none. A child gone when its turn comes
 is skipped, and counted: "Ran skg-set-editable on 5 of 7 children: 2
 were gone when its turn came". A child pasted since the last save has
 no viewnode ID yet, so C-c i c refuses, asking you to save first.
 
 A run that fails otherwise, or C-g, stops the iteration there: the
-message says at which child, and on how many it ran; C-g during a
-run's save counts that run, and says its save is still running.
+message says at which child, and on how many it ran.
 
 While another view has unsaved edits, C-c i c refuses, once it has
 read the command and before any run, wherever a run's edit would
-pause to ask: in a view without unsaved edits, and, for a command
-that saves, in any view, since its first save leaves this view
-saved. No run ever asks. In a buffer with view keys that is no view
-(the fork confirmation), it runs a command that only edits, and
-refuses one that saves.
+pause to ask: in a view without unsaved edits. No run ever asks. In
+a buffer with view keys that is no view (the fork confirmation), no
+edit asks, so it runs.
 ** C-c {i|u|o} : IDs, links and the linkstack
 *** some background
 **** IDs are mostly invisible, but good to know about.

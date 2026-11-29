@@ -1,16 +1,17 @@
 title: which commands C-c i c runs
 pid: 45551ad0-ef9d-421b-8979-c6d44902331a
 body: |2-
-  Those that act on the headline at point alone. Without saving:
+  Those that act on the headline at point alone, each only editing the
+  buffer:
   C-c s e, C-c s w, C-c s W, C-c <backspace> (and M-x
   skg-delete-recursive), M-x skg-strip-attribution, C-c s t, C-c s a,
-  C-c s n, C-c s l, C-c s s, C-c s S and C-c v b. Saving: the folder
+  C-c s n, C-c s l, C-c s s, C-c s S and C-c v b; the folder
   requests (C-c l a, C-c l h, C-c l f, C-c l p, C-c l c, C-c l m,
-  C-c l u) and the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
-  u). 'skg-iterate--command-kinds' in 'elisp/skg-iterate.el' lists them.
+  C-c l u); and the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
+  u). 'skg-iterate--commands' in 'elisp/skg-iterate.el' lists them.
 
   It refuses any other command before anything runs, saying so: one
   that acts on the whole buffer (a save, a search, a diff-view motion),
-  opens another buffer (C-c g RET, C-c v m), asks the server outside a
-  save (C-c s r, C-c v ?), or forks (a fork's save ends in a
-  confirmation buffer); and C-c i c and C-c i s themselves.
+  opens another buffer (C-c g RET, C-c v m), or asks the server
+  (C-c s r, C-c v ?); the fork (C-c m f) and the two link commands
+  (C-c m c, C-c m l); and C-c i c and C-c i s themselves.

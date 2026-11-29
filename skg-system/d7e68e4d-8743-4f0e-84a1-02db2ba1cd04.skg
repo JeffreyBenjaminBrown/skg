@@ -12,7 +12,7 @@ body: |2-
   keys or the name runs nothing.
 
   Which headlines are children, which commands it runs and which it
-  refuses, the order, the waiting for each save, a child gone or
+  refuses, the order, a child gone or
   pasted, a child skipped where the command would refuse by hand, a
   failing run, the refusal while another view is unsaved, and the
   message are as in Emacs
@@ -20,14 +20,11 @@ body: |2-
   SetEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
   Delete, DeleteRecursive, StripAttribution, Detach, Attach,
   RestoreDeletedNode, RestoreRemovedMembership, SetRepo,
-  SetRepoRecursive and OrgBodyToggle without saving; the
+  SetRepoRecursive and OrgBodyToggle, the
   ShowFolderOf commands and every Mark command (the Contentward,
-  Outward and Recursive forms too) saving. Their 'iterate' field in
-  'M.commands' of 'nvim/lua/skg/keymaps.lua' says so.
+  Outward and Recursive forms too). None of them saves. Their 'iterate' field in
+  'M.commands' of 'nvim/lua/skg/keymaps.lua' marks them.
 
   DEVIATION: Neovim has no prefix argument to pass on; the recursive
   forms are commands of their own, each with a key the iteration runs
   ('<localleader>ic<localleader>dR' for C-u C-c i c C-c <backspace>).
-  And it waits
-  at most ten minutes for one run's save, then stops, saying so, where
-  Emacs waits until the save ends or C-g.

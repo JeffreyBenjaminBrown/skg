@@ -11,7 +11,10 @@ body: |2-
   Under each member of a partner folder hangs its containerward chain,
   under a member of the forksFolder in a folded containers folder of its
   own (see C-c l c). The write-protected folder ☮
-  marks a folder you cannot change from here. Every command auto-saves.
+  marks a folder you cannot change from here. None of these commands
+  saves: each leaves its request on the headline, with a herald to show
+  it, and the next save (C-x C-s) draws the folders. So several may be
+  asked for, on one headline or on many, before one save.
   Without such a request, an editable node shows only its forksFolder,
   where it has a fork partner, either way, unless it is itself a member
   of a forksFolder, which lists every mirror already (plus, on an
