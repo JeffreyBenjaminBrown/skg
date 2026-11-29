@@ -311,29 +311,13 @@ def check_stripping_an_attribution (context):
 
 def check_explicit_fork (context):
   """'fork' on an owned node, as the clients' 'skg-fork-node' marks
-  it: refused beside other edits, then approved with '--yes', making a
+  it: approved with '--yes', making a
   clone in 'main' that forks it. The original, in 'main' too, stands
   as itself there, so the save warns that the view goes on showing it,
   and that no perspective shows the clone in its place."""
   folder = fresh_root_view (context, "fork-explicit")
   shared = compact_line_starting (folder, "*** Contained twice ⟨0l ")
   edit_compact ( folder, [ ( shared, shared [ : -1 ] + " fork⟩" ) ])
-  first_child = compact_line_starting (folder, "** First child ⟨")
-  edit_compact ( folder, [ ( first_child, first_child . replace (
-    "First child", "First child, renamed" )) ])
-  graph_before = skg_files (context)
-  require_output (
-    run_save (folder, "--yes"),
-    REPORT_HEAD +
-    "Error: ⟨0l⟩ 'Contained twice' carries 'fork', but the compact view has "
-    "other edits; save them first, as a client forks only from a saved "
-    "buffer, so that the clone is the node as it is saved.\n",
-    expected_returncode = 1 )
-  require_equal ( "the graph after a refused fork",
-                  skg_files (context), graph_before )
-  first_child = compact_line_starting (folder, "** First child, renamed ⟨")
-  edit_compact ( folder, [ ( first_child, first_child . replace (
-    "First child, renamed", "First child" )) ])
   files_before = set ( skg_files (context) )
   require_output (
     run_save (folder, "--yes"),

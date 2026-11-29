@@ -24,16 +24,16 @@ class PredictedForks:
     self . clone_skgrepo = None
 
 def predicted_forks (edited, original, headline_of_handle, ownership,
-                     fork_into, other_changes):
+                     fork_into):
   """The forks the edited compact view asks for, as the server detects
   them ('apply_foreign_policy' in 'server/from_text/validate.rs'): an
   editable occurrence of a foreign node whose title, body or content
   differs from the full view's, and a node whose handle carries
   'fork', as the clients' 'skg-fork-node' marks one. OWNERSHIP is
-  {SKGREPO: OWNED}; FORK_INTO the '--fork-into' skgrepo or None;
-  OTHER_CHANGES whether the report lists changes besides forks, which
-  a 'fork' refuses, as the clients refuse to fork from a buffer with
-  unsaved changes. An edit of a write-protected occurrence of a
+  {SKGREPO: OWNED}; FORK_INTO the '--fork-into' skgrepo or None. A
+  'fork' may stand beside other edits, as in the clients: the clone
+  is the node as it was last saved, and the edits go to the node. An
+  edit of a write-protected occurrence of a
   foreign node is an error: the server refuses a changed title,
   ignores a body, and claims nothing for a child there, so it forks
   nothing; making it editable first ('editable', then a save) is the
@@ -56,11 +56,6 @@ def predicted_forks (edited, original, headline_of_handle, ownership,
     described = described_handle ( headline . handle, headline_of_handle )
     gnid = headline_gnid (metadata)
     if "fork" in headline . view_request_words ():
-      if other_changes:
-        forks . error_lines . append (
-          f"Error: {described} carries 'fork', but the compact view has "
-          "other edits; save them first, as a client forks only from a "
-          "saved buffer, so that the clone is the node as it is saved." )
       forks . lines . append (
         f"Fork: {described}, by request: a new clone of it forks it." )
       forks . gnids . append (gnid)

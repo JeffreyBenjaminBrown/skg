@@ -190,7 +190,7 @@ def save_report (connection, saved_view, edited, original, arguments):
     edited, original, saved_view . headline_of_handle )
   forks = PredictedForks () if errors else predicted_forks (
     edited, original, saved_view . headline_of_handle, ownership,
-    arguments . fork_into, bool (changes) )
+    arguments . fork_into )
   errors = errors + forks . error_lines
   changes = [] if errors else changes + forks . lines + questions
   return SaveReport ( error_lines = errors, change_lines = changes,

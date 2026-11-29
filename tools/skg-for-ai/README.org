@@ -1560,7 +1560,7 @@ in a handle"); or a '⟨new⟩' or '⟨node:ID⟩' carrying another word, a
 placed node the graph lacks, or one with a body or children (see
 "Placing an existing node"); or a new headline retyped with a removed
 one's title (see "Retyped headlines"); or an edit of a write-protected
-foreign node, a 'fork' beside other edits, or a fork with no owned
+foreign node, or a fork with no owned
 skgrepo to go to (see "Forking");
 any error stops the save, and the report then lists only the errors.
 The report does not guess what the server will refuse: the server's
@@ -1879,10 +1879,10 @@ does.
 'fork' in the handle of a node you own forks it, as the clients'
 'skg-fork-node' ('C-c m f') does: '⟨0d aC1 fork⟩'. Its clone
 forks it, and the original keeps its own
-content; a chain of forks deepens this way. As the clients refuse
-to fork from a buffer with unsaved changes, so that the clone is the
-node as saved, a 'fork' beside any other edit of the compact view is
-an error: save the other edits first. The confirmation and its
+content; a chain of forks deepens this way. The clone is the node
+as it was last saved: where the same save edits the node too, the
+edits go to the node, and the clone has none of them, as in the
+clients, whose fork command only writes the request. The confirmation and its
 approval are those of an implicit fork. A root forked this way is
 replaced in the view by its clone; anywhere else the original stands
 as before, and gains its forks folder, which lists the clone.
