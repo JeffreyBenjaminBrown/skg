@@ -170,17 +170,19 @@
   from the matches sorted by adjusted score, so only the order is
   affected. Fixing it changes the order of search results.
 * Server: from_text and save ('server/from_text/', 'server/save.rs', 'server/nodeMerge.rs')
-** The warning of a fork the view will not show speaks of an edit after a fork by request (2026-11-28)
-  'forks_the_view_will_not_show' ('server/from_text/fork.rs') words
-  every such fork as an edit: "Your edit of 'my child' forked it into
-  your skgrepo 'main', but this view ... goes on showing the original
-  there, without your edit." After the explicit gesture ('C-c m f',
-  '(viewRequests fork)') nothing was edited: the clone is the note as
-  saved. Seen on a scratch server, forking an owned child of an owned
-  root into the one skgrepo. The 'ForkSpec' does not say which gesture
-  made it; 'explicit_fork_spec_or_error' and the implicit path
-  ('server/from_text.rs') would have to record that for the warning
-  to say "Your fork of ..." there.
+** A save is refused, "baseline ... could not be read", when a foreign member of a forks folder changed since the view was drawn (2026-11-29)
+  Seen once, through skg-for-ai, saving a view of a note of mine
+  that held, in a forks folder, a note of Jeff's (a forker as such)
+  while he was editing: "The saved buffer's baseline, the text the
+  server last drew for it, could not be read: Cannot edit title/body
+  for node ... a foreign node shown as a member of a forks folder.
+  View the node as itself to edit title/body". Nothing in the buffer
+  edited that member; a fresh view and the same edit then saved. My
+  reading, not confirmed: his save reached the server between my
+  view and my save, so the baseline's text of the member no longer
+  matched the graph, and the check that guards a foreign member's
+  title and body read the difference as an edit of mine. If so, the
+  refusal should say the view is stale, as other stale saves do.
 ** A fork's clone hides a child the same save keeps in an owned note (2026-11-24)
   Found while pinning the hide report ('the_hide_report_names_a_clone_as_the_fork'
   in 'tests/fork.rs'). Under foreign N (contains N1, N2), a bare new
