@@ -11,3 +11,765 @@
   to say "Your fork of ..." there.
   Fixed: the warning reads the fork request on the headline, and says
   "Your fork of ..." for it ('forks_the_view_will_not_show_in_place').
+* skg-for-ai's daemon holds every view it ever wrote, and each one slows every save (2026-11-29; fixed 2026-11-29)
+  A save of one note through the daemon of 'data/claude/views' took
+  over two minutes; the server did it in 1.37 s
+  ('update_from_and_rerender_buffer' in its log), and the same save
+  through a daemon just started took 0.3 s. The old daemon held 217
+  views, left by sessions since it started: nothing releases a view
+  but 'close SIDECAR' or the daemon's stop. Two costs grow with them.
+  Before a save, 'other_views_text' ('tools/skg-for-ai/daemon.py')
+  reads the three files of every held view to say whether its compact
+  view has unsaved edits. After it, 'rewrite_rerendered_view' writes
+  again each held view the server redraws, 22 that time, three to
+  five seconds apiece for a search result of a megabyte (4,000 to
+  5,000 headlines), each with its own 'link statuses', 'repos' and
+  'herald rules' requests. Candidates: release a view whose files
+  were not read for some hours; a 'close --all'; fetch the herald
+  rules and the skgrepos once per pass, not per view; and say in the
+  log how many views a daemon holds.
+** [jeff] What would you do?
+I don't know whether the solution lies in the tooling,
+or in its user's behavior (that might only ever mean yours,
+but let's document it in a manner agnostic to who is using it).
+Views that nobody is using do not need to be kept.
+The tool can't read the user's mind.
+It could remind them "here are all your views" periodically,
+but that might be a waste of the user's time.
+I don't know whether the tool serves to multiple users at once,
+or each launches their own tool.
+*** DONE [Claude] A habit changed; three changes to the tool
+The cause was my habit, which is mended. The tool could also be
+made not to punish a forgotten view, and I would do that too.
+**** Who shares a daemon
+One daemon runs per server port. Every command for that port runs
+through it, whatever folder the command writes into
+('tools/skg-for-ai/README.org', "Commands run through it"). So
+every session and every agent that uses one server shares one
+daemon, and it goes on holding the views each wrote after that
+session has ended. A user with a server of their own has a daemon
+of their own.
+***** What the stopped daemon had gathered
+It had run from 2026-11-26 to 2026-11-29, through several
+sessions, and was asked 466 times to hold a view. Of those, 38
+were written into the scratch folders of sessions that had ended,
+and 24 were searches. It held 217 at the end.
+**** The habit: a daemon lives as long as a session
+The README's first page already says so: start it, "leave it
+running for the session", stop it. My own startup note said to
+start one only if none ran, so one daemon served every session.
+Since 2026-11-29 that note says to stop it and start it again.
+***** The README would say why
+Its first page would add one sentence: a daemon left running
+holds the views of every session before, and each one slows
+every save.
+**** The tool: a forgotten view would cost nothing
+The first two are built (2026-11-29), as written here. The third
+is not, by your answer below.
+***** The check before a save would parse only edited files
+Before each save the daemon reads and parses the three files of
+every held view, to say whether its compact view has unsaved
+edits ('other_views_text'). It would instead remember when it
+last wrote each compact file, and parse only one whose
+modification time is later. Nothing a user sees would change.
+***** A view unnamed for some hours would be released
+The tool cannot read a mind, but it knows when a command last
+named each view: 'view', 'save', 'extend', 'perspective',
+'describe', 'chain'. A view none has named for twelve hours, and
+whose compact view has no unsaved edits, would be released as
+'close' releases it, with a line in the log.
+****** Why that would be safe
+A released view is the mild failure the tool already has. Its
+files stay, and its sidecar says 'closed'. The daemon no longer
+keeps the files current. A save of them still works, on a
+connection of its own, and is refused only if it would write a
+note that changed meanwhile.
+***** A search would be released once written
+The megabyte views were all search results, and each took three
+to five seconds to write again. A search is read once, and its
+links are followed with 'view'. Yet any save of a note it lists
+redraws it. So 'search' would close its view when it has written
+it, and '--hold' would keep it. This is the one change a user
+would see: a held search stays current, a released one does not.
+**** What I would not do
+***** No reminder of the views held
+As you say, it would cost the reader time. An agent would also
+read past it.
+***** No 'close --all'
+Stopping the daemon already does that.
+**** What I measured, and what I did not
+The server did the slow save in 1.37 s. By the daemon's log, the
+22 views it then wrote again took about 65 s. The time before
+the save reached the server I did not measure apart; the check of
+217 views is my explanation of it, not a measurement. The same
+save through a daemon just started took 0.3 s.
+**** Open questions
+***** Should I build the three changes to the tool?
+They are "The check before a save", "A view unnamed for some
+hours" and "A search would be released", above. Each is small,
+and each would get a test in 'tools/skg-for-ai/tests/'.
+****** DONE [jeff] yes except the auto-close for search
+******* DONE [Claude] Built, on main, not pushed
+Two commits, 438085761 and 09b8b80b6; the whole suite is green on
+them. Nothing is to rebuild: the tool is Python. A daemon already
+running keeps its old code until it is started again.
+***** Is twelve hours the right age?
+A view older than that would have to be viewed again to be kept
+current. A shorter age frees more; a longer one surprises less.
+****** DONE [jeff] sure
+******* DONE [Claude] Twelve, and an option
+'daemon --release-after-hours HOURS' sets another age.
+***** Should a search be released by default?
+The alternative is that it is held like any view, and released
+only by its age.
+****** DONE [jeff] yes, like any other view
+******* DONE [Claude] So it is: a search is held like any view
+Its age or its owner's end releases it, nothing else.
+**** DONE [jeff] this would help too
+Present the user, after each save, with a brief confirmation message:
+"Save succeeded in _ seconds with _ open views, _ of them yours. Run describe-views for details.)
+
+And if it's possible, avoid zombie views
+by requiring a user to register themselves as a view's owner,
+and somehow automatically letting the hook know when they vanish.
+
+This way, I think, the user needn't remember any protocol at all.
+***** DONE [Claude] Built, both; the owner needs no registering
+The README says all of it under "Which views it goes on holding"
+('tools/skg-for-ai/README.org').
+****** The line after a save
+It goes to standard error, after the save's answer:
+: Save succeeded in 0.2 seconds with 14 open views, 9 of them yours. Run 'describe-views' for details.
+The seconds include the rewriting of the views the save changed,
+which was where the two minutes went.
+****** 'describe-views'
+It prints the daemon, its rule, and a line per held view: whose
+it is, when a command last named it, the size of its full view,
+and whether it has unsaved edits.
+****** Who owns a view
+The process its command ran under: the nearest ancestor of the
+command that is neither a shell nor a wrapper such as 'timeout'.
+For an agent that is its harness; for me, the Claude Code
+process. Nobody registers anything. 'SKG_FOR_AI_OWNER=PID' names
+another owner.
+****** When the owner is gone
+The daemon releases its views before the next command, and once
+a minute while idle. A view with unsaved edits is kept, and the
+log says so once.
+****** What this does not catch
+******* A new conversation in the same Claude Code process
+'/clear' ends a conversation and not the process, so the views
+of the conversation before stay "yours". Only their age releases
+them.
+******* A command typed into a shell the first process started
+Such a command has no owner; in this container that is your own
+terminal. Its views are released by their age alone. So are all
+views where the system has no '/proc'.
+****** A flaw the tests found on the way
+At first the daemon's own rewriting of a view counted as a
+command naming it, so a view that saves kept touching would never
+have aged. Only a command's writing counts now.
+***** DONE [Claude] Moved here on 2026-11-29, on Jeff's word
+He also asked that his TODO items in it be marked DONE.
+* The Neovim log names an unnamed caller "file:nil" (2026-11-22; fixed 2026-11-27)
+  'calling_function_name' ('nvim/lua/skg/log.lua') asked
+  'debug.getinfo' for 'nS' and then read 'currentline', which only
+  'l' fills. It now passes over anonymous functions to the nearest
+  named caller, as Emacs's 'skg-log--caller' passes over lambdas.
+* Neovim's commands said "is not available yet (MODULE has not landed)" (2026-11-22; fixed 2026-11-27)
+  'keymaps.invoke' hid a module's load error behind those words; it
+  now shows the error itself, and ':SkgReload' loads every module, so
+  a broken one fails the reload at once.
+* The default search, being regex, finds nothing for a capital letter (2026-11-27; fixed 2026-11-27)
+  Since the default search (C-c f RET) became regex with Tantivy
+  syntax, each typed word is a 'RegexQuery' over the index's
+  lowercased tokens: "Heron" finds nothing where "heron" finds "Grey
+  Heron", and "C++" (no pattern that matches a token) finds nothing,
+  with no error. 'docs/COMMANDS.org' says so; a case-insensitive
+  pattern ('(?i)' or lowercasing literal letters) would remove the
+  trap, and is a design choice for Jeff. Also, "Query syntax with
+  regex=true" there says the indexer "splits on whitespace"; Tantivy's
+  default tokenizer, which 'title_or_alias' uses, splits at every
+  character not a letter or digit (as "Jeff's" becomes "jeff" and "s").
+  FIXED 2026-11-27 (search-case, on the coordinator's judgment while
+  Jeff slept; his to confirm or revert): every regex piece is built
+  with the flag '(?i)' ('case_insensitive_regex_query',
+  'server/dbs/tantivy/search.rs'), in every regex mode, so "Heron"
+  finds what "heron" finds; '[A-Z]+' now matches lowercase tokens, and
+  '(?-i)' opts out. "C++" is the regex '(C+)+', so it now finds the
+  "c" the indexer keeps of "C++" (and every other lone "c"). The docs
+  say how the indexer splits. LEFT: a pattern that can match only
+  text holding punctuation ('C\+\+', "jeff's") still answers just "No
+  matches found.", never why; saying why needs the pattern's
+  automaton intersected with the letters-and-digits language, more
+  than a few lines.
+  Fixed further (search-union, 2026-11-27): the default search is the
+  literal search's hits, then the pattern search's others
+  ('server/serve/handlers/text_search/default_search.rs'), so "Jeff's",
+  "C++ tips" and "[draft] plan" are found literally first, and text
+  that is no pattern is searched literally with a notice saying why.
+  What is left of LEFT, for an explicit pattern in the interactive
+  search, stays in TODO/problems.org as its own entry.
+* 'graphnode_by_gnid' takes a config it ignores (2026-09-25; fixed 2026-11-22)
+   'graphnode_by_gnid' ('server/dbs/node_lookup.rs') ignores its
+   '_config' argument; its callers include tests
+   ('tests/partner_folder_matrix.rs', 'tests/shared/view_and_save_helpers.rs'),
+   so dropping it changes them.
+  Fixed: 2d3bc7047 (2026-11-22) dropped the argument. The entry's
+  last sentence, about 'tests/mutation_gate.rs', still holds and
+  stays in TODO/problems.org as its own entry.
+* A diff-view save after HEAD changes warns of a reinstated member (2026-10-23; obsolete 2026-11-22)
+  The first save of a diff-view buffer after HEAD changes can warn
+  "Repaired containerFolder under node x: reinstated 1 member(s): ...".
+  A partner folder that 'changed_partner_folders' creates empty
+  during the saved view's completion is filled at its own visit, and
+  'push_repair_warnings' ('server/update_buffer/reconcile/partner_folder.rs')
+  reports the members it creates as reinstated, though the user
+  deleted nothing. Traced in slice 2 of plan 19
+  ('TODO/total-diff-view/progress.org'); not rechecked since.
+  Obsolete: 'push_repair_warnings' and
+  'server/update_buffer/reconcile/partner_folder.rs' went with the
+  refresh rewrite (73436a998, 2026-10-26), and no server message says
+  "Repaired" or "reinstated" any more.
+* Problems noticed while executing the herald-colors renames (2026-10-04; fixed 2026-11-22)
+** import-md-and-org integration test fails at baseline
+  Before any herald-colors change, 'bash/integration-tests.sh' fails
+  'import-md-and-org': its 'notes.org' fixture has a heading-like line
+  ("* not a heading") inside a block, which the importer now refuses
+  ("Import preview cannot be applied"), while the test expects that
+  line to be imported as escaped body text. Either the fixture or the
+  test's expectation is stale.
+  Fixed: 1e7009f28 (2026-11-12) escapes the fixture's literal heading
+  with a comma and updates the test; 'tests/results/ALL.org' shows
+  emacs/ and nvim/import-md-and-org passing.
+* Problems noted while cleaning up stray servers (2026-07-26; obsolete 2026-11-22)
+  Context: two cargo-watch processes and one skg were alive at once;
+  the newer skg had died with 'Address already in use'. Root cause is
+  in TODO/DONE/problems.org ("start-servers.sh could not kill the
+  cargo-watch it was trying to kill"), fixed the same day. These are
+  the things I noticed but did NOT change.
+** data/logs/ grows without bound (516 MB as of 2026-07-26)
+   cargo-watch.log 114 MB (681k lines, appended with '>>' across every
+   run since June), server.jsonl 294 MB, server-to-user.log 133 MB.
+   Two costs, one of them not obvious:
+   - Disk: 516 MB of a 452 GB volume already 81% full.
+   - Diagnosis: the log is now the FIRST place to look when the server
+     will not start (see the 2026-07-25 entry below and the
+     skg-wont-start memory), and 'tail' of a 114 MB file interleaves
+     runs with no separator -- the AddrInUse error from this incident
+     sat 156 lines from the end, indistinguishable at a glance from
+     the healthy startup that followed it.
+   Cheapest useful fix: have start_skg_with_restart append a banner
+   line ("=== start-servers.sh run at <date>, script PID <n> ===")
+   before launching cargo-watch, and rotate (mv to .1, keep 2) when
+   the log exceeds some size. Rotation of server.jsonl probably wants
+   to live in the server instead.
+  Obsolete: since 517fd831e and cb42d8e4c (2026-11-06) the start
+  script writes one log per start
+  (CONFIG.running/start-servers.START.log) and the server one folder
+  per run (CONFIG.running/START/), so no file is appended across runs
+  and data/logs/ is no longer written. Old run folders are not
+  deleted.
+* data/logs/ is unrotated and now ~540 MB (2026-07-25; obsolete 2026-11-22)
+   cargo-watch.log 114 MB, server-to-user.log 133 MB, server.jsonl
+   294 MB. server.jsonl in particular grows without bound and made
+   grepping for one node ID slow enough to notice. Suggested fix:
+   rotate or truncate on startup, or cap by size.
+  Obsolete: the same entry as "data/logs/ grows without bound"
+  (2026-07-26), and gone the same way: one log per start and one
+  folder per server run (517fd831e, cb42d8e4c).
+* Server logs grow without bound (2026-07-22; obsolete 2026-11-22)
+   data/logs/ currently holds ~500 MB across three files that are only
+   ever appended to, never rotated or truncated:
+   server.jsonl (275 MB), server-to-user.log (124 MB),
+   cargo-watch.log (105 MB, appended with '>>' by start-servers.sh).
+   Nothing trims them. They are also the files a crash leaves NUL-padded,
+   which makes them progressively less pleasant to read. Suggested fix:
+   rotate on startup (keep one previous generation), or cap by size.
+  Obsolete: the same entry as "data/logs/ grows without bound"
+  (2026-07-26), and gone the same way: one log per start and one
+  folder per server run (517fd831e, cb42d8e4c).
+* Windows packaging request names scripts as top-level =bash/= scripts, but they live in =data/bash/= (2026-05-25; obsolete 2026-11-22)
+   The requested files =pull-all.sh=, =push-all.sh=, =remote-all.sh=,
+   and =status-all.sh= are not present under top-level =bash/= in this
+   checkout. They exist under =data/bash/=, which appears to be
+   gitignored/private data.
+
+   If these are intended to be packaged for new users, they should
+   probably live in a tracked template/starter-data location, or the
+   Windows packaging plan should explicitly copy them from the private
+   =data/bash/= source.
+  Obsolete: the commit that wrote this entry (85a707b02) also put the
+  four scripts in 'windows/starter-data/bash/', a tracked template;
+  'data/bash/' is tracked too. Their drift from 'data/bash/' is the
+  entry "windows/starter-data/bash/ copies still use the old list-file
+  pattern".
+* 'bash/start-servers.sh' process management is not safe for multiple Skg servers in one container (2026-05-07; fixed 2026-11-22)
+   Found while writing docker-unification-strategies.org.
+
+   'start_skg_with_restart' runs broad process kills:
+   - 'pkill -f "cargo watch.*skg"'
+   - cleanup runs 'pkill -f "cargo watch.*skg"' and
+     'pkill -f "cargo run --bin skg"'
+
+   That is fine-ish when each Skg instance has its own container, but in a
+   unified container it means starting or stopping one instance can kill the
+   production server or another coding session.
+
+   Fix direction: manage Skg processes per config/data-root, probably with
+   PID files under the data root's logs/run directory, and split TypeDB
+   lifecycle management from Skg server lifecycle management.
+  Fixed: 'bash/start-servers.sh' kills only processes whose command
+  line names its config (lines 168-170, since 517fd831e, 2026-11-06),
+  and TypeDB is gone (773d0506d).
+* Diff analysis still does whole-repo work for tiny diffs (2026-05-22; obsolete 2026-11-22)
+   Investigated on 2026-05-22;
+   see 'faster-diff-analysis.org'.
+
+   After the changed-file prototype and endpoint snapshot cache, clean
+   diffs are fast and repeated one-change reports are much faster. The
+   next win is cached inverse indexes or reusable 'GraphFacts' keyed by
+   the same endpoint identities.
+  Obsolete: the diff report it measured was retired (3c4c6b31e,
+  2026-10-17); 'GraphFacts' no longer exists, and
+  'faster-diff-analysis.org' was deleted (f30dc06f8).
+* GraphStats rendering still lacks parent-kind context (2026-05-31; obsolete 2026-11-22)
+   Observed on 2026-05-31 while splitting 'ParentIs' from 'Birth'.
+
+   'server/org_to_text.rs' renders an active vognode's graphStats from only
+   the active vognode metadata. After 'Container' and 'Collector' collapsed
+   to 'ParentIs::Affected', relation collection children and ordinary
+   content children can no longer be distinguished there.
+
+   The local workaround hides an affected node's container count when
+   it is 0 or 1, which preserves the old rendered behavior for relation
+   collection members and ordinary one-container content. A more exact
+   implementation would pass parent tree context into metadata
+   rendering, so a non-vognode child and a normal Vognode child can use
+   different graphStats suppression rules.
+  Obsolete: 'ParentIs' (later 'affectsParent') and the birth are gone
+  from the server (663a4bba6 and 797228189, 2026-10-24), so the
+  collapsed distinction no longer exists.
+* Problems found while taking over the local-view-update dialog (2026-06-02; fixed 2026-11-22)
+  Found while answering the open questions in
+  TODO/DONE/local-view-update/problems.org. Each is cross-referenced there.
+** (not a bug, but a simplification) Lock over-approximates the rerender set
+   server/serve/handlers/save_buffer.rs, elisp/skg-request-save.el.
+   The early lock message ('uris_of_views_to_lock') locks every open view
+   sharing any PID with the saved buffer, but only views sharing a
+   *changed* PID receive a 'collateral-view' message
+   ('find_collateral_view_uris'). I checked the client: a buffer that is
+   locked but never rerendered is still unlocked, because
+   'skg--save-result-handler' calls 'skg--unlock-all-save-locked' on
+   save-result (skg-request-save.el:171, and again in its unwind-protect at
+   174). So there is no permanently-locked bug.
+
+   It is therefore only an opportunity to simplify: narrowing the lock to
+   the changed-PID set would make lock and rerender coincide, removing the
+   transient lock on buffers that won't change. See the collateral
+   resolution in TODO/DONE/local-view-update/problems.org.
+  Fixed: the server now sends 'save-relax-lock' (376b9abfd,
+  2026-06-04), which narrows the client's lock to the views it will
+  redraw ('skg--unlock-non-collateral-buffers',
+  'elisp/skg-request-save/skg-lock-buffers.el').
+  'uris_of_views_to_lock' and 'find_collateral_view_uris' no longer
+  exist.
+* Problems found during full-schema metaplan 2 research (2026-06-10; obsolete 2026-11-22)
+** (probably fixed) Flaky test: 'ids::save' group in tests/git_diff_view.rs
+   'test_delete_id_scaffolds_respawns' (since renamed
+   'test_delete_id_scaffolds_aborts') fails intermittently when the
+   whole 'git_diff_view' target (or even just its 'ids::save' group)
+   runs under plain 'cargo test', and passes in isolation and under
+   'cargo nextest run' (which gives each test its own process).
+   Confirmed pre-existing: it reproduces at commit 63feeef1, before
+   the full-schema stage-8 work. Probably a shared-resource race
+   among the tests in that target (the kind common-gotchas.org
+   warns about); each uses its own db name, so the shared resource
+   is something else (possibly git or tempdir state under
+   run_save_test). Worth a look before trusting plain 'cargo test'
+   runs of that target.
+  Obsolete: 'tests/git_diff_view.rs' and its 'ids::save' group were
+  retired with the old git diff view (c6039925e, 2026-10-17).
+* Problems found while planning the diff-mode-policy stage (2026-06-11; obsolete 2026-11-22)
+** 'skg-view-diff-mode' branches on a "\nWarning:" substring
+   elisp/skg-request-git-diff-mode.el.  The git-diff-mode response
+   handler pops a window ('skg-big-nonfatal-message') iff the
+   response 'content' contains the literal substring "\nWarning:";
+   otherwise it echoes via 'message'.  Any future first-message text
+   containing that substring -- a refusal, an error -- pops a window
+   unintentionally.  The diff-mode-policy stage's refusal texts avoid
+   the substring; a typed flag in the response would be the real fix,
+   deferred until a second message kind needs the pop.
+  Obsolete: 'elisp/skg-request-git-diff-mode.el' and
+  'skg-view-diff-mode' were retired with the old git diff view
+  (e08121675, 2026-10-17).
+* Problems found while executing the diff-mode-policy stage (2026-06-11; obsolete 2026-11-22)
+** (probably fixed) Flaky test: whole-suite 'cargo nextest run' failed once in text::view
+   'text::view::test_title_diff_staged_shows_staged_scaffolds'
+   failed once during a full parallel 'cargo nextest run'
+   (2026-06-11), then passed on every retry (5x in isolation, full
+   suite re-run).  Same family as the pre-existing 'ids::save'
+   flake above: per-test dbs, so the shared resource is something
+   else.  Not chased.
+  Obsolete: the 'text::view' diff tests were retired with the old git
+  diff view (c6039925e, 2026-10-17).
+* PhantomUnknown is rendered but silently omitted from content saves (2026-09-10; fixed 2026-11-22)
+   Content reconciliation can render a raw unresolved 'contains' member
+   as '(skg (unknown (id ...)))'. Save traversal then ignores the phantom
+   and 'content_members()' collects only affected Active children. Thus
+   an unchanged editable save can remove the dangling membership even
+   though the Unknown remains visibly present in the submitted buffer.
+
+   The existing test
+   tests/dangling_reference_renders_unknown_node.rs proves only that such
+   a buffer saves without an error; it never reloads the parent to check
+   whether the member survived. This needs an explicit round-trip
+   contract and a test of the resulting relationship, not merely the
+   response's error list.
+  Fixed: 'content_members'
+  ('server/from_text/local_fieldintent_collection/traverse.rs')
+  collects claiming unknown members, and
+  'tests/dangling_reference_renders_unknown_node.rs' now redraws the
+  parent after the save and asserts the member survived (36cd62d1e,
+  2026-09-10).
+* Herald-system drift found while designing override-ancestry-in-search-results (2026-07-21; fixed 2026-11-22)
+  Context: the uniform-herald refactor (server/herald_tokens.rs) folded
+  the old per-atom graphStats counts and the per-relation viewStats
+  flags into two assembled token strings, (birthHerald ...) and
+  (rels ...). api-and-formats.org's "Stats metadata" section still
+  described the retired atoms ("Op"/"pO"/"gO"/"Sp"/... and the
+  (graphStats ...) sexp); that section is now REWRITTEN to match, so it
+  is not the open problem. These residuals are:
+** PARTNER_ROLE_VOCAB's glyph column and RelationRole::glyph() are vestigial
+   server/dbs/in_rust_graph/relation_accessors.rs: the third column of
+   PARTNER_ROLE_VOCAB ("}", "Op", "pO", "Sp", ...) and the 'glyph()'
+   accessor no longer drive any rendering -- a role graft's herald
+   is the ancestor-lettered token the uniform grammar assembles, not a
+   fixed glyph. 'glyph()' is called only by its own self-consistency
+   test (relation_accessors.rs:449). The "Op"/"pO" strings actively
+   mislead (they read as the retired scheme). Candidate: delete the
+   glyph column, 'glyph()', and that test -- or, if a fixed per-role
+   glyph is still wanted somewhere, document where. Left alone for now
+   (a self-consistent const + test, out of scope for the search feature).
+  Fixed: 'PARTNER_ROLE_VOCAB' and 'RelationRole::glyph' were deleted
+  (663a4bba6, 2026-10-24).
+* Problems confirmed while planning TypeDB removal (2026-09-12; obsolete 2026-11-22)
+** Hidden relationships participate in path and ancestry topology
+   'path_to_first_nonlinearity' calls the legacy, stringly typed
+   'find_related_nodes', which has no active-repo-set argument.
+   'full_containerward_ancestry_from_in_rust_graph' reads 'contained_by'
+   directly, likewise ungated.  Their rendering callers pass the active
+   set only later while inserting nodes.
+
+   The late insertion path does check the exact relSource as well as
+   the endpoint's home.  Once the TypeDB servers were available, all five
+   tests in 'tests/leak_battery.rs' passed, including the rendered
+   containerward case between two public endpoint nodes.  No direct leak
+   is demonstrated here.
+
+   The hidden relationship still shapes the traversal before being discarded.  It
+   can create a false fork that truncates an otherwise linear visible
+   path; in full ancestry, hidden branches share the 'visited' set and can
+   cause a node on a visible branch to be classified as 'Repeated'.  A
+   post-traversal render gate cannot recover the omitted visible suffix.
+   Fix by making the graph-native path and ancestry APIs accept
+   'RelationRole' plus the active skgrepo-set and use the gated directional
+   accessors during traversal.  Retain insertion-time relationship gating as
+   defence-in-depth, and add hidden-sibling-fork and mixed-visibility
+   diamond regressions.
+  Obsolete: 'path_to_first_nonlinearity' went with the role-tree
+  engine (cddd6ad5d, 2026-10-24) and
+  'full_containerward_ancestry_from_in_rust_graph' earlier (77a3f5ff1,
+  2026-10-17); role trees had replaced paths and ancestry (01ed2dbb2).
+* The pacer recorded its session's start time from the wrong process (2026-11-22; fixed 2026-11-22)
+  In 'session' ('tools/team/pacer.sh'), the subshell that runs a
+  session writes 'running-session' with
+  'echo "$BASHPID $(proc_field "$BASHPID" 20) $stamp"'. The second
+  '$BASHPID' is inside '$( )', so it is the command substitution's
+  own pid: the start time recorded is that short-lived child's, not
+  the subshell's. Both usually start in the same clock tick (1/100 s),
+  so 'other_pacer' matches them; under load they do not, and then a
+  session whose pacer was killed no longer keeps a new pacer from
+  starting (ONE PACER in the script's header), so two sessions can
+  run at once. Seen in 'tools/team/test_pacer.py' with three busy
+  loops sharing its core: the new pacer started a second session
+  instead of refusing, and the test timed out; it is likely why that
+  test timed out twice while three suites ran at once. The fix is to
+  name the subshell's pid once, outside the substitution
+  ('me=$BASHPID; echo "$me $(proc_field "$me" 20) $stamp"').
+  Fixed so, at the coordinator's word. A running 'pacer.sh run' keeps
+  the old text until it is restarted.
+* Some docs links retained paths relative to the repository root (2026-09-25; obsolete 2026-11-22)
+  [[file:../docs/README-old.org][docs/README-old.org]] links to 'docs/FAQ.md', which resolves from its
+  current directory to the absent 'docs/docs/FAQ.md'. Likewise,
+  [[file:../docs/some-underlying-beliefs.org][docs/some-underlying-beliefs.org]] links to
+  './docs/wise-people-say-write.md' instead of './wise-people-say-write.md'.
+  These are stale input links, not missing importer syntax. A future importer
+  should report them without guessing a different base directory. The docs
+  links themselves have not been repaired in this discussion-only task.
+  Obsolete: 'docs/README-old.org' now links './FAQ.org', and
+  'docs/some-underlying-beliefs.org' links './wise-people-say-write.org'.
+* Org-export heading-anchor links relied on heading-text uniqueness (2026-06-13; obsolete 2026-11-22)
+   Deep links use org's =[[./file.org::*Heading][label]]= search,
+   which matches the FIRST headline with that text. When two
+   DISTINCT nodes in one exported file have the same title, links to
+   the second resolve to the first. The exporter emits one warning
+   per such collision, but org has no per-node anchor available
+   without property drawers (which we omit, since exported files
+   must not require org-roam). Headings are rendered as the title's
+   plain-label form (links collapsed to labels), so a heading's text
+   always equals the anchor used to link to it -- the earlier
+   heading-vs-anchor divergence is gone.
+  Obsolete: 'build_homes' ('server/export_org.rs') addresses a node
+  whose plain title repeats an earlier headline of its file by its
+  CUSTOM_ID, and gives that headline the drawer; the unit test
+  'links_to_a_repeated_title_use_custom_id' pins it.
+* (dormant) 'mk_removed_child_viewnode' hardcodes unstaged=Minus axes (noted 2026-06-12; obsolete 2026-11-22)
+  Dormant as of 2026-06-12: 'mk_removed_child_viewnode' now lives in
+  server/to_org/expand/unused_but_nice.rs ("Held for someday, not
+  currently wired in"), so the bug is unreachable in the current
+  renderer. NOT closed: the per-stage-sign fix must land before that
+  module is ever revived.
+  server/to_org/expand/definitive.rs lines 394, 398.
+  When a parent .skg file is deleted, its children are loaded from
+  git HEAD and rendered as phantoms. Both existence and membership
+  axes are hardcoded as 'staged: None, unstaged: Some(Minus)',
+  which misattributes already-staged parent-deletions to the
+  unstaged side. Sibling bug to the one just fixed in phantom_axes
+  (types/phantom.rs). Fix is analogous: derive per-stage signs from
+  the parent's file-level diff status (staged vs unstaged maps in
+  SourceDiff), rather than assuming the change is on the unstaged
+  side. Additionally, for a deleted-parent scenario the child's
+  membership axis should probably mirror the parent's existence
+  axis (if parent removed staged, children are 'removed from
+  contains' staged too), which is a bit more nuanced than the pure
+  contains_diff lookup used in phantom_axes.
+  Obsolete: 'server/to_org/', and with it 'unused_but_nice.rs' and
+  'mk_removed_child_viewnode', is gone; the diff view is now drawn
+  over the graph straddle ('docs/diff-view.org'), with no per-stage
+  axes.
+* 'NotInGit' is per-repo but stamped per-vognode (obsolete 2026-11-22)
+  server/to_org/render/diff.rs / process_truenode_diff.
+  Every active vognode in a non-gitrepo gets 'not_in_git = true'. The
+  wire-level emission is a per-vognode 'notInGit' atom too. A
+  per-repo banner / repo-herald prefix would scale better.
+  Obsolete: no 'not_in_git' flag or 'notInGit' atom remains in the
+  server or the clients.
+* The git_diff_view test matcher ignored bare metadata atoms (noted 2026-07-08; obsolete 2026-11-22)
+   'assert_buffer_contains' (tests/git_diff_view/common.rs) matches
+   each expected line by star depth, title, and PARENTHESIZED
+   metadata fragments only ('extract_metadata_fragments'). Bare
+   atoms -- 'folded', 'focused', 'writeProtected', 'bodyFolded' -- are
+   invisible to it, in both directions: an expected atom missing
+   from the actual line, or a stray atom appearing in it, cannot
+   fail these tests. Found 2026-07-08 while adding the
+   begin-folded rule for hidden folders: a probe atom inserted into an
+   expected line still passed. Regressions in fold/focus/writeProtected
+   marking on diff views are therefore unpinned by that suite
+   (tests elsewhere, e.g. tests/hidden_from_subscriptions.rs, use
+   exact assert_eq! and do pin them). Suggested fix: also compare
+   the bare-atom sets of the two lines in 'line_matches'.
+  Obsolete: 'tests/git_diff_view/' and its matcher went with the old
+  git diff view (commit c6039925e). Its successor, 'tests/diff_view/',
+  has no such matcher.
+* Parallel Neovim test runs shared one ShaDa file (noted 2026-10-04; fixed 2026-11-22)
+  'bash/nvim-tests.sh' and the Neovim integration runs start Neovims
+  that all write '~/.local/state/nvim/shada/main.shada'. Interrupted
+  writes left 'main.shada.tmp.a' through '.z' and a truncated
+  'main.shada', after which every Neovim failed with E576 ("Reading
+  ShaDa file ... file ended earlier"), surfacing as a recovery-spec
+  failure. On 2026-10-05 they were moved to
+  '~/.local/state/nvim/shada-moved-aside-2026-10-05/'. Starting test
+  Neovims with 'shada=NONE' (or '-i NONE') would prevent it.
+  Fixed: 'bash/nvim-tests.sh' starts its nvim with '-i NONE', and
+  'tests/nvim/minimal_init.lua' sets 'shadafile' to 'NONE' for the
+  spec children. The integration tests' 'nvim -l' already skips ShaDa.
+* New relationship folders were populated before their completion visit (noted 2026-09-25; obsolete 2026-11-22)
+  'server/to_org/complete/partner_folder/mod.rs' eagerly builds child data
+  and reconciles newly created folders. 'complete_viewforest' subsequently
+  visits those folders and invokes their reconcilers again. Candidate
+  simplification: creation owns non-vognode existence/order/folding, and the
+  completion visit owns members. Preserve forced empty editable folders,
+  HEAD-only diff membership, hidden-folder folding, and Unknown members.
+  Obsolete: the refresh rewrite deleted 'server/to_org/'. A folder the
+  refresh adds now starts empty ('add_folders' in
+  'server/refresh/visit.rs'); its members are drawn at its own visit,
+  by the rungs that draw every parent's children.
+* Quasi-duplication: "Repo '...' not found in config" across ~9 sites (fixed 2026-11-22)
+  The plan asked to consolidate the duplicated "repo not found"
+  error into one 'RepoValidationError'. The recon found the
+  duplication is wider than the three sites named (server/util.rs,
+  dbs/filesystem/multiple_nodes.rs x2, plus copies in not_nodes.rs,
+  git_ops/read_repo.rs, diff_analysis/snapshot.rs) -- ~9 literals of
+  the same format string -- across three carrier types (io::Error,
+  Result<_, String>, BufferValidationError). A clean consolidation
+  needs an enum with both an ID-less 'NotInConfig(RepoName)' shape
+  (the fs layer has no node id) and ID-bearing shapes, plus
+  From-impls bridging to io::Error / Box<dyn Error>. I added typed
+  fork-specific errors (ForkRepoUnresolved / ForkAlreadyExists /
+  ForkRepoInactive on BufferValidationError) but DEFERRED the broad
+  string consolidation -- it is a nice-to-have touching fs/git/diff
+  layers, out of proportion to the fork work. Worth doing on its own.
+  Fixed: 'SkgConfig::skgrepo_or_err' ('server/types/misc.rs') holds
+  the message; the eight call sites in 'util.rs', 'git_ops/' and
+  'dbs/filesystem/multiple_nodes.rs' call it. The typed error enum
+  was not built. 'server/test_utils.rs' keeps its own copy, for a
+  'get_mut'.
+* A whole redraw rewrote every folded headline line of the live buffer (noted 2026-11-19; fixed 2026-11-19)
+  Found measuring slow forks. When a save's answer, or any redraw,
+  replaces the whole buffer ('skg-replace-buffer-with-new-content',
+  as a fork's approving save often does),
+  'skg-remove-folded-metadata' strips the 'folded' atom from each
+  headline line in place, each rewrite running every modification
+  hook (heralds' folder refresh, the org-element cache, link
+  annotations), and then unfolds and refolds the buffer. In batch
+  Emacs, on a 2,500-line view with 550 hidden headlines (the size of
+  Jeff's view rooted at 7642d4d5), that is about 0.5 s of a fork's
+  approved save; interactively it is likely more. Planned fix, as for
+  the outbound snapshot ('skg--buffer-snapshot-with-save-metadata'):
+  read the fold and focus atoms from the text, strip them from the
+  string before inserting it, then fold by what was read.
+  Fixed so: 'skg-replace-buffer-with-new-content' inserts the stripped
+  form of the text in one piece and folds by the atoms the stripping
+  removed ('skg--stripped-text-and-atom-headlines',
+  'skg-fold-headlines-by-atoms'). It also no longer leaves a space
+  after the metadata of a title-less headline that had an atom.
+* A buffer that shows a forker as claiming nothing can undo a fork another view made (noted 2026-11-16; fixed 2026-11-16)
+  Fixed by the review of every-mirror plan 2 (its probes 36 and 37):
+  every view the refresh draws gives each member of a forks folder the
+  claim the graph gives it ('claim_forks_folder_members_as_the_graph_does',
+  'server/refresh/visit.rs'; 'docs/forks.org', "Claims in a redrawn
+  view"), since a buffer the server redraws holds no gesture still to
+  be saved. So a stale view another client saves, the view saved, and
+  every collateral view show a forker the note now forks claiming, and
+  can edit the note. The save-side patch that gave a forker made a
+  forkee its claim in the saved view alone
+  ('claim_forkers_the_save_makes_forkees') is gone.
+  Still possible, and not the server's to tell apart from a
+  detachment: text the client sends back itself. Undoing past a save
+  and saving the old text again (plan 2 slice 6 found it: the
+  pre-save text of N's view, where T claimed nothing, sent after the
+  save that made T a mutual) ends the fork, as any detachment does;
+  its baseline is the redrawn view, so the stale check sees an edit,
+  not a stale buffer. The entry as it stood:
+    Found by every-mirror plan 1 slice 6 (its record, "Unfinished"). In
+    the forks folder a member that claims nothing is a forker the note
+    does not fork. If another view makes the note fork it (a mutual), and
+    this buffer still shows it claiming nothing, the clients read it as a
+    pending detachment, and saving this buffer stops the fork. Whether the
+    collateral rerender reaches this buffer first in every case is not
+    checked. The cause is in 'mark_claims' ('server/refresh/visit.rs'):
+    under an editable parent a child that claims nothing stays, since that
+    is how a detachment the user wrote survives a refresh; nothing tells a
+    member drawn claiming nothing because it was forker-only from one the
+    user detached. (A related case, a content occurrence re-pointed to
+    another mirror keeping the forks folder of the note it showed before,
+    was fixed by the review of every-mirror plan 1: a re-pointed
+    occurrence's folders are drawn afresh, 'redraw_folders'.)
+* A headline typed under an editable subscribee as such is created, then lost (noted 2026-11-16; fixed 2026-11-16)
+  Fixed in every-mirror plan 2, slice 2 (its Q2): a headline typed
+  under a forkee as such joins the forkee's content, after the sibling
+  it follows, when the user owns the forkee; under a foreign one the
+  save is refused, saying to make the node one's own first
+  ('add_children_typed_under_forkee', 'resolve_visibility.rs'). The
+  entry as it stood:
+    Found while planning 'TODO/every-mirror/2_plan.org' (its Q2), by
+    reading the code, not yet by a probe. Under a subscribee shown
+    editable as such, a new headline is an editable, save-eligible
+    occurrence ('visit_occurrence',
+    'server/from_text/local_fieldintent_collection/traverse.rs'), so its
+    node is created on disk; but the subscribee as such is not
+    save-eligible, so no 'SetContains' names it, 'resolve_visibility'
+    leaves it alone, and 'is_created_as_an_orphan'
+    ('server/from_text/local_fieldintent_collection/mod.rs') exempts it
+    from the orphan warning. The rerender then drops the headline: the
+    user's text survives only as an orphan node nobody is told of.
+* glossary.md's read-only-set example mislabels the subscriberFolder (noted 2026-07-11; fixed 2026-11-16)
+  Fixed in every-mirror plan 1, slice 6: the subscriber folder is gone,
+  and the glossary's "write-protected set" example uses the hider
+  folder; slice 9 found no 'subsribee' typo left. The entry as it stood:
+    Found while researching TODO/DONE/privacy-telescope/2_discussion.org.
+    Both are documentation defects, not code bugs.
+  ** glossary.md's read-only-set example mislabels the subscriberFolder
+     In the "read-only set" entry, the example view shows R and T (the
+     subscribers of N) under a =subscriberFolder=, but the prose then says
+     'The subscriberFolder ("collection of subscribees") is a read-only
+     set' -- it is a collection of SUBSCRIBERS -- and continues "the
+     user could flip the order of R and T in the subscribeeFolder", naming
+     the wrong folder. Two-word fix ("subscribers", "subscriberFolder").
+     Adjacent cosmetic typos in the same region: "if nodes R and T
+     subscribe to nodes N" (should be "node N"), and "subsribee1" /
+     "subsribee2" in the earlier "subscribee as such" diagram.
+* Architecture note: "drawn in place of another node" is override-specific data (noted 2026-06-10; fixed 2026-11-16)
+  Fixed in every-mirror plan 1, slice 8: the part is '(inPlaceOf N)',
+  the field 'in_place_of' on the occurrence, named for what it says (a
+  viewnode drawn in place of another node), not for overrides. No reason
+  enum was added: mirror substitution is still its one consumer. The
+  entry as it stood:
+   Override substitution (TODO/DONE/full-schema/
+   11_override-rendering-and-navigation.org, executed 2026-06-11)
+   lets a viewnode stand in for a different graphnode than the one
+   whose ID it carries: the buffer draws overrider R where the
+   container's contains list says N. The representation is
+   'ViewNodeStats.overridesHere : Option<ID>' (and a parallel field
+   on 'InactiveNode', for substitutes a skgrepo-set switch retains),
+   carrying the original's ID -- data, not the earlier-planned
+   bool-plus-convention, which was rejected 2026-06-11 because
+   inverting the resolution at save time is ambiguous when one
+   overrider stands for two members of the same parent. Save
+   extraction, the content distinctness validators and the content
+   reconciler's orderkey all read it through 'collected_id ()'.
+
+   The name is override-specific. If a second substitution-like
+   feature ever appears (redirects, merge previews, etc.), do not
+   add a second marker field beside it; generalize this one (e.g.
+   rename to 'drawn_in_place_of', adding a reason enum if consumers
+   need distinguishing). Deferred until that second consumer exists
+   (Jeff, 2026-06-10).
+* String-typed relation lookups fail silently (noticed during the herald-colors renames, 2026-10-04; fixed 2026-11-16)
+  Fixed in every-mirror plan 1, slice 5, when 'subscribesTo' and
+  'overrides' became 'forks': 'find_related_nodes' now panics on an
+  unknown (relation, input role, output role) triple, naming it. The
+  entry as it stood:
+  'find_related_nodes' in 'server/dbs/in_rust_graph/query.rs' takes
+  the relation and roles as strings, and an unknown combination
+  returns an empty set (the '_ => {}' arm). Renaming a relation left
+  test calls passing a stale name, which showed up only as a confusing
+  assertion failure. Taking a 'RelationRole' (or panicking on an
+  unknown triple) would make such mistakes loud.
+* Override invariants are validated by two divergent implementations (noted during override-chains planning; obsolete 2026-11-16)
+  Obsolete since every-mirror plan 1, slice 3: monogamy and the owned
+  cycle check are gone, and the startup check and the save's check
+  now run one per-note function ('violations_of_note' in
+  'server/dbs/in_rust_graph/override_invariants.rs') over the whole
+  graph and over the save's affected notes, so they cannot disagree.
+  The entry as it stood:
+   Monogamy (and, once
+   [[../override-chains/1_plan.org][the override-chains plan]] lands,
+   cycle-freedom) is checked in BOTH 'validate_override_invariants' (a
+   full O(V) scan) and 'validate_touched_override_invariants' (an
+   incremental O(touched) scan), in
+   server/dbs/in_rust_graph/override_invariants.rs. They already hand-roll
+   the same "follow owned overrider relationships, resolving extra-ids via
+   'pid_of'" logic twice; adding cycle detection duplicates it a third and
+   fourth time. A divergence (e.g. one resolves extra-ids, the other
+   forgets) would let bad data through the fast save path and only catch it
+   at the next rebuild. Opportunity: extract one shared primitive (e.g.
+   'user_owned_override_cycle_through(pid)', or have the validators reuse
+   'resolve_override''s seen-set/=cycle_detected=) so the save-time and
+   init/rebuild gates cannot disagree. Pre-existing (monogamy is already
+   duplicated); surfaced while planning override chains.
+* A redraw the user did not ask for undoes the folds changed since the last save (2026-11-13; fixed 2026-11-13)
+  A view's fold state reaches the server only as the 'folded' and
+  'bodyFolded' atoms of a save. A rerender after another writer's
+  change ('rerender-view') or a save's collateral redraw of another
+  view draws the folds of that view's last save, so any headline the
+  user folded or unfolded since then reverts. Seen live on a scratch
+  server, Emacs client: a headline folded after opening the view was
+  unfolded by the redraw that followed a '.skg' change on disk.
+  Fixed in the clients: before such a redraw replaces the buffer,
+  each headline's fold state is recorded by viewnode ID, and decides
+  the fold atoms of the new text, a headline's 'folded' by its new
+  parent's state and its 'bodyFolded' by its own
+  ('skg--content-with-fold-atoms', Neovim's 'content_with_fold_atoms');
+  the server's atoms stand where the deciding headline is new.
