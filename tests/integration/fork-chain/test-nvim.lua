@@ -72,6 +72,7 @@ vim.api.nvim_set_current_buf(p_buf)
 T.goto_line_containing('(inPlaceOf N)',
   'could not find the shown substitute')
 view_requests.fork_node()
+require('skg.save').request_save_buffer()
 
 -- 6. In the confirmation buffer, rotate the clone-to-be's skgrepo to
 --    private, then approve -> private D forks C.

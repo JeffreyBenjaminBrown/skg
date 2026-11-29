@@ -83,7 +83,8 @@ print('Positioned on node 12 (line 3)')
 -- PHASE 3: request the containers folder of node 12.
 print('=== PHASE 3: Requesting the containers folder of node 12 ===')
 print('Calling view_requests.show_folderOf_containers...')
-view_requests.show_folderOf_containers() -- this also saves the buffer
+view_requests.show_folderOf_containers()
+require('skg.save').request_save_buffer() -- the save sends the request
 T.wait_for_response()
 
 -- PHASE 4: verify the result structure.

@@ -590,9 +590,6 @@ describe('skg.heralds', function ()
                 'req:write-protected-subtree')
     shows_after(home, views.show_folderOf_containers, 'req:folder:containers')
     shows_after(home, views.show_folderOf_flags, 'req:flags')
-    -- fork_node saves at once; the request stays in the buffer while
-    -- the fork confirmation is open.
-    shows_after(home, function () views.request_view_and_save('fork') end,
-                'req:fork')
+    shows_after(home, views.fork_node, 'req:fork')
   end)
 end)

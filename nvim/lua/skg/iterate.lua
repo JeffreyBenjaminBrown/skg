@@ -25,18 +25,16 @@
 --   ID yet (pasted since the last save) refuses the whole iteration
 --   before anything runs.
 -- - Only a command whose 'iterate' field in skg.keymaps' 'M.commands'
---   is set runs; any other is refused. An 'edit' command only edits
---   the buffer; after a 'save' command the iteration waits until its
---   save is over (lock.stream_in_progress), and stops unless the save
---   left the view saved.
+--   is set runs; any other is refused. Each only edits the buffer, so
+--   the iteration ends with the buffer modified, for one save by the
+--   user.
 -- - A command that refuses at a target as it would by hand, before
 --   editing anything (metadata.refuse_at_this_headline: a ghost for
 --   SetEditable, say), skips that target, counted in the closing
 --   message. Any other error, or an interrupt, stops the iteration;
 --   the message says how many ran, of how many.
 -- - While another view has unsaved edits, it refuses when a run's edit
---   would ask: in a view without unsaved edits, and for a command that
---   saves.
+--   would ask: in a view without unsaved edits.
 -- - After the iteration's keys, ':' reads a command's name, as M-x
 --   does after Emacs's. Escape or Ctrl-C, there or at the keys, runs
 --   nothing, as C-g quits Emacs's.
@@ -49,9 +47,6 @@ local lock = require('skg.lock')
 local metadata = require('skg.metadata')
 
 local M = {}
-
----How long, in milliseconds, the iteration waits for one run's save.
-M.save_wait_timeout_ms = 10 * 60 * 1000
 
 ---Read keys, or take COMMAND_NAME, and run that command at each child
 ---of the headline at point.
@@ -153,28 +148,21 @@ function M.run (targets_word, key, command_name, headline_lines)
   local name = command_name
     or M.read_command_name(prefix, targets_word, #target_vnids)
   if not name then return end -- Esc or Ctrl-C, as C-g quits in Emacs
-  local kind = M.iterable_kind(name, prefix)
-  M.refuse_if_a_run_would_ask(view_buf, kind)
-  M.run_at_each(view_buf, name, kind, target_vnids, targets_word,
-                origin_vnid)
+  M.require_iterable(name, prefix)
+  M.refuse_if_a_run_would_ask(view_buf)
+  M.run_at_each(view_buf, name, target_vnids, targets_word, origin_vnid)
 end
 
 ---Refuse when another view has unsaved edits and a run's edit would
 ---make VIEW_BUF go from saved to unsaved, which asks whether to keep
 ---the edit (skg.buffer.confirm_before_dirtying_another_view), and
----a 'Cancel' would undo every run: when VIEW_BUF is saved, or when the
----command, of KIND, saves it after each run. In a buffer with view
----keys that is no view (the fork confirmation), no edit asks, and a
----command of KIND 'save' is refused: such a buffer is not saved.
+---a 'Cancel' would undo every run. In a buffer with view
+---keys that is no view (the fork confirmation), no edit asks.
 ---Mirrors skg-iterate--refuse-if-a-run-would-ask.
 ---@param view_buf integer
----@param kind string
-function M.refuse_if_a_run_would_ask (view_buf, kind)
-  if vim.b[view_buf].skg_view_id == nil then
-    if kind == 'save' then
-      error('<localleader>ic runs a saving command only in a view', 0) end
-    return end
-  if (not vim.bo[view_buf].modified or kind == 'save')
+function M.refuse_if_a_run_would_ask (view_buf)
+  if vim.b[view_buf].skg_view_id == nil then return end
+  if not vim.bo[view_buf].modified
      and #require('skg.buffer').unsaved_view_buffers(view_buf) > 0 then
     error('Another skg view has unsaved edits: save or revert it first', 0)
   end
@@ -265,13 +253,12 @@ function M.read_command_name (prefix, targets_word, count, bindings)
   end
 end
 
----The 'iterate' kind of command NAME, 'edit' or 'save'; refuses an
----unknown name, the iterations themselves, and a command without one.
----PREFIX names the iteration.
+---Refuse command NAME unless an iteration runs it: an unknown name,
+---the iterations themselves, and a command whose 'iterate' field is
+---not set. PREFIX names the iteration.
 ---@param name string
 ---@param prefix string
----@return string
-function M.iterable_kind (name, prefix)
+function M.require_iterable (name, prefix)
   local spec = require('skg.keymaps').commands[name]
   if not spec then error(string.format('%s is undefined', name), 0) end
   if name == 'IterateOverChildren' or name == 'IterateOverSiblings' then
@@ -282,7 +269,6 @@ function M.iterable_kind (name, prefix)
       '%s does not run %s: it runs only a command that acts on the'
       .. ' headline at point alone (docs/COMMANDS.org, "C-c i c")',
       prefix, name), 0) end
-  return spec.iterate
 end
 
 ---The names of the commands an iteration runs, sorted: the completion
@@ -297,7 +283,7 @@ function M.iterable_command_names ()
   return names
 end
 
----Run command NAME, of KIND, at the headline of each of TARGET_VNIDS
+---Run command NAME at the headline of each of TARGET_VNIDS
 ---in VIEW_BUF in turn, looked for again before each run; then return
 ---the cursor to the headline of ORIGIN_VNID, if it is still there. A
 ---target no longer found is skipped. A run that raises an error, or
@@ -305,11 +291,10 @@ end
 ---targets TARGETS_WORD.
 ---@param view_buf integer
 ---@param name string
----@param kind string
 ---@param target_vnids string[]
 ---@param targets_word string
 ---@param origin_vnid string|nil
-function M.run_at_each (view_buf, name, kind, target_vnids, targets_word,
+function M.run_at_each (view_buf, name, target_vnids, targets_word,
                         origin_vnid)
   local spec = require('skg.keymaps').commands[name]
   local command = require(spec.module)[spec.fn]
@@ -324,7 +309,8 @@ function M.run_at_each (view_buf, name, kind, target_vnids, targets_word,
       metadata.headline_refusals_skip = true
       local succeeded, err = pcall(function ()
         command(spec.pass_buf and view_buf or nil)
-        M.wait_for_the_run(kind, view_buf)
+        if vim.api.nvim_get_current_buf() ~= view_buf then
+          error('It left the buffer', 0) end
       end)
       metadata.headline_refusals_skip = false
       if succeeded then
@@ -334,7 +320,7 @@ function M.run_at_each (view_buf, name, kind, target_vnids, targets_word,
       else
         stopped = M.stop_message(name, err, targets_word,
                                  ran + gone + M.skipped(skips) + 1,
-                                 total, ran, lock.stream_in_progress ~= nil)
+                                 total, ran)
         break end
     end
   end
@@ -404,25 +390,20 @@ end
 
 ---What the user is told when the run of NAME at target POSITION of
 ---TOTAL, after RAN runs, raised ERR: an interrupt stops, anything else
----fails. An interrupt while the run's save is still IN_FLIGHT counts
----that run, and says so.
+---fails.
 ---@param name string
 ---@param err any
 ---@param targets_word string
 ---@param position integer
 ---@param total integer
 ---@param ran integer
----@param in_flight boolean|nil
 ---@return string
-function M.stop_message (name, err, targets_word, position, total, ran,
-                         in_flight)
+function M.stop_message (name, err, targets_word, position, total, ran)
   local text = require('skg.keymaps').refusal_line(err)
   local singular = M.singular(targets_word)
   if text:match('Keyboard interrupt') then
-    return string.format('Stopped at %s %d of %d, after %s ran on %d%s',
-                         singular, position, total, name,
-                         in_flight and ran + 1 or ran,
-                         in_flight and '; its save is still running' or '')
+    return string.format('Stopped at %s %d of %d, after %s ran on %d',
+                         singular, position, total, name, ran)
   end
   return string.format('%s failed at %s %d of %d, after it ran on %d: %s',
                        name, singular, position, total, ran, text)
@@ -438,29 +419,6 @@ function M.headline_line_of (buf, vnid)
     if line:match(pattern) then return index end
   end
   return nil
-end
-
----Wait until no request a run began is in flight, so the next run
----sees the buffer it left. After a run of KIND 'save', raise an error
----unless VIEW_BUF is still there and saved: its save was refused, or
----ended in a confirmation.
----@param kind string
----@param view_buf integer
-function M.wait_for_the_run (kind, view_buf)
-  if lock.stream_in_progress then
-    local over, why = vim.wait(M.save_wait_timeout_ms, function ()
-      return lock.stream_in_progress == nil end, 20)
-    if not over then
-      if why == -2 then error('Keyboard interrupt', 0) end
-      error('Its save did not end in time', 0) end
-  end
-  if not vim.api.nvim_buf_is_valid(view_buf) then
-    error('Its buffer is gone', 0) end
-  if vim.api.nvim_get_current_buf() ~= view_buf then
-    vim.api.nvim_set_current_buf(view_buf) end
-  if kind == 'save' and vim.bo[view_buf].modified then
-    error('Its save did not finish (it was refused, or awaits a'
-          .. ' confirmation)', 0) end
 end
 
 ---'child' for 'children', 'sibling' for 'siblings'.

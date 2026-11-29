@@ -88,6 +88,7 @@ T.check(T.wait_for(function ()
         "in P's view G's body is covered: " .. vim.inspect(covers(p_buf)))
 vim.api.nvim_win_set_cursor(0, { row_showing(p_buf, 'G') + 1, 0 })
 require('skg.views').show_folderOf_forks()
+require('skg.save').request_save_buffer()
 T.check(T.wait_for_response(20), 'the forks-folder request got a response')
 print("P's view with G's forks folder:\n" .. T.buffer_text(p_buf))
 T.check(T.buffer_text(p_buf):find('forksFolder%)\n[^\n]*%(gnid F%)'),

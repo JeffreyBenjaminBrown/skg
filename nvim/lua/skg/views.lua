@@ -1,18 +1,18 @@
 -- PURPOSE: Commands that ask the server to show more of the headline
 -- at point, or to show it differently, by adding a (viewRequests ...)
--- atom to its metadata, which the next save fulfills. The folder
--- commands auto-save ('request_view_and_save'): the 'show_folderOf_*'
+-- atom to its metadata, which the next save fulfills. None of them
+-- saves: each leaves the buffer modified, for the user's save. The
+-- folder commands ('request_view') are the 'show_folderOf_*'
 -- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lf',
 -- 'lp', 'lc', 'lm', 'lu'), each draw the folders of a relation, or the
 -- aliases or flags folder, or the forks folder afresh with the
 -- mirrored-content folder after it ('docs/COMMANDS.org', "C-c l"). The
--- editable-view and write-protect requests do not auto-save:
+-- others are the editable-view and write-protect requests,
 -- 'request_editable_view' (':SkgSetEditable', '<localleader>se'),
 -- 'request_write_protected' ('<localleader>sw') and
--- 'request_write_protected_recursive' ('<localleader>sW'). The
--- explicit fork, 'fork_node' (':SkgFork', '<localleader>mf'),
--- auto-saves. Sending the save is skg.save's. The Lua port of
--- elisp/skg-request-views.el.
+-- 'request_write_protected_recursive' ('<localleader>sW'), and the
+-- explicit fork, 'fork_node' (':SkgFork', '<localleader>mf'). The Lua
+-- port of elisp/skg-request-views.el.
 
 local compare = require('skg.sexpr.compare')
 local focus = require('skg.focus')
@@ -21,18 +21,17 @@ local sexpr = require('skg.sexpr.parse')
 
 local M = {}
 
----Request VIEW_REQUEST_TEXT (e.g. '(folder aliases)', 'flags', 'fork') for the headline owning point, then save.
+---Request VIEW_REQUEST_TEXT (e.g. '(folder aliases)', 'flags', 'fork') for the headline owning point, which the next save fulfills.
 ---VERB_PHRASE completes the refusal on a headline that is no node's
 ---occurrence, "Only a node's occurrence can ..."; 'show a folder' if nil.
 ---@param view_request_text string
 ---@param verb_phrase string|nil
-function M.request_view_and_save (view_request_text, verb_phrase)
+function M.request_view (view_request_text, verb_phrase)
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
   metadata.require_occurrence_at_line(line, verb_phrase or 'show a folder')
   metadata.edit_metadata_at_line(line, sexpr.read(string.format(
     '(skg node (viewRequests %s))', view_request_text)))
-  require('skg.save').request_save_buffer()
 end
 
 ---The folder commands, generated like the elisp macro does.
@@ -47,7 +46,7 @@ local command_rows = {
 }
 for _, row in ipairs(command_rows) do
   local name, form = row[1], row[2]
-  M[name] = function () M.request_view_and_save(form) end
+  M[name] = function () M.request_view(form) end
 end
 
 ---Request an editable view for the headline at point. On a
@@ -55,7 +54,7 @@ end
 ---occurrence and write-protects the one that was, which keeps what it
 ---shows. On an editable headline, the save extends its content
 ---editable, up to the server's initial_node_limit extensions. A buffer
----may carry one such request per node. Does not auto-save.
+---may carry one such request per node.
 function M.request_editable_view ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
@@ -96,8 +95,7 @@ end
 ---makes each of its direct children not affect it, keeping their own
 ---editability and subtrees. A no-op on a write-protected headline.
 ---Requesting an editable view (request_editable_view) of another occurrence of
----the node in the same save moves editability there. Does not
----auto-save.
+---the node in the same save moves editability there.
 function M.request_write_protected ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
@@ -110,7 +108,7 @@ end
 ---content subtree. At the next save, after the subtree's own edits
 ---are saved, the server makes the occurrence and every node of its
 ---content subtree write-protected, each child under them not
----affecting its parent. Does not auto-save.
+---affecting its parent.
 function M.request_write_protected_recursive ()
   local line = focus.owning_headline_line()
   if not line then error('Not on a headline') end
@@ -120,15 +118,12 @@ function M.request_write_protected_recursive ()
 end
 
 ---Fork the (owned) node at point: create a private clone that
----forks it. Refuses on a modified buffer, so the clone's saved
----state matches what is on screen; otherwise stamps (viewRequests
----fork) and auto-saves. The server answers with the usual
----fork-confirmation buffer.
+---forks it. Stamps (viewRequests fork); the next save answers with
+---the usual fork-confirmation buffer. The clone is the node as it
+---was last saved: edits of the node that the same save carries go to
+---the node, not to its clone.
 function M.fork_node ()
-  if vim.bo.modified then
-    vim.notify('Save the buffer before forking.')
-    return end
-  M.request_view_and_save('fork', 'be forked')
+  M.request_view('fork', 'be forked')
 end
 
 return M

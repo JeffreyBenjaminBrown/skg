@@ -37,7 +37,7 @@ end
 
 ---Reset the scratch view buffer to base_buffer_text under a fresh
 ---view ID, position the cursor at LINE_NUMBER (0-based, like the
----elisp), request the mentioners folder (auto-saves), and return the
+---elisp), request the mentioners folder, save, and return the
 ---resulting full buffer text. Port of
 ---skg-mentionerward--request-on-line.
 ---@param line_number integer
@@ -50,7 +50,8 @@ local function request_on_line (line_number)
   vim.api.nvim_win_set_cursor(0, { line_number + 1, 0 })
   print(string.format(
     'requesting-mentionerward-view-line-%d', line_number))
-  view_requests.show_folderOf_mentioners() -- auto-saves
+  view_requests.show_folderOf_mentioners()
+  require('skg.save').request_save_buffer() -- the save sends the request
   T.check(T.wait_for_response(),
           string.format('mentionerward view response arrived for line %d',
                         line_number))

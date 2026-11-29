@@ -45,7 +45,7 @@ local function run (lines, line_number, command, answer)
   picker.completing_read_with_cycle = original_read
   vim.fn.input = original_input
   assert(ok, err)
-  assert.are.equal(answer == 'no' and 0 or 1, saves)
+  assert.are.equal(0, saves)
   local result = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   vim.api.nvim_buf_delete(buf, { force = true })
   return result
@@ -427,7 +427,7 @@ describe('skg.processed', function ()
     end
     local said = ask({ 'y', 'yess', 'YES' })
     assert.are.equal(3, said.prompts)
-    assert.are.equal(1, said.saves)
+    assert.are.equal(0, said.saves)
     assert.is_truthy(said.after[1]:find('(editRequest (unprocessed node rel))', 1, true))
     said = ask({ 'Esc' })
     assert.are.equal(0, said.saves)

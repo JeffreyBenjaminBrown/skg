@@ -75,10 +75,12 @@ check_each_child(buf, 2, 'writeProtected', true, 'writeProtected under Top')
 
 T.goto_line_containing(') Mirror', 'no Mirror headline')
 vim.api.nvim_feedkeys(leader .. 'ic' .. leader .. 'la', 'x', false)
-wait_for_saves()
-print('After the folder requests:\n' .. T.buffer_text(buf))
 T.check(notified[#notified] == 'Ran ShowFolderOfAliases on 3 children',
         'it said it ran ShowFolderOfAliases on 3 children')
+T.check(vim.bo[buf].modified, 'the folder requests left the view unsaved')
+require('skg.save').request_save_buffer()
+wait_for_saves()
+print('After the folder requests:\n' .. T.buffer_text(buf))
 local folders = 0
 for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
   if line:match('^%*%*%*%* %(skg %(vnid [%l%d]+%) aliasFolder') then
@@ -86,5 +88,5 @@ for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
 end
 T.check(folders == 3, 'an alias folder under each of the three children')
 T.check(not vim.bo[buf].modified, 'the view is saved')
-T.pass('PASS: <localleader>ic made each child editable, then waited for'
-       .. ' each of three saves')
+T.pass('PASS: <localleader>ic made each child editable, then asked for'
+       .. ' three folders, which one save drew')

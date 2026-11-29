@@ -5,9 +5,9 @@
 -- (unprocessed); <localleader>mh then 'p' or 'u' marks a home-skgrepo
 -- move. Each writes processed requests, '(processed OBJECTS)' or
 -- '(unprocessed OBJECTS)', into the '(editRequest ...)' of headline
--- metadata, then saves; the save consumes them, setting or clearing
--- the processed marks, and answers with the buffer rerendered and the
--- processed summary.
+-- metadata, and leaves the buffer for the user to save; the save
+-- consumes them, setting or clearing the processed marks, and answers
+-- with the buffer rerendered and the processed summary.
 -- Entry points: 'mark', behind 'mark_node_processed' and the other
 -- seventeen ':SkgMark{Node,Rel,Both}*' commands;
 -- 'mark_homeSkgrepo_move', behind the four
@@ -16,8 +16,7 @@
 -- extend-diff-view show. What a headline's change facts say, and
 -- whether a folder's change is processed, are read in
 -- skg.change_facts; how a request is placed in '(editRequest ...)',
--- in skg.metadata ('metadata_with_processed_request'); the save is
--- skg.save's. Moving between the headlines with change facts
+-- in skg.metadata ('metadata_with_processed_request'). Moving between the headlines with change facts
 -- (<localleader>rn and <localleader>rp) is skg.diff_view_motions's,
 -- which asks this module whether one is processed ('processed_p').
 -- The Lua port of elisp/skg-processed.el.
@@ -54,21 +53,19 @@ local function nothing_to_mark_text (letter_objects)
   return 'Its relationship to its viewparent has no change to mark here'
 end
 
----Write REQUESTS if confirmed, then save; or refuse when there are
----none.
+---Write REQUESTS if confirmed; or refuse when there are none.
 ---@param requests table[]
 ---@param letter_objects string[]
-local function write_and_save (requests, letter_objects)
+local function write_if_confirmed (requests, letter_objects)
   if #requests == 0 then
     metadata.refuse_at_this_headline('with no change to mark',
                                      nothing_to_mark_text(letter_objects)) end
-  if M.write_requests_if_confirmed(requests) then
-    require('skg.save').request_save_buffer() end
+  M.write_requests_if_confirmed(requests)
 end
 
 ---Mark (PROCESSED true) or unmark what LETTER_OBJECTS, {'node'},
----{'rel'} or {'node', 'rel'}, name on the headline at point, then
----save. On a changed folder, act on each headline one level down.
+---{'rel'} or {'node', 'rel'}, name on the headline at point, at the
+---next save. On a changed folder, act on each headline one level down.
 ---With WALK_OBJECT, 'newContent' or 'newOutward', act on every headline
 ---in the subtree at point, except that at a new node in content
 ---position the server walks the graph instead of the buffer, the
@@ -87,7 +84,7 @@ function M.mark (letter_objects, processed, walk_object)
       line_number, letter_objects, processed, walk_object)
   else
     requests = M.requests_at_line(line_number, letter_objects, processed) end
-  write_and_save(requests, letter_objects)
+  write_if_confirmed(requests, letter_objects)
 end
 
 -- The commands: mark_{node,rel,both}_{processed,unprocessed}, each
@@ -111,7 +108,7 @@ end
 ---Mark (PROCESSED true) or unmark the home-skgrepo move of the node at
 ---point (or the move at point). With RECURSIVE, do the same to the move
 ---of every descendant that moved between the same two skgrepos. Before
----unmarking more than one move, ask. Then save.
+---unmarking more than one move, ask. The next save marks them.
 ---@param processed boolean
 ---@param recursive boolean|nil
 function M.mark_homeSkgrepo_move (processed, recursive)
@@ -137,10 +134,9 @@ function M.mark_homeSkgrepo_move (processed, recursive)
   end
   if not M.write_requests_if_confirmed(requests) then return end
   if processed then
-    vim.notify(string.format('Marked %d home skgrepo move(s) processed.', #requests))
+    vim.notify(string.format('Asked to mark %d home skgrepo move(s) processed; save to do it.', #requests))
   else
-    vim.notify(string.format('Unmarked %d home skgrepo move(s).', #requests)) end
-  require('skg.save').request_save_buffer()
+    vim.notify(string.format('Asked to unmark %d home skgrepo move(s); save to do it.', #requests)) end
 end
 
 function M.mark_homeSkgrepo_move_processed ()

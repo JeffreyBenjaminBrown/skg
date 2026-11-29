@@ -65,7 +65,8 @@ local function request_on_line (line_number)
   vim.api.nvim_win_set_cursor(0, { line_number + 1, 0 })
   print(string.format(
     'requesting-aliases-view-line-%d', line_number))
-  require('skg.views').show_folderOf_aliases() -- auto-saves
+  require('skg.views').show_folderOf_aliases()
+  require('skg.save').request_save_buffer() -- the save sends the request
   T.check(T.wait_for_response(),
           string.format('aliases view response arrived for line %d',
                         line_number))

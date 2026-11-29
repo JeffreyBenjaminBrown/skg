@@ -16,7 +16,7 @@ local view_requests = require('skg.views')
 local buffer_with = helpers.buffer_with
 local buffer_text = helpers.buffer_text
 
----Stub the save module so auto-saving commands can run serverless.
+---Stub the save module, and count its calls: no command here saves.
 local saved_count
 local function stub_save ()
   saved_count = 0
@@ -93,7 +93,7 @@ describe('skg.modify_graph replacements', function ()
     assert.are.equal(table.concat({
       '* (skg node (gnid parent) (skgRepos (nodeRepo public))) container',
       '** [[id:child][the leaf title]]' }, '\n'), buffer_text())
-    assert.are.equal(1, saved_count)
+    assert.are.equal(0, saved_count)
   end)
 
   it('takes the label typed, and does nothing when Esc leaves the prompt',
@@ -117,7 +117,7 @@ describe('skg.modify_graph replacements', function ()
     assert.are.equal(table.concat({
       '* (skg node (gnid parent) (skgRepos (nodeRepo public))) container',
       '** [[id:child][]]' }, '\n'), emptied)
-    assert.are.equal(1, saved_count)
+    assert.are.equal(0, saved_count)
   end)
 
   it('asks, with context, before linking a title that holds a link',
@@ -168,7 +168,7 @@ describe('skg.modify_graph replacements', function ()
     assert.are.equal(table.concat({
       '* (skg node (gnid r) (skgRepos (nodeRepo public))) R',
       '** [[id:p][P has X and id:y]]' }, '\n'), buffer_text())
-    assert.are.equal(1, saved_count)
+    assert.are.equal(0, saved_count)
   end)
 
   -- Mirrors test-skg-replace-link-with-content-from-body.
@@ -186,7 +186,7 @@ describe('skg.modify_graph replacements', function ()
       '** (skg node (gnid p) writeProtected (viewRequests editableView)) P',
       '** (skg node (gnid s) (skgRepos (nodeRepo public))) sibling' }, '\n'),
       buffer_text())
-    assert.are.equal(1, saved_count)
+    assert.are.equal(0, saved_count)
   end)
 
   -- Mirrors
@@ -260,7 +260,7 @@ describe('skg.modify_graph replacements', function ()
       if tostring(msg):find('orphan') then warned = true end
     end
     assert.is_true(warned)
-    assert.are.equal(1, saved_count)
+    assert.are.equal(0, saved_count)
   end)
 
   it('counts a repeated link, checking the link before the container',
@@ -315,12 +315,12 @@ describe('skg.views', function ()
           vim.api.nvim_get_current_buf(), { force = true })
   end)
 
-  it('stamps the request atom and auto-saves', function ()
+  it('a folder request stamps the request atom without saving', function ()
     buffer_with('* (skg node (gnid n1)) title')
     view_requests.show_folderOf_aliases()
     assert.is_truthy(buffer_text():find(
       '(viewRequests (folder aliases))', 1, true))
-    assert.are.equal(1, saved_count)
+    assert.are.equal(0, saved_count)
   end)
 
   it('request_editable_view stamps without saving', function ()
@@ -344,15 +344,12 @@ describe('skg.views', function ()
     assert.are.equal(0, saved_count)
   end)
 
-  it('fork refuses a modified buffer', function ()
+  it('fork stamps the request without saving, in a modified buffer too',
+     function ()
     local buf = buffer_with('* (skg node (gnid n4)) title')
     vim.bo[buf].modified = true
-    local notified = nil
-    local original_notify = vim.notify
-    vim.notify = function (msg) notified = msg end
     view_requests.fork_node()
-    vim.notify = original_notify
-    assert.is_truthy(tostring(notified):find('Save the buffer'))
+    assert.is_truthy(buffer_text():find('(viewRequests fork)', 1, true))
     assert.are.equal(0, saved_count)
     vim.bo[buf].modified = false
   end)

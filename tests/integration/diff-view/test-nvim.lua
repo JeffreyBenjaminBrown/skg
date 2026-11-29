@@ -236,6 +236,7 @@ local function mark_at (needle, command, what)
   vim.fn.input = function () return 'yes' end
   command()
   vim.fn.input = original_input
+  require('skg.save').request_save_buffer()
   T.check(T.wait_for(function ()
     for j = before + 1, #notified do
       if notified[j]:find('changed nodes are processed', 1, true) then return true end
@@ -302,6 +303,7 @@ do
   vim.api.nvim_win_set_cursor(0, { line_matching(r_n), 0 })
   local before = #notified
   processed.mark_rel_processed()
+  require('skg.save').request_save_buffer()
   T.check(T.wait_for(function ()
     for j = before + 1, #notified do
       if notified[j]:find('changed nodes are processed', 1, true) then return true end
@@ -404,6 +406,7 @@ for i = 1, #root_lines() do
     local before = #notified
     vim.api.nvim_win_set_cursor(0, { root_lines()[i], 0 })
     processed.mark_both_processed_contentward()
+    require('skg.save').request_save_buffer()
     T.check(T.wait_for(function ()
       for j = before + 1, #notified do
         if notified[j]:find('changed nodes are processed', 1, true) then return true end

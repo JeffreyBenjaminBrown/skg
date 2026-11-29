@@ -87,6 +87,7 @@ T.check(line_matching(buf, 2, FOLDER) == nil,
 -- <localleader>lu on x
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
 vim.api.nvim_feedkeys(leader .. 'lu', 'x', false)
+require('skg.save').request_save_buffer()
 wait_for_saves()
 print('After <localleader>lu:\n' .. T.buffer_text(buf))
 T.check(not vim.bo[buf].modified, 'the view is saved')
@@ -195,6 +196,7 @@ T.check(node_line(buf, 4, 'z').number == node_line(buf, 3, 'T').number + 1,
 -- <localleader>lu on x again: the folder lists z again
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
 vim.api.nvim_feedkeys(leader .. 'lu', 'x', false)
+require('skg.save').request_save_buffer()
 wait_for_saves()
 print('After <localleader>lu:\n' .. T.buffer_text(buf))
 require_line(buf, 2, FOLDER)

@@ -1,5 +1,5 @@
--- PURPOSE: Turn a branch into a link, or a link into a branch, then
--- save; and jump to the biggest branch. <localleader>ml (':SkgReplaceContentWithLink',
+-- PURPOSE: Turn a branch into a link, or a link into a branch (neither
+-- saves); and jump to the biggest branch. <localleader>ml (':SkgReplaceContentWithLink',
 -- 'replace_content_with_link') replaces the branch at point with a
 -- link to its root; <localleader>mc (':SkgReplaceLinkWithContent',
 -- 'replace_link_with_content') replaces a leaf holding one ID link
@@ -158,8 +158,8 @@ end
 M.link_title_into_link_question =
   "Are you sure you want to make that title, which contains a link, into a link? (There's nothing wrong with that, and sometimes it's appropriate, but it can be confusing.)"
 
----Replace the branch at point with a link to its former root, then
----save. The root must be an existing occurrence with an ID; its
+---Replace the branch at point with a link to its former root, leaving
+---the buffer for the user to save. The root must be an existing occurrence with an ID; its
 ---viewparent must be an editable, owned occurrence. Asks before
 ---proceeding when the title already contains a link.
 function M.replace_content_with_link ()
@@ -191,7 +191,6 @@ function M.replace_content_with_link ()
                                     split.stars, gnid, label)
   vim.api.nvim_buf_set_lines(0, line - 1, M.subtree_end(line), false,
                              { replacement })
-  require('skg.save').request_save_buffer()
 end
 
 ---TITLE with each org bracket link replaced by its label (or target
@@ -223,8 +222,8 @@ end
 
 -- ── replace link with content ──────────────────────────────────────
 
----Replace the leaf at point with content linked from that leaf, then
----save. The leaf must have exactly one org bracket link in its title
+---Replace the leaf at point with content linked from that leaf, leaving
+---the buffer for the user to save. The leaf must have exactly one org bracket link in its title
 ---plus body, no viewdescendants, and an editable, owned occurrence
 ---viewparent; the link must be an id link. Warns when the leaf
 ---already had an ID (the old node may become an orphan graphnode).
@@ -249,7 +248,6 @@ function M.replace_link_with_content ()
     split.stars, link.id, link.label or link.id)
   vim.api.nvim_buf_set_lines(0, line - 1, M.subtree_end(line), false,
                              { replacement })
-  require('skg.save').request_save_buffer()
 end
 
 ---Every org bracket link in TEXT, in order, each { target, label },

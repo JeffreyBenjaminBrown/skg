@@ -842,7 +842,7 @@ describe('skg.metadata keybinding surface', function ()
     assert.is_nil(by_lhs['rT'])
   end)
 
-  it("opens the container folder with '<localleader>lc'", function ()
+  it("asks for the container folder with '<localleader>lc', saving nothing", function ()
     -- The folder commands sit under 'l', mirroring Emacs's C-c l.
     local save = require('skg.save')
     helpers.install_fixture_herald_rules()
@@ -854,7 +854,7 @@ describe('skg.metadata keybinding surface', function ()
         '* (skg node (gnid a)) a', 'skg://keymap-lc', 'keymap-lc-view_id')
       vim.api.nvim_win_set_cursor(0, { 1, 0 })
       vim.api.nvim_feedkeys((vim.g.maplocalleader or '\\') .. 'lc', 'x', false)
-      assert.are.equal(1, saves)
+      assert.are.equal(0, saves)
       assert.is_truthy(vim.api.nvim_get_current_line():find(
         '(viewRequests (folder containers))', 1, true))
     end)

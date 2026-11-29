@@ -2,11 +2,12 @@
 -- (skg.views.fork_node), nvim client. The Lua mirror of
 -- test-emacs.el in this directory: open owned container Q (whose
 -- content is the owned M):
---  - forking a dirty buffer is refused (no confirmation appears);
---  - fork_node on M -> a fork-confirmation buffer; APPROVE -> the
+--  - fork_node on M only writes the request: no confirmation
+--    appears until the buffer is saved;
+--  - the save -> a fork-confirmation buffer; APPROVE -> the
 --    clone is created (forks M) and, M standing as itself in the one
 --    skgrepo that holds both, shown in M's forks folder on reopen;
---  - on a second node M2, fork_node -> DECLINE strips the lingering
+--  - on a second node M2, fork_node and a save -> DECLINE strips the lingering
 --    (viewRequests fork) atom and commits nothing.
 
 local T = dofile('../test-nvim-lib.lua')
@@ -42,18 +43,20 @@ vim.api.nvim_set_current_buf(q_buf)
 T.check(T.buffer_text(q_buf):find('(gnid M)', 1, true),
         "Q's view does not show its content M")
 
--- 2. Forking a dirty buffer is refused: no confirmation appears.
-vim.bo[q_buf].modified = true
+-- 2. fork_node only writes the request, leaving the buffer modified:
+-- no confirmation appears.
 goto_owned_headline('M')
 view_requests.fork_node()
+T.check(vim.bo[q_buf].modified
+        and T.buffer_text(q_buf):find('(viewRequests fork)', 1, true),
+        'fork_node left its request in a modified buffer')
+vim.wait(500)
 T.check(not find_buffer_named('skg://SKG Fork Confirmation'),
-        'a dirty buffer must not produce a fork confirmation')
-print('forking a dirty buffer was refused')
-vim.bo[q_buf].modified = false
+        'fork_node must not save: no fork confirmation appears')
+print('fork_node wrote its request and saved nothing')
 
--- 3. Clean buffer: fork M for real -> fork-confirmation.
-goto_owned_headline('M')
-view_requests.fork_node()
+-- 3. The save sends the request -> fork-confirmation.
+require('skg.save').request_save_buffer()
 
 -- 4. The confirmation buffer appears and lists M; APPROVE it.
 local confirm_buf = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
@@ -97,6 +100,7 @@ T.check(q2_buf, "Q2's view never appeared")
 vim.api.nvim_set_current_buf(q2_buf)
 goto_owned_headline('M2')
 view_requests.fork_node()
+require('skg.save').request_save_buffer()
 
 local decline_confirm_buf = T.wait_for_buffer('skg://SKG Fork Confirmation', 10)
 T.check(decline_confirm_buf, 'no fork-confirmation buffer for M2 appeared')
@@ -129,6 +133,7 @@ T.check(q3_buf, "Q3's view never appeared")
 vim.api.nvim_set_current_buf(q3_buf)
 goto_owned_headline('M3')
 view_requests.fork_node()
+require('skg.save').request_save_buffer()
 
 -- The M2 decline left a confirmation buffer open (it reuses one name),
 -- so wait until it actually shows M3 before dismissing it.
