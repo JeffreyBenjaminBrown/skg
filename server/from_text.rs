@@ -230,8 +230,8 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     // is an owned node the user asked to fork. Unlike the implicit
     // foreign fork (where N's own save is dropped), N keeps its own save
     // (it is owned); we only add the clone C, which forks N. C copies N's
-    // saved state on disk -- the client refuses to fork a dirty buffer,
-    // so disk == what the user sees. These specs join the implicit ones
+    // saved state on disk: edits of N that this save carries go to N,
+    // not to C. These specs join the implicit ones
     // for the shared confirmation / skgsave-commit pipeline below.
     let mut specs : Vec<ForkSpec> = fork_specs;
     specs . extend (
@@ -541,8 +541,9 @@ fn dead_link_warnings (
 /// Build a ForkSpec for each node carrying 'ViewRequest::Fork' (the
 /// explicit 'skg-fork-node' gesture, for an owned node). The clone C is
 /// built from N's current disk/graph snapshot (not the buffer): the
-/// client refuses to fork a dirty buffer, so disk == what the user sees,
-/// and N's own owned save proceeds separately. The clone skgrepo resolves
+/// clients' fork command only writes the request, so the save may carry
+/// edits of N too, which N's own owned save takes, separately; C has
+/// none of them. The clone skgrepo resolves
 /// user-set-else-first-declared-owned: the shared 'CloneSkgrepoInputs'
 /// carries the explicit-child and inferred-ancestor maps too, but both
 /// are keyed by foreign pids, so an owned fork target never hits them.

@@ -191,6 +191,8 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         explicit_fork_round_trip_and_refork_refusal ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
+        an_explicit_fork_beside_an_edit_clones_the_note_as_last_saved ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (fixtures),
         each_view_of_a_new_forkee_gains_a_forks_folder ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_forked_note_the_saved_view_goes_on_showing_gains_a_forks_folder ( &s . config, &mut s . tantivy ) . await);
@@ -561,6 +563,30 @@ async fn explicit_fork_on_unknown_node_errors (
         "expected ForkRequestOnUnknownNode, got {:?}", errors ); }
     other => panic! (
       "expected ForkRequestOnUnknownNode, got {:?}", other ), }
+  Ok (( )) }
+
+/// The clients' fork command only writes its request, so the save that
+/// carries it may carry an edit of the same note: here P asks to be
+/// forked and is retitled. The edit goes to P; the clone is P as it
+/// was last saved, with the old title.
+async fn an_explicit_fork_beside_an_edit_clones_the_note_as_last_saved (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
+  let mut views_state : ViewsState = empty_views_state ();
+  let (mut stream, _read_end) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  let buffer : String = EXPLICIT_FORK_BUFFER . replace ("P-container", "P-edited");
+  let response = update_from_and_rerender_buffer_with_fork_approval_test (
+    &mut stream, &buffer, config, tantivy, &graph,
+    &Err ( String::new () ), &mut views_state,
+    /* approved_forks = */ true ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert_eq! ( node_from_disk (config, "P") ? . title, "P-edited",
+    "the edit goes to the note" );
+  assert_eq! ( clone_forking_on_disk (config, "P") ? . title, "P-container",
+    "the clone is the note as it was last saved" );
   Ok (( )) }
 
 /// The explicit fork skgsave-commits a clone forking the owned P (mirror
