@@ -1,4 +1,4 @@
-"""The checks of 'test_skg_for_ai.py' on the eleventh scratch server,
+"""The checks of 'test_skg_for_ai.py' on the tenth scratch server,
 over the data of the mirrored-content integration test: 'forest
 mirroredContent', and what a save accepts and refuses in the two
 folders it draws ('docs/forks.org', "Mirrored content, in one

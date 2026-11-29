@@ -1,12 +1,54 @@
-"""The checks of 'test_skg_for_ai.py' on the tenth scratch server, over
-the mail of the ninth ('RECEIPT_FIXTURE_FILES'): 'fork-empty'."""
+"""The checks of 'test_skg_for_ai.py' on the ninth scratch server, over
+mail ('MAIL_FIXTURE_FILES'): 'fork-empty'."""
 
 import os
 import re
 
 from harness import (
   CaseFailure, require_equal, run_tool, skg_files, skg_lines, skg_list )
-from receipts_checks import require_lines_in
+
+# ============================================================
+# The mail: fred's mailboxes 'box' (holding 'letter' and 'aside') and
+# 'box2' (holding 'aside'), which the reader's 'boxfork' and
+# 'boxfork2', in the owned 'mine', fork; 'loner' is in no mailbox.
+# The reader also owns 'private'.
+# ============================================================
+
+MAIL_FIXTURE_FILES = {
+  "skgconfig.toml" :
+    'tantivy_folder = ".index.tantivy"\nport = 0\ntiming_log = false\n'
+    'beep_when_server_becomes_available = false\n\n'
+    '[[repos]]\nname = "fred"\npath = "fred/public"\nforeign = true\n\n'
+    '[[repos]]\nname = "mine"\npath = "me/mine"\n\n'
+    '[[repos]]\nname = "private"\npath = "me/private"\n',
+  "fred/public/box.skg" :
+    "pid: box\ntitle: the box\ncontains:\n- letter\n- aside\n",
+  "fred/public/box2.skg" : "pid: box2\ntitle: the other box\ncontains:\n- aside\n",
+  "fred/public/letter.skg" : "pid: letter\ntitle: a letter\n",
+  "fred/public/aside.skg" : "pid: aside\ntitle: an aside\n",
+  "fred/public/loner.skg" : "pid: loner\ntitle: a loner\n",
+  "me/mine/boxfork.skg" : "pid: boxfork\ntitle: my box\nforks:\n- box\n",
+  "me/mine/boxfork2.skg" : "pid: boxfork2\ntitle: my other box\nforks:\n- box2\n",
+  "me/private/secret.skg" : "pid: secret\ntitle: a secret\n" }
+
+def write_mail_fixture (data_root):
+  for relative_path, text in MAIL_FIXTURE_FILES . items ():
+    path = os . path . join (data_root, relative_path)
+    os . makedirs ( os . path . dirname (path), exist_ok = True )
+    with open (path, "w", encoding = "utf-8") as fixture_file:
+      fixture_file . write (text)
+
+def require_lines_in (completed, lines, returncode = 0, stderr_text = ""):
+  """COMPLETED exited RETURNCODE, printing each of LINES, and STDERR_TEXT
+  on standard error."""
+  printed = completed . stdout . split ("\n")
+  if ( completed . returncode != returncode
+       or stderr_text not in completed . stderr
+       or any ( line not in printed for line in lines ) ):
+    raise CaseFailure (
+      f"exit {completed . returncode}, printed:\n{completed . stdout}stderr: "
+      f"{completed . stderr}\nexpected exit {returncode}, the lines {lines!r} "
+      f"and on stderr {stderr_text!r}" )
 
 def failures_of_fork_empty (scratch, data_root):
   """'fork-empty ID --into REPO' without '--yes' prints what it would

@@ -18,10 +18,9 @@ this order:
 - 'two_owned_skgrepos_checks': the restriction, 'private', moves
   between skgrepos, on the seventh.
 - 'perspective_checks': 'perspective', on the eighth.
-- 'receipts_checks': 'receipt', on the ninth.
-- 'fork_empty_checks': 'fork-empty', on the tenth.
+- 'fork_empty_checks': 'fork-empty', on the ninth.
 - 'mirrored_content_checks': 'forest mirroredContent', and what a save
-  accepts and refuses in its folders, on the eleventh.
+  accepts and refuses in its folders, on the tenth.
 'tests/harness.py' holds what they share: the scratch servers,
 'run_tool', the 'require_*' checks, starting a daemon.
 
@@ -126,11 +125,9 @@ In order, it:
   a daemon, refuses the switch for an edited view and for a view whose
   roots are all owned, and checks that a save, a daemon's rewrite and
   the daemon's stop keep the choice;
-- on a ninth scratch server, over mail, writes read receipts with
-  'receipt';
-- on a tenth, over the same mail, makes an empty fork with
+- on a ninth scratch server, over mail, makes an empty fork with
   'fork-empty', and checks the view it writes;
-- on an eleventh, over the data of the mirrored-content integration
+- on a tenth, over the data of the mirrored-content integration
   test, draws a note's mirrored content with 'forest mirroredContent',
   refuses 'editable' on the folder and 'relRepo:NAME' on a member
   before the save, sees the server refuse a member removed, writing
@@ -170,9 +167,7 @@ from perspective_checks import (
   copy_perspective_fixture, failures_of_perspective )
 from placing_and_forking_checks import failures_of_placing_and_forking
 from reading_checks import failures_of_reading
-from receipts_checks import (
-  failures_of_receipts, write_receipt_fixture )
-from fork_empty_checks import failures_of_fork_empty
+from fork_empty_checks import failures_of_fork_empty, write_mail_fixture
 from mirrored_content_checks import (
   copy_mirrored_content_fixture, failures_of_mirrored_content )
 from reviewing_checks import failures_of_reviewing
@@ -239,10 +234,10 @@ def failures_of_checks_needing_no_server ():
 # those of two owned skgrepos on a seventh, those three with their
 # owned skgrepos gitrepos; each on its own copy of the fixture. Then
 # the checks of a view's perspective, on an eighth, over a copy of
-# the perspective integration test's data. Then the receipts', on a
-# ninth, over mail ('RECEIPT_FIXTURE_FILES'). Then the empty fork's,
-# on a tenth, over the same mail. Last, the mirrored-content folder's,
-# on an eleventh, over a copy of its integration test's data.
+# the perspective integration test's data. Then the empty fork's, on
+# a ninth, over mail ('MAIL_FIXTURE_FILES'). Last, the
+# mirrored-content folder's, on a tenth, over a copy of its
+# integration test's data.
 SCRATCH_SERVER_GROUPS = [
   ( "reading_checks",
     lambda update_expected : failures_on_a_scratch_server (
@@ -268,12 +263,9 @@ SCRATCH_SERVER_GROUPS = [
   ( "perspective_checks",
     lambda update_expected : failures_on_a_scratch_server (
       failures_of_perspective, make_data_root = copy_perspective_fixture )),
-  ( "receipts_checks",
-    lambda update_expected : failures_on_a_scratch_server (
-      failures_of_receipts, make_data_root = write_receipt_fixture )),
   ( "fork_empty_checks",
     lambda update_expected : failures_on_a_scratch_server (
-      failures_of_fork_empty, make_data_root = write_receipt_fixture )),
+      failures_of_fork_empty, make_data_root = write_mail_fixture )),
   ( "mirrored_content_checks",
     lambda update_expected : failures_on_a_scratch_server (
       failures_of_mirrored_content,

@@ -57,9 +57,7 @@ Other commands: 'close SIDECAR'; 'raw REQUEST', which sends one
 request line and prints every response; 'import INPUT_DIR REPO',
 which previews and applies a Markdown and Org import;
 'delete-references ID', which removes the owned structured references
-to an absent node; 'receipt ITEM TEXT', which writes a read receipt
-under your fork of a mailed item and hides the item from your fork of
-its mailbox, printing first what it would do, and with '--yes' doing it;
+to an absent node;
 'fork-empty ID --into REPO', which makes a new note in REPO that forks
 ID, with its title and body, containing and hiding nothing, printing
 first what it would do, and with '--yes' doing it and writing the new
@@ -120,7 +118,6 @@ from daemon import command_daemon
 #       and 'save_dialogue' (the save sent, the server's questions
 #       answered, its rerender written).
 #     'diff_and_commit': 'diff', 'extend', 'commit'.
-#     'receipts': 'receipt'.
 #     'fork_empty': 'fork-empty'.
 #     'request_commands': 'raw', 'import', 'delete-references',
 #       'restrict', 'describe-views'.

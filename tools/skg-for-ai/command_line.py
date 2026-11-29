@@ -12,7 +12,6 @@ from save import command_save
 from view_commands import (
   command_close, command_new, command_perspective, run_view_command )
 from diff_and_commit import command_commit, command_diff, command_extend
-from receipts import command_receipt
 from fork_empty import command_fork_empty
 from request_commands import (
   command_delete_references, command_describe_views, command_import,
@@ -39,7 +38,6 @@ def run_command (arguments):
     "extend"            : command_extend,
     "perspective"       : command_perspective,
     "delete-references" : command_delete_references,
-    "receipt"           : command_receipt,
     "fork-empty"        : command_fork_empty,
     "restrict"          : command_restrict,
     "describe-views"    : command_describe_views,
@@ -294,34 +292,6 @@ def parse_command_line (argv):
     "--leave-links", action = "store_true",
     help = ( "approve the cleanup when titles or bodies link to the ID: "
              "those links stay, dangling" ))
-  receipt_parser = commands . add_parser (
-    "receipt",
-    help = ( "write a read receipt, a note TEXT, as the first child of your "
-             "fork of ITEM (forking it if you hold none), and hide ITEM from "
-             "your fork of the mailbox it is in; without '--yes', print what "
-             "it would do" ),
-    parents = [ port_option ] )
-  receipt_parser . add_argument ( "item", help = "the ID of the mailed item" )
-  receipt_parser . add_argument (
-    "text", help = ( "the receipt's body, one line: how you processed the "
-                     "item; it may hold links '[[id:ID][LABEL]]'" ))
-  receipt_parser . add_argument (
-    "--title", default = "Read.", help = "the receipt's title (default: 'Read.')" )
-  receipt_parser . add_argument (
-    "--mailbox", metavar = "ID", default = None,
-    help = ( "the mailbox to hide ITEM from, or your fork of it, when ITEM is "
-             "in several you read (default: the one it is in)" ))
-  receipt_parser . add_argument (
-    "--fork-into", metavar = "REPO", default = None,
-    help = ( "the owned skgrepo of a new fork of ITEM (default: that of your "
-             "fork of the mailbox, when ITEM is homed where the mailbox is)" ))
-  receipt_parser . add_argument (
-    "--no-hide", action = "store_true", help = "write the receipt, hiding nothing" )
-  receipt_parser . add_argument (
-    "--out-dir", default = None,
-    help = "the folder whose daemon to run through, if one runs there" )
-  receipt_parser . add_argument (
-    "--yes", action = "store_true", help = "write the receipt and the hide" )
   fork_empty_parser = commands . add_parser (
     "fork-empty",
     help = ( "make a new note in the owned skgrepo '--into' that forks ID, "
