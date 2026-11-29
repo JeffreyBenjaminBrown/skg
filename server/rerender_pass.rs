@@ -424,8 +424,13 @@ fn ask_for_forks_folder_where_a_new_forkee_stands (
     let stands_for : ID = occurrence . in_place_of . as_ref ()
       . map ( |original| graph . pid_else_raw_id (original) )
       . unwrap_or_else ( || shown . clone () );
-    clone_of_each_new_forkee . get (&stands_for)
-      . is_some_and ( |clone| *clone != shown ) };
+    // Where a forked root was re-rooted at its clone and a switched
+    // perspective then shows another mirror in the clone's place, the
+    // occurrence stands for the clone, not for the forked note.
+    clone_of_each_new_forkee . iter () . any ( |(forkee, clone)|
+      *clone != shown
+      && [ &shown, &stands_for ] . iter () . any (
+           |id| *id == forkee || *id == clone )) };
   let asked : Vec<NodeId> = viewforest . nodes ()
     . filter ( |node|
         shows_a_new_forkee_without_its_clone (node)

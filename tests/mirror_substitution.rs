@@ -153,6 +153,8 @@ fn all_tests
       reset_then_run_subtest! (s . reset (foreign_root),
         a_held_view_follows_whatever_its_save_names ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
+        a_forked_root_another_perspective_shows_holds_its_forks_folder ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset (foreign_root),
         the_tamper_check_accepts_a_mirror_whatever_perspective_the_save_names ( &s . config ));
       reset_then_run_subtest! (s . reset (foreign_root),
         deleting_the_users_fork_in_a_foreign_parent_leaves_the_parent_and_shows_another_mirror ( &s . config, &mut s . tantivy ) . await);
@@ -753,7 +755,7 @@ async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
   assert! ( ! k_line . contains ("writeProtected"), "{}", view );
   let edited : String = view . replace (
     k_line, &k_line . replace (") K", ") K-edited") );
-  { // The save plan warns that the view goes on showing the original.
+  { // The save plan warns that the original still stands there.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
     let (_, _, warnings) = buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
@@ -762,7 +764,7 @@ async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
     assert! ( warnings . iter () . any ( |w|
                 w . contains ("Your edit of 'K'")
                 && w . contains ("from the perspective of foreign")
-                && w . contains ("goes on showing the original") ),
+                && w . contains ("so the original still stands there; your fork, with your edit, stands in the forks folder under it") ),
       "{:?}", warnings ); }
   let saved : String = save_and_rerender (&edited, config, tantivy) . await ?;
   let clone : Graphnode = owned_fork_on_disk (config, "K") ?;
@@ -828,7 +830,7 @@ async fn a_forked_foreign_root_follows_its_clones_home (
     let switched : Vec<String> = warnings_from ( skgrepo ("foreign") ) ?;
     assert! ( switched . len () == 1
               && switched [0] . contains ("from the perspective of foreign")
-              && switched [0] . contains ("goes on showing the original"),
+              && switched [0] . contains ("so the original still stands there"),
       "{:?}", switched ); }
   let saved : String = save_and_rerender (&edited, config, tantivy) . await ?;
   let clone : Graphnode = owned_fork_on_disk (config, "R") ?;
@@ -1612,6 +1614,53 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place (
   assert_eq! ( views_state . open_views . perspective_of_view (
                  &ViewforestId::from_client_string ("R" . to_string ()) ),
                skgrepo ("main") );
+  Ok (( )) }
+
+/// A save that names foreign's perspective and edits the root R forks
+/// it; the view is re-rooted at the clone, in whose place that
+/// perspective shows R itself. The save says so, and that the fork
+/// stands in the forks folder under R; and R's forks folder is drawn,
+/// listing the clone.
+async fn a_forked_root_another_perspective_shows_holds_its_forks_folder (
+  config  : &SkgConfig,
+  tantivy : &mut TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let (mut views_state, mut env, view) : (ViewsState, SkgEnv, String) =
+    connection_holding_a_view_of (config, tantivy, "R", &[ ID::from ("R") ]) ?;
+  let r_line : &str = view . lines () . next () . unwrap ();
+  assert! ( r_line . contains ("(gnid R)") && ! view . contains ("forksFolder)\n*** (skg (vnid"),
+            "{}", view );
+  let edited : String = view . replacen (
+    r_line, &r_line . replace (") R", ") R-edited"), 1 );
+  let (mut stream, _read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
+  let response : SaveResponse =
+    update_from_and_rerender_buffer_with_approvals (
+      &mut stream, &edited, &view, &mut env,
+      &Ok ( ViewforestId::from_client_string ("R" . to_string ()) ),
+      &mut views_state, &SkgrepoRestriction::unrestricted (config),
+      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &[], None,
+      skgrepo ("foreign") ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( response . warnings . iter () . any ( |w|
+              w . contains ("Your edit of 'R' forked it into your skgrepo 'main'.")
+              && w . contains ("so the original still stands there; your fork, \
+                                with your edit, stands in the forks folder under it") ),
+    "{:?}", response . warnings );
+  let clone : Graphnode = owned_fork_on_disk (config, "R") ?;
+  let saved : &str = &response . saved_view;
+  let lines : Vec<&str> = saved . lines () . collect ();
+  assert! ( lines [0] . contains ("(gnid R)") && lines [0] . ends_with (") R"),
+    "R itself stands at the root, unedited:\n{}", saved );
+  let folder : usize = lines . iter ()
+    . position ( |line| line . starts_with ("** ") && line . contains ("forksFolder") )
+    . ok_or_else ( || format! ("R holds a forks folder:\n{}", saved) ) ?;
+  assert! ( lines [folder + 1 ..] . iter ()
+              . take_while ( |line| line . starts_with ("***") )
+              . any ( |line| line . starts_with ("*** ")
+                             && line . contains (& format! ("(gnid {})", clone . pid . 0))
+                             && line . ends_with (") R-edited") ),
+    "R's forks folder lists the clone, which holds the edit:\n{}", saved );
   Ok (( )) }
 
 /// Under foreign R, U, main's, and A, foreign's, each carrying

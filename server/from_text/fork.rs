@@ -27,7 +27,7 @@ use crate::types::nodes::complete::{
   Flag, FollowedFields, Graphnode, flag_is_true};
 use crate::types::save::{ForkSpec, SaveNode};
 use crate::types::tree::forest::ViewForest;
-use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::{ViewRequest, Viewnode, ViewnodeKind, Vognode};
 use crate::types::views_state::Perspective;
 
 use ego_tree::NodeRef;
@@ -478,26 +478,29 @@ pub fn build_fork_clone (
     skgrepo_confirmed,
   }}
 
-/// One warning per fork the saved view will go on hiding: a fork of a
+/// One warning per fork the saved view will not show where its
+/// original stood: a fork of a
 /// node edited in a tree whose perspective
 /// ('perspective_skgrepo_of_tree_containing') will show another mirror
 /// of it than the clone ('mirror_shown_once_cloned'), as a view drawn
 /// from a skgrepo other than the clone's does where that skgrepo, or
 /// one declared before the clone's, holds a mirror. There the rerender
-/// draws that mirror, without the edit, so without a word the edit
-/// would seem lost: the clone is in the user's skgrepo, and no note
-/// contains it. A fork of a root re-roots the view at the clone
+/// draws that mirror, without the edit, and the clone, which holds
+/// the edit, in the forks folder under it; so without a word the edit
+/// would seem to have moved by itself. A fork of a root re-roots the view at the clone
 /// ('replace_saved_view_fork_roots'), so under the root homes it
 /// shows; a view switched to a skgrepo substitutes it like any root.
-/// The warning says how to see the fork: in the forks folder the
+/// The warning says where the fork is: in the forks folder the
 /// save's redraw gives what stands there
 /// ('ask_for_forks_folder_where_a_new_forkee_stands' in
-/// 'server/rerender_pass.rs'), and in the original's place from the
+/// 'server/rerender_pass.rs'); and that it would stand in the
+/// original's place from the
 /// perspective of the fork's own skgrepo, if that shows it; else no
 /// perspective does, since that skgrepo holds another mirror that
 /// stands there (the original itself, when the fork is cloned into
-/// the original's skgrepo).
-pub fn forks_the_view_will_not_show (
+/// the original's skgrepo). A fork the user asked for
+/// ('ViewRequest::Fork') is called that, and not an edit.
+pub fn forks_the_view_will_not_show_in_place (
   viewforest         : &ViewForest,
   graph              : &InRustGraph,
   config             : &SkgConfig,
@@ -534,20 +537,31 @@ pub fn forks_the_view_will_not_show (
         config, graph, restriction, &spec . clone . 0 . home_skgrepo,
         stands_for, spec )
       == spec . clone . 0 . pid;
-    let how_to_see_it : &str =
+    let how_to_see_it_in_place : &str =
       if shown_from_the_clones_home {
-        "Your fork stands in the forks folder drawn there; to see it \
-         in the original's place, switch the view's perspective (C-c v p)." }
-      else { "No perspective shows your fork there: its skgrepo holds \
-              another of the mirrors, which stands there. It stands in \
-              the forks folder of what is shown." };
+        "To see your fork in that place, switch the view's perspective \
+         (C-c v p)." }
+      else { "No perspective shows your fork in that place: its skgrepo \
+              holds another of the mirrors, which stands there." };
+    let asked_for : bool = matches! (
+      &edited . value () . kind,
+      ViewnodeKind::Vognode (Vognode::Occurrence (occurrence))
+        if occurrence . view_requests . contains (&ViewRequest::Fork) );
+    let ( what_forked, what_the_fork_holds ) : (String, &str) =
+      if asked_for {
+        ( format! ( "Your fork of '{}' is in your skgrepo '{}'.",
+                    spec . original_title, spec . clone . 0 . home_skgrepo ),
+          "your fork" ) }
+      else {
+        ( format! ( "Your edit of '{}' forked it into your skgrepo '{}'.",
+                    spec . original_title, spec . clone . 0 . home_skgrepo ),
+          "your fork, with your edit," ) };
     warnings . push ( format! (
-      "Your edit of '{}' forked it into your skgrepo '{}', but this view \
-       is drawn there from {}, so it goes on showing {} there, without \
-       your edit. {}",
-      spec . original_title, spec . clone . 0 . home_skgrepo,
+      "{} This view is drawn there from {}, so {} still stands there; \
+       {} stands in the forks folder under it. {}",
+      what_forked,
       Perspective::name_of_skgrepos_perspective (&skgrepo, config),
-      what_it_shows, how_to_see_it )); }
+      what_it_shows, what_the_fork_holds, how_to_see_it_in_place )); }
   warnings }
 
 /// The mirror the perspective of 'skgrepo' will show, once the clone

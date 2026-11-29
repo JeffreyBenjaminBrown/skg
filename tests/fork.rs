@@ -516,7 +516,7 @@ async fn a_third_partys_reply_in_anothers_unread_list_warns (
   assert! ( response . warnings . iter () . any ( |warning|
               warning . contains ("'message one' forked it into your skgrepo 'third'")
               && warning . contains ("from the perspective of reader")
-              && warning . contains ("stands in the forks folder drawn there") ),
+              && warning . contains ("your fork, with your edit, stands in the forks folder under it") ),
     "the save must say where the reply went: {:?}", response . warnings );
   Ok (( )) }
 

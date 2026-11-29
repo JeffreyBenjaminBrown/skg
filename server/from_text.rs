@@ -252,7 +252,7 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     warnings . extend (
       dead_link_warnings ( graph, &node_instructions, &fork_specs ) );
     warnings . extend (
-      fork::forks_the_view_will_not_show (
+      fork::forks_the_view_will_not_show_in_place (
         &viewforest, graph, config, skgrepo_restriction, &perspective,
         &fork_specs ) );
     warnings };
