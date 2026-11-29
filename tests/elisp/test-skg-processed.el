@@ -13,8 +13,8 @@
 (defun test-skg-processed--run (lines line-number command
                                        &optional prefix answer)
   "Insert LINES, run COMMAND (with PREFIX) on line LINE-NUMBER, and
-return the buffer's lines. The save is stubbed; it must be called
-once, or never when ANSWER is 'no. ANSWER ('yes or 'no) answers the
+return the buffer's lines. The save is stubbed; a gesture must never
+call it. ANSWER ('yes or 'no) answers the
 question before a wide unmark; without it, that must not be asked.
 No gesture prompts for anything else. A rewritten headline
 without a title ends in a space, as 'skg-format-headline' writes it."
@@ -36,7 +36,7 @@ without a title ends in a space, as 'skg-format-headline' writes it."
                                             prompt))
                    (eq answer 'yes))))
         (funcall command prefix))
-      (should (= saves (if (eq answer 'no) 0 1))))
+      (should (= saves 0)))
     (split-string (buffer-string) "\n" t)))
 
 (defun test-skg-processed--refused (lines line-number command &optional prefix)

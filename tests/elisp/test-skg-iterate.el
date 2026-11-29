@@ -3,8 +3,8 @@
 ;;; Keys are typed with 'execute-kbd-macro' into a content view shown
 ;;; in the selected window, so the iteration reads the command's keys
 ;;; through the real key lookup. Commands of the tests' own, bound
-;;; under C-c ~ and listed in 'skg-iterate--command-kinds' for the
-;;; test, change the buffer under the iteration, fail, or play a save.
+;;; under C-c ~ and listed in 'skg-iterate--commands' for the test,
+;;; change the buffer under the iteration, or fail.
 
 (load-file (expand-file-name "../../elisp/skg-test-utils.el"
                              (file-name-directory load-file-name)))
@@ -87,14 +87,14 @@ Afterwards unbind C-c ~ and kill the view."
 (defun test-skg-iterate--vnid-at-point ()
   (skg--metadata-vnid (skg--metadata-sexp-at-point-or-nil)))
 
-(defmacro test-skg-iterate--with-test-command (key kind function &rest body)
+(defmacro test-skg-iterate--with-test-command (key function &rest body)
   "Run BODY with FUNCTION, a command, bound to C-c ~ KEY and listed in
-`skg-iterate--command-kinds' as KIND."
-  (declare (indent 3))
+`skg-iterate--commands'."
+  (declare (indent 2))
   (let ((command (make-symbol "command")))
     `(let* ((,command ,function)
-            (skg-iterate--command-kinds
-             (cons (cons ,command ,kind) skg-iterate--command-kinds)))
+            (skg-iterate--commands
+             (cons ,command skg-iterate--commands)))
        (define-key skg-content-view-mode-map (kbd (concat "C-c ~ " ,key))
                    ,command)
        ,@body)))
@@ -110,11 +110,9 @@ C-c i n and C-c i p."
               #'skg-id-next)))
 
 (ert-deftest test-skg-iterate-every-listed-command-is-defined ()
-  "Each command `skg-iterate--command-kinds' lists is defined, and is
-of kind edit or save."
-  (dolist (entry skg-iterate--command-kinds)
-    (should (commandp (car entry)))
-    (should (memq (cdr entry) '(edit save)))))
+  "Each command `skg-iterate--commands' lists is defined."
+  (dolist (command skg-iterate--commands)
+    (should (commandp command))))
 
 (ert-deftest test-skg-iterate-set-editable-on-each-child ()
   "C-c i c C-c s e on the parent writes the editable-view request on
@@ -134,7 +132,7 @@ the grandchild or the parent; says so; and leaves point on the parent."
   "C-c i s on the middle child runs at all three node children, in
 buffer order, the one at point among them, and leaves point on it."
   (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "v" 'edit
+    (test-skg-iterate--with-test-command "v"
         (lambda () (interactive)
           (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits))
       (test-skg-iterate--goto-vnid "b")
@@ -210,7 +208,7 @@ member, as the save after it needs to make every member editable."
   "A run that inserts text above every target, moving each one down,
 does not misdirect the next: each run lands on its own child."
   (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "i" 'edit
+    (test-skg-iterate--with-test-command "i"
         (lambda () (interactive)
           (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
           (save-excursion
@@ -224,7 +222,7 @@ does not misdirect the next: each run lands on its own child."
   "A run that removes a later target's headline: that target is
 skipped, and the message counts it."
   (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "k" 'edit
+    (test-skg-iterate--with-test-command "k"
         (lambda () (interactive)
           (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
           (when (equal (test-skg-iterate--vnid-at-point) "a")
@@ -241,7 +239,7 @@ skipped, and the message counts it."
   "A run that signals stops the iteration there, and the message says
 where and how many ran."
   (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "x" 'edit
+    (test-skg-iterate--with-test-command "x"
         (lambda () (interactive)
           (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
           (when (equal (test-skg-iterate--vnid-at-point) "b")
@@ -288,89 +286,30 @@ iteration refuses before reading a command."
     (test-skg-iterate--goto-vnid "c")
     (should-error (skg-iterate-over-children) :type 'user-error)))
 
-(defun test-skg-iterate--play-save (redraw-p)
-  "Mark the headline at point, then play a save: begin a stream that a
-timer ends, redrawing the whole buffer with a new root above (and
-marking it saved) when REDRAW-P, else leaving it unsaved, as a refused
-save does."
-  (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
-  (skg-edit-metadata-at-point '(skg node (viewRequests (folder forks))))
-  (setq skg--stream-in-progress "save")
-  (let ((view (current-buffer)))
-    (run-at-time
-     0.1 nil
-     (lambda ()
-       (with-current-buffer view
-         (when redraw-p
-           (let ((text (buffer-string)))
-             (erase-buffer)
-             (insert "* (skg (vnid n) node (gnid n)) drawn by a save\n" text)
-             (goto-char (point-min))
-             (set-buffer-modified-p nil))))
-       (setq skg--stream-in-progress nil)))))
-
-(ert-deftest test-skg-iterate-waits-for-each-save ()
-  "After a command that saves, the next run waits until the save's
-redraw is done, and finds its target in the redrawn buffer."
+(ert-deftest test-skg-iterate-a-folder-request-on-each-child-saves-nothing ()
+  "C-c i c C-c l f writes the forks-folder request on each node child
+and sends no save: the view is left unsaved, for one save by the user."
   (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "s" 'save
-        (lambda () (interactive)
-          (should-not skg--stream-in-progress)
-          (test-skg-iterate--play-save t))
-      (test-skg-iterate--type "C-c i c C-c ~ s")
-      (should (equal (reverse test-skg-iterate--visits) '("a" "b" "c")))
-      (should (= 3 (how-many "drawn by a save" (point-min) (point-max))))
-      (dolist (vnid '("a" "b" "c"))
-        (should (string-match-p "(viewRequests (folder forks))"
-                                (test-skg-iterate--line-of vnid))))
-      (should (equal (test-skg-iterate--vnid-at-point) "p"))
-      (should (string-match-p "on 3 children\\'"
-                              (car test-skg-iterate--messages))))))
+    (let ((saves 0))
+      (cl-letf (((symbol-function 'skg-request-save-buffer)
+                 (lambda (&rest _) (cl-incf saves))))
+        (test-skg-iterate--type "C-c i c C-c l f"))
+      (should (= saves 0)))
+    (dolist (vnid '("a" "b" "c"))
+      (should (string-match-p "(viewRequests (folder forks))"
+                              (test-skg-iterate--line-of vnid))))
+    (should (buffer-modified-p))
+    (should (equal (car test-skg-iterate--messages)
+                   "Ran skg-show-folderOf-forks on 3 children"))))
 
-(ert-deftest test-skg-iterate-stops-when-a-save-does-not-finish ()
-  "A save that leaves the view unsaved (refused, or awaiting a
-confirmation) stops the iteration after its run."
-  (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "u" 'save
-        (lambda () (interactive) (test-skg-iterate--play-save nil))
-      (test-skg-iterate--type "C-c i c C-c ~ u")
-      (should (equal test-skg-iterate--visits '("a")))
-      (should (string-match-p
-               "failed at child 1 of 3, after it ran on 0: Its save did not finish"
-               (car test-skg-iterate--messages))))))
-
-(ert-deftest test-skg-iterate-quit-during-a-save-counts-the-run ()
-  "C-g while a run's save is in flight stops the iteration; that run
-counts as run, and the message says its save is still running."
-  (test-skg-iterate--in-view test-skg-iterate--view
-    (test-skg-iterate--with-test-command "w" 'save
-        (lambda () (interactive)
-          (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
-          (setq skg--stream-in-progress "save")) ;; a save that never ends
-      (cl-letf (((symbol-function 'accept-process-output)
-                 (lambda (&rest _) (signal 'quit nil))))
-        (test-skg-iterate--type "C-c i c C-c ~ w"))
-      (should (equal test-skg-iterate--visits '("a")))
-      (should (string-match-p
-               "Stopped at child 1 of 3, after .* ran on 1; its save is still running\\'"
-               (car test-skg-iterate--messages))))))
-
-(ert-deftest test-skg-iterate-outside-a-view-runs-only-editing-commands ()
+(ert-deftest test-skg-iterate-runs-outside-a-view ()
   "In a buffer with view keys that is no view (the fork confirmation,
-whose source view is unsaved by construction), C-c i c runs a command
-that only edits, since no edit there asks; a saving command it
-refuses, since that buffer cannot be saved."
+whose source view is unsaved by construction), C-c i c runs, since no
+edit there asks."
   (test-skg-iterate--in-view test-skg-iterate--view
     (setq skg-view-id nil)
     (set-buffer-modified-p nil)
     (test-skg-iterate--with-another-unsaved-view
-      (test-skg-iterate--with-test-command "s" 'save
-          (lambda () (interactive) (test-skg-iterate--play-save t))
-        (should (string-match-p
-                 "runs a saving command only in a view"
-                 (cadr (should-error (test-skg-iterate--type "C-c i c C-c ~ s")
-                                     :type 'user-error))))
-        (should (null test-skg-iterate--visits)))
       (test-skg-iterate--type "C-c i c C-c s e")
       (dolist (vnid '("a" "b" "c"))
         (should (test-skg-iterate--requests-editable-p vnid))))))
@@ -408,22 +347,12 @@ reading the command and before running it."
                                      :type 'user-error))))
         (should (equal (buffer-string) before))))))
 
-(ert-deftest test-skg-iterate-refuses-a-saving-command-while-both-views-are-unsaved ()
-  "With unsaved edits here and in another view, a command that saves
-would leave this view saved after its first run, and the second run's
-edit would then pause and ask; so the iteration refuses before any
-run. A command that only edits still runs: this view stays unsaved,
-and nothing asks."
+(ert-deftest test-skg-iterate-runs-while-both-views-are-unsaved ()
+  "With unsaved edits here and in another view, the iteration runs:
+this view stays unsaved, and nothing asks."
   (test-skg-iterate--in-view test-skg-iterate--view
     (test-skg-iterate--with-another-unsaved-view
       (set-buffer-modified-p t)
-      (test-skg-iterate--with-test-command "s" 'save
-          (lambda () (interactive) (test-skg-iterate--play-save t))
-        (should (string-match-p
-                 "Another skg view has unsaved edits"
-                 (cadr (should-error (test-skg-iterate--type "C-c i c C-c ~ s")
-                                     :type 'user-error))))
-        (should (null test-skg-iterate--visits)))
       (test-skg-iterate--type "C-c i c C-c s e")
       (dolist (vnid '("a" "b" "c"))
         (should (test-skg-iterate--requests-editable-p vnid))))))
@@ -437,7 +366,7 @@ keys are replayed at the starting headline."
     (add-hook 'first-change-hook #'skg--confirm-before-dirtying-another-view nil t)
     (set-buffer-modified-p nil)
     (let ((scheduled nil))
-      (test-skg-iterate--with-test-command "d" 'edit
+      (test-skg-iterate--with-test-command "d"
           (lambda () (interactive)
             (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits)
             ;; another view becomes dirty under the iteration
@@ -523,7 +452,7 @@ counted, and the iteration goes on; by hand it is a user-error."
              (when (equal (test-skg-iterate--vnid-at-point) "b")
                (skg--refuse-at-this-headline "with nothing to do" "Nothing to do here"))
              (push (test-skg-iterate--vnid-at-point) test-skg-iterate--visits))))
-      (test-skg-iterate--with-test-command "n" 'edit command
+      (test-skg-iterate--with-test-command "n" command
         (test-skg-iterate--type "C-c i c C-c ~ n")
         (should (equal (reverse test-skg-iterate--visits) '("a" "c")))
         (should (string-match-p

@@ -353,12 +353,10 @@ unknown viewnode."
     (test-heralds--shows-after
      (list test-heralds--editable-root test-heralds--child-at-home)
      (car gesture-and-text) (cdr gesture-and-text)))
-  ;; 'skg-fork-node' saves at once; the request stays in the buffer
-  ;; while the fork confirmation is open, and the metadata editor
-  ;; (C-c v m) can write it without saving.
+  ;; 'skg-fork-node' writes the request and leaves the save to the user.
   (test-heralds--shows-after
    (list test-heralds--editable-root test-heralds--child-at-home)
-   (lambda () (skg-edit-metadata-at-point '(skg node (viewRequests fork))))
+   #'skg-fork-node
    "req:fork"))
 
 (ert-deftest test-heralds-minor-mode-toggle ()

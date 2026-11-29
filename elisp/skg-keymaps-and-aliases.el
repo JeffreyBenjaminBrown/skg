@@ -153,7 +153,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c G M")   #'skg-goto-in-magit-parent-and-close-this)
     (define-key map (kbd "C-c g v")   #'skg-goto-viewnode-id)) ;; the headline a message names
   (progn;; show folders (C-c l): request a local
-    ;; view change the server fulfills on save. Each command auto-saves.
+    ;; view change the server fulfills on save. No command here saves.
     (define-key map (kbd "C-c l a") #'skg-show-folderOf-aliases)
     (define-key map (kbd "C-c l h") #'skg-show-folderOf-hides)
     (define-key map (kbd "C-c l f") #'skg-show-folderOf-forks)

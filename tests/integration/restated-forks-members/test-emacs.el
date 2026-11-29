@@ -104,6 +104,7 @@ restates are hidden by a (when CONDITION . \"\") display spec."
           (test-fail "in P's view, G is not covered as expected: %S" covers)))
       (restated-goto-line-showing "G")
       (skg-show-folderOf-forks)
+      (skg-request-save-buffer)
       (unless (skg-test-wait-for-response 20)
         (test-fail "the forks-folder request got no response"))
       (message "P's view with G's forks folder:\n%s" (buffer-string))

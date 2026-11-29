@@ -1,10 +1,11 @@
 ;;; Integration test for the explicit fork gesture (skg-fork-node).
 ;;; Open owned container Q (whose content is the owned M):
-;;;  - forking a dirty buffer is refused (no confirmation appears);
-;;;  - skg-fork-node on M -> a fork-confirmation buffer; APPROVE -> the
+;;;  - skg-fork-node on M only writes the request: no confirmation
+;;;    appears until the buffer is saved;
+;;;  - the save -> a fork-confirmation buffer; APPROVE -> the
 ;;;    clone is created (forks M) and, M standing as itself in the one
 ;;;    skgrepo that holds both, shown in M's forks folder on reopen;
-;;;  - on a second node M2, skg-fork-node -> DECLINE strips the lingering
+;;;  - on a second node M2, skg-fork-node and a save -> DECLINE strips the lingering
 ;;;    (viewRequests fork) atom and commits nothing.
 
 (load-file "../../../elisp/skg-init.el")
@@ -43,18 +44,21 @@ Fails the test if it is not found."
       (unless (string-match-p "(gnid M)" (buffer-string))
         (skg-test-fail "Q's view does not show its content M:\n%s" (buffer-string)))
 
-      ;; 2. Forking a dirty buffer is refused: no confirmation appears.
-      (set-buffer-modified-p t)
+      ;; 2. skg-fork-node only writes the request, leaving the buffer
+      ;; modified: no confirmation appears.
       (fork-test--goto-headline "M")
       (skg-fork-node)
+      (unless (and (buffer-modified-p)
+                   (string-match-p "(viewRequests fork)" (buffer-string)))
+        (skg-test-fail "skg-fork-node did not leave its request in a modified buffer:\n%s"
+                       (buffer-string)))
+      (sit-for 0.5)
       (when (get-buffer "*SKG Fork Confirmation*")
-        (skg-test-fail "a dirty buffer must not produce a fork confirmation"))
-      (message "✓ forking a dirty buffer was refused")
-      (set-buffer-modified-p nil)
+        (skg-test-fail "skg-fork-node must not save: a fork confirmation appeared"))
+      (message "✓ skg-fork-node wrote its request and saved nothing")
 
-      ;; 3. Clean buffer: fork M for real -> fork-confirmation.
-      (fork-test--goto-headline "M")
-      (skg-fork-node)))
+      ;; 3. The save sends the request -> fork-confirmation.
+      (skg-request-save-buffer)))
 
   ;; 4. The confirmation buffer appears and lists M; APPROVE it.
   (let ((confirm-buf (skg-test-wait-for
@@ -105,7 +109,8 @@ Fails the test if it is not found."
     (unless q2-buf (skg-test-fail "Q2's view never appeared"))
     (with-current-buffer q2-buf
       (fork-test--goto-headline "M2")
-      (skg-fork-node)))
+      (skg-fork-node)
+      (skg-request-save-buffer)))
   (let ((confirm-buf (skg-test-wait-for
                       (lambda () (get-buffer "*SKG Fork Confirmation*")) 10)))
     (unless confirm-buf (skg-test-fail "no fork-confirmation buffer for M2 appeared"))
@@ -140,7 +145,8 @@ Fails the test if it is not found."
     (unless q3-buf (skg-test-fail "Q3's view never appeared"))
     (with-current-buffer q3-buf
       (fork-test--goto-headline "M3")
-      (skg-fork-node)))
+      (skg-fork-node)
+      (skg-request-save-buffer)))
   ;; The M2 decline left a confirmation buffer open (it reuses one name),
   ;; so wait until it actually shows M3 before dismissing it.
   (let ((confirm-buf (skg-test-wait-for

@@ -4,8 +4,9 @@
 ;;;
 ;;; Commands that ask the server to show more of the headline at
 ;;; point, or to show it differently, by adding a (viewRequests ...)
-;;; atom to its metadata, which the next save fulfills. The folder
-;;; commands auto-save ('skg--request-view-and-save'):
+;;; atom to its metadata, which the next save fulfills. None of them
+;;; saves: each leaves the buffer modified, for the user's save. The
+;;; folder commands ('skg--request-view') are
 ;;; 'skg-show-folderOf-aliases' (C-c l a), 'skg-show-folderOf-hides'
 ;;; (C-c l h), 'skg-show-folderOf-forks' (C-c l f),
 ;;; 'skg-show-folderOf-flags' (C-c l p),
@@ -20,37 +21,35 @@
 ;;; member's containerward chain: its containers, theirs under them,
 ;;; up to the roots. See docs/COMMANDS.org, "C-c l".
 ;;;
-;;; The editable-view and write-protect requests do not auto-save:
+;;; The others are the editable-view and write-protect requests,
 ;;; 'skg-request-editable-view' (C-c s e, alias 'skg-set-editable'),
 ;;; 'skg-request-write-protected' (C-c s w) and
-;;; 'skg-request-write-protected-recursive' (C-c s W). The explicit
-;;; fork, 'skg-fork-node' (C-c m f, alias 'skg-fork'), auto-saves.
+;;; 'skg-request-write-protected-recursive' (C-c s W), and the explicit
+;;; fork, 'skg-fork-node' (C-c m f, alias 'skg-fork').
 ;;; Writing the atom is 'skg-metadata.el's
-;;; ('skg-edit-metadata-at-point'); sending the save is
-;;; 'skg-request-save.el's ('skg-request-save-buffer').
+;;; ('skg-edit-metadata-at-point').
 ;;;
 ;;; Code:
 
 (require 'skg-metadata)
-(require 'skg-request-save)
 (require 'org)
 (require 'org-element)
 
-(defun skg--request-view-and-save (view-request)
-  "Request VIEW-REQUEST for the headline at point, then save.
-VIEW-REQUEST is a request form -- (folder RELNAME), or a bare symbol
-such as editableView -- spliced into a (viewRequests ...)
-atom via `skg-edit-metadata-at-point'."
+(defun skg--request-view (view-request)
+  "Request VIEW-REQUEST for the headline at point, which the next save
+fulfills. VIEW-REQUEST is a request form -- (folder RELNAME), or a bare
+symbol such as flags -- spliced into a (viewRequests ...) atom via
+`skg-edit-metadata-at-point'."
   (save-excursion
     (org-back-to-heading t)
     (skg--require-occurrence-at-point "show a folder")
     (skg-edit-metadata-at-point
-     `(skg node (viewRequests ,view-request))))
-  (skg-request-save-buffer))
+     `(skg node (viewRequests ,view-request)))))
 
 (defmacro skg--define-view-request-commands (&rest rows)
   "Define a command per ROW. Each ROW is (NAME REQUEST-FORM DOCSTRING):
-an interactive command NAME that requests REQUEST-FORM and auto-saves."
+an interactive command NAME that requests REQUEST-FORM, for the next
+save to fulfill."
   `(progn
      ,@(mapcar
         (lambda (row)
@@ -60,27 +59,28 @@ an interactive command NAME that requests REQUEST-FORM and auto-saves."
             `(defun ,name ()
                ,doc
                (interactive)
-               (skg--request-view-and-save ',form))))
+               (skg--request-view ',form))))
         rows)))
 
 (skg--define-view-request-commands
   ;; Folders ('C-c l'): the relation's folders.
+  ;; Each asks; the next save draws what it asked for.
   (skg-show-folderOf-aliases       (folder aliases)
-    "Show the aliases folder for the headline at point.")
+    "Ask for the aliases folder of the headline at point.")
   (skg-show-folderOf-hides (folder hides)
-    "Show the hide folders (hiderFolder + hiddenFolder).")
+    "Ask for the hide folders (hiderFolder + hiddenFolder).")
   (skg-show-folderOf-forks         (folder forks)
-    "Show the forksFolder: the notes this one forks, then those that fork it.")
+    "Ask for the forksFolder: the notes this one forks, then those that fork it.")
   (skg-show-folderOf-flags flags
-    "Show the write-protected flags folder for the node at point.")
+    "Ask for the write-protected flags folder of the node at point.")
   (skg-show-folderOf-containers    (folder containers)
-    "Show the write-protected containerFolder: the nodes that contain this one.
+    "Ask for the write-protected containerFolder: the nodes that contain this one.
 Under each member hangs its containerward chain: its containers, theirs
 under them, up to the roots.")
   (skg-show-folderOf-mentioners    (folder mentioners)
-    "Show the write-protected mentionerFolder: the nodes that link to this one.")
+    "Ask for the write-protected mentionerFolder: the nodes that link to this one.")
   (skg-show-folderOf-mirroredContent (folder mirroredContent)
-    "Show the mirroredContentFolder, right after the forksFolder, which is
+    "Ask for the mirroredContentFolder, right after the forksFolder, which is
 drawn afresh, its members write-protected: what the node's mirrors
 contain that it neither contains nor hides and that you keep nowhere
 else, each node once. Last in it, when any, the folder of those the
@@ -92,7 +92,7 @@ On a write-protected headline, the save makes it the node's editable
 occurrence and write-protects the one that was, which keeps what it
 shows. On an editable headline, the save extends its content editable,
 up to the server's initial_node_limit extensions. A buffer may carry
-one such request per node. Does not auto-save."
+one such request per node."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
@@ -134,8 +134,7 @@ server makes it write-protected, resyncing its title from the graph,
 and makes each of its direct children not affect it, keeping their own
 editability and subtrees. A no-op on a write-protected headline.
 Requesting an editable view (\\[skg-request-editable-view]) of another
-occurrence of the node in the same save moves editability there.
-Does not auto-save."
+occurrence of the node in the same save moves editability there."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
@@ -148,7 +147,7 @@ Does not auto-save."
 and its whole content subtree. At the next save, after the subtree's
 own edits are saved, the server makes the occurrence and every node of
 its content subtree write-protected, each child under them not
-affecting its parent. Does not auto-save."
+affecting its parent."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
@@ -162,23 +161,19 @@ This is the explicit counterpart to the implicit foreign fork: it forks a
 node you already own, deepening a chain of forks (e.g. E forks D forks C
 forks N).
 
-Refuses if the buffer has unsaved changes (\"Save the buffer before
-forking.\"), so the clone's saved state matches what you see, and
-refuses a headline that is no node's occurrence (a folder, say).
+Refuses a headline that is no node's occurrence (a folder, say).
 Otherwise stamps (viewRequests fork) into the headline's own (skg node ...) --
 targeting the headline's own id, never an (inPlaceOf N) fact it may
-carry -- and auto-saves (unlike `skg-request-editable-view'). The server
-returns the usual fork-confirmation buffer; Emacs prompts for the clone's
-repo (unless already specified), then approve with C-c C-c or decline
-with C-c C-k."
+carry. The next save answers with the usual fork-confirmation buffer;
+Emacs prompts for the clone's repo (unless already specified), then
+approve with C-c C-c or decline with C-c C-k. The clone is the node as
+it was last saved: edits of the node that the same save carries go to
+the node, not to its clone."
   (interactive)
-  (if (buffer-modified-p)
-      (message "Save the buffer before forking.")
-    (save-excursion
-      (org-back-to-heading t)
-      (skg--require-occurrence-at-point "be forked")
-      (skg-edit-metadata-at-point
-       `(skg node (viewRequests fork))))
-    (skg-request-save-buffer)))
+  (save-excursion
+    (org-back-to-heading t)
+    (skg--require-occurrence-at-point "be forked")
+    (skg-edit-metadata-at-point
+     `(skg node (viewRequests fork)))))
 
 (provide 'skg-request-views)

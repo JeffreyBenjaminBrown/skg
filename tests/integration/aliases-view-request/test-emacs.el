@@ -71,7 +71,8 @@ LINE-NUMBER is zero-based."
       (forward-line line-number)
       (setq integration-test-phase
             (format "requesting-aliases-view-line-%d" line-number))
-      (skg-show-folderOf-aliases) ;; auto-saves to send the request
+      (skg-show-folderOf-aliases)
+      (skg-request-save-buffer) ;; the save sends the request
       (skg-test-wait-for-response)
       (buffer-substring-no-properties (point-min) (point-max)))))
 

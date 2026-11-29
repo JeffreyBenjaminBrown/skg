@@ -95,7 +95,8 @@
 
   (with-current-buffer "*skg-content-view*"
     (message "Calling skg-show-folderOf-containers...")
-    (skg-show-folderOf-containers) ;; this also saves the buffer
+    (skg-show-folderOf-containers)
+    (skg-request-save-buffer) ;; the save sends the request
 
     ;; Wait for response
     (skg-test-wait-for-response)

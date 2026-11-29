@@ -2,14 +2,14 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; Turn a branch into a link, or a link into a branch, then save; and
+;;; Turn a branch into a link, or a link into a branch; and
 ;;; jump to the biggest branch. 'skg-replace-content-with-link' (C-c m
 ;;; l) replaces the branch at point with a headline linking to its
 ;;; root. 'skg-replace-link-with-content' (C-c m c) replaces a leaf
 ;;; holding one ID link with a write-protected headline of the linked
 ;;; node, requesting its editable view. Both require an owned, editable
 ;;; viewparent ('skg--check-content-link-replacement-container'), and
-;;; both save through 'skg-request-save-buffer'.
+;;; neither saves: the next save writes what they edited.
 ;;; 'skg-goto-biggest-branch' (C-c g b) only moves point, to the
 ;;; sibling or child with the most viewdescendants.
 ;;; 'skg--immediate-viewchildren' also serves 'skg-processed.el'.
@@ -131,7 +131,8 @@ Point may be on the headline or in its body.  The root must be an
 existing occurrence with an ID.  Its viewparent must be a editable
 occurrence whose repo is owned by the user.  The whole org subtree
 at point is replaced by a same-level headline whose title is an
-org id link to the former root, then the buffer is saved."
+org id link to the former root. The buffer is left for the user to
+save."
   (interactive)
   (org-back-to-heading t)
   (let* ((node (skg--content-link-replacement-node-data))
@@ -142,8 +143,7 @@ org id link to the former root, then the buffer is saved."
       (user-error "Canceled"))
     (skg--replace-current-subtree-with-link-headline
      (plist-get node :id)
-     (plist-get node :title))
-    (skg-request-save-buffer)))
+     (plist-get node :title))))
 
 (defun skg-replace-link-with-content ()
   "Replace the leaf at point with content linked from that leaf.
@@ -152,7 +152,8 @@ exactly one org bracket link in its title plus body, no
 viewdescendants, and an editable occurrence viewparent whose repo
 is owned by the user.  The link must be an id link.  The leaf is
 replaced by a write-protected same-level occurrence for the link
-target, then the buffer is saved."
+target, asking for its editable view. The buffer is left for the user
+to save, which draws the target's own title, body and content."
   (interactive)
   (org-back-to-heading t)
   (let* ((parent (skg--content-link-replacement-container-data))
@@ -163,8 +164,7 @@ target, then the buffer is saved."
     (when node-gnid
       (message "Warning: replacing existing node %s may have created an orphan graphnode"
                node-gnid))
-    (skg--replace-current-leaf-with-linked-content link)
-    (skg-request-save-buffer)))
+    (skg--replace-current-leaf-with-linked-content link)))
 
 (defun skg--content-link-replacement-node-data ()
   "Return plist data for the occurrence headline at point."

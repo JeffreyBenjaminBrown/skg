@@ -84,7 +84,7 @@ or does not match PATTERN, WHAT naming it."
     (skg-iterate-test--check-each-child 2 "writeProtected" t
                                         "writeProtected under Top")
 
-    (setq integration-test-phase "C-c i c C-c l a on Mirror: three saves")
+    (setq integration-test-phase "C-c i c C-c l a on Mirror, then one save")
     (skg-iterate-test--goto-mirror)
     (let ((shown nil))
       (cl-letf* ((real-message (symbol-function 'message))
@@ -94,6 +94,10 @@ or does not match PATTERN, WHAT naming it."
                       (setq shown (apply #'format format-string args)))
                     (apply real-message format-string args))))
         (execute-kbd-macro (kbd "C-c i c C-c l a")))
+      (unless (buffer-modified-p)
+        (skg-test-fail-at integration-test-phase
+                          "the folder requests left the view saved"))
+      (skg-request-save-buffer)
       (skg-iterate-test--wait-for-saves)
       (message "After the folder requests:\n%s" (buffer-string))
       (when (get-buffer "*SKG Save Warnings*")
@@ -108,7 +112,7 @@ or does not match PATTERN, WHAT naming it."
                           (length folders))))
     (when (buffer-modified-p)
       (skg-test-fail-at integration-test-phase "the view is not saved"))
-    (message "✓ PASS: C-c i c made each child editable, then waited for each of three saves")
+    (message "✓ PASS: C-c i c made each child editable, then asked for three folders, which one save drew")
     (kill-emacs 0)))
 
 (progn

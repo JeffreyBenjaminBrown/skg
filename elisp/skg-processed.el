@@ -12,9 +12,10 @@
 ;;; A prefix argument makes a gesture recursive. Each writes processed
 ;;; requests, '(processed OBJECTS)' or '(unprocessed OBJECTS)', into
 ;;; the '(editRequest ...)' of headline metadata
-;;; ('skg--write-processed-request'), then saves. The save consumes
-;;; them, setting or clearing the marks, and answers with the buffer
-;;; rerendered and the processed summary. Moving between the headlines
+;;; ('skg--write-processed-request'), and leaves the buffer for the
+;;; user to save. The save consumes them, setting or clearing the
+;;; marks, and answers with the buffer rerendered and the processed
+;;; summary. Moving between the headlines
 ;;; with change facts (C-c r n and C-c r p) is
 ;;; 'skg-diff-view-motions.el's, which asks this file whether one is
 ;;; processed ('skg--processed-p').
@@ -22,8 +23,7 @@
 ;;; What a headline's change facts say, and whether a folder's change
 ;;; is processed, are read in 'skg-change-facts.el'; how a request is
 ;;; placed in '(editRequest ...)', in 'skg-metadata.el'
-;;; ('skg--metadata-with-processed-request'); the save is
-;;; 'skg-request-save.el's. Its Neovim twin is
+;;; ('skg--metadata-with-processed-request'). Its Neovim twin is
 ;;; 'nvim/lua/skg/processed.lua'.
 ;;;
 ;;; The server says which leaves (single changes) a headline names:
@@ -58,17 +58,13 @@
 (require 'skg-change-facts)
 (require 'skg-modify-graph) ; for skg--immediate-viewchildren
 
-;; The save module shows the processed summary formatted here, so it
-;; requires this module; the gestures load it only when they save.
-(autoload 'skg-request-save-buffer "skg-request-save" nil t)
-
 (defconst skg--processed-wide-unmark-question
   "Unmarking this node processed will unmark every contributing decision. You might discard a lot of hard-won information. Continue? "
   "Asked before a gesture unmarks more than one leaf.
 `yes-or-no-p' appends the \"(yes or no)\".")
 
 (defun skg-mark-node-processed (&optional recursive)
-  "Mark the node at point processed, then save: every leaf of the node
+  "Mark the node at point processed, at the next save: every leaf of the node
 itself (its existence; on a modified node its text, home skgrepo,
 aliases, extra IDs and flags), not its relationship to its viewparent.
 With a prefix argument RECURSIVE, mark the node of every headline in
@@ -82,8 +78,8 @@ the subtree (`skg--mark-processed')."
   (skg--mark-processed '(node) nil recursive))
 
 (defun skg-mark-rel-processed (&optional recursive)
-  "Mark processed the relationship of the headline at point to its
-viewparent, then save. With a prefix argument RECURSIVE, mark the
+  "Mark processed, at the next save, the relationship of the headline
+at point to its viewparent. With a prefix argument RECURSIVE, mark the
 relationship of every headline in the subtree (`skg--mark-processed')."
   (interactive "P")
   (skg--mark-processed '(rel) t recursive))
@@ -94,8 +90,8 @@ relationship of every headline in the subtree (`skg--mark-processed')."
   (skg--mark-processed '(rel) nil recursive))
 
 (defun skg-mark-both-processed (&optional recursive)
-  "Mark processed both the node at point and its relationship to its
-viewparent, then save. With a prefix argument RECURSIVE, mark both on
+  "Mark processed, at the next save, both the node at point and its
+relationship to its viewparent. With a prefix argument RECURSIVE, mark both on
 every headline in the subtree (`skg--mark-processed')."
   (interactive "P")
   (skg--mark-processed '(node rel) t recursive))
@@ -107,7 +103,8 @@ every headline in the subtree (`skg--mark-processed')."
 
 (defun skg--mark-processed (letter-objects processed recursive)
   "Mark (PROCESSED non-nil) or unmark what LETTER-OBJECTS, '(node),
-'(rel) or '(node rel), name on the headline at point, then save. On a
+'(rel) or '(node rel), name on the headline at point, at the next
+save. On a
 changed folder, act on each headline one level down. With a prefix
 argument RECURSIVE, act on every headline in the subtree at point,
 except that at a new node in content position the server walks the
@@ -129,8 +126,7 @@ occurrences too."
       (skg--refuse-at-this-headline
        "with no change to mark"
        (skg--processed-nothing-to-mark-text letter-objects)))
-    (when (skg--processed-write-requests-if-confirmed requests)
-      (skg-request-save-buffer))))
+    (skg--processed-write-requests-if-confirmed requests)))
 
 (defun skg--processed-nothing-to-mark-text (letter-objects)
   "What a gesture with LETTER-OBJECTS says when it names nothing."
@@ -140,8 +136,8 @@ occurrences too."
     (_ "Neither its node nor its relationship has a change to mark here")))
 
 (defun skg-mark-homeSkgrepo-move-processed (&optional recursive)
-  "Mark the home-skgrepo move of the node at point processed, then save.
-With a prefix argument RECURSIVE, mark too the move of every
+  "Mark the home-skgrepo move of the node at point processed, at the
+next save. With a prefix argument RECURSIVE, mark too the move of every
 descendant that moved between the same two skgrepos
 \(`skg--mark-homeSkgrepo-move')."
   (interactive "P")
@@ -154,7 +150,7 @@ descendant that moved between the same two skgrepos
 
 (defun skg--mark-homeSkgrepo-move (processed recursive)
   "Mark (PROCESSED non-nil) or unmark the home-skgrepo move of the node
-at point, then save. With RECURSIVE, do the same to the move of every
+at point, at the next save. With RECURSIVE, do the same to the move of every
 descendant that moved between the same two skgrepos. Before unmarking
 more than one move, ask. Point may be on the node or on its move.
 Works on write-protected occurrences too."
@@ -177,9 +173,8 @@ Works on write-protected occurrences too."
                    (skg--processed-request-at-point processed nil))))))))
     (when (skg--processed-write-requests-if-confirmed requests)
       (if processed
-          (message "Marked %d home skgrepo move(s) processed." (length requests))
-        (message "Unmarked %d home skgrepo move(s)." (length requests)))
-      (skg-request-save-buffer))))
+          (message "Asked to mark %d home skgrepo move(s) processed; save to do it." (length requests))
+        (message "Asked to unmark %d home skgrepo move(s); save to do it." (length requests))))))
 
 ;;; Reading a headline's change facts
 

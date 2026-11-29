@@ -407,7 +407,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                 ((symbol-function 'skg-request-save-buffer)
                  (lambda () (setq save-count (1+ save-count)))))
         (skg-replace-content-with-link))
-      (should (= save-count 1))
+      (should (= save-count 0))
       (should
        (equal
         (buffer-string)
@@ -436,7 +436,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                    (should (equal prompt "Are you sure you want to make that title, which contains a link, into a link? (There's nothing wrong with that, and sometimes it's appropriate, but it can be confusing.) "))
                    t)))
         (skg-replace-content-with-link))
-      (should (= save-count 1))
+      (should (= save-count 0))
       (should
        (equal
         (buffer-string)
@@ -542,7 +542,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                 ((symbol-function 'skg-request-save-buffer)
                  (lambda () (setq save-count (1+ save-count)))))
         (skg-replace-link-with-content))
-      (should (= save-count 1))
+      (should (= save-count 0))
       (should
        (equal
         (buffer-string)
@@ -571,7 +571,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                  (lambda (format-string &rest args)
                    (push (apply #'format format-string args) messages))))
         (skg-replace-link-with-content))
-      (should (= save-count 1))
+      (should (= save-count 0))
       (should
        (member
         "Warning: replacing existing node old may have created an orphan graphnode"

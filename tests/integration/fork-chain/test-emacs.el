@@ -80,7 +80,8 @@
       (goto-char (point-min))
       (unless (re-search-forward "(inPlaceOf N)" nil t)
         (skg-test-fail "could not find the shown substitute:\n%s" (buffer-string)))
-      (skg-fork-node)))
+      (skg-fork-node)
+      (skg-request-save-buffer)))
 
   ;; 6. In the confirmation buffer, rotate the clone-to-be's skgrepo to
   ;;    private, then approve -> private D forks C.

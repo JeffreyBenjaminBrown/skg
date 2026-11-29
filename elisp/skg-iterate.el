@@ -23,19 +23,17 @@
 ;;;   no longer found is skipped and counted. A target with no
 ;;;   viewnode ID yet (pasted since the last save) refuses the whole
 ;;;   iteration before anything runs.
-;;; - Only the commands of 'skg-iterate--command-kinds' run; any other
-;;;   is refused. An 'edit' command only edits the buffer; after a
-;;;   'save' command the iteration waits until its save is over, and
-;;;   stops unless the save left the view saved.
+;;; - Only the commands of 'skg-iterate--commands' run; any other is
+;;;   refused. Each only edits the buffer, so the iteration ends with
+;;;   the buffer modified, for one save by the user.
 ;;; - A command that refuses at a target as it would by hand, before
 ;;;   editing anything ('skg--refuse-at-this-headline': a ghost for
 ;;;   C-c s e, say), skips that target, counted in the closing message.
 ;;;   Any other signal, or a quit, stops the iteration; the message says
 ;;;   how many ran, of how many.
 ;;; - While another view has unsaved edits, it refuses when a run's
-;;;   edit would pause to ask: in a view without unsaved edits, and for
-;;;   a command that saves. No run ever asks ('skg--dirtying-view-
-;;;   question-forbidden').
+;;;   edit would pause to ask: in a view without unsaved edits. No run
+;;;   ever asks ('skg--dirtying-view-question-forbidden').
 ;;; Its Neovim twin is 'nvim/lua/skg/iterate.lua'.
 ;;;
 ;;; Code:
@@ -47,44 +45,40 @@
 (require 'skg-lock-buffers)  ; for skg--stream-in-progress
 (require 'skg-metadata)
 
-(defconst skg-iterate--command-kinds
-  '( ;; edit: they only edit the buffer, at the headline at point
-     ( skg-request-editable-view              . edit )
-     ( skg-request-write-protected            . edit )
-     ( skg-request-write-protected-recursive  . edit )
-     ( skg-delete                             . edit )
-     ( skg-delete-recursive                   . edit )
-     ( skg-strip-attribution                  . edit )
-     ( skg-detach                             . edit )
-     ( skg-attach                             . edit )
-     ( skg-restore-deleted-node               . edit )
-     ( skg-restore-removed-membership         . edit )
-     ( skg-set-repo                           . edit )
-     ( skg-set-repo-recursive                 . edit )
-     ( skg-org-body-toggle                    . edit )
-     ;; save: they edit the headline at point, then save the view
-     ( skg-show-folderOf-aliases              . save )
-     ( skg-show-folderOf-hides                . save )
-     ( skg-show-folderOf-forks                . save )
-     ( skg-show-folderOf-flags                . save )
-     ( skg-show-folderOf-containers           . save )
-     ( skg-show-folderOf-mentioners           . save )
-     ( skg-show-folderOf-mirroredContent      . save )
-     ( skg-mark-node-processed                . save )
-     ( skg-mark-node-unprocessed              . save )
-     ( skg-mark-rel-processed                 . save )
-     ( skg-mark-rel-unprocessed               . save )
-     ( skg-mark-both-processed                . save )
-     ( skg-mark-both-unprocessed              . save )
-     ( skg-mark-homeSkgrepo-move-processed    . save )
-     ( skg-mark-homeSkgrepo-move-unprocessed  . save ))
-  "The commands C-c i c and C-c i s run, each with how it runs: `edit'
-\(it only edits the buffer) or `save' (it edits, then saves the view).
-Each acts on the headline at point alone, and leaves the current buffer
-current. Any other command is refused: one that acts on the whole
-buffer, opens or kills a buffer, asks the server outside a save, or
-whose save ends in a confirmation buffer. A command bound under an
-alias (skg-set-editable) is listed by the name the alias stands for.")
+(defconst skg-iterate--commands
+  '( skg-request-editable-view
+     skg-request-write-protected
+     skg-request-write-protected-recursive
+     skg-delete
+     skg-delete-recursive
+     skg-strip-attribution
+     skg-detach
+     skg-attach
+     skg-restore-deleted-node
+     skg-restore-removed-membership
+     skg-set-repo
+     skg-set-repo-recursive
+     skg-org-body-toggle
+     skg-show-folderOf-aliases
+     skg-show-folderOf-hides
+     skg-show-folderOf-forks
+     skg-show-folderOf-flags
+     skg-show-folderOf-containers
+     skg-show-folderOf-mentioners
+     skg-show-folderOf-mirroredContent
+     skg-mark-node-processed
+     skg-mark-node-unprocessed
+     skg-mark-rel-processed
+     skg-mark-rel-unprocessed
+     skg-mark-both-processed
+     skg-mark-both-unprocessed
+     skg-mark-homeSkgrepo-move-processed
+     skg-mark-homeSkgrepo-move-unprocessed )
+  "The commands C-c i c and C-c i s run. Each only edits the buffer, at
+the headline at point alone, and leaves the current buffer current.
+Any other command is refused: one that acts on the whole buffer, opens
+or kills a buffer, or asks the server. A command bound under an alias
+\(skg-set-editable) is listed by the name the alias stands for.")
 
 (defun skg-iterate-over-children (&optional prefix-argument)
   "Read a key sequence, and run its command once at each child of the
@@ -151,30 +145,21 @@ each target with PREFIX-ARGUMENT. TARGETS-WORD, \"children\" or
                         (skg--metadata-vnid
                          (skg--metadata-sexp-at-point-or-nil))))
          (command-name (skg-iterate--read-command-name
-                        prefix-keys targets-word (length target-vnids)))
-         (kind (cdr (assq (skg-iterate--command-named command-name)
-                          skg-iterate--command-kinds))))
-    (skg-iterate--refuse-if-a-run-would-ask kind)
+                        prefix-keys targets-word (length target-vnids))))
+    (skg-iterate--refuse-if-a-run-would-ask)
     (skg-iterate--run-at-each
-     command-name kind target-vnids targets-word prefix-argument
+     command-name target-vnids targets-word prefix-argument
      origin-vnid)))
 
-(defun skg-iterate--refuse-if-a-run-would-ask (kind)
+(defun skg-iterate--refuse-if-a-run-would-ask ()
   "Refuse when another view has unsaved edits and a run's edit would
 make this view go from saved to unsaved, which pauses the edit to ask
-\(`skg--confirm-before-dirtying-another-view'): when this view is
-saved, or when the command, of KIND, saves it after each run. In a
-buffer with view keys that is no view (the fork confirmation), no
-edit asks, and a command of KIND `save' is refused: such a buffer is
-not saved."
-  (cond
-   ((not skg-view-id)
-    (when (eq kind 'save)
-      (user-error "C-c i c runs a saving command only in a view")))
-   ((and (or (not (buffer-modified-p))
-             (eq kind 'save))
-         (skg--unsaved-view-buffers (current-buffer)))
-    (user-error "Another skg view has unsaved edits: save or revert it first"))))
+\(`skg--confirm-before-dirtying-another-view'). In a buffer with view
+keys that is no view (the fork confirmation), no edit asks."
+  (when (and skg-view-id
+             (not (buffer-modified-p))
+             (skg--unsaved-view-buffers (current-buffer)))
+    (user-error "Another skg view has unsaved edits: save or revert it first")))
 
 (defun skg-iterate--target-viewnode-ids (headline-starts targets-word)
   "The viewnode ID of each vognode headline among HEADLINE-STARTS, in
@@ -202,7 +187,7 @@ it could not be found again after a run changed the buffer."
 symbol it is bound to (an alias stays an alias). M-x reads a command
 name instead. Refuses an unbound key sequence, C-c i c and C-c i s
 themselves (PREFIX-KEYS is the one typed), and any command that
-`skg-iterate--command-kinds' does not list. TARGETS-WORD and COUNT
+`skg-iterate--commands' does not list. TARGETS-WORD and COUNT
 make the prompt."
   (let* ((keys (read-key-sequence
                 (format "%s: the command to run at each of %d %s: "
@@ -220,8 +205,8 @@ make the prompt."
           ((memq (skg-iterate--command-named command)
                  '(skg-iterate-over-children skg-iterate-over-siblings))
            (user-error "%s cannot run C-c i c or C-c i s" prefix-keys))
-          ((not (assq (skg-iterate--command-named command)
-                      skg-iterate--command-kinds))
+          ((not (memq (skg-iterate--command-named command)
+                      skg-iterate--commands))
            (user-error "%s does not run %s: it runs only a command that acts on the headline at point alone (docs/COMMANDS.org, \"C-c i c\")"
                        prefix-keys command)))
     command))
@@ -235,9 +220,9 @@ its chain of aliases."
     (setq command (symbol-function command)))
   command)
 
-(defun skg-iterate--run-at-each (command kind target-vnids targets-word
+(defun skg-iterate--run-at-each (command target-vnids targets-word
                                          prefix-argument origin-vnid)
-  "Run COMMAND, of KIND (see `skg-iterate--command-kinds'), at the
+  "Run COMMAND at the
 headline of each of TARGET-VNIDS in turn, looked for again before each
 run, with PREFIX-ARGUMENT as its prefix argument; then return point to
 the headline of ORIGIN-VNID, if it is still there. A target no longer
@@ -262,22 +247,18 @@ happened, naming the targets TARGETS-WORD."
                         (skg--headline-refusals-skip t)
                         (skg--dirtying-view-question-forbidden t))
                     (call-interactively command)
-                    (skg-iterate--wait-for-the-run kind buffer)
+                    (unless (eq (current-buffer) buffer)
+                      (error "It left the buffer"))
                     (cl-incf ran))
                 (skg-refused-at-this-headline
                  (let ((entry (assoc (cadr refusal) skips)))
                    (if entry
                        (cl-incf (cdr entry))
                      (push (cons (cadr refusal) 1) skips))))))))
-      (quit (let ((in-flight skg--stream-in-progress)) ;; its run's save
-              (setq stopped (format "Stopped at %s %d of %d, after %s ran on %d%s"
-                                    (skg-iterate--singular targets-word)
-                                    (+ ran gone (skg-iterate--skipped skips) 1)
-                                    total command
-                                    (if in-flight (1+ ran) ran)
-                                    (if in-flight
-                                        "; its save is still running"
-                                      "")))))
+      (quit (setq stopped (format "Stopped at %s %d of %d, after %s ran on %d"
+                                  (skg-iterate--singular targets-word)
+                                  (+ ran gone (skg-iterate--skipped skips) 1)
+                                  total command ran)))
       (error (setq stopped (format "%s failed at %s %d of %d, after it ran on %d: %s"
                                    command (skg-iterate--singular targets-word)
                                    (+ ran gone (skg-iterate--skipped skips) 1)
@@ -323,19 +304,6 @@ buffer, or nil."
     (let ((case-fold-search nil))
       (when (re-search-forward (skg--viewnode-id-headline-regex vnid) nil t)
         (line-beginning-position)))))
-
-(defun skg-iterate--wait-for-the-run (kind buffer)
-  "Wait until no request a run began is in flight, so the next run
-sees the buffer it left. After a run of KIND `save', signal unless
-BUFFER is still there and saved: its save was refused, or ended in a
-confirmation."
-  (while skg--stream-in-progress
-    (accept-process-output nil 0.05))
-  (unless (buffer-live-p buffer)
-    (error "Its buffer is gone"))
-  (set-buffer buffer)
-  (when (and (eq kind 'save) (buffer-modified-p))
-    (error "Its save did not finish (it was refused, or awaits a confirmation)")))
 
 (defun skg-iterate--singular (targets-word)
   "\"child\" for \"children\", \"sibling\" for \"siblings\"."

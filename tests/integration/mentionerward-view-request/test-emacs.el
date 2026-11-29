@@ -48,7 +48,8 @@ LINE-NUMBER is zero-based."
       (forward-line line-number)
       (setq integration-test-phase
             (format "requesting-mentionerward-view-line-%d" line-number))
-      (skg-show-folderOf-mentioners) ;; this also saves the buffer
+      (skg-show-folderOf-mentioners)
+      (skg-request-save-buffer) ;; the save sends the request
       (skg-test-wait-for-response)
       (buffer-substring-no-properties (point-min) (point-max)))))
 

@@ -214,14 +214,15 @@ the buffer's state. Returns the lines visited."
 
 (defun mark-at (regexp command &optional prefix)
   "Run COMMAND, with PREFIX, on the first headline matching REGEXP,
-answering yes if it asks, and wait for the processed summary of its
-save."
+answering yes if it asks; save; and wait for the save's processed
+summary."
   (goto-char (point-min))
   (re-search-forward regexp)
   (beginning-of-line)
   (setq test-messages nil)
   (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) t)))
     (funcall command prefix))
+  (skg-request-save-buffer)
   (unless (skg-test-wait-for
            (lambda ()
              (cl-some (lambda (m) (string-match-p "changed nodes are processed" m))
@@ -358,6 +359,7 @@ last written, so a left-out file of unchanged size looks clean there."
               (re-search-forward "(leaves " end t)))
     (setq test-messages nil)
     (skg-mark-both-processed '(4))
+    (skg-request-save-buffer)
     (unless (skg-test-wait-for
              (lambda ()
                (cl-some (lambda (m) (string-match-p "changed nodes are processed" m))
