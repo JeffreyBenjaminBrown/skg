@@ -374,22 +374,40 @@ def recursive_reach_cases_text (parts):
 THROUGH_MIRROR_WORDS = "reached through a forks folder (a mirror, or what stands under one)"
 OUTSIDE_SUBTREE_WORDS = "also shown in this view outside this subtree"
 
+def delete_stops_above (edited, index, root, headline_of_handle):
+  """Whether 'delete subtree' on the headline at ROOT stops above the
+  one at INDEX: in a containers folder, a mentioners folder or a
+  hiders folder, which show what contains, links to or hides the note
+  above them, or in a containerward chain ('stands_containerward'). A
+  delete goes only from a note to what it contains or hides, and
+  through forks ('skg--recursive-delete-stops-above-p')."""
+  metadata_of = lambda at: outline_metadata (edited, at, headline_of_handle)
+  return ( stands_containerward (edited, index, root, headline_of_handle)
+           or any ( metadata_of (above) is not None
+                    and folder_atom ( metadata_of (above) )
+                        in ( "containerFolder", "mentionerFolder", "hiderFolder" )
+                    for above, _ in headlines_between (edited, index, root) ))
+
 def expand_delete_subtree (edited, root, headline_of_handle, ownership, check):
   """'delete subtree', the clients' 'skg-delete-recursive' ('C-u C-c
   <backspace>'): every node occurrence below of a note that is not
-  foreign is deleted too, through every folder and through the forks
-  folders; a foreign one is passed through untouched, and a
+  foreign is deleted too, where the walk reaches it by going from a
+  note to what it contains or hides, and through the forks folders
+  ('delete_stops_above' says where it stops); a foreign one is passed
+  through untouched, and a
   write-protected one whose note is deleted where it stands editable
   is skipped; the other headlines (folders, ghosts, unknown viewnodes)
-  are skipped. Where it reaches a note through a forks folder, one
-  shown outside the subtree, or one in a containers folder or a
-  containerward chain, a note says how many, as the clients ask."""
+  are skipped. Where it reaches a note through a forks folder, or one
+  shown outside the subtree, a note says how many, as the clients
+  ask."""
   metadata_of = lambda at: handled_metadata (edited, at, headline_of_handle)
   candidates = []
   foreign_count = 0
   for later in descendant_indices (edited, root):
     metadata = metadata_of (later)
     if metadata is None or headline_kind (metadata) != "node":
+      continue
+    if delete_stops_above (edited, later, root, headline_of_handle):
       continue
     if ownership . get ( headline_node_repo (metadata) ) is False:
       foreign_count += 1
@@ -413,11 +431,7 @@ def expand_delete_subtree (edited, root, headline_of_handle, ownership, check):
     ( sum ( 1 for index in marked
             if metadata_of (index) is not None
             and headline_gnid ( metadata_of (index) ) in outside ),
-      OUTSIDE_SUBTREE_WORDS ),
-    ( sum ( 1 for index in targets
-            if stands_containerward (edited, index, root, headline_of_handle) ),
-      "in a containers folder or a containerward chain (containing what is "
-      "here, not contained by it; the save refuses a delete there)" ) ])
+      OUTSIDE_SUBTREE_WORDS ) ])
   if cases is not None or foreign_count > 0:
     check . note_lines . append (
       f"'delete subtree' on ⟨{edited [root] . handle}⟩ deletes "

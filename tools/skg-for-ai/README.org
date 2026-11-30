@@ -1523,14 +1523,16 @@ NAME.
 *** 'subtree'
 'subtree' asks for the subtree form of the other words of its handle,
 as a prefix argument (C-u) does in the clients: 'delete subtree'
-deletes the node and every node occurrence below it
-('skg-delete-recursive', C-u C-c <backspace>), through every folder
-and through the forks folders to the mirrors and what stands under
-them, passing a foreign note untouched and skipping a write-protected
+deletes the node and every node occurrence it reaches below it
+('skg-delete-recursive', C-u C-c <backspace>), going from a note to
+what it contains or hides, and through the forks folders to the
+mirrors and what stands under them; it enters no containers folder,
+containerward chain, mentioners folder or hiders folder, which show
+what contains, links to or hides a note. It passes a foreign note
+untouched and skips a write-protected
 repeat of a note it deletes where it stands editable; a note says how
 many it deletes, how many of them it reached through a forks folder,
-how many the view also shows outside the subtree, how many stand in a
-containers folder or a containerward chain (the save refuses those),
+how many the view also shows outside the subtree,
 and how many foreign notes it passed, as the clients ask before
 marking; 'processed both
 subtree' and the like mark or unmark the subtree's changes (see
