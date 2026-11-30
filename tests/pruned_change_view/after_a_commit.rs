@@ -87,7 +87,7 @@ fn a_commit_converts_what_the_diff_view_showed (
       "*** (skg node (gnid xc) (skgRepos (nodeRepo main)) writeProtected " ]);
     assert_lines_in_order (&committed, &[ // b, under p, holds x, unwarranted
       "* (skg bodyFolded node (gnid p)", "** (skg node (gnid b) ",
-      "*** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim writeProtected (view (rels (contains (in 2) (out 1))) noWarrant)) x\n* (skg node (gnid s)" ]);
+      "*** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim writeProtected (view (rels (contains (in 2) (out 1))) noWarrant)) x\n* (skg bodyFolded node (gnid s1)" ]);
     assert! ( ! committed . contains ("(gnid h)"), "h's ghost is gone:\n{}", committed );
     assert! ( without_viewnode_ids (&committed) . contains (
                 "* (skg tombstone)\n** (skg node (gnid hm) (skgRepos (nodeRepo main)) (view noWarrant)) hm\n" ),

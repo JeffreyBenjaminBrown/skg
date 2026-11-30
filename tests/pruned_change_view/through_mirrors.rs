@@ -241,40 +241,69 @@ fn assert_every_changed_note_stands_definitively_once (
     assert! ( editable <= 1, "{}: {} is drawn editable {} times:\n{}", what, pid, editable, text ); }
   Ok (( )) }
 
-/// His remaining case: an empty fork of his own x, made from the
-/// buffer (C-c m e), forks only a note of his, so it hangs from no
-/// one's note through mirrors. The redraw, which would otherwise show
-/// it only as a mention in x's forks folder, appends it as a root,
-/// last and editable, the roots before it in their order; its mention
-/// in x's forks folder stays write-protected.
+/// An empty fork of his own x, made from the buffer (C-c m e), forks a
+/// note of his and has no container. Like a fork of someone else's
+/// note, it is drawn under what it forks: the redraw appends no root,
+/// and the fork stands in x's forks folder, editable, its only
+/// occurrence.
 #[test]
-fn an_empty_fork_of_his_own_note_made_from_the_buffer_is_appended_as_a_root (
+fn an_empty_fork_of_his_own_note_made_from_the_buffer_stands_in_its_forks_folder (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
     let opened : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
-    let roots_before : Vec<String> = opened . lines ()
+    let roots_of = |buffer : &str| -> Vec<String> { buffer . lines ()
       . filter ( |line| line . starts_with ("* ") )
       . map ( |line| line . split (" (skgRepos") . next () . unwrap () . to_string () )
-      . collect ();
+      . collect () };
     let response : String = fork_empty_from_the_buffer (f, "x", "main") ?;
     let shown : String = without_viewnode_ids (&rerendered_view_content (&response));
-    let roots : Vec<&str> = shown . lines () . filter ( |line| line . starts_with ("* ") ) . collect ();
-    assert_eq! ( roots . len (), roots_before . len () + 1, "{}", shown );
-    for (before, now) in roots_before . iter () . zip (&roots) {
-      assert! ( now . starts_with (before . as_str ()), "the roots keep their order:\n{}", shown ); }
-    let fork_root : &str = roots . last () . unwrap ();
-    assert! ( fork_root . contains ("(node added)") && ! fork_root . contains ("writeProtected"),
-              "the new fork is the last root, editable:\n{}", shown );
-    let fork_id : &str = fork_root . split (" node (gnid ") . nth (1) . unwrap ()
-      . split (')') . next () . unwrap ();
-    let mentions : Vec<&str> = shown . lines ()
-      . filter ( |line| ! line . starts_with ("* ")
-                        && line . contains (&format! (" node (gnid {}) ", fork_id)) )
+    assert_eq! ( roots_of (&shown), roots_of (&opened),
+                 "the redraw appends no root:\n{}", shown );
+    let under_x : Vec<&str> = shown . lines ()
+      . skip_while ( |line| ! line . starts_with ("* (skg bodyFolded node (gnid x)") )
+      . skip (1)
+      . take_while ( |line| ! line . starts_with ("* ") )
       . collect ();
-    assert! ( ! mentions . is_empty ()
-              && mentions . iter () . all ( |line| line . contains ("writeProtected") ),
-              "its mention in x's forks folder stays write-protected:\n{}", shown );
+    assert_eq! ( under_x . first (), Some (&"** (skg forksFolder)"), "{}", shown );
+    let forks : Vec<&str> = under_x . iter () . copied ()
+      . filter ( |line| line . starts_with ("*** (skg node (gnid ")
+                        && line . contains ("(node added)") )
+      . collect ();
+    assert! ( forks . len () == 1 && ! forks [0] . contains ("writeProtected"),
+              "the new fork stands in x's forks folder, editable:\n{}", shown );
+    let fork_id : &str = forks [0] . split (" node (gnid ") . nth (1) . unwrap ()
+      . split (')') . next () . unwrap ();
+    assert_eq! ( shown . lines ()
+                   . filter ( |line| line . contains (&format! (" node (gnid {}) ", fork_id)) )
+                   . count (),
+                 1, "that is its only occurrence:\n{}", shown );
     assert_every_changed_note_stands_definitively_once (f, "after the empty fork") }) }
+
+/// Forks of the user's that only fork each other have no root that
+/// forks nothing ('server/diff_view/root_walk.rs'). The 'fork_ring'
+/// fixture: ra and rb fork each other, rc forks rb, none has a
+/// container, and all three are retitled. Each one's walk would send
+/// it to another, round the ring; the root is the ring's member with
+/// the least ID, ra, which stands as its own root. rb is drawn in
+/// ra's forks folder and rc in rb's, each editable once, and neither
+/// is a root.
+#[test]
+fn a_ring_of_his_own_forks_hangs_under_its_member_with_the_least_id (
+) -> Result<(), Box<dyn Error>> {
+  with_fixture ("fork_ring", &["main"], |f| {
+    let buffer : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
+    let roots : Vec<&str> = buffer . lines ()
+      . filter ( |line| line . starts_with ("* ") ) . collect ();
+    assert! ( roots . len () == 1 && roots [0] . starts_with ("* (skg node (gnid ra) "),
+              "ra is the one root:\n{}", buffer );
+    for (prefix, what) in [ ("*** (skg node (gnid rb) ", "rb, in ra's forks folder"),
+                            ("***** (skg node (gnid rc) ", "rc, in rb's forks folder") ] {
+      assert_eq! ( buffer . lines ()
+                     . filter ( |line| line . starts_with (prefix)
+                                       && ! line . contains ("writeProtected") )
+                     . count (),
+                   1, "{} stands editable once:\n{}", what, buffer ); }
+    assert_every_changed_note_stands_definitively_once (f, "as the ring opens") }) }
 
 /// The invariant, on every fixture of the diff view: each changed note
 /// the commit counts has exactly one definitive occurrence in the

@@ -514,54 +514,59 @@ do
 end
 
 -- PHASE 7: fork t empty into beta from the "all changes" buffer: the
--- redraw appends the new fork as a root, last and editable, and
--- <localleader>rnu, walked from the top, visits it there and skips its
--- ☮ mention in t's forks folder.
-print('=== PHASE 7: An empty fork of a note of his becomes a root ===')
+-- redraw appends no root; the new fork stands in t's forks folder,
+-- editable, its only occurrence, and <localleader>rnu, walked from
+-- the top, visits it there.
+print('=== PHASE 7: An empty fork of a note of his stands in its forks folder ===')
 vim.api.nvim_set_current_buf(all_changes)
 vim.api.nvim_win_set_cursor(0, { line_holding('(gnid t)'), 0 })
----@return integer|nil the line of the "all changes" buffer that is a
----root naming a new node
-local function new_root_line ()
+---@return integer|nil the line of the "all changes" buffer that names
+---a new node
+local function new_node_line ()
   for lnum, line in ipairs(vim.api.nvim_buf_get_lines(all_changes, 0, -1, false)) do
-    if line:find('^%* ') and line:find('(node added)', 1, true) then return lnum end
+    if line:find('^%*+ ') and line:find('(node added)', 1, true) then return lnum end
   end
   return nil
 end
+---@return integer how many roots the "all changes" buffer has
+local function root_count ()
+  local count = 0
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(all_changes, 0, -1, false)) do
+    if line:find('^%* ') then count = count + 1 end
+  end
+  return count
+end
+local roots_before = root_count()
 do
   local picker = require('skg.picker')
   local completing_read_with_cycle = picker.completing_read_with_cycle
   picker.completing_read_with_cycle = function () return 'beta' end
   require('skg.fork_empty').fork_empty()
-  T.check(T.wait_for(new_root_line, 20),
-    'the new fork became a root of the "all changes" buffer:\n' .. T.buffer_text(all_changes))
+  T.check(T.wait_for(new_node_line, 20),
+    'the new fork appeared in the "all changes" buffer:\n' .. T.buffer_text(all_changes))
   T.wait_for(function () return not require('skg.lock').stream_in_progress end, 20)
   picker.completing_read_with_cycle = completing_read_with_cycle
 end
 vim.api.nvim_set_current_buf(all_changes)
 do
   local lines = vim.api.nvim_buf_get_lines(all_changes, 0, -1, false)
-  local root_line = new_root_line()
-  local root_text = lines[root_line]
-  local fork_gnid = root_text:match('%(gnid ([^)]+)%)')
-  T.check(not root_text:find('writeProtected', 1, true), 'the new fork is editable as a root: ' .. root_text)
-  local last_root = 0
-  for lnum, line in ipairs(lines) do if line:find('^%* ') then last_root = lnum end end
-  T.check(last_root == root_line, 'the new fork is the last root')
-  local mention_line = nil
-  local t_line = line_holding('(gnid t)')
-  for lnum = t_line + 1, #lines do
-    if lines[lnum]:find('(gnid ' .. fork_gnid .. ')', 1, true) then mention_line = lnum; break end
+  local fork_line = new_node_line()
+  local fork_text = lines[fork_line]
+  local fork_gnid = fork_text:match('%(gnid ([^)]+)%)')
+  T.check(fork_text:find('^%*%*+ ') ~= nil,
+          "the new fork is no root, but a member of t's forks folder: " .. fork_text)
+  T.check(not fork_text:find('writeProtected', 1, true),
+          'the new fork is editable there: ' .. fork_text)
+  local occurrences = 0
+  for _, line in ipairs(lines) do
+    if line:find('(gnid ' .. fork_gnid .. ')', 1, true) then occurrences = occurrences + 1 end
   end
-  T.check(mention_line ~= nil and mention_line ~= root_line
-          and lines[mention_line]:find('writeProtected', 1, true) ~= nil,
-          'its mention in t\'s forks folder is write-protected')
+  T.check(occurrences == 1, 'the new fork is drawn once')
+  T.check(root_count() == roots_before, 'the empty fork appended no root')
   local visited = check_the_walk_reaches_every_unprocessed_change(
     'the "all changes" buffer after an empty fork of t')
-  T.check(vim.tbl_contains(visited, root_line),
-          '<localleader>rnu visits the new fork at its root:\n' .. T.buffer_text(all_changes))
-  T.check(not vim.tbl_contains(visited, mention_line),
-          '<localleader>rnu skips its mention in t\'s forks folder')
+  T.check(vim.tbl_contains(visited, fork_line),
+          '<localleader>rnu visits the new fork in the forks folder:\n' .. T.buffer_text(all_changes))
 end
 
 print('')

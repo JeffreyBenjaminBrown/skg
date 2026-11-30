@@ -6,17 +6,26 @@
 //! ('climb_containerward_to_content_origins_via'). Where those include
 //! a settled note of the user's -- an owned node with a container (a
 //! multiply-contained one, or a member of a rootlike cycle), or one
-//! with no container that forks nothing or whose fork partners are
-//! all the user's -- the walk ends there. Where they do not (a fork
-//! of the user's with no container, of a note of someone else's, as
-//! the fork that editing someone else's note makes is; or someone
-//! else's note), the walk goes on
+//! with no container that forks nothing -- the walk ends there. Where
+//! they do not (a fork of the user's with no container, whoever owns
+//! what it forks; or someone else's note), the walk goes on
 //! through mirrors: from any node it passed, to its forkers and its
 //! forkees, and from each of those up every container and through
 //! their mirrors in turn, until it reaches an owned node with no
-//! container. The root is the one reached by the fewest fork steps,
-//! of those the one with the least ID; where none is reachable, the
-//! content origins stand as they were. A fork step
+//! container that forks nothing. The root is the one reached by the
+//! fewest fork steps, of those the one with the least ID.
+//!
+//! Where no such node is reachable, the walk takes the nearest owned
+//! node with no container that itself forks something: a fork like
+//! the one it began at. That one's own walk may lead on to another,
+//! so the walk goes on from it, and ends where a walk finds nothing
+//! more. Forks of the user's that fork each other in a ring would
+//! send it round for ever; it stops when it comes back to one it
+//! passed, and the root is the one of the ring with the least ID, so
+//! that every note of the ring, and every note that leads into it,
+//! hangs under the same root. Where the least is the fork the walk
+//! began at, that one stands as its own root. Where nothing is
+//! reachable, the content origins stand as they were. A fork step
 //! goes only along a forks relationship of the worktree between two
 //! nodes of the worktree, so that the node it reaches draws the other
 //! as an occurrence in its forks folder.
@@ -132,8 +141,8 @@ impl<'a> RootWalkGraph<'a> {
 
   /// Whether a climb that ends at 'content_origins' reaches a settled
   /// note of the user's: an owned one with a container, or with none
-  /// that forks nothing or whose every fork partner is the user's too
-  /// (the walk goes through mirrors only to pass someone else's note).
+  /// that forks nothing. A fork with no container is not settled,
+  /// whoever owns what it forks: the walk goes on through its mirrors.
   pub fn content_origins_are_settled (
     &self,
     content_origins : &HashSet<ID>,
@@ -141,11 +150,9 @@ impl<'a> RootWalkGraph<'a> {
     content_origins . iter ()
       . any ( |origin| self . is_owned (origin)
                        && ( ! self . containers (origin) . is_empty ()
-                            || ! self . forks_something (origin)
-                            || self . fork_partners (origin) . iter ()
-                               . all ( |partner| self . is_owned (partner) ))) }
+                            || ! self . forks_something (origin) )) }
 
-  /// Where the walk through mirrors ends: an owned node with no
+  /// Where a walk through mirrors may end: an owned node with no
   /// container.
   fn is_a_root_beyond_mirrors (
     &self,
@@ -155,11 +162,59 @@ impl<'a> RootWalkGraph<'a> {
     && self . containers (gnid) . is_empty () }
 
   /// The walk through mirrors from the nodes 'climbed' (a climb's
+  /// path, the changed node first), when it reaches a root. One walk
+  /// ('one_walk_through_mirrors') ends at a root that forks nothing,
+  /// or else at the nearest fork of the user's with no container;
+  /// from such a fork the walk goes on, as that fork's own walk
+  /// would, until a walk finds nothing more or comes back to a fork
+  /// it passed. Of such a ring the root is the one with the least
+  /// ID. None where nothing is reachable, and where the ring's least
+  /// is the fork the climb ended at, which stands as its own root.
+  pub fn walk_through_mirrors (
+    &self,
+    climbed : &[ID],
+  ) -> Option<WalkThroughMirrors> {
+    let mut whole : WalkThroughMirrors = self . one_walk_through_mirrors (climbed) ?;
+    // The forks the walk has ended at, in order, each with how much of
+    // 'whole' leads to it; first the fork the climb ended at, if it
+    // is one, to which nothing leads.
+    let mut ends : Vec<(ID, usize, usize)> =
+      climbed . last () . into_iter ()
+      . filter ( |origin| self . is_a_root_beyond_mirrors (origin) )
+      . map ( |origin| ( origin . clone (), 0, 0 ))
+      . collect ();
+    loop {
+      if ! self . forks_something (&whole . root) { return Some (whole); }
+      if let Some (first_in_ring) =
+        ends . iter () . position ( |(end, _, _)| *end == whole . root )
+      { let (least, passed_length, fork_steps_length) : &(ID, usize, usize) =
+          ends [first_in_ring ..] . iter ()
+          . min_by ( |one, other| one . 0 . cmp (&other . 0) )
+          . expect ("a ring has a member");
+        if *passed_length == 0 { return None; } // the fork the climb ended at
+        whole . passed . truncate (*passed_length);
+        whole . fork_steps . truncate (*fork_steps_length);
+        whole . root = least . clone ();
+        return Some (whole); }
+      ends . push (( whole . root . clone (),
+                     whole . passed . len (), whole . fork_steps . len () ));
+      let Some (further) : Option<WalkThroughMirrors> =
+        self . one_walk_through_mirrors ( &[ whole . root . clone () ] )
+        else { return Some (whole); };
+      whole . passed . extend (further . passed);
+      whole . fork_steps . extend (further . fork_steps);
+      whole . root = further . root; }}
+
+  /// One walk through mirrors from the nodes 'climbed' (a climb's
   /// path, the changed node first), when it reaches a root: a
   /// breadth-first walk by fork steps, a container step costing
   /// none. From a climbed node it takes only fork steps, the climb
   /// having taken its container steps; from any node beyond, both.
-  pub fn walk_through_mirrors (
+  /// It ends at the owned node with no container that forks nothing
+  /// and is the fewest fork steps away; where it reaches none, at
+  /// the nearest owned node with no container that forks something.
+  /// Of several as near, the one with the least ID.
+  fn one_walk_through_mirrors (
     &self,
     climbed : &[ID],
   ) -> Option<WalkThroughMirrors> {
@@ -170,16 +225,24 @@ impl<'a> RootWalkGraph<'a> {
     for gnid in climbed {
       if fork_steps_to . insert ( gnid . clone (), 0 ) . is_none () {
         queue . push_back ( gnid . clone () ); }}
-    let mut roots_found : BTreeSet<ID> = BTreeSet::new ();
+    let mut roots_found : BTreeSet<ID> = BTreeSet::new (); // they fork nothing
     let mut fewest : Option<usize> = None;
+    let mut forks_found : BTreeSet<ID> = BTreeSet::new (); // roots that fork something
+    let mut fewest_to_a_fork : Option<usize> = None;
     while let Some (gnid) = queue . pop_front () {
       if ! done . insert ( gnid . clone () ) { continue; }
       let steps : usize = fork_steps_to [&gnid];
       if fewest . is_some_and ( |fewest| steps > fewest ) { break; }
       if steps > 0 && self . is_a_root_beyond_mirrors (&gnid) {
-        roots_found . insert ( gnid . clone () );
-        fewest = Some (steps);
-        continue; }
+        if ! self . forks_something (&gnid) {
+          roots_found . insert ( gnid . clone () );
+          fewest = Some (steps);
+          continue; }
+        // A fork: kept in case no root that forks nothing is found,
+        // and passed through to look for one.
+        if fewest_to_a_fork . is_none_or ( |fewest| steps == fewest ) {
+          forks_found . insert ( gnid . clone () );
+          fewest_to_a_fork = Some (steps); }}
       let rootless : &RefCell<HashSet<ID>> = &self . rootless;
       let mut reach = |next : ID, next_steps : usize, step : Step| {
         if fork_steps_to . get (&next) . is_some_and ( |known| *known <= next_steps )
@@ -195,7 +258,9 @@ impl<'a> RootWalkGraph<'a> {
           reach ( container, steps, Step::Container ); }}
       for partner in self . fork_partners (&gnid) {
         reach ( partner, steps + 1, Step::Fork ); }}
-    let Some (root) : Option<ID> = roots_found . into_iter () . next () else {
+    let Some (root) : Option<ID> =
+      roots_found . into_iter () . next ()
+      . or_else ( || forks_found . into_iter () . next () ) else {
       let every_way_up_tried : bool = // a climbed node with several containers had none tried
         climbed . iter () . all ( |gnid| self . containers (gnid) . len () <= 1 );
       if every_way_up_tried {

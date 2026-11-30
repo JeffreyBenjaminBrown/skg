@@ -160,7 +160,10 @@ fn each_letter_each_way_on_a_removed_node (
 /// Each letter each way on a modified node: sub, which stopped
 /// forking s1 and forked s2, in s1's forks folder. There 'rel'
 /// is its 'forks' relationship to s1 and 'node' the one to s2, which no
-/// headline under it shows; in s2's forks folder the two swap.
+/// headline under it shows. In s2's forks folder sub stands editable,
+/// its own forks folder under it showing the relationship to s1, so
+/// its headline there names one leaf, 'rel', its fork of s2: the leaf
+/// that 'node' names under s1.
 #[test]
 fn each_letter_each_way_on_a_modified_node (
 ) -> Result<(), Box<dyn Error>> {
@@ -174,7 +177,7 @@ fn each_letter_each_way_on_a_modified_node (
       "(diff (rel removed) (properties changed) (leaves 2 node rel){})", processed )
       . into_boxed_str () ) };
     let s2 = |processed : &str| -> &'static str { Box::leak ( format! (
-      "(diff (rel added) (properties changed) (leaves 2 node rel){})", processed )
+      "(diff (rel added) (leaves 1 rel){})", processed )
       . into_boxed_str () ) };
     run_steps ( f, buffer, under_s1, vec! [
       Step { request : "(processed node)",
@@ -182,15 +185,15 @@ fn each_letter_each_way_on_a_modified_node (
                                (under_s2, s2 (" (processed rel)")) ] },
       Step { request : "(processed rel)",
              expected : vec! [ (under_s1, s1 (" (processed node rel)")),
-                               (under_s2, s2 (" (processed node rel)")) ] },
+                               (under_s2, s2 (" (processed rel)")) ] },
       Step { request : "(unprocessed node)",
              expected : vec! [ (under_s1, s1 (" (processed rel)")),
-                               (under_s2, s2 (" (processed node)")) ] },
+                               (under_s2, s2 ("")) ] },
       Step { request : "(unprocessed rel)",
              expected : vec! [ (under_s1, s1 ("")), (under_s2, s2 ("")) ] },
       Step { request : "(processed node rel)",
              expected : vec! [ (under_s1, s1 (" (processed node rel)")),
-                               (under_s2, s2 (" (processed node rel)")) ] },
+                               (under_s2, s2 (" (processed rel)")) ] },
       Step { request : "(unprocessed node rel)",
              expected : vec! [ (under_s1, s1 ("")), (under_s2, s2 ("")) ] },
     ] ) ?;
@@ -231,7 +234,8 @@ fn marking_a_modified_node_leaves_its_childrens_containment (
     Ok (( )) }) }
 
 /// A changed folder is acted on through its members, each an ordinary
-/// headline: in sub's forks folder, s1 and s2 each name their
+/// headline: in sub's forks folder (sub standing in the forks folder
+/// of s2, which it forks now), s1 and s2 each name their
 /// 'forks' relationship by 'rel', and 'node' on either names nothing, since
 /// neither node changed. 'node rel' marks the relationship; 'node'
 /// alone is dropped with a warning.
@@ -240,8 +244,8 @@ fn each_letter_on_the_members_of_a_changed_folder (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("kinds", &["public", "private"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
-    let s1 : LineTest = &|line| line . starts_with ("*** (skg node (gnid s1)");
-    let s2 : LineTest = &|line| line . starts_with ("*** (skg node (gnid s2)");
+    let s1 : LineTest = &|line| line . starts_with ("***** (skg node (gnid s1)");
+    let s2 : LineTest = &|line| line . starts_with ("***** (skg node (gnid s2)");
     let buffer : String = run_steps ( f, buffer, s1, vec! [
       Step { request : "(processed rel)",
              expected : vec! [ (s1, "(diff (rel removed) (leaves 1 rel) (processed rel))"),

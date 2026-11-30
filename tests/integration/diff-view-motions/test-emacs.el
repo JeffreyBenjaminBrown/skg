@@ -136,12 +136,14 @@ viewparent. The skipped lines."
                                              (match-string 1 (line-text line))))
                                       skipped)
                               #'string<)))
-    (unless (equal skipped-gnids '("r2" "s" "y"))
-      (skg-test-fail "Expected r2, s and y skipped, got %S in:\n%s"
+    ;; s, a fork of the user's own a, stands editable in a's forks
+    ;; folder, where the root walk draws it: the plain motion visits it.
+    (unless (equal skipped-gnids '("r2" "y"))
+      (skg-test-fail "Expected r2 and y skipped, got %S in:\n%s"
                      skipped-gnids (buffer-string)))
     (unless (> (length visited) 3)
       (skg-test-fail "The plain motion visited too little: %S" visited))
-    (test-pass "C-c r n c skips r2, s and y in a's folders, each drawn editable elsewhere")))
+    (test-pass "C-c r n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's forks folder")))
 
 (defun phase-3-an-editable-member ()
   (setq integration-test-phase "phase-3")

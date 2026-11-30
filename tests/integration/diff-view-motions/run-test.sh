@@ -14,8 +14,10 @@
 #   - s forks a (a's forks change, on its forkers' side);
 #   - y is retitled and its body mentions a (a's mentioners change).
 # So a, under m's ghost, shows its containers, mentioners and
-# forks folders, each holding a write-protected member whose
-# change is drawn where that member's node stands editable.
+# forks folders. The first two each hold a write-protected member
+# whose change is drawn where that member's node stands editable; in
+# the forks folder s itself stands editable, a fork of the user's own
+# note being drawn under what it forks.
 #
 # The data is generated here, in data/, and removed afterward.
 

@@ -130,8 +130,10 @@ do
   for _, line_number in ipairs(skipped) do
     table.insert(gnids, lines[line_number]:match('%(gnid ([^)]+)%)')) end
   table.sort(gnids)
-  T.check(vim.deep_equal(gnids, { 'r2', 's', 'y' }),
-          'rnc skips r2, s and y, got ' .. vim.inspect(gnids))
+  -- s, a fork of the user's own a, stands editable in a's forks
+  -- folder, where the root walk draws it: the plain motion visits it.
+  T.check(vim.deep_equal(gnids, { 'r2', 'y' }),
+          'rnc skips r2 and y, got ' .. vim.inspect(gnids))
   T.check(#visited > 3, 'rnc visits the rest')
 end
 

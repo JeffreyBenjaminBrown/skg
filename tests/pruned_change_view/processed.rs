@@ -46,20 +46,21 @@ fn a_headline_carries_the_leaves_it_names (
     Ok (( )) }) }
 
 /// The relationship by which sub no longer forks s1 is one
-/// leaf. Marked on its image under sub, it shows processed on its image
-/// under s1 too.
+/// leaf. Marked on its image under sub (which stands in the forks
+/// folder of s2, the note it forks now), it shows processed on its
+/// image under s1 too.
 #[test]
 fn a_mark_shows_on_both_images_of_a_relationship (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("kinds", &["public", "private"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     let marked : String = edit_line (
-      &buffer, "*** (skg node (gnid s1)",
+      &buffer, "***** (skg node (gnid s1)",
       |line| line . replace ( "(diff (rel removed) (leaves 1 rel))) s1",
                               "(editRequest (processed rel)) (diff (rel removed) (leaves 1 rel))) s1" ));
     let saved : String = save_cleanly (f, &all_changes_view (), &marked) ? . saved_view;
     assert! ( without_viewnode_ids (&saved) . contains (
-      "*** (skg node (gnid s1) (skgRepos (nodeRepo public)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel) (processed rel))) s1" ),
+      "***** (skg node (gnid s1) (skgRepos (nodeRepo public)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel) (processed rel))) s1" ),
       "the image under sub is processed:\n{}", saved );
     assert! ( without_viewnode_ids (&saved) . lines () . any ( |line|
       without_viewnode_ids (line) . starts_with ("*** (skg node (gnid sub)")
@@ -74,10 +75,11 @@ fn a_mark_shows_on_both_images_of_a_relationship (
 /// two leaves (its fork of s1 removed, of s2 added), shows
 /// '(properties changed)' there, for its 'forks' relationship to s2, which no
 /// headline under it shows; 'rel' is its relationship to s1. One
-/// request naming 'node' and 'rel' there marks its file: its image in
-/// s2's forks folder, where the two swap, is processed on both
-/// objects too, and so is each member of its root's forks folder.
-/// Its root shows no 'M': every change it records is shown under it.
+/// request naming 'node' and 'rel' there marks its file. Sub stands
+/// editable in the forks folder of s2, the note it forks now, where
+/// 'rel' is its fork of s2 and its own forks folder shows the other
+/// leaf, on s1: that image is processed, and so is each member of
+/// the forks folder under it.
 #[test]
 fn a_gesture_on_a_modified_folder_member_marks_its_file (
 ) -> Result<(), Box<dyn Error>> {
@@ -97,14 +99,15 @@ fn a_gesture_on_a_modified_folder_member_marks_its_file (
       . filter ( |line| line . contains ("node (gnid sub) ") ) . collect ();
     for ending in [
       "(diff (rel removed) (properties changed) (leaves 2 node rel) (processed node rel))) sub",
-      "(diff (rel added) (properties changed) (leaves 2 node rel) (processed node rel))) sub" ] {
+      "(diff (rel added) (leaves 1 rel) (processed rel))) sub" ] {
       assert! ( lines_of_sub . iter () . any ( |line| line . ends_with (ending) ),
                 "{:?} in:\n{}", ending, saved ); }
-    assert! ( lines_of_sub . iter () . any ( |line|
-                line . starts_with ("* (skg node (gnid sub)") && ! line . contains ("(diff") ),
-              "sub's root shows no change of its own:\n{}", saved );
+    assert! ( lines_of_sub . iter () . all ( |line| line . starts_with ("*** ") )
+              && lines_of_sub . iter ()
+                 . filter ( |line| ! line . contains ("writeProtected") ) . count () == 1,
+              "sub is no root: it stands in two forks folders, editable in one:\n{}", saved );
     for line in [
-      "*** (skg node (gnid s1) (skgRepos (nodeRepo public)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel) (processed rel))) s1" ] {
+      "***** (skg node (gnid s1) (skgRepos (nodeRepo public)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel) (processed rel))) s1" ] {
       assert! ( saved . contains (line), "{:?} in:\n{}", line, saved ); }
     Ok (( )) }) }
 
