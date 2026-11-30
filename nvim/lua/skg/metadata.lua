@@ -843,6 +843,23 @@ function M.stands_containerward_p (above)
   return false
 end
 
+---Does a recursive delete stop above the headline with METADATA_SEXP,
+---whose ABOVE is as for M.reached_through_mirror_p, neither marking
+---it nor going below it: a containers folder, a mentioners folder or
+---a hiders folder, which show what contains, links to or hides the
+---note above them; and a headline of a containerward chain
+---(M.stands_containerward_p)? A delete goes only from a note to what
+---it contains or hides, and through forks. Mirrors
+---skg--recursive-delete-stops-above-p.
+---@param metadata_sexp any
+---@param above any[]
+---@return boolean
+function M.recursive_delete_stops_above_p (metadata_sexp, above)
+  local folder = M.folder_atom(metadata_sexp)
+  return folder == 'containerFolder' or folder == 'mentionerFolder'
+    or folder == 'hiderFolder' or M.stands_containerward_p(above)
+end
+
 ---The IDs of the occurrences this buffer shows outside the subtree at
 ---START_LINE, as a set. Mirrors skg--gnids-shown-outside-subtree.
 ---@param start_line integer
@@ -907,9 +924,11 @@ end
 M.count_where = count_where
 
 ---What delete_recursive marks from the headline at START_LINE: the
----targets, each { line, gnid, through_mirror, containerward,
+---targets, each { line, gnid, through_mirror,
 ---write_protected }, in buffer order -- that headline, and each
----occurrence below it of a note that is not foreign, but a
+---occurrence the walk reaches below it
+---(M.recursive_delete_stops_above_p says where it stops) of a note
+---that is not foreign, but a
 ---write-protected one whose node an editable target stands for --
 ---and how many foreign occurrences it passes through. Mirrors
 ---skg--recursive-delete-reach.
@@ -922,6 +941,9 @@ function M.recursive_delete_reach (start_line)
   local candidates = {}
   local foreign_count = 0
   M.walk_subtree_with_ancestors(start_line, function (line, metadata_sexp, above)
+    if line ~= start_line
+       and M.recursive_delete_stops_above_p(metadata_sexp, above) then
+      return false end
     if M.occurrence_sexp_p(metadata_sexp) then
       local skgrepo = M.node_repo(metadata_sexp)
       if line ~= start_line and skgrepo and foreign[skgrepo] then
@@ -931,7 +953,6 @@ function M.recursive_delete_reach (start_line)
           line = line,
           gnid = M.node_id(metadata_sexp),
           through_mirror = M.reached_through_mirror_p(above),
-          containerward = M.stands_containerward_p(above),
           write_protected = M.node_write_protected_p(metadata_sexp) })
       end
     end
@@ -951,15 +972,18 @@ function M.recursive_delete_reach (start_line)
 end
 
 ---Mark the headline at point for deletion, and every occurrence below
----it of a note you own: below it in content, through every folder,
+---it of a note you own that the walk reaches by going from a note to
+---what it contains, from a note to what it hides,
 ---and through each forks folder to the mirrors and what stands under
----them (M.recursive_reach_enters_mirror_p). A foreign occurrence is
+---them (M.recursive_reach_enters_mirror_p). It enters no containers
+---folder, containerward chain, mentioners folder or hiders folder
+---(M.recursive_delete_stops_above_p). A foreign occurrence is
 ---passed through untouched, and a write-protected one whose node the
 ---walk marks at an editable occurrence is skipped, the delete standing
 ---there. Other headlines (ghosts, folders, ...) are skipped. Before
----marking, asks yes or no when it reaches notes a careful user might
----not expect: through a forks folder, also shown outside the subtree,
----or in a containers folder or a containerward chain. Does not save.
+---marking, asks yes or no when among the notes are some a careful user
+---might not expect: reached through a forks folder, or also shown in
+---the buffer outside the subtree. Does not save.
 ---Mirrors skg-delete-recursive.
 function M.delete_recursive ()
   if not M.at_headline_p() then error('Not on a headline') end
@@ -974,10 +998,7 @@ function M.delete_recursive ()
         M.RECURSIVE_REACH_THROUGH_MIRROR_WORDS },
       { count_where(targets, function (target)
                       return target.gnid ~= nil and outside[target.gnid] == true end),
-        M.RECURSIVE_REACH_OUTSIDE_SUBTREE_WORDS },
-      { count_where(targets, function (target)
-                      return target.containerward end),
-        'in a containers folder or a containerward chain (containing what is here, not contained by it; the save refuses a delete there)' } })
+        M.RECURSIVE_REACH_OUTSIDE_SUBTREE_WORDS } })
   if question and require('skg.picker').yes_or_no(question) ~= true then
     vim.notify('Nothing marked for deletion.')
     return end

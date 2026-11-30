@@ -112,7 +112,8 @@ describe('the recursive reach through forks folders', function ()
     assert.is_true(vim.tbl_contains(declined_messages, 'Nothing marked for deletion.'))
   end)
 
-  it('delete names each unexpected case', function ()
+  it('delete names each unexpected case, and reaches no containers folder',
+     function ()
     local lines = {
       '* (skg node (gnid x) (skgRepos (nodeRepo mine))) x',
       '** (skg node (gnid b) (skgRepos (nodeRepo mine))) b',
@@ -122,10 +123,33 @@ describe('the recursive reach through forks folders', function ()
       '*** (skg node (gnid x3) (skgRepos (nodeRepo mine)) noClaim) x3',
       '* (skg node (gnid b) (skgRepos (nodeRepo mine)) writeProtected) b elsewhere' }
     local after, question, messages = run(lines, metadata.delete_recursive, 'yes')
-    assert.are.same({ 'x', 'b', 'c', 'x3' }, marked_for_deletion(after))
+    assert.are.same({ 'x', 'b', 'x3' }, marked_for_deletion(after))
     assert.are.equal(
-      'Mark 4 notes for deletion? Of them, 1 reached through a forks folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree; 1 in a containers folder or a containerward chain (containing what is here, not contained by it; the save refuses a delete there). ',
+      'Mark 3 notes for deletion? Of them, 1 reached through a forks folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree. ',
       question)
+    assert.is_true(vim.tbl_contains(messages,
+      'Marked 3 notes for deletion. This change will only be applied when you save the buffer.'))
+  end)
+
+  -- Mirrors test-skg-delete-recursive-goes-only-to-what-a-note-contains-or-hides.
+  it('delete goes only to what a note contains or hides', function ()
+    local after, question, messages = run({
+      '* (skg node (gnid x) (skgRepos (nodeRepo mine))) x',
+      '** (skg containerFolder)',
+      '*** (skg node (gnid up) (skgRepos (nodeRepo mine)) writeProtected noClaim) contains x',
+      '**** (skg node (gnid upup) (skgRepos (nodeRepo mine)) writeProtected noClaim) contains that',
+      '** (skg mentionerFolder)',
+      '*** (skg node (gnid ln) (skgRepos (nodeRepo mine)) writeProtected noClaim) links to x',
+      '** (skg hiderFolder)',
+      '*** (skg node (gnid hr) (skgRepos (nodeRepo mine)) writeProtected noClaim) hides x',
+      '** (skg hiddenFolder)',
+      '*** (skg node (gnid hd) (skgRepos (nodeRepo mine)) writeProtected noClaim) x hides this',
+      '**** (skg node (gnid hdup) (skgRepos (nodeRepo mine)) writeProtected noClaim) contains what x hides',
+      '** (skg node (gnid c) (skgRepos (nodeRepo mine))) content',
+      '*** (skg node (gnid cc) (skgRepos (nodeRepo mine))) its content' },
+      metadata.delete_recursive)
+    assert.is_nil(question)
+    assert.are.same({ 'x', 'hd', 'c', 'cc' }, marked_for_deletion(after))
     assert.is_true(vim.tbl_contains(messages,
       'Marked 4 notes for deletion; 1 of them write-protected here, which the save refuses. This change will only be applied when you save the buffer.'))
   end)
