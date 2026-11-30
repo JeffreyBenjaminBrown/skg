@@ -906,6 +906,15 @@ check the server gap (relationships into a node moved more private).
    strands (0fcd22704). The two policy tables are now copied into
    'nvim/lua/skg/relRepo_info.lua' ("Mirrors ...").
 * Tests, harness and bash ('tests/', 'bash/', 'windows/')
+** 'bash/stop-servers.sh' cannot stop a docs server started through 'nice' (2026-11-30)
+  Twice, 'nice -n 10 bash/docs-server.sh PORT --deb > out 2>&1 &'
+  followed by 'bash/stop-servers.sh "$PWD/.skg-system-server/skgconfig.toml"'
+  printed "Its start seems to have ended, and the number to name
+  some other process now. Find the start yourself, with 'ps -eo
+  pid,pgid,args'.", and left 'start-servers.sh', the rerun loop and
+  the server running; I killed the three by PID. Started without
+  'nice', as a background command of its own, the same stop worked
+  (2026-11-28). I did not look at which PID the start records.
 ** The Neovim unit tests' log sometimes lacks the end of a spec's report (2026-11-24)
   About one 'bash/nvim-tests.sh' run in ten, under a load of 9, one or
   two spec files' blocks in the log stop early: some 'Success ||'
