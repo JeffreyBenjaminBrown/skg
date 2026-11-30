@@ -170,6 +170,25 @@
   from the matches sorted by adjusted score, so only the order is
   affected. Fixing it changes the order of search results.
 * Server: from_text and save ('server/from_text/', 'server/save.rs', 'server/nodeMerge.rs')
+** A delete mark under a mirror in a forks folder is read as a cut, and one on the mirror is not read as a delete (2026-11-30)
+  Jeff met the first: his fork f of a foreign note n, f containing
+  his x, drawn in n's forks folder; delete marks on f and x; refused,
+  "Cannot change what n shows of f, a member of its forks folder
+  claiming nothing: n is foreign ...". Tried on a scratch graph:
+  - The mark on x alone is refused the same way.
+    'visible_content_members' leaves out a child marked for deletion
+    ('occurrence_child_counts_as_visible_content'), so
+    'resolve_forker_visibility' counts x as cut from f, which asks n
+    to fork f and hide x.
+  - Where n is owned, the same mark saves: x is deleted, and n's file
+    gains 'forks: f', which the save does not report.
+  - A mark on f alone, under a foreign n: "saved, 0 errors, 0
+    warnings", and f stays ('emit_member_as_such_fieldIntents'
+    ignores the request). Under an owned n, n hides f, and f stays.
+  From a view of f itself the marks delete both. The discussion, and
+  what I would change, is in the graph, under Jeff's note
+  9d76dce4-23b6-4b5b-a15c-fa6b012b3559 ("suspicion"). Nothing is
+  changed yet: Jeff asked to be told first.
 ** A save is refused, "baseline ... could not be read", when a foreign member of a forks folder changed since the view was drawn (2026-11-29)
   Seen once, through skg-for-ai, saving a view of a note of mine
   that held, in a forks folder, a note of Jeff's (a forker as such)
