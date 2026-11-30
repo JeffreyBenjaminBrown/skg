@@ -123,10 +123,9 @@ reached through a forks folder; declined, it marks nothing."
     (should (member "Nothing marked for deletion." messages))))
 
 (ert-deftest test-skg-delete-recursive-names-each-unexpected-case ()
-  "The question counts the notes reached through a forks folder, those
-also shown outside the subtree, and those in a containers folder or a
-containerward chain; a write-protected note marked nowhere editable is
-still marked, and the message says the save refuses it."
+  "The question counts the notes reached through a forks folder and
+those also shown outside the subtree. A note in a containers folder is
+not reached, so it is neither marked nor counted."
   (let ((lines '("* (skg node (gnid x) (skgRepos (nodeRepo mine))) x"
                  "** (skg node (gnid b) (skgRepos (nodeRepo mine))) b"
                  "*** (skg containerFolder)"
@@ -138,11 +137,40 @@ still marked, and the message says the save refuses it."
                  (test-skg-recursive-reach--run
                   lines #'skg-delete-recursive 'yes)))
       (should (equal (test-skg-recursive-reach--marked-for-deletion after)
-                     '("x" "b" "c" "x3")))
+                     '("x" "b" "x3")))
       (should (equal question
-                     "Mark 4 notes for deletion? Of them, 1 reached through a forks folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree; 1 in a containers folder or a containerward chain (containing what is here, not contained by it; the save refuses a delete there). "))
-      (should (member "Marked 4 notes for deletion; 1 of them write-protected here, which the save refuses. This change will only be applied when you save the buffer."
+                     "Mark 3 notes for deletion? Of them, 1 reached through a forks folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree. "))
+      (should (member "Marked 3 notes for deletion. This change will only be applied when you save the buffer."
                       messages)))))
+
+(ert-deftest test-skg-delete-recursive-goes-only-to-what-a-note-contains-or-hides ()
+  "From x the walk marks its content and what it hides, and their
+content. It enters no containers folder, mentioners folder or hiders
+folder, and no containerward chain, which hangs under a
+write-protected member of a folder: what contains, links to or hides a
+note is not deleted with it. Nothing there is counted, so nothing is
+asked."
+  (pcase-let ((`(,after ,question ,messages)
+               (test-skg-recursive-reach--run
+                '("* (skg node (gnid x) (skgRepos (nodeRepo mine))) x"
+                  "** (skg containerFolder)"
+                  "*** (skg node (gnid up) (skgRepos (nodeRepo mine)) writeProtected noClaim) contains x"
+                  "**** (skg node (gnid upup) (skgRepos (nodeRepo mine)) writeProtected noClaim) contains that"
+                  "** (skg mentionerFolder)"
+                  "*** (skg node (gnid ln) (skgRepos (nodeRepo mine)) writeProtected noClaim) links to x"
+                  "** (skg hiderFolder)"
+                  "*** (skg node (gnid hr) (skgRepos (nodeRepo mine)) writeProtected noClaim) hides x"
+                  "** (skg hiddenFolder)"
+                  "*** (skg node (gnid hd) (skgRepos (nodeRepo mine)) writeProtected noClaim) x hides this"
+                  "**** (skg node (gnid hdup) (skgRepos (nodeRepo mine)) writeProtected noClaim) contains what x hides"
+                  "** (skg node (gnid c) (skgRepos (nodeRepo mine))) content"
+                  "*** (skg node (gnid cc) (skgRepos (nodeRepo mine))) its content")
+                #'skg-delete-recursive)))
+    (should-not question)
+    (should (equal (test-skg-recursive-reach--marked-for-deletion after)
+                   '("x" "hd" "c" "cc")))
+    (should (member "Marked 4 notes for deletion; 1 of them write-protected here, which the save refuses. This change will only be applied when you save the buffer."
+                    messages))))
 
 (ert-deftest test-skg-delete-recursive-asks-nothing-of-plain-content ()
   "Plain content, with a folder and a foreign note in it, is marked

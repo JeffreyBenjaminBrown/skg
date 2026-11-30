@@ -189,6 +189,18 @@ chain)."
       (setq above (cdr above)))
     found))
 
+(defun skg--recursive-delete-stops-above-p (metadata-sexp above)
+  "Non-nil where a recursive delete stops above the headline with
+METADATA-SEXP, whose ABOVE is as for `skg--reached-through-mirror-p',
+neither marking it nor going below it: a containers folder, a
+mentioners folder or a hiders folder, which show what contains, links
+to or hides the note above them; and a headline of a containerward
+chain (`skg--stands-containerward-p'). A delete goes only from a note
+to what it contains or hides, and through forks."
+  (or (memq (skg--folder-atom metadata-sexp)
+            '(containerFolder mentionerFolder hiderFolder))
+      (skg--stands-containerward-p above)))
+
 (defun skg--gnids-shown-outside-subtree ()
   "The IDs of the occurrences this buffer shows outside the subtree
 at point, as a hash table."
@@ -235,16 +247,21 @@ the buffer also shows outside the subtree.")
 
 (defun skg-delete-recursive ()
   "Mark the headline at point for deletion, and every occurrence below it
-of a note you own: below it in content, through every folder, and
-through each forks folder to the mirrors and what stands under them
-\(`skg--recursive-reach-enters-mirror-p'). A foreign occurrence is
+of a note you own that the walk reaches by going from a note to what it
+contains, from a note to what it hides, and through each forks folder
+to the mirrors and what stands under them
+\(`skg--recursive-reach-enters-mirror-p'). It enters no containers
+folder, containerward chain, mentioners folder or hiders folder
+\(`skg--recursive-delete-stops-above-p'): those show what contains,
+links to or hides a note, which a delete of the note is no reason to
+delete. A foreign occurrence is
 passed through untouched, and a write-protected one whose node the walk
 marks at an editable occurrence is skipped, the delete standing there.
 Other headlines (ghosts, unknown viewnodes, aliasFolder, idFolder,
-etc.) are skipped. Before marking, asks yes or no when it reaches notes
-a careful user might not expect: through a forks folder, also shown
-outside the subtree, or in a containers folder or a containerward
-chain. Does not save; call `skg-request-save-buffer' afterward."
+etc.) are skipped. Before marking, asks yes or no when among the notes
+are some a careful user might not expect: reached through a forks
+folder, or also shown in the buffer outside the subtree. Does not
+save; call `skg-request-save-buffer' afterward."
   (interactive)
   (unless (org-at-heading-p)
     (user-error "Not on a headline"))
@@ -261,9 +278,7 @@ chain. Does not save; call `skg-request-save-buffer' afterward."
                                     (and (nth 1 target)
                                          (gethash (nth 1 target) outside)))
                                   targets)
-                       skg--recursive-reach-outside-subtree-words)
-                 (cons (seq-count (lambda (target) (nth 3 target)) targets)
-                       "in a containers folder or a containerward chain (containing what is here, not contained by it; the save refuses a delete there)")))))
+                       skg--recursive-reach-outside-subtree-words)))))
     (if (and question (not (yes-or-no-p question)))
         (progn (skg--release-recursive-reach-markers targets)
                (message "Nothing marked for deletion."))
@@ -281,7 +296,7 @@ chain. Does not save; call `skg-request-save-buffer' afterward."
                     (format "; %s passed through untouched"
                             (skg--count-noun foreign "foreign note"))))
                 (let ((write-protected
-                       (seq-count (lambda (target) (nth 4 target)) targets)))
+                       (seq-count (lambda (target) (nth 3 target)) targets)))
                   (when (> write-protected 0)
                     (format "; %d of them write-protected here, which the save refuses"
                             write-protected)))
@@ -290,36 +305,39 @@ chain. Does not save; call `skg-request-save-buffer' afterward."
 (defun skg--recursive-delete-reach ()
   "What `skg-delete-recursive' marks from the headline at point:
 \(:targets TARGETS :foreign-count F). Each target is (MARKER GNID
-THROUGH-MIRROR CONTAINERWARD WRITE-PROTECTED), in buffer order: the
-headline at point, and each occurrence below it of a note that is not
-foreign, but a write-protected one whose node an editable target
-stands for. F counts the foreign occurrences passed through."
+THROUGH-MIRROR WRITE-PROTECTED), in buffer order: the
+headline at point, and each occurrence the walk reaches below it
+\(`skg--recursive-delete-stops-above-p' says where it stops) of a note
+that is not foreign, but a write-protected one whose node an editable
+target stands for. F counts the foreign occurrences passed through."
   (let ((foreign-skgrepos (skg--foreign-repo-names))
         (candidates '())
         (foreign-count 0)
         (root t))
     (skg--walk-subtree-with-ancestors
      (lambda (metadata-sexp above)
-       (when (skg--occurrence-sexp-p metadata-sexp)
-         (if (and (not root)
-                  (member (skg--node-repo metadata-sexp) foreign-skgrepos))
-             (setq foreign-count (1+ foreign-count))
-           (push (list (copy-marker (line-beginning-position))
-                       (skg--node-id metadata-sexp)
-                       (skg--reached-through-mirror-p above)
-                       (skg--stands-containerward-p above)
-                       (skg--node-write-protected-p metadata-sexp))
-                 candidates)))
-       (setq root nil)
-       t))
+       (let ((reached (or root
+                          (not (skg--recursive-delete-stops-above-p
+                                metadata-sexp above)))))
+         (when (and reached (skg--occurrence-sexp-p metadata-sexp))
+           (if (and (not root)
+                    (member (skg--node-repo metadata-sexp) foreign-skgrepos))
+               (setq foreign-count (1+ foreign-count))
+             (push (list (copy-marker (line-beginning-position))
+                         (skg--node-id metadata-sexp)
+                         (skg--reached-through-mirror-p above)
+                         (skg--node-write-protected-p metadata-sexp))
+                   candidates)))
+         (setq root nil)
+         reached)))
     (let* ((candidates (nreverse candidates))
            (editable-gnids
             (delq nil (mapcar (lambda (target)
-                                (and (not (nth 4 target)) (nth 1 target)))
+                                (and (not (nth 3 target)) (nth 1 target)))
                               candidates)))
            (targets '()))
       (dolist (target candidates)
-        (if (and (nth 4 target) (member (nth 1 target) editable-gnids))
+        (if (and (nth 3 target) (member (nth 1 target) editable-gnids))
             (set-marker (car target) nil)
           (push target targets)))
       (list :targets (nreverse targets) :foreign-count foreign-count))))
