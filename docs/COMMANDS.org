@@ -181,9 +181,13 @@ removes them too, as a save with no skgrepo restriction does. Cancel
 saves nothing. The choice applies to that save alone.
 *** C-u C-c <backspace> : skg-delete-recursive
 Same as skg-delete, but also marks every occurrence below the node at
-point of a note you own: its content, through every folder, and
+point of a note you own that it reaches by going from a note to what
+it contains, from a note to what it hides, and
 through each forks folder to the mirrors in it and what stands under
-them, whoever owns what stands between. A foreign occurrence is
+them, whoever owns what stands between. It enters no containers
+folder, containerward chain, mentioners folder or hiders folder:
+those show what contains, links to or hides a note, and a delete of
+the note is no reason to delete them. A foreign occurrence is
 passed through untouched. So from your x, it reaches your y', your
 fork of y, where y is someone else's note in their x', their fork of
 x, all drawn under x: x and y' are marked, x' and y are not. A
@@ -197,10 +201,11 @@ record, stands between it and the node at point ('skg--recursive-reach-enters-mi
 
 Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
 or no) when among them are notes reached through a forks folder (a
-mirror, or what stands under one), notes the buffer also shows
-outside the subtree, or notes in a containers folder or a
-containerward chain (they contain what is here; the save refuses a
-delete there), counting each; no answer marks nothing. In a view of
+mirror, or what stands under one), or notes the buffer also shows
+outside the subtree, counting each; no answer marks nothing. Every
+note it marks stands below the node at point: "also shown outside
+the subtree" says only that the buffer draws such a note elsewhere
+too, and a delete removes a note wherever it stands. In a view of
 your fork of a mailbox, say, that reaches every receipt of yours the
 view draws under the items. Then it says how many notes it marked,
 how many foreign notes it passed through, and how many of the marked
@@ -1264,7 +1269,8 @@ them". It works in any skg buffer; outside the
 diff view no headline names a change, so it finds none.
 Every redraw of an unrestricted buffer of the diff view draws each
 changed note as an occurrence of its own, never only as such a ☮
-member (a new empty fork, C-c m e, becomes a root at once), so it
+member (a new empty fork, C-c m e, is at once editable in its
+original's forks folder), so it
 reaches every change. Under a skgrepo restriction a redraw does not
 extend, so a changed note can stand only as such a member; it skips
 it there too, and C-c r n U and its like reach it, as it does once
@@ -1587,7 +1593,8 @@ from, even where it hangs from it only through someone else's notes:
 your fork of a note of theirs that their fork of your note contains,
 say, is drawn under your note, through its forks folder, their fork,
 their note and that note's forks folder, editable there, and is no
-root of its own ('docs/diff-view.org', "R and U").
+root of its own. So is a fork of your own note, which is drawn in the
+forks folder of the note it forks ('docs/diff-view.org', "R and U").
 
 Once the diff view's buffers are open, a switch of the
 skgrepo restriction ('skg-restrict-repo-set', C-c v l) rerenders them under

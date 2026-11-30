@@ -6,20 +6,31 @@ body: |2-
   content origin: a node with no container or with several, or the
   members of a rootlike cycle. Where the content origins it reaches
   include a settled note of the user's -- an owned node with a
-  container, or one with none that forks nothing or whose fork partners
-  are all the user's -- the walk ends there.
+  container, or one with none that forks nothing -- the walk ends
+  there.
 
   Where they do not, the walk goes on through mirrors: they are someone
-  else's notes, or a fork of the user's, with no container, of someone
-  else's note (the fork that editing someone else's note makes). From
+  else's notes, or a fork of the user's with no container, whoever owns
+  what it forks. From
   each node the climb passed it takes a fork step, to the nodes that
   fork it and those it forks; from each of those it climbs every
   container, and takes fork steps in turn, until it reaches an owned
-  node with no container. That node is the root: of those the fewest
+  node with no container that forks nothing. That node is the root: of
+  those the fewest
   fork steps away, the one with the least ID. A fork step goes only
   along a forks relationship the worktree has, between two nodes it
   has. The walk visits each node once, so a cycle of forks or
-  containment ends it. Where it reaches no such node, the content
+  containment ends it.
+
+  Where it reaches no such node, it takes the nearest owned node with
+  no container that itself forks something, a fork like the one it
+  began at, and goes on from that one as its own walk would, until a
+  walk finds nothing more. Forks of the user's that fork each other in
+  a ring have no end of that kind: the walk stops when it comes back to
+  a fork it passed, and the root is the ring's member with the least
+  ID, so that every note of the ring, and every note that leads into
+  it, hangs under one root; where that is the fork the walk began at,
+  it stands as its own root. Where nothing is reachable, the content
   origins stand ('server/diff_view/root_walk.rs').
 
   So a changed note of the user's that hangs from the user's notes only
@@ -28,9 +39,11 @@ body: |2-
   y, which the user's new yf forks. yf has no container and forks y, so
   its walk steps to y, climbs to xf, and steps to x, the root; the
   buffer draws x, its forks folder, xf, y, y's forks folder and yf
-  (see "the in-folders and out-folders"). A note of the user's that
-  forks only the user's notes stays a root of its own, as does one with
-  nothing of the user's beyond its mirrors.
+  (see "the in-folders and out-folders"). A fork of the user's own note
+  is drawn the same way, in the forks folder of the note it forks: an
+  empty fork (C-c m e) of the user's x stands in x's forks folder, and
+  is no root. A fork with nothing of the user's beyond its mirrors
+  stays a root of its own.
 
   R is the content origins reached, and the roots reached through
   mirrors. U, the nodes to extend contentward, is C, R and every node

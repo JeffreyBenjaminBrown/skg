@@ -17,7 +17,8 @@ body: |2-
   your fork of a note of theirs that their fork of your note contains,
   say, is drawn under your note, through its forks folder, their fork,
   their note and that note's forks folder, editable there, and is no
-  root of its own ('docs/diff-view.org', "R and U").
+  root of its own. So is a fork of your own note, which is drawn in the
+  forks folder of the note it forks ('docs/diff-view.org', "R and U").
 
   Once the diff view's buffers are open, a switch of the
   skgrepo restriction ('skg-restrict-repo-set', C-c v l) rerenders them under
