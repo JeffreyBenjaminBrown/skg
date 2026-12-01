@@ -192,9 +192,9 @@ throughout the tree, beneath notes homed elsewhere too.  So a view
 of your own note is drawn from your skgrepo, and one of someone
 else's from theirs.  A child the user forks in a view of a foreign
 note is shown there, after the save, as the mirror the root's home
-ranks first, usually the original (the save warns, naming it, says
-whether a perspective would show the clone, and draws there the forks
-folder of what is shown, which lists the clone: 'docs/forks.org',
+ranks first, usually the original (the save draws there the forks
+folder of what is shown, which lists the clone, and warns of
+nothing: 'docs/forks.org',
 "Where the note goes on standing"); the clone is shown
 from its own skgrepo's perspective.  Editing the foreign root itself
 forks it, and the saved buffer's root becomes the clone (see below),

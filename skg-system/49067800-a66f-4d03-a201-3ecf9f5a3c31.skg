@@ -22,6 +22,7 @@ body: |2-
   someone else's (you are reading another's fork of a note), nothing is
   filed, and if your edit forked something there, the view, drawn from
   that note's skgrepo, goes on drawing the mirror that skgrepo's list
-  ranks first, usually the original; the save warns that it does, and
-  that switching the view to your fork's skgrepo's perspective
-  (=C-c v p=) shows the fork.
+  ranks first, usually the original, with your fork in the forks
+  folder under it ("Where the note goes on standing"); switching the
+  view to your fork's skgrepo's perspective (=C-c v p=) shows the fork
+  in that place.
