@@ -25,8 +25,9 @@ body: |2-
   What the move does to the relationships touching the moved nodes, the
   save decides, whether or not the view shows them. One it would leave
   more public than a node's new home (an inbound relationship of a move
-  to a more private skgrepo) is raised to that home, and the save's
-  warnings say so. If it would leave others at their old, more private
+  to a more private skgrepo) has its privacy raised: it is recorded in
+  that home instead, and the save's warnings say so ("Raised the
+  privacy of the relationship by which ..."). If it would leave others at their old, more private
   skgrepos, it saves nothing yet: it lists them in
   =skg://SKG Stranded Relationships=, beside the view, and asks
   whether to reset all of them to their new defaults, none, or each in turn;
