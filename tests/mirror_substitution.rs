@@ -755,17 +755,14 @@ async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
   assert! ( ! k_line . contains ("writeProtected"), "{}", view );
   let edited : String = view . replace (
     k_line, &k_line . replace (") K", ") K-edited") );
-  { // The save plan warns that the original still stands there.
+  { // The save plan warns of nothing: the fork will stand in the
+    // forks folder under the original, which says where the edit went.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
     let (_, _, warnings) = buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
       &edited, &graph, config, &SkgrepoRestriction::unrestricted (config),
       &HashMap::new (), &WhatTheBaselineShows::default (), Perspective::RootHomes, false ) ?;
-    assert! ( warnings . iter () . any ( |w|
-                w . contains ("Your edit of 'K'")
-                && w . contains ("from the perspective of foreign")
-                && w . contains ("so the original still stands there; your fork, with your edit, stands in the forks folder under it") ),
-      "{:?}", warnings ); }
+    assert! ( warnings . is_empty (), "{:?}", warnings ); }
   let saved : String = save_and_rerender (&edited, config, tantivy) . await ?;
   let clone : Graphnode = owned_fork_on_disk (config, "K") ?;
   assert_eq! ( clone . title, "K-edited", "the edit forked K" );
@@ -815,8 +812,8 @@ async fn a_forked_foreign_root_follows_its_clones_home (
             && ! r_line . contains ("writeProtected"), "{}", view );
   let edited : String = view . replacen (
     r_line, &r_line . replace (") R", ") R-edited"), 1 );
-  { // A fork of a root warns only where the re-rooted view would not
-    // show the clone.
+  { // A fork of a root warns of nothing, whether the view would show
+    // the clone at the root or in the original's forks folder.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
     let warnings_from = |perspective : Perspective|
@@ -824,14 +821,10 @@ async fn a_forked_foreign_root_follows_its_clones_home (
       let (_, _, warnings) = buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
         &edited, &graph, config, &SkgrepoRestriction::unrestricted (config),
         &HashMap::new (), &WhatTheBaselineShows::default (), perspective, false ) ?;
-      Ok ( warnings . into_iter ()
-           . filter ( |w| w . contains ("Your edit of 'R'") ) . collect () ) };
+      Ok (warnings) };
     assert! ( warnings_from (Perspective::RootHomes) ? . is_empty () );
     let switched : Vec<String> = warnings_from ( skgrepo ("foreign") ) ?;
-    assert! ( switched . len () == 1
-              && switched [0] . contains ("from the perspective of foreign")
-              && switched [0] . contains ("so the original still stands there"),
-      "{:?}", switched ); }
+    assert! ( switched . is_empty (), "{:?}", switched ); }
   let saved : String = save_and_rerender (&edited, config, tantivy) . await ?;
   let clone : Graphnode = owned_fork_on_disk (config, "R") ?;
   let root_line : &str = saved . lines () . next () . unwrap ();
@@ -1618,9 +1611,8 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place (
 
 /// A save that names foreign's perspective and edits the root R forks
 /// it; the view is re-rooted at the clone, in whose place that
-/// perspective shows R itself. The save says so, and that the fork
-/// stands in the forks folder under R; and R's forks folder is drawn,
-/// listing the clone.
+/// perspective shows R itself. The save warns of nothing, and R's
+/// forks folder is drawn, listing the clone.
 async fn a_forked_root_another_perspective_shows_holds_its_forks_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1642,10 +1634,7 @@ async fn a_forked_root_another_perspective_shows_holds_its_forks_folder (
       &[], None,
       skgrepo ("foreign") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  assert! ( response . warnings . iter () . any ( |w|
-              w . contains ("Your edit of 'R' forked it into your skgrepo 'main'.")
-              && w . contains ("so the original still stands there; your fork, \
-                                with your edit, stands in the forks folder under it") ),
+  assert! ( response . warnings . is_empty (), // the forks folder below says where the edit went
     "{:?}", response . warnings );
   let clone : Graphnode = owned_fork_on_disk (config, "R") ?;
   let saved : &str = &response . saved_view;

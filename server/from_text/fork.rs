@@ -11,9 +11,6 @@
 //! in the save handler.
 
 use crate::attribution::attribution_at_fork;
-use crate::dbs::in_rust_graph::mirrors::{
-  Mirror, Mirrors, mirror_shown_among, mirrors_of,
-  perspective_skgrepo_of_tree_containing};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
@@ -27,10 +24,8 @@ use crate::types::nodes::complete::{
   Flag, FollowedFields, Graphnode, flag_is_true};
 use crate::types::save::{ForkSpec, SaveNode};
 use crate::types::tree::forest::ViewForest;
-use crate::types::viewnode::{ViewRequest, Viewnode, ViewnodeKind, Vognode};
-use crate::types::views_state::Perspective;
+use crate::types::viewnode::{ViewnodeKind, Vognode};
 
-use ego_tree::NodeRef;
 use std::collections::{HashMap, HashSet};
 use std::iter::once;
 
@@ -477,110 +472,6 @@ pub fn build_fork_clone (
     original_skgrepo : buffer_node . home_skgrepo . clone (),
     skgrepo_confirmed,
   }}
-
-/// One warning per fork the saved view will not show where its
-/// original stood: a fork of a
-/// node edited in a tree whose perspective
-/// ('perspective_skgrepo_of_tree_containing') will show another mirror
-/// of it than the clone ('mirror_shown_once_cloned'), as a view drawn
-/// from a skgrepo other than the clone's does where that skgrepo, or
-/// one declared before the clone's, holds a mirror. There the rerender
-/// draws that mirror, without the edit, and the clone, which holds
-/// the edit, in the forks folder under it; so without a word the edit
-/// would seem to have moved by itself. A fork of a root re-roots the view at the clone
-/// ('replace_saved_view_fork_roots'), so under the root homes it
-/// shows; a view switched to a skgrepo substitutes it like any root.
-/// The warning says where the fork is: in the forks folder the
-/// save's redraw gives what stands there
-/// ('ask_for_forks_folder_where_a_new_forkee_stands' in
-/// 'server/rerender_pass.rs'); and that it would stand in the
-/// original's place from the
-/// perspective of the fork's own skgrepo, if that shows it; else no
-/// perspective does, since that skgrepo holds another mirror that
-/// stands there (the original itself, when the fork is cloned into
-/// the original's skgrepo). A fork the user asked for
-/// ('ViewRequest::Fork') is called that, and not an edit.
-pub fn forks_the_view_will_not_show_in_place (
-  viewforest         : &ViewForest,
-  graph              : &InRustGraph,
-  config             : &SkgConfig,
-  restriction        : &SkgrepoRestriction,
-  perspective        : &Perspective,
-  fork_specs         : &[ForkSpec],
-) -> Vec<String> {
-  let mut warnings : Vec<String> = Vec::new ();
-  for spec in fork_specs {
-    let edited : Option<NodeRef<Viewnode>> =
-      viewforest . nodes () . find ( |node|
-        node . value () . editable_gnid () . is_some_and ( |gnid|
-          graph . pid_else_raw_id (gnid) == spec . original_gnid ));
-    let Some (edited) : Option<NodeRef<Viewnode>> = edited else { continue; };
-    let is_root : bool = edited . parent () . is_some_and ( |parent|
-      matches! ( parent . value () . kind, ViewnodeKind::BufferRoot ));
-    if is_root && *perspective == Perspective::RootHomes {
-      continue; } // the re-rooted view stands in the clone's home, so shows it
-    let skgrepo : SkgrepoName = perspective_skgrepo_of_tree_containing (
-      config, graph, perspective, edited );
-    let stands_for : &ID = // a re-rooted root stands for the clone itself
-      if is_root { &spec . clone . 0 . pid } else { &spec . original_gnid };
-    let shown : ID = mirror_shown_once_cloned (
-      config, graph, restriction, &skgrepo, stands_for, spec );
-    if shown == spec . clone . 0 . pid { continue; }
-    let what_it_shows : String =
-      if shown == spec . original_gnid { "the original" . to_string () }
-      else { format! ( "'{}', another of its mirrors",
-                       graph . nodes . get (&shown)
-                       . map ( |node| node . title . clone () )
-                       . unwrap_or_else ( || shown . 0 . clone () )) };
-    let shown_from_the_clones_home : bool =
-      mirror_shown_once_cloned (
-        config, graph, restriction, &spec . clone . 0 . home_skgrepo,
-        stands_for, spec )
-      == spec . clone . 0 . pid;
-    let how_to_see_it_in_place : &str =
-      if shown_from_the_clones_home {
-        "To see your fork in that place, switch the view's perspective \
-         (C-c v p)." }
-      else { "No perspective shows your fork in that place: its skgrepo \
-              holds another of the mirrors, which stands there." };
-    let asked_for : bool = matches! (
-      &edited . value () . kind,
-      ViewnodeKind::Vognode (Vognode::Occurrence (occurrence))
-        if occurrence . view_requests . contains (&ViewRequest::Fork) );
-    let ( what_forked, what_the_fork_holds ) : (String, &str) =
-      if asked_for {
-        ( format! ( "Your fork of '{}' is in your skgrepo '{}'.",
-                    spec . original_title, spec . clone . 0 . home_skgrepo ),
-          "your fork" ) }
-      else {
-        ( format! ( "Your edit of '{}' forked it into your skgrepo '{}'.",
-                    spec . original_title, spec . clone . 0 . home_skgrepo ),
-          "your fork, with your edit," ) };
-    warnings . push ( format! (
-      "{} This view is drawn there from {}, so {} still stands there; \
-       {} stands in the forks folder under it. {}",
-      what_forked,
-      Perspective::name_of_skgrepos_perspective (&skgrepo, config),
-      what_it_shows, what_the_fork_holds, how_to_see_it_in_place )); }
-  warnings }
-
-/// The mirror the perspective of 'skgrepo' will show, once the clone
-/// is saved, where 'stands_for' (the original 'spec' forks, or the
-/// clone) stood: among the original's mirrors, and the clone, which
-/// forks it.
-fn mirror_shown_once_cloned (
-  config      : &SkgConfig,
-  graph       : &InRustGraph,
-  restriction : &SkgrepoRestriction,
-  skgrepo     : &SkgrepoName,
-  stands_for  : &ID,
-  spec        : &ForkSpec,
-) -> ID {
-  let clone : &Graphnode = &spec . clone . 0;
-  let mut mirrors : Mirrors = mirrors_of (graph, restriction, &spec . original_gnid, None);
-  mirrors . members . push ( Mirror {
-    pid : clone . pid . clone (), home : clone . home_skgrepo . clone (), distance : 1 } );
-  mirror_shown_among (config, skgrepo, stands_for, &mirrors) }
 
 #[cfg(test)]
 #[allow(non_snake_case)]

@@ -208,7 +208,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (mail),
         a_headline_typed_under_the_foreign_forkee_itself_is_refused ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/fork/fixtures-mail-third-party"),
-        a_third_partys_reply_in_anothers_unread_list_warns ( &s . config, &mut s . tantivy ) . await);
+        a_third_partys_reply_in_anothers_unread_list_stands_in_the_forks_folder ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
 
 /// The buffer with a headline 'title' typed as the first child of the
@@ -331,7 +331,7 @@ async fn a_reply_under_an_unread_message_integrates_it (
     &Ok (view_id . clone ()), &mut views_state ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   assert! ( response . warnings . is_empty (),
-    "the reader's own view shows the fork, so nothing warns: {:?}", response . warnings );
+    "a save that forks warns of nothing: {:?}", response . warnings );
   let clone : Graphnode = clone_forking_on_disk (config, "m1") ?;
   assert_eq! ( clone . home_skgrepo, SkgrepoName::from ("reader") );
   let f_disk : Graphnode = node_from_disk (config, "f") ?;
@@ -475,9 +475,9 @@ async fn a_reply_deeper_in_an_unread_message_integrates_the_message (
 /// (declared before the third party's) above the third party's. Its reply under
 /// 'm1' forks 'm1' into its own skgrepo; the view goes on drawing the
 /// original, without the reply, and 'f' cannot be written, so nothing
-/// is filed. The save says so, and draws under 'm1' its forks folder,
-/// which lists the fork, the reply in it.
-async fn a_third_partys_reply_in_anothers_unread_list_warns (
+/// is filed. The save draws under 'm1' its forks folder, which lists
+/// the fork, the reply in it, and warns of nothing.
+async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_forks_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -513,11 +513,9 @@ async fn a_third_partys_reply_in_anothers_unread_list_warns (
               && line . ends_with (" a third party's reply") ),
     "m1's forks folder lists the fork, the reply in it:\n{}",
     response . saved_view );
-  assert! ( response . warnings . iter () . any ( |warning|
-              warning . contains ("'message one' forked it into your skgrepo 'third'")
-              && warning . contains ("from the perspective of reader")
-              && warning . contains ("your fork, with your edit, stands in the forks folder under it") ),
-    "the save must say where the reply went: {:?}", response . warnings );
+  assert! ( response . warnings . is_empty (),
+    "the forks folder says where the reply went, so nothing warns: {:?}",
+    response . warnings );
   Ok (( )) }
 
 /// The explicit fork of an owned node P: the SavePlan carries one

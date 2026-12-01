@@ -1855,8 +1855,8 @@ clone's skgrepo, the placeholder replaced by the '--fork-into' or
 default skgrepo. The answer to that save is the ordinary one, and its
 re-rendered view, written over the files, shows the clone in the
 original's place, marked 'Kĥ'. Where the view goes on showing the
-original instead (a view drawn from the original's skgrepo, say, of
-which the save warns), the original's headline gains its forks
+original instead (a view drawn from the original's skgrepo, say),
+the original's headline gains its forks
 folder, 'Its mirrors are these.', which lists the clone; so does each
 other view the daemon holds that goes on showing it ('docs/forks.org',
 "Where the note goes on standing"). '--yes' approves only the forks the

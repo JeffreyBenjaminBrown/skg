@@ -313,9 +313,8 @@ def check_explicit_fork (context):
   """'fork' on an owned node, as the clients' 'skg-fork-node' marks
   it: approved with '--yes', making a
   clone in 'main' that forks it. The original, in 'main' too, stands
-  as itself there, so the save says that it still stands there, the
-  fork in its forks folder, and that no perspective shows the fork in
-  its place."""
+  as itself there, the fork in its forks folder; the save warns of
+  nothing."""
   folder = fresh_root_view (context, "fork-explicit")
   shared = compact_line_starting (folder, "*** Contained twice ⟨0l ")
   edit_compact ( folder, [ ( shared, shared [ : -1 ] + " fork⟩" ) ])
@@ -331,12 +330,7 @@ def check_explicit_fork (context):
     "'main').\n"
     "  It forks 'Contained twice' (shared-id), of the skgrepo 'main'.\n"
     "Approved: the save is sent again with the forks approved.\n"
-    + saved_line (1) +
-    "Server warning: Your fork of 'Contained twice' is in your skgrepo "
-    "'main'. This view is drawn there from the perspective of main, so "
-    "the original still stands there; your fork stands in the forks "
-    "folder under it. No perspective shows your fork in that place: its "
-    "skgrepo holds another of the mirrors, which stands there.\n"
+    + saved_line (0)
     + written_paths (folder) )
   [ clone_file ] = set ( skg_files (context) ) - files_before
   clone_id = clone_file [ : - len (".skg") ]
