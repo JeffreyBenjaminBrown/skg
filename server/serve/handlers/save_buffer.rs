@@ -787,7 +787,9 @@ fn reset_strandeds_unless_asking (
   reset_to_default_relationships (
     nonmerge_nodeInstructions, &raised, &graph_snap );
   ControlFlow::Continue (
-    raised . into_iter () . map (raised_relationship_warning) . collect () ) }
+    raised . into_iter ()
+    . map ( |stranded| raised_relationship_warning (stranded, &graph_snap) )
+    . collect () ) }
 
 /// Refuse the save if a dirty view the client holds shows something
 /// the prepared save changes ('save_dependencies/').

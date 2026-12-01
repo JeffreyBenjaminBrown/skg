@@ -179,16 +179,27 @@ pub fn reset_to_default_relationships (
       if resolve (&partner . member) == stranded . relationship . member {
         partner . relRepo = stranded . new_default . clone (); }} }}
 
-/// The warning for a relationship the save raised without asking.
+/// The warning for a relationship the save raised without asking:
+/// what was raised is its privacy, the skgrepo that records it. Its
+/// member is the node that moved: only a member whose home became
+/// more private than the relationship is raised for
+/// ('stranded_relationships'). 'graph' is the graph before the save,
+/// for the two notes' titles.
 pub fn raised_relationship_warning (
   stranded : &StrandedRelationship,
+  graph    : &InRustGraph,
 ) -> String {
+  let named = |pid : &ID| -> String {
+    match graph . nodes . get (pid) {
+      Some (node) => format! ( "{} ('{}')", pid, node . title ),
+      None        => pid . to_string (), }};
   format! (
-    "Raised the relationship by which {} {} {} from '{}' to '{}': at '{}' it would publish the ID of a node that moved to a more private skgrepo.",
-    stranded . relationship . recorder,
+    "Raised the privacy of the relationship by which {} {} {}, from the skgrepo '{}' to '{}': in '{}' it would publish the ID of {}, which moved to a more private skgrepo.",
+    named (&stranded . relationship . recorder),
     stranded . relationship . relation . relation_name (),
-    stranded . relationship . member,
-    stranded . relRepo, stranded . new_default, stranded . relRepo ) }
+    named (&stranded . relationship . member),
+    stranded . relRepo, stranded . new_default, stranded . relRepo,
+    stranded . relationship . member ) }
 
 fn relation_list_mut (
   node     : &mut Graphnode,

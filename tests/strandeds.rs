@@ -157,7 +157,9 @@ fn a_privatizing_move_raises_an_inbound_relationship (
     assert_eq! ( relRepo_of (&f, "p", "m"), Some (SkgrepoName::from ("private")),
                  "p's relationship to m rises with m" );
     assert! ( response . warnings . iter () . any ( |w|
-                w . contains ("Raised the relationship by which p contains m") ),
+                w . contains ("Raised the privacy of the relationship by which p ('")
+                && w . contains (" contains m ('")
+                && w . contains ("from the skgrepo 'public' to 'private': in 'public' it would publish the ID of m, which moved to a more private skgrepo.") ),
               "{:?}", response . warnings );
     assert! ( collateral . get (&view_p . repr_in_client ()) . is_some_and (
                 |content| content . contains ("(gnid m) (skgRepos (nodeRepo private))") ),
