@@ -162,12 +162,12 @@ describe('skg.reload', function ()
     reload.reload()
     local went = false
     local id_search = require('skg.id_search')
-    local real_goto = id_search.goto_id_near_point
-    id_search.goto_id_near_point = function () went = true end
+    local real_goto = id_search.goto_most_focused
+    id_search.goto_most_focused = function () went = true end
     local bound = vim.api.nvim_buf_call(view, function ()
       return vim.fn.maparg('<localleader>gg', 'n', false, true) end)
     local ok, err = pcall(bound.callback)
-    id_search.goto_id_near_point = real_goto
+    id_search.goto_most_focused = real_goto
     vim.api.nvim_buf_delete(view, { force = true })
     assert(ok, err)
     assert.is_true(went)

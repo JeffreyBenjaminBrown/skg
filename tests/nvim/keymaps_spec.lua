@@ -96,20 +96,20 @@ describe('skg.keymaps command table', function ()
   end)
 end)
 
--- Emacs binds C-c C-o to skg-goto in views and reports, in place of
+-- Emacs binds C-c C-o to skg-goto-most-focused in views and reports, in place of
 -- org's open-at-point, which cannot follow skg links.
 describe("skg.keymaps' twin of C-c C-o", function ()
   local id_search = require('skg.id_search')
-  local real_goto = id_search.goto_id_near_point
+  local real_goto = id_search.goto_most_focused
   local gotos
 
   before_each(function ()
     gotos = 0
-    id_search.goto_id_near_point = function () gotos = gotos + 1 end
+    id_search.goto_most_focused = function () gotos = gotos + 1 end
   end)
 
   after_each(function ()
-    id_search.goto_id_near_point = real_goto
+    id_search.goto_most_focused = real_goto
     pcall(vim.api.nvim_buf_delete, vim.api.nvim_get_current_buf(),
           { force = true })
   end)
@@ -119,7 +119,7 @@ describe("skg.keymaps' twin of C-c C-o", function ()
                                 keymaps.report_bindings }) do
       local bound = {}
       for _, binding in ipairs(bindings) do bound[binding[1]] = binding[2] end
-      assert.are.equal('Goto', bound['<C-o>'])
+      assert.are.equal('GotoMostFocused', bound['<C-o>'])
     end
     local buf = helpers.buffer_with({ '* a' })
     keymaps.attach_report(buf)
@@ -194,12 +194,15 @@ describe("plugin/skg.lua's keys outside skg buffers", function ()
     local buf = helpers.buffer_with({ 'modified  a.skg' })
     vim.bo[buf].filetype = 'NeogitStatus'
     local bound = {}
-    for _, keys in ipairs({ 'gg', 'GG', 'in', 'ip' }) do
+    for _, keys in ipairs({ 'gg', 'GG', 'gl', 'gr', 'Gr', 'in', 'ip' }) do
       local mapping = vim.fn.maparg(key .. keys, 'n', false, true)
       bound[keys] = mapping.buffer == 1 and mapping.desc or nil
     end
-    assert.are.same({ gg = keymaps.commands.Goto.desc,
-                      GG = keymaps.commands.GotoAndCloseThis.desc,
+    assert.are.same({ gg = keymaps.commands.GotoMostFocused.desc,
+                      GG = keymaps.commands.GotoMostFocusedAndCloseThis.desc,
+                      gl = keymaps.commands.GotoLeastFocused.desc,
+                      gr = keymaps.commands.GotoAsRoot.desc,
+                      Gr = keymaps.commands.GotoAsRootAndCloseThis.desc,
                       ['in'] = keymaps.commands.IdNext.desc,
                       ip = keymaps.commands.IdPrev.desc }, bound)
   end)

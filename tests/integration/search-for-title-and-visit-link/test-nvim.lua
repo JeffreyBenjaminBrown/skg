@@ -3,7 +3,7 @@
 -- title-matches search API end-to-end, including link visiting.
 --
 -- This tests both:
---   skg.id_search.goto_id_near_point (elisp skg-goto)
+--   skg.id_search.goto_most_focused (elisp skg-goto-most-focused)
 --   skg.text_search.request_text_search   (elisp skg-request-title-matches)
 
 local T = dofile('../test-nvim-lib.lua')
@@ -61,9 +61,9 @@ local function test_visit_link (search_buffer)
   vim.api.nvim_win_set_cursor(0, { target_line, target_col })
   print('Line content: ' .. lines[target_line])
 
-  -- Visit via goto_id_near_point (reads id from metadata).
-  print('Calling goto_id_near_point...')
-  id_search.goto_id_near_point()
+  -- Visit via goto_most_focused (reads id from metadata).
+  print('Calling goto_most_focused...')
+  id_search.goto_most_focused()
 
   local content_buffer = T.wait_for(function ()
     return T.find_skg_content_buffer({ search_buffer })

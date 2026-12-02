@@ -1,13 +1,20 @@
 -- PURPOSE: Find the ID at or near the cursor, hop between IDs, and
--- open a view of one. <localleader>gg (':SkgGoto',
--- 'goto_id_near_point') opens a view of the nearest ID on the line
+-- go to one's node. <localleader>gg (':SkgGotoMostFocused',
+-- 'goto_most_focused') visits the nearest ID on the line
 -- ('nearest_id': a UUID, headline metadata, an [[id:..]] link or a
 -- .skg filename), or, with the cursor on an Org link of another type,
--- opens that file or web link ('open_non_id_link'); <localleader>gi
--- ('goto_by_id') of a typed ID; with 'G' for 'g' each also closes the
--- buffer left behind, once the goto
--- has sent a request, asking before the goto if that buffer has
--- unsaved edits ('goto_then_close').
+-- opens that file or web link ('open_non_id_link'). It goes to the
+-- node where an open content view shows it nearest a root, and opens
+-- a view of it only when none shows it; <localleader>gl
+-- (':SkgGotoLeastFocused', 'goto_least_focused') goes to where one
+-- shows it farthest from a root; <localleader>gr (':SkgGotoAsRoot',
+-- 'goto_as_root') goes to a view that has it as a root, opening one
+-- if none does. <localleader>gi ('goto_by_id') visits a typed ID, as
+-- 'goto_most_focused' would; with 'G' for 'g'
+-- ('goto_most_focused_and_close_this', 'goto_as_root_and_close_this',
+-- 'goto_by_id_and_close_this') each also closes the buffer left
+-- behind, once the goto has sent a request, asking before the goto if
+-- that buffer has unsaved edits ('goto_then_close').
 -- <localleader>in / ]i and <localleader>ip / [i ('id_next',
 -- 'id_prev') hop between IDs; <localleader>gv ('goto_viewnode_id')
 -- moves to the headline a message names by its viewnode ID. Requesting
@@ -427,15 +434,45 @@ function M.open_non_id_link (target)
   return false
 end
 
----Open a content view for the nearest ID on the current line. The
----requested node itself is the raw root; recursive content may still
----use mirror substitution. In a .skg file, IDs on both sides of the
----cursor are ambiguous: it says so and visits nothing. When the cursor
----is inside an Org bracket link whose type is not id (a file: or
----https: link, say), in an Org buffer, open that link instead
+---Go to the node of the nearest ID on the current line, where an
+---open content view shows it nearest a root: the occurrence fewest
+---levels below a root, in any open content view (a line among a
+---node's containers does not count, and neither does a buffer of the
+---diff view). When no open content view shows the node, open a view of
+---it, in which the node itself is the raw root; recursive content may
+---still use mirror substitution. In a .skg file, IDs on both sides of
+---the cursor are ambiguous: it says so and visits nothing. When the
+---cursor is inside an Org bracket link whose type is not id (a file:
+---or https: link, say), in an Org buffer, open that link instead
 ---('open_non_id_link').
 ---@return boolean sent whether it sent a request or opened a link
-function M.goto_id_near_point ()
+function M.goto_most_focused ()
+  return M.goto_reusing('most-focused')
+end
+
+---Like M.goto_most_focused, but go to where an open content view
+---shows the node farthest from a root.
+---@return boolean sent whether it sent a request or opened a link
+function M.goto_least_focused ()
+  return M.goto_reusing('least-focused')
+end
+
+---Like M.goto_most_focused, but go to the node only where it is a
+---root of an open content view, and open a view of it when it is a
+---root of none, however many views show it elsewhere.
+---@return boolean sent whether it sent a request or opened a link
+function M.goto_as_root ()
+  return M.goto_reusing(nil)
+end
+
+---What the three gotos share: open the non-id link at the cursor, or
+---else go to the node of the nearest ID on the line, asking the server
+---to reuse REUSE_OCCURRENCE
+---(skg.single_root_content_view's
+---'request_single_root_content_view_from_id').
+---@param reuse_occurrence string|nil 'most-focused', 'least-focused', or nil
+---@return boolean sent whether it sent a request or opened a link
+function M.goto_reusing (reuse_occurrence)
   local link_target = vim.bo.filetype == 'org'
     and M.non_id_bracket_link_target_at_point()
   if link_target then return M.open_non_id_link(link_target) end
@@ -445,22 +482,27 @@ function M.goto_id_near_point ()
     return false end
   if result then
     vim.notify('Visiting node: ' .. result.id)
-    content_view.request_single_root_content_view_from_id(result.id)
+    content_view.request_single_root_content_view_from_id(
+      result.id, nil, nil, nil, reuse_occurrence)
     return true
   end
   vim.notify('No ID found on this line')
   return false
 end
 
----Open a content view for ID, prompting when not given. A blank ID,
----or Esc at the prompt, sends nothing.
+---Go to the node ID, prompting when not given, as
+---M.goto_most_focused goes to the node of an ID at the cursor; with
+---AS_ROOT, as M.goto_as_root does. A blank ID, or Esc at the prompt,
+---sends nothing.
 ---@param gnid string|nil
+---@param as_root boolean|nil
 ---@return boolean sent whether it sent a request
-function M.goto_by_id (gnid)
+function M.goto_by_id (gnid, as_root)
   gnid = gnid or picker.read_string('Node ID: ')
   if gnid == nil or vim.trim(gnid) == '' then return false end
   vim.notify('Visiting node: ' .. gnid)
-  content_view.request_single_root_content_view_from_id(gnid)
+  content_view.request_single_root_content_view_from_id(
+    gnid, nil, nil, nil, (not as_root) and 'most-focused' or nil)
   return true
 end
 
@@ -556,8 +598,12 @@ function M.close_buffer (buf)
   require('skg.buffer').kill_buffer(buf)
 end
 
-function M.goto_and_close_this ()
-  M.goto_then_close(M.goto_id_near_point)
+function M.goto_most_focused_and_close_this ()
+  M.goto_then_close(M.goto_most_focused)
+end
+
+function M.goto_as_root_and_close_this ()
+  M.goto_then_close(M.goto_as_root)
 end
 
 ---Ask for the ID first (when not given), then, as 'goto_then_close'

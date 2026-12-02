@@ -136,7 +136,7 @@ describe('skg.id_search navigation', function ()
         nearest_in_file('x ' .. uuid_a .. ' gap ' .. uuid_b, 'gap'))
       local shown, real_notify = nil, vim.notify
       vim.notify = function (text) shown = text end
-      local sent = id_search.goto_id_near_point()
+      local sent = id_search.goto_most_focused()
       vim.notify = real_notify
       assert.is_false(sent)
       assert.are.equal(
@@ -265,6 +265,32 @@ describe('skg.id_search.goto_viewnode_id', function ()
   end)
 end)
 
+-- Mirrors test-skg-gotos-ask-to-reuse-the-occurrence-they-name.
+describe('skg.id_search gotos', function ()
+  local content_view = require('skg.single_root_content_view')
+
+  it('ask to reuse the occurrence they name', function ()
+    local real_request = content_view.request_single_root_content_view_from_id
+    local real_notify = vim.notify
+    local asked = {}
+    content_view.request_single_root_content_view_from_id =
+      function (gnid, _, _, _, reuse_occurrence)
+        table.insert(asked, { gnid, reuse_occurrence or 'root' }) end
+    vim.notify = function () end
+    buffer_with({ '* (skg node (gnid 1)) one' }, 1)
+    assert.is_true(id_search.goto_most_focused())
+    assert.is_true(id_search.goto_least_focused())
+    assert.is_true(id_search.goto_as_root())
+    assert.is_true(id_search.goto_by_id('2'))
+    assert.is_true(id_search.goto_by_id('2', true))
+    content_view.request_single_root_content_view_from_id = real_request
+    vim.notify = real_notify
+    assert.are.same({ { '1', 'most-focused' }, { '1', 'least-focused' },
+                      { '1', 'root' }, { '2', 'most-focused' },
+                      { '2', 'root' } }, asked)
+  end)
+end)
+
 -- Mirrors the "And close this" tests of tests/elisp/test-skg-id-search.el.
 describe('skg.id_search goto_then_close', function ()
   local content_view = require('skg.single_root_content_view')
@@ -299,7 +325,7 @@ describe('skg.id_search goto_then_close', function ()
   it('keeps the buffer when the line has no ID', function ()
     local buf = view_with({ '* (skg node (gnid 0)) zero',
                             '** an alias, without metadata' }, 2)
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.are.same({}, requested)
     assert.is_true(vim.api.nvim_buf_is_valid(buf))
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -308,7 +334,7 @@ describe('skg.id_search goto_then_close', function ()
   it('closes a clean buffer without asking once it has gone', function ()
     local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
     vim.fn.input = function () error('asked about a clean buffer') end
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.are.same({ '1' }, requested)
     assert.is_false(vim.api.nvim_buf_is_valid(buf))
   end)
@@ -318,7 +344,7 @@ describe('skg.id_search goto_then_close', function ()
     vim.cmd('silent! only!')
     local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
     vim.cmd('split')
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.is_false(vim.api.nvim_buf_is_valid(buf))
     assert.are.equal(2, #vim.api.nvim_tabpage_list_wins(0))
     vim.cmd('silent! only!')
@@ -332,7 +358,7 @@ describe('skg.id_search goto_then_close', function ()
       vim.bo[buf].modified = true
       local asked = nil
       vim.fn.input = function (opts) asked = opts.prompt return answer end
-      id_search.goto_and_close_this()
+      id_search.goto_most_focused_and_close_this()
       assert.are.same({ '1' }, requested)
       assert.are.equal(
         'This view has unsaved edits. Close it anyway? (yes or no) ', asked)
@@ -347,7 +373,7 @@ describe('skg.id_search goto_then_close', function ()
     local buf = view_with({ '* (skg node (gnid 1)) one' }, 1)
     vim.bo[buf].modified = true
     vim.fn.input = function (opts) return opts.cancelreturn end
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.are.same({}, requested)
     assert.is_true(vim.api.nvim_buf_is_valid(buf))
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -358,7 +384,7 @@ describe('skg.id_search goto_then_close', function ()
     vim.bo[buf].buftype = 'nofile'
     vim.bo[buf].modified = true
     vim.fn.input = function () error('asked about a buffer with nothing to save') end
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.are.same({ '1' }, requested)
     assert.is_false(vim.api.nvim_buf_is_valid(buf))
   end)
@@ -373,7 +399,7 @@ describe('skg.id_search goto_then_close', function ()
     local shown = {}
     vim.notify = function (message) table.insert(shown, message) end
     vim.fn.input = function () return 'no' end
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.are.equal('Kept ' .. vim.fn.fnamemodify(file, ':t')
                      .. ': it has unsaved edits', shown[#shown])
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -401,7 +427,7 @@ describe('skg.id_search goto_then_close', function ()
     local requested_when_asked = nil
     vim.fn.input = function ()
       requested_when_asked = vim.deepcopy(requested) return 'no' end
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.are.same({}, requested_when_asked)
     assert.are.same({ '1' }, requested)
     assert.is_true(vim.api.nvim_buf_is_valid(buf))
@@ -436,7 +462,7 @@ describe('skg.id_search goto_then_close', function ()
   end)
 end)
 
--- Mirrors "skg-goto on a file or web link" in tests/elisp/test-skg-id-search.el.
+-- Mirrors "skg-goto-most-focused on a file or web link" in tests/elisp/test-skg-id-search.el.
 describe('skg.id_search goto on a file or web link', function ()
   local content_view = require('skg.single_root_content_view')
   local real_request, real_notify, real_open
@@ -479,16 +505,16 @@ describe('skg.id_search goto on a file or web link', function ()
     vim.b[view].skg_view_id = 'test-view'
     vim.bo[view].modified = false
     cursor_on('see')
-    assert.is_true(id_search.goto_id_near_point())
+    assert.is_true(id_search.goto_most_focused())
     assert.are.same({ '1' }, requested)
     cursor_on('the file')
-    assert.is_true(id_search.goto_id_near_point())
+    assert.is_true(id_search.goto_most_focused())
     assert.are.same({ '1' }, requested)
     assert.are.equal(vim.fs.normalize(file),
                      vim.api.nvim_buf_get_name(0))
     vim.api.nvim_set_current_buf(view)
     cursor_on('[[file')
-    id_search.goto_and_close_this()
+    id_search.goto_most_focused_and_close_this()
     assert.is_false(vim.api.nvim_buf_is_valid(view))
     assert.are.equal(vim.fs.normalize(file),
                      vim.api.nvim_buf_get_name(0))
@@ -501,17 +527,17 @@ describe('skg.id_search goto on a file or web link', function ()
     local buf = buffer_with({ '* (skg node (gnid 1)) [[https://example.com/x][web]]'
                               .. ' [[id:2][two]] [[shell:ls][run]] end' }, 1)
     cursor_on('web')
-    assert.is_true(id_search.goto_id_near_point())
+    assert.is_true(id_search.goto_most_focused())
     assert.are.same({ 'https://example.com/x' }, opened)
     cursor_on('two')
-    id_search.goto_id_near_point()
+    id_search.goto_most_focused()
     assert.are.same({ '2' }, requested)
     cursor_on('run')
-    assert.is_false(id_search.goto_id_near_point())
+    assert.is_false(id_search.goto_most_focused())
     assert.are.same({ 'skg follows id:, file: and web links only.' },
                     { shown[#shown] })
     cursor_on(' [[id') -- the space just after the web link
-    id_search.goto_id_near_point()
+    id_search.goto_most_focused()
     assert.are.same({ 'https://example.com/x' }, opened)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
@@ -524,10 +550,10 @@ describe('skg.id_search goto on a file or web link', function ()
       vim.b[view].skg_view_id = 'test-view'
       vim.bo[view].modified = false
       cursor_on('[[')
-      assert.is_false(id_search.goto_id_near_point())
+      assert.is_false(id_search.goto_most_focused())
       assert.are.same({ 'skg follows id:, file: and web links only.' },
                       { shown[#shown] })
-      id_search.goto_and_close_this()
+      id_search.goto_most_focused_and_close_this()
       assert.is_true(vim.api.nvim_buf_is_valid(view))
       assert.are.equal(view, vim.api.nvim_get_current_buf())
       assert.are.same({}, requested)
@@ -549,10 +575,10 @@ describe('skg.id_search goto on a file or web link', function ()
       vim.b[view].skg_view_id = 'test-view'
       vim.bo[view].modified = false
       cursor_on('[[')
-      assert.is_false(id_search.goto_id_near_point())
+      assert.is_false(id_search.goto_most_focused())
       assert.are.same({ 'skg follows id:, file: and web links only.' },
                       { shown[#shown] })
-      id_search.goto_and_close_this()
+      id_search.goto_most_focused_and_close_this()
       assert.is_true(vim.api.nvim_buf_is_valid(view))
       assert.are.equal(view, vim.api.nvim_get_current_buf())
       assert.is_false(vim.bo[view].modified)
@@ -576,7 +602,7 @@ describe('skg.id_search goto on a file or web link', function ()
                             { '[[file:' .. txt .. '::two][search]]', txt } }) do
       local view = buffer_with({ '* (skg node (gnid 1)) ' .. case[1] }, 1)
       cursor_on('[[')
-      assert.is_true(id_search.goto_id_near_point())
+      assert.is_true(id_search.goto_most_focused())
       table.insert(visited, vim.api.nvim_buf_get_name(0))
       assert.are.equal(vim.fs.normalize(case[2]),
                        vim.api.nvim_buf_get_name(0))
@@ -594,7 +620,7 @@ describe('skg.id_search goto on a file or web link', function ()
     local buf = helpers.buffer_with(
       { '* (skg node (gnid 1)) [[https://example.com/x][web]]' }, 1)
     cursor_on('web')
-    assert.is_true(id_search.goto_id_near_point())
+    assert.is_true(id_search.goto_most_focused())
     assert.are.same({}, opened)
     assert.are.same({ '1' }, requested)
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -608,7 +634,7 @@ describe('skg.id_search goto on a file or web link', function ()
     vim.cmd.edit(vim.fn.fnameescape(folder .. '/from.org'))
     vim.bo.filetype = 'org'
     cursor_on('[[')
-    assert.is_true(id_search.goto_id_near_point())
+    assert.is_true(id_search.goto_most_focused())
     assert.are.equal(vim.fs.normalize(folder .. '/target.txt'),
                      vim.api.nvim_buf_get_name(0))
     vim.cmd('silent! %bwipeout!')
@@ -620,7 +646,7 @@ describe('skg.id_search goto on a file or web link', function ()
     vim.fn.writefile({ 'linked' }, file)
     local view = buffer_with({ '* (skg node (gnid 1)) [[' .. file .. '][f]]' }, 1)
     cursor_on('[[')
-    assert.is_true(id_search.goto_id_near_point())
+    assert.is_true(id_search.goto_most_focused())
     assert.are.equal(vim.fs.normalize(file), vim.api.nvim_buf_get_name(0))
     vim.api.nvim_buf_delete(0, { force = true })
     pcall(vim.api.nvim_buf_delete, view, { force = true })

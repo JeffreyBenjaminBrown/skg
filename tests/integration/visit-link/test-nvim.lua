@@ -38,7 +38,7 @@ local function phase_1_visit_src (search_buffer)
   end
   print('Found src in search results')
 
-  -- Position cursor on the src metadata so goto_id_near_point can
+  -- Position cursor on the src metadata so goto_most_focused can
   -- extract the id.
   vim.api.nvim_set_current_buf(search_buffer)
   local lines = vim.api.nvim_buf_get_lines(search_buffer, 0, -1, false)
@@ -52,8 +52,8 @@ local function phase_1_visit_src (search_buffer)
   end
   vim.api.nvim_win_set_cursor(0, { target_line, target_col })
   print('Line: ' .. lines[target_line])
-  print('Positioned on src metadata, calling goto_id_near_point...')
-  id_search.goto_id_near_point()
+  print('Positioned on src metadata, calling goto_most_focused...')
+  id_search.goto_most_focused()
 
   -- Wait for content view buffer to show src's content (src's title
   -- contains a [[id:dest][...]] link).

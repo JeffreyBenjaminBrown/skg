@@ -95,7 +95,7 @@ describe('skg.zippy', function ()
     assert.are.equal('', vim.fn.maparg('4', 'n'))
     assert.is_truthy(vim.fn.maparg('<C-o>', 'n', false, true).callback)
     local bindings = keymaps.content_view_bindings
-    assert.are.equal('Goto', (zippy.lookup(bindings, vim.keycode('<C-o>'))))
+    assert.are.equal('GotoMostFocused', (zippy.lookup(bindings, vim.keycode('<C-o>'))))
     assert.are.equal('DiffViewOpen', (zippy.lookup(bindings, 'vd')))
     assert.are.equal('MarkNodeProcessed', (zippy.lookup(bindings, 'mnp')))
   end)

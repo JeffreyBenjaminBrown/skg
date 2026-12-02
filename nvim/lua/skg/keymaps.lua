@@ -63,10 +63,18 @@ M.commands = {
                      desc = 'Search, pick a result, insert a link to it' },
   Define = { module = 'skg.define', fn = 'define',
              desc = 'Go to where the docs define a term' },
-  Goto = { module = 'skg.id_search', fn = 'goto_id_near_point',
-           desc = 'Open a view of the id at point' },
-  GotoAndCloseThis = { module = 'skg.id_search', fn = 'goto_and_close_this',
-                       desc = 'Goto, closing the buffer left behind' },
+  GotoMostFocused = { module = 'skg.id_search', fn = 'goto_most_focused',
+                      desc = 'Go to the id at point where a view shows it nearest a root' },
+  GotoMostFocusedAndCloseThis = {
+    module = 'skg.id_search', fn = 'goto_most_focused_and_close_this',
+    desc = 'Goto most focused, closing the buffer left behind' },
+  GotoLeastFocused = { module = 'skg.id_search', fn = 'goto_least_focused',
+                       desc = 'Go to the id at point where a view shows it farthest from a root' },
+  GotoAsRoot = { module = 'skg.id_search', fn = 'goto_as_root',
+                 desc = 'Go to a view with the id at point as a root, opening one if none has' },
+  GotoAsRootAndCloseThis = {
+    module = 'skg.id_search', fn = 'goto_as_root_and_close_this',
+    desc = 'Goto as root, closing the buffer left behind' },
   GotoBiggestBranch = { module = 'skg.modify_graph', fn = 'goto_biggest_branch',
                         desc = 'Jump to the biggest sibling/child branch' },
   GotoById = { module = 'skg.id_search', fn = 'goto_by_id',
@@ -77,6 +85,11 @@ M.commands = {
                 desc = "In netrw or oil, open the node whose .skg file is on this line" },
   DiredGotoAndCloseThis = { module = 'skg.dired_goto', fn = 'dired_goto_and_close_this',
                             desc = 'Dired goto, closing the listing left behind' },
+  DiredGotoAsRoot = { module = 'skg.dired_goto', fn = 'dired_goto_as_root',
+                      desc = "In netrw or oil, go to a view rooted at the node whose .skg file is on this line" },
+  DiredGotoAsRootAndCloseThis = {
+    module = 'skg.dired_goto', fn = 'dired_goto_as_root_and_close_this',
+    desc = 'Dired goto as root, closing the listing left behind' },
   RequestSingleRootContentViewFromId = {
     module = 'skg.single_root_content_view',
     fn = 'request_single_root_content_view_from_typed_id',
@@ -445,9 +458,12 @@ M.content_view_bindings = {
   { 'fi', 'SearchInteractive' },         -- C-c f i
   { 'fl', 'SearchMakeLink' },            -- C-c f l
   { 'fd', 'Define' },                    -- C-c f d
-  { 'gg', 'Goto' },                      -- C-c g RET
-  { '<C-o>', 'Goto' },                   -- C-c C-o; after gg, which messages name
-  { 'GG', 'GotoAndCloseThis' },          -- C-c G RET
+  { 'gg', 'GotoMostFocused' },           -- C-c g RET
+  { '<C-o>', 'GotoMostFocused' },        -- C-c C-o; after gg, which messages name
+  { 'GG', 'GotoMostFocusedAndCloseThis' }, -- C-c G RET
+  { 'gl', 'GotoLeastFocused' },          -- C-c g l
+  { 'gr', 'GotoAsRoot' },                -- C-c g r
+  { 'Gr', 'GotoAsRootAndCloseThis' },    -- C-c G r
   { 'gb', 'GotoBiggestBranch' },         -- C-c g b
   { 'gi', 'GotoById' },                  -- C-c g i
   { 'Gi', 'GotoByIdAndCloseThis' },      -- C-c G i
@@ -557,7 +573,9 @@ M.fork_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
 M.file_bindings = {
-  { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
+  { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
+  { 'gl', 'GotoLeastFocused' },
+  { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
   { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
@@ -568,7 +586,10 @@ M.file_bindings = {
 ---investigation and the import result.
 M.report_bindings = {
   { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'fd', 'Define' },
-  { 'gg', 'Goto' }, { '<C-o>', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
+  { 'gg', 'GotoMostFocused' }, { '<C-o>', 'GotoMostFocused' },
+  { 'GG', 'GotoMostFocusedAndCloseThis' },
+  { 'gl', 'GotoLeastFocused' },
+  { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
   { 'gi', 'GotoById' }, { 'Gi', 'GotoByIdAndCloseThis' },
   { 'gm', 'GotoInGit' }, { 'Gm', 'GotoInGitAndCloseThis' },
   { 'gM', 'GotoInGitParent' }, { 'GM', 'GotoInGitParentAndCloseThis' },
@@ -603,7 +624,9 @@ M.global_bindings = {
 ---binds them in magit's. Neogit's buffers cannot be written to, so the
 ---linkstack keys are absent.
 M.neogit_bindings = {
-  { 'gg', 'Goto' }, { 'GG', 'GotoAndCloseThis' },
+  { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
+  { 'gl', 'GotoLeastFocused' },
+  { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
   { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
 }
 
@@ -612,6 +635,7 @@ M.neogit_bindings = {
 ---since the linkstack keys need a title, which a listing's line lacks.
 M.dired_bindings = {
   { 'gg', 'DiredGoto' }, { 'GG', 'DiredGotoAndCloseThis' },
+  { 'gr', 'DiredGotoAsRoot' }, { 'Gr', 'DiredGotoAsRootAndCloseThis' },
 }
 
 ---Apply M.global_bindings to every buffer, as global mappings.
@@ -703,7 +727,7 @@ end
 
 ---Wrap nvim-orgmode's open-at-point (its 'org_open_at_point' key,
 ---'<leader>oo' by default), so that in a view or a report it runs Goto,
----as Emacs's C-c C-o there runs skg-goto in place of org's
+---as Emacs's C-c C-o there runs skg-goto-most-focused in place of org's
 ---open-at-point, which cannot follow skg links. The wrap is on the
 ---class, so it reaches every buffer; elsewhere nvim-orgmode's own runs.
 ---Idempotent; a no-op without nvim-orgmode.
@@ -715,7 +739,7 @@ function M.wrap_org_open_at_point ()
   org_mappings.open_at_point = function (...)
     if not (vim.b.skg_content_view or vim.b.skg_report_buffer) then
       return original(...) end
-    M.invoke('Goto')
+    M.invoke('GotoMostFocused')
   end
 end
 

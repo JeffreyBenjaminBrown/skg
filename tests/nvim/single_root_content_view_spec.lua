@@ -26,6 +26,15 @@ describe('skg.single_root_content_view request strings', function ()
       content_view.single_root_view_request_string(
         'abc', 'view_id-1', { 'pid-a', 'pid-b' }))
   end)
+
+  it('carries the occurrence to reuse, when one is named', function ()
+    assert.are.equal(
+      '((request . "single root content view") (id . "abc")'
+      .. ' (view-id . "view_id-1")'
+      .. ' (reuse-occurrence . "most-focused"))\n',
+      content_view.single_root_view_request_string(
+        'abc', 'view_id-1', nil, 'most-focused'))
+  end)
 end)
 
 describe('skg.single_root_content_view responses', function ()
@@ -85,6 +94,70 @@ describe('skg.single_root_content_view responses', function ()
       return vim.api.nvim_get_current_buf() == existing
     end, 10)
     assert.are.equal(existing, vim.api.nvim_get_current_buf())
+  end)
+
+  -- The three below mirror, in test-skg-warning-channel.el,
+  -- test-switch-to-view-lands-on-the-headline-the-server-names,
+  -- test-switch-to-the-headline-point-is-on-says-so and
+  -- test-switch-to-a-headline-that-is-gone-shows-the-view-and-says-so.
+  local three_deep = '* (skg (vnid 0a) node (gnid a)) a\n'
+    .. '** (skg (vnid 0b) node (gnid b)) b\n'
+    .. "b's body\n"
+    .. '*** (skg (vnid 0c) node (gnid c)) c'
+
+  ---Handle the switch RESPONSE_TEXT for a request that asked to reuse
+  ---REUSE_OCCURRENCE, and return the last notification once the
+  ---scheduled switch has run.
+  local function switch_and_wait (response_text, reuse_occurrence)
+    local shown, done = nil, false
+    local real_notify = vim.notify
+    vim.notify = function (message) shown = message end
+    content_view.handle_content_view_sexp(
+      '', require('skg.sexpr.parse').read(response_text),
+      'unused-view-id', 'node-x', nil, nil, reuse_occurrence)
+    vim.schedule(function () done = true end)
+    vim.wait(2000, function () return done end, 10)
+    vim.notify = real_notify
+    return shown
+  end
+
+  it('lands on the headline the server names', function ()
+    local existing = buffer.open_org_buffer_from_text(
+      three_deep, 'skg://a', 'view_id-existing')
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, false))
+    switch_and_wait(
+      '((switch-to-view "view_id-existing") (viewnode-id 0c))',
+      'most-focused')
+    assert.are.equal(existing, vim.api.nvim_get_current_buf())
+    assert.are.same({ 4, 0 }, vim.api.nvim_win_get_cursor(0))
+  end)
+
+  it('says so, and moves nothing, when the cursor is on that headline'
+     .. ' or in its body', function ()
+    buffer.open_org_buffer_from_text(
+      three_deep, 'skg://a', 'view_id-existing')
+    for reuse_occurrence, message in pairs({
+      ['most-focused'] = 'Already at its most focused open occurrence. '
+        .. '<localleader>gr opens it as a root.',
+      ['least-focused'] = 'Already at its least focused open occurrence.',
+      root = 'Already viewing this node (it is a root of this view)' }) do
+      vim.api.nvim_win_set_cursor(0, { 3, 2 })
+      assert.are.equal(message, switch_and_wait(
+        '((switch-to-view "view_id-existing") (viewnode-id 0b))',
+        reuse_occurrence ~= 'root' and reuse_occurrence or nil))
+      assert.are.same({ 3, 2 }, vim.api.nvim_win_get_cursor(0))
+    end
+  end)
+
+  it('shows the view and says so when that headline is gone', function ()
+    local existing = buffer.open_org_buffer_from_text(
+      three_deep, 'skg://a', 'view_id-existing')
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, false))
+    local shown = switch_and_wait(
+      '((switch-to-view "view_id-existing") (viewnode-id 0z))',
+      'most-focused')
+    assert.are.equal(existing, vim.api.nvim_get_current_buf())
+    assert.is_truthy(shown:find('a headline that is gone', 1, true))
   end)
 
   it('selects a window that already shows the view', function ()
