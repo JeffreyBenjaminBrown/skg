@@ -79,9 +79,12 @@
                       (string-match-p "(gnid r)" (buffer-string)))
                     (skg-test-wait-for-response 1)))))
     (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
-  ;; The sequence opens each nonempty buffer in turn.
+  ;; The sequence opens each nonempty buffer in turn, and asks for
+  ;; the empty fourth too.
   (skg-test-wait-for
    (lambda () (>= (length (diff-view-buffers)) 3)) 10)
+  (unless (skg-test-wait-for-diffView-opened 10)
+    (skg-test-fail "The diff view's buffers never finished opening"))
   (let ((names (sort (mapcar #'buffer-name (diff-view-buffers))
                      #'string<))
         (all-changes (with-current-buffer (all-changes-buffer)

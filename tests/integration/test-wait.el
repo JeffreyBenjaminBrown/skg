@@ -95,4 +95,22 @@ is idle. Returns t on success, nil on timeout."
                    (= 0 (length skg-lp--buf))))
    timeout-secs))
 
+;; `skg-diffView-open' asks for its four buffers one after another,
+;; each from a timer the answer to the one before sets. A test that
+;; sends a request before the last is answered loses that answer:
+;; its one-shot handler then stays, `skg-lp--pending-count' stays 1,
+;; and every later `skg-test-wait-for-response' runs out its time.
+(defun skg-test-wait-for-diffView-opened (&optional timeout-secs)
+  "Wait until the sequence `skg-diffView-open' began has ended: no
+answer to a request for one of its buffers is awaited, and no timer
+is about to request the next. Returns t on success, nil on timeout."
+  (skg-test-wait-for
+   (lambda ()
+     (and (not (assq 'diff-view skg-response-handler-map))
+          (not (cl-some (lambda (timer)
+                          (eq (timer--function timer)
+                              #'skg--request-diffView-buffers))
+                        timer-list))))
+   timeout-secs))
+
 (provide 'test-wait)
