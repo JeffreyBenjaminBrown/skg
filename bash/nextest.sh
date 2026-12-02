@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 source "$SCRIPT_DIR/test-runner-lib.sh"
 
-DEFAULT_NEXTEST_JOBS="$(skg_default_jobs 4)"
+DEFAULT_NEXTEST_JOBS="$(skg_default_jobs 8)"
 NEXTEST_JOBS="$(skg_positive_int_or_default "${SKG_NEXTEST_JOBS:-}" "$DEFAULT_NEXTEST_JOBS")"
 NEXTEST_BUILD_JOBS="$(skg_positive_int_or_default \
   "${SKG_NEXTEST_BUILD_JOBS:-}" "$(skg_default_jobs 8)")"

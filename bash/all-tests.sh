@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # all-tests.sh — Run emacs, nvim, nextest, doctests, team tool, AI reader,
-# generated docs and integration tests politely.
+# generated docs and integration tests, at once, at low priority.
 #
 # Results are written here:
 # - tests/results/ALL.org: a plain-text org-mode summary, whose first
@@ -13,8 +13,21 @@
 # which no suite writes: agents keep their own logs there
 # (tests/results/<plan>/sliceN/, coding-advice/orchestration.org).
 #
-# Integration tests are run sequentially.  This script is intended to
-# keep an interactive machine usable, not to minimize wall-clock time.
+# After the build, the suites run at once in five lanes (the two that
+# use cargo, one after the other; the two clients' unit tests; the
+# team tools and the generated docs; the AI reader's groups, at once
+# among themselves; the integration tests, several directories at a
+# time), every command at low priority ('skg_low_priority'). An
+# integration test that fails is run again, alone, after everything
+# else: that tells a real failure from one that running beside others
+# caused, and ALL.org lists each such retry.
+#
+# History: the suites ran at once until 2026-05-21, when they were
+# bounded and then (2026-05-28) made sequential, because a run froze
+# Jeff's machine. The load then was TypeDB and 52 quarter-GB test
+# binaries linked at once; both are gone (2026-09-12, 2026-06-12).
+# If a run kneels the machine again, SKG_TEST_SEQUENTIAL=1 runs
+# everything one at a time, as from then until 2026-12-01.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -28,28 +41,36 @@ usage () {
 Usage: $0 [--no-sound]
 
 Runs Emacs, Neovim, nextest, doctests, team tool, AI reader
-(tools/skg-for-ai/), generated docs and integration tests sequentially with
-conservative internal concurrency. Integration tests run once per
-client (emacs, then nvim), labeled CLIENT/DIRECTORY in the output.
+(tools/skg-for-ai/), generated docs and integration tests, at once,
+at low priority. Integration tests run once per client (emacs, then
+nvim, never both at once in one directory), labeled CLIENT/DIRECTORY
+in the output; one that fails is run again alone.
 
 Options:
   --no-sound   Do not play the completion sound.
   -h, --help   Show this help.
 
 Environment:
+  SKG_TEST_SEQUENTIAL=1      Run everything one at a time: the
+                             suites, nextest's tests, the AI
+                             reader's groups, the integration tests.
   SKG_SKIP_NVIM_INTEGRATION=1
-                             Skip the nvim-client integration pass
-                             (halves integration wall-clock).
-  SKG_CARGO_BUILD_JOBS       Cargo build jobs. Default: 2.
+                             Skip the nvim-client integration pass.
+  SKG_CARGO_BUILD_JOBS       Cargo build jobs. Default: half the
+                             cores, capped at 8.
   SKG_NEXTEST_BUILD_JOBS     Build jobs for the nextest phase.
                              Default: half the cores, capped at 8.
-  SKG_NEXTEST_JOBS           Nextest jobs. Default: 1.
+  SKG_NEXTEST_JOBS           Nextest tests at once. Default: half the
+                             cores, capped at 8.
+  SKG_INTEGRATION_JOBS       Integration directories at once.
+                             Default: half the cores, capped at 6.
   SKG_TEST_NICE              nice level for test commands. Default: 15.
   SKG_TEST_IONICE=0          Disable idle I/O priority.
   SKG_FOR_AI_TEST_PORT       Port of the AI reader's scratch servers.
                              Default: 1793, or in a linked git
                              worktree a port derived from its path
-                             ('skg_port_for_this_checkout').
+                             ('skg_port_for_this_checkout'). They
+                             take the 23 ports after it too.
 EOF
 }
 
@@ -114,14 +135,31 @@ org_list_of_failures () {
   done; }
 
 T_START=$SECONDS
-BUILD_JOBS="$(skg_positive_int_or_default "${SKG_CARGO_BUILD_JOBS:-}" 2)"
+SEQUENTIAL=0
+if [ "${SKG_TEST_SEQUENTIAL:-0}" = "1" ]; then
+  SEQUENTIAL=1
+fi
+BUILD_JOBS="$(skg_positive_int_or_default \
+  "${SKG_CARGO_BUILD_JOBS:-}" "$(skg_default_jobs 8)")"
 NEXTEST_BUILD_JOBS="$(skg_positive_int_or_default \
   "${SKG_NEXTEST_BUILD_JOBS:-}" "$(skg_default_jobs 8)")"
-NEXTEST_JOBS="$(skg_positive_int_or_default "${SKG_NEXTEST_JOBS:-}" 1)"
+if [ "$SEQUENTIAL" -eq 1 ]; then
+  NEXTEST_JOBS=1
+  INTEGRATION_JOBS=1
+else
+  NEXTEST_JOBS="$(skg_positive_int_or_default \
+    "${SKG_NEXTEST_JOBS:-}" "$(skg_default_jobs 8)")"
+  INTEGRATION_JOBS="$(skg_positive_int_or_default \
+    "${SKG_INTEGRATION_JOBS:-}" "$(skg_default_jobs 6)")"
+fi
+# Where each suite and each integration test leaves its exit status
+# and its seconds, for this shell to read once they have all ended.
+STATUS_DIR="$(mktemp -d)"
+trap 'rm -rf "$STATUS_DIR"' EXIT
 export SKG_FOR_AI_TEST_PORT="${SKG_FOR_AI_TEST_PORT:-$(
   skg_port_for_this_checkout 1793 "$PROJECT_ROOT")}"
 echo -e "${BOLD}=== All Tests ===${NC}"
-echo -e "${DIM}Build jobs: $BUILD_JOBS (nextest phase: $NEXTEST_BUILD_JOBS); nextest jobs: $NEXTEST_JOBS; integration: sequential${NC}"
+echo -e "${DIM}Build jobs: $BUILD_JOBS (nextest phase: $NEXTEST_BUILD_JOBS); nextest jobs: $NEXTEST_JOBS; integration directories at once: $INTEGRATION_JOBS$( [ "$SEQUENTIAL" -eq 1 ] && echo "; suites one at a time" )${NC}"
 echo -e "${DIM}AI reader test port: $SKG_FOR_AI_TEST_PORT${NC}"
 echo ""
 
@@ -152,14 +190,16 @@ fi
 
 echo ""
 
-# ── Phase 2: Run suites sequentially ────────────────────────────
+# ── Phase 2: Run the suites and the integration tests at once ───
 
 # Each suite is a function, run from PROJECT_ROOT in a subshell by
 # 'run_suite', which logs it to RESULTS_DIR. To add a suite, define
-# its function and the pattern of its failure lines, and add one
-# 'run_suite' line below; the summary and ALL.org list it from the
-# SUITE_* arrays. Under a failed suite, ALL.org quotes the lines of
-# its log that match that pattern ('failure_lines_of_log').
+# its function and the pattern of its failure lines, add one line to
+# SUITES below, and name it in a lane ('lane_*'); the summary and
+# ALL.org list it from the SUITE_* arrays. Under a failed suite,
+# ALL.org quotes the lines of its log that match that pattern
+# ('failure_lines_of_log'). A suite must share nothing another lane
+# writes: a folder, a port, the cargo build directory.
 
 suite_emacs () {
   skg_low_priority "$SCRIPT_DIR/emacs-tests.sh"; }
@@ -199,12 +239,18 @@ TEAM_TOOLS_FAILURE_LINES='^== |^(FAIL|ERROR): '
 
 suite_ai_reader () {
   # tools/skg-for-ai/: it runs target/debug/skg (built in phase 1)
-  # on scratch servers at SKG_FOR_AI_TEST_PORT (set above). It runs
-  # alone, like every suite here, so nothing rebuilds the binary or
-  # takes that port under it; the integration tests' ports lie far
-  # from it ('find_available_port'). A suite run at once from another
-  # worktree uses another port ('skg_port_for_this_checkout').
-  skg_low_priority python3 tools/skg-for-ai/test_skg_for_ai.py; }
+  # on scratch servers at SKG_FOR_AI_TEST_PORT (set above) and the 23
+  # ports after it, its groups at once. Nothing rebuilds the binary
+  # under it: nextest and the doctests build other targets. The
+  # integration tests' ports lie far from its ports
+  # ('find_available_port'). A suite run at once from another
+  # worktree uses another block of ports
+  # ('skg_port_for_this_checkout').
+  if [ "$SEQUENTIAL" -eq 1 ]; then
+    skg_low_priority python3 tools/skg-for-ai/test_skg_for_ai.py --sequential
+  else
+    skg_low_priority python3 tools/skg-for-ai/test_skg_for_ai.py
+  fi; }
 AI_READER_FAILURE_LINES='^FAIL: '
 
 suite_generated_docs () {
@@ -214,62 +260,46 @@ suite_generated_docs () {
     skg_low_priority bash/check-docs-exported.sh; }
 GENERATED_DOCS_FAILURE_LINES='^(missing|differs from a fresh export|not exported from skg-system/): '
 
-# Parallel arrays, one entry per suite run, in run order:
-#   SUITE_LABELS[k], SUITE_LOGS[k], SUITE_FAILURE_PATTERNS[k],
-#   SUITE_EXITS[k], SUITE_ELAPSED[k]
-SUITE_LABELS=()
-SUITE_LOGS=()
-SUITE_FAILURE_PATTERNS=()
-SUITE_EXITS=()
-SUITE_ELAPSED=()
+# The suites, in the order the summary and ALL.org list them. Each
+# line: LABEL | LOG-FILE-NAME | FUNCTION | name of the variable that
+# holds its failure-line pattern (an extended regex, 'grep -E').
+SUITES=(
+  "Emacs tests|emacs.log|suite_emacs|EMACS_FAILURE_LINES"
+  "Neovim tests|nvim.log|suite_nvim|NVIM_FAILURE_LINES"
+  "Nextest|nextest.log|suite_nextest|NEXTEST_FAILURE_LINES"
+  "Doctests|doctest.log|suite_doctest|DOCTEST_FAILURE_LINES"
+  "Team tool tests|team-tools.log|suite_team_tools|TEAM_TOOLS_FAILURE_LINES"
+  "AI reader tests|ai-reader.log|suite_ai_reader|AI_READER_FAILURE_LINES"
+  "Generated docs|generated-docs.log|suite_generated_docs|GENERATED_DOCS_FAILURE_LINES" )
 
-# Usage: run_suite LABEL LOG-FILE-NAME FUNCTION FAILURE-LINE-PATTERN
-# The pattern is an extended regex ('grep -E').
+# Usage: run_suite FUNCTION
+# Runs the suite of SUITES whose function that is, into its log, and
+# leaves "EXIT-STATUS SECONDS" in STATUS_DIR/FUNCTION. It prints the
+# suite's line when it ends, so lines of suites run at once come in
+# the order they end.
 run_suite () {
-  local label="$1"
-  local log_name="$2"
-  local suite_function="$3"
-  local failure_pattern="$4"
+  local suite_function="$1"
+  local entry label log_name entry_function
+  for entry in "${SUITES[@]}"; do
+    IFS='|' read -r label log_name entry_function _ <<< "$entry"
+    [ "$entry_function" = "$suite_function" ] && break
+  done
   local t_suite=$SECONDS
   local rc
-  echo -n "  $label ... "
   if (
     cd "$PROJECT_ROOT"
     "$suite_function"
   ) >"$RESULTS_DIR/$log_name" 2>&1; then
     rc=0
-    echo -e "${GREEN}PASS${NC} ${DIM}($((SECONDS - t_suite))s)${NC}"
+    echo -e "  $label ... ${GREEN}PASS${NC} ${DIM}($((SECONDS - t_suite))s)${NC}"
   else
     rc=$?
-    echo -e "${RED}FAIL${NC} ${DIM}($((SECONDS - t_suite))s)${NC}"
+    echo -e "  $label ... ${RED}FAIL${NC} ${DIM}($((SECONDS - t_suite))s)${NC}"
   fi
-  SUITE_LABELS+=("$label")
-  SUITE_LOGS+=("$log_name")
-  SUITE_FAILURE_PATTERNS+=("$failure_pattern")
-  SUITE_EXITS+=($rc)
-  SUITE_ELAPSED+=($((SECONDS - t_suite))); }
-
-echo -e "${YELLOW}Running suites sequentially...${NC}"
-echo ""
-
-run_suite "Emacs tests"     emacs.log          suite_emacs \
-  "$EMACS_FAILURE_LINES"
-run_suite "Neovim tests"    nvim.log           suite_nvim \
-  "$NVIM_FAILURE_LINES"
-run_suite "Nextest"         nextest.log        suite_nextest \
-  "$NEXTEST_FAILURE_LINES"
-run_suite "Doctests"        doctest.log        suite_doctest \
-  "$DOCTEST_FAILURE_LINES"
-run_suite "Team tool tests" team-tools.log     suite_team_tools \
-  "$TEAM_TOOLS_FAILURE_LINES"
-run_suite "AI reader tests" ai-reader.log      suite_ai_reader \
-  "$AI_READER_FAILURE_LINES"
-run_suite "Generated docs"  generated-docs.log suite_generated_docs \
-  "$GENERATED_DOCS_FAILURE_LINES"
+  echo "$rc $((SECONDS - t_suite))" > "$STATUS_DIR/$suite_function"; }
 
 INTEGRATION_DIR="$PROJECT_ROOT/tests/integration"
 INTEGRATION_NAMES=()   # each entry is "CLIENT/DIR-NAME"
-INTEGRATION_STARTED=()
 INTEGRATION_EXITS=()
 INTEGRATION_ELAPSED=()
 INTEGRATION_FAILED=()  # entries are "CLIENT/DIR-NAME"
@@ -331,42 +361,131 @@ org_lines_of_integration_pass () {
     echo "**** PASS  $name (${pass_elapsed[$i]}s) [[file:$(integration_log_name "$prefix" "$name")]]"
   done; }
 
-# Every integration directory runs once per client. The nvim pass is
-# the second half of the wall-clock cost; skip it in a hurry with
-# SKG_SKIP_NVIM_INTEGRATION=1.
+# Every integration directory runs once per client; skip the nvim
+# pass in a hurry with SKG_SKIP_NVIM_INTEGRATION=1.
 INTEGRATION_CLIENTS=(emacs nvim)
 if [ "${SKG_SKIP_NVIM_INTEGRATION:-0}" = "1" ]; then
   INTEGRATION_CLIENTS=(emacs)
 fi
 
-for client in "${INTEGRATION_CLIENTS[@]}"; do
-  echo "  Integration tests ($client client) ..."
-  for dir in "$INTEGRATION_DIR"/*/; do
-    [ -f "$dir/run-test.sh" ] || continue
-    if [ "$client" = "nvim" ] && [ ! -f "$dir/test-nvim.lua" ]; then
-      continue
-    fi
+# Whether the integration directory DIR has a test for CLIENT.
+integration_directory_serves_client () {
+  local dir="$1"
+  local client="$2"
+  [ -f "$dir/run-test.sh" ] || return 1
+  [ "$client" != "nvim" ] || [ -f "$dir/test-nvim.lua" ]; }
+
+# Run the tests of one integration directory, one client after the
+# other: both write its data/ folder and its server.log, so they
+# never run at once. Each leaves "EXIT-STATUS SECONDS" in
+# STATUS_DIR/integration-CLIENT-DIR-NAME, and prints its line.
+run_integration_directory () {
+  local dir="$1"
+  local client name t_integration rc
+  for client in "${INTEGRATION_CLIENTS[@]}"; do
+    integration_directory_serves_client "$dir" "$client" || continue
     name="$client/$(basename "$dir")"
     t_integration=$SECONDS
-    INTEGRATION_NAMES+=("$name")
-    INTEGRATION_STARTED+=($t_integration)
-    echo -n "    $name ... "
     if run_integration_test integration "$name"; then
       rc=0
-      echo -e "${GREEN}PASS${NC} ${DIM}($((SECONDS - t_integration))s)${NC}"
+      echo -e "    $name ... ${GREEN}PASS${NC} ${DIM}($((SECONDS - t_integration))s)${NC}"
     else
       rc=$?
-      echo -e "${RED}FAIL${NC} ${DIM}($((SECONDS - t_integration))s)${NC}"
+      echo -e "    $name ... ${RED}FAIL${NC} ${DIM}($((SECONDS - t_integration))s)${NC}"
+    fi
+    echo "$rc $((SECONDS - t_integration))" \
+      > "$STATUS_DIR/integration-$client-$(basename "$dir")"
+  done; }
+
+# The lanes: what runs at once. Within a lane, one thing after
+# another.
+lane_cargo () { # Both take the lock on the cargo build directory.
+  run_suite suite_nextest
+  run_suite suite_doctest; }
+lane_clients () {
+  run_suite suite_emacs
+  run_suite suite_nvim; }
+lane_tools () {
+  run_suite suite_team_tools
+  run_suite suite_generated_docs; }
+lane_ai_reader () {
+  run_suite suite_ai_reader; }
+lane_integration () { # INTEGRATION_JOBS directories at a time
+  local dir
+  for dir in "$INTEGRATION_DIR"/*/; do
+    [ -f "$dir/run-test.sh" ] || continue
+    while [ "$(jobs -rp | wc -l)" -ge "$INTEGRATION_JOBS" ]; do
+      wait -n
+    done
+    run_integration_directory "$dir" &
+  done
+  wait; }
+
+if [ "$SEQUENTIAL" -eq 1 ]; then
+  echo -e "${YELLOW}Running the suites one at a time...${NC}"
+  echo ""
+  lane_clients; lane_cargo; lane_tools; lane_ai_reader
+  echo "  Integration tests ..."
+  lane_integration
+else
+  echo -e "${YELLOW}Running the suites and the integration tests at once...${NC}"
+  echo ""
+  # Each lane is a subshell, so 'lane_integration' counts and waits
+  # for its own jobs only.
+  ( lane_clients ) &
+  ( lane_cargo ) &
+  ( lane_tools ) &
+  ( lane_ai_reader ) &
+  ( lane_integration ) &
+  wait
+fi
+
+# Parallel arrays, one entry per suite, in the order of SUITES:
+#   SUITE_LABELS[k], SUITE_LOGS[k], SUITE_FAILURE_PATTERNS[k],
+#   SUITE_EXITS[k], SUITE_ELAPSED[k]
+# A suite that left no status (its lane was killed) counts as failed.
+SUITE_LABELS=()
+SUITE_LOGS=()
+SUITE_FAILURE_PATTERNS=()
+SUITE_EXITS=()
+SUITE_ELAPSED=()
+for entry in "${SUITES[@]}"; do
+  IFS='|' read -r label log_name suite_function pattern_variable <<< "$entry"
+  rc=1
+  elapsed=0
+  if [ -f "$STATUS_DIR/$suite_function" ]; then
+    read -r rc elapsed < "$STATUS_DIR/$suite_function"
+  fi
+  SUITE_LABELS+=("$label")
+  SUITE_LOGS+=("$log_name")
+  SUITE_FAILURE_PATTERNS+=("${!pattern_variable}")
+  SUITE_EXITS+=($rc)
+  SUITE_ELAPSED+=($elapsed)
+done
+
+# The integration tests, every directory for the first client, then
+# for the next: the order ALL.org lists them in.
+for client in "${INTEGRATION_CLIENTS[@]}"; do
+  for dir in "$INTEGRATION_DIR"/*/; do
+    integration_directory_serves_client "$dir" "$client" || continue
+    name="$client/$(basename "$dir")"
+    rc=1
+    elapsed=0
+    if [ -f "$STATUS_DIR/integration-$client-$(basename "$dir")" ]; then
+      read -r rc elapsed < "$STATUS_DIR/integration-$client-$(basename "$dir")"
+    fi
+    INTEGRATION_NAMES+=("$name")
+    INTEGRATION_EXITS+=($rc)
+    INTEGRATION_ELAPSED+=($elapsed)
+    if [ $rc -ne 0 ]; then
       INTEGRATION_FAILED+=("$name")
     fi
-    INTEGRATION_EXITS+=($rc)
-    INTEGRATION_ELAPSED+=($((SECONDS - t_integration)))
   done
 done
 
 echo ""
 
-# ── Phase 3: Retry failed integration tests once ────────────────
+# ── Phase 3: Retry failed integration tests once, alone ─────────
 
 # Parallel arrays for retry results:
 #   RETRY_NAMES[j], RETRY_EXITS[j], RETRY_ELAPSED[j]
@@ -377,7 +496,7 @@ RETRY_STILL_FAILING=()
 
 if [ ${#INTEGRATION_FAILED[@]} -gt 0 ]; then
   echo ""
-  echo -e "${YELLOW}Retrying ${#INTEGRATION_FAILED[@]} failed integration test(s) once...${NC}"
+  echo -e "${YELLOW}Retrying ${#INTEGRATION_FAILED[@]} failed integration test(s) once, alone...${NC}"
 
   for name in "${INTEGRATION_FAILED[@]}"; do
     echo -n "  $name ... "
@@ -460,6 +579,11 @@ done
 
 {
   echo "$ORG_TITLE"
+  if [ "$SEQUENTIAL" -eq 1 ]; then
+    echo "  The run took ${T_TOTAL}s, everything one at a time (SKG_TEST_SEQUENTIAL=1)."
+  else
+    echo "  The run took ${T_TOTAL}s. The suites ran at once, so their times sum to more."
+  fi
   org_list_of_failures "${FAILURES_WITH_LOGS[@]}"
 
   # Build
