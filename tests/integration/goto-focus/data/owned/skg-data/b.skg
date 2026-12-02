@@ -1,0 +1,5 @@
+title: b
+pid: b
+body: This links to [[id:c][c]].
+contains:
+- c
