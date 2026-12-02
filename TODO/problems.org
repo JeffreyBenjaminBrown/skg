@@ -744,6 +744,18 @@
    Rare; not escaped. Robust fix would require org link-syntax
    escaping of anchors/labels.
 * Emacs client ('elisp/')
+** A close-this goto that would land in the buffer it closes asks the server twice (2026-12-02)
+  'skg--goto-then-close' sends the goto's request, then kills the
+  buffer. Where that buffer holds the occurrence the request reuses
+  (C-c G RET on a root, or on the node's most focused occurrence),
+  the server, which has not yet heard of the close, answers
+  switch-to-view naming the dead view; the client takes it for stale
+  bookkeeping, sends close-view again and asks once more, and the
+  second answer is right ('tests/integration/goto-focus', step 8).
+  Nothing breaks; it costs one round trip and one "no buffer found"
+  line in the log. The Neovim client ('goto_then_close') does the
+  same. Closing the view before the request is sent would remove it,
+  but the buffer must outlive the goto's reading of the ID at point.
 ** A request sent while the diff view is still opening loses an answer (2026-12-02)
   'skg-diffView-open' asks for its four buffers one after another,
   each from a timer the answer before sets
@@ -1062,6 +1074,16 @@ check the server gap (relationships into a node moved more private).
    and cargo-watch runs only with '--hot-reload', watching server/;
    the rerun loop rereads the config only when the server restarts.
 * Tools ('tools/')
+** skg-for-ai: '--fork-into REPO' is silently outvoted by the home of a new child (2026-12-02)
+  'save SIDECAR --yes --fork-into claude-private', where the edit
+  put a new child written '⟨new repo:claude-public⟩' under a foreign
+  node, made the fork in 'claude-public': the preview says
+  "Clone-to-be ... in 'claude-public', as the edit settles it", and
+  nothing says the flag was not followed. A fork of a note from a
+  non-public skgrepo then lands in a public one unless the preview is
+  read closely; writing 'repo:claude-private' on the fork's handle
+  and saving again moves it. A refusal, or a warning naming the
+  flag, would be safer.
 ** The save profiler reads names the server renamed on 2026-10-05 (2026-11-24)
   'tools/introspect/profile-with-org-report/' did not follow
   "Homogenize vocabulary" (b97ae20d1) and its neighbours, so a rerun
