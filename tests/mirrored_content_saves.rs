@@ -1525,11 +1525,11 @@ async fn refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (
     &n_view . replacen ( x_member, &format! ("{}\n**** (skg mirroredContentFolder)", x_member), 1 ),
     "N", config, tantivy ) . await ?;
   refused ( &without_subtree (&view, &g ("y")), &view, "N", config, tantivy,
-            &[ "To integrate 'y', open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and move it there directly under 'x'; this occurrence of 'x' is write-protected.",
-               "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g RET on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
+            &[ "To integrate 'y', open the view of 'x' (C-c g r on it; in skg-for-ai, 'view') and move it there directly under 'x'; this occurrence of 'x' is write-protected.",
+               "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g r on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
   let refusal : String = refused (
     &moved_under (&view, &g ("y"), line_containing (&view, &g ("x"))), &view, "N", config, tantivy,
-    &[ "now stands under 'x', where this view did not draw it. It may move only directly under an editable occurrence of 'x', and this buffer holds none: open the view of 'x' (C-c g RET on it; in skg-for-ai, 'view') and move it there." ] ) . await ?;
+    &[ "now stands under 'x', where this view did not draw it. It may move only directly under an editable occurrence of 'x', and this buffer holds none: open the view of 'x' (C-c g r on it; in skg-for-ai, 'view') and move it there." ] ) . await ?;
   assert! ( ! refusal . contains ("It may move only directly under 'x'"), "{}", refusal );
   let with_an_editable_x : String = the_folder_under_a_write_protected_x (config, tantivy) . await ?;
   refused ( &without_subtree (&with_an_editable_x, &g ("y")), &with_an_editable_x, "N", config, tantivy,

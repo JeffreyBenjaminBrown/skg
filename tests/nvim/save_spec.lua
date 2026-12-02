@@ -919,16 +919,16 @@ describe('skg.save pipeline', function ()
     vim.api.nvim_buf_delete(found, { force = true })
   end)
 
-  it('names the Neovim bindings of C-c s s, C-c g RET and C-c s r',
+  it('names the Neovim bindings of C-c s s, C-c g r and C-c s r',
      function ()
     local messages = require('skg.messages')
     assert.are.equal(
       'set the clone\'s repo (<localleader>ss); visit an editable view'
-      .. ' (<localleader>gg); move it with :SkgSetRelRepo'
+      .. ' (<localleader>gr); move it with :SkgSetRelRepo'
       .. ' (<localleader>sr)',
       messages.with_neovim_bindings(
         'set the clone\'s repo (C-c s s); visit an editable view'
-        .. ' (C-c g RET); move it with skg-set-relRepo (C-c s r)'))
+        .. ' (C-c g r); move it with skg-set-relRepo (C-c s r)'))
   end)
 
   it('names the Neovim binding of C-c l u, which the refusals of a'
@@ -936,11 +936,11 @@ describe('skg.save pipeline', function ()
     local messages = require('skg.messages')
     assert.are.equal(
       "To hide 'y', open the view of 'x' with its mirrored-content folder"
-      .. " (<localleader>gg on it, then <localleader>lu; in skg-for-ai,"
+      .. " (<localleader>gr on it, then <localleader>lu; in skg-for-ai,"
       .. " 'forest mirroredContent') and delete 'y' there.",
       messages.with_neovim_bindings(
         "To hide 'y', open the view of 'x' with its mirrored-content folder"
-        .. " (C-c g RET on it, then C-c l u; in skg-for-ai,"
+        .. " (C-c g r on it, then C-c l u; in skg-for-ai,"
         .. " 'forest mirroredContent') and delete 'y' there."))
   end)
 

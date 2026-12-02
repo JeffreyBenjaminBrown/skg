@@ -612,7 +612,7 @@ impl MirroredContentFolderName {
         format! ( "To integrate {}, move it directly under the editable occurrence of '{}' in this buffer; this one is write-protected.",
                   member, note ),
       NoteOccurrence::WriteProtected { editable_elsewhere : false } =>
-        format! ( "To integrate {}, open the view of '{}' (C-c g RET on it; in skg-for-ai, 'view') and move it there directly under '{}'; this occurrence of '{}' is write-protected.",
+        format! ( "To integrate {}, open the view of '{}' (C-c g r on it; in skg-for-ai, 'view') and move it there directly under '{}'; this occurrence of '{}' is write-protected.",
                   member, note, note, note ), };
     format! ( "{}{}", how, self . which_forks_it (member) ) }
 
@@ -647,7 +647,7 @@ impl MirroredContentFolderName {
         format! ( "It may move only directly under the editable occurrence of '{}' in this buffer; this one is write-protected.{}",
                   note, self . which_forks_it (&format! ("'{}'", title)) ),
       (_, NoteOccurrence::WriteProtected { editable_elsewhere : false }) =>
-        format! ( "It may move only directly under an editable occurrence of '{}', and this buffer holds none: open the view of '{}' (C-c g RET on it; in skg-for-ai, 'view') and move it there.{}",
+        format! ( "It may move only directly under an editable occurrence of '{}', and this buffer holds none: open the view of '{}' (C-c g r on it; in skg-for-ai, 'view') and move it there.{}",
                   note, note, self . which_forks_it (&format! ("'{}'", title)) ), }}
 
   /// Where the note is not the user's and no note of his forks it, the
@@ -703,7 +703,7 @@ impl MirroredContentFolderName {
     &self,
     title : &str,
   ) -> String {
-    format! ( "To hide '{}', open the view of '{}' with its mirrored-content folder (C-c g RET on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete '{}' there.",
+    format! ( "To hide '{}', open the view of '{}' with its mirrored-content folder (C-c g r on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete '{}' there.",
               title, self . note, title ) }
 }
 
@@ -815,7 +815,7 @@ impl std::fmt::Display for BufferValidationError {
       BufferValidationError::IDFolder_Edited(recorder, buffer_gnids, real_gnids, headline) =>
         write!(f, "The idFolder under node {:?} ({}) was edited (buffer claims {:?}; real ids are {:?}). Reordering is fine, but IDs cannot be added, removed or edited through the buffer; edit the .skg file directly.", recorder, headline, buffer_gnids, real_gnids),
       BufferValidationError::EditRequestOnWriteProtectedOccurrence (gnid, headline) =>
-        write!(f, "Edit request on write-protected node {:?} ({}). Ghosts and unknown viewnodes are write-protected; write-protected nodes cannot carry write instructions. Visit an editable view of the node first (C-c g RET).", gnid, headline),
+        write!(f, "Edit request on write-protected node {:?} ({}). Ghosts and unknown viewnodes are write-protected; write-protected nodes cannot carry write instructions. Visit an editable view of the node first (C-c g r).", gnid, headline),
       BufferValidationError::EditedWriteProtectedOccurrence {
         gnid, title, changes, headline } =>
         write!(f, "The write-protected occurrence of node {:?} ({:?}, {}) differs from the graph ({}). A write-protected occurrence saves nothing of its own; edit an editable occurrence instead, or request this one editable (C-c s e).",
@@ -1001,7 +1001,7 @@ fn buffer_validation_error_text (
       let fmt_opt = |gnid : &Option<ID>| -> String {
         gnid . as_ref () . map ( |i| i . 0 . clone () )
           . unwrap_or_else ( || "<none>" . to_string () ) };
-      format!("Invalid (inPlaceOf ...) fact; saving it would rewrite a contains list, so the save was aborted:\n- the node carrying the fact: {}\n- the original the fact claims it stands for: {}\n- what the server would show in place of that original: {}\n- The fact looks hand-edited or stale. Re-render the view (close and reopen, or C-c g RET) and retry.\n",
+      format!("Invalid (inPlaceOf ...) fact; saving it would rewrite a contains list, so the save was aborted:\n- the node carrying the fact: {}\n- the original the fact claims it stands for: {}\n- what the server would show in place of that original: {}\n- The fact looks hand-edited or stale. Re-render the view (close and reopen, or C-c g r) and retry.\n",
               fmt_opt (bearer), original . 0, fmt_opt (effective)) },
     BufferValidationError::Multiple_Defining_Viewnodes (gnid, _) => {
       format!("ID has multiple defining containers:\n- ID: {}\n",
@@ -1075,7 +1075,7 @@ fn buffer_validation_error_text (
       format!("Local structure violation:\n- ID: {}\n- {}\n",
               gnid . 0, msg) },
     BufferValidationError::EditRequestOnWriteProtectedOccurrence (gnid, _) => {
-      format!("Edit request on a write-protected node (possibly a ghost or an unknown viewnode):\n- ID: {}\n- Write-protected nodes cannot carry write instructions.\n- To delete or merge this node, visit an editable view of it first (C-c g RET).\n",
+      format!("Edit request on a write-protected node (possibly a ghost or an unknown viewnode):\n- ID: {}\n- Write-protected nodes cannot carry write instructions.\n- To delete or merge this node, visit an editable view of it first (C-c g r).\n",
               gnid . 0) },
     BufferValidationError::EditedWriteProtectedOccurrence {
       gnid, title, changes, .. } => {

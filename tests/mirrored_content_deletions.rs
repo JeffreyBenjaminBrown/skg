@@ -405,7 +405,7 @@ async fn deletions_under_an_x_whose_content_is_not_saved_are_refused (
     &with_view_request_on_line (&with_an_editable_x, x_root, "writeProtectedView"),
     &with_an_editable_x, "N", config, tantivy, &[] ) . await ?;
   refused ( &without_subtree (&only_protected, &g ("y")), &only_protected, "N", config, tantivy,
-            &[ "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g RET on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
+            &[ "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g r on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
   let view : String = x_view (config) ?;
   let x_line : &str = view . lines () . next () . unwrap ();
   let x_deleted : String = view . replacen (
