@@ -261,21 +261,28 @@ what forks-folder members restate (`skg-fork-dedup-refresh-buffer')."
   (skg-fork-dedup-refresh-buffer))
 
 (defun heralds-after-change (beg end _len)
-  "Refresh overlays only on lines touched by the edit from BEG to END."
+  "Refresh overlays only on lines touched by the edit from BEG to END.
+It keeps the match data, as a function of `after-change-functions'
+must: the command that made the edit may go on to use its own.
+`replace-match' does, to give its replacement the case of what it
+replaced: org-todo replaces a keyword so, and with the match data
+changed under it, it upcased the buffer from its start to the
+keyword."
   (when heralds-minor-mode
-    (save-excursion
-      (let* ((lbeg (progn (goto-char beg) (line-beginning-position)) )
-             (lend (progn (goto-char end) (line-end-position)) ) )
-        (heralds-clear-overlays-in-region lbeg lend)
-        (goto-char lbeg)
-        ;; Each line from LBEG's to LEND's, counted by moving through
-        ;; them, not by line numbers, which count from the buffer's
-        ;; start at every edit.
-        (while (progn (heralds-apply-to-line)
-                      (and (< (line-end-position) lend)
-                           (zerop (forward-line 1)))))
-        (heralds--refresh-folders-above lbeg)
-        (skg-fork-dedup-refresh-region lbeg lend) )) ))
+    (save-match-data
+      (save-excursion
+        (let* ((lbeg (progn (goto-char beg) (line-beginning-position)) )
+               (lend (progn (goto-char end) (line-end-position)) ) )
+          (heralds-clear-overlays-in-region lbeg lend)
+          (goto-char lbeg)
+          ;; Each line from LBEG's to LEND's, counted by moving through
+          ;; them, not by line numbers, which count from the buffer's
+          ;; start at every edit.
+          (while (progn (heralds-apply-to-line)
+                        (and (< (line-end-position) lend)
+                             (zerop (forward-line 1)))))
+          (heralds--refresh-folders-above lbeg)
+          (skg-fork-dedup-refresh-region lbeg lend) )) )))
 
 (defun heralds--refresh-folders-above (pos)
   "Re-apply the herald of each folder headline among the two headlines

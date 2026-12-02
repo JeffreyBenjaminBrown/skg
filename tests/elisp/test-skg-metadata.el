@@ -1069,6 +1069,37 @@ the advice on org-todo keeps after the stars; point stays in the body."
     (should (equal (buffer-string)
                    "* (skg node (gnid a)) a title\nbody line\n"))))
 
+(ert-deftest test-skg-org-todo-past-a-keyword-upcases-nothing-above ()
+  "Cycling a headline past a TODO keyword, with the heralds on, leaves
+the text above it as it was. org-todo replaces the old keyword with
+`replace-match', which gives the new text the case of the old, all
+capitals, between the match's start and point; the heralds' function
+of `after-change-functions' used to change the match data under it,
+so that everything from the buffer's start to the keyword was
+upcased. From no keyword there was nothing to see: the old text has
+no capitals."
+  (require 'heralds-minor-mode)
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid a)) parent Title\nbody Line\n"
+            "** (skg node (gnid b)) child Title\nchild body\n")
+    (heralds-minor-mode 1)
+    (goto-char (point-min))
+    (forward-line 2)
+    (let ((org-auto-align-tags nil))
+      (org-todo 'right)
+      (should (equal (buffer-string)
+                     (concat "* (skg node (gnid a)) parent Title\nbody Line\n"
+                             "** (skg node (gnid b)) TODO child Title\nchild body\n")))
+      (org-todo 'right)
+      (should (equal (buffer-string)
+                     (concat "* (skg node (gnid a)) parent Title\nbody Line\n"
+                             "** (skg node (gnid b)) DONE child Title\nchild body\n")))
+      (org-todo 'left)
+      (should (equal (buffer-string)
+                     (concat "* (skg node (gnid a)) parent Title\nbody Line\n"
+                             "** (skg node (gnid b)) TODO child Title\nchild body\n"))))))
+
 (ert-deftest test-skg-metadata-a-line-of-bare-stars-is-no-headline ()
   "A headline is stars and then a space or a tab
 \(`skg--headline-level-on-line'), as for `org-at-heading-p', in

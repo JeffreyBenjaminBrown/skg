@@ -317,7 +317,8 @@ others moved with their text. Only those lines, since a gesture edits
 many headlines one by one, and a clear of the whole buffer reads every
 overlay in it, the heralds' among them."
   (when skg-link-annotations-mode
-    (skg-link-annotations--clear-lines beg end)
+    (save-match-data ; as a function of `after-change-functions' must
+      (skg-link-annotations--clear-lines beg end))
     (when (timerp skg-link-annotations--timer)
       (cancel-timer skg-link-annotations--timer))
     (let ((buffer (current-buffer)))
