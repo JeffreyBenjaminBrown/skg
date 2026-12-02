@@ -69,6 +69,71 @@
             (should (eq displayed target))))
       (when (buffer-live-p target) (kill-buffer target)))))
 
+(defmacro test-skg--with-switch-target (target said &rest body)
+  "Run BODY with TARGET bound to a buffer that holds the view
+\"existing-view-id\", three headlines deep, with timers run at once,
+`pop-to-buffer' made `set-buffer', and the last message in SAID."
+  (declare (indent 2))
+  `(let (( ,target (generate-new-buffer " *skg-switch-target*") )
+         ( ,said nil ))
+     (unwind-protect
+         (progn
+           (with-current-buffer ,target
+             (insert "* (skg (vnid 0a) node (gnid a)) a\n"
+                     "** (skg (vnid 0b) node (gnid b)) b\n"
+                     "b's body\n"
+                     "*** (skg (vnid 0c) node (gnid c)) c\n")
+             (setq skg-view-id "existing-view-id")
+             (goto-char (point-min)))
+           (cl-letf (( (symbol-function 'run-at-time)
+                       (lambda (_secs _repeat function &rest args)
+                         (apply function args)) )
+                     ( (symbol-function 'pop-to-buffer)
+                       (lambda (buffer &rest _args) (set-buffer buffer)) )
+                     ( (symbol-function 'message)
+                       (lambda (format-string &rest args)
+                         (setq ,said (apply #'format format-string args))) ))
+             ,@body))
+       (when (buffer-live-p ,target) (kill-buffer ,target)))))
+
+(ert-deftest test-switch-to-view-lands-on-the-headline-the-server-names ()
+  "A switch that names a viewnode ID shows that view with point at the
+start of the headline carrying it."
+  (test-skg--with-switch-target target said
+    (with-temp-buffer
+      (skg-handle-content-view-sexp
+       nil "((switch-to-view existing-view-id) (viewnode-id 0c))"
+       "unused-view-id" "c" nil nil 'most-focused)
+      (should (eq (current-buffer) target))
+      (should (looking-at-p "\\*\\*\\* (skg (vnid 0c)")))))
+
+(ert-deftest test-switch-to-the-headline-point-is-on-says-so ()
+  "When point is already on the headline the server names, or in its
+body, nothing moves, and the message says why, for each kind of goto."
+  (dolist (case '(( most-focused  . "Already at its most focused open occurrence. C-c g r opens it as a root." )
+                  ( least-focused . "Already at its least focused open occurrence." )
+                  ( nil           . "Already viewing this node (it is a root of this view)" )))
+    (test-skg--with-switch-target target said
+      (with-current-buffer target
+        (search-forward "b's body")
+        (let (( before (point) ))
+          (skg-handle-content-view-sexp
+           nil "((switch-to-view existing-view-id) (viewnode-id 0b))"
+           "unused-view-id" "b" nil nil (car case))
+          (should (= (point) before))
+          (should (equal said (cdr case))))))))
+
+(ert-deftest test-switch-to-a-headline-that-is-gone-shows-the-view-and-says-so ()
+  "When the view no longer has the headline the server names (an
+unsaved edit removed it), the view is shown and the message says so."
+  (test-skg--with-switch-target target said
+    (with-temp-buffer
+      (skg-handle-content-view-sexp
+       nil "((switch-to-view existing-view-id) (viewnode-id 0z))"
+       "unused-view-id" "z" nil nil 'most-focused)
+      (should (eq (current-buffer) target))
+      (should (string-match-p "a headline that is gone" said)))))
+
 (ert-deftest test-missing-switch-view-id-closes-and-retries-only-once ()
   (let (closed retried visible)
     (cl-letf (((symbol-function 'run-at-time)
@@ -86,7 +151,14 @@
        "node-x" '("approved-pid") nil)
       (should (equal closed '(test-tcp "stale-view-id")))
       (should (equal retried
-                     '("node-x" test-tcp ("approved-pid") nil t)))
+                     '("node-x" test-tcp ("approved-pid") nil t nil)))
+      (setq closed nil retried nil)
+      ;; The retry asks to reuse what the first request did.
+      (skg-handle-content-view-sexp
+       'test-tcp "((switch-to-view stale-view-id) (viewnode-id 0b))"
+       "unused-view-id" "node-x" nil nil 'most-focused)
+      (should (equal retried
+                     '("node-x" test-tcp nil nil t most-focused)))
       (setq closed nil retried nil)
       (skg-handle-content-view-sexp
        'test-tcp "((switch-to-view still-stale))" "unused-view-id"

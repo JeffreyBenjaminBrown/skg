@@ -5,7 +5,7 @@
 ;;; 'skg-file-minor-mode', which 'find-file-hook' turns on in every
 ;;; buffer visiting a .skg file ('skg-file-minor-mode--maybe-enable'),
 ;;; lets the user act on the IDs in the raw file (bare UUIDs, UUID.skg
-;;; filenames): visit one ('skg-goto', C-c g RET), hop between them
+;;; filenames): visit one ('skg-goto-most-focused', C-c g RET), hop between them
 ;;; ('skg-id-next', C-c i n), and paste or pop the linkstack (C-c o,
 ;;; C-c O). What those commands do is 'skg-id-search.el's and
 ;;; 'skg-linkstack.el's.
@@ -24,7 +24,7 @@
 ;;;###autoload
 (define-minor-mode skg-file-minor-mode
   "Minor mode for buffers visiting .skg files.
-Enables skg navigation keys like \\[skg-goto] on UUIDs
+Enables skg navigation keys like \\[skg-goto-most-focused] on UUIDs
 and .skg filenames."
   :lighter " skg-file"
   :keymap skg-file-minor-mode-map)

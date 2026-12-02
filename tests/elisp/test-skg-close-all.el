@@ -81,7 +81,7 @@ in later loads of the file were silently dropped."
               'clobbered-sentinel))
   (skg-reload)
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c g RET"))
-              #'skg-goto)))
+              #'skg-goto-most-focused)))
 
 (ert-deftest test-skg-reload-refreshes-flag-command-module ()
   "Reload must not leave a new key bound to an undefined command.

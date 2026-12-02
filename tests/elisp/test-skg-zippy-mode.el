@@ -80,7 +80,7 @@ still the ordinary prefix."
     (skg-zippy-mode 1)
     (should (eq (key-binding "*") #'skg-zippy-unbound-key))
     (should (eq (key-binding (kbd "C-c C-c")) #'org-ctrl-c-ctrl-c))
-    (should (eq (key-binding (kbd "C-o")) #'skg-goto))
+    (should (eq (key-binding (kbd "C-o")) #'skg-goto-most-focused))
     (should (eq (key-binding (kbd "v d")) #'skg-diffView-open))
     ;; A mark is typed in zippy as Jeff wrote it.
     (should (eq (key-binding (kbd "m n p")) #'skg-mark-node-processed))))

@@ -66,8 +66,11 @@ and hide INTERNAL from M-x completion."
   ;; because magit buffers cannot be written to.
   ;; Pushing to it could be done from magit, but would be tricky,
   ;; requiring extracting titles from overlays.
-  (define-key magit-mode-map (kbd "C-c g RET") #'skg-goto)
-  (define-key magit-mode-map (kbd "C-c G RET") #'skg-goto-and-close-this)
+  (define-key magit-mode-map (kbd "C-c g RET") #'skg-goto-most-focused)
+  (define-key magit-mode-map (kbd "C-c G RET") #'skg-goto-most-focused-and-close-this)
+  (define-key magit-mode-map (kbd "C-c g l")   #'skg-goto-least-focused)
+  (define-key magit-mode-map (kbd "C-c g r")   #'skg-goto-as-root)
+  (define-key magit-mode-map (kbd "C-c G r")   #'skg-goto-as-root-and-close-this)
   (define-key magit-mode-map (kbd "C-c i n")   #'skg-id-next)
   (define-key magit-mode-map (kbd "C-c i p")   #'skg-id-prev))
 
@@ -75,7 +78,9 @@ and hide INTERNAL from M-x completion."
   ;; Only the goto keys, as in magit: the linkstack keys need a title,
   ;; which a dired line lacks.
   (define-key dired-mode-map (kbd "C-c g RET") #'skg-dired-goto)
-  (define-key dired-mode-map (kbd "C-c G RET") #'skg-dired-goto-and-close-this))
+  (define-key dired-mode-map (kbd "C-c G RET") #'skg-dired-goto-and-close-this)
+  (define-key dired-mode-map (kbd "C-c g r")   #'skg-dired-goto-as-root)
+  (define-key dired-mode-map (kbd "C-c G r")   #'skg-dired-goto-as-root-and-close-this))
 
 (progn ;; Minibuffer
   (define-key minibuffer-local-map (kbd "C-c o i") #'skg-paste-id)
@@ -111,8 +116,11 @@ and hide INTERNAL from M-x completion."
 
 (let ((map skg-file-minor-mode-map))
   (setcdr map nil)
-  (define-key map (kbd "C-c g RET") #'skg-goto)
-  (define-key map (kbd "C-c G RET") #'skg-goto-and-close-this)
+  (define-key map (kbd "C-c g RET") #'skg-goto-most-focused)
+  (define-key map (kbd "C-c G RET") #'skg-goto-most-focused-and-close-this)
+  (define-key map (kbd "C-c g l")   #'skg-goto-least-focused)
+  (define-key map (kbd "C-c g r")   #'skg-goto-as-root)
+  (define-key map (kbd "C-c G r")   #'skg-goto-as-root-and-close-this)
   (define-key map (kbd "C-c i n")   #'skg-id-next)
   (define-key map (kbd "C-c i p")   #'skg-id-prev)
   (define-key map (kbd "C-c o i")   #'skg-paste-id)
@@ -141,9 +149,12 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c f l")   #'skg-search-make-link)
     (define-key map (kbd "C-c f d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
-    (define-key map (kbd "C-c C-o")   #'skg-goto) ;; Shadows org-open-at-point, which cannot follow skg links.
-    (define-key map (kbd "C-c g RET") #'skg-goto)
-    (define-key map (kbd "C-c G RET") #'skg-goto-and-close-this)
+    (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.
+    (define-key map (kbd "C-c g RET") #'skg-goto-most-focused)
+    (define-key map (kbd "C-c G RET") #'skg-goto-most-focused-and-close-this)
+    (define-key map (kbd "C-c g l")   #'skg-goto-least-focused)
+    (define-key map (kbd "C-c g r")   #'skg-goto-as-root)
+    (define-key map (kbd "C-c G r")   #'skg-goto-as-root-and-close-this)
     (define-key map (kbd "C-c g b")   #'skg-goto-biggest-branch)
     (define-key map (kbd "C-c g i")   #'skg-goto-by-id)
     (define-key map (kbd "C-c G i")   #'skg-goto-by-id-and-close-this)
@@ -261,9 +272,12 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c f i")   #'skg-search-interactive)
     (define-key map (kbd "C-c f d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
-    (define-key map (kbd "C-c C-o")   #'skg-goto) ;; Shadows org-open-at-point, which cannot follow skg links.
-    (define-key map (kbd "C-c g RET") #'skg-goto)
-    (define-key map (kbd "C-c G RET") #'skg-goto-and-close-this)
+    (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.
+    (define-key map (kbd "C-c g RET") #'skg-goto-most-focused)
+    (define-key map (kbd "C-c G RET") #'skg-goto-most-focused-and-close-this)
+    (define-key map (kbd "C-c g l")   #'skg-goto-least-focused)
+    (define-key map (kbd "C-c g r")   #'skg-goto-as-root)
+    (define-key map (kbd "C-c G r")   #'skg-goto-as-root-and-close-this)
     (define-key map (kbd "C-c g i")   #'skg-goto-by-id)
     (define-key map (kbd "C-c G i")   #'skg-goto-by-id-and-close-this)
     (define-key map (kbd "C-c g m")   #'skg-goto-in-magit)

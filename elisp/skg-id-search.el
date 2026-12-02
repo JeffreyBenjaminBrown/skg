@@ -2,19 +2,28 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; Find the ID at or near point and open a view of it. 'skg-goto'
-;;; (C-c g RET, or C-c C-o in a view) visits the nearest ID on the
-;;; line ('skg-nearest-id': a UUID, headline metadata, an [[id:..]]
-;;; link or a .skg filename), or, with point on an Org link of another
-;;; type, follows it if it is a file: or web link and refuses any other
-;;; ('skg--follow-non-id-link'); 'skg-goto-by-id'
-;;; (C-c g i) visits a typed ID; with G for g ('skg-goto-and-close-this',
+;;; Find the ID at or near point and go to its node.
+;;; 'skg-goto-most-focused' (C-c g RET, or C-c C-o in a view) visits
+;;; the nearest ID on the line ('skg-nearest-id': a UUID, headline
+;;; metadata, an [[id:..]] link or a .skg filename), or, with point on
+;;; an Org link of another type, follows it if it is a file: or web
+;;; link and refuses any other ('skg--follow-non-id-link'). It goes to
+;;; the node where an open content view shows it nearest a root, and
+;;; opens a view of it only when none shows it;
+;;; 'skg-goto-least-focused' (C-c g l) goes to where one shows it
+;;; farthest from a root; 'skg-goto-as-root' (C-c g r) goes to a view
+;;; that has it as a root, opening one if none does. 'skg-goto-by-id'
+;;; (C-c g i) visits a typed ID, as 'skg-goto-most-focused' would; with
+;;; G for g ('skg-goto-most-focused-and-close-this',
+;;; 'skg-goto-as-root-and-close-this',
 ;;; 'skg-goto-by-id-and-close-this') each also kills the buffer left
 ;;; behind, once the goto has sent a request, asking before the goto
 ;;; if that buffer has unsaved edits ('skg--goto-then-close'). In dired,
-;;; 'skg-dired-goto' (C-c g RET) visits the node of the .skg file on
-;;; the line, and 'skg-dired-goto-and-close-this' (C-c G RET) also
-;;; kills the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c i n,
+;;; 'skg-dired-goto' (C-c g RET) and 'skg-dired-goto-as-root'
+;;; (C-c g r) visit the node of the .skg file on the line, and
+;;; 'skg-dired-goto-and-close-this' (C-c G RET) and
+;;; 'skg-dired-goto-as-root-and-close-this' (C-c G r) also
+;;; kill the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c i n,
 ;;; C-c i p) hop between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to
 ;;; the headline a message names by its viewnode ID. Requesting the
 ;;; view is 'skg-request-single-root-content-view.el's
@@ -157,9 +166,13 @@ nil (no ID on the line), or `ambiguous' (IDs on both sides of point)."
           (funcall id-of (car right)))
          (t 'ambiguous)))))
 
-(defun skg-goto ()
-  "Open a content view for the nearest ID on the current line.
-The requested node itself is the raw root. Recursive content may
+(defun skg-goto-most-focused ()
+  "Go to the node of the nearest ID on the current line, where an
+open content view shows it nearest a root: the occurrence fewest
+levels below a root, in any open content view (a line among a node's
+containers does not count, and neither does a buffer of the diff
+view). When no open content view shows the node, open a view of it,
+in which the node itself is the raw root; recursive content may
 still use mirror substitution. In a raw .skg file, IDs on both
 sides of point are ambiguous: it says so and visits nothing.
 When point is inside an Org bracket link whose type is not id, it
@@ -167,10 +180,30 @@ follows that link instead ('skg--follow-non-id-link'): a file: or
 web link only; any other type it refuses.
 Return non-nil exactly when it sent a request or opened a link."
   (interactive)
+  (skg--goto 'most-focused))
+
+(defun skg-goto-least-focused ()
+  "Like `skg-goto-most-focused', but go to where an open content
+view shows the node farthest from a root."
+  (interactive)
+  (skg--goto 'least-focused))
+
+(defun skg-goto-as-root ()
+  "Like `skg-goto-most-focused', but go to the node only where it
+is a root of an open content view, and open a view of it when it is
+a root of none, however many views show it elsewhere."
+  (interactive)
+  (skg--goto nil))
+
+(defun skg--goto (reuse-occurrence)
+  "What the three goto commands share: follow the non-id link at
+point, or else go to the node of the nearest ID on the line, asking
+the server to reuse REUSE-OCCURRENCE
+('skg-request-single-root-content-view-from-id')."
   (let (( link (skg--non-id-bracket-link-at-point) ))
     (if link
         (skg--follow-non-id-link link)
-      (skg--goto-nearest-id))))
+      (skg--goto-nearest-id reuse-occurrence))))
 
 (defun skg--non-id-bracket-link-at-point ()
   "The Org link at point, when point is between the [[ and ]] of a
@@ -208,8 +241,8 @@ skgrepos, so text in them must not run or edit anything."
      (t (message "skg follows id:, file: and web links only.")
         nil))))
 
-(defun skg--goto-nearest-id ()
-  "The part of `skg-goto' that visits the nearest ID on the line.
+(defun skg--goto-nearest-id (reuse-occurrence)
+  "The part of `skg--goto' that visits the nearest ID on the line.
 Return non-nil exactly when it sent a request."
   (let (( result (skg-nearest-id) ))
     (cond
@@ -219,18 +252,23 @@ Return non-nil exactly when it sent a request."
      (result
       (let (( gnid (car result) ))
         (message "Visiting node: %s" gnid)
-        (skg-request-single-root-content-view-from-id gnid)
+        (skg-request-single-root-content-view-from-id
+         gnid nil nil nil nil reuse-occurrence)
         t))
      (t (message "No ID found on this line")
         nil) )))
 
-(defun skg-goto-by-id (gnid)
-  "Open a content view for ID, prompting when called interactively. (skg-goto is usually more convenient.)
+(defun skg-goto-by-id (gnid &optional as-root)
+  "Go to the node ID, prompting when called interactively, as
+`skg-goto-most-focused' goes to the node of an ID at point (which is
+usually more convenient); with AS-ROOT non-nil, as `skg-goto-as-root'
+does.
 A blank ID sends nothing. Return non-nil exactly when it sent a request."
   (interactive "sNode ID: ")
   (unless (string-blank-p gnid)
     (message "Visiting node: %s" gnid)
-    (skg-request-single-root-content-view-from-id gnid)
+    (skg-request-single-root-content-view-from-id
+     gnid nil nil nil nil (unless as-root 'most-focused))
     t))
 
 ;; Find a headline by its viewnode ID
@@ -305,11 +343,19 @@ keeps its modified flag, so Emacs still offers to save it."
         (with-current-buffer buf
           (set-buffer-modified-p modified))))))
 
-(defun skg-goto-and-close-this ()
-  "Like `skg-goto', but also kill the buffer it was called from
-once the goto request has been issued (see `skg--goto-then-close')."
+(defun skg-goto-most-focused-and-close-this ()
+  "Like `skg-goto-most-focused', but also kill the buffer it was
+called from once the goto request has been issued (see
+`skg--goto-then-close')."
   (interactive)
-  (skg--goto-then-close #'skg-goto))
+  (skg--goto-then-close #'skg-goto-most-focused))
+
+(defun skg-goto-as-root-and-close-this ()
+  "Like `skg-goto-as-root', but also kill the buffer it was called
+from once the goto request has been issued (see
+`skg--goto-then-close')."
+  (interactive)
+  (skg--goto-then-close #'skg-goto-as-root))
 
 (defun skg-goto-by-id-and-close-this (gnid)
   "Like `skg-goto-by-id', but also kill the buffer it was called
@@ -323,23 +369,35 @@ from once the goto request has been issued (see `skg--goto-then-close')."
   "A .skg file's name, ID.skg, as `skg--point-on-skg-filename-p'
 reads one; group 1 is the ID.")
 
-(defun skg-dired-goto ()
-  "In dired, open a content view of the node whose .skg file is on
-this line, wherever point is on it. On any other line, say \"Not a
-.skg file\". Return non-nil exactly when it sent a request."
+(defun skg-dired-goto (&optional as-root)
+  "In dired, go to the node whose .skg file is on this line, wherever
+point is on it, as `skg-goto-most-focused' goes to a node; with
+AS-ROOT non-nil, as `skg-goto-as-root' does. On any other line, say
+\"Not a .skg file\". Return non-nil exactly when it sent a request."
   (interactive)
   (let* (( file (dired-get-filename nil t) )
          ( name (and file (file-name-nondirectory file)) ))
     (if (and name (string-match skg--skg-filename-regex name))
-        (skg-goto-by-id (match-string 1 name))
+        (skg-goto-by-id (match-string 1 name) as-root)
       (message "Not a .skg file")
       nil)))
+
+(defun skg-dired-goto-as-root ()
+  "Like `skg-dired-goto', but as `skg-goto-as-root' goes to a node."
+  (interactive)
+  (skg-dired-goto t))
 
 (defun skg-dired-goto-and-close-this ()
   "Like `skg-dired-goto', but also kill the dired buffer once the
 goto request has been issued (see `skg--goto-then-close')."
   (interactive)
   (skg--goto-then-close #'skg-dired-goto))
+
+(defun skg-dired-goto-as-root-and-close-this ()
+  "Like `skg-dired-goto-as-root', but also kill the dired buffer once
+the goto request has been issued (see `skg--goto-then-close')."
+  (interactive)
+  (skg--goto-then-close #'skg-dired-goto-as-root))
 
 (defun skg-id-next ()
   "Move point to the next ID occurrence.

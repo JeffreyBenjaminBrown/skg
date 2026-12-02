@@ -465,6 +465,51 @@ in body text does not count."
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c g v"))
               'skg-goto-viewnode-id)))
 
+;;; The three gotos differ in the occurrence they ask to reuse
+
+(ert-deftest test-skg-gotos-ask-to-reuse-the-occurrence-they-name ()
+  "skg-goto-most-focused, skg-goto-least-focused and skg-goto-by-id ask
+the server to reuse an occurrence anywhere in an open view;
+skg-goto-as-root asks for none, so only a root is reused. The request
+string carries the choice."
+  (let (( asked nil ))
+    (cl-letf (( (symbol-function 'skg-request-single-root-content-view-from-id)
+                (lambda (gnid &rest rest) (push (list gnid (nth 4 rest)) asked)) )
+              ( (symbol-function 'message) #'ignore ))
+      (with-temp-buffer
+        (insert "* (skg node (gnid 1)) one\n")
+        (goto-char (point-min))
+        (should (skg-goto-most-focused))
+        (should (skg-goto-least-focused))
+        (should (skg-goto-as-root))
+        (should (skg-goto-by-id "2"))
+        (should (skg-goto-by-id "2" t))))
+    (should (equal (reverse asked)
+                   '(("1" most-focused) ("1" least-focused) ("1" nil)
+                     ("2" most-focused) ("2" nil)))))
+  (should (string-match-p
+           "(reuse-occurrence \\. \"most-focused\")"
+           (skg--single-root-view-request-string "1" "v" nil 'most-focused)))
+  (should-not (string-match-p
+               "reuse-occurrence"
+               (skg--single-root-view-request-string "1" "v"))))
+
+(ert-deftest test-skg-goto-keybindings ()
+  "C-c g RET and C-c C-o go to the most focused occurrence, C-c g l to
+the least focused, C-c g r to a root; with G, the buffer left is closed."
+  (require 'skg-keymaps-and-aliases)
+  (dolist (map (list skg-content-view-mode-map skg-file-minor-mode-map
+                     skg-report-mode-map))
+    (should (eq (lookup-key map (kbd "C-c g RET")) 'skg-goto-most-focused))
+    (should (eq (lookup-key map (kbd "C-c G RET"))
+                'skg-goto-most-focused-and-close-this))
+    (should (eq (lookup-key map (kbd "C-c g l")) 'skg-goto-least-focused))
+    (should (eq (lookup-key map (kbd "C-c g r")) 'skg-goto-as-root))
+    (should (eq (lookup-key map (kbd "C-c G r"))
+                'skg-goto-as-root-and-close-this)))
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c C-o"))
+              'skg-goto-most-focused)))
+
 ;;; "And close this": close only when the goto went somewhere
 
 (defmacro test-skg--with-requests-recorded (requested &rest body)
@@ -487,7 +532,7 @@ in body text does not count."
       (goto-char (point-min)))
     buf))
 
-(ert-deftest test-skg-goto-and-close-this-without-an-id-keeps-the-buffer ()
+(ert-deftest test-skg-goto-most-focused-and-close-this-without-an-id-keeps-the-buffer ()
   "On a line with no ID (an alias headline, say) nothing is requested
 and the buffer stays, though the line above has an ID."
   (let (( buf (test-skg--view-buffer-with
@@ -497,23 +542,23 @@ and the buffer stays, though the line above has an ID."
         (test-skg--with-requests-recorded requested
           (with-current-buffer buf
             (forward-line 1)
-            (skg-goto-and-close-this))
+            (skg-goto-most-focused-and-close-this))
           (should (null requested))
           (should (buffer-live-p buf)))
       (kill-buffer buf))))
 
-(ert-deftest test-skg-goto-and-close-this-with-an-id-closes-a-clean-buffer ()
+(ert-deftest test-skg-goto-most-focused-and-close-this-with-an-id-closes-a-clean-buffer ()
   "On a line with an ID the view is requested and a clean buffer is
 closed without a question."
   (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") ))
     (test-skg--with-requests-recorded requested
       (cl-letf (( (symbol-function 'yes-or-no-p)
                   (lambda (&rest _) (error "Asked about a clean buffer")) ))
-        (with-current-buffer buf (skg-goto-and-close-this)))
+        (with-current-buffer buf (skg-goto-most-focused-and-close-this)))
       (should (equal requested '("1")))
       (should-not (buffer-live-p buf)))))
 
-(ert-deftest test-skg-goto-and-close-this-asks-about-unsaved-edits ()
+(ert-deftest test-skg-goto-most-focused-and-close-this-asks-about-unsaved-edits ()
   "A buffer with unsaved edits is closed only on yes; on no it stays,
 and the view is requested either way."
   (dolist (answer '(nil t))
@@ -527,14 +572,14 @@ and the view is requested either way."
           (test-skg--with-requests-recorded requested
             (cl-letf (( (symbol-function 'yes-or-no-p)
                         (lambda (prompt) (setq asked prompt) answer) ))
-              (with-current-buffer buf (skg-goto-and-close-this)))
+              (with-current-buffer buf (skg-goto-most-focused-and-close-this)))
             (should (equal requested '("1")))
             (should (equal asked
                            "This view has unsaved edits. Close it anyway? "))
             (should (eq (buffer-live-p buf) (not answer))))
         (when (buffer-live-p buf) (kill-buffer buf))))))
 
-(ert-deftest test-skg-goto-and-close-this-asks-before-the-request ()
+(ert-deftest test-skg-goto-most-focused-and-close-this-asks-before-the-request ()
   "The question about unsaved edits comes before the request is sent,
 so no view can arrive while it waits; on no the request is still sent
 and the buffer stays."
@@ -548,13 +593,13 @@ and the buffer stays."
             (cl-letf (( (symbol-function 'yes-or-no-p)
                         (lambda (_) (setq requested-when-asked requested)
                           answer) ))
-              (with-current-buffer buf (skg-goto-and-close-this)))
+              (with-current-buffer buf (skg-goto-most-focused-and-close-this)))
             (should (null requested-when-asked))
             (should (equal requested '("1")))
             (should (eq (buffer-live-p buf) (not answer))))
         (when (buffer-live-p buf) (kill-buffer buf))))))
 
-(ert-deftest test-skg-goto-and-close-this-does-not-ask-about-a-buffer-with-nothing-to-save ()
+(ert-deftest test-skg-goto-most-focused-and-close-this-does-not-ask-about-a-buffer-with-nothing-to-save ()
   "A modified buffer that is neither a view nor visits a file (dired
 after a mark, say) is closed without a question."
   (let (( buf (generate-new-buffer "test-skg-nothing-to-save") ))
@@ -566,12 +611,12 @@ after a mark, say) is closed without a question."
         (test-skg--with-requests-recorded requested
           (cl-letf (( (symbol-function 'yes-or-no-p)
                       (lambda (&rest _) (error "Asked about a buffer with nothing to save")) ))
-            (with-current-buffer buf (skg-goto-and-close-this)))
+            (with-current-buffer buf (skg-goto-most-focused-and-close-this)))
           (should (equal requested '("1")))
           (should-not (buffer-live-p buf)))
       (when (buffer-live-p buf) (kill-buffer buf)))))
 
-(ert-deftest test-skg-goto-and-close-this-keeps-the-modified-flag-when-the-kill-is-refused ()
+(ert-deftest test-skg-goto-most-focused-and-close-this-keeps-the-modified-flag-when-the-kill-is-refused ()
   "When something refuses the kill after yes (server.el for a buffer
 with clients, say), the buffer keeps its edits marked unsaved."
   (let (( buf (test-skg--view-buffer-with "* (skg node (gnid 1)) one\n") ))
@@ -583,7 +628,7 @@ with clients, say), the buffer keeps its edits marked unsaved."
     (unwind-protect
         (test-skg--with-requests-recorded requested
           (cl-letf (( (symbol-function 'yes-or-no-p) (lambda (_) t) ))
-            (with-current-buffer buf (skg-goto-and-close-this)))
+            (with-current-buffer buf (skg-goto-most-focused-and-close-this)))
           (should (equal requested '("1")))
           (should (buffer-live-p buf))
           (should (buffer-modified-p buf)))
@@ -620,10 +665,10 @@ the buffer stays."
           (should (buffer-live-p buf)))
       (kill-buffer buf))))
 
-;;; skg-goto on a file or web link
+;;; skg-goto-most-focused on a file or web link
 
 (ert-deftest test-skg-goto-on-a-file-link-opens-the-file ()
-  "With point inside a file: link, skg-goto opens the file and requests
+  "With point inside a file: link, skg-goto-most-focused opens the file and requests
 no view; with point elsewhere on the same headline, it visits the
 headline's node. C-c G RET on the link closes the view it left."
   (let* (( file (make-temp-file "test-skg-goto-file-link" nil ".txt" "linked\n") )
@@ -636,20 +681,20 @@ headline's node. C-c G RET on the link closes the view it left."
             (org-mode)
             (setq skg-view-id "test-view")
             (search-forward "the file")
-            (should (skg-goto)))
+            (should (skg-goto-most-focused)))
           (should (null requested))
           (should (get-file-buffer file))
           (kill-buffer (get-file-buffer file))
           (with-current-buffer buf
             (goto-char (point-min))
             (search-forward "see")
-            (should (skg-goto)))
+            (should (skg-goto-most-focused)))
           (should (equal requested '("1")))
           (should-not (get-file-buffer file))
           (with-current-buffer buf
             (goto-char (point-min))
             (search-forward "[[file")
-            (skg-goto-and-close-this))
+            (skg-goto-most-focused-and-close-this))
           (should (get-file-buffer file))
           (should-not (buffer-live-p buf)))
       (when (buffer-live-p buf) (kill-buffer buf))
@@ -657,7 +702,7 @@ headline's node. C-c G RET on the link closes the view it left."
       (delete-file file))))
 
 (ert-deftest test-skg-goto-on-a-web-link-browses-it ()
-  "With point inside an https: link, skg-goto hands it to the browser;
+  "With point inside an https: link, skg-goto-most-focused hands it to the browser;
 an id: link is still visited as a node, and point just past a link
 is not on it."
   (let (( buf (test-skg--view-buffer-with
@@ -671,15 +716,15 @@ is not on it."
             (with-current-buffer buf
               (org-mode)
               (search-forward "web")
-              (should (skg-goto))
+              (should (skg-goto-most-focused))
               (should (equal browsed '("https://example.com/x")))
               (should (null requested))
               (search-forward "two")
-              (skg-goto)
+              (skg-goto-most-focused)
               (should (equal requested '("2")))
               (goto-char (point-min))
               (search-forward "[[https://example.com/x][web]]")
-              (skg-goto) ;; on the space after the link: the nearest ID
+              (skg-goto-most-focused) ;; on the space after the link: the nearest ID
               (should (equal browsed '("https://example.com/x")))
               (should (equal (length requested) 2)))))
       (kill-buffer buf))))
@@ -706,6 +751,10 @@ bound in dired."
                       'skg-dired-goto))
           (should (eq (lookup-key dired-mode-map (kbd "C-c G RET"))
                       'skg-dired-goto-and-close-this))
+          (should (eq (lookup-key dired-mode-map (kbd "C-c g r"))
+                      'skg-dired-goto-as-root))
+          (should (eq (lookup-key dired-mode-map (kbd "C-c G r"))
+                      'skg-dired-goto-as-root-and-close-this))
           (test-skg--with-requests-recorded requested
             (cl-letf (( (symbol-function 'message)
                         (lambda (format-string &rest args)
@@ -727,12 +776,12 @@ bound in dired."
             (should-not (buffer-live-p dired-buffer))))
       (when (buffer-live-p dired-buffer) (kill-buffer dired-buffer))
       (delete-directory dir t))))
-;;; skg-goto refuses link types other than file and web
+;;; skg-goto-most-focused refuses link types other than file and web
 
 (ert-deftest test-skg-goto-refuses-other-link-types ()
   "On a bracket link whose type is neither id, file nor web (shell:,
 elisp:, a heading search, fuzzy text, file+sys:, a custom type),
-skg-goto says what it follows and does nothing: Org is not asked to
+skg-goto-most-focused says what it follows and does nothing: Org is not asked to
 open the link, no headline is created, no view is requested, and C-c G
 RET keeps the buffer."
   (dolist (link '("[[shell:echo hi][see the spec]]"
@@ -761,9 +810,9 @@ RET keeps the buffer."
                 (setq skg-view-id "test-view")
                 (set-buffer-modified-p nil)
                 (search-forward "[[")
-                (should-not (skg-goto))
+                (should-not (skg-goto-most-focused))
                 (should (equal said "skg follows id:, file: and web links only."))
-                (should-not (skg-goto-and-close-this))
+                (should-not (skg-goto-most-focused-and-close-this))
                 (should-not (buffer-modified-p))))
             (should (null requested))
             (should (buffer-live-p buf)))
@@ -795,7 +844,7 @@ can hand a file to an outside program): a .pdf, and a link with a
                     (with-current-buffer buf
                       (org-mode)
                       (search-forward "[[")
-                      (should (skg-goto))))
+                      (should (skg-goto-most-focused))))
                   (should (null requested)))
               (kill-buffer buf))))
       (delete-directory dir t))

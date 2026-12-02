@@ -48,7 +48,7 @@
         (with-current-buffer search-buffer
           (goto-char (point-min))
           ;; Find the headline with (gnid apples) in metadata
-          ;; and position cursor on the metadata so skg-goto can read it.
+          ;; and position cursor on the metadata so skg-goto-most-focused can read it.
           (if (re-search-forward "(gnid apples)" nil t)
               (progn
                 (message "✓ Found apples metadata, positioning cursor")
@@ -58,9 +58,9 @@
                           (line-beginning-position)
                           (line-end-position)))
 
-                ;; Visit via skg-goto (reads id from metadata)
-                (message "Calling skg-goto...")
-                (skg-goto)
+                ;; Visit via skg-goto-most-focused (reads id from metadata)
+                (message "Calling skg-goto-most-focused...")
+                (skg-goto-most-focused)
 
                 ;; Wait for the content view buffer to be created
                 (skg-test-wait-for
