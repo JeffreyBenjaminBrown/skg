@@ -376,7 +376,7 @@ word d, r, a, f or t, so such hits come after the literal ones
 search leaves out: long titles", above; the words searched for are
 counted by whichever reading counts more.
 
-Run 'skg-goto' (below) from one of the links in the search
+Run 'skg-goto-most-focused' (below) from one of the links in the search
 results to open the view from that node.
 *** C-c f i   : skg-search-interactive
 Same as skg-search, but after the search terms it prompts:
@@ -565,14 +565,35 @@ visited, several are offered again, and none is said.
 
 Bound globally, since a term is met in any buffer.
 ** C-c g : going to a node
-*** C-c g RET : skg-goto
+*** C-c g RET : skg-goto-most-focused
 Also bound to =C-c C-o=, in place of org's =org-open-at-point=,
 which cannot follow skg links.
 Calling this when the cursor is on a link, a node's metadata,
 a bare UUID, or a .skg filename
-will open a new view from the ID it finds there,
-or go to the content view of it that was already open if that exists
-(a buffer of the diff view does not count: the node gets a new view).
+goes to the node of the ID it finds there, where an open content
+view shows it nearest a root: of every occurrence of the node in the
+open content views, the one fewest levels below a root. Point lands
+on that headline, in whichever buffer holds it; among occurrences
+equally near a root, the server picks one. No view opens then, so a
+node some buffer already shows is not opened again. Only when no
+open content view shows the node does a new view open, with the node
+as its root.
+
+Two kinds of appearance do not count. A buffer of the diff view does
+not: a node shown only there gets a new view. Neither does a line
+among a node's containers (a member of a "These also contain it."
+folder, or a container drawn under one), which shows nothing of the
+node.
+
+When point is already on that occurrence, it says "Already at its
+most focused open occurrence. C-c g r opens it as a root." and
+does nothing: to open a view of the node at point, use C-c g r
+(skg-goto-as-root).
+
+The server chooses among the views as it last drew them. If an
+unsaved edit has since removed the headline it names, the buffer is
+shown and a message says the headline is gone.
+
 On a file: link (or a bare path, which Org reads as one) it visits
 the file in Emacs, never through Org's opener, which can hand a file
 to an outside program; a =::= search is ignored. On an http: or https:
@@ -581,7 +602,8 @@ link it opens the browser. Any other link type (shell:, elisp:, a
 saying "skg follows id:, file: and web links only.", and does
 nothing: notes can come from other people's skgrepos.
 
-The requested node itself is the root, as itself: a fresh view is
+In a view it opens, the requested node itself is the root, as
+itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
 perspective switch (=C-c v p=) may show another mirror there.
 Content below it substitutes. Fork facts remain
@@ -591,18 +613,35 @@ If you're not sure whether the cursor is on something visitable
 (a link or a node's metadata),
 use skg-id-next and skg-id-prev
 to identify where those are.
+*** C-c g l   : skg-goto-least-focused
+Like skg-goto-most-focused, but goes to where an open content view
+shows the node farthest from a root: of every occurrence of the node
+in the open content views, the one most levels below a root.
+*** C-c g r   : skg-goto-as-root
+Like skg-goto-most-focused, but goes to the node only where it is a
+root of an open content view (a level-1 headline; a buffer of the
+diff view does not count), with point on that root. When it is a
+root of none, a new view of it opens, however many views show it
+elsewhere. This is the command that opens a view of the node at
+point.
 *** M-x skg-request-single-root-content-view-from-id
-Prompts for a node ID and opens a content view of that node, as
-skg-goto does from an ID at point. It has no key; skg-goto and
+Prompts for a node ID and goes to that node as skg-goto-as-root
+does from an ID at point. It has no key; skg-goto-as-root and
 skg-goto-by-id are usually more convenient.
-*** C-c G RET : skg-goto-and-close-this
-Like skg-goto, but also closes the buffer it was called from:
+*** C-c G RET : skg-goto-most-focused-and-close-this
+Like skg-goto-most-focused, but also closes the buffer it was called from:
 only once the goto has found something to visit. If that buffer has
 unsaved edits, it asks first, before the goto sends its request, so
 that no view opens under the question; on no the goto still runs and
 the buffer stays.
 A buffer that is neither a view nor visits a file (dired, after a
 mark) has nothing to save, and is closed unasked.
+If the goto lands in the very buffer it was called from, that buffer
+is closed all the same, and the goto then goes on as if it had never
+been open.
+*** C-c G r   : skg-goto-as-root-and-close-this
+Like skg-goto-as-root, but also closes the buffer it was called
+from, as skg-goto-most-focused-and-close-this does.
 *** C-c g b   : skg-goto-biggest-branch
 Go to the branch near point with the most recursive content,
 estimated by counting viewdescendants in the current buffer.
@@ -616,7 +655,9 @@ replacing the content relationship to its biggest branch
 with a link relationship (C-c m l)
 reduces the view's demands on the server.
 *** C-c g i   : skg-goto-by-id
-'skg-goto' is usually more convenient.
+Goes to the node of an ID typed in the minibuffer, as
+skg-goto-most-focused goes to the node of an ID at point, which is
+usually more convenient.
 
 This requires a literal v4 UUID string, like
 3861db2c-7f16-4814-b403-52b5e05d5e0a
@@ -2138,16 +2179,19 @@ part of the graph. A few work elsewhere:
 - Anywhere, in any buffer: C-c f RET, C-c f i and C-c f l (search),
   C-c f d (go to where the docs define a term), C-c g i (go to a
   typed ID) and C-c v l (switch the skgrepo restriction).
-- In magit: C-c g RET and C-c G RET (go to the node whose ID is at
-  point), and C-c i n and C-c i p (move among IDs). Magit buffers
+- In magit: C-c g RET, C-c g l, C-c g r, C-c G RET and C-c G r (go
+  to the node whose ID is at point), and C-c i n and C-c i p (move
+  among IDs). Magit buffers
   cannot be written to, so the linkstack keys are absent.
 - In dired: C-c g RET (go to the node whose .skg file is on the
-  line, wherever point is on it) and C-c G RET (the same, then close
-  the dired buffer).
+  line, wherever point is on it, as skg-goto-most-focused goes to a
+  node) and C-c G RET (the same, then close the dired buffer); C-c g r
+  and C-c G r likewise, going as skg-goto-as-root does.
 - In the minibuffer and in M-x shell: C-c o i, C-c o l, C-c O i and
   C-c O l (paste or pop an ID or a link from the linkstack).
 - In a buffer visiting a .skg file (skg-file-minor-mode, on by
-  itself): C-c g RET, C-c G RET, C-c i n, C-c i p, and the linkstack's
+  itself): C-c g RET, C-c g l, C-c g r, C-c G RET, C-c G r, C-c i n,
+  C-c i p, and the linkstack's
   paste and pop keys (C-c o i, C-c o l, C-c o n, C-c O i, C-c O l,
   C-c O n).
 - In a read-only report (an unknown graphnode's investigation, the import

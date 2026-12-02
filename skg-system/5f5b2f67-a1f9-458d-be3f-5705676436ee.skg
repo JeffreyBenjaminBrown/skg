@@ -1,0 +1,5 @@
+title: '<localleader>Gr : :SkgGotoAsRootAndCloseThis'
+pid: 5f5b2f67-a1f9-458d-be3f-5705676436ee
+body: |2-
+  Like ':SkgGotoAsRoot', but also closes the buffer it was called
+  from, as ':SkgGotoMostFocusedAndCloseThis' does.

@@ -1,7 +1,9 @@
 title: 'C-c g i   : skg-goto-by-id'
 pid: 8b311429-3e66-4a8f-bbd1-447533be78ac
 body: |2-
-  'skg-goto' is usually more convenient.
+  Goes to the node of an ID typed in the minibuffer, as
+  skg-goto-most-focused goes to the node of an ID at point, which is
+  usually more convenient.
 
   This requires a literal v4 UUID string, like
   3861db2c-7f16-4814-b403-52b5e05d5e0a

@@ -1,0 +1,9 @@
+title: '<localleader>gr : :SkgGotoAsRoot'
+pid: 2ce5833f-d4ae-4999-b5cd-1d93b6b5c885
+body: |2-
+  Like ':SkgGotoMostFocused', but goes to the node only where it is a
+  root of an open content view (a level-1 headline; a buffer of the
+  diff view does not count), with the cursor on that root. When it is a
+  root of none, a new view of it opens, however many views show it
+  elsewhere. This is the command that opens a view of the node at
+  the cursor.

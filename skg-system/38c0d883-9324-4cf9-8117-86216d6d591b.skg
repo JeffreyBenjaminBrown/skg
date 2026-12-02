@@ -1,10 +1,13 @@
-title: 'C-c G RET : skg-goto-and-close-this'
+title: 'C-c G RET : skg-goto-most-focused-and-close-this'
 pid: 38c0d883-9324-4cf9-8117-86216d6d591b
 body: |2-
-  Like skg-goto, but also closes the buffer it was called from:
+  Like skg-goto-most-focused, but also closes the buffer it was called from:
   only once the goto has found something to visit. If that buffer has
   unsaved edits, it asks first, before the goto sends its request, so
   that no view opens under the question; on no the goto still runs and
   the buffer stays.
   A buffer that is neither a view nor visits a file (dired, after a
   mark) has nothing to save, and is closed unasked.
+  If the goto lands in the very buffer it was called from, that buffer
+  is closed all the same, and the goto then goes on as if it had never
+  been open.

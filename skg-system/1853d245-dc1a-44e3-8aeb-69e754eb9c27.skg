@@ -1,11 +1,32 @@
-title: '<localleader>gg : :SkgGoto'
+title: '<localleader>gg : :SkgGotoMostFocused'
 pid: 1853d245-dc1a-44e3-8aeb-69e754eb9c27
 body: |2-
   Calling this when the cursor is on a link, a node's metadata,
   a bare UUID, or a .skg filename
-  will open a new view from the ID it finds there,
-  or go to the content view of it that was already open if that exists
-  (a buffer of the diff view does not count: the node gets a new view).
+  goes to the node of the ID it finds there, where an open content
+  view shows it nearest a root: of every occurrence of the node in the
+  open content views, the one fewest levels below a root. The cursor lands
+  on that headline, in whichever buffer holds it; among occurrences
+  equally near a root, the server picks one. No view opens then, so a
+  node some buffer already shows is not opened again. Only when no
+  open content view shows the node does a new view open, with the node
+  as its root.
+
+  Two kinds of appearance do not count. A buffer of the diff view does
+  not: a node shown only there gets a new view. Neither does a line
+  among a node's containers (a member of a "These also contain it."
+  folder, or a container drawn under one), which shows nothing of the
+  node.
+
+  When the cursor is already on that occurrence, it says "Already at its
+  most focused open occurrence. <localleader>gr opens it as a root." and
+  does nothing: to open a view of the node at the cursor, use <localleader>gr
+  (':SkgGotoAsRoot').
+
+  The server chooses among the views as it last drew them. If an
+  unsaved edit has since removed the headline it names, the buffer is
+  shown and a message says the headline is gone.
+
   On a file: link, or an untyped target that is a path (it starts with
   /, ~, ./ or ../), it opens the file in this window, a =::= search
   ignored; on an http: or https: link, the web page in the browser. Any
@@ -13,7 +34,8 @@ body: |2-
   type) it refuses, saying "skg follows id:, file: and web links
   only.", as Emacs does.
 
-  The requested node itself is the root, as itself: a fresh view is
+  In a view it opens, the requested node itself is the root, as
+  itself: a fresh view is
   drawn from the root homes, where the root's own skgrepo decides. A
   perspective switch (=<localleader>vp=) may show another mirror there.
   Content below it substitutes. Fork facts remain

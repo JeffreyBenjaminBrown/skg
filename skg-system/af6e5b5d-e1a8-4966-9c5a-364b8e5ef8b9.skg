@@ -1,0 +1,6 @@
+title: 'C-c g l   : skg-goto-least-focused'
+pid: af6e5b5d-e1a8-4966-9c5a-364b8e5ef8b9
+body: |2-
+  Like skg-goto-most-focused, but goes to where an open content view
+  shows the node farthest from a root: of every occurrence of the node
+  in the open content views, the one most levels below a root.

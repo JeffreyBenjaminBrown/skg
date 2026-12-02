@@ -73,5 +73,5 @@ body: |2-
   search leaves out: long titles", above; the words searched for are
   counted by whichever reading counts more.
 
-  Run 'skg-goto' (below) from one of the links in the search
+  Run 'skg-goto-most-focused' (below) from one of the links in the search
   results to open the view from that node.

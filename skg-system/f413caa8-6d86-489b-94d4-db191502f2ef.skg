@@ -410,7 +410,7 @@ body: |2-
       user's forks 'X', that note is named as the place to do either;
       where the folder's occurrence of 'X' is write-protected, a member
       is sent to an editable occurrence of 'X', in the buffer or in the
-      view of 'X' (C-c g RET), and to hide a member, to the
+      view of 'X' (C-c g r), and to hide a member, to the
       mirrored-content folder there (C-c l u). A headline the occurrence check above names is named for
       that alone. A =hiddenMirroredContentFolder= or
       =integratedMirroredContentFolder= standing outside any

@@ -9,7 +9,7 @@ body: |2-
     <localleader>gi (go to a typed ID) and <localleader>vl (switch the
     skgrepo restriction), as global keys, which another plugin's keys
     in a buffer can shadow.
-  - In neogit's buffers: <localleader>gg and <localleader>GG (go to
+  - In neogit's buffers: <localleader>gg, gl, gr, GG and Gr (go to
     the node whose ID is at point), and <localleader>in and ip (move
     among IDs). Neogit's buffers cannot be written to, so the linkstack
     keys are absent.
@@ -17,9 +17,11 @@ body: |2-
     (':SkgDiredGoto', go to the node whose .skg file is on the line,
     wherever the cursor is on it; on any other line it says "Not a .skg
     file") and <localleader>GG (':SkgDiredGotoAndCloseThis', the same,
-    then close the listing).
-  - In a buffer reading a .skg file: <localleader>gg and
-    <localleader>GG, ]i and [i (also <localleader>in and
+    then close the listing); <localleader>gr (':SkgDiredGotoAsRoot')
+    and <localleader>Gr (':SkgDiredGotoAsRootAndCloseThis') likewise,
+    going as ':SkgGotoAsRoot' does.
+  - In a buffer reading a .skg file: <localleader>gg, gl, gr, GG and
+    Gr, ]i and [i (also <localleader>in and
     <localleader>ip), the linkstack's paste and pop keys
     (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z.
   - In a read-only report (an unknown graphnode's investigation, the import

@@ -1,0 +1,9 @@
+title: 'C-c g r   : skg-goto-as-root'
+pid: 69f09c05-583c-4009-be4d-d11779deabb5
+body: |2-
+  Like skg-goto-most-focused, but goes to the node only where it is a
+  root of an open content view (a level-1 headline; a buffer of the
+  diff view does not count), with point on that root. When it is a
+  root of none, a new view of it opens, however many views show it
+  elsewhere. This is the command that opens a view of the node at
+  point.

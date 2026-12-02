@@ -1,0 +1,5 @@
+title: 'C-c G r   : skg-goto-as-root-and-close-this'
+pid: abdb29f9-7f9b-4c3d-8e75-0036f666d947
+body: |2-
+  Like skg-goto-as-root, but also closes the buffer it was called
+  from, as skg-goto-most-focused-and-close-this does.

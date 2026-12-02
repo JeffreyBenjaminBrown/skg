@@ -372,7 +372,7 @@ folders collapsed and its alias folder open, holding all of the
 node's aliases, the matching one among them. The search buffer
 arrives whole, in one answer, and is an ordinary view.
 
-Run 'Goto' (<localleader>gg, below) from one of the links in the
+Run 'GotoMostFocused' (<localleader>gg, below) from one of the links in the
 search results to open the view from that node.
 *** <localleader>fi : :SkgSearchInteractive (search-interactive)
 Same as Search, but after the search terms it prompts:
@@ -548,12 +548,33 @@ asks again), and none is said.
 Bound in every buffer, as in Emacs, and in views and reports, so that
 zippy reaches it there.
 ** <localleader>g : going to a node
-*** <localleader>gg : :SkgGoto
+*** <localleader>gg : :SkgGotoMostFocused
 Calling this when the cursor is on a link, a node's metadata,
 a bare UUID, or a .skg filename
-will open a new view from the ID it finds there,
-or go to the content view of it that was already open if that exists
-(a buffer of the diff view does not count: the node gets a new view).
+goes to the node of the ID it finds there, where an open content
+view shows it nearest a root: of every occurrence of the node in the
+open content views, the one fewest levels below a root. The cursor lands
+on that headline, in whichever buffer holds it; among occurrences
+equally near a root, the server picks one. No view opens then, so a
+node some buffer already shows is not opened again. Only when no
+open content view shows the node does a new view open, with the node
+as its root.
+
+Two kinds of appearance do not count. A buffer of the diff view does
+not: a node shown only there gets a new view. Neither does a line
+among a node's containers (a member of a "These also contain it."
+folder, or a container drawn under one), which shows nothing of the
+node.
+
+When the cursor is already on that occurrence, it says "Already at its
+most focused open occurrence. <localleader>gr opens it as a root." and
+does nothing: to open a view of the node at the cursor, use <localleader>gr
+(':SkgGotoAsRoot').
+
+The server chooses among the views as it last drew them. If an
+unsaved edit has since removed the headline it names, the buffer is
+shown and a message says the headline is gone.
+
 On a file: link, or an untyped target that is a path (it starts with
 /, ~, ./ or ../), it opens the file in this window, a =::= search
 ignored; on an http: or https: link, the web page in the browser. Any
@@ -561,7 +582,8 @@ other link (shell:, elisp:, a =[[*Heading]]= or other search, a custom
 type) it refuses, saying "skg follows id:, file: and web links
 only.", as Emacs does.
 
-The requested node itself is the root, as itself: a fresh view is
+In a view it opens, the requested node itself is the root, as
+itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
 perspective switch (=<localleader>vp=) may show another mirror there.
 Content below it substitutes. Fork facts remain
@@ -577,18 +599,36 @@ to identify where those are.
 reports; there nvim-orgmode's open-at-point key ('<leader>oo' by
 default) runs it as well, in place of nvim-orgmode's, which cannot
 follow skg links.
+*** <localleader>gl : :SkgGotoLeastFocused
+Like ':SkgGotoMostFocused', but goes to where an open content view
+shows the node farthest from a root: of every occurrence of the node
+in the open content views, the one most levels below a root.
+*** <localleader>gr : :SkgGotoAsRoot
+Like ':SkgGotoMostFocused', but goes to the node only where it is a
+root of an open content view (a level-1 headline; a buffer of the
+diff view does not count), with the cursor on that root. When it is a
+root of none, a new view of it opens, however many views show it
+elsewhere. This is the command that opens a view of the node at
+the cursor.
 *** :SkgRequestSingleRootContentViewFromId
-Prompts for a node ID and opens a content view of that node, as
-Goto does from an ID at point. It has no key; Goto and GotoById are
-usually more convenient. Esc at the prompt sends nothing.
-*** <localleader>GG : :SkgGotoAndCloseThis
-Like Goto, but also closes the buffer it was called from:
+Prompts for a node ID and goes to that node as ':SkgGotoAsRoot'
+does from an ID at the cursor. It has no key; ':SkgGotoAsRoot' and
+':SkgGotoById' are usually more convenient. Esc at the prompt sends
+nothing.
+*** <localleader>GG : :SkgGotoMostFocusedAndCloseThis
+Like ':SkgGotoMostFocused', but also closes the buffer it was called from:
 only once the goto has found something to visit. If that buffer has
 unsaved edits, and is a view or a file, it asks "This view has
 unsaved edits. Close it anyway? (yes or no)" first, before the goto
 sends its request, so that no view opens under the question; on no
 the goto still runs and the buffer stays; Esc does neither.
 ':SkgGotoByIdAndCloseThis' asks for the ID before that question.
+If the goto lands in the very buffer it was called from, that buffer
+is closed all the same, and the goto then goes on as if it had never
+been open.
+*** <localleader>Gr : :SkgGotoAsRootAndCloseThis
+Like ':SkgGotoAsRoot', but also closes the buffer it was called
+from, as ':SkgGotoMostFocusedAndCloseThis' does.
 *** <localleader>gb : :SkgGotoBiggestBranch
 Go to the branch near point with the most recursive content,
 estimated by counting viewdescendants in the current buffer.
@@ -602,7 +642,9 @@ replacing the content relationship to its biggest branch
 with a link relationship (<localleader>ml)
 reduces the view's demands on the server.
 *** <localleader>gi : :SkgGotoById
-'Goto' is usually more convenient.
+Goes to the node of an ID typed at the prompt, as
+':SkgGotoMostFocused' goes to the node of an ID at the cursor, which
+is usually more convenient.
 
 This requires a literal v4 UUID string, like
 3861db2c-7f16-4814-b403-52b5e05d5e0a
@@ -2104,7 +2146,7 @@ anywhere.
   <localleader>gi (go to a typed ID) and <localleader>vl (switch the
   skgrepo restriction), as global keys, which another plugin's keys
   in a buffer can shadow.
-- In neogit's buffers: <localleader>gg and <localleader>GG (go to
+- In neogit's buffers: <localleader>gg, gl, gr, GG and Gr (go to
   the node whose ID is at point), and <localleader>in and ip (move
   among IDs). Neogit's buffers cannot be written to, so the linkstack
   keys are absent.
@@ -2112,9 +2154,11 @@ anywhere.
   (':SkgDiredGoto', go to the node whose .skg file is on the line,
   wherever the cursor is on it; on any other line it says "Not a .skg
   file") and <localleader>GG (':SkgDiredGotoAndCloseThis', the same,
-  then close the listing).
-- In a buffer reading a .skg file: <localleader>gg and
-  <localleader>GG, ]i and [i (also <localleader>in and
+  then close the listing); <localleader>gr (':SkgDiredGotoAsRoot')
+  and <localleader>Gr (':SkgDiredGotoAsRootAndCloseThis') likewise,
+  going as ':SkgGotoAsRoot' does.
+- In a buffer reading a .skg file: <localleader>gg, gl, gr, GG and
+  Gr, ]i and [i (also <localleader>in and
   <localleader>ip), the linkstack's paste and pop keys
   (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z.
 - In a read-only report (an unknown graphnode's investigation, the import

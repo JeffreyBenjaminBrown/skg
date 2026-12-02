@@ -89,5 +89,5 @@ body: |2-
   node's aliases, the matching one among them. The search buffer
   arrives whole, in one answer, and is an ordinary view.
 
-  Run 'Goto' (<localleader>gg, below) from one of the links in the
+  Run 'GotoMostFocused' (<localleader>gg, below) from one of the links in the
   search results to open the view from that node.

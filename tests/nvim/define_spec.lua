@@ -96,7 +96,7 @@ describe('skg.define', function ()
     assert.is_true(vim.tbl_contains(
       offered, ':SkgGotoByIdAndCloseThis (COMMANDS-nvim.org)'))
     assert.is_true(vim.tbl_contains(
-      offered, ':SkgGotoAndCloseThis (COMMANDS-nvim.org)'))
+      offered, ':SkgGotoMostFocusedAndCloseThis (COMMANDS-nvim.org)'))
     for _, display in ipairs(offered) do
       assert.is_truthy(display:lower():find('andclosethis', 1, true)) end
     assert.is_truthy(vim.api.nvim_get_current_line()
@@ -190,13 +190,13 @@ describe('skg.define', function ()
     vim.fn.input = function (opts)
       table.insert(prompts, opts.prompt)
       return #prompts == 1 and 'not one of them'
-        or ':SkgGotoAndCloseThis (COMMANDS-nvim.org)' end
+        or ':SkgGotoMostFocusedAndCloseThis (COMMANDS-nvim.org)' end
     local ok, err = pcall(define.define, 'andCLOSEthis')
     vim.fn.input = real_input
     assert(ok, err)
     assert.are.same({ 'Define: ', 'Define: [No match] ' }, prompts)
     assert.is_truthy(vim.api.nvim_get_current_line()
-                       :find(':SkgGotoAndCloseThis', 1, true))
+                       :find(':SkgGotoMostFocusedAndCloseThis', 1, true))
   end)
 
   it("is bound to '<localleader>fd' in every buffer, and in views and"

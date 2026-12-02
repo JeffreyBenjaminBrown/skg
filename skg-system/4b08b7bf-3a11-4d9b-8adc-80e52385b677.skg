@@ -1,0 +1,6 @@
+title: '<localleader>gl : :SkgGotoLeastFocused'
+pid: 4b08b7bf-3a11-4d9b-8adc-80e52385b677
+body: |2-
+  Like ':SkgGotoMostFocused', but goes to where an open content view
+  shows the node farthest from a root: of every occurrence of the node
+  in the open content views, the one most levels below a root.

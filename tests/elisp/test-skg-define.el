@@ -97,7 +97,7 @@ matches are offered again, narrowed; none is said."
               (skg-define "-AND-close-this"))
             (should (member "skg-goto-by-id-and-close-this (COMMANDS.org)"
                             offered))
-            (should (member "skg-goto-and-close-this (COMMANDS.org)" offered))
+            (should (member "skg-goto-most-focused-and-close-this (COMMANDS.org)" offered))
             (should-not (seq-find (lambda (shown)
                                     (not (string-search "-and-close-this"
                                                         (downcase shown))))
