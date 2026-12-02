@@ -9,7 +9,8 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::many_to_many::ManyToMany;
-use crate::types::tree::forest::ViewForest;
+use crate::types::tree::forest::{
+  ViewForest, holds_containerward_chain, stands_in_containerward_chain};
 use crate::types::viewnode::{ViewnodeId, Viewnode, ViewnodeKind, Vognode};
 use super::config::SkgConfig;
 use super::misc::{ID, SkgrepoName};
@@ -102,6 +103,20 @@ pub struct ViewnodeIdRecord {
   pub known_viewnode_ids       : HashSet<ViewnodeId>,
 }
 
+/// Which open occurrence of a node a "single root content view"
+/// request settles for, in place of a new view
+/// ('OpenViews::occurrence_to_reuse'; 'docs/api-and-formats.org',
+/// "Single-root content view from ID").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OccurrenceToReuse {
+  /// One that is a root of its view.
+  Root,
+  /// The one nearest a root of its view.
+  MostFocused,
+  /// The one farthest from a root of its view.
+  LeastFocused,
+}
+
 /// The four buffers of the diff view
 /// ('docs/diff-view.org', "The four buffers").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -176,6 +191,21 @@ impl Perspective {
               . unwrap_or ( &skgrepo . 0 )) }
 }
 
+impl OccurrenceToReuse {
+  /// What the request's 'reuse-occurrence' field says: 'Root' when
+  /// the request has none.
+  pub fn from_wire_name (
+    name : Option<&str>,
+  ) -> Result<OccurrenceToReuse, String> {
+    match name {
+      None                   => Ok (OccurrenceToReuse::Root),
+      Some ("most-focused")  => Ok (OccurrenceToReuse::MostFocused),
+      Some ("least-focused") => Ok (OccurrenceToReuse::LeastFocused),
+      Some (other)           => Err ( format! (
+        "Unknown reuse-occurrence '{}': it is most-focused or least-focused.",
+        other )), }}
+}
+
 impl ViewforestId {
   /// Serialize to the client string format.
   pub fn repr_in_client ( &self ) -> String {
@@ -222,6 +252,68 @@ impl OpenViews {
       . and_then ( |viewforest_ids| viewforest_ids . iter ()
                    . find ( |viewforest_id|
                              self . is_content_view_proper (viewforest_id) )) }
+
+  /// The open occurrence of 'gnid' that 'which' asks for, among the
+  /// content views proper ('is_content_view_proper'): its view, and
+  /// its viewnode ID. None when no such occurrence is open, and the
+  /// request draws a new view.
+  ///
+  /// 'Root' takes a root of a view (a level-1 headline). The other
+  /// two take, of every occurrence that is no line of a containerward
+  /// chain (a member of a folder of containers, or a container drawn
+  /// under one: such a line shows nothing of the node), the one fewest
+  /// or most levels below a root; among equals, the first in the view
+  /// whose ID sorts first.
+  pub fn occurrence_to_reuse (
+    &self,
+    graph : &InRustGraph,
+    gnid  : &ID,
+    which : OccurrenceToReuse,
+  ) -> Option<(ViewforestId, Option<ViewnodeId>)> {
+    let pid : Option<ID> = graph . pid_of (gnid);
+    let is_the_node = |occurrence_gnid : &ID| -> bool {
+      occurrence_gnid == gnid
+        || ( pid . is_some ()
+             && graph . pid_of (occurrence_gnid) == pid ) };
+    if which == OccurrenceToReuse::Root {
+      let viewforest_id : &ViewforestId =
+        self . content_viewforest_id_for_root_gnid (gnid) ?;
+      let viewnode_id : Option<ViewnodeId> =
+        self . views . get (viewforest_id) ?
+        . viewforest . roots ()
+        . find ( |root| root . value () . occurrence_gnid ()
+                        . is_some_and (&is_the_node) )
+        . and_then ( |root| root . value () . viewnode_id . clone () );
+      return Some (( viewforest_id . clone (), viewnode_id )); }
+    let mut viewforest_ids : Vec<&ViewforestId> =
+      self . views . keys ()
+      . filter ( |viewforest_id|
+                 self . is_content_view_proper (viewforest_id) )
+      . collect ();
+    viewforest_ids . sort_by_key (
+      |viewforest_id| viewforest_id . repr_in_client () );
+    let mut best : Option<(usize, &ViewforestId, Option<ViewnodeId>)> =
+      None;
+    for viewforest_id in viewforest_ids {
+      for node in self . views [viewforest_id] . viewforest . nodes () {
+        if ! node . value () . occurrence_gnid ()
+             . is_some_and (&is_the_node)
+           || holds_containerward_chain (node, false)
+           || stands_in_containerward_chain (node, false)
+        { continue; }
+        let levels_below_a_root : usize =
+          node . ancestors () . count () - 1; // less the forest's hidden root
+        let is_better : bool = match &best {
+          None => true,
+          Some (( best_levels, _, _ )) => match which {
+            OccurrenceToReuse::LeastFocused =>
+              levels_below_a_root > *best_levels,
+            _ => levels_below_a_root < *best_levels, }};
+        if is_better {
+          best = Some (( levels_below_a_root, viewforest_id,
+                         node . value () . viewnode_id . clone () )); }}}
+    best . map ( |(_, viewforest_id, viewnode_id)|
+                 ( viewforest_id . clone (), viewnode_id ) ) }
 
   /// Whether 'viewforest_id' is a content view proper: an open
   /// content view whose state marks it as nothing else, such as a

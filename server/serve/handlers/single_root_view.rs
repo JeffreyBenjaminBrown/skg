@@ -24,7 +24,8 @@ use crate::types::misc::ID;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
 use crate::skgrepo_sets::SkgrepoRestriction;
-use crate::types::views_state::ViewforestId;
+use crate::types::viewnode::ViewnodeId;
+use crate::types::views_state::{OccurrenceToReuse, ViewforestId};
 
 use futures::executor::block_on;
 use sexp::Sexp;
@@ -36,9 +37,11 @@ use std::net::TcpStream; // handles two-way communication
 /// and sends the response to Emacs (length-prefixed).
 /// Response format:
 /// ((content "...") (errors ("error1" ...)) (warnings ("warning1" ...)))
-/// If the requested ID is already a root of an open content view
-/// proper ('OpenViews::is_content_view_proper'),
-/// returns ((switch-to-view "VIEW_ID")) instead of rendering.
+/// If an open content view proper already holds the occurrence of
+/// the requested ID that the request's 'reuse-occurrence' asks for
+/// ('OpenViews::occurrence_to_reuse'; a root of a view, when the
+/// request has no such field), returns
+/// ((switch-to-view "VIEW_ID") (viewnode-id "X")) instead of rendering.
 pub fn handle_single_root_view_request (
   stream     : &mut TcpStream,
   request    : &str,
@@ -65,16 +68,30 @@ pub fn handle_single_root_view_request (
           & tag_sexp_response (
             TcpToClient::ContentView, &response_sexp ));
         return; }
-      if let Some (existing_viewforest_id)
-        = views_state . open_views
-          . content_viewforest_id_for_root_gnid ( &gnid )
-        { // Following a link to a root that is already open lands in
-          // that content view proper's buffer.
+      let occurrence_to_reuse : OccurrenceToReuse =
+        match OccurrenceToReuse::from_wire_name (
+          value_from_request_sexp ("reuse-occurrence", request)
+            . ok () . as_deref () )
+        { Ok (which) => which,
+          Err (error) => {
+            send_response_with_length_prefix (
+              stream,
+              & tag_sexp_response (
+                TcpToClient::ContentView,
+                & format_buffer_response_sexp (
+                  &String::new (), &vec! [error], &[] ) ));
+            return; }};
+      if let Some (( existing_viewforest_id, viewnode_id ))
+        = views_state . open_views . occurrence_to_reuse (
+            &runtime . graph, &gnid, occurrence_to_reuse )
+        { // Going to a node that an open content view proper already
+          // shows lands on that occurrence.
           send_response_with_length_prefix (
             stream,
             & tag_sexp_response (
               TcpToClient::ContentView,
-              & switch_to_view_sexp (&existing_viewforest_id) ));
+              & switch_to_view_sexp (
+                  &existing_viewforest_id, viewnode_id . as_ref () ) ));
           return; }
       let approved_overPrivateText_pids =
         approved_overPrivateText_pids_from_request (request);
@@ -110,13 +127,18 @@ fn gnid_is_kept_out (
     GnidPresence::Absent     => // refused under any skgrepo restriction
       ! skgrepo_restriction . is_unrestricted (), }}
 
-/// '((switch-to-view "VIEW_ID"))': the client should show the open
-/// view 'viewforest_id' instead of a new one.
+/// '((switch-to-view "VIEW_ID") (viewnode-id "X"))': the client
+/// should show the open view 'viewforest_id' instead of a new one,
+/// with point on the headline whose viewnode ID is 'viewnode_id'.
 fn switch_to_view_sexp (
   viewforest_id : &ViewforestId,
+  viewnode_id   : Option<&ViewnodeId>,
 ) -> String {
-  sexp_to_client_string ( &Sexp::List ( vec! [
-    string_entry_sexp ("switch-to-view", &viewforest_id . repr_in_client ()) ] )) }
+  let mut entries : Vec<Sexp> = vec! [
+    string_entry_sexp ("switch-to-view", &viewforest_id . repr_in_client ()) ];
+  if let Some (viewnode_id) = viewnode_id {
+    entries . push ( string_entry_sexp ("viewnode-id", &viewnode_id . 0) ); }
+  sexp_to_client_string ( &Sexp::List (entries) ) }
 
 /// Draw the view rooted at 'gnid' and answer it as a content view,
 /// registering it under 'viewforest_id_result' if the request named

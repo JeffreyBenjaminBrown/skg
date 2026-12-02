@@ -42,6 +42,12 @@ fn all_tests
         a_root_only_of_a_diffView_buffer_gets_a_content_view ( &s . config, &s . tantivy ));
       reset_then_run_subtest! (s . reset ("tests/content_view/fixtures-2"),
         a_root_of_a_content_view_and_a_diffView_buffer_switches_to_the_content_view ( &s . config, &s . tantivy ));
+      reset_then_run_subtest! (s . reset ("tests/content_view/fixtures-3"),
+        a_request_reuses_the_occurrence_it_asks_for ( &s . config, &s . tantivy ));
+      reset_then_run_subtest! (s . reset ("tests/content_view/fixtures-3"),
+        a_line_of_the_containerward_chain_is_no_occurrence_to_reuse ( &s . config, &s . tantivy ));
+      reset_then_run_subtest! (s . reset ("tests/content_view/fixtures-3"),
+        a_diffView_buffer_holds_no_occurrence_to_reuse ( &s . config, &s . tantivy ));
       Ok (( )) } )) }
 
 async fn test_multi_root_view_logic (
@@ -306,9 +312,121 @@ fn a_root_of_a_content_view_and_a_diffView_buffer_switches_to_the_content_view (
             "a switch registers no new view" );
   Ok (( )) }
 
-/// Register a view of 1 as 'view_id': a buffer of the diff view of
-/// kind 'diffView_buffer_kind' if that is given, else an ordinary
-/// content view.
+/// With views of 1 and of 11 open, 111 stands two levels below a
+/// root in the first and one level below in the second. A request for
+/// 111 switches to the view its 'reuse-occurrence' asks for, naming
+/// the headline; with none it draws a view, since 111 is no root. A
+/// request for 1 with none switches to the view of 1, naming its root.
+fn a_request_reuses_the_occurrence_it_asks_for (
+  config  : &SkgConfig,
+  tantivy : &TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let env : SkgEnv =
+    skg_env_from_parts (config, tantivy, &graph_handle_from_config (config) ?);
+  let mut views_state : ViewsState =
+    empty_views_state ();
+  let text_of_1 : String = register_view_of (
+    config, &env, &mut views_state, "1", "view-of-1", None ) ?;
+  let text_of_11 : String = register_view_of (
+    config, &env, &mut views_state, "11", "view-of-11", None ) ?;
+  for (reuse, view_id, text) in [
+    ( Some ("most-focused"),  "view-of-11", &text_of_11 ),
+    ( Some ("least-focused"), "view-of-1",  &text_of_1 ) ]
+  { let messages : Vec<String> = request_view_of (
+      config, &env, &mut views_state, "111", "requested-view", reuse );
+    assert_eq! ( messages . len (), 1, "{:?}", messages );
+    assert_eq! ( extract_string_field_from_sexp (&messages [0], "switch-to-view"),
+                 Some ( view_id . to_string () ),
+                 "{:?} switches to {}: {}", reuse, view_id, messages [0] );
+    assert_eq! ( extract_string_field_from_sexp (&messages [0], "viewnode-id"),
+                 Some ( viewnode_id_of_headline_of (text, "111") ),
+                 "{:?} names the headline of 111 in {}: {}",
+                 reuse, view_id, messages [0] ); }
+  { let messages : Vec<String> = request_view_of (
+      config, &env, &mut views_state, "1", "requested-view", None );
+    assert_eq! ( extract_string_field_from_sexp (&messages [0], "switch-to-view"),
+                 Some ( "view-of-1" . to_string () ), "{}", messages [0] );
+    assert_eq! ( extract_string_field_from_sexp (&messages [0], "viewnode-id"),
+                 Some ( viewnode_id_of_headline_of (&text_of_1, "1") ),
+                 "a root is named too: {}", messages [0] ); }
+  { let messages : Vec<String> = request_view_of (
+      config, &env, &mut views_state, "111", "requested-view", None );
+    assert! ( extract_string_field_from_sexp (&messages [0], "switch-to-view") . is_none ()
+              && messages [0] . contains ("(gnid 111)"),
+              "with no reuse-occurrence, a node that is no root gets a view: {}",
+              messages [0] ); }
+  { let messages : Vec<String> = request_view_of (
+      config, &env, &mut views_state, "111", "another-view", Some ("nearest") );
+    assert! ( messages [0] . contains ("Unknown reuse-occurrence 'nearest'")
+              && ! views_state . open_views . views . contains_key (
+                   &ViewforestId::ContentView ( "another-view" . to_string () )),
+              "an unknown reuse-occurrence is an error, and draws nothing: {}",
+              messages [0] ); }
+  Ok (( )) }
+
+/// A view of 11 shows 1 in its containerward chain, which shows
+/// nothing of 1: a request for 1 draws a view, whatever it would reuse.
+fn a_line_of_the_containerward_chain_is_no_occurrence_to_reuse (
+  config  : &SkgConfig,
+  tantivy : &TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let env : SkgEnv =
+    skg_env_from_parts (config, tantivy, &graph_handle_from_config (config) ?);
+  let mut views_state : ViewsState =
+    empty_views_state ();
+  let text_of_11 : String = register_view_of (
+    config, &env, &mut views_state, "11", "view-of-11", None ) ?;
+  assert! ( text_of_11 . lines () . any ( |line| line . contains ("(gnid 1)") ),
+            "the view of 11 shows 1, which contains it: {}", text_of_11 );
+  for reuse in [ "most-focused", "least-focused" ] {
+    let view_id : String = format! ("requested-{}", reuse);
+    let messages : Vec<String> = request_view_of (
+      config, &env, &mut views_state, "1", &view_id, Some (reuse) );
+    assert! ( extract_string_field_from_sexp (&messages [0], "switch-to-view") . is_none ()
+              && views_state . open_views . is_content_view_proper (
+                   &ViewforestId::ContentView (view_id) ),
+              "{} draws a view of 1: {}", reuse, messages [0] );
+    views_state . open_views . unregister_view (
+      &ViewforestId::ContentView ( format! ("requested-{}", reuse) )); }
+  Ok (( )) }
+
+/// 111 stands in a buffer of the diff view alone: a request for it
+/// draws a content view, whatever it would reuse.
+fn a_diffView_buffer_holds_no_occurrence_to_reuse (
+  config  : &SkgConfig,
+  tantivy : &TantivyIndex,
+) -> Result<(), Box<dyn Error>> {
+  let env : SkgEnv =
+    skg_env_from_parts (config, tantivy, &graph_handle_from_config (config) ?);
+  let mut views_state : ViewsState =
+    empty_views_state ();
+  register_view_of (
+    config, &env, &mut views_state, "1", "diff-view-of-1",
+    Some (DiffViewBufferKind::AllChanges) ) ?;
+  let messages : Vec<String> = request_view_of (
+    config, &env, &mut views_state, "111", "requested-view",
+    Some ("most-focused") );
+  assert! ( extract_string_field_from_sexp (&messages [0], "switch-to-view") . is_none ()
+            && messages [0] . contains ("(gnid 111)"),
+            "the request renders a content view of 111: {}", messages [0] );
+  Ok (( )) }
+
+/// The viewnode ID of the headline of the node 'gnid' in 'text', a
+/// view's text.
+fn viewnode_id_of_headline_of (
+  text : &str,
+  gnid : &str,
+) -> String {
+  let line : &str =
+    text . lines ()
+    . find ( |line| line . contains ( &format! ("(gnid {})", gnid) ))
+    . unwrap_or_else ( || panic! ("no headline of {} in: {}", gnid, text) );
+  let after : &str =
+    line . split ("(vnid ") . nth (1)
+    . unwrap_or_else ( || panic! ("no viewnode ID in: {}", line) );
+  after . split (')') . next () . unwrap () . to_string () }
+
+/// 'register_view_of' for the node 1.
 fn register_view_of_1 (
   config               : &SkgConfig,
   env                  : &SkgEnv,
@@ -316,8 +434,23 @@ fn register_view_of_1 (
   view_id              : &str,
   diffView_buffer_kind : Option<DiffViewBufferKind>,
 ) -> Result<(), Box<dyn Error>> {
-  let (_text, pids, viewforest) : (String, Vec<ID>, Tree<Viewnode>) =
-    single_root_view ( config, None, &ID ( "1" . to_string () )) ?;
+  register_view_of (
+    config, env, views_state, "1", view_id, diffView_buffer_kind )
+    . map ( |_| () ) }
+
+/// Register a view of 'gnid' as 'view_id': a buffer of the diff view of
+/// kind 'diffView_buffer_kind' if that is given, else an ordinary
+/// content view. Returns the view's text.
+fn register_view_of (
+  config               : &SkgConfig,
+  env                  : &SkgEnv,
+  views_state          : &mut ViewsState,
+  gnid                 : &str,
+  view_id              : &str,
+  diffView_buffer_kind : Option<DiffViewBufferKind>,
+) -> Result<String, Box<dyn Error>> {
+  let (text, pids, viewforest) : (String, Vec<ID>, Tree<Viewnode>) =
+    single_root_view ( config, None, &ID ( gnid . to_string () )) ?;
   let runtime : Arc<RuntimeGeneration> =
     env . runtime_snapshot ();
   let viewforest_id : ViewforestId =
@@ -331,21 +464,35 @@ fn register_view_of_1 (
     None =>
       views_state . open_views . register_view (
         &runtime . graph, viewforest_id, viewforest, &pids, &all ), }
-  Ok (( )) }
+  Ok (text) }
 
-/// Send a single-root view request for 1 carrying 'view_id', and
-/// return every message the server sent.
+/// 'request_view_of' for the node 1, with no 'reuse-occurrence'.
 fn request_view_of_1 (
   config      : &SkgConfig,
   env         : &SkgEnv,
   views_state : &mut ViewsState,
   view_id     : &str,
 ) -> Vec<String> {
+  request_view_of (config, env, views_state, "1", view_id, None) }
+
+/// Send a single-root view request for 'gnid' carrying 'view_id',
+/// and 'reuse' as its 'reuse-occurrence' if that is given, and
+/// return every message the server sent.
+fn request_view_of (
+  config      : &SkgConfig,
+  env         : &SkgEnv,
+  views_state : &mut ViewsState,
+  gnid        : &str,
+  view_id     : &str,
+  reuse       : Option<&str>,
+) -> Vec<String> {
   let (mut server, client) : (TcpStream, TcpStream) =
     mk_test_tcp_stream_pair ();
   let request : String =
-    format! ( "((request . \"single root content view\") (id . \"1\") (view-id . \"{}\"))",
-              view_id );
+    format! ( "((request . \"single root content view\") (id . \"{}\") (view-id . \"{}\"){})",
+              gnid, view_id,
+              reuse . map ( |reuse| format! (" (reuse-occurrence . \"{}\")", reuse) )
+                . unwrap_or_default () );
   let all : SkgrepoRestriction =
     SkgrepoRestriction::unrestricted (config);
   std::thread::scope ( |scope| {
