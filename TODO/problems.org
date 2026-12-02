@@ -744,6 +744,18 @@
    Rare; not escaped. Robust fix would require org link-syntax
    escaping of anchors/labels.
 * Emacs client ('elisp/')
+** A request sent while the diff view is still opening loses an answer (2026-12-02)
+  'skg-diffView-open' asks for its four buffers one after another,
+  each from a timer the answer before sets
+  ('skg--request-diffView-buffers'). A request sent before the last
+  is answered (a save, in 'tests/integration/diff-view/test-emacs.el',
+  17 ms after the fourth request) loses that answer: its one-shot
+  'diff-view' handler stays registered, and 'skg-lp--pending-count'
+  stays 1. I saw no harm but the test's waits, which then ran out
+  their time; the test now waits for the sequence's end. A person
+  cannot type that fast, a keyboard macro can. I did not find what
+  drops the answer ('skg-lp-reset' in the second request is my
+  guess, not tried).
 ** The linkstack buffer signals on a last headline with no body and no final newline (2026-11-22)
   'skg-validate-linkstack-buffer' ('elisp/skg-linkstack.el') reads a
   headline's body from the start of the line after it
@@ -925,6 +937,13 @@ check the server gap (relationships into a node moved more private).
    strands (0fcd22704). The two policy tables are now copied into
    'nvim/lua/skg/relRepo_info.lua' ("Mirrors ...").
 * Tests, harness and bash ('tests/', 'bash/', 'windows/')
+** The daemon's checks sleep 18 seconds, and bound the whole suite (2026-12-02)
+  'tools/skg-for-ai/tests/daemon_checks.py' sleeps 2.2, 4, 4 and 8
+  seconds (lines 167 and 485 to 491) to let files settle and an idle
+  daemon stop. Its group takes 30 s; no other part of
+  'bash/all-tests.sh', run at once, takes more than 15 s, so the
+  suite's 34 s are this group's. Shorter waits need the daemon's
+  idle and settling times to be settable from the test.
 ** 'bash/stop-servers.sh' cannot stop a docs server started through 'nice' (2026-11-30)
   Twice, 'nice -n 10 bash/docs-server.sh PORT --deb > out 2>&1 &'
   followed by 'bash/stop-servers.sh "$PWD/.skg-system-server/skgconfig.toml"'
