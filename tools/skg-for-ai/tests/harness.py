@@ -38,10 +38,10 @@ SERVER_BINARY = os . environ . get (
   "SKG_BINARY", os . path . join (REPO_ROOT, "target", "debug", "skg") )
 
 def port_for_this_checkout ():
-  """1793 in the main checkout; in a linked worktree, the even port
-  'skg_port_for_this_checkout' ('bash/test-runner-lib.sh') derives
-  from its path, so that suites run at once from separate worktrees
-  do not take the same port, nor the port after it."""
+  """1793 in the main checkout; in a linked worktree, the first port
+  of the block 'skg_port_for_this_checkout'
+  ('bash/test-runner-lib.sh') derives from its path, so that suites
+  run at once from separate worktrees seldom take the same ports."""
   return subprocess . run (
     [ "bash", "-c",
       'source "$1" && skg_port_for_this_checkout 1793 "$2"', "bash",

@@ -5,6 +5,12 @@ Run from anywhere: 'python3 tools/skg-for-ai/test_skg_for_ai.py'.
 It needs a built server, 'target/debug/skg' ('cargo build --bin skg'),
 or the binary SKG_BINARY names.
 
+Run so, with no group named, it runs every group at once, each in a
+process of its own, on ports of its own
+('exit_status_of_groups_run_at_once'). Naming groups runs those, one
+after another, in this process; '--sequential' runs them all so, and
+so does '--update-expected'.
+
 Its checks are in 'tests/', a module per group, which 'main' runs in
 this order:
 - 'no_server_checks': the checks that need no server.
@@ -139,6 +145,7 @@ only those, in the order above.
 
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -148,7 +155,7 @@ sys . path . insert (0, TOOL_FOLDER)
 sys . path . insert ( 0, os . path . join (TOOL_FOLDER, "tests") )
 
 from harness import (
-  SERVER_BINARY, failures_on_a_scratch_server )
+  PORT, SERVER_BINARY, failures_on_a_scratch_server )
 from daemon_checks import failures_of_daemon
 from more_words_checks import failures_of_more_words
 from no_server_checks import (
@@ -176,12 +183,16 @@ from writing_checks import failures_of_writing
 
 def main (argv):
   update_expected = "--update-expected" in argv
-  groups = [ argument for argument in argv if argument != "--update-expected" ]
+  one_at_a_time = "--sequential" in argv
+  groups = [ argument for argument in argv
+             if argument not in ( "--update-expected", "--sequential" ) ]
   unknown = [ group for group in groups if group not in GROUP_NAMES ]
   if unknown:
     print ( "Unknown group(s): " + ", " . join (unknown) + ". The groups: "
             + ", " . join (GROUP_NAMES) + ".", file = sys . stderr )
     sys . exit (2)
+  if not groups and not update_expected and not one_at_a_time:
+    sys . exit ( exit_status_of_groups_run_at_once () )
   # The tool's commands find a daemon by a socket in XDG_RUNTIME_DIR,
   # and take a port from SKG_PORT: the test's own folder, and no
   # SKG_PORT, keep its commands and daemons apart from any others.
@@ -201,6 +212,38 @@ def main (argv):
   if failures:
     sys . exit (1)
   print ( "PASS" + ( " (expected files rewritten)" if update_expected else "" ))
+
+def exit_status_of_groups_run_at_once ():
+  """Run every group at once, each in a process of its own, as naming
+  it alone on the command line runs it, and print each one's output,
+  whole, in the groups' order. The k-th group that needs a scratch
+  server takes the port PORT + 2k and the one after it, so the run
+  takes 2 * len (SCRATCH_SERVER_GROUPS) ports from PORT; each has its
+  own scratch folder and runtime folder ('main'), and they share
+  nothing else. The status is 1 if any group failed."""
+  server_group_names = [ name for name, _ in SCRATCH_SERVER_GROUPS ]
+  runs = []
+  for group in GROUP_NAMES:
+    environment = dict ( os . environ )
+    if group in server_group_names:
+      environment [ "SKG_FOR_AI_TEST_PORT" ] = str (
+        PORT + 2 * server_group_names . index (group) )
+    runs . append (( group, subprocess . Popen (
+      [ sys . executable, os . path . abspath (__file__), group ],
+      env = environment, stdout = subprocess . PIPE,
+      stderr = subprocess . STDOUT, text = True )))
+  failed = []
+  for group, run in runs:
+    output, _ = run . communicate ()
+    print ( f"== {group}" )
+    print ( output, end = "" )
+    if run . returncode != 0:
+      failed . append (group)
+  if failed:
+    print ( "FAIL: the group(s) " + ", " . join (failed) )
+    return 1
+  print ( "PASS" )
+  return 0
 
 def failures_of_checks_needing_no_server ():
   return ( failures_of_isolated_run ()

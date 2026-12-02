@@ -56,13 +56,16 @@ skg_low_priority() {
   fi
 }
 
-# A port for this checkout's scratch test servers: DEFAULT_PORT in the
-# main checkout, and in a linked worktree ('git worktree add') an even
-# port in 18000-19998 derived from the worktree's path, so suites run
-# at once from separate worktrees do not take the same port. Even, so
-# a suite may also take the port after it. The range lies between the
-# long-lived servers (1729 to 1799) and the integration tests' random
-# ports ('find_available_port', 20000 and up).
+# The first port of this checkout's scratch test servers: DEFAULT_PORT
+# in the main checkout, and in a linked worktree ('git worktree add')
+# the first of a block of 24 ports in 18000-19991 derived from the
+# worktree's path, so suites run at once from separate worktrees
+# seldom take the same ports (83 blocks). A suite may take the 23
+# ports after it: the AI reader's tests run their groups at once,
+# each on two ports ('tools/skg-for-ai/test_skg_for_ai.py'). The
+# range lies between the long-lived servers (1729 to 1799) and the
+# integration tests' random ports ('find_available_port', 20000 and
+# up).
 skg_port_for_this_checkout() {
   local default_port="$1"
   local checkout_root="$2"
@@ -79,5 +82,5 @@ skg_port_for_this_checkout() {
   fi
   local path_hash
   path_hash="$(printf '%s' "$checkout_root" | cksum | cut -d' ' -f1)"
-  echo $(( 18000 + 2 * (path_hash % 1000) ))
+  echo $(( 18000 + 24 * (path_hash % 83) ))
 }

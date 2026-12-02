@@ -1114,9 +1114,12 @@ do: with the rule table and the skgrepo label table pinned beside it
 table, and 'herald-skgrepo-labels.sexp'), and with each case's
 context (a changed folder, processed or not, or a pending detachment) as
 a client reads it from the headlines around. It compares the text;
-the styles the tool drops. Then it copies 'test-fixture/' to a
-temporary data root, starts a server there on port 1793
-('SKG_FOR_AI_TEST_PORT' changes it), runs 'view', 'search',
+the styles the tool drops. Each group of checks that follows has a
+scratch server of its own; run with no group named, the test runs
+the groups at once, the k-th on the port 1793 + 2k and the one after
+it ('SKG_FOR_AI_TEST_PORT' changes the first), and '--sequential'
+runs them one after another on 1793. Then it copies 'test-fixture/' to a
+temporary data root, starts a server there, runs 'view', 'search',
 'links-here', 'contains' and 'forest' with every kind but
 'mirroredContent' (checked on the tenth server), and compares
 each compact view with its file in 'test-expected/'. It also checks
