@@ -1,0 +1,12 @@
+title: How a view's buffer is named
+pid: a4dcc750-e95a-4026-9c5a-98c4746fc4d1
+body: |2-
+  A content view's buffer is named after its root's title, after
+  =skg://=: =skg://cooking=. When the open views of one title have
+  roots homed in more than one skgrepo, each is named with its
+  skgrepo before the title: =skg://[jeff-public] cooking= and
+  =skg://[claude-public] cooking=. The skgrepo is the one the root
+  was homed in when the view opened. It goes from the names again
+  once the views left with that title are all of one skgrepo. Views
+  that still share a name are numbered: =skg://cooking<2>=.
+  (Emacs: =*cooking*=, =*[jeff-public] cooking*=.)

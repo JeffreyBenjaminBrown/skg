@@ -4,8 +4,9 @@
 -- skg.single_root_content_view, skg.text_search, skg.diff_view,
 -- skg.view_new_empty), which fills a new buffer named after the name
 -- its caller gives (a content view's, "skg://TITLE", from
--- 'content_view_buffer_name'; qualified by skgrepo, or numbered, when
--- taken: 'generate_contentView_buffer'), sets it up ('configure_view_buffer':
+-- 'content_view_buffer_name'; views with one title from several
+-- skgrepos get the skgrepo before the title, and a name still taken
+-- is numbered: 'name_contentView_buffers'), sets it up ('configure_view_buffer':
 -- heralds, link annotations, the keys, the fold model, and ':w'
 -- calling skg.save's 'request_save_buffer'), strips and acts on the
 -- fold and focus atoms the server sent, as a whole redraw does, and
@@ -120,13 +121,17 @@ function M.content_view_repo_name (org_text)
   return nil
 end
 
----BUFFER_NAME with SKGREPO in angle brackets after it.
+---BUFFER_NAME with SKGREPO in square brackets before its title:
+---'skg://TITLE' becomes 'skg://[SKGREPO] TITLE'. Mirrors
+---skg--repo-prefixed-buffer-name.
 ---@param buffer_name string
 ---@param skgrepo string
 ---@return string
-function M.repo_qualified_buffer_name (buffer_name, skgrepo)
-  return string.format('%s <%s>', buffer_name,
-                       M.sanitize_buffer_name(skgrepo))
+function M.repo_prefixed_buffer_name (buffer_name, skgrepo)
+  local prefix = string.format('[%s] ', M.sanitize_buffer_name(skgrepo))
+  if buffer_name:sub(1, 6) == 'skg://' then
+    return 'skg://' .. prefix .. buffer_name:sub(7) end
+  return prefix .. buffer_name
 end
 
 ---The buffer named NAME, listed or not, or nil.
@@ -184,30 +189,76 @@ function M.rename_buffer (buf, new_name)
     vim.api.nvim_buf_delete(leftover, { force = true }) end
 end
 
----A new buffer for a content view named BUFFER_NAME, whose first root
----is of SKGREPO (nil when unknown). When a view from another skgrepo
----holds that name, both are named by their skgrepos
----('repo_qualified_buffer_name'); otherwise a taken name gets a
----numeric suffix ('generate_new_buffer_name'). No buffer is reused or
----overwritten. Mirrors skg--generate-contentView-buffer.
+---How many content views have been opened, so that views with one
+---base name are named in the order they opened.
+local contentView_open_count = 0
+
+---The valid content views whose base name (the name each asked for
+---when it opened) is BASE_NAME, but EXCEPT, in the order they opened.
+---@param base_name string
+---@param except integer|nil
+---@return integer[]
+local function contentView_buffers_of_base_name (base_name, except)
+  local views = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if buf ~= except and vim.api.nvim_buf_is_valid(buf)
+       and vim.b[buf].skg_contentView_base_name == base_name then
+      table.insert(views, buf) end
+  end
+  table.sort(views, function (one, other)
+    return (vim.b[one].skg_contentView_open_sequence or 0)
+           < (vim.b[other].skg_contentView_open_sequence or 0) end)
+  return views
+end
+
+---Name the content views whose base name is BASE_NAME, but EXCEPT
+---(one being closed). Where their first roots are homed in more than
+---one skgrepo, each is named with its skgrepo before its title
+---('repo_prefixed_buffer_name'); otherwise each is named BASE_NAME.
+---Views left with one name get numeric suffixes
+---('generate_new_buffer_name'), in the order they opened. A view
+---whose name is already right, suffix or not, keeps it. Mirrors
+---skg--name-contentView-buffers.
+---@param base_name string
+---@param except integer|nil
+function M.name_contentView_buffers (base_name, except)
+  local views = contentView_buffers_of_base_name(base_name, except)
+  local distinct, seen = 0, {}
+  for _, buf in ipairs(views) do
+    local skgrepo = vim.b[buf].skg_contentView_initialRoot_repo
+    if skgrepo and not seen[skgrepo] then
+      seen[skgrepo] = true
+      distinct = distinct + 1 end
+  end
+  for _, buf in ipairs(views) do
+    local skgrepo = vim.b[buf].skg_contentView_initialRoot_repo
+    local wanted = (distinct > 1 and skgrepo)
+      and M.repo_prefixed_buffer_name(base_name, skgrepo) or base_name
+    local name = vim.api.nvim_buf_get_name(buf)
+    local suffix = name:sub(1, #wanted) == wanted and name:sub(#wanted + 1)
+    if not (suffix and (suffix == '' or suffix:match('^<%d+>$'))) then
+      M.rename_buffer(buf, M.generate_new_buffer_name(wanted)) end
+  end
+end
+
+---A new buffer for a content view that asks for the name BUFFER_NAME,
+---whose first root is homed in SKGREPO (nil when unknown). When
+---another open view asked for that name and the two are homed in
+---different skgrepos, each is named with its skgrepo before its title;
+---otherwise a taken name gets a numeric suffix
+---('name_contentView_buffers'). No buffer is reused or overwritten.
+---Mirrors skg--generate-contentView-buffer.
 ---@param buffer_name string
 ---@param skgrepo string|nil
 ---@return integer bufnr
 function M.generate_contentView_buffer (buffer_name, skgrepo)
-  local existing = M.buffer_named(buffer_name)
-  if not existing then return M.generate_new_buffer(buffer_name) end
-  local existing_skgrepo = M.buffer_p(existing)
-    and vim.b[existing].skg_contentView_initialRoot_repo or nil
-  local existing_name = existing_skgrepo
-    and M.repo_qualified_buffer_name(buffer_name, existing_skgrepo)
-  local new_name = skgrepo
-    and M.repo_qualified_buffer_name(buffer_name, skgrepo)
-  if existing_skgrepo and skgrepo and existing_skgrepo ~= skgrepo
-     and not M.buffer_named(existing_name)
-     and not M.buffer_named(new_name) then
-    M.rename_buffer(existing, existing_name)
-    return M.generate_new_buffer(new_name) end
-  return M.generate_new_buffer(buffer_name)
+  local buf = M.generate_new_buffer(buffer_name)
+  contentView_open_count = contentView_open_count + 1
+  vim.b[buf].skg_contentView_base_name = buffer_name
+  vim.b[buf].skg_contentView_initialRoot_repo = skgrepo
+  vim.b[buf].skg_contentView_open_sequence = contentView_open_count
+  M.name_contentView_buffers(buffer_name)
+  return buf
 end
 
 -- ── the registry ───────────────────────────────────────────────────
@@ -393,7 +444,15 @@ function M.configure_view_buffer (buf, view_id)
       end })
     vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
       buffer = buf,
-      callback = function () M.send_close_view(buf) end })
+      callback = function ()
+        M.send_close_view(buf)
+        -- A skgrepo prefix goes when the titles it told apart no
+        -- longer meet.
+        local base_name = vim.b[buf].skg_contentView_base_name
+        if base_name then
+          vim.b[buf].skg_contentView_base_name = nil
+          M.name_contentView_buffers(base_name, buf) end
+      end })
     -- on_lines, unlike the BufModifiedSet autocmd, fires for every
     -- edit to every buffer, not only the current one.
     vim.api.nvim_buf_attach(buf, false, {

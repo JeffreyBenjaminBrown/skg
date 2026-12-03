@@ -139,22 +139,68 @@ describe('skg.buffer lifecycle and registry', function ()
     assert.are.equal('view_id-second', vim.b[second].skg_view_id)
   end)
 
-  it('names same-title views of different skgrepos by their skgrepos',
-     function ()
-    local public = buffer.open_org_buffer_from_text(
-      '* (skg node (gnid public-id) (skgRepos (nodeRepo public))) cooking',
-      'skg://cooking', 'view-id-public')
-    local cheese = buffer.open_org_buffer_from_text(
-      '* (skg node (gnid cheese-id) (skgRepos (nodeRepo Cheese))) cooking',
-      'skg://cooking', 'view-id-cheese')
-    assert.are.equal('skg://cooking <public>',
-                     vim.api.nvim_buf_get_name(public))
-    assert.are.equal('skg://cooking <Cheese>',
-                     vim.api.nvim_buf_get_name(cheese))
+  local function cooking_view (skgrepo, view_id)
+    return buffer.open_org_buffer_from_text(
+      string.format(
+        '* (skg node (gnid %s) (skgRepos (nodeRepo %s))) cooking',
+        view_id, skgrepo),
+      'skg://cooking', view_id)
+  end
+  local function name (buf) return vim.api.nvim_buf_get_name(buf) end
+
+  it('names same-title views of different skgrepos with their skgrepos'
+     .. ' first', function ()
+    local public = cooking_view('public', 'view-id-public')
+    assert.are.equal('skg://cooking', name(public))
+    local cheese = cooking_view('Cheese', 'view-id-cheese')
+    assert.are.equal('skg://[public] cooking', name(public))
+    assert.are.equal('skg://[Cheese] cooking', name(cheese))
     assert.are.equal('view-id-public', vim.b[public].skg_view_id)
     assert.are.equal('view-id-cheese', vim.b[cheese].skg_view_id)
     -- The old name is free again.
     assert.is_nil(buffer.buffer_named('skg://cooking'))
+  end)
+
+  it('takes the skgrepo off when the titles no longer meet', function ()
+    local public = cooking_view('public', 'view-id-public')
+    local cheese = cooking_view('Cheese', 'view-id-cheese')
+    assert.are.equal('skg://[public] cooking', name(public))
+    vim.api.nvim_buf_delete(cheese, { force = true })
+    assert.are.equal('skg://cooking', name(public))
+    -- And it comes back with the next clash.
+    cheese = cooking_view('Cheese', 'view-id-cheese-2')
+    assert.are.equal('skg://[public] cooking', name(public))
+    assert.are.equal('skg://[Cheese] cooking', name(cheese))
+  end)
+
+  it('numbers two views of one skgrepo, under the prefix and without it',
+     function ()
+    local first = cooking_view('public', 'view-id-1')
+    local second = cooking_view('public', 'view-id-2')
+    assert.are.equal('skg://cooking', name(first))
+    assert.are.equal('skg://cooking<2>', name(second))
+    local other = cooking_view('Cheese', 'view-id-3')
+    assert.are.equal('skg://[public] cooking', name(first))
+    assert.are.equal('skg://[public] cooking<2>', name(second))
+    assert.are.equal('skg://[Cheese] cooking', name(other))
+    vim.api.nvim_buf_delete(other, { force = true })
+    assert.are.equal('skg://cooking', name(first))
+    assert.are.equal('skg://cooking<2>', name(second))
+  end)
+
+  it('leaves a view of another title, or of no known skgrepo, alone',
+     function ()
+    local baking = buffer.open_org_buffer_from_text(
+      '* (skg node (gnid b) (skgRepos (nodeRepo public))) baking',
+      'skg://baking', 'view-id-baking')
+    local unknown = buffer.open_org_buffer_from_text(
+      '* cooking', 'skg://cooking', 'view-id-u')
+    local public = cooking_view('public', 'view-id-public')
+    local cheese = cooking_view('Cheese', 'view-id-cheese')
+    assert.are.equal('skg://baking', name(baking))
+    assert.are.equal('skg://cooking', name(unknown))
+    assert.are.equal('skg://[public] cooking', name(public))
+    assert.are.equal('skg://[Cheese] cooking', name(cheese))
   end)
 
   it('does not erase an unrelated buffer of the same name', function ()
