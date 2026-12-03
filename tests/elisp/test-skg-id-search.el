@@ -465,6 +465,37 @@ in body text does not count."
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c g v"))
               'skg-goto-viewnode-id)))
 
+(ert-deftest test-skg-goto-follows-a-link-whose-label-holds-a-bracket ()
+  "A label may hold a single \"]\", as in a link to a note titled
+\"[Claude] a title\". With point in such a label, the goto visits the
+link's target, not the headline's own node; the label is read whole;
+and `skg-id-next' and `skg-id-prev' stop at the link."
+  (let (( asked nil ))
+    (cl-letf (( (symbol-function 'skg-request-single-root-content-view-from-id)
+                (lambda (gnid &rest _) (push gnid asked)) )
+              ( (symbol-function 'message) #'ignore ))
+      (with-temp-buffer
+        (insert "* (skg node (gnid mentioner)) "
+                "[[id:mentioned][[Claude] a title]] and [[id:other][o]]\n")
+        (goto-char (point-min))
+        (search-forward "a title")
+        (backward-char 3)
+        (should (equal (skg--point-in-link-p)
+                       '("mentioned" . "[Claude] a title")))
+        (should (skg-goto-most-focused))
+        (search-forward "[[id:other][")
+        (should (equal (skg--point-in-link-p) '("other" . "o")))
+        (goto-char (point-min))
+        (search-forward "(skg")
+        (skg-id-next)
+        (should (looking-at-p "\\[\\[id:mentioned\\]"))
+        ;; A backward search finds no link that reaches point, so from
+        ;; the line's end, where the second link ends, it finds the first.
+        (end-of-line)
+        (skg-id-prev)
+        (should (looking-at-p "\\[\\[id:mentioned\\]"))))
+    (should (equal asked '("mentioned")))))
+
 ;;; The three gotos differ in the occurrence they ask to reuse
 
 (ert-deftest test-skg-gotos-ask-to-reuse-the-occurrence-they-name ()

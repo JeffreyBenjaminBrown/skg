@@ -30,8 +30,10 @@
 (require 'skg-state)
 
 (defconst skg-link-annotations--regexp
-  "\\[\\[id:\\([^]\n]+\\)\\]\\[\\([^]\n]*\\)\\]\\]"
-  "Capture a literal Skg link's target ID and label in a view buffer.")
+  "\\[\\[id:\\([^]\n]+\\)\\]\\[\\([^\n]*?\\)\\]\\]"
+  "Capture a literal Skg link's target ID and label in a view buffer.
+The label runs to the first \"]]\" on the line, so it may hold a
+single \"]\".")
 
 (defvar skg-link-annotations--cache (make-hash-table :test 'equal)
   "Status by literal ID for the current graph and skgrepo restriction.")

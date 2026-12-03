@@ -46,14 +46,28 @@
 (require 'skg-sexpr-search)
 (require 'skg-state)
 
+(defconst skg--link-label-regex
+  "\\(?:.\\|\n[ \t]*[^ \t\n]\\)+?"
+  "Regex matching the label of a link, up to the first \"]]\" after it.
+A label may hold a single \"]\", as in [[id:X][[Claude] a title]]: Org
+and the server read it so (`LINK_WITH_WRAPPED_LABEL_PATTERN' in
+server/types/links.rs). It may wrap, each line break followed by a line
+that is not blank.")
+
 (defconst skg-link-regex
-  "\\[\\[id:[^]]+\\]\\[[^]]+\\]\\]"
+  (concat "\\[\\[id:[^]]+\\]\\[" skg--link-label-regex "\\]\\]")
   "Regex matching org-mode links of the form [[id:X][label]].")
 
 (defconst skg--link-with-label-group-regex
-  "\\[\\[id:[^]]+\\]\\[\\([^]]+\\)\\]\\]"
+  (concat "\\[\\[id:[^]]+\\]\\[\\(" skg--link-label-regex "\\)\\]\\]")
   "Like `skg-link-regex' but with the label captured as group 1.
 Used by `skg-replace-links-with-labels' to replace each link with its label.")
+
+(defconst skg--link-with-id-and-label-groups-regex
+  (concat "\\[\\[id:\\([^]]+\\)\\]\\[\\(" skg--link-label-regex
+          "\\)\\]\\]")
+  "Like `skg-link-regex' but with the ID captured as group 1 and the
+label as group 2.")
 
 (defun skg-replace-links-with-labels (text)
   "Return TEXT with each [[id:X][LABEL]] replaced by LABEL.
@@ -71,7 +85,7 @@ If point is not on a link, print a message and do nothing."
   (let* ( ( pos ( point ))
           ( line-start ( line-beginning-position ))
           ( line-end ( line-end-position ))
-          ( link-regex "\\[\\[id:\\([^]]+\\)\\]\\[\\([^]]+\\)\\]\\]" )
+          ( link-regex skg--link-with-id-and-label-groups-regex )
           ( found-link nil ) ;; mutates
           ( link-gnid nil ))   ;; mutates
     (save-excursion
@@ -502,7 +516,7 @@ string, or nil."
   (let ( ( pos (point) )
          ( line-start (line-beginning-position) )
          ( line-end (line-end-position) )
-         ( link-regex "\\[\\[id:\\([^]]+\\)\\]\\[\\([^]]+\\)\\]\\]" )
+         ( link-regex skg--link-with-id-and-label-groups-regex )
          ( result nil ))
     (save-excursion
       (goto-char line-start)

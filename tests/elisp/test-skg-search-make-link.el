@@ -24,6 +24,15 @@
                   "[[id:a][one]] and [[id:b][two]] together")
                  "one and two together")))
 
+(ert-deftest test-skg-replace-links-with-labels-bracket-in-a-label ()
+  "A label holding a single \"]\" is read whole."
+  (should (equal (skg-replace-links-with-labels
+                  "[[id:1][[Claude] a title]] and [[id:2][two]]")
+                 "[Claude] a title and two"))
+  (should (equal (skg-normalize-id-links
+                  "[[id:1][[Claude] a title]] and [[id:2][two]]")
+                 "[[[Claude] a title]] and [[two]]")))
+
 (ert-deftest test-skg-replace-links-with-labels-mixed ()
   "Headline-like input with leading metadata-free title."
   (should (equal (skg-replace-links-with-labels

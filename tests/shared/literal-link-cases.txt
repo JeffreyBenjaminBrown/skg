@@ -60,3 +60,6 @@ before [[id:p][P]]
 ==== backticks are not literal in Org
 `[[id:t][T]]`
 ---- live: t
+==== a label may hold a single closing bracket
+[[id:u][[Claude] a title]] then [[id:v][V]] and [[id:w][a ] b]]
+---- live: u v w

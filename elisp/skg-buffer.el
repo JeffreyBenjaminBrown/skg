@@ -313,7 +313,8 @@ buffer name readable when a title starts with a link, and lets a
 title annotation (`skg-readable-ids-mode') read as links without
 exposing the ids. Plain text passes through unchanged."
   (replace-regexp-in-string
-   "\\[\\[id:[^]]+\\]\\[\\([^]]+\\)\\]\\]"
+   ;; The label runs to the first "]]", so it may hold a single "]".
+   "\\[\\[id:[^]]+\\]\\[\\(.+?\\)\\]\\]"
    "[[\\1]]"
    text))
 
