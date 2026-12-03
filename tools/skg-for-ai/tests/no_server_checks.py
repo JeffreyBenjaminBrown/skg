@@ -495,6 +495,7 @@ def failures_of_link_annotation_round_trip ():
     "gone-id" : { "status" : "missing" } }
   failures = []
   for text in [ "See [[id:odd-id][the note]] and [[id:gone-id][gone]].",
+                "[[id:odd-id][[Claude] a title]] and [[id:gone-id][a ] b]].",
                 "[[id:odd-id]] then [[id:odd-id][again ⟦→ typed⟧]]⟦→ typed⟧" ]:
     annotated = compact_view . annotate_links (text, statuses)
     stripped = edited_compact_view . strip_link_annotations (annotated)
@@ -515,6 +516,20 @@ def failures_of_link_annotations ():
   """Each status gets its annotation, and a save strips each of them,
   and the '⟦✗ missing⟧' of views written before '⟦not held here⟧'."""
   failures = []
+  # A label may hold a single ']', as a link to "[Claude] a title" does.
+  resolved, resolved_annotation = LINK_ANNOTATION_CASES [0]
+  bracketed = "[[id:t][[Claude] a title]] and [[id:t][a ] b]]."
+  annotated = compact_view . annotate_links ( bracketed, { "t" : resolved } )
+  expected = ( "[[id:t][[Claude] a title]]" + resolved_annotation
+               + " and [[id:t][a ] b]]" + resolved_annotation + "." )
+  if annotated != expected:
+    failures . append ( f"{bracketed!r} is annotated as {annotated!r}" )
+  if edited_compact_view . strip_link_annotations (annotated) != bracketed:
+    failures . append ( f"{annotated!r} does not strip to {bracketed!r}" )
+  pushed = headline_commands . linkstack_entry_to_push (
+    "[[id:x][[Claude] a title]]", None )
+  if pushed != ( "x", "[Claude] a title" ):
+    failures . append ( f"a link with a ']' in its label pushes {pushed!r}" )
   link = "[[id:t][a label]]"
   for entry, annotation in LINK_ANNOTATION_CASES:
     if compact_view . link_annotation (entry) != annotation:

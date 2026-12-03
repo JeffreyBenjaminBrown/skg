@@ -10,7 +10,8 @@ import re
 from server_connection import SkgToolError
 from full_view import (
   HEADLINE_PATTERN, folder_atom, headline_kind, headline_viewnode_id )
-from compact_view import NOT_HELD_ANNOTATION, RESTATED_WORDS
+from compact_view import (
+  LINK_LABEL_REGEX, NOT_HELD_ANNOTATION, RESTATED_WORDS )
 from heralds import parent_indices_by_level
 
 # ============================================================
@@ -89,7 +90,7 @@ NEW_NODE_HANDLE_WORD = "new"
 # '⟦→ ...⟧', '⟦✗ ...⟧' (which also matches the '⟦✗ missing⟧' views
 # written before 'NOT_HELD_ANNOTATION' still hold), or that one.
 ANNOTATED_LINK_PATTERN = re . compile (
-  r'(\[\[id:[^\]\[]+\](?:\[[^\]]*\])?\])(?:⟦[→✗][^⟧]*⟧|' +
+  r'(\[\[id:[^\]\[]+\](?:\[' + LINK_LABEL_REGEX + r'\])?\])(?:⟦[→✗][^⟧]*⟧|' +
   re . escape (NOT_HELD_ANNOTATION) + r')' )
 
 class OutlineHeadline:

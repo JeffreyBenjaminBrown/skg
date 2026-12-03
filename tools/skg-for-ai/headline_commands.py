@@ -13,7 +13,7 @@ from server_connection import (
 from full_view import (
   headline_gnid, headline_kind, headline_viewnode_id, parse_full_view,
   relation_side )
-from compact_view import fetch_link_statuses_of_ids
+from compact_view import LINK_LABEL_REGEX, fetch_link_statuses_of_ids
 from heralds import herald_contexts
 from views import (
   load_saved_view, read_text_file, require_port_of_sidecar,
@@ -26,7 +26,8 @@ from edited_compact_view import (
 # per entry, its ordinary metadata naming its ID, then its label, the
 # top first. It may be edited by hand, as that buffer may.
 LINKSTACK_FILE_NAME = "skg-for-ai.linkstack.org"
-LINK_WITH_LABEL_PATTERN = re . compile ( r'\[\[id:([^\]\[]+)\](?:\[([^\]]*)\])?\]' )
+LINK_WITH_LABEL_PATTERN = re . compile (
+  r'\[\[id:([^\]\[]+)\](?:\[(' + LINK_LABEL_REGEX + r')\])?\]' )
 
 def command_linkstack (arguments):
   """The clients' linkstack, kept in a file: 'push ID' ('C-c u') pushes

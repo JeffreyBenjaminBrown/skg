@@ -16,8 +16,12 @@ from heralds import (
   BARE_PARENT_CONTAINS_TOKEN, distinct_generations, headline_is_processed,
   herald_contexts, herald_text, leaves_fact, parent_indices_by_level )
 
+# A link's label runs to the first ']]' after it, so it may hold a
+# single ']', as in '[[id:X][[Claude] a title]]': Org and the server
+# ('server/types/links.rs') read it so.
+LINK_LABEL_REGEX = r'[^\]]*(?:\][^\]]+)*'
 LINK_PATTERN = re . compile (
-  r'\[\[id:([^\]\[]+)\](?:\[[^\]]*\])?\]')
+  r'\[\[id:([^\]\[]+)\](?:\[' + LINK_LABEL_REGEX + r'\])?\]')
 
 # ============================================================
 # Links
