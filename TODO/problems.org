@@ -1074,6 +1074,15 @@ check the server gap (relationships into a node moved more private).
    and cargo-watch runs only with '--hot-reload', watching server/;
    the rerun loop rereads the config only when the server restarts.
 * Tools ('tools/')
+** skg-for-ai annotates a link inside a literal block (2026-12-03)
+  A body holding '[[id:J][my J]]' between '#+begin_example' and
+  '#+end_example' is drawn in the compact view with
+  '⟦not held here⟧' after it, and the summary counts "unresolved 1
+  (missing 1)". The server reads no link there (it reported no
+  dangling link), nor does either client ('tests/shared/literal-link-cases.txt').
+  'annotate_links' and the count in 'tools/skg-for-ai/compact_view.py'
+  apply 'LINK_PATTERN' to the text with no test for Org's literal
+  ranges. A save strips the annotation, so nothing wrong is written.
 ** skg-for-ai: '--fork-into REPO' is outvoted by the home of a new child, and '--yes' goes on (2026-12-02)
   'save SIDECAR --yes --fork-into claude-private', where the edit
   put a new child written '⟨new repo:claude-public⟩' under a foreign
