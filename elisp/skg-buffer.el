@@ -6,8 +6,9 @@
 ;;; closing. 'skg-open-org-buffer-from-text' opens a view (for
 ;;; 'skg-request-single-root-content-view.el', 'skg-request-diff-view.el'
 ;;; and, through 'skg-open-empty-content-view', 'skg-view-new-empty.el'):
-;;; it names the buffer ('skg-content-view-buffer-name', qualified by
-;;; skgrepo on a clash), enters 'skg-content-view-mode' (an org-mode
+;;; it names the buffer ('skg-content-view-buffer-name'; views with one
+;;; title from several skgrepos get the skgrepo before the title:
+;;; 'skg--name-contentView-buffers'), enters 'skg-content-view-mode' (an org-mode
 ;;; whose faces 'skg--dictate-view-faces' takes from
 ;;; 'shared/herald-styles.json'), turns on the heralds and link
 ;;; annotations, and records the view's ID ('skg-view-id') and its
@@ -224,8 +225,8 @@ tracy\", say, there, and \"SKG\" elsewhere."
 
 (defvar-local skg-contentView-initialRoot-repo nil
   "Repo of the initial first root in this skg content view.
-Captured when the view opens and retained only to disambiguate its
-buffer name if another content view opens with the same title.  Later
+Captured when the view opens and retained only to tell its buffer
+name from another's if a content view with the same title is open.  Later
 view-forest edits do not change it.")
 (put 'skg-contentView-initialRoot-repo 'permanent-local t)
 
@@ -268,39 +269,92 @@ prevent a view from opening."
           (when skgrepo (format "%s" skgrepo))))
     (error nil)))
 
-(defun skg--repo-qualified-buffer-name (buffer-name skgrepo)
-  "Append REPO in angle brackets to BUFFER-NAME."
-  (format "%s <%s>" buffer-name (skg-sanitize-buffer-name skgrepo)))
+(defvar-local skg-contentView-base-name nil
+  "The name this skg content view asked for when it opened: its title
+between asterisks, before any skgrepo prefix or numeric suffix. Views
+with the same one are named apart by `skg--name-contentView-buffers'.")
+(put 'skg-contentView-base-name 'permanent-local t)
+
+(defvar-local skg-contentView-open-sequence nil
+  "A number growing with each content view opened, so that views with
+one base name are named in the order they opened.")
+(put 'skg-contentView-open-sequence 'permanent-local t)
+
+(defvar skg--contentView-open-count 0
+  "How many content views have been opened; see
+`skg-contentView-open-sequence'.")
+
+(defun skg--repo-prefixed-buffer-name (buffer-name skgrepo)
+  "BUFFER-NAME with SKGREPO in square brackets before its title:
+\"*title*\" becomes \"*[skgrepo] title*\"."
+  (let ((prefix (format "[%s] " (skg-sanitize-buffer-name skgrepo))))
+    (if (string-prefix-p "*" buffer-name)
+        (concat "*" prefix (substring buffer-name 1))
+      (concat prefix buffer-name))))
+
+(defun skg--contentView-buffers-of-base-name (base-name &optional except)
+  "The live content views whose base name is BASE-NAME, but EXCEPT, in
+the order they opened."
+  (sort (cl-remove-if-not
+         (lambda (buffer)
+           (and (not (eq buffer except))
+                (equal (buffer-local-value 'skg-contentView-base-name buffer)
+                       base-name)))
+         (buffer-list))
+        (lambda (one other)
+          (< (or (buffer-local-value 'skg-contentView-open-sequence one) 0)
+             (or (buffer-local-value 'skg-contentView-open-sequence other)
+                 0)))))
+
+(defun skg--name-contentView-buffers (base-name &optional except)
+  "Name the content views whose base name is BASE-NAME, but EXCEPT (one
+about to be killed). Where their first roots are homed in more than one
+skgrepo, each is named with its skgrepo before its title
+\(`skg--repo-prefixed-buffer-name'); otherwise each is named BASE-NAME.
+Views left with one name get Emacs's numeric suffixes, in the order
+they opened. A view whose name is already right, suffix or not, keeps
+it, so opening or closing one view renames only those it must."
+  (let* ((views (skg--contentView-buffers-of-base-name base-name except))
+         (skgrepo-of
+          (lambda (view)
+            (buffer-local-value 'skg-contentView-initialRoot-repo view)))
+         (skgrepos (delete-dups (delq nil (mapcar skgrepo-of views))))
+         (several (cdr skgrepos)))
+    (dolist (view views)
+      (let* ((skgrepo (funcall skgrepo-of view))
+             (wanted (if (and several skgrepo)
+                         (skg--repo-prefixed-buffer-name base-name skgrepo)
+                       base-name)))
+        (unless (string-match-p
+                 (concat "\\`" (regexp-quote wanted) "\\(?:<[0-9]+>\\)?\\'")
+                 (buffer-name view))
+          (with-current-buffer view
+            (rename-buffer wanted t)))))))
+
+(defun skg--name-the-other-contentView-buffers ()
+  "On `kill-buffer-hook': name the views that share this one's base
+name as they are named without it, so that a skgrepo prefix goes when
+the titles it told apart no longer meet."
+  (when skg-contentView-base-name
+    (skg--name-contentView-buffers
+     skg-contentView-base-name (current-buffer))))
 
 (defun skg--generate-contentView-buffer (buffer-name skgrepo)
-  "Generate a new content-view buffer named from BUFFER-NAME and REPO.
-When BUFFER-NAME is occupied by an skg view from another known repo,
-rename that view and the new one with repo qualifiers.  Otherwise use
-Emacs's conventional numeric suffix.  Never reuse or erase an existing
+  "Generate a new content-view buffer named from BUFFER-NAME, whose
+first root is homed in SKGREPO (nil when unknown). When another open
+view asked for BUFFER-NAME and the two are homed in different skgrepos,
+each is named with its skgrepo before its title; otherwise a taken name
+gets Emacs's conventional numeric suffix
+\(`skg--name-contentView-buffers'). Never reuse or erase an existing
 buffer."
-  (let ((existing (get-buffer buffer-name)))
-    (if (not existing)
-        (generate-new-buffer buffer-name)
-      (let* ((existing-skgrepo
-              (and (skg-buffer-p existing)
-                   (buffer-local-value
-                    'skg-contentView-initialRoot-repo existing)))
-             (existing-name
-              (and existing-skgrepo
-                   (skg--repo-qualified-buffer-name
-                    buffer-name existing-skgrepo)))
-             (new-name
-              (and skgrepo
-                   (skg--repo-qualified-buffer-name buffer-name skgrepo))))
-        (if (and existing-skgrepo skgrepo
-                 (not (string= existing-skgrepo skgrepo))
-                 (not (get-buffer existing-name))
-                 (not (get-buffer new-name)))
-            (progn
-              (with-current-buffer existing
-                (rename-buffer existing-name))
-              (generate-new-buffer new-name))
-          (generate-new-buffer buffer-name))))))
+  (let ((buffer (generate-new-buffer buffer-name)))
+    (with-current-buffer buffer
+      (setq skg-contentView-base-name buffer-name)
+      (setq skg-contentView-initialRoot-repo skgrepo)
+      (setq skg-contentView-open-sequence
+            (cl-incf skg--contentView-open-count)))
+    (skg--name-contentView-buffers buffer-name)
+    buffer))
 
 (defun skg-search-buffer-name (search-terms)
   "Generate buffer name for title search with SEARCH-TERMS."
@@ -368,6 +422,8 @@ baseline get the text without them."
       (setq skg-view-id view-id)
       (setq skg-contentView-initialRoot-repo skgrepo)
       (add-hook 'kill-buffer-hook #'skg-send-close-view nil t)
+      (add-hook 'kill-buffer-hook
+                #'skg--name-the-other-contentView-buffers nil t)
       (set-buffer-modified-p nil)
       (skg--capture-clean-baseline))
     (switch-to-buffer buffer)))

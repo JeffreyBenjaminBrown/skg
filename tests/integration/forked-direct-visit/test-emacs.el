@@ -52,9 +52,9 @@
            10))
     (unless cheese-buf
       (skg-test-fail "same-titled Cheese view did not open"))
-    (unless (equal (buffer-name public-buf) "*cooking* <public>")
+    (unless (equal (buffer-name public-buf) "*[public] cooking*")
       (skg-test-fail "unexpected public buffer name: %s" (buffer-name public-buf)))
-    (unless (equal (buffer-name cheese-buf) "*cooking* <Cheese>")
+    (unless (equal (buffer-name cheese-buf) "*[Cheese] cooking*")
       (skg-test-fail "unexpected Cheese buffer name: %s" (buffer-name cheese-buf)))
     ;; A repeat visit receives switch-to-view and displays the old raw view.
     (skg-request-single-root-content-view-from-id "Z")

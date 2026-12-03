@@ -1,0 +1,12 @@
+title: How a view's buffer is named
+pid: 1979b85b-7855-4c85-a5a3-00bf8865bace
+body: |2-
+  A content view's buffer is named after its root's title, between
+  asterisks: =*cooking*=. When the open views of one title have roots
+  homed in more than one skgrepo, each is named with its skgrepo
+  before the title: =*[jeff-public] cooking*= and
+  =*[claude-public] cooking*=. The skgrepo is the one the root was
+  homed in when the view opened. It goes from the names again once
+  the views left with that title are all of one skgrepo. Views that
+  still share a name are numbered, as Emacs numbers buffers:
+  =*cooking*<2>=.

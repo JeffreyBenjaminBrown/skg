@@ -142,29 +142,93 @@ but skg-content-view-mode is lost."
       (when (buffer-live-p first) (kill-buffer first))
       (when (buffer-live-p second) (kill-buffer second)))))
 
-(ert-deftest test-same-title-different-repos-qualify-both-buffer-names ()
-  "Different root repos are more informative than numeric suffixes."
+(defun test--cooking-view (skgrepo view-id)
+  "Open a content view titled \"cooking\" whose root is homed in SKGREPO."
+  (test--make-skg-buffer
+   "*cooking*"
+   (format "* (skg node (gnid %s) (skgRepos (nodeRepo %s))) cooking\n"
+           view-id skgrepo)
+   view-id))
+
+(ert-deftest test-same-title-different-repos-prefix-both-buffer-names ()
+  "Views with one title homed in different skgrepos are each named with
+their skgrepo before the title, and keep their view IDs."
   (let (public cheese)
     (unwind-protect
         (progn
-          (setq public
-                (test--make-skg-buffer
-                 "*cooking*"
-                 "* (skg node (gnid public-id) (skgRepos (nodeRepo public))) cooking\n"
-                 "view-id-public"))
-          (setq cheese
-                (test--make-skg-buffer
-                 "*cooking*"
-                 "* (skg node (gnid cheese-id) (skgRepos (nodeRepo Cheese))) cooking\n"
-                 "view-id-cheese"))
-          (should (equal (buffer-name public) "*cooking* <public>"))
-          (should (equal (buffer-name cheese) "*cooking* <Cheese>"))
+          (setq public (test--cooking-view "public" "view-id-public"))
+          (should (equal (buffer-name public) "*cooking*"))
+          (setq cheese (test--cooking-view "Cheese" "view-id-cheese"))
+          (should (equal (buffer-name public) "*[public] cooking*"))
+          (should (equal (buffer-name cheese) "*[Cheese] cooking*"))
           (should (equal (buffer-local-value 'skg-view-id public)
                          "view-id-public"))
           (should (equal (buffer-local-value 'skg-view-id cheese)
                          "view-id-cheese")))
       (when (buffer-live-p public) (kill-buffer public))
       (when (buffer-live-p cheese) (kill-buffer cheese)))))
+
+(ert-deftest test-skgrepo-prefix-goes-when-the-titles-no-longer-meet ()
+  "Closing a view takes the skgrepo prefix off the views it was told
+apart from, once those left are all homed in one skgrepo."
+  (let (public cheese)
+    (unwind-protect
+        (progn
+          (setq public (test--cooking-view "public" "view-id-public"))
+          (setq cheese (test--cooking-view "Cheese" "view-id-cheese"))
+          (should (equal (buffer-name public) "*[public] cooking*"))
+          (kill-buffer cheese)
+          (should (equal (buffer-name public) "*cooking*"))
+          ;; And it comes back with the next clash.
+          (setq cheese (test--cooking-view "Cheese" "view-id-cheese-2"))
+          (should (equal (buffer-name public) "*[public] cooking*"))
+          (should (equal (buffer-name cheese) "*[Cheese] cooking*")))
+      (when (buffer-live-p public) (kill-buffer public))
+      (when (buffer-live-p cheese) (kill-buffer cheese)))))
+
+(ert-deftest test-skgrepo-prefix-with-three-views-and-one-skgrepo-twice ()
+  "Three views with one title, two of them homed in one skgrepo: all
+get their prefix, and the two that still share a name get Emacs's
+numeric suffix, in the order they opened. With the odd one closed, the
+prefix goes and the suffix stays."
+  (let (first second other)
+    (unwind-protect
+        (progn
+          (setq first (test--cooking-view "public" "view-id-1"))
+          (setq second (test--cooking-view "public" "view-id-2"))
+          (should (equal (buffer-name first) "*cooking*"))
+          (should (equal (buffer-name second) "*cooking*<2>"))
+          (setq other (test--cooking-view "Cheese" "view-id-3"))
+          (should (equal (buffer-name first) "*[public] cooking*"))
+          (should (equal (buffer-name second) "*[public] cooking*<2>"))
+          (should (equal (buffer-name other) "*[Cheese] cooking*"))
+          (kill-buffer other)
+          (should (equal (buffer-name first) "*cooking*"))
+          (should (equal (buffer-name second) "*cooking*<2>")))
+      (dolist (buffer (list first second other))
+        (when (buffer-live-p buffer) (kill-buffer buffer))))))
+
+(ert-deftest test-skgrepo-prefix-leaves-a-view-of-another-title-alone ()
+  "A view of another title, and one whose skgrepo is unknown, get no
+prefix."
+  (let (public cheese baking unknown)
+    (unwind-protect
+        (progn
+          (setq baking
+                (test--make-skg-buffer
+                 "*baking*"
+                 "* (skg node (gnid b) (skgRepos (nodeRepo public))) baking\n"
+                 "view-id-baking"))
+          (setq unknown
+                (test--make-skg-buffer "*cooking*" "* cooking\n" "view-id-u"))
+          (setq public (test--cooking-view "public" "view-id-public"))
+          (setq cheese (test--cooking-view "Cheese" "view-id-cheese"))
+          (should (equal (buffer-name baking) "*baking*"))
+          (should (equal (buffer-name unknown) "*cooking*"))
+          (should (equal (buffer-name public) "*[public] cooking*"))
+          (should (equal (buffer-name cheese) "*[Cheese] cooking*")))
+      (dolist (buffer (list public cheese baking unknown))
+        (when (buffer-live-p buffer) (kill-buffer buffer))))))
 
 (ert-deftest test-content-view-does-not-erase-unrelated-same-name-buffer ()
   (let ((unrelated (generate-new-buffer "*occupied-title*"))
