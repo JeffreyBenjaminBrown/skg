@@ -150,7 +150,7 @@ function M.collect (buf)
     local from = 1
     while true do
       local start, finish, gnid, label =
-        line:find('%[%[id:([^%]\n]+)%]%[([^%]\n]*)%]%]', from)
+        line:find('%[%[id:([^%]\n]+)%]%[([^\n]-)%]%]', from)
       if not start then break end
       from = finish + 1
       if not within_literal(literal[row], start, finish) then

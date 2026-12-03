@@ -31,8 +31,10 @@ local sexpr = require('skg.sexpr.parse')
 
 local M = {}
 
----Lua pattern matching [[id:X][label]] links, with captures.
-M.link_pattern = '%[%[id:([^%]]+)%]%[([^%]]+)%]%]'
+---Lua pattern matching [[id:X][label]] links, with captures. The
+---label runs to the first ']]' after it, so it may hold a single ']',
+---as in [[id:X][[Claude] a title]]: Org and the server read it so.
+M.link_pattern = '%[%[id:([^%]]+)%]%[(..-)%]%]'
 
 ---TEXT with each [[id:X][LABEL]] replaced by LABEL. Mirrors the
 ---Rust-side 'replace_each_link_with_its_label'.

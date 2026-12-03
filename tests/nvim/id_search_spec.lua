@@ -104,6 +104,30 @@ describe('skg.id_search navigation', function ()
     assert.are.equal('link-id', id_search.id_at_point().id)
   end)
 
+  -- Mirrors test-skg-goto-follows-a-link-whose-label-holds-a-bracket.
+  it("reads a link whose label holds a ']', and stops at it", function ()
+    local line = '* (skg node (gnid mentioner)) '
+      .. '[[id:mentioned][[Claude] a title]] and [[id:other][o]]'
+    buffer_with(line)
+    local in_label = line:find('a title', 1, true) + 2
+    vim.api.nvim_win_set_cursor(0, { 1, in_label - 1 })
+    local at_point = id_search.id_at_point()
+    assert.are.equal('mentioned', at_point.id)
+    assert.are.equal('[Claude] a title', at_point.label)
+    assert.are.equal('mentioned', id_search.nearest_id().id)
+    vim.api.nvim_win_set_cursor(
+      0, { 1, line:find('[[id:other][', 1, true) + 11 })
+    assert.are.equal('other', id_search.id_at_point().id)
+    vim.api.nvim_win_set_cursor(0, { 1, 2 })
+    id_search.id_next()
+    assert.are.same({ 1, line:find('[[id:mentioned]', 1, true) - 1 },
+                    vim.api.nvim_win_get_cursor(0))
+    vim.api.nvim_win_set_cursor(0, { 1, #line - 1 })
+    id_search.id_prev()
+    assert.are.same({ 1, line:find('[[id:mentioned]', 1, true) - 1 },
+                    vim.api.nvim_win_get_cursor(0))
+  end)
+
   -- Mirrors the test-nearest-id-in-skg-file tests of
   -- test-skg-id-search.el.
   describe('in a .skg file', function ()
@@ -189,6 +213,12 @@ describe('skg.id_search.replace_links_with_labels', function ()
     assert.are.equal('one two',
       id_search.replace_links_with_labels(
         '[[id:1][one]] [[id:2][two]]'))
+  end)
+
+  it("reads whole a label that holds a ']'", function ()
+    assert.are.equal('[Claude] a title and two',
+      id_search.replace_links_with_labels(
+        '[[id:1][[Claude] a title]] and [[id:2][two]]'))
   end)
 
   it('reduces mixed text and links', function ()

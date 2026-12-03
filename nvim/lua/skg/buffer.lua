@@ -68,7 +68,8 @@ end
 ---@param text string
 ---@return string
 function M.normalize_id_links (text)
-  return (text:gsub('%[%[id:[^%]]+%]%[([^%]]+)%]%]', '[[%1]]'))
+  -- The label runs to the first ']]', so it may hold a single ']'.
+  return (text:gsub('%[%[id:[^%]]+%]%[(..-)%]%]', '[[%1]]'))
 end
 
 ---The title of the first headline in ORG_TEXT, with any leading

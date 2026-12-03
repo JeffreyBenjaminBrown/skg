@@ -18,6 +18,9 @@ describe('skg.buffer naming', function ()
   it('shortens id links in buffer names', function ()
     assert.are.equal('[[label]] rest',
       buffer.normalize_id_links('[[id:abc][label]] rest'))
+    assert.are.equal('[[[Claude] a title]] and [[two]]',
+      buffer.normalize_id_links(
+        '[[id:1][[Claude] a title]] and [[id:2][two]]'))
   end)
 
   it('sanitizes and truncates names', function ()
