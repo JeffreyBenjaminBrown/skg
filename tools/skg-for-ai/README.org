@@ -27,6 +27,14 @@ To read, view a node: 'view ID --out-dir DIR' writes 'view_ID.full.org'
 same tree, each headline ending in a handle) and a sidecar,
 'view_ID.view.json'. Read the compact file. Following a link is
 'view' again on the link's ID; 'search WORDS' finds nodes.
+Two options shorten the reading. 'view ID --no-containers' leaves out
+the root's containers folder, which can be most of a view of a note
+that stands in a mailbox; the compact view is still edited and saved
+as any other. 'view ID --since TIME' also writes 'view_ID.since.org',
+for reading only: the nodes whose files changed after TIME ('36h',
+'2026-12-03T14:05'), under their ancestors' titles, which answers
+"what was added here since I last looked" ("The containers file" and
+"The digest since a time").
 
 A handle is '⟨ID HERALDS⟩'. ID names the headline, not its node; the
 heralds are short codes, mostly counts of the notes related to it.
@@ -481,6 +489,8 @@ restriction and overPrivateText"); '--regex', '--body', '--operators', '--defaul
 view commands and 'fork-empty' also '--out-dir DIR', '--name BASE' to name the files
 'BASE.full.org' and so on instead of 'COMMAND_ARGUMENT', and
 '--no-summary' to leave the summary out of the compact view;
+'--no-containers', '--since TIME' and '--data-root DIR' for 'view'
+(see "The containers file" and "The digest since a time");
 '--out-dir DIR' for 'linkstack' (its file's folder), and for
 'delete-references', 'restrict' and 'describe-views' (the
 folder whose daemon to run through).
@@ -506,7 +516,10 @@ without one: 'linkstack' but 'push', 'chain', 'daemon --stop', and
 
 * The files it writes
 For a base name such as 'view_ID' the tool writes 'view_ID.full.org',
-'view_ID.compact.org' and 'view_ID.view.json'.
+'view_ID.compact.org' and 'view_ID.view.json'. Two options of 'view'
+each add a file: 'view_ID.containers.org' ('--no-containers') and
+'view_ID.since.org' ('--since TIME'). A command prints the paths of
+the files it wrote, these last.
 ** The full view
 'BASE.full.org' is the view's text exactly as the server sent it,
 metadata and all. It is what a client receives, before heralds hide
@@ -739,6 +752,59 @@ takes ("1 of 4 changed nodes are processed", with how many of those
 would wait, how many changes this buffer cannot edit and how many
 nodes changed in foreign skgrepos), and how many headlines show a
 change, processed and not.
+** The containers file
+'view ID --no-containers' leaves each root's containers folder ("These
+also contain it.", and every line under it) out of the compact view,
+and writes those lines, as the compact view would have shown them, to
+'BASE.containers.org'. The summary says so and counts them: '# Left
+out: the containers folder of each root (2 lines), which is in
+view_ID.containers.org.' The full view keeps the folder.
+
+The compact view is edited and saved as any other. 'save' reads the
+containers file back and puts each folder where the view has it:
+after the headline that stood before it (the file's '#@ after ⟨0a⟩'
+names that headline's handle), before the next headline no deeper
+than the folder. So the server is sent the folder it drew, and the
+report names no change for it. The file is for reading, not for
+editing: what is changed there is sent as an edit of the folder. If
+the headline before a folder is gone from the compact view, the
+folder stays out, which dismisses it and writes nothing.
+
+The sidecar records the choice, so the rewrite after a save, a
+perspective switch or a daemon's rerender leaves the folder out again
+and writes the containers file again. A plain 'view' into the same
+files removes it. Only 'view' takes the option: under a search hit,
+or in 'contains ID', the folder is what was asked for.
+** The digest since a time
+'view ID --since TIME' writes the view's files and one more,
+'BASE.since.org', which no command reads back: it is for reading.
+It holds each node of the view whose '.skg' file was modified on disk
+after TIME, with its body, its headline ending in '◆' and the time
+('◆ 2026-12-03 14:05Z'), and above it each of its ancestors in the
+view, once, by its headline alone. The headlines are the compact
+view's, handles and all, so a node found there is found in the
+compact view by its handle. Its first lines say what it is and count
+the view's nodes, those changed, and those for which no file was
+found. The roots' containers folders are not searched: what stands
+there is around the view's nodes, not among them.
+
+TIME is a date ('2026-12-03'), a date and time ('2026-12-03T14:05',
+UTC unless it ends in an offset or 'Z'), or an age ('90m', '36h',
+'2d'). A time that cannot be read is refused, and nothing is written.
+
+A file's time is when it was last written on this machine: a save
+through a server, an editor, or a 'git pull' or checkout, which stamps
+every file it writes. So the digest errs toward showing a node, and a
+note that gained or lost a member counts as changed, since its
+'contains' list is in its file. A node whose text changed is not told
+from one whose list did.
+
+A node's file is 'ID.skg' in its skgrepo's folder, which the server's
+'repos' request names. The server gives a folder below its data root
+(the folder of its config) relative to it, and the tool cannot ask
+where that is; name it with '--data-root DIR', or 'SKG_DATA_ROOT'.
+Without it, where any skgrepo has such a path, '--since' is refused
+and names the skgrepos.
 ** The sidecar
 'BASE.view.json' records the view ID, the command and its request (for
 a buffer of the diff view, the buffer's name), the view's perspective
@@ -747,7 +813,9 @@ fresh view's, or "skgrepo NAME", after 'perspective'; a sidecar
 holding an older name, "user", "owner of NAME" or "root authors",
 is read as the root homes; and 'perspective_name', the server's
 name for it), the port, the two files' names, the server's errors and warnings, whether
-the compact view has a summary, and whether the view is closed: it
+the compact view has a summary, whether it shows the roots' containers
+folders and the name of the file that holds them when it does not
+(see "The containers file"), and whether the view is closed: it
 is closed unless a daemon holds it (see "The daemon"). 'save' sends
 the edited view against this view ID, with the full view as its
 baseline, to this port, naming the perspective, '(perspective . "skgrepo main")' say, when

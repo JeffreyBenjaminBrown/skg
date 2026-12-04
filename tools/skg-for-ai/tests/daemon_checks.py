@@ -46,6 +46,7 @@ def failures_of_daemon (scratch, data_root):
                   check_daemon_keeps_unsaved_edits,
                   check_daemon_logs_a_reload_warning,
                   check_daemon_declares_its_unsaved_views,
+                  check_daemon_takes_a_view_s_options,
                   check_daemon_takes_a_command_for_its_port,
                   check_daemon_releases_the_views_of_an_owner_that_is_gone,
                   check_second_daemon_on_the_port_refused,
@@ -251,6 +252,32 @@ def check_daemon_declares_its_unsaved_views (context):
                              "** Contained twice ⟨" ) ], "view_child-a-id" )
   edit_compact ( folder, [ ( "** First child, my unsaved edit ⟨0d ",
                              "** First child, renamed through the daemon ⟨0d " ) ])
+
+def check_daemon_takes_a_view_s_options (context):
+  """'view --no-containers --since TIME' through the daemon writes its
+  five files; the data root it needs is the one SKG_DATA_ROOT names
+  where the command was typed, which the daemon's own environment
+  lacks. The view is of a node no view yet held shows as root, and is closed, so
+  that the checks after this one find the views they expect."""
+  folder = os . path . join ( context [ "scratch" ], "daemon-options" )
+  stem = os . path . join (folder, "view_shared-id")
+  completed = run_tool (
+    [ "view", "shared-id", "--no-containers", "--since", "2000-01-01",
+      "--out-dir", folder ],
+    environment_additions = { "SKG_DATA_ROOT" : context [ "data_root" ] } )
+  require_equal (
+    "the files the command with options wrote",
+    ( completed . stdout, completed . stderr ),
+    ( "" . join ( stem + suffix + "\n"
+                  for suffix in ( ".full.org", ".compact.org", ".view.json",
+                                  ".containers.org", ".since.org" )), "" ))
+  if ( "These also contain it." in read_file ( stem + ".compact.org" )
+       or "These also contain it." not in read_file ( stem + ".containers.org" )
+       or " ◆ 20" not in read_file ( stem + ".since.org" )):
+    raise CaseFailure ( "the files are not as the options ask:\n"
+                        + read_file ( stem + ".compact.org" )
+                        + read_file ( stem + ".since.org" ))
+  require_tool_run ([ "close", stem + ".view.json" ])
 
 def check_daemon_takes_a_command_for_its_port (context):
   """A command for the daemon's port that writes into another folder

@@ -77,13 +77,27 @@ def exit_code_of_command_sent_to_daemon (arguments, argv):
                      if folder is not None else [] )
   for socket_path in socket_paths:
     reply = daemon_reply_if_one_answers (
-      socket_path, { "argv" : argv, "cwd" : os . getcwd (),
+      socket_path, { "argv" : argv_for_daemon (arguments, argv),
+                     "cwd" : os . getcwd (),
                      "named_port" : named_port,
                      "owner" : owner_of_this_command () } )
     if reply is not None:
       print_daemon_reply (reply)
       return reply [ "exit_code" ]
   return None
+
+def argv_for_daemon (arguments, argv):
+  """ARGV as a daemon should read it: with what this command took from
+  its own environment and the daemon's may lack. That is the data root
+  of 'view --since', which SKG_DATA_ROOT names here."""
+  if ( getattr (arguments, "since", None)
+       and getattr (arguments, "data_root", None)
+       and not any ( token == "--data-root"
+                     or token . startswith ("--data-root=")
+                     for token in argv )):
+    return argv + [ "--data-root",
+                    os . path . abspath ( arguments . data_root ) ]
+  return argv
 
 def port_named_by_command (arguments, argv):
   """The port the command line names by '--port', or, for a command

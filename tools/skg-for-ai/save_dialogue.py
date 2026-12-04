@@ -15,7 +15,8 @@ from full_view import headline_gnid, headline_node_repo, parse_full_view
 from compact_view import processed_summary_text
 from views import (
   RenderedView, perspective_fields_of_sidecar, perspective_of_sidecar,
-  release_view, release_withheld_save_rerender, write_view_files )
+  release_view, release_withheld_save_rerender,
+  shows_containers_of_sidecar, write_view_files )
 
 def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
                                       arguments, forks):
@@ -50,7 +51,8 @@ def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
   connection . note_save_succeeded ()
   written_paths = write_view_files (
     connection, rerendered, saved_view . directory, saved_view . base_name,
-    saved_view . sidecar [ "summary" ] )
+    saved_view . sidecar [ "summary" ],
+    show_containers = shows_containers_of_sidecar ( saved_view . sidecar ))
   release_view (connection, rerendered . view_id)
   return written_paths
 

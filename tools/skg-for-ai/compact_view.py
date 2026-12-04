@@ -1,7 +1,9 @@
 """The compact view ('compact_tree_lines'): each headline's metadata
 replaced by a handle of its heralds, each link followed by its
 target's title, and the summary above the tree ('summary_lines').
-Also repo ownership. The heralds themselves are in 'heralds'."""
+Also repo ownership, and a root's containers folder, which a view may
+leave out ('root_containers_folders'). The heralds themselves are in
+'heralds'."""
 
 import re
 
@@ -10,8 +12,9 @@ from server_connection import (
   DEFAULT_PERSPECTIVE, SkgToolError, request_line,
   require_response_type, response_field, response_type )
 from full_view import (
-  first_number, headline_gnid, headline_kind, headline_node_repo,
-  headline_viewnode_id, is_folder_kind, metadata_has_atom, relation_side )
+  first_number, folder_atom, headline_gnid, headline_kind,
+  headline_node_repo, headline_viewnode_id, is_folder_kind,
+  metadata_has_atom, relation_side )
 from heralds import (
   BARE_PARENT_CONTAINS_TOKEN, distinct_generations, headline_is_processed,
   herald_contexts, herald_text, leaves_fact, parent_indices_by_level )
@@ -145,13 +148,82 @@ def compact_tree_lines (parsed_view, link_statuses, herald_tables):
   """The compact view's lines of PARSED_VIEW: each line of it, but
   the body of a forks-folder member that restates its note's
   ('restatements')."""
+  return [ text for _view_line, text
+           in compact_tree_lines_by_view_line (
+             parsed_view, link_statuses, herald_tables ) ]
+
+def compact_tree_lines_by_view_line (parsed_view, link_statuses,
+                                     herald_tables):
+  """[(VIEWLINE, its compact line)], for each line of PARSED_VIEW the
+  compact view shows ('compact_tree_lines')."""
   contexts = herald_contexts (parsed_view)
   restated, omitted_line_numbers = restatements (parsed_view)
-  return [ compact_line ( view_line, link_statuses, herald_tables,
-                          contexts . get ( view_line . line_number ),
-                          restated . get ( view_line . line_number, () ))
+  return [ ( view_line,
+             compact_line ( view_line, link_statuses, herald_tables,
+                            contexts . get ( view_line . line_number ),
+                            restated . get ( view_line . line_number, () )))
            for view_line in parsed_view
            if view_line . line_number not in omitted_line_numbers ]
+
+# ------------------------------------------------------------
+# A root's containers folder, which 'view --no-containers' leaves out
+# ------------------------------------------------------------
+
+# The first line of each section of the containers file: the handle of
+# the headline the section's lines followed in the view.
+CONTAINERS_SECTION_PATTERN = re . compile ( r'^#@ after ⟨([0-9a-z]+)⟩$' )
+
+def root_containers_folders (parsed_view):
+  """[(ANCHOR, LINE NUMBERS)], one per containers folder of a root of
+  PARSED_VIEW ("These also contain it.", a second-level headline):
+  LINE NUMBERS those of the folder's line and every line under it,
+  ANCHOR the viewnode ID of the headline just before the folder."""
+  folders = []
+  anchor = None
+  open_folder = None
+  for view_line in parsed_view:
+    if view_line . is_headline:
+      if open_folder is not None and len ( view_line . stars ) <= 2:
+        open_folder = None
+      if ( open_folder is None and len ( view_line . stars ) == 2
+           and view_line . metadata is not None
+           and folder_atom ( view_line . metadata ) == "containerFolder"
+           and anchor is not None ):
+        open_folder = ( anchor, [] )
+        folders . append (open_folder)
+      if open_folder is None and view_line . metadata is not None:
+        anchor = headline_viewnode_id ( view_line . metadata ) or anchor
+    if open_folder is not None:
+      open_folder [1] . append ( view_line . line_number )
+  return folders
+
+def containers_file_text (compact_file_name, sections):
+  """The text of the containers file: SECTIONS is [(ANCHOR, COMPACT
+  LINES)], each a root's containers folder as the compact view would
+  have shown it."""
+  lines = [
+    f"# What 'view --no-containers' left out of {compact_file_name}: each",
+    "# root's containers folder. 'save' reads this file back, so that the",
+    "# view the server holds keeps the folder. It is for reading, not for",
+    "# editing." ]
+  for anchor, compact_lines in sections:
+    lines . append ( f"#@ after ⟨{anchor}⟩" )
+    lines += compact_lines
+  return "\n" . join (lines) + "\n"
+
+def sections_of_containers_file (text):
+  """[(ANCHOR, COMPACT LINES)], read back from 'containers_file_text'."""
+  sections = []
+  for line in text . split ("\n"):
+    match = CONTAINERS_SECTION_PATTERN . match (line)
+    if match:
+      sections . append ( ( match . group (1), [] ) )
+    elif sections:
+      sections [-1] [1] . append (line)
+  for _anchor, lines in sections:
+    while lines and lines [-1] == "":
+      lines . pop ()
+  return sections
 
 def compact_line (view_line, link_statuses, herald_tables, context,
                   restated = ()):

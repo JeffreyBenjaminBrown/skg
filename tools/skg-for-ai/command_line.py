@@ -96,8 +96,31 @@ def parse_command_line (argv):
     description = ( "A skg client: write a view as a full and a compact "
                     "Org file, or send requests directly." ))
   commands = parser . add_subparsers ( dest = "command", required = True )
+  view_parser = commands . add_parser (
+    "view", help = "the recursive content view of a node",
+    parents = [ common_options ] )
+  view_parser . add_argument ("id")
+  view_parser . add_argument (
+    "--no-containers", action = "store_true",
+    help = ( "leave the root's containers folder (\"These also contain "
+             "it.\") out of the compact view; it is written to "
+             "NAME.containers.org, which 'save' reads back, so the "
+             "compact view can still be edited and saved" ))
+  view_parser . add_argument (
+    "--since", metavar = "TIME",
+    help = ( "also write NAME.since.org, for reading only: the nodes of "
+             "the view whose files changed on disk after TIME, each "
+             "under its view-ancestors, which are shown by title alone. "
+             "TIME is '2026-12-03', '2026-12-03T14:05' (UTC unless it "
+             "ends in an offset or 'Z') or an age: '90m', '36h', '2d'" ))
+  view_parser . add_argument (
+    "--data-root",
+    default = os . environ . get ("SKG_DATA_ROOT") or None,
+    help = ( "with --since: the folder of the server's config, against "
+             "which the server reports the paths of the skgrepos below "
+             "it (default: SKG_DATA_ROOT; needed only when a skgrepo of "
+             "the view has such a path)" ))
   for command, help_text in [
-      ( "view", "the recursive content view of a node" ),
       ( "contains", "'forest containers ID'" ),
       ( "links-here", "'forest mentioners ID'" ) ]:
     commands . add_parser (

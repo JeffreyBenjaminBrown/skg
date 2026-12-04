@@ -32,7 +32,8 @@ def failures_of_writing (scratch, data_root):
                 check_new_root, check_handles_across_saves,
                 check_exact_retype, check_reworded_retype_asked,
                 check_reworded_retype_kept, check_reworded_retype_all_new,
-                check_restated_member ]:
+                check_restated_member,
+                check_edit_beside_left_out_containers ]:
     try:
       case (context)
     except CaseFailure as failure:
@@ -69,6 +70,41 @@ def check_restated_member (context):
   require_equal ( "the forker's body",
                   [ line for line in skg_lines (context, "forker-id") if line . startswith ("body:") ],
                   [ "body: A body the forker and the forkee share." ] )
+
+def check_edit_beside_left_out_containers (context):
+  """A compact view written by 'view --no-containers' is edited and
+  saved as any other: the report names the edit alone, the save sends
+  the server the folder it drew, and the rewritten compact view leaves
+  the folder out again."""
+  folder = os . path . join ( context [ "scratch" ], "write", "no-containers" )
+  require_tool_run ([ "view", "root-id", "--no-containers", "--out-dir",
+                      folder, "--no-summary" ])
+  stem = os . path . join (folder, ROOT_BASE_NAME)
+  if "These also contain it." not in read_file ( stem + ".containers.org" ):
+    raise CaseFailure ( "the root has no containers folder to leave out" )
+  compact = read_compact (folder)
+  with open ( stem + ".compact.org", "w", encoding = "utf-8" ) as compact_file:
+    compact_file . write ( compact + "** A child beside a left-out folder\n" )
+  completed = run_save (folder, "--yes")
+  report_lines = completed . stdout . split ("\n")
+  if ( completed . returncode != 0
+       or not report_lines [1] . startswith (
+         "New: 'A child beside a left-out folder', under ⟨0a⟩" )
+       or not report_lines [2] . startswith ("Server: saved, 0 errors, ")
+       or report_lines [ -5 : ] != [
+         stem + suffix for suffix in
+         ( ".full.org", ".compact.org", ".view.json", ".containers.org" ) ] + [ "" ] ):
+    raise CaseFailure ( f"the save printed {completed . stdout!r}, "
+                        f"{completed . stderr!r}" )
+  new_id = id_of_compact_headline (
+    folder, "** A child beside a left-out folder" )
+  if new_id not in skg_list (context, "root-id", "contains"):
+    raise CaseFailure ( "the root does not contain the new child" )
+  compact = read_compact (folder)
+  if ( "These also contain it." in compact
+       or "These also contain it." not in read_file ( stem + ".containers.org" )
+       or "containerFolder" not in read_file ( stem + ".full.org" )):
+    raise CaseFailure ( f"the rewritten compact view:\n{compact}" )
 
 def check_title_edit (context):
   folder = fresh_root_view (context, "title")

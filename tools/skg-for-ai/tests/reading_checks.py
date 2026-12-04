@@ -51,6 +51,94 @@ def check_describe (scratch):
   if not folder_lines . startswith ("☮ These also contain it.: the other notes"):
     raise CaseFailure ( f"'describe' of a folder printed {folder_lines!r}" )
 
+def check_view_without_containers (scratch):
+  """'view --no-containers' leaves the root's containers folder out of
+  the compact view and writes it to a fourth file, which the summary
+  names; the full view keeps it; a save of the unedited compact view
+  finds no change."""
+  folder = os . path . join (scratch, "no-containers")
+  stem = os . path . join (folder, "view_root-id")
+  require_output (
+    run_tool ([ "view", "root-id", "--no-containers", "--out-dir", folder ]),
+    "" . join ( stem + suffix + "\n" for suffix in
+                ( ".full.org", ".compact.org", ".view.json",
+                  ".containers.org" )))
+  compact = read_file ( stem + ".compact.org" )
+  if "These also contain it." in compact or "Above the root" in compact:
+    raise CaseFailure ( f"the compact view kept the folder:\n{compact}" )
+  left_out_line = ( "# Left out: the containers folder of each root "
+                    "(2 lines), which is in view_root-id.containers.org.\n" )
+  if left_out_line not in compact or "** First child ⟨0d aC1⟩\n" not in compact:
+    raise CaseFailure ( f"the compact view is not as expected:\n{compact}" )
+  containers = read_file ( stem + ".containers.org" )
+  if not containers . endswith (
+      "#@ after ⟨0a⟩\n** ⟨0b ☮ These also contain it.⟩\n"
+      "*** Above the root ⟨0c ☮ Cb⟩\n" ):
+    raise CaseFailure ( f"the containers file is:\n{containers}" )
+  if "containerFolder" not in read_file ( stem + ".full.org" ):
+    raise CaseFailure ( "the full view lost the folder" )
+  sidecar = read_sidecar (folder, "view_root-id")
+  require_equal ( "the sidecar's record of the choice",
+                  ( sidecar [ "containers" ], sidecar [ "containers_view" ] ),
+                  ( False, "view_root-id.containers.org" ))
+  completed = run_tool ([ "save", folder ])
+  if completed . returncode != 0 or "No changes." not in completed . stdout:
+    raise CaseFailure (
+      f"the unedited save: {completed . stdout}{completed . stderr}" )
+  # A later plain 'view' into the same files takes the fourth away.
+  require_tool_run ([ "view", "root-id", "--out-dir", folder ])
+  if os . path . exists ( stem + ".containers.org" ):
+    raise CaseFailure ( "a view with its folder left the containers file" )
+
+def check_view_since (scratch):
+  """'view --since TIME' writes a fifth file: the nodes whose files
+  changed after TIME, under their view-ancestors, the containers folder
+  left out. Every file of the scratch copy is newer than 2000 and older
+  than 2999. It needs the data root for a skgrepo the server names by
+  a relative path, and refuses a TIME it cannot read; either refusal
+  writes nothing."""
+  folder = os . path . join (scratch, "since")
+  data_root = os . path . join (scratch, "data")
+  stem = os . path . join (folder, "view_root-id")
+  refused = run_tool ([ "view", "root-id", "--since", "2000-01-01",
+                        "--out-dir", folder ],
+                      environment_additions = { "SKG_DATA_ROOT" : "" })
+  if ( refused . returncode != 1
+       or "relative to its data root: fred, main." not in refused . stderr
+       or os . path . exists (folder) ):
+    raise CaseFailure (
+      f"without a data root: {refused . stdout!r}, {refused . stderr!r}" )
+  refused = run_tool ([ "view", "root-id", "--since", "lately",
+                        "--data-root", data_root, "--out-dir", folder ])
+  if ( refused . returncode != 1
+       or "'--since lately' names no time." not in refused . stderr
+       or os . path . exists (folder) ):
+    raise CaseFailure (
+      f"a time in error: {refused . stdout!r}, {refused . stderr!r}" )
+  require_output (
+    run_tool ([ "view", "root-id", "--since", "2000-01-01",
+                "--data-root", data_root, "--out-dir", folder ]),
+    "" . join ( stem + suffix + "\n" for suffix in
+                ( ".full.org", ".compact.org", ".view.json", ".since.org" )))
+  digest = read_file ( stem + ".since.org" )
+  digest_tree = [ line for line in digest . split ("\n")
+                  if line and not line . startswith ("#") ]
+  if ( "since 2000-01-01 00:00Z ('--since 2000-01-01')" not in digest
+       or "# Nodes in the view 8 (the containers folders not counted), "
+          "changed 8.\n" not in digest
+       or "Above the root" in digest
+       or not digest_tree [0] . startswith ("* The fixture root ⟨0a 1C2 L2 ⌂:main⟩ ◆ 20")
+       or digest_tree [1] != "The root links to [[id:child-b-id][its second child]]⟦→ Second child, a forker ⌂:main⟧,"
+       or "*** ⟨0g Its mirrors are these.⟩" not in digest_tree ):
+    raise CaseFailure ( f"the digest since 2000 is:\n{digest}" )
+  require_tool_run ([ "view", "root-id", "--since", "2999-01-01",
+                      "--data-root", data_root, "--out-dir", folder ])
+  digest = read_file ( stem + ".since.org" )
+  if ( "changed 0.\n" not in digest
+       or any ( line and not line . startswith ("#")
+                for line in digest . split ("\n") )):
+    raise CaseFailure ( f"the digest since 2999 is:\n{digest}" )
+
 def failures_of_reading (scratch, data_root, update_expected):
   output_folder = os . path . join (scratch, "out")
   failures = []
@@ -60,7 +148,8 @@ def failures_of_reading (scratch, data_root, update_expected):
   failures += failures_of_raw_and_import (scratch)
   for check in [ check_search_options, check_missing_id, check_linkstack,
                  check_restriction_on_a_command_s_own_connection,
-                 check_describe ]:
+                 check_describe, check_view_without_containers,
+                 check_view_since ]:
     try:
       check (scratch)
     except CaseFailure as failure:

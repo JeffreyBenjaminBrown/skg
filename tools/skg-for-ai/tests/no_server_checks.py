@@ -32,6 +32,7 @@ import headline_commands
 import skg_for_ai
 import processes
 import daemon
+import since_digest
 
 from harness import (
   SHARED_HERALD_CASES, SHARED_HERALD_RULES, SHARED_SKGREPO_LABELS,
@@ -875,3 +876,121 @@ def failures_of_clean_files_memory ():
     shutil . rmtree (folder)
   return failures
 
+# ============================================================
+# A root's containers folder left out, and the digest since a time
+# ============================================================
+
+CONTAINERS_FULL_VIEW = "\n" . join ([
+  "* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo main))) The root",
+  "The root's body.",
+  "** (skg (vnid 0b) mirrorFolder)",
+  "*** (skg (vnid 0c) node (gnid m) (skgRepos (nodeRepo theirs))) A mirror",
+  "** (skg (vnid 0d) containerFolder)",
+  "*** (skg (vnid 0e) node (gnid above) (skgRepos (nodeRepo main))) Above",
+  "**** (skg (vnid 0f) containerFolder)",
+  "** (skg (vnid 0g) node (gnid c) (skgRepos (nodeRepo main))) A child",
+  "The child's body.",
+  "*** (skg (vnid 0h) node (gnid g) (skgRepos (nodeRepo main))) A grandchild",
+  "* (skg (vnid 0i) node (gnid r2) (skgRepos (nodeRepo main))) A second root",
+  "** (skg (vnid 0j) containerFolder)",
+  "*** (skg (vnid 0k) node (gnid above2) (skgRepos (nodeRepo main))) Above it" ])
+
+def failures_of_left_out_containers ():
+  """Each root's containers folder is found with the headline before
+  it, a deeper folder of that kind belonging to it; the containers
+  file reads back as written; and an edited compact view that left the
+  folders out gets them back where the view has them, even under an
+  anchor that has gained a child."""
+  failures = []
+  parsed = full_view . parse_full_view (CONTAINERS_FULL_VIEW)
+  folders = compact_view . root_containers_folders (parsed)
+  if folders != [ ( "0c", [ 5, 6, 7 ] ), ( "0i", [ 12, 13 ] ) ]:
+    failures . append ( f"the roots' containers folders are {folders}" )
+  sections = [ ( "0c", [ "** ⟨0d ☮ These also contain it.⟩",
+                         "*** Above ⟨0e ☮ Cb⟩",
+                         "**** ⟨0f ☮ These also contain it.⟩" ] ),
+               ( "0i", [ "** ⟨0j ☮ These also contain it.⟩",
+                         "*** Above it ⟨0k ☮ Cb⟩" ] ) ]
+  text = compact_view . containers_file_text ("x.compact.org", sections)
+  if compact_view . sections_of_containers_file (text) != sections:
+    failures . append (
+      "the containers file reads back as "
+      f"{compact_view . sections_of_containers_file (text)}" )
+  edited = edited_compact_view . with_left_out_containers (
+    edited_compact_view . parse_edited_compact_view ( "\n" . join ([
+      "* The root ⟨0a⟩",
+      "** ⟨0b Its mirrors are these.⟩",
+      "*** A mirror ⟨0c⟩",
+      "**** typed under the mirror",
+      "** A child ⟨0g⟩",
+      "*** A grandchild ⟨0h⟩",
+      "* A second root ⟨0i⟩" ])),
+    text )
+  placed = [ ( headline . level, headline . handle, headline . parent )
+             for headline in edited ]
+  expected = [ ( 1, "0a", None ), ( 2, "0b", 0 ), ( 3, "0c", 1 ),
+               ( 4, None, 2 ), ( 2, "0d", 0 ), ( 3, "0e", 4 ),
+               ( 4, "0f", 5 ), ( 2, "0g", 0 ), ( 3, "0h", 7 ),
+               ( 1, "0i", None ), ( 2, "0j", 9 ), ( 3, "0k", 10 ) ]
+  if placed != expected:
+    failures . append ( f"the folders are put back as {placed}" )
+  # A folder whose anchor is gone stays out.
+  edited = edited_compact_view . with_left_out_containers (
+    edited_compact_view . parse_edited_compact_view ("* The root ⟨0a⟩"), text )
+  if [ headline . handle for headline in edited ] != [ "0a" ]:
+    failures . append ( "a folder with no anchor was put back" )
+  return failures
+
+def failures_of_since_digest ():
+  """A time is read as a date, a date and time (UTC unless it says
+  otherwise) or an age. The digest shows a node whose file is newer
+  than the time, with its body and the time, under its ancestors by
+  their headlines alone, each once; it leaves out the containers
+  folders, and counts the nodes with no file."""
+  failures = []
+  for text, expected in [ ( "2026-12-03", 1796256000 ),
+                          ( "2026-12-03T14:05", 1796306700 ),
+                          ( "2026-12-03T14:05Z", 1796306700 ),
+                          ( "2026-12-03T14:05+02:00", 1796299500 ),
+                          ( "90m", 1000000 - 5400 ),
+                          ( "36h", 1000000 - 129600 ),
+                          ( "2d", 1000000 - 172800 ) ]:
+    read = since_digest . since_time_of_text ( text, now = 1000000 )
+    if read != expected:
+      failures . append ( f"'--since {text}' is read as {read}, not {expected}" )
+  try:
+    since_digest . since_time_of_text ("lately")
+    failures . append ( "'--since lately' was read as a time" )
+  except server_connection . SkgToolError:
+    pass
+  folder = tempfile . mkdtemp ( prefix = "skg-for-ai-test-since-" )
+  try:
+    for node_id, modified in [ ( "r", 100 ), ( "c", 100 ), ( "g", 300 ),
+                               ( "above", 300 ), ( "above2", 300 ),
+                               ( "r2", 300 ) ]:
+      path = os . path . join ( folder, node_id + ".skg" )
+      with open (path, "w") as skg_file:
+        skg_file . write ("title: x\n")
+      os . utime ( path, ( modified, modified ) )
+    parsed = full_view . parse_full_view (CONTAINERS_FULL_VIEW)
+    lines = since_digest . since_digest_lines (
+      "then", 200, { "main" : folder }, [ ( line, "<" + line . text [ : 12 ] + ">" )
+                                           for line in parsed ],
+      "x.compact.org" )
+  finally:
+    shutil . rmtree (folder)
+  expected = [
+    "# For reading only: what changed in x.compact.org since "
+    "1970-01-01 00:03Z ('--since then').",
+    "# A headline ending in '◆ TIME' is a node whose file was modified "
+    "then; its body follows it.",
+    "# Every other headline is one of its ancestors in the view, shown by "
+    "its title alone.",
+    "# Nodes in the view 5 (the containers folders not counted), changed 2, "
+    "with no file found 1.",
+    "<* (skg (vnid>", "<** (skg (vni>",
+    "<*** (skg (vn> ◆ 1970-01-01 00:05Z",
+    "<* (skg (vnid> ◆ 1970-01-01 00:05Z" ]
+  if lines != expected:
+    failures . append ( "the digest's lines are:\n" + "\n" . join (lines) )
+  return failures

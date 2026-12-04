@@ -21,7 +21,10 @@ from views import (
   close_view_on_server, fetch_forest_view, fetch_search_view,
   fetch_single_root_view, load_saved_view, mark_sidecar_closed,
   read_sidecar, release_view, require_port_of_sidecar,
-  require_view_has_headlines, write_view_files )
+  require_view_has_headlines, shows_containers_of_sidecar,
+  write_view_files )
+from since_digest import (
+  repo_paths_of_server, since_time_of_text, write_since_digest )
 from save import (
   compact_view_has_edits, connection_for_saved_view,
   register_view_by_saving_it_unchanged )
@@ -34,7 +37,10 @@ FOREST_COMMAND_ALIASES = { "contains" : "containers",
 def run_view_command (arguments):
   """Run 'view', 'search', 'forest' or a forest alias ('contains',
   'links-here'): fetch the view, write its three files and print their
-  paths."""
+  paths. 'view --no-containers' leaves each root's containers folder
+  out of the compact view, in a fourth file; 'view --since TIME' writes
+  one more, the digest of what changed on disk since then
+  ('since_digest')."""
   connection = connect_to_server (arguments . port)
   try:
     show = arguments . show_overPrivateText
@@ -69,9 +75,22 @@ def run_view_command (arguments):
     require_view_has_headlines (view)
     view . command = arguments . command
     base_name = arguments . name or default_base_name (arguments)
+    since = getattr (arguments, "since", None)
+    # Read before anything is written, so that a time or a data root
+    # in error writes nothing.
+    since_time = since_time_of_text (since) if since else None
+    repo_paths = ( repo_paths_of_server (connection, arguments . data_root)
+                   if since else None )
+    lines_by_view_line = []
     written_paths = write_view_files (
       connection, view, arguments . out_dir, base_name,
-      not arguments . no_summary )
+      not arguments . no_summary,
+      show_containers = not getattr (arguments, "no_containers", False),
+      lines_by_view_line = lines_by_view_line )
+    if since:
+      written_paths . append ( write_since_digest (
+        arguments . out_dir, base_name, since, since_time, repo_paths,
+        lines_by_view_line ))
     release_view (connection, view . view_id)
   finally:
     connection . close ()
@@ -199,7 +218,8 @@ def command_perspective (arguments):
                      in response_field (done, "warnings") or [] ],
         perspective      = perspective,
         perspective_name = name ),
-      saved_view . directory, saved_view . base_name, sidecar [ "summary" ] )
+      saved_view . directory, saved_view . base_name, sidecar [ "summary" ],
+      show_containers = shows_containers_of_sidecar (sidecar) )
     release_view (connection, view_id)
   except SkgToolError:
     # The server holds a view registered for the request; a daemon's

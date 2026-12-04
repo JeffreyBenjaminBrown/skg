@@ -32,7 +32,8 @@ from full_view import headline_gnid, headline_kind, parse_full_view
 from views import (
   RenderedView, SavedView, base_name_of_sidecar, close_view_on_server,
   mark_sidecar_closed, perspective_fields_of_sidecar, read_sidecar,
-  sidecar_path_of, sidecar_path_of_files_stem, write_view_files )
+  shows_containers_of_sidecar, sidecar_path_of,
+  sidecar_path_of_files_stem, write_view_files )
 from save import compact_view_has_edits, current_buffer_of_edited_view
 from daemon_client import (
   DAEMON_LOG_NAME, DAEMON_SOCKET_NAME, DEFAULT_RELEASE_AFTER_HOURS,
@@ -528,7 +529,8 @@ class SkgForAiDaemon:
         warnings = [],
         ** perspective_fields_of_sidecar (sidecar) ),
       saved_view . directory, saved_view . base_name, sidecar [ "summary" ],
-      unless_compact_differs_from = saved_view . compact_text )
+      unless_compact_differs_from = saved_view . compact_text,
+      show_containers = shows_containers_of_sidecar (sidecar) )
     if written_paths is None:
       self . log ( f"kept {described_files}: the server rerendered it because "
                    f"{cause}, but its compact view was edited meanwhile; its "

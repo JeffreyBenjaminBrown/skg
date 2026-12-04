@@ -16,6 +16,11 @@ For a requested view it writes, into a directory the caller names:
   '--no-summary' is given.
 - NAME.view.json: the server's view ID, the request, the view's
   perspective, and the server's errors and warnings.
+'view ID --no-containers' leaves the root's containers folder out of
+the compact view, in NAME.containers.org, which 'save' reads back.
+'view ID --since TIME' also writes NAME.since.org, for reading only:
+the nodes whose files changed on disk after TIME, under their
+ancestors' titles.
 
 View commands: 'view ID', 'search TERMS...', 'forest KIND ID'
 ('contains ID' and 'links-here ID' name two kinds), 'diff'. Each
@@ -110,7 +115,8 @@ from daemon import command_daemon
 #     command by its function.
 #   The commands, by module:
 #     'view_commands': 'view', 'search', 'forest', 'contains',
-#       'links-here', 'new', 'perspective', 'close'.
+#       'links-here', 'new', 'perspective', 'close'; 'since_digest':
+#       the digest 'view --since TIME' writes.
 #     'save': 'save', with 'placed_nodes' (a headline ending in
 #       '⟨node:ID⟩', and a merge's acquiree), 'fork_prediction' (the
 #       forks the report says the save makes), 'retyped_headlines' (a

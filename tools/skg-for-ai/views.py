@@ -1,7 +1,8 @@
 """A view as files: fetching one from the server ('fetch_*'),
-writing its three files ('RenderedView', 'write_view_files'), and
-reading them back ('SavedView', 'load_saved_view' and the sidecar's
-fields)."""
+writing its three files ('RenderedView', 'write_view_files'; a fourth
+holds each root's containers folder when the compact view leaves it
+out), and reading them back ('SavedView', 'load_saved_view' and the
+sidecar's fields)."""
 
 import json
 import os
@@ -19,7 +20,8 @@ from full_view import (
   HEADLINE_PATTERN, headline_kind, headline_viewnode_id,
   metadata_span_of_headline, parse_full_view )
 from compact_view import (
-  compact_tree_lines, fetch_link_statuses, fetch_repo_ownership,
+  compact_tree_lines_by_view_line, containers_file_text,
+  fetch_link_statuses, fetch_repo_ownership, root_containers_folders,
   summary_lines )
 from heralds import fetch_herald_tables
 
@@ -311,7 +313,8 @@ class RenderedView:
     self . perspective_name = perspective_name
 
 def write_view_files (connection, view, out_dir, base_name, show_summary,
-                      unless_compact_differs_from = None):
+                      unless_compact_differs_from = None,
+                      show_containers = True, lines_by_view_line = None):
   """Write the RenderedView VIEW's three files; return their paths. The
   sidecar records the view's perspective: VIEW's
   'perspective' and 'perspective_name', which a rewrite of a
@@ -319,11 +322,19 @@ def write_view_files (connection, view, out_dir, base_name, show_summary,
   the root homes, a fresh view's. Given
   UNLESS_COMPACT_DIFFERS_FROM, write nothing, and return None, when
   the compact view on disk is no longer that text: it was edited
-  since it was read."""
+  since it was read. Without SHOW_CONTAINERS, each root's containers
+  folder is left out of the compact view and written to a fourth
+  file, 'BASE_NAME.containers.org', whose path is returned after the
+  three; the sidecar records the choice, which a rewrite of the view
+  carries ('shows_containers_of_sidecar'). A list given as
+  LINES_BY_VIEW_LINE is filled with (VIEWLINE, its compact line) for
+  every line of the view, the containers folder too."""
   os . makedirs (out_dir, exist_ok = True)
   full_path    = os . path . join (out_dir, base_name + ".full.org")
   compact_path = os . path . join (out_dir, base_name + ".compact.org")
   sidecar_path = os . path . join (out_dir, base_name + SIDECAR_SUFFIX)
+  containers_path = os . path . join (
+    out_dir, base_name + CONTAINERS_SUFFIX )
   full_text = view . content
   parsed_view = parse_full_view (full_text)
   link_statuses = fetch_link_statuses (connection, parsed_view)
@@ -334,14 +345,38 @@ def write_view_files (connection, view, out_dir, base_name, show_summary,
     compact_lines += summary_lines (
       parsed_view, link_statuses, repo_ownership, view,
       os . path . basename (full_path) )
-  compact_lines += compact_tree_lines (
+  tree_lines = compact_tree_lines_by_view_line (
     parsed_view, link_statuses, herald_tables )
+  if lines_by_view_line is not None:
+    lines_by_view_line += tree_lines
+  left_out_folders = ( [] if show_containers
+                       else root_containers_folders (parsed_view) )
+  left_out = { line_number
+               for _anchor, line_numbers in left_out_folders
+               for line_number in line_numbers }
+  if left_out and show_summary:
+    compact_lines . append (
+      f"# Left out: the containers folder of each root "
+      f"({ len (left_out) } lines), which is in "
+      f"{ os . path . basename (containers_path) }." )
+  compact_lines += [ text for view_line, text in tree_lines
+                     if view_line . line_number not in left_out ]
   held = connection . holds_views_it_writes ()
   if ( unless_compact_differs_from is not None
        and read_text_file (compact_path) != unless_compact_differs_from ):
     return None
   write_text_file (full_path, full_text)
   write_text_file (compact_path, "\n" . join (compact_lines) + "\n")
+  if left_out:
+    write_text_file (
+      containers_path,
+      containers_file_text (
+        os . path . basename (compact_path),
+        [ ( anchor, [ text for view_line, text in tree_lines
+                      if view_line . line_number in line_numbers ] )
+          for anchor, line_numbers in left_out_folders ] ))
+  elif os . path . exists (containers_path):
+    os . remove (containers_path)
   write_text_file (
     sidecar_path,
     json . dumps (
@@ -356,10 +391,20 @@ def write_view_files (connection, view, out_dir, base_name, show_summary,
         "errors"       : view . errors,
         "warnings"     : view . warnings,
         "summary"      : show_summary,
+        "containers"   : show_containers,
+        "containers_view" : ( os . path . basename (containers_path)
+                              if left_out else None ),
         "closed"       : not held },
       indent = 2, ensure_ascii = False ) + "\n" )
   connection . note_view_written ( view . view_id, out_dir, base_name )
-  return [ full_path, compact_path, sidecar_path ]
+  return ( [ full_path, compact_path, sidecar_path ]
+           + ( [ containers_path ] if left_out else [] ))
+
+def shows_containers_of_sidecar (sidecar):
+  """Whether the compact view SIDECAR describes shows each root's
+  containers folder: it does unless 'view --no-containers' wrote it. A
+  sidecar written before the option existed does."""
+  return sidecar . get ( "containers", True )
 
 def write_text_file (path, text):
   with open (path, "w", encoding = "utf-8") as output_file:
@@ -376,6 +421,8 @@ def read_text_file (path):
 # A view's sidecar is BASE.view.json, beside BASE.full.org and
 # BASE.compact.org.
 SIDECAR_SUFFIX = ".view.json"
+# The file of what 'view --no-containers' left out of the compact view.
+CONTAINERS_SUFFIX = ".containers.org"
 
 def sidecar_path_of_files_stem (files_stem):
   """The sidecar of the view whose files FILES_STEM names: their
@@ -403,6 +450,14 @@ class SavedView:
       self . full_text = full_file . read ()
     with open (self . compact_path, encoding = "utf-8") as compact_file:
       self . compact_text = compact_file . read ()
+    # What the compact view leaves out of each root's containers
+    # folder, or None: 'edited_outline' reads it back.
+    self . left_out_containers_text = None
+    if self . sidecar . get ("containers_view"):
+      containers_path = os . path . join (
+        self . directory, self . sidecar [ "containers_view" ] )
+      if os . path . exists (containers_path):
+        self . left_out_containers_text = read_text_file (containers_path)
     self . parsed_view = parse_full_view (self . full_text)
     self . headline_of_handle = headlines_by_viewnode_id (self . parsed_view)
 

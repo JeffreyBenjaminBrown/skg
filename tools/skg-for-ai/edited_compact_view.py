@@ -11,7 +11,8 @@ from server_connection import SkgToolError
 from full_view import (
   HEADLINE_PATTERN, folder_atom, headline_kind, headline_viewnode_id )
 from compact_view import (
-  LINK_LABEL_REGEX, NOT_HELD_ANNOTATION, RESTATED_WORDS )
+  LINK_LABEL_REGEX, NOT_HELD_ANNOTATION, RESTATED_WORDS,
+  sections_of_containers_file )
 from heralds import parent_indices_by_level
 
 # ============================================================
@@ -191,8 +192,12 @@ def edited_outline (saved_view):
   read back from the full view: a headline whose handle still carries
   'body=b' and that has no body there gets the body the full view gave
   it. Text written under it is its body instead; to empty the body,
-  take the word away."""
-  edited = parse_edited_compact_view (saved_view . compact_text)
+  take the word away. Each root's containers folder, when the compact
+  view left it out ('view --no-containers'), is read back from the
+  containers file ('with_left_out_containers')."""
+  edited = with_left_out_containers (
+    parse_edited_compact_view (saved_view . compact_text),
+    saved_view . left_out_containers_text )
   original_body = { headline . handle : headline . body
                     for headline in outline_of_full_view (saved_view . parsed_view) }
   for headline in edited:
@@ -200,6 +205,33 @@ def edited_outline (saved_view):
          and headline . handle in original_body
          and not any ( line . strip () for line in headline . body )):
       headline . body = list ( original_body [ headline . handle ] )
+  return edited
+
+def with_left_out_containers (edited, left_out_containers_text):
+  """EDITED, the headlines of an edited compact view, with each
+  containers folder the compact view left out put back where the view
+  has it: after the headline its section of
+  LEFT_OUT_CONTAINERS_TEXT names, before the next headline no deeper
+  than the folder. So a save sends the server the folder it drew, and
+  reports no change for it. A folder whose headline is gone from the
+  compact view stays out. Its headlines' line numbers are those of the
+  containers file."""
+  if not left_out_containers_text:
+    return edited
+  for anchor, lines in sections_of_containers_file (left_out_containers_text):
+    folder = parse_edited_compact_view ( "\n" . join (lines) )
+    anchor_index = next (
+      ( index for index, headline in enumerate (edited)
+        if headline . handle == anchor ), None )
+    if anchor_index is None or not folder:
+      continue
+    folder_level = min ( headline . level for headline in folder )
+    insert_at = next (
+      ( index for index in range ( anchor_index + 1, len (edited) )
+        if edited [index] . level <= folder_level ),
+      len (edited) )
+    edited = edited [ : insert_at ] + folder + edited [ insert_at : ]
+  assign_parents (edited)
   return edited
 
 def parse_edited_compact_view (compact_text):
