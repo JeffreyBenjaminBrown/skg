@@ -1074,6 +1074,28 @@ check the server gap (relationships into a node moved more private).
    and cargo-watch runs only with '--hot-reload', watching server/;
    the rerun loop rereads the config only when the server restarts.
 * Tools ('tools/')
+** skg-for-ai: through a daemon, a second view of a root takes the first one's place unsaid (2026-12-04)
+  With a daemon holding 'links-here child-b-id' (view ID
+  'content-view:child-b-id'), 'view child-b-id --out-dir OTHER'
+  through the same daemon wrote its files and was logged "holding
+  OTHER/view_child-b-id", and nothing said that the links-here files
+  were no longer held: they are not rewritten after that, and a
+  'close' of the second view leaves the first one's sidecar saying
+  'closed: false'. The daemon keys what it holds by view ID, and
+  every view command of one root has the same one. 'view' prints the
+  files of a view that is "already a root" only where the server
+  refuses ('SkgViewAlreadyOpen'); here it does not refuse. Found when
+  a new daemon check viewed a node an earlier check held, and the
+  daemon's stop released 4 views where 5 were expected. A line in the
+  second command's output naming the files it displaced, and their
+  sidecar marked closed, would do.
+** A server could say where its data root is (2026-12-04)
+  The 'repos' response gives a skgrepo's path "relative to the data
+  root when it lies below it", and no request says where the data root
+  is. So skg-for-ai's 'view --since TIME', which reads the notes'
+  file times, needs '--data-root DIR' or SKG_DATA_ROOT from whoever
+  runs it. One field in the 'repos' response, the data root's
+  absolute path, would make the option unnecessary.
 ** skg-for-ai annotates a link inside a literal block (2026-12-03)
   A body holding '[[id:J][my J]]' between '#+begin_example' and
   '#+end_example' is drawn in the compact view with
