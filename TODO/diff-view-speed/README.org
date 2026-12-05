@@ -27,7 +27,15 @@ scripts time them, on made-up data only, so the numbers can be re-run.
   them from the top of the largest tree), marks one headline, saves the
   diff view unchanged and after a one-word edit, then opens a content
   view of 636 headlines and saves it the same two ways.
-  'time-gestures.lua' does the same in headless Neovim.
+  'time-gestures.lua' does the same in headless Neovim. Both were
+  written when each gesture saved. Since 24d88c930 (2026-11-29) a
+  gesture writes its request and leaves the save to the user, so
+  their gesture rows time the client alone, and requests of several
+  gestures meet in the first save.
+- 'time-gestures-then-save.el' is the Emacs one for clients since
+  then: each gesture, then the save that carries it. It also runs on
+  data 'make-data.py' did not write (its header says how), and
+  reports a save the server refuses or warns about.
 - 'run-pairing.sh SERVER_BINARY CLIENT_DIR OUT_FILE [PORT]' does all of
   it on fresh data in this worktree's 'target/dvdata', and stops the
   server. CLIENT_DIR is an 'elisp/' folder, or with
@@ -62,7 +70,7 @@ machine disturbs these two less. Below each row OUT_FILE has the
 server's spans, the client's time in its main functions, and the
 garbage collections.
 
-* Results
+* Results of 2026-11-28, when each gesture saved
 Release server, compiled client, the container's Emacs 31.1 and its
 Neovim, 16 cores shared with other agents. Batch Emacs leaves out
 redisplay and font-lock; a terminal Emacs includes them, but not a
@@ -142,3 +150,80 @@ the saved buffer, 23 ms recompute the change-forest and 22 ms the
 buffer's sets, and 35 ms refresh the rest. Since bba05ba9b a save that
 writes nothing (a mark) keeps the straddle, so the 45 ms of the
 change-forest and the sets are not spent again.
+
+* On a copy of Jeff's diff of 2026-12-05
+His 'public' and 'deciduous' skgrepos, copied with their '.git', owned
+by a scratch server (main at bbca26cd0, release); Claude's skgrepos
+foreign, as in his config; his three personal skgrepos left out, so 6
+members read as unknown. 733 changed files: 532 in 'public', 201 in
+'deciduous'; 679 are new, 51 changed, 2 deleted. Terminal Emacs 31.1, -Q, compiled client,
+'time-gestures-then-save.el', one run, load average about 5; the
+made-up column is the same script on 'make-data.py' at SCALE 1, the
+same hour.
+
+** The buffers
+Only "all changes" is nonempty. It has 77 roots, 6,945 headlines in
+12,684 lines, 2.03 MB; the made-up one has 2,184 headlines in 3,185
+lines, 448 KB. The server counts 732 changed nodes. 873 notes carry
+change facts (a note whose mentioners or forkers changed does too), at
+1,510 headlines: 201 of them twice, 62 more often; 682 of those
+headlines are write-protected.
+
+** What that buffer holds
+| by where a headline stands                     | headlines |  KB |
+|------------------------------------------------+-----------+-----|
+| in no folder: the roots' content               |     2,325 | 686 |
+| in a forks folder                              |     1,659 | 566 |
+| in a mentioners folder                         |     1,633 | 442 |
+| in a containers folder                         |       462 | 123 |
+| in a hidden or hiders folder                   |       337 |  87 |
+A member of a mentioners or containers folder is drawn with its chain
+of containers up to a root, so the same ancestors return: one note is
+drawn 125 times, two others 93 and 85.
+
+| by whose note it is                            | headlines |  KB |
+|------------------------------------------------+-----------+-----|
+| Claude's notes (foreign: context, never a change) |  2,401 | 847 |
+| Jeff's forks of Claude's notes                 |       436 | 205 |
+| Jeff's notes contained by such a fork (replies) |      327 | 110 |
+| Jeff's other notes                             |     2,862 | 814 |
+| folders and changeset markers                  |       919 |  57 |
+Of the 732 changed notes, 128 fork a note of Claude's and 143 more
+stand under such a fork. They are not gathered: 42 of the 77 roots
+hold a note of Claude's, and the largest tree (2,547 headlines) passes
+333 times between Jeff's own notes and the rest. Only 32 roots, 567
+headlines, hold neither a note of Claude's nor a fork of one. With
+every subtree headed by a note of Claude's, a fork of one or a forks
+folder cut away, 2,223 headlines would be left, 927 of them with
+change facts.
+
+** The gestures and saves, wall time in ms
+| step                                         | made-up |  his |
+|----------------------------------------------+---------+------|
+| open the diff view                           |     901 | 3520 |
+| save, nothing changed                        |     270 | 1301 |
+| C-u C-c m b p, about 100 headlines           |      50 |   57 |
+| the save after it                            |     301 | 1387 |
+| C-u C-c m b p, 309 / 414 headlines           |     235 |   78 |
+| the save after it                            |     343 | 1380 |
+| C-u C-c m b p, top of the largest tree       |     525 |  757 |
+| (1,774 / 2,547 headlines); the save after it |     856 | 2671 |
+| C-c m b p, one headline                      |       1 |    1 |
+| the save after it                            |     244 | 1539 |
+| save after a one-word title edit             |         | 1461 |
+| unchanged save of a content view             |      79 |  540 |
+The content view is of 636 made-up headlines, and of his 'ONGOING \
+skg', 844 headlines in 338 KB, saved while the diff view is open.
+A save of his diff view sends 2.03 MB and receives 2.09 MB. The server
+is busy 0.48 to 0.60 s of it (0.11 s on the made-up data): 127 to 142
+ms parsing the saved text, about 140 ms refreshing the viewforest. Of
+the client's share, 0.55 to 0.65 s is garbage collection (18 to 22
+collections a save). Per byte of buffer the made-up and the real data
+cost the same; 'TODO/problems.org' has it as "A save of a large view
+costs its whole text four times over".
+
+** A commit of the processed
+With 18 nodes marked, C-c r c committed them, in the copy, and its
+check passed; it took 19.8 s, and 17 s for two nodes, the server
+reading 2.6 GB. Since 08aef3295, which opens each gitrepo and reads its
+HEAD tree once, a commit of one node takes 4.4 s there.

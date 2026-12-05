@@ -12,6 +12,27 @@
   headline. Where a check against the code could not confirm an
   entry, a line beginning "Checked DATE" says why.
 * Server: serve and handlers ('server/serve.rs', 'server/serve/')
+** A save of a large view costs its whole text four times over (2026-12-05)
+  Measured on a copy of Jeff's diff of that day
+  ('TODO/diff-view-speed/README.org', "On a copy of Jeff's diff"): the
+  all-changes buffer has 6,945 headlines in 2.03 MB, and every save of
+  it, an unchanged one and one carrying a single mark alike, takes 1.2
+  to 1.5 s in a terminal Emacs. The client sends the whole text
+  (0.2 to 0.3 s: the snapshot, 115 ms, and the write); the server parses
+  it (127 to 142 ms, 'org_to_viewforest'), parses the baseline as it
+  parses the saved text, refreshes the whole viewforest (about 140 ms)
+  and renders it, 0.5 to 0.6 s busy in all; it sends the whole new text
+  back (2.09 MB in 36 chunks) with the redraw delta beside it
+  ('docs/api-and-formats.org', "The redraw delta": "It never changes the
+  text sent"); and the client, having patched the few lines the delta
+  names, compares its 2 MB buffer with the 2 MB text. About 0.55 s of
+  each save is Emacs's garbage collection, most of it while the answer
+  arrives. The cost is the same per byte as on the made-up data (0.25 s
+  for 448 KB), so it follows the buffer's size and nothing else.
+  Possible mends, none tried: an answer that holds only the lines the
+  delta names, with a hash of the whole text for the client's check; a
+  save that parses the baseline once per view, not once per save; a
+  smaller buffer (two thirds of that one stands inside folders).
 ** The search-results response is printed by the 'sexp' crate (2026-11-22)
   'mk_search_results_sexp' ('server/serve/handlers/text_search.rs')
   prints its Sexp with the crate's 'to_string', as do
@@ -170,6 +191,21 @@
   from the matches sorted by adjusted score, so only the order is
   affected. Fixing it changes the order of search results.
 * Server: from_text and save ('server/from_text/', 'server/save.rs', 'server/nodeMerge.rs')
+** A note whose body begins with an empty line is "left as the graph has it" at every save (2026-12-05)
+  'TODO/diff-view-speed/make-data.py' appends "\nan added line" to the
+  body of each note it edits, so a note that had no body gets one that
+  begins with an empty line (34 notes at SCALE 1). Every save of the
+  diff view over that data, an unchanged one right after the view
+  opened among them, answers with one warning for each of the 34:
+  "Left as the graph has it: TITLE (ID), which changed after this
+  buffer was rendered and which this buffer did not edit." Nothing had
+  changed. So the buffer's copy of such a note does not read back as
+  the graph holds it, presumably by the empty first line, and the
+  staleness check ('server/from_text/save_staleness.rs') takes the
+  difference for a change made elsewhere. Not checked: whether a content
+  view does the same, and whether an edit of such a note is then
+  refused as a write from a stale buffer. None of the 2,465 notes in
+  Jeff's diff view of that day warned so.
 ** A delete mark under a mirror in a forks folder is read as a cut, and one on the mirror is not read as a delete (2026-11-30)
   Jeff met the first: his fork f of a foreign note n, f containing
   his x, drawn in n's forks folder; delete marks on f and x; refused,
@@ -744,6 +780,20 @@
    Rare; not escaped. Robust fix would require org link-syntax
    escaping of anchors/labels.
 * Emacs client ('elisp/')
+** A recursive unmark can contradict a mark waiting at another headline of the same change (2026-12-05)
+  Since 24d88c930 a gesture of C-c m writes its request and leaves the
+  save to the user. A change is often drawn at several headlines (in
+  Jeff's diff view of that day, 873 changed notes at 1,510): mark one
+  subtree processed, then, before saving, unmark recursively a tree
+  that draws some of those changes again, and the save is refused,
+  "Contradictory processed requests: one headline asks that a change be
+  marked processed, another that it be marked unprocessed", naming
+  the change and its headlines, to be mended by hand. The refusal is as
+  'docs/diff-view.org' says ("Processed requests and gestures"). Seen
+  when 'TODO/diff-view-speed/time-gestures.el', written when each
+  gesture saved, ran on a copy of that diff; not reproduced on a small
+  case. A possible mend: a gesture drops the waiting requests it
+  contradicts, the later gesture winning.
 ** A close-this goto that would land in the buffer it closes asks the server twice (2026-12-02)
   'skg--goto-then-close' sends the goto's request, then kills the
   buffer. Where that buffer holds the occurrence the request reuses
