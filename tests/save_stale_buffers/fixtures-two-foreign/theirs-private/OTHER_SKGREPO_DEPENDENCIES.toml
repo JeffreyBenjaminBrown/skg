@@ -1,0 +1,5 @@
+# As skg generates for a publisher whose ladder is theirs, then theirs-private.
+dependencies = [
+  { path = "theirs" },
+  { path = "theirs-private" },
+]

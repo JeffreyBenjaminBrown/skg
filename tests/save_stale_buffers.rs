@@ -9,6 +9,8 @@
 
 use skg::repo_watch::reload::reload_changed_skg_files;
 use skg::serve::ViewsState;
+use skg::serve::handlers::save_buffer::handle_save_buffer_request;
+use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::serve::handlers::rebuild_session_lifetime_stores::rebuild_session_lifetime_stores_in_place;
 use skg::serve::handlers::strip_body_whitespace::handle_strip_body_whitespace_request;
 use skg::test_utils::{mk_test_tcp_stream_pair, extract_string_field_from_sexp, read_all_lp_messages};
@@ -16,11 +18,12 @@ use skg::types::views_state::ViewforestId;
 
 use crate::save_handler_helpers::{
   Fixture, errors_of, fixture_from, left_as_the_graph_has_it, new_connection,
-  open_view, rerender_all_views, save, saved};
+  open_view, rerender_all_views, save, save_with_other_views, saved,
+  sexp_string_body};
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs;
-use std::io::BufReader;
+use std::io::{BufReader, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
 
@@ -645,3 +648,91 @@ fn a_node_shown_only_write_protected_as_the_baseline_drew_it_saves
   assert! ( file_text (&f, "rb") . contains ("rb's second line, edited")
             && file_text (&f, "ra") . contains ("ra retitled") );
   Ok (()) }
+
+/// A foreign note n, homed in the foreign skgrepo 'theirs', whose
+/// relationship to its child m its owner keeps in the section of a
+/// second foreign skgrepo, 'theirs-private'; the manifest of
+/// 'theirs-private' chains the two into one owner's ladder.
+fn fixture_with_two_foreign_skgrepos (
+) -> Result<Fixture, Box<dyn Error>> {
+  fixture_from ( "tests/save_stale_buffers/fixtures-two-foreign",
+                 "save-stale-buffers-two-foreign",
+                 &["main", "theirs", "theirs-private"] ) }
+
+/// As 'save', the forks approved, as a client sends the save again
+/// once the user approves them: every message of the answer, joined.
+fn save_with_forks_approved (
+  f           : &mut Fixture,
+  views_state : &mut ViewsState,
+  view_id     : &str,
+  buffer      : &str,
+  baseline    : &str,
+) -> String {
+  let request : String = format! (
+    "((request . \"save buffer\") (view-id . \"{}\") (approved-forks . \"true\"))",
+    view_id );
+  let envelope : String = format! (
+    "((saved-buffer \"{}\") (baseline \"{}\") (other-views ()))",
+    sexp_string_body (buffer), sexp_string_body (baseline) );
+  let (mut client_writes, server_reads) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  write! ( client_writes, "Content-Length: {}\r\n\r\n{}",
+           envelope . len (), envelope ) . unwrap ();
+  let (mut server_writes, client_reads) : (TcpStream, TcpStream) =
+    mk_test_tcp_stream_pair ();
+  handle_save_buffer_request (
+    &mut BufReader::new (server_reads), &mut server_writes, &request,
+    &mut f . env, views_state, &SkgrepoRestriction::unrestricted (&f . config) );
+  drop (server_writes);
+  read_all_lp_messages (&mut BufReader::new (client_reads)) . join ("\n") }
+
+#[test]
+fn a_foreign_note_with_a_relationship_in_another_foreign_skgrepo_is_not_stale
+  () -> Result<(), Box<dyn Error>> {
+  // Nothing changed after the view was drawn. A foreign skgrepo has
+  // no rung on this config's privacy ladder, so the save must leave
+  // n's relationship in the skgrepo n's owner chose, not read it back
+  // as n's home and then take the difference for a change made
+  // elsewhere.
+  let mut f : Fixture = fixture_with_two_foreign_skgrepos () ?;
+  let mut connection : ViewsState = new_connection ();
+  let n_view : String = open_view (&mut f, &mut connection, "n", "n-view");
+  assert! ( n_view . contains ("m, which they keep more private"), "{}", n_view );
+  let foreign_files_before : (Vec<String>, Vec<String>) =
+    ( sorted (texts_of_files_in (&f, "theirs")),
+      sorted (texts_of_files_in (&f, "theirs-private")) );
+  { // An unchanged save leaves nothing out.
+    let result : String = save (
+      &mut f, &mut connection, "n-view", &n_view, Some (&n_view) );
+    assert! ( saved (&result) && ! result . contains ("Left as the graph has it"),
+              "{}", result ); }
+  let n_edited : String =
+    n_view . replace ("n as they wrote it", "n as I would have it");
+  { // An edit of n asks to fork it; it is not refused as stale.
+    let answer : String = save_with_other_views (
+      &mut f, &mut connection, "n-view", &n_edited, Some (&n_view), &[] )
+      . join ("\n");
+    assert! ( ! answer . contains ("changed after the buffer was rendered")
+              && answer . contains ("(response-type fork-confirmation)"),
+              "{}", answer ); }
+  { // Approved, the fork is written in the one owned skgrepo, and
+    // nothing in either foreign one.
+    let answer : String = save_with_forks_approved (
+      &mut f, &mut connection, "n-view", &n_edited, &n_view );
+    assert! ( answer . contains ("(response-type save-result)")
+              && answer . contains ("(errors ())")
+              && ! answer . contains ("Left as the graph has it"),
+              "{}", answer );
+    assert! ( texts_of_files_in (&f, "main") . iter ()
+                . any ( |text| text . contains ("n as I would have it") ),
+              "{:?}", texts_of_files_in (&f, "main") );
+    assert_eq! ( ( sorted (texts_of_files_in (&f, "theirs")),
+                   sorted (texts_of_files_in (&f, "theirs-private")) ),
+                 foreign_files_before ); }
+  Ok (()) }
+
+fn sorted (
+  mut texts : Vec<String>,
+) -> Vec<String> {
+  texts . sort ();
+  texts }

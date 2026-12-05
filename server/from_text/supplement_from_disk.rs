@@ -431,6 +431,13 @@ fn apply_sticky_relRepos_in_graph_with_prospective_homes (
     let unclamped : SkgrepoName = 'unclamped : {
       for d in disk_list { // sticky
         if member_key ( &d . member ) == key {
+          // A foreign note's file is its owner's, and never written
+          // here. A foreign skgrepo has no rung on this config's
+          // ladder, so the clamp below would call the note's home the
+          // more private of any two, and a relationship its owner
+          // keeps in another skgrepo of his would read back as moved.
+          if config . skgrepo_is_foreign (&recorder_home) {
+            return d . relRepo . clone (); }
           break 'unclamped d . relRepo . clone (); }}
       default_floor_for (member) };
     // Clamp: no section may be more public than the home (the

@@ -13,7 +13,10 @@ body: |2-
   An explicit request may select any configured, owned skgrepo at least as private
   as that recorder home. Every relRepo is clamped to be no more
   public than the recorder's home (a section more public than the home
-  would imply a title-less public face). Hides floor higher:
+  would imply a title-less public face). A foreign note's relationships
+  are not clamped: its file is never written here, and its skgrepos
+  have no rung on your ladder to compare, so each stays in the skgrepo
+  its owner chose. Hides floor higher:
   a hide reveals that you hide something, so it must be at least as
   private as both endpoints and the most public explanation of it. An
   explanation is a =forks= relationship whose forkee contains the hidden
