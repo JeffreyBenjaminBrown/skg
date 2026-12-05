@@ -999,6 +999,16 @@ check the server gap (relationships into a node moved more private).
    strands (0fcd22704). The two policy tables are now copied into
    'nvim/lua/skg/relRepo_info.lua' ("Mirrors ...").
 * Tests, harness and bash ('tests/', 'bash/', 'windows/')
+** The suite once left two 'fork-repo' fixtures modified (2026-12-05)
+  After one run of 'bash/all-tests.sh', green, 'git status' showed
+  'tests/integration/fork-repo/data/owned/{owned,owned2}/OTHER_SKGREPO_DEPENDENCIES.toml'
+  modified: the manifest as a server start regenerates it. Three earlier
+  runs that night left the worktree clean. 'run-test.sh' there puts its
+  fixtures back with 'git checkout --' on exit, its errors discarded
+  ('2>/dev/null || true'). Not reproduced, cause not found. A guess:
+  since cdd2539c2 the suites and the integration folders run at once,
+  so that checkout can meet another Git command's 'index.lock' and
+  fail unseen. A rebase then refuses until the two files are checked out.
 ** The daemon's checks sleep 18 seconds, and bound the whole suite (2026-12-02)
   'tools/skg-for-ai/tests/daemon_checks.py' sleeps 2.2, 4, 4 and 8
   seconds (lines 167 and 485 to 491) to let files settle and an idle
