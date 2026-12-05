@@ -8,6 +8,8 @@ body: |2-
   Press C-? from the prompt to open an org buffer listing every
   configured skgrepo name as a headline,
   with that skgrepo's path as the headline body.
+  With a prefix argument (=C-u C-c s s=) it instead runs
+  'skg-set-repo-recursive', described next.
 
   The command only edits the node's metadata in the current buffer.
   Until the save, the headline's herald shows the move,

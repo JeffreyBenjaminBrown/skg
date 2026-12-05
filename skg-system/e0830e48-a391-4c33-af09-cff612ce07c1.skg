@@ -17,3 +17,4 @@ body: |2-
   nothing.
   The write-protected warning and the save's handling of relationships
   described under =C-c s s= apply here too, across the whole subtree.
+  Also reachable as =C-u C-c s s=.
