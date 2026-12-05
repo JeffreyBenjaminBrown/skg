@@ -19,8 +19,7 @@
 //! shows (formatting, say), which no mark covers.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::git_ops::changed_skg_paths::{
-  ChangedSkgPath, blob_text, blobs_at_head_and_in_worktree};
+use crate::git_ops::changed_skg_paths::{ChangedPathBlobs, ChangedSkgPath};
 use crate::telescope::decompose::{
   DecomposedTelescope, DecompositionInput, decompose_node};
 use crate::types::config::SkgConfig;
@@ -250,9 +249,12 @@ fn ids_replaced_by_ids_of_the_same_node (
 /// side is asked only whether it is a section as skg writes one
 /// ('section_is_as_skg_writes_it'); where the text moved, its other
 /// changes say so ('OtherChange::TextSection'). A file that cannot be
-/// read, or a node that cannot be decomposed, counts as other.
+/// read, or a node that cannot be decomposed, counts as other. The
+/// files are read from Git through 'blobs', which one caller keeps for
+/// all the nodes it asks about, so that each gitrepo is opened once.
 pub fn files_hold_more_than_their_node (
   config : &SkgConfig,
+  blobs  : &mut ChangedPathBlobs,
   before : Option<&GraphnodeInRust>,
   after  : Option<&GraphnodeInRust>,
   paths  : &[ChangedSkgPath],
@@ -265,15 +267,15 @@ pub fn files_hold_more_than_their_node (
     after . map ( |node| blobs_skg_writes (config, node) );
   paths . iter () . any ( |path| {
     let Ok ((at_head, in_worktree)) : Result<(Option<Oid>, Option<Oid>), String> =
-      blobs_at_head_and_in_worktree (config, path)
+      blobs . at_head_and_in_worktree (path)
     else { return true; };
-    let differs = |node    : Option<&GraphnodeInRust>,
-                   written : &Option<BTreeMap<SkgrepoName, Oid>>,
-                   actual  : Option<Oid>| -> bool {
+    let mut differs = |node    : Option<&GraphnodeInRust>,
+                       written : &Option<BTreeMap<SkgrepoName, Oid>>,
+                       actual  : Option<Oid>| -> bool {
       match (node, written) {
         (Some (node), Some (_)) if node . overPrivateText_telescope =>
           actual . is_some_and ( |blob|
-            ! blob_text (config, &path . skgrepo, blob)
+            ! blobs . text (&path . skgrepo, blob)
               . is_ok_and ( |text| section_is_as_skg_writes_it (&text) )),
         _ => written . as_ref () . is_some_and (
           |written| written . get (&path . skgrepo) . copied () != actual ), } };

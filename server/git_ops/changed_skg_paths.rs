@@ -4,8 +4,9 @@
 //! HEAD, grouped by the file's stem, which is its node's pid
 //! ('changed_skg_paths_by_stem'), as a commit takes them; how many
 //! nodes of the foreign skgrepos changed so ('foreign_changed_node_count');
-//! and a changed path's blobs, at HEAD and in the worktree, and their
-//! text ('blobs_at_head_and_in_worktree', 'blob_text').
+//! and the blobs of many changed paths, at HEAD and in the worktree,
+//! and their text, each gitrepo opened and each HEAD tree read once
+//! ('ChangedPathBlobs').
 
 use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{ID, SkgrepoName};
@@ -89,48 +90,83 @@ pub fn skg_paths_differing_from_head (
     if changed { differing . push (( path . clone (), in_worktree )); }}
   Ok (differing) }
 
-/// The blob 'path' has at HEAD, and the blob its worktree file would
-/// be stored as (through the gitrepo's filters, as 'git add' would
-/// store it, which writes it to the object database); None where it is
-/// absent.
-pub fn blobs_at_head_and_in_worktree (
-  config : &SkgConfig,
-  path   : &ChangedSkgPath,
-) -> Result<(Option<Oid>, Option<Oid>), String> {
-  let gitrepo : Repository = gitrepo_of_skgrepo (config, &path . skgrepo) ?;
-  let at_head : Option<Oid> = gitrepo . head ()
-    . and_then ( |head| head . peel_to_tree () ) . ok ()
-    . and_then ( |tree| tree . get_path (&path . path) . ok () )
-    . map ( |entry| entry . id () );
-  let in_worktree : Option<Oid> =
-    if ! path . in_worktree { None }
-    else {
-      let workdir : &Path = gitrepo . workdir ()
-        . ok_or_else ( || "its gitrepo has no worktree" . to_string () ) ?;
-      Some ( gitrepo . blob_path ( &workdir . join (&path . path) )
-             . map_err ( |e| format! ( "hashing {:?}: {}", path . path, e . message () )) ? ) };
-  Ok (( at_head, in_worktree )) }
+/// Reads the blobs of changed paths, at HEAD and in the worktree, and
+/// their text. It opens the gitrepo of each skgrepo asked about once,
+/// and reads the '.skg' blobs of its HEAD tree once, however many
+/// paths are asked: a commit of the processed asks about every changed
+/// path ('files_hold_more_than_their_node'), and the tree of a skgrepo
+/// is one flat folder, 2 MB for 36,000 notes, which a lookup of one
+/// path in it reads whole.
+pub struct ChangedPathBlobs<'a> {
+  config   : &'a SkgConfig,
+  /// By skgrepo; an Err where its gitrepo could not be read.
+  gitrepos : BTreeMap<SkgrepoName, Result<GitrepoAtHead, String>>,
+}
 
-/// The text of the blob 'blob' in the gitrepo of the skgrepo 'skgrepo'.
-pub fn blob_text (
-  config  : &SkgConfig,
-  skgrepo : &SkgrepoName,
-  blob    : Oid,
-) -> Result<String, String> {
-  let gitrepo : Repository = gitrepo_of_skgrepo (config, skgrepo) ?;
-  let found = gitrepo . find_blob (blob)
-    . map_err ( |e| format! ( "reading blob {}: {}", blob, e . message () )) ?;
-  String::from_utf8 ( found . content () . to_vec () )
-    . map_err ( |e| format! ( "blob {} is not UTF-8: {}", blob, e )) }
+/// A skgrepo's gitrepo, with the blob of each '.skg' file directly in
+/// the skgrepo's folder at HEAD, by its path relative to the gitrepo's
+/// root ('skg_blobs_in_tree'): none without a HEAD commit.
+struct GitrepoAtHead {
+  gitrepo : Repository,
+  at_head : BTreeMap<PathBuf, Oid>,
+}
 
-/// The gitrepo of the skgrepo 'skgrepo' ('open_gitrepo').
-fn gitrepo_of_skgrepo (
-  config  : &SkgConfig,
-  skgrepo : &SkgrepoName,
-) -> Result<Repository, String> {
-  let skgrepo_config : &Skgrepo = config . skgrepo_or_err (skgrepo) ?;
-  open_gitrepo ( Path::new (&skgrepo_config . path) )
-    . ok_or_else ( || format! ( "skgrepo {} is not in a git repository", skgrepo )) }
+impl<'a> ChangedPathBlobs<'a> {
+  pub fn new (
+    config : &'a SkgConfig,
+  ) -> Self {
+    ChangedPathBlobs { config, gitrepos : BTreeMap::new () } }
+
+  /// The blob 'path' has at HEAD, and the blob its worktree file would
+  /// be stored as (through the gitrepo's filters, as 'git add' would
+  /// store it, which writes it to the object database); None where it is
+  /// absent. 'path' is one 'changed_skg_paths_by_stem' found: a '.skg'
+  /// file directly in its skgrepo's folder.
+  pub fn at_head_and_in_worktree (
+    &mut self,
+    path : &ChangedSkgPath,
+  ) -> Result<(Option<Oid>, Option<Oid>), String> {
+    let GitrepoAtHead { gitrepo, at_head } = self . gitrepo_at_head (&path . skgrepo) ?;
+    let in_worktree : Option<Oid> =
+      if ! path . in_worktree { None }
+      else {
+        let workdir : &Path = gitrepo . workdir ()
+          . ok_or_else ( || "its gitrepo has no worktree" . to_string () ) ?;
+        Some ( gitrepo . blob_path ( &workdir . join (&path . path) )
+               . map_err ( |e| format! ( "hashing {:?}: {}", path . path, e . message () )) ? ) };
+    Ok (( at_head . get (&path . path) . copied (), in_worktree )) }
+
+  /// The text of the blob 'blob' in the gitrepo of the skgrepo 'skgrepo'.
+  pub fn text (
+    &mut self,
+    skgrepo : &SkgrepoName,
+    blob    : Oid,
+  ) -> Result<String, String> {
+    let found = self . gitrepo_at_head (skgrepo) ? . gitrepo . find_blob (blob)
+      . map_err ( |e| format! ( "reading blob {}: {}", blob, e . message () )) ?;
+    String::from_utf8 ( found . content () . to_vec () )
+      . map_err ( |e| format! ( "blob {} is not UTF-8: {}", blob, e )) }
+
+  /// The gitrepo of the skgrepo 'skgrepo' ('open_gitrepo') and its
+  /// '.skg' blobs at HEAD, read on the first call for that skgrepo.
+  fn gitrepo_at_head (
+    &mut self,
+    skgrepo : &SkgrepoName,
+  ) -> Result<&GitrepoAtHead, String> {
+    let config : &SkgConfig = self . config;
+    self . gitrepos . entry ( skgrepo . clone () )
+      . or_insert_with ( || {
+        let skgrepo_config : &Skgrepo = config . skgrepo_or_err (skgrepo) ?;
+        let skgrepo_path : &Path = Path::new (&skgrepo_config . path);
+        let gitrepo : Repository = open_gitrepo (skgrepo_path)
+          . ok_or_else ( || format! ( "skgrepo {} is not in a git repository", skgrepo )) ?;
+        let at_head : BTreeMap<PathBuf, Oid> = match tree_at_head (&gitrepo) {
+          Err (_) => BTreeMap::new (),
+          Ok (tree) => skg_blobs_in_tree (
+            &tree, &repo_prefix_in_gitrepo (&gitrepo, skgrepo_path) ? ) ?, };
+        Ok ( GitrepoAtHead { gitrepo, at_head } ) } )
+      . as_ref () . map_err ( |e| e . clone () ) }
+}
 
 /// The tree of the gitrepo's HEAD commit, refused without one.
 pub(super) fn tree_at_head (

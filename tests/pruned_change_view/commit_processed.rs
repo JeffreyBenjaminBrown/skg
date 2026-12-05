@@ -14,7 +14,7 @@ use skg::diff_view::change_leaves::{ChangeLeaves, LeafKey, NodeAspect};
 use skg::diff_view::processed_summary::ProcessedSummary;
 use skg::diff_view::commit_choice::WaitReason;
 use skg::graph_straddle::types::GraphStraddle;
-use skg::git_ops::changed_skg_paths::{ChangedSkgPath, changed_skg_paths_by_stem};
+use skg::git_ops::changed_skg_paths::{ChangedPathBlobs, ChangedSkgPath, changed_skg_paths_by_stem};
 use skg::git_ops::stage_and_commit::{PreparedCommits, commit_prepared, prepare_commits};
 use skg::serve::handlers::stage_and_commit::{
   CommitScope, stage_and_commit, stage_and_commit_response_sexp};
@@ -26,7 +26,7 @@ use skg::types::env::SkgEnv;
 use skg::types::config::{SkgConfig, Skgrepo};
 use skg::types::misc::{ID, SkgrepoName};
 
-use git2::{Index, IndexAddOption, ObjectType, Repository, Signature, Status, StatusOptions, Tree, TreeWalkMode, TreeWalkResult};
+use git2::{Index, IndexAddOption, ObjectType, Oid, Repository, Signature, Status, StatusOptions, Tree, TreeWalkMode, TreeWalkResult};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::error::Error;
 use std::fs;
@@ -875,4 +875,43 @@ fn a_mismatch_in_the_check_logs_under_stage_and_commit () -> TestResult {
       assert_eq! (
         targets_of_events_starting ("a commit would not leave exactly the changes of the nodes left out"),
         vec! [ "skg::serve::handlers::stage_and_commit" . to_string () ] );
+      Ok (( )) }) }
+
+/// 'ChangedPathBlobs' gives each changed path the blob HEAD holds for
+/// it and the blob of its worktree file, None where that side lacks
+/// the file, for two skgrepos that are folders of one gitrepo (so that
+/// a path's key holds its skgrepo's folder): a changed, n new and d
+/// deleted in the public one, p changed in the private one. It reads
+/// each gitrepo once, so a second question about a path is answered
+/// as the first was; and a blob's text is what HEAD holds.
+#[test]
+fn the_blobs_of_changed_paths_are_those_of_head_and_the_worktree () -> TestResult {
+  let text = |title : &str, pid : &str| -> String { yaml (pid, title, &[]) };
+  with_scratch ( ONE_GITREPO, &[
+    ("public",  "a", Some (&text ("a", "a")), Some (&text ("a2", "a"))),
+    ("public",  "n", None,                    Some (&text ("n", "n"))),
+    ("public",  "d", Some (&text ("d", "d")), None),
+    ("private", "p", Some (&text ("p", "p")), Some (&text ("p2", "p"))), ],
+    |f, _env| {
+      let blob_of = |text : &str| -> Oid {
+        Oid::hash_object ( ObjectType::Blob, text . as_bytes () ) . unwrap () };
+      let paths_by_stem : BTreeMap<ID, Vec<ChangedSkgPath>> =
+        changed_skg_paths_by_stem (&f . config) ?;
+      let mut blobs : ChangedPathBlobs = ChangedPathBlobs::new (&f . config);
+      let mut asked = |pid : &str| -> Result<(Option<Oid>, Option<Oid>), String> {
+        let paths : &Vec<ChangedSkgPath> = &paths_by_stem [ &ID::from (pid) ];
+        assert_eq! ( paths . len (), 1, "{:?}", paths );
+        blobs . at_head_and_in_worktree (&paths [0]) };
+      for _ in 0 .. 2 {
+        assert_eq! ( asked ("a") ?, ( Some ( blob_of (&text ("a", "a")) ),
+                                      Some ( blob_of (&text ("a2", "a")) )));
+        assert_eq! ( asked ("n") ?, ( None, Some ( blob_of (&text ("n", "n")) )));
+        assert_eq! ( asked ("d") ?, ( Some ( blob_of (&text ("d", "d")) ), None ));
+        assert_eq! ( asked ("p") ?, ( Some ( blob_of (&text ("p", "p")) ),
+                                      Some ( blob_of (&text ("p2", "p")) ))); }
+      assert_eq! ( blobs . text ( &SkgrepoName::from ("public"), blob_of (&text ("a", "a")) ) ?,
+                   text ("a", "a") );
+      assert! ( blobs . at_head_and_in_worktree ( &ChangedSkgPath {
+        skgrepo : SkgrepoName::from ("absent"), path : PathBuf::from ("x.skg"),
+        in_worktree : true } ) . is_err () );
       Ok (( )) }) }

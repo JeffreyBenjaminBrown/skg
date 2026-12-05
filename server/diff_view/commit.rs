@@ -17,7 +17,7 @@ use crate::diff_view::processed_summary::ProcessedSummary;
 use crate::diff_view::other_changes::files_hold_more_than_their_node;
 use crate::git_ops::git_snapshot::read_candidate_graph_snapshot;
 use crate::git_ops::git_snapshot_types::GraphSnapshot;
-use crate::git_ops::changed_skg_paths::ChangedSkgPath;
+use crate::git_ops::changed_skg_paths::{ChangedPathBlobs, ChangedSkgPath};
 use crate::git_ops::stage_and_commit::{
   PreparedCommits, commit_prepared, prepare_commits};
 use crate::graph_straddle::types::GraphStraddle;
@@ -61,17 +61,20 @@ pub struct CommitReport {
 
 /// The stems among 'paths_by_stem' that name a node of either graph
 /// some changed file of which is not what skg writes for it, at HEAD or
-/// in the worktree ('files_hold_more_than_their_node').
+/// in the worktree ('files_hold_more_than_their_node'). Every changed
+/// path is asked about, whatever is marked, so one 'ChangedPathBlobs'
+/// reads them all.
 pub fn stems_whose_files_are_not_as_skg_writes_them (
   config        : &SkgConfig,
   straddle      : &GraphStraddle,
   paths_by_stem : &BTreeMap<ID, Vec<ChangedSkgPath>>,
 ) -> BTreeSet<ID> {
+  let mut blobs : ChangedPathBlobs = ChangedPathBlobs::new (config);
   paths_by_stem . iter ()
     . filter ( |(stem, paths)| {
       let (before, after) = ( straddle . before . get (stem), straddle . after . get (stem) );
       ( before . is_some () || after . is_some () )
-        && files_hold_more_than_their_node (config, before, after, paths) } )
+        && files_hold_more_than_their_node (config, &mut blobs, before, after, paths) } )
     . map ( |(stem, _)| stem . clone () )
     . collect () }
 
