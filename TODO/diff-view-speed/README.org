@@ -32,6 +32,12 @@ scripts time them, on made-up data only, so the numbers can be re-run.
   gesture writes its request and leaves the save to the user, so
   their gesture rows time the client alone, and requests of several
   gestures meet in the first save.
+- 'walk-and-mark.el' asks whether the plain motion skips a change:
+  it gives C-c m b p at every stop of C-c r n u from the top, saves
+  once, and reports the processed summary and whatever C-c r n U still
+  finds unprocessed. It marks, so the data's marks are thrown away
+  afterwards. 'emacs --batch -l walk-and-mark.el', with SKGDV_ELISP,
+  SKGDV_DATA and SKGDV_OUT set.
 - 'time-gestures-then-save.el' is the Emacs one for clients since
   then: each gesture, then the save that carries it. It also runs on
   data 'make-data.py' did not write (its header says how), and
@@ -227,3 +233,21 @@ With 18 nodes marked, C-c r c committed them, in the copy, and its
 check passed; it took 19.8 s, and 17 s for two nodes, the server
 reading 2.6 GB. Since 08aef3295, which opens each gitrepo and reads its
 HEAD tree once, a commit of one node takes 4.4 s there.
+** Whether C-c r n u reaches every change
+Jeff, 2026-11-28: "C-c r n u should jump from above to the last line,
+but it goes past it" (his new empty fork, drawn only as a ☮ member of
+its original's forks folder). 'walk-and-mark.el' on the copy, batch
+Emacs, client and server at 65323aa74: C-c r n u from the top stops
+1,538 times, the first line among them, on 1,157 notes, in 0.19 s;
+C-c r n U stops 1,922 times. C-c m b p at each of the 1,538 stops and
+one save (1.7 s): "Commit ready. All 732 of 732 changed nodes are
+processed.", and no motion finds an unprocessed change after it. The
+fork of his report stands editable there, a stop of the plain motion.
+The 384 stops only the capitals make are ☮ members of containers,
+mentioners, hiders and forks folders; each change they show is drawn
+again where the plain motion stops: a container's new child among its
+content, under its changeset marker, say.
+By Git, 733 '.skg' files are changed in the two copies, and the buffer
+holds an editable occurrence of every one but one, the file that is
+'AD' in the index (added, then deleted from the worktree): in neither
+HEAD nor the worktree, so no change.
