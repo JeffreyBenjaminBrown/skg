@@ -2362,7 +2362,12 @@ retained; headlines without IDs get fresh UUIDs on every run. Some skipped
 headline levels introduce grouping nodes titled 'These are special!' and
 'These are normal.' rather than reproducing the outline literally.
 
-'ROAM_ALIASES' becomes Skg aliases. Nodes with an original ID receive the
+'ROAM_ALIASES' becomes Skg aliases, one for each word and one for each
+run of words in double quotes. Inside the quotes a backslash before a
+quotation mark or a backslash gives that character, as org-roam writes
+them: "AMI (\"an image\")" is the one alias 'AMI ("an image")'.
+skg-import-md-and-org reads the property the same way.
+Nodes with an original ID receive the
 'Had ID before import' flag. Duplicate IDs within the input
 are combined into one node: children and aliases are combined, and additional titles and
 bodies are appended with a separator. Such nodes receive 'Was overloaded

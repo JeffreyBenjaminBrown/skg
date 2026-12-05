@@ -419,6 +419,10 @@ fn extract_property <'a> (
 /// Format: space-separated tokens; multi-word aliases are double-quoted.
 /// Example: "machine learning" energy "dark matter"
 /// Produces: ["machine learning", "energy", "dark matter"]
+/// Inside the quotes a backslash before a quotation mark or a backslash
+/// gives that character, as org-roam writes an alias that holds one
+/// (Emacs's 'combine-and-quote-strings'): "AMI (\"an image\")" is the
+/// one alias 'AMI ("an image")'. Any other backslash is kept.
 pub fn parse_roam_aliases (
   value : &str,
 ) -> Vec<String> {
@@ -437,9 +441,13 @@ pub fn parse_roam_aliases (
       let mut alias : String = String::new();
       loop {
         match chars . next() {
-          Some ('"') => break,
-          Some (c)   => alias . push (c),
-          None       => break, }}
+          Some ('"')  => break,
+          Some ('\\') => match chars . peek() {
+            Some (&'"') | Some (&'\\') =>
+              alias . push (chars . next() . unwrap() ),
+            _ => alias . push ('\\'), },
+          Some (c)    => alias . push (c),
+          None        => break, }}
       if ! alias . is_empty() {
         aliases . push (alias); }}
     else {

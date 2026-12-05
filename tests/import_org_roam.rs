@@ -236,6 +236,17 @@ fn test_parse_roam_aliases_mixed () {
   assert_eq! (result, vec![
     "machine learning", "energy", "dark matter" ]); }
 
+/// A quoted alias may hold a quotation mark or a backslash, each
+/// written after a backslash; the mark used to end the alias, so one
+/// alias became several, split at its spaces.
+#[test]
+fn test_parse_roam_aliases_escaped_quotes_and_backslashes () {
+  let result : Vec<String> = parse_roam_aliases (
+    r#""AMI (\"Amazon Machine Image\")" AMI "a\\b" "c:\dir" un\"quoted"#);
+  assert_eq! (result, vec![
+    r#"AMI ("Amazon Machine Image")"#, "AMI", r"a\b", r"c:\dir",
+    r#"un\"quoted"# ]); }
+
 #[test]
 fn test_parse_roam_aliases_unquoted_only () {
   let result : Vec<String> =
