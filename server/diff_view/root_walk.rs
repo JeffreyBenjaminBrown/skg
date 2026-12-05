@@ -32,6 +32,7 @@
 
 use crate::dbs::in_rust_graph::relation_accessors::RelationRole;
 use crate::graph_straddle::types::GraphStraddle;
+use crate::prominence::climb_containerward_to_content_origins_via;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::diff::Existence;
 
@@ -46,6 +47,18 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 pub struct WalkThroughMirrors {
   pub passed     : Vec<ID>,
   pub root       : ID,
+  pub fork_steps : Vec<(ID, ID)>,
+}
+
+/// Where a change stands in someone else's note
+/// ('RootWalkGraph::roots_in_others'): the nodes drawn above it
+/// beyond its climb, in order from the first fork step, the roots of
+/// others they reach, and the fork steps taken, each '(from, to)' as
+/// in 'WalkThroughMirrors'.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct InOthers {
+  pub passed     : Vec<ID>,
+  pub roots      : BTreeSet<ID>,
   pub fork_steps : Vec<(ID, ID)>,
 }
 
@@ -151,6 +164,64 @@ impl<'a> RootWalkGraph<'a> {
       . any ( |origin| self . is_owned (origin)
                        && ( ! self . containers (origin) . is_empty ()
                             || ! self . forks_something (origin) )) }
+
+  /// The nodes 'gnid' forks in the worktree, each a node of the
+  /// worktree, sorted by ID.
+  fn forkees (
+    &self,
+    gnid : &ID,
+  ) -> Vec<ID> {
+    self . straddle . partners (gnid, RelationRole::FORKEE) . into_iter ()
+      . filter ( |partner| partner . existence != Some (Existence::Removed)
+                           && self . straddle . after . get (&partner . id) . is_some () )
+      . map ( |partner| partner . id )
+      . collect::<BTreeSet<ID>> () . into_iter () . collect () }
+
+  /// Where a climb that ends at 'content_origins' leaves a change
+  /// standing in someone else's note, the roots of others it is drawn
+  /// under: the diff view's "yours in others' notes" folder holds
+  /// them. None where the climb reaches a settled note of the user's
+  /// ('content_origins_are_settled'), or where what it stands in is
+  /// the user's.
+  /// - A content origin that is someone else's is such a root: the
+  ///   change stands in it.
+  /// - A fork of the user's with no container stands in the place of
+  ///   what it forks. Where a node it forks is someone else's and has
+  ///   no container, that node is the root; where every container of
+  ///   such a node is someone else's, the content origins the climb
+  ///   from it reaches are, the climb's path is drawn, and the fork
+  ///   step, from the fork to that node, puts the fork in that node's
+  ///   forks folder. Of the forks and the nodes each forks, the first
+  ///   by ID that qualifies decides.
+  pub fn roots_in_others (
+    &self,
+    content_origins : &HashSet<ID>,
+  ) -> Option<InOthers> {
+    if self . content_origins_are_settled (content_origins) { return None; }
+    let origins : BTreeSet<&ID> = content_origins . iter () . collect ();
+    let others : BTreeSet<ID> =
+      origins . iter ()
+      . filter ( |origin| ! self . is_owned (origin) )
+      . map ( |origin| (*origin) . clone () )
+      . collect ();
+    if ! others . is_empty () {
+      return Some ( InOthers { passed : Vec::new (), roots : others,
+                               fork_steps : Vec::new () } ); }
+    for origin in origins {
+      for forkee in self . forkees (origin) {
+        let containers : Vec<ID> = self . containers (&forkee);
+        let stands_in_others : bool =
+          if containers . is_empty () { ! self . is_owned (&forkee) }
+          else { containers . iter () . all ( |container| ! self . is_owned (container) ) };
+        if ! stands_in_others { continue; }
+        let containers_of = |gnid : &ID| -> Vec<ID> { self . containers (gnid) };
+        let (passed, roots) : (Vec<ID>, HashSet<ID>) =
+          climb_containerward_to_content_origins_via (&containers_of, &forkee);
+        return Some ( InOthers {
+          passed,
+          roots      : roots . into_iter () . collect (),
+          fork_steps : vec! [ ( origin . clone (), forkee ) ] } ); }}
+    None }
 
   /// Where a walk through mirrors may end: an owned node with no
   /// container.

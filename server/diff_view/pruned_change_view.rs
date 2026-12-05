@@ -51,6 +51,11 @@ pub struct PrunedChangeViewSets {
   /// to)': 'to' is drawn above 'from', which stands, editable, in its
   /// forks folder.
   pub fork_steps : BTreeSet<(ID, ID)>,
+  /// The roots of others a change stands in
+  /// ('RootWalkGraph::roots_in_others'), deduplicated as D is: the
+  /// roots the "yours in others' notes" folder would hold. Not yet
+  /// drawn: the change is still drawn under D.
+  pub others_d : BTreeSet<ID>,
 }
 
 impl PrunedChangeViewSets {
@@ -139,9 +144,16 @@ pub fn prunedChangeView_sets_over (
   let containers_of = |gnid : &ID| -> Vec<ID> { graph . containers (gnid) };
   let mut sets : PrunedChangeViewSets = PrunedChangeViewSets {
     u : c . clone (), c, .. PrunedChangeViewSets::default () };
+  let mut others_r : BTreeSet<ID> = BTreeSet::new ();
+  let mut others_u : BTreeSet<ID> = BTreeSet::new ();
   for changed in sets . c . clone () {
     let (walk, content_origins) : (Vec<ID>, HashSet<ID>) =
       climb_containerward_to_content_origins_via (&containers_of, &changed);
+    if let Some (in_others) = graph . roots_in_others (&content_origins) {
+      others_u . extend ( walk . iter () . cloned () );
+      others_u . extend (in_others . passed);
+      others_u . extend ( in_others . roots . iter () . cloned () );
+      others_r . extend (in_others . roots); }
     if ! graph . content_origins_are_settled (&content_origins) {
       if let Some (beyond) = graph . walk_through_mirrors (&walk) {
         let WalkThroughMirrors { passed, root, fork_steps } = beyond;
@@ -154,6 +166,8 @@ pub fn prunedChangeView_sets_over (
   sets . d = {
     let up_of = |gnid : &ID| -> Vec<ID> { sets . up_within_walks (&graph, gnid) };
     kept_content_origins (&sets . r, &sets . u, &up_of, &BTreeSet::new ()) };
+  sets . others_d =
+    kept_content_origins (&others_r, &others_u, &containers_of, &BTreeSet::new ());
   sets }
 
 /// The sets of the merges buffer's pruned change view, over the nodes

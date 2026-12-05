@@ -130,6 +130,18 @@ fn the_roots_are_the_same_at_every_computation (
   assert_eq! ( first . d, ids (&[ "S1", "o", "pf", "x", "x2", "zf" ]), "{:?}", first );
   Ok (( )) }
 
+/// The roots of others each change stands in ('others_d'), which the
+/// "yours in others' notes" folder would hold: yf stands in y, which
+/// xf (foreign) contains; yf2 in y2, under xf2 and w2; zf in z, in Z;
+/// pf in p, someone else's with no container. oc stands in o, and sf
+/// in s, which S1 contains: both the user's, so neither is there.
+#[test]
+fn a_change_standing_in_someone_elses_note_has_a_root_of_theirs (
+) -> Result<(), Box<dyn Error>> {
+  let sets : PrunedChangeViewSets = through_mirrors_sets () ?;
+  assert_eq! ( sets . others_d, ids (&[ "Z", "p", "w2", "xf" ]), "{:?}", sets );
+  Ok (( )) }
+
 /// The headlines from 'root' to the next root, each cut before its
 /// skgRepos.
 fn tree_of (
