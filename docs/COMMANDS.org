@@ -518,15 +518,20 @@ Examples:
 - Each alias is indexed as its own document, so a query can
   match on an alias even when the title doesn't mention the
   searched word. The returned node is still the aliased one.
-- Results are ranked by BM25 times a prominence multiplier
-  (Root 100×, CycleMember ~32×, Mentioned 10×, HadID 10×,
-  MultiContained ~3.2×, everything else 1×). A weaker text
-  match on a root can outrank a stronger match on a leaf,
-  but every match is returned — search is never filtered by
-  graph role, only by the length of titles ("what a search
-  leaves out: long titles"). A regex scores every match
-  alike, so regex hits rank by how many of the patterns that
-  are not excluded the title holds, times prominence. In
+- Results are ranked by BM25, times a coverage factor, times a
+  prominence multiplier. Coverage is the square of the fraction
+  of the search's terms that the title or alias holds: all of
+  them, 1; half, 0.25; one of five, 0.04. A term is a word as
+  typed, a pattern that is not excluded, or a quoted phrase read
+  as one. Only Tantivy's own syntax (option =t= without =r=) has
+  no coverage factor. Prominence is Root 100×, CycleMember ~32×,
+  Mentioned 10×, HadID 10×, MultiContained ~3.2×, everything
+  else 1×. A weaker text match on a root can outrank a stronger
+  match on a leaf, but every match is returned — search is
+  never filtered by graph role, only by the length of titles
+  ("what a search leaves out: long titles"). A regex scores
+  every match alike, so regex hits rank by coverage times
+  prominence. In
   =skg-search= the literal hits rank first, by their own score.
 - Regex distance is tokenwise: a pattern never spans
   whitespace, because we split the query on whitespace before
