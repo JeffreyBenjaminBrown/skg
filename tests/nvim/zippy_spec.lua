@@ -166,6 +166,23 @@ describe('skg.zippy', function ()
     assert.are.same({ 'x' }, vim.api.nvim_buf_get_lines(view_b, 0, -1, false))
   end)
 
+  it('reaches the global keys in every skg buffer: each key of'
+     .. " 'global_bindings' is in the table of a view, of a report and"
+     .. " of a .skg file, but 'fl' in a report, which takes no link",
+     function ()
+    assert.is_true(#keymaps.global_bindings >= 6)
+    for _, name in ipairs({ 'content_view_bindings', 'report_bindings',
+                            'file_bindings' }) do
+      for _, global in ipairs(keymaps.global_bindings) do
+        if not (name == 'report_bindings' and global[1] == 'fl') then
+          local command = zippy.lookup(keymaps[name],
+                                       vim.keycode(global[1]))
+          assert.are.equal(global[2], command, name .. ' ' .. global[1])
+        end
+      end
+    end
+  end)
+
   -- Cursor colour. Neovim has one cursor; zippy colours it by adding
   -- its group to 'guicursor'.
 

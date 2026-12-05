@@ -129,6 +129,13 @@ and hide INTERNAL from M-x completion."
   (define-key map (kbd "C-c O n")   #'skg-pop-node)
   (define-key map (kbd "C-c O i")   #'skg-pop-id)
   (define-key map (kbd "C-c O l")   #'skg-pop-link)
+  (progn;; The global keys, here so that zippy mode reaches them: it reads this map, not the global one.
+    (define-key map (kbd "C-c f RET") #'skg-search)
+    (define-key map (kbd "C-c f i")   #'skg-search-interactive)
+    (define-key map (kbd "C-c f l")   #'skg-search-make-link)
+    (define-key map (kbd "C-c f d")   #'skg-define)
+    (define-key map (kbd "C-c g i")   #'skg-goto-by-id)
+    (define-key map (kbd "C-c v l")   #'skg-restrict-repo-set))
   (define-key map (kbd "C-c z")     #'skg-zippy-mode))
 
 (defvar skg-content-view-mode-map (make-sparse-keymap)

@@ -545,8 +545,8 @@ equal to it, or else every term containing it. One match is
 visited, several are offered again (an answer that is none of them
 asks again), and none is said.
 
-Bound in every buffer, as in Emacs, and in views and reports, so that
-zippy reaches it there.
+Bound in every buffer, as in Emacs, and in views, reports and .skg
+files, so that zippy reaches it there.
 ** <localleader>g : going to a node
 *** <localleader>gg : :SkgGotoMostFocused
 Calling this when the cursor is on a link, a node's metadata,
@@ -2170,7 +2170,9 @@ anywhere.
 - In a buffer reading a .skg file: <localleader>gg, gl, gr, GG and
   Gr, ]i and [i (also <localleader>in and
   <localleader>ip), the linkstack's paste and pop keys
-  (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z.
+  (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z. The
+  keys of every buffer, above, are in this buffer's own table too, so
+  that zippy reaches them: 'fd', 'gi'.
 - In a read-only report (an unknown graphnode's investigation, the import
   result): <localleader>ff, fi and fd, <localleader><C-o> and the
   <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,

@@ -8,7 +8,9 @@
 ;;; filenames): visit one ('skg-goto-most-focused', C-c g RET), hop between them
 ;;; ('skg-id-next', C-c i n), and paste or pop the linkstack (C-c o,
 ;;; C-c O). What those commands do is 'skg-id-search.el's and
-;;; 'skg-linkstack.el's.
+;;; 'skg-linkstack.el's. The map binds the global skg keys too (search,
+;;; 'skg-define', go to a typed ID, the skgrepo restriction), which
+;;; changes nothing under C-c and lets zippy mode reach them here.
 ;;;
 ;;; The keymap 'skg-file-minor-mode-map' is defined in
 ;;; 'skg-keymaps-and-aliases.el' alongside the other skg keymaps, so

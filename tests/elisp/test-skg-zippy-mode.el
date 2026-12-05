@@ -108,6 +108,50 @@ of other files whose node stands editable elsewhere."
     (test-skg-zippy--type-into view "r n C")
     (should (= (line-number-at-pos) 3))))
 
+(defun test-skg-zippy--skg-commands-under (keymap)
+  "Each (KEYS . COMMAND) for a command of skg's that KEYMAP binds, at
+any depth: KEYS as `key-description' writes them (\"f d\")."
+  (let (( found nil ))
+    (cl-labels
+        (( walk (keymap prefix)
+             (map-keymap
+              (lambda (event binding)
+                (let (( keys (vconcat prefix (vector event)) ))
+                  (cond ((keymapp binding) (walk binding keys))
+                        ((and (symbolp binding) binding
+                              (string-prefix-p "skg-" (symbol-name binding)))
+                         (push (cons (key-description keys) binding)
+                               found)))))
+              keymap) ))
+      (walk keymap []))
+    found))
+
+(ert-deftest test-skg-zippy-reaches-the-global-keys-in-every-skg-buffer ()
+  "Zippy reads a buffer's own C-c keymap and not the global one, so
+each key skg binds globally under C-c is bound again in the map of
+each kind of skg buffer: typed in zippy it runs the same command in a
+content view, in a report, and in a buffer visiting a .skg file. The
+one exception is C-c f l in a report, which is read-only and so takes
+no link."
+  (test-skg-zippy--with-buffers
+      ((view (skg-content-view-mode))
+       (report (progn (org-mode) (skg-report-mode 1)))
+       (skg-file (progn (text-mode) (skg-file-minor-mode 1))))
+    (let (( global-keys (test-skg-zippy--skg-commands-under
+                         (lookup-key global-map (kbd "C-c"))) ))
+      (should (eq (cdr (assoc "f d" global-keys)) #'skg-define))
+      (should (eq (cdr (assoc "g i" global-keys)) #'skg-goto-by-id))
+      (switch-to-buffer view)
+      (skg-zippy-mode 1)
+      (dolist (buffer (list view report skg-file))
+        (switch-to-buffer buffer)
+        (dolist (key global-keys)
+          (unless (and (eq buffer report) (equal (car key) "f l"))
+            (should (equal (list (buffer-name buffer) (car key)
+                                 (key-binding (kbd (car key))))
+                           (list (buffer-name buffer) (car key)
+                                 (cdr key))))))))))
+
 (ert-deftest test-skg-zippy-is-one-state-for-every-skg-buffer ()
   "C-c z in one skg buffer turns zippy on in every skg buffer, the
 report buffer using its own C-c map, and in a view made later; a

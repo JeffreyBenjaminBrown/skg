@@ -18,9 +18,10 @@ body: |2-
     C-c O l (paste or pop an ID or a link from the linkstack).
   - In a buffer visiting a .skg file (skg-file-minor-mode, on by
     itself): C-c g RET, C-c g l, C-c g r, C-c G RET, C-c G r, C-c i n,
-    C-c i p, and the linkstack's
+    C-c i p, the linkstack's
     paste and pop keys (C-c o i, C-c o l, C-c o n, C-c O i, C-c O l,
-    C-c O n).
+    C-c O n), and C-c z. The keys of any buffer, above, are bound here
+    again, so that zippy reaches them: 'f d', 'g i'.
   - In a read-only report (an unknown graphnode's investigation, the import
     result; skg-report-mode): search (C-c f RET, C-c f i), C-c C-o and
     the C-c g / C-c G keys but C-c g b and C-c g v, C-c v e, C-c v l,

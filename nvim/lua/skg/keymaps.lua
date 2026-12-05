@@ -572,7 +572,12 @@ M.content_view_bindings = {
 M.fork_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
+---The six keys of 'M.global_bindings' are here too, so that zippy,
+---which reads this table and not the global one, reaches them.
 M.file_bindings = {
+  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' },
+  { 'fl', 'SearchMakeLink' }, { 'fd', 'Define' },
+  { 'gi', 'GotoById' }, { 'vl', 'RestrictRepoSet' },
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
   { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },

@@ -23,7 +23,9 @@ body: |2-
   - In a buffer reading a .skg file: <localleader>gg, gl, gr, GG and
     Gr, ]i and [i (also <localleader>in and
     <localleader>ip), the linkstack's paste and pop keys
-    (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z.
+    (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z. The
+    keys of every buffer, above, are in this buffer's own table too, so
+    that zippy reaches them: 'fd', 'gi'.
   - In a read-only report (an unknown graphnode's investigation, the import
     result): <localleader>ff, fi and fd, <localleader><C-o> and the
     <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,
