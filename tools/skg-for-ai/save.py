@@ -445,22 +445,29 @@ def change_report_lines (edited, original, headline_of_handle):
           f"{edited [index] . level}, still " + place (new_key) + "." )
     return lines
   def reorder_lines ():
+    """A parent's kept children are the headlines under it in both the
+    original and the edit. Each outline is read once, its kept
+    children gathered by parent: asking every headline of both for
+    each parent took seven seconds on a view of 6,400 headlines."""
+    old_order_of_parent = {}
+    for index, headline in enumerate (original):
+      parent_key = original_parent_key (index)
+      if ( headline . handle in first_edited_index_of_handle
+           and edited_parent_key ( first_edited_index_of_handle [
+                 headline . handle ] ) == parent_key ):
+        old_order_of_parent . setdefault ( parent_key, [] ) . append (
+          headline . handle )
+    new_order_of_parent = {}
+    for handle, index in first_edited_index_of_handle . items ():
+      parent_key = edited_parent_key (index)
+      if original_parent_key ( original_index_of_handle [handle] ) == parent_key:
+        new_order_of_parent . setdefault ( parent_key, [] ) . append (handle)
     lines = []
     for parent_key in [ None ] + [ headline . handle for headline in original ]:
       if parent_key is not None and parent_key not in first_edited_index_of_handle:
         continue
-      old_order = [ original [index] . handle
-                    for index in range ( len (original) )
-                    if original_parent_key (index) == parent_key
-                    and original [index] . handle in first_edited_index_of_handle
-                    and edited_parent_key ( first_edited_index_of_handle [
-                          original [index] . handle ] ) == parent_key ]
-      new_order = [ edited [index] . handle
-                    for index in first_edited_index_of_handle . values ()
-                    if edited_parent_key (index) == parent_key
-                    and original_parent_key ( original_index_of_handle [
-                          edited [index] . handle ] ) == parent_key ]
-      if old_order != new_order:
+      if ( old_order_of_parent . get ( parent_key, [] )
+           != new_order_of_parent . get ( parent_key, [] ) ):
         lines . append (
           "Reordered: " + ( "the top-level headlines" if parent_key is None
                             else "the children of " + described (parent_key) )

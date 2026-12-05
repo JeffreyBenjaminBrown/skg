@@ -160,6 +160,7 @@ from daemon_checks import failures_of_daemon
 from more_words_checks import failures_of_more_words
 from no_server_checks import (
   failures_of_chains, failures_of_change_report_lines,
+  failures_of_change_report_of_a_large_view,
   failures_of_clean_files_memory, failures_of_command_owner,
   failures_of_commit_result_text,
   failures_of_describe_requests, failures_of_forks_folder_claims,
@@ -250,6 +251,7 @@ def failures_of_checks_needing_no_server ():
   return ( failures_of_isolated_run ()
            + failures_of_title_matching ()
            + failures_of_change_report_lines ()
+           + failures_of_change_report_of_a_large_view ()
            + failures_of_save_envelope ()
            + failures_of_commit_result_text ()
            + failures_of_preview_support ()

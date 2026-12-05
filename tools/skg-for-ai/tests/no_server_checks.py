@@ -717,6 +717,41 @@ def failures_of_change_report_lines ():
                           f"not {expected!r}" )
   return failures
 
+def failures_of_change_report_of_a_large_view ():
+  """The report of a view of 12,000 headlines, 1,200 parents of nine
+  children each, with the first two children of one parent exchanged,
+  is that one reordering, and takes seconds, not minutes: a diff view
+  can be that large, and the reorderings were once found by reading
+  the whole outline once per headline."""
+  parents, children = 1200, 9
+  def lines (headline_text):
+    result = []
+    for parent in range (parents):
+      result . append ( headline_text ( 1, f"p{parent}" ) )
+      order = list ( range (children) )
+      if headline_text is compact_line and parent == 700:
+        order [0], order [1] = order [1], order [0]
+      result += [ headline_text ( 2, f"p{parent}c{child}" ) for child in order ]
+    return "\n" . join (result) + "\n"
+  def full_line (level, handle):
+    return f"{'*' * level} (skg (vnid {handle}) node (gnid g{handle})) T{handle}"
+  def compact_line (level, handle):
+    return f"{'*' * level} T{handle} ⟨{handle}⟩"
+  parsed = full_view . parse_full_view ( lines (full_line) )
+  started = time . monotonic ()
+  reported = save . change_report_lines (
+    edited_compact_view . parse_edited_compact_view ( lines (compact_line) ),
+    edited_compact_view . outline_of_full_view (parsed),
+    views . headlines_by_viewnode_id (parsed) )
+  seconds = time . monotonic () - started
+  failures = []
+  if reported != [ "Reordered: the children of ⟨p700⟩ 'Tp700'." ]:
+    failures . append ( f"the report of a large view is {reported [ : 5 ]!r}" )
+  if seconds > 5:
+    failures . append (
+      f"the report of a view of 12,000 headlines took {seconds:.1f} s" )
+  return failures
+
 # ============================================================
 # Heralds: every rendering case both clients' tests share, rendered
 # as they render it, with the rule table and label table pinned in
