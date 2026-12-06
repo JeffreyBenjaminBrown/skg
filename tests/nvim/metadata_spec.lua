@@ -50,6 +50,23 @@ describe('skg.metadata parsing', function ()
     assert.are.equal('some title', with_meta.title)
   end)
 
+  it('a rewrite keeps a numeric-looking vnid as written', function ()
+    -- Mirrors test-skg-metadata-a-rewrite-keeps-a-numeric-looking-vnid.
+    for _, vnid in ipairs({ '01', '1e5', '0c', '99' }) do
+      local buf = buffer_with(string.format(
+        '* (skg (vnid %s) node (gnid a)) title', vnid))
+      assert.are.equal(vnid, sexpr.atom_text(
+        metadata.metadata_sexp_at_line_or_nil(1)[2][2]))
+      metadata.rewrite_metadata_at_line(1, function (sexp)
+        return metadata.metadata_with_part_at_its_rank(
+          sexp, sexpr.symbol('writeProtected')) end)
+      assert.are.equal(string.format(
+        '* (skg (vnid %s) node (gnid a) writeProtected) title', vnid),
+        buffer_text())
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end
+  end)
+
   it('an editable occurrence is a node that is not write-protected',
      function ()
     assert.is_true(metadata.editable_occurrence_sexp_p(

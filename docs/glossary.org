@@ -1816,7 +1816,8 @@ ghost, an unknown viewnode, a restricted viewnode) are the
 implementation.
 *** link status, link annotation
 A link's *link status* is what the server says of its target: resolved
-(with its pid and its home skgrepo's skgrepo label), restricted, or
+(with its pid, its home skgrepo's skgrepo label, and whether that
+skgrepo is foreign), restricted, or
 missing ('docs/api-and-formats.org', "Link statuses"). A client shows
 it after the link as a *link annotation*, such as =[⌂:pub]= or
 =[⌂:restricted]= ('docs/heralds.org', "Link annotations"), which is

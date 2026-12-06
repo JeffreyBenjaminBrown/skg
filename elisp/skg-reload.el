@@ -54,7 +54,8 @@ plain `load-file' instead.
 
 The herald rule table (`heralds--transform-rules', fetched from
 the server at connect time) and the skgrepo label table served
-beside it (`heralds--skgrepo-labels') are captured before the unload
+beside it (`heralds--skgrepo-labels', `heralds--foreign-skgrepos')
+are captured before the unload
 and re-installed after, since `unload-feature' on
 `heralds-minor-mode' would otherwise wipe them until the next
 connect.
@@ -96,6 +97,8 @@ the old one open beside the one it makes on its next request."
                             heralds--transform-rules))
          (skgrepo-labels (and (boundp 'heralds--skgrepo-labels)
                               heralds--skgrepo-labels))
+         (foreign-skgrepos (and (boundp 'heralds--foreign-skgrepos)
+                                heralds--foreign-skgrepos))
          (elisp-dir
           (file-name-directory
            (symbol-file 'skg-reload 'defun))))
@@ -111,7 +114,8 @@ the old one open beside the one it makes on its next request."
         (unless (fboundp 'heralds-install-rules)
           (load-file (expand-file-name "heralds-minor-mode.el" elisp-dir)))
         (heralds-install-rules herald-rules)
-        (setq heralds--skgrepo-labels skgrepo-labels))))
+        (setq heralds--skgrepo-labels skgrepo-labels
+              heralds--foreign-skgrepos foreign-skgrepos))))
   (message "skg: all modules reloaded"))
 
 ;; When you add a feature here: 'skg-reload' never re-reads this file,

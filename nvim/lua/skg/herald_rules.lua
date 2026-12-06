@@ -56,6 +56,12 @@ end
 ---itself when the table lacks it. Empty until fetched.
 M.skgrepo_labels = {}
 
+---The skgrepos the user does not own, a set of names: those whose
+---entry in the label table ends in 'foreign'. A home herald styles the
+---label of each 'foreignSkgrepo', and so does a link annotation.
+---@type table<string, boolean>
+M.foreign_skgrepos = {}
+
 ---@return table<string, string> the cached skgrepo label table
 function M.get_skgrepo_labels ()
   return M.skgrepo_labels
@@ -68,8 +74,8 @@ function M.set_skgrepo_labels (labels)
   M.skgrepo_labels = labels
 end
 
----Install LABELS_FORM, '(skgrepoLabels (REPO LABEL)...)', as the
----skgrepo label table. Called with the rule table by the
+---Install LABELS_FORM, '(skgrepoLabels (REPO LABEL [foreign])...)', as
+---the skgrepo label table and M.foreign_skgrepos. Called with the rule table by the
 ---connect-time fetch, and by tests. Errors on any other form.
 ---@param labels_form any
 function M.install_skgrepo_labels (labels_form)
@@ -77,11 +83,24 @@ function M.install_skgrepo_labels (labels_form)
           and labels_form[1] == sexpr.symbol('skgrepoLabels')) then
     error('install_skgrepo_labels: not a label table: '
           .. vim.inspect(labels_form), 0) end
-  local labels = {}
+  local labels, foreign = {}, {}
   for i = 2, #labels_form do
     local entry = labels_form[i]
-    labels[sexpr.atom_text(entry[1])] = sexpr.atom_text(entry[2]) end
+    local name = sexpr.atom_text(entry[1])
+    labels[name] = sexpr.atom_text(entry[2])
+    if entry[3] == sexpr.symbol('foreign') then foreign[name] = true end end
   M.set_skgrepo_labels(labels)
+  M.foreign_skgrepos = foreign
+end
+
+---Whether the skgrepo named NAME is one the user does not own. A
+---skgrepo a nonempty label table lacks counts as foreign: the config
+---names every owned one.
+---@param name string
+---@return boolean
+function M.is_foreign (name)
+  if M.foreign_skgrepos[name] then return true end
+  return next(M.skgrepo_labels) ~= nil and M.skgrepo_labels[name] == nil
 end
 
 ---The element of RESPONSE whose head is the symbol NAME, or nil.

@@ -1,60 +1,77 @@
 ;;; test-skg-view-ancestry.el --- Tests for skg-view-ancestry -*- lexical-binding: t; -*-
 
+(load-file (expand-file-name "../../elisp/skg-test-utils.el"
+                             (file-name-directory load-file-name)))
 (require 'ert)
 (require 'cl-lib)
 (require 'org)
-(require 'heralds-minor-mode)
 (require 'skg-view-ancestry)
 
-(defun test-skg-view-ancestry--run (source-shows-heralds)
-  "Call `skg-view-ancestry' from 'e' in the docstring's example buffer,
-whose `heralds-minor-mode' variable is SOURCE-SHOWS-HERALDS. Return
-\(TEXT . HERALDS-ENABLED): the new buffer's text, and whether
-`heralds-minor-mode' was turned on in it."
-  (let ((enabled-in nil) (ancestry-buffer nil))
-    (unwind-protect
-        (with-temp-buffer
-          (org-mode)
-          (insert "* a\n** b\n** c\n*** d\n*** e\n*** f\n")
-          (setq-local heralds-minor-mode source-shows-heralds)
-          (goto-char (point-min))
-          (forward-line 4)
-          (cl-letf (((symbol-function 'heralds-minor-mode)
-                     (lambda (&optional _arg)
-                       (setq enabled-in (current-buffer)))))
-            (save-window-excursion
-              (skg-view-ancestry)
-              (setq ancestry-buffer (current-buffer))))
-          (cons (with-current-buffer ancestry-buffer (buffer-string))
-                (eq enabled-in ancestry-buffer)))
-      (when (buffer-live-p ancestry-buffer)
-        (kill-buffer ancestry-buffer)))))
+(defun test-skg-view-ancestry--open (text line)
+  "Call `skg-view-ancestry' from the LINEth line (counting from 1) of
+an org buffer holding TEXT, and return the ancestry view, which the
+caller kills (`test-skg-view-ancestry--kill')."
+  (with-temp-buffer
+    (org-mode)
+    (insert text)
+    (goto-char (point-min))
+    (forward-line (1- line))
+    (save-window-excursion
+      (skg-view-ancestry)
+      (current-buffer))))
+
+(defun test-skg-view-ancestry--kill (buffer)
+  "Kill BUFFER, an ancestry view, telling the server nothing."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (set-buffer-modified-p nil)
+      (cl-letf (((symbol-function 'skg-send-close-view) #'ignore))
+        (kill-buffer buffer)))))
+
+(defmacro test-skg-view-ancestry--with (var text line &rest body)
+  "Run BODY with VAR bound to the ancestry view opened from LINE of
+TEXT (`test-skg-view-ancestry--open'), then kill it."
+  (declare (indent 3))
+  `(let ((,var (test-skg-view-ancestry--open ,text ,line)))
+     (unwind-protect (with-current-buffer ,var ,@body)
+       (test-skg-view-ancestry--kill ,var))))
 
 (ert-deftest test-skg-view-ancestry-shows-only-the-ancestry ()
-  (should (equal (car (test-skg-view-ancestry--run nil))
-                 "* a\n** c\n*** e\n")))
+  "The docstring's example: from e, the view holds a, c and e."
+  (test-skg-view-ancestry--with buffer
+      "* a\n** b\n** c\n*** d\n*** e\n*** f\n" 5
+    (should (equal (buffer-string) "* a\n** c\n*** e\n"))))
 
-(ert-deftest test-skg-view-ancestry-inherits-heralds ()
-  "The ancestry buffer shows heralds exactly when its source does."
-  (should (cdr (test-skg-view-ancestry--run t)))
-  (should-not (cdr (test-skg-view-ancestry--run nil))))
+(ert-deftest test-skg-view-ancestry-is-a-view-of-write-protected-nodes ()
+  "The ancestry is an ordinary view, its own view ID and baseline, its
+heralds on, every node in it write-protected; a folder, and a headline
+naming no node, are left as they were."
+  (test-skg-view-ancestry--with buffer
+      (concat "* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) (view repoBoundary)) a\n"
+              "** (skg forksFolder) Its mirrors are these.\n"
+              "*** (skg (vnid 03) node (gnid c) writeProtected) c\n"
+              "**** plain d\n")
+      4
+    (should (derived-mode-p 'skg-content-view-mode))
+    (should (stringp skg-view-id))
+    (should heralds-minor-mode)
+    (should-not (buffer-modified-p))
+    (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                   (concat "* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view repoBoundary)) a\n"
+                           "** (skg forksFolder) Its mirrors are these.\n"
+                           "*** (skg (vnid 03) node (gnid c) writeProtected) c\n"
+                           "**** plain d\n")))
+    (should (equal skg-clean-baseline
+                   (buffer-substring-no-properties (point-min) (point-max))))
+    ;; A view's keys, among them C-c v c, which its faces follow.
+    (should (eq (key-binding (kbd "C-c v c")) #'skg-toggle-rainbow-headlines))))
 
 (defun test-skg-view-ancestry--name-from (headline)
-  "The name of the buffer `skg-view-ancestry' opens from the second
+  "The name of the view `skg-view-ancestry' opens from the second
 of two headlines, HEADLINE being that second one."
-  (let ((ancestry-buffer nil))
-    (unwind-protect
-        (with-temp-buffer
-          (org-mode)
-          (insert "* (skg node (vnid 01) (gnid p)) parent\n" headline "\n")
-          (goto-char (point-min))
-          (forward-line 1)
-          (save-window-excursion
-            (skg-view-ancestry)
-            (setq ancestry-buffer (current-buffer)))
-          (buffer-name ancestry-buffer))
-      (when (buffer-live-p ancestry-buffer)
-        (kill-buffer ancestry-buffer)))))
+  (test-skg-view-ancestry--with buffer
+      (concat "* (skg node (vnid 01) (gnid p)) parent\n" headline "\n") 2
+    (buffer-name buffer)))
 
 (ert-deftest test-skg-view-ancestry-buffer-name ()
   "The buffer is named by the headline's vnid, when its metadata has

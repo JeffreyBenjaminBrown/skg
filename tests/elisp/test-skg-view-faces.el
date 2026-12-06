@@ -23,3 +23,30 @@ buffers alone."
   (with-temp-buffer
     (org-mode)
     (should-not (assq 'default face-remapping-alist))))
+
+(ert-deftest test-skg-view-faces-rainbow-headlines-toggle ()
+  "C-c v c turns the headline colors off in every open view, the stars
+and title then in the default view face, and back on; the herald faces
+are not view faces, so they keep their colors."
+  (let ((skg-rainbow-headlines t))
+    (with-temp-buffer
+      (skg-content-view-mode)
+      (let ((view (current-buffer))
+            (level-1 (lambda ()
+                       (plist-get (cadr (assq 'org-level-1 face-remapping-alist))
+                                  :foreground))))
+        (should (equal (funcall level-1) "#ff8888"))
+        (skg-toggle-rainbow-headlines)
+        (with-current-buffer view
+          (should-not skg-rainbow-headlines)
+          (should (equal (funcall level-1) "white"))
+          (should (equal (plist-get (cadr (assq 'org-level-5 face-remapping-alist))
+                                    :foreground)
+                         "white"))
+          ;; one remap per face: the old ones were removed
+          (should (= (cl-count 'org-level-1 face-remapping-alist :key #'car) 1))
+          (should (equal (plist-get (cadr (assq 'org-link face-remapping-alist))
+                                    :foreground)
+                         "#00ffff")))
+        (skg-toggle-rainbow-headlines)
+        (should (equal (funcall level-1) "#ff8888"))))))

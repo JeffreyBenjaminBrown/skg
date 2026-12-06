@@ -109,17 +109,38 @@ the server sends beside the herald rule table as `(skgrepoLabels
 LABEL looked up by the node's nodeRepo, or the nodeRepo itself when
 the table lacks it.")
 
+(defvar heralds--foreign-skgrepos nil
+  "The skgrepos the user does not own, a list of name strings: those
+whose entry in the label table ends in `foreign'. A home herald styles
+the label of each such skgrepo `foreignSkgrepo', and so does a link
+annotation (`skg-link-annotations--paint').")
+
 (defun heralds-install-skgrepo-labels (labels-form)
-  "Install LABELS-FORM, `(skgrepoLabels (REPO LABEL)...)', as the skgrepo
-label table. Called with the herald rule table by the connect-time
-fetch, and by tests."
+  "Install LABELS-FORM, `(skgrepoLabels (REPO LABEL [foreign])...)', as
+the skgrepo label table and `heralds--foreign-skgrepos'. Called with
+the herald rule table by the connect-time fetch, and by tests."
   (unless (eq (car-safe labels-form) 'skgrepoLabels)
     (error "heralds-install-skgrepo-labels: not a label table: %S"
            labels-form))
   (setq heralds--skgrepo-labels
         (mapcar (lambda (entry)
                   (cons (format "%s" (car entry)) (format "%s" (cadr entry))))
-                (cdr labels-form))))
+                (cdr labels-form)))
+  (setq heralds--foreign-skgrepos
+        (delq nil (mapcar (lambda (entry)
+                            (and (memq 'foreign (cddr entry))
+                                 (format "%s" (car entry))))
+                          (cdr labels-form)))))
+
+(defun heralds-foreign-skgrepo-p (repo)
+  "Whether the skgrepo named REPO, a string or symbol, is one the user
+does not own. A skgrepo a nonempty label table lacks counts as
+foreign: the config names every owned one."
+  (let ((repo (format "%s" repo)))
+    (and (or (member repo heralds--foreign-skgrepos)
+             (and heralds--skgrepo-labels
+                  (not (assoc repo heralds--skgrepo-labels))))
+         t)))
 
 (defun heralds-install-rules (rules)
   "Install RULES (a list whose car is `skg') as the herald rule table.
@@ -375,32 +396,43 @@ Returns nil if METADATA-SEXP doesn't parse as an `(skg ...)' form."
 
 (defun heralds--with-repoBoundary-label (sexp)
   "SEXP, a headline's metadata, with the atom `repoBoundary' in its
-`(view ...)' replaced by `(repoBoundary LABEL)': LABEL is the label
-`heralds--skgrepo-labels' gives the nodeRepo of its `(skgRepos ...)',
-or that nodeRepo when the table lacks it. On an attributed fork, whose
-`(view ...)' holds `(attribution NAME [unverified])', LABEL is
-\"<HOME/ORIGINAL>\": HOME that label, ORIGINAL NAME's label, followed
-by \"?\" when unverified ('docs/heralds.org'). A headline naming no
-nodeRepo keeps the bare atom, which renders \"⌂\" alone."
+`(view ...)' replaced by `(repoBoundary (HOME LABEL))': LABEL is the
+label `heralds--skgrepo-labels' gives the nodeRepo of its `(skgRepos
+...)', or that nodeRepo when the table lacks it, and HOME is `home',
+or `foreignHome' when the user does not own that skgrepo
+\(`heralds-foreign-skgrepo-p'). On an attributed fork, whose `(view
+...)' holds `(attribution NAME [unverified])', it is `(repoBoundary
+\(HOME \"<LABEL\") (ORIGINAL \"/ORIG>\"))': ORIG is NAME's label,
+followed by \"?\" when unverified, and ORIGINAL is `original' or
+`foreignOriginal' by NAME's owner. The rule renders
+\"⌂:<LABEL/ORIG>\", each part styled by its own skgrepo
+\('docs/heralds.org'). A headline naming no nodeRepo keeps the bare
+atom, which renders \"⌂\" alone."
   (let ((node-repo (car (skg-sexp-cdr-at-path sexp '(skg skgRepos nodeRepo)))))
     (if (not node-repo)
         sexp
       (let* ((label-of (lambda (repo)
                          (let ((repo (format "%s" repo)))
                            (or (cdr (assoc repo heralds--skgrepo-labels)) repo))))
+             (home (if (heralds-foreign-skgrepo-p node-repo) 'foreignHome 'home))
              (home-label (funcall label-of node-repo)))
         (mapcar (lambda (part)
                   (if (eq (car-safe part) 'view)
                       (let* ((attribution (assq 'attribution (cdr part)))
-                             (label
+                             (parts
                               (if attribution
-                                  (format "<%s/%s%s>" home-label
-                                          (funcall label-of (cadr attribution))
-                                          (if (memq 'unverified (cddr attribution)) "?" ""))
-                                home-label)))
+                                  (list (list home (concat "<" home-label))
+                                        (list (if (heralds-foreign-skgrepo-p
+                                                   (cadr attribution))
+                                                  'foreignOriginal 'original)
+                                              (format "/%s%s>"
+                                                      (funcall label-of (cadr attribution))
+                                                      (if (memq 'unverified (cddr attribution))
+                                                          "?" ""))))
+                                (list (list home home-label)))))
                         (mapcar (lambda (fact)
                                   (if (eq fact 'repoBoundary)
-                                      (list 'repoBoundary label)
+                                      (cons 'repoBoundary parts)
                                     fact))
                                 part))
                     part))

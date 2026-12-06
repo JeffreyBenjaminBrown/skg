@@ -894,16 +894,18 @@ So far there are these endpoints:
 ** Herald rules
   - Request: ((request . "herald rules"))
   - Response: LP response-type "herald-rules" with
-    =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL")...))=.
+    =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL" [foreign])...))=.
     =RULES_SEXP= is the herald rule table -- one sexp, rooted at =(skg ...)=,
     in the grammar =elisp/skg-sexpr/skg-lens.el= interprets. Inside it,
     strings are always double-quoted and match atoms are bare symbols;
     the distinction is load-bearing for the lens engine.
     =skgrepoLabels= names each configured skgrepo with its skgrepo label
-    (its =abbreviation=, or else its name). A client renders a node's
-    =repoBoundary= as "⌂:LABEL", LABEL looked up by the node's
-    =nodeRepo= (the =nodeRepo= itself when the table lacks it), so no
-    rendered text rides in the metadata.
+    (its =abbreviation=, or else its name), followed by =foreign= when
+    the user does not own it. A client renders a node's =repoBoundary=
+    as "⌂:LABEL", LABEL looked up by the node's =nodeRepo= (the
+    =nodeRepo= itself when the table lacks it), so no rendered text
+    rides in the metadata, and styles a foreign skgrepo's label
+    =foreignSkgrepo= ('docs/heralds.org').
   - The table in =server/heralds.rs= supplies non-relationship labels,
     colors and placement. Both clients render the semantic =(rels ...)=,
     =(props ...)= and =(birth ...)= facts of =(view ...)= themselves,
@@ -1162,11 +1164,12 @@ keeps them as text ('TODO/problems.org').
   - Request: =((request . "link statuses") (request-id . "TOKEN") (ids "ID" ...))=.
     A client batches and deduplicates literal link target IDs in a view.
   - Response: LP =((response-type link-statuses) (request-id "TOKEN")
-    (results (("ID" resolved "PID" "REPO-LABEL")
+    (results (("ID" resolved "PID" "REPO-LABEL" [foreign])
               ("ID" restricted) ("ID" missing) ...)))=.
     Results follow the requested IDs. =PID= is the resolved primary ID,
     including resolution from an extra ID. =REPO-LABEL= is the visible
-    target's home skgrepo's skgrepo label, not the link's relRepo. Restricted
+    target's home skgrepo's skgrepo label, not the link's relRepo;
+    =foreign= follows it when the user does not own that skgrepo. Restricted
     and missing rows return neither title nor skgrepo. The lookup reads the
     current in-Rust graph snapshot and skgrepo restriction, independently
     of Tantivy title-index commits. =request-id= associates asynchronous

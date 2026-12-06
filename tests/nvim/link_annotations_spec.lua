@@ -92,6 +92,37 @@ describe('skg.link_annotations', function ()
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
+  -- As in test-skg-link-annotations-a-foreign-target-is-styled-apart:
+  -- a target whose home skgrepo the user does not own reads in the style
+  -- 'node_heralds' gives 'foreignSkgrepo'.
+  it('styles a foreign target apart from an owned one', function ()
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false,
+      { '* [[id:mine][mine]] and [[id:theirs][theirs]]' })
+    annotations.enable(buf)
+    annotations.epoch = 31
+    annotations.requests.both = {
+      buf = buf,
+      buffer_generation = vim.b[buf].skg_link_annotations_buffer_generation,
+      tick = vim.api.nvim_buf_get_changedtick(buf),
+      epoch = 31, ids = { 'mine', 'theirs' } }
+    annotations.handle_response(sexpr.read(
+      '((request-id "both") (results (("mine" resolved "mine" "m")'
+      .. ' ("theirs" resolved "theirs" "their" foreign))))'))
+    assert.same({ 'resolved', 'mine', 'm' }, annotations.cache.mine)
+    assert.same({ 'resolved', 'theirs', 'their', 'foreign' },
+                annotations.cache.theirs)
+    annotations.toggle_repo_overlay(buf)
+    local groups = {}
+    for _, mark in ipairs(marks(buf)) do
+      if mark[4].virt_text then
+        groups[mark[4].virt_text[2][1]] = mark[4].virt_text[2][2] end end
+    assert.are.equal('SkgHeraldNormal', groups['[⌂:m]'])
+    assert.are.equal('SkgHeraldLow', groups['[⌂:their]'])
+    annotations.disable(buf)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
   it('drops obsolete replies and associates live replies with their buffer',
      function ()
     local first = vim.api.nvim_create_buf(true, false)

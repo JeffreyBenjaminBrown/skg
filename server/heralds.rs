@@ -221,6 +221,19 @@ fn any_abut_styled_as (
     node_heralds_key : Some (node_heralds_key), interc : None, when : vec! [],
     label : Some ("ANY"), abut : true, children : vec! [ s (text) ] } ) }
 
+/// (STYLE INTERC "sep" label children...), with STYLE from
+/// 'node_heralds' under NODE_HERALDS_KEY: one token, each child's
+/// output a slot in the child's own style, the slots joined by SEP
+fn interc_styled_as (
+  node_heralds_key : &'static str,
+  sep              : &'static str,
+  label            : &'static str,
+  children         : Vec<RuleChild>,
+) -> RuleChild {
+  RuleChild::Rule ( HeraldRule {
+    node_heralds_key : Some (node_heralds_key), interc : Some (sep),
+    when : vec! [], label : Some (label), abut : false, children } ) }
+
 /// (STYLE ANY children...), with STYLE from 'node_heralds' under
 /// NODE_HERALDS_KEY
 fn any_styled_as (
@@ -617,15 +630,27 @@ pub fn herald_rule_table () -> HeraldRule {
         rule ("view", vec! [
           // The node's home skgrepo differs from its nearest
           // occurrence ancestor's, or it is a root. The client hands
-          // the lens '(repoBoundary LABEL)', LABEL from the skgrepo
-          // label table ('skgrepo_labels_sexp'), for "⌂:LABEL"; the
-          // bare atom, which it keeps when the node names no
-          // nodeRepo, shows "⌂". On an attributed fork the client
-          // makes LABEL "<HOME/ORIGINAL>" from '(attribution NAME
-          // [unverified])', ORIGINAL NAME's label, followed by "?"
-          // when unverified; the form itself shows nothing.
+          // the lens '(repoBoundary (home LABEL))', LABEL from the
+          // skgrepo label table ('skgrepo_labels_sexp'), for
+          // "⌂:LABEL"; the bare atom, which it keeps when the node
+          // names no nodeRepo, shows "⌂". On an attributed fork the
+          // client hands it '(repoBoundary (home "<LABEL") (original
+          // "/ORIGINAL>"))' from '(attribution NAME [unverified])',
+          // ORIGINAL NAME's label, followed by "?" when unverified,
+          // for "⌂:<LABEL/ORIGINAL>"; the form itself shows nothing.
+          // A part whose skgrepo the user does not own comes as
+          // 'foreignHome' or 'foreignOriginal', styled
+          // 'foreignSkgrepo'. One token, each part in its own style.
           vac ("attribution"),
-          crule ("repoBoundary", vec! [ any (vec! [ s ("⌂"), RuleChild::It ]) ]),
+          interc_styled_as ("repoBoundary", "", "repoBoundary", vec! [
+            crule_styled_as ("repoBoundary",   "home",
+                             vec! [ any (vec! [ s ("⌂"), RuleChild::It ]) ]),
+            crule_styled_as ("foreignSkgrepo", "foreignHome",
+                             vec! [ any (vec! [ s ("⌂"), RuleChild::It ]) ]),
+            crule_styled_as ("repoBoundary",   "original",
+                             vec! [ any (vec! [ RuleChild::It ]) ]),
+            crule_styled_as ("foreignSkgrepo", "foreignOriginal",
+                             vec! [ any (vec! [ RuleChild::It ]) ]) ]),
           leaf ("repoBoundary", "⌂"),
           // Beside it: the node follows its forkee's title or body
           // (or both), and shows the text it reads through its fork
@@ -753,19 +778,22 @@ pub(crate) fn property_and_change_kind_atoms (
 //
 
 /// The skgrepo label table served beside the rules:
-/// '(skgrepoLabels ("REPO" "LABEL")...)', one entry per configured
-/// skgrepo in the config's order, LABEL its 'herald_label'. The
+/// '(skgrepoLabels ("REPO" "LABEL" [foreign])...)', one entry per
+/// configured skgrepo in the config's order, LABEL its
+/// 'herald_label', 'foreign' when the user does not own it. The
 /// clients render a 'repoBoundary' as "⌂:LABEL", LABEL looked up by
-/// the node's nodeRepo, so no rendered text rides in the metadata.
+/// the node's nodeRepo, so no rendered text rides in the metadata,
+/// and style a foreign one 'foreignSkgrepo'.
 pub fn skgrepo_labels_sexp (
   config : &SkgConfig,
 ) -> String {
   let entries : Vec<String> =
     config . ordered_skgrepos () . into_iter ()
     . filter_map ( |name| config . skgrepos . get (&name) . map ( |skgrepo|
-      format! ( "({} {})",
+      format! ( "({} {}{})",
                 quote_sexp_string (&name . 0),
-                quote_sexp_string (skgrepo . herald_label ()) )))
+                quote_sexp_string (skgrepo . herald_label ()),
+                if skgrepo . owned { "" } else { " foreign" } )))
     . collect ();
   format! ( "(skgrepoLabels{})",
             entries . iter () . map ( |entry| format! (" {}", entry) )

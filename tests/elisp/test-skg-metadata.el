@@ -1114,3 +1114,20 @@ Neovim and in the server's parse."
     (forward-line 1)
     (should (equal (skg--headline-level-on-line) 3))
     (should (equal (skg--ancestor-headline-starts-on-line 1) '(1)))))
+
+(ert-deftest test-skg-metadata-a-rewrite-keeps-a-numeric-looking-vnid ()
+  "A viewnode ID such as 01 or 1e5 survives a rewrite as written: Lisp's
+reader alone would make them the numbers 1 and 100000.0, and the server,
+comparing viewnode IDs as text, would take them for other viewnodes."
+  (dolist (vnid '("01" "1e5" "0c" "99"))
+    (with-temp-buffer
+      (org-mode)
+      (insert (format "* (skg (vnid %s) node (gnid a)) title" vnid))
+      (goto-char (point-min))
+      (should (equal (skg--metadata-vnid (skg--metadata-sexp-at-point-or-nil))
+                     vnid))
+      (skg--rewrite-metadata-at-point
+       (lambda (sexp) (skg--metadata-with-part-at-its-rank sexp 'writeProtected)))
+      (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                     (format "* (skg (vnid %s) node (gnid a) writeProtected) title"
+                             vnid))))))

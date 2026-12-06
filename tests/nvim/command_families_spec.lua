@@ -553,29 +553,32 @@ describe('skg.view_ancestry and view_new_empty', function ()
     assert.are.equal('* a\n** c\n*** e', buffer_text())
   end)
 
-  it('shows heralds exactly when the buffer it was called from does',
-     function ()
+  it('is a view of write-protected nodes', function ()
+    -- Mirrors test-skg-view-ancestry-is-a-view-of-write-protected-nodes.
+    helpers.install_fixture_herald_rules() -- heralds need a rule table
     local heralds = require('skg.heralds')
-    local original_enable = heralds.enable
-    local enabled = {}
-    heralds.enable = function (buf) table.insert(enabled, buf) end
-    local ok, err = pcall(function ()
-      for _, source_shows_heralds in ipairs({ false, true }) do
-        local buf = buffer_with('* a\n** b')
-        vim.bo[buf].filetype = 'org'
-        vim.b[buf].skg_heralds = source_shows_heralds
-        vim.api.nvim_win_set_cursor(0, { 2, 0 })
-        enabled = {}
-        require('skg.view_ancestry').view_ancestry()
-        local ancestry_buf = vim.api.nvim_get_current_buf()
-        assert.are.same(source_shows_heralds and { ancestry_buf } or {},
-                        enabled)
-        vim.api.nvim_buf_delete(ancestry_buf, { force = true })
-        vim.api.nvim_buf_delete(buf, { force = true })
-      end
-    end)
-    heralds.enable = original_enable
-    assert(ok, err)
+    local buf = buffer_with(table.concat({
+      '* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) (view repoBoundary)) a',
+      '** (skg forksFolder) Its mirrors are these.',
+      '*** (skg (vnid 03) node (gnid c) writeProtected) c',
+      '**** plain d' }, '\n'))
+    vim.bo[buf].filetype = 'org'
+    vim.api.nvim_win_set_cursor(0, { 4, 0 })
+    require('skg.view_ancestry').view_ancestry()
+    local ancestry_buf = vim.api.nvim_get_current_buf()
+    assert.is_true(vim.b[ancestry_buf].skg_content_view)
+    assert.is_string(vim.b[ancestry_buf].skg_view_id)
+    assert.is_true(heralds.enabled_p(ancestry_buf))
+    assert.is_false(vim.bo[ancestry_buf].modified)
+    assert.are.equal(table.concat({
+      '* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view repoBoundary)) a',
+      '** (skg forksFolder) Its mirrors are these.',
+      '*** (skg (vnid 03) node (gnid c) writeProtected) c',
+      '**** plain d' }, '\n'), buffer_text())
+    -- A view's keys, among them the one that toggles its faces' rainbow.
+    local mapped = vim.fn.maparg('<LocalLeader>vc', 'n', false, true)
+    assert.are.equal(1, mapped.buffer)
+    vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
   it('names the buffer by the vnid, if any, and the title', function ()
@@ -620,6 +623,7 @@ describe('skg.view_ancestry and view_new_empty', function ()
   it('rebuilds each line as org-get-heading gives it', function ()
     -- What Emacs's ancestry shows of these lines: org reads a TODO
     -- keyword only right after the stars, and always reads the tags.
+    -- Each node is write-protected; the unclosed metadata reads as none.
     local buf = buffer_with(table.concat({
       '* (skg node (vnid 01) (gnid p)) TODO parent :tag1:',
       '** TODO [#A] (skg node (gnid q)) mid  :t2:é:',
@@ -628,8 +632,8 @@ describe('skg.view_ancestry and view_new_empty', function ()
     vim.api.nvim_win_set_cursor(0, { 3, 0 })
     require('skg.view_ancestry').view_ancestry()
     assert.are.equal(table.concat({
-      '* (skg node (vnid 01) (gnid p)) TODO parent',
-      '** (skg node (gnid q)) mid',
+      '* (skg node (vnid 01) (gnid p) writeProtected) TODO parent',
+      '** (skg node (gnid q) writeProtected) mid',
       '*** (skg node (gnid r) unclosed child' }, '\n'), buffer_text())
     vim.api.nvim_buf_delete(buf, { force = true })
   end)

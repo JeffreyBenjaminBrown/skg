@@ -1,1 +1,1 @@
-(skgrepoLabels ("main" "m") ("pub" "public"))
+(skgrepoLabels ("main" "m") ("pub" "public") ("theirs" "their" foreign))

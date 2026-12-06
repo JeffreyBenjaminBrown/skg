@@ -36,7 +36,10 @@ The label runs to the first \"]]\" on the line, so it may hold a
 single \"]\".")
 
 (defvar skg-link-annotations--cache (make-hash-table :test 'equal)
-  "Status by literal ID for the current graph and skgrepo restriction.")
+  "Status by literal ID for the current graph and skgrepo restriction:
+\=(resolved PID LABEL [foreign]), (restricted), (missing) or
+\=(lookup-failed). `foreign' marks a target whose home skgrepo the user
+does not own.")
 (defvar skg-link-annotations--requests (make-hash-table :test 'equal)
   "Outstanding request ID to (buffer buffer-generation tick epoch ids
 positions), positions those `skg-link-annotations--scan' found.")
@@ -208,8 +211,12 @@ character."
                         ('restricted "⌂:restricted")
                         ('lookup-failed "⌂:lookup failed")
                         (_ "⌂:…")))
-               (face (if (eq kind 'resolved)
-                         'heralds-normal-face 'heralds-ugly-face))
+               (face (cond ((not (eq kind 'resolved)) 'heralds-ugly-face)
+                           ((nth 3 status)
+                            (intern (format "heralds-%s-face"
+                                            (heralds--node-herald-style
+                                             'foreignSkgrepo))))
+                           (t 'heralds-normal-face)))
                (overlay (make-overlay link-end link-end nil nil t)))
           (overlay-put overlay 'skg-link-annotation t)
           (overlay-put overlay 'after-string
@@ -288,8 +295,11 @@ used only while the buffer's text is the scanned text."
                   (when (member gnid ids)
                     (puthash gnid
                              (pcase (cadr row)
-                               ('resolved (list 'resolved (nth 2 row)
-                                                (nth 3 row)))
+                               ;; (resolved PID LABEL [foreign])
+                               ('resolved (append (list 'resolved (nth 2 row)
+                                                        (nth 3 row))
+                                                  (and (eq (nth 4 row) 'foreign)
+                                                       '(foreign))))
                                ('restricted '(restricted))
                                ('missing '(missing))
                                (_ '(lookup-failed)))

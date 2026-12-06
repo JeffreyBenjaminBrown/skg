@@ -2,15 +2,17 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-view-ancestry' (C-c v a) shows, in a new buffer, only the
+;;; 'skg-view-ancestry' (C-c v a) shows, in a new view, only the
 ;;; outline ancestry of the headline at point: its parent, grandparent,
-;;; etc. up to the top level, plus the headline itself, with heralds if
-;;; the buffer it was called from shows them. The new buffer,
-;;; *Ancestry: TITLE* (or *Ancestry (vnid X): TITLE*), is a scratch org
-;;; buffer, not a view: nothing in it is saved. For the graph edges
-;;; that join those notes, see 'skg-push-ancestry.el'.
+;;; etc. up to the top level, plus the headline itself. The view,
+;;; *Ancestry: TITLE* (or *Ancestry (vnid X): TITLE*), is an ordinary
+;;; skg view, opened as an empty one is ('skg-open-org-buffer-from-text'),
+;;; with each node in it write-protected, so a save there changes
+;;; nothing of them. For the graph edges that join those notes, see
+;;; 'skg-push-ancestry.el'.
 ;;;
-;;; This is not skg-specific; it works in any org buffer.
+;;; It works from any org buffer; a headline with no metadata stands in
+;;; the view as a new one would, which a save there would create.
 ;;; For instance, if you called this function from "e" in the
 ;;; following buffer:
 ;;;   * a
@@ -39,23 +41,34 @@ else '*Ancestry: TITLE*'. TITLE excludes the metadata."
          (title (if parts (nth 2 parts) headline-text))
          (vnid (and parts (not (string-empty-p metadata-text))
                     (skg--metadata-vnid
-                     (ignore-errors
-                       (car (read-from-string metadata-text)))))))
+                     (ignore-errors (skg--read-metadata metadata-text))))))
     (if vnid
         (format "*Ancestry (vnid %s): %s*" vnid title)
       (format "*Ancestry: %s*" title))))
 
+(defun skg-view-ancestry--write-protected (heading)
+  "HEADING, the text of a headline after its stars, with the atom
+`writeProtected' in its metadata, where the server writes it, when that
+metadata names a node. Any other headline's text is returned as it is."
+  (let* ((split (skg-split-as-stars-metadata-title (concat "* " heading)))
+         (sexp (and split (not (string-empty-p (nth 1 split)))
+                    (ignore-errors (skg--read-metadata (nth 1 split))))))
+    (if (not (and (eq (car-safe sexp) 'skg) (memq 'node sexp)
+                  (not (memq 'writeProtected sexp))))
+        heading
+      (concat (skg--print-metadata
+               (skg--metadata-with-part-at-its-rank sexp 'writeProtected))
+              " " (nth 2 split)))))
+
 (defun skg-view-ancestry ()
-  "Create a new buffer showing only the ancestry of the headline at point.
-The new buffer will contain the current headline and all its ancestors,
-from the root down to the current position. It shows heralds if
-the buffer it was called from does."
+  "Open a new view showing only the ancestry of the headline at point:
+the headline and all its ancestors, from the root down, each node
+write-protected (`skg-view-ancestry--write-protected')."
   (interactive)
   (unless (derived-mode-p 'org-mode)
     (user-error "Not in an org-mode buffer"))
   (let ((ancestry '())
-        (buffer-name nil)
-        (heralds (bound-and-true-p heralds-minor-mode)))
+        (buffer-name nil))
     (save-excursion
       (condition-case nil
           (unless (org-at-heading-p)
@@ -71,17 +84,13 @@ the buffer it was called from does."
                (condition-case nil
                    (progn (outline-up-heading 1 t) t)
                  (error nil)))))
-    ;; Create new buffer with ancestry
-    (let ((buf (generate-new-buffer buffer-name)))
-      (with-current-buffer buf
-        (skg--org-mode-with-options)
-        (dolist (item ancestry)
-          (insert (make-string (car item) ?*)
-                  " "
-                  (cdr item)
-                  "\n"))
-        (when heralds (heralds-minor-mode 1))
-        (goto-char (point-min)))
-      (switch-to-buffer buf))))
+    (skg-open-org-buffer-from-text
+     nil
+     (mapconcat (lambda (item)
+                  (concat (make-string (car item) ?*) " "
+                          (skg-view-ancestry--write-protected (cdr item))
+                          "\n"))
+                ancestry "")
+     buffer-name)))
 
 (provide 'skg-view-ancestry)

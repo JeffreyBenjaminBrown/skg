@@ -39,7 +39,9 @@ M.preserved_fields = {
   { 'skg', 'config_path' },
   { 'skg.state', 'linkstack' },
   { 'skg.herald_rules', 'rules' },
-  { 'skg.herald_rules', 'skgrepo_labels' } }
+  { 'skg.herald_rules', 'skgrepo_labels' },
+  { 'skg.herald_rules', 'foreign_skgrepos' },
+  { 'skg.heralds', 'rainbow_headlines' } }
 
 ---Unload every skg module and reload them all from disk.
 function M.reload ()

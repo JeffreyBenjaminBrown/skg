@@ -70,6 +70,19 @@
                                                (get-text-property i 'face display))))
                        (list (car case) (nth 2 case) (nth 3 case))))))))
 
+(ert-deftest test-heralds-the-label-table-says-which-skgrepos-are-foreign ()
+  "An entry ending in `foreign' names a skgrepo the user does not own;
+one the table lacks counts as foreign too, unless the table is empty."
+  (let ((heralds--skgrepo-labels nil)
+        (heralds--foreign-skgrepos nil))
+    (should-not (heralds-foreign-skgrepo-p "anything"))
+    (heralds-install-skgrepo-labels
+     '(skgrepoLabels ("main" "m") ("theirs" "their" foreign)))
+    (should (equal heralds--foreign-skgrepos '("theirs")))
+    (should-not (heralds-foreign-skgrepo-p "main"))
+    (should (heralds-foreign-skgrepo-p 'theirs))
+    (should (heralds-foreign-skgrepo-p "unconfigured"))))
+
 (defun test-heralds--folder-display (lines &optional edit)
   "The display text of the folder headline among LINES, with heralds
 on, after EDIT (a function called with point at the buffer's start),

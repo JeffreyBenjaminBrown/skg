@@ -182,7 +182,10 @@ function M.paint (buf, positions)
       local label = ({ restricted = '⌂:restricted',
                        lookup_failed = '⌂:lookup failed', pending = '⌂:…' })[kind]
                     or ('⌂:' .. status[3])
-      local group = kind == 'resolved' and 'SkgHeraldNormal' or 'SkgHeraldUgly'
+      local group = kind ~= 'resolved' and 'SkgHeraldUgly'
+        or status[4] == 'foreign'
+          and shared.style_highlight_group(shared.herald_styles.node_heralds.foreignSkgrepo)
+        or 'SkgHeraldNormal'
       vim.api.nvim_buf_set_extmark(buf, M.namespace,
         position.row, position.link_end, {
           virt_text = { { ' ', 'Normal' }, { '[' .. label .. ']', group } },
@@ -259,8 +262,12 @@ function M.handle_response (response)
         local gnid = sexpr.atom_text(row[1])
         if requested[gnid] then
           local kind = sexpr.atom_text(row[2])
+          -- { 'resolved', PID, LABEL [, 'foreign'] }: 'foreign' when the
+          -- user does not own the target's home skgrepo.
           M.cache[gnid] = kind == 'resolved'
-            and { kind, sexpr.atom_text(row[3]), sexpr.atom_text(row[4]) }
+            and { kind, sexpr.atom_text(row[3]), sexpr.atom_text(row[4]),
+                  row[5] ~= nil and sexpr.atom_text(row[5]) == 'foreign'
+                    and 'foreign' or nil }
             or { kind }
         end
       end

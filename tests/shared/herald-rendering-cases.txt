@@ -24,7 +24,8 @@
 #     under an editable parent.
 # A 'repoBoundary' renders with the skgrepo label table in
 # tests/shared/herald-skgrepo-labels.sexp, which the server serves
-# beside the rules.
+# beside the rules; there 'theirs' is foreign, and a skgrepo the table
+# lacks counts as foreign too.
 
 ==== links: substantive fraction, both sides
 (skg node (gnid x) (view (rels (linksTo (in 5 (substantive 2)) (out 3)))))
@@ -288,18 +289,30 @@
 (skg node (gnid x) (skgRepos (nodeRepo pub) (relRepo priv)) (view repoBoundary))
 ---- text: ~priv ⌂:public
 ---- styles: ugly*5 -*1 normal*8
-==== node: a home skgrepo the label table lacks shows its name
+==== node: a home skgrepo the label table lacks shows its name, as not the user's
 (skg node (gnid x) (skgRepos (nodeRepo priv)) (view repoBoundary))
 ---- text: ⌂:priv
----- styles: normal*6
+---- styles: low*6
+==== node: a home skgrepo the user does not own
+(skg node (gnid x) (skgRepos (nodeRepo theirs)) (view repoBoundary))
+---- text: ⌂:their
+---- styles: low*7
 ==== node: an attributed fork names its home and the skgrepo forked from
-(skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution priv) repoBoundary))
----- text: ⌂:<public/priv>
----- styles: normal*15
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution theirs) repoBoundary))
+---- text: ⌂:<public/their>
+---- styles: normal*9 low*7
+==== node: someone else's fork of the user's note
+(skg node (gnid x) (skgRepos (nodeRepo theirs)) (view (attribution pub) repoBoundary))
+---- text: ⌂:<their/public>
+---- styles: low*8 normal*8
+==== node: a fork of a fork of the user's own
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution main) repoBoundary))
+---- text: ⌂:<public/m>
+---- styles: normal*12
 ==== node: an unverified attribution marks the recorded name
 (skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution oldname unverified) repoBoundary))
 ---- text: ⌂:<public/oldname?>
----- styles: normal*19
+---- styles: normal*9 low*10
 ==== node: a following fork shows "≡" beside its home herald
 (skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (followed title body)))
 ---- text: ⌂:public ≡

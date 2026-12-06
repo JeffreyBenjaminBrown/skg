@@ -55,6 +55,23 @@ describe('the view faces', function ()
     vim.api.nvim_buf_delete(other, { force = true })
   end)
 
+  it('lose and regain the headline rainbow at the toggle', function ()
+    -- Mirrors test-skg-view-faces-rainbow-headlines-toggle.
+    local buf = view_buffer()
+    heralds.enable(buf)
+    local fg = function (group)
+      return vim.api.nvim_get_hl(0, { name = group }).fg end
+    assert.are.equal(0xff8888, fg('SkgViewHeadlineLevel1'))
+    heralds.toggle_rainbow_headlines()
+    assert.is_false(heralds.rainbow_headlines)
+    assert.are.equal(0xffffff, fg('SkgViewHeadlineLevel1'))
+    assert.are.equal(0xffffff, fg('SkgViewHeadlineLevel5'))
+    assert.are.equal(0x00ffff, fg('SkgViewLink'))
+    heralds.toggle_rainbow_headlines()
+    assert.is_true(heralds.rainbow_headlines)
+    assert.are.equal(0xff8888, fg('SkgViewHeadlineLevel1'))
+  end)
+
   it('belong to a view whether its heralds are on or not', function ()
     local buf = view_buffer()
     herald_rules.install_rules(nil)

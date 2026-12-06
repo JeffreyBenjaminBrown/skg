@@ -288,6 +288,27 @@ function M.metadata_sexp_at_line_or_nil (line_number)
   return M.metadata_on_line(M.line_text(line_number))
 end
 
+---TEXT, an '(skg ...)' metadata, read. Its viewnode ID reads as the
+---symbol it is written as: the reader, as Emacs's, would read 01 as the
+---number 1, which the server takes for another viewnode, since it
+---compares viewnode IDs as text. M.print_metadata prints it back as
+---written. Mirrors skg--read-metadata.
+---@param text string
+---@return any
+function M.read_metadata (text)
+  return (sexpr.read((text:gsub('%(vnid ([^\\])', '(vnid \\%1'))))
+end
+
+---SEXP, an '(skg ...)' metadata, as the text the server reads: as
+---sexpr.to_string prints it, but a viewnode ID that would read as a
+---number (M.read_metadata) is written bare, as the server wrote it.
+---Mirrors skg--print-metadata.
+---@param sexp any
+---@return string
+function M.print_metadata (sexp)
+  return (sexpr.to_string(sexp):gsub('%(vnid \\', '(vnid '))
+end
+
 ---The parsed metadata sexp of LINE, a buffer line's text, when it is
 ---a headline carrying metadata that reads; else nil. The one headline
 ---reader; the twin of skg--metadata-on-line, which also gives where
@@ -298,7 +319,7 @@ function M.metadata_on_line (line)
   if not M.headline_level_on_line(line) then return nil end
   local split = M.split_as_stars_metadata_title(line)
   if not split or split.metadata == '' then return nil end
-  local ok, sexp = pcall(sexpr.read, split.metadata)
+  local ok, sexp = pcall(M.read_metadata, split.metadata)
   return ok and sexp or nil
 end
 
@@ -462,17 +483,17 @@ function M.edit_metadata_at_line (line_number, edits)
   local headline_text = M.line_text(line_number)
   local split = M.split_as_stars_metadata_title(headline_text)
   if split and split.metadata ~= '' then
-    local host_sexp = sexpr.read(split.metadata)
+    local host_sexp = M.read_metadata(split.metadata)
     local merged = M.metadata_with_new_parts_at_their_ranks(
       host_sexp, edit_dsl.edit_nested_sexp(host_sexp, edits))
     M.replace_line(line_number,
-      M.format_headline(split.stars, sexpr.to_string(merged),
+      M.format_headline(split.stars, M.print_metadata(merged),
                         split.title))
   else
     local stars, title = headline_text:match('^(%*+%s+)(.*)$')
     if stars then
       M.replace_line(line_number,
-        M.format_headline(stars, sexpr.to_string(edits), title))
+        M.format_headline(stars, M.print_metadata(edits), title))
     end
   end
 end
@@ -489,10 +510,10 @@ function M.rewrite_metadata_at_line (line_number, rewrite, kind)
   local split = M.split_as_stars_metadata_title(M.line_text(line_number))
   if not split then return end
   local metadata_sexp = { SKG }
-  if split.metadata ~= '' then metadata_sexp = sexpr.read(split.metadata)
+  if split.metadata ~= '' then metadata_sexp = M.read_metadata(split.metadata)
   elseif kind then table.insert(metadata_sexp, sexpr.symbol(kind)) end
   M.replace_line(line_number, M.format_headline(
-    split.stars, sexpr.to_string(rewrite(metadata_sexp)), split.title))
+    split.stars, M.print_metadata(rewrite(metadata_sexp)), split.title))
 end
 
 ---The position in 'shared/metadata-fields.json''s 'parts' list of the
@@ -1270,12 +1291,12 @@ function M.strip_fork_requests_in_buffer ()
       local split = M.split_as_stars_metadata_title(
         M.line_text(line_number))
       if split and split.metadata ~= '' then
-        local ok, sexp = pcall(sexpr.read, split.metadata)
+        local ok, sexp = pcall(M.read_metadata, split.metadata)
         if ok then
           local stripped = M.remove_fork_from_viewrequests(sexp)
           if not compare.values_equal(stripped, sexp) then
             M.replace_line(line_number, M.format_headline(
-              split.stars, sexpr.to_string(stripped), split.title))
+              split.stars, M.print_metadata(stripped), split.title))
           end
         end
       end

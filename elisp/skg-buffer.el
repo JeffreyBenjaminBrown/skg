@@ -74,20 +74,56 @@ background is DEFAULT-BACKGROUND, the weight normal, and so on."
         :underline (and (alist-get 'underline entry) t)
         :overline nil :strike-through nil :box nil :inverse-video nil))
 
+(defcustom skg-rainbow-headlines t
+  "Whether a view draws each headline level in its own color, the
+headline_level_N view faces of 'shared/herald-styles.json'. When nil,
+a headline's stars and text take the view's default face; the heralds
+keep their colors. `skg-toggle-rainbow-headlines' (C-c v c) flips it
+in every view."
+  :type 'boolean
+  :group 'faces)
+
+(defvar-local skg--view-face-cookies nil
+  "The `face-remap-add-relative' cookies `skg--dictate-view-faces'
+made in this buffer, so that it can undo them.")
+
 (defun skg--dictate-view-faces ()
   "Remap, in this buffer, the faces a view uses to Skg's own, from the
 view_faces of 'shared/herald-styles.json'. Colors and weights only; the
-typeface stays the user's."
+typeface stays the user's. While `skg-rainbow-headlines' is nil, the
+headline levels take the default view face. Undoes whatever an earlier
+call remapped, so it can run again on a live view."
+  (mapc #'face-remap-remove-relative skg--view-face-cookies)
+  (setq skg--view-face-cookies nil)
   (let* ((entries (alist-get 'view_faces skg-shared-herald-styles))
-         (default-background
-          (alist-get 'background
-                     (cl-find "default" entries
-                              :key (lambda (entry) (alist-get 'name entry))
-                              :test #'equal))))
+         (default-entry (cl-find "default" entries
+                                 :key (lambda (entry) (alist-get 'name entry))
+                                 :test #'equal))
+         (default-background (alist-get 'background default-entry)))
     (dolist (entry entries)
-      (let ((attributes (skg--view-face-attributes entry default-background)))
+      (let ((attributes
+             (skg--view-face-attributes
+              (if (and (not skg-rainbow-headlines)
+                       (string-prefix-p "headline_level_"
+                                        (alist-get 'name entry)))
+                  default-entry
+                entry)
+              default-background)))
         (dolist (face (alist-get 'emacs entry))
-          (face-remap-add-relative (intern face) attributes))))))
+          (push (face-remap-add-relative (intern face) attributes)
+                skg--view-face-cookies))))))
+
+(defun skg-toggle-rainbow-headlines ()
+  "Turn the rainbow of headline colors off in every view, or back on
+\=(`skg-rainbow-headlines'). Off, a headline's stars and text are drawn
+in the view's default face; the heralds keep their colors."
+  (interactive)
+  (setq skg-rainbow-headlines (not skg-rainbow-headlines))
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (derived-mode-p 'skg-content-view-mode)
+        (skg--dictate-view-faces))))
+  (message "skg: rainbow headlines %s" (if skg-rainbow-headlines "on" "off")))
 
 (defvar skg--inhibit-dirty-view-confirmation nil
   "Non-nil while skg itself edits view text (re-rendering, save

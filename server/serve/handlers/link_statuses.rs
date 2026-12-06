@@ -15,7 +15,7 @@ use std::net::TcpStream;
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum LinkStatus {
-  Resolved { pid : ID, skgrepo_label : String },
+  Resolved { pid : ID, skgrepo_label : String, foreign : bool },
   Restricted,
   Missing,
 }
@@ -36,7 +36,8 @@ pub fn classify_link_gnids (
         let skgrepo_label : String = config . skgrepos . get (&skgrepo)
           .map (|s| s . herald_label () . to_string ())
           .unwrap_or_else (|| skgrepo . 0 . clone ());
-        LinkStatus::Resolved { pid, skgrepo_label } } };
+        let foreign : bool = ! config . skgrepo_is_owned (&skgrepo);
+        LinkStatus::Resolved { pid, skgrepo_label, foreign } } };
     (gnid . clone (), status) }) . collect () }
 
 pub fn handle_link_statuses_request (
@@ -73,11 +74,12 @@ fn link_statuses_response (
     .map (|(gnid, status)| match status {
       LinkStatus::Missing => format! ("({} missing)", quote_sexp_string (&gnid . 0)),
       LinkStatus::Restricted => format! ("({} restricted)", quote_sexp_string (&gnid . 0)),
-      LinkStatus::Resolved { pid, skgrepo_label } => format! (
-        "({} resolved {} {})",
+      LinkStatus::Resolved { pid, skgrepo_label, foreign } => format! (
+        "({} resolved {} {}{})",
         quote_sexp_string (&gnid . 0),
         quote_sexp_string (&pid . 0),
-        quote_sexp_string (&skgrepo_label)), })
+        quote_sexp_string (&skgrepo_label),
+        if foreign { " foreign" } else { "" }), })
     .collect ();
   Ok (format! ("(request-id {}) (results ({}))",
     quote_sexp_string (&request_id), rows . join (" "))) }
@@ -117,7 +119,8 @@ mod tests {
       .into_iter () . map (ID::from) .collect ();
     assert_eq! (classify_link_gnids (&graph, &config, &restriction, &gnids), vec![
       (ID::from ("old-visible"), LinkStatus::Resolved {
-        pid : ID::from ("visible"), skgrepo_label : "pub" .to_string () }),
+        pid : ID::from ("visible"), skgrepo_label : "pub" .to_string (),
+        foreign : false }),
       (ID::from ("private"), LinkStatus::Restricted),
       (ID::from ("unknown"), LinkStatus::Missing) ]);
     let response : String = link_statuses_response (
@@ -129,6 +132,29 @@ mod tests {
     assert! (response . contains ("(\"unknown\" missing)"));
     assert! (! response . contains ("Private title"));
   }
+
+  #[test]
+  fn a_target_in_a_foreign_skgrepo_is_said_to_be_foreign () {
+    let mut config : SkgConfig = load_config (
+      "tests/repo_sets/fixtures/skgconfig.toml") . unwrap () . 0;
+    config . skgrepos . get_mut (&SkgrepoName::from ("private"))
+      .unwrap () . owned = false;
+    let restriction : SkgrepoRestriction = SkgrepoRestriction::named (
+      &config, SkgrepoName::from ("public")) . unwrap ();
+    let graph : InRustGraph = InRustGraph::from_graphnodes ( &[
+      Graphnode { pid : ID::from ("theirs"),
+                  home_skgrepo : SkgrepoName::from ("private"),
+                  .. empty_graphnode () },
+      Graphnode { pid : ID::from ("mine"),
+                  home_skgrepo : SkgrepoName::from ("public"),
+                  .. empty_graphnode () } ]);
+    let response : String = link_statuses_response (
+      "((request . \"link statuses\") (request-id . \"b:1\") (ids \"theirs\" \"mine\"))",
+      &graph, &config, &restriction ) . unwrap ();
+    assert! (response . contains ("(\"theirs\" resolved \"theirs\" \"private\" foreign)"),
+             "{}", response);
+    assert! (response . contains ("(\"mine\" resolved \"mine\" \"public\")"),
+             "{}", response); }
 
   #[test]
   fn a_newly_swapped_in_graph_answers_before_any_title_index_update () {
@@ -157,6 +183,7 @@ mod tests {
         pid : ID::from ("new"),
         skgrepo_label : config . skgrepos
           [&SkgrepoName::from ("public")] . herald_label () . to_string (),
+        foreign : false,
       })]);
   }
 }

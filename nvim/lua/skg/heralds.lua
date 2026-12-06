@@ -125,21 +125,45 @@ function M.view_face_group (name)
   return 'SkgView' .. ('_' .. name):gsub('_(%w)', string.upper)
 end
 
+---Whether a view draws each headline level in its own color, the
+---headline_level_N view faces. When false, a headline's stars and text
+---take the default view face; the heralds keep their colors.
+---':SkgToggleRainbowHeadlines' (M.toggle_rainbow_headlines) flips it.
+M.rainbow_headlines = true
+
 ---Define the SkgViewNAME highlight groups. A face with no background
 ---gets the default's, so nothing of the user's theme shows through.
-function M.define_view_face_groups ()
-  local default_background = nil
+---While M.rainbow_headlines is false, the headline levels take the
+---default face. FORCE replaces groups already defined, as a toggle
+---must; without it a user's own definition of a group stays.
+---@param force boolean|nil
+function M.define_view_face_groups (force)
+  local default_entry = nil
   for _, entry in ipairs(shared.herald_styles.view_faces) do
-    if entry.name == 'default' then default_background = entry.background end
+    if entry.name == 'default' then default_entry = entry end
   end
+  local default_background = default_entry and default_entry.background
   for _, entry in ipairs(shared.herald_styles.view_faces) do
+    local look = entry
+    if not M.rainbow_headlines
+       and entry.name:sub(1, #'headline_level_') == 'headline_level_' then
+      look = default_entry end
     vim.api.nvim_set_hl(0, M.view_face_group(entry.name),
-      { fg = entry.foreground, bg = entry.background or default_background,
-        bold = entry.weight == 'bold', underline = entry.underline,
-        default = true })
+      { fg = look.foreground, bg = look.background or default_background,
+        bold = look.weight == 'bold', underline = look.underline,
+        default = not force })
   end
 end
 M.define_view_face_groups()
+
+---Turn the rainbow of headline colors off in every view, or back on
+---(M.rainbow_headlines).
+function M.toggle_rainbow_headlines ()
+  M.rainbow_headlines = not M.rainbow_headlines
+  M.define_view_face_groups(true)
+  vim.notify('skg: rainbow headlines '
+             .. (M.rainbow_headlines and 'on' or 'off'))
+end
 
 M.define_again_after_colorscheme('skg_heralds_highlights', function ()
   M.define_highlight_groups()
@@ -342,14 +366,18 @@ function M.sexp_for_lens (sexp, pending_detachment)
 end
 
 ---A copy of SEXP, a headline's metadata, with the atom 'repoBoundary'
----in its '(view ...)' replaced by '(repoBoundary LABEL)': LABEL is the
----label skg.herald_rules.get_skgrepo_labels gives the nodeRepo of its
----'(skgRepos ...)', or that nodeRepo when the table lacks it. On an
----attributed fork, whose '(view ...)' holds '(attribution NAME
----[unverified])', LABEL is "<HOME/ORIGINAL>": HOME that label, ORIGINAL
----NAME's label, followed by "?" when unverified ('docs/heralds.org').
----A headline naming no nodeRepo keeps the bare atom, which renders "⌂"
----alone.
+---in its '(view ...)' replaced by '(repoBoundary (HOME LABEL))': LABEL
+---is the label skg.herald_rules.get_skgrepo_labels gives the nodeRepo
+---of its '(skgRepos ...)', or that nodeRepo when the table lacks it,
+---and HOME is 'home', or 'foreignHome' when the user does not own that
+---skgrepo (skg.herald_rules.is_foreign). On an attributed fork, whose
+---'(view ...)' holds '(attribution NAME [unverified])', it is
+---'(repoBoundary (HOME "<LABEL") (ORIGINAL "/ORIG>"))': ORIG is NAME's
+---label, followed by "?" when unverified, and ORIGINAL is 'original'
+---or 'foreignOriginal' by NAME's owner. The rule renders
+---"⌂:<LABEL/ORIG>", each part styled by its own skgrepo
+---('docs/heralds.org'). A headline naming no nodeRepo keeps the bare
+---atom, which renders "⌂" alone.
 ---@param sexp any
 ---@return any
 function M.with_repoBoundary_label (sexp)
@@ -358,20 +386,26 @@ function M.with_repoBoundary_label (sexp)
     and sexpr.atom_text(node_repo_form[2])
   local labels = herald_rules.get_skgrepo_labels()
   local label = node_repo and (labels[node_repo] or node_repo)
+  local home = node_repo and sexpr.symbol(
+    herald_rules.is_foreign(node_repo) and 'foreignHome' or 'home')
   local result = {}
   for _, part in ipairs(sexp) do
     if label and sexpr.is_list(part) and part[1] == sexpr.symbol('view') then
+      local boundary = { sexpr.symbol('repoBoundary'), { home, label } }
       local attribution = assq(part, 'attribution')
       if attribution and attribution[2] ~= nil then
         local original = sexpr.atom_text(attribution[2])
         local unverified = attribution[3] == sexpr.symbol('unverified')
-        label = '<' .. label .. '/' .. (labels[original] or original)
-          .. (unverified and '?' or '') .. '>' end
+        boundary = { sexpr.symbol('repoBoundary'),
+          { home, '<' .. label },
+          { sexpr.symbol(herald_rules.is_foreign(original)
+                           and 'foreignOriginal' or 'original'),
+            '/' .. (labels[original] or original)
+              .. (unverified and '?' or '') .. '>' } } end
       local labeled_view = {}
       for _, fact in ipairs(part) do
         table.insert(labeled_view,
-          fact == sexpr.symbol('repoBoundary')
-            and { fact, label } or fact) end
+          fact == sexpr.symbol('repoBoundary') and boundary or fact) end
       part = labeled_view end
     table.insert(result, part)
   end

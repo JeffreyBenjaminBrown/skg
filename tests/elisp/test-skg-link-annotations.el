@@ -143,6 +143,42 @@ buffer is not scanned again."
                               (overlays-in (point-min) (point-max))))
                      '("gone"))))))
 
+;; A target whose home skgrepo the user does not own reads in the style
+;; 'node_heralds' gives 'foreignSkgrepo'; one in an owned skgrepo,
+;; 'normal'. The server says 'foreign' after the label.
+(ert-deftest test-skg-link-annotations-a-foreign-target-is-styled-apart ()
+  (let ((skg-link-annotations--cache (make-hash-table :test 'equal))
+        (skg-link-annotations--requests (make-hash-table :test 'equal))
+        (skg-link-annotations--epoch 31))
+    (with-temp-buffer
+      (insert "* [[id:mine][mine]] and [[id:theirs][theirs]]\n")
+      (skg-content-view-mode)
+      (skg-link-annotations-mode 1)
+      (puthash "both"
+               (list (current-buffer) skg-link-annotations--buffer-generation
+                     (buffer-chars-modified-tick) 31 '("mine" "theirs")
+                     (skg-link-annotations--scan))
+               skg-link-annotations--requests)
+      (skg-link-annotations--handle-response
+       nil (concat "((request-id \"both\") (results ((\"mine\" resolved \"mine\" \"m\")"
+                   " (\"theirs\" resolved \"theirs\" \"their\" foreign))))"))
+      (should (equal (gethash "theirs" skg-link-annotations--cache)
+                     '(resolved "theirs" "their" foreign)))
+      (should (equal (gethash "mine" skg-link-annotations--cache)
+                     '(resolved "mine" "m")))
+      (skg-toggle-repo-overlay-on-links)
+      (let ((faces (cl-loop for overlay in (overlays-in (point-min) (point-max))
+                            for text = (overlay-get overlay 'after-string)
+                            when text
+                            collect (cons (substring-no-properties text)
+                                          (get-text-property 1 'face text)))))
+        (should (equal (cdr (assoc " [⌂:m]" faces)) 'heralds-normal-face))
+        (should (equal (cdr (assoc " [⌂:their]" faces))
+                       (intern (format "heralds-%s-face"
+                                       (heralds--node-herald-style
+                                        'foreignSkgrepo)))))
+        (should (equal (cdr (assoc " [⌂:their]" faces)) 'heralds-low-face))))))
+
 ;; (NAME TEXT LIVE-IDS) for each case in the file, which the Rust and
 ;; Neovim tests read too.
 (defconst test-skg-link-annotations--shared-cases-file

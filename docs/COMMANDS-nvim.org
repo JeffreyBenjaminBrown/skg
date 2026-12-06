@@ -1560,6 +1560,13 @@ called from the body, the cursor moves to the start of the headline.
 A bodyless headline is left alone unless its children need to be
 revealed. A one-line body cannot be folded, since vim cannot close a
 one-line fold; the command says so and leaves it shown.
+*** <localleader>vc : :SkgToggleRainbowHeadlines
+Turns the rainbow of headline colors off in every view, or back on.
+Off, each headline's stars and title are drawn in the view's default
+face (white on black), whatever their level; the heralds, links and
+TODO keywords keep their colors. On is the default; to start with it
+off, run =require('skg.heralds').toggle_rainbow_headlines()= once in
+your configuration, after skg is set up.
 *** <localleader>vd : :SkgDiffViewOpen
 If you use git to manage your data,
 this opens the diff view: every change in the owned skgrepos
@@ -1793,10 +1800,11 @@ don't change the node's metadata; change its children in the view.)
 *** <localleader>va : :SkgViewAncestry
 If you're at a headline so deep in the tree
 that you can't remember where it came from,
-this brings you to a new view showing only that ancestry,
-with heralds if the view you called it from shows them.
-This actually works in org-mode outside of skg.
-(skg uses org-mode, but org-mode can be used without skg.)
+this brings you to a new view showing only that ancestry.
+It is an ordinary view, with its heralds, keys and faces, and each
+node in it is write-protected, so a save there changes none of them.
+This works from an org buffer outside of skg too, where a headline
+with no metadata stands in the view as a new one would.
 *** <localleader>vp : :SkgCyclePerspective
 Show this view from the next perspective: the skgrepo whose list of
 skgrepos ranks the mirrors it shows. Each switch names the

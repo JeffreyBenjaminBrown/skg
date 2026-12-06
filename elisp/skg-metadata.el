@@ -562,6 +562,20 @@ then a space or the closing parenthesis, so that a title such as
 '(skgrepos are cool)' is not read as metadata. The one test both
 `skg--metadata-on-line' and `skg-split-as-stars-metadata-title' make.")
 
+(defun skg--read-metadata (text)
+  "TEXT, an '(skg ...)' metadata, read. Its viewnode ID reads as the
+symbol it is written as: Lisp's reader would read 01 as the number 1,
+which the server takes for another viewnode, since it compares viewnode
+IDs as text. `skg--print-metadata' prints it back as written."
+  (car (read-from-string
+        (replace-regexp-in-string "(vnid \\([^\\\\]\\)" "(vnid \\\\\\1" text))))
+
+(defun skg--print-metadata (sexp)
+  "SEXP, an '(skg ...)' metadata, as the text the server reads: as
+`format' with %S prints it, but a viewnode ID that would read as a
+number (`skg--read-metadata') is written bare, as the server wrote it."
+  (replace-regexp-in-string "(vnid \\\\" "(vnid " (format "%S" sexp) t t))
+
 (defun skg--metadata-on-line (&optional start)
   "The '(skg ...)' metadata on the line at point: (START END SEXP),
 END the position after its closing parenthesis and SEXP what it reads
@@ -581,7 +595,7 @@ parentheses (`skg-find-sexp-end'; see 'elisp/PITFALLs.org')."
              (end (skg-find-sexp-end text))
              (sexp (and end
                         (ignore-errors
-                          (car (read-from-string (substring text 0 end)))))))
+                          (skg--read-metadata (substring text 0 end))))))
         (when sexp
           (list start (+ start end) sexp))))))
 
@@ -761,7 +775,7 @@ checks\" entry in PITFALLs.org."
           (let* ((stars (match-string 1 headline-text))
                  (title (match-string 2 headline-text))
                  (metadata-sexp (substring-no-properties
-                                 (format "%S" edits))))
+                                 (skg--print-metadata edits))))
             (skg-replace-current-line
              (skg-format-headline stars metadata-sexp title)))))))))
 
@@ -839,7 +853,7 @@ the rewrite through `skg-replace-current-line' (see
        (skg-format-headline
         (nth 0 split)
         (substring-no-properties
-         (format "%S" (funcall rewrite metadata-sexp)))
+         (skg--print-metadata (funcall rewrite metadata-sexp)))
         (nth 2 split))))))
 
 (defun skg--metadata-part-rank (part)

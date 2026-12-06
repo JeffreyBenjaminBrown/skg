@@ -1,17 +1,20 @@
 -- PURPOSE: 'view_ancestry' (':SkgViewAncestry', '<localleader>va'):
--- show, in a new buffer, only the outline ancestry of the headline at
+-- show, in a new view, only the outline ancestry of the headline at
 -- point (parent, grandparent, ... to the root, plus the headline
--- itself), with heralds if the buffer it was called from shows them.
--- The new buffer, 'skg://Ancestry: TITLE' (or 'skg://Ancestry (vnid
--- X): TITLE', numbered when taken), is a scratch buffer, not a view:
--- nothing in it is saved. Each of its headlines is its source's
+-- itself). The view, 'skg://Ancestry: TITLE' (or 'skg://Ancestry
+-- (vnid X): TITLE', numbered when taken), is an ordinary skg view,
+-- opened as an empty one is (skg.buffer's 'open_org_buffer_from_text'),
+-- with each node in it write-protected ('write_protected'), so a save
+-- there changes nothing of them. Each of its headlines is its source's
 -- without TODO keyword, priority, COMMENT or tags, as org's
--- 'org-get-heading' gives it ('bare_heading'). Not skg-specific; works
--- in any org buffer. The Lua port of elisp/skg-view-ancestry.el.
+-- 'org-get-heading' gives it ('bare_heading'). It works from any org
+-- buffer; a headline with no metadata stands in the view as a new one
+-- would, which a save there would create. The Lua port of
+-- elisp/skg-view-ancestry.el.
 
 local buffer = require('skg.buffer')
 local focus = require('skg.focus')
-local heralds = require('skg.heralds')
+local sexpr = require('skg.sexpr.parse')
 local metadata = require('skg.metadata')
 
 local M = {}
@@ -64,6 +67,28 @@ function M.buffer_name (headline)
   return 'skg://Ancestry: ' .. title
 end
 
+---HEADING, the text of a headline after its stars, with the atom
+---'writeProtected' in its metadata, where the server writes it, when
+---that metadata names a node. Any other headline's text is returned as
+---it is. Mirrors skg-view-ancestry--write-protected.
+---@param heading string
+---@return string
+function M.write_protected (heading)
+  local split = metadata.split_as_stars_metadata_title('* ' .. heading)
+  if not split or split.metadata == '' then return heading end
+  local ok, sexp = pcall(metadata.read_metadata, split.metadata)
+  if not (ok and sexpr.is_list(sexp) and sexp[1] == sexpr.symbol('skg')) then
+    return heading end
+  local node, protected = false, false
+  for i = 2, #sexp do
+    node = node or sexp[i] == sexpr.symbol('node')
+    protected = protected or sexp[i] == sexpr.symbol('writeProtected')
+  end
+  if not node or protected then return heading end
+  return metadata.print_metadata(metadata.metadata_with_part_at_its_rank(
+    sexp, sexpr.symbol('writeProtected'))) .. ' ' .. split.title
+end
+
 function M.view_ancestry ()
   if vim.bo.filetype ~= 'org' then
     error('Not in an org-mode buffer') end
@@ -75,17 +100,12 @@ function M.view_ancestry ()
   while current do
     local level = metadata.outline_level(current)
     table.insert(ancestry, 1, string.rep('*', level) .. ' '
-      .. M.bare_heading(metadata.line_text(current), todo_keywords))
+      .. M.write_protected(
+           M.bare_heading(metadata.line_text(current), todo_keywords)))
     current = metadata.parent_headline_line(current, level)
   end
-  local with_heralds = heralds.enabled_p(vim.api.nvim_get_current_buf())
-  local buf = buffer.generate_new_buffer(
-    M.buffer_name(metadata.line_text(line)), true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, ancestry)
-  vim.bo[buf].filetype = 'org'
-  if with_heralds then heralds.enable(buf) end
-  vim.bo[buf].modified = false
-  vim.api.nvim_set_current_buf(buf)
+  buffer.open_org_buffer_from_text(
+    table.concat(ancestry, '\n'), M.buffer_name(metadata.line_text(line)), nil)
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
 end
 

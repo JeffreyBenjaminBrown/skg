@@ -140,19 +140,22 @@ fn skgrepo_labels_name_each_skgrepo_by_its_herald_label () {
   use crate::types::config::Skgrepo;
   use crate::types::misc::SkgrepoName;
   use std::collections::HashMap;
-  let skgrepo = |name : &str, abbreviation : Option<&str>| -> (SkgrepoName, Skgrepo) {
+  let skgrepo = |name : &str, abbreviation : Option<&str>, owned : bool|
+                 -> (SkgrepoName, Skgrepo) {
     ( SkgrepoName::from (name),
       Skgrepo { name : SkgrepoName::from (name),
                 abbreviation : abbreviation . map (str::to_string),
                 path : std::path::PathBuf::from (name),
-                owned : true } ) };
+                owned } ) };
   let mut config : SkgConfig = SkgConfig::dummyFromSkgrepos (
-    HashMap::from ([ skgrepo ("public", Some ("pub")),
-                     skgrepo ("my diary", None) ]));
+    HashMap::from ([ skgrepo ("public", Some ("pub"), true),
+                     skgrepo ("my diary", None, true),
+                     skgrepo ("theirs", None, false) ]));
   config . skgrepo_order = vec! [ SkgrepoName::from ("public"),
-                                  SkgrepoName::from ("my diary") ];
+                                  SkgrepoName::from ("my diary"),
+                                  SkgrepoName::from ("theirs") ];
   assert_eq! ( skgrepo_labels_sexp (&config),
-               r#"(skgrepoLabels ("public" "pub") ("my diary" "my diary"))"# ); }
+               r#"(skgrepoLabels ("public" "pub") ("my diary" "my diary") ("theirs" "theirs" foreign))"# ); }
 
 // 'folder_heralds' agrees with the rule table: the consistency check
 // notices a write-protected folder it omits, one it names wrongly, and

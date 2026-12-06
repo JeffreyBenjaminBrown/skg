@@ -183,6 +183,9 @@ M.commands = {
   ToggleForkDedupOverlay = {
     module = 'skg.fork_dedup', fn = 'toggle',
     desc = "Toggle covering what forks-folder members restate", pass_buf = true },
+  ToggleRainbowHeadlines = {
+    module = 'skg.heralds', fn = 'toggle_rainbow_headlines',
+    desc = 'Toggle the headline colors in every view' },
   ToggleRepoOverlayOnLinks = {
     module = 'skg.link_annotations', fn = 'toggle_repo_overlay',
     desc = 'Toggle repo suffixes on Skg links', pass_buf = true },
@@ -537,6 +540,7 @@ M.content_view_bindings = {
   { 'me', 'ForkEmpty' },                 -- C-c m e
   { 'ml', 'ReplaceContentWithLink' },    -- C-c m l
   { 'vb', 'OrgBodyToggle' },             -- C-c v b
+  { 'vc', 'ToggleRainbowHeadlines' },    -- C-c v c
   { 'vd', 'DiffViewOpen' },              -- C-c v d
   { 've', 'ViewNewEmpty' },              -- C-c v e
   { 'vh', 'HeraldsToggle' },             -- C-c v h

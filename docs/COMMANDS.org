@@ -1591,6 +1591,12 @@ shows its body and immediate children, but leaves each child's entry
 folded. Works from the headline or from inside its body; called from
 the body, point moves to the start of the headline. A bodyless
 headline is left alone unless its children need to be revealed.
+*** C-c v c : skg-toggle-rainbow-headlines
+Turns the rainbow of headline colors off in every view, or back on.
+Off, each headline's stars and title are drawn in the view's default
+face (white on black), whatever their level; the heralds, links and
+TODO keywords keep their colors. On is the default; to start with it
+off, set the option =skg-rainbow-headlines= to nil.
 *** C-c v m : skg-view-metadata
 When called from a node in a view of the graph,
 this switches to a view of the metadata of that node,
@@ -1631,10 +1637,11 @@ don't change the node's metadata; change its children in the view.)
 *** C-c v a : skg-view-ancestry
 If you're at a headline so deep in the tree
 that you can't remember where it came from,
-this brings you to a new view showing only that ancestry,
-with heralds if the view you called it from shows them.
-This actually works in org-mode outside of skg.
-(skg uses org-mode, but org-mode can be used without skg.)
+this brings you to a new view showing only that ancestry.
+It is an ordinary view, with its heralds, keys and faces, and each
+node in it is write-protected, so a save there changes none of them.
+This works from an org buffer outside of skg too, where a headline
+with no metadata stands in the view as a new one would.
 ** C-c v : view changes, global
 *** C-c v d : skg-diffView-open
 If you use git to manage your data,

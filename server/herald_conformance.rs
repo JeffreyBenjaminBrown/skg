@@ -270,6 +270,11 @@ fn viewstats_atoms () -> Vec<&'static str> {
          // The attribution form; its 'unverified' rides inside it,
          // which the form's rule consumes whole.
          "attribution",
+         // The parts the clients hand the lens in place of the atom
+         // 'repoBoundary': its home skgrepo's label and an attributed
+         // fork's original's, each 'foreign' when the user does not
+         // own that skgrepo ('server/heralds.rs').
+         "home", "foreignHome", "original", "foreignOriginal",
          // The followed form: the fields a note follows, and whether
          // their text is unreachable ('title' and 'body' are also
          // property arguments, 'property_and_folder_atoms').
