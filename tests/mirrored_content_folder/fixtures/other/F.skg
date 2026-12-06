@@ -1,5 +1,5 @@
-follows:
+echoes:
 - title
 pid: F
-forks:
+follows:
 - G

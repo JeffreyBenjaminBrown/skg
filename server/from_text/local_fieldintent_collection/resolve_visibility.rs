@@ -5,10 +5,10 @@
 //! 'resolve_visibility' runs its steps in order, each in a file of
 //! its own: the conflict check ('conflicts'), the contains-removal
 //! step ('contains_removals'), the children placed under a member as
-//! such ('placed_children'), the forkee-visibility step ('forkee',
-//! whose header gives its policy), the forker-visibility step
-//! ('forker'), the removals from a forks folder
-//! ('forks_folder_removals'), the edits of the hidden-outside
+//! such ('placed_children'), the followee-visibility step ('followee',
+//! whose header gives its policy), the follower-visibility step
+//! ('follower'), the removals from a follows folder
+//! ('follows_folder_removals'), the edits of the hidden-outside
 //! folder ('hidden_outside'), and the hides the gestures of the
 //! mirrored-content folder write ('mirrored_content'), which its check
 //! named against the baseline before extraction. This file keeps the helpers several
@@ -20,45 +20,45 @@
 //! buffer shows it by its pid. A hide is written, and an unhide found,
 //! as the list it comes from names the child.
 //! .
-//! A forker shown as such in a forks folder gives a visibility signal
-//! too, read by the forker-visibility step ('resolve_forker_visibility').
+//! A follower shown as such in a follows folder gives a visibility signal
+//! too, read by the follower-visibility step ('resolve_follower_visibility').
 //! .
-//! A forks folder adds one more signal ('ForksFolderMembers'), read by
-//! 'resolve_forks_folder_removals'.
+//! A follows folder adds one more signal ('FollowsFolderMembers'), read by
+//! 'resolve_follows_folder_removals'.
 //! .
 //! Resolution cannot run during collection, even in principle: it
-//! needs the graph (the forkee's contains, the forker's hides)
-//! and the forker's own post-save contains -- a finished entry
+//! needs the graph (the followee's contains, the follower's hides)
+//! and the follower's own post-save contains -- a finished entry
 //! elsewhere in the same map.
 
 mod chain_floor;
 mod conflicts;
 mod contains_removals;
-mod forkee;
-mod forker;
-mod forks_folder_removals;
+mod followee;
+mod follower;
+mod follows_folder_removals;
 mod hidden_outside;
 mod mirrored_content;
 mod placed_children;
 
-use conflicts::validate_no_overlapping_forkee_hiderel_conflicts;
+use conflicts::validate_no_overlapping_followee_hiderel_conflicts;
 use contains_removals::infer_hides_from_contains_removals;
-use forkee::resolve_forkee_visibility;
-use forker::resolve_forker_visibility;
-use forks_folder_removals::resolve_forks_folder_removals;
+use followee::resolve_followee_visibility;
+use follower::resolve_follower_visibility;
+use follows_folder_removals::resolve_follows_folder_removals;
 use hidden_outside::apply_hiddenoutside_edits;
 use mirrored_content::apply_mirrored_content_gestures;
 use placed_children::add_children_placed_under_members_as_such;
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::mirrors::{Mirrors, mirrors_of};
-use crate::refresh::goal::forks_folder::{
-  forks_folder_members_shown, forker_only_members};
+use crate::refresh::goal::follows_folder::{
+  follows_folder_members_shown, follower_only_members};
 use crate::refresh::goal::users_graph::owned_notes_containing;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::mirrored_content_edits::MirroredContentGestures;
 use crate::from_text::local_fieldintent_collection::types::{
-  ForksFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
+  FollowsFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, RelPartner, SkgrepoName};
@@ -69,25 +69,25 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::slice::from_ref;
 
-/// The 'member_as_such_visibility' pairs are (the note whose forks
+/// The 'member_as_such_visibility' pairs are (the note whose follows
 /// folder shows the member, signal), as 'lower_collected_fieldIntents'
 /// extracted them from the map. 'is_diff_view' says whether the saved buffer is one
-/// of the diff view's, whose forks folders hold a note's direct fork
-/// partners only ('resolve_forks_folder_removals').
+/// of the diff view's, whose follows folders hold a note's direct follow
+/// partners only ('resolve_follows_folder_removals').
 /// 'mirrored_content_gestures' are what the check of the
 /// mirrored-content folders named ('mirrored_content_edits').
 pub fn resolve_visibility (
   mut lowered : LoweredNodeIntents,
   member_as_such_visibility : &[(ID, MemberAsSuchVisibility)],
   hidden_outside : &[(ID, HiddenOutsideEdit)],
-  forks_folder_members : &[(ID, ForksFolderMembers)],
+  follows_folder_members : &[(ID, FollowsFolderMembers)],
   mirrored_content_gestures : &MirroredContentGestures,
   graph       : &InRustGraph,
   config      : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
   is_diff_view : bool,
 ) -> Result<(LoweredNodeIntents, Vec<PostSkgsaveCommitNoticeCandidate>), Box<dyn Error>> {
-  validate_no_overlapping_forkee_hiderel_conflicts (
+  validate_no_overlapping_followee_hiderel_conflicts (
     member_as_such_visibility, graph, config, skgrepo_restriction,
     is_diff_view ) ?;
   infer_hides_from_contains_removals (
@@ -101,16 +101,16 @@ pub fn resolve_visibility (
     // there after the save, whichever signal comes first.
     &mut lowered, member_as_such_visibility, graph, config,
     skgrepo_restriction ) ?;
-  resolve_forkee_visibility (
+  resolve_followee_visibility (
     &mut lowered,
-    signals_of_role ( member_as_such_visibility, MemberAsSuch::Forkee ),
+    signals_of_role ( member_as_such_visibility, MemberAsSuch::Followee ),
     graph, config, skgrepo_restriction, is_diff_view ) ?;
-  resolve_forker_visibility (
+  resolve_follower_visibility (
     &mut lowered,
-    signals_of_role ( member_as_such_visibility, MemberAsSuch::Forker ),
+    signals_of_role ( member_as_such_visibility, MemberAsSuch::Follower ),
     graph, config, skgrepo_restriction, is_diff_view ) ?;
-  resolve_forks_folder_removals (
-    &mut lowered, forks_folder_members, graph, config,
+  resolve_follows_folder_removals (
+    &mut lowered, follows_folder_members, graph, config,
     skgrepo_restriction, is_diff_view ) ?;
   let post_skgsave_commit_notice_candidates = apply_hiddenoutside_edits (
     &mut lowered, hidden_outside, graph, config,
@@ -123,9 +123,9 @@ pub fn resolve_visibility (
   Ok ((lowered, post_skgsave_commit_notice_candidates)) }
 
 /// The refusal of a save that cuts from, or shows again, the content
-/// of 'member', a member as such of the forks folder of 'note', which
+/// of 'member', a member as such of the follows folder of 'note', which
 /// the user does not own: a cut there is for the note to hide what it
-/// cut (and, from a forker as such, to fork that forker), showing a
+/// cut (and, from a follower as such, to follow that follower), showing a
 /// child again is for it to stop hiding it, and only a note of one's
 /// own can record either.
 fn refusal_to_change_what_a_foreign_note_hides (
@@ -134,8 +134,8 @@ fn refusal_to_change_what_a_foreign_note_hides (
   member_as_such : MemberAsSuch,
 ) -> String {
   let what_only_a_note_of_your_own_can_do : &str = match member_as_such {
-    MemberAsSuch::Forkee => "change what it hides",
-    MemberAsSuch::Forker => "fork another and change what it hides of that one", };
+    MemberAsSuch::Followee => "change what it hides",
+    MemberAsSuch::Follower => "follow another and change what it hides of that one", };
   format! (
     "Cannot change what {} ('{}') shows of {} ('{}'), {}: {} is foreign, and only a note of your own can {}.",
     note . pid, note . title, member . pid, member . title,
@@ -173,10 +173,10 @@ fn kept_elsewhere_before_save (
       graph, config, skgrepo_restriction, gnid, from_ref (member), None )
     . is_empty () }
 
-/// What a hider stops hiding of a member as such of its forks folder:
+/// What a hider stops hiding of a member as such of its follows folder:
 /// each of 'hider_hides' the buffer shows claiming under the member
 /// ('visible', by pid) that is among 'member_contains'. As the hider's
-/// hides name them. The forkee and forker steps share it.
+/// hides name them. The followee and follower steps share it.
 fn unhides_shown_under_member (
   hider_hides     : &[ID],
   member_contains : &[ID],
@@ -190,30 +190,30 @@ fn unhides_shown_under_member (
                       && member_contains_keys . contains (&key (gnid)) )
     . cloned () . collect () }
 
-/// The members of the forks folder of 'note' as the view drew them,
+/// The members of the follows folder of 'note' as the view drew them,
 /// each by its pid: by the graph before the save, with the note's
-/// forkees by the records the skgrepo restriction shows
-/// ('forks_folder_members_shown'). A forks folder of the diff view
-/// holds the note's direct fork partners only
-/// ('diff_view::forks_folder_goal'). The graph, not the buffer's
+/// followees by the records the skgrepo restriction shows
+/// ('follows_folder_members_shown'). A follows folder of the diff view
+/// holds the note's direct follow partners only
+/// ('diff_view::follows_folder_goal'). The graph, not the buffer's
 /// baseline, which a save need not carry: a member absent from it was
 /// typed into the folder in this save.
-fn forks_folder_members_drawn (
+fn follows_folder_members_drawn (
   graph               : &InRustGraph,
   skgrepo_restriction : &SkgrepoRestriction,
   note_from_disk      : &Graphnode,
   is_diff_view        : bool,
 ) -> HashSet<ID> {
-  let forkees : Vec<ID> = members_with_visible_records (
-    note_from_disk . forks . or_default (), skgrepo_restriction );
+  let followees : Vec<ID> = members_with_visible_records (
+    note_from_disk . follows . or_default (), skgrepo_restriction );
   if is_diff_view {
-    forkees . iter () . map ( |forkee| graph . pid_else_raw_id (forkee) )
-      . chain ( forker_only_members (
-        graph, skgrepo_restriction, &note_from_disk . pid, &forkees ))
+    followees . iter () . map ( |followee| graph . pid_else_raw_id (followee) )
+      . chain ( follower_only_members (
+        graph, skgrepo_restriction, &note_from_disk . pid, &followees ))
       . collect ()
   } else {
-    forks_folder_members_shown (
-      graph, skgrepo_restriction, &note_from_disk . pid, &forkees )
+    follows_folder_members_shown (
+      graph, skgrepo_restriction, &note_from_disk . pid, &followees )
       . into_iter () . collect () }}
 
 /// The members of 'list' whose records the skgrepo restriction shows
@@ -245,17 +245,17 @@ pub(crate) fn skgrepo_of_a_record_out_of_sight (
     . map ( |record| record . relRepo . clone () ) }
 
 /// The member of 'members' that 'gnid', a child removed from a
-/// forker, stands for: 'gnid' itself when it is one; otherwise
+/// follower, stands for: 'gnid' itself when it is one; otherwise
 /// the member that is a mirror of it under the skgrepo restriction
-/// ('server/dbs/in_rust_graph/mirrors.rs'), the nearest along forks
+/// ('server/dbs/in_rust_graph/mirrors.rs'), the nearest along follows
 /// first, and among equals the least. Every contains list, a
-/// forkee's included, records the original; a mirror is shown in
+/// followee's included, records the original; a mirror is shown in
 /// its place only where a perspective ranks it first. So when the
-/// forkee's author forks a member of its content (to answer under
-/// a note of the forker's, say), the content still names the
-/// original, which the forker's own view draws raw and the
-/// author's view draws as the fork. Either way the forker met the
-/// same member, so dismissing the fork dismisses it. Any mirror
+/// followee's author follows a member of its content (to answer under
+/// a note of the follower's, say), the content still names the
+/// original, which the follower's own view draws raw and the
+/// author's view draws as the follower. Either way the follower met the
+/// same member, so dismissing the follower dismisses it. Any mirror
 /// counts, not one perspective's: which member a child stands for is
 /// a fact about the child, whichever view the user found it in.
 pub(crate) fn member_it_stands_for (

@@ -49,7 +49,7 @@ fn all_tests
 
 /// The provenance keeps apart what the parse invented: a new headline
 /// that inherits its skgrepo is in both sets (a rider on its
-/// ancestor's fork), a new headline naming its skgrepo only in
+/// ancestor's follower), a new headline naming its skgrepo only in
 /// 'new_nodes' (the explicitly placed new node), an existing node
 /// without a skgrepo only in 'inherited_skgrepo_nodes'. A
 /// write-protected reference the graph places, and an alias, are in
@@ -200,9 +200,9 @@ async fn test_child_of_writeProtected_occurrence_inherits_its_gnid_skgrepo (
                  input ); }
   Ok (( )) }
 
-/// Regression: a forkee
+/// Regression: a followee
 /// pasted from the link stack arrives as a bare id under a
-/// 'forksFolder' non-vognode, with no skgrepo.
+/// 'followsFolder' non-vognode, with no skgrepo.
 /// 'skgrepo_of_nearest_occurrence_ancestor'
 /// would give it the recorder's skgrepo; the parse must resolve the
 /// node's own from the graph by id instead.
@@ -212,14 +212,14 @@ async fn test_repoless_folder_member_gets_graph_skgrepo (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
   // 'root' is an extra_id of fixture node 'root-pid', whose skgrepo is
-  // 'main'. The forkee reference below carries neither skgrepo nor
+  // 'main'. The followee reference below carries neither skgrepo nor
   // the primary id, and is write-protected -- exactly the bare-paste shape
   // (a link-stack paste yields a write-protected node with only an id).
   let input : &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg forksFolder)
-            *** (skg node (gnid root) writeProtected) forkee reference
+            ** (skg followsFolder)
+            *** (skg node (gnid root) writeProtected) followee reference
         "};
   let viewforest : ViewForest =
     org_to_viewforest (input, IdResolution::ThroughGraph (&graph_from_config (config) ?)) . unwrap() . 0;
@@ -237,7 +237,7 @@ async fn test_repoless_folder_member_gets_graph_skgrepo (
         t . gnid . 0, "root-pid",
         "The referenced id 'root' should have resolved to its pid \
          'root-pid'." ); }
-    _ => panic! ("expected an Occurrence forkee member") }
+    _ => panic! ("expected an Occurrence followee member") }
   Ok (( )) }
 
 async fn test_add_missing_info_comprehensive (

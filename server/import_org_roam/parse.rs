@@ -37,7 +37,7 @@
 
 use crate::types::misc::{
   ID, MSV, RelPartner, SkgrepoName, rel_partners_at_relRepo, rel_partners_at_relRepo_msv};
-use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
+use crate::types::nodes::complete::{Flag, EchoedFields, Graphnode};
 
 use std::path::Path;
 use uuid::Uuid;
@@ -314,7 +314,7 @@ fn graphnode_from_section_tree (
     rel_partners_at_relRepo (&skgrepo, contained_gnids);
   Graphnode {
     title    : tree . section . headline . clone(),
-    followed_fields : FollowedFields::default (),
+    echoed_fields : EchoedFields::default (),
     overPrivateText_telescope : false,
     aliases,
     home_skgrepo: skgrepo,
@@ -322,7 +322,7 @@ fn graphnode_from_section_tree (
     extra_ids: vec![],
     body,
     contains,
-    forks                        : MSV::Unspecified,
+    follows                        : MSV::Unspecified,
     hides                        : MSV::Unspecified,
     flags                        :
       if tree . section . had_id {

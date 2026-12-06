@@ -8,7 +8,7 @@ because it was written before the in-Rust graph ('memory')
 Once, you could request 'containerward path stats'.
 These would tell you the length of
 the containerward path to first nonlinearity,
-the number of forks at that nonlinearity,
+the number of followers at that nonlinearity,
 and whether the path cycled.
 
 But it was too expensive to compute by default,
@@ -35,7 +35,7 @@ async fn execute_containerwardstats_request (
     . cloned ()
     . unwrap_or ( ContainerwardPathStats {
       length : 0,
-      forks  : 1,
+      follows  : 1,
       cycles : false } );
   write_at_truenode_in_tree (
     tree, node_id, |t| {
@@ -49,10 +49,10 @@ impl ContainerwardPathStats {
   pub fn to_display_atom (&self) -> String {
     let sep : &str =
       if self . cycles { "↻" } else { "⤊" };
-    if self . forks <= 1
+    if self . follows <= 1
       { format! ( "{}{}", sep, self . length ) }
     else
-      { format! ( "{}{}{}", self . forks, sep, self . length ) } }
+      { format! ( "{}{}{}", self . follows, sep, self . length ) } }
   pub fn from_display_atom (s: &str) -> Option<Self> {
     // Parse "2⤊5", "⤊3", "2↻5", "↻3"
     let (before, after, cycles) : (&str, &str, bool) =
@@ -62,7 +62,7 @@ impl ContainerwardPathStats {
         { ( &s[..pos], &s[pos + '↻' . len_utf8 ()..], true ) }
       else { return None; };
     let length : usize = after . parse () . ok () ?;
-    let forks : usize =
+    let follows : usize =
       if before . is_empty () { 1 }
       else { before . parse () . ok () ? };
-    Some ( ContainerwardPathStats { length, forks, cycles } ) } }
+    Some ( ContainerwardPathStats { length, follows, cycles } ) } }

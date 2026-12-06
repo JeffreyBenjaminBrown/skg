@@ -8,7 +8,7 @@
 // them, and at a root too.
 //
 // The fixture has the owned skgrepo "mine" and the foreign one
-// "theirs". theirs's mailbox contains m1 to m5. mine's fork of the
+// "theirs". theirs's mailbox contains m1 to m5. mine's follower of the
 // mailbox hides m1 and contains m5; mine's filing contains m2. theirs's
 // other contains m3 and hides m4.
 
@@ -28,7 +28,7 @@ fn with_mine_and_theirs (
   let case : TempDir = TempDir::new () ?;
   write_unchanged_skgrepos ( case . path (), &[
     ("mine", &[
-      ("fork", "pid: fork\ntitle: my fork of the mailbox\ncontains:\n- m5\nhides:\n- m1\n"),
+      ("follow", "pid: follow\ntitle: my follower of the mailbox\ncontains:\n- m5\nhides:\n- m1\n"),
       ("filing", "pid: filing\ntitle: filing\ncontains:\n- m2\n") ]),
     ("theirs", &[
       ("mailbox", "pid: mailbox\ntitle: mailbox\ncontains:\n- m1\n- m2\n- m3\n- m4\n- m5\n"),
@@ -74,18 +74,18 @@ fn under_a_foreign_root_foreign_containers_and_hiders_are_counted (
     Ok (( )) } ) }
 
 /// Under an owned note, the foreign mailbox still counts: m5 under the
-/// fork, and m2 under the filing, read '1/2aC'.
+/// follow, and m2 under the filing, read '1/2aC'.
 #[test]
 fn under_an_owned_note_the_foreign_container_elsewhere_counts (
 ) -> Result<(), Box<dyn Error>> {
   with_mine_and_theirs ( |f| {
     let restriction : SkgrepoRestriction =
       SkgrepoRestriction::unrestricted (&f . config);
-    let fork_view : String = without_viewnode_ids (
-      &open_content_view (f, "fork", "fork", &restriction) ?);
-    assert! ( line_of (&fork_view, "m5")
+    let follow_view : String = without_viewnode_ids (
+      &open_content_view (f, "follow", "follow", &restriction) ?);
+    assert! ( line_of (&follow_view, "m5")
               . contains ("(rels (contains (in 2 (ancestors 1) (foreign 1))))"),
-              "{}", fork_view );
+              "{}", follow_view );
     let filing_view : String = without_viewnode_ids (
       &open_content_view (f, "filing", "filing", &restriction) ?);
     assert! ( line_of (&filing_view, "m2")
@@ -94,7 +94,7 @@ fn under_an_owned_note_the_foreign_container_elsewhere_counts (
     Ok (( )) } ) }
 
 /// At a root, with no ancestor, every container counts: m5 reads
-/// '1/2C', m3 '2/C'; the owned fork, which nothing contains, no
+/// '1/2C', m3 '2/C'; the owned follower, which nothing contains, no
 /// in-side at all.
 #[test]
 fn at_a_root_every_container_counts (
@@ -105,7 +105,7 @@ fn at_a_root_every_container_counts (
     for (gnid, rels) in [
       ("m5", "(rels (contains (in 2 (foreign 1))))"),
       ("m3", "(rels (contains (in 2 (foreign 2))))"),
-      ("fork", "(rels (contains (out 1)) (hides (out 1)))") ] {
+      ("follow", "(rels (contains (out 1)) (hides (out 1)))") ] {
       let view : String = without_viewnode_ids (
         &open_content_view (f, gnid, gnid, &restriction) ?);
       assert! ( line_of (&view, gnid) . contains (rels),

@@ -12,10 +12,10 @@
 //! - search and Tantivy: tantivy, serve_text_search_test, prominence,
 //!   titles_by_gnids;
 //! - drawing: render_util, herald_tokens, graphnodestats_hiding,
-//!   forks_folder_by_default;
+//!   follows_folder_by_default;
 //! - git: git_ops, investigate_unknown_node;
 //! - the helpers themselves: test_utils.
-//! The other binaries: 'grouped_views.rs', 'grouped_forks.rs',
+//! The other binaries: 'grouped_views.rs', 'grouped_follows.rs',
 //! 'grouped_saves.rs', 'grouped_repos.rs'. The library's own unit tests
 //! are in 'tests/unit/', each included by its module in 'server/'.
 
@@ -86,8 +86,8 @@ mod server_warnings;
 #[path = "subcommand_usage.rs"]
 mod subcommand_usage;
 
-#[path = "forks_folder_by_default.rs"]
-mod forks_folder_by_default;
+#[path = "follows_folder_by_default.rs"]
+mod follows_folder_by_default;
 
 #[path = "tantivy.rs"]
 mod tantivy;

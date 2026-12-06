@@ -202,11 +202,11 @@ begins "Error running timer:" and quotes with curly apostrophes.
   leaves out the letter-like numbers, such as 'Ⅻ', that Emacs keeps.
 - Server messages name Emacs chords and Emacs commands. The client
   rewrites those it has a twin for, in the messages it shows and in
-  the fork-confirmation buffer and the absent-reference warning
+  the follow-confirmation buffer and the absent-reference warning
   ('with_neovim_bindings' in nvim/lua/skg/messages.lua, which reads
   the Neovim keys and Ex names from nvim/lua/skg/keymaps.lua): the chords
   C-c s e, C-c s w, C-c s s, C-c s r, C-c g r, C-c g v, C-c v p, and the
-  fork-confirmation buffer's C-c C-c and C-c C-k, which are
+  follow-confirmation buffer's C-c C-c and C-c C-k, which are
   '<localleader>cc' and '<localleader>ck' there; and the commands
   skg-restore-deleted-node, skg-restore-removed-membership,
   skg-investigate-unknown-node, skg-set-relRepo and
@@ -214,7 +214,7 @@ begins "Error running timer:" and quotes with curly apostrophes.
   Any other Emacs name a message carries stays as it is.
 - The marks of Emacs's mode line are not shown by default: its mode
   names ("SKG", "SKG:the perspective of tracy" in a view shown from a
-  perspective other than its root homes, "skg-fork-ask",
+  perspective other than its root homes, "skg-follow-ask",
   "skg-commit-message") and the lighters of skg's minor modes (" ⟪Y⟫"
   heralds, " skg-titles" readable IDs, " Linkstack", " skg-link",
   " SExp-Edit", " skg-file", " skg-report", " Zippy"). The Neovim client draws no

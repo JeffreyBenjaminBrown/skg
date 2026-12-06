@@ -1,0 +1,4 @@
+pid: M2
+title: mutual two
+follows:
+  - M1

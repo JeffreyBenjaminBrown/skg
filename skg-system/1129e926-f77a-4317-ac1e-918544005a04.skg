@@ -1,35 +1,35 @@
-title: Fork empty
+title: Follow empty
 pid: 1129e926-f77a-4317-ac1e-918544005a04
 body: |2-
-    - Request: =((request . "fork-empty") (id . ID) (into . SKGREPO)
+    - Request: =((request . "follow-empty") (id . ID) (into . SKGREPO)
       (context . ID) (preview . "true") (exclude-view-ids "VIEW_ID"
       ...))=. =id= is required, the rest optional. =context= names the
       nearest node above ID in the client's view, whose skgrepo is
       suggested when ID is foreign. =exclude-view-ids= names the
       client's views with unsaved edits, which the rerender leaves
       alone.
-    - Makes an empty fork ('docs/forks.org', "The empty fork";
-      'server/fork_empty.rs'): a new note in =into=, an owned skgrepo
-      the skgrepo restriction shows, with ID's title and body, forking
-      ID, containing and hiding nothing, built as the fork operation
-      builds a clone ('build_fork_clone') and so attributed as it is.
-      No fork confirmation is asked, and the fork operation's guard
-      does not apply: a user who already forks ID is told so. Planned
+    - Makes an empty follower ('docs/follows.org', "The empty follower";
+      'server/follow_empty.rs'): a new note in =into=, an owned skgrepo
+      the skgrepo restriction shows, with ID's title and body, following
+      ID, containing and hiding nothing, built as the follow operation
+      builds a clone ('build_follow_clone') and so attributed as it is.
+      No follow confirmation is asked, and the follow operation's guard
+      does not apply: a user who already follows ID is told so. Planned
       and written under the mutation gate.
-    - Response: =((response-type fork-empty) (preview true|false)
-      (lines ("..." ...)) (fork-id ID))=, with no =fork-id= for a
+    - Response: =((response-type follow-empty) (preview true|false)
+      (lines ("..." ...)) (follow-id ID))=, with no =follow-id= for a
       preview: =lines= say what it makes, its attribution, and the
-      user's other fork of ID, if any. A preview writes nothing, and an
+      user's other follower of ID, if any. A preview writes nothing, and an
       empty rerender stream follows; otherwise a rerender stream (see
       "Rerender all views") of every open view, but those excluded,
-      that shows ID, the fork, or a mirror of either. The clients then
-      open a view of the fork.
-    - Refusals: =((response-type fork-empty) (refusal "..."))=, with
+      that shows ID, the follower, or a mirror of either. The clients then
+      open a view of the follower.
+    - Refusals: =((response-type follow-empty) (refusal "..."))=, with
       =(choose-skgrepo ("SKGREPO" ...)) (suggested-skgrepo "SKGREPO")=
       where =into= is absent: the owned skgrepos the restriction shows,
-      in declaration order, and the one the fork operation would suggest
+      in declaration order, and the one the follow operation would suggest
       (the owned skgrepo of =context=, for a foreign ID; else the first
       of them). An empty rerender stream follows; nothing is written.
       The clients ask, the suggestion the default, and send the request
       again with =into=.
-    - =server/serve/handlers/fork_empty.rs=.
+    - =server/serve/handlers/follow_empty.rs=.

@@ -6,10 +6,10 @@ body: |2-
   - out-changed: the recorders of leaves, the nodes whose own files
     record a change -- a new or deleted node, a changed title or body,
     alias, extra ID, flag or home skgrepo, an added or removed member of
-    its contains, forks or hides list, a
+    its contains, follows or hides list, a
     moved relRepo of one, or its other changes (a reordered list, say);
   - in-changed: the nodes whose set of containers, mentioners,
-    forkers or hiders changed: every member of a
+    followers or hiders changed: every member of a
     relationship leaf whose relationship exists in one graph only, and
     every node a recorder mentions in one graph only (a mention is no
     leaf: it changes with its mentioner's text, the mentioner's leaf),

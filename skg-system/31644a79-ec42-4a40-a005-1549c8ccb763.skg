@@ -16,7 +16,7 @@ body: |2-
   skgrepo's section, its relRepo.
 
   A member whose record the set keeps out is omitted entirely --
-  content, forkees, and every partner folder's members alike.
+  content, followees, and every partner folder's members alike.
   Omission is recursive: an omitted container's whole branch is
   omitted, unrestricted descendants included (they stay reachable by
   search or direct visit). A member whose record the set shows, and
@@ -45,28 +45,28 @@ body: |2-
   Saving preserves what rendering omitted: a member whose record is
   restricted cannot be deleted (or even seen), so the save combines the
   buffer's visible lists with the disk lists -- order-preserving (the
-  anchored weave) for =contains= and =forks= alike -- restoring only
+  anchored weave) for =contains= and =follows= alike -- restoring only
   the members whose records are
   restricted, and a node's aliases whose records are restricted. A
   restricted viewnode keeps its member in the list while
   it claims, and deleting its line removes the record, as deleting an
-  unknown viewnode's does, but in the forks folder: there deleting a
+  unknown viewnode's does, but in the follows folder: there deleting a
   restricted viewnode changes no relationship to the note it stands
-  for, so the save keeps N's fork of it, hides nothing, and the
+  for, so the save keeps N's follower of it, hides nothing, and the
   rerender draws it again. The folder of what a note hides outside its
-  fork partners (the members its forks folder shows, forkees,
-  forkers and indirect members) replaces the hides with a visible record, each of which
+  follow partners (the members its follows folder shows, followees,
+  followers and indirect members) replaces the hides with a visible record, each of which
   it showed, as an occurrence or an unknown viewnode; a
   hide recorded in a restricted section is never replaced, and
   deleting a restricted viewnode there unhides nothing. Which hides
-  stand outside the fork partners is what the visible records say: a
+  stand outside the follow partners is what the visible records say: a
   hide of a node a partner contains only by a restricted record
-  stands in that folder, and its line edits the hide. A forkee
-  shown editable under its forker shows its content by its
+  stands in that folder, and its line edits the hide. A followee
+  shown editable under its follower shows its content by its
   visible records, less the hides with a visible record; the save
-  writes the forker's hides from what it shows, by the same
+  writes the follower's hides from what it shows, by the same
   records, so that a hide recorded in a restricted section survives
-  even where the forkee's content shows the hidden node, and no
+  even where the followee's content shows the hidden node, and no
   hide is written of a member only a restricted record explains. Edits to
   visible members, including deletions, are honored. A member whose
   record is restricted needs no headline for this: the disk supplies
@@ -121,7 +121,7 @@ body: |2-
       silently."): a member typed or pasted whose default floor, the
       more private of the two homes, is restricted; a hide inferred from
       a removal, or typed into the folder of what a note hides
-      outside its fork partners, whose floor (its most public partner on
+      outside its follow partners, whose floor (its most public partner on
       record) lands in a restricted section; an explicit relRepo request to a restricted
       skgrepo. A record the graph already holds there is not refused.
       Nor may a record leave such a section: a headline pasted for a
@@ -129,28 +129,28 @@ body: |2-
       request, is refused ("Cannot move a record out of a restricted
       repo ...").
     - A new hide's relRepo is at least as private as some partner on
-      record for it ('docs/glossary.org', "hides"): the =forks= record
-      between the hider and a fork partner, either way (the hider's for
-      a forkee, the forker's for a forker), and that partner's contains
+      record for it ('docs/glossary.org', "hides"): the =followers= record
+      between the hider and a follow partner, either way (the hider's for
+      a followee, the follower's for a follower), and that partner's contains
       record, the more private of the two, the most public such partner
       winning; and at least the more private of the two homes. A partner
-      on record is any fork partner the graph has, whatever the skgrepo
-      restriction, a forker the hider hides included: the floor asks
+      on record is any follow partner the graph has, whatever the skgrepo
+      restriction, a follower the hider hides included: the floor asks
       who can read the hide, not what a view draws. A hide a gesture
-      of a forks folder or a mirrored-content folder writes counts the
+      of a follows folder or a mirrored-content folder writes counts the
       mirrors that showed the node (or the member it names) as such
       partners too, each at the most private record or owned home on
-      the most public chain of =forks= records joining it to the hider;
-      and the =forks= record a cut in the forks folder writes stands at
+      the most public chain of =followers= records joining it to the hider;
+      and the =followers= record a cut in the follows folder writes stands at
       least as privately as that chain ('docs/sharing-model.org').
       Removals infer hides only from
-      what the set shows: the note's visible forkees, forkers and
+      what the set shows: the note's visible followees, followers and
       indirect members (less those it hides), their contents by visible
       records, and its visible hides, so that re-adding a member drops no restricted
       hide of it.
-    - A fork copies into its clone only the records the set shows, each
+    - A follower copies into its clone only the records the set shows, each
       at the more private of its relRepo, when owned, and the clone's
-      home. The rest stays the original's; the clone forks it,
+      home. The rest stays the original's; the clone follows it,
       so after a skgrepo widening the rest shows under the clone as
       unintegrated content.
     - Deleting a node whose telescope has a restricted section is

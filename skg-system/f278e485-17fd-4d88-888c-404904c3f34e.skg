@@ -1,16 +1,16 @@
-title: Forking
+title: Following
 pid: f278e485-17fd-4d88-888c-404904c3f34e
 body: |2-
-  Editing an editable foreign node and saving requests an implicit fork.
-  After confirmation, Skg creates an owned clone which forks the
-  foreign original, recording =forks: [N]= once.  It shallow-copies the edited content
+  Editing an editable foreign node and saving requests an implicit follower.
+  After confirmation, Skg creates an owned clone which follows the
+  foreign original, recording =follows: [N]= once.  It shallow-copies the edited content
   IDs and hides original children removed by the edit.  The original is
   unchanged.
 
-  =skg-fork-node= (=C-c m f=) explicitly forks an owned node, commonly to
-  add a more-private layer such as =D= over =C=.  Forking a substituted
-  viewnode forks the node shown on screen and therefore deepens the chain.
-  Either gesture is refused on a note you already fork, naming your fork
-  of it ('docs/forks.org', "Once forked: the fork operation's guard");
-  a second owned fork made otherwise (by a nodeMerge, in a forks
+  =skg-follow-node= (=C-c m f=) explicitly follows an owned node, commonly to
+  add a more-private layer such as =D= over =C=.  Following a substituted
+  viewnode follows the node shown on screen and therefore deepens the chain.
+  Either gesture is refused on a note you already follow, naming your follower
+  of it ('docs/follows.org', "Once followed: the follow operation's guard");
+  a second owned follower made otherwise (by a nodeMerge, in a follows
   folder, or in a note's file) is saved.

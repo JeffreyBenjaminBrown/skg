@@ -1,6 +1,6 @@
 //! Refusing a buffer whose structure makes saving impossible
 //! ('find_buffer_errors_for_saving_in_graph'): an ID removed from an
-//! ID folder, a tampered '(inPlaceOf ...)', bad fork or view requests,
+//! ID folder, a tampered '(inPlaceOf ...)', bad follow or view requests,
 //! a relRepo request no save would read, and the contradictions
 //! 'contradictory_instructions' finds. Checks of a lone viewnode are
 //! 'local.rs'; checks that need the extracted plan are
@@ -12,7 +12,7 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::mirrors::{
   is_mirror_of, mirror_shown, perspective_skgrepo_of_tree_containing};
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::from_text::fork::existing_owned_fork_of;
+use crate::from_text::follow::existing_owned_follow_of;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{RelationshipEditRequest, NodeEditRequest, PropertyMember, ViewRequest};
@@ -92,7 +92,7 @@ pub fn find_buffer_errors_for_saving_in_graph (
         BufferValidationError::Other (error_msg)); }}
   validate_editable_view_requests(
     viewforest, &mut errors);
-  validate_fork_view_requests(
+  validate_follow_view_requests(
     viewforest, graph, config, &mut errors);
   idFolder_membership_errors (
     viewforest, graph, &mut errors );
@@ -126,8 +126,8 @@ pub fn find_buffer_errors_for_saving_in_graph (
 /// structure violation: the mirrored-content folder's headline deleted
 /// alone leaves each, first under that headline, in the folder above
 /// (or directly under the note). Its headline is named by the clients'
-/// label, since it has no title. (A forks folder it falls into does not
-/// name it again, 'validate_forks_folder'.)
+/// label, since it has no title. (A follows folder it falls into does not
+/// name it again, 'validate_follows_folder'.)
 fn subfolder_outside_its_folder_error (
   node : NodeRef<Viewnode>,
 ) -> Option<BufferValidationError> {
@@ -254,39 +254,39 @@ fn inPlaceOf_part_errors (
           Some (bearer), original, effective,
           node_ref . value () . headline_name () )); }}}
 
-/// For each node carrying a Fork view request (the explicit
-/// 'skg-fork-node' gesture):
-/// - at most one fork request per id ('ForkRequestMultiple');
-/// - the id must exist in the graph -- you cannot fork an unsaved
-///   headline ('ForkRequestOnUnknownNode'); a new headline got a fresh
+/// For each node carrying a Follow view request (the explicit
+/// 'skg-follow-node' gesture):
+/// - at most one follow request per id ('FollowRequestMultiple');
+/// - the id must exist in the graph -- you cannot follow an unsaved
+///   headline ('FollowRequestOnUnknownNode'); a new headline got a fresh
 ///   pid from the parse, which is not in the graph;
-/// - if the user already owns a fork of the node, 'ForkAlreadyExists',
-///   naming it: the fork operation's guard ('validate_fork_specs_in_graph'
+/// - if the user already owns a follower of the node, 'FollowAlreadyExists',
+///   naming it: the follow operation's guard ('validate_follow_specs_in_graph'
 ///   says why).
 /// These checks use the explicit save-planning graph.
 #[allow(non_snake_case)]
-fn validate_fork_view_requests (
+fn validate_follow_view_requests (
   viewforest : &ViewForest,
   graph      : &InRustGraph,
   config     : &SkgConfig,
   errors     : &mut Vec<BufferValidationError>,
 ) {
   for (gnid, headlines) in
-    occurrences_requesting (viewforest, &ViewRequest::Fork)
+    occurrences_requesting (viewforest, &ViewRequest::Follow)
   { if headlines . len () > 1 {
       errors . push (
-        BufferValidationError::ForkRequestMultiple (
+        BufferValidationError::FollowRequestMultiple (
           gnid . clone (), headlines . clone () )); }
     if graph . pid_of (&gnid) . is_none () {
-      // Not in the graph: an unsaved headline cannot be forked.
+      // Not in the graph: an unsaved headline cannot be followed.
       errors . push (
-        BufferValidationError::ForkRequestOnUnknownNode (
+        BufferValidationError::FollowRequestOnUnknownNode (
           gnid, headlines [0] . clone () ));
       continue; }
     if let Some (existing) =
-      existing_owned_fork_of (config, graph, &gnid) {
+      existing_owned_follow_of (config, graph, &gnid) {
       errors . push (
-        BufferValidationError::ForkAlreadyExists (
+        BufferValidationError::FollowAlreadyExists (
           gnid, existing )); }} }
 
 fn validate_view_roots (
@@ -384,10 +384,10 @@ fn writeProtected_relRepo_request_errors (
     let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
       &node_ref . value () . kind else { continue; };
     if RelationshipEditRequest::relRepo_of (&t . relationshipEditRequest) . is_some ()
-       && is_forks_folder_member_claiming_nothing (node_ref, t)
+       && is_follows_folder_member_claiming_nothing (node_ref, t)
     { errors . push ( BufferValidationError::Other ( with_org_subheadlines (
         &format! (
-          "relRepo request on {}, a member of a forks folder that claims nothing:\n- Its view-parent's note does not fork it: either it forks that note, and records so in its own file, or it is a mirror of that note only through others.\n- Set that relationship's skgrepo where it is recorded, or attach the member first to make the view-parent's note fork it.\n",
+          "relRepo request on {}, a member of a follows folder that claims nothing:\n- Its view-parent's note does not follow it: either it follows that note, and records so in its own file, or it is a mirror of that note only through others.\n- Set that relationship's skgrepo where it is recorded, or attach the member first to make the view-parent's note follow it.\n",
           t . gnid . 0 ),
         &[ node_ref . value () . headline_name () ] )));
       continue; }
@@ -397,21 +397,21 @@ fn writeProtected_relRepo_request_errors (
     { let headline : HeadlineName = node_ref . value () . headline_name ();
       errors . push ( BufferValidationError::Other ( with_org_subheadlines (
         &format! (
-          "relRepo request on write-protected node {} that no editable node collects:\n- Its view-parent is write-protected (or marked for deletion, or shown as a member of a forks folder), or it is not a member of that view-parent.\n- Make the relRepo request from a view where the view-parent is editable.\n",
+          "relRepo request on write-protected node {} that no editable node collects:\n- Its view-parent is write-protected (or marked for deletion, or shown as a member of a follows folder), or it is not a member of that view-parent.\n- Make the relRepo request from a view where the view-parent is editable.\n",
           t . gnid . 0 ),
         &[ headline ] ))); }} }
 
-/// Whether the occurrence is a member of a forks folder that claims
-/// nothing: one its view-parent's note does not fork (a forker-only
+/// Whether the occurrence is a member of a follows folder that claims
+/// nothing: one its view-parent's note does not follow (a follower-only
 /// or an indirect member, or a detached one), whose relRepo the save
 /// never reads.
-fn is_forks_folder_member_claiming_nothing (
+fn is_follows_folder_member_claiming_nothing (
   node_ref : NodeRef<Viewnode>,
   t        : &Occurrence,
 ) -> bool {
   ! t . claimsMembership
   && node_ref . parent () . is_some_and ( |parent| matches! (
-       &parent . value () . kind, ViewnodeKind::Folder (Folder::Forks) )) }
+       &parent . value () . kind, ViewnodeKind::Folder (Folder::Follows) )) }
 
 /// Whether save reads the relRepo request on this occurrence:
 /// the node is a member of its view-parent, and the relationship's
@@ -428,7 +428,7 @@ fn relRepo_request_is_collected (
     Some (parent) => match &parent . value () . kind {
       ViewnodeKind::Vognode (Vognode::Occurrence (_)) =>
         is_saveEligible_occurrence (parent),
-      ViewnodeKind::Folder (Folder::Forks) =>
+      ViewnodeKind::Folder (Folder::Follows) =>
         parent . parent ()
         . map ( is_saveEligible_occurrence )
         . unwrap_or (false),
@@ -438,8 +438,8 @@ fn relRepo_request_is_collected (
 /// As the save-eligibility of
 /// 'from_text/local_fieldintent_collection/traverse.rs', at the
 /// tree validation stage: an editable occurrence, not marked for
-/// deletion, and no member as such of a forks folder (a forkee as
-/// such, claiming, or a forker as such, claiming nothing), whose
+/// deletion, and no member as such of a follows folder (a followee as
+/// such, claiming, or a follower as such, claiming nothing), whose
 /// content is shown in part.
 #[allow(non_snake_case)]
 fn is_saveEligible_occurrence (
@@ -450,7 +450,7 @@ fn is_saveEligible_occurrence (
   let is_member_as_such : bool =
     node_ref . parent ()
     . map ( |p| matches! ( &p . value () . kind,
-              ViewnodeKind::Folder (Folder::Forks) ))
+              ViewnodeKind::Folder (Folder::Follows) ))
     . unwrap_or (false);
   ! t . is_writeProtected ()
   && ! matches! ( t . edit_request (), Some (&NodeEditRequest::Delete) )

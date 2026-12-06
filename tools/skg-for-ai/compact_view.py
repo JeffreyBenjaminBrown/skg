@@ -146,7 +146,7 @@ def fetch_repo_ownership (connection):
 
 def compact_tree_lines (parsed_view, link_statuses, herald_tables):
   """The compact view's lines of PARSED_VIEW: each line of it, but
-  the body of a forks-folder member that restates its note's
+  the body of a follows-folder member that restates its note's
   ('restatements')."""
   return [ text for _view_line, text
            in compact_tree_lines_by_view_line (
@@ -234,19 +234,19 @@ def compact_line (view_line, link_statuses, herald_tables, context,
   return ( view_line . stars + " " + title +
            ( " " if title else "" ) + handle )
 
-# The word a handle carries for each field a forks-folder member
+# The word a handle carries for each field a follows-folder member
 # restates of its note, b, the folder's viewparent: its title, its
 # body ('restatements').
 RESTATED_WORDS = { "title" : "title=b", "body" : "body=b" }
 
 def restatements (parsed_view):
   """({LINE NUMBER: FIELDS}, OMITTED): for each headline of PARSED_VIEW
-  that is a node standing in a forks folder whose title, or nonblank
+  that is a node standing in a follows folder whose title, or nonblank
   body, equals that of the folder's viewparent node (its note), the
   fields it restates, 'title' and 'body'; and the line numbers of the
   bodies it restates, which the compact view leaves out. The clients
   draw such a member with its title and body covered
-  ('elisp/skg-fork-dedup.el'); a save reads a left-out body back from
+  ('elisp/skg-follow-dedup.el'); a save reads a left-out body back from
   the full view ('edited_outline')."""
   headlines = []
   for view_line in parsed_view:
@@ -266,7 +266,7 @@ def restatements (parsed_view):
     def has_atom (line, atom):
       return line . metadata is not None and metadata_has_atom (line . metadata, atom)
     if ( note is None
-         or not has_atom ( headlines [folder] [0], "forksFolder" )
+         or not has_atom ( headlines [folder] [0], "followsFolder" )
          or not has_atom ( view_line, "node" )
          or not has_atom ( headlines [note] [0], "node" )):
       continue
@@ -372,12 +372,12 @@ def summary_lines (parsed_view, link_statuses, repo_ownership, view,
                 metadata, "folded" )))),
     facts ( ( "Contained elsewhere too",
               count_where (contained_by_a_node_outside_its_ancestry) ),
-            ( "forked",
+            ( "followed",
               count_where ( lambda metadata :
-                side_count (metadata, "forks", "in") > 0 )),
-            ( "forking",
+                side_count (metadata, "follows", "in") > 0 )),
+            ( "following",
               count_where ( lambda metadata :
-                side_count (metadata, "forks", "out") > 0 ))),
+                side_count (metadata, "follows", "out") > 0 ))),
     facts ( ( "Links", link_count ),
             ( "distinct targets", len (statuses) ),
             ( "resolved", resolved_count ),

@@ -1,0 +1,10 @@
+pid: N
+title: N
+contains:
+- n1
+follows:
+- E
+- F
+hides:
+- H
+- G

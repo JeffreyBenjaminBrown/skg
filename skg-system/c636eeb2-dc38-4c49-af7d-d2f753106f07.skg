@@ -13,7 +13,7 @@ body: |2-
   that section carries the =title= — an invariant, not a search rule.
   A titleless section more public than the title still loads (the
   composition reports it) but cannot be rewritten by a save, unless the
-  home follows its title (=follows=, below). A field a section omits is
+  home echoes its title (=echoes=, below). A field a section omits is
   a field that section has no opinion about.
   Pre-telescope single-file nodes parse unchanged (one section, title
   present, no anchors).
@@ -21,29 +21,29 @@ body: |2-
   Fields:
 
   - =title=: A string, no newlines. Present in the home section only,
-    unless the home follows its title.
-  - =follows=: Optional list of =title=, =body= or both, in that order,
+    unless the home echoes its title.
+  - =echoes=: Optional list of =title=, =body= or both, in that order,
     home section only, written right after where =title= would stand.
     The note *follows* each field the list names: it stores no text for
-    it, and its file has no key for it; its text is its first forkee's
-    (see =docs/glossary.org=, "follows, followed field, following fork,
+    it, and its file has no key for it; its text is its first followee's
+    (see =docs/glossary.org=, "follows, echoed field, echoing follower,
     kept, unreachable-text placeholder"). The node in memory holds the
-    *unreachable-text placeholder*, "The title this note follows cannot
-    be read here", for a followed title, and no body for a followed body,
+    *unreachable-text placeholder*, "The title this note echoes cannot
+    be read here", for an echoed title, and no body for an echoed body,
     and that is what a view of it shows. A home that lists a field and also holds its text
     keeps the text (the composition warning "follows and holds"); a
-    =follows= in a section below the home is ignored (the warning
+    =echoes= in a section below the home is ignored (the warning
     "follows below the home"); both are reported in
     =DATA_ROOT/telescope-warnings.org=, and neither refuses the file. A
-    home with no =title= and no =follows: [title]= is a load error, as
+    home with no =title= and no =echoes: [title]= is a load error, as
     before. The placeholder's words are reserved: a save that would
-    write them as the title of a note that does not follow its title is
+    write them as the title of a note that does not echo its title is
     refused, naming the headline, and the writer refuses them as a kept
-    title. The search index holds a followed title as no text, so a
+    title. The search index holds an echoed title as no text, so a
     following note is found by its kept text only. An Obsidian vault
-    carries the list as the property =skg-follows=, and writes a
-    followed title as the placeholder, which the import reads back as
-    no title only where =skg-follows= lists the title.
+    carries the list as the property =skg-echoes=, and writes a
+    echoed title as the placeholder, which the import reads back as
+    no title only where =skg-echoes= lists the title.
   - =pid=: The node's primary ID. Must equal the filename stem. Present
     in every section.
   - =extra_ids=: Optional list of additional IDs (from nodeMerges).
@@ -51,7 +51,7 @@ body: |2-
   - =body=: An optional string, perhaps with newlines. Home only.
   - =aliases=: Optional list of strings. Each section may contribute
     aliases; an alias's relRepo is its section's skgrepo.
-  - =contains=, =forks=: Ordered relations, =forks= written after
+  - =contains=, =follows=: Ordered relations, =follows= written after
     =contains=. One flat YAML sequence per relation, one entry per line:
     - =- ID= — a member recorded at this section's skgrepo. Identical
       syntax in every section, so a membership moving between skgrepos
@@ -70,9 +70,9 @@ body: |2-
   - =flags=: See "Node flags". The key used before October 2026, =misc=,
     still loads.
   - =attribution=: Optional, home section only, written last. What a
-    fork records of the note it was forked from, when the fork
-    operation made it and that note's home skgrepo was not the fork's
-    ('docs/forks.org', "Attribution"; 'Attribution' in
+    follow records of the note it was followed from, when the follow
+    operation made it and that note's home skgrepo was not the follower's
+    ('docs/follows.org', "Attribution"; 'Attribution' in
     =server/types/nodes/attribution.rs=). A mapping:
     #+begin_example
     attribution:
@@ -82,8 +82,8 @@ body: |2-
       commit: 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432
       uncommitted: true
     #+end_example
-    =original= is the pid of the note forked; =skgrepo= its home
-    skgrepo's name in the forker's config then; =remote_hash= the
+    =original= is the pid of the note followed; =skgrepo= its home
+    skgrepo's name in the follower's config then; =remote_hash= the
     identity of that skgrepo's git remote (=origin=, else the first),
     the git blob hash of its URL normalised ('normalised_remote_url' in
     =server/attribution.rs=; =tests/shared/remote-hash-cases.txt=), left
@@ -114,12 +114,12 @@ body: |2-
   - A git tree holding one -- HEAD, or the tree stage-and-commit would
     commit -- refuses the diff view and stage-and-commit, naming, for
     every skgrepo whose tree holds one, the files and the commit of the
-    migration (=git -C PATH commit -am 'Migrate to forks'=).
+    migration (=git -C PATH commit -am 'Migrate to follows'=).
   - The diff's per-file blob reader treats such a blob as absent, with a
     warning in the server log.
   - The vanished-node search ("Investigate unknown node") still reads
     historical blobs holding them, ignoring those keys, so that such a
-    blob reads as having no forks.
+    blob reads as having no followers.
 
   The composition of all same-pid sections (in fold order: an owned
   node's most public first) yields the

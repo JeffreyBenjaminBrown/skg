@@ -1,16 +1,16 @@
-// cargo nextest run --test grouped_forks -E 'test(partner_folder_order::)'
+// cargo nextest run --test grouped_follows -E 'test(partner_folder_order::)'
 //
-// The order of a forks folder's members that its note does not fork
-// is the graph's and the config's, not the user's ('docs/forks.org',
+// The order of a follows folder's members that its note does not follow
+// is the graph's and the config's, not the user's ('docs/follows.org',
 // "Every mirror, flat"): the refresh puts them back in it after a save
 // that moved them, and the order survives a further unchanged save.
 // A child the folder's goal does not name rides after the sibling it
 // followed ('docs/diff-view.org', "What the refresh keeps").
 //
-// Fixture: r and t both fork n, in one skgrepo; u forks nothing. The
-// first test explicitly requests n's forks folder, whose member order
+// Fixture: r and t both follower n, in one skgrepo; u follows nothing. The
+// first test explicitly requests n's follows folder, whose member order
 // is by pid (r, t), then swaps them in the buffer and saves. The
-// second also places a note in the folder, after t, then makes u fork
+// second also places a note in the folder, after t, then makes u follow
 // n from a view of u: n's view, rerendered collaterally, shows u in
 // its place by pid, after t and the note riding after t.
 
@@ -32,14 +32,14 @@ use skg::types::misc::{ID, TantivyIndex};
 use skg::dbs::in_rust_graph::InRustGraphHandle;
 
 #[test]
-fn a_forks_folders_forkers_keep_the_graphs_order
+fn a_follows_folders_followers_keep_the_graphs_order
   () -> Result<(), Box<dyn Error>> {
   run_with_test_stores (
     "skg-test-partner-folder-order",
     "tests/partner_folder_order/fixtures",
     "/tmp/tantivy-test-partner-folder-order",
     |config, tantivy| Box::pin ( async move {
-      a_forks_folders_forkers_keep_the_graphs_order_impl (
+      a_follows_folders_followers_keep_the_graphs_order_impl (
         config, tantivy ) . await
     } )) }
 
@@ -56,7 +56,7 @@ fn assert_member_order (
   assert! ( i < j,
     "{}: expected {:?} before {:?} in:\n{}", label, first, second, buf ); }
 
-async fn a_forks_folders_forkers_keep_the_graphs_order_impl (
+async fn a_follows_folders_followers_keep_the_graphs_order_impl (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -67,7 +67,7 @@ async fn a_forks_folders_forkers_keep_the_graphs_order_impl (
       &[ ID ("n" . to_string ()) ] ) ?;
   let folder_request : String = initial_buffer . replacen (
     "node ",
-    "node (viewRequests (folder forks))", 1 );
+    "node (viewRequests (folder follows))", 1 );
   let complete_buffer : String =
     save_and_rerender (&folder_request, config, tantivy) . await ?;
   assert_member_order (
@@ -145,7 +145,7 @@ async fn a_member_added_elsewhere_follows_the_kept_ones_impl (
   let (n_view, _) : (String, Vec<String>) = save_view_and_read_collateral (
     &n_view . replacen (
       "node ",
-      "node (viewRequests (folder forks))", 1 ),
+      "node (viewRequests (folder follows))", 1 ),
     &n_viewforest_id, config, tantivy, &graph, &mut views_state ) . await ?;
   let placed : String = { // a note placed after t
     let t_line : &str = line_containing (&n_view, "(gnid t)");
@@ -163,13 +163,13 @@ async fn a_member_added_elsewhere_follows_the_kept_ones_impl (
   let repo : &str = { // u's skgrepo, which n shares
     let start : usize = u_view . find ("(nodeRepo ") . expect ("u's line names its repo") + 10;
     &u_view [ start .. start + u_view [start ..] . find (')') . unwrap () ] };
-  let forking : String = format! (
-    "{}** (skg forksFolder)\n*** (skg node (gnid n) (skgRepos (nodeRepo {}))) n\n",
+  let following : String = format! (
+    "{}** (skg followsFolder)\n*** (skg node (gnid n) (skgRepos (nodeRepo {}))) n\n",
     u_view, repo );
   let (_, collateral_views) : (String, Vec<String>) = save_view_and_read_collateral (
-    &forking, &u_viewforest_id, config, tantivy, &graph, &mut views_state ) . await ?;
+    &following, &u_viewforest_id, config, tantivy, &graph, &mut views_state ) . await ?;
   let collateral_n : &String = collateral_views . iter ()
-    . find ( |view| view . contains ("forksFolder") )
+    . find ( |view| view . contains ("followsFolder") )
     . unwrap_or_else ( || panic! ( "n's view is rerendered: {:?}", collateral_views ));
   assert_lines_in_order (
     collateral_n, &[ "(gnid r)", "(gnid t)", "a placed note", "(gnid u)" ],

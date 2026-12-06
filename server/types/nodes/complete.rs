@@ -1,5 +1,5 @@
 //! 'Graphnode': one whole node, its telescope's sections composed:
-//! title, body, which of them it follows ('FollowedFields'), aliases,
+//! title, body, which of them it echoes ('EchoedFields'), aliases,
 //! ids, relations, flags, attribution, and 'home_skgrepo', which comes
 //! from where its files are, not from any file. It is not Serialize: on disk a node is its sections, each
 //! a 'GraphnodeOnDisk' ('fs.rs'), composed by 'telescope/compose.rs'
@@ -15,46 +15,46 @@ use crate::types::nodes::attribution::Attribution;
 
 use std::collections::HashSet;
 
-/// A field a note can follow ('docs/glossary.org', "follows"): on
-/// disk, an entry of its home section's 'follows' list.
+/// A field a note can follow ('docs/glossary.org', "echoes"): on
+/// disk, an entry of its home section's 'echoes' list.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum FollowedField {
+pub enum EchoedField {
   Title,
   Body,
 }
 
-/// Which of its title and body a note follows. A followed field
+/// Which of its title and body a note echoes. An echoed field
 /// stores no text: the node holds the unreachable-text placeholder
-/// ('UNREACHABLE_FOLLOWED_TITLE') for a followed title and no body for
-/// a followed body, and reads the text through its first forkee.
-/// The default follows neither, as every note did before 'follows'.
+/// ('UNREACHABLE_ECHOED_TITLE') for an echoed title and no body for
+/// an echoed body, and reads the text through its first followee.
+/// The default echoes neither, as every note did before 'echoes'.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub struct FollowedFields {
+pub struct EchoedFields {
   pub title : bool,
   pub body  : bool,
 }
 
-impl FollowedFields {
-  /// The fields a 'follows' list names; a repeated entry counts once.
+impl EchoedFields {
+  /// The fields a 'echoes' list names; a repeated entry counts once.
   pub fn from_list (
-    list : &[FollowedField],
-  ) -> FollowedFields {
-    FollowedFields {
-      title : list . contains (&FollowedField::Title),
-      body  : list . contains (&FollowedField::Body), }}
+    list : &[EchoedField],
+  ) -> EchoedFields {
+    EchoedFields {
+      title : list . contains (&EchoedField::Title),
+      body  : list . contains (&EchoedField::Body), }}
 
-  /// The 'follows' list that says these fields, title before body,
+  /// The 'echoes' list that says these fields, title before body,
   /// as the writer writes it.
   pub fn to_list (
     &self,
-  ) -> Vec<FollowedField> {
-    let mut list : Vec<FollowedField> = Vec::new ();
-    if self . title { list . push (FollowedField::Title); }
-    if self . body  { list . push (FollowedField::Body); }
+  ) -> Vec<EchoedField> {
+    let mut list : Vec<EchoedField> = Vec::new ();
+    if self . title { list . push (EchoedField::Title); }
+    if self . body  { list . push (EchoedField::Body); }
     list }
 
-  /// True when it follows neither field.
+  /// True when it echoes neither field.
   pub fn is_none (
     &self,
   ) -> bool {
@@ -62,11 +62,11 @@ impl FollowedFields {
 
   pub fn includes (
     &self,
-    field : FollowedField,
+    field : EchoedField,
   ) -> bool {
     match field {
-      FollowedField::Title => self . title,
-      FollowedField::Body  => self . body, }}
+      EchoedField::Title => self . title,
+      EchoedField::Body  => self . body, }}
 
   /// "title", "body", or "title and body"; "nothing" for neither.
   pub fn in_words (
@@ -148,10 +148,10 @@ pub struct Graphnode {
   // receives the searchable subset. The filesystem remains authoritative.
   // PITFALL: 'MSV<T>' (Maybe-Specified Vector; see types/misc.rs) distinguishes 'Unspecified' ("user didn't mention this field") from 'Specified(vec![...])' ("user wants it to be this value, even if empty"). This matters when combining several Graphnodes (e.g. an instructionMerge, 'instructionMerge_fieldIntent', and 'supplement_unspecified_fields_from_disk'). PITFALL: since telescopes, the distinction is meaningful on disk too: a section that omits a field has no opinion about it (Unspecified), while under decompose each section records exactly the relationships recorded there -- so what a given section file shows is not the node's whole list, and an absent field in one section says nothing about the composition.
 
-  pub title: String, // For a followed title, the unreachable-text placeholder ('UNREACHABLE_FOLLOWED_TITLE'): never text read through a fork chain.
-  /// Which of title and body the node follows. A followed body is
-  /// None. Copied from the home section's 'follows' list.
-  pub followed_fields: FollowedFields,
+  pub title: String, // For an echoed title, the unreachable-text placeholder ('UNREACHABLE_ECHOED_TITLE'): never text read through a follow chain.
+  /// Which of title and body the node follows. An echoed body is
+  /// None. Copied from the home section's 'echoes' list.
+  pub echoed_fields: EchoedFields,
   /// True when the selected title or body came from below the home.
   /// Precise title/body-text skgrepos remain a composition/save-time fact; runtime
   /// release decisions intentionally use this coarse flag.
@@ -165,12 +165,12 @@ pub struct Graphnode {
   // Each relationship member carries the privacy level of the relationship
   // (see 'RelPartner'). List order is composition order.
   pub contains                     : Vec<RelPartner<ID>>, // See docs/data-model_technical.org.
-  pub forks                        : MSV<RelPartner<ID>>, // See docs/data-model_technical.org.
+  pub follows                        : MSV<RelPartner<ID>>, // See docs/data-model_technical.org.
   pub hides                        : MSV<RelPartner<ID>>, // See docs/data-model_technical.org.
 
   pub flags: Vec<Flag>,
 
-  /// What a fork records of the note it was forked from; see
+  /// What a follow records of the note it was followed from; see
   /// [[./attribution.rs]].
   pub attribution: Option<Attribution>,
 }
@@ -191,7 +191,7 @@ impl Graphnode {
   ) -> Option<&[RelPartner<ID>]> {
     match relation {
       NodeRelation::Contains => Some ( &self . contains ),
-      NodeRelation::Forks    => Some ( self . forks . or_default () ),
+      NodeRelation::Follows    => Some ( self . follows . or_default () ),
       NodeRelation::Hides    => Some ( self . hides . or_default () ),
       NodeRelation::LinksTo  => None, } }
 
@@ -268,7 +268,7 @@ pub fn strip_trailing_whitespace_from_body (
 pub fn empty_graphnode () -> Graphnode {
   Graphnode {
     title                        : String::new (),
-    followed_fields              : FollowedFields::default (),
+    echoed_fields              : EchoedFields::default (),
     overPrivateText_telescope               : false,
     aliases                      : MSV::Unspecified,
     home_skgrepo                 : SkgrepoName::from ("main"),
@@ -276,7 +276,7 @@ pub fn empty_graphnode () -> Graphnode {
     extra_ids                    : Vec::new (),
     body                         : None,
     contains                     : Vec::new(),
-    forks                        : MSV::Unspecified,
+    follows                        : MSV::Unspecified,
     hides                        : MSV::Unspecified,
     flags                        : Vec::new (),
     attribution                  : None,

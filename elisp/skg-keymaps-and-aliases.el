@@ -42,7 +42,7 @@ and hide INTERNAL from M-x completion."
 
 (skg-alias skg-save                   skg-request-save-buffer)
 (skg-alias skg-set-editable         skg-request-editable-view)
-(skg-alias skg-fork                    skg-fork-node)
+(skg-alias skg-follow                    skg-follow-node)
 (skg-alias skg-view-heralds-mode      heralds-minor-mode)
 
 ;;
@@ -174,7 +174,7 @@ and hide INTERNAL from M-x completion."
     ;; view change the server fulfills on save. No command here saves.
     (define-key map (kbd "C-c l a") #'skg-show-folderOf-aliases)
     (define-key map (kbd "C-c l h") #'skg-show-folderOf-hides)
-    (define-key map (kbd "C-c l f") #'skg-show-folderOf-forks)
+    (define-key map (kbd "C-c l f") #'skg-show-folderOf-follows)
     (define-key map (kbd "C-c l p") #'skg-show-folderOf-flags)
     (define-key map (kbd "C-c l c") #'skg-show-folderOf-containers)
     (define-key map (kbd "C-c l m") #'skg-show-folderOf-mentioners)
@@ -222,8 +222,8 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c m h u") #'skg-mark-homeSkgrepo-move-unprocessed))
   (progn;; graph modifications
     (define-key map (kbd "C-c m c") #'skg-replace-link-with-content)
-    (define-key map (kbd "C-c m f") #'skg-fork-node)
-    (define-key map (kbd "C-c m e") #'skg-fork-empty) ;; a fork that takes none of the node's content
+    (define-key map (kbd "C-c m f") #'skg-follow-node)
+    (define-key map (kbd "C-c m e") #'skg-follow-empty) ;; a follower that takes none of the node's content
     (define-key map (kbd "C-c m l") #'skg-replace-content-with-link))
   (progn;; view (buffer-level view state)
     (define-key map (kbd "C-c v b") #'skg-org-body-toggle)
@@ -239,7 +239,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v r") #'skg-readable-ids-mode)
     (define-key map (kbd "C-c v R") #'skg-readable-ids-refresh)
     (define-key map (kbd "C-c v s") #'skg-view-linkstack)
-    (define-key map (kbd "C-c v u") #'skg-toggle-fork-dedup-overlay)
+    (define-key map (kbd "C-c v u") #'skg-toggle-follow-dedup-overlay)
     (define-key map (kbd "C-c v w") #'skg-view-without-metadata)
     (define-key map (kbd "C-c v ?") #'skg-describe-at-point) )
   (progn;; iterate: run the next command at each child or sibling

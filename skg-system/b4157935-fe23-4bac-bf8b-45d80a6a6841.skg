@@ -52,20 +52,20 @@ body: |2-
      the extent allows (below); what it draws is what the ID rule makes
      of the item, and a member of a folder whose members carry the
      containerward chain gets its chain, in a content view through
-     mirrors: the member and each chain node with a fork partner whose
-     mirrors no forks folder of the view lists yet gets a forks folder
+     mirrors: the member and each chain node with a follow partner whose
+     mirrors no follows folder of the view lists yet gets a follows folder
      ('list_mirrors_of_chain_occurrence'); in a content view a member of
-     the forks folder gets, unless it is a repeat, a containers folder
+     the follows folder gets, unless it is a repeat, a containers folder
      instead, whose members are drawn folded and carry their chains
      ('after_drawing');
   6. reorder: where the goal is ordered, the children it names take its
      order, and every other child rides right after the sibling it
      followed; where it is not, nothing moves, and a drawn item follows
-     the last child the goal names (as does a drawn forker-only member
-     of a forks folder in the diff view, all of which share the
-     position after the last forkee: =Goal::keeps_the_views_order=);
+     the last child the goal names (as does a drawn follower-only member
+     of a follows folder in the diff view, all of which share the
+     position after the last followee: =Goal::keeps_the_views_order=);
      then the subfolders no goal names are kept in place
-     (=keep_subfolders_in_place=): a forks folder's hidden-outside folder
+     (=keep_subfolders_in_place=): a follows folder's hidden-outside folder
      last in it, a mirrored-content folder's folder of what its note
      hides first in it, and an occurrence's mirrored-content folder last
      among the folders that lead its children;
@@ -73,15 +73,15 @@ body: |2-
      member is shown as the mirror shown for it, with =(inPlaceOf
      N)=, except where P is itself shown raw where another mirror would
      stand (a root whose perspective would show another mirror, or a
-     member of a folder that is no member as such of a forks folder, a
-     forkee or forker as such);
+     member of a folder that is no member as such of a follows folder, a
+     followee or follower as such);
      when the original itself becomes the mirror shown, the
      carrier loses the part and the original is reinstated beside it
      (=docs/api-and-formats.org=, "Mirror substitution and the
      inPlaceOf part");
   8. requests: each child's view requests are fulfilled and dropped
      (=writeProtectedView=, =writeProtectedSubtreeView=, =(folder
-     REL)=, =flags=); =fork= stays for the save. An edit request is carried through untouched unless the
+     REL)=, =flags=); =follow= stays for the save. An edit request is carried through untouched unless the
      child's new kind has no slot for it, in which case it is dropped
      and reported.
   In the diff view, between rungs 5 and 6, the change viewnodes P
@@ -94,34 +94,34 @@ body: |2-
   A content view draws some folders unasked (=add_default_folders=): an
   occurrence that an editable-view request extends, a fresh view's
   roots and every occurrence the refresh draws editable among them,
-  shows its forks folder when it has a fork partner, either way, by a
-  record the skgrepo restriction shows (=has_a_fork_partner=), unless
-  it is a member as such of a forks folder ('note_of_member_as_such'),
-  which shows one only when asked ('(folder forks)'): the folder it
-  stands in lists every mirror already. A forks folder already
+  shows its follows folder when it has a follow partner, either way, by a
+  record the skgrepo restriction shows (=has_a_follow_partner=), unless
+  it is a member as such of a follows folder ('note_of_member_as_such'),
+  which shows one only when asked ('(folder follows)'): the folder it
+  stands in lists every mirror already. A follows folder already
   standing under a member stays, as the refresh keeps what a buffer
-  holds. A save that forks asks for one more
-  (=ask_for_forks_folder_where_a_new_forkee_stands= in
-  =server/rerender_pass.rs=; 'docs/forks.org', "Where the note goes on
+  holds. A save that follows asks for one more
+  (=ask_for_follows_folder_where_a_new_followee_stands= in
+  =server/rerender_pass.rs=; 'docs/follows.org', "Where the note goes on
   standing"): once it has refreshed a content view it redraws, the
   saved one or a collateral one, each occurrence there that shows a
-  note the save forked, or another of its mirrors than the clone in
+  note the save followed, or another of its mirrors than the clone in
   its place, standing as a root or as content outside the
-  containerward chain and holding no forks folder, is given a
-  '(folder forks)' request, and the view is refreshed once more, which
+  containerward chain and holding no follows folder, is given a
+  '(folder follows)' request, and the view is refreshed once more, which
   fulfills it. The refresh itself learns nothing of the save: the
-  request stands in the buffer, as one the user made. An editable member as such of a forks folder (a forkee or
-  forker as such) shows, first, the folder of what it contains that the
+  request stands in the buffer, as one the user made. An editable member as such of a follows folder (a followee or
+  follower as such) shows, first, the folder of what it contains that the
   user keeps elsewhere ('Folder::IntegratedElsewhere',
   'integrated_elsewhere'), then the folder of what the note whose
   folder holds it hides in it, each when it holds anything; and an
-  editable forker as such that forks that note
-  ('note_forked_by_forker_as_such') shows, after them, the folder of
-  what it hides of that note's content ('Folder::HiddenByForker'),
-  when that holds anything; once a cut makes that forker a forkee, the
+  editable follower as such that follows that note
+  ('note_followed_by_follower_as_such') shows, after them, the folder of
+  what it hides of that note's content ('Folder::HiddenByFollower'),
+  when that holds anything; once a cut makes that follower a followee, the
   folder's members vanish and it goes, and so they do under an
   indirect member, whose hides do not apply to the note
-  ('is_hiddenByForkerFolder_under_no_forker_as_such' in
+  ('is_hiddenByFollowerFolder_under_no_follower_as_such' in
   'server/refresh/claims.rs'). A
   member as such the refresh draws under an editable occurrence is
   itself such an occurrence: it is drawn editable, as content is (see
@@ -129,17 +129,17 @@ body: |2-
   the note contains or hides and what the user keeps elsewhere
   ('note_of_member_as_such'). The folder of what the user keeps
   elsewhere is write-protected; each member drawn into it carries a
-  folded containers folder, as a member of a forks folder does, and
+  folded containers folder, as a member of a follows folder does, and
   an unwarranted member of it vanishes, the folder being derived each
   time from where the user keeps it ('leaves_its_write_protected_folder').
   The diff view draws none of these folders, and there a member shows
-  what the user keeps elsewhere among its content. A forkee as such that becomes a
+  what the user keeps elsewhere among its content. A followee as such that becomes a
   Restricted vognode (a skgrepo narrowing keeps its node out) loses the
   folders it showed, and draws them anew once it is an occurrence again
   ('rekind_to_gnid_only', 'rekind_to_occurrence' in
   'server/refresh/id_rule.rs'); elsewhere an occurrence re-kinded so
-  keeps its folders, as tombstones. And every forks folder of a
+  keeps its folders, as tombstones. And every follows folder of a
   content view holds, last, the folder of what its viewparent hides
-  outside its fork partners, when it hides something there
-  (=add_hidden_outside_folder_to_forks_folder=), so that a forker a
+  outside its follow partners, when it hides something there
+  (=add_hidden_outside_folder_to_follows_folder=), so that a follower a
   save hid stands there.

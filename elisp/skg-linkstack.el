@@ -10,7 +10,7 @@
 ;;; the top's ID, a link (a chain of links for a tree), or a
 ;;; write-protected headline; C-c O ('skg-pop-id', 'skg-pop-link',
 ;;; 'skg-pop-node') does the same and pops. A chain pastes with a
-;;; fork shown by one side where a content step follows it, "N / M ~/
+;;; follow shown by one side where a content step follows it, "N / M ~/
 ;;; O" ('skg--linkstack-chain-display'); a tree that is no chain (not
 ;;; connected, or not a line) is refused ('skg--linkstack-tree-malformation').
 ;;; 'skg-view-linkstack' (C-c v s) opens the stack as the editable
@@ -92,7 +92,7 @@ Trailing nils are dropped, so a tree of one note is (GNID LABEL)."
   "The last note of TREE's chain: the one its push started from."
   (car (last (skg--linkstack-tree-chain tree))))
 
-(defconst skg--ancestry-relations '(contains forks linksTo hides)
+(defconst skg--ancestry-relations '(contains follows linksTo hides)
   "The relations an ancestry edge can be, in the order
 `skg--ancestry-edge' prefers them when no birth fact chooses one:
 those `skg--linkstack-edge-text' has a text for.")
@@ -100,25 +100,25 @@ those `skg--linkstack-edge-text' has a text for.")
 (defun skg--linkstack-edge-text (edge)
   "What EDGE, joining a tree-parent (written first) to its child, reads
 as between their links in a pasted chain: \"/\" the parent contains
-the child, \"\\\" the child contains the parent; \"~\" one forks the
+the child, \"\\\" the child contains the parent; \"~\" one followers the
 other; \"->\" the parent links to the child, \"<-\" the child to
 the parent; \"hides\" the parent hides the child, \"is hidden by\"
 the child hides the parent."
   (let (( in (memq 'in (cdr edge)) ))
     (pcase (car edge)
       ('contains (if in "/" "\\"))
-      ('forks    "~")
+      ('follows    "~")
       ('linksTo  (if in "->" "<-"))
       ('hides    (if in "hides" "is hidden by"))
       (_ (error "No text for the relation %s" (car edge))) )))
 
-(defun skg--linkstack-forks-lead-to-content-p (nodes)
+(defun skg--linkstack-follows-lead-to-content-p (nodes)
   "Whether the first of NODES, a chain's notes from one joined to the
-note before it by a fork, is followed by notes joined by forks alone
+note before it by a follower, is followed by notes joined by follows alone
 and then by one its predecessor contains (\"/\"): the notes a chain's
 display leaves out (`skg--linkstack-chain-display')."
   (let (( rest (cdr nodes) ))
-    (while (and rest (eq (car (skg--linkstack-tree-edge (car rest))) 'forks))
+    (while (and rest (eq (car (skg--linkstack-tree-edge (car rest))) 'follows))
       (setq rest (cdr rest)))
     (and rest
          (skg--linkstack-tree-edge (car rest))
@@ -128,26 +128,26 @@ display leaves out (`skg--linkstack-chain-display')."
 (defun skg--linkstack-chain-display (tree)
   "TREE's chain as a paste shows it: a list of (NOTE . JOINER), the root
 first, JOINER the text before NOTE's link (nil at the root, \"\" where
-NOTE records no edge). A run of forks followed by a note its
+NOTE records no edge). A run of followers followed by a note its
 predecessor contains shows only the run's first note, then a \"~\" for
-each fork and the \"/\": \"N / M ~ M' / O\" shows as \"N / M ~/ O\",
-\"M ~ M' ~ M'' / O\" as \"M ~~/ O\". A fork that ends the chain, or
+each follower and the \"/\": \"N / M ~ M' / O\" shows as \"N / M ~/ O\",
+\"M ~ M' ~ M'' / O\" as \"M ~~/ O\". A follower that ends the chain, or
 is followed by another edge, shows both its sides. TREE keeps every
 note; only the display shortens."
   (let* (( chain (skg--linkstack-tree-chain tree) )
          ( shown (list (cons (car chain) nil)) )
-         ( forks "" )
+         ( follows "" )
          ( rest (cdr chain) ))
     (while rest
       (let* (( node (car rest) )
              ( edge (skg--linkstack-tree-edge node) ))
-        (if (and (eq (car edge) 'forks)
-                 (skg--linkstack-forks-lead-to-content-p rest))
-            (setq forks (concat forks "~"))
-          (push (cons node (concat forks
+        (if (and (eq (car edge) 'follows)
+                 (skg--linkstack-follows-lead-to-content-p rest))
+            (setq follows (concat follows "~"))
+          (push (cons node (concat follows
                                    (if edge (skg--linkstack-edge-text edge) "")))
                 shown)
-          (setq forks "")) )
+          (setq follows "")) )
       (setq rest (cdr rest)))
     (nreverse shown) ))
 
@@ -393,7 +393,7 @@ Does not modify the stack."
 Does not modify the stack.
 Prompts for the link label, defaulting to the title from the stack.
 A tree that `skg-push-ancestry' pushed pastes as a chain of links,
-the root first, joined by what joins them in the graph, a fork shown
+the root first, joined by what joins them in the graph, a follower shown
 by one side where a content step follows it, \"M ~/ O\"
 \=(`skg--linkstack-tree-text'); only the last link's label is asked for.
 In the prompt, S-left and S-right paste another tree of the stack
@@ -655,7 +655,7 @@ joined to its parent by EDGE (nil at a root): only its ID, that it is
 write-protected, and EDGE as the one relation of its (view (rels
 ...)), the parent its ancestor 1. So (contains in), the parent
 contains it, is (contains (in 1 (ancestors 1))), which heralds draw
-as aC; (forks in out), a mutual fork, draws as aKa."
+as aC; (follows in out), a mutual follower, draws as aKa."
   (format "(skg node (gnid %s) writeProtected%s)"
           gnid
           (if edge

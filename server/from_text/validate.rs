@@ -1,14 +1,14 @@
 //! The plan's validators that need more than the tree: the foreign
 //! write policy ('validate_and_filter_foreign_instructions', which drops
-//! unchanged foreign nodes and turns an edited one into a fork), no node
+//! unchanged foreign nodes and turns an edited one into a follower), no node
 //! both moved and merged or both deleted and merged, and, under a
 //! skgrepo restriction, no write to a restricted node
 //! ('suppress_writes_to_restricted_nodes') or into a restricted section
 //! ('refuse_records_landing_restricted'). The tree's own validation is
 //! 'buffer_to_viewnodes/validate_tree.rs'.
 
-use crate::followed_text::title_of_note_under;
-use crate::from_text::fork::{CloneSkgrepoInputs, fork_spec_from_buffer_node};
+use crate::echoed_text::title_of_note_under;
+use crate::from_text::follow::{CloneSkgrepoInputs, follow_spec_from_buffer_node};
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::dbs::node_lookup::graphnode_from_graph;
@@ -16,26 +16,26 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::types::errors::{BufferValidationError, NodeMergeRole};
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, MSV, RelPartner, RelationshipMemberKey, SkgrepoName};
-use crate::types::save::{NodeInstruction, SaveNode, DeleteNode, ForkSpec, SkgrepoMove};
+use crate::types::save::{NodeInstruction, SaveNode, DeleteNode, Followspec, SkgrepoMove};
 use crate::types::nodes::complete::Graphnode;
 
 use std::collections::{HashMap, HashSet};
 
-/// Applies the foreign-node write policy, and -- this is where forking
-/// begins -- turns an edit of a foreign node into a fork.
+/// Applies the foreign-node write policy, and -- this is where following
+/// begins -- turns an edit of a foreign node into a follower.
 ///
-/// Returns the kept (owned) NodeInstructions plus the forks the buffer
+/// Returns the kept (owned) NodeInstructions plus the followers the buffer
 /// requested. Editing a foreign node N is read as a request to clone
 /// it: N's own foreign SaveNode is dropped (N stays untouched on disk)
-/// and a ForkSpec for the clone C is collected instead. The clone is
+/// and a Followspec for the clone C is collected instead. The clone is
 /// not folded into the returned NodeInstructions here -- a save carrying
-/// forks is gated on the user's confirmation, so the handler skgsave-commits
+/// followers is gated on the user's confirmation, so the handler skgsave-commits
 /// the clones only on approval.
 ///
 /// ERRORS: if an nodeInstruction
-/// - Would delete a foreign node (deleting, unlike editing, is not a fork)
+/// - Would delete a foreign node (deleting, unlike editing, is not a follower)
 /// - Would create a node in a foreign skgrepo
-/// - Requests a fork whose clone skgrepo cannot be resolved
+/// - Requests a follower whose clone skgrepo cannot be resolved
 ///
 /// Filters out foreign nodes without modifications (no need to write).
 ///
@@ -47,22 +47,22 @@ pub fn validate_and_filter_foreign_instructions(
   nodeMerge_pairs    : &[(ID, ID)], // (acquirer pid, acquiree pid)
   graph              : &InRustGraph,
   clone_skgrepo_inputs : &CloneSkgrepoInputs, // everything clone-repo resolution can use, in priority order
-  adopt_clone_skgrepo : &HashMap<ID, ID>, // new node -> forked N whose clone's repo it adopts (see 'new_foreign_nodes_adopting_clone_skgrepos')
+  adopt_clone_skgrepo : &HashMap<ID, ID>, // new node -> followed N whose clone's repo it adopts (see 'new_foreign_nodes_adopting_clone_skgrepos')
   config             : &SkgConfig,
-  skgrepo_restriction : &SkgrepoRestriction, // the clones copy only the records it shows ('build_fork_clone')
-) -> Result<(Vec<NodeInstruction>, Vec<ForkSpec>),
+  skgrepo_restriction : &SkgrepoRestriction, // the clones copy only the records it shows ('build_follow_clone')
+) -> Result<(Vec<NodeInstruction>, Vec<Followspec>),
             Vec<BufferValidationError>> {
   let mut outcomes : Vec<ForeignPolicyOutcome> =
     Vec::new();
   for instruction in instructions . iter () {
     outcomes . push (
       apply_foreign_policy(
-        instruction, /* fork_eligible = */ true,
+        instruction, /* follow_eligible = */ true,
         adopt_clone_skgrepo, graph, config
       )? ); }
-  // Only a direct edit of a foreign node forks it. A foreign node
+  // Only a direct edit of a foreign node follows it. A foreign node
   // reached through a nodeMerge (merging into it, or deleting it as an
-  // acquiree) is not a fork -- it stays a ModifiedForeignNode rejection.
+  // acquiree) is not a follower -- it stays a ModifiedForeignNode rejection.
   outcomes . extend (
     nodeMerge_pairs . iter ()
     . flat_map ( |(acquirer, acquiree)| [acquirer, acquiree] )
@@ -71,42 +71,42 @@ pub fn validate_and_filter_foreign_instructions(
     . map ( |(pid, skgrepo)| ForeignPolicyOutcome::Reject (
       BufferValidationError::ModifiedForeignNode (pid, skgrepo) )) );
   collect_foreign_policy_outcomes (&outcomes)?;
-  // Build the clones from the fork candidates. A fork candidate only
+  // Build the clones from the follower candidates. A follower candidate only
   // ever arises from a regular `instructions` Save (a nodeMerge's saves
   // are owned), so zipping with `instructions` (outcomes for the
   // nodeMerge tail are beyond its length, harmlessly truncated) is
   // correct.
-  let mut fork_specs : Vec<ForkSpec> = Vec::new ();
-  let mut fork_errors : Vec<BufferValidationError> = Vec::new ();
+  let mut follow_specs : Vec<Followspec> = Vec::new ();
+  let mut follow_errors : Vec<BufferValidationError> = Vec::new ();
   for outcome in &outcomes {
-    if let ForeignPolicyOutcome::ForkCandidate (buffer_node, disk_node)
+    if let ForeignPolicyOutcome::FollowCandidate (buffer_node, disk_node)
       = outcome {
-      match fork_spec_from_buffer_node (
+      match follow_spec_from_buffer_node (
         buffer_node, & disk_node . title,
         & disk_node . contains,
         clone_skgrepo_inputs, config, skgrepo_restriction )
-      { Ok (spec)  => fork_specs . push (spec),
-        Err (e)    => fork_errors . push (e), }}}
-  if ! fork_errors . is_empty () { return Err (fork_errors); }
+      { Ok (spec)  => follow_specs . push (spec),
+        Err (e)    => follow_errors . push (e), }}}
+  if ! follow_errors . is_empty () { return Err (follow_errors); }
   let kept : Vec<NodeInstruction> =
     finalize_foreign_policy_instructions (
-      instructions, &outcomes, &fork_specs ) ?;
-  Ok (( kept, fork_specs )) }
+      instructions, &outcomes, &follow_specs ) ?;
+  Ok (( kept, follow_specs )) }
 
 /// PITFALL: This is applied to every node -- owned as well as foreign.
 enum ForeignPolicyOutcome {
   Keep, // Safe to pass through to persistence.
   DropUnchangedForeignSave, // Safe to drop because the buffer expresses no change from disk.
-  ForkCandidate(Graphnode, // An edited foreign node: clone it (the buffer node N becomes the clone's template). Dropped from the NodeInstructions; a ForkSpec is collected instead.
-               Graphnode), // N's disk node -- the original, before the user's edit. Its title feeds the confirmation buffer's child line (which shows the original honestly, distinct from the clone's edited title); its contains feed the clone's creation-time hides (children the forking edit deleted).
-  AdoptCloneSkgrepo(ID), // A new node (bare headline) whose foreign skgrepo was inherited from the named forked node N: kept, but rewritten to N's clone's skgrepo once the ForkSpecs exist ('finalize_foreign_policy_instructions').
+  FollowCandidate(Graphnode, // An edited foreign node: clone it (the buffer node N becomes the clone's template). Dropped from the NodeInstructions; a Followspec is collected instead.
+               Graphnode), // N's disk node -- the original, before the user's edit. Its title feeds the confirmation buffer's child line (which shows the original honestly, distinct from the clone's edited title); its contains feed the clone's creation-time hides (children the following edit deleted).
+  AdoptCloneSkgrepo(ID), // A new node (bare headline) whose foreign skgrepo was inherited from the named followed node N: kept, but rewritten to N's clone's skgrepo once the Followspecs exist ('finalize_foreign_policy_instructions').
   Reject(BufferValidationError), // Must reject before persistence.
 }
 
 fn apply_foreign_policy(
   instr: &NodeInstruction,
-  fork_eligible: bool, // true for a direct buffer edit (which forks a changed foreign node); false for a nodeMerge-derived save (which still rejects).
-  adopt_clone_skgrepo: &HashMap<ID, ID>, // new node -> forked N (empty for nodeMerge-derived saves)
+  follow_eligible: bool, // true for a direct buffer edit (which follows a changed foreign node); false for a nodeMerge-derived save (which still rejects).
+  adopt_clone_skgrepo: &HashMap<ID, ID>, // new node -> followed N (empty for nodeMerge-derived saves)
   graph: &InRustGraph,
   config: &SkgConfig,
 ) -> Result<ForeignPolicyOutcome,
@@ -127,13 +127,13 @@ fn apply_foreign_policy(
       match graphnode_from_graph (graph, &node . pid) {
         Some (disk_node) => {
           if buffernode_differs_from_disknode(node, &disk_node) {
-            // A direct edit of a foreign node forks it (no longer a
+            // A direct edit of a foreign node follows it (no longer a
             // ModifiedForeignNode error -- that rejection was the
-            // absence of forking). The buffer node carries the edited
+            // absence of following). The buffer node carries the edited
             // content the clone will copy. A nodeMerge-derived change to
-            // a foreign node is not a fork and still rejects.
-            if fork_eligible {
-              Ok (ForeignPolicyOutcome::ForkCandidate(
+            // a foreign node is not a follower and still rejects.
+            if follow_eligible {
+              Ok (ForeignPolicyOutcome::FollowCandidate(
                 node . clone(), disk_node ))
             } else {
               Ok (ForeignPolicyOutcome::Reject(
@@ -149,10 +149,10 @@ fn apply_foreign_policy(
           // Foreign skgrepo & PID not found => trying to create a
           // foreign node. Not allowed -- except for a bare new
           // headline whose foreign skgrepo was merely inherited from a
-          // forked parent: that one adopts the parent's clone's skgrepo.
-          if let Some (forked) = adopt_clone_skgrepo . get (&node . pid) {
+          // followed parent: that one adopts the parent's clone's skgrepo.
+          if let Some (followed) = adopt_clone_skgrepo . get (&node . pid) {
             Ok (ForeignPolicyOutcome::AdoptCloneSkgrepo(
-              forked . clone() ))
+              followed . clone() ))
           } else {
             Ok (ForeignPolicyOutcome::Reject(
               BufferValidationError::CreatedForeignNode(
@@ -172,16 +172,16 @@ fn collect_foreign_policy_outcomes(
   } else { Err (errors) }}
 
 /// Drop any NodeInstruction that defines a foreign node to be unchanged,
-/// and any that is a fork candidate (N's own save is never written --
+/// and any that is a follower candidate (N's own save is never written --
 /// N stays untouched on disk; the clone C is skgsave-committed separately,
 /// gated on confirmation). A new node adopting a clone's skgrepo is
-/// kept, rewritten into that skgrepo -- its fork must exist among the
+/// kept, rewritten into that skgrepo -- its follower must exist among the
 /// specs, else it degrades to the foreign-creation rejection it would
 /// otherwise have been.
 fn finalize_foreign_policy_instructions(
   instructions: Vec<NodeInstruction>,
   outcomes: &[ForeignPolicyOutcome],
-  fork_specs: &[ForkSpec],
+  follow_specs: &[Followspec],
 ) -> Result<Vec<NodeInstruction>, Vec<BufferValidationError>> {
   let mut kept   : Vec<NodeInstruction> = Vec::new();
   let mut errors : Vec<BufferValidationError> = Vec::new();
@@ -189,12 +189,12 @@ fn finalize_foreign_policy_instructions(
     instructions . into_iter() . zip (outcomes) {
     match outcome {
       ForeignPolicyOutcome::DropUnchangedForeignSave
-        | ForeignPolicyOutcome::ForkCandidate (..) =>
+        | ForeignPolicyOutcome::FollowCandidate (..) =>
         {},
-      ForeignPolicyOutcome::AdoptCloneSkgrepo (forked) => {
+      ForeignPolicyOutcome::AdoptCloneSkgrepo (followed) => {
         let clone_skgrepo : Option<&SkgrepoName> =
-          fork_specs . iter()
-          . find ( |spec| spec . original_gnid == *forked )
+          follow_specs . iter()
+          . find ( |spec| spec . original_gnid == *followed )
           . map ( |spec| & spec . clone . 0 . home_skgrepo );
         match (instruction, clone_skgrepo) {
           ( NodeInstruction::Save (SaveNode (mut node)),
@@ -217,7 +217,7 @@ fn finalize_foreign_policy_instructions(
 
 /// A bare new node beneath a foreign node initially inherits that foreign
 /// skgrepo everywhere: as its home and as the default recording skgrepo of its
-/// relationship members. When the node rides the parent's fork, adoption must
+/// relationship members. When the node rides the parent's follower, adoption must
 /// therefore rehome both. Changing only `node.repo` manufactures a mixed
 /// telescope whose old-home section is foreign (or can sort before the new
 /// home), and the checked writer correctly rejects it.
@@ -249,21 +249,21 @@ fn rehome_inherited_new_node (
   node . home_skgrepo = new_skgrepo . clone ();
   retag (&mut node . contains, &old_skgrepo, new_skgrepo);
   retag_msv (&mut node . aliases, &old_skgrepo, new_skgrepo);
-  retag_msv (&mut node . forks, &old_skgrepo, new_skgrepo);
+  retag_msv (&mut node . follows, &old_skgrepo, new_skgrepo);
   retag_msv (
     &mut node . hides, &old_skgrepo, new_skgrepo);
 }
 
 /// Returns true if the buffer node differs from the disk node
 /// in any editable field (title, body, contains), any flag, which
-/// fields it follows, or any non-editable field that the buffer
+/// fields it echoes, or any non-editable field that the buffer
 /// expresses an opinion on. A field both follow holds no text of its
 /// own, so only a field one of them keeps compares its text.
 ///
 /// For *editable* fields (title, body, contains):
 /// Some([]) and None are equivalent, so we normalize them for comparison.
 ///
-/// For *non-editable* fields (aliases, forks, hides): Unspecified means "no opinion"
+/// For *non-editable* fields (aliases, follows, hides): Unspecified means "no opinion"
 /// (because the user did not mention it in the buffer),
 /// and therefore does not represent an edit.
 pub(crate) fn buffernode_differs_from_disknode(
@@ -277,20 +277,20 @@ pub(crate) fn buffernode_differs_from_disknode(
               || flatten_ms (buffer) == flatten_ms (disk)
             }
 
-  let followed_matches: bool =
-    buffer_node . followed_fields == disk_node . followed_fields;
+  let echoed_matches: bool =
+    buffer_node . echoed_fields == disk_node . echoed_fields;
   let title_matches: bool =
-    ( buffer_node . followed_fields . title && disk_node . followed_fields . title )
+    ( buffer_node . echoed_fields . title && disk_node . echoed_fields . title )
     || buffer_node . title == disk_node . title;
   let body_matches: bool =
-    ( buffer_node . followed_fields . body && disk_node . followed_fields . body )
+    ( buffer_node . echoed_fields . body && disk_node . echoed_fields . body )
     || buffer_node . body == disk_node . body;
   let skgrepo_matches: bool = buffer_node . home_skgrepo == disk_node . home_skgrepo;
   let contains_matches: bool =
     buffer_node . contains == disk_node . contains;
   let flags_match: bool = buffer_node . flags == disk_node . flags;
   let attribution_matches: bool = buffer_node . attribution == disk_node . attribution;
-  !( followed_matches
+  !( echoed_matches
      && title_matches
      && body_matches
      && skgrepo_matches
@@ -299,8 +299,8 @@ pub(crate) fn buffernode_differs_from_disknode(
      && attribution_matches
      && fields_match( &buffer_node . aliases,
                       &disk_node . aliases)
-     && fields_match( &buffer_node . forks,
-                      &disk_node . forks)
+     && fields_match( &buffer_node . follows,
+                      &disk_node . follows)
      && fields_match( &buffer_node . hides,
                       &disk_node . hides)) }
 
@@ -482,8 +482,8 @@ pub fn refuse_records_landing_restricted (
     refuse_new_restricted_records (
       "contains", &node . contains, &disk_list ( |n| &n . contains ));
     refuse_new_restricted_records (
-      "forks", node . forks . or_default (),
-      &disk_list ( |n| n . forks . or_default () ));
+      "follows", node . follows . or_default (),
+      &disk_list ( |n| n . follows . or_default () ));
     refuse_new_restricted_records (
       "hides", node . hides . or_default (),
       &disk_list ( |n| n . hides . or_default () ));

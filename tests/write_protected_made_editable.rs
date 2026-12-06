@@ -4,7 +4,7 @@
 // holds editable, is refused in every save, and nothing is written
 // ('error_for_occurrences_made_editable_by_their_lines' in
 // 'server/from_text/write_protected_edits.rs'): read from its line
-// alone it would erase an owned note's body and content, or fork a
+// alone it would erase an owned note's body and content, or follow a
 // foreign note empty. Asked for (C-c s e), it is drawn editable with
 // its content, and then edited. Each buffer is saved as a client saves
 // it, carrying the view the server drew as its baseline.
@@ -52,7 +52,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FIXTURES),
         asked_editable_an_owned_note_is_drawn_with_its_content_and_edited (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        asked_editable_a_foreign_note_forks_with_its_content (&s . config, &mut s . tantivy) . await);
+        asked_editable_a_foreign_note_follows_with_its_content (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_editable_occurrence_deleted_and_a_repeat_unmarked_is_refused (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -204,9 +204,9 @@ async fn asked_editable_an_owned_note_is_drawn_with_its_content_and_edited (
   Ok (( )) }
 
 /// C-c s e on f, foreign, drawn write-protected; f retitled in the
-/// redraw and saved (the fork approved): the clone takes f's body and
+/// redraw and saved (the follower approved): the clone takes f's body and
 /// its content fc.
-async fn asked_editable_a_foreign_note_forks_with_its_content (
+async fn asked_editable_a_foreign_note_follows_with_its_content (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {

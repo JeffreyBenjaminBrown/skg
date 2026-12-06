@@ -61,7 +61,7 @@
      skg-org-body-toggle
      skg-show-folderOf-aliases
      skg-show-folderOf-hides
-     skg-show-folderOf-forks
+     skg-show-folderOf-follows
      skg-show-folderOf-flags
      skg-show-folderOf-containers
      skg-show-folderOf-mentioners
@@ -155,7 +155,7 @@ each target with PREFIX-ARGUMENT. TARGETS-WORD, \"children\" or
   "Refuse when another view has unsaved edits and a run's edit would
 make this view go from saved to unsaved, which pauses the edit to ask
 \(`skg--confirm-before-dirtying-another-view'). In a buffer with view
-keys that is no view (the fork confirmation), no edit asks."
+keys that is no view (the follow confirmation), no edit asks."
   (when (and skg-view-id
              (not (buffer-modified-p))
              (skg--unsaved-view-buffers (current-buffer)))

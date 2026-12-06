@@ -16,7 +16,7 @@ this order:
 - 'no_server_checks': the checks that need no server.
 - 'reading_checks': the view commands, on the first scratch server.
 - 'writing_checks': 'save', on the second.
-- 'placing_and_forking_checks': '⟨node:ID⟩', 'editable' and forks,
+- 'placing_and_following_checks': '⟨node:ID⟩', 'editable' and follows,
   on the third.
 - 'more_words_checks': the words of a handle, on the fourth.
 - 'reviewing_checks': 'diff', 'extend' and 'commit', on the fifth.
@@ -24,7 +24,7 @@ this order:
 - 'two_owned_skgrepos_checks': the restriction, 'private', moves
   between skgrepos, on the seventh.
 - 'perspective_checks': 'perspective', on the eighth.
-- 'fork_empty_checks': 'fork-empty', on the ninth.
+- 'follow_empty_checks': 'follow-empty', on the ninth.
 - 'mirrored_content_checks': 'forest mirroredContent', and what a save
   accepts and refuses in its folders, on the tenth.
 'tests/harness.py' holds what they share: the scratch servers,
@@ -78,11 +78,11 @@ In order, it:
   one beside an editable occurrence, and one placed twice, the later
   placed write-protected; refused placements), refuses an edit of a
   write-protected foreign node, makes it editable with 'editable',
-  forks a placed foreign node by adding a child to it (declined
-  without '--yes', approved with it: the clone forks it, and records
-  its attribution, which 'stripAttribution' removes), forks an owned node with 'fork' (refused beside
-  another edit, then approved), and forks and hides by editing a
-  forks folder;
+  follows a placed foreign node by adding a child to it (declined
+  without '--yes', approved with it: the clone follows it, and records
+  its attribution, which 'stripAttribution' removes), follows an owned node with 'follow' (refused beside
+  another edit, then approved), and follows and hides by editing a
+  follows folder;
 - on a fourth scratch server, writes the words of a handle:
   'detach' and 'attach', 'write-protect' (and 'subtree'),
   'noSearchMatching' and 'searchMatching' (and 'subtree', skipping
@@ -131,8 +131,8 @@ In order, it:
   a daemon, refuses the switch for an edited view and for a view whose
   roots are all owned, and checks that a save, a daemon's rewrite and
   the daemon's stop keep the choice;
-- on a ninth scratch server, over mail, makes an empty fork with
-  'fork-empty', and checks the view it writes;
+- on a ninth scratch server, over mail, makes an empty follower with
+  'follow-empty', and checks the view it writes;
 - on a tenth, over the data of the mirrored-content integration
   test, draws a note's mirrored content with 'forest mirroredContent',
   refuses 'editable' on the folder and 'relRepo:NAME' on a member
@@ -163,7 +163,7 @@ from no_server_checks import (
   failures_of_change_report_of_a_large_view,
   failures_of_clean_files_memory, failures_of_command_owner,
   failures_of_commit_result_text,
-  failures_of_describe_requests, failures_of_forks_folder_claims,
+  failures_of_describe_requests, failures_of_follows_folder_claims,
   failures_of_isolated_run, failures_of_link_annotation_round_trip,
   failures_of_left_out_containers,
   failures_of_link_annotations, failures_of_linkstack_files,
@@ -174,9 +174,9 @@ from no_server_checks import (
   failures_of_since_digest, failures_of_title_matching )
 from perspective_checks import (
   copy_perspective_fixture, failures_of_perspective )
-from placing_and_forking_checks import failures_of_placing_and_forking
+from placing_and_following_checks import failures_of_placing_and_following
 from reading_checks import failures_of_reading
-from fork_empty_checks import failures_of_fork_empty, write_mail_fixture
+from follow_empty_checks import failures_of_follow_empty, write_mail_fixture
 from mirrored_content_checks import (
   copy_mirrored_content_fixture, failures_of_mirrored_content )
 from reviewing_checks import failures_of_reviewing
@@ -259,7 +259,7 @@ def failures_of_checks_needing_no_server ():
            + failures_of_link_annotation_round_trip ()
            + failures_of_link_annotations ()
            + failures_of_shared_herald_cases ()
-           + failures_of_forks_folder_claims ()
+           + failures_of_follows_folder_claims ()
            + failures_of_chains ()
            + failures_of_linkstack_files ()
            + failures_of_describe_requests ()
@@ -277,12 +277,12 @@ def failures_of_checks_needing_no_server ():
 # Each group that needs a scratch server: its module's name, and its
 # failures given UPDATE_EXPECTED. The reading checks on one scratch
 # server, then the writing checks on another, then the placing and
-# forking checks on a third, then the other words' on a fourth, then
+# following checks on a third, then the other words' on a fourth, then
 # the reviewing checks on a fifth, then the daemon's on a sixth, then
 # those of two owned skgrepos on a seventh, those three with their
 # owned skgrepos gitrepos; each on its own copy of the fixture. Then
 # the checks of a view's perspective, on an eighth, over a copy of
-# the perspective integration test's data. Then the empty fork's, on
+# the perspective integration test's data. Then the empty follower's, on
 # a ninth, over mail ('MAIL_FIXTURE_FILES'). Last, the
 # mirrored-content folder's, on a tenth, over a copy of its
 # integration test's data.
@@ -293,9 +293,9 @@ SCRATCH_SERVER_GROUPS = [
         failures_of_reading (scratch, data_root, update_expected) )),
   ( "writing_checks",
     lambda update_expected : failures_on_a_scratch_server (failures_of_writing) ),
-  ( "placing_and_forking_checks",
+  ( "placing_and_following_checks",
     lambda update_expected :
-      failures_on_a_scratch_server (failures_of_placing_and_forking) ),
+      failures_on_a_scratch_server (failures_of_placing_and_following) ),
   ( "more_words_checks",
     lambda update_expected : failures_on_a_scratch_server (failures_of_more_words) ),
   ( "reviewing_checks",
@@ -311,9 +311,9 @@ SCRATCH_SERVER_GROUPS = [
   ( "perspective_checks",
     lambda update_expected : failures_on_a_scratch_server (
       failures_of_perspective, make_data_root = copy_perspective_fixture )),
-  ( "fork_empty_checks",
+  ( "follow_empty_checks",
     lambda update_expected : failures_on_a_scratch_server (
-      failures_of_fork_empty, make_data_root = write_mail_fixture )),
+      failures_of_follow_empty, make_data_root = write_mail_fixture )),
   ( "mirrored_content_checks",
     lambda update_expected : failures_on_a_scratch_server (
       failures_of_mirrored_content,

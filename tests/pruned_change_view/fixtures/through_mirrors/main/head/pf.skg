@@ -1,4 +1,4 @@
 pid: pf
 title: pf
-forks:
+follows:
 - p

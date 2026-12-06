@@ -6,7 +6,7 @@ use crate::types::misc::{
   rel_partners_at_relRepo_msv,
 };
 use crate::types::nodes::complete::{
-  Flag, FollowedFields, Graphnode, normalize_body,
+  Flag, EchoedFields, Graphnode, normalize_body,
 };
 use super::parse::{ParsedDocument, ParsedSection, rendered_range};
 use std::path::{Component, Path, PathBuf};
@@ -105,7 +105,7 @@ fn node_for_section (
   let body : String = rendered_range (document, section . body . clone ());
   Graphnode {
     title : section . title . clone (),
-    followed_fields : FollowedFields::default (),
+    echoed_fields : EchoedFields::default (),
     overPrivateText_telescope : false,
     aliases : rel_partners_at_relRepo_msv (
       skgrepo, MSV::Specified (section . aliases . clone ())),
@@ -114,7 +114,7 @@ fn node_for_section (
     extra_ids : Vec::new (),
     body : normalize_body (Some (body)),
     contains : Vec::new (),
-    forks : MSV::Unspecified,
+    follows : MSV::Unspecified,
     hides : MSV::Unspecified,
     flags : if section . explicit_id . is_some () {
       vec![Flag::Had_ID_Before_Import]

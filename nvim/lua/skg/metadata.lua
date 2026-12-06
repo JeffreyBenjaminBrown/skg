@@ -774,18 +774,18 @@ end
 
 -- A recursive gesture (delete_recursive, set_repo_recursive, the
 -- recursive processed marks) reaches the headlines below the one at
--- point content-ward, and forker-ward and forkee-ward through the
--- forks folders, whoever owns what stands between; each also passes
+-- point content-ward, and follower-ward and followee-ward through the
+-- follows folders, whoever owns what stands between; each also passes
 -- through the folders it always passed through. Where it passes
--- through a forks folder, M.recursive_reach_enters_mirror_p alone
+-- through a follows folder, M.recursive_reach_enters_mirror_p alone
 -- says.
 
----Does a recursive gesture pass forker-ward or forkee-ward into what
+---Does a recursive gesture pass follower-ward or followee-ward into what
 ---stands below the headline with METADATA_SEXP, whose viewparent's
----metadata is PARENT_SEXP? It does a forks folder, and an editable
+---metadata is PARENT_SEXP? It does a follows folder, and an editable
 ---occurrence standing directly in one (a mirror of the folder's
 ---viewparent, which shows its content there) that is not a removed
----member (a fork only HEAD has). A write-protected member of a forks
+---member (a follower only HEAD has). A write-protected member of a follows
 ---folder holds its containerward chain or nothing, so no gesture
 ---passes below it, though each may act on it by its own rule.
 ---Mirrors skg--recursive-reach-enters-mirror-p.
@@ -793,8 +793,8 @@ end
 ---@param parent_sexp any|nil
 ---@return boolean
 function M.recursive_reach_enters_mirror_p (metadata_sexp, parent_sexp)
-  if M.folder_atom(metadata_sexp) == 'forksFolder' then return true end
-  return M.folder_atom(parent_sexp) == 'forksFolder'
+  if M.folder_atom(metadata_sexp) == 'followsFolder' then return true end
+  return M.folder_atom(parent_sexp) == 'followsFolder'
          and M.occurrence_sexp_p(metadata_sexp)
          and not M.node_write_protected_p(metadata_sexp)
          and not M.relationship_removed_p(metadata_sexp)
@@ -833,7 +833,7 @@ function M.walk_subtree_with_ancestors (start_line, fn)
 end
 
 ---Does a headline whose ABOVE (from M.walk_subtree_with_ancestors,
----the gesture's own headline last) pass a forks folder below the
+---the gesture's own headline last) pass a follows folder below the
 ---gesture's headline: is it a mirror, or under one? Mirrors
 ---skg--reached-through-mirror-p.
 ---@param above any[]
@@ -870,7 +870,7 @@ end
 ---a hiders folder, which show what contains, links to or hides the
 ---note above them; and a headline of a containerward chain
 ---(M.stands_containerward_p)? A delete goes only from a note to what
----it contains or hides, and through forks. Mirrors
+---it contains or hides, and through follows. Mirrors
 ---skg--recursive-delete-stops-above-p.
 ---@param metadata_sexp any
 ---@param above any[]
@@ -927,7 +927,7 @@ function M.recursive_reach_question (verb_phrase, count, parts)
 end
 
 M.RECURSIVE_REACH_THROUGH_MIRROR_WORDS =
-  'reached through a forks folder (a mirror, or what stands under one)'
+  'reached through a follows folder (a mirror, or what stands under one)'
 M.RECURSIVE_REACH_OUTSIDE_SUBTREE_WORDS =
   'also shown in this buffer outside this subtree'
 
@@ -995,7 +995,7 @@ end
 ---Mark the headline at point for deletion, and every occurrence below
 ---it of a note you own that the walk reaches by going from a note to
 ---what it contains, from a note to what it hides,
----and through each forks folder to the mirrors and what stands under
+---and through each follows folder to the mirrors and what stands under
 ---them (M.recursive_reach_enters_mirror_p). It enters no containers
 ---folder, containerward chain, mentioners folder or hiders folder
 ---(M.recursive_delete_stops_above_p). A foreign occurrence is
@@ -1003,7 +1003,7 @@ end
 ---walk marks at an editable occurrence is skipped, the delete standing
 ---there. Other headlines (ghosts, folders, ...) are skipped. Before
 ---marking, asks yes or no when among the notes are some a careful user
----might not expect: reached through a forks folder, or also shown in
+---might not expect: reached through a follows folder, or also shown in
 ---the buffer outside the subtree. Does not save.
 ---Mirrors skg-delete-recursive.
 function M.delete_recursive ()
@@ -1257,13 +1257,13 @@ function M.parent_line (line_number)
   return M.parent_headline_line(line_number, level)
 end
 
----HOST_SEXP with the 'fork' symbol removed from its
+---HOST_SEXP with the 'follow' symbol removed from its
 ---(viewRequests ...) form, dropping that form entirely if it becomes
----empty. The result equals HOST_SEXP when there was no fork request.
+---empty. The result equals HOST_SEXP when there was no follow request.
 ---@param host_sexp any
 ---@return any
-function M.remove_fork_from_viewrequests (host_sexp)
-  local FORK = sexpr.symbol('fork')
+function M.remove_follow_from_viewrequests (host_sexp)
+  local FOLLOW = sexpr.symbol('follow')
   local VIEWREQUESTS = sexpr.symbol('viewRequests')
   local result = { host_sexp[1] }
   for i = 2, #host_sexp do
@@ -1271,7 +1271,7 @@ function M.remove_fork_from_viewrequests (host_sexp)
     if sexpr.is_list(element) and element[1] == VIEWREQUESTS then
       local kept = { VIEWREQUESTS }
       for k = 2, #element do
-        if element[k] ~= FORK then
+        if element[k] ~= FOLLOW then
           table.insert(kept, element[k]) end
       end
       if #kept > 1 then table.insert(result, kept) end
@@ -1281,10 +1281,10 @@ function M.remove_fork_from_viewrequests (host_sexp)
   return result
 end
 
----Remove every fork viewRequest from the buffer's headlines. Used on
----fork-decline so a lingering explicit-fork atom does not silently
----re-fork on the next save.
-function M.strip_fork_requests_in_buffer ()
+---Remove every follower viewRequest from the buffer's headlines. Used on
+---follow-decline so a lingering explicit-follow atom does not silently
+---re-follow on the next save.
+function M.strip_follow_requests_in_buffer ()
   local last = vim.api.nvim_buf_line_count(0)
   for line_number = 1, last do
     if M.at_headline_p(line_number) then
@@ -1293,7 +1293,7 @@ function M.strip_fork_requests_in_buffer ()
       if split and split.metadata ~= '' then
         local ok, sexp = pcall(M.read_metadata, split.metadata)
         if ok then
-          local stripped = M.remove_fork_from_viewrequests(sexp)
+          local stripped = M.remove_follow_from_viewrequests(sexp)
           if not compare.values_equal(stripped, sexp) then
             M.replace_line(line_number, M.format_headline(
               split.stars, M.print_metadata(stripped), split.title))

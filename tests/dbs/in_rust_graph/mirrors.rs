@@ -42,22 +42,22 @@ fn config_declaring (
     . map ( |(name, _owned)| SkgrepoName::from (*name) ) . collect ();
   config }
 
-/// A note 'pid' homed in 'skgrepo', forking each of 'forks', each
+/// A note 'pid' homed in 'skgrepo', following each of 'follows', each
 /// relationship recorded in its home.
 fn note (
   pid     : &str,
   skgrepo : &str,
-  forks   : &[&str],
+  follows   : &[&str],
 ) -> Graphnode {
   let mut node : Graphnode = empty_graphnode ();
   node . pid = ID::from (pid);
   node . title = pid . to_string ();
   node . home_skgrepo = SkgrepoName::from (skgrepo);
-  node . forks =
-    if forks . is_empty () { MSV::Unspecified }
+  node . follows =
+    if follows . is_empty () { MSV::Unspecified }
     else { MSV::Specified ( rel_partners_at_relRepo (
       &node . home_skgrepo,
-      forks . iter () . map ( |gnid| ID::from (*gnid) ) . collect () )) };
+      follows . iter () . map ( |gnid| ID::from (*gnid) ) . collect () )) };
   node }
 
 fn unrestricted () -> SkgrepoRestriction {
@@ -110,7 +110,7 @@ fn a_perspectives_skgrepo_list_is_its_skgrepo_then_declaration_order () {
   assert_eq! ( names ("your-y"), vec! [ "your-y", "my-y", "my-x", "your-x" ] ); }
 
 /// Four mirrors of n, one in each of four skgrepos: n in your-x,
-/// forked by f in my-y, g in my-x and h in your-y. Each skgrepo's
+/// followed by f in my-y, g in my-x and h in your-y. Each skgrepo's
 /// perspective shows its own mirror, whichever of the four is asked
 /// about.
 #[test]
@@ -122,12 +122,12 @@ fn each_skgrepos_perspective_shows_its_own_mirror () {
     ("my-y", "f"), ("my-x", "g"), ("your-x", "n"), ("your-y", "h") ] {
     every_one_shows (&notes, skgrepo, expected); }}
 
-/// A public and a private fork of one note: each stands when its
+/// A public and a private follower of one note: each stands when its
 /// skgrepo is chosen; with neither chosen (the perspective of the
 /// original's skgrepo aside, which shows the original) the public one
 /// stands, the config declaring it first.
 #[test]
-fn a_private_and_a_public_fork_each_chosen_in_turn () {
+fn a_private_and_a_public_follow_each_chosen_in_turn () {
   let notes : Vec<Graphnode> = vec! [
     note ("n", "your-x", &[]), note ("public", "my-y", &["n"]),
     note ("private", "my-x", &["n"]) ];
@@ -146,10 +146,10 @@ fn a_mirror_outside_the_perspectives_skgrepo_may_stand () {
     "my-x", "f" ); }
 
 /// Where a foreign skgrepo is declared first, its original outranks
-/// the user's own fork wherever the perspective's skgrepo holds no
+/// the user's own follower wherever the perspective's skgrepo holds no
 /// mirror; the config's own order stands.
 #[test]
-fn a_foreign_skgrepo_declared_first_outranks_the_users_fork () {
+fn a_foreign_skgrepo_declared_first_outranks_the_users_follow () {
   let config : SkgConfig = config_declaring (&FOREIGN_DECLARED_FIRST);
   let notes : Vec<Graphnode> = vec! [
     note ("n", "your-x", &[]), note ("f", "my-y", &["n"]) ];
@@ -169,7 +169,7 @@ fn a_foreign_two_cycle_shows_the_first_ranked_from_either_note () {
   every_one_shows (&notes, "my-x", "a"); }
 
 /// One mirror alone in the first-ranked skgrepo stands, though a
-/// forker of it is elsewhere.
+/// follower of it is elsewhere.
 #[test]
 fn a_mirror_alone_in_the_first_skgrepo_stands () {
   every_one_shows (
@@ -178,8 +178,8 @@ fn a_mirror_alone_in_the_first_skgrepo_stands () {
     "my-y", "c" ); }
 
 /// Rule 1 of 'docs/mirrors.org', "Which mirror stands": N itself
-/// stands among a tie in its own skgrepo: two forks of N there; an
-/// owned chain D forks C forks N kept there; a mutual pair there,
+/// stands among a tie in its own skgrepo: two followers of N there; an
+/// owned chain D follows C follows N kept there; a mutual pair there,
 /// from either note.
 #[test]
 fn the_note_itself_stands_among_a_tie () {
@@ -196,7 +196,7 @@ fn the_note_itself_stands_among_a_tie () {
   assert_eq! ( shown (&mutual, &unrestricted (), "my-x", "b"), ID::from ("b") ); }
 
 /// Rule 2 of 'docs/mirrors.org', "Which mirror stands": N is not
-/// among the tie, a chain D forks C forks N kept in one skgrepo other
+/// among the tie, a chain D follows C follows N kept in one skgrepo other
 /// than N's, so the least pid there, C, stands in N's place. Asked of
 /// C or D, the note itself is among the tie, so stands.
 #[test]
@@ -209,8 +209,8 @@ fn a_chain_kept_outside_the_notes_skgrepo_shows_its_least_pid () {
                  "asked of {}", asked ); }}
 
 /// Rule 2 of 'docs/mirrors.org', "Which mirror stands": N is not
-/// among the tie (a, b and c, all in 'my-x', where b and c fork N
-/// and a forks b), so the least pid, a, stands, though b and c are
+/// among the tie (a, b and c, all in 'my-x', where b and c follow N
+/// and a followers b), so the least pid, a, stands, though b and c are
 /// nearer N.
 #[test]
 fn the_least_pid_stands_however_far_from_the_note () {
@@ -239,10 +239,10 @@ fn a_restricted_middle_note_cuts_the_path () {
 /// mirrors, though both notes are shown.
 #[test]
 fn a_restricted_relationship_joins_no_mirrors () {
-  let mut fork : Graphnode = note ("f", "my-y", &[]);
-  fork . forks = MSV::Specified (vec! [
+  let mut follow : Graphnode = note ("f", "my-y", &[]);
+  follow . follows = MSV::Specified (vec! [
     RelPartner::at_relRepo ( SkgrepoName::from ("my-x"), ID::from ("n") ) ]);
-  let notes : Vec<Graphnode> = vec! [ note ("n", "your-x", &[]), fork ];
+  let notes : Vec<Graphnode> = vec! [ note ("n", "your-x", &[]), follow ];
   let restricted : SkgrepoRestriction =
     SkgrepoRestriction::named (&config (), SkgrepoName::from ("my-y")) . unwrap ();
   assert_eq! ( shown (&notes, &unrestricted (), "my-y", "n"), ID::from ("f") );
@@ -264,10 +264,10 @@ fn a_note_with_no_mirror_and_an_unknown_gnid_show_themselves () {
   assert_eq! ( shown (&notes, &unrestricted (), "my-x", "never-heard-of-it"),
                ID::from ("never-heard-of-it") ); }
 
-/// Siblings are mirrors of each other, and of their forkee; a note
-/// unrelated by forks is not.
+/// Siblings are mirrors of each other, and of their followee; a note
+/// unrelated by followers is not.
 #[test]
-fn is_mirror_of_follows_forks_either_way () {
+fn is_mirror_of_follows_follows_either_way () {
   let notes : Vec<Graphnode> = vec! [
     note ("n", "your-x", &[]), note ("r", "my-y", &["n"]),
     note ("t", "your-y", &["n"]), note ("u", "my-x", &[]) ];

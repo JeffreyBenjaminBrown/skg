@@ -6,7 +6,7 @@ use skg::herald_tokens::RelationshipHeralds;
 use skg::from_text::buffer_to_viewnodes::parse_metadata_sexp::parse_metadata_to_viewnodemd;
 use skg::from_text::buffer_to_viewnodes::viewnode_metadata::{MetadataKind, ViewnodeMetadata};
 use skg::types::misc::{ID, SkgrepoName};
-use skg::types::nodes::complete::FollowedFields;
+use skg::types::nodes::complete::EchoedFields;
 use skg::types::viewnode::{ Viewnode, ViewnodeKind, Vognode, Occurrence, Editability, ViewnodeStats, default_occurrence };
 use skg::types::viewnode::{Warrant, viewnode_of};
 use skg::types::viewnode::folder::Folder;
@@ -126,18 +126,18 @@ fn an_unwarranted_occurrence_says_noWarrant_and_the_parser_drops_it () {
     . expect ("noWarrant parses");
   assert_eq! ( metadata . viewStats . warrant, Warrant::ByGraph ); }
 
-/// A note that follows its forkee's text says which fields in
+/// A note that echoes its followee's text says which fields in
 /// '(followed ...)', last in '(view ...)', with 'unreachable' where
-/// their text is; a note that follows nothing says nothing. The parser
+/// their text is; a note that echoes nothing says nothing. The parser
 /// drops it, as it drops all of '(view ...)'.
 #[test]
-fn a_following_occurrence_says_which_fields_it_follows () {
-  let rendered = |followed_fields : FollowedFields, unreachable : bool| -> String {
+fn a_echoing_occurrence_says_which_fields_it_echoes () {
+  let rendered = |echoed_fields : EchoedFields, unreachable : bool| -> String {
     let t : Occurrence = Occurrence {
       viewStats : ViewnodeStats {
         repoBoundary              : true,
-        followed_fields,
-        followed_text_unreachable : unreachable,
+        echoed_fields,
+        echoed_text_unreachable : unreachable,
         .. ViewnodeStats::default () },
       .. default_occurrence ( ID::from ("f"),
                             SkgrepoName::from ("main"),
@@ -145,19 +145,19 @@ fn a_following_occurrence_says_which_fields_it_follows () {
     viewnode_to_text ( 1, &viewnode_of (ViewnodeKind::Vognode (Vognode::Occurrence (t))) )
       . expect ("Occurrence rendering never fails") };
   assert_metadata_eq! (
-    rendered ( FollowedFields { title : true, body : true }, false ),
-    "* (skg node (gnid f) (skgRepos (nodeRepo main)) (view repoBoundary (followed title body))) F\n" );
+    rendered ( EchoedFields { title : true, body : true }, false ),
+    "* (skg node (gnid f) (skgRepos (nodeRepo main)) (view repoBoundary (echoed title body))) F\n" );
   assert_metadata_eq! (
-    rendered ( FollowedFields { title : true, body : false }, true ),
-    "* (skg node (gnid f) (skgRepos (nodeRepo main)) (view repoBoundary (followed title unreachable))) F\n" );
+    rendered ( EchoedFields { title : true, body : false }, true ),
+    "* (skg node (gnid f) (skgRepos (nodeRepo main)) (view repoBoundary (echoed title unreachable))) F\n" );
   assert_metadata_eq! (
-    rendered ( FollowedFields::default (), false ),
+    rendered ( EchoedFields::default (), false ),
     "* (skg node (gnid f) (skgRepos (nodeRepo main)) (view repoBoundary)) F\n" );
   let metadata : ViewnodeMetadata =
     parse_metadata_to_viewnodemd (
-      "(skg node (gnid f) (skgRepos (nodeRepo main)) (view (followed body unreachable)))" )
+      "(skg node (gnid f) (skgRepos (nodeRepo main)) (view (echoed body unreachable)))" )
     . expect ("the followed form parses");
-  assert_eq! ( metadata . viewStats . followed_fields, FollowedFields::default () ); }
+  assert_eq! ( metadata . viewStats . echoed_fields, EchoedFields::default () ); }
 
 #[test]
 fn test_rel_heralds_emitted () {

@@ -144,9 +144,9 @@ fn a_head_holding_retired_keys_refuses_until_the_migration_is_committed () {
     case_fixture ("retired_keys_at_head", OwnedSkgrepos::OnlyMain, &[]);
   let refusal : String = graph_straddle (&f) . err ()
     . expect ("a HEAD holding retired keys should refuse") . to_string ();
-  assert! ( refusal . contains ("The HEAD of skgrepo 'main' holds keys retired in November 2026, in 1 file(s): ")
+  assert! ( refusal . contains ("The HEAD of skgrepo 'main' holds keys retired in 2026, in 1 file(s): ")
             && refusal . contains ("N.skg (holds 'subscribesTo', 'overrides')")
-            && refusal . contains ("commit -am 'Migrate to forks'"),
+            && refusal . contains ("commit -am 'Migrate to follows'"),
             "unexpected refusal: {}", refusal ); }
 
 /// Where two skgrepos' HEADs hold retired keys, the refusal names
@@ -159,9 +159,9 @@ fn a_refusal_of_retired_keys_at_head_names_every_such_skgrepo () {
     . expect ("HEADs holding retired keys should refuse") . to_string ();
   for skgrepo in ["pub", "priv"] {
     assert! ( refusal . contains ( &format! (
-                "The HEAD of skgrepo '{}' holds keys retired in November 2026", skgrepo ))
+                "The HEAD of skgrepo '{}' holds keys retired in 2026", skgrepo ))
               && refusal . contains ( &format! (
-                "{} commit -am 'Migrate to forks'", f . root . path () . join (skgrepo) . display () )),
+                "{} commit -am 'Migrate to follows'", f . root . path () . join (skgrepo) . display () )),
               "the refusal names {}: {}", skgrepo, refusal ); }}
 
 #[test]

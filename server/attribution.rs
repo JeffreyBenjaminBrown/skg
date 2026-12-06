@@ -1,7 +1,7 @@
-//! A fork's attribution: what it records of the note it was forked
+//! A follower's attribution: what it records of the note it was followed
 //! from ([[./types/nodes/attribution.rs]]), how a skgrepo is
 //! identified across configs, and how the record is checked and fixed.
-//! The user-facing account is 'docs/forks.org', "Attribution".
+//! The user-facing account is 'docs/follows.org', "Attribution".
 //!
 //! A skgrepo's name is only a local alias, which each config may give
 //! differently. Its identity is its git remote: the remote named
@@ -114,11 +114,11 @@ pub fn remote_hash_of_skgrepo (
   config . skgrepos . get (skgrepo)
     . and_then ( |s| remote_hash_of_skgrepo_path (&s . path) ) }
 
-/// What a fork of 'original', homed in 'original_home', records,
+/// What a follower of 'original', homed in 'original_home', records,
 /// when its clone is homed in 'clone_home'. None when the two homes
 /// are one skgrepo: then the herald has nothing to say. Each git
 /// fact is left out where it cannot be read.
-pub fn attribution_at_fork (
+pub fn attribution_at_follow (
   config        : &SkgConfig,
   original      : &ID,
   original_home : &SkgrepoName,
@@ -210,7 +210,7 @@ pub fn attribution_problems<'a> (
       *counts . entry (problem) . or_insert (0) += 1; }}
   counts . into_iter ()
     . map ( |(problem, count)| format! (
-      "{} attribution{} of forks in your skgrepos: {}",
+      "{} attribution{} of followers in your skgrepos: {}",
       count, if count == 1 { "" } else { "s" }, problem ))
     . collect () }
 
@@ -224,7 +224,7 @@ pub fn owned_attributions<'a> (
     . filter_map ( |node| node . attribution . as_ref () ) }
 
 /// Each file of an owned skgrepo that holds an attribution, read: the
-/// home sections of the user's attributed forks.
+/// home sections of the user's attributed followers.
 pub fn owned_attributed_files (
   config : &SkgConfig,
 ) -> io::Result<Vec<(PathBuf, String, GraphnodeOnDisk)>> {
@@ -255,7 +255,7 @@ fn attribution_problem (
     . then ( || remote_hash_of_skgrepo (config, name) );
   let fix = |old : &str| -> String { match config . skgrepos . contains_key (name) {
     true => format! (
-      " If '{}' is the skgrepo forked from, run: {}",
+      " If '{}' is the skgrepo followed from, run: {}",
       name, skg_command_for_user (&[ "fix-attributions", config_path, old, &name . 0 ]) ),
     false => format! (
       " If it is loaded under another name, run, with that name for NAME: {}",
@@ -282,7 +282,7 @@ fn attribution_problem (
 
 /// Rewrite, in every home section of the owned skgrepos, each
 /// attribution whose remote hash or skgrepo name is 'old' to name
-/// 'skgrepo' as it is now: its name and its remote hash. The forked
+/// 'skgrepo' as it is now: its name and its remote hash. The followed
 /// note and the commit stay. Returns the files rewritten.
 pub fn rewrite_attributions (
   config  : &SkgConfig,
@@ -308,25 +308,25 @@ pub fn rewrite_attributions (
       rewritten . push (path); }}
   Ok (rewritten) }
 
-/// What the note a fork was forked from said then: its home file at
+/// What the note a follower was followed from said then: its home file at
 /// the commit the attribution records, read from the gitrepo of the
-/// loaded skgrepo the attribution names. 'fork' is the fork's pid.
-pub fn forked_original_at_fork_time (
+/// loaded skgrepo the attribution names. 'follow' is the follower's pid.
+pub fn followed_original_at_follow_time (
   config : &SkgConfig,
-  fork   : &ID,
+  follow   : &ID,
 ) -> Result<String, String> {
   let attribution : Attribution = config . ordered_skgrepos () . into_iter ()
-    . filter_map ( |name| path_from_pid_and_skgrepo (config, &name, fork . clone ()) . ok () )
+    . filter_map ( |name| path_from_pid_and_skgrepo (config, &name, follow . clone ()) . ok () )
     . filter_map ( |path| fs::read_to_string (path) . ok () )
     . filter_map ( |text| yaml_serde::from_str::<GraphnodeOnDisk> (&text) . ok () )
     . find_map ( |node_fs| node_fs . attribution )
-    . ok_or_else ( || format! ( "No skgrepo holds a fork '{}' with an attribution.", fork . 0 )) ?;
+    . ok_or_else ( || format! ( "No skgrepo holds a follower '{}' with an attribution.", follow . 0 )) ?;
   let commit : &str = attribution . commit . as_deref ()
-    . ok_or ( "The attribution records no commit: the fork predates the record, or its original was in no gitrepo." ) ?;
+    . ok_or ( "The attribution records no commit: the follower predates the record, or its original was in no gitrepo." ) ?;
   let skgrepo : SkgrepoName = match attributed_skgrepo (config, &attribution) {
     AttributedSkgrepo::Loaded (name) => name,
     AttributedSkgrepo::Unverified (name) => return Err ( format! (
-      "No loaded skgrepo is known to be '{}', which the fork was forked from.", name )) };
+      "No loaded skgrepo is known to be '{}', which the follower was followed from.", name )) };
   let skgrepo_path : &Path = & config . skgrepos . get (&skgrepo)
     . ok_or ( "The attributed skgrepo is not configured." ) ? . path;
   let gitrepo : git2::Repository = open_gitrepo (skgrepo_path)
@@ -345,8 +345,8 @@ pub fn forked_original_at_fork_time (
     . peel_to_blob () . map_err ( |e| e . to_string () )
     . map ( |blob| String::from_utf8_lossy ( blob . content () ) . into_owned () ) ?;
   let caveat : &str = if attribution . uncommitted {
-    "# When the fork was made, the original's file differed from this\n\
-     # commit: the text forked is the fork's own first version, not this.\n" }
+    "# When the follower was made, the original's file differed from this\n\
+     # commit: the text followed is the follower's own first version, not this.\n" }
     else { "" };
   Ok ( format! (
     "# '{}' in skgrepo '{}' at commit {}:\n{}{}",

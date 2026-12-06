@@ -5,9 +5,9 @@
 // keeps it across saves and rerenders, and the view's
 // 'ViewnodeIdRecord' knows the ones the forest holds.
 //
-// Fixture: p contains a; a contains b and c; c forks d. The
+// Fixture: p contains a; a contains b and c; c follows d. The
 // view of a shows p in a's containers folder, b and c as members, and
-// c's forks folder holding d.
+// c's follows folder holding d.
 
 
 use skg::skgrepo_sets::SkgrepoRestriction;
@@ -436,7 +436,7 @@ fn the_record_assigns_fresh_viewnode_ids_and_forgets_what_left (
   let mut tree : Tree<Viewnode> = Tree::new (viewforest_root_viewnode ());
   let root : NodeId = tree . root () . id ();
   let folder : NodeId = tree . get_mut (root) . unwrap () . append (
-    viewnode_of (ViewnodeKind::Folder (Folder::Forks)) ) . id ();
+    viewnode_of (ViewnodeKind::Folder (Folder::Follows)) ) . id ();
   for _ in 0 .. 120 {
     tree . get_mut (folder) . unwrap () . append ( viewnode_of (
       ViewnodeKind::Tombstone )); }

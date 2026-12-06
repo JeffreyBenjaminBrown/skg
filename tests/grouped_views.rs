@@ -4,8 +4,8 @@
 //!   editable_view_cascade_and_budget;
 //! - viewnode IDs: viewnode_ids;
 //! - the containerward chain: containerward_chain;
-//! - forks in a view: hidden_from_forks, forks_folder_empty_persists,
-//!   forkee_heralds.
+//! - follows in a view: hidden_from_follows, follows_folder_empty_persists,
+//!   followee_heralds.
 
 #[path = "shared/git_fixture_helpers.rs"]
 #[allow(dead_code)] // This target uses only some of the helpers.
@@ -20,17 +20,17 @@ mod content_view;
 #[path = "editable_view_cascade_and_budget.rs"]
 mod editable_view_cascade_and_budget;
 
-#[path = "hidden_from_forks.rs"]
-mod hidden_from_forks;
+#[path = "hidden_from_follows.rs"]
+mod hidden_from_follows;
 
 #[path = "initial_view_bfs.rs"]
 mod initial_view_bfs;
 
-#[path = "forks_folder_empty_persists.rs"]
-mod forks_folder_empty_persists;
+#[path = "follows_folder_empty_persists.rs"]
+mod follows_folder_empty_persists;
 
-#[path = "forkee_heralds.rs"]
-mod forkee_heralds;
+#[path = "followee_heralds.rs"]
+mod followee_heralds;
 
 #[path = "viewnode_ids.rs"]
 mod viewnode_ids;

@@ -14,7 +14,7 @@ use crate::types::links::links_with_ranges_from_text;
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum StructuredField {
   Contains,
-  Forks,
+  Follows,
   Hides,
 }
 
@@ -22,7 +22,7 @@ impl StructuredField {
   pub fn label (self) -> &'static str {
     match self {
       Self::Contains => "contains",
-      Self::Forks => "forks",
+      Self::Follows => "follows",
       Self::Hides => "hides", } }
 }
 
@@ -141,7 +141,7 @@ pub fn preview (
           raw_gnid          : raw_gnid . clone (),
           relRepo : member . relRepo . clone (), }); }};
     record (StructuredField::Contains, &node . contains);
-    record (StructuredField::Forks, node . forks . or_default ());
+    record (StructuredField::Follows, node . follows . or_default ());
     record (StructuredField::Hides,
             node . hides . or_default ());
     record_links (&mut result . links, node, raw_gnid, TextField::Title,
@@ -195,8 +195,8 @@ pub fn rewrite (
       .ok_or_else (|| format! ("Cleanup recorder disappeared: {}", pid))?;
     let mut rewritten = Graphnode::from (node);
     rewritten . contains . retain (|m| m . member != fresh . raw_gnid);
-    rewritten . forks = remove_exact (
-      &rewritten . forks, &fresh . raw_gnid);
+    rewritten . follows = remove_exact (
+      &rewritten . follows, &fresh . raw_gnid);
     rewritten . hides = remove_exact (
       &rewritten . hides, &fresh . raw_gnid);
     writes . push (NodeInstruction::Save (SaveNode (rewritten))); }
@@ -252,7 +252,7 @@ mod tests {
   fn scans_owned_exact_members_and_leaves_everything_else_verbatim () {
     let mut owned = node ("owned", "main");
     owned . contains = vec! [member ("main", "gone"), member ("main", "keep")];
-    owned . forks = MSV::Specified (vec! [member ("main", "gone")]);
+    owned . follows = MSV::Specified (vec! [member ("main", "gone")]);
     owned . hides =
       MSV::Specified (vec! [member ("private", "gone")]);
     let mut foreign = node ("foreign", "foreign");
@@ -274,7 +274,7 @@ mod tests {
     let NodeInstruction::Save (SaveNode (rewritten)) = &rewrites [0] else {
       panic! ("cleanup must produce a SaveNode"); };
     assert_eq! (rewritten . contains, vec! [member ("main", "keep")]);
-    assert_eq! (rewritten . forks, MSV::Specified (Vec::new ()));
+    assert_eq! (rewritten . follows, MSV::Specified (Vec::new ()));
     assert_eq! (rewritten . hides,
                 MSV::Specified (Vec::new ()));
     assert_eq! (graph . get (&gnid ("foreign")) . unwrap () . contains,

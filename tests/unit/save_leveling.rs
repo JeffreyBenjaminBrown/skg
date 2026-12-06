@@ -137,7 +137,7 @@ fn homeSkgrepoMove_to_more_private_clamps_relRepos_up (
 }
 
 #[test]
-fn hide_floor_is_the_most_public_explaining_fork (
+fn hide_floor_is_the_most_public_explaining_follow (
 ) {
   let config : SkgConfig =
     owned_skgrepos_config_in_order ( & ["public", "trusted", "private"] );
@@ -149,17 +149,17 @@ fn hide_floor_is_the_most_public_explaining_fork (
   let recorder : Graphnode = graphnode_at ("recorder", "public");
   let graph : InRustGraph = graph_from ( & [
     recorder . clone (), hidden, container_a, container_b ] );
-  { // Only a private 'forks' relationship explains the hide: the hide
+  { // Only a private 'follows' relationship explains the hide: the hide
     // must be private, else it leaks the inference that the private
     // relationship exists. The privatized relationship is a disk
     // fact (sticky preserves it); raising its privacy from the
     // buffer would come through the (relRepo ...) atom (see the
     // explicit_repo_* tests below), landed with render-and-gating.
     let mut disk : Graphnode = recorder . clone ();
-    disk . forks = MSV::Specified ( vec! [
+    disk . follows = MSV::Specified ( vec! [
       pm ("private", "expl-a") ] );
     let mut buffer : Graphnode = recorder . clone ();
-    buffer . forks = MSV::Specified ( vec! [
+    buffer . follows = MSV::Specified ( vec! [
       pm ("public", "expl-a") ] ); // degenerate tag; sticky restores
     buffer . hides = MSV::Specified ( vec! [
       pm ("public", "victim") ] ); // degenerate tag
@@ -167,7 +167,7 @@ fn hide_floor_is_the_most_public_explaining_fork (
       apply_sticky_relRepos_in_graph (
         buffer, &disk, &RequestedRelRepos::default (), &graph, &config) . unwrap ();
     assert_eq! (
-      resolved . forks . or_default (),
+      resolved . follows . or_default (),
       & [ pm ("private", "expl-a") ] );
     assert_eq! (
       resolved . hides . or_default (),
@@ -175,11 +175,11 @@ fn hide_floor_is_the_most_public_explaining_fork (
   { // A public explanation exists too: the inference is innocent,
     // so the hide may stay public.
     let mut disk : Graphnode = recorder . clone ();
-    disk . forks = MSV::Specified ( vec! [
+    disk . follows = MSV::Specified ( vec! [
       pm ("private", "expl-a"),
       pm ("public",  "expl-b") ] );
     let mut buffer : Graphnode = recorder;
-    buffer . forks = MSV::Specified ( vec! [
+    buffer . follows = MSV::Specified ( vec! [
       pm ("public", "expl-a"),
       pm ("public", "expl-b") ] );
     buffer . hides = MSV::Specified ( vec! [
@@ -193,29 +193,29 @@ fn hide_floor_is_the_most_public_explaining_fork (
 }
 
 #[test]
-fn hide_floor_counts_a_forker_as_explaining (
+fn hide_floor_counts_a_follower_as_explaining (
 ) {
-  // A forker of the hider explains a hide as a forkee does: the
-  // 'forks' relationship is read in the forker's file.
+  // A follower of the hider explains a hide as a followee does: the
+  // 'follows' relationship is read in the follower's file.
   let config : SkgConfig =
     owned_skgrepos_config_in_order ( & ["public", "trusted", "private"] );
   let hidden : Graphnode = graphnode_at ("victim", "public");
   let recorder : Graphnode = graphnode_at ("recorder", "public");
   let hider_buffer = || -> Graphnode {
     let mut buffer : Graphnode = recorder . clone ();
-    buffer . forks = MSV::Specified ( Vec::new () );
+    buffer . follows = MSV::Specified ( Vec::new () );
     buffer . hides = MSV::Specified ( vec! [
       pm ("public", "victim") ] ); // degenerate tag
     buffer };
-  let forker_at = |pid : &str, fork_relRepo : &str| -> Graphnode {
-    let mut forker : Graphnode = graphnode_at (pid, "public");
-    forker . forks = MSV::Specified ( vec! [ pm (fork_relRepo, "recorder") ] );
-    forker . contains = vec! [ pm ("public", "victim") ];
-    forker };
-  { // Only a forker whose 'forks' relationship is private explains
+  let follower_at = |pid : &str, follow_relRepo : &str| -> Graphnode {
+    let mut follower : Graphnode = graphnode_at (pid, "public");
+    follower . follows = MSV::Specified ( vec! [ pm (follow_relRepo, "recorder") ] );
+    follower . contains = vec! [ pm ("public", "victim") ];
+    follower };
+  { // Only a follower whose 'follows' relationship is private explains
     // the hide: the hide is private.
     let graph : InRustGraph = graph_from ( & [
-      recorder . clone (), hidden . clone (), forker_at ("forker-a", "private") ] );
+      recorder . clone (), hidden . clone (), follower_at ("follower-a", "private") ] );
     let resolved : Graphnode =
       apply_sticky_relRepos_in_graph (
         hider_buffer (), &recorder, &RequestedRelRepos::default (), &graph, &config)
@@ -223,11 +223,11 @@ fn hide_floor_counts_a_forker_as_explaining (
     assert_eq! (
       resolved . hides . or_default (),
       & [ pm ("private", "victim") ] ); }
-  { // A second forker, publicly, explains it too: the hide may stay
+  { // A second follower, publicly, explains it too: the hide may stay
     // public.
     let graph : InRustGraph = graph_from ( & [
-      recorder . clone (), hidden, forker_at ("forker-a", "private"),
-      forker_at ("forker-b", "public") ] );
+      recorder . clone (), hidden, follower_at ("follower-a", "private"),
+      follower_at ("follower-b", "public") ] );
     let resolved : Graphnode =
       apply_sticky_relRepos_in_graph (
         hider_buffer (), &recorder, &RequestedRelRepos::default (), &graph, &config)
@@ -568,7 +568,7 @@ fn new_private_child_in_the_same_save_gets_a_private_relationship (
 #[test]
 fn owned_to_foreign_new_relationships_default_to_the_recorder_home (
 ) {
-  for relation in ["contains", "forks"] {
+  for relation in ["contains", "follows"] {
     for (recorder_home, member_home) in
         [("public", "private"), ("private", "public")] {
       let mut config : SkgConfig =
@@ -584,15 +584,15 @@ fn owned_to_foreign_new_relationships_default_to_the_recorder_home (
       let mut buffer : Graphnode = graphnode_at ("recorder", recorder_home);
       match relation {
         "contains" => buffer . contains = vec! [pm (recorder_home, "member")],
-        "forks" => buffer . forks =
+        "follows" => buffer . follows =
           MSV::Specified (vec! [pm (recorder_home, "member")]),
         _ => unreachable! (), }
       let resolved : Graphnode = apply_sticky_relRepos_in_graph (
         buffer, &disk, &RequestedRelRepos::default (), &graph, &config ) . unwrap ();
       let skgrepo : &SkgrepoName = match relation {
         "contains" => &resolved . contains [0] . relRepo,
-        "forks" =>
-          &resolved . forks . or_default () [0] . relRepo,
+        "follows" =>
+          &resolved . follows . or_default () [0] . relRepo,
         _ => unreachable! (), };
       assert_eq! (skgrepo, &SkgrepoName::from (recorder_home),
                   "relation {}", relation); }}

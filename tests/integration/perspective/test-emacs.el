@@ -10,8 +10,8 @@
 (defun test--line-in-ms-place (gnid)
   "The start of the line showing GNID in M's place (marked
 '(inPlaceOf M)') in the current buffer, or nil. M, drawn editable in
-the forks folder of the mirror standing in its place, shows the other
-mirrors there too, as forkers of M."
+the follows folder of the mirror standing in its place, shows the other
+mirrors there too, as followers of M."
   (save-excursion
     (goto-char (point-min))
     (let ((found nil))
@@ -118,8 +118,8 @@ mirrors there too, as forkers of M."
   (kill-emacs 0))
 
 ;; The root too: a view of M, which A (foreign's), U (main's) and B
-;; (third's) each fork, shows M as its root from the root homes (M's
-;; home is origin) and each fork from its skgrepo's perspective, in
+;; (third's) each follower, shows M as its root from the root homes (M's
+;; home is origin) and each follower from its skgrepo's perspective, in
 ;; declaration order, re-pointed where the root stands, so point stays
 ;; on it; the buffer keeps its name.
 (defun test--root-line ()

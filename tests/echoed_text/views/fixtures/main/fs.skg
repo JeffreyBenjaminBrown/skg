@@ -1,0 +1,8 @@
+echoes:
+- title
+- body
+aliases:
+- followed alias words
+pid: fs
+follows:
+- s

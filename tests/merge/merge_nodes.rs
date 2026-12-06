@@ -143,9 +143,9 @@ fn verify_filesystem_after_merge_2_into_1(
 
   // Verify that node 1 keeps its original relationships
   // (node 2 had no relationships to transfer)
-  assert_eq!(members_of (node_1 . forks . or_default()),
-             vec![ ID::from ("1-forks"), ID::from ("1-forks-too") ],
-             "Node 1 should keep its forks list");
+  assert_eq!(members_of (node_1 . follows . or_default()),
+             vec![ ID::from ("1-follows"), ID::from ("1-follows-too") ],
+             "Node 1 should keep its follows list");
 
   // Note: node 1 originally hid both "1-hides"
   // and "1-hides-but-2-contains".
@@ -175,8 +175,8 @@ fn verify_filesystem_after_merge_2_into_1(
 
   // acquiree_text_preserver should have Unspecified for relationship fields
   // (when read from disk, missing fields are Unspecified)
-  assert_eq!(acquiree_text_preserver . forks, MSV::Unspecified,
-             "acquiree_text_preserver should have Unspecified for forks");
+  assert_eq!(acquiree_text_preserver . follows, MSV::Unspecified,
+             "acquiree_text_preserver should have Unspecified for follows");
   assert_eq!(acquiree_text_preserver . hides, MSV::Unspecified,
              "acquiree_text_preserver should have Unspecified for hides");
 
@@ -299,10 +299,10 @@ fn verify_filesystem_after_merge_1_into_2(
   assert_eq!(overlap_count, 1,
              "overlap should appear exactly once (deduplicated), not twice");
 
-  // Verify forks: should have node 1's forks transferred
-  assert_eq!(members_of (node_2 . forks . or_default()),
-             vec![ ID::from ("1-forks"), ID::from ("1-forks-too") ],
-             "Node 2 should fork what node 1 forked");
+  // Verify follows: should have node 1's followers transferred
+  assert_eq!(members_of (node_2 . follows . or_default()),
+             vec![ ID::from ("1-follows"), ID::from ("1-follows-too") ],
+             "Node 2 should follow what node 1 followed");
 
   // Verify hides: should have node 1's hides,
   // but not "1-hides-but-2-contains"
@@ -336,8 +336,8 @@ fn verify_filesystem_after_merge_1_into_2(
   // acquiree_text_preserver should have Unspecified for relationship fields
   // (when read from disk, missing fields are Unspecified)
   // (these relationships stay with the acquirer, not the acquiree_text_preserver)
-  assert_eq!(acquiree_text_preserver . forks, MSV::Unspecified,
-             "acquiree_text_preserver should have Unspecified for forks");
+  assert_eq!(acquiree_text_preserver . follows, MSV::Unspecified,
+             "acquiree_text_preserver should have Unspecified for follows");
   assert_eq!(acquiree_text_preserver . hides, MSV::Unspecified,
              "acquiree_text_preserver should have Unspecified for hides");
 
@@ -398,8 +398,8 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
   let graph : InRustGraphHandle =
     graph_handle_from_config (config) ?;
   let neighbor_paths : Vec<PathBuf> = [
-    "contains-1.skg", "forks-1.skg",
-    "hides-1.skg", "forks-1-too.skg",
+    "contains-1.skg", "follows-1.skg",
+    "hides-1.skg", "follows-1-too.skg",
     "links-to-1.skg",
   ] . iter () . map (|name|
     config . skgrepos [&SkgrepoName::from ("main")] . path . join (name))
@@ -423,14 +423,14 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
 
   // === Inverse queries: "who points at pid 2?" ===
 
-  let forkers : HashSet<ID> =
+  let followers : HashSet<ID> =
     find_related_nodes (
       &graph_snap, &input_acquirer,
-      "forks", "forkee", "forker" );
-  assert!( forkers . contains (&ID::from ("forks-1"))
-           && forkers . contains (&ID::from ("forks-1-too")),
-           "inverse forks under pid 2 should include forks-1 \
-            and forks-1-too (each forks [1], which aliases 2)" );
+      "follows", "followee", "follower" );
+  assert!( followers . contains (&ID::from ("follows-1"))
+           && followers . contains (&ID::from ("follows-1-too")),
+           "inverse follows under pid 2 should include follows-1 \
+            and follows-1-too (each follows [1], which aliases 2)" );
 
   let containers : HashSet<ID> =
     find_related_nodes (
@@ -456,14 +456,14 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
 
   // === Forward queries: neighbors' outbound should resolve 1 → 2 ===
 
-  let forkees_of_forks_1 : HashSet<ID> =
+  let followees_of_follows_1 : HashSet<ID> =
     find_related_nodes (
-      &graph_snap, &vec![ID::from ("forks-1")],
-      "forks", "forker", "forkee" );
-  assert!( forkees_of_forks_1 . contains (&ID::from ("2")),
-           "forks-1's forward forks should resolve to \
+      &graph_snap, &vec![ID::from ("follows-1")],
+      "follows", "follower", "followee" );
+  assert!( followees_of_follows_1 . contains (&ID::from ("2")),
+           "follows-1's forward followers should resolve to \
             canonical pid 2 (was raw 1 on disk)" );
-  assert!( ! forkees_of_forks_1 . contains (&ID::from ("1")),
+  assert!( ! followees_of_follows_1 . contains (&ID::from ("1")),
            "forward query should NOT return raw acquiree pid 1" );
 
   let hidden_by_h1 : HashSet<ID> =
@@ -476,12 +476,12 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
   assert!( hidden_by_h1 . contains (&ID::from ("11")),
            "hides-1 also hides 11 (unchanged)" );
 
-  let forkees_of_forks_1_too : HashSet<ID> =
+  let followees_of_follows_1_too : HashSet<ID> =
     find_related_nodes (
-      &graph_snap, &vec![ID::from ("forks-1-too")],
-      "forks", "forker", "forkee" );
-  assert!( forkees_of_forks_1_too . contains (&ID::from ("2")),
-           "forks-1-too's forward forks should resolve \
+      &graph_snap, &vec![ID::from ("follows-1-too")],
+      "follows", "follower", "followee" );
+  assert!( followees_of_follows_1_too . contains (&ID::from ("2")),
+           "follows-1-too's forward followers should resolve \
             to canonical pid 2" );
 
   let destinations_of_l1 : HashSet<ID> =
@@ -496,7 +496,7 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
     read_all_skg_files_from_skgrepos (config) ?;
   let rebuilt : InRustGraph = InRustGraph::from_graphnodes (&disk_nodes);
   assert_eq! (graph_snap . contained_by, rebuilt . contained_by);
-  assert_eq! (graph_snap . forkers_of, rebuilt . forkers_of);
+  assert_eq! (graph_snap . followers_of, rebuilt . followers_of);
   assert_eq! (graph_snap . hiders_of, rebuilt . hiders_of);
   assert_eq! (graph_snap . mentioners_of, rebuilt . mentioners_of);
   assert_eq! (graph_snap . extra_id_to_pid, rebuilt . extra_id_to_pid);

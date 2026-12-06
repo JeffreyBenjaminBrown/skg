@@ -8,7 +8,7 @@ body: |2-
   it recurses by inserting a mentionerward view for that node,
   continuing until either it runs into:
     - a cycle
-    - a 'fork': a node targeted by multiple nodes
+    - a 'follow': a node targeted by multiple nodes
     - a node targeted by nothing
-  In the first two cases, the cycle or the fork is displayed
+  In the first two cases, the cycle or the follower is displayed
   as the last element of the path.

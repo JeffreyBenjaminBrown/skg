@@ -48,7 +48,7 @@ heralds on, every node in it write-protected; a folder, and a headline
 naming no node, are left as they were."
   (test-skg-view-ancestry--with buffer
       (concat "* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) (view repoBoundary)) a\n"
-              "** (skg forksFolder) Its mirrors are these.\n"
+              "** (skg followsFolder) Its mirrors are these.\n"
               "*** (skg (vnid 03) node (gnid c) writeProtected) c\n"
               "**** plain d\n")
       4
@@ -58,7 +58,7 @@ naming no node, are left as they were."
     (should-not (buffer-modified-p))
     (should (equal (buffer-substring-no-properties (point-min) (point-max))
                    (concat "* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view repoBoundary)) a\n"
-                           "** (skg forksFolder) Its mirrors are these.\n"
+                           "** (skg followsFolder) Its mirrors are these.\n"
                            "*** (skg (vnid 03) node (gnid c) writeProtected) c\n"
                            "**** plain d\n")))
     (should (equal skg-clean-baseline

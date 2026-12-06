@@ -1,9 +1,9 @@
 // How long the diff view takes to open on a made-up graph of about
 // 4300 notes, about 520 of them changed: a tree of the user's with 200
-// retitled leaves; a mailbox of someone else's, 400 items each forked
-// by two other readers, the mailbox forked by 30 of them and by the
-// user, and 150 items read by the user (each a new fork of the item
-// holding a new read receipt); and 20 retitled forks of the user's of
+// retitled leaves; a mailbox of someone else's, 400 items each followed
+// by two other readers, the mailbox followed by 30 of them and by the
+// user, and 150 items read by the user (each a new follower of the item
+// holding a new read receipt); and 20 retitled followers of the user's of
 // notes deep in a tree of someone else's that holds nothing of the
 // user's. Ignored: run it, in a release build, with
 // cargo test --release --test grouped_repos -- --ignored opening_time --nocapture
@@ -26,10 +26,10 @@ fn skg (
   pid      : &str,
   title    : &str,
   contains : &[String],
-  forks    : &[String],
+  follows    : &[String],
 ) -> String {
   let mut text : String = format! ("pid: {}\ntitle: {}\n", pid, title);
-  for (key, list) in [ ("contains", contains), ("forks", forks) ] {
+  for (key, list) in [ ("contains", contains), ("follows", follows) ] {
     if list . is_empty () { continue; }
     text . push_str (&format! ("{}:\n", key));
     for member in list { text . push_str (&format! ("- {}\n", member)); }}
@@ -68,9 +68,9 @@ fn write_made_up_graph (
         let pid : String = format! ("{}-read-by-{}", item, reader);
         put (&foreign, &pid, skg (&pid, "their reading", &[], &[ item . clone () ])) ?; }
       if worktree && k < 150 {
-        let fork : String = format! ("{}-mine", item);
+        let follow : String = format! ("{}-mine", item);
         let receipt : String = format! ("{}-receipt", item);
-        put (&main, &fork, skg (&fork, "item", &[ receipt . clone () ], &[ item . clone () ])) ?;
+        put (&main, &follow, skg (&follow, "item", &[ receipt . clone () ], &[ item . clone () ])) ?;
         put (&main, &receipt, skg (&receipt, "Read.", &[], &[])) ?; }}
     let branches : Vec<String> = (0 .. 50) . map ( |b| format! ("g{}", b) ) . collect ();
     put (&foreign, "g", skg ("g", "their tree", &branches, &[])) ?;
@@ -79,9 +79,9 @@ fn write_made_up_graph (
       put (&foreign, branch, skg (branch, "their branch", &leaves, &[])) ?;
       for leaf in &leaves { put (&foreign, leaf, skg (leaf, "their leaf", &[], &[])) ?; }
       if b < 20 {
-        let fork : String = format! ("{}-0-mine", branch);
-        let title : &str = if worktree { "my fork, retitled" } else { "my fork" };
-        put (&main, &fork, skg (&fork, title, &[], &[ leaves [0] . clone () ])) ?; }}}
+        let follow : String = format! ("{}-0-mine", branch);
+        let title : &str = if worktree { "my follower, retitled" } else { "my follower" };
+        put (&main, &follow, skg (&follow, title, &[], &[ leaves [0] . clone () ])) ?; }}}
   Ok (( )) }
 
 /// The least of 'runs' timings of 'measure'.

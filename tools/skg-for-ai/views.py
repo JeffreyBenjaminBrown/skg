@@ -33,7 +33,7 @@ from heralds import fetch_herald_tables
 FOREST_VIEW_REQUESTS = {
   "containers"      : None,
   "mentioners"      : "(folder mentioners)",
-  "forks"           : "(folder forks)",
+  "follows"           : "(folder follows)",
   "hides"           : "(folder hides)",
   "aliases"         : "(folder aliases)",
   "flags"           : "flags",

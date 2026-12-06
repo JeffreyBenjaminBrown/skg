@@ -50,7 +50,7 @@ pub struct InitContextHandoff {
 /// Tantivy from that exact node vector. There is intentionally no marker or
 /// incremental branch: both session-lifetime stores are reconstructed at startup, so
 /// files deleted while the server was stopped cannot leave orphaned records.
-/// Also returns the fork-rule warnings ('validated_graph'), for the
+/// Also returns the follow-rule warnings ('validated_graph'), for the
 /// startup warnings.
 pub fn initialize_dbs (
   config : &SkgConfig,
@@ -63,7 +63,7 @@ pub fn initialize_dbs (
     . unwrap_or_else (|e| {
       tracing::error! ("Failed to read .skg files: {}", e);
       std::process::exit (1); });
-  let (mut graph, graph_warnings, fork_rule_warnings) = validated_graph (config, &nodes)
+  let (mut graph, graph_warnings, follow_rule_warnings) = validated_graph (config, &nodes)
     . unwrap_or_else (|e| {
       tracing::error! ("Complete graph validation failed:\n{}", e);
       std::process::exit (1); });
@@ -83,7 +83,7 @@ pub fn initialize_dbs (
   if let Err (e) = write_dependencies_manifests (config) {
     tracing::warn! (
       error = %e, "could not write OTHER_SKGREPO_DEPENDENCIES.toml manifests" ); }
-  (env, handoff, nodes, fork_rule_warnings)
+  (env, handoff, nodes, follow_rule_warnings)
 }
 
 /// Record the telescope violations of the files read

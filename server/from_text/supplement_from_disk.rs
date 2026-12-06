@@ -56,7 +56,7 @@ impl NodeInstructions_with_Repomoves {
 }
 
 /// One instruction per nodeIntent, in the nodeIntents' order (the
-/// followed-text step relies on it), with the home skgrepo moves.
+/// echoed-text step relies on it), with the home skgrepo moves.
 pub fn build_diskSupplemented_nodeInstructions (
   intents                : Vec<NodeIntent>,
   graph                  : &InRustGraph,
@@ -221,9 +221,9 @@ fn supplement_nodeSaveIntent_from_disk_node (
 /// node's relationship-list members, so its lists describe only the
 /// visible subset.  This merges each list with its disk counterpart
 /// (the API doc's "Restricted-skgrepo nodes"): the anchored
-/// 'weave' for the order-meaningful 'contains', 'forks' and
+/// 'weave' for the order-meaningful 'contains', 'follows' and
 /// 'aliases' (the alias folder omits an alias whose record is
-/// restricted). A fork of a node the restriction keeps out is kept
+/// restricted). A follower of a node the restriction keeps out is kept
 /// too, though its record is visible: its restricted viewnode's line
 /// edits no relationship.  A field is replaced only when the merge
 /// changed it, so an untouched field keeps its MSV shape (and the
@@ -239,13 +239,13 @@ fn preserve_invisible_members (
   let contains_visible : &dyn Fn (&ID) -> bool = &|gnid : &ID| -> bool {
     SkgrepoRestriction::member_record_is_visible (
       restriction, &disk_node . contains, gnid ) };
-  let forks_visible : &dyn Fn (&ID) -> bool = &|gnid : &ID| -> bool {
-    // A forks-folder member whose node the restriction keeps out
+  let follows_visible : &dyn Fn (&ID) -> bool = &|gnid : &ID| -> bool {
+    // A follows-folder member whose node the restriction keeps out
     // stood as a restricted viewnode, and deleting one changes no
     // relationship to the note it stands for, so it is kept as if
     // unseen.
     SkgrepoRestriction::member_record_is_visible (
-      restriction, disk_node . forks . or_default (), gnid )
+      restriction, disk_node . follows . or_default (), gnid )
     && ! graph . node_is_restricted (gnid, restriction) };
   // Rendering may canonicalize a resolvable extra ID to its primary PID.  The
   // comparison key says that is the same relationship, but the disk spelling
@@ -268,18 +268,18 @@ fn preserve_invisible_members (
       &buffer_contains );
     supplemented . contains =
       rel_partners_at_relRepo (&recorder_skgrepo, merged); }
-  { let disk_forks : Vec<ID> =
-      members_of (disk_node . forks . or_default ());
-    let submitted_forks : Vec<ID> =
-      members_of (supplemented . forks . or_default ());
-    let buffer_forks : Vec<ID> = normalize_to_disk_raw (
-      &submitted_forks,
-      disk_node . forks . or_default ());
+  { let disk_follows : Vec<ID> =
+      members_of (disk_node . follows . or_default ());
+    let submitted_follows : Vec<ID> =
+      members_of (supplemented . follows . or_default ());
+    let buffer_follows : Vec<ID> = normalize_to_disk_raw (
+      &submitted_follows,
+      disk_node . follows . or_default ());
     let merged : Vec<ID> = weave (
-      &disk_forks, &forks_visible,
-      &buffer_forks );
-    if merged != submitted_forks {
-      supplemented . forks =
+      &disk_follows, &follows_visible,
+      &buffer_follows );
+    if merged != submitted_follows {
+      supplemented . follows =
         MSV::Specified (rel_partners_at_relRepo (&recorder_skgrepo, merged)); }}
   { // The sticky pass after this gives each alias its relRepo again,
     // by its text.
@@ -373,14 +373,14 @@ fn has_restricted_sections (
 ///   the relationship instead stays at the recorder's home: the relationship
 ///   and foreign ID are intentionally shared with that skgrepo.
 /// - hides additionally floor at the most public partner on record,
-///   a fork either way (see 'hide_skgrepo'): a hide is only as public as
-///   some fork that makes it meaningful, else it leaks the
-///   inference that a private fork exists. Hides carry no
+///   a follower either way (see 'hide_skgrepo'): a hide is only as public as
+///   some follower that makes it meaningful, else it leaks the
+///   inference that a private follower exists. Hides carry no
 ///   explicit-repo path: the folder that displays them is write-protected
 ///   (the set-relRepo gesture refuses there). A new hide that a gesture
-///   of a forks folder or a mirrored-content folder writes counts the
+///   of a follows folder or a mirrored-content folder writes counts the
 ///   mirrors that showed the node as partners too ('hide_floors',
-///   'hide_skgrepo''s 'explained'), whether or not x forks them.
+///   'hide_skgrepo''s 'explained'), whether or not x follows them.
 #[cfg(test)]
 pub(crate) fn apply_sticky_relRepos_in_graph (
   supplemented : Graphnode,
@@ -507,18 +507,18 @@ fn apply_sticky_relRepos_in_graph_with_prospective_homes (
         disk, &submitted, &explicit . contains, "contains") ?;
       m . member = raw_disk_member (disk, &submitted); }}
   { let disk : &[RelPartner<ID>] =
-      disk_node . forks . or_default ();
-    if let MSV::Specified (v) = &mut supplemented . forks {
+      disk_node . follows . or_default ();
+    if let MSV::Specified (v) = &mut supplemented . follows {
       for m in v . iter_mut () {
         let submitted : ID = m . member . clone ();
         m . relRepo = resolve_skgrepo (
-          disk, &submitted, &explicit . forks,
-          "forks") ?;
+          disk, &submitted, &explicit . follows,
+          "follows") ?;
         m . member = raw_disk_member (disk, &submitted); }} }
   { let disk : &[RelPartner<ID>] =
       disk_node . hides . or_default ();
-    let forkees : Vec<RelPartner<ID>> =
-      supplemented . forks . or_default () . to_vec ();
+    let followees : Vec<RelPartner<ID>> =
+      supplemented . follows . or_default () . to_vec ();
     if let MSV::Specified (v) =
       &mut supplemented . hides {
       for m in v . iter_mut () {
@@ -531,13 +531,13 @@ fn apply_sticky_relRepos_in_graph_with_prospective_homes (
         let unclamped : SkgrepoName = match sticky {
           Some (skgrepo) => skgrepo,
           None => {
-            // A hide a gesture of a forks folder or a mirrored-content
+            // A hide a gesture of a follows folder or a mirrored-content
             // folder writes may be explained by mirrors that are no
             // partners on record: the floor they give
             // ('resolve_visibility/chain_floor.rs') counts as one more.
             hide_skgrepo (
               graph, config, &recorder_pid, &recorder_home, &m . member,
-              &forkees, explicit . hide_floors . get ( &resolve (&submitted) ),
+              &followees, explicit . hide_floors . get ( &resolve (&submitted) ),
               &resolve, &home_of ) }, };
         m . relRepo = config . more_private_of (
           unclamped, recorder_home . clone () );
@@ -588,21 +588,21 @@ fn apply_sticky_relRepos_to_aliases (
 
 /// A new hide's relRepo: at least the more private of the endpoints'
 /// homes, and at least as private as some partner on record for it
-/// ('docs/glossary.org', "hides"). A *partner on record* is a fork
+/// ('docs/glossary.org', "hides"). A *partner on record* is a follow
 /// partner of the hider, either way, that contains the hidden node: a
-/// note the hider forks ('forkees', as the save leaves them) or one
-/// forking the hider (by the graph). It stands at the more private of
-/// the 'forks' relationship's relRepo (in whichever file records it)
+/// note the hider follows ('followees', as the save leaves them) or one
+/// following the hider (by the graph). It stands at the more private of
+/// the 'follows' relationship's relRepo (in whichever file records it)
 /// and the relRepo of the contains record: a hide more public than
 /// either would name what only that record tells. The most public
 /// partner on record is the floor, because the inference "the hider is
-/// a fork partner of something containing X" is innocent whenever any
+/// a follow partner of something containing X" is innocent whenever any
 /// such pair of records is visible; with none found, the endpoint
 /// rule alone applies (junk-tolerant; the validators report residue).
 /// This is wider than the partners that explain a hide in a view
-/// ('forks_folder_members_shown'): the floor asks who can read the hide's
+/// ('follows_folder_members_shown'): the floor asks who can read the hide's
 /// record, not what a view draws, so it counts every record the graph
-/// has, whatever the skgrepo restriction, and a forker the hider hides
+/// has, whatever the skgrepo restriction, and a follower the hider hides
 /// too, whose records a reader of the hide sees all the same.
 /// 'explained' is the floor of the mirrors that showed the node where
 /// the gesture that hid it acted on mirrors that are no partners on
@@ -617,7 +617,7 @@ pub(crate) fn hide_skgrepo (
   recorder      : &ID,
   recorder_home : &SkgrepoName,
   hidden        : &ID,
-  forkees       : &[RelPartner<ID>],
+  followees       : &[RelPartner<ID>],
   explained     : Option<&SkgrepoName>,
   resolve       : &dyn Fn (&ID) -> ID,
   home_of       : &dyn Fn (&ID) -> Option<SkgrepoName>,
@@ -631,40 +631,40 @@ pub(crate) fn hide_skgrepo (
       _ => recorder_home . clone (), }};
   let hidden_key : ID = resolve (hidden);
   let floors_through_partner : &dyn Fn (&ID, &SkgrepoName) -> Vec<SkgrepoName> =
-    // Where each pair of records through one fork partner stands, if
-    // the partner contains the hidden node: its 'forks' relationship
-    // with the hider stands at 'fork_relRepo'.
-    &|partner : &ID, fork_relRepo : &SkgrepoName| -> Vec<SkgrepoName> {
+    // Where each pair of records through one follow partner stands, if
+    // the partner contains the hidden node: its 'follows' relationship
+    // with the hider stands at 'follow_relRepo'.
+    &|partner : &ID, follow_relRepo : &SkgrepoName| -> Vec<SkgrepoName> {
       graph . pid_of (partner)
         . and_then ( |p| graph . nodes . get (&p) )
         . map ( |partner| partner . contains . iter ()
                 . filter ( |c| resolve ( &c . member ) == hidden_key )
                 . map ( |c|
                   // A foreign partner's contains record has no
-                  // rung, so the fork's record alone sets the floor.
+                  // rung, so the follower's record alone sets the floor.
                   if config . skgrepo_is_owned (&c . relRepo) {
                     config . more_private_of (
-                      fork_relRepo . clone (), c . relRepo . clone () )
-                  } else { fork_relRepo . clone () } )
+                      follow_relRepo . clone (), c . relRepo . clone () )
+                  } else { follow_relRepo . clone () } )
                 . collect () )
         . unwrap_or_default () };
   let skgrepos_of_partners_on_record : Vec<SkgrepoName> =
-    forkees . iter ()
-    . flat_map ( |forkee| floors_through_partner (&forkee . member, &forkee . relRepo) )
+    followees . iter ()
+    . flat_map ( |followee| floors_through_partner (&followee . member, &followee . relRepo) )
     . chain (
-      graph . inbound_pids_for_relation (&resolve (recorder), NodeRelation::Forks)
+      graph . inbound_pids_for_relation (&resolve (recorder), NodeRelation::Follows)
         . into_iter ()
-        . filter_map ( |forker| graph . relRepo (&forker, NodeRelation::Forks, recorder)
-                                . map ( |fork_relRepo| (forker, fork_relRepo) ))
-        . flat_map ( |(forker, fork_relRepo)| floors_through_partner (&forker, &fork_relRepo) ))
+        . filter_map ( |follower| graph . relRepo (&follower, NodeRelation::Follows, recorder)
+                                . map ( |follow_relRepo| (follower, follow_relRepo) ))
+        . flat_map ( |(follower, follow_relRepo)| floors_through_partner (&follower, &follow_relRepo) ))
     . chain ( explained . cloned () )
     . collect ();
-  let fork_floor : Option<SkgrepoName> =
+  let follow_floor : Option<SkgrepoName> =
     skgrepos_of_partners_on_record . into_iter ()
     . reduce ( |a, b| // keep the more public of the two
                if config . is_strictly_more_public (&a, &b) { a }
                else { b } );
-  match fork_floor {
+  match follow_floor {
     Some (floor) =>
       config . more_private_of (endpoint_floor, floor),
     None => endpoint_floor, }}
@@ -709,18 +709,18 @@ pub fn detect_skgrepo_move (
 
 /// Fill buffer fields that the buffer left unspecified. Which fields
 /// the note follows a buffer never says, so they always come from
-/// disk; the followed-text step then settles them
-/// ('settle_followed_fields').
+/// disk; the echoed-text step then settles them
+/// ('settle_echoed_fields').
 pub fn supplement_unspecified_fields_from_disk (
   mut from_buffer : Graphnode,
   disk_node       : &Graphnode,
 ) -> Graphnode {
-  from_buffer . followed_fields = disk_node . followed_fields;
+  from_buffer . echoed_fields = disk_node . echoed_fields;
   if from_buffer . aliases . is_unspecified() {
     from_buffer . aliases = disk_node . aliases . clone(); }
-  if from_buffer . forks . is_unspecified() {
-    from_buffer . forks =
-      disk_node . forks . clone(); }
+  if from_buffer . follows . is_unspecified() {
+    from_buffer . follows =
+      disk_node . follows . clone(); }
   if from_buffer . hides . is_unspecified() {
     from_buffer . hides =
       disk_node . hides . clone(); }

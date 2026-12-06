@@ -1,0 +1,21 @@
+# Hidden Within But None Without
+
+Tests behavior when all hidden nodes are inside followee content (none outside).
+
+## Graph Structure
+
+```
+R (follower)
+├── contains: [R1]
+├── follows: [E1]
+└── hides: [H]
+
+E1 (followee)
+└── contains: [E11, H, E12]   # H is hidden, E11 and E12 are not
+
+// Bare leaves
+R1
+H
+E11
+E12
+```

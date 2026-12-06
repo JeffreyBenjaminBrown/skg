@@ -1,0 +1,7 @@
+echoes:
+- title
+pid: g
+body: |2-
+  A body g keeps.
+follows:
+- n

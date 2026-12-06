@@ -5,7 +5,7 @@ body: |2-
   relationship counts, and automatic substitution all
   derive their topology from relRepo-gated relationship accessors.
 
-  For mirror substitution, a =forks= relationship joins two mirrors
+  For mirror substitution, a =followers= relationship joins two mirrors
   only when its relRepo and both notes' home skgrepos are unrestricted.
   A relationship outside the skgrepo restriction therefore cannot
   silently select a node which the corresponding folders and heralds

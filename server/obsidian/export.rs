@@ -3,7 +3,7 @@
 //! 'TODO/export-obsidian/plan.org' (part 1) gives the mapping, and
 //! 'progress.org' beside it where this departs from it. In brief: a
 //! *document* is a note that nothing in the skgrepo contains, or that
-//! forks something, with the tree it contains. Each becomes one
+//! follows something, with the tree it contains. Each becomes one
 //! Markdown file in the vault's folder for the skgrepo: the root's
 //! title as the H1 and its metadata as properties; every other note a
 //! bullet ending in its block ID, its body indented under it, its

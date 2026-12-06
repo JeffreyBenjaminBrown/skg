@@ -29,9 +29,9 @@ pub(super) fn add_children_placed_under_members_as_such (
   skgrepo_restriction : &SkgrepoRestriction,
 ) -> Result<(), Box<dyn Error>> {
   let signals : Vec<(&ID, &ID, MemberAsSuch, &[ID])> =
-    // the forkees' signals, then the forkers'
-    signals_of_role ( member_as_such_visibility, MemberAsSuch::Forkee )
-    . chain ( signals_of_role ( member_as_such_visibility, MemberAsSuch::Forker ))
+    // the followees' signals, then the followers'
+    signals_of_role ( member_as_such_visibility, MemberAsSuch::Followee )
+    . chain ( signals_of_role ( member_as_such_visibility, MemberAsSuch::Follower ))
     . map ( |(note, signal)|
             ( note, &signal . member, signal . role, signal . visible . as_slice () ))
     . collect ();
@@ -48,7 +48,7 @@ pub(super) fn add_children_placed_under_members_as_such (
 /// Each child placed under a member M as such (a claiming child the
 /// buffer shows there that M's list does not name) joins M's content
 /// when the user owns M, and the save is refused otherwise
-/// ('docs/forks.org', "Adding a child under a member as such", which
+/// ('docs/follows.org', "Adding a child under a member as such", which
 /// says too why a stale buffer puts back nothing here). It goes right
 /// after the sibling it follows in the buffer that M's list names, or
 /// another child placed there, first when none precedes it. M's
@@ -78,7 +78,7 @@ fn add_children_placed_under_member_as_such (
   if placed . is_empty () { return Ok (( )); }
   if ! config . skgrepo_is_owned (&member_from_disk . home_skgrepo) {
     return Err ( Box::new ( BufferValidationError::Other ( format! (
-      "Cannot add a child under {} ('{}'), a foreign node shown as a {}: only its owner can change its content. To add one, make the node your own first: view it as itself, where an edit starts the fork operation.",
+      "Cannot add a child under {} ('{}'), a foreign node shown as a {}: only its owner can change its content. To add one, make the node your own first: view it as itself, where an edit starts the follow operation.",
       member_from_disk . pid, member_from_disk . title, member_as_such . word () )))); }
   let mut follows : Option<usize> = None; // where the last sibling the list names, or the last child placed there, stands
   for gnid in shown {

@@ -3,8 +3,8 @@
 //! - the skgrepo restriction: skgrepo_sets, leak_battery, hidden_nodes,
 //!   foreign_hidden, illegal_edits, restricted_graphnode_in_the_buffer,
 //!   requests_refused_under_a_narrowing,
-//!   forker_hides_under_a_narrowing, hide_inference_under_a_narrowing,
-//!   fork_merge_delete_under_a_narrowing;
+//!   follower_hides_under_a_narrowing, hide_inference_under_a_narrowing,
+//!   follow_merge_delete_under_a_narrowing;
 //! - moving a node between skgrepos: move_skgrepo;
 //! - the diff view and git: graph_straddle, graph_straddle_engines,
 //!   pruned_change_view, diff_view, processed_requests;
@@ -74,14 +74,14 @@ mod foreign_members_heralds;
 #[path = "illegal_edits.rs"]
 mod illegal_edits;
 
-#[path = "forker_hides_under_a_narrowing.rs"]
-mod forker_hides_under_a_narrowing;
+#[path = "follower_hides_under_a_narrowing.rs"]
+mod follower_hides_under_a_narrowing;
 
 #[path = "hide_inference_under_a_narrowing.rs"]
 mod hide_inference_under_a_narrowing;
 
-#[path = "fork_merge_delete_under_a_narrowing.rs"]
-mod fork_merge_delete_under_a_narrowing;
+#[path = "follow_merge_delete_under_a_narrowing.rs"]
+mod follow_merge_delete_under_a_narrowing;
 
 #[path = "restricted_graphnode_in_the_buffer.rs"]
 mod restricted_graphnode_in_the_buffer;

@@ -1,12 +1,12 @@
 //! The "titles by ids" request: the title of each ID, from Tantivy,
 //! and for a node the diff view shows as deleted or added, from the
-//! git diff; for a note that follows its title, what it reads as
-//! through its fork chain ('text_of_note_under').
+//! git diff; for a note that echoes its title, what it reads as
+//! through its follow chain ('text_of_note_under').
 
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
 use crate::dbs::tantivy::{title_and_skgrepo_by_gnid, titles_by_gnids};
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::title_of_note_under;
+use crate::echoed_text::title_of_note_under;
 use crate::telescope::text_release::{
   TextReleaseDecision,
   approved_overPrivateText_pids_from_request,
@@ -61,7 +61,7 @@ pub fn handle_titles_by_gnids_request_with_skgrepo_set (
         return; } };
   let mut title_map : HashMap<ID, String> =
     titles_by_gnids (tantivy_index, &gnids);
-  read_followed_titles_through_their_fork_chains (
+  read_echoed_titles_through_their_follow_chains (
     &mut title_map, &gnids, graph, restriction );
   let skgrepo_diffs : Option<HashMap<SkgrepoName, SkgrepoDiff>> =
     if title_map . len () < gnids . len () {
@@ -134,26 +134,26 @@ fn retain_titles_the_restriction_shows (
            . is_some_and ( |home| ! SkgrepoRestriction::node_is_restricted (
              restriction, &home )), }} ); }
 
-/// The title of each of 'gnids' whose node follows its title is what
+/// The title of each of 'gnids' whose node echoes its title is what
 /// it reads as under 'restriction' ('title_of_note_under'), not the
 /// empty string the search index holds for it. Every other title stays
 /// as the search index gave it.
-fn read_followed_titles_through_their_fork_chains (
+fn read_echoed_titles_through_their_follow_chains (
   title_map   : &mut HashMap<ID, String>,
   gnids       : &[ID],
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
 ) {
   for gnid in gnids {
-    let follows_its_title : bool =
+    let echoes_its_title : bool =
       graph . pid_of (gnid) . and_then ( |pid| graph . get (&pid) )
-      . is_some_and ( |node| node . followed_fields . title );
-    if ! follows_its_title { continue; }
+      . is_some_and ( |node| node . echoed_fields . title );
+    if ! echoes_its_title { continue; }
     if let Some (read) = title_of_note_under (graph, gnid, Some (restriction)) {
       title_map . insert ( gnid . clone (), read ); }}}
 
 /// The pids of the overPrivateText nodes among those requested, and
-/// among the pids their fork chains read through under 'restriction'
+/// among the pids their follow chains read through under 'restriction'
 /// ('with_the_pids_they_read_through'): in the graph, then among the
 /// nodes the git diff shows added or deleted, when it was read.
 fn overPrivateText_pids_requested (

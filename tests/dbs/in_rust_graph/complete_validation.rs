@@ -3,7 +3,7 @@ use skg::dbs::in_rust_graph::complete_validation::{
   validate_complete_graph_candidate,
 };
 use skg::dbs::in_rust_graph::InRustGraph;
-use skg::dbs::in_rust_graph::fork_rules::ForkRuleViolation;
+use skg::dbs::in_rust_graph::follow_rules::FollowRuleViolation;
 use skg::telescope::invariants::TelescopeViolation;
 use skg::test_utils::graphnode_at;
 use skg::types::config::{SkgConfig, Skgrepo};
@@ -99,22 +99,22 @@ fn unknown_home_is_hard_but_relationship_provenance_is_a_warning () {
 #[test]
 fn configured_dangling_members_are_tolerated_without_warning () {
   let mut recorder = graphnode_at ("recorder", "public");
-  recorder . forks = MSV::Specified (vec![RelPartner::at_relRepo (
+  recorder . follows = MSV::Specified (vec![RelPartner::at_relRepo (
     SkgrepoName::from ("public"), ID::from ("absent"))]);
   let report = validate_complete_graph (&config (), &[recorder]);
   assert! (report . is_valid ());
   assert! (report . warnings . is_empty ());
-  assert! (report . graph . forkers_of . contains_key (&ID::from ("absent")));
+  assert! (report . graph . followers_of . contains_key (&ID::from ("absent")));
 }
 
 #[test]
-fn canonical_entry_includes_the_fork_rules_and_telescope_orientation () {
-  // a and b both fork target (legal); a also contains it (not).
+fn canonical_entry_includes_the_follow_rules_and_telescope_orientation () {
+  // a and b both follow target (legal); a also contains it (not).
   let target = graphnode_at ("target", "private");
   let mut a = graphnode_at ("a", "public");
   let mut b = graphnode_at ("b", "public");
-  for forker in [&mut a, &mut b] {
-    forker . forks = MSV::Specified (vec![
+  for follower in [&mut a, &mut b] {
+    follower . follows = MSV::Specified (vec![
       RelPartner::at_relRepo (
         SkgrepoName::from ("public"), ID::from ("target")),
     ]); }
@@ -122,69 +122,69 @@ fn canonical_entry_includes_the_fork_rules_and_telescope_orientation () {
     SkgrepoName::from ("private"), ID::from ("target")) ];
   let report = validate_complete_graph (&config (), &[target, a, b]);
   assert_eq! (report . errors, vec![
-    CompleteGraphError::ForkRule (
-      ForkRuleViolation::ForkeeContained {
-        forker : ID::from ("a"), forkee : ID::from ("target") }) ]);
+    CompleteGraphError::FollowRule (
+      FollowRuleViolation::FolloweeContained {
+        follower : ID::from ("a"), followee : ID::from ("target") }) ]);
   assert_eq! (report . warnings . iter () . filter (|(_, warning)| matches! (
     warning, TelescopeViolation::LeakShapedMembership {
-      relation : "forks", .. })) . count (), 2);
+      relation : "follows", .. })) . count (), 2);
 }
 
-/// Owned e contains foreign f, which forks e: a
+/// Owned e contains foreign f, which follows e: a
 /// foreign record takes part, so it is a warning naming both notes and
 /// which is foreign, not an error.
 #[test]
-fn an_owned_note_containing_its_foreign_forker_is_a_warning () {
+fn an_owned_note_containing_its_foreign_follower_is_a_warning () {
   let mut e = graphnode_at ("e", "public");
   e . contains = vec![ RelPartner::at_relRepo (
     SkgrepoName::from ("public"), ID::from ("f")) ];
   let mut f = graphnode_at ("f", "foreign");
-  f . forks = MSV::Specified (vec![ RelPartner::at_relRepo (
+  f . follows = MSV::Specified (vec![ RelPartner::at_relRepo (
     SkgrepoName::from ("foreign"), ID::from ("e")) ]);
   let report = validate_complete_graph (&config (), &[e, f]);
   assert! (report . is_valid (), "{:?}", report . errors);
-  assert_eq! (report . fork_rule_warnings . len (), 1,
-              "{:?}", report . fork_rule_warnings);
-  let warning : &str = &report . fork_rule_warnings [0];
-  assert! (warning . contains ("node e contains node f, which forks it")
+  assert_eq! (report . follow_rule_warnings . len (), 1,
+              "{:?}", report . follow_rule_warnings);
+  let warning : &str = &report . follow_rule_warnings [0];
+  assert! (warning . contains ("node e contains node f, which follows it")
            && warning . contains ("Node f is foreign"),
            "{}", warning);
 }
 
-/// Owned r forks foreign e, which contains r: a
+/// Owned r follows foreign e, which contains r: a
 /// warning naming e as foreign.
 #[test]
-fn an_owned_note_forking_its_foreign_container_is_a_warning () {
+fn an_owned_note_following_its_foreign_container_is_a_warning () {
   let mut r = graphnode_at ("r", "public");
-  r . forks = MSV::Specified (vec![ RelPartner::at_relRepo (
+  r . follows = MSV::Specified (vec![ RelPartner::at_relRepo (
     SkgrepoName::from ("public"), ID::from ("e")) ]);
   let mut e = graphnode_at ("e", "foreign");
   e . contains = vec![ RelPartner::at_relRepo (
     SkgrepoName::from ("foreign"), ID::from ("r")) ];
   let report = validate_complete_graph (&config (), &[r, e]);
   assert! (report . is_valid (), "{:?}", report . errors);
-  assert_eq! (report . fork_rule_warnings . len (), 1,
-              "{:?}", report . fork_rule_warnings);
-  assert! (report . fork_rule_warnings [0] . contains ("Node e is foreign"),
-           "{}", report . fork_rule_warnings [0]);
+  assert_eq! (report . follow_rule_warnings . len (), 1,
+              "{:?}", report . follow_rule_warnings);
+  assert! (report . follow_rule_warnings [0] . contains ("Node e is foreign"),
+           "{}", report . follow_rule_warnings [0]);
 }
 
-/// Owned e contains owned r, which forks e: owned
+/// Owned e contains owned r, which follows e: owned
 /// records alone make the violation, so it is an error.
 #[test]
-fn an_owned_note_containing_its_owned_forker_is_an_error () {
+fn an_owned_note_containing_its_owned_follower_is_an_error () {
   let mut e = graphnode_at ("e", "public");
   e . contains = vec![ RelPartner::at_relRepo (
     SkgrepoName::from ("public"), ID::from ("r")) ];
   let mut r = graphnode_at ("r", "public");
-  r . forks = MSV::Specified (vec![ RelPartner::at_relRepo (
+  r . follows = MSV::Specified (vec![ RelPartner::at_relRepo (
     SkgrepoName::from ("public"), ID::from ("e")) ]);
   let report = validate_complete_graph (&config (), &[e, r]);
   assert_eq! (report . errors, vec![
-    CompleteGraphError::ForkRule (
-      ForkRuleViolation::ForkerContained {
-        forker : ID::from ("r"), forkee : ID::from ("e") }) ]);
-  assert! (report . fork_rule_warnings . is_empty ());
+    CompleteGraphError::FollowRule (
+      FollowRuleViolation::FollowerContained {
+        follower : ID::from ("r"), followee : ID::from ("e") }) ]);
+  assert! (report . follow_rule_warnings . is_empty ());
 }
 
 #[test]

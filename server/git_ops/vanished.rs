@@ -142,11 +142,11 @@ fn sighting_at_commit (
       if ! members . is_empty () {
         outbound . push ( (name, members . to_vec ()) ); }};
     let contains_gnids   : Vec<ID> = members_of (& own . contains);
-    let forks_gnids      : MSV<ID> = members_msv (& own . forks);
+    let follows_gnids      : MSV<ID> = members_msv (& own . follows);
     let hides_gnids       : MSV<ID> = members_msv (
       & own . hides);
     keep ("contains",                     & contains_gnids);
-    keep ("forks",                       forks_gnids . or_default ());
+    keep ("follows",                       follows_gnids . or_default ());
     keep ("hides", hides_gnids . or_default ());
     outbound };
   let inbound : Vec<(ID, &'static str)> =
@@ -192,8 +192,8 @@ fn inbound_references_in_tree (
       if hit { inbound . push ( (node . pid . clone (), name) ); }};
     note ("contains",
           node . contains . iter () . any ( |m| gnids . contains (&m . member) ));
-    note ("forks",
-          node . forks . or_default () . iter ()
+    note ("follows",
+          node . follows . or_default () . iter ()
             . any ( |m| gnids . contains (&m . member) ));
     note ("hides",
           node . hides . or_default () . iter ()

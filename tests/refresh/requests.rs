@@ -3,7 +3,7 @@
 // its content is drawn; 'writeProtectedView' and
 // 'writeProtectedSubtreeView' write-protect it, alone or with its
 // content subtree; 'flags' and '(folder REL)' add the folders, filled
-// from their goals; 'fork' is the save's and stays. ('tombstone', on a
+// from their goals; 'follow' is the save's and stays. ('tombstone', on a
 // ghost, is the diff view's: 'diff_view.rs'.) An edit request is
 // carried through unchanged, unless the child's new kind has no slot
 // for it: then it is dropped.
@@ -269,45 +269,45 @@ node g
   node a
     node b" ); }
 
-/// The forkee e is drawn editable, as a forkee as such under an
-/// editable note is, and shows no forks folder of its own: a member as
-/// such shows one only when asked ('a_forks_request_on_a_member_draws_its_forks_folder').
+/// The followee e is drawn editable, as a followee as such under an
+/// editable note is, and shows no follows folder of its own: a member as
+/// such shows one only when asked ('a_follows_request_on_a_member_draws_its_follows_folder').
 #[test]
-fn a_forks_request_adds_the_forks_folder () {
+fn a_follows_request_adds_the_follows_folder () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]),
+    Graphnode { follows : msv_ids (&["e"]),
                 hides : msv_ids (&["o"]), .. node ("s") },
     node ("e"), node ("o"), ]);
   let input : String = format! ( "* {} s\n",
-    occurrence_metadata ("s", "(viewRequests (folder forks))") );
+    occurrence_metadata ("s", "(viewRequests (folder follows))") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e
-    hiddenOutsideOfForkPartnersFolder
+    hiddenOutsideOfFollowPartnersFolder
       node o wp folded" ); }
 
-/// A member as such asked for its forks folder ('(folder forks)',
-/// C-c l f there) draws one: e, which s and f fork, shows both in it,
-/// forker-only members in one skgrepo, so by pid (s write-protected,
+/// A member as such asked for its follows folder ('(folder follows)',
+/// C-c l f there) draws one: e, which s and f follow, shows both in it,
+/// follower-only members in one skgrepo, so by pid (s write-protected,
 /// a repeat of the root); f is in s's folder too, an indirect member.
 #[test]
-fn a_forks_request_on_a_member_draws_its_forks_folder () {
+fn a_follows_request_on_a_member_draws_its_follows_folder () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]), .. node ("s") },
+    Graphnode { follows : msv_ids (&["e"]), .. node ("s") },
     node ("e"),
-    Graphnode { forks : msv_ids (&["e"]), .. node ("f") }, ]);
+    Graphnode { follows : msv_ids (&["e"]), .. node ("f") }, ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
-    ", occurrence_metadata ("s", "(viewRequests (folder forks))"),
-       occurrence_metadata ("e", "(viewRequests (folder forks))") );
+    ", occurrence_metadata ("s", "(viewRequests (folder follows))"),
+       occurrence_metadata ("e", "(viewRequests (folder follows))") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e
-      forksFolder
+      followsFolder
         node f wp noClaim
         node s wp noClaim
     node f noClaim" ); }
@@ -344,12 +344,12 @@ node p
     alias a" ); }
 
 #[test]
-fn a_fork_request_stays_for_the_save () {
+fn a_follow_request_stays_for_the_save () {
   let graph : InRustGraph = graph (&[ node ("p") ]);
-  let input : String = format! ( "* {} p\n", occurrence_metadata ("p", "(viewRequests fork)") );
+  let input : String = format! ( "* {} p\n", occurrence_metadata ("p", "(viewRequests follow)") );
   let run : Run = run_asserting_fixpoint (&input, &graph);
   assert_eq! ( occurrence_at (&run, &[]) . view_requests,
-               HashSet::from ([ ViewRequest::Fork ]) ); }
+               HashSet::from ([ ViewRequest::Follow ]) ); }
 
 #[test]
 fn an_edit_request_is_carried_through () {
@@ -434,35 +434,35 @@ node c wp
         node top wp noClaim" ); }
 
 /// e, standing write-protected, stays so: only an editable-view
-/// request on s extends what its forks folder already holds.
+/// request on s extends what its follows folder already holds.
 #[test]
-fn a_forks_request_completes_a_forks_folder_already_there () {
+fn a_follows_request_completes_a_follows_folder_already_there () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]),
+    Graphnode { follows : msv_ids (&["e"]),
                 hides : msv_ids (&["o"]), .. node ("s") },
     node ("e"), node ("o"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
-    ", occurrence_metadata ("s", "(viewRequests (folder forks))"),
+    ", occurrence_metadata ("s", "(viewRequests (folder follows))"),
        occurrence_metadata ("e", "writeProtected") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e wp
-    hiddenOutsideOfForkPartnersFolder
+    hiddenOutsideOfFollowPartnersFolder
       node o wp folded" ); }
 
-/// s forks e and contains c, and hides o; e contains c, m and o; q
+/// s follows e and contains c, and hides o; e contains c, m and o; q
 /// contains s. So e shows m, which s neither contains nor hides, and
 /// o, which s hides.
-fn s_forks_e () -> InRustGraph {
-  graph (&s_forks_e_nodes ()) }
+fn s_follows_e () -> InRustGraph {
+  graph (&s_follows_e_nodes ()) }
 
-fn s_forks_e_nodes () -> Vec<Graphnode> {
+fn s_follows_e_nodes () -> Vec<Graphnode> {
   vec! [
-    Graphnode { forks : msv_ids (&["e"]), contains : ids (&["c"]),
+    Graphnode { follows : msv_ids (&["e"]), contains : ids (&["c"]),
                 hides : msv_ids (&["o"]), .. node ("s") },
     Graphnode { contains : ids (&["c", "m", "o"]), .. node ("e") },
     Graphnode { contains : ids (&["s"]), .. node ("q") },
@@ -478,19 +478,19 @@ fn with_request_on (
   let at : String = format! ("(gnid {}) (skgRepos (nodeRepo main))", pid);
   text . replacen ( &at, &format! ("{} (viewRequests {})", at, request), 1 ) }
 
-/// '(folder mirroredContent)' on s, which holds no forks folder, adds
-/// its forks folder and, right after it, the mirrored-content folder:
+/// '(folder mirroredContent)' on s, which holds no follows folder, adds
+/// its follows folder and, right after it, the mirrored-content folder:
 /// e, beside it, write-protected and bare; in the folder, first its
 /// hidden subfolder, holding o, which e contains and s hides, then m,
 /// which e shows. The request is dropped.
 #[test]
-fn a_mirroredContent_request_adds_the_forks_folder_and_the_folder_after_it () {
+fn a_mirroredContent_request_adds_the_follows_folder_and_the_folder_after_it () {
   let input : String = format! ( "* {} s\n",
     occurrence_metadata ("s", "(viewRequests (folder mirroredContent))") );
-  let run : Run = run_asserting_fixpoint (&input, &s_forks_e ());
+  let run : Run = run_asserting_fixpoint (&input, &s_follows_e ());
   assert_eq! ( run . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e wp
   mirroredContentFolder
     hiddenMirroredContentFolder
@@ -499,75 +499,75 @@ node s
   node c" );
   assert! ( ! run . text . contains ("viewRequests"), "{}", run . text ); }
 
-/// Where s's forks folder stands, drawn as a fresh view draws it (e
+/// Where s's follows folder stands, drawn as a fresh view draws it (e
 /// editable, showing m, with its folders of what the user keeps
 /// elsewhere and of what s hides in it), the request draws it afresh:
 /// e is write-protected and bare, and what it showed stands in the
 /// mirrored-content folder. The rest of the view keeps its viewnode
 /// IDs.
 #[test]
-fn a_mirroredContent_request_draws_the_forks_folder_afresh () {
+fn a_mirroredContent_request_draws_the_follows_folder_afresh () {
   let input : String = format! ( "* {} s\n",
-    occurrence_metadata ("s", "(viewRequests (folder forks))") );
-  let before : Run = run_asserting_fixpoint (&input, &s_forks_e ());
+    occurrence_metadata ("s", "(viewRequests (folder follows))") );
+  let before : Run = run_asserting_fixpoint (&input, &s_follows_e ());
   assert_eq! ( before . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e
       integratedElsewhereFolder
         node c wp noClaim folded
-      hiddenInForkPartnerFolder
+      hiddenInFollowPartnerFolder
         node o wp noClaim folded
           node e wp noClaim
       node m
   node c" );
   let after : Run = run_asserting_fixpoint (
-    &with_request_on (&before . text, "s", "(folder mirroredContent)"), &s_forks_e ());
+    &with_request_on (&before . text, "s", "(folder mirroredContent)"), &s_follows_e ());
   assert_eq! ( after . outline (),
-               run_asserting_fixpoint (&input . replace ("forks", "mirroredContent"),
-                                       &s_forks_e ()) . outline () );
+               run_asserting_fixpoint (&input . replace ("follows", "mirroredContent"),
+                                       &s_follows_e ()) . outline () );
   let c_line = |text : &str| -> String {
     text . lines () . find ( |line| line . contains ("(gnid c)") && line . starts_with ("** ") )
       . unwrap () . to_string () };
   assert_eq! ( c_line (&after . text), c_line (&before . text), "c is drawn as it was" ); }
 
 /// Where the mirrored-content folder stands already, the request
-/// leaves the forks folder as it is: e, which the user made editable
+/// leaves the follows folder as it is: e, which the user made editable
 /// there, stays so, showing its content, and the folder lacks what e
 /// shows.
 #[test]
-fn a_mirroredContent_request_beside_the_folder_leaves_the_forks_folder_alone () {
+fn a_mirroredContent_request_beside_the_folder_leaves_the_follows_folder_alone () {
   let input : String = format! ( "* {} s\n",
     occurrence_metadata ("s", "(viewRequests (folder mirroredContent))") );
-  let drawn : Run = run_asserting_fixpoint (&input, &s_forks_e ());
+  let drawn : Run = run_asserting_fixpoint (&input, &s_follows_e ());
   let e_editable : Run = run_asserting_fixpoint (
     &with_request_on (&drawn . text, "e", "editableView") . replacen (" writeProtected", "", 1),
-    &s_forks_e ());
+    &s_follows_e ());
   let again : Run = run_asserting_fixpoint (
-    &with_request_on (&e_editable . text, "s", "(folder mirroredContent)"), &s_forks_e ());
+    &with_request_on (&e_editable . text, "s", "(folder mirroredContent)"), &s_follows_e ());
   assert_eq! ( again . outline (), e_editable . outline () );
   assert! ( again . outline () . starts_with ("\
 node s
-  forksFolder
+  followsFolder
     node e
 "), "{}", again . outline () );
   assert! ( ! again . outline () . contains ("node m wp"), "{}", again . outline () ); }
 
-/// Among the folders requested at once, the forks folder stands after
+/// Among the folders requested at once, the follows folder stands after
 /// the containers folder and before the hiding folders, and the
 /// mirrored-content folder last among them all, right before s's
-/// content; and where a forks folder already stands after other
+/// content; and where a follows folder already stands after other
 /// folders, the new folder stands right after it, not first.
 #[test]
-fn a_mirroredContent_request_places_the_folder_after_the_forks_folder () {
+fn a_mirroredContent_request_places_the_folder_after_the_follows_folder () {
   let input : String = format! ( "* {} s\n",
     occurrence_metadata ( "s",
       "(viewRequests (folder hides) (folder mirroredContent) (folder containers))" ));
-  assert_eq! ( run_asserting_fixpoint (&input, &s_forks_e ()) . outline (), "\
+  assert_eq! ( run_asserting_fixpoint (&input, &s_follows_e ()) . outline (), "\
 node s
   containerFolder
     node q wp noClaim
-  forksFolder
+  followsFolder
     node e wp
   hiddenFolder
     node o wp noClaim
@@ -577,18 +577,18 @@ node s
       node o wp folded
     node m wp
   node c" );
-  let containers_then_forks : String = formatdoc! ("
+  let containers_then_follows : String = formatdoc! ("
     * {} s
     ** (skg containerFolder)
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     ** {} c
     ", occurrence_metadata ("s", "(viewRequests (folder mirroredContent))"),
        occurrence_metadata ("c", "") );
-  assert_eq! ( run_asserting_fixpoint (&containers_then_forks, &s_forks_e ()) . outline (), "\
+  assert_eq! ( run_asserting_fixpoint (&containers_then_follows, &s_follows_e ()) . outline (), "\
 node s
   containerFolder
     node q wp noClaim
-  forksFolder
+  followsFolder
     node e wp
   mirroredContentFolder
     hiddenMirroredContentFolder
@@ -597,10 +597,10 @@ node s
   node c" ); }
 
 /// The diff view draws no mirrored-content folder: it drops the
-/// request, and draws for it no forks folder either.
+/// request, and draws for it no follows folder either.
 #[test]
 fn in_the_diff_view_a_mirroredContent_request_draws_nothing () {
-  let straddle : GraphStraddle = straddle (&s_forks_e_nodes (), &s_forks_e_nodes ());
+  let straddle : GraphStraddle = straddle (&s_follows_e_nodes (), &s_follows_e_nodes ());
   let processed_store : ProcessedStore = ProcessedStore::default ();
   let mode : RefreshMode = RefreshMode::DiffView {
     straddle : &straddle, buffer_kind : DiffViewBufferKind::AllChanges,

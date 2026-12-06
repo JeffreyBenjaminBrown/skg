@@ -1,4 +1,4 @@
-//! The four stored relations (contains, linksTo, forks, hides) as
+//! The four stored relations (contains, linksTo, follows, hides) as
 //! values ('NodeRelation', 'RelationRole', 'OUTBOUND_RELATIONSHIP_TYPES'),
 //! and the 'InRustGraph' methods that answer who is related to whom:
 //! outbound and inbound partners, pids or gnids, each with a '_gated'
@@ -32,7 +32,7 @@ thread_local! {
 pub const OUTBOUND_RELATIONSHIP_TYPES : &[(&str, &str, &str)] = &[
   ("contains",                      "container",  "content"),
   ("linksTo",                       "mentioner",  "mentioned"),
-  ("forks",                         "forker",     "forkee"),
+  ("follows",                         "follower",     "followee"),
   ("hides",                 "hider",      "hidden"),
 ];
 
@@ -40,8 +40,9 @@ pub const OUTBOUND_RELATIONSHIP_TYPES : &[(&str, &str, &str)] = &[
 pub enum NodeRelation {
   Contains,
   LinksTo,
-  Forks, // "forker forks forkee": the forker shows the forkee's content it neither contains nor hides, and the two are mirrors ('server/dbs/in_rust_graph/mirrors.rs').
-  Hides, // "hides from its forks": the hider keeps the hidden node out of what it shows of every member its forks folder shows ('forks_folder_members_shown').
+  #[serde(alias = "Forks")] // its name until 2026-12, in processed marks written then
+  Follows, // "follower follows followee": the follower shows the followee's content it neither contains nor hides, and the two are mirrors ('server/dbs/in_rust_graph/mirrors.rs').
+  Hides, // "hides from its followers": the hider keeps the hidden node out of what it shows of every member its follows folder shows ('follows_folder_members_shown').
 }
 
 /// The ordinary relations of the update-relevant neighborhood
@@ -50,7 +51,7 @@ pub enum NodeRelation {
 pub const UPDATE_RELEVANT_ORDINARY_RELATIONS : &[NodeRelation] = &[
   NodeRelation::Contains,
   NodeRelation::LinksTo,
-  NodeRelation::Forks,
+  NodeRelation::Follows,
   NodeRelation::Hides,
 ];
 
@@ -86,7 +87,7 @@ pub struct RelationshipKey {
 impl NodeRelation {
   pub const ALL : [NodeRelation; 4] = [
     NodeRelation::Contains, NodeRelation::LinksTo,
-    NodeRelation::Forks, NodeRelation::Hides ];
+    NodeRelation::Follows, NodeRelation::Hides ];
 
   /// The inverse of 'relation_name'.
   pub fn from_relation_name (
@@ -101,8 +102,8 @@ impl NodeRelation {
         "contains",
       Self::LinksTo =>
         "linksTo",
-      Self::Forks =>
-        "forks",
+      Self::Follows =>
+        "follows",
       Self::Hides =>
         "hides",
     } }
@@ -178,11 +179,11 @@ impl RelationRole {
   pub const HIDDEN : RelationRole =
     RelationRole { relation : NodeRelation::Hides,
                    position : BinaryRolePosition::Second };
-  pub const FORKER : RelationRole =
-    RelationRole { relation : NodeRelation::Forks,
+  pub const FOLLOWER : RelationRole =
+    RelationRole { relation : NodeRelation::Follows,
                    position : BinaryRolePosition::First };
-  pub const FORKEE : RelationRole =
-    RelationRole { relation : NodeRelation::Forks,
+  pub const FOLLOWEE : RelationRole =
+    RelationRole { relation : NodeRelation::Follows,
                    position : BinaryRolePosition::Second };
 }
 
@@ -353,8 +354,8 @@ impl InRustGraph {
     match relation {
       NodeRelation::Contains =>
         node . contains . clone (),
-      NodeRelation::Forks =>
-        node . forks . or_default () . to_vec (),
+      NodeRelation::Follows =>
+        node . follows . or_default () . to_vec (),
       NodeRelation::Hides =>
         node . hides . or_default () . to_vec (),
       NodeRelation::LinksTo =>
@@ -478,8 +479,8 @@ impl InRustGraph {
     Some ( match relation {
       NodeRelation::Contains =>
         StoredRelPartners::Listed (&node . contains),
-      NodeRelation::Forks =>
-        StoredRelPartners::Listed (node . forks . or_default ()),
+      NodeRelation::Follows =>
+        StoredRelPartners::Listed (node . follows . or_default ()),
       NodeRelation::Hides =>
         StoredRelPartners::Listed (node . hides . or_default ()),
       NodeRelation::LinksTo =>
@@ -572,7 +573,7 @@ impl InRustGraph {
   ) -> Vec<ID> {
     // The inbound members are stored as a set, so their iteration order is
     // nondeterministic (run-to-run). Sort by ID so every consumer gets a stable
-    // order: a node's inbound partner folder (e.g. thousands of forkers) then
+    // order: a node's inbound partner folder (e.g. thousands of followers) then
     // renders the same way every time, rather than in an arbitrary shuffle.
     // Inbound relation order is user-irrelevant, unlike the outbound relations,
     // whose meaningful Vec order (e.g. a node's hides list) is left untouched.
@@ -632,8 +633,8 @@ fn outbound_gnids_from_node (
       members_of ( &node . contains ),
     NodeRelation::LinksTo =>
       node . linksTo . clone (),
-    NodeRelation::Forks =>
-      members_of ( node . forks . or_default () ),
+    NodeRelation::Follows =>
+      members_of ( node . follows . or_default () ),
     NodeRelation::Hides =>
       members_of ( node . hides . or_default () ),
   } }
@@ -652,8 +653,8 @@ fn inbound_pid_set (
       graph . mentioners_of . get (pid)
       . map ( |s| s . iter () . cloned () . collect () )
       . unwrap_or_default (),
-    NodeRelation::Forks =>
-      graph . forkers_of . get (pid)
+    NodeRelation::Follows =>
+      graph . followers_of . get (pid)
       . map ( |s| s . iter () . cloned () . collect () )
       . unwrap_or_default (),
     NodeRelation::Hides =>
@@ -673,11 +674,11 @@ mod tests {
   fn every_node_relation () -> Vec<NodeRelation> {
     let every : Vec<NodeRelation> = vec! [
       NodeRelation::Contains, NodeRelation::LinksTo,
-      NodeRelation::Forks, NodeRelation::Hides ];
+      NodeRelation::Follows, NodeRelation::Hides ];
     for relation in &every {
       match relation {
         NodeRelation::Contains | NodeRelation::LinksTo
-          | NodeRelation::Forks
+          | NodeRelation::Follows
           | NodeRelation::Hides => (), } }
     every }
 

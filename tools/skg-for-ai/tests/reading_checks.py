@@ -31,10 +31,10 @@ TOOL_RUNS = [
     [ "forest", kind, node_id, "--no-summary" ], "content-view:" + node_id )
   for kind, node_id in [ ( "containers",    "shared-id" ),
                          ( "mentioners",    "child-b-id" ),
-                         ( "forks",         "fred-note-id" ),
+                         ( "follows",         "fred-note-id" ),
                          ( "hides",         "fred-aside-id" ),
-                         ( "aliases",       "forkee-id" ),
-                         ( "flags",         "forker-id" ) ] ]
+                         ( "aliases",       "followee-id" ),
+                         ( "flags",         "follower-id" ) ] ]
 
 def check_describe (scratch):
   """'describe' prints the server's sentences for a handle of a view:
@@ -128,7 +128,7 @@ def check_view_since (scratch):
           "changed 8.\n" not in digest
        or "Above the root" in digest
        or not digest_tree [0] . startswith ("* The fixture root ⟨0a 1C2 L2 ⌂:main⟩ ◆ 20")
-       or digest_tree [1] != "The root links to [[id:child-b-id][its second child]]⟦→ Second child, a forker ⌂:main⟧,"
+       or digest_tree [1] != "The root links to [[id:child-b-id][its second child]]⟦→ Second child, a follower ⌂:main⟧,"
        or "*** ⟨0g Its mirrors are these.⟩" not in digest_tree ):
     raise CaseFailure ( f"the digest since 2000 is:\n{digest}" )
   require_tool_run ([ "view", "root-id", "--since", "2999-01-01",

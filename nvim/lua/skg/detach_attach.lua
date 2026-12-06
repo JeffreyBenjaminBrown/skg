@@ -96,9 +96,9 @@ end
 ---@return boolean is METADATA_SEXP, under a parent with PARENT_SEXP
 ---whose own parent has GRANDPARENT_SEXP, a pending detachment: does it
 ---carry 'noClaim', does the graph warrant it, and is its parent
----editable? In a forks folder, where a forker the viewparent does not
----fork claims nothing too, it must also be a note the viewparent still
----forks (M.forked_by_its_folders_viewparent_p): a detached forkee or
+---editable? In a follows folder, where a follower the viewparent does not
+---follow claims nothing too, it must also be a note the viewparent still
+---follows (M.followed_by_its_folders_viewparent_p): a detached followee or
 ---mutual.
 function M.pending_detachment_p (metadata_sexp, parent_sexp,
                                  grandparent_sexp)
@@ -106,19 +106,19 @@ function M.pending_detachment_p (metadata_sexp, parent_sexp,
          and not metadata.claims_membership_p(metadata_sexp)
          and M.warranted_by_the_graph_p(metadata_sexp)
          and M.reads_claims_p(parent_sexp, grandparent_sexp)
-         and (metadata.folder_atom(parent_sexp) ~= 'forksFolder'
-              or M.forked_by_its_folders_viewparent_p(metadata_sexp))
+         and (metadata.folder_atom(parent_sexp) ~= 'followsFolder'
+              or M.followed_by_its_folders_viewparent_p(metadata_sexp))
 end
 
 ---@param metadata_sexp any
 ---@return boolean does METADATA_SEXP, a member of a folder, name its
----folder's viewparent (ancestor generation 2) among the notes forking
----it: '(view (rels (forks (in N (ancestors ... 2 ...)))))'? Mirrors
----skg--forked-by-its-folders-viewparent-p.
-function M.forked_by_its_folders_viewparent_p (metadata_sexp)
+---folder's viewparent (ancestor generation 2) among the notes following
+---it: '(view (rels (follows (in N (ancestors ... 2 ...)))))'? Mirrors
+---skg--followed-by-its-folders-viewparent-p.
+function M.followed_by_its_folders_viewparent_p (metadata_sexp)
   return vim.tbl_contains(
     metadata.arguments(metadata.form_at_path(metadata_sexp,
-                      { 'view', 'rels', 'forks', 'in', 'ancestors' })),
+                      { 'view', 'rels', 'follows', 'in', 'ancestors' })),
     '2')
 end
 

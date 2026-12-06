@@ -1,18 +1,18 @@
-// cargo nextest run --test grouped_forks -E 'test(moved_headlines_whose_content_was_not_drawn::)'
+// cargo nextest run --test grouped_follows -E 'test(moved_headlines_whose_content_was_not_drawn::)'
 //
 // A headline the view drew without its node's content, or with only
 // part of it, moved by the user to a position where it stands as
 // editable content: the save never reads that node's content from the
 // headline, and keeps it as on disk until a view draws it whole and the
-// user edits it there ('docs/forks.org', "Moving a member out of the
+// user edits it there ('docs/follows.org', "Moving a member out of the
 // folder"). Each move takes the headline with its metadata and what
 // stands under it, as an editor moves a subtree.
 // The fixture: "main" is owned, "theirs" foreign.
-// - N forks F, and hides k; F contains k and j; k contains c.
-// - N2 forks F2; F2 contains k2 and j2; k2 contains c2; Y2 contains k2.
-// - N3 forks F3 (theirs), and hides k3; F3 contains k3 and j3; k3
+// - N follows F, and hides k; F contains k and j; k contains c.
+// - N2 follows F2; F2 contains k2 and j2; k2 contains c2; Y2 contains k2.
+// - N3 follows F3 (theirs), and hides k3; F3 contains k3 and j3; k3
 //   contains c3.
-// - N4 contains g1 and z; G forks N4, and contains g1 and g2.
+// - N4 contains g1 and z; G follows N4, and contains g1 and g2.
 // The sub-tests:
 // - k, moved out of F's folder of what N hides in it to stand under F,
 //   is unhidden and keeps c; drawn write-protected there, it shows c
@@ -20,12 +20,12 @@
 //   empties it;
 // - k2, moved out of F2's folder of what you keep elsewhere to stand
 //   under F2, writes nothing;
-// - F, moved out of N's forks folder into N's content (without its
+// - F, moved out of N's follows folder into N's content (without its
 //   folder of what N hides in it, which the save refuses outside the
 //   folder), keeps k and j, and its new title; drawn whole there, a cut
 //   of j empties it of j;
-// - F3, foreign, moved likewise, keeps its content and forks nothing;
-// - G, a forker as such, moved under z, keeps its content;
+// - F3, foreign, moved likewise, keeps its content and follows nothing;
+// - G, a follower as such, moved under z, keeps its content;
 // - a headline typed under F, moved out, joins no list: the save warns
 //   of the orphan, and F keeps its content.
 
@@ -33,7 +33,7 @@ use std::collections::BTreeMap;
 use std::error::Error;
 
 use crate::view_and_save_helpers::{
-  contains_of, depth, forks_of, hides_of, ids, line_of, node, refusal_of,
+  contains_of, depth, follows_of, hides_of, ids, line_of, node, refusal_of,
   save, save_cleanly, skg_files, view_of, with_line_after_subtree_of};
 use skg::serve::handlers::save_buffer::response::SaveResponse;
 use skg::reset_then_run_subtest;
@@ -54,11 +54,11 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_child_moved_out_of_the_integrated_elsewhere_folder_keeps_its_content (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_member_moved_out_of_the_forks_folder_keeps_its_content (&s . config, &mut s . tantivy) . await);
+        a_member_moved_out_of_the_follows_folder_keeps_its_content (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_foreign_member_moved_out_forks_nothing (&s . config, &mut s . tantivy) . await);
+        a_foreign_member_moved_out_follows_nothing (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_forker_moved_out_keeps_its_content (&s . config, &mut s . tantivy) . await);
+        a_follower_moved_out_keeps_its_content (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_headline_typed_under_a_moved_member_joins_no_list (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
@@ -129,7 +129,7 @@ fn without_set_aside_folders_under (
   while i < end {
     let is_set_aside_folder : bool =
       depth (lines [i]) == member_depth + 1
-      && [ "integratedElsewhereFolder", "hiddenInForkPartnerFolder", "hiddenByForkerFolder" ]
+      && [ "integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder" ]
          . iter () . any ( |atom| lines [i] . contains (&format! ("(skg {})", atom)) );
     if is_set_aside_folder { i = end_of_subtree (&lines, i); }
     else { kept . push (lines [i]); i += 1; }}
@@ -165,7 +165,7 @@ fn shows (
   && content . iter () . zip (gnids)
      . all ( |(line, gnid)| line . contains (&format! ("(gnid {})", gnid)) ) }
 
-/// The member 'member' of 'note''s forks folder moved, with what
+/// The member 'member' of 'note''s follows folder moved, with what
 /// stands under it but its set-aside folders, to be the last child of
 /// 'target'. Moved with those folders the save refuses it, writing
 /// nothing.
@@ -202,7 +202,7 @@ async fn a_child_moved_out_of_the_hidden_in_folder_keeps_its_content (
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "N") ?;
   assert! ( line_of (&view, "k") . contains ("writeProtected")
-            && view . contains ("hiddenInForkPartnerFolder")
+            && view . contains ("hiddenInFollowPartnerFolder")
             && ! view . contains ("(gnid c)"),
             "k stands write-protected in the hidden-in folder, without c:\n{}", view );
   let saved : String = save_cleanly (
@@ -246,9 +246,9 @@ async fn a_child_moved_out_of_the_integrated_elsewhere_folder_keeps_its_content 
 
 /// F, an editable member as such, shows j, its content less what N
 /// hides (k). Moved into N's content, retitled, it keeps k and j, and
-/// takes the new title; N stops forking it and contains it. Drawn there
+/// takes the new title; N stops following it and contains it. Drawn there
 /// whole, without 'contentInPart', a cut of j is read.
-async fn a_member_moved_out_of_the_forks_folder_keeps_its_content (
+async fn a_member_moved_out_of_the_follows_folder_keeps_its_content (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -260,7 +260,7 @@ async fn a_member_moved_out_of_the_forks_folder_keeps_its_content (
   assert_eq! ( node (config, "F") ? . title, "F, moved", "its text was drawn, and is read" );
   assert_eq! ( contains_of (config, "F") ?, ids (&["k", "j"]), "F keeps its content" );
   assert_eq! ( contains_of (config, "N") ?, ids (&["F"]) );
-  assert_eq! ( forks_of (config, "N") ?, Vec::<ID>::new () );
+  assert_eq! ( follows_of (config, "N") ?, Vec::<ID>::new () );
   let (f_line, f_content) : (&str, Vec<&str>) = headline_and_content_at_depth (&saved, "F", 2);
   assert! ( ! f_line . contains ("contentInPart") && shows (&f_content, &["k", "j"]),
             "F is drawn whole in N's content:\n{}", saved );
@@ -270,35 +270,35 @@ async fn a_member_moved_out_of_the_forks_folder_keeps_its_content (
                "a cut of drawn content is read" );
   Ok (( )) }
 
-/// F3, foreign, an editable member as such of N3's forks folder, moved
-/// into N3's content, keeps its content, and so is not forked.
-async fn a_foreign_member_moved_out_forks_nothing (
+/// F3, foreign, an editable member as such of N3's follows folder, moved
+/// into N3's content, keeps its content, and so is not followed.
+async fn a_foreign_member_moved_out_follows_nothing (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let moved : String = member_moved_under ("N3", "F3", "N3", config, tantivy) . await ?;
   let response : SaveResponse = save (&moved, "N3", config, tantivy) . await ?;
-  assert! ( response . errors . is_empty () && response . fork_confirmation . is_none (),
-            "the save forks nothing: {:?}\n{}", response . errors, response . saved_view );
+  assert! ( response . errors . is_empty () && response . follow_confirmation . is_none (),
+            "the save follows nothing: {:?}\n{}", response . errors, response . saved_view );
   assert_eq! ( contains_of (config, "F3") ?, ids (&["k3", "j3"]) );
   assert_eq! ( contains_of (config, "N3") ?, ids (&["F3"]) );
   Ok (( )) }
 
-/// G, which forks N4, stands in N4's forks folder as a forker as
+/// G, which follows N4, stands in N4's follows folder as a follower as
 /// such, claiming nothing, showing g2 (N4 contains g1). Moved under z,
 /// it keeps g1 and g2; claiming nothing, it joins no list there.
-async fn a_forker_moved_out_keeps_its_content (
+async fn a_follower_moved_out_keeps_its_content (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let moved : String = member_moved_under ("N4", "G", "z", config, tantivy) . await ?;
   save_cleanly (&moved, "N4", config, tantivy) . await ?;
   assert_eq! ( contains_of (config, "G") ?, ids (&["g1", "g2"]) );
-  assert_eq! ( forks_of (config, "G") ?, ids (&["N4"]) );
+  assert_eq! ( follows_of (config, "G") ?, ids (&["N4"]) );
   assert_eq! ( contains_of (config, "z") ?, Vec::<ID>::new () );
   Ok (( )) }
 
-/// A headline typed under F, moved out of the forks folder in the same
+/// A headline typed under F, moved out of the follows folder in the same
 /// save, joins no list, since the save reads nothing under F: it warns
 /// of the orphan graphnode it creates. F keeps its content.
 async fn a_headline_typed_under_a_moved_member_joins_no_list (

@@ -84,32 +84,32 @@ fn a_relRepo_request_into_a_restricted_skgrepo_is_refused (
     assert_eq! ( skg_files (f) ?, files_before, "no file changed" );
     Ok (( )) } ) }
 
-/// r forks e1 publicly and e by a record in its private
+/// r follows e1 publicly and e by a record in its private
 /// section; e contains h. Under "public" a hide of h is typed into
-/// the folder of what r hides outside its fork partners. The one
-/// 'forks' relationship that explains the hide is restricted, so the hide
+/// the folder of what r hides outside its follow partners. The one
+/// 'follows' relationship that explains the hide is restricted, so the hide
 /// would land in "private": refused, naming the skgrepo.
 #[test]
-fn a_hide_only_a_restricted_fork_explains_is_refused (
+fn a_hide_only_a_restricted_follow_explains_is_refused (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
-    &[ ("r",  "pid: r\ntitle: r\nforks:\n- e1\nhides:\n- o\n"),
+    &[ ("r",  "pid: r\ntitle: r\nfollows:\n- e1\nhides:\n- o\n"),
        ("e1", "pid: e1\ntitle: e1\ncontains:\n- c\n"),
        ("e",  "pid: e\ntitle: e\ncontains:\n- h\n"),
        ("c",  "pid: c\ntitle: c\n"),
        ("h",  "pid: h\ntitle: h\n"),
        ("o",  "pid: o\ntitle: o\n") ],
-    &[ ("r", "pid: r\nforks:\n- e\n") ],
+    &[ ("r", "pid: r\nfollows:\n- e\n") ],
     |f, public| {
       let opened : String = open_content_view (f, "r", VIEW, public) ?;
       let requested : String = edit_line ( &opened, "* (skg node (gnid r)", |line|
-        line . replacen ( "(skg ", "(skg (viewRequests (folder forks)) ", 1 ));
+        line . replacen ( "(skg ", "(skg (viewRequests (folder follows)) ", 1 ));
       let with_folder : SaveResponse = save_under (
         f, VIEW, &requested, public, true, DeleteFrom::NotChosen ) ?;
       assert! ( with_folder . errors . is_empty (), "{:?}", with_folder . errors );
       let files_before : BTreeMap<String, String> = skg_files (f) ?;
       let with_hide : String = edit_line (
-        &with_folder . saved_view, "*** (skg hiddenOutsideOfForkPartnersFolder)", |line|
+        &with_folder . saved_view, "*** (skg hiddenOutsideOfFollowPartnersFolder)", |line|
           format! ("{}\n**** (skg node (gnid h)) h", line) );
       assert_refused_naming_private ( save_under (
         f, VIEW, &with_hide, public, true, DeleteFrom::NotChosen ),

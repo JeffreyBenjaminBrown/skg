@@ -30,7 +30,7 @@
 ;;; 'pendingDetachment', and a changed folder its label in place of the
 ;;; lens's ('heralds--changed-folder-text'). Saying what each herald
 ;;; means is 'skg-request-describe-heralds.el's. Covering what a
-;;; forks-folder member restates is 'skg-fork-dedup.el's, which this
+;;; follows-folder member restates is 'skg-follow-dedup.el's, which this
 ;;; file refreshes beside its own overlays. Rewriting only the changed
 ;;; headlines is 'skg-redraw-delta.el's, which re-heralds the lines
 ;;; itself. The metadata editor ('skg-sexpr-edit.el') borrows the rule
@@ -56,7 +56,7 @@
 (require 'skg-shared)
 (require 'heralds-relationships)
 (require 'skg-overlays)
-(require 'skg-fork-dedup)
+(require 'skg-follow-dedup)
 
 ;; Defined in skg-request-herald-rules.el, which requires this file, so
 ;; we cannot require it back (circular). `heralds--ensure-rules' reaches
@@ -269,17 +269,17 @@ levels (a member's '(relRepoMove ...)' child counts)."
       (remove-hook 'after-change-functions #'heralds-after-change t)
       (remove-hook 'after-revert-hook #'heralds-apply-to-buffer t)
       (heralds-clear-overlays)
-      (skg-fork-dedup--clear (point-min) (point-max)))))
+      (skg-follow-dedup--clear (point-min) (point-max)))))
 
 (defun heralds-apply-to-buffer ()
   "Do `heralds-apply-to-line` to each line, and draw the overlays over
-what forks-folder members restate (`skg-fork-dedup-refresh-buffer')."
+what follows-folder members restate (`skg-follow-dedup-refresh-buffer')."
   (save-excursion
     (goto-char (point-min))
     (while (< (point) (point-max))
       (heralds-apply-to-line)
       (forward-line 1)))
-  (skg-fork-dedup-refresh-buffer))
+  (skg-follow-dedup-refresh-buffer))
 
 (defun heralds-after-change (beg end _len)
   "Refresh overlays only on lines touched by the edit from BEG to END.
@@ -303,7 +303,7 @@ keyword."
                         (and (< (line-end-position) lend)
                              (zerop (forward-line 1)))))
           (heralds--refresh-folders-above lbeg)
-          (skg-fork-dedup-refresh-region lbeg lend) )) )))
+          (skg-follow-dedup-refresh-region lbeg lend) )) )))
 
 (defun heralds--refresh-folders-above (pos)
   "Re-apply the herald of each folder headline among the two headlines
@@ -400,7 +400,7 @@ Returns nil if METADATA-SEXP doesn't parse as an `(skg ...)' form."
 label `heralds--skgrepo-labels' gives the nodeRepo of its `(skgRepos
 ...)', or that nodeRepo when the table lacks it, and HOME is `home',
 or `foreignHome' when the user does not own that skgrepo
-\(`heralds-foreign-skgrepo-p'). On an attributed fork, whose `(view
+\(`heralds-foreign-skgrepo-p'). On an attributed follower, whose `(view
 ...)' holds `(attribution NAME [unverified])', it is `(repoBoundary
 \(HOME \"<LABEL\") (ORIGINAL \"/ORIG>\"))': ORIG is NAME's label,
 followed by \"?\" when unverified, and ORIGINAL is `original' or

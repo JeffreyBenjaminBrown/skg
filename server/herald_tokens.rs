@@ -11,7 +11,7 @@
 //!   (rels
 //!     (contains          (in  COUNT (ancestors GEN...))
 //!                        (out COUNT (ancestors GEN...)))
-//!     (forks            (in ...) (out ...))
+//!     (follows            (in ...) (out ...))
 //!     (hides (in ...) (out ...))
 //!     (linksTo          (in COUNT (ancestors GEN...)
 //!                            (substantive COUNT (ancestors GEN...)))
@@ -80,7 +80,7 @@ pub struct AncestorFlags {
   pub links_in       : Vec<usize>, pub links_substantive_in : Vec<usize>,
   pub links_out      : Vec<usize>,
   pub hides_in       : Vec<usize>, pub hides_out       : Vec<usize>,
-  pub forks_in       : Vec<usize>, pub forks_out       : Vec<usize>,
+  pub follows_in       : Vec<usize>, pub follows_out       : Vec<usize>,
 }
 
 impl AncestorFlags {
@@ -100,8 +100,8 @@ impl AncestorFlags {
       (NodeRelation::LinksTo,               false) => Some (&mut self . links_out),
       (NodeRelation::Hides, true )             => Some (&mut self . hides_in),
       (NodeRelation::Hides, false)             => Some (&mut self . hides_out),
-      (NodeRelation::Forks,                     true ) => Some (&mut self . forks_in),
-      (NodeRelation::Forks,                     false) => Some (&mut self . forks_out), };
+      (NodeRelation::Follows,                     true ) => Some (&mut self . follows_in),
+      (NodeRelation::Follows,                     false) => Some (&mut self . follows_out), };
     if let Some (v) = slot {
       if ! v . contains (&ancestor_generation) { v . push (ancestor_generation); } } }
 }
@@ -275,8 +275,8 @@ pub fn relationship_heralds_sexp (
     &flags . links_in, &flags . links_substantive_in,
     counts . link_targets, &flags . links_out) { parts . push (s); }
   if let Some (s) = relation_sexp (
-    NodeRelation::Forks . relation_name (), counts . forkers, &flags . forks_in,
-    None, counts . forkees, &flags . forks_out) { parts . push (s); }
+    NodeRelation::Follows . relation_name (), counts . followers, &flags . follows_in,
+    None, counts . followees, &flags . follows_out) { parts . push (s); }
   if let Some (s) = relation_sexp (
     NodeRelation::Hides . relation_name (), counts . hiders, &flags . hides_in,
     Some (( foreign . hiders, &flags . hiders_foreign_in )),

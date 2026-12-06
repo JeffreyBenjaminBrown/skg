@@ -15,7 +15,7 @@
 # data root, so the server keeps its search index, processed marks and
 # run folder there too. Jeff's public skgrepo, Claude's public skgrepo
 # and every other specialist's skgrepo are foreign to it, so the
-# specialist can read them and can change them only by forking.
+# specialist can read them and can change them only by following.
 # 'up' makes whatever is missing (the skgrepo, its gitrepo, the config,
 # a port), starts the server, and starts a skg-for-ai daemon whose
 # folder is 'views/'. Nothing here is specific to one specialist; to
@@ -136,7 +136,7 @@ up() {
     # 'setsid' puts the server in a session of its own, and '< /dev/null'
     # detaches its input, so it outlives the shell that started it
     # (a tool's shell may kill its whole process group when it returns).
-    # Not 'setsid -f': it would fork, and $! would not be the server.
+    # Not 'setsid -f': it would follow, and $! would not be the server.
     ( cd "$ROOT"
       setsid nohup "$SKG" "$config" > "$views/server.log" 2>&1 < /dev/null &
       echo $! > "$views/server.pid" )

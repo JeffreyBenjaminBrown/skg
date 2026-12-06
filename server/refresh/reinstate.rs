@@ -2,7 +2,7 @@
 //! item no child stands for is drawn ('reinstate', 'draw_item'), and
 //! what a drawn child is gets booked ('after_drawing'): its
 //! editability, its containerward chain, or, for a member of a
-//! content view's forks folder or of a folder of what the user keeps
+//! content view's follows folder or of a folder of what the user keeps
 //! elsewhere, a containers folder ('add_containers_folder_under_member'), which a
 //! member that stood in the buffer before gets at its visit, before
 //! the rungs ('add_containers_folder_to_a_standing_member'). Mirror
@@ -76,7 +76,7 @@ pub(super) fn reinstate (
 
 /// Book what a drawn child is: an editable occurrence holds its
 /// node's editability ('Walk::hold_editability'); a write-protected
-/// folder member carries its chain, but for a member of a forks folder in a content
+/// folder member carries its chain, but for a member of a follows folder in a content
 /// view, or of a folder of what a member as such, or the mirrored
 /// content of a note, holds that the user keeps elsewhere, which
 /// carries it in a containers folder
@@ -100,7 +100,7 @@ pub(super) fn after_drawing (
       ViewnodeKind::Folder (folder) =>
         ( write_protected
           && folder . members_carry_containerward_chain (walk . is_diff_view ()),
-          ( matches! ( folder, Folder::Forks ) && ! walk . is_diff_view () )
+          ( matches! ( folder, Folder::Follows ) && ! walk . is_diff_view () )
           || keeps_its_members_containers (folder) ),
       _ => (false, false), }};
   if carries_chain {
@@ -128,9 +128,9 @@ fn stands_drawn_folded (
   if ! matches! ( folder . value () . kind,
                   ViewnodeKind::Folder ( Folder::IntegratedElsewhere
                                          | Folder::IntegratedMirroredContent
-                                         | Folder::HiddenInForkPartner
-                                         | Folder::HiddenByForker
-                                         | Folder::HiddenOutsideOfForkPartners
+                                         | Folder::HiddenInFollowPartner
+                                         | Folder::HiddenByFollower
+                                         | Folder::HiddenOutsideOfFollowPartners
                                          | Folder::HiddenMirroredContent
                                          | Folder::Container )) { return false; }
   let others : Vec<NodeRef<Viewnode>> =
@@ -138,7 +138,7 @@ fn stands_drawn_folded (
   ! others . is_empty ()
   && others . iter () . all ( |child| child . value () . foldAndFocus . folded ) }
 
-/// Under the occurrence at 'member', just drawn into a forks folder of
+/// Under the occurrence at 'member', just drawn into a follows folder of
 /// a content view (or into a folder of what the user keeps elsewhere,
 /// where it shows where the user keeps it), a containers folder, drawn folded
 /// ('Walk::folders_whose_drawn_members_are_folded'), whose members
@@ -149,7 +149,7 @@ fn stands_drawn_folded (
 /// drawn, so the folder is its only child: the folders an editable
 /// member's visit adds stand around it (the integrated-elsewhere
 /// folder, the hidden-in folder and the hidden-by folder before it, a
-/// forks folder asked for after it), and its content follows.
+/// follows folder asked for after it), and its content follows.
 pub(crate) fn add_containers_folder_under_member (
   tree   : &mut Tree<Viewnode>,
   member : NodeId,
@@ -169,7 +169,7 @@ pub(crate) fn add_containers_folder_under_member (
 /// containers folder a freshly drawn member gets
 /// ('add_containers_folder_under_member'), so that the view is the
 /// one a fresh view draws:
-/// - a member of a content view's forks folder that an
+/// - a member of a content view's follows folder that an
 ///   editable-view request extends (one standing write-protected and
 ///   bare, extended by C-c s e on its note);
 /// - a member of a folder of what the user keeps elsewhere (of what a
@@ -194,7 +194,7 @@ pub(super) fn add_containers_folder_to_a_standing_member (
         ViewnodeKind::Folder (folder) => Some (folder . clone ()),
         _ => None, } );
   match folder {
-    Some (Folder::Forks) => {
+    Some (Folder::Follows) => {
       if carries_editableView_request (tree, member) {
         add_containers_folder_under_member (tree, member, walk); }},
     Some (folder) if keeps_its_members_containers (&folder) => {
@@ -241,9 +241,9 @@ fn names_a_container_outside_its_view_ancestors (
 /// what the ID rule says (None if a tombstone, which there is no
 /// point in drawing); for a property value, its member. It claims
 /// membership only where the save reads claims, and not when only
-/// HEAD warrants it, nor for an item no child may claim (a forker-only
-/// or an indirect member of a forks folder: were it to claim, the next
-/// save would make the folder's viewparent fork it).
+/// HEAD warrants it, nor for an item no child may claim (a follower-only
+/// or an indirect member of a follows folder: were it to claim, the next
+/// save would make the folder's viewparent follow it).
 pub(super) fn draw_item (
   tree   : &Tree<Viewnode>,
   parent : NodeId,

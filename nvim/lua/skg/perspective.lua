@@ -4,7 +4,7 @@
 -- note's place. A fresh view is drawn from each root's home skgrepo;
 -- the cycle then holds each skgrepo home to a mirror in the view
 -- whose perspective would show the view differently, so that you can
--- choose among them (a private and a public fork, say). The server
+-- choose among them (a private and a public follower, say). The server
 -- computes the cycle afresh at each request, switches the view to the
 -- next perspective and redraws it; the answer names the view and the
 -- perspective ('handler'), and a rerender stream follows, carrying

@@ -1,0 +1,8 @@
+title: An ordinary follow
+aliases:
+- ordinary alias words
+pid: o
+body: |2-
+  The original body.
+follows:
+- n

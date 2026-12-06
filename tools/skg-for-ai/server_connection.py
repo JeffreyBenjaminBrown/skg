@@ -32,7 +32,7 @@ RAW_QUIET_SECONDS = 3
 DEFAULT_PERSPECTIVE = "root homes"
 SAVE_TERMINAL_RESPONSE_TYPES = {
   "save-result", "save-preview", "delete-from-confirmation", "strandeds-confirmation",
-  "telescope-hoist-confirmation", "fork-confirmation",
+  "telescope-hoist-confirmation", "follow-confirmation",
   "overPrivateText-telescope-confirmation", "error" }
 
 # ============================================================

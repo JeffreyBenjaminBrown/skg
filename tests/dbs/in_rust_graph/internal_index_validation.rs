@@ -19,7 +19,7 @@ fn full_fixture () -> InRustGraph {
   let mut recorder = node ("recorder");
   recorder . contains = rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("target-alias"), ID::from ("dangling")]);
-  recorder . forks = MSV::Specified (rel_partners_at_relRepo (
+  recorder . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("target-alias")]));
   recorder . hides = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("target-alias")]));
@@ -36,7 +36,7 @@ fn assert_same_graph (
 ) {
   assert_eq! (actual . nodes, expected . nodes);
   assert_eq! (actual . contained_by, expected . contained_by);
-  assert_eq! (actual . forkers_of, expected . forkers_of);
+  assert_eq! (actual . followers_of, expected . followers_of);
   assert_eq! (actual . hiders_of, expected . hiders_of);
   assert_eq! (actual . mentioners_of, expected . mentioners_of);
   assert_eq! (actual . extra_id_to_pid, expected . extra_id_to_pid);
@@ -56,7 +56,7 @@ fn construction_recomputes_every_role_alias_and_dangling_key () {
 fn exact_diagnostics_cover_all_five_corrupt_indexes_in_stable_order () {
   let mut graph = full_fixture ();
   graph . contained_by . remove (&ID::from ("target"));
-  graph . forkers_of . remove (&ID::from ("target"));
+  graph . followers_of . remove (&ID::from ("target"));
   graph . hiders_of . remove (&ID::from ("target"));
   graph . mentioners_of . remove (&ID::from ("target"));
   graph . extra_id_to_pid . insert (
@@ -64,7 +64,7 @@ fn exact_diagnostics_cover_all_five_corrupt_indexes_in_stable_order () {
   let mismatches = validate_internal_indexes (&graph);
   assert_eq! (
     mismatches . iter () . map (|m| m . index) . collect::<Vec<_>> (),
-    vec!["contained_by", "forkers_of", "hiders_of",
+    vec!["contained_by", "followers_of", "hiders_of",
          "mentioners_of", "extra_id_to_pid"]);
   let formatted = format_internal_index_mismatches (&mismatches);
   assert! (formatted . contains (
@@ -82,7 +82,7 @@ fn incremental_update_delete_and_extra_id_acquisition_remain_coherent () {
   let mut graph = InRustGraph::from_graphnodes (&[recorder . clone (), disposable]);
   assert_eq! (validate_internal_indexes (&graph), vec![]);
 
-  recorder . forks = MSV::Specified (rel_partners_at_relRepo (
+  recorder . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("future-alias")]));
   apply_nodeInstructions_to_inRustGraph (
     &mut graph, &[NodeInstruction::Save (SaveNode (recorder))]);
@@ -108,7 +108,7 @@ fn alias_acquisition_rekeys_all_four_inverse_indexes () {
   let skgrepo         : SkgrepoName = SkgrepoName::from ("main");
   let mut recorder : Graphnode = node ("recorder");
   recorder . contains = rel_partners_at_relRepo (&skgrepo, vec![ID::from ("future")]);
-  recorder . forks = MSV::Specified (rel_partners_at_relRepo (
+  recorder . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("future")]));
   recorder . hides = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("future")]));
@@ -122,7 +122,7 @@ fn alias_acquisition_rekeys_all_four_inverse_indexes () {
 
   for index in [
     &graph . contained_by,
-    &graph . forkers_of,
+    &graph . followers_of,
     &graph . hiders_of,
     &graph . mentioners_of,
   ] {
@@ -172,7 +172,7 @@ fn deletion_rekeys_surviving_raw_primary_extra_and_text_references () {
   let mut recorder : Graphnode = node ("foreign-recorder");
   let raw_gnids : Vec<ID> = vec![ID::from ("target"), ID::from ("extra")];
   recorder . contains = rel_partners_at_relRepo (&skgrepo, raw_gnids . clone ());
-  recorder . forks = MSV::Specified (rel_partners_at_relRepo (
+  recorder . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, raw_gnids . clone ()));
   recorder . hides = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, raw_gnids . clone ()));
@@ -192,7 +192,7 @@ fn deletion_rekeys_surviving_raw_primary_extra_and_text_references () {
 
   for index in [
     &graph . contained_by,
-    &graph . forkers_of,
+    &graph . followers_of,
     &graph . hiders_of,
     &graph . mentioners_of,
   ] {
@@ -208,12 +208,12 @@ fn changed_recorder_removes_and_adds_all_four_inverse_contributions () {
   let skgrepo    : SkgrepoName = SkgrepoName::from ("main");
   let mut old : Graphnode = node ("recorder");
   old . contains = rel_partners_at_relRepo (&skgrepo, vec![ID::from ("old")]);
-  old . forks = MSV::Specified (old . contains . clone ());
+  old . follows = MSV::Specified (old . contains . clone ());
   old . hides = MSV::Specified (old . contains . clone ());
   old . body = Some ("[[id:old][old]]" . to_string ());
   let mut final_node : Graphnode = node ("recorder");
   final_node . contains = rel_partners_at_relRepo (&skgrepo, vec![ID::from ("new")]);
-  final_node . forks = MSV::Specified (final_node . contains . clone ());
+  final_node . follows = MSV::Specified (final_node . contains . clone ());
   final_node . hides =
     MSV::Specified (final_node . contains . clone ());
   final_node . body = Some ("[[id:new][new]]" . to_string ());
@@ -223,7 +223,7 @@ fn changed_recorder_removes_and_adds_all_four_inverse_contributions () {
 
   for index in [
     &graph . contained_by,
-    &graph . forkers_of,
+    &graph . followers_of,
     &graph . hiders_of,
     &graph . mentioners_of,
   ] {
@@ -249,7 +249,7 @@ proptest! {
       . collect ();
     let mut recorder : Graphnode = node ("recorder");
     recorder . contains = rel_partners_at_relRepo (&skgrepo, raw_gnids . clone ());
-    recorder . forks = MSV::Specified (recorder . contains . clone ());
+    recorder . follows = MSV::Specified (recorder . contains . clone ());
     recorder . hides = MSV::Specified (recorder . contains . clone ());
     recorder . body = Some (raw_indexes . iter ()
       . map (|index| format! ("[[id:{}][x]]", universe [*index]))

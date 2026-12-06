@@ -3,7 +3,7 @@ pid: 433b90a2-ba7b-4fae-bdb9-1f0788ddd434
 body: |2-
     Graph relationships (all ID-based, repo-independent):
     - contains: parent -> child ordering (Vec<ID>, order matters)
-    - subscribes: subscriber -> subscribee (forking foreign data)
+    - subscribes: subscriber -> subscribee (following foreign data)
     - hidesFromSubs: filtering within subscriptions
     - overrides: an overrider node is drawn in place of the
       overridden node wherever it would appear as recursive content

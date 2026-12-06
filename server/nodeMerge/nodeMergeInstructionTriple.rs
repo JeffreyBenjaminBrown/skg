@@ -9,7 +9,7 @@ use crate::dbs::node_lookup::{graphnode_by_gnid, graphnode_from_graph};
 use crate::from_text::local_fieldintent_collection::lower::nodeMerge_pairs;
 use crate::from_text::local_fieldintent_collection::traverse::collect_instructions_locally;
 use crate::from_text::local_fieldintent_collection::types::CollectedFieldIntents;
-use crate::refresh::goal::forks_folder::forks_folder_members_shown;
+use crate::refresh::goal::follows_folder::follows_folder_members_shown;
 use crate::refresh::goal::users_graph::owned_notes_containing;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::save::{NodeMerge, SaveNode, DeleteNode};
@@ -17,7 +17,7 @@ use crate::types::config::SkgConfig;
 use crate::types::misc::{
   MSV, RelPartner, SkgrepoName, ID, members_of, rel_partners_at_relRepo};
 use crate::types::nodes::complete::{
-  Flag, FollowedFields, Graphnode, flag_is_true, set_flag};
+  Flag, EchoedFields, Graphnode, flag_is_true, set_flag};
 use crate::types::list::dedup_vector;
 use crate::types::tree::forest::ViewForest;
 
@@ -82,14 +82,14 @@ fn nodeMerge_from_acquirer_and_acquiree (
     create_acquiree_text_preserver (&acquiree_before_nodeMerge);
   let shown_pre_merge : HashSet<ID> = {
     // Whatever either member showed as unintegrated content of its
-    // fork partners before the merge, the merged node must keep showing,
+    // follow partners before the merge, the merged node must keep showing,
     // so these ids are dropped from the combined
     // hides below.
     let mut shown : HashSet<ID> =
-      gnids_shown_through_forks_folder_members (
+      gnids_shown_through_follows_folder_members (
         &acquirer_before_nodeMerge, graph, config ) ?;
     shown . extend (
-      gnids_shown_through_forks_folder_members (
+      gnids_shown_through_follows_folder_members (
         &acquiree_before_nodeMerge, graph, config ) ? );
     shown };
   let updated_acquirer : Graphnode =
@@ -114,7 +114,7 @@ fn nodeMerge_from_acquirer_and_acquiree (
 /// - Combined IDs from both nodes
 /// - contains: [acquiree_text_preserver] + acquirer's + acquiree's novel contents
 ///   - 'Novel' = not among the acquirer's contents
-/// - Combined forks
+/// - Combined follows
 /// - Filtered hides: can't hide your own
 ///   content, and can't hide what either member showed pre-merge
 ///   ('shown_pre_merge')
@@ -160,7 +160,7 @@ fn acquirer_after_nodeMerge(
     members_of (& acquirer_before_nodeMerge . contains) . iter ()
     . chain ( members_of (& acquiree_before_nodeMerge . contains) . iter () )
     . map (key) . collect ();
-  let own_gnids : Vec<ID> = // the merged note's IDs, the acquiree's among them: it may not contain, fork or hide any of them
+  let own_gnids : Vec<ID> = // the merged note's IDs, the acquiree's among them: it may not contain, follow or hide any of them
     updated_acquirer . all_gnids() . cloned() . collect::<Vec<_>>();
   let not_own = |m : &RelPartner<ID>| -> bool {
     ! own_gnids . contains ( &m . member ) };
@@ -181,21 +181,21 @@ fn acquirer_after_nodeMerge(
       & |alias : &String| -> String { alias . clone () } );
     updated_acquirer . aliases =
       MSV::Specified (combined); }
-  { // Combine forks
+  { // Combine follows
     let mut combined : Vec<RelPartner<ID>> = combine_rel_partners (
-      & [ acquirer_before_nodeMerge . forks . or_default (),
-          acquiree_before_nodeMerge . forks . or_default () ] );
+      & [ acquirer_before_nodeMerge . follows . or_default (),
+          acquiree_before_nodeMerge . follows . or_default () ] );
     combined . retain (not_own);
-    updated_acquirer . forks =
+    updated_acquirer . follows =
       MSV::Specified (combined); }
   { // Combine hides, filtering to hide
     // nothing that the acquirer contains, and nothing either member
-    // showed through its forkees pre-merge: if it was
-    // contained in one member's forkee and unhidden by (and not
+    // showed through its followees pre-merge: if it was
+    // contained in one member's followee and unhidden by (and not
     // contained in) that member, the merge keeps showing it -- one
     // member's hide never silences the other's view. ("Something
     // like the intersection": exactly the intersection when both
-    // members could see the id through some forkee.)
+    // members could see the id through some followee.)
     let mut combined : Vec<RelPartner<ID>> = combine_rel_partners (
       & [ acquirer_before_nodeMerge . hides
             . or_default (),
@@ -238,8 +238,8 @@ fn combined_rel_partners<M : Clone, K : PartialEq> (
   out }
 
 /// The ids 'node' shows as unintegrated content of the members of
-/// its forks folder: contained by some member its forks folder shows
-/// ('forks_folder_members_shown': a node it forks, or one forking it,
+/// its follows folder: contained by some member its follows folder shows
+/// ('follows_folder_members_shown': a node it follows, or one following it,
 /// or another mirror of it, that it does not hide), neither hidden by
 /// it nor among its own contents,
 /// and contained by no owned note but that member
@@ -247,7 +247,7 @@ fn combined_rel_partners<M : Clone, K : PartialEq> (
 /// shows"). Every record counts, since a nodeMerge is built from the
 /// graph, not from what a view drew. A partner with no disk entry
 /// contributes nothing. Each is its pid, as the lists are compared.
-fn gnids_shown_through_forks_folder_members (
+fn gnids_shown_through_follows_folder_members (
   node   : &Graphnode,
   graph  : &InRustGraph,
   config : &SkgConfig,
@@ -259,9 +259,9 @@ fn gnids_shown_through_forks_folder_members (
   let contains : HashSet<ID> =
     members_of ( & node . contains ) . iter () . map (key) . collect ();
   let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (config);
-  for partner_gnid in forks_folder_members_shown (
+  for partner_gnid in follows_folder_members_shown (
     graph, &unrestricted, &node . pid,
-    &members_of ( node . forks . or_default () ))
+    &members_of ( node . follows . or_default () ))
   { let Some (partner) = graphnode_from_graph (graph, &partner_gnid)
     else { continue; };
     for gnid in members_of ( & partner . contains ) . iter () . map (key) {
@@ -283,7 +283,7 @@ fn acquiree_text_preserver_title (
 fn create_acquiree_text_preserver(acquiree: &Graphnode) -> Graphnode {
   Graphnode {
     title: acquiree_text_preserver_title (&acquiree . title),
-    followed_fields: FollowedFields::default (),
+    echoed_fields: EchoedFields::default (),
     overPrivateText_telescope: false,
     aliases: MSV::Unspecified,
     home_skgrepo: acquiree . home_skgrepo . clone(),
@@ -291,7 +291,7 @@ fn create_acquiree_text_preserver(acquiree: &Graphnode) -> Graphnode {
     extra_ids: vec![],
     body: acquiree . body . clone(),
     contains                     : vec![],
-    forks                        : MSV::Specified(vec![]),
+    follows                        : MSV::Specified(vec![]),
     hides                        : MSV::Specified(vec![]),
     flags                        : if flag_is_true (
       &acquiree . flags, Flag::NoSearchMatching)
@@ -362,10 +362,10 @@ mod flag_tests {
         else { Vec::new () }); }
   }
 
-  /// A forker that A does not hide shows its content under A, so what
-  /// it adds is shown through it; a forker A hides shows nothing.
+  /// A follower that A does not hide shows its content under A, so what
+  /// it adds is shown through it; a follower A hides shows nothing.
   #[test]
-  fn what_a_forker_adds_is_shown_through_it_unless_hidden () {
+  fn what_a_follower_adds_is_shown_through_it_unless_hidden () {
     let owned = |pid : &str| -> Graphnode { Graphnode {
       pid          : ID::from (pid),
       title        : pid . to_string (),
@@ -379,14 +379,14 @@ mod flag_tests {
     a . contains = at_home (&["x"]);
     a . hides = MSV::Specified ( at_home (&["G"]) );
     let mut f : Graphnode = owned ("F");
-    f . forks = MSV::Specified ( at_home (&["A"]) );
+    f . follows = MSV::Specified ( at_home (&["A"]) );
     f . contains = at_home (&["x", "y"]);
     let mut g : Graphnode = owned ("G");
-    g . forks = MSV::Specified ( at_home (&["A"]) );
+    g . follows = MSV::Specified ( at_home (&["A"]) );
     g . contains = at_home (&["z"]);
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &[ a . clone (), f, g, owned ("x"), owned ("y"), owned ("z") ] );
     assert_eq! (
-      gnids_shown_through_forks_folder_members (&a, &graph, &config ()) . unwrap (),
+      gnids_shown_through_follows_folder_members (&a, &graph, &config ()) . unwrap (),
       HashSet::from ([ ID::from ("y") ]) ); }
 }

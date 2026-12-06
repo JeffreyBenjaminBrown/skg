@@ -24,11 +24,11 @@ describe('skg.mode_line', function ()
     assert.are.equal('SKG:the perspective of tracy ⟪Y⟫', mode_line.marks(buf))
   end)
 
-  it('names the fork confirmation and the commit message', function ()
+  it('names the follow confirmation and the commit message', function ()
     local buf = helpers.buffer_with({ '' })
     vim.b[buf].skg_content_view = true
-    vim.b[buf].skg_fork_source = 1
-    assert.are.equal('skg-fork-ask', mode_line.marks())
+    vim.b[buf].skg_follow_source = 1
+    assert.are.equal('skg-follow-ask', mode_line.marks())
     local commit = helpers.buffer_with({ '' })
     vim.b[commit].skg_commit_processed_only = true
     assert.are.equal('skg-commit-message', mode_line.marks())

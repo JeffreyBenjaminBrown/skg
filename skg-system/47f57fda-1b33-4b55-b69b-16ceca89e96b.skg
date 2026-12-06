@@ -8,7 +8,7 @@ body: |2-
   (=skg-folders=, =skg-skgrepos=, =skg-remote-hashes=, =skg-commits=,
   lists with one entry per folder). There is no hidden manifest.
   Each file of the folder is a /document/: a note that no other note of
-  the skgrepo contains, or one that forks something, with the tree it
+  the skgrepo contains, or one that follows something, with the tree it
   contains. A cycle that no such note reaches makes a document of its
   smallest ID. The file is named after the root's title, made safe for
   every filesystem, followed by the first eight characters of its ID,
@@ -24,13 +24,13 @@ body: |2-
   Links become =[[File#^ID|label]]=. A link to a note outside the vault
   points to the note "Some links might be broken." when the vault has
   it, else to the README, and keeps the ID in a comment after it.
-  A following fork, which stores no text for the title or body it
-  follows ('docs/forks.org', "A fork that has not changed its text"),
-  lists what it follows in the property =skg-follows=, and a followed
+  An echoing follower, which stores no text for the title or body it
+  echoes ('docs/follows.org', "A follower that has not changed its text"),
+  lists what it echoes in the property =skg-echoes=, and an echoed
   title is written as the unreachable-text placeholder, "The title this
-  note follows cannot be read here", which also names the file of a
+  note echoes cannot be read here", which also names the file of a
   document it roots. Since the vault holds one skgrepo's files only, it
-  holds none of the text a following fork reads from its original.
+  holds none of the text an echoing follower reads from its original.
   Titles and bodies are Org, and their markup is written as the
   Markdown that shows it: bold and italic, verbatim and code as code
   spans, links to web pages as Markdown links, =#+begin_src= and

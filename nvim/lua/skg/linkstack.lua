@@ -6,7 +6,7 @@
 -- 'paste_node') inserts the top's ID, a link (a chain of links for a
 -- tree), or a write-protected headline; <localleader>O ('pop_id',
 -- 'pop_link', 'pop_node') does the same and pops. A chain pastes with
--- a fork shown by one side where a content step follows it, "N / M
+-- a follower shown by one side where a content step follows it, "N / M
 -- ~/ O" (M.chain_display); a tree that is no chain (not connected,
 -- or not a line) is refused (M.tree_malformation).
 -- <localleader>vs ('view_linkstack') opens the stack as the editable
@@ -61,7 +61,7 @@ end
 ---A tree of the linkstack: the note GNID labelled LABEL, joined to
 ---its tree-parent by EDGE (nil at a root), with the trees CHILDREN.
 ---An edge is a list, the relation and then its sides: {'contains',
----'in'}, {'forks', 'in', 'out'}. Missing parts are left out, so a
+---'in'}, {'follows', 'in', 'out'}. Missing parts are left out, so a
 ---tree of one note is {GNID, LABEL}.
 ---@param gnid string
 ---@param label string
@@ -111,11 +111,11 @@ end
 ---The relations an ancestry edge can be, in the order
 ---skg.push_ancestry's 'ancestry_edge' prefers them when no birth fact
 ---chooses one: those M.edge_text has a text for.
-M.ancestry_relations = { 'contains', 'forks', 'linksTo', 'hides' }
+M.ancestry_relations = { 'contains', 'follows', 'linksTo', 'hides' }
 
 ---What EDGE, joining a tree-parent (written first) to its child, reads
 ---as between their links in a pasted chain: "/" the parent contains
----the child, "\" the child contains the parent; "~" one forks the
+---the child, "\" the child contains the parent; "~" one followers the
 ---other; "->" the parent links to the child, "<-" the child to the
 ---parent; "hides" the parent hides the child, "is hidden by" the
 ---child hides the parent.
@@ -125,7 +125,7 @@ function M.edge_text (edge)
   local in_side = vim.tbl_contains({ unpack(edge, 2) }, 'in')
   local relation = edge[1]
   if relation == 'contains' then return in_side and '/' or '\\' end
-  if relation == 'forks' then return '~' end
+  if relation == 'follows' then return '~' end
   if relation == 'linksTo' then return in_side and '->' or '<-' end
   if relation == 'hides' then
     return in_side and 'hides' or 'is hidden by' end
@@ -133,15 +133,15 @@ function M.edge_text (edge)
 end
 
 ---Whether CHAIN[INDEX], a chain's note joined to the note before it by
----a fork, is followed by notes joined by forks alone and then by one
+---a follower, is followed by notes joined by follows alone and then by one
 ---its predecessor contains ("/"): the notes a chain's display leaves
 ---out (M.chain_display).
 ---@param chain table[]
 ---@param index integer
 ---@return boolean
-function M.forks_lead_to_content_p (chain, index)
+function M.follows_lead_to_content_p (chain, index)
   local rest = index + 1
-  while chain[rest] and (M.tree_edge(chain[rest]) or {})[1] == 'forks' do
+  while chain[rest] and (M.tree_edge(chain[rest]) or {})[1] == 'follows' do
     rest = rest + 1 end
   local edge = chain[rest] and M.tree_edge(chain[rest])
   return edge ~= nil and M.edge_text(edge) == '/'
@@ -149,10 +149,10 @@ end
 
 ---TREE's chain as a paste shows it: a list of {note, joiner}, the root
 ---first, joiner the text before the note's link (nil at the root, ''
----where the note records no edge). A run of forks followed by a note
+---where the note records no edge). A run of followers followed by a note
 ---its predecessor contains shows only the run's first note, then a
----"~" for each fork and the "/": "N / M ~ M' / O" shows as "N / M ~/
----O", "M ~ M' ~ M'' / O" as "M ~~/ O". A fork that ends the chain, or
+---"~" for each follower and the "/": "N / M ~ M' / O" shows as "N / M ~/
+---O", "M ~ M' ~ M'' / O" as "M ~~/ O". A follower that ends the chain, or
 ---is followed by another edge, shows both its sides. TREE keeps every
 ---note; only the display shortens.
 ---@param tree table
@@ -160,16 +160,16 @@ end
 function M.chain_display (tree)
   local chain = M.tree_chain(tree)
   local shown = { { chain[1], nil } }
-  local forks = ''
+  local follows = ''
   for index = 2, #chain do
     local node = chain[index]
     local edge = M.tree_edge(node)
-    if edge and edge[1] == 'forks'
-       and M.forks_lead_to_content_p(chain, index) then
-      forks = forks .. '~'
+    if edge and edge[1] == 'follows'
+       and M.follows_lead_to_content_p(chain, index) then
+      follows = follows .. '~'
     else
-      table.insert(shown, { node, forks .. (edge and M.edge_text(edge) or '') })
-      forks = ''
+      table.insert(shown, { node, follows .. (edge and M.edge_text(edge) or '') })
+      follows = ''
     end
   end
   return shown
@@ -484,7 +484,7 @@ end
 ---Insert a link at point from the top tree, asking its label (its
 ---leaf's title first). A tree that skg.push_ancestry pushed pastes as
 ---a chain of links, the root first, joined by what joins them in the
----graph, a fork shown by one side where a content step follows it,
+---graph, a follower shown by one side where a content step follows it,
 ---"M ~/ O" (M.tree_text); only the last link's label is asked for. In
 ---the prompt, S-Left and S-Right paste another tree of the stack
 ---instead (M.choose_tree_and_label). A malformed tree is refused
@@ -535,7 +535,7 @@ end
 ---is write-protected, and EDGE as the one relation of its '(view (rels
 ---...))', the parent its ancestor 1. So {'contains', 'in'}, the parent
 ---contains it, is '(contains (in 1 (ancestors 1)))', which heralds
----draw as aC; {'forks', 'in', 'out'}, a mutual fork, draws as aKa.
+---draw as aC; {'follows', 'in', 'out'}, a mutual follower, draws as aKa.
 ---@param gnid string
 ---@param edge string[]|nil
 ---@return string

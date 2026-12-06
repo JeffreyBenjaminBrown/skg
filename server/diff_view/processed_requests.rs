@@ -40,7 +40,7 @@ use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{
   PropertyMember, Viewnode, ViewnodeKind,
   Vognode};
-use crate::types::viewnode::folder::{FORKS_FOLDER_MEMBER_ROLES, Folder};
+use crate::types::viewnode::folder::{FOLLOWS_FOLDER_MEMBER_ROLES, Folder};
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangesetMarkerKind, LeavesFact, ChangeViewnode, DiffObject,
   NodeChange, ProcessedRequest};
@@ -413,8 +413,8 @@ pub fn apply_processed_requests (
 /// The relationships by which a vognode is shown here, read from where
 /// it stands: under a vognode, its viewparent's content; under a
 /// partner folder, the relation of the folder, between it and the
-/// folder's viewparent; under a forks folder, both sides of 'forks'
-/// (the viewparent forking it, and it forking the viewparent), so that
+/// folder's viewparent; under a follows folder, both sides of 'follows'
+/// (the viewparent following it, and it following the viewparent), so that
 /// the leaf of whichever side changed, or of both, is the member's.
 /// None for a node of the containerward chain
 /// ('stands_in_containerward_chain'), which stands for no relationship
@@ -449,7 +449,7 @@ fn relationship_keys_to_viewparent (
       Some ( vec! [ key_for_role (RelationRole::CONTENT, viewparent) ] ) },
     ViewnodeKind::Folder (folder) => { // a property folder has no role
       let roles : Vec<RelationRole> = match folder {
-        Folder::Forks => FORKS_FOLDER_MEMBER_ROLES . to_vec (),
+        Folder::Follows => FOLLOWS_FOLDER_MEMBER_ROLES . to_vec (),
         _ => vec! [ folder . relation_member_role () ? ], };
       let folder_viewparent : ID = vognode_leaf_pid (
         parent . parent () ? . value (), pid_of ) ?;

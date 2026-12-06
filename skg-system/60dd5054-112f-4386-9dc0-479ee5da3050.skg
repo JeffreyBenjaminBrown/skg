@@ -1,43 +1,43 @@
-title: What a following fork reads as
+title: What an echoing follower reads as
 pid: 60dd5054-112f-4386-9dc0-479ee5da3050
 body: |2-
-  A followed field reads as the note's first forkee reads it: the first
-  member of its =forks= list whose record the skgrepo restriction shows.
-  That forkee may follow the field too, and so on to the end of the fork
+  An echoed field reads as the note's first followee reads it: the first
+  member of its =followers= list whose record the skgrepo restriction shows.
+  That followee may echo the field too, and so on to the end of the follow
   chain: if =D= follows =C=, which follows =N=, =D= reads as =N= until
   =C= keeps the field, and from then on as =C=. The text is
   /unreachable/ when there is no such record, when the record names no
   note, when the skgrepo restriction keeps that note out, or when the
-  fork chain comes back to a note it passed (two notes that follow each
-  other); an unreachable forkee is never skipped for the next one. An
+  follow chain comes back to a note it passed (two notes that follow each
+  other); an unreachable followee is never skipped for the next one. An
   unreachable title reads as the unreachable-text placeholder, an
   unreachable body as no body. ('text_of_note_under' in
-  =server/followed_text.rs=.)
+  =server/echoed_text.rs=.)
 
-  A view draws a following fork with the text it reads as under the
+  A view draws an echoing follower with the text it reads as under the
   view's skgrepo restriction, wherever it stands: as content, as a root,
-  in a forks folder, or as the mirror shown in another note's place. Its
-  headline carries the view fact =(followed title body)=, naming the
-  fields it follows, and the herald =≡= beside its home skgrepo herald;
+  in a follows folder, or as the mirror shown in another note's place. Its
+  headline carries the view fact =(echoed title body)=, naming the
+  fields it echoes, and the herald =≡= beside its home skgrepo herald;
   where the text is unreachable, =unreachable= too, and =≡?=, with the
-  unreachable-text placeholder for a followed title and no body for a
-  followed body ('docs/heralds.org', "Other heralds"). "Titles by ids"
-  and the search buffer read a followed title so too, but a search finds
-  a following fork by its kept text only: the search index holds no text
+  unreachable-text placeholder for an echoed title and no body for a
+  echoed body ('docs/heralds.org', "Other heralds"). "Titles by ids"
+  and the search buffer read an echoed title so too, but a search finds
+  an echoing follower by its kept text only: the search index holds no text
   a note follows. The save's messages name a note by what it reads as
   under the connection's skgrepo restriction.
 
-  When the note a fork reads changes, the fork's file does not. A save
-  of that note redraws the open views of its mirrors, the fork's among
+  When the note a follower reads changes, the follower's file does not. A save
+  of that note redraws the open views of its mirrors, the follower's among
   them; a pull that changes a note redraws, besides the open views that
-  show it, those that show a note whose fork chain passes through it
+  show it, those that show a note whose follow chain passes through it
   ('docs/api-and-formats.org', "Repo files reloaded").
 
-  Showing a following fork's text releases the text of the note it
+  Showing an echoing follower's text releases the text of the note it
   reads it from. So a view, a search, "titles by ids" or an org export
-  that would show text a fork reads from an overPrivateText note (one
+  that would show text a follower reads from an overPrivateText note (one
   whose title or body sits below its home) asks the text-release
   question that note's own text asks, naming that note's pid, and
-  approving it releases the fork's text too. A search that excludes
-  overPrivateText telescopes leaves a tombstone where such a fork would
+  approving it releases the follower's text too. A search that excludes
+  overPrivateText telescopes leaves a tombstone where such a follower would
   stand; one that includes them draws it.

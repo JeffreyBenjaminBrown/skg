@@ -1,6 +1,6 @@
 pid: N3
 title: N3
-forks:
+follows:
 - F3
 hides:
 - k3

@@ -8,8 +8,8 @@ body: |2-
   play toward their viewparents: the schema's four node-node relations,
   each with its roles under it, each role explained. <CR> on a role
   picks it; q leaves. Only two roles are settable from the child's
-  position -- =content= (ordinary content) and =forkee= (a claiming
-  forksFolder member); <CR> on any other role says why its relationship
+  position -- =content= (ordinary content) and =followee= (a claiming
+  followsFolder member); <CR> on any other role says why its relationship
   cannot be set from there, and leaves the menu open.
 
   It then prompts for a skgrepo over every skgrepo, plus the
@@ -20,7 +20,7 @@ body: |2-
   The walk recurses only on viewchildren that are members: member
   occurrences, and the two editable folders. It sets an unknown
   viewnode or a restricted viewnode too, where it stands as such a
-  member. It prunes below write-protected nodes and forkees as such, and prunes write-protected folders, ghosts and other
+  member. It prunes below write-protected nodes and followees as such, and prunes write-protected folders, ghosts and other
   non-vognodes entirely. A pending delete, nodeMerge or flag request
   anywhere in the walk refuses the whole gesture before any edit
   ("Cannot request a relRepo where a delete, merge or flag request is

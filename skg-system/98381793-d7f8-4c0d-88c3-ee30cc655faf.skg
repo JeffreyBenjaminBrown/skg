@@ -4,7 +4,7 @@ body: |2-
   The /search index/ is Tantivy's. The /git index/ is git's staging
   area; next to HEAD and worktree it needs no qualifier ("HEAD vs
   index"). A /graph index/ is a derived map inside the in-Rust graph:
-  the /recorderward relmaps/ ('contained_by', 'forkers_of', ...), plus
+  the /recorderward relmaps/ ('contained_by', 'followers_of', ...), plus
   'extra_id_to_pid'. A recorderward relmap maps each member of one
   relation to the recorders that list it. (Not "inverse": today every
   relationship is recorded by its first member, but the data model may

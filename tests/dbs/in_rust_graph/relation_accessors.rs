@@ -32,7 +32,7 @@ fn unrestricted () -> SkgrepoRestriction {
 fn node (
   pid       : &str,
   extra_ids : &[&str],
-  forks     : &[&str],
+  follows     : &[&str],
   hides     : &[&str],
 ) -> Graphnode {
   let mut node : Graphnode =
@@ -42,11 +42,11 @@ fn node (
   node . home_skgrepo = SkgrepoName::from ("main");
   node . extra_ids =
     extra_ids . iter () . map ( |gnid| ID::from (*gnid) ) . collect ();
-  node . forks =
-    if forks . is_empty () { MSV::Unspecified }
+  node . follows =
+    if follows . is_empty () { MSV::Unspecified }
     else { MSV::Specified ( rel_partners_at_relRepo (
       &node . home_skgrepo,
-      forks . iter () . map ( |gnid| ID::from (*gnid) ) . collect ())) };
+      follows . iter () . map ( |gnid| ID::from (*gnid) ) . collect ())) };
   node . hides =
     if hides . is_empty () { MSV::Unspecified }
     else { MSV::Specified ( rel_partners_at_relRepo (
@@ -57,12 +57,12 @@ fn node (
 fn node_with_all_relations (
   pid       : &str,
   contains  : &[&str],
-  forks     : &[&str],
+  follows     : &[&str],
   hides     : &[&str],
   links : &[&str],
 ) -> Graphnode {
   let mut result : Graphnode =
-    node (pid, &[], forks, hides);
+    node (pid, &[], follows, hides);
   result . contains = rel_partners_at_relRepo (
     &result . home_skgrepo,
     contains . iter () . map (|gnid| ID::from (*gnid)) . collect ());
@@ -83,9 +83,9 @@ fn gnid_set (
 fn relation_accessors_return_both_membership_directions () {
   let graph : InRustGraph =
     InRustGraph::from_graphnodes (&[
-      node ("recorder", &[], &["forkee-alias"], &["hidden"]),
-      node ("forkee", &["forkee-alias"], &[], &[]),
-      node ("forker", &[], &["recorder"], &[]),
+      node ("recorder", &[], &["followee-alias"], &["hidden"]),
+      node ("followee", &["followee-alias"], &[], &[]),
+      node ("follower", &[], &["recorder"], &[]),
       node ("hidden", &[], &[], &[]),
       node ("hider", &[], &[], &["recorder"]),
     ]);
@@ -93,13 +93,13 @@ fn relation_accessors_return_both_membership_directions () {
   assert_eq!(
     graph . other_member_pids (
       &ID::from ("recorder"),
-      RelationRole::new (NodeRelation::Forks, BinaryRolePosition::First)),
-    vec![ID::from ("forkee")] );
+      RelationRole::new (NodeRelation::Follows, BinaryRolePosition::First)),
+    vec![ID::from ("followee")] );
   assert_eq!(
     graph . other_member_pids (
       &ID::from ("recorder"),
-      RelationRole::new (NodeRelation::Forks, BinaryRolePosition::Second)),
-    vec![ID::from ("forker")] );
+      RelationRole::new (NodeRelation::Follows, BinaryRolePosition::Second)),
+    vec![ID::from ("follower")] );
   assert_eq!(
     graph . other_member_pids (
       &ID::from ("recorder"),
@@ -176,12 +176,12 @@ fn relationship_member_key_canonicalizes_only_resolved_gnids () {
 fn update_relevant_neighborhood_includes_each_ordinary_relation_both_ways () {
   let graph : InRustGraph = InRustGraph::from_graphnodes (&[
     node_with_all_relations (
-      "seed", &["contained"], &["forkee"], &["hidden"],
+      "seed", &["contained"], &["followee"], &["hidden"],
       &["link-dest", "dangling-link"]),
     node_with_all_relations ("contained", &[], &[], &[], &[]),
     node_with_all_relations ("container", &["seed"], &[], &[], &[]),
-    node_with_all_relations ("forkee", &[], &[], &[], &[]),
-    node_with_all_relations ("forker", &[], &["seed"], &[], &[]),
+    node_with_all_relations ("followee", &[], &[], &[], &[]),
+    node_with_all_relations ("follower", &[], &["seed"], &[], &[]),
     node_with_all_relations ("hidden", &[], &[], &[], &[]),
     node_with_all_relations ("hider", &[], &[], &["seed"], &[]),
     node_with_all_relations ("link-dest", &[], &[], &[], &[]),
@@ -190,7 +190,7 @@ fn update_relevant_neighborhood_includes_each_ordinary_relation_both_ways () {
   assert_eq! (
     graph . update_relevant_neighborhood ([ID::from ("seed")]),
     gnid_set (&[
-      "seed", "contained", "container", "forkee", "forker",
+      "seed", "contained", "container", "followee", "follower",
       "hidden", "hider", "link-dest", "link-source", "dangling-link",
     ]));
 }
@@ -202,9 +202,9 @@ fn update_relevant_neighborhood_includes_each_ordinary_relation_both_ways () {
 fn update_relevant_neighborhood_over_relations_without_links_omits_link_partners () {
   let graph : InRustGraph = InRustGraph::from_graphnodes (&[
     node_with_all_relations (
-      "seed", &["contained"], &["forkee"], &[], &["link-dest"]),
+      "seed", &["contained"], &["followee"], &[], &["link-dest"]),
     node_with_all_relations ("contained", &[], &[], &[], &[]),
-    node_with_all_relations ("forkee", &[], &[], &[], &[]),
+    node_with_all_relations ("followee", &[], &[], &[], &[]),
     node_with_all_relations ("link-dest", &[], &[], &[], &[]),
     node_with_all_relations ("link-source", &[], &[], &[], &["seed"]),
   ]);
@@ -215,14 +215,14 @@ fn update_relevant_neighborhood_over_relations_without_links_omits_link_partners
   assert_eq! (
     graph . update_relevant_neighborhood_over (
       [ID::from ("seed")], &ordinary_relations_without_links),
-    gnid_set (&["seed", "contained", "forkee"]));
+    gnid_set (&["seed", "contained", "followee"]));
   assert_eq! (
     graph . update_relevant_neighborhood ([ID::from ("seed")]),
     gnid_set (&[
-      "seed", "contained", "forkee", "link-dest", "link-source"]));
+      "seed", "contained", "followee", "link-dest", "link-source"]));
 }
 
-/// Every mirror of the seed: its forkees and forkers, transitively, a
+/// Every mirror of the seed: its followees and followers, transitively, a
 /// cycle included.
 #[test]
 fn update_relevant_neighborhood_holds_every_mirror_of_the_seed () {
@@ -243,8 +243,8 @@ fn update_relevant_neighborhood_holds_every_mirror_of_the_seed () {
 
 /// A path that leaves the mirrors by an ordinary relation, or enters
 /// them only after one, adds nothing past its first hop: the mirrors
-/// of a one-hop neighbor are not the seed's. A sibling fork, which
-/// forks what the seed forks, is a mirror of the seed.
+/// of a one-hop neighbor are not the seed's. A sibling follow, which
+/// follows what the seed follows, is a mirror of the seed.
 #[test]
 fn update_relevant_neighborhood_mixes_no_paths () {
   let graph : InRustGraph = InRustGraph::from_graphnodes (&[
@@ -262,19 +262,19 @@ fn update_relevant_neighborhood_mixes_no_paths () {
     gnid_set (&["seed", "above", "ordinary", "below", "sibling"]));
 }
 
-/// A change to one fork of a note reaches a view showing another fork
+/// A change to one follower of a note reaches a view showing another follower
 /// of it, a sibling, in either graph: which of them stands in the
 /// note's place can change.
 #[test]
-fn update_relevant_neighborhood_of_a_fork_holds_its_sibling () {
+fn update_relevant_neighborhood_of_a_follow_holds_its_sibling () {
   let graph : InRustGraph = InRustGraph::from_graphnodes (&[
     node_with_all_relations ("original", &[], &[], &[], &[]),
-    node_with_all_relations ("changed-fork", &[], &["original"], &[], &[]),
-    node_with_all_relations ("shown-fork", &[], &["original"], &[], &[]),
+    node_with_all_relations ("changed-follow", &[], &["original"], &[], &[]),
+    node_with_all_relations ("shown-follow", &[], &["original"], &[], &[]),
   ]);
   assert! (
-    graph . update_relevant_neighborhood ([ID::from ("changed-fork")])
-      . contains (&ID::from ("shown-fork")));
+    graph . update_relevant_neighborhood ([ID::from ("changed-follow")])
+      . contains (&ID::from ("shown-follow")));
 }
 
 #[test]

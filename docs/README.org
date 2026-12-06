@@ -24,7 +24,7 @@ its title, its optional big block of text
 *** Search?
 how aliases work
 search ranking should be more flexible
-*** Fork?
+*** Follow?
 *** Share my public notes? Find others' public notes?
 Up to you, but a git history is recommended.
 *** Navigate?

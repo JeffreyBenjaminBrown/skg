@@ -4,10 +4,10 @@
 ;;; Phase 1: Open the diff view; its buffers open, and C-c r n u,
 ;;;          walked from the top of the "all changes" buffer, reaches
 ;;;          every unprocessed change.
-;;; Phase 1b: His example: alpha's new ym forks gamma's yt, which
-;;;          gamma's xt contains, which forks alpha's xm. ym is drawn
-;;;          under the root xm, through xm's forks folder, xt and yt's
-;;;          forks folder, editable there and nowhere else, and
+;;; Phase 1b: His example: alpha's new ym follows gamma's yt, which
+;;;          gamma's xt contains, which follows alpha's xm. ym is drawn
+;;;          under the root xm, through xm's follows folder, xt and yt's
+;;;          follows folder, editable there and nowhere else, and
 ;;;          'C-u C-c m b p' on xm marks it.
 ;;; Phase 2: Mark and unmark with each letter and each prefix, and
 ;;;          see what the server says is processed: 5 of 10 changed
@@ -25,9 +25,9 @@
 ;;;          rerenders every view; open a view of r beside the
 ;;;          buffers of the diff view, one of which r is a root of,
 ;;;          and investigate the unknown node d.
-;;; Phase 7: Fork t empty (C-c m e) into beta from the "all changes"
-;;;          buffer. The fork's redraw, which would otherwise show it
-;;;          only in t's forks folder, appends it as a root, last and
+;;; Phase 7: Follow t empty (C-c m e) into beta from the "all changes"
+;;;          buffer. The follower's redraw, which would otherwise show it
+;;;          only in t's follows folder, appends it as a root, last and
 ;;;          editable; C-c r n u, walked from the top, visits it there
 ;;;          and skips its mention under t.
 
@@ -105,7 +105,7 @@
     (check-the-walk-reaches-every-unprocessed-change
      "the \"all changes\" buffer as it opened")))
 
-(defun phase-1b-a-fork-reached-through-someone-elses-notes ()
+(defun phase-1b-a-follow-reached-through-someone-elses-notes ()
   (setq integration-test-phase "phase-1b")
   (switch-to-buffer (all-changes-buffer))
   (let ((outline nil))
@@ -116,19 +116,19 @@
       (beginning-of-line)
       (let ((end (save-excursion (org-end-of-subtree t t) (point))))
         (while (< (point) end)
-          (when (looking-at "^\\(\\*+\\) (skg [^\n]*?\\(forksFolder\\|(gnid [a-z0-9]+)\\)")
+          (when (looking-at "^\\(\\*+\\) (skg [^\n]*?\\(followsFolder\\|(gnid [a-z0-9]+)\\)")
             (push (format "%d %s" (length (match-string 1)) (match-string 2)) outline))
           (forward-line 1))))
     (unless (equal (nreverse outline)
-                   '("1 (gnid xm)" "2 forksFolder" "3 (gnid xt)" "4 (gnid yt)"
-                     "5 forksFolder" "6 (gnid ym)"))
+                   '("1 (gnid xm)" "2 followsFolder" "3 (gnid xt)" "4 (gnid yt)"
+                     "5 followsFolder" "6 (gnid ym)"))
       (skg-test-fail "xm's tree is not his example:\n%s" (buffer-string))))
   (unless (equal (length (editable-occurrence-lines "ym")) 1)
     (skg-test-fail "ym is not editable exactly once:\n%s" (buffer-string)))
   (when (save-excursion (goto-char (point-min))
                         (re-search-forward "^\\* (skg [^\n]*(gnid ym)" nil t))
     (skg-test-fail "ym is a root of its own:\n%s" (buffer-string)))
-  (test-pass "ym is drawn under xm, through the forks folders, editable once")
+  (test-pass "ym is drawn under xm, through the follows folders, editable once")
   (mark-at "^\\* (skg [^\n]*(gnid xm)" #'skg-mark-both-processed '(4))
   (expect-processed "^\\*+ (skg [^\n]*(gnid ym)" "(processed node rel))"
                     "C-u C-c m b p on xm marks ym, reached through xt and yt"))
@@ -254,7 +254,7 @@ or, when that is nil, carries no '(processed ...)'."
   (mark-at "ghost (gnid d)" #'skg-mark-both-unprocessed)
   (expect-processed "ghost (gnid d)" nil "C-c m b u on d")
   ;; The walks, on the new node n: outward naming relationships, then
-  ;; contentward naming nodes; n3, three deep, follows both.
+  ;; contentward naming nodes; n3, three deep, echoes both.
   (mark-at "(gnid n)" #'skg-mark-rel-processed '(16))
   (expect-processed "(gnid n)" "(processed rel))" "C-u C-u C-c m r p on n")
   (expect-processed "(gnid n3)" "(processed rel))" "C-u C-u C-c m r p on n, at n3")
@@ -484,7 +484,7 @@ last written, so a left-out file of unchanged size looks clean there."
     (when (re-search-forward "^\\*+ (skg [^\n]*(node added)" nil t)
       (line-number-at-pos))))
 
-(defun phase-7-an-empty-fork-of-a-note-of-his-stands-in-its-forks-folder ()
+(defun phase-7-an-empty-follow-of-a-note-of-his-stands-in-its-follows-folder ()
   (setq integration-test-phase "phase-7")
   (switch-to-buffer (all-changes-buffer))
   (goto-char (point-min))
@@ -494,46 +494,46 @@ last written, so a left-out file of unchanged size looks clean there."
   (let ((roots-before (length (root-headline-positions))))
     (cl-letf (((symbol-function 'skg--completing-read-with-cycle)
                (lambda (&rest _) "beta")))
-      (skg-fork-empty)
+      (skg-follow-empty)
       (unless (skg-test-wait-for
                (lambda () (with-current-buffer (all-changes-buffer) (new-node-line)))
                20)
-        (skg-test-fail "The new fork never appeared in the \"all changes\" buffer:\n%s"
+        (skg-test-fail "The new follower never appeared in the \"all changes\" buffer:\n%s"
                        (with-current-buffer (all-changes-buffer) (buffer-string)))))
     (skg-test-wait-for (lambda () (not skg--stream-in-progress)) 20)
     (set-buffer (all-changes-buffer))
-    (let* ((fork-line (new-node-line))
-           (fork-text (save-excursion (goto-char (point-min)) (forward-line (1- fork-line))
+    (let* ((follow-line (new-node-line))
+           (follow-text (save-excursion (goto-char (point-min)) (forward-line (1- follow-line))
                                       (buffer-substring (line-beginning-position) (line-end-position))))
-           (fork-gnid (progn (string-match "(gnid \\([^)]+\\))" fork-text)
-                             (match-string 1 fork-text)))
-           (occurrences (how-many (format "(gnid %s)" (regexp-quote fork-gnid))
+           (follow-gnid (progn (string-match "(gnid \\([^)]+\\))" follow-text)
+                             (match-string 1 follow-text)))
+           (occurrences (how-many (format "(gnid %s)" (regexp-quote follow-gnid))
                                   (point-min) (point-max)))
            (visited (check-the-walk-reaches-every-unprocessed-change
-                     "the \"all changes\" buffer after an empty fork of t")))
-      (unless (string-match-p "\\`\\*\\*+ " fork-text)
-        (skg-test-fail "The new fork is a root, not a member of t's forks folder: %s" fork-text))
-      (when (string-match-p "writeProtected" fork-text)
-        (skg-test-fail "The new fork is write-protected in t's forks folder: %s" fork-text))
+                     "the \"all changes\" buffer after an empty follower of t")))
+      (unless (string-match-p "\\`\\*\\*+ " follow-text)
+        (skg-test-fail "The new follower is a root, not a member of t's follows folder: %s" follow-text))
+      (when (string-match-p "writeProtected" follow-text)
+        (skg-test-fail "The new follower is write-protected in t's follows folder: %s" follow-text))
       (unless (= occurrences 1)
-        (skg-test-fail "The new fork is drawn %d times, not once:\n%s" occurrences (buffer-string)))
+        (skg-test-fail "The new follower is drawn %d times, not once:\n%s" occurrences (buffer-string)))
       (unless (= (length (root-headline-positions)) roots-before)
-        (skg-test-fail "The empty fork changed the roots:\n%s" (buffer-string)))
-      (unless (memq fork-line visited)
-        (skg-test-fail "C-c r n u passed the new fork on line %d, visiting %S:\n%s"
-                       fork-line visited (buffer-string)))
-      (test-pass "The new fork stands in t's forks folder, editable, its only occurrence, visited there"))))
+        (skg-test-fail "The empty follower changed the roots:\n%s" (buffer-string)))
+      (unless (memq follow-line visited)
+        (skg-test-fail "C-c r n u passed the new follower on line %d, visiting %S:\n%s"
+                       follow-line visited (buffer-string)))
+      (test-pass "The new follower stands in t's follows folder, editable, its only occurrence, visited there"))))
 
 (defun run-all-tests ()
   (message "=== SKG Diff View Integration Test ===")
   (phase-1-open-the-diff-view)
-  (phase-1b-a-fork-reached-through-someone-elses-notes)
+  (phase-1b-a-follow-reached-through-someone-elses-notes)
   (phase-2-mark-and-unmark)
   (phase-3-commit-the-processed)
   (phase-4-mark-everything-but-t)
   (phase-5-commit-everything)
   (phase-6-investigate-the-deleted-node)
-  (phase-7-an-empty-fork-of-a-note-of-his-stands-in-its-forks-folder)
+  (phase-7-an-empty-follow-of-a-note-of-his-stands-in-its-follows-folder)
   (message "")
   (test-pass "All diff-view tests passed!")
   (kill-emacs 0))

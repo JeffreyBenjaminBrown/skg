@@ -1,20 +1,20 @@
 //! What a save hides and stops hiding, in words a user can read
 //! ('docs/api-and-formats.org', "Save buffer": the '(hides ...)'
 //! entry). A hide is never typed: the server infers it from what left
-//! a forker's content ('local_fieldintent_collection/resolve_visibility.rs'), or from an edit
+//! a follower's content ('local_fieldintent_collection/resolve_visibility.rs'), or from an edit
 //! of a hidden folder. So a gesture that hides nothing looks, in the
 //! buffer, just like one that works; these lines tell them apart.
 //! .
 //! The lines compare the plan with the graph, not the inference's own
-//! steps: for each forker the plan writes (a fork's clone
+//! steps: for each follower the plan writes (a follower's clone
 //! included), its hides as the plan leaves them against its hides on
 //! disk. That catches every source of a hide, and reports what the
 //! save will in fact write. Then each child that left an owned
-//! note with a member its forks folder shows (a note it forks, or a
-//! forker or an indirect member it does not hide), and whose departure hid
+//! note with a member its follows folder shows (a note it follows, or a
+//! follower or an indirect member it does not hide), and whose departure hid
 //! nothing, earns a "Hides nothing:" line naming the rule that held:
 //! among them, that an owned note keeps it after the save
-//! ('owned_notes_containing'), so that no member of the forks folder
+//! ('owned_notes_containing'), so that no member of the follows folder
 //! shows it.
 //! .
 //! Only what the skgrepo restriction shows counts, as in the
@@ -26,7 +26,7 @@
 //! (gesture 1, 'apply_mirrored_content_gestures') adds to its line how
 //! to undo it, since the save cannot tell a deletion from a cut that
 //! was pasted into another view, and, where the member hidden is a
-//! mirror of the note, what becomes of it in the forks folder and what
+//! mirror of the note, what becomes of it in the follows folder and what
 //! leaves the folder with it; and such a deletion that hid nothing,
 //! because an owned note keeps the member after the save, or because
 //! the note hides or contains it by a record the skgrepo restriction
@@ -36,22 +36,22 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::followed_text::title_of_note_under_else_gnid;
+use crate::echoed_text::title_of_note_under_else_gnid;
 use crate::from_text::mirrored_content_edits::{MemberDeleted, MirroredContentGestures};
 use crate::from_text::local_fieldintent_collection::resolve_visibility::{
   member_it_stands_for, skgrepo_of_a_record_out_of_sight};
-use crate::refresh::goal::forks_folder::forks_folder_members_shown;
+use crate::refresh::goal::follows_folder::follows_folder_members_shown;
 use crate::refresh::goal::users_graph::{ContainsAfterSave, owned_notes_containing};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, MSV, RelPartner};
 use crate::types::nodes::complete::Graphnode;
-use crate::types::save::{ForkSpec, NodeInstruction};
+use crate::types::save::{Followspec, NodeInstruction};
 
 use std::collections::{HashMap, HashSet};
 
 /// One line per hide and per unhide the plan writes, then one per
-/// removal from a forker that hides nothing, saying why. 'gestures'
+/// removal from a follower that hides nothing, saying why. 'gestures'
 /// are the mirrored-content folder's ('mirrored_content_edits'): a hide
 /// deleting a member there wrote says how to undo it, and such a
 /// deletion that hid nothing since an owned note keeps the member says
@@ -61,13 +61,13 @@ pub fn hide_report_lines (
   config            : &SkgConfig,
   restriction       : &SkgrepoRestriction,
   node_instructions : &[NodeInstruction],
-  fork_specs        : &[ForkSpec],
+  follow_specs        : &[Followspec],
   gestures          : &MirroredContentGestures,
 ) -> Vec<String> {
   let saved : Vec<&Graphnode> =
     node_instructions . iter ()
     . filter_map (NodeInstruction::saved_graphnode)
-    . chain ( fork_specs . iter () . map ( |spec| & spec . clone . 0 ))
+    . chain ( follow_specs . iter () . map ( |spec| & spec . clone . 0 ))
     . collect ();
   let deleted : HashSet<ID> =
     node_instructions . iter ()
@@ -76,7 +76,7 @@ pub fn hide_report_lines (
     . collect ();
   let titles : HashMap<ID, String> = // the plan's kept titles, which a new clone has only here
     saved . iter ()
-    . filter ( |node| ! node . followed_fields . title )
+    . filter ( |node| ! node . echoed_fields . title )
     . map ( |node| ( node . pid . clone (), node . title . clone () ))
     . collect ();
   let label = |gnid : &ID| -> String { // else the title it reads as under the restriction
@@ -86,9 +86,9 @@ pub fn hide_report_lines (
                               graph, gnid, Some (restriction) ));
     format! ("'{}'", title) };
   let clones : HashSet<ID> =
-    fork_specs . iter () . map ( |spec| spec . clone . 0 . pid . clone () ) . collect ();
-  let forker_label = |pid : &ID| -> String { // a clone keeps its original's title, so it is named as the fork
-    if clones . contains (pid) { format! ("the fork {}", label (pid)) }
+    follow_specs . iter () . map ( |spec| spec . clone . 0 . pid . clone () ) . collect ();
+  let follower_label = |pid : &ID| -> String { // a clone keeps its original's title, so it is named as the follower
+    if clones . contains (pid) { format! ("the follower {}", label (pid)) }
     else { label (pid) } };
   let key = |gnid : &ID| -> ID { graph . pid_else_raw_id (gnid) };
   let visible_members = |list : &[RelPartner<ID>]| -> Vec<ID> {
@@ -121,20 +121,20 @@ pub fn hide_report_lines (
     let hides_after : Vec<ID> = match &node . hides {
       MSV::Specified (hides) => visible_members (hides),
       MSV::Unspecified => disk_hides . clone (), };
-    let forkees : Vec<ID> = match &node . forks {
-      MSV::Specified (forkees) => visible_members (forkees),
+    let followees : Vec<ID> = match &node . follows {
+      MSV::Specified (followees) => visible_members (followees),
       MSV::Unspecified => on_disk . as_ref ()
-        . map ( |disk| visible_members (disk . forks . or_default ()) )
+        . map ( |disk| visible_members (disk . follows . or_default ()) )
         . unwrap_or_default (), };
     let partner_contents : Vec<(ID, Vec<ID>)> =
-      forks_folder_members_shown (graph, restriction, &node . pid, &forkees) . iter ()
+      follows_folder_members_shown (graph, restriction, &node . pid, &followees) . iter ()
       . map ( |partner| (
         partner . clone (),
         graphnode_from_graph (graph, partner)
           . map ( |partner| visible_members (&partner . contains) )
           . unwrap_or_default () ))
       . collect ();
-    let containers_of = |member : &ID| -> String { // the forks folder's members whose content holds 'member', named
+    let containers_of = |member : &ID| -> String { // the follows folder's members whose content holds 'member', named
       partner_contents . iter ()
         . filter ( |(_, content)| content . contains (member) )
         . map ( |(partner, _)| label (partner) )
@@ -144,7 +144,7 @@ pub fn hide_report_lines (
       if containers . is_empty () { String::new () }
       else { format! (", as content of {}", containers) } };
     let what_only_it_shows = |mirror : &ID| -> Vec<String> {
-      // What 'mirror', a member of the forks folder, contains that no
+      // What 'mirror', a member of the follows folder, contains that no
       // other member does, and that the note neither contains nor
       // hides after the save: the folder's content that leaves with it.
       partner_contents . iter ()
@@ -159,14 +159,14 @@ pub fn hide_report_lines (
         . unwrap_or_default () };
     let what_a_mirror_hidden_does = |member : &ID| -> String {
       // Where the member hidden from the mirrored-content folder is a
-      // mirror of the note too: a forkee stays in its forks folder, any
+      // mirror of the note too: a followee stays in its follows folder, any
       // other leaves it, and what only it showed leaves with it.
-      if forkees . contains (member) {
-        format! ( " {} is a note {} forks: it stays in the forks folder of {}, and what it contains stays in the mirrored-content folder. To stop forking it, delete it from the forks folder.",
+      if followees . contains (member) {
+        format! ( " {} is a note {} follows: it stays in the follows folder of {}, and what it contains stays in the mirrored-content folder. To stop following it, delete it from the follows folder.",
                   label (member), label (&node . pid), label (&node . pid) )
       } else if partner_contents . iter () . any ( |(partner, _)| partner == member ) {
         let leaving : Vec<String> = what_only_it_shows (member);
-        format! ( " {} is a mirror of {}: it leaves the forks folder of {}{}.",
+        format! ( " {} is a mirror of {}: it leaves the follows folder of {}{}.",
                   label (member), label (&node . pid), label (&node . pid),
                   if leaving . is_empty () { String::new () }
                   else { format! ( ", and with it {} {} the mirrored-content folder",
@@ -184,15 +184,15 @@ pub fn hide_report_lines (
     for member in &hidden {
       let undo : String =
         if deleted_from_the_folder (&node . pid, member) {
-          format! ( "{} If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the forks folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
+          format! ( "{} If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the follows folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
                     what_a_mirror_hidden_does (member),
                     label (member), label (&node . pid), label (member), label (&node . pid) )
         } else { String::new () };
       changes . push ( format! ( "Hides {} from {}{}.{}",
-        label (member), forker_label (&node . pid), as_content_of (member), undo )); }
+        label (member), follower_label (&node . pid), as_content_of (member), undo )); }
     for member in &unhidden {
       changes . push ( format! ( "Stops hiding {} from {}{}.",
-        label (member), forker_label (&node . pid), as_content_of (member) )); }
+        label (member), follower_label (&node . pid), as_content_of (member) )); }
     let Some (disk) = &on_disk else { continue; };
     if partner_contents . is_empty () { continue; }
     let contains_after : Vec<ID> = visible_members (&node . contains);
@@ -215,7 +215,7 @@ pub fn hide_report_lines (
                   &[ node . pid . clone () ], Some (&after_save) ))
         . unwrap_or_default ()
         . iter () . map ( |keeper| label (keeper) ) . collect ();
-      let placed_under : Vec<String> = // the forks folder's members this save places the child under
+      let placed_under : Vec<String> = // the follows folder's members this save places the child under
         partner_contents . iter ()
         . filter ( |(partner, content_before)|
                    ! content_before . contains (child)
@@ -271,8 +271,8 @@ pub fn hide_report_lines (
                                   label (&member), label (&note), why ));
       continue; }
     let mirrors_containing_it : Vec<ID> =
-      forks_folder_members_shown (
-        graph, restriction, &note, &visible_members (x . forks . or_default ()) )
+      follows_folder_members_shown (
+        graph, restriction, &note, &visible_members (x . follows . or_default ()) )
       . into_iter ()
       . filter ( |mirror| graphnode_from_graph (graph, mirror)
                  . is_some_and ( |mirror| visible_members (&mirror . contains) . contains (&member) ))

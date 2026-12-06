@@ -59,11 +59,11 @@ fn a_root_claims () {
 #[test]
 fn in_an_editable_folder_an_unwarranted_member_vanishes () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]), .. node ("s") },
+    Graphnode { follows : msv_ids (&["e"]), .. node ("s") },
     node ("e"), node ("z"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
     *** {} z
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", "writeProtected"),
@@ -71,44 +71,44 @@ fn in_an_editable_folder_an_unwarranted_member_vanishes () {
   let run : Run = run_asserting_fixpoint (&input, &graph);
   assert_eq! ( run . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e wp" ); }
 
 #[test]
 fn in_an_editable_folder_of_a_write_protected_node_no_member_claims () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]), .. node ("s") },
+    Graphnode { follows : msv_ids (&["e"]), .. node ("s") },
     node ("e"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
     ", occurrence_metadata ("s", "writeProtected"),
        occurrence_metadata ("e", "writeProtected") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s wp
-  forksFolder
+  followsFolder
     node e wp noClaim" ); }
 
-/// In a forks folder a member claims exactly when the folder's
-/// viewparent forks it, whatever claim the buffer gave it: a view the
+/// In a follows folder a member claims exactly when the folder's
+/// viewparent follows it, whatever claim the buffer gave it: a view the
 /// refresh draws holds no gesture still to be saved
-/// ('claim_forks_folder_members_as_the_graph_does'). s forks h alone,
-/// and f and g fork s. e, claiming, as in a collateral view drawn
-/// before s stopped forking it, vanishes; f, claiming, as drawn before
-/// s stopped forking it, claims nothing where it stands, so that the
-/// next save does not make s fork it again; g, a forker drawn claiming
-/// nothing, stays so; h, drawn claiming nothing before s came to fork
-/// it (in another view, say), claims, and leads, among the forkees.
+/// ('claim_follows_folder_members_as_the_graph_does'). s follows h alone,
+/// and f and g follow s. e, claiming, as in a collateral view drawn
+/// before s stopped following it, vanishes; f, claiming, as drawn before
+/// s stopped following it, claims nothing where it stands, so that the
+/// next save does not make s follow it again; g, a follower drawn claiming
+/// nothing, stays so; h, drawn claiming nothing before s came to follow
+/// it (in another view, say), claims, and leads, among the followees.
 #[test]
-fn in_a_forks_folder_a_member_claims_only_what_its_viewparent_forks () {
+fn in_a_follows_folder_a_member_claims_only_what_its_viewparent_follows () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["h"]), .. node ("s") }, node ("e"), node ("h"),
-    Graphnode { forks : msv_ids (&["s"]), .. node ("f") },
-    Graphnode { forks : msv_ids (&["s"]), .. node ("g") }, ]);
+    Graphnode { follows : msv_ids (&["h"]), .. node ("s") }, node ("e"), node ("h"),
+    Graphnode { follows : msv_ids (&["s"]), .. node ("f") },
+    Graphnode { follows : msv_ids (&["s"]), .. node ("g") }, ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
     *** {} f
     *** {} g
@@ -119,28 +119,28 @@ fn in_a_forks_folder_a_member_claims_only_what_its_viewparent_forks () {
        occurrence_metadata ("h", "writeProtected noClaim") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node h wp
     node f wp noClaim
     node g wp noClaim" ); }
 
-/// A forker its viewparent hides is no member of the forks folder: f,
+/// A follower its viewparent hides is no member of the follows folder: f,
 /// drawn there claiming nothing before s hid it (in another view, say),
-/// vanishes, and stands in the folder of what s hides outside its fork
+/// vanishes, and stands in the folder of what s hides outside its follow
 /// partners, whence removing it unhides it.
 #[test]
-fn in_a_forks_folder_a_forker_its_viewparent_hides_vanishes () {
+fn in_a_follows_folder_a_follower_its_viewparent_hides_vanishes () {
   let graph : InRustGraph = graph (&[
     Graphnode { hides : msv_ids (&["f"]), .. node ("s") },
-    Graphnode { forks : msv_ids (&["s"]), .. node ("f") }, ]);
+    Graphnode { follows : msv_ids (&["s"]), .. node ("f") }, ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} f
     ", occurrence_metadata ("s", ""),
        occurrence_metadata ("f", "writeProtected noClaim") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
-    hiddenOutsideOfForkPartnersFolder
+  followsFolder
+    hiddenOutsideOfFollowPartnersFolder
       node f wp folded" ); }

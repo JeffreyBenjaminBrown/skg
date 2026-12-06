@@ -2,6 +2,6 @@ pid: R
 title: R
 contains:
   - P
-forks:
+follows:
   - E
   - F

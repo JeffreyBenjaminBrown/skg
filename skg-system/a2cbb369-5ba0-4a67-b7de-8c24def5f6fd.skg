@@ -8,7 +8,7 @@ body: |2-
   the docs and the code use for the search view. The *enrichment* (the search enrichment) is
   what the search draws under each hit, with the refresh every view is
   drawn with: its containers folder, whose members carry the
-  containerward chain; its forks folder, when it has fork partners;
+  containerward chain; its follows folder, when it has follow partners;
   and, for a hit found through an alias, its alias
   folder, the one folder not folded. Under a skgrepo restriction that
   excludes overPrivateText telescopes, what the enrichment would draw

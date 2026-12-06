@@ -10,7 +10,7 @@
 -- ends the stream, and 'redraw_saved_buffer' draws the saved view.
 -- Rewriting only the headlines the save changed is
 -- skg.redraw_delta's; redrawing a whole view, keeping the cursor and
--- folds, is skg.redraw_whole_view's; the confirmations (fork,
+-- folds, is skg.redraw_whole_view's; the confirmations (follow,
 -- telescope hoist, delete-from, strandeds, overPrivateText release)
 -- are skg.save.confirmations'; locking is skg.lock's. The Lua port of
 -- elisp/skg-request-save.el.
@@ -37,11 +37,11 @@ local M = {}
 ---'folded', 'bodyFolded' and 'focused' atoms, written into a copy of
 ---its text ('buffer_snapshot_with_save_metadata'), never into the
 ---buffer. If the save edited any foreign node the
----server replies fork-confirmation instead of save-result, skgsave-committing
----nothing, unless APPROVED_FORKS rides along; FORK_SKGREPOS then pairs
----each forked node's id with the owned skgrepo chosen for its clone.
----@param approved_forks boolean|nil
----@param fork_skgrepos table[]|nil {{id, repo}, ...}
+---server replies follow-confirmation instead of save-result, skgsave-committing
+---nothing, unless APPROVED_FOLLOWS rides along; FOLLOW_SKGREPOS then pairs
+---each followed node's id with the owned skgrepo chosen for its clone.
+---@param approved_follows boolean|nil
+---@param follow_skgrepos table[]|nil {{id, repo}, ...}
 ---@param approved_hoist_pids string[]|nil
 ---@param strandeds_review table|nil the relationships, each
 ---  {relation, recorder, member}, the user chose to reset to default after a
@@ -50,7 +50,7 @@ local M = {}
 ---  deletes may strip the deleted IDs, as the user chose after a
 ---  delete-from-confirmation; it rides this save and its retries only,
 ---  never cached
-function M.request_save_buffer (approved_forks, fork_skgrepos,
+function M.request_save_buffer (approved_follows, follow_skgrepos,
                                 approved_hoist_pids,
                                 strandeds_review,
                                 delete_from)
@@ -67,7 +67,7 @@ function M.request_save_buffer (approved_forks, fork_skgrepos,
   lock.begin_stream('save')
   lock.lock_all_skg_buffers()
   local ok, err = pcall(
-    M.send_save_buffer, save_buf, saved_view_id, approved_forks, fork_skgrepos,
+    M.send_save_buffer, save_buf, saved_view_id, approved_follows, follow_skgrepos,
     approved_hoist_pids, strandeds_review, delete_from)
   if not ok then
     M.cancel_locally_failed_save()
@@ -76,7 +76,7 @@ end
 
 ---Serialize and send a save once 'lock.stream_in_progress' is set and
 ---the buffers are locked.
-function M.send_save_buffer (save_buf, saved_view_id, approved_forks, fork_skgrepos,
+function M.send_save_buffer (save_buf, saved_view_id, approved_follows, follow_skgrepos,
                              approved_hoist_pids,
                              strandeds_review, delete_from)
   if not focus.owning_headline_line() then
@@ -92,14 +92,14 @@ function M.send_save_buffer (save_buf, saved_view_id, approved_forks, fork_skgre
     M.other_view_buffer_snapshots(save_buf))
   local request_line =
     M.save_request_sexp(saved_view_id, save_point_position,
-                          approved_forks, fork_skgrepos,
+                          approved_follows, follow_skgrepos,
                           approved_hoist_pids,
                           strandeds_review,
                           delete_from,
                           vim.b[save_buf].skg_diffView_buffer_kind,
                           vim.b[save_buf].skg_perspective)
   M.register_save_response_handlers(save_buf, saved_view_id,
-    approved_forks, fork_skgrepos, approved_hoist_pids,
+    approved_follows, follow_skgrepos, approved_hoist_pids,
     strandeds_review, delete_from)
   state.lp_reset()
   client.send_request_line(request_line)
@@ -109,12 +109,12 @@ function M.send_save_buffer (save_buf, saved_view_id, approved_forks, fork_skgre
 end
 
 ---Register the handlers of every message a save of SAVE_BUF (the view
----SAVED_VIEW_ID) may be answered with. APPROVED_FORKS, FORK_SKGREPOS,
+---SAVED_VIEW_ID) may be answered with. APPROVED_FOLLOWS, FOLLOW_SKGREPOS,
 ---APPROVED_HOIST_PIDS, STRANDEDS_REVIEW and DELETE_FROM are the
 ---answers this save carried, which a confirmation handler passes on
 ---to its retry.
 function M.register_save_response_handlers (save_buf, saved_view_id,
-                                            approved_forks, fork_skgrepos,
+                                            approved_follows, follow_skgrepos,
                                             approved_hoist_pids,
                                             strandeds_review, delete_from)
   state.register_response_handler('save-lock',
@@ -136,13 +136,13 @@ function M.register_save_response_handlers (save_buf, saved_view_id,
     function (_payload_text, response)
       M.save_result_handler(save_buf, response)
     end, true)
-  -- fork-confirmation: the alternative terminal message. The server
+  -- follow-confirmation: the alternative terminal message. The server
   -- sends exactly one of the two; whichever fires removes the other
-  -- (the fork handler also decrements the count of the never-fired
+  -- (the follow handler also decrements the count of the never-fired
   -- save-result one-shot), so the pending count balances either way.
-  state.register_response_handler('fork-confirmation',
+  state.register_response_handler('follow-confirmation',
     function (_payload_text, response)
-      require('skg.save.confirmations').fork_confirmation_handler(save_buf, response, strandeds_review,
+      require('skg.save.confirmations').follow_confirmation_handler(save_buf, response, strandeds_review,
                                   delete_from)
     end, false)
   -- Another alternative terminal: the save's deletes would strip
@@ -151,7 +151,7 @@ function M.register_save_response_handlers (save_buf, saved_view_id,
   state.register_response_handler('delete-from-confirmation',
     function (_payload_text, response)
       require('skg.save.confirmations').delete_from_confirmation_handler(
-        save_buf, response, approved_forks, fork_skgrepos,
+        save_buf, response, approved_follows, follow_skgrepos,
         approved_hoist_pids, strandeds_review)
     end, false)
   -- Another alternative terminal: a home skgrepo move would strand
@@ -159,13 +159,13 @@ function M.register_save_response_handlers (save_buf, saved_view_id,
   state.register_response_handler('strandeds-confirmation',
     function (_payload_text, response)
       require('skg.save.confirmations').strandeds_confirmation_handler(
-        save_buf, response, approved_forks, fork_skgrepos,
+        save_buf, response, approved_follows, follow_skgrepos,
         approved_hoist_pids, delete_from)
     end, false)
   state.register_response_handler('telescope-hoist-confirmation',
     function (_payload_text, response)
       require('skg.save.confirmations').telescope_hoist_confirmation_handler(
-        save_buf, response, approved_forks, fork_skgrepos,
+        save_buf, response, approved_follows, follow_skgrepos,
         strandeds_review, delete_from)
     end, false)
   -- The terminal message of a save whose rerender is withheld. The
@@ -298,7 +298,7 @@ end
 ---alternatives to save-result. Whichever terminal message arrives
 ---removes them all.
 M.save_handler_types_not_one_shot = {
-  'save-relax-lock', 'collateral-view', 'fork-confirmation',
+  'save-relax-lock', 'collateral-view', 'follow-confirmation',
   'strandeds-confirmation', 'delete-from-confirmation',
   'telescope-hoist-confirmation', 'overPrivateText-telescope-confirmation' }
 
@@ -320,8 +320,8 @@ end
 ---The save-buffer request line.
 ---@param view_id string
 ---@param position table
----@param approved_forks boolean|nil
----@param fork_skgrepos table[]|nil
+---@param approved_follows boolean|nil
+---@param follow_skgrepos table[]|nil
 ---@param approved_hoist_pids string[]|nil
 ---@param strandeds_review table|nil
 ---@param delete_from string|nil 'visible' or 'all'
@@ -334,8 +334,8 @@ end
 ---  "skgrepo NAME", sent as (perspective . NAME);
 ---  nil, the root homes, sends nothing
 ---@return string
-function M.save_request_sexp (view_id, position, approved_forks,
-                                fork_skgrepos, approved_hoist_pids,
+function M.save_request_sexp (view_id, position, approved_follows,
+                                follow_skgrepos, approved_hoist_pids,
                                 strandeds_review,
                                 delete_from,
                                 diffView_buffer_kind,
@@ -357,15 +357,15 @@ function M.save_request_sexp (view_id, position, approved_forks,
   table.insert(request,
     sexpr.pair(sexpr.symbol('point-screen-lines-below-window-start'),
                tostring(position.screen_lines_below_window_start)))
-  if approved_forks then
+  if approved_follows then
     table.insert(request,
-      sexpr.pair(sexpr.symbol('approved-forks'), 'true')) end
-  if fork_skgrepos then
+      sexpr.pair(sexpr.symbol('approved-follows'), 'true')) end
+  if follow_skgrepos then
     local pairs_sexp = {}
-    for _, pair in ipairs(fork_skgrepos) do
+    for _, pair in ipairs(follow_skgrepos) do
       table.insert(pairs_sexp, sexpr.pair(pair[1], pair[2])) end
     table.insert(request,
-      { sexpr.symbol('fork-repos'), pairs_sexp }) end
+      { sexpr.symbol('follow-repos'), pairs_sexp }) end
   if approved_hoist_pids then
     local field = { sexpr.symbol('approved-hoist-pids') }
     for _, pid in ipairs(approved_hoist_pids) do
@@ -439,7 +439,7 @@ end
 ---Handle the terminal save-result: remove the streaming handlers and
 ---the unfired alternatives to save-result, end the stream, unlock
 ---everything, apply the saved buffer's final content, and say how an
----approved fork went ('confirmations.finish_pending_fork_result').
+---approved follow went ('confirmations.finish_pending_follow_result').
 ---@param save_buf integer
 ---@param response any
 function M.save_result_handler (save_buf, response)
@@ -451,7 +451,7 @@ function M.save_result_handler (save_buf, response)
             tostring(err))
     length_prefix.tell_answer_not_applied('save-result', err)
   end
-  require('skg.save.confirmations').finish_pending_fork_result(
+  require('skg.save.confirmations').finish_pending_follow_result(
     save_buf, response)
 end
 
@@ -489,7 +489,7 @@ function M.handle_save_sexp (save_buf, response)
 end
 
 ---The notification after a save whose answer's '(hides ...)' is HIDES:
----what the save hid and stopped hiding, and each removal from a forker
+---what the save hid and stopped hiding, and each removal from a follower
 ---that hid nothing, one line each, as the server words them
 ---('docs/api-and-formats.org', "Save buffer"). SHOWN, the message the
 ---save already showed, if any, stays above them.

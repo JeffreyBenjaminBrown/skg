@@ -1,4 +1,4 @@
-// cargo nextest run --test grouped_forks -E 'test(collateral_repo_move::)'
+// cargo nextest run --test grouped_follows -E 'test(collateral_repo_move::)'
 
 use futures::executor::block_on;
 use skg::skgrepo_sets::SkgrepoRestriction;

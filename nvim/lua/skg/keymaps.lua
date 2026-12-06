@@ -50,7 +50,7 @@ M.commands = {
                       desc = 'Mark the node and its descendants for deletion',
                       iterate = true },
   StripAttribution = { module = 'skg.metadata', fn = 'strip_attribution',
-                       desc = 'Ask the next save to remove the attribution of the fork at point',
+                       desc = 'Ask the next save to remove the attribution of the follower at point',
                        iterate = true },
   DeleteReferencesToAbsentNode = { module = 'skg.delete_references_to_absent_node',
                                    fn = 'delete_references_to_absent_node',
@@ -111,8 +111,8 @@ M.commands = {
   ShowFolderOfHides = { module = 'skg.views', fn = 'show_folderOf_hides',
                           desc = 'Request the hide folders',
                           iterate = true },
-  ShowFolderOfForks = { module = 'skg.views', fn = 'show_folderOf_forks',
-                        desc = 'Request the forks folder',
+  ShowFolderOfFollows = { module = 'skg.views', fn = 'show_folderOf_follows',
+                        desc = 'Request the follows folder',
                         iterate = true },
   ShowFolderOfContainers = { module = 'skg.views', fn = 'show_folderOf_containers',
                              desc = 'Request the container folder',
@@ -168,10 +168,10 @@ M.commands = {
                                          desc = 'Stage search matching through true content' },
   ReplaceLinkWithContent = { module = 'skg.modify_graph', fn = 'replace_link_with_content',
                              desc = 'Turn the link at point into content (saves)' },
-  Fork = { module = 'skg.views', fn = 'fork_node',
-           desc = 'Fork the owned node at point into a private clone' },
-  ForkEmpty = { module = 'skg.fork_empty', fn = 'fork_empty',
-                desc = "Fork the node at point taking none of its content, and show the fork" },
+  Follow = { module = 'skg.views', fn = 'follow_node',
+           desc = 'Follow the owned node at point into a private clone' },
+  FollowEmpty = { module = 'skg.follow_empty', fn = 'follow_empty',
+                desc = "Follow the node at point taking none of its content, and show the follower" },
   ReplaceContentWithLink = { module = 'skg.modify_graph', fn = 'replace_content_with_link',
                              desc = 'Turn the branch at point into a link (saves)' },
   DiffViewOpen = { module = 'skg.diff_view', fn = 'diffView_open',
@@ -180,9 +180,9 @@ M.commands = {
                    desc = 'Open a blank view in which to create new nodes' },
   HeraldsToggle = { module = 'skg.heralds', fn = 'toggle',
                     desc = 'Toggle herald display of metadata', pass_buf = true },
-  ToggleForkDedupOverlay = {
-    module = 'skg.fork_dedup', fn = 'toggle',
-    desc = "Toggle covering what forks-folder members restate", pass_buf = true },
+  ToggleFollowDedupOverlay = {
+    module = 'skg.follow_dedup', fn = 'toggle',
+    desc = "Toggle covering what follows-folder members restate", pass_buf = true },
   ToggleRainbowHeadlines = {
     module = 'skg.heralds', fn = 'toggle_rainbow_headlines',
     desc = 'Toggle the headline colors in every view' },
@@ -477,7 +477,7 @@ M.content_view_bindings = {
   { 'gv', 'GotoViewnodeId' },            -- C-c g v
   { 'la', 'ShowFolderOfAliases' },       -- C-c l a
   { 'lh', 'ShowFolderOfHides' }, -- C-c l h
-  { 'lf', 'ShowFolderOfForks' },         -- C-c l f
+  { 'lf', 'ShowFolderOfFollows' },         -- C-c l f
   { 'lp', 'ShowFolderOfFlags' },         -- C-c l p
   { 'lc', 'ShowFolderOfContainers' },    -- C-c l c
   { 'lm', 'ShowFolderOfMentioners' },    -- C-c l m
@@ -536,8 +536,8 @@ M.content_view_bindings = {
   { 'Mhp', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-u C-c m h p
   { 'Mhu', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-u C-c m h u
   { 'mc', 'ReplaceLinkWithContent' },    -- C-c m c
-  { 'mf', 'Fork' },                      -- C-c m f
-  { 'me', 'ForkEmpty' },                 -- C-c m e
+  { 'mf', 'Follow' },                      -- C-c m f
+  { 'me', 'FollowEmpty' },                 -- C-c m e
   { 'ml', 'ReplaceContentWithLink' },    -- C-c m l
   { 'vb', 'OrgBodyToggle' },             -- C-c v b
   { 'vc', 'ToggleRainbowHeadlines' },    -- C-c v c
@@ -552,7 +552,7 @@ M.content_view_bindings = {
   { 'vr', 'ReadableIdsToggle' },         -- C-c v r
   { 'vR', 'ReadableIdsRefresh' },        -- C-c v R
   { 'vs', 'ViewLinkstack' },               -- C-c v s
-  { 'vu', 'ToggleForkDedupOverlay' },      -- C-c v u
+  { 'vu', 'ToggleFollowDedupOverlay' },      -- C-c v u
   { 'vw', 'ViewWithoutMetadata' },       -- C-c v w
   { 'v?', 'DescribeAtPoint' },           -- C-c v ?
   { 'ic', 'IterateOverChildren' },       -- C-c i c
@@ -571,9 +571,9 @@ M.content_view_bindings = {
   { 'z', 'ZippyMode' },                  -- C-c z
 }
 
----The keys, under <localleader>, of the fork-confirmation buffer
----(skg.save.confirmations.show_fork_confirmation): Emacs's C-c C-c and C-c C-k there.
-M.fork_confirmation_bindings = { approve = 'cc', decline = 'ck' }
+---The keys, under <localleader>, of the follow-confirmation buffer
+---(skg.save.confirmations.show_follow_confirmation): Emacs's C-c C-c and C-c C-k there.
+M.follow_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
 ---The six keys of 'M.global_bindings' are here too, so that zippy,

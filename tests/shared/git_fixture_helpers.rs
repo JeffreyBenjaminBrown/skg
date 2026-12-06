@@ -4,7 +4,7 @@
 // carrying change facts.
 // Declared once per test target that uses it, in
 // 'tests/grouped_repos.rs', 'tests/grouped_unit.rs',
-// 'tests/grouped_views.rs', 'tests/grouped_forks.rs' and
+// 'tests/grouped_views.rs', 'tests/grouped_follows.rs' and
 // 'tests/grouped_saves.rs'.
 
 use git2::Repository;
@@ -86,7 +86,7 @@ pub fn without_lines_containing(buffer: &str, substring: &str) -> String {
 }
 
 /// Remove each headline containing, viewnode IDs aside, the given
-/// substring, with the headlines and body lines under it: a forkee as
+/// substring, with the headlines and body lines under it: a followee as
 /// such, say, drawn editable with its own folders and content.
 pub fn without_subtrees_containing(buffer: &str, substring: &str) -> String {
   let depth = |line: &str| -> usize { line . chars() . take_while(|c| *c == '*') . count() };

@@ -28,12 +28,12 @@ use std::hash::Hash;
 
 /// The folders of a node's partners, in the order the diff view draws
 /// them: those of its recorders (its in-set changed when one was added
-/// or removed); the forks folder, of both sides; then those of the
+/// or removed); the follows folder, of both sides; then those of the
 /// relationships it records (changed when one was added, removed or
 /// moved to another skgrepo).
 const PARTNER_FOLDERS : [Folder; 5] = [
   Folder::Container, Folder::Mentioner,
-  Folder::Forks, Folder::Hider,
+  Folder::Follows, Folder::Hider,
   Folder::Hidden ];
 
 /// What the change leaves that mention a node say changed about it,
@@ -134,8 +134,8 @@ pub(crate) fn model_of_front_change_viewnodes (
 /// in the order the diff view draws them ('PARTNER_FOLDERS'): a folder
 /// of its recorders changed when one was added or removed; one of the
 /// relationships it records, when one was added, removed or moved to
-/// another skgrepo; the forks folder, which holds both sides of
-/// 'forks', when either did. A folder that omits view-ancestors
+/// another skgrepo; the follows folder, which holds both sides of
+/// 'follows', when either did. A folder that omits view-ancestors
 /// ('Folder::omits_view_ancestors') changed only if a recorder not
 /// among 'view_ancestors' did, since only such a one stands in it.
 pub(crate) fn changed_partner_folder_kinds (
@@ -154,9 +154,9 @@ pub(crate) fn changed_partner_folder_kinds (
                      && view_ancestors . contains (recorder) ))) };
   PARTNER_FOLDERS . into_iter ()
     . filter ( |kind| match kind . relation_member_role () {
-      None => // the forks folder, of both sides
-        records_changed (NodeRelation::Forks)
-        || recorders_changed (kind, NodeRelation::Forks),
+      None => // the follows folder, of both sides
+        records_changed (NodeRelation::Follows)
+        || recorders_changed (kind, NodeRelation::Follows),
       Some (role) if role . opposite_role () . is_first_role () =>
         records_changed (role . relation),
       Some (role) if role . relation == NodeRelation::LinksTo =>
@@ -164,38 +164,38 @@ pub(crate) fn changed_partner_folder_kinds (
       Some (role) => recorders_changed (kind, role . relation), } )
     . collect () }
 
-/// Whether every change of a 'forks' relationship between 'pid' and
-/// another node is one with 'partner': a member as such of the forks
+/// Whether every change of a 'follows' relationship between 'pid' and
+/// another node is one with 'partner': a member as such of the follows
 /// folder of 'partner' shows that change on its own headline, so it
-/// draws no forks folder of its own for it.
-pub(crate) fn forks_changed_only_with (
+/// draws no follows folder of its own for it.
+pub(crate) fn follows_changed_only_with (
   leaves  : &ChangeLeaves,
   pid     : &ID,
   partner : &ID,
 ) -> bool {
-  let is_forks : &dyn Fn (&LeafKey) -> Option<(ID, ID)> =
+  let is_follows : &dyn Fn (&LeafKey) -> Option<(ID, ID)> =
     &|key : &LeafKey| -> Option<(ID, ID)> { match key {
       LeafKey::Relationship { relationship, .. }
-        if relationship . relation == NodeRelation::Forks =>
+        if relationship . relation == NodeRelation::Follows =>
         Some (( relationship . recorder . clone (), relationship . member . clone () )),
       _ => None, } };
   leaves . leaves_under (pid) . iter ()
-    . filter_map ( |leaf| is_forks (&leaf . key) . map ( |(_, member)| member ) )
+    . filter_map ( |leaf| is_follows (&leaf . key) . map ( |(_, member)| member ) )
     . chain ( leaves . leaves_naming_member (pid)
-              . filter_map ( |leaf| is_forks (&leaf . key) . map ( |(recorder, _)| recorder ) ))
+              . filter_map ( |leaf| is_follows (&leaf . key) . map ( |(recorder, _)| recorder ) ))
     . all ( |other| other == *partner ) }
 
-/// 'kinds', in the order 'PARTNER_FOLDERS' gives, with the forks
-/// folder among them when 'with_forks' says: a node a fork step of
-/// the root walk reaches shows its forks folder, changed or not, since
-/// the walk passes through it ('PrunedChangeViewSets::fork_steps').
-pub(crate) fn with_the_forks_folder_if (
+/// 'kinds', in the order 'PARTNER_FOLDERS' gives, with the follows
+/// folder among them when 'with_follows' says: a node a follow step of
+/// the root walk reaches shows its follows folder, changed or not, since
+/// the walk passes through it ('PrunedChangeViewSets::follow_steps').
+pub(crate) fn with_the_follows_folder_if (
   kinds      : Vec<Folder>,
-  with_forks : bool,
+  with_follows : bool,
 ) -> Vec<Folder> {
-  if ! with_forks || kinds . contains (&Folder::Forks) { return kinds; }
+  if ! with_follows || kinds . contains (&Folder::Follows) { return kinds; }
   PARTNER_FOLDERS . into_iter ()
-    . filter ( |kind| *kind == Folder::Forks || kinds . contains (kind) )
+    . filter ( |kind| *kind == Folder::Follows || kinds . contains (kind) )
     . collect () }
 
 /// The node's alias, ID and flags folders whose list changed, drawn

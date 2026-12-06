@@ -52,7 +52,7 @@ body: |2-
 
   The skgrepo restriction limits what can be edited as well as what can
   be seen: no save, nodeMerge,
-  fork, deletion, commit or other write may remove, move, rewrite or
+  follow, deletion, commit or other write may remove, move, rewrite or
   create a record, a section or a node file the skgrepo restriction
   keeps out, nor act on the buffer's silence about such a record, since
   what the user could not see the user did not edit. A save under a

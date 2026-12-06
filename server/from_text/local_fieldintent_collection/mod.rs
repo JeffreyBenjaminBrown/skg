@@ -11,7 +11,7 @@
 //! order: text-claim validation ('validate_text_claims'), lowering
 //! ('lower'), visibility resolution ('resolve_visibility'), disk
 //! supplementation (from 'super::supplement_from_disk'), the
-//! followed-text step ('crate::followed_text::settle_followed_fields'),
+//! echoed-text step ('crate::echoed_text::settle_echoed_fields'),
 //! and finally the noop filter (defined below). The pipeline's types, and the
 //! instructionMerge that accumulates emissions, are 'types'; which
 //! buffer positions count as members of their parent's folder,
@@ -26,7 +26,7 @@ pub mod validate_text_claims;
 
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::settle_followed_fields;
+use crate::echoed_text::settle_echoed_fields;
 use crate::from_text::mirrored_content_edits::MirroredContentGestures;
 use crate::from_text::save_staleness::OccurrenceInTheBaseline;
 use crate::from_text::supplement_from_disk::{
@@ -70,7 +70,7 @@ pub struct NonmergeSavePlan {
 /// view ('resolve_visibility'). 'baseline_occurrences' are the
 /// occurrences of the saved buffer's baseline, by pid
 /// ('WhatTheBaselineShows::occurrences'): what the server drew, which
-/// the text claims and the followed-text step compare the buffer with.
+/// the text claims and the echoed-text step compare the buffer with.
 /// The baseline's own extraction passes its own.
 /// 'mirrored_content_gestures' are what the check of the
 /// mirrored-content folders read from the buffer against its baseline
@@ -104,12 +104,12 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
   let (resolved, post_skgsave_commit_notice_candidates)
     : (lower::LoweredNodeIntents, Vec<PostSkgsaveCommitNoticeCandidate>) = {
     let LoweringOutput { intents, member_as_such_visibility,
-                         hidden_outside, forks_folder_members } =
+                         hidden_outside, follows_folder_members } =
       lower_collected_fieldIntents (collected)
       . map_err ( |e| -> Box<dyn Error> { e . into() } ) ?;
     resolve_visibility (
       intents, &member_as_such_visibility,
-      &hidden_outside, &forks_folder_members, mirrored_content_gestures,
+      &hidden_outside, &follows_folder_members, mirrored_content_gestures,
       graph, config, skgrepo_restriction, is_diff_view ) ? };
   let (with_disk, title_and_body_from_the_buffer)
     : (NodeInstructions_with_Repomoves, Vec<bool>) = {
@@ -124,7 +124,7 @@ pub fn extract_nonmergeSavePlan_locally_in_graph (
   let settled : Vec<NodeInstruction> =
     // Before the noop filter, and every later comparison that judges
     // an edit, so that each sees the settled node.
-    settle_followed_fields (
+    settle_echoed_fields (
       with_disk . instructions, &title_and_body_from_the_buffer,
       graph, skgrepo_restriction, baseline_occurrences );
   let sans_noops : Vec<NodeInstruction> =
@@ -188,7 +188,7 @@ fn suppress_nodeMerges_of_restricted_nodes (
 /// headline typed under a parent that reads no claims
 /// ('parent_reads_claims': a write-protected occurrence, a ghost, a
 /// gnid-only vognode, a tombstone, a write-protected folder), or
-/// under an editable member as such moved out of its forks folder,
+/// under an editable member as such moved out of its follows folder,
 /// whose children the save reads as no list
 /// ('children_are_its_whole_content'). The node
 /// is saved, and no list contains it. Under a tombstone, the headline
@@ -212,8 +212,8 @@ fn orphan_warnings (
 
 /// Whether the save creates a node from 'node', an editable occurrence
 /// without a delete request whose gnid the graph lacks, and its parent
-/// reads no claims. (A claiming child of a forks folder is a
-/// forkee as such, which the save does not create. A child typed under
+/// reads no claims. (A claiming child of a follows folder is a
+/// followee as such, which the save does not create. A child typed under
 /// an editable member as such has a parent that reads claims: it
 /// joins the member's content, or the save is refused, as a node moved
 /// there does.)
@@ -232,12 +232,12 @@ fn is_created_as_an_orphan (
   created
   && match &parent . value () . kind {
     ViewnodeKind::BufferRoot => false,
-    ViewnodeKind::Folder (Folder::Forks) if occurrence . claimsMembership => false,
+    ViewnodeKind::Folder (Folder::Follows) if occurrence . claimsMembership => false,
     ViewnodeKind::Vognode (Vognode::Occurrence (parent_occurrence))
       if ! parent_occurrence . is_writeProtected ()
          && ! children_are_its_whole_content (parent_occurrence) =>
       ! parent . parent () . is_some_and ( |grandparent| matches! (
-          grandparent . value () . kind, ViewnodeKind::Folder (Folder::Forks) )),
+          grandparent . value () . kind, ViewnodeKind::Folder (Folder::Follows) )),
     _ => ! parent_reads_claims (viewforest, parent . id ()), } }
 
 /// Transitional compatibility for direct extraction tests.

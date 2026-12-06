@@ -10,7 +10,7 @@ body: |2-
   its editable view there ('C-c s e'), which draws that content.
 
   A member as such is drawn editable, but shows its content only in
-  part, so its headline carries =contentInPart=. Moved out of the forks
+  part, so its headline carries =contentInPart=. Moved out of the follows
   folder, into your note's content or anywhere else, it takes the atom
   with it: the save reads its title and body, and nothing under it as
   its content, which stays as on disk; the redrawn view draws that

@@ -9,4 +9,4 @@ body: |2-
   Existing =[[id:ID][label]]= links retain their targets. File links and headline
   search links are not converted to Skg ID links, and attachments are not copied.
   Relative file links may no longer resolve after import. The importer does not
-  validate that linked IDs exist. It creates no forks or hides.
+  validate that linked IDs exist. It creates no followers or hides.

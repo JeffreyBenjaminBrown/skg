@@ -1,0 +1,4 @@
+pid: D
+title: dangling follow
+follows:
+  - gone

@@ -1,6 +1,6 @@
 pid: b
 title: "b"
-forks:
+follows:
 - e
 hides:
 - y

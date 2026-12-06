@@ -48,10 +48,10 @@ body: |2-
   Refuses with an error when point is on a member of a write-protected folder
   (hiderFolder, hiddenFolder,
   containerFolder, mentionerFolder, acquiredByFolder, acquiredFolder,
-  integratedElsewhereFolder, hiddenInForkPartnerFolder, hiddenByForkerFolder,
-  hiddenOutsideOfForkPartnersFolder), or on
-  a member of the forksFolder that claims nothing (it forks the
-  viewparent, which does not fork it): the relationship belongs to the
+  integratedElsewhereFolder, hiddenInFollowPartnerFolder, hiddenByFollowerFolder,
+  hiddenOutsideOfFollowPartnersFolder), or on
+  a member of the followsFolder that claims nothing (it follows the
+  viewparent, which does not follow it): the relationship belongs to the
   other end there, so setting its skgrepo from this side would be
   meaningless. Also refuses on a root
   headline, which represents no relationship.

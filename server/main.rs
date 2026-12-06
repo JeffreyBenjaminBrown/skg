@@ -5,12 +5,12 @@
 //! instead ('subcommands.rs' holds their usage): 'import-org-roam',
 //! 'export-org', 'export-obsidian', 'import-obsidian',
 //! 'check-obsidian-vault', the attribution commands
-//! ('check-attributions', 'fix-attributions', 'show-forked-original')
+//! ('check-attributions', 'fix-attributions', 'show-followed-original')
 //! and 'check-config'. 'main' only dispatches. The config file is
 //! described in 'docs/api-and-formats.org', "skgconfig.toml".
 
 use skg::attribution::{
-  attribution_problems, forked_original_at_fork_time, owned_attributed_files,
+  attribution_problems, followed_original_at_follow_time, owned_attributed_files,
   owned_attributions, rewrite_attributions};
 use skg::consts::{BUSYSIGNAL_POLL_INTERVAL_MS, BUSYSIGNAL_READ_TIMEOUT_MS};
 use skg::prominence::{compute_and_store_prominence_sources, MapToContent, MapToContainers};
@@ -75,7 +75,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     Some ("import-obsidian")      => run_import_obsidian (&args),
     Some ("check-obsidian-vault") => run_check_obsidian_vault (&args),
     Some ( "check-attributions" | "fix-attributions"
-           | "show-forked-original" ) => run_attribution_command (&args),
+           | "show-followed-original" ) => run_attribution_command (&args),
     Some ("check-config")         => run_check_config (&args),
     Some (config_path) => run_server (config_path), // config from command line
     None               => run_server (DEFAULT_CONFIG_PATH), }}
@@ -161,7 +161,7 @@ fn run_server (
                              map_to_content,
                              map_to_containers },
         nodes,
-        fork_rule_warnings )
+        follow_rule_warnings )
       : (SkgEnv, InitContextHandoff, Vec<Graphnode>, Vec<String>) =
     { let _span : tracing::span::EnteredSpan = tracing::info_span! (
         "initialize_dbs") . entered ();
@@ -171,7 +171,7 @@ fn run_server (
   for warning in &attribution_warnings {
     tracing::warn! ("{}", warning); }
   drop (nodes); // 'initialize_dbs' checked and used them; nothing here needs them.
-  for warning in &fork_rule_warnings {
+  for warning in &follow_rule_warnings {
     tracing::warn! ("{}", warning); }
   let manifest_warnings : Vec<String> =
     foreign_section_warnings (&config);
@@ -187,7 +187,7 @@ fn run_server (
   for warning in &watcher_warnings {
     tracing::warn! ("{}", warning); }
   env . runtime . record_startup_warnings (
-    config_warnings . into_iter () . chain (fork_rule_warnings)
+    config_warnings . into_iter () . chain (follow_rule_warnings)
       . chain (manifest_warnings) . chain (watcher_warnings)
       . chain (attribution_warnings) . collect () );
 
@@ -265,21 +265,21 @@ fn log_server_binary_and_its_age (
                    binary_age = %age,
                    "Server binary" ); }
 
-/// The attribution subcommands ('docs/forks.org', "Attribution"):
+/// The attribution subcommands ('docs/follows.org', "Attribution"):
 ///   check-attributions CONFIG
 ///     prints what is doubtful in the owned skgrepos' attributions;
 ///   fix-attributions CONFIG OLD SKGREPO
 ///     rewrites each attribution whose remote hash or skgrepo name is
 ///     OLD to name SKGREPO as it is now;
-///   show-forked-original CONFIG FORK_ID
-///     prints the original's home file at the commit the fork records.
+///   show-followed-original CONFIG FOLLOW_ID
+///     prints the original's home file at the commit the follow records.
 fn run_attribution_command (
   args : &[String],
 ) -> Result<(), Box<dyn Error>> {
   let argument_count : usize = match args[1] . as_str () {
     "check-attributions" => 3,
     "fix-attributions"   => 5,
-    _                    => 4, }; // show-forked-original
+    _                    => 4, }; // show-followed-original
   if args . len () != argument_count {
     exit_with_usage (&args[1]); }
   let config_path : &str = &args[2];
@@ -292,7 +292,7 @@ fn run_attribution_command (
       let files = owned_attributed_files (&config) ?;
       let problems : Vec<String> = attribution_problems (
         &config, files . iter () . filter_map ( |(_, _, node_fs)| node_fs . attribution . as_ref () ));
-      println! ( "{} attributed forks in the owned skgrepos.", files . len () );
+      println! ( "{} attributed followers in the owned skgrepos.", files . len () );
       for problem in &problems { println! ("{}", problem); }
       Ok (( )) },
     "fix-attributions" => {
@@ -301,8 +301,8 @@ fn run_attribution_command (
       for path in &rewritten { println! ("Rewrote {}", path . display ()); }
       println! ( "{} files rewritten.", rewritten . len () );
       Ok (( )) },
-    _ => { // show-forked-original
-      print! ( "{}", forked_original_at_fork_time (
+    _ => { // show-followed-original
+      print! ( "{}", followed_original_at_follow_time (
         &config, &ID::from (args[3] . as_str ()) ) ? );
       Ok (( )) }, }}
 

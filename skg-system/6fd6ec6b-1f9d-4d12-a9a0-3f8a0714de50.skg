@@ -16,7 +16,7 @@ body: |2-
   skgrepo N itself stands, however many of its mirrors are there; so when
   the mirror shown is N itself, nothing substitutes. Of several
   mirrors in one skgrepo other than N's, the least pid stands;
-  visibility gating can cut a chain of forks, so that a middle node
+  visibility gating can cut a chain of followers, so that a middle node
   shows.
 
   The shown substitute carries the fact '(inPlaceOf N)'

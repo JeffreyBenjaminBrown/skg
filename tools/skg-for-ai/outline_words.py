@@ -41,8 +41,8 @@ RELREPO_UNSUPPORTED_FOLDERS = (
   "hiderFolder", "hiddenFolder",
   "containerFolder", "mentionerFolder", "acquiredByFolder",
   "acquiredFolder", "illegalEditFolder", "integratedElsewhereFolder",
-  "hiddenInForkPartnerFolder", "hiddenByForkerFolder",
-  "hiddenOutsideOfForkPartnersFolder" ) + MIRRORED_CONTENT_FOLDERS
+  "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder",
+  "hiddenOutsideOfFollowPartnersFolder" ) + MIRRORED_CONTENT_FOLDERS
 
 class OutlineWordCheck:
   """What reading the handles' words against the outline found:
@@ -168,8 +168,8 @@ def relRepo_problems (edited, index, headline_of_handle, ownership):
   NAME is no owned skgrepo; the headline is a root; its parent is a
   folder whose relationships belong to the other end, a writable folder
   under a write-protected viewparent, a write-protected node, or
-  neither a node nor a writable folder; or it is a member of the forks
-  folder claiming nothing, which forks the folder's viewparent and
+  neither a node nor a writable folder; or it is a member of the follows
+  folder claiming nothing, which follows the folder's viewparent and
   records that in its own file. An alias sets its own relationship to
   its node."""
   headline = edited [index]
@@ -201,10 +201,10 @@ def relRepo_problems (edited, index, headline_of_handle, ownership):
     if metadata_has_atom (
         headline_of_handle [ headline . handle ] . metadata, "noClaim" ):
       return [ f"carries '{words [0]}', but this member of the {folder} "
-               "claims nothing: either it forks the view-parent and "
+               "claims nothing: either it follows the view-parent and "
                "records that in its own file, or it is a mirror of the "
                "view-parent only through others; attach it first to make "
-               "the view-parent fork it." ]
+               "the view-parent follow it." ]
     if not is_editable_node ( outline_metadata (
         edited, edited [parent] . parent, headline_of_handle )):
       return [ f"carries '{words [0]}', but the folder's viewparent is "
@@ -290,20 +290,20 @@ def walk_below (outline, index, visit):
 
 def recursive_reach_enters_mirror (metadata, parent_metadata):
   """Whether a recursive word ('delete subtree', 'repo:NAME subtree', a
-  processed 'subtree' or 'outward') passes forker-ward or forkee-ward
+  processed 'subtree' or 'outward') passes follower-ward or followee-ward
   into what stands below the headline with METADATA, whose viewparent
-  has PARENT_METADATA: a forks folder, and an editable occurrence
+  has PARENT_METADATA: a follows folder, and an editable occurrence
   standing directly in one (a mirror of the folder's viewparent, which
-  shows its content there) that is not a removed member (a fork only
+  shows its content there) that is not a removed member (a follower only
   HEAD has). A write-protected member holds its containerward chain or
   nothing, so no word passes below it, though each may act on it by
   its own rule. The clients' 'skg--recursive-reach-enters-mirror-p'."""
   if metadata is None:
     return False
-  if folder_atom (metadata) == "forksFolder":
+  if folder_atom (metadata) == "followsFolder":
     return True
   return ( parent_metadata is not None
-           and folder_atom (parent_metadata) == "forksFolder"
+           and folder_atom (parent_metadata) == "followsFolder"
            and headline_kind (metadata) == "node"
            and not metadata_has_atom (metadata, "writeProtected")
            and not relationship_removed (metadata) )
@@ -325,7 +325,7 @@ def headlines_between (edited, index, root):
   return pairs
 
 def reached_through_mirror (edited, index, root, headline_of_handle):
-  """Whether the headline at INDEX passes a forks folder below the one
+  """Whether the headline at INDEX passes a follows folder below the one
   at ROOT: it is a mirror, or stands under one
   ('skg--reached-through-mirror-p')."""
   metadata_of = lambda at: outline_metadata (edited, at, headline_of_handle)
@@ -371,7 +371,7 @@ def recursive_reach_cases_text (parts):
   named = [ f"{count} {words}" for count, words in parts if count > 0 ]
   return "; " . join (named) if named else None
 
-THROUGH_MIRROR_WORDS = "reached through a forks folder (a mirror, or what stands under one)"
+THROUGH_MIRROR_WORDS = "reached through a follows folder (a mirror, or what stands under one)"
 OUTSIDE_SUBTREE_WORDS = "also shown in this view outside this subtree"
 
 def delete_stops_above (edited, index, root, headline_of_handle):
@@ -380,7 +380,7 @@ def delete_stops_above (edited, index, root, headline_of_handle):
   hiders folder, which show what contains, links to or hides the note
   above them, or in a containerward chain ('stands_containerward'). A
   delete goes only from a note to what it contains or hides, and
-  through forks ('skg--recursive-delete-stops-above-p')."""
+  through follows ('skg--recursive-delete-stops-above-p')."""
   metadata_of = lambda at: outline_metadata (edited, at, headline_of_handle)
   return ( stands_containerward (edited, index, root, headline_of_handle)
            or any ( metadata_of (above) is not None
@@ -392,12 +392,12 @@ def expand_delete_subtree (edited, root, headline_of_handle, ownership, check):
   """'delete subtree', the clients' 'skg-delete-recursive' ('C-u C-c
   <backspace>'): every node occurrence below of a note that is not
   foreign is deleted too, where the walk reaches it by going from a
-  note to what it contains or hides, and through the forks folders
+  note to what it contains or hides, and through the follows folders
   ('delete_stops_above' says where it stops); a foreign one is passed
   through untouched, and a
   write-protected one whose note is deleted where it stands editable
   is skipped; the other headlines (folders, ghosts, unknown viewnodes)
-  are skipped. Where it reaches a note through a forks folder, or one
+  are skipped. Where it reaches a note through a follows folder, or one
   shown outside the subtree, a note says how many, as the clients
   ask."""
   metadata_of = lambda at: handled_metadata (edited, at, headline_of_handle)
@@ -519,7 +519,7 @@ def processed_requests_of_gesture (edited, root, letter_objects, walk_object,
   'newOutward': every headline in the subtree that names some of them,
   but at a new node in content position the letters and WALK_OBJECT,
   which the server expands from the graph, whatever the buffer shows;
-  the rest of that node's subtree is skipped, but for each forks folder
+  the rest of that node's subtree is skipped, but for each follows folder
   in it ('recursive_reach_enters_mirror'), which the server's walk does
   not follow, and which is walked as the subtree is."""
   metadata_of = lambda index: handled_metadata (edited, index, headline_of_handle)
@@ -622,13 +622,13 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
   """'repo:NAME subtree', the clients' 'skg-set-repo-recursive' ('C-c s
   S'): the node and every node below it reached through member
   occurrences whose home skgrepo is the node's move to NAME
-  ('skg--recursive-repo-move-targets'), and through each forks folder
+  ('skg--recursive-repo-move-targets'), and through each follows folder
   below a reached occurrence and each member of it
   'recursive_reach_enters_mirror' admits, claiming or not; nothing is
-  reached below a write-protected member of a forks folder. A
+  reached below a write-protected member of a follows folder. A
   write-protected occurrence is not moved (the save would refuse its
   edit) and is noted, unless the move reaches the node's editable
-  occurrence. Where it moves a note reached through a forks folder,
+  occurrence. Where it moves a note reached through a follows folder,
   or one shown outside the subtree, a note says how many, as the
   clients ask."""
   root_metadata = headline_of_handle [ edited [root] . handle ] . metadata
@@ -655,12 +655,12 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
     is_node = metadata is not None and headline_kind (metadata) == "node"
     member = is_node and not metadata_has_atom (metadata, "noClaim")
     enters = recursive_reach_enters_mirror (metadata, parent_metadata)
-    in_forks_folder = ( parent_metadata is not None
-                        and folder_atom (parent_metadata) == "forksFolder" )
+    in_follows_folder = ( parent_metadata is not None
+                        and folder_atom (parent_metadata) == "followsFolder" )
     reached = member or enters
     if reached and is_node and headline_node_repo (metadata) == old_skgrepo:
       consider (later)
-    if in_forks_folder and not enters:
+    if in_follows_folder and not enters:
       return False
     return reached
   walk_below (edited, root, visit)
@@ -689,7 +689,7 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
 def expand_relRepo_subtree (edited, root, word, headline_of_handle, check):
   """'relRepo:NAME subtree', the clients' 'skg-set-relRepo-recursive'
   ('C-c s R'), for the kind of relationship its headline names: on a
-  node its content relationships, on a forks folder the forks of its
+  node its content relationships, on a follows folder the followers of its
   claiming members, the walk of
   'skg--relRepo-recursive-targets'. The headline itself takes it only
   when its own relationship is of that kind."""
@@ -702,17 +702,17 @@ def expand_relRepo_subtree (edited, root, word, headline_of_handle, check):
       f"Error: ⟨{edited [root] . handle}⟩ on line "
       f"{edited [root] . compact_line_number} of the compact view carries "
       f"'{word} subtree', which applies on a node (its content "
-      "relationships) or a forks folder." )
+      "relationships) or a follows folder." )
     return
   def metadata_of (index):
     return outline_metadata (edited, index, headline_of_handle)
   def member_as_such (index):
-    # an occurrence member of a forks folder, claiming or not: its
+    # an occurrence member of a follows folder, claiming or not: its
     # content is shown in part, and never collected as its list
     metadata = metadata_of (index)
     return ( metadata is not None and headline_kind (metadata) == "node"
              and folder_atom ( metadata_of ( edited [index] . parent ) or
-                               [ Symbol ("skg") ] ) == "forksFolder" )
+                               [ Symbol ("skg") ] ) == "followsFolder" )
   def prune_below (index):
     return ( metadata_has_atom ( metadata_of (index), "writeProtected" )
              or member_as_such (index) )

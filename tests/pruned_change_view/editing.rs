@@ -1,7 +1,7 @@
 // Editing a buffer of the diff view like any view: what the
 // user may change, what the save refuses, and what is rerendered. The
 // 'kinds' fixture is described in 'buffer.rs'. The 'mirrors'
-// fixture: r forks n, and p, which contains n, is retitled.
+// fixture: r follows n, and p, which contains n, is retitled.
 
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::metadata_canon::without_viewnode_ids;
@@ -108,7 +108,7 @@ fn a_removed_id_does_not_abort_the_save (
 
 /// Deleting the save-inert images of removed things changes nothing:
 /// k1, removed from ct's content (editable and claiming nothing, deleted
-/// with what it holds), and gone, a deleted forker of orph. Both
+/// with what it holds), and gone, a deleted follower of orph. Both
 /// are shown again where they stood.
 #[test]
 fn deleted_images_of_removed_members_respawn (
@@ -206,7 +206,7 @@ fn register_content_view_of (
 
 /// The diff view shows the graph as stored: a member that a
 /// mirror would stand in place of in an ordinary view is shown as
-/// itself. p and r, which forks n, are in "main"; n is in "base", so
+/// itself. p and r, which follows n, are in "main"; n is in "base", so
 /// an ordinary view of p, drawn from "main", shows r in n's place.
 #[test]
 fn mirror_substitution_is_off (

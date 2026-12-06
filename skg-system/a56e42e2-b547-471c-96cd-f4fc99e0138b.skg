@@ -41,7 +41,7 @@ body: |2-
   changed skgrepo=, and a node's other changes, each in words, joined by
   "; " (=its content was reordered; its attribution changed=). A folder shown because its
   membership changed reads =its X changed (this file)= or =(other files)=
-  (the forks folder, of both sides, =its forks changed=), with =✓= when every changed membership is processed; the server writes the
+  (the follows folder, of both sides, =its follows changed=), with =✓= when every changed membership is processed; the server writes the
   folder as its bare atom, and the client sees the change in its
   members and draws that label, from 'folder_heralds' in
   'shared/herald-styles.json', in place of the folder's own. The

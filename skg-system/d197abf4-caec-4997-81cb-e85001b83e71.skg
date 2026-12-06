@@ -6,43 +6,43 @@ body: |2-
   content origin: a node with no container or with several, or the
   members of a rootlike cycle. Where the content origins it reaches
   include a settled note of the user's -- an owned node with a
-  container, or one with none that forks nothing -- the walk ends
+  container, or one with none that follows nothing -- the walk ends
   there.
 
   Where they do not, the walk goes on through mirrors: they are someone
-  else's notes, or a fork of the user's with no container, whoever owns
-  what it forks. From
-  each node the climb passed it takes a fork step, to the nodes that
-  fork it and those it forks; from each of those it climbs every
-  container, and takes fork steps in turn, until it reaches an owned
-  node with no container that forks nothing. That node is the root: of
+  else's notes, or a follower of the user's with no container, whoever owns
+  what it follows. From
+  each node the climb passed it takes a follow step, to the nodes that
+  follow it and those it follows; from each of those it climbs every
+  container, and takes follow steps in turn, until it reaches an owned
+  node with no container that follows nothing. That node is the root: of
   those the fewest
-  fork steps away, the one with the least ID. A fork step goes only
-  along a forks relationship the worktree has, between two nodes it
-  has. The walk visits each node once, so a cycle of forks or
+  follow steps away, the one with the least ID. A follow step goes only
+  along a follows relationship the worktree has, between two nodes it
+  has. The walk visits each node once, so a cycle of followers or
   containment ends it.
 
   Where it reaches no such node, it takes the nearest owned node with
-  no container that itself forks something, a fork like the one it
+  no container that itself follows something, a follower like the one it
   began at, and goes on from that one as its own walk would, until a
-  walk finds nothing more. Forks of the user's that fork each other in
+  walk finds nothing more. Followers of the user's that follow each other in
   a ring have no end of that kind: the walk stops when it comes back to
-  a fork it passed, and the root is the ring's member with the least
+  a follower it passed, and the root is the ring's member with the least
   ID, so that every note of the ring, and every note that leads into
-  it, hangs under one root; where that is the fork the walk began at,
+  it, hangs under one root; where that is the follower the walk began at,
   it stands as its own root. Where nothing is reachable, the content
   origins stand ('server/diff_view/root_walk.rs').
 
   So a changed note of the user's that hangs from the user's notes only
-  through someone else's is drawn under them, through the forks folders.
-  Take x, the user's, forked by someone else's xf, which contains their
-  y, which the user's new yf forks. yf has no container and forks y, so
+  through someone else's is drawn under them, through the follows folders.
+  Take x, the user's, followed by someone else's xf, which contains their
+  y, which the user's new yf follows. yf has no container and follows y, so
   its walk steps to y, climbs to xf, and steps to x, the root; the
-  buffer draws x, its forks folder, xf, y, y's forks folder and yf
-  (see "the in-folders and out-folders"). A fork of the user's own note
-  is drawn the same way, in the forks folder of the note it forks: an
-  empty fork (C-c m e) of the user's x stands in x's forks folder, and
-  is no root. A fork with nothing of the user's beyond its mirrors
+  buffer draws x, its follows folder, xf, y, y's follows folder and yf
+  (see "the in-folders and out-folders"). A follower of the user's own note
+  is drawn the same way, in the follows folder of the note it follows: an
+  empty follower (C-c m e) of the user's x stands in x's follows folder, and
+  is no root. A follower with nothing of the user's beyond its mirrors
   stays a root of its own.
 
   R is the content origins reached, and the roots reached through

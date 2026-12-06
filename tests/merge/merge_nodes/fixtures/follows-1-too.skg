@@ -1,0 +1,4 @@
+pid: follows-1-too
+title: "follows-1-too"
+follows:
+- "1"

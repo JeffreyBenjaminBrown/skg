@@ -8,7 +8,7 @@
 //! ('relationship_is_visible', in 'viewnodestats.rs').
 
 use super::{
-  ForksFolderMemberRoles, ParentKind, ViewnodestatsPass, parent_kind_of,
+  FollowsFolderMemberRoles, ParentKind, ViewnodestatsPass, parent_kind_of,
   record_of_relationship_is_visible, relationship_is_visible,
   set_viewStats_of_occurrence};
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -27,7 +27,7 @@ use crate::types::viewnode::{
 use crate::types::viewnode::folder::Folder;
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
-use crate::refresh::goal::forks_folder::note_of_member_as_such;
+use crate::refresh::goal::follows_folder::note_of_member_as_such;
 use crate::refresh::goal::users_graph::{
   is_a_foreign_note, what_the_member_shows};
 use ego_tree::{Tree, NodeId};
@@ -40,7 +40,7 @@ use std::iter::once;
 const GRAPH_RELATIONS : [NodeRelation; 3] = [
   NodeRelation::LinksTo,
   NodeRelation::Hides,
-  NodeRelation::Forks, ];
+  NodeRelation::Follows, ];
 
 /// Compute and store semantic relationship and birth facts for
 /// the occurrence at treeid.
@@ -49,7 +49,7 @@ pub(super) fn set_herald_strings_in_viewnode (
   treeid                : NodeId,
   node_pid              : &ID,
   stands_as_member_here : bool, // see 'stands_as_member'
-  fork_roles            : Option<&ForksFolderMemberRoles>,
+  follow_roles            : Option<&FollowsFolderMemberRoles>,
   pass                  : &mut ViewnodestatsPass,
 ) {
   let ViewnodestatsPass { graph, config, restriction, ref mut relRepos,
@@ -86,7 +86,7 @@ pub(super) fn set_herald_strings_in_viewnode (
     in_place_of . as_ref () . and_then ( |original|
       side_of_mirror_shown (graph, restriction, node_pid, original) );
   let birth_facts : Vec<BirthFact> =
-    birth_facts (tree, &parent_kind, stands_as_member_here, fork_roles, &flags, side_of_mirror);
+    birth_facts (tree, &parent_kind, stands_as_member_here, follow_roles, &flags, side_of_mirror);
   let foreign : ForeignMembers = foreign_members (
     node_pid, graph, config, restriction, relRepos );
   let rel_heralds : RelationshipHeralds = relationship_heralds_sexp (
@@ -96,14 +96,14 @@ pub(super) fn set_herald_strings_in_viewnode (
     tree, treeid, |stats| stats . rel_heralds = rel_heralds ); }
 
 /// The generation, above a child of a member as such, of the note
-/// whose forks folder shows that member: the member is 1, the forks
+/// whose follows folder shows that member: the member is 1, the follows
 /// folder 2, the note 3 (as 'generation_above_a_member' counts above
 /// the member).
 const GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH : usize = 3;
 
 /// A child standing as no member under a member as such: the
 /// content the note hides, retained there claiming nothing,
-/// with its subtree, says so, as the hiddenInForkPartnerFolder's
+/// with its subtree, says so, as the hiddenInFollowPartnerFolder's
 /// members do.
 fn flag_hidden_by_the_note_above_its_member_as_such (
   flags       : &mut AncestorFlags,
@@ -128,7 +128,7 @@ fn flag_hidden_by_the_note_above_its_member_as_such (
         flags, graph, config, restriction, &note_pid,
         GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH ); }}}
 
-/// For a member as such of a forks folder
+/// For a member as such of a follows folder
 /// ('note_of_member_as_such'), how many nodes its content goal
 /// ('content_goal') draws as occurrences: nodes the skgrepo
 /// restriction shows, as the count of its contents is
@@ -290,17 +290,17 @@ fn flag_ancestor_relations (
 /// names, in the direction its role implies; for a content member, its
 /// viewparent's containment; for a child standing as no member
 /// ('stands_as_member'), none. Usually a singleton; a
-/// HiddenInForkPartner member has two, and so has a mutual in a forks
-/// folder, one per side it stands on ('fork_roles'). A mirror shown in
-/// another's place leads with its fork relation, on the side
+/// HiddenInFollowPartner member has two, and so has a mutual in a follows
+/// folder, one per side it stands on ('follow_roles'). A mirror shown in
+/// another's place leads with its follow relation, on the side
 /// 'side_of_mirror_shown' gives.
 fn birth_facts (
   tree                  : &Tree<Viewnode>,
   parent_kind           : &ParentKind,
   stands_as_member_here : bool,
-  fork_roles            : Option<&ForksFolderMemberRoles>,
+  follow_roles            : Option<&FollowsFolderMemberRoles>,
   flags                 : &AncestorFlags,
-  side_of_mirror        : Option<Side>, // shown in another's place, reaching it by forker (out) or forkee (in) steps only
+  side_of_mirror        : Option<Side>, // shown in another's place, reaching it by follower (out) or followee (in) steps only
 ) -> Vec<BirthFact> {
   let mut facts : Vec<BirthFact> = {
     if ! stands_as_member_here { Vec::new ()
@@ -311,28 +311,28 @@ fn birth_facts (
           if flags . contains_in . contains (&1) {
             vec![ BirthFact::new ( NodeRelation::Contains, Side::In, Some (1) ) ]
           } else { Vec::new () },
-        ParentKind::Folder (folder, folder_treeid) => match fork_roles {
-          Some (roles) => birth_facts_of_fork_roles (roles),
+        ParentKind::Folder (folder, folder_treeid) => match follow_roles {
+          Some (roles) => birth_facts_of_follow_roles (roles),
           None => birth_facts_for_folder (tree, folder, *folder_treeid), },
         ParentKind::Other => Vec::new (), }}};
   if let Some (side) = side_of_mirror {
-    if ! facts . iter () . any ( |fact| fact . relation == NodeRelation::Forks ) {
-      // A mirror shown in place of another is born of the forks
+    if ! facts . iter () . any ( |fact| fact . relation == NodeRelation::Follows ) {
+      // A mirror shown in place of another is born of the followers
       // between them: it leads with their herald, like every other
       // birth relation. The original is not an ancestor.
-      facts . insert ( 0, BirthFact::new ( NodeRelation::Forks, side, None ) ); }}
+      facts . insert ( 0, BirthFact::new ( NodeRelation::Follows, side, None ) ); }}
   facts }
 
-/// A forks folder member's birth facts: '(forks in 2)' where it stands
-/// as a forkee, '(forks out 2)' where it stands as a forker, both for
-/// a mutual ('ForksFolderMemberRoles').
-fn birth_facts_of_fork_roles (
-  roles : &ForksFolderMemberRoles,
+/// A follows folder member's birth facts: '(follows in 2)' where it stands
+/// as a followee, '(follows out 2)' where it stands as a follower, both for
+/// a mutual ('FollowsFolderMemberRoles').
+fn birth_facts_of_follow_roles (
+  roles : &FollowsFolderMemberRoles,
 ) -> Vec<BirthFact> {
-  [ ( roles . as_forkee, Side::In ), ( roles . as_forker, Side::Out ) ]
+  [ ( roles . as_followee, Side::In ), ( roles . as_follower, Side::Out ) ]
     . into_iter ()
     . filter ( |(stands, _)| *stands )
-    . map ( |(_, side)| BirthFact::new ( NodeRelation::Forks, side, Some (2) ))
+    . map ( |(_, side)| BirthFact::new ( NodeRelation::Follows, side, Some (2) ))
     . collect () }
 
 /// The side of a node playing ROLE: the first role states the relationship
@@ -352,9 +352,9 @@ fn birth_facts_for_folder (
   folder_treeid : NodeId,
 ) -> Vec<BirthFact> {
   match folder {
-    // A forks folder's member's facts are those of its roles
+    // A follows folder's member's facts are those of its roles
     // ('birth_facts'); one standing in neither has none.
-    Folder::Forks => Vec::new (),
+    Folder::Follows => Vec::new (),
     Folder::Hider | Folder::Hidden
     | Folder::Container | Folder::Mentioner
     | Folder::AcquiredBy | Folder::Acquired =>
@@ -363,29 +363,29 @@ fn birth_facts_for_folder (
           role . relation, side_of_role (role), Some (2) ) ],
         None => Vec::new (), },
     // In
-    //   note > forksFolder > member
+    //   note > followsFolder > member
     //     > integratedElsewhereFolder > member of it
     // the member as such (generation 2) contains it; whatever else
     // contains it is no ancestor.
     Folder::IntegratedElsewhere => vec! [ BirthFact::new (
       NodeRelation::Contains, Side::In, Some (2) ) ],
     // The other compound partner folders. In
-    //   note > forksFolder > member
-    //     > hiddenInForkPartnerFolder > member of it
+    //   note > followsFolder > member
+    //     > hiddenInFollowPartnerFolder > member of it
     // the note (generation 4) hides it, and the member as such
     // (generation 2) contains it; in
-    //   note > forksFolder > forker
-    //     > hiddenByForkerFolder > member of it
-    // the forker (generation 2) hides it, and the note (generation 4)
+    //   note > followsFolder > follower
+    //     > hiddenByFollowerFolder > member of it
+    // the follower (generation 2) hides it, and the note (generation 4)
     // contains it. In
-    //   note > forksFolder
-    //     > hiddenOutsideOfForkPartnersFolder > member of it
+    //   note > followsFolder
+    //     > hiddenOutsideOfFollowPartnersFolder > member of it
     // and in
     //   note > mirroredContentFolder
     //     > hiddenMirroredContentFolder > member of it
     // the note (generation 3) hides it.
-    Folder::HiddenInForkPartner | Folder::HiddenByForker
-      | Folder::HiddenOutsideOfForkPartners
+    Folder::HiddenInFollowPartner | Folder::HiddenByFollower
+      | Folder::HiddenOutsideOfFollowPartners
       | Folder::HiddenMirroredContent => {
       let Some (parties) : Option<CompoundFolderParties> =
         compound_folder_parties (tree, folder_treeid)

@@ -11,7 +11,7 @@ body: |2-
   |                      | crucial     | =☮= write-protected, =⊥= unwarranted, =ĥ= in place of another (=inPlaceOf=)   |
   |                      | high        | =B= omitted body                                                              |
   |                      | medium      | =⟳= cycle                                                                     |
-  | home skgrepo heralds | normal      | =⌂:LABEL=, and =⌂:<LABEL/ORIGINAL>= on an attributed fork                     |
+  | home skgrepo heralds | normal      | =⌂:LABEL=, and =⌂:<LABEL/ORIGINAL>= on an attributed follower                     |
   |                      | low         | the same, for a skgrepo the user does not own: each part by its own skgrepo   |
   |                      | ugly        | =~NAME=, a relRepo more private than the default                              |
   | labels               | message     | folder labels, =alias=, =ID=, flag rows                                       |

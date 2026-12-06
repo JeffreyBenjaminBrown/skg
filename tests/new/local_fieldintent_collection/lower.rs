@@ -31,26 +31,26 @@ fn lowering_produces_ordered_nodeInstructions_and_signals () {
       ** (skg aliasFolder) aliases
       *** (skg alias) nickname
       ** (skg node (gnid child) (skgRepos (nodeRepo main))) child
-      ** (skg forksFolder)
+      ** (skg followsFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo theirs))) e
       **** (skg node (gnid visible) (skgRepos (nodeRepo main))) visible
       * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
       "} );
   let LoweringOutput { intents, member_as_such_visibility, .. } =
     lower_collected_fieldIntents (collected) . unwrap();
-  { // There is one visibility pair, aimed at the forker.
+  { // There is one visibility pair, aimed at the follower.
     assert_eq!( member_as_such_visibility . len(), 1 );
-    let (forker, signal) = &member_as_such_visibility [0];
-    assert_eq!( forker, &ID::from ("root") );
+    let (follower, signal) = &member_as_such_visibility [0];
+    assert_eq!( follower, &ID::from ("root") );
     assert_eq!( signal . member, ID::from ("e") );
-    assert_eq!( signal . role, MemberAsSuch::Forkee );
+    assert_eq!( signal . role, MemberAsSuch::Followee );
     assert_eq!( signal . visible, vec![ID::from ("visible")] ); }
   let nodeInstructions : Vec<NodeInstruction> =
     intents . into_ordered_intents()
     . into_iter()
     . map ( |intent| intent . into_node_instruction() . unwrap() )
     . collect();
-  // 'e' is a foreign forkee as such, holding only signals, so it
+  // 'e' is a foreign followee as such, holding only signals, so it
   // lowers to nothing.
   assert_eq!( nodeInstructions . len(), 4 );
   { let root : &Graphnode = match &nodeInstructions [0] {
@@ -62,7 +62,7 @@ fn lowering_produces_ordered_nodeInstructions_and_signals () {
     assert_eq!( members_of (&root . contains), vec![ID::from ("child")] );
     assert_eq!( members_msv (&root . aliases),
                 MSV::Specified (vec!["nickname" . to_string()]) );
-    assert_eq!( members_msv (&root . forks),
+    assert_eq!( members_msv (&root . follows),
                 MSV::Specified (vec![ID::from ("e")]) );
     // Unmentioned fields lower to Unspecified; hides is never
     // emitted by collection (resolution sets it later).

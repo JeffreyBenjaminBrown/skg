@@ -180,7 +180,7 @@ pub enum OtherChange {
   /// Its title or body moved between its home and a more private
   /// section: it gained or lost overPrivateText.
   TextSection,
-  /// Its attribution (what a fork records of its original) changed.
+  /// Its attribution (what a follower records of its original) changed.
   Attribution,
   /// An alias it has in both graphs is recorded in another skgrepo.
   AliasSkgrepo,
@@ -197,7 +197,7 @@ pub enum OtherChange {
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum OrderedList {
   Content,
-  Forks,
+  Follows,
   Hidden,
   Aliases,
   ExtraIds,
@@ -266,7 +266,7 @@ impl OtherChange {
     OtherChange::Attribution,
     OtherChange::AliasSkgrepo,
     OtherChange::Order (OrderedList::Content),
-    OtherChange::Order (OrderedList::Forks),
+    OtherChange::Order (OrderedList::Follows),
     OtherChange::Order (OrderedList::Hidden),
     OtherChange::Order (OrderedList::Aliases),
     OtherChange::Order (OrderedList::ExtraIds),
@@ -283,7 +283,7 @@ impl OtherChange {
       OtherChange::AliasSkgrepo => "aliasSkgrepoMove",
       OtherChange::Order (list) => match list {
         OrderedList::Content  => "contentOrder",
-        OrderedList::Forks    => "forksOrder",
+        OrderedList::Follows    => "followsOrder",
         OrderedList::Hidden   => "hiddenOrder",
         OrderedList::Aliases  => "aliasOrder",
         OrderedList::ExtraIds => "idOrder",
@@ -307,7 +307,7 @@ impl OtherChange {
       OtherChange::AliasSkgrepo => "an alias moved to another skgrepo",
       OtherChange::Order (list) => match list {
         OrderedList::Content  => "its content was reordered",
-        OrderedList::Forks    => "its forks were reordered",
+        OrderedList::Follows    => "its followers were reordered",
         OrderedList::Hidden   => "the nodes it hides were reordered",
         OrderedList::Aliases  => "its aliases were reordered",
         OrderedList::ExtraIds => "its IDs were reordered",
@@ -322,7 +322,7 @@ impl OrderedList {
   ) -> &'static str {
     match self {
       OrderedList::Content  => "content",
-      OrderedList::Forks    => "forks",
+      OrderedList::Follows    => "follows",
       OrderedList::Hidden   => "hidden nodes",
       OrderedList::Aliases  => "aliases",
       OrderedList::ExtraIds => "IDs",

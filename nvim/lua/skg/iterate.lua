@@ -157,7 +157,7 @@ end
 ---make VIEW_BUF go from saved to unsaved, which asks whether to keep
 ---the edit (skg.buffer.confirm_before_dirtying_another_view), and
 ---a 'Cancel' would undo every run. In a buffer with view
----keys that is no view (the fork confirmation), no edit asks.
+---keys that is no view (the follow confirmation), no edit asks.
 ---Mirrors skg-iterate--refuse-if-a-run-would-ask.
 ---@param view_buf integer
 function M.refuse_if_a_run_would_ask (view_buf)

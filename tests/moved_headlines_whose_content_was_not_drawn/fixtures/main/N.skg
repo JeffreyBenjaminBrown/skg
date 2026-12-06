@@ -1,6 +1,6 @@
 pid: N
 title: N
-forks:
+follows:
 - F
 hides:
 - k

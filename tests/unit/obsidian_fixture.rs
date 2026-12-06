@@ -1,5 +1,5 @@
 //! A skgrepo, as sections, holding each case the Obsidian export must
-//! carry: shared children, cycles (one no root reaches), a fork with an
+//! carry: shared children, cycles (one no root reaches), a follower with an
 //! attribution, hides, aliases, flags, extra IDs, an anchor, a member
 //! and links outside the skgrepo, an ID that is no block ID, a titleless
 //! section, odd titles (links, slashes, colons, list markers, length,
@@ -25,8 +25,8 @@ pub const GRANDCHILD  : u32 = 3;
 pub const SECOND      : u32 = 4;
 pub const SHARED      : u32 = 5;
 pub const OTHER_DOC   : u32 = 6;
-pub const FORKER      : u32 = 7;
-pub const FORKER_KID  : u32 = 8;
+pub const FOLLOWER      : u32 = 7;
+pub const FOLLOWER_KID  : u32 = 8;
 pub const CYCLE_ONE   : u32 = 9;
 pub const CYCLE_TWO   : u32 = 10;
 pub const BY_EXTRA    : u32 = 11;
@@ -40,13 +40,13 @@ pub fn section (
 ) -> GraphnodeOnDisk {
   GraphnodeOnDisk {
     title       : Some (title . to_string ()),
-    follows     : Vec::new (),
+    echoes     : Vec::new (),
     aliases     : Vec::new (),
     pid         : id (n),
     extra_ids   : Vec::new (),
     body        : None,
     contains    : Vec::new (),
-    forks       : Vec::new (),
+    follows       : Vec::new (),
     hides       : Vec::new (),
     flags       : Vec::new (),
     attribution : None, }}
@@ -107,10 +107,10 @@ pub fn fixture_sections () -> Vec<GraphnodeOnDisk> {
     s . body = Some ("Shared body." . to_string ());
     out . push (s); }
   { let mut s : GraphnodeOnDisk = section (OTHER_DOC, "Other document");
-    s . contains = members (&[SHARED, FORKER]);
+    s . contains = members (&[SHARED, FOLLOWER]);
     out . push (s); }
-  { let mut s : GraphnodeOnDisk = section (FORKER, "Forker");
-    s . forks = vec! [ ListItem::Member (id (OUTSIDE + 3)), ListItem::Member (id (SHARED)),
+  { let mut s : GraphnodeOnDisk = section (FOLLOWER, "Follower");
+    s . follows = vec! [ ListItem::Member (id (OUTSIDE + 3)), ListItem::Member (id (SHARED)),
                        ListItem::Anchor { anchor : id (SHARED) } ];
     s . attribution = Some ( Attribution {
       original    : id (OUTSIDE + 3),
@@ -118,9 +118,9 @@ pub fn fixture_sections () -> Vec<GraphnodeOnDisk> {
       remote_hash : Some ("abc123" . to_string ()),
       commit      : Some ("def456" . to_string ()),
       uncommitted : true, } );
-    s . contains = members (&[FORKER_KID]);
+    s . contains = members (&[FOLLOWER_KID]);
     out . push (s); }
-  out . push (section (FORKER_KID, "Forker's child"));
+  out . push (section (FOLLOWER_KID, "Follower's child"));
   { let mut s : GraphnodeOnDisk = section (CYCLE_ONE, "Cycle one");
     s . contains = members (&[CYCLE_TWO]);
     out . push (s); }

@@ -3,7 +3,7 @@ title: P
 contains:
 - pa
 - pb
-forks:
+follows:
 - Pe
 hides:
 - pw

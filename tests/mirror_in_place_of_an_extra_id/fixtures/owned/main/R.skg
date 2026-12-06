@@ -1,6 +1,6 @@
 pid: R
 title: R
-forks:
+follows:
 - X
 contains:
 - W

@@ -21,7 +21,7 @@
 //! An edit request its new kind has no slot for is dropped.
 
 use crate::dbs::in_rust_graph::relation_accessors::GnidPresence;
-use crate::followed_text::title_and_body_of_note_under;
+use crate::echoed_text::title_and_body_of_note_under;
 use crate::diff_view::change_viewnodes::mk_historical_viewnode;
 use crate::graph_straddle::types::GraphStraddle;
 use crate::refresh::Walk;
@@ -219,7 +219,7 @@ pub(crate) fn rekind_vognode (
 /// becomes a claim) and its relationship request; a restoreNode
 /// request it drops. Under what was a gnid-only vognode, every child
 /// claims again ('reset_the_claims_of_children'). A member of a
-/// content view's forks folder gets its containers folder, as a member
+/// content view's follows folder gets its containers folder, as a member
 /// drawn there does.
 fn rekind_to_occurrence (
   tree   : &mut Tree<Viewnode>,
@@ -245,7 +245,7 @@ fn rekind_to_occurrence (
     reset_the_claims_of_children (tree, child); }
   if editability == DrawnEditability::Editable {
     walk . hold_editability (pid, child); }
-  if stands_in_a_content_views_forks_folder (tree, child, walk) {
+  if stands_in_a_content_views_follows_folder (tree, child, walk) {
     // as a member drawn there is ('after_drawing')
     add_containers_folder_under_member (tree, child, walk); }
   Ok (( )) }
@@ -263,7 +263,7 @@ fn rekind_to_ghost (
   walk        : &mut Walk,
 ) -> Result<(), Box<dyn Error>> {
   forget_editable_occurrence (&other, child, walk);
-  let named_by_the_list : bool = // and claimable there: a forker-only or an indirect member is named by no list of its viewparent's
+  let named_by_the_list : bool = // and claimable there: a follower-only or an indirect member is named by no list of its viewparent's
     parent_goal . and_then ( |goal| goal . item_for ( &GoalMember::Gnid ( pid . clone () )))
     . is_some_and ( |item| item . warrant == Warrant::ByGraph && item . claimable );
   let ghost : Ghost = Ghost {
@@ -279,8 +279,8 @@ fn rekind_to_ghost (
 /// for 'gnid', where it stands, keeping its claim, its relRepo request
 /// (an edit request of another kind it drops) and its processed
 /// request. An occurrence that stood as a member of a content view's
-/// forks folder loses the folders it showed as a member
-/// ('stands_in_a_content_views_forks_folder'): a gnid-only vognode
+/// follows folder loses the folders it showed as a member
+/// ('stands_in_a_content_views_follows_folder'): a gnid-only vognode
 /// there shows nothing, and the occurrence, back, draws them anew
 /// ('rekind_to_occurrence'). Elsewhere its folders stay, as tombstones
 /// ('is_unsayable').
@@ -299,7 +299,7 @@ fn rekind_to_gnid_only (
     . filter ( |request| matches! ( request, RelationshipEditRequest::RelRepo (_) ));
   forget_editable_occurrence (&other, child, walk);
   if matches! ( other, Vognode::Occurrence (_) )
-     && stands_in_a_content_views_forks_folder (tree, child, walk) {
+     && stands_in_a_content_views_follows_folder (tree, child, walk) {
     for folder in children_of (tree, child) {
       if matches! ( tree . get (folder) . unwrap () . value () . kind,
                     ViewnodeKind::Folder (_) ) {
@@ -313,9 +313,9 @@ fn rekind_to_gnid_only (
         Warrant::ByGraph ) } )); // the warrant rung sets it
   Ok (( )) }
 
-/// Whether the headline at 'treeid' stands in a forks folder of a
+/// Whether the headline at 'treeid' stands in a follows folder of a
 /// content view, as a member.
-fn stands_in_a_content_views_forks_folder (
+fn stands_in_a_content_views_follows_folder (
   tree   : &Tree<Viewnode>,
   treeid : NodeId,
   walk   : &Walk,
@@ -323,7 +323,7 @@ fn stands_in_a_content_views_forks_folder (
   ! walk . is_diff_view ()
   && tree . get (treeid) . unwrap () . parent () . is_some_and (
        |parent| matches! ( parent . value () . kind,
-                           ViewnodeKind::Folder (Folder::Forks) )) }
+                           ViewnodeKind::Folder (Folder::Follows) )) }
 
 /// Each child of the headline at 'treeid', which stood as a gnid-only
 /// vognode and is now an occurrence, claims membership again. Under

@@ -57,7 +57,7 @@ def relationship_heralds_text (metadata):
   tokens = []
   for relation_name, letter in RELATIONS_IN_DISPLAY_ORDER:
     form = metadata_form (rels, relation_name)
-    if form is not None or ( relation_name == "forks" and in_place_of ):
+    if form is not None or ( relation_name == "follows" and in_place_of ):
       token = relation_token (relation_name, letter, form, in_place_of)
       if token:
         tokens . append (token)
@@ -70,7 +70,7 @@ def relationship_heralds_text (metadata):
 def relation_token (relation_name, letter, form, in_place_of):
   in_side = relation_side_text (relation_name, "in", form)
   out_side = relation_side_text (relation_name, "out", form)
-  shows_in_place_of = relation_name == "forks" and in_place_of
+  shows_in_place_of = relation_name == "follows" and in_place_of
   if not in_side and not out_side and not shows_in_place_of:
     return ""
   return in_side + letter + ( "ĥ" if shows_in_place_of else "" ) + out_side
@@ -235,7 +235,7 @@ def metadata_with_repoBoundary_label (metadata, skgrepo_labels,
   SKGREPO_LABELS gives its nodeRepo, or that nodeRepo when the table
   lacks it, and HOME is 'home', or 'foreignHome' when the user does not
   own that skgrepo (one of FOREIGN_SKGREPOS, or one a nonempty label
-  table lacks). On an attributed fork, whose '(view ...)' holds
+  table lacks). On an attributed follower, whose '(view ...)' holds
   '(attribution NAME [unverified])', it is '(repoBoundary (HOME
   "<LABEL") (ORIGINAL "/ORIG>"))': ORIG is NAME's label, followed by
   "?" when unverified, and ORIGINAL 'original' or 'foreignOriginal' by
@@ -576,10 +576,10 @@ def is_pending_detachment (metadata, parent, grandparent):
   the graph (no 'noWarrant' or 'ghostWarrant', no '(rel removed)'),
   and stands under a parent that reads its children's claims: a node
   that is not write-protected, or a folder that is not write-protected
-  whose viewparent is such a node. In a forks folder, where a forker
-  the viewparent does not fork claims nothing too, it must also be a
-  note the viewparent still forks ('is_forked_by_its_folders_viewparent'):
-  a detached forkee or mutual ('skg--pending-detachment-p')."""
+  whose viewparent is such a node. In a follows folder, where a follower
+  the viewparent does not follow claims nothing too, it must also be a
+  note the viewparent still follows ('is_followed_by_its_folders_viewparent'):
+  a detached followee or mutual ('skg--pending-detachment-p')."""
   view = metadata_form (metadata, "view") or []
   rel = metadata_form ( metadata_form (metadata, "diff"), "rel" )
   if ( not metadata_has_atom (metadata, "noClaim")
@@ -588,18 +588,18 @@ def is_pending_detachment (metadata, parent, grandparent):
        or ( rel is not None and len (rel) == 2
             and is_symbol_named ( rel [1], "removed" ))):
     return False
-  if ( parent is not None and folder_atom (parent) == "forksFolder"
-       and not is_forked_by_its_folders_viewparent (metadata) ):
+  if ( parent is not None and folder_atom (parent) == "followsFolder"
+       and not is_followed_by_its_folders_viewparent (metadata) ):
     return False
   return reads_claims (parent, grandparent)
 
-def is_forked_by_its_folders_viewparent (metadata):
+def is_followed_by_its_folders_viewparent (metadata):
   """Whether METADATA, a member of a folder, names its folder's
-  viewparent (ancestor generation 2) among the notes forking it:
-  '(view (rels (forks (in N (ancestors ... 2 ...)))))'
-  ('skg--forked-by-its-folders-viewparent-p')."""
+  viewparent (ancestor generation 2) among the notes following it:
+  '(view (rels (follows (in N (ancestors ... 2 ...)))))'
+  ('skg--followed-by-its-folders-viewparent-p')."""
   form = metadata
-  for key in ( "view", "rels", "forks", "in", "ancestors" ):
+  for key in ( "view", "rels", "follows", "in", "ancestors" ):
     form = metadata_form (form, key)
     if form is None:
       return False

@@ -1,11 +1,11 @@
-// cargo nextest run --test grouped_forks -E 'test(children_of_a_raw_root_are_raw::)'
+// cargo nextest run --test grouped_follows -E 'test(children_of_a_raw_root_are_raw::)'
 //
 // Substitution does not apply to the immediate children of a
-// forked node shown raw ('docs/mirrors.org', "Mirror
+// followed node shown raw ('docs/mirrors.org', "Mirror
 // substitution").
 //
-// Fixture (the docs/forks.org shape): clone R forks original X, and
-// R's child R1 forks X's child X1. Opening X as a view root shows
+// Fixture (the docs/follows.org shape): clone R follows original X, and
+// R's child R1 follows X's child X1. Opening X as a view root shows
 // X raw (roots are shown raw); its immediate child X1 must therefore be shown
 // raw too -- not substituted by R1 -- because the user is looking at
 // the original, not at its mirror R.
@@ -43,7 +43,7 @@ fn children_of_a_raw_root_are_raw
       // Nothing is substituted in this view: no mirror stands in for
       // X1 (the bug this change removes).
       assert! ( ! x_view . contains ("inPlaceOf"),
-        "no immediate child of a raw-shown forked node may be \
+        "no immediate child of a raw-shown followed node may be \
          substituted:\n{}", x_view );
       assert! ( ! x_view . lines () . any (
           |l| without_viewnode_ids (l) . starts_with ("** (skg node (gnid R1)") ),

@@ -4,7 +4,7 @@
 //! the relationship's default.
 
 use super::{
-  ForksFolderMemberRoles, ParentKind, parent_kind_of,
+  FollowsFolderMemberRoles, ParentKind, parent_kind_of,
   set_viewStats_of_occurrence};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::{
@@ -27,7 +27,7 @@ pub(super) fn set_relRepo (
   tree   : &mut Tree<Viewnode>,
   treeid : NodeId,
   stands_as_member_here : bool, // see 'stands_as_member'
-  fork_roles : Option<&ForksFolderMemberRoles>, // in a forks folder: a forkee's relRepo is its viewparent's record, a forker-only member's its own
+  follow_roles : Option<&FollowsFolderMemberRoles>, // in a follows folder: a followee's relRepo is its viewparent's record, a follower-only member's its own
   graph  : &InRustGraph,
   relRepos : &mut RelRepoLookup,
   config : &SkgConfig,
@@ -40,7 +40,7 @@ pub(super) fn set_relRepo (
       // is no binding relationship here to have a skgrepo at all.
       break 'compute None; }
     let Some ((recorder_pid, relation, target_pid)) : Option<(ID, NodeRelation, ID)> =
-      relationship_member_stands_for (tree, treeid, fork_roles)
+      relationship_member_stands_for (tree, treeid, follow_roles)
     else { break 'compute None; };
     let skgrepo : SkgrepoName =
       match relRepos . relRepo_memoized (&recorder_pid, relation, &target_pid) {
@@ -69,15 +69,15 @@ pub(super) fn set_relRepo (
 /// ordinary content child, its viewparent's containing it; for a
 /// simple partner folder's member, the folder's relation, oriented by
 /// which side owns the outbound relationship
-/// ('RelationRole::is_first_role'), the role in a forks folder being
-/// the one it stands in ('fork_roles'). None for any other viewnode,
+/// ('RelationRole::is_first_role'), the role in a follows folder being
+/// the one it stands in ('follow_roles'). None for any other viewnode,
 /// and for a member of a compound partner folder (IntegratedElsewhere,
-/// HiddenInForkPartner, HiddenByForker, HiddenOutsideOfForkPartners:
+/// HiddenInFollowPartner, HiddenByFollower, HiddenOutsideOfFollowPartners:
 /// no single 'relation_member_role').
 fn relationship_member_stands_for (
   tree       : &Tree<Viewnode>,
   treeid     : NodeId,
-  fork_roles : Option<&ForksFolderMemberRoles>,
+  follow_roles : Option<&FollowsFolderMemberRoles>,
 ) -> Option<(ID, NodeRelation, ID)> {
   let node_pid : ID = {
     let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
@@ -88,21 +88,21 @@ fn relationship_member_stands_for (
     ParentKind::Vognode (parent_pid) =>
       Some ((parent_pid, NodeRelation::Contains, node_pid)),
     ParentKind::Folder (folder, folder_treeid) => {
-      let role : RelationRole = match fork_roles {
-        Some (roles) if roles . as_forkee => Some (RelationRole::FORKEE),
-        Some (_) => Some (RelationRole::FORKER),
+      let role : RelationRole = match follow_roles {
+        Some (roles) if roles . as_followee => Some (RelationRole::FOLLOWEE),
+        Some (_) => Some (RelationRole::FOLLOWER),
         None => folder . relation_member_role (), } ?; // None: a compound partner folder
       let described_pid : ID =
         tree . get (folder_treeid) . unwrap () . parent ()
         . and_then ( |p| p . value () . occurrence_gnid () . cloned () ) ?;
       Some ( if role . is_first_role () {
         // This position's own node owns the outbound relationship (e.g.
-        // a forker-only member of a forks folder, which itself forks
+        // a follower-only member of a follows folder, which itself follows
         // the node the folder describes).
         (node_pid, role . relation, described_pid)
       } else {
         // The node the folder describes owns the outbound relationship
-        // (e.g. a claiming forks folder member, which it forks).
+        // (e.g. a claiming follows folder member, which it follows).
         (described_pid, role . relation, node_pid)
       }) },
     ParentKind::Other => None, } }

@@ -32,9 +32,9 @@
 //! - 'from_text': a saved buffer to a validated plan.
 //! - 'save': carrying the plan out.
 //! - 'nodeMerge': merging two nodes.
-//! - 'fork_empty': an empty fork, which takes nothing of its original's content.
-//! - 'attribution': what a fork records of its original.
-//! - 'followed_text': what a note that follows its forkee's title or
+//! - 'follow_empty': an empty follower, which takes nothing of its original's content.
+//! - 'attribution': what a follower records of its original.
+//! - 'echoed_text': what a note that echoes its followee's title or
 //!   body reads as, and the save's step that keeps such a field
 //!   followed or makes it kept.
 //! - 'delete_references_to_absent_node': removing links to an ID no
@@ -59,8 +59,8 @@ pub mod telescope;
 pub mod attribution;
 pub mod consts;
 pub mod prominence;
-pub mod fork_empty;
-pub mod followed_text;
+pub mod follow_empty;
+pub mod echoed_text;
 pub mod delete_references_to_absent_node;
 pub mod dbs;
 pub mod diff_view;

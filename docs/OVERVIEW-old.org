@@ -240,9 +240,9 @@ This prevents infinite loops.
 This inserts the node's container as its *child*
 (reversing the usual relationship),
 and then that thing's container as its child, etc.,
-recursing until it finds a cycle, a fork,
+recursing until it finds a cycle, a follower,
 or something with no container (a root).
-If it finds a cycle or a fork, that becomes the last thing
+If it finds a cycle or a follower, that becomes the last thing
 displayed in the path.
 *** One can request a 'mentionerward path view' at an orgnode.
 This is similar to the containerward path view:
@@ -252,9 +252,9 @@ If there is only one such node,
 it recurses by inserting a mentionerward view for that node,
 continuing until either it runs into:
   - a cycle
-  - a 'fork': a node targeted by multiple nodes
+  - a 'follow': a node targeted by multiple nodes
   - a node targeted by nothing
-In the first two cases, the cycle or the fork is displayed
+In the first two cases, the cycle or the follower is displayed
 as the last element of the path.
 *** One can request an 'aliases view' at an orgnode.
 Call that orgnode N.

@@ -85,7 +85,7 @@ pub fn add_restore_instructions (
         "A restoreRel request was dropped: its headline stands for no relationship to its viewparent.",
         &[ headline ] ));
       continue; }
-    // A forks folder's member stands for either side of 'forks':
+    // A follows folder's member stands for either side of 'follows':
     // each side HEAD records is restored.
     let at_head : Vec<RelationshipKey> = keys . iter ()
       . filter ( |key| relationship_at_head (before, key) . is_some () )
@@ -177,7 +177,7 @@ fn in_links_at_head (
 ) -> Vec<RestoredRelationship> {
   let inbound : [(NodeRelation, &RecorderwardRelmap); 3] = [
     (NodeRelation::Contains,      &before . contained_by),
-    (NodeRelation::Forks,         &before . forkers_of),
+    (NodeRelation::Follows,         &before . followers_of),
     (NodeRelation::Hides, &before . hiders_of) ];
   let mut relationships : Vec<RestoredRelationship> = Vec::new ();
   for (relation, recorders_of) in inbound {
@@ -211,7 +211,7 @@ fn relationship_at_head (
 
 /// The relationships each restoreRel request in 'viewforest' stands
 /// for (none when its headline stands for none, as under an
-/// acquisition folder; both sides of 'forks' under a forks folder),
+/// acquisition folder; both sides of 'follows' under a follows folder),
 /// with its headline, which a warning names.
 fn restoreRel_requests (
   viewforest : &ViewForest,
@@ -275,7 +275,7 @@ fn add_relationship (
     . unwrap_or_default ();
   let list : &mut Vec<RelPartner<ID>> = match key . relation {
     NodeRelation::Contains      => &mut recorder . contains,
-    NodeRelation::Forks         => specified (&mut recorder . forks, live_list),
+    NodeRelation::Follows         => specified (&mut recorder . follows, live_list),
     NodeRelation::Hides => specified (&mut recorder . hides, live_list),
     NodeRelation::LinksTo       => return Ok (( )), };
   let member_of = |stored : &ID| -> ID {

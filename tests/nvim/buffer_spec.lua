@@ -110,11 +110,11 @@ describe('skg.buffer lifecycle and registry', function ()
     -- As a whole redraw does (test-whole-redraw-strips-fold-atoms).
     local buf = buffer.open_org_buffer_from_text(table.concat({
       '* (skg node (gnid a)) a',
-      '** (skg folded forksFolder)',
+      '** (skg folded followsFolder)',
       '** (skg focused mirroredContentFolder)' }, '\n'),
       'skg://untitled', 'view_id-untitled')
     assert.are.same({ '* (skg node (gnid a)) a',
-                      '** (skg forksFolder)',
+                      '** (skg followsFolder)',
                       '** (skg mirroredContentFolder)' },
                     vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     assert.are.equal(3, vim.api.nvim_win_get_cursor(0)[1])
@@ -335,12 +335,12 @@ describe('skg.buffer lifecycle and registry', function ()
     vim.api.nvim_buf_delete(other, { force = true })
   end)
 
-  it('close_all closes the fork-confirmation buffer too', function ()
+  it('close_all closes the follow-confirmation buffer too', function ()
     -- Emacs's is in skg-content-view-mode, which skg-buffer-p counts.
     local source = buffer.open_org_buffer_from_text(
       '* (skg node (gnid s)) source', 'skg://source', 'view_id-source')
     local confirmation = require('skg.save.confirmations')
-      .show_fork_confirmation('* (skg node (gnid s)) source', source)
+      .show_follow_confirmation('* (skg node (gnid s)) source', source)
     buffer.close_all_skg_buffers()
     assert.is_false(vim.api.nvim_buf_is_valid(confirmation))
   end)

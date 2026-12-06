@@ -72,20 +72,20 @@ pub const LINK_ID_COMMENT_OPEN : &str = "%%skg-id ";
 /// with one of these info strings: raw lines, or one JSON string.
 pub const VERBATIM_FENCE_INFO      : &str = "skg-verbatim";
 pub const VERBATIM_JSON_FENCE_INFO : &str = "skg-verbatim-json";
-/// A 'forks' list entry that is an anchor, as a list property's text.
+/// A 'follows' list entry that is an anchor, as a list property's text.
 pub const ANCHOR_ENTRY_PREFIX : &str = "skg-anchor ";
 const ENCODED_BLOCK_ID_PREFIX : &str = "skgid-";
 
 // Property keys (a document's root) and '%%skg%%' keys (a bullet).
 pub const KEY_ID                  : &str = "skg-id";
 pub const KEY_TITLE               : &str = "skg-title";
-/// The fields the note follows ('follows' in its '.skg' file), as a
-/// list of "title" and "body". A followed title's heading is
-/// 'UNREACHABLE_FOLLOWED_TITLE'.
-pub const KEY_FOLLOWS             : &str = "skg-follows";
+/// The fields the note echoes ('echoes' in its '.skg' file), as a
+/// list of "title" and "body". An echoed title's heading is
+/// 'UNREACHABLE_ECHOED_TITLE'.
+pub const KEY_ECHOES             : &str = "skg-echoes";
 pub const KEY_ALIASES             : &str = "aliases";
 pub const KEY_EXTRA_IDS           : &str = "skg-extra-ids";
-pub const KEY_FORKS               : &str = "skg-forks";
+pub const KEY_FOLLOWS               : &str = "skg-follows";
 pub const KEY_HIDES               : &str = "skg-hides";
 pub const KEY_FLAGS               : &str = "skg-flags";
 pub const KEY_ATTRIBUTION_ORIGINAL    : &str = "skg-attribution-original";

@@ -1,8 +1,8 @@
 //! A save's first half: from the text of a buffer the user saves to a
 //! validated plan ('SavePlan'), with nothing written.
-//! 'buffer_to_validated_saveplan_with_fork_skgrepos_in_graph' parses the buffer into a viewforest, validates it, extracts one
+//! 'buffer_to_validated_saveplan_with_follow_skgrepos_in_graph' parses the buffer into a viewforest, validates it, extracts one
 //! instruction per node, supplements it from disk, applies the foreign
-//! write policy (which turns an edit of a foreign node into a fork),
+//! write policy (which turns an edit of a foreign node into a follower),
 //! and checks the plan as a whole; its doc lists the stages. Carrying
 //! the plan out is 'server/save.rs'; the request is
 //! 'serve/handlers/save_buffer.rs'.
@@ -13,7 +13,7 @@
 //! - 'supplement_from_disk': filling the fields a buffer leaves
 //!   unspecified from disk.
 //! - 'validate': the foreign write policy and the cross-plan checks.
-//! - 'fork': turning an edit of a foreign node into a fork.
+//! - 'follow': turning an edit of a foreign node into a follower.
 //! - 'write_protected_edits': edits on write-protected occurrences.
 //! - 'mirrored_content_edits': the changes a save reads in the
 //!   mirrored-content folders, and the refusal of every other.
@@ -26,7 +26,7 @@
 
 pub mod buffer_to_viewnodes;
 pub mod file_what_is_written_in;
-pub mod fork;
+pub mod follow;
 pub mod hide_report;
 pub mod mirrored_content_edits;
 pub mod write_protected_edits;
@@ -38,7 +38,7 @@ pub mod weave;
 pub mod validate;
 
 use crate::skgrepo_sets::SkgrepoRestriction;
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::types::errors::{BufferValidationError, HeadlineName, SaveError};
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
@@ -51,13 +51,13 @@ use crate::types::views_state::Perspective;
 use buffer_to_viewnodes::uninterpreted::org_to_viewforest;
 use buffer_to_viewnodes::add_missing_info::IdResolution;
 use buffer_to_viewnodes::add_missing_info::WhatTheParseSupplied;
-use fork::{
+use follow::{
   CloneSkgrepoInputs,
   explicit_new_child_skgrepos_for_foreign_vognodes,
-  fork_spec_from_buffer_node,
+  follow_spec_from_buffer_node,
   new_foreign_nodes_adopting_clone_skgrepos,
   owned_ancestor_skgrepos_for_foreign_vognodes,
-  validate_fork_specs_in_graph};
+  validate_follow_specs_in_graph};
 use local_fieldintent_collection::NonmergeSavePlan;
 use validate::{
   refuse_records_landing_restricted,
@@ -71,7 +71,7 @@ use crate::types::viewnode::{ViewnodeKind, Vognode, ViewRequest};
 use ego_tree::iter::Edge;
 use std::collections::{HashMap, HashSet};
 use crate::types::misc::SkgrepoName;
-use crate::types::save::ForkSpec;
+use crate::types::save::Followspec;
 
 /// Save preparation deliberately validates at several
 /// data-maturity stages:
@@ -100,17 +100,17 @@ pub fn buffer_to_validated_saveplan_in_graph (
   config             : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
 ) -> Result<(ViewForest, SavePlan, Vec<String>), SaveError> {
-  // No user-set clone skgrepos: every fork's skgrepo resolves by
-  // inference-else-default. The fork-confirmation re-save uses the
-  // '_with_fork_skgrepos_in_graph' entry below. No baseline: nothing is stale.
-  buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+  // No user-set clone skgrepos: every follower's skgrepo resolves by
+  // inference-else-default. The follow-confirmation re-save uses the
+  // '_with_follow_skgrepos_in_graph' entry below. No baseline: nothing is stale.
+  buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
     buffer_text, graph, config, skgrepo_restriction, &HashMap::new (),
     &WhatTheBaselineShows::default (), Perspective::RootHomes, false )
     }
 
-/// As 'buffer_to_validated_saveplan_in_graph', but with the per-fork clone
-/// skgrepos the user chose in the confirmation buffer ('fork_skgrepos',
-/// keyed by each forked node N's pid). These take priority over the
+/// As 'buffer_to_validated_saveplan_in_graph', but with the per-follow clone
+/// skgrepos the user chose in the confirmation buffer ('follow_skgrepos',
+/// keyed by each followed node N's pid). These take priority over the
 /// inferred/default skgrepo when each clone's skgrepo is resolved.
 /// 'baseline' is what the saved buffer's baseline shows
 /// ('what_the_baseline_shows' in
@@ -123,12 +123,12 @@ pub fn buffer_to_validated_saveplan_in_graph (
 /// from, against which its '(inPlaceOf N)' parts are checked.
 /// 'is_diff_view' says whether the buffer is one of the diff view's
 /// ('resolve_visibility').
-pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+pub fn buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
   buffer_text        : &str,
   graph              : &crate::dbs::in_rust_graph::InRustGraph,
   config             : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
-  fork_skgrepos      : &HashMap<ID, SkgrepoName>,
+  follow_skgrepos      : &HashMap<ID, SkgrepoName>,
   baseline           : &WhatTheBaselineShows,
   perspective        : Perspective,
   is_diff_view       : bool,
@@ -156,7 +156,7 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
   let ( nonmerge_plan, unedited_stale_graphnodes )
     : ( NonmergeSavePlan, Vec<UneditedStaleGraphnode> ) =
   { // Before any validator judges them: an unedited stale graphnode
-    // is neither forked nor moved back, and never refuses the save.
+    // is neither followed nor moved back, and never refuses the save.
     let (node_instructions, skgrepo_moves, unedited)
       : (Vec<NodeInstruction>, Vec<SkgrepoMove>, Vec<UneditedStaleGraphnode>) =
       without_unedited_stale_saves (
@@ -165,12 +165,12 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
     ( NonmergeSavePlan { node_instructions, skgrepo_moves, .. nonmerge_plan },
       unedited ) };
   refuse_unless_empty (
-    // A flag preference is never an implicit-fork gesture.
+    // A flag preference is never an implicit-follow gesture.
     // Validate while its side-channel identity is still available; the
     // ordinary foreign-write filter below sees only supplemented SaveNodes.
     errors_for_flag_edits (&nonmerge_plan . flag_targets, graph, config) ) ?;
   refuse_unless_empty (
-    // Before the foreign-write policy, so that a fork's clone, which
+    // Before the foreign-write policy, so that a follower's clone, which
     // takes the title of the foreign node's Save, is judged too.
     errors_for_reserved_titles (
       &viewforest, graph, &nonmerge_plan . node_instructions )) ?;
@@ -189,9 +189,9 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
   let ( clone_skgrepo_inputs, adopt_clone_skgrepo )
     : ( CloneSkgrepoInputs, HashMap<ID, ID> ) =
     clone_skgrepo_inputs_from_viewforest (
-      &viewforest, &supplied, config, skgrepo_restriction, fork_skgrepos );
-  let ( mut node_instructions, fork_specs )
-    : ( Vec<NodeInstruction>, Vec<ForkSpec> ) =
+      &viewforest, &supplied, config, skgrepo_restriction, follow_skgrepos );
+  let ( mut node_instructions, follow_specs )
+    : ( Vec<NodeInstruction>, Vec<Followspec> ) =
     { let _span : tracing::span::EnteredSpan = tracing::info_span!(
         "validate_and_filter_foreign_instructions" ). entered();
       validate_and_filter_foreign_instructions (
@@ -204,11 +204,11 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
         skgrepo_restriction )
  } . map_err (refusal) ?;
   // A reply typed in the unread list files the message it answers in
-  // the forker, now that the forks are known; before the checks
+  // the follower, now that the followers are known; before the checks
   // below, which judge that write too. The saved view moves the
   // message there too, so the rerender draws it where it now lives.
-  file_what_is_written_in::file_forkee_members_written_in (
-    &mut viewforest, graph, config, skgrepo_restriction, &fork_specs,
+  file_what_is_written_in::file_followee_members_written_in (
+    &mut viewforest, graph, config, skgrepo_restriction, &follow_specs,
     & unedited_stale_graphnodes . iter ()
       . map ( |node| node . pid . clone () ) . collect (),
     &mut node_instructions )
@@ -225,43 +225,43 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
   validate_no_simultaneous_delete_and_nodeMerge (
     &node_instructions, &nodeMerge_pairs, graph, skgrepo_restriction )
     . map_err (refusal) ?;
-  let fork_specs : Vec<ForkSpec> = {
-    // Explicit 'skg-fork-node' gesture: a node carrying ViewRequest::Fork
-    // is an owned node the user asked to fork. Unlike the implicit
-    // foreign fork (where N's own save is dropped), N keeps its own save
-    // (it is owned); we only add the clone C, which forks N. C copies N's
+  let follow_specs : Vec<Followspec> = {
+    // Explicit 'skg-follow-node' gesture: a node carrying ViewRequest::Follow
+    // is an owned node the user asked to follow. Unlike the implicit
+    // foreign follower (where N's own save is dropped), N keeps its own save
+    // (it is owned); we only add the clone C, which follows N. C copies N's
     // saved state on disk: edits of N that this save carries go to N,
     // not to C. These specs join the implicit ones
     // for the shared confirmation / skgsave-commit pipeline below.
-    let mut specs : Vec<ForkSpec> = fork_specs;
+    let mut specs : Vec<Followspec> = follow_specs;
     specs . extend (
-      explicit_fork_specs_from_viewforest (
+      explicit_follow_specs_from_viewforest (
         &viewforest, graph, config, &clone_skgrepo_inputs,
         skgrepo_restriction )
       . map_err (refusal) ? );
     specs };
   refuse_unless_empty (
-    // Reject forks the fork operation's guard or the skgrepo restriction
+    // Reject follows the follow operation's guard or the skgrepo restriction
     // forbids (before any skgsave-commit). The guard reads the live
     // graph; the other check reads the skgrepo restriction.
-    validate_fork_specs_in_graph (
-      &fork_specs, graph, config, skgrepo_restriction) ) ?;
+    validate_follow_specs_in_graph (
+      &follow_specs, graph, config, skgrepo_restriction) ) ?;
   let warnings : Vec<String> = {
     let mut warnings : Vec<String> = parsing_warnings;
     warnings . extend ( nonmerge_plan . warnings );
     warnings . extend (
-      dead_link_warnings ( graph, &node_instructions, &fork_specs ) );
+      dead_link_warnings ( graph, &node_instructions, &follow_specs ) );
     warnings };
   let hide_report : Vec<String> =
     hide_report::hide_report_lines (
-      graph, config, skgrepo_restriction, &node_instructions, &fork_specs,
+      graph, config, skgrepo_restriction, &node_instructions, &follow_specs,
       &mirrored_content_gestures );
   Ok (( viewforest,
         SavePlan {
           node_instructions,
           nodeMerge_pairs,
           skgrepo_moves : nonmerge_plan . skgrepo_moves,
-          fork_specs,
+          follow_specs,
           post_skgsave_commit_notice_candidates :
             nonmerge_plan . post_skgsave_commit_notice_candidates,
           unedited_stale_graphnodes,
@@ -360,7 +360,7 @@ fn errors_for_flag_edits (
   errors }
 
 /// A 'ReservedTitle' error for each Save that would write a note that
-/// does not follow its title with the title 'UNREACHABLE_FOLLOWED_TITLE',
+/// does not echo its title with the title 'UNREACHABLE_ECHOED_TITLE',
 /// whose words are reserved: the writer would refuse it
 /// ('prepare_graphnode_telescope'), and this names the headline
 /// instead. The Saves are those the noop filter left, so a note
@@ -374,8 +374,8 @@ fn errors_for_reserved_titles (
     . filter_map ( |instruction| match instruction {
       NodeInstruction::Save (save) => Some (&save . 0),
       NodeInstruction::Delete (_)  => None, } )
-    . filter ( |node| ! node . followed_fields . title
-                      && node . title == UNREACHABLE_FOLLOWED_TITLE )
+    . filter ( |node| ! node . echoed_fields . title
+                      && node . title == UNREACHABLE_ECHOED_TITLE )
     . map ( |node| BufferValidationError::ReservedTitle (
       node . pid . clone (),
       headline_of_pid (viewforest, graph, node) ))
@@ -401,15 +401,15 @@ fn headline_of_pid (
   first . unwrap_or_else ( || HeadlineName::of (
     None, Some (&node . pid), &node . title )) }
 
-/// What decides each fork clone's skgrepo, and which bare new
-/// headlines ride a foreign node's fork, adopting its clone's skgrepo
+/// What decides each follow clone's skgrepo, and which bare new
+/// headlines ride a foreign node's follower, adopting its clone's skgrepo
 /// (each new node's pid, to the pid of the foreign node it rides).
 fn clone_skgrepo_inputs_from_viewforest (
   viewforest          : &ViewForest,
   supplied            : &WhatTheParseSupplied,
   config              : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
-  fork_skgrepos       : &HashMap<ID, SkgrepoName>,
+  follow_skgrepos       : &HashMap<ID, SkgrepoName>,
 ) -> (CloneSkgrepoInputs, HashMap<ID, ID>) {
   // C's repo is inferred from N's nearest owned vognode ancestor in
   // the view. The flat NodeInstructions have lost that ancestry, so resolve
@@ -421,7 +421,7 @@ fn clone_skgrepo_inputs_from_viewforest (
       config );
   let adopt_clone_skgrepo : HashMap<ID, ID> = {
     // Bare new headlines under a foreign node are not foreign-creation
-    // errors; they ride that node's fork, adopting its clone's skgrepo.
+    // errors; they ride that node's follower, adopting its clone's skgrepo.
     // Ancestry is likewise only visible here, while the viewforest is
     // live; only the parse knew which nodes were new and repoless.
     let new_with_inherited_skgrepo : HashSet<ID> =
@@ -432,7 +432,7 @@ fn clone_skgrepo_inputs_from_viewforest (
       viewforest, & new_with_inherited_skgrepo, config ) };
   let explicit_child_skgrepo : HashMap<ID, SkgrepoName> = {
     // A clone skgrepo the user already specified, via explicit owned
-    // skgrepos on the forked node's new children:
+    // skgrepos on the followed node's new children:
     // the confirmation flow shows it as settled instead of asking.
     let new_with_explicit_skgrepo : HashSet<ID> =
       supplied . new_nodes
@@ -441,23 +441,23 @@ fn clone_skgrepo_inputs_from_viewforest (
     explicit_new_child_skgrepos_for_foreign_vognodes (
       viewforest, & new_with_explicit_skgrepo, config ) };
   ( CloneSkgrepoInputs {
-      user_set          : fork_skgrepos . clone (),
+      user_set          : follow_skgrepos . clone (),
       explicit_child    : explicit_child_skgrepo,
       inferred_ancestor : owned_ancestor_skgrepo,
       default           : default_clone_skgrepo (
                             config, skgrepo_restriction ), },
     adopt_clone_skgrepo ) }
 
-/// The active-aware default for a fork whose skgrepo can be neither
+/// The active-aware default for a follower whose skgrepo can be neither
 /// user-set nor inferred: prefer the first-declared owned skgrepo that
-/// is unrestricted under the restricted set, so the fork reaches the
+/// is unrestricted under the restricted set, so the follower reaches the
 /// confirmation buffer (where the user can rotate it) instead of
-/// dead-ending on ForkSkgrepoRestricted when a restricted owned skgrepo
+/// dead-ending on FollowskgrepoRestricted when a restricted owned skgrepo
 /// happens to sort first. Falls back to the first-declared owned skgrepo
-/// -- then ForkSkgrepoRestricted fires only when the user owns no unrestricted
+/// -- then FollowskgrepoRestricted fires only when the user owns no unrestricted
 /// skgrepo at all (the genuine "activate one first" case), and
-/// ForkSkgrepoUnresolved only when the user owns no skgrepo at all.
-/// The empty fork ('server/fork_empty.rs') suggests it too.
+/// FollowskgrepoUnresolved only when the user owns no skgrepo at all.
+/// The empty follower ('server/follow_empty.rs') suggests it too.
 pub fn default_clone_skgrepo (
   config              : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
@@ -484,20 +484,20 @@ pub fn buffer_to_validated_saveplan (
   buffer_to_validated_saveplan_in_graph (
     buffer_text, &graph, config, skgrepo_restriction ) }
 
-/// For tests: 'buffer_to_validated_saveplan_with_fork_skgrepos_in_graph'
+/// For tests: 'buffer_to_validated_saveplan_with_follow_skgrepos_in_graph'
 /// on a graph read from the config's skgrepos on disk, with no baseline.
-pub fn buffer_to_validated_saveplan_with_fork_skgrepos (
+pub fn buffer_to_validated_saveplan_with_follow_skgrepos (
   buffer_text        : &str,
   config             : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
-  fork_skgrepos      : &HashMap<ID, SkgrepoName>,
+  follow_skgrepos      : &HashMap<ID, SkgrepoName>,
 ) -> Result<(ViewForest, SavePlan, Vec<String>), SaveError> {
   let nodes = crate::dbs::filesystem::multiple_nodes
     ::read_all_skg_files_from_skgrepos (config)
     . map_err (|e| SaveError::DatabaseError (Box::new (e)))?;
   let graph = crate::dbs::in_rust_graph::InRustGraph::from_graphnodes (&nodes);
-  buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
-    buffer_text, &graph, config, skgrepo_restriction, fork_skgrepos,
+  buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
+    buffer_text, &graph, config, skgrepo_restriction, follow_skgrepos,
     &WhatTheBaselineShows::default (), Perspective::RootHomes, false ) }
 
 /// One nonfatal warning per dangling link this save writes: a
@@ -510,13 +510,13 @@ pub fn buffer_to_validated_saveplan_with_fork_skgrepos (
 fn dead_link_warnings (
   graph             : &crate::dbs::in_rust_graph::InRustGraph,
   node_instructions : &[NodeInstruction],
-  fork_specs        : &[ForkSpec],
+  follow_specs        : &[Followspec],
 ) -> Vec<String> {
   use crate::types::links::links_from_node;
   let saved_nodes : Vec<&Graphnode> =
     node_instructions . iter ()
     . filter_map (NodeInstruction::saved_graphnode)
-    . chain ( fork_specs . iter () . map ( |spec| & spec . clone . 0 ) )
+    . chain ( follow_specs . iter () . map ( |spec| & spec . clone . 0 ) )
     . collect ();
   let created_this_save : HashSet<&ID> = {
     let mut gnids : HashSet<&ID> = HashSet::new ();
@@ -534,42 +534,42 @@ fn dead_link_warnings (
         node . pid . 0, link . gnid . 0, link . label )); }}
   warnings }
 
-/// Build a ForkSpec for each node carrying 'ViewRequest::Fork' (the
-/// explicit 'skg-fork-node' gesture, for an owned node). The clone C is
+/// Build a Followspec for each node carrying 'ViewRequest::Follow' (the
+/// explicit 'skg-follow-node' gesture, for an owned node). The clone C is
 /// built from N's current disk/graph snapshot (not the buffer): the
-/// clients' fork command only writes the request, so the save may carry
+/// clients' follow command only writes the request, so the save may carry
 /// edits of N too, which N's own owned save takes, separately; C has
 /// none of them. The clone skgrepo resolves
 /// user-set-else-first-declared-owned: the shared 'CloneSkgrepoInputs'
 /// carries the explicit-child and inferred-ancestor maps too, but both
-/// are keyed by foreign pids, so an owned fork target never hits them.
-/// 'validate_fork_view_requests' has already rejected an unsaved
-/// or already-forked target, and a second request for one, so this
+/// are keyed by foreign pids, so an owned follow target never hits them.
+/// 'validate_follow_view_requests' has already rejected an unsaved
+/// or already-followed target, and a second request for one, so this
 /// only builds.
-fn explicit_fork_specs_from_viewforest (
+fn explicit_follow_specs_from_viewforest (
   viewforest           : &ViewForest,
   graph                : &crate::dbs::in_rust_graph::InRustGraph,
   config               : &SkgConfig,
   clone_skgrepo_inputs : &CloneSkgrepoInputs,
   skgrepo_restriction  : &SkgrepoRestriction,
-) -> Result<Vec<ForkSpec>, Vec<BufferValidationError>> {
-  let mut specs  : Vec<ForkSpec> = Vec::new ();
+) -> Result<Vec<Followspec>, Vec<BufferValidationError>> {
+  let mut specs  : Vec<Followspec> = Vec::new ();
   let mut errors : Vec<BufferValidationError> = Vec::new ();
   for node in viewforest . nodes () {
     let ViewnodeKind::Vognode (Vognode::Occurrence (t)) = & node . value () . kind
       else { continue; };
-    if ! t . view_requests . contains (& ViewRequest::Fork) { continue; }
+    if ! t . view_requests . contains (& ViewRequest::Follow) { continue; }
     let pid : &ID = & t . gnid;
     let graph_snapshot : Graphnode =
       match graphnode_by_gnid (graph, pid) {
         Ok (nc) => nc,
         Err (e) => {
           errors . push ( BufferValidationError::Other ( format! (
-            "Cannot fork node {}: {}", pid . 0, e )));
+            "Cannot follow node {}: {}", pid . 0, e )));
           continue; }};
-    match fork_spec_from_buffer_node (
+    match follow_spec_from_buffer_node (
       // The graph snapshot serves as both the clone template and the disk
-      // state, so the disk-contains diff is empty: an explicit fork
+      // state, so the disk-contains diff is empty: an explicit follower
       // deletes nothing, hence hides nothing.
       & graph_snapshot, & graph_snapshot . title,
       & graph_snapshot . contains,

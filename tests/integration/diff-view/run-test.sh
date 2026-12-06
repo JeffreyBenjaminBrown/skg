@@ -13,10 +13,10 @@
 #     ID of x);
 #   - gamma's g is retitled (a foreign change, which the total diff
 #     view only counts);
-#   - his example of a fork reached only through someone else's
-#     notes: alpha's xm is forked by gamma's xt, which contains
-#     gamma's yt; in the worktree alpha's new ym forks yt. The diff
-#     view draws ym under xm, through the two forks folders, and a
+#   - his example of a follower reached only through someone else's
+#     notes: alpha's xm is followed by gamma's xt, which contains
+#     gamma's yt; in the worktree alpha's new ym follows yt. The diff
+#     view draws ym under xm, through the two follows folders, and a
 #     recursive mark from xm reaches it.
 #
 # The client opens the diff view, marks m, n, n2 and n3 processed
@@ -71,15 +71,15 @@ set_up_test_data () {
     node "$ALPHA/y.skg" y "the acquiree"
     node "$BETA/b.skg" b "beta's root"
     node "$GAMMA/g.skg" g "a foreign node"
-    node "$ALPHA/xm.skg" xm "mine, forked by gamma"
-    { echo "title: gamma's fork of xm"
+    node "$ALPHA/xm.skg" xm "mine, followed by gamma"
+    { echo "title: gamma's follower of xm"
       echo "pid: xt"
       echo "contains:"
       echo "- yt"
-      echo "forks:"
+      echo "follows:"
       echo "- xm"
     } > "$GAMMA/xt.skg"
-    node "$GAMMA/yt.skg" yt "gamma's, in its fork of xm"
+    node "$GAMMA/yt.skg" yt "gamma's, in its follower of xm"
     for repo in "$ALPHA" "$BETA" "$GAMMA"; do commit_to_new_gitrepo "$repo" '*.skg'; done
     echo "=== Changing the worktrees ==="
     node "$ALPHA/t.skg" t "a text node, edited"
@@ -99,9 +99,9 @@ set_up_test_data () {
       echo "- y"
     } > "$ALPHA/x.skg"
     node "$GAMMA/g.skg" g "a foreign node, edited"
-    { echo "title: my fork of yt"
+    { echo "title: my follower of yt"
       echo "pid: ym"
-      echo "forks:"
+      echo "follows:"
       echo "- yt"
     } > "$ALPHA/ym.skg"
     echo "✓ Test data ready"

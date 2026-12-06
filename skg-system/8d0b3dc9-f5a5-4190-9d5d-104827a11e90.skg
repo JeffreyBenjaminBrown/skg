@@ -10,14 +10,14 @@ body: |2-
   exactly one definitive occurrence in the buffer, an editable
   occurrence or its ghost where content stands
   ('changed_notes_held_definitively_nowhere'). A redraw (a save of the
-  buffer or of another view, an empty fork, a commit, any rerender)
+  buffer or of another view, an empty follower, a commit, any rerender)
   that would leave one held definitively nowhere extends the buffer as
   C-c r u does (below), and refreshes it again: each node of U is made
   editable where it first stands, and the roots the buffer lacks are
   appended after the standing ones, in ID order
   ('refresh_diffView_buffer_over_current_straddle'). That covers a new
-  empty fork of the user's own note (C-c m e), which a redraw would
-  otherwise show only as a ☮ member of its original's forks folder: it
+  empty follower of the user's own note (C-c m e), which a redraw would
+  otherwise show only as a ☮ member of its original's follows folder: it
   becomes editable there, where the root walk draws it ("R and U"). It
   covers too a change made in
   another view under a write-protected member or under an origin the

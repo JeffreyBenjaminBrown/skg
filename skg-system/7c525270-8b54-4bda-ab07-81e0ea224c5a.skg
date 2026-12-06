@@ -7,5 +7,5 @@ body: |2-
   HEAD that fails the whole-graph validation, or a HEAD holding '.skg'
   keys retired in November 2026 ('docs/api-and-formats.org', "The .skg
   file format"). That last refusal names the files and says to commit
-  the migration ("git -C PATH commit -am 'Migrate to forks'"). A merge
+  the migration ("git -C PATH commit -am 'Migrate to follows'"). A merge
   commit at HEAD is no reason to refuse.

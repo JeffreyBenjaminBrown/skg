@@ -486,15 +486,15 @@ fn a_merge_wholly_processed_goes_in () -> TestResult {
     assert! ( marked_keys (env) . is_empty () );
     Ok (( )) }) }
 
-/// At HEAD r forks n. In the worktree r no longer does, and n
+/// At HEAD r follows n. In the worktree r no longer does, and n
 /// contains r. Only n is processed: committing it alone would leave n
-/// containing a note that forks it, so validation refuses, and nothing
+/// containing a note that follows it, so validation refuses, and nothing
 /// goes in.
 #[test]
-fn a_commit_leaving_a_note_containing_its_forker_is_refused () -> TestResult {
+fn a_commit_leaving_a_note_containing_its_follower_is_refused () -> TestResult {
   with_scratch ( MAIN, &[
     ("main", "n", Some (&yaml ("n", "n", &[])), Some (&yaml ("n", "n", &["r"]))),
-    ("main", "r", Some ("title: r\npid: r\nforks:\n- n\n"), Some (&yaml ("r", "r", &[]))), ],
+    ("main", "r", Some ("title: r\npid: r\nfollows:\n- n\n"), Some (&yaml ("r", "r", &[]))), ],
     |f, env| {
       mark_nodes (f, env, &["n"]) ?;
       let marks : HashSet<LeafKey> = marked_keys (env);
@@ -502,7 +502,7 @@ fn a_commit_leaving_a_note_containing_its_forker_is_refused () -> TestResult {
       let answer : StageAndCommitAnswer = commit_processed (f, env);
       assert! ( matches! ( &answer, StageAndCommitAnswer::Refused (e)
                            if e . starts_with ("Nothing was committed: the commit would not validate:")
-                              && e . contains ("node n contains node r, which forks it") ),
+                              && e . contains ("node n contains node r, which follows it") ),
                 "{:?}", answer );
       assert_eq! ( stage_and_commit_response_sexp (&answer) . matches ("(errors (") . count (), 1 );
       assert_eq! ( snapshot (f, &["main"]) ?, before );
@@ -630,22 +630,22 @@ fn marked_other_changes_go_in_and_formatting_waits_for_everything () -> TestResu
       assert! ( statuses (f, "public") ? . is_empty () && statuses (f, "private") ? . is_empty () );
       Ok (( )) }) }
 
-/// A note that follows its forkee's text is written as skg writes it,
+/// A note that echoes its followee's text is written as skg writes it,
 /// so a commit of the processed takes it once marked, rather than
 /// leaving it out as one whose file holds more than its node: f, which
-/// follows its title and body, gained a member; e's title became
+/// echoes its title and body, gained a member; e's title became
 /// followed.
 #[test]
-fn a_changed_following_fork_goes_in_once_marked () -> TestResult {
-  let following : &str = "follows:\n- title\n- body\npid: f\nforks:\n- n\n";
+fn a_changed_echoing_follow_goes_in_once_marked () -> TestResult {
+  let following : &str = "echoes:\n- title\n- body\npid: f\nfollows:\n- n\n";
   let following_with_a_member : &str =
-    "follows:\n- title\n- body\npid: f\ncontains:\n- k\nforks:\n- n\n";
+    "echoes:\n- title\n- body\npid: f\ncontains:\n- k\nfollows:\n- n\n";
   with_scratch ( MAIN, &[
     ("main", "n", Some (&yaml ("n", "n", &[])), Some (&yaml ("n", "n", &[]))),
     ("main", "k", Some (&yaml ("k", "k", &[])), Some (&yaml ("k", "k", &[]))),
     ("main", "f", Some (following), Some (following_with_a_member)),
-    ("main", "e", Some ("title: e\npid: e\nforks:\n- n\n"),
-                  Some ("follows:\n- title\npid: e\nforks:\n- n\n")), ],
+    ("main", "e", Some ("title: e\npid: e\nfollows:\n- n\n"),
+                  Some ("echoes:\n- title\npid: e\nfollows:\n- n\n")), ],
     |f, env| {
       mark_nodes (f, env, &["f", "e"]) ?;
       let answer : StageAndCommitAnswer = commit_processed (f, env);

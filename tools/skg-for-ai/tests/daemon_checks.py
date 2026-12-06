@@ -188,14 +188,14 @@ def check_daemon_rewrites_after_a_change_on_disk (context):
   start_second_server (context)
   second_folder = save_through_second_server (
     context, "view_root-id",
-    ( "** Second child, a forker ⟨0f ",
+    ( "** Second child, a follower ⟨0f ",
       "** Second child, renamed on the second server ⟨0f " ))
   require_log_line ( context, RELOADED_ONE_MAIN_FILE )
   require_log_line (
     context,
     "re-rendered view_root-id because files changed on disk (reloaded 1 "
     "file from repo main); 'Second child, renamed "
-    "on the second server' changed: title, was 'Second child, a forker'" )
+    "on the second server' changed: title, was 'Second child, a follower'" )
   require_log_line ( context, "re-rendered links-here_child-b-id because files changed on disk" )
   require_in_file ( context [ "daemon_folder" ], "view_root-id",
                     "** Second child, renamed on the second server ⟨0f " )

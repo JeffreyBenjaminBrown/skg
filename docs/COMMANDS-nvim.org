@@ -52,7 +52,7 @@ The error names each such node, the view's headlines for it, and what
 changed in it since the view was drawn: the title (old and new), the
 body (with its changed lines, then against now), the content (the IDs
 gained and lost), the home skgrepo (old and new), or by name its
-aliases, extra IDs, flags, forks or hides; or that
+aliases, extra IDs, flags, follows or hides; or that
 the node was deleted. Your edits stay in the view: archive them if
 needed (:SkgShowUnsavedChanges), open a fresh view, and reapply them.
 
@@ -121,8 +121,8 @@ parent reads claims: one that another view's save removed from its
 parent's content, say. A member that one view's save added is drawn
 into every other view that shows its list, as a fresh view draws its
 members: editable where no other occurrence of its node is and the
-node budget allows, and then, unless it is a member of a forks
-folder, with its forks folder when it has a fork partner, either way, the skgrepo restriction shows. A headline
+node budget allows, and then, unless it is a member of a follows
+folder, with its follows folder when it has a follow partner, either way, the skgrepo restriction shows. A headline
 standing for a node the save deleted vanishes from every content
 view, with whatever stood under it; in the diff view it becomes the
 node's ghost.
@@ -165,11 +165,11 @@ newer graph.
 Marks the node at point for deletion from the graph.
 Upon saving the view, it will vanish not just from this view,
 but from the graph itself.
-On a fork of yours drawn in place of its original (marked 'ĥ') as
-content of someone else's note, it deletes the fork and leaves their note as it
-was, unforked, drawing the original again where the fork stood. Under
+On a follower of yours drawn in place of its original (marked 'ĥ') as
+content of someone else's note, it deletes the follower and leaves their note as it
+was, unfollowed, drawing the original again where the follower stood. Under
 a note of yours it takes the original out of your note too
-('docs/forks.org', "Taking back a fork").
+('docs/follows.org', "Taking back a follower").
 Under a skgrepo restriction, when relationships recorded in skgrepos
 the skgrepo restriction keeps out name the deleted node (another node's
 private section contains it, say), the save writes nothing and asks
@@ -183,30 +183,30 @@ saves nothing. The choice applies to that save alone.
 Same as Delete, but also marks every occurrence below the node at
 point of a note you own that it reaches by going from a note to what
 it contains, from a note to what it hides, and
-through each forks folder to the mirrors in it and what stands under
+through each follows folder to the mirrors in it and what stands under
 them, whoever owns what stands between. It enters no containers
 folder, containerward chain, mentioners folder or hiders folder:
 those show what contains, links to or hides a note, and a delete of
 the note is no reason to delete them. A foreign occurrence is
 passed through untouched. So from your x, it reaches your y', your
-fork of y, where y is someone else's note in their x', their fork of
+follower of y, where y is someone else's note in their x', their follower of
 x, all drawn under x: x and y' are marked, x' and y are not. A
 write-protected occurrence of a note it marks where the note stands
 editable is skipped; any other write-protected occurrence is marked,
 and the save refuses it. Descendent headlines that are not
 occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
-are skipped. A note counts as reached through a forks folder where a
-forks folder, or an editable member of one that HEAD does not alone
+are skipped. A note counts as reached through a follows folder where a
+follows folder, or an editable member of one that HEAD does not alone
 record, stands between it and the node at point ('recursive_reach_enters_mirror_p' in 'nvim/lua/skg/metadata.lua').
 
 Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
-or no) when among them are notes reached through a forks folder (a
+or no) when among them are notes reached through a follows folder (a
 mirror, or what stands under one), or notes the buffer also shows
 outside the subtree, counting each; no answer marks nothing. Every
 note it marks stands below the node at point: "also shown outside
 the subtree" says only that the buffer draws such a note elsewhere
 too, and a delete removes a note wherever it stands. In a view of
-your fork of a mailbox, say, that reaches every receipt of yours the
+your follower of a mailbox, say, that reaches every receipt of yours the
 view draws under the items. Then it says how many notes it marked,
 how many foreign notes it passed through, and how many of the marked
 are write-protected there.
@@ -215,8 +215,8 @@ Its own binding, not a prefix-arg variant -- nvim has no prefix-arg
 protocol to reuse here the way Emacs's C-u did. Call it directly as
 <localleader>dR, or as ':SkgDeleteRecursive'.
 *** :SkgStripAttribution
-On a fork, asks the next save to remove its attribution, as
-skg-strip-attribution does in Emacs ('docs/forks.org',
+On a follower, asks the next save to remove its attribution, as
+skg-strip-attribution does in Emacs ('docs/follows.org',
 "Attribution"). No binding; does not save.
 *** <localleader>da : :SkgDeleteReferencesToAbsentNode
 On an unknown viewnode, remove that exact raw ID from owned structured
@@ -365,8 +365,8 @@ without a prompt and the result carries a warning.
 The hits come best first, each a write-protected headline showing
 its node's title. Under each hang, folded, its containers folder,
 whose members carry their own containers up to the roots, and,
-when there are any, its forks folder, flat: the nodes it forks, those
-that fork it, then its other mirrors, each with its own containers
+when there are any, its follows folder, flat: the nodes it follows, those
+that follow it, then its other mirrors, each with its own containers
 folder. A hit found through an alias shows those
 folders collapsed and its alias folder open, holding all of the
 node's aliases, the matching one among them. The search buffer
@@ -591,7 +591,7 @@ In a view it opens, the requested node itself is the root, as
 itself: a fresh view is
 drawn from the root homes, where the root's own skgrepo decides. A
 perspective switch (=<localleader>vp=) may show another mirror there.
-Content below it substitutes. Fork facts remain
+Content below it substitutes. Follow facts remain
 visible in its heralds (the K token).
 
 If you're not sure whether the cursor is on something visitable
@@ -718,26 +718,26 @@ metadata of the node at point that, on save, causes the server to
 render the relation's folder viewnodes into the view, populated from
 the graph. Each builds both folders of its relation (but containers and
 mentioners build one, as do aliases and flags, which are no relation,
-and <localleader>lu draws the forksFolder afresh and the
+and <localleader>lu draws the followsFolder afresh and the
 mirroredContentFolder after it).
 Under each member of a partner folder hangs its containerward chain,
-under a member of the forksFolder in a folded containers folder of its
+under a member of the followsFolder in a folded containers folder of its
 own (see <localleader>lc). The write-protected folder ☮
 marks a folder you cannot change from here. None of these commands
 saves: each leaves its request on the headline, with a herald to show
 it, and the next save (':w') draws the folders. So several may be
 asked for, on one headline or on many, before one save.
-Without such a request, an editable node shows only its forksFolder,
-where it has a fork partner, either way, unless it is itself a member
-of a forksFolder, which lists every mirror already (plus, on an
-editable member of a forksFolder, the nonempty
-integratedElsewhereFolder and hiddenInForkPartnerFolder, and on an
-editable forker of the folder's node the nonempty
-hiddenByForkerFolder); the heralds advertise other
-nonempty relations. <localleader>lf on a member of a forksFolder draws its own.
+Without such a request, an editable node shows only its followsFolder,
+where it has a follow partner, either way, unless it is itself a member
+of a followsFolder, which lists every mirror already (plus, on an
+editable member of a followsFolder, the nonempty
+integratedElsewhereFolder and hiddenInFollowPartnerFolder, and on an
+editable follower of the folder's node the nonempty
+hiddenByFollowerFolder); the heralds advertise other
+nonempty relations. <localleader>lf on a member of a followsFolder draws its own.
 
-In a content view, each node a forksFolder holds that the node forks
-(a forkee as such, =bK= or =bKb=) is drawn editable, as content is,
+In a content view, each node a followsFolder holds that the node follows
+(a followee as such, =bK= or =bKb=) is drawn editable, as content is,
 unless it is editable elsewhere in the buffer or the node budget is
 spent: it shows its content less what the node contains or hides,
 and less what another node you own contains, and its own folders,
@@ -746,16 +746,16 @@ elsewhere ("☮ It contains these, and you keep them elsewhere."),
 folded and write-protected, each member with a folded containers
 folder naming where you keep it. Its title and body save when you
 own it; a foreign one's edits are refused (view it as itself, where
-an edit starts the fork operation).
-Deleting one of its children hides it in the forking node, unless a
-node you own (the forking node, or another) contains it after the
+an edit starts the follow operation).
+Deleting one of its children hides it in the following node, unless a
+node you own (the following node, or another) contains it after the
 save: moving a child into a node of yours hides nothing; a headline
 typed under it, or a node moved there from elsewhere, joins its
 content, after the child it follows, when you own it, and is refused
 under a foreign one.
 
-Each node a forksFolder holds that the node does not fork (a forker
-as such, claiming nothing: one that forks the node, =Kb=, or an
+Each node a followsFolder holds that the node does not follow (a follower
+as such, claiming nothing: one that follows the node, =Kb=, or an
 indirect member, a mirror of the node joined to it only through
 others, with no 'b' flag) is drawn the same way: editable unless a
 repeat or past the budget, showing what a member shows (its content
@@ -764,15 +764,15 @@ own contains), with its own folders. Under it,
 first, stands the folder of what it contains that you keep elsewhere,
 then the folder of what the node hides of its content ("☮ It
 contains these, but c hides them."), then,
-under one that forks the node, the folder of what it hides of the
+under one that follows the node, the folder of what it hides of the
 node's content ("☮ a hides these, which c contains."), each folded
 and write-protected. Its title and body save when you own it, and are
 refused when it is foreign; a headline typed under it, or a node
 moved there, joins its content when you own it. A save never reads its partial content as
 its whole list. Deleting one of its children (a cut) makes the
-node fork it, so it is redrawn claiming, among the forkees (a mutual,
-=bKb=, where it forks the node), without its folder of what it hides
-of the node's content (drawn under a forker only); the node hides the child unless
+node follow it, so it is redrawn claiming, among the followees (a mutual,
+=bKb=, where it follows the node), without its folder of what it hides
+of the node's content (drawn under a follower only); the node hides the child unless
 the node, or another node you own, contains it after the save, so a
 child cut there and pasted into the node's own content, or into any
 node of yours, is taken in, hiding nothing. Under a
@@ -783,26 +783,26 @@ The aliasFolder -- other text you could search for to find this node
 type an alias in and save.
 *** <localleader>lh : :SkgShowFolderOfHides
 The hiderFolder and hiddenFolder -- both write-protected (☮). Hiding is edited from
-a member as such, the forks folder, or the folder of what a note hides
-outside its fork partners, never from these folders. On a node that neither
+a member as such, the follows folder, or the folder of what a note hides
+outside its follow partners, never from these folders. On a node that neither
 hides nor is hidden, nothing appears.
-*** <localleader>lf : :SkgShowFolderOfForks
-The forksFolder, editable and shown even when empty: first the nodes
-this node forks, in its list's order, each claiming membership (=bK=;
-a mutual, which also forks this node, =bKb=); then the nodes that fork
-this one and that it neither forks nor hides, each claiming nothing
+*** <localleader>lf : :SkgShowFolderOfFollows
+The followsFolder, editable and shown even when empty: first the nodes
+this node follows, in its list's order, each claiming membership (=bK=;
+a mutual, which also follows this node, =bKb=); then the nodes that follow
+this one and that it neither follows nor hides, each claiming nothing
 (=Kb=), by the order of their home skgrepos in your config; then
-every other mirror of this node that it does not hide (a fork of
-what it forks, say), each claiming nothing, nearest first, with no
-'b' flag; last, the folder of what this node hides outside its fork
-partners, when it hides any: what no member of the forks folder,
-forkee, forker or other mirror, contains (a hide a member contains stands under
+every other mirror of this node that it does not hide (a follower of
+what it follows, say), each claiming nothing, nearest first, with no
+'b' flag; last, the folder of what this node hides outside its follow
+partners, when it hides any: what no member of the follows folder,
+followee, follower or other mirror, contains (a hide a member contains stands under
 that member instead, in its folder of what this node hides in it).
-The folder is flat: no member shows a forks folder of its own unless
+The folder is flat: no member shows a follows folder of its own unless
 asked (this command, on the member). Typing a member in, or attaching a
-forker (<localleader>sa), makes this node fork it. Deleting a member
-it forks stops the fork; detaching a mutual stops only the fork;
-deleting a mutual, a forker or another mirror also hides it, so that it moves to the
+follower (<localleader>sa), makes this node follow it. Deleting a member
+it follows stops the follower; detaching a mutual stops only the follower;
+deleting a mutual, a follower or another mirror also hides it, so that it moves to the
 hidden-outside folder, whence deleting it unhides it. Deleting a
 "restricted" member (one the skgrepo restriction keeps out), in
 either folder, changes nothing, and it is drawn again.
@@ -824,18 +824,18 @@ containerward chain: the member's containers, write-protected and
 claiming nothing, theirs under them, up to the roots or
 'max_roleTree_depth', a container met again on the way shown once
 more as a leaf. The chain passes through mirrors: the member, and
-each node of its chain, that has a fork partner holds its forksFolder,
+each node of its chain, that has a follow partner holds its followsFolder,
 first, listing its mirrors write-protected, each with its own
 containers in a folded containerFolder, whose members carry their
 chains in turn; so the folder answers where the note sits in anyone's
-version of it. A note whose mirrors a forksFolder elsewhere in the
+version of it. A note whose mirrors a followsFolder elsewhere in the
 view lists already holds none, so each set of mirrors is listed once.
 The diff view draws none. A request on a chain node draws that node's own
 containers folder. A fresh content view shows its root's containers
-folder this way. Under a member of a forksFolder the chain stands in a
+folder this way. Under a member of a followsFolder the chain stands in a
 containerFolder instead, drawn folded (only its headline shows; open
 it to see the member's containers, but those the view shows above
-it), so that a fork partner's containers do not look like its
+it), so that a follow partner's containers do not look like its
 content; the diff view hangs the chain directly. A member that
 repeats a node shown editable elsewhere in the buffer gets nothing.
 A view drawn before this rule shows the old chain directly under such
@@ -847,7 +847,7 @@ The mentionerFolder -- the nodes that link to this one. Write-protected
 nothing appears.
 *** <localleader>lu : :SkgShowFolderOfMirroredContent
 The mirroredContentFolder, "Its mirrors contain these.", after the
-forksFolder, which it draws afresh, each mirror there write-protected
+followsFolder, which it draws afresh, each mirror there write-protected
 and bare, and last among this node's folders, right before its
 content: first in it, when this node hides some of them, the folder
 of those it hides; next, when you keep some of them in another note of
@@ -867,7 +867,7 @@ and a member the folder lists itself deleted with everything under it
 ('dd' on its folded line), which this node then hides, the save
 saying so. Every other change in the three folders is refused, and
 nothing is written.
-See 'docs/forks.org', "Mirrored content, in one folder".
+See 'docs/follows.org', "Mirrored content, in one folder".
 ** <localleader>s : setting node properties
 *** first some vocab: 'editable' and 'write-protected'
 A view of a node can be editable or write-protected.
@@ -906,7 +906,7 @@ So a save refuses, and writes nothing, if an occurrence the view drew
 write-protected stands editable in the buffer
 (its 'writeProtected' mark removed, by hand or otherwise):
 read from its line alone, it would erase an owned node's body and content,
-or fork a foreign node empty.
+or follow a foreign node empty.
 The refusal names every such headline at once.
 'SetEditable' keeps the mark until the save's redraw
 shows the occurrence editable, with its content;
@@ -935,7 +935,7 @@ makes those children its content again.
 Called on a node that is already editable,
 it extends the node's content editable,
 up to 'initial_node_limit' extensions,
-and the members as such in its forksFolder too
+and the members as such in its followsFolder too
 (one an earlier server drew write-protected, say).
 A buffer may carry only one such request per node.
 It does not save; the request takes effect at the next save.
@@ -1025,13 +1025,13 @@ Like 'SetRepo', but it also
 changes the skgrepo of every content descendent of the node at point
 whose skgrepo matches the original skgrepo of the node at point.
 Only member descendents (those without the 'noClaim' atom) are
-traversed, and each forks folder below them: an editable member of
+traversed, and each follows folder below them: an editable member of
 one, claiming or not, is traversed as a member is, so a note of yours
 standing only under someone else's note moves too (from your x,
-through their x' and y, to your y', your fork of y). A write-protected
-member of a forks folder is moved by the member rule alone, and
+through their x' and y, to your y', your follower of y). A write-protected
+member of a follows folder is moved by the member rule alone, and
 nothing under it is traversed: it holds its containerward chain, or
-nothing. Before moving a note reached through a forks folder, or one
+nothing. Before moving a note reached through a follows folder, or one
 the buffer also shows outside the subtree, it asks "Move N notes from
 OLD to NEW? Of them, ..." (yes or no), counting each; no answer moves
 nothing.
@@ -1102,8 +1102,8 @@ It first asks, in a menu buffer, which role the view-children should
 play toward their viewparents: the schema's four node-node relations,
 each with its roles under it, each role explained. <CR> on a role
 picks it; q leaves. Only two roles are settable from the child's
-position -- =content= (ordinary content) and =forkee= (a claiming
-forksFolder member); <CR> on any other role says why its relationship
+position -- =content= (ordinary content) and =followee= (a claiming
+followsFolder member); <CR> on any other role says why its relationship
 cannot be set from there, and leaves the menu open.
 
 It then prompts for a skgrepo over every skgrepo, plus the
@@ -1114,7 +1114,7 @@ the save's floor check validates each relationship.
 The walk recurses only on viewchildren that are members: member
 occurrences, and the two editable folders. It sets an unknown
 viewnode or a restricted viewnode too, where it stands as such a
-member. It prunes below write-protected nodes and forkees as such, and prunes write-protected folders, ghosts and other
+member. It prunes below write-protected nodes and followees as such, and prunes write-protected folders, ghosts and other
 non-vognodes entirely. A pending delete, nodeMerge or flag request
 anywhere in the walk refuses the whole gesture before any edit
 ("Cannot request a relRepo where a delete, merge or flag request is
@@ -1187,8 +1187,8 @@ Refuses with "Save the buffer first." while the buffer has unsaved
 changes. A clean buffer the server rerenders after reloading files
 changed on disk is extended the same way, with no key pressed, and so
 is a buffer after any redraw that would otherwise leave a changed note
-with no definitive occurrence in it (a new empty fork shown only in
-its original's forks folder, say): 'docs/diff-view.org', "A redraw
+with no definitive occurrence in it (a new empty follower shown only in
+its original's follows folder, say): 'docs/diff-view.org', "A redraw
 holds every changed note definitively".
 (Emacs: C-c r u.)
 *** <localleader>rc : :SkgStageAndCommit
@@ -1258,8 +1258,8 @@ Moves the cursor to the next headline with change facts after it: a headline
 whose metadata carries a '(leaves ...)' change fact, the server's count of
 the changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a
 folder labelled "... (other files)" (its other containers, mentioners
-or hiders changed), and one standing in the forks folder born only of
-forking the viewparent ('(birth (forks out 2))'): that member records
+or hiders changed), and one standing in the follows folder born only of
+following the viewparent ('(birth (follows out 2))'): that member records
 the relationship in its own file, and its change is drawn, and visited,
 where its node stands editable. <localleader>rnC visits those too.
 The cursor lands at the start of the headline's
@@ -1270,8 +1270,8 @@ left, "No further change but ☮ ones in "(other files)" folders;
 outside the diff view no headline names a change, so it finds none.
 Every redraw of an unrestricted buffer of the diff view draws each
 changed note as an occurrence of its own, never only as such a ☮
-member (a new empty fork, <localleader>me, is at once editable in its
-original's forks folder), so
+member (a new empty follower, <localleader>me, is at once editable in its
+original's follows folder), so
 it reaches every change. Under a skgrepo restriction a redraw does not
 extend, so a changed note can stand only as such a member; it skips
 it there too, and <localleader>rnU and its like reach it, as it does
@@ -1385,13 +1385,13 @@ the buffer shows them, write-protected or not: with n their
 existence, with r their content relationships (and the new node's own
 relationship to the headline above it), with b both. A capital 'M'
 ('Mnp', 'Mbu') is Emacs's C-u C-u: the server instead follows every
-relationship each new node records (contains, forks, hides).
+relationship each new node records (contains, follows, hides).
 The walk in the buffer passes through every folder, and so through
-each forks folder to the mirrors in it and what stands under them,
+each follows folder to the mirrors in it and what stands under them,
 whoever owns what stands between: from your x, a mark reaches your
-y', your fork of y, where y is someone else's note in their x', their
-fork of x, all drawn under x. Inside a subtree left to the server it
-still walks each forks folder, which the server's walk does not
+y', your follower of y, where y is someone else's note in their x', their
+follower of x, all drawn under x. Inside a subtree left to the server it
+still walks each follows folder, which the server's walk does not
 follow, as it walks the subtree.
 Every mark works on write-protected headlines too.
 No mark saves: each writes its request on the headline, which shows a
@@ -1475,63 +1475,63 @@ write-protected occurrence for the link target. The parent is
 editable, so saving records the dest as content of the
 parent; the replacement child is write-protected, so its own text is
 not rewritten from the link label.
-*** <localleader>mf : :SkgFork
-Fork the node at point that you already own: create a private
-clone that forks it. This is the explicit counterpart to the
-implicit fork (which is triggered by editing a /foreign/ node);
-use it to deepen a fork chain, e.g. to layer a private =D=
-over a public clone =C= that already forks a foreign =N=.
+*** <localleader>mf : :SkgFollow
+Follow the node at point that you already own: create a private
+clone that follows it. This is the explicit counterpart to the
+implicit follower (which is triggered by editing a /foreign/ node);
+use it to deepen a follow chain, e.g. to layer a private =D=
+over a public clone =C= that already follows a foreign =N=.
 
-It stamps the node (herald =req:fork=) and does not save. The clone
+It stamps the node (herald =req:follow=) and does not save. The clone
 is the node as it was last saved: where the same save also edits the
 node, the edits go to the node, and the clone has none of them. The
 next save answers with
-the usual fork-confirmation buffer (=skg://SKG Fork Confirmation=), shown
+the usual follow-confirmation buffer (=skg://SKG Follow Confirmation=), shown
 beside the view, and Neovim asks at once. For each clone still
 showing the placeholder PICK-A-REPO it prompts "Repo for the clone
 "TITLE" (default SKGREPO): ", over the skgrepos you own, the default
 being the skgrepo suggested above the clone, else your
-first-declared owned skgrepo; then it asks "Fork the listed
-node(s)?": yes approves, no declines (which also strips the fork
-request so the next save does not re-fork). Cancelling a prompt with
+first-declared owned skgrepo; then it asks "Follow the listed
+node(s)?": yes approves, no declines (which also strips the follow
+request so the next save does not re-follow). Cancelling a prompt with
 Esc leaves the confirmation buffer open: there set a clone's skgrepo
 with <localleader>ss, approve with <localleader>cc, or decline with
-<localleader>ck. ':w' on the fork-confirmation buffer refuses and
+<localleader>ck. ':w' on the follow-confirmation buffer refuses and
 points you back at these two keys. Approving closes the confirmation
-and says "Fork approved; saving 1 node into skgrepo A..."; when that
-save ends, "Forked 1 node into skgrepo A.", or that the forking
+and says "Follow approved; saving 1 node into skgrepo A..."; when that
+save ends, "Followed 1 node into skgrepo A.", or that the following
 failed.
 
-The clone forks the node, and the original
-keeps its own (owned) content. If a note you own already forks
-the node, the save is rejected, naming that fork: edit it instead.
-This guard keeps a second fork from being made by accident; to make
-another fork of the node on purpose, use <localleader>me
-(':SkgForkEmpty'), which the guard does not stop. See =docs/forks.org=.
-*** <localleader>me : :SkgForkEmpty
-Fork the node at point (yours or someone else's) into a new note of
+The clone follows the node, and the original
+keeps its own (owned) content. If a note you own already follows
+the node, the save is rejected, naming that follow: edit it instead.
+This guard keeps a second follower from being made by accident; to make
+another follower of the node on purpose, use <localleader>me
+(':SkgFollowEmpty'), which the guard does not stop. See =docs/follows.org=.
+*** <localleader>me : :SkgFollowEmpty
+Follow the node at point (yours or someone else's) into a new note of
 yours that takes none of its content: the new note has the node's
-title and body, forks it, and contains and hides nothing. So all of
+title and body, follows it, and contains and hides nothing. So all of
 the node's content that you keep nowhere stands under it in the new
-note's forks folder, as unintegrated content, to take one child at a
+note's follows folder, as unintegrated content, to take one child at a
 time: write in a child there, or move it out of the folder. It is
-what typing the node into a new note's forks folder and saving makes,
-with the attribution an ordinary fork records. (Emacs: C-c m e.)
+what typing the node into a new note's follows folder and saving makes,
+with the attribution an ordinary follow records. (Emacs: C-c m e.)
 
 It asks for the skgrepo on the command line: "Repo for the clone
 "TITLE" (default SKGREPO): ", over the owned skgrepos the skgrepo
 restriction shows (S-Left / S-Right cycle them), the default the one
-the fork operation would suggest (for someone else's node, that of
+the follow operation would suggest (for someone else's node, that of
 the owned node above it in the view; else your first-declared owned
-skgrepo); aborting it makes nothing. No fork confirmation follows: the
-command is the approval. The server makes the fork in one write, a
+skgrepo); aborting it makes nothing. No follow confirmation follows: the
+command is the approval. The server makes the follower in one write, a
 notification says what it made, the views that show the node are
 redrawn, and then a view of the new note opens.
 
-Already forking the node is no bar, unlike <localleader>mf: it says
-so, and makes another fork. Refuses while the buffer has unsaved
+Already following the node is no bar, unlike <localleader>mf: it says
+so, and makes another follower. Refuses while the buffer has unsaved
 edits, which the redraw would replace; other buffers with unsaved
-edits are not redrawn. See =docs/forks.org=, "The empty fork".
+edits are not redrawn. See =docs/follows.org=, "The empty follower".
 *** <localleader>ml : :SkgReplaceContentWithLink
 Replace the branch at point with a link to the node that used to
 be there. It does not save.
@@ -1581,11 +1581,11 @@ processed summary, as after a save (see <localleader>m).
 
 A changed note of yours is drawn under the root of yours it hangs
 from, even where it hangs from it only through someone else's notes:
-your fork of a note of theirs that their fork of your note contains,
-say, is drawn under your note, through its forks folder, their fork,
-their note and that note's forks folder, editable there, and is no
-root of its own. So is a fork of your own note, which is drawn in the
-forks folder of the note it forks ('docs/diff-view.org', "R and U").
+your follower of a note of theirs that their follower of your note contains,
+say, is drawn under your note, through its follows folder, their follower,
+their note and that note's follows folder, editable there, and is no
+root of its own. So is a follower of your own note, which is drawn in the
+follows folder of the note it follows ('docs/diff-view.org', "R and U").
 
 Once the diff view's buffers are open, a switch of the
 skgrepo restriction (':SkgRestrictRepoSet', <localleader>vl)
@@ -1604,8 +1604,8 @@ that changed, or leads to a change, is editable with its content, and
 any other new member is a write-protected member shown without its
 content. A save
 leaves no changed note of yours without a definitive occurrence in
-the buffer: where it would (a new empty fork shown only in its
-original's forks folder, a change made in another view under a
+the buffer: where it would (a new empty follower shown only in its
+original's follows folder, a change made in another view under a
 write-protected member, a root you deleted, an occurrence you
 write-protected), it extends the buffer as <localleader>ru does,
 making editable where it stands what it can and appending the missing
@@ -1716,7 +1716,7 @@ out, however the buffer looks, and never creates one silently. A save
 that would record a relationship in a skgrepo the set keeps out (a
 restricted viewnode pasted as content, a hide only a relationship
 outside the set explains, '<localleader>sr' toward such a skgrepo) is refused, naming the
-skgrepo. A fork copies into its clone only the relationships the set
+skgrepo. A follower copies into its clone only the relationships the set
 shows; a node merge, like a delete, is refused when either node has a
 section outside the set; a delete whose cleanup would strip
 relationships outside the set asks first (see the delete). Restoring
@@ -1812,7 +1812,7 @@ perspective it shows; it redraws the
 buffer, and refuses while it has unsaved edits.
 
 Where a node stands as another's content and it has mirrors (notes
-joined to it by forks, either way), a view may show one of its mirrors
+joined to it by follows, either way), a view may show one of its mirrors
 in its place. A perspective is one skgrepo, or the root homes, one per
 tree: from a skgrepo, a node shows its mirror in that skgrepo, the node itself if it is homed there, else the
 mirror in the skgrepo the config declares first. A fresh view is drawn
@@ -1824,27 +1824,27 @@ skgrepos home to a mirror of something the buffer shows whose
 perspective would show some node of the buffer differently, each
 followed in every tree, whatever its root's home, in the order the
 config declares them, owned or foreign: so you can choose between a
-private and a public fork of one note. After the last, the root homes
+private and a public follower of one note. After the last, the root homes
 again. A skgrepo that would show the buffer as the root homes do is
 skipped. The cycle is computed afresh at each switch, from what the
 buffer shows then. A skgrepo is named by its label: "the perspective
 of tracy".
 
-Shown from your fork's skgrepo, a node of another's you fork there is
+Shown from your follower's skgrepo, a node of another's you follow there is
 shown, after the save, as your clone. Shown from another skgrepo's,
-a node you edit there is forked as anywhere, and the redraw shows
+a node you edit there is followed as anywhere, and the redraw shows
 that skgrepo's version again, unedited, and the save says so; your
 clone shows from your clone's skgrepo, unless that skgrepo holds the
 original too, where the original stands. The redraw keeps the cursor and the folds.
 The buffer keeps its perspective through its saves and the redraws
 the server sends unasked. The switch is refused in a buffer of the
-diff view, which shows no fork in place of what it forks,
+diff view, which shows no follower in place of what it follows,
 and where no other perspective would show the buffer differently.
 The roots are replaced too: from a skgrepo's perspective, a root with
 a mirror in that skgrepo shows that mirror, standing where the root
 stood, with the cursor still on it if it was, and with its own
 folders, as a fresh view of it would draw them (its containers, its
-forks folder and count, and any other folder you had opened there);
+follows folder and count, and any other folder you had opened there);
 from the root homes, the node you opened, as it is. The buffer keeps its name. In a search
 buffer, the hits are its roots. See =docs/mirrors.org=.
 
@@ -1887,15 +1887,15 @@ content views only; elsewhere, run ':SkgReadableIdsRefresh'.
 *** <localleader>vs : :SkgViewLinkstack
 View and maybe edit the set of links you've stored.
 (See "the linkstack" below.)
-*** <localleader>vu : :SkgToggleForkDedupOverlay
+*** <localleader>vu : :SkgToggleFollowDedupOverlay
 Toggles, in this buffer, the extmarks that say what a member of a
-forks folder restates of its note, as C-c v u does in Emacs:
+follows folder restates of its note, as C-c v u does in Emacs:
 =<b unchanged>= over the title of a member whose title and body equal
 the note's, its body's lines concealed; =<b with a different body>=
 over a title alone equal to the note's, or =<b, body not shown>=
 where the view omits either body; =<b's body unchanged>= over a body
 alone equal to it, its other lines concealed. They are on
-unless the buffer variable 'skg_fork_dedup_overlay' is false. The
+unless the buffer variable 'skg_follow_dedup_overlay' is false. The
 buffer always holds the real text, and a save sends it.
 *** <localleader>vw : :SkgViewWithoutMetadata
 If a Visual-mode selection is active (or was just left, via the
@@ -1994,15 +1994,15 @@ a link to the node the cursor is on.
 Stores, in the linkstack, the chain of notes from the top of the
 view down to the node the cursor is on, and how each is joined in
 the graph to the one above it. Folder headlines are skipped; the
-forks folder's members, for instance, are joined to its note by a
-fork. Pushed from c in
+follows folder's members, for instance, are joined to its note by a
+follower. Pushed from c in
 
 : * a
 : ** b
 : *** Its mirrors are these.
 : **** c
 
-where a contains b and b forks c, the stack holds the tree
+where a contains b and b follows c, the stack holds the tree
 
 : * a
 : ** b
@@ -2011,8 +2011,8 @@ where a contains b and b forks c, the stack holds the tree
 each headline's metadata (left out here; see ViewLinkstack) naming
 its note and, below the first, its one relation to the note above
 it, which the heralds draw with 'a' standing for that note: b's
-=aC=, a contains it; c's =aK=, b forks it. Likewise =Ca= says this
-one contains the note above, =L= links to, =aKa= each forks the
+=aC=, a contains it; c's =aK=, b follows it. Likewise =Ca= says this
+one contains the note above, =L= links to, =aKa= each follows the
 other, and =H= hides.
 
 PasteLink (<localleader>ol) pastes it as a chain of links, the top
@@ -2020,12 +2020,12 @@ first, joined by what joins them:
 
 : [[id:A][a]] / [[id:B][b]] ~ [[id:C][c]]
 
-"/" reads "contains" and "\" "is contained by"; "~" forks or is
-forked by; "->" links to and "<-" is linked to by; "hides" and "is
+"/" reads "contains" and "\" "is contained by"; "~" follows or is
+followed by; "->" links to and "<-" is linked to by; "hides" and "is
 hidden by" say themselves. Only the last label, c's, is asked for.
 PasteId and PasteNode use the last note, c.
 
-A mirror shown in place of a note it forks or is forked by (herald
+A mirror shown in place of a note it follows or is followed by (herald
 ĥ) stands under a note that contains the original, not the mirror;
 the chain then runs through the original, which it gains: pushed from
 d in
@@ -2034,17 +2034,17 @@ d in
 : ** n'
 : *** d
 
-where p contains n, n' forks n and stands in its place, and n'
+where p contains n, n' follows n and stands in its place, and n'
 contains d, it pastes as
 
 : p / n ~/ d
 
-"~/" standing for "~ n' /": where a fork is followed by a note the
-fork's far side contains, the paste shows the fork by its near side
+"~/" standing for "~ n' /": where a follower is followed by a note the
+follower's far side contains, the paste shows the follower by its near side
 alone, n, linked to n, which p contains, and labelled with n''s
 title, the one the view shows where n stands. The stack keeps both
-(see ViewLinkstack). A run of forks before such a note shows a
-"~" for each: "m ~ m' ~ m'' / o" pastes as "m ~~/ o". A fork that
+(see ViewLinkstack). A run of followers before such a note shows a
+"~" for each: "m ~ m' ~ m'' / o" pastes as "m ~~/ o". A follower that
 ends the chain, or is followed by another edge, shows both its sides,
 whatever the titles.
 
@@ -2053,7 +2053,7 @@ If some note is joined to the one above it by no edge of the graph
 say, or a mirror shown in place of a note it reaches only through
 other mirrors), nothing is pushed, and Neovim names the two notes.
 Nor is a chain pushed that reaches a note twice (through a cycle, or
-back to a mirror's original from the mirror's forks folder): no
+back to a mirror's original from the mirror's follows folder): no
 paste takes it (see PasteLink), and Neovim names the note.
 The stack keeps what the graph was when you pushed; it does not
 follow later edits.
@@ -2123,7 +2123,7 @@ edge as =aC=, =aK= and so on (see PushAncestry). A chain is nested
 headlines. Saving refuses what it cannot read as notes: text before
 the first headline or below one, a headline naming no note, or one
 recording two relations to the headline above it, or a relation no
-paste prints (one other than contains, forks, linksTo and hides). A
+paste prints (one other than contains, follows, linksTo and hides). A
 tree that is no chain it keeps, saying which and why no paste would
 take it, and a paste refuses (see PasteLink). Neovim has no
 narrowing: a save reads the whole stack, whatever is folded. Opening
@@ -2197,7 +2197,7 @@ anywhere.
   an ID or a link from the linkstack, sent to the terminal's job).
 - In the metadata editor (<localleader>vm): <localleader>cc applies
   the edit, and S-Left / S-Right cycle a field's value.
-- In the fork-confirmation buffer: <localleader>cc approves and
+- In the follow-confirmation buffer: <localleader>cc approves and
   <localleader>ck declines.
 - In the linkstack's buffer (<localleader>vs): ':w' saves the stack,
   and <localleader>vh toggles the heralds.
@@ -2361,7 +2361,7 @@ Rewrites exactly the .skg files whose bodies change;
 the derived caches are refreshed to match.
 Open views stay valid: their saves are not refused for it.
 *** :SkgCloseAllSkgBuffers
-Kills every skg view buffer, the fork confirmation included (each
+Kills every skg view buffer, the follow confirmation included (each
 triggers a close-view notice to the server first). No window closes:
 each window that showed one shows another buffer.
 *** :SkgReload

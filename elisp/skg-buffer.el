@@ -132,7 +132,7 @@ buffer snapshots), so `skg--confirm-before-dirtying-another-view' stays quiet.")
 (defun skg--unsaved-view-buffers (&optional except)
   "Return every live view with unsaved edits, other than EXCEPT.
 A view is a buffer with a non-nil `skg-view-id': a content view or
-search results, but not the fork-confirmation buffer."
+search results, but not the follow-confirmation buffer."
   (cl-remove-if-not
    (lambda (buf)
      (and (not (eq buf except))

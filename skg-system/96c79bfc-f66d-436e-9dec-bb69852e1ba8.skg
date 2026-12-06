@@ -15,8 +15,8 @@ body: |2-
   | =overPrivateText_telescope= | =bool= | True when the selected title or body came from a section below the home skgrepo.  Release decisions use this conservative folded fact. |
   | =aliases= | =MSV<RelPartner<String>>= | Search aliases and the skgrepo at which each is recorded. |
   | =contains= | =Vec<RelPartner<ID>>= | Ordered content children and each relationship's relRepo. |
-  | =forks= | =MSV<RelPartner<ID>>= | Ordered nodes this node forks, with relRepos: their content it does not contain or hide, and the user keeps in no other owned note, shows under it, and each is its mirror.  Stored under the '.skg' key 'forks'. |
-  | =hides= | =MSV<RelPartner<ID>>= | Nodes suppressed when reached through what this node forks, with relRepos. |
+  | =follows= | =MSV<RelPartner<ID>>= | Ordered nodes this node follows, with relRepos: their content it does not contain or hide, and the user keeps in no other owned note, shows under it, and each is its mirror.  Stored under the '.skg' key 'follows'. |
+  | =hides= | =MSV<RelPartner<ID>>= | Nodes suppressed when reached through what this node follows, with relRepos. |
   | =flags= | =Vec<Flag>= | Node flags: import provenance (=Had_ID_Before_Import=, =Was_Overloaded=) and behavior settings such as =NoSearchMatching=. |
   | =linksTo= | =Vec<ID>= on =GraphnodeInRust= | Outbound Org =id:= links parsed from title/body text.  Derived rather than serialized as a graph field. |
 

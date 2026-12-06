@@ -211,7 +211,7 @@ fn the_merged_siblings_relationship_request_is_carried () {
   assert_eq! ( occurrence . relationshipEditRequest,
                Some ( RelationshipEditRequest::RelRepo ( SkgrepoName::from ("private") )) ); }
 
-/// p contains n, in 'private', which o forks. Under p, o stands for n
+/// p contains n, in 'private', which o follows. Under p, o stands for n
 /// ('inPlaceOf'), write-protected, and beside it n itself is
 /// editable: the two stand for one gnid, so they merge into o's place.
 fn a_mirror_beside_its_editable_original (
@@ -225,16 +225,16 @@ fn a_mirror_beside_its_editable_original (
        occurrence_metadata ("o", "writeProtected (inPlaceOf n)"),
        occurrence_metadata_in_with ("private", "n", "noClaim") ) }
 
-fn forked () -> InRustGraph {
+fn followed () -> InRustGraph {
   graph (&[
     Graphnode { contains : ids (&["n"]), .. node ("p") },
     node_in ("private", "n"),
-    Graphnode { forks : msv_ids (&["n"]), .. node ("o") }, ]) }
+    Graphnode { follows : msv_ids (&["n"]), .. node ("o") }, ]) }
 
 #[test]
 fn the_result_takes_the_merged_siblings_editability () {
   let run : Run = run_asserting_fixpoint (
-    &a_mirror_beside_its_editable_original (""), &forked ());
+    &a_mirror_beside_its_editable_original (""), &followed ());
   assert_eq! ( run . outline (), "\
 node p
   node o (inPlaceOf n)" ); }
@@ -247,7 +247,7 @@ fn the_result_stays_write_protected_when_its_node_is_editable_elsewhere () {
   let run : Run = run_asserting_fixpoint (
     &a_mirror_beside_its_editable_original (
       &format! ("* {} o\n", occurrence_metadata ("o", ""))),
-    &forked ());
+    &followed ());
   assert_eq! ( run . outline (), "\
 node o
 node p

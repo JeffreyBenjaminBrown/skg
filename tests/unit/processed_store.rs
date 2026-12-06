@@ -106,7 +106,7 @@ fn a_relationship_mark_is_one_flat_object_in_the_file () {
 /// renamed one among them, since 'NodeRelation::Hides' serializes as
 /// 'Hides'.
 #[test]
-fn a_marks_file_loads_whole_once_the_forks_migration_has_run () {
+fn a_marks_file_loads_whole_once_the_follows_migration_has_run () {
   let dir : TempDir = TempDir::new () . unwrap ();
   fs::write ( marks_file (&dir),
               include_str! ("processed_store/marks_before_the_forks_migration.json") )

@@ -22,8 +22,8 @@ body: |2-
   ,* mysticism                         (yours)
   ,** common objects with mystical associations
   ,*** eggy mysticism      «Kĥ» (shown in place of Egg Man's "mystical")
-  ,**** forksFolder
-  ,***** mystical          (the forkee as such; no content so far)
+  ,**** followsFolder
+  ,***** mystical          (the followee as such; no content so far)
   ,****** ☮ It contains these, and you keep them elsewhere.
   ,******* Which came first, the chicken or the egg?   (folded)
   ,**** Which came first, the chicken or the egg?
@@ -40,11 +40,11 @@ body: |2-
   #+end_example
 
   his two new children — which you have not integrated — show up under the
-  forkee as such:
+  followee as such:
 
   #+begin_example
   ,*** eggy mysticism      «Kĥ»
-  ,**** forksFolder
+  ,**** followsFolder
   ,***** mystical
   ,****** ☮ It contains these, and you keep them elsewhere.
   ,******* Which came first, the chicken or the egg?   (folded)
@@ -56,6 +56,6 @@ body: |2-
   Since [[id:66047d79-48bf-4d5d-b4ba-811779bb7d14][branches can be folded]], even
   hundreds of new originals' children need not clutter your view. To
   integrate one, move it into your clone's own content, or into any
-  other note of yours; it then leaves the forkee's content for its
+  other note of yours; it then leaves the followee's content for its
   folder of what you keep elsewhere. You can also hide individual
   children.

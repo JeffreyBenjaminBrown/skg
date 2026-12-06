@@ -58,10 +58,10 @@ pub fn validate_local_structure (
           validate_aliasfolder(tree, treeid),
       ViewnodeKind::Folder (
         kind @ (Folder::IntegratedElsewhere
-                | Folder::HiddenInForkPartner | Folder::HiddenByForker)) =>
+                | Folder::HiddenInFollowPartner | Folder::HiddenByFollower)) =>
           validate_folder_under_a_member_as_such(tree, treeid, kind),
-      ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners) =>
-          validate_hiddenOutsideOfForkPartners_folder(tree, treeid),
+      ViewnodeKind::Folder (Folder::HiddenOutsideOfFollowPartners) =>
+          validate_hiddenOutsideOfFollowPartners_folder(tree, treeid),
       ViewnodeKind::Folder (Folder::MirroredContent) =>
           validate_mirroredContent_folder(tree, treeid),
       ViewnodeKind::Folder (
@@ -74,8 +74,8 @@ pub fn validate_local_structure (
           | Folder::Container
           | Folder::Mentioner))
         => validate_relation_folder(tree, treeid, role),
-      ViewnodeKind::Folder (Folder::Forks) =>
-          validate_forks_folder(tree, treeid),
+      ViewnodeKind::Folder (Folder::Follows) =>
+          validate_follows_folder(tree, treeid),
       ViewnodeKind::Folder (Folder::ID) =>
           validate_idFolder(tree, treeid),
       ViewnodeKind::PropertyMember (PropertyMember::ID { .. }) =>
@@ -216,7 +216,7 @@ fn validate_flags_folder (
 
 /// Read the error messages to see what this validates. 'kind' is one
 /// of the three compound folders standing under a member as such of a
-/// forks folder: the integrated-elsewhere, hidden-in and hidden-by
+/// follows folder: the integrated-elsewhere, hidden-in and hidden-by
 /// folders.
 fn validate_folder_under_a_member_as_such (
   tree    : &Tree<Viewnode>,
@@ -225,14 +225,14 @@ fn validate_folder_under_a_member_as_such (
 ) -> Vec<String> {
   let label : &str = match kind {
     Folder::IntegratedElsewhere => "IntegratedElsewhereFolder",
-    Folder::HiddenByForker => "HiddenByForkerFolder",
-    _ => "HiddenInForkPartnerFolder", };
+    Folder::HiddenByFollower => "HiddenByFollowerFolder",
+    _ => "HiddenInFollowPartnerFolder", };
   let mut errors : Vec<String> = Vec::new();
   if !generation_exists_and_includes(
     tree, treeid, -1, false,
     |node| node . is_occurrence ())
     { errors . push( format! (
-        "{} must have an Occurrence parent (a member of a forks folder)", label )); }
+        "{} must have an Occurrence parent (a member of a follows folder)", label )); }
   if !generation_includes_only(
     tree, treeid, 1, true,
     tombstone_or (|node| node . is_occurrence ()
@@ -250,7 +250,7 @@ fn validate_folder_under_a_member_as_such (
       "{} must not have duplicate Occurrence children.", label )); }
   errors }
 
-fn validate_hiddenOutsideOfForkPartners_folder (
+fn validate_hiddenOutsideOfFollowPartners_folder (
   tree    : &Tree<Viewnode>,
   treeid  : NodeId,
 ) -> Vec<String> {
@@ -259,27 +259,27 @@ fn validate_hiddenOutsideOfForkPartners_folder (
     tree, treeid, -1, false,
     |node| matches!(&node . kind,
                     ViewnodeKind::Folder (
-                      Folder::Forks)))
+                      Folder::Follows)))
     { errors . push(
-        "HiddenOutsideOfForkPartnersFolder must have a ForksFolder parent."
+        "HiddenOutsideOfFollowPartnersFolder must have a FollowsFolder parent."
         . to_string()); }
   if !generation_includes_only(
     tree, treeid, 1, true,
     tombstone_or (|node| node . is_occurrence ()
            || matches! ( &node . kind,
                          ViewnodeKind::Vognode (Vognode::GnidOnly (_)) )))
-    { errors . push("HiddenOutsideOfForkPartnersFolder's children must include only Occurrences, tombstones, restricted viewnodes or unknown viewnodes." . to_string()); }
+    { errors . push("HiddenOutsideOfFollowPartnersFolder's children must include only Occurrences, tombstones, restricted viewnodes or unknown viewnodes." . to_string()); }
   if !siblings_cannot_include(
     tree, treeid,
     |node| matches!(&node . kind,
                     ViewnodeKind::Folder (
-                      Folder::HiddenOutsideOfForkPartners )))
+                      Folder::HiddenOutsideOfFollowPartners )))
     { errors . push(
-        "HiddenOutsideOfForkPartnersFolder must be unique among its siblings."
+        "HiddenOutsideOfFollowPartnersFolder must be unique among its siblings."
         . to_string()); }
   if !partnerFolder_children_have_distinct_gnids(tree, treeid)
     { errors . push(
-        "HiddenOutsideOfForkPartnersFolder must not have duplicate Occurrence children."
+        "HiddenOutsideOfFollowPartnersFolder must not have duplicate Occurrence children."
         . to_string() ); }
   errors }
 
@@ -354,7 +354,7 @@ fn validate_mirroredContent_subfolder (
         "{} must not have duplicate Occurrence children.", label )); }
   errors }
 
-fn validate_forks_folder (
+fn validate_follows_folder (
   tree    : &Tree<Viewnode>,
   treeid  : NodeId,
 ) -> Vec<String> {
@@ -362,7 +362,7 @@ fn validate_forks_folder (
   if !generation_exists_and_includes(
     tree, treeid, -1, false,
     |node| node . is_occurrence ())
-    { errors . push("ForksFolder must have an Occurrence parent." . to_string()); }
+    { errors . push("FollowsFolder must have an Occurrence parent." . to_string()); }
   if !generation_includes_only(
     tree, treeid, 1, true,
     tombstone_or (|node| node . is_occurrence ()
@@ -370,13 +370,13 @@ fn validate_forks_folder (
                     ViewnodeKind::Vognode (Vognode::GnidOnly (_))
                       | ViewnodeKind::Vognode (Vognode::Ghost (_)) // a former member, in the diff view; save-inert
                       | ViewnodeKind::Folder (
-                          Folder::HiddenOutsideOfForkPartners
+                          Folder::HiddenOutsideOfFollowPartners
                           // Misplaced, but each names itself
                           // ('subfolder_outside_its_folder_error').
                           | Folder::HiddenMirroredContent
                           | Folder::IntegratedMirroredContent ) )))
-    { errors . push( "ForksFolder's children must include only Occurrences, tombstones, ghosts, restricted viewnodes, unknown viewnodes, or HiddenOutsideOfForkPartnersFolder." . to_string()); }
-  // There is no duplicate-member check here: the forks folder is a
+    { errors . push( "FollowsFolder's children must include only Occurrences, tombstones, ghosts, restricted viewnodes, unknown viewnodes, or HiddenOutsideOfFollowPartnersFolder." . to_string()); }
+  // There is no duplicate-member check here: the follows folder is a
   // defining folder, and duplicate members of defining folders are
   // silently deduplicated at emission rather than bouncing the save.
   errors }
@@ -667,20 +667,20 @@ fn validate_vognode_identity_and_structure (
   if !id_present {
     errors . push( format!("{} must have an ID.", label) ); }
   let is_member_as_such : bool =
-    // A member of a forks folder is the one vognode position that
+    // A member of a follows folder is the one vognode position that
     // legitimately carries an integratedElsewhereFolder, a
-    // hiddenInForkPartnerFolder or a hiddenByForkerFolder (the
-    // refresh puts them under a forkee or forker as such); rendering
+    // hiddenInFollowPartnerFolder or a hiddenByFollowerFolder (the
+    // refresh puts them under a followee or follower as such); rendering
     // puts the folders there, so a saved buffer must round-trip them.
     tree . get (treeid)
     . and_then ( |n| n . parent () )
     . map ( |p| matches! ( & p . value () . kind,
-              ViewnodeKind::Folder (Folder::Forks) ))
+              ViewnodeKind::Folder (Folder::Follows) ))
     . unwrap_or (false);
   if !generation_includes_only(
     tree, treeid, 1, true,
     |node| !cannot_be_child_of_vognode (node, is_member_as_such))
-    { errors . push( format!("{} has a child whose structure belongs elsewhere: BufferRoot, Alias, ID, IntegratedElsewhereFolder, HiddenInForkPartnerFolder or HiddenByForkerFolder (outside a forks folder's member), or HiddenOutsideOfForkPartnersFolder.", label) ); }
+    { errors . push( format!("{} has a child whose structure belongs elsewhere: BufferRoot, Alias, ID, IntegratedElsewhereFolder, HiddenInFollowPartnerFolder or HiddenByFollowerFolder (outside a follows folder's member), or HiddenOutsideOfFollowPartnersFolder.", label) ); }
   if !claiming_children_have_distinct_gnids(tree, treeid) {
     errors . push( format!("Two claiming children of this {} stand for one node; only one may claim.", label . to_lowercase ()) ); }
   errors }
@@ -736,14 +736,14 @@ fn cannot_be_child_of_vognode (
     ViewnodeKind::BufferRoot |
     ViewnodeKind::PropertyMember (
       PropertyMember::Alias { .. } | PropertyMember::ID { .. } | PropertyMember::Flag { .. }) |
-    ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners))
+    ViewnodeKind::Folder (Folder::HiddenOutsideOfFollowPartners))
   || ( ! parent_is_member_as_such
        // 'validate_folder_under_a_member_as_such' requires a vognode
        // parent; a member as such is the position that warrants one.
        && matches!(&node . kind,
             ViewnodeKind::Folder (
               Folder::IntegratedElsewhere
-              | Folder::HiddenInForkPartner | Folder::HiddenByForker )) ) }
+              | Folder::HiddenInFollowPartner | Folder::HiddenByFollower )) ) }
 
 /// Check if an Occurrence has a skgrepo and it exists in the config.
 pub fn has_valid_skgrepo (

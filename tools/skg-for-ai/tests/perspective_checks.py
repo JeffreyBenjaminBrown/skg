@@ -17,7 +17,7 @@ from harness import (
 # A view's perspective: the data of the perspective integration
 # test, where R, in foreign skgrepo "foreign", contains M, in foreign
 # skgrepo "origin", and K; A, in "foreign", U, in owned "main", and B,
-# in foreign "third", each fork M; and P, in "main", contains M. A
+# in foreign "third", each follower M; and P, in "main", contains M. A
 # view of R is drawn from its root's home, "foreign", A in M's place;
 # from main's, U; from third's, B; from origin's, M itself. The cases
 # run in order.
@@ -83,7 +83,7 @@ def r_tree (folder):
   """The headlines of the view of R in FOLDER, and the summary's line
   naming its perspective, if it has one. A headline three or more
   levels deep loses its viewnode ID: those under R's child stand in
-  the forks folder of the mirror shown there, drawn afresh, with new
+  the follows folder of the mirror shown there, drawn afresh, with new
   viewnode IDs, whenever a switch re-points that child."""
   return "" . join ( without_deep_vnid (line) + "\n"
                      for line in read_compact (folder, "view_R") . split ("\n")
@@ -190,7 +190,7 @@ def check_following_the_root_homes_again (context):
                   "root homes" )
 
 def check_the_root_too (context):
-  """A view of M, which U, in "main", forks, shows U as its root from
+  """A view of M, which U, in "main", follows, shows U as its root from
   main's perspective, standing for M ('ĥ' after its 'K'), and M again
   from the root homes."""
   folder = context [ "own_folder" ]

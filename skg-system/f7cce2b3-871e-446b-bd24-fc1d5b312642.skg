@@ -11,7 +11,7 @@ body: |2-
     section: it gained or lost overPrivateText (a Hoist does this);
   - its attribution changed (a strip, say);
   - an alias it has in both graphs moved to another skgrepo;
-  - the members both graphs give one of its six lists (content, forks,
+  - the members both graphs give one of its six lists (content, follows,
     hidden, aliases, extra IDs, flags) stand in another order;
   - something else the graph holds changed: a list names a member by
     another of its IDs. A node that differs between the graphs in a way

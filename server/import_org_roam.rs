@@ -237,12 +237,12 @@ fn write_graphnode_to_dir (
           attribution : node . attribution . as_ref (),
           title    : Some ( & node . title ),
           body     : node . body . as_deref (),
-          followed_fields : node . followed_fields,
+          echoed_fields : node . echoed_fields,
           home     : & node . home_skgrepo,
           aliases  : node . aliases . or_default (),
           contains : & node . contains,
-          forks :
-            node . forks . or_default (),
+          follows :
+            node . follows . or_default (),
           hides :
             node . hides . or_default (), },
         config ) ?;

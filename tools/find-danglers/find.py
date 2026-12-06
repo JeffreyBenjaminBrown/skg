@@ -2,7 +2,7 @@
 """Audit data/public/ for dangling references.
 
 A "dangling reference" here means: a current .skg file mentions an ID
-(via 'contains', 'forks', 'hides', or a body/title '[[id:X]]' link)
+(via 'contains', 'follows', 'hides', or a body/title '[[id:X]]' link)
 that was at
 some point checked into git as a 'pid' or 'extra_ids' entry, but is
 no longer owned by any current file (neither as 'pid' nor 'extra_ids').
@@ -32,14 +32,14 @@ LINK_RE = re . compile (r'\[\[id:([^\]]+)\]')
 OWNERSHIP_FIELDS = ('extra_ids',)
 REFERENCE_FIELDS = (
     'contains',
-    'forks',
+    'follows',
     'hides',
 )
-LIST_FIELDS = OWNERSHIP_FIELDS + REFERENCE_FIELDS + ('aliases', 'flags', 'follows')
+LIST_FIELDS = OWNERSHIP_FIELDS + REFERENCE_FIELDS + ('aliases', 'flags', 'echoes')
 
-# What the report shows for the title of a file whose 'follows' lists
-# 'title': it holds no title, and its node shows its forkee's.
-FOLLOWED_TITLE_LABEL = '(follows its forkee)'
+# What the report shows for the title of a file whose 'echoes' lists
+# 'title': it holds no title, and its node shows its followee's.
+ECHOED_TITLE_LABEL = '(follows its followee)'
 
 
 # ============================================================
@@ -73,11 +73,11 @@ def parse_skg (text):
           'body'   : '',
           'extra_ids'                    : [],
           'contains'                     : [],
-          'forks'                        : [],
+          'follows'                        : [],
           'hides'                        : [],
           'aliases'                      : [],
           'flags'                        : [],
-          'follows'                      : [], }
+          'echoes'                      : [], }
   lines = text . split ('\n')
   i = 0
   n = len (lines)
@@ -293,7 +293,7 @@ def title_lookup (paths_to_check):
       continue
     with open (p, 'r', encoding = 'utf-8') as fh:
       parsed = parse_skg (fh . read ())
-    out [fname] = ( FOLLOWED_TITLE_LABEL if 'title' in parsed ['follows']
+    out [fname] = ( ECHOED_TITLE_LABEL if 'title' in parsed ['echoes']
                     else parsed ['title'] )
   return out
 
@@ -308,7 +308,7 @@ def per_file_sentence (field, lost_phrase):
   multiple of these sentences under one file heading."""
   return {
       'contains'                     : f"Its ~contains~ field still lists {lost_phrase}.",
-      'forks'                        : f"Its ~forks~ field still lists {lost_phrase}.",
+      'follows'                        : f"Its ~followers~ field still lists {lost_phrase}.",
       'hides'                        : f"Its ~hides~ field still lists {lost_phrase}.",
       'title-link'               : f"Its title embeds a link to {lost_phrase}.",
       'body-link'                : f"Its body embeds a link to {lost_phrase}.",
@@ -322,7 +322,7 @@ def per_lost_id_sentence (field, fname, ref_title):
   who = f'~{fname}~ (titled "{ref_title}")'
   return {
       'contains'                     : f"{who} lists it in its ~contains~ field.",
-      'forks'                        : f"{who} lists it in its ~forks~ field.",
+      'follows'                        : f"{who} lists it in its ~followers~ field.",
       'hides'                        : f"{who} lists it in its ~hides~ field.",
       'title-link'               : f"{who} embeds a link to it in its title.",
       'body-link'                : f"{who} embeds a link to it in its body.",

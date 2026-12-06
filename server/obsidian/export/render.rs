@@ -6,10 +6,10 @@
 use super::{Addresses, Document, Entry, ObsidianExportReport};
 use super::properties::{PropertyValue, note_properties, render_frontmatter};
 use super::text::{outside_target, render_text, render_text_guarded, wikilink_target};
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::obsidian::dialect::*;
 use crate::types::misc::ID;
-use crate::types::nodes::complete::{FollowedField, normalize_body};
+use crate::types::nodes::complete::{EchoedField, normalize_body};
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use serde_json::{Map, Value};
@@ -125,8 +125,8 @@ fn push_indented (
 
 /// The title as written (H1 or bullet text), and, when that text
 /// cannot give it back exactly, the exact title for 'skg-title'. A
-/// section that follows its title and holds none is written as the
-/// unreachable-text placeholder, which its 'skg-follows' tells the
+/// section that echoes its title and holds none is written as the
+/// unreachable-text placeholder, which its 'skg-echoes' tells the
 /// import to read back as no title; any other titleless section as
 /// 'SECTION_TITLE_MARK'.
 fn render_title (
@@ -136,8 +136,8 @@ fn render_title (
 ) -> (String, Option<String>) {
   let Some (title) = section . title . as_deref ()
     else { return (
-      if section . follows . contains (&FollowedField::Title) {
-        UNREACHABLE_FOLLOWED_TITLE . to_string () }
+      if section . echoes . contains (&EchoedField::Title) {
+        UNREACHABLE_ECHOED_TITLE . to_string () }
       else { SECTION_TITLE_MARK . to_string () },
       None ); };
   let is_plain : bool =

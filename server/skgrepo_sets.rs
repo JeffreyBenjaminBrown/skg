@@ -25,7 +25,7 @@ use std::error::Error;
 /// reach the wire or the config.
 ///
 /// It limits what can be edited as well as what can be
-/// seen: no save, nodeMerge, fork, deletion, commit or other write may
+/// seen: no save, nodeMerge, follow, deletion, commit or other write may
 /// remove, move, rewrite or create a record, a section or a node file
 /// it keeps out, nor act on the buffer's silence about such a record.
 /// Every write asks 'record_is_visible' or 'node_is_restricted' first,

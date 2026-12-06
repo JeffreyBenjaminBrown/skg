@@ -86,13 +86,13 @@ fn a_foreign_recorder_never_leaks_but_an_owned_one_still_can (
     let mut members : Vec<RelPartner<ID>> = at_fred ("secret");
     members . extend ( at_fred ("absent") );
     members };
-  foreign . forks = MSV::Specified ( {
+  foreign . follows = MSV::Specified ( {
     let mut members : Vec<RelPartner<ID>> = at_fred ("secret");
     members . extend ( at_fred ("open") );
     members } );
   foreign . hides = MSV::Specified ( at_fred ("open") );
   let mut citing_foreign : Graphnode = graphnode_at ("citing-foreign", "public");
-  citing_foreign . forks = MSV::Specified ( vec! [ // owned names foreign
+  citing_foreign . follows = MSV::Specified ( vec! [ // owned names foreign
     RelPartner::at_relRepo ( SkgrepoName::from ("public"),
                              ID::new ("foreign") ) ] );
   let mut leaking : Graphnode = graphnode_at ("leaking", "public");
@@ -140,7 +140,7 @@ fn unconfigured_skgrepo_and_msv_relations_are_covered (
   let config : SkgConfig = two_skgrepo_config ();
   let mut node : Graphnode = graphnode_at ("n", "public");
   let target : Graphnode = graphnode_at ("t", "private");
-  node . forks = MSV::Specified ( vec! [
+  node . follows = MSV::Specified ( vec! [
     // leak via a non-contains relation
     RelPartner::at_relRepo ( SkgrepoName::from ("public"),
                           ID::new ("t") ) ] );
@@ -155,7 +155,7 @@ fn unconfigured_skgrepo_and_msv_relations_are_covered (
   assert_eq! ( violations . len (), 2, "{:?}", violations );
   assert! ( violations . iter () . any ( |v| matches! (
     v, TelescopeViolation::LeakShapedMembership {
-      relation : "forks", .. } )));
+      relation : "follows", .. } )));
   assert! ( violations . iter () . any ( |v| matches! (
     v, TelescopeViolation::UnconfiguredRelRepo { .. } )));
 }
@@ -167,7 +167,7 @@ fn absent_targets_use_recorder_home_for_all_three_relationships () {
     SkgrepoName::from ("public"), ID::from ("absent"));
   let mut recorder : Graphnode = graphnode_at ("recorder", "private");
   recorder . contains = vec![member . clone ()];
-  recorder . forks = MSV::Specified (vec![member . clone ()]);
+  recorder . follows = MSV::Specified (vec![member . clone ()]);
   recorder . hides =
     MSV::Specified (vec![member]);
   let graph      : InRustGraph = InRustGraph::from_graphnodes (&[recorder]);
@@ -175,7 +175,7 @@ fn absent_targets_use_recorder_home_for_all_three_relationships () {
     &config, &graph, &ID::from ("recorder"));
   assert_eq! (violations . len (), 3, "{violations:?}");
   for relation in [
-    "contains", "forks", "hides",
+    "contains", "follows", "hides",
   ] {
     assert! (violations . iter () . any (|violation| matches! (
       violation,
@@ -212,7 +212,7 @@ fn recorder_with_relation (
     SkgrepoName::from (relRepo), ID::from (target))];
   match relation {
     0 => recorder . contains = members,
-    1 => recorder . forks = MSV::Specified (members),
+    1 => recorder . follows = MSV::Specified (members),
     2 => recorder . hides = MSV::Specified (members),
     _ => unreachable! (),
   }

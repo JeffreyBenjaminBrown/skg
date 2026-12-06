@@ -1,19 +1,19 @@
-title: The just-saved fork buffer
+title: The just-saved follow buffer
 pid: c6355100-0ed1-47c9-b44d-3e24780cee34
 body: |2-
-  Once an approved save creates fork =K= from original =F=, the buffer that made
+  Once an approved save creates follow =K= from original =F=, the buffer that made
   the edit must not continue to show editable =F=: editing it again would request
-  another fork.  The post-save update therefore makes one saved-view-only
+  another follower.  The post-save update therefore makes one saved-view-only
   exception to the rule that a root stands for the node it shows (see
   "Mirror substitution"): a level-one =F= named by
-  one of this save's exact =ForkSpec=s is rewritten to =K=
-  ('replace_saved_view_fork_roots' in =server/rerender_pass.rs=).  A
+  one of this save's exact =Followspec=s is rewritten to =K=
+  ('replace_saved_view_follow_roots' in =server/rerender_pass.rs=).  A
   recursive-content occurrence of =F= is replaced by its newly visible
   substitute =K= at any refresh, as substitution always does.
 
   The content occurrence carries =(inPlaceOf F)=; the root does not.  The
   root case is not ordinary recursive-content substitution; it is the one-time
-  identity transition of the view which performed the fork, and a root marked
+  identity transition of the view which performed the follower, and a root marked
   =(inPlaceOf F)= stands for =F=, which the root homes show as itself.  The
   re-rooted clone is substituted like any root: from the root homes, it stands
   in its own home, so shows; a view switched to another skgrepo shows the mirror

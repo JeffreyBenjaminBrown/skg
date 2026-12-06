@@ -1,11 +1,11 @@
-//! Where a record that a gesture of a note's forks folder or
+//! Where a record that a gesture of a note's follows folder or
 //! mirrored-content folder writes may stand: no more publicly than the
 //! records that joined the note to the mirror whose content the gesture
-//! acted on ('fork_chain_floor'), and, for a hide, than those that
+//! acted on ('follow_chain_floor'), and, for a hide, than those that
 //! joined it to every mirror that showed the hidden node
 //! ('hide_floor_of_the_members_that_showed'). 'docs/sharing-model.org'
 //! ("hides") says why: a record of x's naming a node in a skgrepo more
-//! public than the fork records that tie x to the mirror holding it
+//! public than the follow records that tie x to the mirror holding it
 //! tells that skgrepo's readers of a tie only a more private one holds.
 
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -20,7 +20,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
 /// The floor of a record x writes because of 'member', a mirror of x:
-/// along each chain of fork relationships, either way, that joins x to
+/// along each chain of follow relationships, either way, that joins x to
 /// 'member' through notes the skgrepo restriction shows, by records it
 /// shows, the most private of each record's skgrepo and of the home of
 /// each note on it but x ('member' included), and never more public
@@ -28,7 +28,7 @@ use std::collections::{BinaryHeap, HashMap};
 /// privacy ladder, counts as x's home: the user's own records are what
 /// a record of his could betray. None where no chain joins them, or
 /// where x is not the user's.
-pub(super) fn fork_chain_floor (
+pub(super) fn follow_chain_floor (
   graph       : &InRustGraph,
   config      : &SkgConfig,
   restriction : &SkgrepoRestriction,
@@ -43,18 +43,18 @@ pub(super) fn fork_chain_floor (
   let home_rung = |pid : &ID| -> usize {
     graph . nodes . get (pid) . map_or ( xs_rung, |node| rung (&node . home_skgrepo) ) };
   let steps_from = |pid : &ID| -> Vec<(ID, usize)> {
-    // Each fork partner of 'pid', either way, with the rung of the
+    // Each follow partner of 'pid', either way, with the rung of the
     // step to it: the more private of the record's skgrepo and the
     // partner's home.
     let records : Vec<(ID, Option<SkgrepoName>)> =
-      graph . outbound_pids_for_relation_gated (pid, NodeRelation::Forks, restriction)
+      graph . outbound_pids_for_relation_gated (pid, NodeRelation::Follows, restriction)
       . into_iter ()
-      . map ( |forkee| { let record : Option<SkgrepoName> = graph . relRepo (pid, NodeRelation::Forks, &forkee);
-                         (forkee, record) } )
-      . chain ( graph . inbound_pids_for_relation_gated (pid, NodeRelation::Forks, restriction)
+      . map ( |followee| { let record : Option<SkgrepoName> = graph . relRepo (pid, NodeRelation::Follows, &followee);
+                         (followee, record) } )
+      . chain ( graph . inbound_pids_for_relation_gated (pid, NodeRelation::Follows, restriction)
                 . into_iter ()
-                . map ( |forker| { let record : Option<SkgrepoName> = graph . relRepo (&forker, NodeRelation::Forks, pid);
-                                   (forker, record) } ))
+                . map ( |follower| { let record : Option<SkgrepoName> = graph . relRepo (&follower, NodeRelation::Follows, pid);
+                                   (follower, record) } ))
       . collect ();
     records . into_iter ()
       . filter ( |(partner, _)| graph . node_is_shown (partner, restriction) )
@@ -79,8 +79,8 @@ pub(super) fn fork_chain_floor (
   None }
 
 /// The floor of a hide of 'y' by 'x' that the mirrors 'members' explain,
-/// each a member of x's forks folder containing 'y': for each, the more
-/// private of its chain's floor ('fork_chain_floor'; where none joins
+/// each a member of x's follows folder containing 'y': for each, the more
+/// private of its chain's floor ('follow_chain_floor'; where none joins
 /// it, the more private of x's home and its own) and of each of its
 /// records containing 'y' that the skgrepo restriction shows (a foreign
 /// one counting for nothing); then the most public of those. None where
@@ -104,7 +104,7 @@ pub(super) fn hide_floor_of_the_members_that_showed (
     . filter_map ( |member| graphnode_from_graph (graph, member) )
     . flat_map ( |member| {
       let chain_floor : SkgrepoName =
-        fork_chain_floor (graph, config, restriction, x, &member . pid)
+        follow_chain_floor (graph, config, restriction, x, &member . pid)
         . unwrap_or_else ( || config . more_private_of (
             x . home_skgrepo . clone (),
             owned_or_xs_home ( member . home_skgrepo . clone () )) );

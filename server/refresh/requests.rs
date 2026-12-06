@@ -5,7 +5,7 @@
 
 use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::folders::{
-  add_folders, folders_of_relation, redraw_forks_folder_for_mirrored_content};
+  add_folders, folders_of_relation, redraw_follows_folder_for_mirrored_content};
 use crate::refresh::visit::children_of;
 use crate::refresh::Walk;
 use crate::types::viewnode::{ViewRequest, Viewnode, ViewnodeKind, Vognode};
@@ -18,12 +18,12 @@ use std::error::Error;
 /// request write-protects the occurrence (and, for the subtree form,
 /// its content subtree); a folder or flags request adds the folders,
 /// which their own visits fill from their goals, a
-/// '(folder mirroredContent)' request drawing the forks folder the
-/// child holds afresh first ('redraw_forks_folder_for_mirrored_content').
+/// '(folder mirroredContent)' request drawing the follows folder the
+/// child holds afresh first ('redraw_follows_folder_for_mirrored_content').
 /// The diff view, which draws no mirrored-content folder, drops that
 /// request and draws nothing for it. An editable-view request stays
 /// for the child's own visit to consume
-/// ('consume_editableView_request'), and a fork request is the save's:
+/// ('consume_editableView_request'), and a follow request is the save's:
 /// it stays too.
 pub(super) fn fulfill_view_requests (
   tree   : &mut Tree<Viewnode>,
@@ -51,12 +51,12 @@ pub(super) fn fulfill_view_requests (
         ViewRequest::Folder (FolderRelation::MirroredContent)
           if walk . is_diff_view () => {},
         ViewRequest::Folder (FolderRelation::MirroredContent) => {
-          redraw_forks_folder_for_mirrored_content (tree, child, walk) ?;
+          redraw_follows_folder_for_mirrored_content (tree, child, walk) ?;
           folders . extend ( folders_of_relation (FolderRelation::MirroredContent) ); },
         ViewRequest::Folder (relation) =>
           folders . extend ( folders_of_relation (*relation) ),
         ViewRequest::Flags => folders . push (Folder::flags ()),
-        ViewRequest::Editable | ViewRequest::Fork => {}, }}
+        ViewRequest::Editable | ViewRequest::Follow => {}, }}
     add_folders (tree, child, &folders, walk);
     if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &mut tree . get_mut (child) . unwrap () . value () . kind
@@ -66,12 +66,12 @@ pub(super) fn fulfill_view_requests (
 fn request_stays (
   request : &ViewRequest,
 ) -> bool {
-  matches! ( request, ViewRequest::Editable | ViewRequest::Fork ) }
+  matches! ( request, ViewRequest::Editable | ViewRequest::Follow ) }
 
 /// Where the folders a request adds stand among those added at one
 /// visit, first first: the containers folder, the mentioners, the
-/// aliases, then the forks folder, the mirrored-content folder (which
-/// 'add_folders' puts right after the forks folder in any case) and
+/// aliases, then the follows folder, the mirrored-content folder (which
+/// 'add_folders' puts right after the follows folder in any case) and
 /// the hiding folders, the flags last. (A node's view requests are a
 /// set.)
 fn folder_request_rank (
@@ -81,13 +81,13 @@ fn folder_request_rank (
     ViewRequest::Folder (FolderRelation::Containers)    => 0,
     ViewRequest::Folder (FolderRelation::Mentioners)    => 1,
     ViewRequest::Folder (FolderRelation::Aliases)       => 2,
-    ViewRequest::Folder (FolderRelation::Forks)         => 3,
+    ViewRequest::Folder (FolderRelation::Follows)         => 3,
     ViewRequest::Folder (FolderRelation::MirroredContent) => 4,
     ViewRequest::Folder (FolderRelation::Hides) => 5,
     ViewRequest::Flags                                  => 6,
     ViewRequest::Editable | ViewRequest::WriteProtected
       | ViewRequest::WriteProtectedSubtree
-      | ViewRequest::Fork                               => 7, } }
+      | ViewRequest::Follow                               => 7, } }
 
 fn write_protect_content_subtree (
   tree   : &mut Tree<Viewnode>,

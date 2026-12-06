@@ -20,7 +20,7 @@
 ;;; What it leaves to other files: rewriting only the headlines the
 ;;; save changed is 'skg-redraw-delta.el's; redrawing a whole view,
 ;;; keeping point and folds, is 'skg-redraw-whole-view.el's; the
-;;; confirmations (fork, telescope hoist, delete-from, strandeds,
+;;; confirmations (follow, telescope hoist, delete-from, strandeds,
 ;;; overPrivateText release) are 'skg-save-confirmations.el's; locking
 ;;; the views is 'skg-lock-buffers.el's; the report buffers are
 ;;; 'skg-messages.el's. The wire format is 'docs/api-and-formats.org',
@@ -46,7 +46,7 @@
 (require 'skg-redraw-whole-view)
 (require 'skg-save-confirmations) ; the handlers of the alternatives to save-result
 
-(defun skg-request-save-buffer (&optional approved-forks fork-skgrepos
+(defun skg-request-save-buffer (&optional approved-follows follow-skgrepos
                                           approved-hoist-pids
                                           strandeds-review
                                           delete-from)
@@ -61,11 +61,11 @@ All skg buffers are locked immediately.  The broad acknowledgement does not
 unlock client-only views; save-relax-lock is the first narrowing point.
 
 If the save edited any foreign node, the server reads that as a request
-to fork (clone) it and -- unless FORK-APPROVED is non-nil -- replies with
-a `fork-confirmation' message instead of `save-result', skgsave-committing
-nothing. `skg--fork-confirmation-handler' then shows the confirmation
-buffer and offers `skg-approve-fork' (re-save with FORK-APPROVED) /
-`skg-decline-fork'.
+to follow (clone) it and -- unless FOLLOW-APPROVED is non-nil -- replies with
+a `follow-confirmation' message instead of `save-result', skgsave-committing
+nothing. `skg--follow-confirmation-handler' then shows the confirmation
+buffer and offers `skg-approve-follow' (re-save with FOLLOW-APPROVED) /
+`skg-decline-follow'.
 
 STRANDEDS-REVIEW, when non-nil, is (reviewed . TRIPLES): the user has
 reviewed the relationships a home skgrepo move strands (see
@@ -85,13 +85,13 @@ It rides this save and its retries only, never cached."
   (skg--lock-all-skg-buffers)
   (condition-case err
       (skg--send-save-buffer
-       approved-forks fork-skgrepos approved-hoist-pids
+       approved-follows follow-skgrepos approved-hoist-pids
        strandeds-review delete-from)
     (error
      (skg--cancel-locally-failed-save)
      (signal (car err) (cdr err)))))
 
-(defun skg--send-save-buffer (approved-forks fork-skgrepos
+(defun skg--send-save-buffer (approved-follows follow-skgrepos
                                             approved-hoist-pids
                                             strandeds-review
                                             delete-from)
@@ -100,11 +100,11 @@ the buffers are locked. A narrowed view is sent whole: everything here
 reads the buffer widened."
   (save-restriction
     (widen)
-    (skg--send-save-buffer-widened approved-forks fork-skgrepos
+    (skg--send-save-buffer-widened approved-follows follow-skgrepos
                                    approved-hoist-pids strandeds-review
                                    delete-from)))
 
-(defun skg--send-save-buffer-widened (approved-forks fork-skgrepos
+(defun skg--send-save-buffer-widened (approved-follows follow-skgrepos
                                                     approved-hoist-pids
                                                     strandeds-review
                                                     delete-from)
@@ -130,8 +130,8 @@ reads the buffer widened."
                                    (skg--save-request-sexp
                                     skg-view-id
                                     save-point-position
-                                    approved-forks
-                                    fork-skgrepos
+                                    approved-follows
+                                    follow-skgrepos
                                     approved-hoist-pids
                                     strandeds-review
                                     delete-from))
@@ -140,7 +140,7 @@ reads the buffer widened."
            (content-length (length content-bytes))
            (header (format "Content-Length: %d\r\n\r\n" content-length)))
       (skg--register-save-response-handlers
-       save-buffer saved-view-id approved-forks fork-skgrepos
+       save-buffer saved-view-id approved-follows follow-skgrepos
        approved-hoist-pids strandeds-review delete-from)
       (skg-lp-reset)
 
@@ -153,14 +153,14 @@ reads the buffer widened."
 
 
 (defun skg--register-save-response-handlers (save-buffer saved-view-id
-                                                         approved-forks
-                                                         fork-skgrepos
+                                                         approved-follows
+                                                         follow-skgrepos
                                                          approved-hoist-pids
                                                          strandeds-review
                                                          delete-from)
   "Register the handlers of every message a save of SAVE-BUFFER (the
-view SAVED-VIEW-ID) may be answered with. APPROVED-FORKS,
-FORK-SKGREPOS, APPROVED-HOIST-PIDS, STRANDEDS-REVIEW and DELETE-FROM
+view SAVED-VIEW-ID) may be answered with. APPROVED-FOLLOWS,
+FOLLOW-SKGREPOS, APPROVED-HOIST-PIDS, STRANDEDS-REVIEW and DELETE-FROM
 are the answers this save carried, which a confirmation handler
 passes on to its retry."
   ;; Register handlers in the dispatch map
@@ -193,16 +193,16 @@ passes on to its retry."
    (lambda (_tcp-proc payload)
      (skg--save-result-handler save-buffer payload))
    t)
-  ;; fork-confirmation: the alternative terminal message to
+  ;; follow-confirmation: the alternative terminal message to
   ;; save-result. The server sends exactly one of the two. Registered
   ;; non-one-shot (does not bump skg-lp--pending-count); whichever
-  ;; terminal handler fires removes the other (and the fork handler
+  ;; terminal handler fires removes the other (and the follow handler
   ;; decrements the count for the unfired save-result one-shot), so
   ;; the pending count balances either way.
   (skg-register-response-handler
-   'fork-confirmation
+   'follow-confirmation
    (lambda (_tcp-proc payload)
-     (skg--fork-confirmation-handler
+     (skg--follow-confirmation-handler
       save-buffer payload strandeds-review delete-from))
    nil)
   ;; Another alternative terminal: the save's deletes would strip
@@ -212,7 +212,7 @@ passes on to its retry."
    'delete-from-confirmation
    (lambda (_tcp-proc payload)
      (skg--delete-from-confirmation-handler
-      save-buffer payload approved-forks fork-skgrepos
+      save-buffer payload approved-follows follow-skgrepos
       approved-hoist-pids strandeds-review))
    nil)
   ;; Another alternative terminal: a home skgrepo move would strand
@@ -221,7 +221,7 @@ passes on to its retry."
    'strandeds-confirmation
    (lambda (_tcp-proc payload)
      (skg--strandeds-confirmation-handler
-      save-buffer payload approved-forks fork-skgrepos
+      save-buffer payload approved-follows follow-skgrepos
       approved-hoist-pids delete-from))
    nil)
   ;; The other alternative terminal. It carries no title/body text; after
@@ -230,7 +230,7 @@ passes on to its retry."
    'telescope-hoist-confirmation
    (lambda (_tcp-proc payload)
      (skg--telescope-hoist-confirmation-handler
-      save-buffer payload approved-forks fork-skgrepos
+      save-buffer payload approved-follows follow-skgrepos
       strandeds-review delete-from))
    nil)
   ;; The terminal message of a save whose rerender is withheld. The
@@ -345,7 +345,7 @@ each view's text whole, narrowed or not."
 
 (defconst skg--save-response-types-not-one-shot
   '(save-relax-lock collateral-view
-    fork-confirmation strandeds-confirmation delete-from-confirmation
+    follow-confirmation strandeds-confirmation delete-from-confirmation
     telescope-hoist-confirmation overPrivateText-telescope-confirmation)
   "The response types `skg--send-save-buffer' registers without ONE-SHOT:
 the streamed ones, which can fire any number of times, and the
@@ -382,16 +382,16 @@ message): remove the save's handlers, end the stream, and unlock."
   (skg--unlock-all-save-locked))
 
 (defun skg--save-request-sexp (view-id save-point-position
-                                        &optional approved-forks fork-skgrepos
+                                        &optional approved-follows follow-skgrepos
                                         approved-hoist-pids
                                         strandeds-review
                                         delete-from)
-  "Build the save-buffer request sexp. When FORK-APPROVED is non-nil,
-include (approved-forks . \"true\") so the server skgsave-commits any forks it
-finds instead of returning a fork-confirmation. FORK-REPOS, when
-non-nil, is an alist ((N . REPO) ...) pairing each forked node's id
+  "Build the save-buffer request sexp. When FOLLOW-APPROVED is non-nil,
+include (approved-follows . \"true\") so the server skgsave-commits any followers it
+finds instead of returning a follow-confirmation. FOLLOW-REPOS, when
+non-nil, is an alist ((N . REPO) ...) pairing each followed node's id
 with the owned repo the user chose for its clone; it rides out as the
-field (fork-repos ((N . REPO) ...)). STRANDEDS-REVIEW, when non-nil,
+field (follow-repos ((N . REPO) ...)). STRANDEDS-REVIEW, when non-nil,
 rides out as (strandeds-reviewed . \"true\") and, unless it chose
 none, (reset-strandeds (RELATION RECORDER MEMBER) ...). DELETE-FROM,
 when non-nil, rides out as (delete-from . DELETE-FROM). A
@@ -418,10 +418,10 @@ other than its root homes names it, by `skg-perspective', as
       . ,(number-to-string
           (plist-get save-point-position
                      :point-screen-lines-below-window-start))))
-   (when approved-forks
-     '((approved-forks . "true")))
-   (when fork-skgrepos
-     (list (list 'fork-repos fork-skgrepos)))
+   (when approved-follows
+     '((approved-follows . "true")))
+   (when follow-skgrepos
+     (list (list 'follow-repos follow-skgrepos)))
    (when approved-hoist-pids
      `((approved-hoist-pids ,@approved-hoist-pids)))
    (when strandeds-review
@@ -490,7 +490,7 @@ which would trigger overlay modification-hooks if still present."
         (skg--unlock-all-save-locked)
         (with-current-buffer save-buffer
           (skg-handle-save-sexp payload))
-        (skg--finish-pending-fork-result save-buffer payload))
+        (skg--finish-pending-follow-result save-buffer payload))
     (skg--unlock-all-save-locked)) )
 
 (defun skg-handle-save-sexp (sexp-string)
@@ -526,7 +526,7 @@ Expected shape: ((content ...) (errors (...)) (warnings (...)))."
 (defun skg--save-hides-message (hides &optional shown)
   "The echo-area text after a save whose answer's '(hides ...)' is
 HIDES: what the save hid and stopped hiding, and each removal from a
-forker that hid nothing, one line each, as the server words them
+follower that hid nothing, one line each, as the server words them
 \('docs/api-and-formats.org', \"Save buffer\"). SHOWN, the message the
 save already showed, if any, stays above them."
   (mapconcat #'identity

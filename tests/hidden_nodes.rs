@@ -12,11 +12,11 @@
 // Restricted vognode in place, over its children.
 //
 // The fixture, written by the test:
-//   public  : r contains a, h, b and forks hs; a; b; s1; hv.
+//   public  : r contains a, h, b and follows hs; a; b; s1; hv.
 //   private : h ("h secret", aliased "h alias secret") contains s1;
 //             hs ("hs secret"); hh ("hh secret").
 // r records all of that in its public file. Some tests have r hide hh,
-// or hh and hv, from what it forks there, and some give r a private
+// or hh and hv, from what it follows there, and some give r a private
 // section, which records that r contains hc ("hc secret", private)
 // after b and hides hp ("hp secret", private).
 
@@ -81,9 +81,9 @@ fn a_save_under_a_restriction_keeps_the_members_its_restricted_vognodes_stand_fo
         assert_eq! ( contains [1 ..] . to_vec (),
                      vec! [ ID::from ("a"), ID::from ("h"), ID::from ("b") ],
                      "the restricted member h stays where it stood" );
-        assert_eq! ( members_of ( r . forks . or_default () ),
+        assert_eq! ( members_of ( r . follows . or_default () ),
                      vec! [ ID::from ("hs") ],
-                     "the restricted forkee hs stays" ); }
+                     "the restricted followee hs stays" ); }
       { // drawn under "private", then switched to "public"
         let mut restriction : SkgrepoRestriction =
           SkgrepoRestriction::unrestricted (&f . config);
@@ -100,17 +100,17 @@ fn a_save_under_a_restriction_keeps_the_members_its_restricted_vognodes_stand_fo
         assert_eq! ( members_of (&r . contains) [1 ..] . to_vec (),
                      vec! [ ID::from ("a"), ID::from ("h"), ID::from ("b") ],
                      "the restricted member h stays where it stood" );
-        assert_eq! ( members_of ( r . forks . or_default () ),
+        assert_eq! ( members_of ( r . follows . or_default () ),
                      vec! [ ID::from ("hs") ],
-                     "the restricted forkee hs stays" ); }
+                     "the restricted followee hs stays" ); }
       Ok (( )) } ) }
 
-/// r hides hh (private) and hv (public) from what it forks in its
+/// r hides hh (private) and hv (public) from what it follows in its
 /// public file, and hp (private) in its private section, which also
 /// records that r contains hc (private). A view of r drawn under "private" (no restriction)
 /// and switched to "public" shows Restricted vognodes, not empty
-/// folders: hs in the forks folder, hh beside
-/// hv in the folder of what r hides outside its fork partners; and h in
+/// folders: hs in the follows folder, hh beside
+/// hv in the folder of what r hides outside its follow partners; and h in
 /// r's content. Of hp and hc, whose records are restricted, it shows
 /// nothing. Saved with an edit, it keeps every hide and every member.
 #[test]
@@ -145,7 +145,7 @@ fn a_save_under_a_restriction_keeps_every_hide_and_member (
       Ok (( )) } ) }
 
 /// As above, but the line of the Restricted vognode hh is deleted
-/// from the folder of what r hides outside its fork partners before the
+/// from the folder of what r hides outside its follow partners before the
 /// save. A restricted vognode's line edits no relationship to the
 /// note it stands for: every hide stays, and the save's rerender
 /// draws hh there again.
@@ -177,11 +177,11 @@ fn deleting_a_restricted_vognodes_line_in_the_hidden_outside_folder_changes_no_r
                    "hh is drawn there again:\n{}", saved . saved_view );
       Ok (( )) } ) }
 
-/// r contains x, private, and forks e, which contains x too;
+/// r contains x, private, and follows e, which contains x too;
 /// r records both in its public file. Under "public" x stands in r's
 /// content as a Restricted vognode; its line deleted and the view
-/// saved, r would hide x from what it forks, x being content of a
-/// node r forks, as it would on an occurrence's removal. That
+/// saved, r would hide x from what it follows, x being content of a
+/// node r follows, as it would on an occurrence's removal. That
 /// hide would land in r's private section, the more private of the
 /// endpoints' homes, which the skgrepo restriction keeps out: the save
 /// is refused, naming the skgrepo, and no file changes.
@@ -191,7 +191,7 @@ fn deleting_a_restricted_vognode_whose_hide_would_land_restricted_is_refused (
   let case : tempfile::TempDir = tempfile::TempDir::new () ?;
   write_unchanged_skgrepos (case . path (), &[
     ( "public", &[
-      ("r", "pid: r\ntitle: r\ncontains:\n- x\nforks:\n- e\n"),
+      ("r", "pid: r\ntitle: r\ncontains:\n- x\nfollows:\n- e\n"),
       ("e", "pid: e\ntitle: e\ncontains:\n- x\n") ] ),
     ( "private", &[ ("x", "pid: x\ntitle: x secret\n") ] ) ]) ?;
   with_git_fixture (
@@ -315,17 +315,17 @@ fn a_tightened_restriction_re_kinds_an_occurrence_of_a_restricted_node_in_place 
       Ok (( )) } ) }
 
 /// The exact buffers of a view of r switched to "public" and back to
-/// "private" (no restriction): narrowed, hs is a Restricted vognode in the forks
+/// "private" (no restriction): narrowed, hs is a Restricted vognode in the follows
 /// folder, and h's occurrence a Restricted vognode holding s1;
-/// widened, each is an occurrence again, where it stood (hs, a forkee
-/// as such, draws no forks folder of its own). And of a view
+/// widened, each is an occurrence again, where it stood (hs, a followee
+/// as such, draws no follows folder of its own). And of a view
 /// rooted at h, which is private: narrowed, its root is a Restricted
 /// vognode, showing "restricted" and h's gnid and nothing of h;
 /// widened, it is h's editable occurrence again, where it stood, with
 /// s1 claiming under it. Its containers folder, which may stand under
 /// an occurrence alone, became a tombstone at the skgrepo narrowing,
 /// as under any occurrence re-kinded to a Restricted vognode, and
-/// keeps r, with the forks folder that lists r's fork hs, since the
+/// keeps r, with the follows folder that lists r's follower hs, since the
 /// containerward chain passes through mirrors: narrowed, hs there is a
 /// Restricted vognode too. The widened view of h, tombstone and all,
 /// saved back unrestricted, changes no file.
@@ -358,8 +358,8 @@ fn a_switch_and_its_reverse_draw_these_buffers (
                    "the widened view of h, saved back, changes no file" );
       Ok (( )) } ) }
 
-/// As above, where r also hides hh, private, from what it forks:
-/// narrowed, the forks folder holds hs, and the hidden-outside
+/// As above, where r also hides hh, private, from what it follows:
+/// narrowed, the follows folder holds hs, and the hidden-outside
 /// folder in it hh, each as a Restricted vognode; widened, each is an
 /// occurrence again.
 #[test]
@@ -375,13 +375,13 @@ fn a_switch_draws_restricted_vognodes_in_the_folders (
       let opened : String = open_view_of_r (f, &restriction) ?;
       let narrowed : String = switch (f, &mut restriction, "public") ?;
       let widened : String = switch (f, &mut restriction, "private") ?;
-      assert! ( opened . contains ("hiddenOutsideOfForkPartnersFolder"),
-                "unrestricted r's forks folder holds hs and hh:\n{}", opened );
+      assert! ( opened . contains ("hiddenOutsideOfFollowPartnersFolder"),
+                "unrestricted r's follows folder holds hs and hh:\n{}", opened );
       assert_eq! ( narrowed, "\
 * (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 2))) repoBoundary)) r
-** (skg (vnid 0b) forksFolder)
+** (skg (vnid 0b) followsFolder)
 *** (skg (vnid 0c) restricted (gnid hs))
-*** (skg (vnid 0d) hiddenOutsideOfForkPartnersFolder)
+*** (skg (vnid 0d) hiddenOutsideOfFollowPartnersFolder)
 **** (skg (vnid 0e) folded restricted (gnid hh))
 ** (skg (vnid 0f) node (gnid a) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) a
 ** (skg (vnid 0g) restricted (gnid h))
@@ -389,10 +389,10 @@ fn a_switch_draws_restricted_vognodes_in_the_folders (
 ** (skg (vnid 0i) node (gnid b) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b
 " );
       assert_eq! ( widened, "\
-* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 3)) (forks (out 1)) (hides (out 1))) repoBoundary)) r
-** (skg (vnid 0b) forksFolder)
-*** (skg (vnid 0c) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (forks (in 1 (ancestors 2)))) (birth (forks in 2)) repoBoundary)) hs secret
-*** (skg (vnid 0d) hiddenOutsideOfForkPartnersFolder)
+* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 3)) (follows (out 1)) (hides (out 1))) repoBoundary)) r
+** (skg (vnid 0b) followsFolder)
+*** (skg (vnid 0c) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
+*** (skg (vnid 0d) hiddenOutsideOfFollowPartnersFolder)
 **** (skg (vnid 0e) folded node (gnid hh) (skgRepos (nodeRepo private)) writeProtected (view (rels (hides (in 1 (ancestors 3)))) (birth (hides in 3)) repoBoundary)) hh secret
 ** (skg (vnid 0f) node (gnid a) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) a
 ** (skg (vnid 0g) node (gnid h) (skgRepos (nodeRepo private) (relRepo public)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (props (aliases 1)) (birth (contains in 1)) repoBoundary)) h secret
@@ -403,7 +403,7 @@ fn a_switch_draws_restricted_vognodes_in_the_folders (
 
 const SWITCHED_TO_PUBLIC : &str = "\
 * (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 2))) repoBoundary)) r
-** (skg (vnid 0b) forksFolder)
+** (skg (vnid 0b) followsFolder)
 *** (skg (vnid 0c) restricted (gnid hs))
 ** (skg (vnid 0d) node (gnid a) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) a
 ** (skg (vnid 0e) restricted (gnid h))
@@ -412,9 +412,9 @@ const SWITCHED_TO_PUBLIC : &str = "\
 ";
 
 const SWITCHED_BACK_TO_ALL : &str = "\
-* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 3)) (forks (out 1))) repoBoundary)) r
-** (skg (vnid 0b) forksFolder)
-*** (skg (vnid 0c) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (forks (in 1 (ancestors 2)))) (birth (forks in 2)) repoBoundary)) hs secret
+* (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 3)) (follows (out 1))) repoBoundary)) r
+** (skg (vnid 0b) followsFolder)
+*** (skg (vnid 0c) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 ** (skg (vnid 0d) node (gnid a) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) a
 ** (skg (vnid 0e) node (gnid h) (skgRepos (nodeRepo private) (relRepo public)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (props (aliases 1)) (birth (contains in 1)) repoBoundary)) h secret
 *** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)) repoBoundary)) s1
@@ -424,9 +424,9 @@ const SWITCHED_BACK_TO_ALL : &str = "\
 const VIEW_OF_H_UNDER_ALL : &str = "\
 * (skg (vnid 0a) node (gnid h) (skgRepos (nodeRepo private)) (view (rels (contains (in 1) (out 1))) (props (aliases 1)) repoBoundary)) h secret
 ** (skg (vnid 0b) containerFolder)
-*** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public) (relRepo public)) writeProtected (view (rels (contains (out 3 (ancestors 2))) (forks (out 1))) (birth (contains out 2)) repoBoundary)) r
-**** (skg (vnid 0d) forksFolder)
-***** (skg (vnid 0e) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (forks (in 1 (ancestors 2)))) (birth (forks in 2)) repoBoundary)) hs secret
+*** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public) (relRepo public)) writeProtected (view (rels (contains (out 3 (ancestors 2))) (follows (out 1))) (birth (contains out 2)) repoBoundary)) r
+**** (skg (vnid 0d) followsFolder)
+***** (skg (vnid 0e) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 ** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)) repoBoundary)) s1
 ";
 
@@ -434,7 +434,7 @@ const VIEW_OF_H_SWITCHED_TO_PUBLIC : &str = "\
 * (skg (vnid 0a) restricted (gnid h))
 ** (skg (vnid 0b) tombstone)
 *** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public)) writeProtected (view (rels (contains (out 2))) noWarrant repoBoundary)) r
-**** (skg (vnid 0d) forksFolder)
+**** (skg (vnid 0d) followsFolder)
 ***** (skg (vnid 0e) restricted (gnid hs))
 ** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view repoBoundary)) s1
 ";
@@ -442,16 +442,16 @@ const VIEW_OF_H_SWITCHED_TO_PUBLIC : &str = "\
 const VIEW_OF_H_SWITCHED_BACK_TO_ALL : &str = "\
 * (skg (vnid 0a) node (gnid h) (skgRepos (nodeRepo private)) (view (rels (contains (in 1) (out 1))) (props (aliases 1)) repoBoundary)) h secret
 ** (skg (vnid 0b) tombstone)
-*** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public)) writeProtected (view (rels (contains (out 3)) (forks (out 1))) noWarrant repoBoundary)) r
-**** (skg (vnid 0d) forksFolder)
-***** (skg (vnid 0e) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (forks (in 1 (ancestors 2)))) (birth (forks in 2)) repoBoundary)) hs secret
+*** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public)) writeProtected (view (rels (contains (out 3)) (follows (out 1))) noWarrant repoBoundary)) r
+**** (skg (vnid 0d) followsFolder)
+***** (skg (vnid 0e) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 ** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)) repoBoundary)) s1
 ";
 
 /// A skgrepo narrowing and the skgrepo widening after it give the
 /// view of r back as it was opened: narrowed, the private nodes are
 /// Restricted vognodes; widened, they are occurrences again. hs, a
-/// forkee as such, loses its folders as a Restricted vognode, and
+/// followee as such, loses its folders as a Restricted vognode, and
 /// draws them anew, under new viewnode IDs, once it is an occurrence
 /// again.
 #[test]
@@ -472,7 +472,7 @@ fn a_narrowing_and_a_widening_give_the_view_back (
         switch_reporting (f, &mut restriction, "private") ?;
       assert_eq! ( without_viewnode_ids (&widened), without_viewnode_ids (&opened),
         "the view comes back, but for the viewnode IDs of the folders hs, a \
-         forkee as such, draws anew once it is an occurrence again" );
+         followee as such, draws anew once it is an occurrence again" );
       Ok (( )) } ) }
 
 /// r, public, contains a in its public file and pc, public, in its
@@ -582,11 +582,11 @@ fn a_save_under_the_narrowing_then_a_widening_keep_rs_private_record (
                    "saved unchanged under the narrowing, the view comes back as it was" );
       Ok (( )) } ) }
 
-/// r's private section records that r forks s and o and hides s1
-/// from what it forks, each a public graphnode. The view of r asks for its hides
-/// folders; the forks folder is drawn by default.
+/// r's private section records that r follows s and o and hides s1
+/// from what it follows, each a public graphnode. The view of r asks for its hides
+/// folders; the follows folder is drawn by default.
 #[test]
-fn a_narrowing_and_a_widening_keep_rs_private_fork_and_hide_records (
+fn a_narrowing_and_a_widening_keep_rs_private_follow_and_hide_records (
 ) -> Result<(), Box<dyn Error>> {
   round_trip_keeps_the_private_record (
     PrivateRecordsOfR::PartnerRecords, false,
@@ -616,7 +616,7 @@ const VIEW_OF_O : &str = "view of o";
 enum PrivateRecordsOfR {
   /// r contains pc.
   Containment,
-  /// r forks s and o, and hides s1 from what it forks.
+  /// r follows s and o, and hides s1 from what it follows.
   PartnerRecords,
 }
 
@@ -630,7 +630,7 @@ fn write_fixture_where_r_records_pc_privately (
   let private_r : &str = match private_records {
     PrivateRecordsOfR::Containment => "pid: r\ncontains:\n- pc\n",
     PrivateRecordsOfR::PartnerRecords =>
-      "pid: r\nforks:\n- s\n- o\nhides:\n- s1\n", };
+      "pid: r\nfollows:\n- s\n- o\nhides:\n- s1\n", };
   write_unchanged_skgrepos ( dir, &[
     ( "public", &[
       ("r",  "pid: r\ntitle: r\ncontains:\n- a\n"),
@@ -677,7 +677,7 @@ fn round_trip_keeps_the_private_record (
       let opened : String = open (f) ?;
       let files_before : BTreeMap<String, String> = skg_files (f) ?;
       let narrowed : String = switch_skgrepo_set (f, &mut restriction, "public", view) ? . 0;
-      // pc, a member of r; s, of its forks folder. (The hidden
+      // pc, a member of r; s, of its follows folder. (The hidden
       // folder, write-protected, reads no claims: its member s1 stays,
       // unwarranted, with its chain.)
       for member in [ "** (skg node (gnid pc)", "*** (skg node (gnid s)" ] {
@@ -724,10 +724,10 @@ fn save_view_cleanly_under (
             response . errors, text );
   Ok (response) }
 
-/// r hides s1 and hh, private, from what it forks, recording both in
+/// r hides s1 and hh, private, from what it follows, recording both in
 /// its public file. Under "public", with the folder of what r hides
 /// requested, hh stands as a restricted headline there and in the
-/// folder of what r hides outside its fork partners. A save of another view
+/// folder of what r hides outside its follow partners. A save of another view
 /// of r, unrestricted, stops r hiding hh; the first view, rerendered
 /// under "public", loses both of hh's restricted headlines.
 #[test]
@@ -736,7 +736,7 @@ fn a_restricted_headline_whose_record_a_save_removed_goes_quietly (
   let case : tempfile::TempDir = tempfile::TempDir::new () ?;
   write_unchanged_skgrepos ( case . path (), &[
     ( "public", &[
-      ("r",  "pid: r\ntitle: r\ncontains:\n- c1\nforks:\n- s\nhides:\n- s1\n- hh\n"),
+      ("r",  "pid: r\ntitle: r\ncontains:\n- c1\nfollows:\n- s\nhides:\n- s1\n- hh\n"),
       ("c1", "pid: c1\ntitle: c1\n"),
       ("s",  "pid: s\ntitle: s\ncontains:\n- s1\n"),
       ("s1", "pid: s1\ntitle: s1\n") ] ),
@@ -895,8 +895,8 @@ fn a_save_of_a_view_whose_root_is_a_restricted_headline_changes_nothing (
                    "the refused save changes nothing on disk" );
       Ok (( )) } ) }
 
-/// r (public) forks s and hides s1 and 'nowhere' from its
-/// forks, a hide of a gnid that resolves to no node, recorded in
+/// r (public) followers s and hides s1 and 'nowhere' from its
+/// follows, a hide of a gnid that resolves to no node, recorded in
 /// r's public file. Under "private" (no restriction) and under "public", the folder of what
 /// r hides, once requested, holds a reference to the unknown node
 /// 'nowhere' beside s1; the buffer saved unchanged saves, and r keeps
@@ -907,7 +907,7 @@ fn a_requested_hidden_folder_holding_a_dangling_hide_saves (
   let case : tempfile::TempDir = tempfile::TempDir::new () ?;
   write_unchanged_skgrepos ( case . path (), &[
     ( "public", &[
-      ("r",  "pid: r\ntitle: r\ncontains:\n- c1\nforks:\n- s\nhides:\n- s1\n- nowhere\n"),
+      ("r",  "pid: r\ntitle: r\ncontains:\n- c1\nfollows:\n- s\nhides:\n- s1\n- nowhere\n"),
       ("c1", "pid: c1\ntitle: c1\n"),
       ("s",  "pid: s\ntitle: s\ncontains:\n- s1\n"),
       ("s1", "pid: s1\ntitle: s1\n") ] ),
@@ -960,18 +960,18 @@ fn assert_restricted_vognodes_alone_stand_for (
               "{} shows {} only as a Restricted vognode:\n{}", what, gnid, buffer ); }}
 
 /// What each child of the folder of what r hides outside its
-/// forkees stands as: "KIND GNID".
+/// followees stands as: "KIND GNID".
 fn children_of_the_hidden_outside_folder (
   buffer : &str,
 ) -> Vec<String> {
   let tree : Tree<Viewnode> = viewnode_tree_as_written (buffer);
   let folder : NodeId =
-    first_folder (&tree, &Folder::HiddenOutsideOfForkPartners)
+    first_folder (&tree, &Folder::HiddenOutsideOfFollowPartners)
     . unwrap_or_else ( || panic! ( "no hidden-outside folder:\n{}", buffer ));
   kind_and_gnid_of_each_child (&tree, folder) }
 
 /// r keeps its members: it contains a, h, b and hc, hc after b as its
-/// private section places it, and forks hs.
+/// private section places it, and follows hs.
 fn assert_r_keeps_its_members (
   f : &Fixture,
 ) {
@@ -979,9 +979,9 @@ fn assert_r_keeps_its_members (
   assert_eq! ( members_of (&r . contains),
                vec! [ ID::from ("a"), ID::from ("h"), ID::from ("b"), ID::from ("hc") ],
                "r keeps its members, hc after b" );
-  assert_eq! ( members_of ( r . forks . or_default () ),
+  assert_eq! ( members_of ( r . follows . or_default () ),
                vec! [ ID::from ("hs") ],
-               "r keeps its fork of hs" ); }
+               "r keeps its follower of hs" ); }
 
 /// A view of r drawn under "private" (no restriction) and switched to "public".
 fn switched_to_public (
@@ -1011,7 +1011,7 @@ fn write_fixture (
 ) -> Result<(), Box<dyn Error>> {
   write_fixture_where_r_hides (dir, &[], PrivateSectionOfR::NotWritten) }
 
-/// The fixture, with r hiding 'hides' from what it forks in its
+/// The fixture, with r hiding 'hides' from what it follows in its
 /// public file, and, when 'private_section' says so, a private section
 /// of r, which records that r contains hc after b and hides hp. Beside
 /// them stand hh ("hh secret", private) and hv (public), which r may
@@ -1027,7 +1027,7 @@ fn write_fixture_where_r_hides (
                      hides . iter () . map ( |hide| format! ("- {}\n", hide) )
                      . collect::<String> () ) };
   let r : String = format! (
-    "pid: r\ntitle: r\ncontains:\n- a\n- h\n- b\nforks:\n- hs\n{}",
+    "pid: r\ntitle: r\ncontains:\n- a\n- h\n- b\nfollows:\n- hs\n{}",
     hides );
   let public : &[(&str, &str)] = &[
     ("r",  &r),

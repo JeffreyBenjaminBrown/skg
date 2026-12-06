@@ -14,7 +14,7 @@ body: |2-
         =** never present in the git history of any skgrepo=.
     - A historical blob holding keys retired in November 2026 (see
       "The .skg file format") is still read, with those keys ignored: as
-      having no forks (and no hides, where it holds =hidesFromSubs=).
+      having no followers (and no hides, where it holds =hidesFromSubs=).
     - Refused, with the reason as an error, unless the connection is
       unrestricted: history can hold the text of any skgrepo.
     - Logic: =server/serve/handlers/investigate_unknown_node.rs=,

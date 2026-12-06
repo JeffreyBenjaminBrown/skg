@@ -676,7 +676,7 @@ describe('skg.metadata commands', function ()
     local sexpr_edit = require('skg.sexpr_edit')
     local view_requests = { 'none (default)', 'editableView',
                             'writeProtectedView', 'writeProtectedSubtreeView',
-                            'fork', 'flags', 'folder' }
+                            'follow', 'flags', 'folder' }
     local atom_values = { 'false (default)', 'true' }
     for _, case in ipairs({
       { '* (skg node (gnid x) (skgRepos (nodeRepo main))) x',
@@ -698,7 +698,7 @@ describe('skg.metadata commands', function ()
       { '* (skg alias) an alias',
         { editRequest = { 'none (default)', 'relRepo' } } },
       { '* (skg tombstone)', {} },
-      { '* (skg forksFolder)', {} },
+      { '* (skg followsFolder)', {} },
       { '* (skg (flag noSearchMatching)) no search matching', {} } }) do
       with_metadata_editor_on(case[1], function (source)
         for field, values in pairs(case[2]) do
@@ -843,7 +843,7 @@ describe('skg.metadata keybinding surface', function ()
     assert.are.equal('ShowFolderOfAliases', by_lhs['la'])
     assert.is_nil(by_lhs['lo'])
     assert.is_nil(by_lhs['ls'])
-    assert.are.equal('ShowFolderOfForks', by_lhs['lf'])
+    assert.are.equal('ShowFolderOfFollows', by_lhs['lf'])
     assert.are.equal('ShowFolderOfFlags', by_lhs['lp'])
     assert.is_nil(by_lhs['cb'])
     assert.are.equal('ShowFolderOfContainers', by_lhs['lc'])
@@ -928,10 +928,10 @@ describe('skg.metadata relRepo gesture', function ()
   it("classifies a writable folder's member", function ()
     buffer_with({
       '* (skg node (gnid anchor) (skgRepos (nodeRepo public))) anchor',
-      '** (skg forksFolder)',
+      '** (skg followsFolder)',
       '*** (skg node (gnid seen) (skgRepos (nodeRepo public)) writeProtected) seen' })
     assert.are.same({ recorder = 'anchor', member = 'seen',
-                      relation = 'forks' }, relRepo_info.rel_at_line(3))
+                      relation = 'follows' }, relRepo_info.rel_at_line(3))
   end)
 
   it("refuses a writable folder's member in words that name the"
@@ -943,7 +943,7 @@ describe('skg.metadata relRepo gesture', function ()
           .. " folder's viewparent is editable" },
         { '* (skg aliasFolder) not a node',
           "Could not find the folder's viewparent" } }) do
-      buffer_with({ case[1], '** (skg forksFolder)',
+      buffer_with({ case[1], '** (skg followsFolder)',
         '*** (skg node (gnid seen) (skgRepos (nodeRepo public))) seen' })
       local ok, refusal = pcall(relRepo_info.rel_at_line, 3)
       assert.is_false(ok)
@@ -976,15 +976,15 @@ describe('skg.metadata relRepo gesture', function ()
     assert.is_truthy(err:find('hiderFolder'))
   end)
 
-  it("refuses a forks folder's member claiming nothing", function ()
-    -- Mirrors test-rel-in-a-forks-folder-needs-a-claim.
+  it("refuses a follows folder's member claiming nothing", function ()
+    -- Mirrors test-rel-in-a-follows-folder-needs-a-claim.
     buffer_with({
       '* (skg node (gnid recorder) (skgRepos (nodeRepo public))) recorder',
-      '** (skg forksFolder)',
-      '*** (skg node (gnid forker) (skgRepos (nodeRepo public)) noClaim) forker',
-      '*** (skg node (gnid forkee) (skgRepos (nodeRepo public))) forkee' })
+      '** (skg followsFolder)',
+      '*** (skg node (gnid follower) (skgRepos (nodeRepo public)) noClaim) follower',
+      '*** (skg node (gnid followee) (skgRepos (nodeRepo public))) followee' })
     assert.is_truthy(refusal(relRepo_info.rel_at_line, 3):find('claims nothing', 1, true))
-    assert.are.same({ recorder = 'recorder', member = 'forkee', relation = 'forks' },
+    assert.are.same({ recorder = 'recorder', member = 'followee', relation = 'follows' },
                     relRepo_info.rel_at_line(4))
   end)
 
@@ -1128,7 +1128,7 @@ describe('skg.metadata relRepo gesture', function ()
     '*** (skg node (gnid d) (skgRepos (nodeRepo public))) d',
     '** (skg node (gnid e) (skgRepos (nodeRepo public)) writeProtected) e',
     '*** (skg node (gnid f) (skgRepos (nodeRepo public))) f',
-    '** (skg forksFolder)',
+    '** (skg followsFolder)',
     '*** (skg node (gnid g) (skgRepos (nodeRepo public))) g',
     '**** (skg node (gnid h) (skgRepos (nodeRepo public))) h',
     '** (skg aliasFolder) aliases' }
@@ -1144,10 +1144,10 @@ describe('skg.metadata relRepo gesture', function ()
       assert.is_falsy(text_of_id(gnid):find('relRepo')) end
   end)
 
-  it("walks the kind 'forkee'", function ()
+  it("walks the kind 'followee'", function ()
     buffer_with(recursive_content_tree)
     assert.are.equal(1, relRepo_info.set_relRepo_recursive_walk(
-      1, 'forkee', 'private'))
+      1, 'followee', 'private'))
     assert.is_truthy(text_of_id('g'):find('(relRepo private)', 1, true))
     for _, gnid in ipairs({ 'r', 'a', 'b', 'c', 'd', 'e', 'f', 'h' }) do
       assert.is_falsy(text_of_id(gnid):find('relRepo')) end
@@ -1176,15 +1176,15 @@ describe('skg.metadata relRepo gesture', function ()
      function ()
     local tree = {
       '* (skg node (gnid anchor) (skgRepos (nodeRepo public)) writeProtected) anchor',
-      '** (skg forksFolder)',
+      '** (skg followsFolder)',
       '*** (skg node (gnid g) (skgRepos (nodeRepo public))) g' }
     buffer_with(tree)
     assert.are.equal(0, relRepo_info.set_relRepo_recursive_walk(
-      1, 'forkee', 'trusted'))
+      1, 'followee', 'trusted'))
     assert.is_falsy(text_of_id('g'):find('relRepo'))
     buffer_with(tree)
     assert.are.equal(0, relRepo_info.set_relRepo_recursive_walk(
-      2, 'forkee', 'trusted'))
+      2, 'followee', 'trusted'))
     assert.is_falsy(text_of_id('g'):find('relRepo'))
   end)
 
@@ -1206,9 +1206,9 @@ describe('skg.metadata relRepo gesture', function ()
       for _, role in ipairs(relation.roles) do
         if role.kind then table.insert(kinds, role.kind) end end
     end
-    assert.are.same({ 'contains', 'linksTo', 'forks',
+    assert.are.same({ 'contains', 'linksTo', 'follows',
                       'hides' }, relations)
-    assert.are.same({ 'content', 'forkee' }, kinds)
+    assert.are.same({ 'content', 'followee' }, kinds)
   end)
 
   ---In the relationship-kind menu, put the cursor on the line that is
@@ -1236,17 +1236,17 @@ describe('skg.metadata relRepo gesture', function ()
                      vim.api.nvim_buf_get_name(menu))
     assert.are.equal('org', vim.bo[menu].filetype)
     local lines = vim.api.nvim_buf_get_lines(menu, 0, -1, false)
-    assert.is_true(vim.tbl_contains(lines, '** forker (not settable here)'))
+    assert.is_true(vim.tbl_contains(lines, '** follower (not settable here)'))
     assert.is_true(vim.tbl_contains(lines,
-      relRepo_info.relationship_role_menu_prose.forker.description))
+      relRepo_info.relationship_role_menu_prose.follower.description))
     local original_notify = vim.notify
     local notified = {}
     vim.notify = function (message) table.insert(notified, message) end
-    choose_menu_line('* forks')
+    choose_menu_line('* follows')
     vim.notify = original_notify
     assert.is_nil(chosen)
     assert.are.same({ 'Pick a role: a level-2 headline' }, notified)
-    local ok, err = pcall(choose_menu_line, '** forker (not settable here)')
+    local ok, err = pcall(choose_menu_line, '** follower (not settable here)')
     assert.is_false(ok)
     assert.is_truthy(tostring(err):find("child's position", 1, true))
     assert.are.equal(menu, vim.api.nvim_get_current_buf())

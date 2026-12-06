@@ -9,13 +9,13 @@ body: |2-
   containerward chain. An occurrence the refresh draws where its
   parent's children are editable content is drawn write-protected,
   carrying an editable-view request, and so is a member as such it
-  draws in a content view (a member of the forks folder of an editable
-  occurrence, a forkee or forker as such, 'drawn_occurrence_editability'
+  draws in a content view (a member of the follows folder of an editable
+  occurrence, a followee or follower as such, 'drawn_occurrence_editability'
   in 'server/refresh/editability.rs'); so is a write-protected child
   that claims membership under an occurrence carrying one, or any
-  write-protected member of that occurrence's forks folder: the request
+  write-protected member of that occurrence's follows folder: the request
   passes on to the content it extends, showing or drawing, and to the
-  members as such its forks folder holds. A plain rerender, which
+  members as such its follows folder holds. A plain rerender, which
   carries no request, leaves a member as such standing write-protected
   as it is. At the
   occurrence's own visit the request is consumed: the occurrence

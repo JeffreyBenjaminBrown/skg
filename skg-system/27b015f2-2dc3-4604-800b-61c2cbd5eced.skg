@@ -44,7 +44,7 @@ body: |2-
   that would record a relationship in a skgrepo the set keeps out (a
   restricted viewnode pasted as content, a hide only a relationship
   outside the set explains, '<localleader>sr' toward such a skgrepo) is refused, naming the
-  skgrepo. A fork copies into its clone only the relationships the set
+  skgrepo. A follower copies into its clone only the relationships the set
   shows; a node merge, like a delete, is refused when either node has a
   section outside the set; a delete whose cleanup would strip
   relationships outside the set asks first (see the delete). Restoring

@@ -8,8 +8,8 @@
 //! them ('server/diff_view/root_walk.rs'); U is R, C and every node on
 //! those walks; D is R minus the content origins that another kept
 //! content origin reaches inside U, containerward or by the walks'
-//! fork steps. The view extends contentward from each d in D, and
-//! forkerward or forkeeward along each fork step: a node in U is
+//! follow steps. The view extends contentward from each d in D, and
+//! followerward or followeeward along each follow step: a node in U is
 //! shown editable with its whole content list, a member outside U is
 //! a write-protected member shown without its content. The refresh
 //! draws the viewforest in diff-view mode
@@ -47,42 +47,42 @@ pub struct PrunedChangeViewSets {
   pub r : BTreeSet<ID>,
   pub u : BTreeSet<ID>,
   pub d : BTreeSet<ID>,
-  /// The fork steps the walks through mirrors took, each '(from,
+  /// The follow steps the walks through mirrors took, each '(from,
   /// to)': 'to' is drawn above 'from', which stands, editable, in its
-  /// forks folder.
-  pub fork_steps : BTreeSet<(ID, ID)>,
+  /// follows folder.
+  pub follow_steps : BTreeSet<(ID, ID)>,
 }
 
 impl PrunedChangeViewSets {
   /// Where the walk within U goes up from 'gnid': its containers, and
-  /// the nodes the fork steps from it reach.
+  /// the nodes the follow steps from it reach.
   pub fn up_within_walks (
     &self,
     graph : &RootWalkGraph,
     gnid  : &ID,
   ) -> Vec<ID> {
     let mut up : Vec<ID> = graph . containers (gnid);
-    up . extend ( self . fork_steps . range (
+    up . extend ( self . follow_steps . range (
                     ( gnid . clone (), ID::from ("") ) .. )
                   . take_while ( |(from, _)| from == gnid )
                   . map ( |(_, to)| to . clone () ));
     up }
 
-  /// Whether a fork step reaches 'to' from 'from': the member 'from'
-  /// of the forks folder of 'to' is drawn editable.
-  pub fn has_fork_step (
+  /// Whether a follow step reaches 'to' from 'from': the member 'from'
+  /// of the follows folder of 'to' is drawn editable.
+  pub fn has_follow_step (
     &self,
     from : &ID,
     to   : &ID,
   ) -> bool {
-    self . fork_steps . contains (&( from . clone (), to . clone () )) }
+    self . follow_steps . contains (&( from . clone (), to . clone () )) }
 
-  /// Whether a fork step reaches 'to': its forks folder is drawn.
-  pub fn is_reached_by_a_fork_step (
+  /// Whether a follow step reaches 'to': its follows folder is drawn.
+  pub fn is_reached_by_a_follow_step (
     &self,
     to : &ID,
   ) -> bool {
-    self . fork_steps . iter () . any ( |(_, reached)| reached == to ) }
+    self . follow_steps . iter () . any ( |(_, reached)| reached == to ) }
 }
 
 /// The pruned change view sets of each buffer kind, each computed on
@@ -144,10 +144,10 @@ pub fn prunedChangeView_sets_over (
       climb_containerward_to_content_origins_via (&containers_of, &changed);
     if ! graph . content_origins_are_settled (&content_origins) {
       if let Some (beyond) = graph . walk_through_mirrors (&walk) {
-        let WalkThroughMirrors { passed, root, fork_steps } = beyond;
+        let WalkThroughMirrors { passed, root, follow_steps } = beyond;
         sets . u . extend (passed);
         sets . r . insert (root);
-        sets . fork_steps . extend (fork_steps); }}
+        sets . follow_steps . extend (follow_steps); }}
     sets . u . extend (walk);
     sets . r . extend (content_origins); }
   sets . u . extend ( sets . r . iter () . cloned () );
@@ -207,7 +207,7 @@ pub fn union_containers (
     . collect () }
 
 /// D: process R sorted by ID; discard each content origin whose
-/// walk within U, up 'up_of' (its containers and the fork steps from
+/// walk within U, up 'up_of' (its containers and the follow steps from
 /// it), reaches a content origin still kept. Of
 /// two content origins on a shared cycle, exactly one is kept. The
 /// 'pinned' nodes (a buffer's standing roots, at a rerender) are kept

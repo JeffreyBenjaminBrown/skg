@@ -1,16 +1,16 @@
--- PURPOSE: The questions a save stops to ask: whether to fork the
+-- PURPOSE: The questions a save stops to ask: whether to follow the
 -- foreign nodes it edited, to hoist telescope text, where its deletes
 -- may strip IDs, which stranded relationships to reset, and, when a
 -- save is written but its rerender withheld, whether to show that
 -- text. Each is the handler of a terminal message the server sends
--- in place of save-result ('fork_confirmation_handler',
+-- in place of save-result ('follow_confirmation_handler',
 -- 'telescope_hoist_confirmation_handler',
 -- 'delete_from_confirmation_handler', 'strandeds_confirmation_handler',
--- 'save_text_release_confirmation_handler'). The fork question shows
--- the fork-confirmation buffer beside the view ('show_fork_confirmation'),
--- where '<localleader>cc' runs 'approve_fork' and '<localleader>ck'
--- 'decline_fork'; when the approved save ends, the notification says
--- how the forking went ('finish_pending_fork_result'). Each but the
+-- 'save_text_release_confirmation_handler'). The follower question shows
+-- the follow-confirmation buffer beside the view ('show_follow_confirmation'),
+-- where '<localleader>cc' runs 'approve_follow' and '<localleader>ck'
+-- 'decline_follow'; when the approved save ends, the notification says
+-- how the following went ('finish_pending_follow_result'). Each but the
 -- release retries the save through 'save.request_save_buffer', in the
 -- saved buffer, changing no window; the release asks
 -- skg.rerender_all_views ('request_rerender_views'). The Lua port of
@@ -31,13 +31,13 @@ local M = {}
 
 ---Sentinel skgrepo the server pre-fills for a clone-to-be whose skgrepo
 ---the user has not specified (in the saved metadata or a prior
----round). 'fork_choose_placeholder_repos' prompts for a replacement per
+---round). 'follow_choose_placeholder_repos' prompts for a replacement per
 ---carrying clone (<localleader>ss on the headline works too);
----'approve_fork' refuses while any remains. Must match
----FORK_REPO_PLACEHOLDER in server/from_text/fork.rs.
-M.fork_repo_placeholder = 'PICK-A-REPO'
+---'approve_follow' refuses while any remains. Must match
+---FOLLOW_REPO_PLACEHOLDER in server/from_text/follow.rs.
+M.follow_repo_placeholder = 'PICK-A-REPO'
 
----Handle a fork-confirmation message: the save edited foreign
+---Handle a follow-confirmation message: the save edited foreign
 ---node(s) and was not pre-approved, so nothing was skgsave-committed. Show
 ---the confirmation buffer; interactively, ask whether to approve.
 ---Terminal like save_result_handler: removes the streaming handlers
@@ -49,116 +49,116 @@ M.fork_repo_placeholder = 'PICK-A-REPO'
 ---  approving re-save carries again
 ---@param delete_from string|nil the delete-from choice the save carried,
 ---  which the approving re-save carries again
-function M.fork_confirmation_handler (save_buf, response, strandeds_review,
+function M.follow_confirmation_handler (save_buf, response, strandeds_review,
                                       delete_from)
   save.end_save_stream({ 'save-result' })
   local confirm_buf = nil
   local ok, err = pcall(function ()
     -- The pcall guards only response parsing/display. The interactive
-    -- flow below runs outside it: a refusal from approve_fork must
+    -- flow below runs outside it: a refusal from approve_follow must
     -- reach the user, not the log -- nesting it here used to swallow
     -- the "pick a repo first" refusal, so approving with a
     -- placeholder skgrepo silently did nothing.
     local content = payload.field_text(response, 'content')
     local to_minibuffer = payload.field_text(response, 'to-minibuffer')
-    confirm_buf = M.show_fork_confirmation(
+    confirm_buf = M.show_follow_confirmation(
       messages.with_neovim_bindings(content or ''), save_buf)
-    vim.b[confirm_buf].skg_fork_strandeds_review = strandeds_review
-    vim.b[confirm_buf].skg_fork_delete_from = delete_from
+    vim.b[confirm_buf].skg_follow_strandeds_review = strandeds_review
+    vim.b[confirm_buf].skg_follow_delete_from = delete_from
     if to_minibuffer then
       vim.notify(messages.with_neovim_bindings(to_minibuffer)) end
   end)
   if not ok then
-    log.log('error', 'save', 'fork-confirmation handler error: %s',
+    log.log('error', 'save', 'follow-confirmation handler error: %s',
             tostring(err))
     length_prefix.tell_answer_not_applied(
-      'fork-confirmation', err,
-      'nothing was saved, and the fork confirmation was not shown')
+      'follow-confirmation', err,
+      'nothing was saved, and the follow confirmation was not shown')
     return
   end
   if confirm_buf and #vim.api.nvim_list_uis() > 0 then
-    -- In headless runs (tests) the caller drives approve_fork /
-    -- decline_fork directly; interactively, prompt for any clone
+    -- In headless runs (tests) the caller drives approve_follow /
+    -- decline_follow directly; interactively, prompt for any clone
     -- skgrepo not yet specified, then ask. Cancelling (Esc) any prompt
     -- leaves the confirmation buffer open: set skgrepos with
     -- <localleader>ss and approve with <localleader>cc, or decline
     -- with <localleader>ck.
-    if not M.fork_choose_placeholder_repos(confirm_buf) then return end
-    local answer = require('skg.picker').yes_or_no('Fork the listed node(s)? ')
+    if not M.follow_choose_placeholder_repos(confirm_buf) then return end
+    local answer = require('skg.picker').yes_or_no('Follow the listed node(s)? ')
     local keymaps = require('skg.keymaps')
     if answer == true then
-      keymaps.call_showing_refusal(M.approve_fork, confirm_buf)
+      keymaps.call_showing_refusal(M.approve_follow, confirm_buf)
     elseif answer == false then
-      keymaps.call_showing_refusal(M.decline_fork, confirm_buf) end
+      keymaps.call_showing_refusal(M.decline_follow, confirm_buf) end
   end
 end
 
----Describe FORK_SKGREPOS, a list of {id, skgrepo} pairs, as in "1 node
+---Describe FOLLOW_SKGREPOS, a list of {id, skgrepo} pairs, as in "1 node
 ---into skgrepo A" or "2 nodes into skgrepos A, B".
----@param fork_skgrepos table[]
+---@param follow_skgrepos table[]
 ---@return string
-function M.forks_phrase (fork_skgrepos)
+function M.follows_phrase (follow_skgrepos)
   local skgrepos, seen = {}, {}
-  for _, pair in ipairs(fork_skgrepos) do
+  for _, pair in ipairs(follow_skgrepos) do
     if not seen[pair[2]] then
       seen[pair[2]] = true
       table.insert(skgrepos, pair[2]) end end
-  return string.format('%d %s into %s %s', #fork_skgrepos,
-                       #fork_skgrepos == 1 and 'node' or 'nodes',
+  return string.format('%d %s into %s %s', #follow_skgrepos,
+                       #follow_skgrepos == 1 and 'node' or 'nodes',
                        #skgrepos > 1 and 'skgrepos' or 'skgrepo',
                        table.concat(skgrepos, ', '))
 end
 
----Close the confirmation CONFIRM_BUF once its forks are approved, and
----record FORK_SKGREPOS on SOURCE as its pending fork result. Each window
+---Close the confirmation CONFIRM_BUF once its followers are approved, and
+---record FOLLOW_SKGREPOS on SOURCE as its pending follow result. Each window
 ---showing CONFIRM_BUF is given back ('messages.quit_window'), so no
 ---split is left unexplained. The notification says the save is under
 ---way.
 ---@param confirm_buf integer
 ---@param source integer
----@param fork_skgrepos table[]
-function M.close_fork_confirmation (confirm_buf, source, fork_skgrepos)
+---@param follow_skgrepos table[]
+function M.close_follow_confirmation (confirm_buf, source, follow_skgrepos)
   messages.quit_window(confirm_buf)
-  vim.b[source].skg_pending_fork_result = fork_skgrepos
+  vim.b[source].skg_pending_follow_result = follow_skgrepos
   vim.api.nvim_buf_delete(confirm_buf, { force = true })
-  vim.notify(string.format('Fork approved; saving %s...',
-                           M.forks_phrase(fork_skgrepos)))
+  vim.notify(string.format('Follow approved; saving %s...',
+                           M.follows_phrase(follow_skgrepos)))
 end
 
----Report the outcome of SAVE_BUF's approved fork save, from its
----save-result RESPONSE, when one is pending ('close_fork_confirmation').
+---Report the outcome of SAVE_BUF's approved follow save, from its
+---save-result RESPONSE, when one is pending ('close_follow_confirmation').
 ---Success is a notification, followed by any hides the save reports. A
 ---failure says so too; its errors, and any warnings, are in the buffer
 ---'save.handle_save_sexp' showed. A result that cannot be read gets a
 ---buffer of its own.
 ---@param save_buf integer
 ---@param response any
-function M.finish_pending_fork_result (save_buf, response)
+function M.finish_pending_follow_result (save_buf, response)
   if not vim.api.nvim_buf_is_valid(save_buf) then return end
-  local fork_skgrepos = vim.b[save_buf].skg_pending_fork_result
-  if not fork_skgrepos then return end
-  vim.b[save_buf].skg_pending_fork_result = nil
-  local forks = M.forks_phrase(fork_skgrepos)
+  local follow_skgrepos = vim.b[save_buf].skg_pending_follow_result
+  if not follow_skgrepos then return end
+  vim.b[save_buf].skg_pending_follow_result = nil
+  local follows = M.follows_phrase(follow_skgrepos)
   local ok, err = pcall(function ()
     local errors = payload.string_list(payload.field(response, 'errors'))
     local warnings =
       payload.string_list(payload.field(response, 'warnings'))
     local hides = payload.string_list(payload.field(response, 'hides'))
     if #errors > 0 then
-      vim.notify(string.format('Forking %s failed; the errors are shown'
-                               .. ' in their own buffer.', forks))
+      vim.notify(string.format('Following %s failed; the errors are shown'
+                               .. ' in their own buffer.', follows))
     else
       vim.notify(save.save_hides_message(hides, string.format(
-        'Forked %s%s.', forks,
+        'Followed %s%s.', follows,
         #warnings > 0 and ', with warnings (shown in their own buffer)'
                       or ''))) end
   end)
   if not ok then
     messages.big_nonfatal_message(
-      'skg://SKG Fork Result',
-      string.format('Forking %s: could not read the save result.', forks),
-      string.format('* Forking %s: could not read the save result.\n%s\n',
-                    forks, tostring(err)))
+      'skg://SKG Follow Result',
+      string.format('Following %s: could not read the save result.', follows),
+      string.format('* Following %s: could not read the save result.\n%s\n',
+                    follows, tostring(err)))
   end
 end
 
@@ -167,10 +167,10 @@ end
 ---and headless operation leave the buffer and disk untouched.
 ---@param save_buf integer
 ---@param response any
----@param approved_forks boolean|nil
----@param fork_skgrepos table[]|nil
+---@param approved_follows boolean|nil
+---@param follow_skgrepos table[]|nil
 function M.telescope_hoist_confirmation_handler (
-    save_buf, response, approved_forks, fork_skgrepos,
+    save_buf, response, approved_follows, follow_skgrepos,
     strandeds_review, delete_from)
   save.end_save_stream({ 'save-result' })
   local ok, err = pcall(function ()
@@ -194,7 +194,7 @@ function M.telescope_hoist_confirmation_handler (
     if hoist then
       vim.api.nvim_buf_call(save_buf, function ()
         save.request_save_buffer(
-          approved_forks, fork_skgrepos, approved_pids,
+          approved_follows, follow_skgrepos, approved_pids,
           strandeds_review, delete_from) end)
     else
       vim.notify('Hoist aborted; nothing was saved. Repair the .skg'
@@ -218,7 +218,7 @@ end
 ---@param save_buf integer
 ---@param response any
 function M.delete_from_confirmation_handler (
-    save_buf, response, approved_forks, fork_skgrepos,
+    save_buf, response, approved_follows, follow_skgrepos,
     approved_hoist_pids, strandeds_review)
   save.end_save_stream({ 'save-result' })
   local ok, err = pcall(function ()
@@ -239,7 +239,7 @@ function M.delete_from_confirmation_handler (
     end
     vim.api.nvim_buf_call(save_buf, function ()
       save.request_save_buffer(
-        approved_forks, fork_skgrepos, approved_hoist_pids,
+        approved_follows, follow_skgrepos, approved_hoist_pids,
         strandeds_review, delete_from) end)
   end)
   if not ok then
@@ -266,7 +266,7 @@ end
 ---@param save_buf integer
 ---@param response any
 function M.strandeds_confirmation_handler (
-    save_buf, response, approved_forks, fork_skgrepos,
+    save_buf, response, approved_follows, follow_skgrepos,
     approved_hoist_pids, delete_from)
   save.end_save_stream({ 'save-result' })
   local ok, err = pcall(function ()
@@ -290,7 +290,7 @@ function M.strandeds_confirmation_handler (
     end
     vim.api.nvim_buf_call(save_buf, function ()
       save.request_save_buffer(
-        approved_forks, fork_skgrepos, approved_hoist_pids,
+        approved_follows, follow_skgrepos, approved_hoist_pids,
         review, delete_from) end)
   end)
   if not ok then
@@ -432,7 +432,7 @@ end
 ---asks no more, as Emacs's C-g quits; else true.
 ---@param buf integer
 ---@return boolean
-function M.fork_choose_placeholder_repos (buf)
+function M.follow_choose_placeholder_repos (buf)
   local picker = require('skg.picker')
   local owned = require('skg.config').owned_repos() or {}
   return vim.api.nvim_buf_call(buf, function ()
@@ -440,7 +440,7 @@ function M.fork_choose_placeholder_repos (buf)
       if metadata.outline_level(line) == 1 then
         local sexp = metadata.metadata_sexp_at_line_or_nil(line)
         if sexp and metadata.node_repo(sexp)
-                    == M.fork_repo_placeholder then
+                    == M.follow_repo_placeholder then
           local suggested = nil
           if line > 1 then
             local above = metadata.line_text(line - 1) or ''
@@ -468,7 +468,7 @@ function M.fork_choose_placeholder_repos (buf)
   end)
 end
 
----Show CONTENT in the fork-confirmation buffer where
+---Show CONTENT in the follow-confirmation buffer where
 ---'messages.display_buffer' shows it, the current window staying
 ---current, recording
 ---SAVE_BUF as its source; returns the buffer. It is a navigable,
@@ -476,14 +476,14 @@ end
 ---but not an ordinary save target: it has no view ID (tripping the
 ---nil-view_id save guard) and its ':w' refuses. Only approve
 ---(<localleader>cc) and decline (<localleader>ck) act on it. Dismissing
----it without approving strips the source's lingering fork atom, so the
----next save does not silently re-fork.
+---it without approving strips the source's lingering follow atom, so the
+---next save does not silently re-follow.
 ---@param content string
 ---@param save_buf integer
 ---@return integer bufnr
-function M.show_fork_confirmation (content, save_buf)
+function M.show_follow_confirmation (content, save_buf)
   local buf = require('skg.buffer').get_buffer_create(
-    'skg://SKG Fork Confirmation')
+    'skg://SKG Follow Confirmation')
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false,
                              vim.split(content, '\n'))
@@ -492,39 +492,39 @@ function M.show_fork_confirmation (content, save_buf)
   vim.bo[buf].filetype = 'org'
   vim.b[buf].skg_view_id = nil -- not a registered view
   vim.b[buf].skg_content_view = true -- but skg's, as close-all counts
-  vim.b[buf].skg_fork_source = save_buf
-  vim.b[buf].skg_fork_suppress_strip = false
+  vim.b[buf].skg_follow_source = save_buf
+  vim.b[buf].skg_follow_suppress_strip = false
   require('skg.heralds').enable(buf)
   require('skg.keymaps').attach_content_view(buf)
   local keymaps = require('skg.keymaps')
   local approve_key = '<localleader>'
-    .. keymaps.fork_confirmation_bindings.approve
+    .. keymaps.follow_confirmation_bindings.approve
   local decline_key = '<localleader>'
-    .. keymaps.fork_confirmation_bindings.decline
+    .. keymaps.follow_confirmation_bindings.decline
   vim.keymap.set('n', approve_key,
-                 function () keymaps.call_showing_refusal(M.approve_fork) end,
-                 { buffer = buf, desc = 'Approve the listed forks' })
+                 function () keymaps.call_showing_refusal(M.approve_follow) end,
+                 { buffer = buf, desc = 'Approve the listed follows' })
   vim.keymap.set('n', decline_key,
-                 function () keymaps.call_showing_refusal(M.decline_fork) end,
-                 { buffer = buf, desc = 'Decline the forks' })
-  if not vim.b[buf].skg_fork_autocmds then
-    vim.b[buf].skg_fork_autocmds = true
+                 function () keymaps.call_showing_refusal(M.decline_follow) end,
+                 { buffer = buf, desc = 'Decline the followers' })
+  if not vim.b[buf].skg_follow_autocmds then
+    vim.b[buf].skg_follow_autocmds = true
     vim.api.nvim_create_autocmd('BufWriteCmd', {
       buffer = buf,
       callback = function ()
         keymaps.call_showing_refusal(function ()
-          error(string.format('This is the fork-confirmation buffer;'
+          error(string.format('This is the follow-confirmation buffer;'
                               .. ' use %s to approve or %s to decline',
                               approve_key, decline_key), 0) end)
       end })
     vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
       buffer = buf,
       callback = function ()
-        if not vim.b[buf].skg_fork_suppress_strip then
-          local source = vim.b[buf].skg_fork_source
+        if not vim.b[buf].skg_follow_suppress_strip then
+          local source = vim.b[buf].skg_follow_source
           if source and vim.api.nvim_buf_is_valid(source) then
             vim.api.nvim_buf_call(source, function ()
-              metadata.strip_fork_requests_in_buffer() end)
+              metadata.strip_follow_requests_in_buffer() end)
           end
         end
       end })
@@ -534,13 +534,13 @@ function M.show_fork_confirmation (content, save_buf)
   return buf
 end
 
----Walk the fork-confirmation buffer for {id, repo} pairs: each
+---Walk the follow-confirmation buffer for {id, repo} pairs: each
 ---level-1 headline is a clone-to-be carrying (skgRepos (nodeRepo
 ---REPO)) and no gnid; each of its level-2 children is an original
 ---carrying (gnid N).
 ---@param buf integer
 ---@return table[]
-function M.fork_repos_from_confirmation_buffer (buf)
+function M.follow_repos_from_confirmation_buffer (buf)
   local pairs_found = {}
   vim.api.nvim_buf_call(buf, function ()
     local parent_skgrepo = nil
@@ -551,7 +551,7 @@ function M.fork_repos_from_confirmation_buffer (buf)
         if level == 1 then
           -- Always rebind on a level-1 headline -- even a
           -- metadata-less one -- so it cannot leak a prior
-          -- clone-to-be's repo to a later fork's child.
+          -- clone-to-be's repo to a later follower's child.
           parent_skgrepo = sexp and metadata.node_repo(sexp) or nil
         elseif level == 2 and sexp and parent_skgrepo then
           local gnid = metadata.node_id(sexp)
@@ -564,12 +564,12 @@ function M.fork_repos_from_confirmation_buffer (buf)
   return pairs_found
 end
 
----Approve the fork operations listed in the fork-confirmation buffer
+---Approve the follow operations listed in the follow-confirmation buffer
 ---BUF (default the current one): extract each clone's chosen skgrepo,
----close the confirmation ('close_fork_confirmation'), and re-save the
----source buffer with the fork operations approved, carrying those
+---close the confirmation ('close_follow_confirmation'), and re-save the
+---source buffer with the follow operations approved, carrying those
 ---skgrepos. When the approved save ends, a notification says where the
----forks went, or that the save failed ('finish_pending_fork_result').
+---follows went, or that the save failed ('finish_pending_follow_result').
 ---Interactively, first prompts for any clone skgrepo still at the
 ---placeholder, as the confirmation handler did when the buffer
 ---appeared; cancelling that prompt approves nothing. Refuses while any
@@ -577,46 +577,46 @@ end
 ---buffer stays open for the skgrepos to be set by hand
 ---(<localleader>ss).
 ---@param buf integer|nil
-function M.approve_fork (buf)
+function M.approve_follow (buf)
   buf = buf or vim.api.nvim_get_current_buf()
   if #vim.api.nvim_list_uis() > 0
-     and not M.fork_choose_placeholder_repos(buf) then
+     and not M.follow_choose_placeholder_repos(buf) then
     return end
-  local source = vim.b[buf].skg_fork_source
-  local strandeds_review = vim.b[buf].skg_fork_strandeds_review
-  local delete_from = vim.b[buf].skg_fork_delete_from
-  local fork_skgrepos = M.fork_repos_from_confirmation_buffer(buf)
+  local source = vim.b[buf].skg_follow_source
+  local strandeds_review = vim.b[buf].skg_follow_strandeds_review
+  local delete_from = vim.b[buf].skg_follow_delete_from
+  local follow_skgrepos = M.follow_repos_from_confirmation_buffer(buf)
   if not source or not vim.api.nvim_buf_is_valid(source) then
-    error('The buffer that requested these forks is no longer open')
+    error('The buffer that requested these followers is no longer open')
   end
-  for _, pair in ipairs(fork_skgrepos) do
-    if pair[2] == M.fork_repo_placeholder then
+  for _, pair in ipairs(follow_skgrepos) do
+    if pair[2] == M.follow_repo_placeholder then
       error('Pick a repo for each clone first: point on a'
             .. ' clone-to-be headline, then <localleader>ss') end
   end
-  -- The fork atom must survive to the re-save (which skgsave-commits the
-  -- fork; the server drops it on re-render): suppress the kill-hook
+  -- The follow atom must survive to the re-save (which skgsave-commits the
+  -- follow; the server drops it on re-render): suppress the kill-hook
   -- strip.
-  vim.b[buf].skg_fork_suppress_strip = true
-  M.close_fork_confirmation(buf, source, fork_skgrepos)
+  vim.b[buf].skg_follow_suppress_strip = true
+  M.close_follow_confirmation(buf, source, follow_skgrepos)
   vim.api.nvim_buf_call(source, function ()
-    save.request_save_buffer(true, fork_skgrepos, nil, strandeds_review,
+    save.request_save_buffer(true, follow_skgrepos, nil, strandeds_review,
                              delete_from) end)
 end
 
----Decline the forks of the fork-confirmation buffer BUF (default the
+---Decline the followers of the follow-confirmation buffer BUF (default the
 ---current one); nothing was written. Strips any lingering explicit
----fork atom from the source buffer and leaves this confirmation buffer
+---follow atom from the source buffer and leaves this confirmation buffer
 ---open for reference.
 ---@param buf integer|nil
-function M.decline_fork (buf)
+function M.decline_follow (buf)
   buf = buf or vim.api.nvim_get_current_buf()
-  local source = vim.b[buf].skg_fork_source
+  local source = vim.b[buf].skg_follow_source
   if source and vim.api.nvim_buf_is_valid(source) then
     vim.api.nvim_buf_call(source, function ()
-      metadata.strip_fork_requests_in_buffer() end)
+      metadata.strip_follow_requests_in_buffer() end)
   end
-  vim.notify('Fork declined; nothing was saved. This buffer is left'
+  vim.notify('Follow declined; nothing was saved. This buffer is left'
              .. ' open for reference.')
 end
 

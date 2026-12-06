@@ -1,0 +1,41 @@
+#+title: One-time: 'forks' becomes 'follows', and 'follows' becomes 'echoes' (December 2026)
+* What changed, and why this tool exists
+The relation 'forks' ("forker forks forkee") is now 'follows'
+("follower follows followee"). The key that used to be called
+'follows', which listed the fields (title, body) a note reads through
+its chain instead of storing them, is now 'echoes'. A server built
+after the change refuses to start on a skgrepo whose '.skg' files hold
+'forks', or a 'follows' that lists only 'title' and 'body' (a section
+that echoed, whose 'forks' stood in another skgrepo's section); its
+diff view refuses such a HEAD too. So each owner runs this tool once
+over their own skgrepos, and commits. Nobody runs it on another
+owner's skgrepos.
+
+Processed marks need no migration: the server reads the old relation
+name 'Forks' in them as 'Follows', and writes 'Follows'.
+
+* How to run it
+From the root of the skg repository, with every server on these
+skgrepos stopped:
+#+begin_src sh
+python3 tools/migrate-follows-2026-12/migrate.py --dry-run SKGREPO...
+python3 tools/migrate-follows-2026-12/migrate.py SKGREPO...
+#+end_src
+Then commit each changed skgrepo at once (the tool prints the line for
+each that is a gitrepo's top level):
+#+begin_src sh
+git -C SKGREPO commit -am 'Migrate to follows'
+#+end_src
+Until the commit, the diff view and stage-and-commit refuse, since
+HEAD is still in the old format.
+
+* What it changes
+Only top-level keys, a whole line each; no other byte. In a file of
+before December 2026, the line 'follows:' becomes 'echoes:', and then
+'forks:' becomes 'follows:'. A file that already holds 'echoes', or
+holds 'forks' beside a 'follows' that lists IDs, mixes the two formats:
+it is left alone and named, and the tool exits 1.
+
+On 2026-12-06 a dry run counted 213 files to change in Jeff's own
+skgrepos (skg-system included) and 330 in Claude's, with none left
+alone.

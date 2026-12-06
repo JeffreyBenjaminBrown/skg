@@ -3,7 +3,7 @@ pid: 51edf79b-10ba-4de3-8b35-5bebad99475a
 body: |2-
   An *unknown graphnode* (a term of plan 10) is the graphnode an ID
   names that the graph does not have: the ID is one that some node's
-  contains, forks or hides list names but
+  contains, follows or hides list names but
   that no graphnode answers to, as primary or extra ID; such an ID is
   *dangling*. A view shows it as an unknown viewnode (see "ghost,
   unknown viewnode"), which claims membership, since removing it would

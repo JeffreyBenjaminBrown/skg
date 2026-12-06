@@ -1,0 +1,48 @@
+#+title: Renaming fork to follow (2026-12-06)
+Jeff asked for it on 2026-12-06 ("Rename fork to follow"). Done on the
+branch claude/2026-12-06-follow, by 'rename.py' here and hand fixes.
+
+* The two stages, in order
+1. What was "following" a field (a note listing title or body under
+   'follows', reading that text through its chain) became "echoing",
+   Jeff's word: the key 'follows' -> 'echoes', FollowedField ->
+   EchoedField, followed_text.rs -> echoed_text.rs, the view fact
+   '(followed ...)' -> '(echoed ...)', the herald rule 'followed' ->
+   'echoed' (glyph unchanged, ≡), UNREACHABLE_FOLLOWED_TITLE ->
+   UNREACHABLE_ECHOED_TITLE ("The title this note echoes cannot be
+   read here"), the Obsidian property 'skg-follows' -> 'skg-echoes'.
+2. fork -> follow: forks -> follows (the key, the relation, the folder:
+   forksFolder -> followsFolder), forker -> follower, forkee ->
+   followee, forked -> followed, forking -> following; skg-fork-node
+   -> skg-follow-node, and so on, file names too. In prose a noun
+   "fork" (after a determiner) became "follower" ("a follower of N"),
+   a verb or a modifier became "follow" ("N follows M", "the follow
+   chain", "the follows folder").
+
+Kept: the herald letter K; 'rusty-fork' (a crate); the November
+migration ('tools/migrate-forks-2026-11/', FORKS_MIGRATION_TOOL, its
+test fixtures); every file under TODO/ and data/ (history). The other
+meanings of "follow" (a view follows a perspective; following a link;
+"as follows") were left as they were.
+
+* Formats
+- '.skg': 'forks' is a retired key, and so is a 'follows' listing only
+  title and body; 'tools/migrate-follows-2026-12/' rewrites both.
+- processed marks: the relation 'Forks' is read as 'Follows' (a serde
+  alias on NodeRelation).
+- The wire protocol and view metadata say follows/followsFolder/echoed
+  where they said forks/forksFolder/followed. Clients and server must
+  match: both are in this branch.
+
+* What the script got wrong, fixed by hand
+- In '.skg' fixtures, 'forks:' after "- a1" read "a" as an article and
+  became 'followers:'.
+- String literals in code were first mapped as identifiers ("the
+  fork was" -> "the follow was"); 'redo_code.py' redid them as prose
+  by a three-way merge.
+- A noun whose next word broke onto the next line, or was a possessive
+  ("forks folder's"), lost its compound reading.
+- A few struct fields where the echo key and the relation met in one
+  literal.
+The leftovers to look for, if any remain: "a follow " where a person
+would say "a follower", and "followers" where a verb belongs.

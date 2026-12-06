@@ -9,7 +9,7 @@ body: |2-
   write-protected stands editable in the buffer
   (its 'writeProtected' mark removed, by hand or otherwise):
   read from its line alone, it would erase an owned node's body and content,
-  or fork a foreign node empty.
+  or follow a foreign node empty.
   The refusal names every such headline at once.
   skg-set-editable keeps the mark until the save's redraw
   shows the occurrence editable, with its content;

@@ -26,8 +26,8 @@ use crate::diff_view::change_viewnodes::{
   old_text_in_straddle};
 use crate::diff_view::changes::{
   ChangedAspects, changed_partner_folder_kinds,
-  forks_changed_only_with, model_of_front_change_viewnodes, union_with_existence,
-  with_the_forks_folder_if};
+  follows_changed_only_with, model_of_front_change_viewnodes, union_with_existence,
+  with_the_follows_folder_if};
 use crate::diff_view::pruned_change_view::{
   PrunedChangeViewSets, prunedChangeView_sets_of_buffer};
 use crate::graph_straddle::types::{GraphStraddle, Partner};
@@ -37,7 +37,7 @@ use crate::refresh::ancestry::{described_node, view_ancestor_gnids};
 use crate::refresh::extent::is_chain_parent;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child};
-use crate::refresh::goal::forks_folder::note_of_member_as_such;
+use crate::refresh::goal::follows_folder::note_of_member_as_such;
 use crate::refresh::id_rule::entombstone;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::refresh::visit::children_of;
@@ -64,7 +64,7 @@ use std::mem::{Discriminant, discriminant};
 //
 
 /// An occurrence's content over the straddle. Of what the worktree
-/// holds, a forkee as such keeps what 'unintegrated' keeps. A
+/// holds, a followee as such keeps what 'unintegrated' keeps. A
 /// removed member that neither graph has is left out: its change is
 /// under the content changeset marker.
 pub(crate) fn content_goal (
@@ -128,15 +128,15 @@ pub(crate) fn folder_goal (
       walk ),
     kind . goal_is_ordered () )) }
 
-/// The forks folder's members over the straddle: the partners the
-/// described node forks, in its list's order, then those forking it
-/// that it forks in neither graph, after them in the order the view
+/// The follows folder's members over the straddle: the partners the
+/// described node follows, in its list's order, then those following it
+/// that it follows in neither graph, after them in the order the view
 /// has them; a removed member that neither graph has is left out. A
-/// mutual is one item: claimable if the worktree has the node fork it,
+/// mutual is one item: claimable if the worktree has the node follow it,
 /// warranted by the truth if the worktree holds either side, its
-/// relationship change the forkee side's, else the forker side's, so
+/// relationship change the followee side's, else the follow side's, so
 /// that a change of either side shows on it.
-pub(crate) fn forks_folder_goal (
+pub(crate) fn follows_folder_goal (
   described : &ID,
   walk      : &Walk,
 ) -> Option<Goal> {
@@ -148,28 +148,28 @@ pub(crate) fn forks_folder_goal (
       . filter ( |partner| partner . existence != Some (Existence::Removed)
                            || straddle . node_in_either_graph (&partner . id) ),
       walk ) };
-  let forker_items : Vec<GoalItem> = side_items (RelationRole::FORKER);
-  let forker_item_of : HashMap<GoalMember, GoalItem> =
-    forker_items . iter ()
+  let follower_items : Vec<GoalItem> = side_items (RelationRole::FOLLOWER);
+  let follower_item_of : HashMap<GoalMember, GoalItem> =
+    follower_items . iter ()
     . map ( |item| ( item . member . clone (), item . clone () ))
     . collect ();
-  let forkee_items : Vec<GoalItem> = side_items (RelationRole::FORKEE);
-  let forkees : HashSet<GoalMember> =
-    forkee_items . iter () . map ( |item| item . member . clone () ) . collect ();
-  let leading : Vec<GoalItem> = forkee_items . into_iter ()
-    . map ( |forkee| match forker_item_of . get (&forkee . member) {
-      Some (forker) => GoalItem {
-        claimable : forkee . warrant == Warrant::ByGraph,
-        warrant   : if forkee . warrant == Warrant::ByGraph
-                       || forker . warrant == Warrant::ByGraph
+  let followee_items : Vec<GoalItem> = side_items (RelationRole::FOLLOWEE);
+  let followees : HashSet<GoalMember> =
+    followee_items . iter () . map ( |item| item . member . clone () ) . collect ();
+  let leading : Vec<GoalItem> = followee_items . into_iter ()
+    . map ( |followee| match follower_item_of . get (&followee . member) {
+      Some (follower) => GoalItem {
+        claimable : followee . warrant == Warrant::ByGraph,
+        warrant   : if followee . warrant == Warrant::ByGraph
+                       || follower . warrant == Warrant::ByGraph
                     { Warrant::ByGraph } else { Warrant::ByHead },
-        rel       : forkee . rel . or (forker . rel),
-        .. forkee },
-      None => forkee, } )
+        rel       : followee . rel . or (follower . rel),
+        .. followee },
+      None => followee, } )
     . collect ();
-  let following : Vec<GoalItem> = forker_items . into_iter ()
-    . filter ( |forker| ! forkees . contains (&forker . member) )
-    . map ( |forker| GoalItem { claimable : false, .. forker } )
+  let following : Vec<GoalItem> = follower_items . into_iter ()
+    . filter ( |follower| ! followees . contains (&follower . member) )
+    . map ( |follower| GoalItem { claimable : false, .. follower } )
     . collect ();
   Some ( Goal::ordered_then_unordered (leading, following) ) }
 
@@ -349,9 +349,9 @@ pub(crate) fn change_is_gone (
 /// at 'parent' should hold, in order, as freshly drawn: for an
 /// editable occurrence of a node in C, or of a root of the order-only
 /// buffer, its front change viewnodes, then its changed partner
-/// folders (and, for a node a fork step of the root walk reaches, in
-/// C or not, its forks folder, where that walk passes; but no forks
-/// folder for a member as such of a forks folder whose only fork
+/// folders (and, for a node a follow step of the root walk reaches, in
+/// C or not, its follows folder, where that walk passes; but no follows
+/// folder for a member as such of a follows folder whose only follower
 /// change is with that folder's note, which its headline shows), then its
 /// changeset markers and its other changes, the
 /// last before its content; for an old text, its body diff
@@ -389,16 +389,16 @@ fn expected_change_viewnodes (
         if in_c { changed_partner_folder_kinds (
                     &aspects, &view_ancestor_gnids (tree, parent, walk . truth . graph) )
                   . into_iter ()
-                  . filter ( |kind| *kind != Folder::Forks
+                  . filter ( |kind| *kind != Folder::Follows
                                     || ! note_of_member . as_ref () . is_some_and (
-                                         |note| forks_changed_only_with (
+                                         |note| follows_changed_only_with (
                                            straddle . change_leaves (), pid, note )) )
                   . collect () }
         else { Vec::new () };
       let partner_folders : Vec<Viewnode> =
-        with_the_forks_folder_if (
+        with_the_follows_folder_if (
           changed_partner_folders,
-          sets (walk) . is_some_and ( |sets| sets . is_reached_by_a_fork_step (pid) ))
+          sets (walk) . is_some_and ( |sets| sets . is_reached_by_a_follow_step (pid) ))
         . into_iter ()
         . map ( |kind| viewnode_of (ViewnodeKind::Folder (kind)) )
         . collect ();

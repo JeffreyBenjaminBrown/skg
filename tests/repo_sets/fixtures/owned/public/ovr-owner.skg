@@ -1,4 +1,4 @@
 pid: ovr-owner
 title: ovr-owner
-forks:
+follows:
 - ovr-visible

@@ -37,12 +37,12 @@ handle ask for edit requests: 'delete', 'processed' or 'unprocessed'
 with 'node', 'rel' or 'both' (and 'outward' for the clients' C-u C-u),
 'restoreNode', 'restoreRel', 'stripAttribution', 'merge:ID',
 'relRepo:NAME', 'noSearchMatching', 'searchMatching'; for view requests: 'editable',
-'fork', 'write-protect'; 'detach' and 'attach' write or remove
+'follow', 'write-protect'; 'detach' and 'attach' write or remove
 'noClaim'; 'repo:NAME' moves the node; 'subtree' asks for the
 clients' prefix-argument forms. A headline ending in '⟨node:ID⟩'
 places that existing node there, as the clients' paste does. A save
-that forks a node (an edited foreign node, or 'fork') is approved by
-'--yes', the clone going to '--fork-into REPO' or the one owned
+that follows a node (an edited foreign node, or 'follow') is approved by
+'--yes', the clone going to '--follow-into REPO' or the one owned
 skgrepo. The server's other questions are answered by '--hoist',
 '--delete-from', '--strandeds' and '--show-overPrivateText'; '--yes'
 alone writes nothing more. A new headline whose title equals a
@@ -63,7 +63,7 @@ request line and prints every response; 'import INPUT_DIR REPO',
 which previews and applies a Markdown and Org import;
 'delete-references ID', which removes the owned structured references
 to an absent node;
-'fork-empty ID --into REPO', which makes a new note in REPO that forks
+'follow-empty ID --into REPO', which makes a new note in REPO that follows
 ID, with its title and body, containing and hiding nothing, printing
 first what it would do, and with '--yes' doing it and writing the new
 note's view as 'view' would; 'restrict [NAME]', which prints or (through a
@@ -118,13 +118,13 @@ from daemon import command_daemon
 #       'links-here', 'new', 'perspective', 'close'; 'since_digest':
 #       the digest 'view --since TIME' writes.
 #     'save': 'save', with 'placed_nodes' (a headline ending in
-#       '⟨node:ID⟩', and a merge's acquiree), 'fork_prediction' (the
-#       forks the report says the save makes), 'retyped_headlines' (a
+#       '⟨node:ID⟩', and a merge's acquiree), 'follow_prediction' (the
+#       follows the report says the save makes), 'retyped_headlines' (a
 #       new headline whose title is, or resembles, a removed one's)
 #       and 'save_dialogue' (the save sent, the server's questions
 #       answered, its rerender written).
 #     'diff_and_commit': 'diff', 'extend', 'commit'.
-#     'fork_empty': 'fork-empty'.
+#     'follow_empty': 'follow-empty'.
 #     'request_commands': 'raw', 'import', 'delete-references',
 #       'restrict', 'describe-views'.
 #     'headline_commands': 'chain', 'describe', 'linkstack'.

@@ -19,6 +19,6 @@ body: |2-
       changed recorder or the absent ID; the other views are not
       rerendered.
     - The mutation removes only exact raw-ID matches in owned =contains=,
-      =forks= and =hides= lists (the warning's structured relationships
-      name these fields "contains", "forks" and "hides").  It
+      =follows= and =hides= lists (the warning's structured relationships
+      name these fields "contains", "follows" and "hides").  It
       leaves text links and foreign telescopes untouched.

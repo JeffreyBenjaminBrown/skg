@@ -8,13 +8,13 @@
 //! only the dialect the exporter writes, and stops at the first line
 //! it cannot place, naming it.
 
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::obsidian::dialect::*;
 use crate::obsidian::read_text::{id_of_link_target, unrender_text};
 use crate::telescope::types::ListItem;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::attribution::Attribution;
-use crate::types::nodes::complete::{Flag, FollowedField};
+use crate::types::nodes::complete::{Flag, EchoedField};
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use serde_json::{Map, Value};
@@ -285,7 +285,7 @@ fn read_entry (
     return Ok (ParsedEntry::Absent (ID::from (absent))); }
   Err ( in_line ("a comment bullet that is neither an anchor nor an absent note" . to_string ()) ) }
 
-/// A bullet's '%%skg {...}%%' line, which follows its title after a
+/// A bullet's '%%skg {...}%%' line, which echoes its title after a
 /// blank line; empty if it has none.
 fn read_meta_line (
   lines  : &[&str],
@@ -370,22 +370,22 @@ fn collect_sections (
     Some (exact) => Some (exact . to_string ()),
     None         => title, };
   let in_note = |e : String| -> String { format! ("note {}: {}", pid . as_str (), e) };
-  let follows : Vec<FollowedField> = texts_of (&meta, KEY_FOLLOWS) . map_err (in_note) ? . into_iter ()
-    . map ( |name| serde_json::from_value::<FollowedField> (Value::String (name . clone ()))
-            . map_err ( |_| format! ("{} lists {:?}, which is neither title nor body", KEY_FOLLOWS, name) ) )
-    . collect::<Result<Vec<FollowedField>, String>> () . map_err (in_note) ?;
+  let echoes : Vec<EchoedField> = texts_of (&meta, KEY_ECHOES) . map_err (in_note) ? . into_iter ()
+    . map ( |name| serde_json::from_value::<EchoedField> (Value::String (name . clone ()))
+            . map_err ( |_| format! ("{} lists {:?}, which is neither title nor body", KEY_ECHOES, name) ) )
+    . collect::<Result<Vec<EchoedField>, String>> () . map_err (in_note) ?;
   let title : Option<String> =
-    title_given_what_it_follows (title, &follows) . map_err (in_note) ?;
+    title_given_what_it_echoes (title, &echoes) . map_err (in_note) ?;
   out . push ( GraphnodeOnDisk {
     title,
-    follows,
+    echoes,
     aliases     : texts_of (&meta, KEY_ALIASES) . map_err (in_note) ?,
     pid         : pid . clone (),
     extra_ids   : texts_of (&meta, KEY_EXTRA_IDS) . map_err (in_note) ?
       . into_iter () . map (ID::from) . collect (),
     body,
     contains,
-    forks       : texts_of (&meta, KEY_FORKS) . map_err (in_note) ? . iter ()
+    follows       : texts_of (&meta, KEY_FOLLOWS) . map_err (in_note) ? . iter ()
       . map ( |entry| match entry . strip_prefix (ANCHOR_ENTRY_PREFIX) {
         Some (anchor) => Ok (ListItem::Anchor { anchor : ID::from (anchor) }),
         None          => id_of_entry (entry, roots_by_stem) . map (ListItem::Member), } )
@@ -400,23 +400,23 @@ fn collect_sections (
     attribution : attribution_of (&meta) . map_err (in_note) ?, } );
   Ok (( )) }
 
-/// The title of a note whose 'skg-follows' lists 'follows': none,
+/// The title of a note whose 'skg-echoes' lists 'echoes': none,
 /// where it lists the title and the heading is the unreachable-text
-/// placeholder, as the export writes a followed title; an error, where
+/// placeholder, as the export writes an echoed title; an error, where
 /// it lists the title and the heading says anything else; else the
 /// heading's title, whatever its words.
-fn title_given_what_it_follows (
+fn title_given_what_it_echoes (
   title   : Option<String>,
-  follows : &[FollowedField],
+  echoes : &[EchoedField],
 ) -> Result<Option<String>, String> {
-  if ! follows . contains (&FollowedField::Title) { return Ok (title); }
+  if ! echoes . contains (&EchoedField::Title) { return Ok (title); }
   match title . as_deref () {
-    Some (UNREACHABLE_FOLLOWED_TITLE) => Ok (None),
+    Some (UNREACHABLE_ECHOED_TITLE) => Ok (None),
     _ => Err ( format! (
       "its {} lists the title, but its heading is not {:?}",
-      KEY_FOLLOWS, UNREACHABLE_FOLLOWED_TITLE )), }}
+      KEY_ECHOES, UNREACHABLE_ECHOED_TITLE )), }}
 
-/// A 'skg-forks' or 'skg-hides' entry: a link to a note of the vault,
+/// A 'skg-follows' or 'skg-hides' entry: a link to a note of the vault,
 /// or an ID.
 fn id_of_entry (
   entry         : &str,

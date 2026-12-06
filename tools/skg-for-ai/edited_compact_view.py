@@ -26,7 +26,7 @@ COMPACT_HANDLE_PATTERN = re . compile (
 # The handle tokens that ask for edit requests. The rebuild writes
 # them into the headline's '(editRequest ...)': one of these
 # ('stripAttribution' the clients' 'skg-strip-attribution', which
-# removes a fork's attribution),
+# removes a follower's attribution),
 # the request of that name, and after it one processed request,
 # '(processed OBJECT...)' or '(unprocessed OBJECT...)'.
 EDIT_REQUEST_TOKENS = [ "delete", "restoreNode", "restoreRel", "stripAttribution" ]
@@ -56,11 +56,11 @@ SEARCH_MATCHING_TOKENS = { "noSearchMatching" : "true",
                            "searchMatching"   : "false" }
 # The handle tokens that ask for view requests, each with the request
 # the rebuild writes into the headline's '(viewRequests ...)':
-# 'editable' the clients' 'skg-set-editable' ('C-c s e'), 'fork' their
-# 'skg-fork-node' ('C-c m f'), 'write-protect' their
+# 'editable' the clients' 'skg-set-editable' ('C-c s e'), 'follow' their
+# 'skg-follow-node' ('C-c m f'), 'write-protect' their
 # 'skg-request-write-protected' ('C-c s w'; with 'subtree', 'C-c s W'
 # and its request 'writeProtectedSubtreeView').
-VIEW_REQUEST_TOKENS = [ ( "editable", "editableView" ), ( "fork", "fork" ),
+VIEW_REQUEST_TOKENS = [ ( "editable", "editableView" ), ( "follow", "follow" ),
                         ( "write-protect", "writeProtectedView" ) ]
 WRITE_PROTECT_SUBTREE_REQUEST = "writeProtectedSubtreeView"
 # The handle words that change whether a headline claims membership of
@@ -256,12 +256,12 @@ def parse_edited_compact_view (compact_text):
   return headlines
 
 # The heralds whose words include a handle word, which a handle's words
-# leave out: the labels of the hider and hidden folders hold 'forks',
-# a word for the fork operation, which no folder takes.
+# leave out: the labels of the hider and hidden folders hold 'follows',
+# a word for the follow operation, which no folder takes.
 HERALD_PHRASES_HOLDING_HANDLE_WORDS = (
-  "It hides these from its forks.",
-  "These hide it from their forks.",
-  "hides these, but no fork partner shown contains them." )
+  "It hides these from its followers.",
+  "These hide it from their followers.",
+  "hides these, but no follow partner shown contains them." )
 
 def handle_words (display_text):
   """The words of a handle's display text: its tokens, the heralds of
@@ -452,10 +452,10 @@ CLAIM_KINDS = ( "node", "ghost", "unknown", "restricted", "alias", "id" )
 # The writable partner folders, each with the kind of relationship
 # 'relRepo:NAME subtree' sets from it ('skg--writable-folder-relations'
 # in 'elisp/skg-request-relRepo-info.el'). The folder's viewparent records the
-# relationship to each member that claims; a member of the forks folder
-# claiming nothing either forks the viewparent, recording that in its
+# relationship to each member that claims; a member of the follows folder
+# claiming nothing either follows the viewparent, recording that in its
 # own file, or is a mirror of it only through others.
-WRITABLE_FOLDER_RELATIONSHIP_KINDS = { "forksFolder" : "forkee" }
+WRITABLE_FOLDER_RELATIONSHIP_KINDS = { "followsFolder" : "followee" }
 
 def request_token_problems (headline, view_line):
   """Why HEADLINE's request tokens make no one '(editRequest ...)'

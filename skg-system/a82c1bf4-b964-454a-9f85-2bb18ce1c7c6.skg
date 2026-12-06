@@ -15,10 +15,10 @@ body: |2-
   acquire inconsistent treatment in different layers:
   - =is_editable=: the save reads the folder's membership, so a member
     typed or removed there edits the graph. These are
-    =forksFolder= (whose claiming members are the note's 'forks'; its
-    forker-only and indirect members claim nothing, and deleting one
+    =followsFolder= (whose claiming members are the note's 'follows'; its
+    follower-only and indirect members claim nothing, and deleting one
     hides it),
-    =aliasFolder= and =hiddenOutsideOfForkPartnersFolder= (whose
+    =aliasFolder= and =hiddenOutsideOfFollowPartnersFolder= (whose
     visible member set is an explicit edit of that subset of the hides;
     the hides' relRepos stay derived). An absent folder means "no opinion" (its field lowers to
     =MSV::Unspecified=, filled from disk); a present-but-empty one, an
@@ -34,16 +34,16 @@ body: |2-
     order, which the warranted members take: the editable folders,
     =hiddenFolder=, and =integratedElsewhereFolder= (in the order of the
     member's own list). The mirrored-content folder and its two
-    subfolders take reverse priority order (see "author priority"). In the forks folder the forkees take it, and its
-    forker-only and indirect members follow them in the graph's and the
-    config's order (see "the forks folder"); in the diff view's forks
-    folder its forker-only members follow them in the order the view
+    subfolders take reverse priority order (see "author priority"). In the follows folder the followees take it, and its
+    follower-only and indirect members follow them in the graph's and the
+    config's order (see "the follows folder"); in the diff view's follows
+    folder its follower-only members follow them in the order the view
     has ('Goal::ordered_then_unordered'). In every other folder the refresh
     moves no child: the inbound folders
     =hiderFolder=, =containerFolder= and =mentionerFolder= (the folders
     of =C-c l c= and =C-c l m=; the other side of each is the node's
     content, or its links, shown without a folder),
-    =hiddenInForkPartnerFolder= and =hiddenByForkerFolder=
+    =hiddenInFollowPartnerFolder= and =hiddenByFollowerFolder=
     (derived from hide state), the diff
     view's =acquiredByFolder= and =acquiredFolder= (derived from the
     graph straddle, and save-inert), and =idFolder= and =flagsFolder=.
@@ -52,7 +52,7 @@ body: |2-
     the diff view): every folder but the property folders, the two
     acquisition folders, =integratedElsewhereFolder=, the
     mirrored-content folder and its two subfolders, and outside the
-    diff view but the forks folder; the members of the forks folder, of
+    diff view but the follows folder; the members of the follows folder, of
     =integratedElsewhereFolder= and of =integratedMirroredContentFolder=
     carry their chain in a containers folder instead, and those of the
     mirrored-content folder and its hidden subfolder carry none.
@@ -66,6 +66,6 @@ body: |2-
   save reads its membership, so that the user could add to it, or it is
   the flags folder, which stays to show that the node has no true flag
   ('folder_goes_when_empty' in 'server/refresh/visit.rs'). The folder of
-  what a note hides outside its fork partners is read by the save, but
+  what a note hides outside its follow partners is read by the save, but
   goes when emptied, as it is drawn only when it holds something; so
   does the folder of mirrored content a note hides.

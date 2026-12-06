@@ -3,9 +3,9 @@
 // skgrepos public and private) each root shows one kind of change:
 // txt is retitled and its body edited; ali loses alias a1 and gains
 // a3, and loses its extra ID ali-old; flg gains a flag; ct drops k1
-// (which contains k1c) and gains k2 (ctx, with its content, is unchanged); sub forks s2 instead of s1; mv
+// (which contains k1c) and gains k2 (ctx, with its content, is unchanged); sub follows s2 instead of s1; mv
 // moves from public to private; rr's containment of rm moves to
-// private; acq acquired acqd by a nodeMerge; gone, which forked
+// private; acq acquired acqd by a nodeMerge; gone, which followed
 // orph, is deleted.
 
 use skg::metadata_canon::without_viewnode_ids;
@@ -166,17 +166,17 @@ fn alias_id_and_flag_changes_fill_their_folders (
   Ok (( )) }
 
 #[test]
-fn a_fork_change_shows_on_both_sides (
+fn a_follow_change_shows_on_both_sides (
 ) -> Result<(), Box<dyn Error>> {
   let buffer : String = kinds_buffer () ?;
   assert_lines_in_order ( &buffer, &[
     "* (skg node (gnid sub)",
-    "** (skg forksFolder)",
+    "** (skg followsFolder)",
     "*** (skg node (gnid s1) (skgRepos (nodeRepo public)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel))) s1",
     "*** (skg node (gnid s2) ", " (diff (rel added) (leaves 1 rel))) s2" ] );
   assert_lines_in_order ( &buffer, &[
     "* (skg node (gnid s1)",
-    "** (skg forksFolder)",
+    "** (skg followsFolder)",
     "*** (skg node (gnid sub) (skgRepos (nodeRepo public)) noClaim writeProtected",
     "(diff (rel removed) (properties changed) (leaves 2 node rel))) sub" ] );
   Ok (( )) }
@@ -231,11 +231,11 @@ fn marks_in_the_store_show_as_processed (
     Ok (( )) }) }
 
 #[test]
-fn a_deleted_forker_is_shown_in_the_changed_forks_folder (
+fn a_deleted_follower_is_shown_in_the_changed_follows_folder (
 ) -> Result<(), Box<dyn Error>> {
   assert_lines_in_order ( &kinds_buffer () ?, &[
     "* (skg node (gnid orph)",
-    "** (skg forksFolder)",
+    "** (skg followsFolder)",
     "*** (skg ghost (gnid gone) (skgRepos (nodeRepo public)) noClaim (diff (node removed) (rel removed) (leaves 2 node rel))) gone" ] );
   Ok (( )) }
 
@@ -251,8 +251,8 @@ fn the_kinds_buffer_saves_back_unchanged (
 
 /// The 'removed_partners' fixture (one skgrepo, main): at HEAD a, b,
 /// bb, c and e contain x, which contains xc; d contains c; s
-/// forks s1, s2 and s3. Since then b, bb and e stopped
-/// containing x, d stopped containing c, and s stopped forking
+/// follows s1, s2 and s3. Since then b, bb and e stopped
+/// containing x, d stopped containing c, and s stopped following
 /// s2. So b, bb, d and e are roots, and b's removed member x is x's
 /// first occurrence.
 fn removed_partners_buffer (
@@ -312,22 +312,22 @@ fn a_removed_member_first_in_level_order_is_editable_with_its_changes (
   assert_eq! ( editable . len (), 1, "{}", buffer );
   Ok (( )) }
 
-/// The 'forker_member' fixture (one skgrepo, main): s1
-/// forks s0; since HEAD, sub forks s1; c contains s1 and p contains
+/// The 'follower_member' fixture (one skgrepo, main): s1
+/// follows s0; since HEAD, sub follows s1; c contains s1 and p contains
 /// sub. So the stub roots c and p show s1 and sub, and s1's changed
-/// forks folder holds, after s0, sub, its relationship added, with
+/// follows folder holds, after s0, sub, its relationship added, with
 /// sub's containerward chain under it: p, write-protected, with no
 /// claim atom (under a write-protected parent nothing claims), and
-/// carrying no change facts. Likewise sub's changed forks folder holds
+/// carrying no change facts. Likewise sub's changed follows folder holds
 /// s1, with c under it. The buffer saves back unchanged.
 #[test]
-fn a_member_of_a_changed_forks_folder_holds_its_chain (
+fn a_member_of_a_changed_follows_folder_holds_its_chain (
 ) -> Result<(), Box<dyn Error>> {
-  with_fixture ("forker_member", &["main"], |f| {
+  with_fixture ("follower_member", &["main"], |f| {
     let buffer : String = without_viewnode_ids (&buffer_of (f) ?);
     let lines : Vec<&str> = buffer . lines () . collect ();
-    for (folder, member, chain_node) in [ ("forksFolder", "sub", "p"),
-                                          ("forksFolder", "s1", "c") ] {
+    for (folder, member, chain_node) in [ ("followsFolder", "sub", "p"),
+                                          ("followsFolder", "s1", "c") ] {
       let folder_index : usize = lines . iter ()
         . position ( |line| line . starts_with (
           &format! ( "*** (skg {})", folder )) )
@@ -348,7 +348,7 @@ fn a_member_of_a_changed_forks_folder_holds_its_chain (
                 "{}'s chain, {}, hangs under it:\n{}", member, chain_node, buffer ); }
     Ok (( )) }) ?;
   saves_back_unchanged (
-    "forker_member", &["main"], DiffViewBufferKind::AllChanges ) }
+    "follower_member", &["main"], DiffViewBufferKind::AllChanges ) }
 
 /// x is editable as b's removed member, which stands before e's, so
 /// e's removed member x is write-protected, and holds nothing.
@@ -412,14 +412,14 @@ fn a_removed_member_editable_before_a_save_stays_editable_after_it (
     assert_eq! ( editable . len (), 1, "{}", saved );
     Ok (( )) }) }
 
-/// s's forks folder shows s2, the forkee it lost, where it
-/// stood in s's list, not after the forkees it kept.
+/// s's follows folder shows s2, the followee it lost, where it
+/// stood in s's list, not after the followees it kept.
 #[test]
-fn a_removed_forkee_is_shown_where_it_stood (
+fn a_removed_followee_is_shown_where_it_stood (
 ) -> Result<(), Box<dyn Error>> {
   assert_lines_in_order ( &removed_partners_buffer () ?, &[
     "* (skg node (gnid s)",
-    "** (skg forksFolder)",
+    "** (skg followsFolder)",
     "*** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected",
     "*** (skg node (gnid s2) (skgRepos (nodeRepo main)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel))) s2",
     "*** (skg node (gnid s3) (skgRepos (nodeRepo main)) writeProtected" ] );

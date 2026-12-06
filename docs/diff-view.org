@@ -73,7 +73,7 @@ owned skgrepo that is not in a gitrepo or has no HEAD commit, a
 HEAD that fails the whole-graph validation, or a HEAD holding '.skg'
 keys retired in November 2026 ('docs/api-and-formats.org', "The .skg
 file format"). That last refusal names the files and says to commit
-the migration ("git -C PATH commit -am 'Migrate to forks'"). A merge
+the migration ("git -C PATH commit -am 'Migrate to follows'"). A merge
 commit at HEAD is no reason to refuse.
 ** Foreign skgrepos
 Foreign skgrepos are read at their worktrees in both halves of the
@@ -116,10 +116,10 @@ C is the set of changed graphnodes, read off the change-forest leaves
 - out-changed: the recorders of leaves, the nodes whose own files
   record a change -- a new or deleted node, a changed title or body,
   alias, extra ID, flag or home skgrepo, an added or removed member of
-  its contains, forks or hides list, a
+  its contains, follows or hides list, a
   moved relRepo of one, or its other changes (a reordered list, say);
 - in-changed: the nodes whose set of containers, mentioners,
-  forkers or hiders changed: every member of a
+  followers or hiders changed: every member of a
   relationship leaf whose relationship exists in one graph only, and
   every node a recorder mentions in one graph only (a mention is no
   leaf: it changes with its mentioner's text, the mentioner's leaf),
@@ -133,43 +133,43 @@ of the two graphs, following single containers, until it reaches a
 content origin: a node with no container or with several, or the
 members of a rootlike cycle. Where the content origins it reaches
 include a settled note of the user's -- an owned node with a
-container, or one with none that forks nothing -- the walk ends
+container, or one with none that follows nothing -- the walk ends
 there.
 
 Where they do not, the walk goes on through mirrors: they are someone
-else's notes, or a fork of the user's with no container, whoever owns
-what it forks. From
-each node the climb passed it takes a fork step, to the nodes that
-fork it and those it forks; from each of those it climbs every
-container, and takes fork steps in turn, until it reaches an owned
-node with no container that forks nothing. That node is the root: of
+else's notes, or a follower of the user's with no container, whoever owns
+what it follows. From
+each node the climb passed it takes a follow step, to the nodes that
+follow it and those it follows; from each of those it climbs every
+container, and takes follow steps in turn, until it reaches an owned
+node with no container that follows nothing. That node is the root: of
 those the fewest
-fork steps away, the one with the least ID. A fork step goes only
-along a forks relationship the worktree has, between two nodes it
-has. The walk visits each node once, so a cycle of forks or
+follow steps away, the one with the least ID. A follow step goes only
+along a follows relationship the worktree has, between two nodes it
+has. The walk visits each node once, so a cycle of followers or
 containment ends it.
 
 Where it reaches no such node, it takes the nearest owned node with
-no container that itself forks something, a fork like the one it
+no container that itself follows something, a follower like the one it
 began at, and goes on from that one as its own walk would, until a
-walk finds nothing more. Forks of the user's that fork each other in
+walk finds nothing more. Followers of the user's that follow each other in
 a ring have no end of that kind: the walk stops when it comes back to
-a fork it passed, and the root is the ring's member with the least
+a follower it passed, and the root is the ring's member with the least
 ID, so that every note of the ring, and every note that leads into
-it, hangs under one root; where that is the fork the walk began at,
+it, hangs under one root; where that is the follower the walk began at,
 it stands as its own root. Where nothing is reachable, the content
 origins stand ('server/diff_view/root_walk.rs').
 
 So a changed note of the user's that hangs from the user's notes only
-through someone else's is drawn under them, through the forks folders.
-Take x, the user's, forked by someone else's xf, which contains their
-y, which the user's new yf forks. yf has no container and forks y, so
+through someone else's is drawn under them, through the follows folders.
+Take x, the user's, followed by someone else's xf, which contains their
+y, which the user's new yf follows. yf has no container and follows y, so
 its walk steps to y, climbs to xf, and steps to x, the root; the
-buffer draws x, its forks folder, xf, y, y's forks folder and yf
-(see "the in-folders and out-folders"). A fork of the user's own note
-is drawn the same way, in the forks folder of the note it forks: an
-empty fork (C-c m e) of the user's x stands in x's forks folder, and
-is no root. A fork with nothing of the user's beyond its mirrors
+buffer draws x, its follows folder, xf, y, y's follows folder and yf
+(see "the in-folders and out-folders"). A follower of the user's own note
+is drawn the same way, in the follows folder of the note it follows: an
+empty follower (C-c m e) of the user's x stands in x's follows folder, and
+is no root. A follower with nothing of the user's beyond its mirrors
 stays a root of its own.
 
 R is the content origins reached, and the roots reached through
@@ -179,7 +179,7 @@ the root, not every node it tried.
 ** D
 D, the buffer's first roots, is R deduplicated: R is processed in ID
 order, and a content origin is discarded when its walk within U, up
-its containers and along the fork steps the walks through mirrors took
+its containers and along the follow steps the walks through mirrors took
 from it, reaches another content origin still kept. Of two origins on
 a shared cycle, exactly one is kept. When D is recomputed for a buffer
 that already stands (see "Extending the diff view"), the buffer's
@@ -293,18 +293,18 @@ diff" change viewnode under it holding the line diff when the body
 changed. The text change is one
 leaf, marked on the old-text headline.
 
-A following fork (one that follows its title or body,
-'docs/forks.org', "A fork that has not changed its text") stores no
+An echoing follower (one that echoes its title or body,
+'docs/follows.org', "A follower that has not changed its text") stores no
 text for what it follows, and the diff view compares what the files
-hold. So a following fork whose original changed shows no change:
+hold. So an echoing follower whose original changed shows no change:
 the change is reported on the original alone. Its text is reported
 only where its own file changed: a field that became followed shows
 the text it kept as its old text; one that became kept shows, as its
-old text, what it read through its fork chain at HEAD. Every text the
+old text, what it read through its follow chain at HEAD. Every text the
 diff view draws (an occurrence, an old text and its body diff, a
 ghost, a member named in an order diff) is what the note reads as in
 the graph it comes from, HEAD's or the worktree's, under the view's
-skgrepo restriction; where that keeps out the fork chain, the
+skgrepo restriction; where that keeps out the follow chain, the
 unreachable-text placeholder.
 *** content
 Content has no folder. The members are the node's children, each
@@ -317,19 +317,19 @@ relationship leaves of the content list.
 A changed set of containers, mentioners or
 hiders adds a write-protected folder labelled "its other containers changed
 (other files)" and so on; a changed set of hidden nodes adds the
-folder labelled "the nodes it hides changed (this file)". The forks
-folder holds both sides of 'forks', so it is neither an in-folder nor
-an out-folder: a change of a fork the node records, or of one
-recorded by a note that forks it, adds the one forks folder,
-labelled "its forks changed". A node a fork step of the root walk
-reached ("R and U") holds its forks folder too, changed or not, so
+folder labelled "the nodes it hides changed (this file)". The follows
+folder holds both sides of 'follows', so it is neither an in-folder nor
+an out-folder: a change of a follower the node records, or of one
+recorded by a note that follows it, adds the one follows folder,
+labelled "its follows changed". A node a follow step of the root walk
+reached ("R and U") holds its follows folder too, changed or not, so
 that the walk is drawn: the member the step came from stands there
 editable, a member as such, with what it adds to the note's content
 under it, the rest of the walk among that. A member as such whose
-only change of 'forks' is with the folder's note draws no forks folder
+only change of 'follows' is with the folder's note draws no follows folder
 of its own for it, since its headline shows that change
-('forks_changed_only_with'). The changed folders stand in the order
-containers, mentioners, forks, hiders, hidden ('PARTNER_FOLDERS' in
+('follows_changed_only_with'). The changed folders stand in the order
+containers, mentioners, follows, hiders, hidden ('PARTNER_FOLDERS' in
 'server/diff_view/changes.rs'). A containers folder is drawn only
 when a container not above the node in the view gained or lost it,
 and, as in every view, leaves out the node's view-ancestors: the
@@ -341,10 +341,10 @@ other properties, so a modified member shows ☮ M, and 'node' with
 'rel' there marks its file, and the existence of its relationship to
 the folder's viewparent, of the folder's kind. The compound partner
 folders ("It contains these, but c hides them", "a hides these, which
-c contains" and "b hides these, but no fork partner shown contains them";
+c contains" and "b hides these, but no follow partner shown contains them";
 the diff view draws none unasked) show no change and carry no '(rel ...)'. Under each
 write-protected member of a changed folder hangs its containerward chain directly, a
-forks folder's member's too (a content view puts that one in a
+follows folder's member's too (a content view puts that one in a
 containers folder under the member), so that the user sees where the
 member sits: the member's
 containers as write-protected occurrences, theirs under them, up to
@@ -435,8 +435,8 @@ gnid the commit left an extra ID of its acquirer becomes an
 occurrence of the acquirer, in place.
 
 The goal orders what it warrants where the graph records an order
-(content, aliases, the hidden folder, and the forks folder's
-forkees, after which its forker-only members keep the order the view
+(content, aliases, the hidden folder, and the follows folder's
+followees, after which its follower-only members keep the order the view
 has); every other child stays right after the sibling it followed. So a
 buffer saves back to itself, and a view other than the one saved
 follows a reorder saved elsewhere.
@@ -483,8 +483,8 @@ extension does. A removed member in content position is
 an occurrence like any other here: a node whose first drawn
 occurrence is a removed member (one its only container dropped, say,
 or one first reached through a container that dropped it) is
-editable there ("Removed members"). So is a member of the forks
-folder of a node that a fork step of the root walk reached from it
+editable there ("Removed members"). So is a member of the follows
+folder of a node that a follow step of the root walk reached from it
 ("R and U"), as a member as such: the diff view keeps every other
 folder member write-protected. An occurrence the buffer holds
 keeps its editability.
@@ -510,14 +510,14 @@ Every redraw keeps one invariant: each changed note the commit counts
 exactly one definitive occurrence in the buffer, an editable
 occurrence or its ghost where content stands
 ('changed_notes_held_definitively_nowhere'). A redraw (a save of the
-buffer or of another view, an empty fork, a commit, any rerender)
+buffer or of another view, an empty follower, a commit, any rerender)
 that would leave one held definitively nowhere extends the buffer as
 C-c r u does (below), and refreshes it again: each node of U is made
 editable where it first stands, and the roots the buffer lacks are
 appended after the standing ones, in ID order
 ('refresh_diffView_buffer_over_current_straddle'). That covers a new
-empty fork of the user's own note (C-c m e), which a redraw would
-otherwise show only as a ☮ member of its original's forks folder: it
+empty follower of the user's own note (C-c m e), which a redraw would
+otherwise show only as a ☮ member of its original's follows folder: it
 becomes editable there, where the root walk draws it ("R and U"). It
 covers too a change made in
 another view under a write-protected member or under an origin the
@@ -542,7 +542,7 @@ in level order, its children claiming as a buffer read back would
 ('ensure_editableOccurrences_exist'); a node shown only as a
 write-protected folder member counts as shown nowhere, since the
 extension makes no folder member editable, but for a member of a
-forks folder that a fork step of the root walk draws there ("R and
+follows folder that a follow step of the root walk draws there ("R and
 U"), which the walk for content occurrences reaches through that
 folder, as it reaches the content under it. A folder member the user
 made editable with an editable-view request (C-c s e) is an editable
@@ -644,7 +644,7 @@ node, so a new field must be placed there):
   section: it gained or lost overPrivateText (a Hoist does this);
 - its attribution changed (a strip, say);
 - an alias it has in both graphs moved to another skgrepo;
-- the members both graphs give one of its six lists (content, forks,
+- the members both graphs give one of its six lists (content, follows,
   hidden, aliases, extra IDs, flags) stand in another order;
 - something else the graph holds changed: a list names a member by
   another of its IDs. A node that differs between the graphs in a way
@@ -740,9 +740,9 @@ thus named by some headline without a walk; a reordering is its
 recorder's other changes, which its '(otherChanges ...)' headline
 names too.
 
-A member of a forks folder stands for either side of 'forks', or
+A member of a follows folder stands for either side of 'follows', or
 both: its 'rel' names the side or sides that changed
-('relationships_to_viewparent' returns both under a forks folder, and
+('relationships_to_viewparent' returns both under a follows folder, and
 only a changed one is a leaf). So a mutual whose two sides both
 changed carries '(leaves 2 rel)', and a processed mark on it marks
 both; it is processed only when both are.
@@ -836,11 +836,11 @@ every change its node has an editable occurrence, where the refresh
 draws every leaf the node records: its node changes on its headline
 or under it, its relationships among its content or in a folder of
 its own file. A ghost is visited because a deleted node's ghost
-draws no partner folders: a deleted forker's =forks= relationship stands
-only on its ghost in the forks folder. They skip likewise a
-write-protected occurrence standing directly in a forks folder that
-is born only of '(forks out 2)': a forker, which records that fork
-in its own file; they visit a forkee or a mutual there. A member made editable
+draws no partner folders: a deleted follower's =followers= relationship stands
+only on its ghost in the follows folder. They skip likewise a
+write-protected occurrence standing directly in a follows folder that
+is born only of '(follows out 2)': a follower, which records that follow
+in its own file; they visit a followee or a mutual there. A member made editable
 inside such a folder (C-c s e) is not skipped, nor is anything under
 it, since its changes are then drawn there. Every redraw of an
 unrestricted buffer draws each changed note as an occurrence of its
@@ -896,7 +896,7 @@ deleted is kept as HEAD recorded it, and shows as that node's ghost,
 claiming membership, so a later save keeps it.
 Then it re-adds the node's in-links, from the before-graph's inbound
 indexes: each node that recorded it at HEAD (as content, as a
-forkee or as a hidden node) gains it in that list, at the
+followee or as a hidden node) gains it in that list, at the
 index it had at HEAD, clamped to the list's length, in the skgrepo
 that recorded it, unless that recorder is itself deleted (it is
 skipped) or lists it already. A recorder the save already writes, as
@@ -913,8 +913,8 @@ save both refuse it anywhere else, by where the headline stands, with
 "Only a removed membership can be restored". On a ghost it refuses with "This
 node is deleted; restore it first (skg-restore-deleted-node)". The save
 re-adds the relationship the headline stands for (the processed
-requests' 'relationships_to_viewparent' names it; under a forks
-folder, each side of 'forks' HEAD records), as HEAD recorded it:
+requests' 'relationships_to_viewparent' names it; under a follows
+folder, each side of 'follows' HEAD records), as HEAD recorded it:
 at its index in the recorder's list at HEAD, clamped, in the skgrepo
 that recorded it. A request whose headline stands for no relationship
 (as under an acquisition folder), whose relationship is a link, has a
@@ -1019,9 +1019,9 @@ is read as the straddle's before-graph is ('read_candidate_graph_snapshot',
 each owned skgrepo from its gitrepo's last prepared tree, each foreign
 one from its worktree), and must
 - pass the whole-graph validation (a note left containing a note that
-  forks it, say, can fail here, since no waiting rule holds such a
+  follows it, say, can fail here, since no waiting rule holds such a
   pair back: the user marks or unmarks the other relationship);
-- name, in its contains, forks and hides lists, no node it lacks
+- name, in its contains, follows and hides lists, no node it lacks
   unless HEAD or the worktree names it so too;
 - differ from the worktree by exactly the change-forest leaves of the
   changed nodes left out, keys and fingerprints both, among the leaves

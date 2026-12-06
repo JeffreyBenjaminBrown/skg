@@ -1,14 +1,14 @@
 //! Claims, the fourth of the refresh's rungs ('visit.rs'): which
 //! children claim membership of their viewparent's list, and which
 //! vanish because the graph no longer relates them to it
-//! ('mark_claims'); in a content view's forks folder, and in the
+//! ('mark_claims'); in a content view's follows folder, and in the
 //! mirrored-content folder and its hidden subfolder, the claim the
-//! graph gives each member ('claim_forks_folder_members_as_the_graph_does').
+//! graph gives each member ('claim_follows_folder_members_as_the_graph_does').
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::refresh::goal::{Goal, GoalMember, member_of_child};
-use crate::refresh::goal::forks_folder::note_forked_by_forker_as_such;
+use crate::refresh::goal::follows_folder::note_followed_by_follower_as_such;
 use crate::refresh::Walk;
 use crate::refresh::ancestry::{
   described_node, parent_reads_claims, view_ancestor_gnids};
@@ -21,22 +21,22 @@ use crate::types::viewnode::folder::Folder;
 use ego_tree::{NodeId, NodeRef, Tree};
 use std::error::Error;
 
-/// In a content view's forks folder whose claims the save reads, each
+/// In a content view's follows folder whose claims the save reads, each
 /// member the goal names takes the claim the graph gives it: a note
-/// the folder's viewparent forks claims, and a forker-only or an
+/// the folder's viewparent follows claims, and a follower-only or an
 /// indirect member claims nothing ('GoalItem::claimable'). A refresh draws a view from
 /// the graph, and a buffer it draws holds no gesture the user has yet
 /// to save: it is one the server drew, or one a save just consumed. So
 /// a member drawn claiming nothing before another view, another
-/// client or this very save made the note fork it claims once
+/// client or this very save made the note follow it claims once
 /// redrawn, rather than standing as a detachment nobody wrote, which
 /// the clients would show and the next save would carry out
-/// ('docs/forks.org', "Claims in a redrawn view"). A member the goal
+/// ('docs/follows.org', "Claims in a redrawn view"). A member the goal
 /// does not name keeps what it carries. Not in the diff view. So too
 /// in the mirrored-content folder and the folder of mirrored content
 /// its note hides, where every member the goal names claims
 /// ('claims_as_the_graph_does').
-pub(super) fn claim_forks_folder_members_as_the_graph_does (
+pub(super) fn claim_follows_folder_members_as_the_graph_does (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
   goal   : Option<&Goal>,
@@ -57,7 +57,7 @@ pub(super) fn claim_forks_folder_members_as_the_graph_does (
     tree . get_mut (child) . unwrap () . value () . set_claim (claimable); }}
 
 /// Whether the viewnode is a folder whose members the goal names take
-/// the claim the graph gives them at each refresh: the forks folder,
+/// the claim the graph gives them at each refresh: the follows folder,
 /// the mirrored-content folder and the folder of mirrored content its
 /// note hides. Each is editable, and a member it draws stands for what
 /// the graph says, not for a gesture the user has yet to save.
@@ -65,7 +65,7 @@ fn claims_as_the_graph_does (
   viewnode : &Viewnode,
 ) -> bool {
   matches! ( viewnode . kind,
-             ViewnodeKind::Folder ( Folder::Forks | Folder::MirroredContent
+             ViewnodeKind::Folder ( Folder::Follows | Folder::MirroredContent
                                     | Folder::HiddenMirroredContent )) }
 
 /// Under the buffer root every occurrence root claims; any other root
@@ -73,18 +73,18 @@ fn claims_as_the_graph_does (
 /// folder, each child that claims and that the truth does not warrant
 /// (a ghost warrant included: the worktree lacks that relationship)
 /// vanishes ('vanish_if_unwarranted'); a child that claims nothing
-/// stays (in content, one the user detached; in a forks folder, the
+/// stays (in content, one the user detached; in a follows folder, the
 /// goal's members already claim as the graph says,
-/// 'claim_forks_folder_members_as_the_graph_does'). Under any other parent
+/// 'claim_follows_folder_members_as_the_graph_does'). Under any other parent
 /// no child claims; but an unwarranted child of a write-protected
 /// folder vanishes where the folder no longer stands for it at all
 /// ('leaves_its_write_protected_folder'): under the hides folder, a
 /// graphnode a save unhid; under a folder that omits view-ancestors,
 /// one the view shows above the node the folder describes. A hide the
 /// skgrepo restriction keeps out stays, unwarranted, for a skgrepo
-/// widening to show again. In a forks folder, whether or not it reads
+/// widening to show again. In a follows folder, whether or not it reads
 /// claims, an unwarranted member claiming nothing that its viewparent
-/// hides vanishes too ('is_hidden_by_the_forks_folders_viewparent');
+/// hides vanishes too ('is_hidden_by_the_follows_folders_viewparent');
 /// and in the mirrored-content folder and its hidden subfolder an
 /// unwarranted member claiming nothing vanishes: their members are
 /// derived, so one that claims nothing stands for nothing the graph
@@ -107,7 +107,7 @@ pub(super) fn mark_claims (
     else if claims_are_read {
       let warrant : Option<Warrant> = warrant_of_child (goal, viewnode, walk . truth . graph);
       if ! claims && warrant == Some (Warrant::No)
-         && ( is_hidden_by_the_forks_folders_viewparent (tree, parent, child, walk)
+         && ( is_hidden_by_the_follows_folders_viewparent (tree, parent, child, walk)
               || in_a_mirrored_content_folder (tree, parent) ) {
         vanish (tree, child, walk) ?; }
       else { vanish_if_unwarranted (tree, child, warrant, walk) ?; }}
@@ -123,7 +123,7 @@ pub(super) fn mark_claims (
 /// no longer stands for it by any record, visible or not
 /// ('unhidden_in_the_hides_folder'), or by design
 /// ('view_ancestor_in_its_folder',
-/// 'is_hiddenByForkerFolder_under_no_forker_as_such'), or the folder
+/// 'is_hiddenByFollowerFolder_under_no_follower_as_such'), or the folder
 /// is the folder of what a member as such contains that the user keeps
 /// elsewhere, whose members are derived each time from where the user
 /// keeps them: one the user keeps there no longer, or that a skgrepo
@@ -145,41 +145,41 @@ fn leaves_its_write_protected_folder (
   || in_a_mirrored_content_folder (tree, parent)
   || unhidden_in_the_hides_folder (tree, parent, child, walk)
   || view_ancestor_in_its_folder (tree, parent, child, walk . truth . graph)
-  || is_hidden_by_the_forks_folders_viewparent (tree, parent, child, walk)
-  || is_hiddenByForkerFolder_under_no_forker_as_such (tree, parent, walk) }
+  || is_hidden_by_the_follows_folders_viewparent (tree, parent, child, walk)
+  || is_hiddenByFollowerFolder_under_no_follower_as_such (tree, parent, walk) }
 
-/// Whether 'parent' is a folder of what a forker hides of the
-/// note's content ('Folder::HiddenByForker') whose viewparent is
-/// no forker as such that forks the note ('note_forked_by_forker_as_such').
-/// That folder is drawn under such a forker only; under a forker a cut
-/// made a forkee (now claiming) it holds nothing, so its members
+/// Whether 'parent' is a folder of what a follower hides of the
+/// note's content ('Folder::HiddenByFollower') whose viewparent is
+/// no follower as such that follows the note ('note_followed_by_follower_as_such').
+/// That folder is drawn under such a follower only; under a follower a cut
+/// made a followee (now claiming) it holds nothing, so its members
 /// vanish and it goes, as a fresh view would not draw it; under an
 /// indirect member, whose hides do not apply to the note, likewise.
-fn is_hiddenByForkerFolder_under_no_forker_as_such (
+fn is_hiddenByFollowerFolder_under_no_follower_as_such (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
   walk   : &Walk,
 ) -> bool {
   let folder : NodeRef<Viewnode> = tree . get (parent) . unwrap ();
   matches! ( folder . value () . kind,
-             ViewnodeKind::Folder (Folder::HiddenByForker) )
+             ViewnodeKind::Folder (Folder::HiddenByFollower) )
   && folder . parent () . map_or (
-       true, |member| note_forked_by_forker_as_such (tree, member . id (), walk) . is_none () ) }
+       true, |member| note_followed_by_follower_as_such (tree, member . id (), walk) . is_none () ) }
 
-/// Whether 'child' stands in the forks folder at 'parent' for a note
+/// Whether 'child' stands in the follows folder at 'parent' for a note
 /// the folder's viewparent hides, by a record the skgrepo restriction
-/// shows: a forker or an indirect member it hides is no member of the
-/// folder ('forker_only_members', 'indirect_members') but of the
-/// folder of what it hides outside its fork partners, as a save that
+/// shows: a follower or an indirect member it hides is no member of the
+/// folder ('follower_only_members', 'indirect_members') but of the
+/// folder of what it hides outside its follow partners, as a save that
 /// deleted it from another view leaves it.
-fn is_hidden_by_the_forks_folders_viewparent (
+fn is_hidden_by_the_follows_folders_viewparent (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
   child  : NodeId,
   walk   : &Walk,
 ) -> bool {
   if ! matches! ( tree . get (parent) . unwrap () . value () . kind,
-                  ViewnodeKind::Folder (Folder::Forks) ) { return false; }
+                  ViewnodeKind::Folder (Folder::Follows) ) { return false; }
   let Some (note) : Option<ID> = described_node (tree, parent)
     . and_then ( |described| tree . get (described) . unwrap () . value ()
                  . occurrence_gnid () . cloned () )

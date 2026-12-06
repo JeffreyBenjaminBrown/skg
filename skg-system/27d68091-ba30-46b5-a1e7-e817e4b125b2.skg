@@ -3,7 +3,7 @@ pid: 27d68091-ba30-46b5-a1e7-e817e4b125b2
 body: |2-
     - Request: ((request . "relRepo info") (recorder . "ID")
       (member . "ID") (relation . "contains")) — relation is one of
-      =contains=, =forks=: the two
+      =contains=, =follows=: the two
       relations an explicit =(editRequest (relRepo ...))= request can name.
     - Response: LP response-type "relRepo-info" with
       =((default "NAME") (current "NAME"))=. =(current ...)= is absent

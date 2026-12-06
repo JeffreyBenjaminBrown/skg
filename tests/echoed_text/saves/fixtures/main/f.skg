@@ -1,0 +1,8 @@
+echoes:
+- title
+- body
+pid: f
+extra_ids:
+- f2
+follows:
+- n

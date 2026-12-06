@@ -169,7 +169,7 @@ do
   metadata.edit_metadata_at_line(line_11,
     sexpr.read('(skg node (viewRequests (folder aliases)))'))
 end
--- subee stands in 11's forks folder editable, as a forkee as such is
+-- subee stands in 11's follows folder editable, as a followee as such is
 -- drawn. The root appended below takes its editability (a node has
 -- one editable occurrence in a buffer), so the folder's subee becomes
 -- write-protected, without what it showed.
@@ -199,9 +199,9 @@ assert_headline_types_and_titles(buf1,
     { 2, 'node', '11' },
     { 3, 'aliasFolder', '' },
     { 4, 'alias', 'eleven' },
-    { 3, 'forksFolder', '' },
+    { 3, 'followsFolder', '' },
     { 4, 'node', 'subee' },
-    { 4, 'hiddenOutsideOfForkPartnersFolder', '' },
+    { 4, 'hiddenOutsideOfFollowPartnersFolder', '' },
     { 5, 'node', 'also-hidden' },
     { 1, 'node', 'subee' },
     { 2, 'node', 'subee-1' } },

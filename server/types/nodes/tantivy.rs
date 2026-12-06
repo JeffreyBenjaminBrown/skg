@@ -1,8 +1,8 @@
 //! GraphnodeInTantivy: what Tantivy indexes.
 //!
 //! Title, aliases, and body for full-text search. No relations. A
-//! followed title is indexed as the empty string, and a followed body
-//! is not indexed: a following fork is found by its kept text only.
+//! echoed title is indexed as the empty string, and an echoed body
+//! is not indexed: an echoing follower is found by its kept text only.
 //! Includes node flags because 'Had_ID_Before_Import' feeds the
 //! context-ranking score multiplier and 'NoSearchMatching' feeds Tantivy's
 //! mandatory direct-match exclusion.
@@ -28,15 +28,15 @@ pub struct GraphnodeInTantivy {
 
 impl From<&Graphnode> for GraphnodeInTantivy {
   /// Keep title, aliases (with relRepos), body, flags (Tantivy indexes
-  /// these). Drop relations. A followed title becomes "", so that no
-  /// following fork matches the words of the unreachable-text
+  /// these). Drop relations. An echoed title becomes "", so that no
+  /// echoing follower matches the words of the unreachable-text
   /// placeholder it holds.
   fn from (c: &Graphnode) -> Self {
     GraphnodeInTantivy {
       pid     : c . pid . clone (),
       home_skgrepo  : c . home_skgrepo . clone (),
       title   :
-        if c . followed_fields . title { String::new () }
+        if c . echoed_fields . title { String::new () }
         else { c . title . clone () },
       overPrivateText_telescope : c . overPrivateText_telescope,
       aliases : c . aliases . clone (),

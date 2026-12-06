@@ -22,12 +22,12 @@ pub enum LocalContext {
   TopLevel, // The node is a child of the BufferRoot.
   UnderVognode { // The node's parent is an occurrence, a ghost, an unknown, or a tombstone.
     parent_if_editable : Option<ID>, }, // This is Some iff the parent is save-eligible.
-  UnderDefiningFolder ( // The node is inside an aliasFolder or a forksFolder.
+  UnderDefiningFolder ( // The node is inside an aliasFolder or a followsFolder.
     DefiningFolderRecorder ),
-  MemberAsSuchPosition { // The node is a direct child of a forksFolder, but its hidden-outside folder: a member as such, if an occurrence. Its claim says which ('MemberAsSuch').
+  MemberAsSuchPosition { // The node is a direct child of a followsFolder, but its hidden-outside folder: a member as such, if an occurrence. Its claim says which ('MemberAsSuch').
     note                     : ID,
     note_is_editable         : bool, },
-  HiddenOutsidePosition { // The one derived-but-editable compound partner folder under a forksFolder.
+  HiddenOutsidePosition { // The one derived-but-editable compound partner folder under a followsFolder.
     hider            : ID,
     is_saveEligible  : bool, },
   UnderWriteProtectedFolder, // The node is inside a write-protected partner folder, an idFolder, or a property member.
@@ -35,7 +35,7 @@ pub enum LocalContext {
 
 /// A DefiningFolderRecorder is what a defining folder knows about its recorder
 /// (the folder's parent). The id and editability are carried even
-/// when the recorder is not save-eligible, because a forksFolder's
+/// when the recorder is not save-eligible, because a followsFolder's
 /// children need them for text claims, which outlive the visibility
 /// guard.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,7 +43,7 @@ pub struct DefiningFolderRecorder {
   pub gnid              : ID,
   pub headline        : HeadlineName, // the recorder's occurrence, which emits the folder's fieldIntents
   pub is_editable     : bool, // True iff the recorder is an editable occurrence.
-  pub is_saveEligible : bool, // True iff the recorder is an editable occurrence, carries no Delete request, and is no member of a forks folder.
+  pub is_saveEligible : bool, // True iff the recorder is an editable occurrence, carries no Delete request, and is no member of a follows folder.
 }
 
 /// A FieldIntent is what one visit can emit. Each emission
@@ -58,7 +58,7 @@ pub struct DefiningFolderRecorder {
 /// They are the self-emissions, and lowering a map entry to a
 /// NodeInstruction needs to know which skgrepo's file it concerns.
 /// .
-/// 'SetContains' / 'SetForks' pair each
+/// 'SetContains' / 'SetFollows' pair each
 /// member with an Option<RepoName>: Some when the position's
 /// headline carried an explicit '(editRequest (relRepo NAME))'
 /// request (the 'skg-set-relRepo' gesture), None meaning
@@ -75,7 +75,7 @@ pub enum FieldIntent {
                     body   : Option<String>, },
   SetContains     (Vec<(ID, Option<SkgrepoName>)>),
   SetAliases      (Vec<(String, Option<SkgrepoName>)>),
-  SetForks        (Vec<(ID, Option<SkgrepoName>)>),
+  SetFollows        (Vec<(ID, Option<SkgrepoName>)>),
   Delete          { skgrepo : SkgrepoName },
   NodeMerge       { acquiree : ID },
   SetFlag     { flag : Flag, value : bool },
@@ -84,78 +84,78 @@ pub enum FieldIntent {
   MemberAsSuchVisibility (MemberAsSuchVisibility),
   HiddenOutsideEdit  (HiddenOutsideEdit),
   MemberAsSuchTextClaim (MemberAsSuchTextClaim),
-  ForksFolderMembers (ForksFolderMembers),
+  FollowsFolderMembers (FollowsFolderMembers),
 }
 
 /// This is an unresolved signal: the buffer presents 'members' as
-/// every member of the forks folder of a save-eligible note, claiming
+/// every member of the follows folder of a save-eligible note, claiming
 /// or not. A member of the folder the view drew, not among them, that
 /// would stand in it claiming nothing after the save, was deleted from
 /// the folder, and joins the note's hides
-/// ('resolve_forks_folder_removals'): a forker-only or an indirect
-/// member, or a mutual, whose fork the same save ends.
+/// ('resolve_follows_folder_removals'): a follower-only or an indirect
+/// member, or a mutual, whose follower the same save ends.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ForksFolderMembers {
+pub struct FollowsFolderMembers {
   pub members : Vec<ID>,
 }
 
 /// This is an unresolved signal: the buffer presents 'visible' as
-/// the visible content of 'member', a member as such of the forks
+/// the visible content of 'member', a member as such of the follows
 /// folder of a note, in the role 'role'. Resolution into edits of
 /// the note needs disk and the note's own post-save contains, so it
 /// happens downstream of collection.
-/// - A forkee as such: the note hides what the view drew under it
+/// - A followee as such: the note hides what the view drew under it
 ///   and 'visible' omits ('resolve_visibility').
-/// - A forker as such ('docs/glossary.org', "forker as such"): its
+/// - A follower as such ('docs/glossary.org', "follower as such"): its
 ///   content is shown in part (less what the note contains or hides,
-///   and what an owned note but the forker contains), so it is never
-///   read as the forker's whole list: a child typed there joins it, a
+///   and what an owned note but the follower contains), so it is never
+///   read as the follower's whole list: a child typed there joins it, a
 ///   child the note hides shown there is unhidden, and a child cut
-///   from it makes the note fork the forker, and hide the child
-///   unless the note, or an owned note but the forker, contains it
-///   after the save ('resolve_forker_visibility').
+///   from it makes the note follow the follower, and hide the child
+///   unless the note, or an owned note but the follower, contains it
+///   after the save ('resolve_follower_visibility').
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MemberAsSuchVisibility {
   pub member     : ID,
   pub role       : MemberAsSuch,
-  pub visible    : Vec<ID>, // These are the nodes *not* to hide (of a forkee) or *not* cut (of a forker).
+  pub visible    : Vec<ID>, // These are the nodes *not* to hide (of a followee) or *not* cut (of a follower).
   pub in_integratedElsewhere_or_hiddenIn_folder : Vec<ID>, // what the buffer shows in the member's folder of what the user keeps elsewhere, or of what the note hides in it: set aside there, not cut
 }
 
-/// Which role in 'forks' a member as such of a note's forks folder
-/// plays there: a forkee as such (it claims: the note forks it) or a
-/// forker as such (it claims nothing there: a forker-only or an
+/// Which role in 'follows' a member as such of a note's follows folder
+/// plays there: a followee as such (it claims: the note follows it) or a
+/// follower as such (it claims nothing there: a follower-only or an
 /// indirect member).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MemberAsSuch { Forkee, Forker }
+pub enum MemberAsSuch { Followee, Follower }
 
 impl MemberAsSuch {
   /// What a refusal calls a member in this role, after "shown as a".
   pub(crate) fn word (
     self,
   ) -> &'static str {
-    match self { MemberAsSuch::Forkee => "forkee",
-                 MemberAsSuch::Forker => "member claiming nothing", } }
+    match self { MemberAsSuch::Followee => "followee",
+                 MemberAsSuch::Follower => "member claiming nothing", } }
 
-  /// What a refusal calls a member in this role of the note's forks
+  /// What a refusal calls a member in this role of the note's follows
   /// folder, after the member's name.
   pub(crate) fn as_named_beside_the_note (
     self,
   ) -> &'static str {
-    match self { MemberAsSuch::Forkee => "its forkee",
-                 MemberAsSuch::Forker => "a member of its forks folder claiming nothing", } }}
+    match self { MemberAsSuch::Followee => "its followee",
+                 MemberAsSuch::Follower => "a member of its follows folder claiming nothing", } }}
 
 /// The explicitly submitted visible-outside subset for one hider.
 /// Unlike direct relationship sets it carries no skgrepo request: hide
-/// skgrepos are derived after forks and visibility are resolved.
+/// skgrepos are derived after follows and visibility are resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HiddenOutsideEdit {
   pub members : Vec<ID>,
 }
 
 /// This is a validation-only signal: the buffer claims this title
-/// and body for a foreign node shown as a member of a forks folder (a
-/// forkee or forker as such). Downstream validation errors unless
+/// and body for a foreign node shown as a member of a follows folder (a
+/// followee or follower as such). Downstream validation errors unless
 /// they match disk, because title/body edits of a foreign node in
 /// that position are forbidden.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -177,14 +177,14 @@ pub struct FieldIntentsForOneId {
   pub title_and_body : Option<(String, Option<String>)>,
   pub contains       : Option<Vec<(ID, Option<SkgrepoName>)>>,
   pub aliases        : Option<Vec<(String, Option<SkgrepoName>)>>,
-  pub forks          : Option<Vec<(ID, Option<SkgrepoName>)>>,
+  pub follows          : Option<Vec<(ID, Option<SkgrepoName>)>>,
   pub delete         : bool,
   pub node_merge     : Option<ID>, // This holds the acquiree.
   pub flag       : Option<(Flag, bool)>,
   pub strip_attribution : bool,
   pub member_as_such_visibility : Vec<MemberAsSuchVisibility>, // This slot is combineable.
   pub hidden_outside : Vec<HiddenOutsideEdit>,     // This slot is combineable.
-  pub forks_folder_members : Vec<ForksFolderMembers>, // This slot is combineable.
+  pub follows_folder_members : Vec<FollowsFolderMembers>, // This slot is combineable.
   pub text_claims    : Vec<MemberAsSuchTextClaim>,   // This slot is combineable, and is consumed only by validation.
 }
 
@@ -193,7 +193,7 @@ pub struct FieldIntentsForOneId {
 pub struct CollectedFieldIntents {
   pub order           : Vec<ID>, // This holds the IDs in first-emission order.
   pub exclusive_emitters : HashMap<ID, Vec<HeadlineName>>, // For each ID, the occurrences that emitted an exclusive fieldIntent for it, in emission order, for the conflict messages.
-  pub lowerable_order : Vec<ID>, // This holds the IDs in first save-or-delete-emission order. It is a subset of 'order': an ID whose entry holds only signals appears in 'order' alone. Lowering uses this, so that an ID first seen as (say) a forkee-as-such is saved at the position of its editable instance.
+  pub lowerable_order : Vec<ID>, // This holds the IDs in first save-or-delete-emission order. It is a subset of 'order': an ID whose entry holds only signals appears in 'order' alone. Lowering uses this, so that an ID first seen as (say) a followee-as-such is saved at the position of its editable instance.
   pub by_pid          : HashMap<ID, FieldIntentsForOneId>,
 }
 
@@ -206,7 +206,7 @@ impl FieldIntentsForOneId {
     self . title_and_body . is_some()
       || self . contains      . is_some()
       || self . aliases       . is_some()
-      || self . forks . is_some()
+      || self . follows . is_some()
       || self . node_merge    . is_some()
       || self . flag      . is_some()
       || self . strip_attribution }}
@@ -232,7 +232,7 @@ impl CollectedFieldIntents {
   /// - 'nodeMerge' and 'flag' are mutually exclusive, including
   ///   when duplicate occurrences of an ID emit them separately;
   /// - the visibility signals and 'text_claims' coexist with anything,
-  ///   including 'delete' (resolution ignores deleted forkers).
+  ///   including 'delete' (resolution ignores deleted followers).
   /// An error lists the viewnode IDs of the occurrences that emitted
   /// exclusive fieldIntents for the ID, 'emitter' (the occurrence
   /// emitting this one) among them.
@@ -247,7 +247,7 @@ impl CollectedFieldIntents {
                     FieldIntent::MemberAsSuchVisibility (_)
                     | FieldIntent::HiddenOutsideEdit (_)
                     | FieldIntent::MemberAsSuchTextClaim (_)
-                    | FieldIntent::ForksFolderMembers (_) )
+                    | FieldIntent::FollowsFolderMembers (_) )
     { let emitters : &mut Vec<HeadlineName> =
         self . exclusive_emitters . entry (target . clone ())
         . or_default ();
@@ -272,8 +272,8 @@ impl CollectedFieldIntents {
       FieldIntent::MemberAsSuchTextClaim (c) => {
         entry . text_claims . push (c);
         Ok (( )) },
-      FieldIntent::ForksFolderMembers (members) => {
-        entry . forks_folder_members . push (members);
+      FieldIntent::FollowsFolderMembers (members) => {
+        entry . follows_folder_members . push (members);
         Ok (( )) },
       FieldIntent::Delete { skgrepo } => {
         if entry . some_nondelete_exclusive_slot_is_filled() {
@@ -309,10 +309,10 @@ impl CollectedFieldIntents {
           FieldIntent::SetAliases (texts) =>
             fill_exclusive_slot (
               &mut entry . aliases, texts, "aliases", &target, emitters),
-          FieldIntent::SetForks (members) =>
+          FieldIntent::SetFollows (members) =>
             fill_exclusive_slot (
-              &mut entry . forks, members,
-              "forks", &target, emitters),
+              &mut entry . follows, members,
+              "follows", &target, emitters),
           FieldIntent::NodeMerge { acquiree } => {
             if entry . flag . is_some() {
               return Err ( with_org_subheadlines (
@@ -336,7 +336,7 @@ impl CollectedFieldIntents {
             | FieldIntent::MemberAsSuchVisibility (_)
             | FieldIntent::HiddenOutsideEdit (_)
             | FieldIntent::MemberAsSuchTextClaim (_)
-            | FieldIntent::ForksFolderMembers (_) =>
+            | FieldIntent::FollowsFolderMembers (_) =>
             unreachable! ("handled by the outer match"), }}}}
 }
 

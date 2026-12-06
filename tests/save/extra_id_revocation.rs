@@ -28,7 +28,7 @@ fn rejected_revocation_does_not_mutate_any_store () -> Result<(), Box<dyn Error>
       exercise_rejected_revocation (&stores . config, &stores . tantivy) . await ?;
       stores . reset (
         "rejected_merge_does_not_mutate_any_store",
-        "tests/save/merge_forkee_contained/fixtures") ?;
+        "tests/save/merge_followee_contained/fixtures") ?;
       exercise_rejected_merge (
         &stores . config, &stores . tantivy) . await ?;
       stores . reset (
@@ -63,8 +63,8 @@ async fn exercise_second_phase_preflight (
   Ok (( ))
 }
 
-/// R contains N1 and forks N2. Merging N2 into N1 would make R
-/// both fork and contain N1, so the merge is refused, and no store
+/// R contains N1 and follows N2. Merging N2 into N1 would make R
+/// both follow and contain N1, so the merge is refused, and no store
 /// changes.
 async fn exercise_rejected_merge (
   config  : &SkgConfig,
@@ -83,7 +83,7 @@ async fn exercise_rejected_merge (
     graphnode_from_gnid (config, &ID::from ("N2")) ?;
   preserver . pid = ID::from ("preserver");
   preserver . extra_ids . clear ();
-  preserver . forks = skg::types::misc::MSV::Unspecified;
+  preserver . follows = skg::types::misc::MSV::Unspecified;
   let merge : NodeMerge = NodeMerge {
     acquiree_text_preserver : SaveNode (preserver),
     updated_acquirer        : SaveNode (n1),
@@ -95,10 +95,10 @@ async fn exercise_rejected_merge (
     &[merge], config . clone (), tantivy, &graph, &new_mutation_gate ()) . await;
   let error : Box<dyn Error> = match result {
     Err (error) => error,
-    Ok (_) => panic! ("a merge making R fork and contain N1 must be rejected"),
+    Ok (_) => panic! ("a merge making R follow and contain N1 must be rejected"),
   };
   let message : String = error . to_string ();
-  assert! (message . contains ("node R both forks and contains node N1"),
+  assert! (message . contains ("node R both followers and contains node N1"),
            "{message}");
 
   wait_for_tantivy_writes_idle ();

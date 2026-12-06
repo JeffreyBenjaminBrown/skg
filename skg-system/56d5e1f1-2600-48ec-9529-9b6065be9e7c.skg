@@ -29,7 +29,7 @@ body: |2-
     view-parent (or a writable folder's viewparent), so a write-protected headline
     may carry this request too; the save refuses it only when nothing editable
     writes that relationship, e.g. under a write-protected parent, and on
-    a member of a forks folder that claims nothing, whose fork of the
+    a member of a follows folder that claims nothing, whose follower of the
     folder's viewparent its own file records.
     An alias and an unknown viewnode likewise show their relationship's relRepo
     in =(skgRepos (relRepo NAME))=, which the save does not read as a
@@ -43,7 +43,7 @@ body: |2-
     request as one red semantic state: =request:no search matching= for =true=,
     or =request:search matching= for =false=.
   - =stripAttribution= — remove the node's attribution (see "The .skg
-    file format"; =docs/forks.org=, "Attribution"). Herald "request:strip
+    file format"; =docs/follows.org=, "Attribution"). Herald "request:strip
     attribution". Written by =skg-strip-attribution=. Only an editable
     occurrence carries it, and the save refuses it on a node of a
     skgrepo the user does not own.

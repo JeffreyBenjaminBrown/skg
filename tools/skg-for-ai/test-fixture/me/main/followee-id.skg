@@ -1,0 +1,5 @@
+pid: followee-id
+title: A followee, outside the view
+body: A body the follower and the followee share.
+aliases:
+- Another name for it

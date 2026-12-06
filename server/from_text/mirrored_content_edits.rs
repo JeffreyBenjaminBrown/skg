@@ -1,7 +1,7 @@
 //! What a save accepts in the mirrored-content folder and in its two
 //! subfolders, the folder of mirrored content its note hides and the
 //! folder of mirrored content the user keeps elsewhere
-//! ('docs/glossary.org', "mirrored content"; 'docs/forks.org',
+//! ('docs/glossary.org', "mirrored content"; 'docs/follows.org',
 //! "Mirrored content, in one folder"). The save's traverse reads
 //! nothing from any of the three: it visits them as write-protected
 //! folders. This check names the changes there that the save carries
@@ -19,7 +19,7 @@
 //!   folder, which names who contains a node), standing nowhere new
 //!   outside it. Read only under an occurrence of x whose content the
 //!   save writes: editable, x the user's, not marked for deletion, and
-//!   neither a member of a forks folder nor marked 'contentInPart'.
+//!   neither a member of a follows folder nor marked 'contentInPart'.
 //!   Returned as a 'MemberDeleted', which visibility resolution turns
 //!   into a hide in x ('apply_mirrored_content_gestures'). A restricted
 //!   viewnode deleted, or a member whose note left the graph, is passed
@@ -52,17 +52,17 @@
 //! leaves its body or children to the line above changes that line, so
 //! it reads as no deletion. Each refusal says what can be
 //! done from the view it is shown in ('MirroredContentFolderName').
-//! A folder dismissed has the forks folder beside it drawn afresh at
+//! A folder dismissed has the follows folder beside it drawn afresh at
 //! the save's redraw
-//! ('draw_afresh_the_forks_folders_beside_dismissed_folders'). What the baseline drew
+//! ('draw_afresh_the_follows_folders_beside_dismissed_folders'). What the baseline drew
 //! write-protected stays write-protected here as in every save
 //! ('error_for_occurrences_made_editable_by_their_lines'); a headline
 //! that rule names is named for that alone, and where it names one no
 //! gesture is read.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::title_of_note_under_else_gnid;
-use crate::from_text::fork::existing_owned_fork_of;
+use crate::echoed_text::title_of_note_under_else_gnid;
+use crate::from_text::follow::existing_owned_follow_of;
 use crate::from_text::local_fieldintent_collection::predicates::children_are_its_whole_content;
 use crate::refresh::remove_viewnode_transferring_focus;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -102,7 +102,7 @@ pub struct FolderUnderANote {
   pub note          : ID, // the pid of the occurrence the folder stands under, its viewparent x
   pub note_editable : bool, // whether that occurrence is editable
   pub note_deleted  : bool, // whether that occurrence carries a delete request
-  pub note_in_part  : bool, // whether that occurrence stands as a member of a forks folder or shows its content in part, so that the save does not write its content
+  pub note_in_part  : bool, // whether that occurrence stands as a member of a follows folder or shows its content in part, so that the save does not write its content
   pub folder        : Subtree,
 }
 
@@ -220,19 +220,19 @@ pub fn mirrored_content_edits (
 
 /// Where the saved buffer dismissed a mirrored-content folder the
 /// baseline held (its headline deleted with everything under it), the
-/// forks folder beside it drawn afresh by the save's redraw, as a forks
+/// follows folder beside it drawn afresh by the save's redraw, as a follows
 /// folder is drawn where no mirrored-content folder stands: its members
 /// leave the saved view, so that its own visit draws each again, with
 /// what it shows under it (beside the folder they were drawn bare,
-/// 'docs/forks.org', "Mirrored content, in one folder"). The save has
+/// 'docs/follows.org', "Mirrored content, in one folder"). The save has
 /// read the buffer already, so nothing it holds is lost. A dismissed
 /// folder is paired with its note as the check pairs folders: a
 /// baseline's folder under an occurrence of the note, editable or not,
 /// that the buffer holds one fewer of. Each occurrence of that note,
-/// so drawn, holding a forks folder and no mirrored-content folder, has
-/// its forks folder drawn afresh: where the same note stood twice so,
+/// so drawn, holding a follows folder and no mirrored-content folder, has
+/// its follows folder drawn afresh: where the same note stood twice so,
 /// both are, which draws from the graph and writes nothing.
-pub fn draw_afresh_the_forks_folders_beside_dismissed_folders (
+pub fn draw_afresh_the_follows_folders_beside_dismissed_folders (
   viewforest : &mut ViewForest,
   graph      : &InRustGraph,
   baseline   : &MirroredContentFolders,
@@ -258,8 +258,8 @@ pub fn draw_afresh_the_forks_folders_beside_dismissed_folders (
       _ => false, } )
     . flat_map ( |note| note . children ()
                  . filter ( |child| matches! (
-                   child . value () . kind, ViewnodeKind::Folder (Folder::Forks) ))
-                 . flat_map ( |forks_folder| forks_folder . children () )
+                   child . value () . kind, ViewnodeKind::Folder (Folder::Follows) ))
+                 . flat_map ( |follows_folder| follows_folder . children () )
                  . filter ( |member| matches! ( member . value () . kind,
                                                 ViewnodeKind::Vognode (_) ))
                  . map ( |member| member . id () )
@@ -293,7 +293,7 @@ pub fn mirrored_content_folders_in (
                                    Some (NodeEditRequest::Delete) ),
         note_in_part  : ! children_are_its_whole_content (occurrence)
                         || note . parent () . is_some_and ( |parent| matches! (
-                             parent . value () . kind, ViewnodeKind::Folder (Folder::Forks) )),
+                             parent . value () . kind, ViewnodeKind::Folder (Folder::Follows) )),
         folder        : subtree_of (graph, node), } ); }
     for child in node . children () {
       let Some (pid) : Option<ID> = pid_of_vognode (graph, child)
@@ -730,8 +730,8 @@ impl<'a> Check<'a> {
     title_of_note_under_else_gnid (self . graph, pid, Some (self . restriction)) }
 
   /// Whose 'note' is: the user's, where an owned skgrepo homes it;
-  /// else, if one of his notes forks it, that one's, as the fork guard
-  /// asks ('existing_owned_fork_of').
+  /// else, if one of his notes follows it, that one's, as the follower guard
+  /// asks ('existing_owned_follow_of').
   fn owner_of (
     &self,
     note : &ID,
@@ -739,8 +739,8 @@ impl<'a> Check<'a> {
     let owned : bool = self . graph . nodes . get ( &self . graph . pid_else_raw_id (note) )
       . is_some_and ( |node| self . config . skgrepo_is_owned (&node . home_skgrepo) );
     if owned { return NoteOwner::Yours; }
-    match existing_owned_fork_of (self . config, self . graph, note) {
-      Some (fork) => NoteOwner::ForkedByYours ( self . title_of (&fork) ),
+    match existing_owned_follow_of (self . config, self . graph, note) {
+      Some (follow) => NoteOwner::FollowedByYours ( self . title_of (&follow) ),
       None => NoteOwner::NotYours, }}
 
   /// What a message calls the node 'pid': the title it reads as under
@@ -971,8 +971,8 @@ fn subtree_of (
 /// fold and focus atoms, which the client writes and the view keeps;
 /// its viewnode ID; its stats, which the refresh derives (and the
 /// parser leaves at their defaults but for a relRepo it reads, also
-/// derived); and its view requests but 'Fork', which only draw, where a
-/// fork request makes a clone. Everything else a headline carries
+/// derived); and its view requests but 'Follow', which only draw, where a
+/// follow request makes a clone. Everything else a headline carries
 /// stays: its title, body, claim, editability, home skgrepo, edit and
 /// relationship requests.
 fn as_compared (
@@ -985,7 +985,7 @@ fn as_compared (
     ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) => {
       occurrence . graphStats = GraphnodeStats::default ();
       occurrence . viewStats  = ViewnodeStats::default ();
-      occurrence . view_requests . retain ( |request| *request == ViewRequest::Fork ); },
+      occurrence . view_requests . retain ( |request| *request == ViewRequest::Follow ); },
     ViewnodeKind::Vognode (Vognode::GnidOnly (gnid_only)) => {
       gnid_only . relRepo = None;
       gnid_only . warrant = Warrant::ByGraph; },

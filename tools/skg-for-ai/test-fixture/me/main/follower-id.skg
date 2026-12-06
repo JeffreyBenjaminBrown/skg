@@ -1,0 +1,7 @@
+pid: follower-id
+title: A follower, outside the view
+body: A body the follower and the followee share.
+follows:
+- followee-id
+flags:
+- Had_ID_Before_Import

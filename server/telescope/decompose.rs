@@ -15,7 +15,7 @@ use crate::telescope::types::{
 };
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, RelPartner, SkgrepoName};
-use crate::types::nodes::complete::{Flag, FollowedFields};
+use crate::types::nodes::complete::{Flag, EchoedFields};
 use crate::types::nodes::attribution::Attribution;
 use crate::types::nodes::fs::{GraphnodeOnDisk, graphnode_on_disk_from_section};
 
@@ -30,11 +30,11 @@ pub struct DecompositionInput<'a> {
   pub attribution                  : Option<&'a Attribution>,
   pub title                        : Option<&'a str>,
   pub body                         : Option<&'a str>,
-  pub followed_fields              : FollowedFields, // a followed field is written as nothing
+  pub echoed_fields              : EchoedFields, // an echoed field is written as nothing
   pub home                         : &'a SkgrepoName,
   pub aliases                      : &'a [RelPartner<String>],
   pub contains                     : &'a [RelPartner<ID>],
-  pub forks                        : &'a [RelPartner<ID>],
+  pub follows                        : &'a [RelPartner<ID>],
   pub hides                        : &'a [RelPartner<ID>],
 }
 
@@ -119,7 +119,7 @@ pub fn decompose_node (
           skgrepo . clone (), SectionSlices::default () ); }};
     note ( input . home );
     for m in input . contains          { note ( &m . relRepo ); }
-    for m in input . forks            { note ( &m . relRepo ); }
+    for m in input . follows            { note ( &m . relRepo ); }
     for m in input . hides
                                        { note ( &m . relRepo ); }
     for m in input . aliases           { note ( &m . relRepo ); }}
@@ -128,8 +128,8 @@ pub fn decompose_node (
     let home : &mut SectionSlices =
       sections . get_mut ( input . home )
       . expect ("home section was just noted");
-    let followed : FollowedFields = input . followed_fields;
-    home . follows = followed;
+    let followed : EchoedFields = input . echoed_fields;
+    home . echoes = followed;
     home . title =
       if followed . title { None }
       else { input . title . map ( str::to_string ) };
@@ -143,8 +143,8 @@ pub fn decompose_node (
       rank (a) < rank (b) };
     section . contains = decompose_ordered (
       input . contains, skgrepo, &is_more_public );
-    section . forks = decompose_ordered (
-      input . forks, skgrepo, &is_more_public );
+    section . follows = decompose_ordered (
+      input . follows, skgrepo, &is_more_public );
     section . hides = decompose_unordered (
       input . hides, skgrepo );
     section . aliases = {
@@ -163,7 +163,7 @@ pub fn decompose_node (
                  || s . body . is_some ()
                  || s . aliases . is_some ()
                  || s . contains . is_some ()
-                 || s . forks . is_some ()
+                 || s . follows . is_some ()
                  || s . hides . is_some () )
          . unwrap_or (false) } ); }
   skgrepo_names . sort_by_key ( |skgrepo| rank (skgrepo) );

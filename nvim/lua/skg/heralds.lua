@@ -20,7 +20,7 @@
 -- 'pendingDetachment' ('sexp_for_lens'), and a changed folder its
 -- label in place of the lens's ('changed_folder_chunks').
 -- Saying what each herald means is skg.describe_heralds's. Covering
--- what a forks-folder member restates is skg.fork_dedup's, which this
+-- what a follows-folder member restates is skg.follow_dedup's, which this
 -- module refreshes beside its own. Rewriting only the changed
 -- headlines is skg.redraw_delta's, which edits inside
 -- 'call_without_watching' and re-heralds the lines itself.
@@ -370,7 +370,7 @@ end
 ---is the label skg.herald_rules.get_skgrepo_labels gives the nodeRepo
 ---of its '(skgRepos ...)', or that nodeRepo when the table lacks it,
 ---and HOME is 'home', or 'foreignHome' when the user does not own that
----skgrepo (skg.herald_rules.is_foreign). On an attributed fork, whose
+---skgrepo (skg.herald_rules.is_foreign). On an attributed follower, whose
 ---'(view ...)' holds '(attribution NAME [unverified])', it is
 ---'(repoBoundary (HOME "<LABEL") (ORIGINAL "/ORIG>"))': ORIG is NAME's
 ---label, followed by "?" when unverified, and ORIGINAL is 'original'
@@ -508,7 +508,7 @@ function M.disable (buf)
   vim.b[buf].skg_heralds = false
   vim.api.nvim_buf_clear_namespace(buf, M.namespace, 0, -1)
   vim.api.nvim_buf_clear_namespace(
-    buf, require('skg.fork_dedup').namespace, 0, -1)
+    buf, require('skg.follow_dedup').namespace, 0, -1)
 end
 
 ---@param buf integer
@@ -539,7 +539,7 @@ function M.apply_to_buffer (buf)
   vim.api.nvim_buf_clear_namespace(buf, M.namespace, 0, -1)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   for row = 0, #lines - 1 do M.apply_to_line(buf, row, lines) end
-  require('skg.fork_dedup').refresh_buffer(buf, lines)
+  require('skg.follow_dedup').refresh_buffer(buf, lines)
 end
 
 ---Lens the first (skg ...) occurrence on 0-based line ROW of BUF into
@@ -679,7 +679,7 @@ function M.watch_buffer (buf)
           buf, M.namespace, first, last)
         for row = first, last - 1 do M.apply_to_line(buf, row, lines) end
         M.reapply_to_folder_ancestors(buf, first - 1, lines)
-        require('skg.fork_dedup').refresh_region(
+        require('skg.follow_dedup').refresh_region(
           buf, first, last - 1, lines)
       end)
     end })
@@ -692,8 +692,8 @@ end
 -- buffer enters it.
 
 ---Give WINDOW the options BUF, the buffer it shows, needs. A view
----(skg.buffer's 'vim.b.skg_content_view') or the fork confirmation
----buffer (skg.save.confirmations's 'vim.b.skg_fork_source'), which
+---(skg.buffer's 'vim.b.skg_content_view') or the follow confirmation
+---buffer (skg.save.confirmations's 'vim.b.skg_follow_source'), which
 ---Emacs shows in its view mode too, gets, heralds on or off, the view
 ---faces ('winhighlight' M.view_winhighlight) and truncated lines
 ---('wrap' off), as Emacs's org-mode truncates them; no other buffer
@@ -706,7 +706,7 @@ end
 ---@param buf integer
 function M.set_up_window (window, buf)
   local options = vim.wo[window][0]
-  if vim.b[buf].skg_content_view or vim.b[buf].skg_fork_source ~= nil then
+  if vim.b[buf].skg_content_view or vim.b[buf].skg_follow_source ~= nil then
     options.winhighlight = M.view_winhighlight
     options.wrap = false end
   if M.enabled_p(buf) or vim.b[buf].skg_readable_ids then

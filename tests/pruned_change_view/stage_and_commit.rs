@@ -1,7 +1,7 @@
 // The "stage and commit" request ('docs/diff-view.org', "Stage and
 // commit"), over the 'buffers' fixture, whose
 // owned skgrepos public and private both have changes, deletions
-// among them, and over the 'foreign' fixture, with forks of notes of
+// among them, and over the 'foreign' fixture, with followers of notes of
 // dirty foreign skgrepos.
 
 use crate::git_fixture::{Fixture, graph_straddle};
@@ -336,10 +336,10 @@ fn a_request_is_refused_under_a_skgrepo_restriction (
 /// g), with the foreign skgrepo nested too: the folder 'notes' of the
 /// gitrepo 'code', as a code repository can hold a skgrepo, which
 /// retitles n and changes a file outside the skgrepo and holds an
-/// untracked one. f and n are forked into main, each by a save of a
+/// untracked one. f and n are followed into main, each by a save of a
 /// content view that retitles it. Runs 'body' with the statuses of
 /// the two foreign gitrepos then.
-fn with_forks_of_dirty_foreign_notes (
+fn with_follows_of_dirty_foreign_notes (
   body : impl FnOnce (&mut Fixture, &[(String, Vec<(String, Status)>)])
               -> Result<(), Box<dyn Error>>,
 ) -> Result<(), Box<dyn Error>> {
@@ -355,8 +355,8 @@ fn with_forks_of_dirty_foreign_notes (
       path : code . join ("notes"), owned : false } );
     f . config . skgrepo_order . push ( SkgrepoName::from ("nested") );
     f . graph = graph_handle_from_config (&f . config) ?;
-    retitle_in_a_content_view (f, "f", "forked", "") ?;
-    retitle_in_a_content_view (f, "n", "forked", "") ?;
+    retitle_in_a_content_view (f, "f", "followed", "") ?;
+    retitle_in_a_content_view (f, "n", "followed", "") ?;
     let foreign_statuses : Vec<(String, Vec<(String, Status)>)> =
       [ "foreign", "code" ] . iter ()
       . map ( |gitrepo| Ok (( gitrepo . to_string (), statuses (f, gitrepo) ? )) )
@@ -379,7 +379,7 @@ fn statuses (
                          entry . status () ))
        . collect () ) }
 
-/// main is committed with 'message', the two forks and, unless
+/// main is committed with 'message', the two followers and, unless
 /// 'm_left_out', m; and the foreign gitrepos are as they were: their
 /// changes stay uncommitted and unstaged.
 fn assert_only_main_committed (
@@ -408,12 +408,12 @@ fn assert_only_main_committed (
   Ok (( )) }
 
 /// A confirmed commit of everything, while foreign skgrepos are dirty
-/// and new forks of their notes are among the changes, commits exactly
+/// and new followers of their notes are among the changes, commits exactly
 /// the owned changes.
 #[test]
 fn a_commit_of_everything_with_dirty_foreign_skgrepos_commits_the_owned_changes (
 ) -> Result<(), Box<dyn Error>> {
-  with_forks_of_dirty_foreign_notes ( |f, foreign_statuses| {
+  with_follows_of_dirty_foreign_notes ( |f, foreign_statuses| {
     let env : SkgEnv = skg_env_from_parts (&f . config, &f . tantivy, &f . graph);
     let all_skgrepos : SkgrepoRestriction = all (f) ?;
     let answer : StageAndCommitAnswer = stage_and_commit (
@@ -426,7 +426,7 @@ fn a_commit_of_everything_with_dirty_foreign_skgrepos_commits_the_owned_changes 
 #[test]
 fn a_commit_of_the_processed_with_dirty_foreign_skgrepos_commits_the_owned_changes (
 ) -> Result<(), Box<dyn Error>> {
-  with_forks_of_dirty_foreign_notes ( |f, foreign_statuses| {
+  with_follows_of_dirty_foreign_notes ( |f, foreign_statuses| {
     let env : SkgEnv = skg_env_from_parts (&f . config, &f . tantivy, &f . graph);
     let all_skgrepos : SkgrepoRestriction = all (f) ?;
     mark_every_leaf (f, &env) ?;

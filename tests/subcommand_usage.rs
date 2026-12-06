@@ -30,11 +30,11 @@ fn fix_attributions_answers_help_with_its_usage () {
 
 #[test]
 fn arguments_that_do_not_fit_get_the_usage_and_exit_2 () {
-  let output : Output = run_skg (&[ "show-forked-original", "CONFIG" ]);
+  let output : Output = run_skg (&[ "show-followed-original", "CONFIG" ]);
   assert_eq! ( output . status . code (), Some (2), "{:?}", output );
   let stderr : String = String::from_utf8 (output . stderr) . unwrap ();
   assert! ( stderr . starts_with ( &format! (
-              "Usage: {} show-forked-original CONFIG FORK_ID\n",
+              "Usage: {} show-followed-original CONFIG FOLLOW_ID\n",
               skg_binary_absolutely () )),
             "{}", stderr ); }
 
@@ -43,7 +43,7 @@ fn help_alone_lists_every_subcommand () {
   let output : Output = run_skg (&[ "--help" ]);
   assert! ( output . status . success (), "{:?}", output );
   let stdout : String = String::from_utf8 (output . stdout) . unwrap ();
-  for name in [ "check-attributions", "fix-attributions", "show-forked-original",
+  for name in [ "check-attributions", "fix-attributions", "show-followed-original",
                 "check-config", "export-org", "export-obsidian" ] {
     assert! ( stdout . contains ( &format! ( "{} {} ", skg_binary_absolutely (), name )),
               "{} missing from\n{}", name, stdout ); }}

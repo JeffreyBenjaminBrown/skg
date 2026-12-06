@@ -28,7 +28,7 @@ to get excited about this idea:
 - Skg's data model and user experience
   - Trees and links: [[file:vocabulary.md][Some simple but important definitions]]
   - [[file:hyperlinks.md][Links can point to any part of a document.]]
-  - [[file:forks.md]["Forks": Subscription and overriding in detail]]
+  - [[file:follows.md]["Follows": Subscription and overriding in detail]]
   - [[file:data-model-skg-extensions.md][The data model]].
   - [[file:sharing-model.md][The sharing model]].
 - [[file:COMMANDS.org][What's available in Skg]]

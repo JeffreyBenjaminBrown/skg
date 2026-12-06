@@ -22,7 +22,7 @@
    So during context creation,
    we don't stop building any containerward path
    until we find a root or a cycle.
-   If the path forks, we follow all forks.
+   If the path follows, we follow all followers.
 
    This means a node can be in multiple contexts.
    Therefore the algorithm must change:
@@ -33,7 +33,7 @@
 
    To detect the contexts for a single node, called the 'origin':
    - Build a path containerward from the origin.
-   - If the path forks (which it might do immediately at the origin, if the origin is multicontained) then pursue both paths.
+   - If the path follows (which it might do immediately at the origin, if the origin is multicontained) then pursue both paths.
    - For the collection of paths, keep a *single* pool of visited nodes. Initially seed it with only the origin.
    - If any path cycles (reaches a node already in the pool),
      [TODO : fill in details]

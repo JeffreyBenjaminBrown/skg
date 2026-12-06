@@ -34,7 +34,7 @@ use std::collections::{HashMap, HashSet};
 /// The relations whose relationships carry a relRepo.
 const RELATIONS_WITH_RELREPOS : [NodeRelation; 3] = [
   NodeRelation::Contains,
-  NodeRelation::Forks,
+  NodeRelation::Follows,
   NodeRelation::Hides, ];
 
 /// See the module comment.
@@ -109,12 +109,12 @@ pub fn stranded_relationships (
       let Some (recorder_home_before) = home_before (&recorder_pid)
         else { continue; };
       let recorder_home_after : SkgrepoName = recorder . home_skgrepo . clone ();
-      let forks_before : Vec<RelPartner<ID>> =
+      let follows_before : Vec<RelPartner<ID>> =
         graph . nodes . get (&recorder_pid)
-        . map ( |node| node . forks . or_default () . to_vec () )
+        . map ( |node| node . follows . or_default () . to_vec () )
         . unwrap_or_default ();
-      let forks_after : Vec<RelPartner<ID>> =
-        recorder . forks . or_default () . to_vec ();
+      let follows_after : Vec<RelPartner<ID>> =
+        recorder . follows . or_default () . to_vec ();
       for partner in recorder . rel_partners_for_relation (relation)
                        . unwrap_or_default () {
         let member : ID = resolve (&partner . member);
@@ -128,10 +128,10 @@ pub fn stranded_relationships (
         if ! seen . insert (relationship . clone ()) { continue; }
         let default_before : SkgrepoName = default_relRepo (
           graph, config, relation, &recorder_pid, &recorder_home_before,
-          &partner . member, &forks_before, &resolve, &home_before );
+          &partner . member, &follows_before, &resolve, &home_before );
         let default_after : SkgrepoName = default_relRepo (
           graph, config, relation, &recorder_pid, &recorder_home_after,
-          &partner . member, &forks_after, &resolve, &home_after );
+          &partner . member, &follows_after, &resolve, &home_after );
         if partner . relRepo != default_before
           || partner . relRepo == default_after { continue; }
         strandeds . push ( StrandedRelationship {
@@ -213,13 +213,13 @@ fn relation_list_mut (
       MSV::Unspecified => &mut [], } }
   match relation {
     NodeRelation::Contains      => node . contains . as_mut_slice (),
-    NodeRelation::Forks         => msv_list (&mut node . forks),
+    NodeRelation::Follows         => msv_list (&mut node . follows),
     NodeRelation::Hides => msv_list (&mut node . hides),
     NodeRelation::LinksTo       => &mut [], } }
 
 /// A relationship's default relRepo, given its recorder's home, its
 /// member's home ('home_of'), and, for a hide, the recorder's
-/// forks and forkers: the rule a new relationship follows
+/// follows and followers: the rule a new relationship follows
 /// ('apply_sticky_relRepos_in_graph_with_prospective_homes').
 fn default_relRepo (
   graph         : &InRustGraph,
@@ -228,13 +228,13 @@ fn default_relRepo (
   recorder      : &ID,
   recorder_home : &SkgrepoName,
   member        : &ID,
-  forkees       : &[RelPartner<ID>],
+  followees       : &[RelPartner<ID>],
   resolve       : &dyn Fn (&ID) -> ID,
   home_of       : &dyn Fn (&ID) -> Option<SkgrepoName>,
 ) -> SkgrepoName {
   if relation == NodeRelation::Hides {
     return hide_skgrepo (
-      graph, config, recorder, recorder_home, member, forkees, None, resolve, home_of ); }
+      graph, config, recorder, recorder_home, member, followees, None, resolve, home_of ); }
   match home_of (member) {
     Some (member_home) => config . default_relRepo (recorder_home, &member_home),
     None => recorder_home . clone (), } }

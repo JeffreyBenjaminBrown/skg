@@ -225,15 +225,15 @@ fn nat_from_request (
 ) -> Option<usize> {
   value_from_request_sexp (key, request) . ok () ? . parse () . ok () }
 
-/// The request's answers to the save's confirmations: its fork
+/// The request's answers to the save's confirmations: its follow
 /// approval and clone skgrepos, its approved hoists, its review of
 /// strandeds and its choice of where deletes strip.
 pub(super) fn save_approvals_from_request (
   request : &str,
 ) -> SaveApprovals {
   SaveApprovals {
-    approved_forks      : fork_approved_from_request (request),
-    fork_skgrepos       : fork_skgrepos_from_request (request),
+    approved_follows      : follow_approved_from_request (request),
+    follow_skgrepos       : follow_skgrepos_from_request (request),
     approved_hoist_pids : approved_hoist_pids_from_request (request),
     strandeds_review    : strandeds_review_from_request (request),
     delete_from         : delete_from_from_request (request), } }
@@ -289,13 +289,13 @@ pub(super) fn preview_from_request (
 ) -> bool {
   request_field_is_true ("preview", request) }
 
-/// Whether this save request carries '(approved-forks . "true")', set by
-/// the client when the user approves a fork-confirmation. Absent or any
+/// Whether this save request carries '(approved-follows . "true")', set by
+/// the client when the user approves a follow-confirmation. Absent or any
 /// other value means not approved.
-fn fork_approved_from_request (
+fn follow_approved_from_request (
   request : &str,
 ) -> bool {
-  request_field_is_true ("approved-forks", request) }
+  request_field_is_true ("approved-follows", request) }
 
 /// Whether the request carries '(KEY . "true")'. Absent or any other
 /// value, false.
@@ -307,14 +307,14 @@ fn request_field_is_true (
     . map ( |v| v == "true" )
     . unwrap_or (false) }
 
-/// Parse the optional '(fork-repos ((N . REPO) ...))' field of a
-/// save request into a map from each forked node's id N to the owned
+/// Parse the optional '(follow-repos ((N . REPO) ...))' field of a
+/// save request into a map from each followed node's id N to the owned
 /// skgrepo the user chose for its clone (rotated, or left at the default,
-/// in the fork-confirmation buffer). Absent on an ordinary save and on
+/// in the follow-confirmation buffer). Absent on an ordinary save and on
 /// the first (unapproved) save -- then every clone skgrepo resolves by
 /// inference-else-default. The chosen skgrepo is validated owned + unrestricted
-/// downstream in 'validate_fork_specs'.
-fn fork_skgrepos_from_request (
+/// downstream in 'validate_follow_specs'.
+fn follow_skgrepos_from_request (
   request : &str,
 ) -> HashMap<ID, SkgrepoName> {
   let mut map : HashMap<ID, SkgrepoName> = HashMap::new ();
@@ -324,7 +324,7 @@ fn fork_skgrepos_from_request (
     let Sexp::List (pair) = item else { continue; };
     let Some ( Sexp::Atom ( Atom::S (k) )) = pair . first ()
       else { continue; };
-    if k != "fork-repos" { continue; }
+    if k != "follow-repos" { continue; }
     let Some ( Sexp::List (entries) ) = pair . get (1)
       else { continue; };
     for entry in entries {

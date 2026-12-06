@@ -1,5 +1,5 @@
 pid: recorder
 title: recorder
-forks:
+follows:
 - x2
 - ghost

@@ -3,23 +3,23 @@ pid: 9124619d-6edf-4e0e-bd0f-c10d3d97ff93
 body: |2-
   A clone is shown in its original's place only from a perspective that
   ranks it first ([[id:e6bc021f-1cb8-4ab0-9a5f-53874e60e14b][mirrors.org]], "Mirror substitution"). Elsewhere the
-  original goes on standing after the save that forked it: a note you
-  own and forked with =C-c m f=, in a view drawn from the note's own
+  original goes on standing after the save that followed it: a note you
+  own and followed with =C-c m f=, in a view drawn from the note's own
   skgrepo; a foreign note you edited in a view of another foreign note,
   drawn from that note's skgrepo. There the clone would be out of
   sight, though you surely want to see what you just made.
 
-  So the save gives each view of the forked note its forks folder (the
+  So the save gives each view of the followed note its follows folder (the
   next section), which lists the clone. It does so in the saved buffer
   and in every other open buffer the save redraws, at each headline
-  where the note stands as a root or as content and holds no forks
+  where the note stands as a root or as content and holds no follows
   folder yet; and likewise at a headline where another of the note's
   mirrors than the clone stands in its place.
 
   It adds none where the clone itself stands, since there you see it:
   in the original's place, or as the root of the saved buffer, which a
-  fork of a root re-roots at the clone. Nor does it add one to a member
+  follower of a root re-roots at the clone. Nor does it add one to a member
   of a folder, to a note of a containerward chain, or in the diff view.
-  Only the save that makes the fork does this, by asking for the folder
+  Only the save that makes the follower does this, by asking for the folder
   as =C-c l f= does; no later redraw adds one, and a buffer opened
   afresh shows what a fresh view shows.

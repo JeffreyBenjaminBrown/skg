@@ -10,7 +10,7 @@ use crate::dbs::in_rust_graph::mirrors::{
 use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
-use crate::refresh::goal::forks_folder::{has_a_fork_partner, note_of_member_as_such};
+use crate::refresh::goal::follows_folder::{has_a_follow_partner, note_of_member_as_such};
 use crate::refresh::goal::mirrored_content::mirrored_content_folder_would_hold_anything;
 use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
@@ -105,9 +105,9 @@ pub(super) fn substitute_mirrors (
 /// viewnode ID whichever way it switches, and its children follow
 /// from its own visit. A re-pointed root's folders are drawn afresh,
 /// for the node it now shows ('redraw_folders'), and it asks for what
-/// a fresh view of that node asks for ('ask_for_what_a_fresh_root_asks'). A fork of a root
+/// a fresh view of that node asks for ('ask_for_what_a_fresh_root_asks'). A follower of a root
 /// re-roots the view at the clone, which stands for nothing
-/// ('replace_saved_view_fork_roots'), and is substituted like any root.
+/// ('replace_saved_view_follow_roots'), and is substituted like any root.
 fn substitute_roots (
   tree        : &mut Tree<Viewnode>,
   buffer_root : NodeId,
@@ -146,7 +146,7 @@ fn substitute_roots (
 /// every folder it holds describes the node it shows now, and will be
 /// drawn afresh ('redraw_folders'). Each occurrence in them is
 /// write-protected first, so that an editability one of them holds
-/// (a forkee as such there, drawn editable, may be the node the
+/// (a followee as such there, drawn editable, may be the node the
 /// occurrence will show) is free for the occurrence to take.
 fn write_protect_what_its_folders_hold (
   tree       : &mut Tree<Viewnode>,
@@ -203,7 +203,7 @@ fn redraw_folders (
 /// view-ancestors, or no folder where nothing does); and, if the root
 /// was editable, to be extended as an editable root is, which at its
 /// own visit adds its default folders ('add_default_folders'): the
-/// forks folder, where it has a fork partner. A write-protected root,
+/// follows folder, where it has a follow partner. A write-protected root,
 /// such as a search hit, asks for no more than it had. So a root that
 /// was write-protected only because another occurrence held the node
 /// it was re-pointed to ('point_occurrence_at') stays so when switched
@@ -225,7 +225,7 @@ fn ask_for_what_a_fresh_root_asks (
 /// where a folder of the kind of 'folder' stood: those a request for
 /// its relation draws, both sides of a partner relation ('(folder
 /// hides)' draws the hider and hidden folders; '(folder
-/// forks)' the one forks folder; a mirrored-content folder, the forks
+/// follows)' the one follows folder; a mirrored-content folder, the follows
 /// folder and itself, as a request for it would draw them). None for
 /// the folders drawn inside others or only in the diff view, for the
 /// illegal-edit folder, which each visit draws, and for the ID folder,
@@ -234,7 +234,7 @@ fn kinds_redrawing (
   folder : &Folder,
 ) -> Vec<Folder> {
   match folder {
-    Folder::Forks                  => folders_of_relation (FolderRelation::Forks),
+    Folder::Follows                  => folders_of_relation (FolderRelation::Follows),
     Folder::MirroredContent        => folders_of_relation (FolderRelation::MirroredContent),
     Folder::Hider | Folder::Hidden => folders_of_relation (FolderRelation::Hides),
     Folder::Container              => folders_of_relation (FolderRelation::Containers),
@@ -242,8 +242,8 @@ fn kinds_redrawing (
     Folder::Alias                  => folders_of_relation (FolderRelation::Aliases),
     Folder::Flags { .. }           => vec! [ Folder::flags () ],
     Folder::IntegratedElsewhere
-      | Folder::HiddenInForkPartner | Folder::HiddenByForker
-      | Folder::HiddenOutsideOfForkPartners | Folder::HiddenMirroredContent
+      | Folder::HiddenInFollowPartner | Folder::HiddenByFollower
+      | Folder::HiddenOutsideOfFollowPartners | Folder::HiddenMirroredContent
       | Folder::IntegratedMirroredContent
       | Folder::AcquiredBy | Folder::Acquired
       | Folder::ID | Folder::IllegalEdit { .. } => Vec::new (), } }
@@ -251,10 +251,10 @@ fn kinds_redrawing (
 /// Whether a folder of the kind of 'folder' under an occurrence of
 /// 'pid' would hold anything: the node's aliases, or its partners in
 /// the folder's relation, as the skgrepo restriction shows them (for
-/// the forks folder, any fork partner, as 'add_default_folders' asks,
-/// a hidden forker standing in its hidden-outside folder; for the
+/// the follows folder, any follow partner, as 'add_default_folders' asks,
+/// a hidden follower standing in its hidden-outside folder; for the
 /// mirrored-content folder, anything its folder or either subfolder
-/// would list, the forks folder beside it drawn afresh, so with no
+/// would list, the follows folder beside it drawn afresh, so with no
 /// member editable: novel mirrored content, what the user keeps
 /// elsewhere, or what the note hides).
 fn has_members (
@@ -266,7 +266,7 @@ fn has_members (
     Folder::Alias => walk . truth . graph . get (pid) . is_some_and (
       |node| ! node . aliases_with_relRepo_unless_home (walk . truth . restriction)
                . is_empty () ),
-    Folder::Forks => has_a_fork_partner (
+    Folder::Follows => has_a_follow_partner (
       walk . truth . graph, walk . truth . restriction, pid ),
     Folder::MirroredContent => mirrored_content_folder_would_hold_anything (pid, walk),
     _ => partnerFolder_members_in_graph (
@@ -292,8 +292,8 @@ fn show_mirror (
 /// claims rung says), and the original is reinstated where it stood,
 /// unless a sibling already stands for it. A child that vanishes does
 /// so first, so that what it held is free for the original to take:
-/// the original's editability, say, held by a forkee as such drawn
-/// editable in the child's forks folder.
+/// the original's editability, say, held by a followee as such drawn
+/// editable in the child's follows folder.
 fn stop_substituting (
   tree     : &mut Tree<Viewnode>,
   parent   : NodeId,
@@ -351,7 +351,7 @@ fn reinstate_original_after (
 /// Whether the occurrence at 'treeid' is shown raw where, from the
 /// perspective of 'skgrepo', another of its mirrors would stand in its
 /// place: at a root, or as a member of a folder that is no member as
-/// such of a forks folder ('note_of_member_as_such'), as a member of
+/// such of a follows folder ('note_of_member_as_such'), as a member of
 /// every other folder is.
 fn is_raw_where_another_mirror_would_stand (
   tree    : &Tree<Viewnode>,

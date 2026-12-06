@@ -10,7 +10,7 @@
 -- above it, and refuses a chain that reaches a note twice, which no
 -- paste takes (skg.linkstack's 'require_chain').
 -- 'paste_link' (<localleader>ol) then pastes the tree as a chain of
--- links joined by those edges, a fork shown by one side where a
+-- links joined by those edges, a follower shown by one side where a
 -- content step follows (skg.linkstack's 'chain_display'). The
 -- linkstack's trees, and pasting them, are skg.linkstack's. The pushed
 -- tree records the graph when it was pushed; it is not kept current.
@@ -36,7 +36,7 @@ local M = {}
 ---it through N (M.steps_through_the_original). Refuses, naming the two
 ---notes, when some note has no edge to the note above it, and, naming
 ---it, when the chain reaches a note twice, as an ancestry through a
----cycle or back to a note's own fork partner does
+---cycle or back to a note's own follow partner does
 ---(linkstack.tree_malformation), since no paste would take it.
 function M.push_ancestry ()
   local tree = M.ancestry_tree_at_point()
@@ -92,14 +92,14 @@ end
 
 ---For NOTE (as M.ancestry_note_at_line gives it) shown in place of a
 ---note N, the steps joining it to its viewparent through N: {edge,
----original}, edge the fork joining NOTE to N, read from its birth fact
----({'forks', 'out'} where NOTE forks N, {'forks', 'in'} where N forks
+---original}, edge the follower joining NOTE to N, read from its birth fact
+---({'follows', 'out'} where NOTE follows N, {'follows', 'in'} where N follows
 ---it), and original N as a note, which the viewparent contains: only
 ---content stands in another's place (docs/mirrors.org, "Mirror
 ---substitution"). N's title is not in the buffer, so N is labelled
 ---with NOTE's, the title shown where N stands. Nil when NOTE stands for
 ---itself, when the note above it, GENERATION levels up, is not its
----viewparent, or when no one fork joins NOTE to N (a mirror reaching N
+---viewparent, or when no one follower joins NOTE to N (a mirror reaching N
 ---only through other mirrors has no birth fact).
 ---@param note table
 ---@param generation integer
@@ -107,13 +107,13 @@ end
 function M.steps_through_the_original (note, generation)
   local sexp = note[3]
   local original = metadata.first_value_at_path(sexp, { 'skg', 'inPlaceOf' })
-  local fork_birth = nil
+  local follow_birth = nil
   for _, fact in ipairs(M.birth_facts(sexp)) do
-    if metadata.head_name(fact) == 'forks' and fact[3] == nil then
-      fork_birth = fact break end
+    if metadata.head_name(fact) == 'follows' and fact[3] == nil then
+      follow_birth = fact break end
   end
-  if original and fork_birth and fork_birth[2] ~= nil and generation == 1 then
-    return { edge = { 'forks', sexpr.atom_text(fork_birth[2]) },
+  if original and follow_birth and follow_birth[2] ~= nil and generation == 1 then
+    return { edge = { 'follows', sexpr.atom_text(follow_birth[2]) },
              original = { original, note[2] } } end
   return nil
 end
@@ -173,13 +173,13 @@ end
 ---is SEXP to its ancestor GENERATION levels up, read from its '(view
 ---(birth ...) (rels ...))' (docs/api-and-formats.org, "Stats
 ---metadata"); nil if none does. A side is 'in' where the ancestor
----relates to the headline's note (it contains, forks, links to or
+---relates to the headline's note (it contains, follows, links to or
 ---hides it) and 'out' where the note relates to the ancestor. A birth
 ---fact for that GENERATION, the relation that put the note there,
 ---chooses the relation; otherwise the first of
 ---linkstack.ancestry_relations whose '(rels ...)' sides name
----GENERATION among their ancestors. Only forks keeps both sides, a
----mutual fork; another relation holding both ways keeps the side its
+---GENERATION among their ancestors. Only followers keeps both sides, a
+---mutual follower; another relation holding both ways keeps the side its
 ---birth fact names, else 'in'.
 ---@param sexp any
 ---@param generation integer
@@ -202,7 +202,7 @@ function M.ancestry_edge (sexp, generation)
   local sides = M.ancestry_sides(sexp, relation, generation)
   if #sides == 0 then sides = { born_side or nil } end
   if #sides == 0 then return nil end
-  if relation == 'forks' then return { relation, unpack(sides) } end
+  if relation == 'follows' then return { relation, unpack(sides) } end
   if born_side then return { relation, born_side } end
   return { relation, sides[1] }
 end

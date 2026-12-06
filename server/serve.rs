@@ -37,7 +37,7 @@ use crate::serve::handlers::rebuild_session_lifetime_stores::handle_rebuild_sess
 use crate::serve::handlers::rerender_all_views::handle_rerender_all_views_request;
 use crate::serve::handlers::rerender_views::handle_rerender_views_request;
 use crate::serve::handlers::perspective::handle_set_perspective_request;
-use crate::serve::handlers::fork_empty::handle_fork_empty_request;
+use crate::serve::handlers::follow_empty::handle_follow_empty_request;
 use crate::serve::handlers::save_buffer::handle_save_buffer_request;
 use crate::serve::handlers::server_warnings::handle_server_warnings_request;
 use crate::serve::handlers::single_root_view::handle_single_root_view_request;
@@ -292,8 +292,8 @@ fn dispatch_request (
         env,
         views_state,
         skgrepo_restriction ),
-    Ok (RequestType::ForkEmpty) =>
-      handle_fork_empty_request (
+    Ok (RequestType::FollowEmpty) =>
+      handle_follow_empty_request (
         stream,
         request_header,
         env,

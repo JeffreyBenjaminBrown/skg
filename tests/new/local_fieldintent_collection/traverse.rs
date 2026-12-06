@@ -45,7 +45,7 @@ fn ordinary_editable_emissions () {
       ** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
       ** (skg aliasFolder) aliases
       *** (skg alias) nickname
-      ** (skg forksFolder)
+      ** (skg followsFolder)
       *** (skg node (gnid s) (skgRepos (nodeRepo main)) writeProtected) s
       * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
       * (skg node (gnid acquirer) (skgRepos (nodeRepo main)) (editRequest (merge acquiree))) acquirer
@@ -57,7 +57,7 @@ fn ordinary_editable_emissions () {
     assert_eq!( root . contains, Some (vec![(ID::from ("child"), None)]) );
     assert_eq!( root . aliases,
                 Some (vec![("nickname" . to_string(), None)]) );
-    assert_eq!( root . forks, Some (vec![(ID::from ("s"), None)]) );
+    assert_eq!( root . follows, Some (vec![(ID::from ("s"), None)]) );
     assert_eq!( root . flag,
                 Some ((Flag::NoSearchMatching, true)) );
     assert!( ! root . delete ); }
@@ -86,61 +86,61 @@ fn writeProtected_members_relRepo_requests_reach_their_editable_recorder () {
     collected_from_org ( indoc! {"
       * (skg node (gnid root) (skgRepos (nodeRepo main))) root
       ** (skg node (gnid c) (skgRepos (nodeRepo main)) writeProtected (editRequest (relRepo private))) c
-      ** (skg forksFolder)
+      ** (skg followsFolder)
       *** (skg node (gnid s) (skgRepos (nodeRepo main)) writeProtected (editRequest (relRepo private))) s
       "} );
   let root : &FieldIntentsForOneId = entry (&collected, "root");
   let private : Option<SkgrepoName> = Some (SkgrepoName::from ("private"));
   assert_eq!( root . contains,
               Some (vec![(ID::from ("c"), private . clone ())]) );
-  assert_eq!( root . forks,
+  assert_eq!( root . follows,
               Some (vec![(ID::from ("s"), private)]) ); }
 
 #[test]
-fn forkee_as_such_emits_claim_and_visibility () {
+fn followee_as_such_emits_claim_and_visibility () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
-      * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-      ** (skg forksFolder)
+      * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+      ** (skg followsFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo main))) e
-      Forkee body
+      Followee body
       **** (skg node (gnid visible) (skgRepos (nodeRepo main))) visible
       **** (skg node (gnid hidden) (skgRepos (nodeRepo main)) noClaim) hidden
       **** (skg node (gnid leaving) (skgRepos (nodeRepo main)) (editRequest delete)) leaving
       "} );
   { let e : &FieldIntentsForOneId = entry (&collected, "e");
-    // An owned forkee as such saves its title and body, and no
+    // An owned followee as such saves its title and body, and no
     // other Set* intent: its contains is not read from the buffer.
     assert_eq!( e . title_and_body,
                 Some (( "e" . to_string (),
-                        Some ("Forkee body" . to_string ()) )) );
+                        Some ("Followee body" . to_string ()) )) );
     assert_eq!( e . contains, None );
     assert!( e . text_claims . is_empty () ); }
-  { let forker : &FieldIntentsForOneId = entry (&collected, "forker");
+  { let follower : &FieldIntentsForOneId = entry (&collected, "follower");
     assert_eq!(
-      forker . member_as_such_visibility,
+      follower . member_as_such_visibility,
       vec![ MemberAsSuchVisibility {
         member     : ID::from ("e"),
-        role       : MemberAsSuch::Forkee,
+        role       : MemberAsSuch::Followee,
         visible    : vec![ID::from ("visible")],
         in_integratedElsewhere_or_hiddenIn_folder : vec![] } ]);
-    assert_eq!( forker . forks,
+    assert_eq!( follower . follows,
                 Some (vec![(ID::from ("e"), None)]) ); }
-  { // Ordinary editable children of a forkee-as-such still
+  { // Ordinary editable children of a followee-as-such still
     // emit their own instructions, but form no one's contains.
     let visible : &FieldIntentsForOneId = entry (&collected, "visible");
     assert!( visible . title_and_body . is_some() ); }}
 
-/// A foreign forkee as such emits no Set* intents, only a text
+/// A foreign followee as such emits no Set* intents, only a text
 /// claim, which validation checks against the disk.
 #[test]
-fn foreign_forkee_as_such_emits_a_text_claim () {
+fn foreign_followee_as_such_emits_a_text_claim () {
   let collected : CollectedFieldIntents =
     collected_from_org_owning_main ( indoc! {"
-      * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-      ** (skg forksFolder)
+      * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+      ** (skg followsFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo theirs))) e
-      Forkee body
+      Followee body
       **** (skg node (gnid visible) (skgRepos (nodeRepo theirs))) visible
       "} );
   let e : &FieldIntentsForOneId = entry (&collected, "e");
@@ -150,24 +150,24 @@ fn foreign_forkee_as_such_emits_a_text_claim () {
     e . text_claims,
     vec![ MemberAsSuchTextClaim {
       title    : "e" . to_string(),
-      body     : Some ("Forkee body" . to_string()),
+      body     : Some ("Followee body" . to_string()),
       headline : HeadlineName::of ( None, Some (&ID::from ("e")), "e" ) } ]);
   assert_eq!(
-    entry (&collected, "forker") . member_as_such_visibility,
+    entry (&collected, "follower") . member_as_such_visibility,
     vec![ MemberAsSuchVisibility {
       member     : ID::from ("e"),
-      role       : MemberAsSuch::Forkee,
+      role       : MemberAsSuch::Followee,
       visible    : vec![ID::from ("visible")],
       in_integratedElsewhere_or_hiddenIn_folder : vec![] } ]); }
 
 #[test]
-fn aliasfolder_under_forkee_as_such_emits_nothing () {
+fn aliasfolder_under_followee_as_such_emits_nothing () {
   // The trap: a naive implementation
-  // would write the forkee's aliases.
+  // would write the followee's aliases.
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
-      * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-      ** (skg forksFolder)
+      * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+      ** (skg followsFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo main))) e
       **** (skg aliasFolder) aliases
       ***** (skg alias) sneaky alias
@@ -181,7 +181,7 @@ fn folders_under_toDelete_or_writeProtected_recorders_emit_nothing () {
       * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
       ** (skg aliasFolder) aliases
       *** (skg alias) dead alias
-      ** (skg forksFolder)
+      ** (skg followsFolder)
       *** (skg node (gnid s) (skgRepos (nodeRepo main)) writeProtected) s
       * (skg node (gnid ghost) (skgRepos (nodeRepo main)) writeProtected) ghost
       ** (skg aliasFolder) aliases
@@ -190,66 +190,66 @@ fn folders_under_toDelete_or_writeProtected_recorders_emit_nothing () {
   { let doomed : &FieldIntentsForOneId = entry (&collected, "doomed");
     assert!( doomed . delete );
     assert_eq!( doomed . aliases, None );
-    assert_eq!( doomed . forks, None ); }
+    assert_eq!( doomed . follows, None ); }
   assert!( collected . by_pid . get (&ID::from ("ghost")) . is_none(),
            "a write-protected vognode and its folders emit nothing" ); }
 
-/// An editable member of the forks folder claiming nothing (a forker
+/// An editable member of the follows folder claiming nothing (a follower
 /// as such) shows its content in part, less what the recorder
 /// contains or hides: it saves its title and body when owned, never
-/// its contains, and the recorder gets the forker-visibility signal of
-/// what it shows. It is no fork of the recorder.
+/// its contains, and the recorder gets the follower-visibility signal of
+/// what it shows. It is no follower of the recorder.
 #[test]
-fn forker_as_such_emits_its_text_and_visibility_but_no_contains () {
+fn follower_as_such_emits_its_text_and_visibility_but_no_contains () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
       * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-      ** (skg forksFolder)
-      *** (skg node (gnid forker) (skgRepos (nodeRepo main)) noClaim) forker
-      Forker body
-      **** (skg node (gnid forker-child) (skgRepos (nodeRepo main))) forker child
+      ** (skg followsFolder)
+      *** (skg node (gnid follower) (skgRepos (nodeRepo main)) noClaim) follower
+      Follower body
+      **** (skg node (gnid follower-child) (skgRepos (nodeRepo main))) follower child
       **** (skg node (gnid placed) (skgRepos (nodeRepo main)) noClaim) placed
       "} );
-  { let forker : &FieldIntentsForOneId = entry (&collected, "forker");
-    assert_eq!( forker . title_and_body,
-                Some (( "forker" . to_string(),
-                        Some ("Forker body" . to_string()) )) );
-    assert_eq!( forker . contains, None,
+  { let follower : &FieldIntentsForOneId = entry (&collected, "follower");
+    assert_eq!( follower . title_and_body,
+                Some (( "follower" . to_string(),
+                        Some ("Follower body" . to_string()) )) );
+    assert_eq!( follower . contains, None,
                 "its partial list is never read as its contains" );
-    assert!( forker . text_claims . is_empty () ); }
+    assert!( follower . text_claims . is_empty () ); }
   { let recorder : &FieldIntentsForOneId = entry (&collected, "recorder");
     assert_eq!( recorder . contains, Some (vec![]) );
-    assert_eq!( recorder . forks, Some (vec![]) );
+    assert_eq!( recorder . follows, Some (vec![]) );
     assert_eq!( recorder . member_as_such_visibility,
                 vec![ MemberAsSuchVisibility {
-                  member : ID::from ("forker"),
-                  role   : MemberAsSuch::Forker,
-                  visible : vec![ID::from ("forker-child")],
+                  member : ID::from ("follower"),
+                  role   : MemberAsSuch::Follower,
+                  visible : vec![ID::from ("follower-child")],
                   in_integratedElsewhere_or_hiddenIn_folder : vec![] } ]); }
   { // Its editable children emit their own instructions.
-    let child : &FieldIntentsForOneId = entry (&collected, "forker-child");
+    let child : &FieldIntentsForOneId = entry (&collected, "follower-child");
     assert!( child . title_and_body . is_some() ); }}
 
-/// A foreign forker as such emits only a text claim; under a
+/// A foreign follower as such emits only a text claim; under a
 /// write-protected recorder, no visibility signal.
 #[test]
-fn foreign_forker_as_such_emits_a_text_claim () {
+fn foreign_follower_as_such_emits_a_text_claim () {
   let collected : CollectedFieldIntents =
     collected_from_org_owning_main ( indoc! {"
       * (skg node (gnid recorder) (skgRepos (nodeRepo main)) writeProtected) recorder
-      ** (skg forksFolder)
-      *** (skg node (gnid forker) (skgRepos (nodeRepo theirs)) noClaim) forker
-      **** (skg node (gnid forker-child) (skgRepos (nodeRepo theirs))) forker child
+      ** (skg followsFolder)
+      *** (skg node (gnid follower) (skgRepos (nodeRepo theirs)) noClaim) follower
+      **** (skg node (gnid follower-child) (skgRepos (nodeRepo theirs))) follower child
       "} );
-  let forker : &FieldIntentsForOneId = entry (&collected, "forker");
-  assert_eq!( forker . title_and_body, None );
-  assert_eq!( forker . contains, None );
+  let follower : &FieldIntentsForOneId = entry (&collected, "follower");
+  assert_eq!( follower . title_and_body, None );
+  assert_eq!( follower . contains, None );
   assert_eq!(
-    forker . text_claims,
+    follower . text_claims,
     vec![ MemberAsSuchTextClaim {
-      title    : "forker" . to_string(),
+      title    : "follower" . to_string(),
       body     : None,
-      headline : HeadlineName::of ( None, Some (&ID::from ("forker")), "forker" ) } ]);
+      headline : HeadlineName::of ( None, Some (&ID::from ("follower")), "follower" ) } ]);
   assert!( collected . by_pid . get (&ID::from ("recorder")) . is_none (),
            "a write-protected recorder receives no signal" ); }
 
@@ -312,23 +312,23 @@ fn a_ghost_that_claims_keeps_its_gnid_in_its_parents_list () {
                      . map ( |gnid| (ID::from (*gnid), None) ) . collect () )); }
 
 #[test]
-fn writeProtected_forkee_as_such_emits_nothing () {
+fn writeProtected_followee_as_such_emits_nothing () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
-      * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-      ** (skg forksFolder)
+      * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+      ** (skg followsFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected) e
       **** (skg node (gnid under) (skgRepos (nodeRepo main)) writeProtected) under
       "} );
   assert!( collected . by_pid . get (&ID::from ("e")) . is_none() );
-  assert_eq!( entry (&collected, "forker") . member_as_such_visibility, vec![] ); }
+  assert_eq!( entry (&collected, "follower") . member_as_such_visibility, vec![] ); }
 
 #[test]
-fn editable_forkee_under_writeProtected_forker_claims_without_visibility () {
+fn editable_followee_under_writeProtected_follower_claims_without_visibility () {
   let collected : CollectedFieldIntents =
     collected_from_org_owning_main ( indoc! {"
-      * (skg node (gnid forker) (skgRepos (nodeRepo main)) writeProtected) forker
-      ** (skg forksFolder)
+      * (skg node (gnid follower) (skgRepos (nodeRepo main)) writeProtected) follower
+      ** (skg followsFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo theirs))) e
       **** (skg node (gnid visible) (skgRepos (nodeRepo theirs))) visible
       "} );
@@ -338,8 +338,8 @@ fn editable_forkee_under_writeProtected_forker_claims_without_visibility () {
       title    : "e" . to_string(),
       body     : None,
       headline : HeadlineName::of ( None, Some (&ID::from ("e")), "e" ) } ]);
-  assert!( collected . by_pid . get (&ID::from ("forker")) . is_none(),
-           "no visibility intent reaches a write-protected forker" ); }
+  assert!( collected . by_pid . get (&ID::from ("follower")) . is_none(),
+           "no visibility intent reaches a write-protected follower" ); }
 
 #[test]
 fn present_but_empty_folders_differ_from_absent_folders () {
@@ -347,17 +347,17 @@ fn present_but_empty_folders_differ_from_absent_folders () {
     collected_from_org ( indoc! {"
       * (skg node (gnid explicit) (skgRepos (nodeRepo main))) explicit
       ** (skg aliasFolder) aliases
-      ** (skg forksFolder)
+      ** (skg followsFolder)
       * (skg node (gnid silent) (skgRepos (nodeRepo main))) silent
       "} );
   { let explicit : &FieldIntentsForOneId = entry (&collected, "explicit");
     // A present-but-empty folder is an explicitly empty field.
     assert_eq!( explicit . aliases, Some (vec![]) );
-    assert_eq!( explicit . forks, Some (vec![]) ); }
+    assert_eq!( explicit . follows, Some (vec![]) ); }
   { let silent : &FieldIntentsForOneId = entry (&collected, "silent");
     // An absent folder expresses no opinion.
     assert_eq!( silent . aliases, None );
-    assert_eq!( silent . forks, None ); }}
+    assert_eq!( silent . follows, None ); }}
 
 #[test]
 fn duplicate_defining_folder_members_dedup_preserving_order () {
@@ -368,7 +368,7 @@ fn duplicate_defining_folder_members_dedup_preserving_order () {
       *** (skg alias) echo
       *** (skg alias) other
       *** (skg alias) echo
-      ** (skg forksFolder)
+      ** (skg followsFolder)
       *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
       *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected) s2
       *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
@@ -377,5 +377,5 @@ fn duplicate_defining_folder_members_dedup_preserving_order () {
   assert_eq!( recorder . aliases,
               Some (vec![("echo" . to_string(), None),
                           ("other" . to_string(), None)]) );
-  assert_eq!( recorder . forks,
+  assert_eq!( recorder . follows,
               Some (vec![(ID::from ("s1"), None), (ID::from ("s2"), None)]) ); }

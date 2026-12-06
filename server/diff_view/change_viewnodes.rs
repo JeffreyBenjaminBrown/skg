@@ -8,7 +8,7 @@
 
 use crate::graph_straddle::union_walk::title_in_straddle;
 use crate::diff_view::other_changes::common_members_in_order;
-use crate::followed_text::title_and_body_of_note_under;
+use crate::echoed_text::title_and_body_of_note_under;
 use crate::graph_straddle::types::{GraphStraddle, Partner};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::misc::{ID, SkgrepoChange};
@@ -25,7 +25,7 @@ use similar::{Algorithm, ChangeTag, TextDiff, capture_diff_slices};
 /// The old text of the node 'pid', its title or body where either
 /// changed in its files, as HEAD reads it under 'restriction'
 /// ('old_text_in_straddle'); None when neither did. A field that a
-/// following fork reads through its fork chain, unchanged in its files,
+/// echoing follower reads through its follow chain, unchanged in its files,
 /// has no old text, whatever the note it reads changed. Its body diff
 /// is a child of its own ('mk_body_diff_viewnode').
 pub fn mk_old_text_viewnode (
@@ -48,7 +48,7 @@ pub fn mk_old_text_viewnode (
 /// The title and body 'before', a node of HEAD, reads as there under
 /// 'restriction' ('title_and_body_of_note_under'): the text a field
 /// that became followed kept, or, for one that became kept, the text it
-/// read through its fork chain at HEAD.
+/// read through its follow chain at HEAD.
 pub fn old_text_in_straddle (
   straddle    : &GraphStraddle,
   before      : &GraphnodeInRust,
@@ -149,7 +149,7 @@ fn order_diff (
     common_members_in_order (list, before, after);
   let shown = |member : &String| -> String {
     match list {
-      OrderedList::Content | OrderedList::Forks | OrderedList::Hidden =>
+      OrderedList::Content | OrderedList::Follows | OrderedList::Hidden =>
         title_in_straddle ( straddle, &ID::from ( member . as_str () ), restriction ),
       _ => member . clone (), } };
   let mut diff : String = format! (

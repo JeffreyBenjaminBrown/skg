@@ -18,7 +18,7 @@ use super::misc::{ID, SkgrepoName};
 use crate::types::viewnode::diff::{
   ChangeFacts, ChangeViewnode, ProcessedRequest};
 use crate::types::viewnode::folder::{Folder, FolderRelation};
-use super::nodes::complete::{Flag, FollowedFields};
+use super::nodes::complete::{Flag, EchoedFields};
 use crate::herald_tokens::RelationshipHeralds;
 use std::collections::HashSet;
 use std::fmt;
@@ -282,10 +282,10 @@ pub struct Occurrence {
   pub in_place_of      : Option<ID>,
   /// True when its line says 'contentInPart': the view drew it
   /// editable showing its node's content only in part, as a member as
-  /// such of a forks folder ('what_the_member_shows' in
+  /// such of a follows folder ('what_the_member_shows' in
   /// 'server/refresh/goal/users_graph.rs'). The printer writes the atom by
   /// position, wherever an editable occurrence stands directly in a
-  /// forks folder, so it travels with a headline moved out of the
+  /// follows folder, so it travels with a headline moved out of the
   /// folder; read only by the save, which never reads what stands
   /// under such an occurrence as its whole list
   /// ('children_are_its_whole_content' in
@@ -331,8 +331,8 @@ pub struct RelationCounts {
   pub contents      : usize, // C outbound: nodes it contains
   pub hiders        : usize, // H inbound: nodes that hide it
   pub hides         : usize, // H outbound: nodes it hides
-  pub forkers       : usize, // K inbound: nodes that fork it
-  pub forkees       : usize, // K outbound: nodes it forks
+  pub followers       : usize, // K inbound: nodes that follow it
+  pub followees       : usize, // K outbound: nodes it follows
   pub link_total       : usize, // L inbound: distinct visible skgrepos
   pub link_substantive : usize, // inbound skgrepos with body, content, or multiple targets
   pub link_targets     : usize, // L outbound: distinct visible resolved targets
@@ -410,8 +410,8 @@ pub struct ViewnodeStats {
   /// which has no privacy rank, and which only that skgrepo's own node
   /// records; for a node that is not genuinely a member here
   /// (one claiming nothing); and for the four
-  /// compound partner folders (IntegratedElsewhere, HiddenInForkPartner,
-  /// HiddenByForker, HiddenOutsideOfForkPartners), which have no single
+  /// compound partner folders (IntegratedElsewhere, HiddenInFollowPartner,
+  /// HiddenByFollower, HiddenOutsideOfFollowPartners), which have no single
   /// 'relation_member_role' to read a skgrepo from.
   /// This is a derived fact, unlike a requested replacement stored in
   /// 'Occurrence::relationshipEditRequest'.  Save extraction never
@@ -420,24 +420,24 @@ pub struct ViewnodeStats {
   /// (server/heralds.rs).
   pub relRepo            : Option<SkgrepoName>,
   /// The skgrepo the node's attribution names, when it has one: the
-  /// note is a fork that records where it was forked from
-  /// ('docs/forks.org', "Attribution"). Written '(view (attribution
+  /// note is a follower that records where it was followed from
+  /// ('docs/follows.org', "Attribution"). Written '(view (attribution
   /// NAME))', or '(view (attribution NAME unverified))' where no loaded
   /// skgrepo is known to be the one recorded; it makes the node's
   /// 'repoBoundary' true wherever the node above it says otherwise.
   /// Herald "⌂:<HOME/NAME>".
   pub attribution        : Option<AttributedSkgrepo>,
   /// The fields the node follows ('docs/glossary.org', "follows,
-  /// followed field, following fork, kept, unreachable-text
+  /// echoed field, echoing follower, kept, unreachable-text
   /// placeholder"), whose text the occurrence shows as it reads
-  /// through the node's fork chain ('text_of_note_under'). Written
-  /// '(view (followed title body))', with the fields that apply;
-  /// nothing for a node that follows neither. Herald "≡".
-  pub followed_fields    : FollowedFields,
+  /// through the node's follow chain ('text_of_note_under'). Written
+  /// '(view (echoed title body))', with the fields that apply;
+  /// nothing for a node that echoes neither. Herald "≡".
+  pub echoed_fields    : EchoedFields,
   /// Whether the text of a field the node follows is unreachable under
   /// the view's skgrepo restriction ('text_of_note_under'). Written as
   /// the last part of '(followed ...)', 'unreachable'. Herald "≡?".
-  pub followed_text_unreachable : bool,
+  pub echoed_text_unreachable : bool,
 }
 
 /// A member of a property folder: one alias, extra ID or true flag
@@ -477,7 +477,7 @@ pub enum NodeEditRequest {
   NodeMerge (ID), // The node with this request is the acquirer. The node with the ID that this request specifies is the acquiree.
   Delete, // request to delete this node
   SetFlag { flag : Flag, value : bool },
-  StripAttribution, // request to remove the node's attribution ('docs/forks.org', "Attribution")
+  StripAttribution, // request to remove the node's attribution ('docs/follows.org', "Attribution")
 }
 
 /// A request about the relationship that binds a viewnode to its
@@ -511,9 +511,9 @@ impl RelationshipEditRequest {
 ///   so that its children claim nothing.
 /// - 'WriteProtectedSubtree' does that to the node and its whole
 ///   content subtree.
-/// - 'Fork' is the explicit 'skg-fork-node' gesture: clone this (owned)
-///   node into a private clone that forks it. Consumed on the save
-///   path (fork detection), not by the refresh.
+/// - 'Follow' is the explicit 'skg-follow-node' gesture: clone this (owned)
+///   node into a private clone that follows it. Consumed on the save
+///   path (follow detection), not by the refresh.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ViewRequest {
   Folder (FolderRelation),
@@ -521,7 +521,7 @@ pub enum ViewRequest {
   Editable,
   WriteProtected,
   WriteProtectedSubtree,
-  Fork,
+  Follow,
 }
 
 //
@@ -657,7 +657,7 @@ impl ViewRequest {
   /// (server/heralds.rs).
   pub const EMITTABLE_MATCH_ATOMS : [&'static str; 6] =
     [ "folder", "flags", "editableView",
-      "writeProtectedView", "writeProtectedSubtreeView", "fork" ];
+      "writeProtectedView", "writeProtectedSubtreeView", "follow" ];
 }
 
 impl ViewnodeId {
@@ -920,7 +920,7 @@ impl fmt::Display for ViewRequest {
       ViewRequest::Editable    => write! (f, "editableView"),
       ViewRequest::WriteProtected        => write! (f, "writeProtectedView"),
       ViewRequest::WriteProtectedSubtree => write! (f, "writeProtectedSubtreeView"),
-      ViewRequest::Fork        => write! (f, "fork"), } } }
+      ViewRequest::Follow        => write! (f, "follow"), } } }
 
 //
 // Defaults
@@ -945,8 +945,8 @@ impl Default for ViewnodeStats {
       omitted_body      : false,
       relRepo        : None,
       attribution    : None,
-      followed_fields : FollowedFields::default (),
-      followed_text_unreachable : false,
+      echoed_fields : EchoedFields::default (),
+      echoed_text_unreachable : false,
     }} }
 
 //

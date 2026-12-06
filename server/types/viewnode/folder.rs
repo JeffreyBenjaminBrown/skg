@@ -2,9 +2,9 @@
 //! relationship of its viewparent ('Folder', with the per-kind rules
 //! the save, the refresh and the heralds consult), which relation's
 //! folders a view request builds ('FolderRelation'), and the roles a
-//! member of the forks folder may play ('FORKS_FOLDER_MEMBER_ROLES').
+//! member of the follows folder may play ('FOLLOWS_FOLDER_MEMBER_ROLES').
 //! The mirrored-content folder and its two subfolders are drawn
-//! beside the forks folder ('server/refresh/goal/mirrored_content.rs').
+//! beside the follows folder ('server/refresh/goal/mirrored_content.rs').
 //! The viewnode that holds a folder is 'super'.
 
 use crate::dbs::in_rust_graph::relation_accessors::{
@@ -19,40 +19,40 @@ use crate::dbs::in_rust_graph::relation_accessors::{
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Folder {
   /// Collects every mirror of its parent, each once
-  /// ('forks_folder_goal'): the forkees, claiming, then the forker-only
+  /// ('follows_folder_goal'): the followees, claiming, then the follower-only
   /// and the indirect members, claiming nothing. Editable: the save
-  /// reads its claiming members as the parent's 'forks'.
-  Forks,
+  /// reads its claiming members as the parent's 'follows'.
+  Follows,
   Hider, // Collects nodes that hide its parent. Write-protected (editable from the other side of the relationship).
   // This folder is not itself hidden. Its children represent the nodes hidden
   // by the node represented by its parent. The relationships are write-protected
-  // here, but editable within the parent's forks folder.
+  // here, but editable within the parent's follows folder.
   Hidden,
-  /// Child of a member as such of a forks folder (a forkee or forker
+  /// Child of a member as such of a follows folder (a followee or follower
   /// as such). Collects the member's content that the user keeps
   /// elsewhere ('integrated_elsewhere'). Write-protected (the user
   /// keeps these in the notes that contain them). Stands first among
   /// the member's folders.
   IntegratedElsewhere,
-  HiddenInForkPartner, // Child of a member as such of a forks folder (a forkee or forker as such). Collects children of the member that the note whose forks folder holds it hides. Write-protected (but these relationships are editable by modifying the listed contents of the member as such).
-  HiddenByForker, // Child of a forker as such. Collects what the forker hides of the content of the note whose forks folder holds it. Write-protected (the forker's hides are its owner's, edited in its own view).
-  HiddenOutsideOfForkPartners, // Child of a forks folder. Collects things hidden by the forks folder's parent but absent from the content of every member the folder shows (its forkees, and the forkers and indirect members it does not hide), a forker it hides among them. This compound partner folder is editable as an exclusive visible-outside subset; its hide skgrepos remain derived. Shown after every member, under the same forks folder.
+  HiddenInFollowPartner, // Child of a member as such of a follows folder (a followee or follower as such). Collects children of the member that the note whose follows folder holds it hides. Write-protected (but these relationships are editable by modifying the listed contents of the member as such).
+  HiddenByFollower, // Child of a follower as such. Collects what the follower hides of the content of the note whose follows folder holds it. Write-protected (the follower's hides are its owner's, edited in its own view).
+  HiddenOutsideOfFollowPartners, // Child of a follows folder. Collects things hidden by the follows folder's parent but absent from the content of every member the folder shows (its followees, and the followers and indirect members it does not hide), a follower it hides among them. This compound partner folder is editable as an exclusive visible-outside subset; its hide skgrepos remain derived. Shown after every member, under the same follows folder.
   /// Child of an occurrence, last among its leading folders, after
-  /// its forks folder, so right before its content: the mirrored
+  /// its follows folder, so right before its content: the mirrored
   /// content of its parent x ('docs/glossary.org', "mirrored
-  /// content"), what the members of x's forks folder show, each node
+  /// content"), what the members of x's follows folder show, each node
   /// once, but what a member drawn editable there shows, which that
   /// member draws ('mirrored_content'), in reverse priority order
   /// ('in_reverse_priority_order'). Its members are drawn
   /// write-protected, raw, with no chain. Editable: its members claim.
   MirroredContent,
   /// Child of a mirrored-content folder, first in it: x's hides that
-  /// some member of x's forks folder not drawn editable contains and no
+  /// some member of x's follows folder not drawn editable contains and no
   /// member drawn editable contains ('hidden_mirrored_content').
   /// Editable, as the hidden-outside folder is.
   HiddenMirroredContent,
   /// Child of a mirrored-content folder, right after the folder of
-  /// mirrored content its note x hides: what the members of x's forks
+  /// mirrored content its note x hides: what the members of x's follows
   /// folder not drawn editable there contain that a note of the user's
   /// graph other than x and that member keeps, but what x contains or
   /// hides, what the folder lists among its novel members, and what a
@@ -86,10 +86,10 @@ pub enum Folder {
 pub enum FolderRelation {
   Aliases,
   Hides,
-  Forks, // the one forks folder, holding both sides of the relation
-  /// The forks folder and, right after it, the mirrored-content
-  /// folder, the forks folder's members then drawn write-protected
-  /// and bare ('docs/forks.org', "Mirrored content, in one folder").
+  Follows, // the one follows folder, holding both sides of the relation
+  /// The follows folder and, right after it, the mirrored-content
+  /// folder, the follows folder's members then drawn write-protected
+  /// and bare ('docs/follows.org', "Mirrored content, in one folder").
   MirroredContent,
   // These two build one write-protected folder each: their other
   // side is the node's content, or its links, shown without a folder.
@@ -101,7 +101,7 @@ impl FolderRelation {
   pub const ALL : [FolderRelation; 6] = [
     FolderRelation::Aliases,
     FolderRelation::Hides,
-    FolderRelation::Forks,
+    FolderRelation::Follows,
     FolderRelation::MirroredContent,
     FolderRelation::Containers,
     FolderRelation::Mentioners ];
@@ -112,7 +112,7 @@ impl FolderRelation {
     match self {
       FolderRelation::Aliases                   => "aliases",
       FolderRelation::Hides                     => "hides",
-      FolderRelation::Forks                     => "forks",
+      FolderRelation::Follows                     => "follows",
       FolderRelation::MirroredContent           => "mirroredContent",
       FolderRelation::Containers                => "containers",
       FolderRelation::Mentioners                => "mentioners", } }
@@ -125,12 +125,12 @@ impl FolderRelation {
       . copied () }
 }
 
-/// The roles a member of the forks folder may play, of which the note
-/// the folder describes plays the other: forkee (the note forks it,
-/// and so it claims) and forker (it forks the note). A mutual plays
+/// The roles a member of the follows folder may play, of which the note
+/// the folder describes plays the other: followee (the note follows it,
+/// and so it claims) and follower (it follows the note). A mutual plays
 /// both.
-pub const FORKS_FOLDER_MEMBER_ROLES : [RelationRole; 2] =
-  [ RelationRole::FORKEE, RelationRole::FORKER ];
+pub const FOLLOWS_FOLDER_MEMBER_ROLES : [RelationRole; 2] =
+  [ RelationRole::FOLLOWEE, RelationRole::FOLLOWER ];
 
 impl Folder {
   pub fn flags () -> Folder {
@@ -151,9 +151,9 @@ impl Folder {
   /// a list in the viewparent's own file (for the folder of what a
   /// member as such contains that the user keeps elsewhere, the
   /// member's list; for the hidden-outside folder and the folder of
-  /// mirrored content the note hides, the note's hides; in the forks
-  /// folder the forkees lead, and its other members follow in the
-  /// order 'forks_folder_goal' gives; in the mirrored-content folder
+  /// mirrored content the note hides, the note's hides; in the follows
+  /// folder the followees lead, and its other members follow in the
+  /// order 'follows_folder_goal' gives; in the mirrored-content folder
   /// and its subfolders, reverse priority order, read from the
   /// mirrors' lists, 'in_reverse_priority_order'). False when other
   /// nodes' files record the members, or they are derived or
@@ -161,15 +161,15 @@ impl Folder {
   /// have.
   pub fn goal_is_ordered (&self) -> bool {
     match self {
-      Folder::Forks | Folder::Hidden
+      Folder::Follows | Folder::Hidden
         | Folder::IntegratedElsewhere
-        | Folder::HiddenOutsideOfForkPartners
+        | Folder::HiddenOutsideOfFollowPartners
         | Folder::MirroredContent | Folder::HiddenMirroredContent
         | Folder::IntegratedMirroredContent
         | Folder::Alias
         | Folder::IllegalEdit { .. } => true,
       Folder::Hider
-        | Folder::HiddenInForkPartner | Folder::HiddenByForker
+        | Folder::HiddenInFollowPartner | Folder::HiddenByFollower
         | Folder::Container | Folder::Mentioner
         | Folder::AcquiredBy | Folder::Acquired
         | Folder::ID | Folder::Flags { .. } => false, } }
@@ -185,20 +185,20 @@ impl Folder {
   /// folder ('mirrored_content_edits'). Every other folder (the
   /// folder of mirrored content the user keeps elsewhere among them)
   /// is write-protected: its members are edited from the other
-  /// side of the relationship, or derived. (In the forks folder only a
-  /// claiming member is the note's record: a forker-only member, which
-  /// records its own fork, and an indirect member, which records none
+  /// side of the relationship, or derived. (In the follows folder only a
+  /// claiming member is the note's record: a follower-only member, which
+  /// records its own follower, and an indirect member, which records none
   /// with the note, claim nothing.)
   pub fn is_editable (&self) -> bool {
     match self {
-      Folder::Forks
-        | Folder::HiddenOutsideOfForkPartners
+      Folder::Follows
+        | Folder::HiddenOutsideOfFollowPartners
         | Folder::MirroredContent | Folder::HiddenMirroredContent
         | Folder::Alias => true,
       Folder::Hider
         | Folder::Hidden | Folder::IntegratedElsewhere
         | Folder::IntegratedMirroredContent
-        | Folder::HiddenInForkPartner | Folder::HiddenByForker
+        | Folder::HiddenInFollowPartner | Folder::HiddenByFollower
         | Folder::Container | Folder::Mentioner
         | Folder::AcquiredBy | Folder::Acquired
         | Folder::ID | Folder::Flags { .. }
@@ -217,7 +217,7 @@ impl Folder {
   /// are live nodes, partners in a role or members of a compound
   /// partner folder. The diff view's two acquisition folders, which
   /// record a nodeMerge, do not, nor do the property folders; nor,
-  /// outside the diff view ('in_the_diff_view'), does the forks
+  /// outside the diff view ('in_the_diff_view'), does the follows
   /// folder, whose members carry the chain in a containers folder
   /// instead ('after_drawing' in 'server/refresh/reinstate.rs'), nor, in
   /// any view, does the folder of what a member as such contains that
@@ -236,17 +236,17 @@ impl Folder {
                             | Folder::IntegratedMirroredContent
                             | Folder::MirroredContent
                             | Folder::HiddenMirroredContent )
-        || ( matches! ( self, Folder::Forks ) && ! in_the_diff_view )) }
+        || ( matches! ( self, Folder::Follows ) && ! in_the_diff_view )) }
 
   pub fn repr_in_client (&self) -> &'static str {
     match self {
-      Folder::Forks                       => "forksFolder",
+      Folder::Follows                       => "followsFolder",
       Folder::Hider                       => "hiderFolder",
       Folder::Hidden                      => "hiddenFolder",
       Folder::IntegratedElsewhere         => "integratedElsewhereFolder",
-      Folder::HiddenInForkPartner         => "hiddenInForkPartnerFolder",
-      Folder::HiddenByForker              => "hiddenByForkerFolder",
-      Folder::HiddenOutsideOfForkPartners => "hiddenOutsideOfForkPartnersFolder",
+      Folder::HiddenInFollowPartner         => "hiddenInFollowPartnerFolder",
+      Folder::HiddenByFollower              => "hiddenByFollowerFolder",
+      Folder::HiddenOutsideOfFollowPartners => "hiddenOutsideOfFollowPartnersFolder",
       Folder::MirroredContent             => "mirroredContentFolder",
       Folder::HiddenMirroredContent       => "hiddenMirroredContentFolder",
       Folder::IntegratedMirroredContent   => "integratedMirroredContentFolder",
@@ -272,11 +272,11 @@ impl Folder {
   pub fn all () -> [Folder; 18] {
     fn guard ( folder : &Folder ) { // compile error here = update the list below
       match folder {
-        Folder::Forks
+        Folder::Follows
         | Folder::Hider | Folder::Hidden
         | Folder::IntegratedElsewhere
-        | Folder::HiddenInForkPartner | Folder::HiddenByForker
-        | Folder::HiddenOutsideOfForkPartners
+        | Folder::HiddenInFollowPartner | Folder::HiddenByFollower
+        | Folder::HiddenOutsideOfFollowPartners
         | Folder::MirroredContent | Folder::HiddenMirroredContent
         | Folder::IntegratedMirroredContent
         | Folder::Container | Folder::Mentioner
@@ -284,11 +284,11 @@ impl Folder {
         | Folder::ID | Folder::Alias | Folder::Flags { .. }
         | Folder::IllegalEdit { .. } => () }}
     let _ = guard;
-    [ Folder::Forks,
+    [ Folder::Follows,
       Folder::Hider, Folder::Hidden,
       Folder::IntegratedElsewhere,
-      Folder::HiddenInForkPartner, Folder::HiddenByForker,
-      Folder::HiddenOutsideOfForkPartners,
+      Folder::HiddenInFollowPartner, Folder::HiddenByFollower,
+      Folder::HiddenOutsideOfFollowPartners,
       Folder::MirroredContent, Folder::HiddenMirroredContent,
       Folder::IntegratedMirroredContent,
       Folder::Container, Folder::Mentioner,
@@ -310,14 +310,14 @@ impl Folder {
 
   /// The role its members play in the relation the folder shows, of
   /// which the node it describes plays the other; None for a folder that shows no
-  /// one relation, and for the forks folder, whose members play either
-  /// role of 'forks' or both: each reader of a member's role asks
-  /// which roles the member plays there ('FORKS_FOLDER_MEMBER_ROLES').
+  /// one relation, and for the follows folder, whose members play either
+  /// role of 'follows' or both: each reader of a member's role asks
+  /// which roles the member plays there ('FOLLOWS_FOLDER_MEMBER_ROLES').
   pub fn relation_member_role (
     &self,
   ) -> Option<RelationRole> {
     match self {
-      Folder::Forks =>
+      Folder::Follows =>
         None,
       Folder::Hider =>
         Some (RelationRole::new (
@@ -332,9 +332,9 @@ impl Folder {
         Some (RelationRole::new (
           NodeRelation::LinksTo, BinaryRolePosition::First)),
       Folder::IntegratedElsewhere |
-      Folder::HiddenInForkPartner |
-      Folder::HiddenByForker |
-      Folder::HiddenOutsideOfForkPartners =>
+      Folder::HiddenInFollowPartner |
+      Folder::HiddenByFollower |
+      Folder::HiddenOutsideOfFollowPartners =>
         None,
       // Mirrored content is derived: no one relation records it.
       Folder::MirroredContent |

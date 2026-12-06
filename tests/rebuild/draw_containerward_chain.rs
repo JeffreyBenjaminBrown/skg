@@ -24,7 +24,7 @@ fn all_tests
   run_with_shared_test_stores (
     "skg-test-rebuild-attach-containerward-chain",
     |s| Box::pin ( async move {
-      reset_then_run_subtest! (s . reset ("tests/rebuild/fixtures-fork-extension"),
+      reset_then_run_subtest! (s . reset ("tests/rebuild/fixtures-follow-extension"),
         a_chain_branches_and_shows_a_repeat_as_a_leaf (&s . config));
       Ok (( )) } )) }
 

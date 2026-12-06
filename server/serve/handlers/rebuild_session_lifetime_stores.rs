@@ -83,7 +83,7 @@ pub fn rebuild_session_lifetime_stores_in_place (
       load_config (&config_path)
       . map_err ( |e| format! (
         "Reloading config from {}: {}", config_path, e) ) ?;
-    let (nodes, fresh_graph, fork_rule_warnings)
+    let (nodes, fresh_graph, follow_rule_warnings)
       : (Vec<Graphnode>, InRustGraph, Vec<String>) =
       validated_graph_from_skg_files (&fresh_config) ?;
     let (fresh_config, new_tantivy) : (SkgConfig, TantivyIndex) =
@@ -107,7 +107,7 @@ pub fn rebuild_session_lifetime_stores_in_place (
         error = %e, "could not write OTHER_SKGREPO_DEPENDENCIES.toml manifests" ); }
     let warnings : Vec<String> =
       config_warnings . into_iter ()
-      . chain ( fork_rule_warnings )
+      . chain ( follow_rule_warnings )
       . chain ( foreign_section_warnings (&fresh_config) )
       . chain ( restart_only_warnings )
       . collect ();
@@ -130,7 +130,7 @@ pub fn rebuild_session_lifetime_stores_in_place (
 /// ('record_load_violations_then_list_all', as at startup), are
 /// written to the telescope report. Returns the nodes read (the search index and the
 /// prominence sources are built from them), the graph, and the
-/// fork-rule warnings. The 'Err' is the rebuild's failure message.
+/// follow-rule warnings. The 'Err' is the rebuild's failure message.
 fn validated_graph_from_skg_files (
   fresh_config : &SkgConfig,
 ) -> Result<(Vec<Graphnode>, InRustGraph, Vec<String>), String> {
@@ -138,7 +138,7 @@ fn validated_graph_from_skg_files (
     : (Vec<Graphnode>, Vec<(ID, TelescopeViolation)>) =
     read_all_skg_files_from_skgrepos_collecting_violations (fresh_config)
     . map_err ( |e| format! ("Reading .skg files: {}", e) ) ?;
-  let (mut fresh_graph, graph_warnings, fork_rule_warnings) =
+  let (mut fresh_graph, graph_warnings, follow_rule_warnings) =
     validated_graph (fresh_config, &nodes)
     . map_err (|e| format! ("Complete graph validation failed:\n{}", e)) ?;
   let telescope_violations : Vec<(ID, TelescopeViolation)> =
@@ -147,7 +147,7 @@ fn validated_graph_from_skg_files (
   report_telescope_violations (
     &telescope_violations, &fresh_config . data_root )
     . map_err (|e| format! ("Writing telescope warnings: {}", e)) ?;
-  Ok ((nodes, fresh_graph, fork_rule_warnings)) }
+  Ok ((nodes, fresh_graph, follow_rule_warnings)) }
 
 /// Each node's prominence source, recomputed from 'nodes' and stored in
 /// 'tantivy_index' ('compute_and_store_prominence_sources'). The 'Err'

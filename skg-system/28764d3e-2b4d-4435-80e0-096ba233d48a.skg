@@ -1,8 +1,8 @@
 title: A member that restates its note
 pid: 28764d3e-2b4d-4435-80e0-096ba233d48a
 body: |2-
-  A member of the forks folder often says what its note says: a fresh
-  clone's original, before you edit the clone, or a note forked to file
+  A member of the follows folder often says what its note says: a fresh
+  clone's original, before you edit the clone, or a note followed to file
   a reply under. The clients say so, mostly in the member's title.
   Where its title and body both equal its note's, they draw
   =<b unchanged>= over its title and hide the lines under it; where only
@@ -19,10 +19,10 @@ body: |2-
   save sends them as they are.
 
   Each view buffer has its own switch, on by default: =C-c v u=
-  ('skg-toggle-fork-dedup-overlay', the buffer-local variable
-  'skg-fork-dedup-overlay'; in Neovim =<localleader>vu=,
-  =:SkgToggleForkDedupOverlay=, the buffer variable
-  'skg_fork_dedup_overlay') shows the text, to read or edit it. An edit
+  ('skg-toggle-follow-dedup-overlay', the buffer-local variable
+  'skg-follow-dedup-overlay'; in Neovim =<localleader>vu=,
+  =:SkgToggleFollowDedupOverlay=, the buffer variable
+  'skg_follow_dedup_overlay') shows the text, to read or edit it. An edit
   that makes the member differ from its note uncovers it. skg-for-ai,
   whose files have no overlays, marks such a member's handle 'title=b',
   'body=b' or both, and leaves a restated body out of its compact file

@@ -8,7 +8,7 @@ body: |2-
   records a change (it is new or deleted, or its text, aliases, extra
   IDs, flags, home skgrepo or own relationships changed), and *in* when
   its recorders' files do (its set of containers, mentioners,
-  forkers or hiders changed). A node can be both. A
+  followers or hiders changed). A node can be both. A
   relRepo move puts only the recorder in C, and a change of order alone
   puts nothing in it. *R*, the content origins, is the set of content
   origins reached from C by walking containerward through the union of
@@ -16,16 +16,16 @@ body: |2-
   the roots its walk through mirrors reaches. A *content origin* is a node with no
   container, a multiply-contained node, or a member of a rootlike cycle
   (the stop rule of 'server/prominence.rs'). The *walk through mirrors*
-  goes on from the nodes the climb passed by *fork steps*, each from a
-  node to one that forks it or that it forks, climbing every container
-  between them, to the owned node with no container the fewest fork
+  goes on from the nodes the climb passed by *follow steps*, each from a
+  node to one that follows it or that it follows, climbing every container
+  between them, to the owned node with no container the fewest follow
   steps away ('docs/diff-view.org', "R and U"). *U*, the nodes to
   extend contentward, is R, C and every node on a containerward path
   from a node of C to an origin, or on a walk through mirrors to its
   root. *D*, the deduplicated content origins,
   the roots of the "all changes" buffer, is what remains of R when each
   origin, in ID order, is discarded if its own walk within U (up its
-  containers, and along the fork steps taken from it) reaches another
+  containers, and along the follow steps taken from it) reaches another
   origin still kept; of two origins on one cycle, exactly one is kept.
 
   A user-visible message that must name one of these sets says its long

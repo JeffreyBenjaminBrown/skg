@@ -7,4 +7,4 @@ The collection of them would be 'your graph'.
 Even though you never change the data in Fred,
 you can change the way you experience it --
 look for the terms 'lens', 'subscribe', 'override'
-or (soon) 'fork' in the documentation for details about that.
+or (soon) 'follow' in the documentation for details about that.

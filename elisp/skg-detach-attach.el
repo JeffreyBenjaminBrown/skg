@@ -94,22 +94,22 @@ reads no claims."
   "Non-nil when METADATA-SEXP, under a parent with PARENT-SEXP whose own
 parent has GRANDPARENT-SEXP, is a pending detachment: it carries
 'noClaim', the graph warrants it, and its parent is editable. In a
-forks folder, where a forker the viewparent does not fork claims
-nothing too, it must also be a note the viewparent still forks
-\(`skg--forked-by-its-folders-viewparent-p'): a detached forkee or
+follows folder, where a follower the viewparent does not follow claims
+nothing too, it must also be a note the viewparent still follows
+\(`skg--followed-by-its-folders-viewparent-p'): a detached followee or
 mutual."
   (and (consp metadata-sexp)
        (memq 'noClaim (cdr metadata-sexp))
        (skg--warranted-by-the-graph-p metadata-sexp)
        (skg--reads-claims-p parent-sexp grandparent-sexp)
-       (or (not (eq (skg--folder-atom parent-sexp) 'forksFolder))
-           (skg--forked-by-its-folders-viewparent-p metadata-sexp))))
+       (or (not (eq (skg--folder-atom parent-sexp) 'followsFolder))
+           (skg--followed-by-its-folders-viewparent-p metadata-sexp))))
 
-(defun skg--forked-by-its-folders-viewparent-p (metadata-sexp)
+(defun skg--followed-by-its-folders-viewparent-p (metadata-sexp)
   "Non-nil when METADATA-SEXP, a member of a folder, names its folder's
-viewparent (ancestor generation 2) among the notes forking it:
-'(view (rels (forks (in N (ancestors ... 2 ...)))))'."
-  (let ((in-side (skg-sexp-cdr-at-path metadata-sexp '(skg view rels forks in))))
+viewparent (ancestor generation 2) among the notes following it:
+'(view (rels (follows (in N (ancestors ... 2 ...)))))'."
+  (let ((in-side (skg-sexp-cdr-at-path metadata-sexp '(skg view rels follows in))))
     (memq 2 (cdr (assq 'ancestors in-side)))))
 
 (defun skg--warranted-by-the-graph-p (metadata-sexp)

@@ -77,8 +77,8 @@ the sent requests (newest first) and the handlers by response type."
     (cl-letf (((symbol-function 'message)
                (lambda (format-string &rest args)
                  (setq shown (apply #'format format-string args)))))
-      (skg--describe-show '("aK: the headline above it (a) forks this one."))
-      (should (equal shown "aK: the headline above it (a) forks this one."))
+      (skg--describe-show '("aK: the headline above it (a) follows this one."))
+      (should (equal shown "aK: the headline above it (a) follows this one."))
       (setq shown nil)
       (unwind-protect
           (progn

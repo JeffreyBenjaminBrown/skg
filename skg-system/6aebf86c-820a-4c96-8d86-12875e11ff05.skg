@@ -2,7 +2,7 @@ title: Mirrored content, in one folder
 pid: 6aebf86c-820a-4c96-8d86-12875e11ff05
 body: |2-
   What your note's mirrors show, taken together, can stand in one
-  folder under the note, after its forks folder and last among its
+  folder under the note, after its follows folder and last among its
   folders, right before its own content: the /mirrored-content folder/,
   "Its mirrors contain these." ('docs/glossary.org', "mirrored
   content"). First in it, when your note hides some of them, stands the
@@ -11,7 +11,7 @@ body: |2-
   stands the folder of the mirrored content you keep elsewhere, "☮ Its
   mirrors contain these, and you keep them elsewhere." (see below).
   Then it lists every other node the members of
-  the forks folder show (see "What you keep elsewhere"), each once, its
+  the follows folder show (see "What you keep elsewhere"), each once, its
   home herald (⌂) naming its author where that is not your note's, in
   /reverse priority order/, most urgent last: so the folder's last
   line meets your note's first child, where your eye rests between what
@@ -20,10 +20,10 @@ body: |2-
   priority" in the glossary: the first-declared of his skgrepos in your
   config sets it, a skgrepo declared earlier being more urgent, and
   yours, your first owned skgrepo's, comes before every other author's),
-  then, among one author's mirrors, the forks folder's order, then a
+  then, among one author's mirrors, the follows folder's order, then a
   node's place in the mirror's list. So each mirror's list reads bottom
   up, and a node that several mirrors contain stands once, at its most
-  urgent place. The two subfolders keep the same order. Beside it the forks folder lists the mirrors bare:
+  urgent place. The two subfolders keep the same order. Beside it the follows folder lists the mirrors bare:
   write-protected, with their counts and no content.
 
   A fresh view draws neither folder: you ask for it on your note, with
@@ -32,20 +32,20 @@ body: |2-
   request =(folder mirroredContent)= on it (skg-for-ai also saves; in an
   editor the save is yours); the metadata
   editor (=C-c v m=) offers the request too, among the folder requests.
-  The save that carries the request writes nothing; it adds your note's forks folder
+  The save that carries the request writes nothing; it adds your note's follows folder
   where the note holds none, else draws it afresh, its members bare, and
   right after it the mirrored-content folder. Once drawn, the folder
   stays through every redraw, empty or not, until you delete its
   headline with everything under it. Asked for again where it stands,
-  it leaves the forks folder as it is. It can be asked for on a note
+  it leaves the follows folder as it is. It can be asked for on a note
   drawn write-protected (a search hit, say), where a save refuses the
   same changes in it; the diff view draws neither folder, and drops the
   request.
 
-  Say your note x forks N, a teammate's note (in the skgrepo 'theirs')
+  Say your note x follows N, a teammate's note (in the skgrepo 'theirs')
   containing a, which x contains too, and y; another teammate's T (in
-  'other') forks N and contains y, z and w, which x hides; and the
-  first teammate's U, in 'theirs' too, forks T and contains z, v, y2
+  'other') follows N and contains y, z and w, which x hides; and the
+  first teammate's U, in 'theirs' too, follows T and contains z, v, y2
   and F, all four homed in 'other', v kept also by your note p. Your
   config declares 'theirs'
   before 'other', so the first teammate is the more urgent author: his
@@ -84,7 +84,7 @@ body: |2-
   containers folder naming where you keep it, and nothing in it is
   saved: change it where you keep it. It is drawn when it holds
   something and goes when it holds nothing. =C-c s e= on a mirror in the
-  forks folder draws what that mirror contains that you keep in its own
+  follows folder draws what that mirror contains that you keep in its own
   such folder, and the subfolder no longer lists it.
 
   A save reads nothing from the three folders but two gestures. First,
@@ -98,7 +98,7 @@ body: |2-
   note. A member whose note left the graph after the view was drawn (a
   pull removed it, say) is not integrated: the save says the view is
   stale. Under a note you do not own, the move is an edit of its
-  content, which forks it, as any such edit does. To integrate a member
+  content, which follows it, as any such edit does. To integrate a member
   elsewhere, move it under your note, save, and move it on.
 
   Second, a member the folder lists itself (a /novel member/, in
@@ -106,7 +106,7 @@ body: |2-
   stands nowhere in the folder and nowhere new outside it, is hidden:
   your note hides it, and at the save's redraw it stands in the folder
   of what your note hides. (=C-k C-k= on its folded line in Emacs, =dd=
-  in Neovim; in skg-for-ai, its handle's line removed.) Your note forks
+  in Neovim; in skg-for-ai, its handle's line removed.) Your note follows
   no mirror for it, and the hide is recorded at least as privately as
   the mirrors that showed it would place it (see "hides" in the
   glossary). Nothing is hidden where your note, or another note of
@@ -114,22 +114,22 @@ body: |2-
   nothing: ..."). The save's report names each hide, and adds how to
   undo it, since the save cannot tell a deletion from a member cut here
   and pasted into another view not yet saved: open a mirror holding it
-  in the forks folder for editing (=C-c s e= there) and move it out of
+  in the follows folder for editing (=C-c s e= there) and move it out of
   the folder of what your note hides in that mirror. Deleting a member
   reads only under your note's editable occurrence, which the save
-  writes: not one marked for deletion, nor one standing in a forks
+  writes: not one marked for deletion, nor one standing in a follows
   folder or showing its content in part. A restricted member deleted,
   or one whose note left the graph since the view was drawn, writes
   nothing, and is drawn again (the latter as an unknown node, where a
   mirror still names it). A member that is itself a mirror of your note
-  (a fork of the note your note forks, which another mirror contains,
-  say) is hidden like any other: it then leaves the forks folder and
+  (a follower of the note your note follows, which another mirror contains,
+  say) is hidden like any other: it then leaves the follows folder and
   stands among what your note hides, and what only it contained leaves
-  the folder; the save's report says so. A note your note forks, which
+  the folder; the save's report says so. A note your note follows, which
   another mirror contains, is hidden like any other too, beside the
-  fork, as cutting it from that mirror in the forks folder does: it
-  stays in the forks folder, and what it contains in the folder; to
-  stop forking it, delete it from the forks folder. Where the skgrepo
+  follower, as cutting it from that mirror in the follows folder does: it
+  stays in the follows folder, and what it contains in the folder; to
+  stop following it, delete it from the follows folder. Where the skgrepo
   restriction keeps out a record of your note's that hides the member
   already, or contains it, the deletion hides nothing, and the save
   says why.
@@ -141,7 +141,7 @@ body: |2-
   deleting one's line alone where that leaves its body or its children
   to the line above, detaching a member, typing a headline there, editing a
   member or what stands under it, moving one anywhere but directly
-  under your note (under a child of it, into the forks folder, into the
+  under your note (under a child of it, into the follows folder, into the
   folder of what your note hides), demoting one under another,
   outdenting one so that those after it fall under it, deleting a
   folder's headline alone so that its members fall into the headline
@@ -157,18 +157,18 @@ body: |2-
   mark was removed by hand: read from its line, it would save with no
   body and no content. Ask for it with =C-c s e= instead (the metadata
   editor, =C-c v m=, offers that request in place of the mark). The
-  forks folder's own way of hiding stays: =C-c s e= on a mirror holding
-  it, in the forks folder, and delete it there; from a mirror your note
-  does not fork, that also makes your note fork it (see "Cutting from a
-  forker"). Under a note you do not own, nothing hides a member, and
-  where a note of yours forks that note, nothing there integrates one
+  follows folder's own way of hiding stays: =C-c s e= on a mirror holding
+  it, in the follows folder, and delete it there; from a mirror your note
+  does not follow, that also makes your note follow it (see "Cutting from a
+  follower"). Under a note you do not own, nothing hides a member, and
+  where a note of yours follows that note, nothing there integrates one
   either: do it in your note. Under a write-protected occurrence of
   the note (a search hit, say), a member may move only directly under
   an editable occurrence of it, in the same buffer or in the note's own
   view, and is hidden only by deleting it there. Each refusal gives the
   advice that works where it is shown.
   Deleting the folder's headline with everything under it dismisses
-  the folder, and writes nothing; the save's redraw draws the forks
+  the folder, and writes nothing; the save's redraw draws the follows
   folder beside it afresh, each mirror with what it shows under it, as
   in a view that never held the folder.
   Reordering the members, folding them, and view requests on them

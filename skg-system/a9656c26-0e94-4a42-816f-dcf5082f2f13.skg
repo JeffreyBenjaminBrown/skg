@@ -8,14 +8,14 @@ body: |2-
   the node the root stands for (its =(inPlaceOf N)=, else itself),
   throughout the tree, beneath notes homed elsewhere too.  So a view
   of your own note is drawn from your skgrepo, and one of someone
-  else's from theirs.  A child the user forks in a view of a foreign
+  else's from theirs.  A child the user follows in a view of a foreign
   note is shown there, after the save, as the mirror the root's home
-  ranks first, usually the original (the save draws there the forks
+  ranks first, usually the original (the save draws there the follows
   folder of what is shown, which lists the clone, and warns of
-  nothing: 'docs/forks.org',
+  nothing: 'docs/follows.org',
   "Where the note goes on standing"); the clone is shown
   from its own skgrepo's perspective.  Editing the foreign root itself
-  forks it, and the saved buffer's root becomes the clone (see below),
+  follows it, and the saved buffer's root becomes the clone (see below),
   so that tree then is drawn from the clone's skgrepo.
 
   A view can be switched among perspectives (Emacs 'C-c v p', Neovim
@@ -25,8 +25,8 @@ body: |2-
   substitution acts, whose list would show some position of the view
   differently, each followed in every tree, whatever the root's home,
   in declaration order.  A skgrepo is offered whoever owns it: from a
-  private fork's skgrepo the view shows the private fork, from a public
-  one's the public fork.  The client keeps the perspective for its
+  private follower's skgrepo the view shows the private follower, from a public
+  one's the public follower.  The client keeps the perspective for its
   buffer and names it in each save.  The view's roots are substituted
   too, from every perspective: each root shows the mirror its
   perspective's list ranks first of the node it stands for, re-pointed
@@ -35,19 +35,19 @@ body: |2-
   =server/refresh/substitution.rs=). A re-pointed root's
   folders are drawn afresh for the node it now shows, as a fresh view of
   it draws them ('redraw_folders'): its containers folder; where the root
-  is editable, its forks folder where it has a fork partner;
+  is editable, its follows folder where it has a follow partner;
   and, where each other folder the old root held stood (mentioners,
-  aliases, forks, ...), the folders of its relation for the new node,
+  aliases, follows, ...), the folders of its relation for the new node,
   hidden in
   the root if the old one was (its members are drawn anew, unfolded),
   unless it would be empty and is one the user could type
   into, whose emptiness would say the user asked for it. A
   write-protected root, such as a search hit, stays so and gains no
   content. An ID folder is not redrawn, since no request draws one. So
-  from the fork's skgrepo's perspective a view of a foreign note the user forked
-  shows the fork's forks folder, its original there counting what the user has
-  neither filed nor hidden. Since the view's root is now the fork,
-  asking to view that fork on the same connection lands in this
+  from the follower's skgrepo's perspective a view of a foreign note the user followed
+  shows the follower's follows folder, its original there counting what the user has
+  neither filed nor hidden. Since the view's root is now the follower,
+  asking to view that follow on the same connection lands in this
   view, as following a link to any open root does.
 
   Substitution is disabled in the diff view.  Every refresh of a content
@@ -62,7 +62,7 @@ body: |2-
   before.  When the original itself becomes the
   mirror shown, the refresh shows the headline that bore the part as itself, without the
   fact, unwarranted and so claiming nothing, and reinstates the
-  original beside it.  The buffer whose save creates a fork has the post-save
+  original beside it.  The buffer whose save creates a follower has the post-save
   exception described below.
 
   The following positions show the raw node rather than an automatic
@@ -75,7 +75,7 @@ body: |2-
   When a node for which another mirror would stand is deliberately
   shown raw ('is_raw_where_another_mirror_would_stand': a root whose
   perspective would show another mirror, or a member of a folder but a
-  member as such of a forks folder), its immediate content children are
+  member as such of a follows folder), its immediate content children are
   also shown raw.  Substitution resumes at
   the grandchildren.  This one-level rule makes the raw node show its own
   children rather than another mirror's interpretation of them.

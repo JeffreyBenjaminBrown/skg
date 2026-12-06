@@ -42,34 +42,34 @@ def failures_of_writing (scratch, data_root):
   return []
 
 def check_restated_member (context):
-  """A member of a forks folder whose body equals its note's carries
+  """A member of a follows folder whose body equals its note's carries
   'body=b' in its handle, and the compact view leaves its body out
   (README, "Restated titles and bodies"). Saved so, nothing changes;
   text written under it is its new body, and its note's stays."""
   folder = os . path . join ( context [ "scratch" ], "write", "restated" )
-  require_tool_run ([ "view", "forker-id", "--out-dir", folder, "--no-summary" ])
-  base_name = "view_forker-id"
-  member = compact_line_starting (folder, "*** A forkee, outside the view ⟨", base_name)
+  require_tool_run ([ "view", "follower-id", "--out-dir", folder, "--no-summary" ])
+  base_name = "view_follower-id"
+  member = compact_line_starting (folder, "*** A followee, outside the view ⟨", base_name)
   compact = read_file ( os . path . join (folder, base_name + ".compact.org") )
   if " body=b⟩" not in member or member + "\n" not in compact or (
       compact . endswith ( member + "\n" ) is False
-      and "A body the forker and the forkee share." in compact . split ( member ) [1] ):
-    raise CaseFailure ( f"the forkee's restated body is not left out:\n{compact}" )
+      and "A body the follower and the followee share." in compact . split ( member ) [1] ):
+    raise CaseFailure ( f"the followee's restated body is not left out:\n{compact}" )
   files_before = skg_files (context)
   completed = run_save (folder, "--yes")
   if completed . returncode != 0 or "No changes." not in completed . stdout:
     raise CaseFailure ( f"the unchanged save: {completed . stdout}{completed . stderr}" )
   require_equal ( "the files after an unchanged save", skg_files (context), files_before )
-  edit_compact ( folder, [ ( member + "\n", member + "\nThe forkee's own body now.\n" ) ],
+  edit_compact ( folder, [ ( member + "\n", member + "\nThe followee's own body now.\n" ) ],
                  base_name )
   completed = run_save (folder, "--yes")
   if completed . returncode != 0:
     raise CaseFailure ( f"the save failed: {completed . stdout}{completed . stderr}" )
-  require_equal ( "the forkee's body", skg_body (context, "forkee-id"),
-                  [ "The forkee's own body now." ] )
-  require_equal ( "the forker's body",
-                  [ line for line in skg_lines (context, "forker-id") if line . startswith ("body:") ],
-                  [ "body: A body the forker and the forkee share." ] )
+  require_equal ( "the followee's body", skg_body (context, "followee-id"),
+                  [ "The followee's own body now." ] )
+  require_equal ( "the follower's body",
+                  [ line for line in skg_lines (context, "follower-id") if line . startswith ("body:") ],
+                  [ "body: A body the follower and the followee share." ] )
 
 def check_edit_beside_left_out_containers (context):
   """A compact view written by 'view --no-containers' is edited and
@@ -163,7 +163,7 @@ def check_move (context):
       "*** Contained twice ⟨0e 2aC⟩\n" ) ])
   report = ( REPORT_HEAD +
              "Moved: ⟨0e⟩ 'Contained twice', from under ⟨0d⟩ 'First child, "
-             "renamed' to under ⟨0g⟩ 'Second child, a forker'.\n" )
+             "renamed' to under ⟨0g⟩ 'Second child, a follower'.\n" )
   require_output ( run_save (folder, "--yes"),
                    report + saved_line (0) + written_paths (folder) )
   require_equal ( "the old container's content",
@@ -178,11 +178,11 @@ def check_removal (context):
   edit_compact ( folder, [ ( "*** Contained twice ⟨0n 2aC⟩\n", "" ) ])
   report = ( REPORT_HEAD +
              "Removed: ⟨0n⟩ 'Contained twice', from under ⟨0f⟩ 'Second "
-             "child, a forker'.\n" )
-  # Its container forks Fred's note, which does not contain
+             "child, a follower'.\n" )
+  # Its container follows Fred's note, which does not contain
   # it, so the removal hides nothing, and the save says why.
   hides_nothing = ( "Hides nothing: 'Contained twice' left 'Second child, a "
-                    "forker', but it is no content of 'Fred's note', nor "
+                    "follower', but it is no content of 'Fred's note', nor "
                     "a mirror of any.\n" )
   require_output ( run_save (folder, "--yes"),
                    report + saved_line (0) + hides_nothing +
@@ -337,7 +337,7 @@ def check_stale_view (context):
   folder_a = fresh_root_view (context, "stale-a")
   folder_e = fresh_root_view (context, "stale-e")
   folder_b = fresh_root_view (context, "stale-b")
-  edit_compact ( folder_b, [ ( "** Second child, a forker ⟨0e ",
+  edit_compact ( folder_b, [ ( "** Second child, a follower ⟨0e ",
                                "** Second child, renamed in B ⟨0e " ) ])
   require_save_succeeds (folder_b)
   require_edited_stale_save_refused (context, folder_e)
@@ -348,14 +348,14 @@ def require_edited_stale_save_refused (context, folder):
   change, so the server refuses the whole save, naming the node, and
   nothing is written; the tool prints the refusal and leaves the
   view's files."""
-  edit_compact ( folder, [ ( "** Second child, a forker ⟨0e ",
+  edit_compact ( folder, [ ( "** Second child, a follower ⟨0e ",
                              "** Second child, renamed in E ⟨0e " ) ])
   graph_before = skg_files (context)
   full_before = read_file ( os . path . join (folder, ROOT_BASE_NAME + ".full.org") )
   completed = run_save (folder, "--yes")
   expected_head = (
     REPORT_HEAD +
-    "Title: ⟨0e⟩ 'Second child, a forker' → 'Second child, renamed in E'.\n"
+    "Title: ⟨0e⟩ 'Second child, a follower' → 'Second child, renamed in E'.\n"
     "Server: nothing was saved, 1 error, 0 warnings.\n"
     "Server error: NOTHING WAS SAVED" )
   if ( completed . returncode != 1
@@ -382,7 +382,7 @@ def require_unedited_stale_save_warned (context, folder):
     REPORT_HEAD +
     "Title: ⟨0d⟩ 'First child, renamed' → 'First child, renamed in A'.\n" +
     saved_line (1) +
-    "Server warning: Left as the graph has it: Second child, a forker "
+    "Server warning: Left as the graph has it: Second child, a follower "
     "(child-b-id), which changed after this buffer was rendered and which "
     "this buffer did not edit.\n" +
     written_paths (folder) )

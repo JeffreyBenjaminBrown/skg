@@ -3,7 +3,7 @@ pid: a1a5ba5b-eb49-454c-92e9-66baee095763
 body: |2-
   A node belongs to one owner, and only its owner writes it: a save
   never writes into another owner's node (an edit to a foreign node
-  forks it). A section of a node in a skgrepo of another owner than its
+  follows it). A section of a node in a skgrepo of another owner than its
   home's, which only a hand-written file can make, is therefore an
   *illegal edit to a foreign node*, not part of the node. Which section
   is the node: where your skgrepos and a foreign one share a PID, the

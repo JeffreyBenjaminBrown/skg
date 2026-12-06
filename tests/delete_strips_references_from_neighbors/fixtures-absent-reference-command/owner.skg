@@ -3,7 +3,7 @@ title: owner [[id:gone][text link left alone]]
 contains:
 - gone
 - kept
-forks:
+follows:
 - gone
 hides:
 - gone

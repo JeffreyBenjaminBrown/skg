@@ -1,8 +1,0 @@
-pid: A1
-title: First forker
-forks:
-- B
-contains:
-- old-x
-hides:
-- y

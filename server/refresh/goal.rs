@@ -1,13 +1,13 @@
 //! The goal of a parent: what the truth says its children should
 //! contain. For an occurrence's content, its 'contains' list in file
-//! order (for a member as such of a forks folder, what it shows:
+//! order (for a member as such of a follows folder, what it shows:
 //! 'what_the_member_shows'); for a node of the
 //! containerward chain under a folder's
 //! member, its containers; for a folder, its partners in the folder's
 //! relation (for the containers folder, those the view does not
-//! already show above the node; for the forks folder, every mirror
-//! of it: the notes it forks, then those forking it that it neither
-//! forks nor hides, then its other mirrors that it does not hide), or
+//! already show above the node; for the follows folder, every mirror
+//! of it: the notes it follows, then those following it that it neither
+//! follows nor hides, then its other mirrors that it does not hide), or
 //! the compound folders' derived lists (among them the member's
 //! content the user keeps elsewhere, 'integrated_elsewhere', and the
 //! note's mirrored content, 'goal/mirrored_content.rs'); for a property
@@ -27,11 +27,11 @@
 //!
 //! 'partnerFolder_members_in_graph' serves the search's enrichment
 //! too. What the graph says the user keeps in their graph, and who
-//! stands in a forks folder and the compound folders beside it, are
-//! 'goal/users_graph.rs' and 'goal/forks_folder.rs'; the viewnode
+//! stands in a follows folder and the compound folders beside it, are
+//! 'goal/users_graph.rs' and 'goal/follows_folder.rs'; the viewnode
 //! stats and the save's visibility inference read them too.
 
-pub(crate) mod forks_folder;
+pub(crate) mod follows_folder;
 pub(crate) mod mirrored_content;
 pub(crate) mod users_graph;
 
@@ -45,10 +45,10 @@ use crate::refresh::ancestry::{
   view_ancestor_gnids};
 use crate::refresh::diff_view;
 use crate::refresh::extent::is_chain_parent;
-use crate::refresh::goal::forks_folder::{
-  forker_only_members, forks_folder_members_shown, hidden_in_fork_partner,
-  hidden_outside_of_fork_partners, indirect_members,
-  note_forked_by_forker_as_such, note_of_member_as_such};
+use crate::refresh::goal::follows_folder::{
+  follower_only_members, follows_folder_members_shown, hidden_in_follow_partner,
+  hidden_outside_of_follow_partners, indirect_members,
+  note_followed_by_follower_as_such, note_of_member_as_such};
 use crate::refresh::goal::mirrored_content::{
   hidden_mirrored_content_goal, integrated_mirrored_content_goal, mirrored_content_goal};
 use crate::refresh::goal::users_graph::{
@@ -95,8 +95,8 @@ pub(crate) struct GoalItem {
   /// In the diff view, the partner the item is, over the straddle.
   pub partner : Option<Partner>,
   /// Whether a child standing for it may claim membership: false for
-  /// a member of a forks folder that the folder's viewparent does not
-  /// fork (a forker-only member, whose relationship the member
+  /// a member of a follows folder that the folder's viewparent does not
+  /// follow (a follower-only member, whose relationship the member
   /// records, or an indirect member, joined to the viewparent only
   /// through other mirrors). A child claiming
   /// such an item is unwarranted ('warrant_of_child'), and one drawn
@@ -113,8 +113,8 @@ pub(crate) struct Goal {
   /// Where an ordered goal's order ends: the children standing for
   /// items from here on all follow those standing for earlier ones,
   /// and keep, among themselves, the order the view has. The length of
-  /// the items, but for the diff view's forks folder goal, whose
-  /// forker-only members no list orders ('Goal::ordered_then_unordered').
+  /// the items, but for the diff view's follows folder goal, whose
+  /// follower-only members no list orders ('Goal::ordered_then_unordered').
   unordered_from : usize,
 }
 
@@ -351,30 +351,30 @@ fn folder_goal (
           &occurrence_pid_of (member) ?,
           &note_of_member_as_such (tree, member) ?, walk ),
         &HashMap::new ()))) },
-    Folder::HiddenInForkPartner | Folder::HiddenByForker => {
+    Folder::HiddenInFollowPartner | Folder::HiddenByFollower => {
       // Each folder's own parties ('compound_folder_parties'): the
       // hidden-by folder's are the hidden-in folder's, swapped.
       let parties : CompoundFolderParties = compound_folder_parties (tree, folder) ?;
       Some ( Goal::unordered ( gnid_items (
-        if matches! ( kind, Folder::HiddenByForker )
-          && note_forked_by_forker_as_such (tree, parties . hider, walk) . is_none ()
-        { // The hidden-by folder holds something under a forker as
-          // such that forks the note only: under a forkee as such (a
-          // forker the user made a forkee) or an indirect member it
+        if matches! ( kind, Folder::HiddenByFollower )
+          && note_followed_by_follower_as_such (tree, parties . hider, walk) . is_none ()
+        { // The hidden-by folder holds something under a follower as
+          // such that follows the note only: under a followee as such (a
+          // follower the user made a followee) or an indirect member it
           // holds nothing, and goes.
           Vec::new () }
-        else { hidden_in_fork_partner (
+        else { hidden_in_follow_partner (
                  &occurrence_pid_of (parties . container ?) ?,
                  &occurrence_pid_of (parties . hider) ?, walk ) },
         &HashMap::new ()))) },
-    Folder::HiddenOutsideOfForkPartners => {
+    Folder::HiddenOutsideOfFollowPartners => {
       let parties : CompoundFolderParties = compound_folder_parties (tree, folder) ?;
       Some ( Goal::ordered ( gnid_items (
-        hidden_outside_of_fork_partners (
+        hidden_outside_of_follow_partners (
           &occurrence_pid_of (parties . hider) ?, walk ),
         &HashMap::new ()))) },
-    Folder::Forks =>
-      Some ( forks_folder_goal (&described_pid () ?, walk) ),
+    Folder::Follows =>
+      Some ( follows_folder_goal (&described_pid () ?, walk) ),
     Folder::MirroredContent =>
       mirrored_content_goal (tree, folder, walk),
     Folder::HiddenMirroredContent =>
@@ -414,42 +414,42 @@ fn partnerFolder_goal (
   Some ( Goal::with_order ( gnid_items (members, &relRepos ),
                             kind . goal_is_ordered () )) }
 
-/// The goal of the forks folder describing 'described', over the
+/// The goal of the follows folder describing 'described', over the
 /// straddle in the diff view, else in the graph: every mirror of it,
-/// each once ('docs/forks.org', "Every mirror, flat"). First the notes
-/// it forks, in its list's order, each claimable, with the relRepo of
-/// each unknown or restricted one; then its forker-only members
-/// ('forker_only_members'), by the declaration order of their home
+/// each once ('docs/follows.org', "Every mirror, flat"). First the notes
+/// it follows, in its list's order, each claimable, with the relRepo of
+/// each unknown or restricted one; then its follower-only members
+/// ('follower_only_members'), by the declaration order of their home
 /// skgrepos, then pid; then its indirect members ('indirect_members'),
 /// nearest first, then by the declaration order of their homes, then
-/// pid. None but the forkees is claimable. The whole is ordered: the
+/// pid. None but the followees is claimable. The whole is ordered: the
 /// tails' order is the graph's and the config's, not the user's.
-fn forks_folder_goal (
+fn follows_folder_goal (
   described : &ID,
   walk      : &Walk,
 ) -> Goal {
-  if let Some (goal) = diff_view::forks_folder_goal (described, walk) {
+  if let Some (goal) = diff_view::follows_folder_goal (described, walk) {
     return goal; }
   let graph : &InRustGraph = walk . truth . graph;
   let config : &SkgConfig = walk . truth . config;
   let restriction : &SkgrepoRestriction = walk . truth . restriction;
-  let forkee_keys : Vec<RelPartner<RelationshipMemberKey>> =
+  let followee_keys : Vec<RelPartner<RelationshipMemberKey>> =
     graph . outbound_member_keys_for_relation_gated (
-      described, NodeRelation::Forks, restriction );
+      described, NodeRelation::Follows, restriction );
   let relRepos : HashMap<ID, SkgrepoName> =
-    unknown_or_restricted_members_relRepos (graph, restriction, described, &forkee_keys);
-  let forkees : Vec<ID> = forkee_keys . into_iter ()
+    unknown_or_restricted_members_relRepos (graph, restriction, described, &followee_keys);
+  let followees : Vec<ID> = followee_keys . into_iter ()
     . map ( |member| member . member . into_id () )
     . collect ();
   let declaration_rank_of : &dyn Fn (&ID) -> usize = &|pid : &ID| -> usize {
     graph . nodes . get (pid)
       . map_or ( usize::MAX, |node| config . declaration_rank (&node . home_skgrepo) ) };
-  let mut forker_only : Vec<ID> =
-    forker_only_members (graph, restriction, described, &forkees);
-  forker_only . sort_by ( |a, b|
+  let mut follower_only : Vec<ID> =
+    follower_only_members (graph, restriction, described, &followees);
+  follower_only . sort_by ( |a, b|
     ( declaration_rank_of (a), a ) . cmp (&( declaration_rank_of (b), b )) );
   let mut indirect : Vec<Mirror> =
-    indirect_members (graph, restriction, described, &forkees);
+    indirect_members (graph, restriction, described, &followees);
   indirect . sort_by ( |a, b|
     ( a . distance, config . declaration_rank (&a . home), &a . pid )
     . cmp (&( b . distance, config . declaration_rank (&b . home), &b . pid )) );
@@ -457,8 +457,8 @@ fn forks_folder_goal (
     GoalItem { claimable : false,
                .. GoalItem::by_graph ( GoalMember::Gnid (gnid) ) } };
   Goal::ordered (
-    gnid_items (forkees, &relRepos) . into_iter ()
-      . chain ( forker_only . into_iter () . map (claiming_nothing) )
+    gnid_items (followees, &relRepos) . into_iter ()
+      . chain ( follower_only . into_iter () . map (claiming_nothing) )
       . chain ( indirect . into_iter ()
                 . map ( |mirror| claiming_nothing (mirror . pid) ))
       . collect () ) }
@@ -466,9 +466,9 @@ fn forks_folder_goal (
 /// The members a folder of this kind under the viewparent should hold,
 /// from 'graph': its partners in the folder's relation whose records
 /// the skgrepo restriction shows, each extra ID resolved to its node's
-/// pid (an unresolved ID kept as it is). In graph order; for the forks
-/// folder, every member its goal holds ('forks_folder_goal'): its
-/// forkees, its forker-only members, then its indirect members, the
+/// pid (an unresolved ID kept as it is). In graph order; for the follows
+/// folder, every member its goal holds ('follows_folder_goal'): its
+/// followees, its follower-only members, then its indirect members, the
 /// tails not in the goal's order. None if the kind has no relation
 /// member role. The goal of such a folder in a content view
 /// ('folder_goal').
@@ -478,15 +478,15 @@ pub(crate) fn partnerFolder_members_in_graph (
   kind                : &Folder,
   skgrepo_restriction : &SkgrepoRestriction,
 ) -> Option<Vec<ID>> {
-  if matches! ( kind, Folder::Forks ) {
-    let forkees : Vec<ID> =
+  if matches! ( kind, Folder::Follows ) {
+    let followees : Vec<ID> =
       graph . outbound_member_keys_for_relation_gated (
-        viewparent_pid, NodeRelation::Forks, skgrepo_restriction )
+        viewparent_pid, NodeRelation::Follows, skgrepo_restriction )
       . into_iter ()
       . map ( |member| member . member . into_id () )
       . collect ();
-    return Some ( forks_folder_members_shown (
-      graph, skgrepo_restriction, viewparent_pid, &forkees )); }
+    return Some ( follows_folder_members_shown (
+      graph, skgrepo_restriction, viewparent_pid, &followees )); }
   let member_role : RelationRole = kind . relation_member_role () ?;
   let recorder_role : RelationRole =
     member_role . opposite_role ();
@@ -494,7 +494,7 @@ pub(crate) fn partnerFolder_members_in_graph (
     if recorder_role . is_first_role () { // the folder shows a list in the recorder's file
       // Preserve an unresolved ID through this outbound surface. The
       // canonical-pid accessor below is right for the inverse folders,
-      // but would erase an unknown from the writable forksFolder.
+      // but would erase an unknown from the writable followsFolder.
       graph . outbound_member_keys_for_relation_gated (
         viewparent_pid, member_role . relation, skgrepo_restriction )
         . into_iter ()

@@ -40,7 +40,7 @@ pub enum RequestType {
   InvestigateUnknownNode,
   ServerWarnings,
   Repos,
-  ForkEmpty,
+  FollowEmpty,
 }
 
 impl RequestType {
@@ -78,7 +78,7 @@ impl RequestType {
       "investigate unknown node" => Ok (RequestType::InvestigateUnknownNode),
       "server warnings"          => Ok (RequestType::ServerWarnings),
       "repos"                    => Ok (RequestType::Repos),
-      "fork-empty"               => Ok (RequestType::ForkEmpty),
+      "follow-empty"               => Ok (RequestType::FollowEmpty),
       other => Err (format! ("Unsupported request type: {}", other)), }} }
 
 /// IN DETAIL: See docs/api-and-formats.org
@@ -94,7 +94,7 @@ pub enum TcpToClient {
   SaveRelaxLock, // Sent after preparation and the dirty-view conflict check, before mutation. Lists collateral targets plus every dirty conflict-check input. The client also retains the saved view, and may unlock unrelated clean views.
   SaveResult,
   SavePreview, // Terminal message of a save sent with (preview . "true"): what the save would hide and stop hiding, '(hides ("..." ...))', with its errors and warnings. Sent after SaveLock, in place of every other terminal message; nothing is written and no view is registered or rerendered.
-  ForkConfirmation, // Terminal message of a save that found fork candidates and was not pre-approved: a write-protected buffer listing the foreign nodes about to be forked, for the user to approve (re-issue the save with (approved-forks . "true")) or decline. Sent after SaveLock, in place of SaveResult; nothing is committed.
+  FollowConfirmation, // Terminal message of a save that found follow candidates and was not pre-approved: a write-protected buffer listing the foreign nodes about to be followed, for the user to approve (re-issue the save with (approved-follows . "true")) or decline. Sent after SaveLock, in place of SaveResult; nothing is committed.
   StrandedsConfirmation, // Terminal message of a save whose home skgrepo moves would strand relationships at their old, more private skgrepos, when the request carried no review of them. Lists each one; the client re-saves with (strandeds-reviewed . "true") and the chosen (reset-strandeds (RELATION RECORDER MEMBER) ...). Nothing is committed.
   DeleteFromConfirmation, // Terminal message of a save under a skgrepo restriction whose deletes would strip records the skgrepo restriction keeps out, when the request carried no (delete-from ...). Carries their count and a prompt; the client re-saves with (delete-from . "visible") or (delete-from . "all"). Nothing is committed.
   TelescopeHoistConfirmation, // Terminal message of a save whose current disk inputs select title/body below home. Carries only pid/home pairs and a publication warning; an approved retry carries the exact pids. Nothing is committed.
@@ -131,7 +131,7 @@ pub enum TcpToClient {
   InvestigateUnknownNode, // What git history says an unknown node used to be, or the node an ID resolves to, as Org text.
   Repos, // The configured skgrepos in privacy order, and the connection's skgrepo restriction.
   ServerWarnings, // What the server warned about as it started, '(warnings ("..." ...))'. Each client asks once per connection.
-  ForkEmpty, // The answer to "fork-empty": what the empty fork writes (or, for a preview, would write), '(lines (...))' with the fork's ID, or '(refusal ...)' with the skgrepos to choose among and the one suggested. A rerender stream follows, empty for a preview or a refusal.
+  FollowEmpty, // The answer to "follow-empty": what the empty follower writes (or, for a preview, would write), '(lines (...))' with the follower's ID, or '(refusal ...)' with the skgrepos to choose among and the one suggested. A rerender stream follows, empty for a preview or a refusal.
   RepoFilesReloaded, // Unprompted, between requests: what the repo watcher reloaded, '(reloaded ((SKGREPO N) ...)) (warnings ("..." ...)) (view-ids (ID ...))', the views naming the connection's open views that show a changed node.
   Error,
 }
@@ -146,7 +146,7 @@ impl TcpToClient {
       TcpToClient::SaveRelaxLock    => "save-relax-lock",
       TcpToClient::SaveResult       => "save-result",
       TcpToClient::SavePreview      => "save-preview",
-      TcpToClient::ForkConfirmation => "fork-confirmation",
+      TcpToClient::FollowConfirmation => "follow-confirmation",
       TcpToClient::StrandedsConfirmation =>
         "strandeds-confirmation",
       TcpToClient::DeleteFromConfirmation =>
@@ -187,6 +187,6 @@ impl TcpToClient {
       TcpToClient::InvestigateUnknownNode => "investigate-unknown-node",
       TcpToClient::ServerWarnings   => "server-warnings",
       TcpToClient::Repos            => "repos",
-      TcpToClient::ForkEmpty        => "fork-empty",
+      TcpToClient::FollowEmpty        => "follow-empty",
       TcpToClient::RepoFilesReloaded => "repo-files-reloaded",
       TcpToClient::Error            => "error", }} }

@@ -18,7 +18,7 @@ use serde::{Serialize, Deserialize};
 
 use crate::types::config::{SkgConfig, SkgrepoOwner};
 use crate::types::misc::{ID, SkgrepoName};
-use crate::types::nodes::complete::{Flag, FollowedFields};
+use crate::types::nodes::complete::{Flag, EchoedFields};
 use crate::types::nodes::attribution::Attribution;
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
@@ -359,11 +359,11 @@ impl<'de> Deserialize<'de> for ListItem {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SectionSlices {
   pub title                        : Option<String>,
-  pub follows                      : FollowedFields, // what the section's 'follows' lists; only the home's counts
+  pub echoes                      : EchoedFields, // what the section's 'echoes' lists; only the home's counts
   pub body                         : Option<String>,
   pub aliases                      : Option<Vec<String>>,
   pub contains                     : Option<Vec<ListItem>>,
-  pub forks                        : Option<Vec<ListItem>>,
+  pub follows                        : Option<Vec<ListItem>>,
   pub hides                        : Option<Vec<ID>>,
 }
 
@@ -410,15 +410,15 @@ pub enum CompositionWarning {
   },
   /// No section carried a title.
   MissingTitle,
-  /// The home lists under 'follows' a field it also holds ('fields'):
+  /// The home lists under 'echoes' a field it also holds ('fields'):
   /// the held text was kept, and the field is not followed.
-  FollowsAndHolds {
+  EchoesAndHolds {
     skgrepo : crate::types::misc::SkgrepoName,
-    fields  : FollowedFields,
+    fields  : EchoedFields,
   },
-  /// A section below the home lists fields under 'follows', which
+  /// A section below the home lists fields under 'echoes', which
   /// only the home may; it was ignored.
-  FollowsBelowHome {
+  EchoesBelowHome {
     home    : crate::types::misc::SkgrepoName,
     skgrepo : crate::types::misc::SkgrepoName,
   },
@@ -460,13 +460,13 @@ impl std::fmt::Display for CompositionWarning {
           skgrepo, selected_at ),
       CompositionWarning::MissingTitle =>
         write! ( f, "no section carried a title" ),
-      CompositionWarning::FollowsAndHolds { skgrepo, fields } =>
+      CompositionWarning::EchoesAndHolds { skgrepo, fields } =>
         write! ( f,
-          "the home '{}' lists its {} under 'follows' and also holds it, so the held text was kept and nothing was followed for it. Repair the file by hand: delete the held text to follow the original's, or the entry under 'follows' to keep it.",
+          "the home '{}' lists its {} under 'echoes' and also holds it, so the held text was kept and nothing was followed for it. Repair the file by hand: delete the held text to follow the original's, or the entry under 'echoes' to keep it.",
           skgrepo, fields . in_words () ),
-      CompositionWarning::FollowsBelowHome { home, skgrepo } =>
+      CompositionWarning::EchoesBelowHome { home, skgrepo } =>
         write! ( f,
-          "section '{}' lists fields under 'follows', which only the home '{}' may; it was ignored. Delete the key from that section by hand.",
+          "section '{}' lists fields under 'echoes', which only the home '{}' may; it was ignored. Delete the key from that section by hand.",
           skgrepo, home ), }}}
 
 #[cfg(test)]
@@ -489,13 +489,13 @@ mod telescope_construction_tests {
   ) -> GraphnodeOnDisk {
     GraphnodeOnDisk {
       title                        : Some ("title" . to_string ()),
-      follows                      : Vec::new (),
+      echoes                      : Vec::new (),
       aliases                      : Vec::new (),
       pid                          : ID::from (pid),
       extra_ids                    : Vec::new (),
       body                         : None,
       contains                     : Vec::new (),
-      forks                        : Vec::new (),
+      follows                        : Vec::new (),
       hides                        : Vec::new (),
       flags                        : Vec::new (),
       attribution                  : None, } }

@@ -47,7 +47,7 @@ use crate::types::config::{SkgConfig, Skgrepo};
 use crate::types::misc::{
   MSV, ID, TantivyIndex, SkgrepoName, rel_partners_at_relRepo, rel_partners_at_relRepo_msv, RelPartner};
 use crate::types::save::{DeleteNode, NodeInstruction, SaveNode};
-use crate::types::nodes::complete::{FollowedFields, Graphnode, empty_graphnode};
+use crate::types::nodes::complete::{EchoedFields, Graphnode, empty_graphnode};
 use crate::types::viewnode::{ Viewnode, ViewnodeKind };
 use crate::types::viewnode::{Vognode};
 
@@ -508,13 +508,13 @@ pub async fn update_from_and_rerender_buffer_test (
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                 : &mut ViewsState,
 ) -> Result<SaveResponse, Box<dyn Error>> {
-  // Auto-approve forks: a test driving the save directly is exercising
-  // the skgsave-commit path. The fork-confirmation (nothing-committed) path has its
+  // Auto-approve follows: a test driving the save directly is exercising
+  // the skgsave-commit path. The follow-confirmation (nothing-committed) path has its
   // own shim below.
-  update_from_and_rerender_buffer_with_fork_approval_test (
+  update_from_and_rerender_buffer_with_follow_approval_test (
     stream, org_buffer_text, config, tantivy_index, graph,
     viewforest_id_from_request_result, views_state,
-    /* approved_forks = */ true ) . await }
+    /* approved_follows = */ true ) . await }
 
 /// 'update_from_and_rerender_buffer_test' over a stream pair of its
 /// own, whose read end nobody reads: for a test that wants the
@@ -536,7 +536,7 @@ pub async fn save_ignoring_streamed_messages (
 
 /// Save 'org_buffer_text' as a client saves a view the server drew:
 /// carrying 'baseline', the text the server last drew for it, with no
-/// skgrepo restriction, the forks approved iff 'approved_forks', and
+/// skgrepo restriction, the followers approved iff 'approved_follows', and
 /// as a preview iff 'preview'. The response; the messages the save
 /// streams before it (collateral views, the lock's release) are
 /// ignored.
@@ -548,7 +548,7 @@ pub async fn save_with_baseline_ignoring_streamed_messages (
   graph                             : &InRustGraphHandle,
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                       : &mut ViewsState,
-  approved_forks                    : bool,
+  approved_follows                    : bool,
   preview                           : bool,
 ) -> Result<SaveResponse, Box<dyn Error>> {
   let (mut stream, _read_end) : (TcpStream, TcpStream) =
@@ -559,7 +559,7 @@ pub async fn save_with_baseline_ignoring_streamed_messages (
     &mut stream, org_buffer_text, baseline, &mut env,
     viewforest_id_from_request_result, views_state,
     &SkgrepoRestriction::unrestricted (config),
-    &SaveApprovals { approved_forks, .. SaveApprovals::default () },
+    &SaveApprovals { approved_follows, .. SaveApprovals::default () },
     &[], None, Perspective::RootHomes, preview ) . await }
 
 /// 'update_from_and_rerender_buffer_test' over a stream pair of its
@@ -613,13 +613,13 @@ pub async fn save_and_rerender (
     "save must not error; got: {:?}", response . errors );
   Ok ( response . saved_view ) }
 
-/// Save, through the save's graph update (which checks the fork
-/// rules), the node 'pid' as disk has it but with 'forkees' appended
-/// to its 'forks' list, each recorded at its home: how a test makes an owned
-/// note fork another without drawing a buffer.
-pub async fn save_added_forks (
+/// Save, through the save's graph update (which checks the follow
+/// rules), the node 'pid' as disk has it but with 'followees' appended
+/// to its 'follows' list, each recorded at its home: how a test makes an owned
+/// note follow another without drawing a buffer.
+pub async fn save_added_follows (
   pid     : &ID,
-  forkees : &[ID],
+  followees : &[ID],
   config  : &SkgConfig,
   tantivy : &TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -627,10 +627,10 @@ pub async fn save_added_forks (
     graph_handle_from_config (config) ?;
   let mut node : Graphnode = graphnode_from_gnid (config, pid) ?;
   let mut members : Vec<RelPartner<ID>> =
-    node . forks . or_default () . to_vec ();
+    node . follows . or_default () . to_vec ();
   members . extend ( rel_partners_at_relRepo (
-    &node . home_skgrepo, forkees . to_vec () ));
-  node . forks = MSV::Specified (members);
+    &node . home_skgrepo, followees . to_vec () ));
+  node . follows = MSV::Specified (members);
   update_graph_minus_nodeMerges (
     vec! [ NodeInstruction::Save (SaveNode (node)) ], &[],
     config . clone (), tantivy, &graph, &new_mutation_gate () ) . await ?;
@@ -655,7 +655,7 @@ pub async fn update_from_and_rerender_buffer_with_snapshots_test (
     &mut env,
     viewforest_id_from_request_result, views_state,
     &SkgrepoRestriction::unrestricted (config),
-    &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+    &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
     other_views, None, Perspective::RootHomes ) . await
 }
 
@@ -678,9 +678,9 @@ pub async fn save_preview_test (
     Perspective::RootHomes, true ) . await }
 
 /// As 'update_from_and_rerender_buffer_test', but lets the test choose
-/// whether forks are approved -- pass false to exercise the
-/// fork-confirmation (nothing-skgsave-committed) path.
-pub async fn update_from_and_rerender_buffer_with_fork_approval_test (
+/// whether followers are approved -- pass false to exercise the
+/// follow-confirmation (nothing-skgsave-committed) path.
+pub async fn update_from_and_rerender_buffer_with_follow_approval_test (
   stream                      : &mut std::net::TcpStream,
   org_buffer_text             : &str,
   config                      : &SkgConfig,
@@ -688,20 +688,20 @@ pub async fn update_from_and_rerender_buffer_with_fork_approval_test (
   graph                       : &InRustGraphHandle,
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                 : &mut ViewsState,
-  approved_forks              : bool,
+  approved_follows              : bool,
 ) -> Result<SaveResponse, Box<dyn Error>> {
-  // No user-set clone skgrepos: every fork's skgrepo resolves by
+  // No user-set clone skgrepos: every follower's skgrepo resolves by
   // inference-else-default.
-  update_from_and_rerender_buffer_with_fork_skgrepos_test (
+  update_from_and_rerender_buffer_with_follow_skgrepos_test (
     stream, org_buffer_text, config, tantivy_index, graph,
     viewforest_id_from_request_result, views_state,
-    approved_forks, &HashMap::new () ) . await }
+    approved_follows, &HashMap::new () ) . await }
 
-/// As 'update_from_and_rerender_buffer_with_fork_approval_test', but also
-/// lets the test supply the per-fork clone skgrepos (keyed by N's pid)
+/// As 'update_from_and_rerender_buffer_with_follow_approval_test', but also
+/// lets the test supply the per-follow clone skgrepos (keyed by N's pid)
 /// the user would have chosen in the confirmation buffer -- exercising
-/// the 'fork-repos' transport without an Emacs client.
-pub async fn update_from_and_rerender_buffer_with_fork_skgrepos_test (
+/// the 'follow-repos' transport without an Emacs client.
+pub async fn update_from_and_rerender_buffer_with_follow_skgrepos_test (
   stream                      : &mut std::net::TcpStream,
   org_buffer_text             : &str,
   config                      : &SkgConfig,
@@ -709,8 +709,8 @@ pub async fn update_from_and_rerender_buffer_with_fork_skgrepos_test (
   graph                       : &InRustGraphHandle,
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                 : &mut ViewsState,
-  approved_forks              : bool,
-  fork_skgrepos               : &HashMap<ID, SkgrepoName>,
+  approved_follows              : bool,
+  follow_skgrepos               : &HashMap<ID, SkgrepoName>,
 ) -> Result<SaveResponse, Box<dyn Error>> {
   let mut env : SkgEnv =
     skg_env_from_parts (config, tantivy_index, graph);
@@ -721,8 +721,8 @@ pub async fn update_from_and_rerender_buffer_with_fork_skgrepos_test (
     viewforest_id_from_request_result,
     views_state,
     &SkgrepoRestriction::unrestricted (config),
-    approved_forks,
-    fork_skgrepos ) . await }
+    approved_follows,
+    follow_skgrepos ) . await }
 
 /// Move NODE to REPO: set its home AND retag every relationship
 /// member and alias to that skgrepo. Under the historical
@@ -742,7 +742,7 @@ pub fn set_skgrepo_retagging_relRepos (
     if let MSV::Specified (v) = msv {
       for m in v . iter_mut () {
         m . relRepo = skgrepo . clone (); }} };
-  retag_msv ( &mut node . forks );
+  retag_msv ( &mut node . follows );
   retag_msv ( &mut node . hides );
   if let MSV::Specified (v) = &mut node . aliases {
     for m in v . iter_mut () {
@@ -1066,7 +1066,7 @@ pub fn graphnode_example () -> Graphnode {
   let skgrepo : SkgrepoName = SkgrepoName::from ("main");
   Graphnode {
     title: "This text gets indexed." . to_string(),
-    followed_fields: FollowedFields::default (),
+    echoed_fields: EchoedFields::default (),
     overPrivateText_telescope: false,
     aliases: MSV::Unspecified,
     home_skgrepo: skgrepo . clone (),
@@ -1078,7 +1078,7 @@ It better be okay with newlines."# . to_string() ),
                     vec![ ID::new ("1"),
                           ID::new ("2"),
                           ID::new ("3")] ),
-    forks: rel_partners_at_relRepo_msv ( &skgrepo,
+    follows: rel_partners_at_relRepo_msv ( &skgrepo,
                     MSV::Specified(vec![ID::new ("11"),
                              ID::new ("12"),
                              ID::new ("13")])),

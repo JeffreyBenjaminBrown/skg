@@ -6,7 +6,7 @@
 //! lock; 'update_from_and_rerender_buffer_with_approvals_or_preview'
 //! runs the pipeline, and its shorter-named forms run it with defaults.
 //! Instead of saving, the answer may be a preview or a confirmation to
-//! ask for (forks, strandeds, deletes under a skgrepo restriction,
+//! ask for (follows, strandeds, deletes under a skgrepo restriction,
 //! telescope hoists, overPrivateText text). The request's
 //! fields and answers are 'docs/api-and-formats.org', "Save buffer".
 //! The request's fields are read by 'save_buffer/request.rs' (the
@@ -32,10 +32,10 @@ use crate::dbs::in_rust_graph::{
   InRustGraph, InRustGraphHandle,
   in_rust_graph_coherent_with_nodeInstructions_in, new_handle };
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::followed_text::title_of_note_under;
-use crate::from_text::mirrored_content_edits::draw_afresh_the_forks_folders_beside_dismissed_folders;
+use crate::echoed_text::title_of_note_under;
+use crate::from_text::mirrored_content_edits::draw_afresh_the_follows_folders_beside_dismissed_folders;
 use crate::from_text
-  ::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;
+  ::buffer_to_validated_saveplan_with_follow_skgrepos_in_graph;
 use crate::from_text::strandeds::{
   StrandedsReview, StrandedRelationship,
   raised_relationship_warning, reset_to_default_relationships,
@@ -73,14 +73,14 @@ use crate::serve::util::{
   read_length_prefixed_content,
   send_response_with_length_prefix,
   tag_sexp_response };
-use crate::from_text::fork::build_fork_confirmation_buffer;
+use crate::from_text::follow::build_follow_confirmation_buffer;
 use crate::types::env::{RuntimeGeneration, SkgEnv};
 use crate::types::errors::{BufferValidationError, SaveError, format_save_error_as_org};
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 use crate::types::save::{
-  ForkSpec, NodeInstruction, PostSkgsaveCommitNoticeCandidate, SavePlan,
+  Followspec, NodeInstruction, PostSkgsaveCommitNoticeCandidate, SavePlan,
   SkgrepoMove, UneditedStaleGraphnode };
 use crate::types::tree::forest::ViewForest;
 use crate::types::views_state::{DiffViewBufferKind, Perspective, ViewforestId, ViewnodeIdRecord};
@@ -120,15 +120,15 @@ pub struct SaveRequestEnvelope {
 /// it.
 #[derive(Clone, Debug, Default)]
 pub struct SaveApprovals {
-  /// Forking is gated on confirmation: the first save returns a
-  /// fork-confirmation buffer, and the client re-issues the save with
-  /// '(approved-forks . "true")' once the user approves (the same
+  /// Following is gated on confirmation: the first save returns a
+  /// follow-confirmation buffer, and the client re-issues the save with
+  /// '(approved-follows . "true")' once the user approves (the same
   /// retry shape used by other request-scoped confirmations).
-  pub approved_forks      : bool,
-  /// The per-fork clone skgrepos the user chose in the confirmation
+  pub approved_follows      : bool,
+  /// The per-follow clone skgrepos the user chose in the confirmation
   /// buffer (keyed by N's pid), riding back on the approve re-save.
   /// Empty otherwise.
-  pub fork_skgrepos       : HashMap<ID, SkgrepoName>,
+  pub follow_skgrepos       : HashMap<ID, SkgrepoName>,
   /// The PIDs whose title or body text, held in a skgrepo more private
   /// than the node's home, the user approved writing at home
   /// ('telescope/hoist.rs').
@@ -312,7 +312,7 @@ fn backfill_parse_warnings (
 
 /// The pipeline ('update_from_and_rerender_buffer_with_approvals_or_preview')
 /// for a buffer no server drew: an empty baseline, of the approvals
-/// only the forks' ('SaveApprovals'), no other views, the root-homes
+/// only the followers' ('SaveApprovals'), no other views, the root-homes
 /// perspective. Tests call it.
 pub async fn update_from_and_rerender_buffer (
   stream                      : &mut TcpStream,
@@ -321,12 +321,12 @@ pub async fn update_from_and_rerender_buffer (
   viewforest_id_from_request_result : &Result<ViewforestId, String>,
   views_state                  : &mut ViewsState,
   skgrepo_restriction         : &SkgrepoRestriction,
-  approved_forks              : bool, // true once the user has approved the forks (a re-issued save); false on the first save, which returns a fork-confirmation instead of committing.
-  fork_skgrepos               : &HashMap<ID, SkgrepoName>, // per-fork clone skgrepos the user chose in the confirmation buffer (keyed by N's pid); empty otherwise.
+  approved_follows              : bool, // true once the user has approved the followers (a re-issued save); false on the first save, which returns a follow-confirmation instead of committing.
+  follow_skgrepos               : &HashMap<ID, SkgrepoName>, // per-follow clone skgrepos the user chose in the confirmation buffer (keyed by N's pid); empty otherwise.
 ) -> Result<SaveResponse, Box<dyn Error>> {
   let approvals : SaveApprovals = SaveApprovals {
-    approved_forks,
-    fork_skgrepos : fork_skgrepos . clone (),
+    approved_follows,
+    follow_skgrepos : follow_skgrepos . clone (),
     .. SaveApprovals::default () };
   update_from_and_rerender_buffer_with_approvals (
     stream, org_buffer_text,
@@ -412,9 +412,9 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     { let _span : tracing::span::EnteredSpan = tracing::info_span!(
             "buffer_to_validated_saveplan"
           ) . entered();
-        buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+        buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
           org_buffer_text, &runtime . graph, &runtime . config,
-          skgrepo_restriction, &approvals . fork_skgrepos, &baseline, perspective . clone (),
+          skgrepo_restriction, &approvals . follow_skgrepos, &baseline, perspective . clone (),
           is_diff_view )
       } . map_err (
         |e| Box::new (e) as Box<dyn Error> ) ?;
@@ -428,14 +428,14 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
     node_instructions      : mut nonmerge_nodeInstructions,
     nodeMerge_pairs,
     skgrepo_moves,
-    fork_specs,
+    follow_specs,
     post_skgsave_commit_notice_candidates,
     unedited_stale_graphnodes,
     hide_report }
     = save_plan;
   error_if_buffer_writes_stale_graphnodes (
     &runtime . graph, skgrepo_restriction, &baseline . writes, &viewforest,
-    &nonmerge_nodeInstructions, &fork_specs, &parse_warnings ) ?;
+    &nonmerge_nodeInstructions, &follow_specs, &parse_warnings ) ?;
   error_unless_unrestricted_for_restore_and_processed_requests (
     &viewforest, skgrepo_restriction, &parse_warnings ) ?;
   if preview { // nothing below has run, so nothing is written or held
@@ -475,20 +475,20 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   nonmerge_nodeInstructions . extend (
     repair_saves_for_unwritten_candidates (
       &hoist_candidates, &nonmerge_nodeInstructions, &runtime . config ) ? );
-  if ! fork_specs . is_empty () && ! approvals . approved_forks {
-    // A save that found forks but was not pre-approved skgsave-commits nothing.
-    // Return a write-protected fork-confirmation buffer; the client shows it,
-    // and on approval re-issues the save with (approved-forks . "true").
-    // (The already-forked and skgrepo checks ran in
-    // buffer_to_validated_saveplan, so every fork here is admissible.)
-    return Ok ( fork_confirmation_response (parse_warnings, &fork_specs) ); }
-  // Forks detected this save (approved, or none): editing a foreign node
+  if ! follow_specs . is_empty () && ! approvals . approved_follows {
+    // A save that found follows but was not pre-approved skgsave-commits nothing.
+    // Return a write-protected follow-confirmation buffer; the client shows it,
+    // and on approval re-issues the save with (approved-follows . "true").
+    // (The already-followed and skgrepo checks ran in
+    // buffer_to_validated_saveplan, so every follower here is admissible.)
+    return Ok ( follow_confirmation_response (parse_warnings, &follow_specs) ); }
+  // Follows detected this save (approved, or none): editing a foreign node
   // N is a request to clone it. The clone C is skgsave-committed with the rest of the
-  // save -- its 'forks = [N]' relationship rides in the same
-  // NodeInstructions, so the fork rules' check of the touched notes (which reads the
+  // save -- its 'follows = [N]' relationship rides in the same
+  // NodeInstructions, so the follower rules' check of the touched notes (which reads the
   // simulated post-save graph) sees C before validating.
   let nonmerge_nodeInstructions : Vec<NodeInstruction> =
-    with_fork_clones_saved (nonmerge_nodeInstructions, &fork_specs);
+    with_follow_clones_saved (nonmerge_nodeInstructions, &follow_specs);
 
   let prepared_save : PreparedSave =
   { // Prepare every graph/filesystem phase while the writer gate is held.
@@ -503,7 +503,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
       &approvals . approved_hoist_pids,
       restricted_records_left )
     // Warnings always accompany errors: a post-parse validation
-    // failure (e.g. the fork rules' check) back-fills the
+    // failure (e.g. the follower rules' check) back-fills the
     // save's parse-time warnings, which the error itself did not see.
     . map_err ( |e| backfill_parse_warnings (e, &parse_warnings) ) ? };
   let node_instructions : Vec<NodeInstruction> = // includes the nodeMerges
@@ -570,7 +570,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
       consume_processed_requests (
         &viewforest, env, &swapped_in, &mut views_state . graph_straddle );
     let mut viewforest : ViewForest = viewforest;
-    draw_afresh_the_forks_folders_beside_dismissed_folders (
+    draw_afresh_the_follows_folders_beside_dismissed_folders (
       &mut viewforest, &runtime . graph, &baseline . mirrored_content ) ?;
     let mut response : SaveResponse =
       update_views_after_save (
@@ -583,7 +583,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
         viewforest_id_from_request_result,
         views_state,
         skgrepo_restriction,
-        &fork_specs,
+        &follow_specs,
         named_diffView_buffer_kind,
         perspective ) ?;
     response . warnings =
@@ -621,37 +621,37 @@ fn error_if_buffer_writes_stale_graphnodes (
   baseline_writes           : &BTreeMap<ID, Graphnode>,
   viewforest                : &ViewForest,
   nonmerge_nodeInstructions : &[NodeInstruction],
-  fork_specs                : &[ForkSpec],
+  follow_specs                : &[Followspec],
   parse_warnings            : &[String],
 ) -> Result<(), Box<dyn Error>> {
   let stale_errors : Vec<BufferValidationError> =
     stale_write_errors (
       graph, skgrepo_restriction, baseline_writes, viewforest,
-      nonmerge_nodeInstructions, fork_specs );
+      nonmerge_nodeInstructions, follow_specs );
   if ! stale_errors . is_empty () {
     return Err ( refusal_with_parse_warnings (stale_errors, parse_warnings) ); }
   Ok (( )) }
 
-/// A save that found forks and was not approved: the write-protected
-/// fork-confirmation buffer, and the prompt that goes with it.
-fn fork_confirmation_response (
+/// A save that found follows and was not approved: the write-protected
+/// follow-confirmation buffer, and the prompt that goes with it.
+fn follow_confirmation_response (
   parse_warnings : Vec<String>,
-  fork_specs     : &[ForkSpec],
+  follow_specs     : &[Followspec],
 ) -> SaveResponse {
-  SaveResponse::fork_confirmation (
+  SaveResponse::follow_confirmation (
     parse_warnings,
-    build_fork_confirmation_buffer (fork_specs),
-    format! ( "{} node(s) will be forked. Save again to approve, \
+    build_follow_confirmation_buffer (follow_specs),
+    format! ( "{} node(s) will be followed. Save again to approve, \
                or kill this buffer to decline.",
-              fork_specs . len () )) }
+              follow_specs . len () )) }
 
-/// The save's nodeInstructions, then a Save of each fork's clone.
-fn with_fork_clones_saved (
+/// The save's nodeInstructions, then a Save of each follower's clone.
+fn with_follow_clones_saved (
   nonmerge_nodeInstructions : Vec<NodeInstruction>,
-  fork_specs                : &[ForkSpec],
+  follow_specs                : &[Followspec],
 ) -> Vec<NodeInstruction> {
   let mut nodes : Vec<NodeInstruction> = nonmerge_nodeInstructions;
-  for spec in fork_specs {
+  for spec in follow_specs {
     nodes . push ( NodeInstruction::Save ( spec . clone . clone () )); }
   nodes }
 
@@ -886,7 +886,7 @@ fn skgrepos_in_config_order (
     . collect () }
 
 /// Turn a successfully skgsave-committed HiddenOutside addition into a message only
-/// when the final graph classifies it as hidden *inside* a forkee.  This is
+/// when the final graph classifies it as hidden *inside* a followee.  This is
 /// intentionally downstream of graph/filesystem mutation: failure and every
 /// confirmation return leave the candidate silent.
 fn post_skgsave_commit_hiddenoutside_warnings (
@@ -904,22 +904,22 @@ fn post_skgsave_commit_hiddenoutside_warnings (
   let mut warnings : Vec<String> = Vec::new ();
   for candidate in candidates {
     let PostSkgsaveCommitNoticeCandidate::HiddenOutsideAdded {
-      forker, member } = candidate;
-    let Some (forker_node) =
-      graphnode_from_graph (graph, forker)
+      follower, member } = candidate;
+    let Some (follower_node) =
+      graphnode_from_graph (graph, follower)
     else { continue; };
-    let mut containing_forkees : Vec<String> = Vec::new ();
-    for forkee in forker_node . forks . or_default () {
-      let Some (forkee_node) =
-        graphnode_from_graph (graph, &forkee . member)
+    let mut containing_followees : Vec<String> = Vec::new ();
+    for followee in follower_node . follows . or_default () {
+      let Some (followee_node) =
+        graphnode_from_graph (graph, &followee . member)
       else { continue; };
-      if forkee_node . contains . iter ()
+      if followee_node . contains . iter ()
         . any (|content| key (&content . member) == key (member))
-      { containing_forkees . push (label (&forkee_node . pid)); }}
-    if ! containing_forkees . is_empty () {
+      { containing_followees . push (label (&followee_node . pid)); }}
+    if ! containing_followees . is_empty () {
       warnings . push (format! (
-        "Saved hide for {}; its display moved to HiddenInForkPartnerFolder under {}.",
-        label (member), containing_forkees . join (", ") )); }}
+        "Saved hide for {}; its display moved to HiddenInFollowPartnerFolder under {}.",
+        label (member), containing_followees . join (", ") )); }}
   warnings
 }
 

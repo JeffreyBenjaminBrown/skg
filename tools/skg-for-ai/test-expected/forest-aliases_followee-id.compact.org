@@ -1,0 +1,6 @@
+* A followee, outside the view ⟨0a 1K A1 ⌂:main⟩
+A body the follower and the followee share.
+** ⟨0d aliases⟩
+*** Another name for it ⟨0e alias⟩
+** ⟨0b Its mirrors are these.⟩
+*** A follower, outside the view ⟨0c Kb F1 body=b⟩

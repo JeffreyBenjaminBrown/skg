@@ -1,6 +1,6 @@
 pid: N2
 title: N
-forks:
+follows:
   - N
 contains:
   - C

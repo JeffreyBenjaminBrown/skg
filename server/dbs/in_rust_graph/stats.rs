@@ -129,10 +129,10 @@ fn fetch_all_graphnodestats_in_rust (
       inbound_shown (NodeRelation::Hides) . len ();
     let hides : usize =
       outbound_shown (NodeRelation::Hides) . len ();
-    let forkers : usize =
-      inbound_shown (NodeRelation::Forks) . len ();
-    let forkees : usize =
-      outbound_shown (NodeRelation::Forks) . len ();
+    let followers : usize =
+      inbound_shown (NodeRelation::Follows) . len ();
+    let followees : usize =
+      outbound_shown (NodeRelation::Follows) . len ();
     let mentioners : HashSet<ID> = inbound_shown (NodeRelation::LinksTo);
     let link_total : usize = mentioners . len ();
     let link_substantive : usize = mentioners . iter ()
@@ -150,7 +150,7 @@ fn fetch_all_graphnodestats_in_rust (
       containers : shown_containers . len (),
       contents   : shown_contents . len (),
       hiders, hides,
-      forkers, forkees,
+      followers, followees,
       link_total, link_substantive, link_targets } );
     // container_to_contents[pid] = (pid's shown contents) ∩ pid_set.
     { let intersected : HashSet<ID> =

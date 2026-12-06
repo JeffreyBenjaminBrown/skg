@@ -47,7 +47,7 @@ Two distinct facts get conflated here; only one is per-connection.
   at server startup, into =SkgConfig= (=server/types/misc.rs:65=), and
   enforced server-side on every save via =user_owns_source=
   (=misc.rs:397=). Foreign (=user_owns_it = false=) sources are
-  read-only; editing a foreign node is instead read as a *fork* request.
+  read-only; editing a foreign node is instead read as a *follower* request.
   This is global to the server. The Emacs client even reads the same
   flag straight from the TOML (=skg-owned-sources-from-toml= in
   =elisp/skg-config.el=) to decide which sources it may offer as edit
@@ -118,7 +118,7 @@ What must differ between the two configs, and why:
 
 Note: =data/fred= and =data/bob= don't exist yet (today =data/= holds
 =public=, =deciduous=, =personal-*=, etc.). Create each as a directory
-of =.skg= files; ideally make each a git repo so diff/fork features work.
+of =.skg= files; ideally make each a git repo so diff/follow features work.
 There's a worked example of the public/private/foreign layout in
 =example-data/= (its =Fred/= source is exactly a =user_owns_it = false=
 foreign source).
@@ -206,7 +206,7 @@ cross-notified. So when Fred saves a change to =data/fred=, *Bob's
 server still holds a stale cached view of =data/fred== (which is a
 foreign source to it) until Bob's server's caches are refreshed.
 
-For sharing demos (subscribe / override / fork — where Bob reacts to
+For sharing demos (subscribe / override / follow — where Bob reacts to
 Fred's foreign data) this matters. After one person edits, the other
 should refresh before viewing the change: run =M-x skg-rebuild-dbs= in
 the reader's Emacs (the "rebuild dbs" endpoint;

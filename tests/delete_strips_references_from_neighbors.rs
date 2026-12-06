@@ -9,7 +9,7 @@
 //
 // Fixture:
 //   container.skg     contains: [victim, sibling]
-//   forker.skg        forks: [victim, sibling]
+//   follower.skg        follows: [victim, sibling]
 //   victim.skg        (the one being deleted)
 //   sibling.skg       (left alone)
 //
@@ -17,7 +17,7 @@
 // pipeline should:
 //   - delete victim.skg
 //   - rewrite container.skg to contains: [sibling]
-//   - rewrite forker.skg to forks: [sibling]
+//   - rewrite follower.skg to follows: [sibling]
 //   - leave sibling.skg unchanged.
 
 use indoc::indoc;
@@ -66,7 +66,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset ("tests/delete_strips_references_from_neighbors/fixtures-cross-owner"),
         delete_preserves_foreign_referencer ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/delete_strips_references_from_neighbors/fixtures-cross-owner"),
-        delete_in_foreign_forkee_rerenders_as_unknown ( &s . config, &mut s . tantivy ) . await);
+        delete_in_foreign_followee_rerenders_as_unknown ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/delete_strips_references_from_neighbors/fixtures-cross-owner"),
         delete_in_foreign_hiddenoutside_rerenders_as_unknown ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/delete_strips_references_from_neighbors/fixtures-absent-reference-command"),
@@ -184,7 +184,7 @@ async fn absent_reference_cleanup_handler_confirms_then_rewrites (
   let recorder : Graphnode = graphnode_from_pid_and_skgrepo (
     config, ID::from ("owner"), &SkgrepoName::from ("main")) ?;
   assert_eq! (members_of (&recorder . contains), vec! [ID::from ("kept")]);
-  assert! (recorder . forks . or_default () . is_empty ());
+  assert! (recorder . follows . or_default () . is_empty ());
   assert! (recorder . hides . or_default () . is_empty ());
   assert! (recorder . title . contains ("[[id:gone][text link left alone]]"),
             "cleanup reports text links but does not rewrite them" );
@@ -212,8 +212,8 @@ async fn delete_preserves_foreign_referencer (
   let saved_root : &str = response . saved_view . lines () . next ()
     . ok_or ("the saved view must not be empty") ?;
   assert! ( ! saved_root . contains ("(gnid cheese)")
-            && saved_root . contains ("(forks (out 1))"),
-    "the buffer whose foreign root was forked must immediately be rooted at the fork: {}",
+            && saved_root . contains ("(follows (out 1))"),
+    "the buffer whose foreign root was followed must immediately be rooted at the follower: {}",
     response . saved_view );
   assert_eq! ( fs::read (&foreign_path) ?, foreign_before,
     "deleting an owned target must not rewrite foreign data" );
@@ -235,32 +235,32 @@ async fn delete_preserves_foreign_referencer (
      owned primary is deleted: {}", fresh_view);
   Ok (( )) }
 
-async fn delete_in_foreign_forkee_rerenders_as_unknown (
+async fn delete_in_foreign_followee_rerenders_as_unknown (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
   let mut views_state : ViewsState = empty_views_state ();
   let response = save_ignoring_streamed_messages (
-    // A member of a forks folder ignores a delete request (a member
+    // A member of a follows folder ignores a delete request (a member
     // as such saves only its title and body), so the victim is deleted
     // as a root of its own.
     indoc! {"
-      * (skg node (gnid forker) (skgRepos (nodeRepo foreign))) foreign forker
-      ** (skg forksFolder)
+      * (skg node (gnid follower) (skgRepos (nodeRepo foreign))) foreign follower
+      ** (skg followsFolder)
       *** (skg node (gnid victim) (skgRepos (nodeRepo owned)) noClaim writeProtected) victim
       * (skg node (gnid victim) (skgRepos (nodeRepo owned)) (editRequest delete)) victim
     "}, config, tantivy, &graph,
     &Err (String::new ()), &mut views_state ) . await ?;
   assert! (response . errors . is_empty (), "{:?}", response . errors);
   assert! ( ! response . saved_view . lines () . next () . unwrap_or ("")
-              . contains ("(gnid forker)"),
-    "the buffer whose foreign root was forked must immediately be rooted at the fork: {}",
+              . contains ("(gnid follower)"),
+    "the buffer whose foreign root was followed must immediately be rooted at the follower: {}",
     response . saved_view);
   let fresh : String = single_root_view_text (
-    config, Some (tantivy), &ID::from ("forker") ) ?;
+    config, Some (tantivy), &ID::from ("follower") ) ?;
   assert! (fresh . contains ("unknown (gnid victim-alt)"),
-    "the raw foreign forkee must retain the deleted node's extra ID as \
+    "the raw foreign followee must retain the deleted node's extra ID as \
      Unknown: {}", fresh);
   Ok (( ))
 }
@@ -271,10 +271,10 @@ async fn delete_in_foreign_hiddenoutside_rerenders_as_unknown (
 ) -> Result<(), Box<dyn Error>> {
   let response = save_from_a_new_connection (
     indoc! {"
-      * (skg node (gnid hide-forker) (skgRepos (nodeRepo foreign))) foreign hide forker
-      ** (skg forksFolder)
-      *** (skg node (gnid hide-forkee) (skgRepos (nodeRepo foreign))) foreign hide forkee
-      *** (skg hiddenOutsideOfForkPartnersFolder)
+      * (skg node (gnid hide-follower) (skgRepos (nodeRepo foreign))) foreign hide follower
+      ** (skg followsFolder)
+      *** (skg node (gnid hide-followee) (skgRepos (nodeRepo foreign))) foreign hide followee
+      *** (skg hiddenOutsideOfFollowPartnersFolder)
       **** (skg node (gnid victim) (skgRepos (nodeRepo owned)) (editRequest delete)) victim
     "}, config, tantivy ) . await ?;
   assert! (response . errors . is_empty (), "{:?}", response . errors);
@@ -282,7 +282,7 @@ async fn delete_in_foreign_hiddenoutside_rerenders_as_unknown (
     "a retained foreign hide must become its raw extra ID immediately: {}",
     response . saved_view);
   let fresh : String = single_root_view_text (
-    config, Some (tantivy), &ID::from ("hide-forker") ) ?;
+    config, Some (tantivy), &ID::from ("hide-follower") ) ?;
   assert! (fresh . contains ("unknown (gnid victim-alt)"),
     "immediate hidden-outside rerender must match a fresh render: {}", fresh);
   Ok (( ))
@@ -324,19 +324,19 @@ async fn test_delete_strips_references_from_neighbors (
       "container.contains lost sibling: {:?}",
       container . contains )); }
 
-  // 3. forker.skg's forks has only sibling.
-  let forker : Graphnode =
+  // 3. follower.skg's followers has only sibling.
+  let follower : Graphnode =
     graphnode_from_pid_and_skgrepo (
-      config, ID::from ("forker"), &main ) ?;
+      config, ID::from ("follower"), &main ) ?;
   let sub_vec : Vec<ID> =
-    members_msv ( &forker . forks ) . into_vec ();
+    members_msv ( &follower . follows ) . into_vec ();
   if sub_vec . contains (&ID::from ("victim")) {
     failures . push ( format! (
-      "forker.forks still has victim: {:?}",
+      "follower.follows still has victim: {:?}",
       sub_vec )); }
   if ! sub_vec . contains (&ID::from ("sibling")) {
     failures . push ( format! (
-      "forker.forks lost sibling: {:?}",
+      "follower.follows lost sibling: {:?}",
       sub_vec )); }
 
   // 4. sibling.skg unchanged.

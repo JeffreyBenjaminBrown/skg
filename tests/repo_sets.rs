@@ -77,11 +77,11 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         tombstones_under_folders_save_without_error ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        tombstone_in_forks_folder_does_not_contribute_to_forks ( &s . config, &mut s . tantivy ) . await);
+        tombstone_in_follows_folder_does_not_contribute_to_follows ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         weave_preserves_omitted_restricted_content_members ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        restricted_save_preserves_invisible_fork_targets ( &s . config, &mut s . tantivy ) . await);
+        restricted_save_preserves_invisible_follow_targets ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_save_of_a_view_rendered_under_another_restriction_is_refused ( &s . config, &mut s . tantivy ));
       Ok (( )) } )) }
@@ -96,7 +96,7 @@ fn all_tests
 /// original, never to the mirror.
 ///
 /// Fixtures: public 'ovr-sub-container' -> 'ovr-sub-original' (N);
-/// private 'ovr-sub-mirror' (R) forks ovr-sub-original and
+/// private 'ovr-sub-mirror' (R) follows ovr-sub-original and
 /// contains the public 'ovr-sub-child' (D). The view is drawn from
 /// the perspective of "private" (from the root homes, N stands in its
 /// own skgrepo, "public"). Under "private" (no restriction) R
@@ -795,7 +795,7 @@ async fn tombstones_under_folders_save_without_error (
   // members stood; saving it must not error.
       let buffer = indoc! {"
         * (skg node (gnid root) (skgRepos (nodeRepo public))) root
-        ** (skg forksFolder)
+        ** (skg followsFolder)
         *** (skg tombstone)
         ** (skg node (gnid active-b) (skgRepos (nodeRepo public)) writeProtected) active-b
       "};
@@ -810,19 +810,19 @@ async fn tombstones_under_folders_save_without_error (
         result . err () . map ( |e| format! ("{:?}", e)) );
       Ok (( )) }
 
-async fn tombstone_in_forks_folder_does_not_contribute_to_forks (
+async fn tombstone_in_follows_folder_does_not_contribute_to_follows (
   config : &SkgConfig,
   _tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-  // A tombstone emits no forks membership, just as it emits
-  // no contains relationship_axes: 'forks' is
+  // A tombstone emits no followers membership, just as it emits
+  // no contains relationship_axes: 'follows' is
   // order-meaningful, but the disk merge (weave) owns invisible
-  // forkees, so a tombstone where one stood must not feed the
-  // recorder's forksFolder. (root has no forks on disk, so the
+  // followees, so a tombstone where one stood must not feed the
+  // recorder's followsFolder. (root has no followers on disk, so the
   // unrestricted member is the only one written.)
       let buffer = indoc! {"
         * (skg node (gnid root) (skgRepos (nodeRepo public))) root
-        ** (skg forksFolder)
+        ** (skg followsFolder)
         *** (skg tombstone)
         *** (skg node (gnid active-b) (skgRepos (nodeRepo public)) writeProtected) active-b
       "};
@@ -836,9 +836,9 @@ async fn tombstone_in_forks_folder_does_not_contribute_to_forks (
       assert_eq! (
         members_of (
           saved_node_by_gnid (&instructions, "root")
-            . forks . or_default () ),
+            . follows . or_default () ),
         vec! [ ID::from ("active-b") ],
-        "the tombstone must not be a forkee member" );
+        "the tombstone must not be a followee member" );
       Ok (( )) }
 
 async fn weave_preserves_omitted_restricted_content_members (
@@ -906,21 +906,21 @@ async fn weave_preserves_omitted_restricted_content_members (
       Ok (( )) }
 
 
-async fn restricted_save_preserves_invisible_fork_targets (
+async fn restricted_save_preserves_invisible_follow_targets (
   config : &SkgConfig,
   _tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   // The pipeline-level half of the second named regression
   // ('docs/api-and-formats.org', "Restricted-skgrepo nodes: omission,
-  // retention, and save preservation"): a node forks [ovr-visible,
+  // retention, and save preservation"): a node follows [ovr-visible,
   // ovr-inactive] where ovr-inactive's skgrepo, and the section of
   // ovr-owner that records it, are restricted. A restricted save of
-  // the node that draws no forks folder keeps both.
+  // the node that draws no follows folder keeps both.
       let restriction : SkgrepoRestriction =
         SkgrepoRestriction::named (
           &config, SkgrepoName::from ("public") )?;
-      let fork_set = |node : &Graphnode| -> Vec<ID> {
-        match &node . forks {
+      let follow_set = |node : &Graphnode| -> Vec<ID> {
+        match &node . follows {
           MSV::Specified (gnids) => {
             let mut v : Vec<ID> = members_of (gnids); v . sort (); v }
           MSV::Unspecified => Vec::new (), } };
@@ -933,7 +933,7 @@ async fn restricted_save_preserves_invisible_fork_targets (
             retitled, &config, &restriction ) ?
           . 1 . node_instructions;
         assert_eq! (
-          fork_set ( saved_node_by_gnid (&instructions, "ovr-owner") ),
+          follow_set ( saved_node_by_gnid (&instructions, "ovr-owner") ),
           vec![ID::from ("ovr-inactive"), ID::from ("ovr-visible")],
-          "a restricted save must keep every fork target" ); }
+          "a restricted save must keep every follow target" ); }
       Ok (( )) }

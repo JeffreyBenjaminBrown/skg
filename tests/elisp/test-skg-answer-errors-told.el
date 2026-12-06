@@ -89,15 +89,15 @@ only a save's says the server may have saved."
       test-skg-answer-errors--unreadable 'rerender "rerender-view"))
    "rerender-view" "a view was not redrawn"))
 
-(ert-deftest test-skg-fork-confirmation-error-is-told ()
-  (let ((source (generate-new-buffer " *skg-answer-errors-fork*")))
+(ert-deftest test-skg-follow-confirmation-error-is-told ()
+  (let ((source (generate-new-buffer " *skg-answer-errors-follow*")))
     (unwind-protect
         (test-skg-answer-errors--should-tell
          (test-skg-answer-errors--told
-           (skg--fork-confirmation-handler
+           (skg--follow-confirmation-handler
             source test-skg-answer-errors--unreadable))
-         "fork-confirmation"
-         "nothing was saved, and the fork confirmation was not shown")
+         "follow-confirmation"
+         "nothing was saved, and the follow confirmation was not shown")
       (kill-buffer source))))
 
 (ert-deftest test-skg-delete-from-confirmation-error-is-told ()

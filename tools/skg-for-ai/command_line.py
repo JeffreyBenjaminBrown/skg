@@ -12,7 +12,7 @@ from save import command_save
 from view_commands import (
   command_close, command_new, command_perspective, run_view_command )
 from diff_and_commit import command_commit, command_diff, command_extend
-from fork_empty import command_fork_empty
+from follow_empty import command_follow_empty
 from request_commands import (
   command_delete_references, command_describe_views, command_import,
   command_raw, command_restrict )
@@ -38,7 +38,7 @@ def run_command (arguments):
     "extend"            : command_extend,
     "perspective"       : command_perspective,
     "delete-references" : command_delete_references,
-    "fork-empty"        : command_fork_empty,
+    "follow-empty"        : command_follow_empty,
     "restrict"          : command_restrict,
     "describe-views"    : command_describe_views,
     "linkstack"         : command_linkstack,
@@ -252,10 +252,10 @@ def parse_command_line (argv):
     help = ( "save, unless the report finds an error or asks whether a new "
              "headline rewords a removed one; this also answers yes to the "
              "question asked before unmarking several changes, and approves "
-             "the forks the report lists" ))
+             "the followers the report lists" ))
   save_parser . add_argument (
-    "--fork-into", metavar = "REPO", default = None,
-    help = ( "the owned skgrepo of a fork's clone (default: the server's "
+    "--follow-into", metavar = "REPO", default = None,
+    help = ( "the owned skgrepo of a follower's clone (default: the server's "
              "one owned skgrepo, when it owns exactly one)" ))
   save_parser . add_argument (
     "--hoist", action = "store_true",
@@ -303,7 +303,7 @@ def parse_command_line (argv):
   delete_references_parser = commands . add_parser (
     "delete-references",
     help = ( "remove every owned structured reference (contains, "
-             "forks, hides) to the absent node ID" ),
+             "follows, hides) to the absent node ID" ),
     parents = [ port_option ] )
   delete_references_parser . add_argument ( "id" )
   delete_references_parser . add_argument (
@@ -315,20 +315,20 @@ def parse_command_line (argv):
     "--leave-links", action = "store_true",
     help = ( "approve the cleanup when titles or bodies link to the ID: "
              "those links stay, dangling" ))
-  fork_empty_parser = commands . add_parser (
-    "fork-empty",
-    help = ( "make a new note in the owned skgrepo '--into' that forks ID, "
+  follow_empty_parser = commands . add_parser (
+    "follow-empty",
+    help = ( "make a new note in the owned skgrepo '--into' that follows ID, "
              "with its title and body, containing and hiding nothing, so "
-             "that ID's content stands under it in its forks folder; with "
+             "that ID's content stands under it in its follows folder; with "
              "'--yes', write its view; without, print what it would do" ),
     parents = [ common_options ] )
-  fork_empty_parser . add_argument ( "id", help = "the ID of the note to fork" )
-  fork_empty_parser . add_argument (
+  follow_empty_parser . add_argument ( "id", help = "the ID of the note to follow" )
+  follow_empty_parser . add_argument (
     "--into", metavar = "REPO", default = None,
     help = ( "the owned skgrepo of the new note (without it, the refusal "
-             "names the choices and the one the fork operation suggests)" ))
-  fork_empty_parser . add_argument (
-    "--yes", action = "store_true", help = "make the fork and write its view" )
+             "names the choices and the one the follow operation suggests)" ))
+  follow_empty_parser . add_argument (
+    "--yes", action = "store_true", help = "make the follower and write its view" )
   restrict_parser = commands . add_parser (
     "restrict",
     help = ( "show the daemon's skgrepo restriction and the rungs, or set "
@@ -359,7 +359,7 @@ def parse_command_line (argv):
     "chain",
     help = ( "print the chain of the headline HANDLE in VIEW: links to the "
              "notes from the view's top down to it, joined by the graph's "
-             "edges ('/' contains, '~' forks, '->' links to, 'hides'), as "
+             "edges ('/' contains, '~' follows, '->' links to, 'hides'), as "
              "the clients' 'C-c U' pushes and 'C-c o l' pastes it; it needs "
              "no server" ),
     parents = [ port_option ] )

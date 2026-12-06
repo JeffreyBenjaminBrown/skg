@@ -38,13 +38,13 @@ body: |2-
       the config's most private owned skgrepo (no skgrepo restriction), or an
       approved restricted export, returns the ordinary export response
       with the shared warning.
-      A note that follows its title or body (=follows=) shows the text
-      it reads as under =NAME=, through its fork chain: its original's,
-      where =NAME= shows every note and record on the fork chain, and
+      A note that echoes its title or body (=echoes=) shows the text
+      it reads as under =NAME=, through its follow chain: its original's,
+      where =NAME= shows every note and record on the follow chain, and
       the unreachable-text placeholder (and no body) where it keeps one
       out. Links address its headline by that text. So an export that
-      keeps out a following fork's original holds none of that
-      original's text. Text read through a fork chain from an
+      keeps out an echoing follower's original holds none of that
+      original's text. Text read through a follow chain from an
       overPrivateText note counts as that note's: the challenge names
       that note's PID. Export markers are read from what their own files
       hold.

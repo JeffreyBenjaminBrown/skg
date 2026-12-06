@@ -7,7 +7,7 @@ use crate::obsidian::dialect::*;
 
 /// The README: its properties describe the vault (the format, and
 /// for each skgrepo folder its skgrepo, remote hash and commit, which
-/// attribute a responder's forks); its text explains the format.
+/// attribute a responder's followers); its text explains the format.
 pub(super) fn render_readme (
   folder    : &str,
   git_facts : &SkgrepoGitFacts,
@@ -23,7 +23,7 @@ pub(super) fn render_readme (
 "{frontmatter}# About this vault
 This vault was exported from skg, a knowledge-graph editor whose notes live in '.skg' files. Each folder holds one *skgrepo*, a set of notes at one privacy level; this export holds the skgrepo `{folder}`. The properties above say which version of the format this is, and for each folder which skgrepo it holds and the Git commit it was exported from.
 
-Each file is a *document*: a note that no other note in the skgrepo contains (or one that forks another note), with everything it contains. Its title is the heading at the top, and its ID and other metadata are the properties above it.
+Each file is a *document*: a note that no other note in the skgrepo contains (or one that follows another note), with everything it contains. Its title is the heading at the top, and its ID and other metadata are the properties above it.
 
 Every other note is a bullet. The bullet ends with the note's ID as a block ID (`^...`), its body is indented beneath it, and the notes it contains are nested beneath that. A note contained in several places is written once, where it is first reached, and shown elsewhere as an embed (`![[...]]`), which stays current.
 

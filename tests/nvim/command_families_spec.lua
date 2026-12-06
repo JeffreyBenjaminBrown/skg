@@ -344,28 +344,28 @@ describe('skg.views', function ()
     assert.are.equal(0, saved_count)
   end)
 
-  it('fork stamps the request without saving, in a modified buffer too',
+  it('follow stamps the request without saving, in a modified buffer too',
      function ()
     local buf = buffer_with('* (skg node (gnid n4)) title')
     vim.bo[buf].modified = true
-    view_requests.fork_node()
-    assert.is_truthy(buffer_text():find('(viewRequests fork)', 1, true))
+    view_requests.follow_node()
+    assert.is_truthy(buffer_text():find('(viewRequests follow)', 1, true))
     assert.are.equal(0, saved_count)
     vim.bo[buf].modified = false
   end)
 
-  -- Mirrors test-skg-fork-refuses-a-folder.
-  it('fork refuses a folder, writing nothing and not saving', function ()
+  -- Mirrors test-skg-follow-refuses-a-folder.
+  it('follow refuses a folder, writing nothing and not saving', function ()
     local buf = buffer_with(table.concat({
       '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
       '** (skg (vnid f) aliasFolder) its aliases' }, '\n'))
     vim.bo[buf].modified = false
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
     local before = buffer_text()
-    local ok, err = pcall(view_requests.fork_node)
+    local ok, err = pcall(view_requests.follow_node)
     assert.is_false(ok)
     assert.is_truthy(tostring(err):find(
-      "Only a node's occurrence can be forked; this headline's kind is folder",
+      "Only a node's occurrence can be followed; this headline's kind is folder",
       1, true))
     assert.are.equal(before, buffer_text())
     assert.are.equal(0, saved_count)
@@ -559,7 +559,7 @@ describe('skg.view_ancestry and view_new_empty', function ()
     local heralds = require('skg.heralds')
     local buf = buffer_with(table.concat({
       '* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) (view repoBoundary)) a',
-      '** (skg forksFolder) Its mirrors are these.',
+      '** (skg followsFolder) Its mirrors are these.',
       '*** (skg (vnid 03) node (gnid c) writeProtected) c',
       '**** plain d' }, '\n'))
     vim.bo[buf].filetype = 'org'
@@ -572,7 +572,7 @@ describe('skg.view_ancestry and view_new_empty', function ()
     assert.is_false(vim.bo[ancestry_buf].modified)
     assert.are.equal(table.concat({
       '* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view repoBoundary)) a',
-      '** (skg forksFolder) Its mirrors are these.',
+      '** (skg followsFolder) Its mirrors are these.',
       '*** (skg (vnid 03) node (gnid c) writeProtected) c',
       '**** plain d' }, '\n'), buffer_text())
     -- A view's keys, among them the one that toggles its faces' rainbow.

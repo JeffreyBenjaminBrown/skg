@@ -1,9 +1,9 @@
 -- Integration test: pushing the ancestry of a headline under, or on, a
 -- mirror shown in place of its original ('push_ancestry'), the Neovim
 -- half of test-emacs.el. See run-test.sh for the data. N2 stands in
--- N's place under P, and N, in N2's forks folder, below it. From C and
--- N2 the push runs through N, which P contains and N2 forks, and the
--- chain from C pastes with that fork shown by N alone, 'N ~/ C'. From
+-- N's place under P, and N, in N2's follows folder, below it. From C and
+-- N2 the push runs through N, which P contains and N2 follows, and the
+-- chain from C pastes with that follow shown by N alone, 'N ~/ C'. From
 -- that N it would reach N twice, which is no line: the push is refused.
 
 local T = dofile('../test-nvim-lib.lua')
@@ -55,7 +55,7 @@ for _, case in ipairs({
   T.check(pasted == case[2], string.format(
     'the chain pushed from %s pastes as %s (it pastes as %s)', case[1], case[2], pasted))
 end
-do -- From N, in N2's forks folder, the chain reaches N twice.
+do -- From N, in N2's follows folder, the chain reaches N twice.
   cursor_on_last(buf, 'N')
   T.state.linkstack = {}
   local ok, err = pcall(push_ancestry.push_ancestry)
@@ -71,8 +71,8 @@ T.check(vim.deep_equal(T.state.linkstack[1],
   { 'R', 'R', nil,
     { { 'P', 'P', { 'contains', 'in' },
         { { 'N', 'N', { 'contains', 'in' },
-            { { 'N2', 'N', { 'forks', 'out' },
+            { { 'N2', 'N', { 'follows', 'out' },
                 { { 'C', 'C', { 'contains', 'in' } } } } } } } } } }),
-  'the tree pushed from C runs through N, which P contains and N2 forks:\n'
+  'the tree pushed from C runs through N, which P contains and N2 follows:\n'
   .. vim.inspect(T.state.linkstack[1]))
 T.pass()

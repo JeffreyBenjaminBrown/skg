@@ -30,7 +30,7 @@ fn each_remote_url_normalises_and_hashes_as_the_shared_cases_say () {
 const HOME_SECTION_WITH_ATTRIBUTION : &str = "\
 title: a reply
 pid: 6f1c2b2e-0d7d-4f0e-9a51-1c2d3e4f5a6b
-forks:
+follows:
 - 0a1b2c3d-1111-2222-3333-444455556666
 attribution:
   original: 0a1b2c3d-1111-2222-3333-444455556666
@@ -98,7 +98,7 @@ fn fixture () -> Fixture {
   let mine   = root . path () . join ("mine");
   std::fs::create_dir_all (&theirs) . unwrap ();
   std::fs::create_dir_all (&mine) . unwrap ();
-  std::fs::write ( theirs . join ("N.skg"), "title: N as forked\npid: N\n" ) . unwrap ();
+  std::fs::write ( theirs . join ("N.skg"), "title: N as followed\npid: N\n" ) . unwrap ();
   let gitrepo = git2::Repository::init (&theirs) . unwrap ();
   gitrepo . remote ("origin", THEIR_URL) . unwrap ();
   let mut index = gitrepo . index () . unwrap ();
@@ -111,10 +111,10 @@ fn fixture () -> Fixture {
   Fixture { _root : root, theirs, mine, commit : commit . to_string () } }
 
 #[test]
-fn a_fork_records_the_remote_the_commit_and_whether_the_file_was_committed () {
+fn a_follow_records_the_remote_the_commit_and_whether_the_file_was_committed () {
   let f : Fixture = fixture ();
   let config : SkgConfig = skgrepos_config_in_order (&[ ("mine", &f . mine, true), ("theirs", &f . theirs, false) ]);
-  let attribution : Attribution = attribution_at_fork (
+  let attribution : Attribution = attribution_at_follow (
     &config, &ID::new ("N"), &SkgrepoName::from ("theirs"), &SkgrepoName::from ("mine") )
     . unwrap ();
   assert_eq! ( attribution, Attribution {
@@ -124,12 +124,12 @@ fn a_fork_records_the_remote_the_commit_and_whether_the_file_was_committed () {
     commit      : Some ( f . commit . clone () ),
     uncommitted : false } );
   std::fs::write ( f . theirs . join ("N.skg"), "title: N edited since\npid: N\n" ) . unwrap ();
-  assert! ( attribution_at_fork (
+  assert! ( attribution_at_follow (
     &config, &ID::new ("N"), &SkgrepoName::from ("theirs"), &SkgrepoName::from ("mine") )
     . unwrap () . uncommitted );
-  assert_eq! ( attribution_at_fork (
+  assert_eq! ( attribution_at_follow (
     &config, &ID::new ("N"), &SkgrepoName::from ("mine"), &SkgrepoName::from ("mine") ),
-    None, "a fork within one skgrepo records nothing" ); }
+    None, "a follower within one skgrepo records nothing" ); }
 
 #[test]
 fn the_herald_names_the_skgrepo_with_the_recorded_remote_by_its_current_name () {
@@ -162,7 +162,7 @@ fn doubtful_attributions_are_reported_and_rewritten () {
     remote_hash : None, commit : Some ( f . commit . clone () ), uncommitted : false };
   let problems : Vec<String> = attribution_problems ( &config, [ &lost, &lost ] );
   assert_eq! ( problems . len (), 1, "{:?}", problems );
-  assert! ( problems [0] . starts_with ("2 attributions of forks in your skgrepos: they name 'theirs', which the config lacks"),
+  assert! ( problems [0] . starts_with ("2 attributions of followers in your skgrepos: they name 'theirs', which the config lacks"),
             "{}", problems [0] );
   assert! ( problems [0] . ends_with ( &format! (
               " If it is loaded under another name, run, with that name for NAME: {}",
@@ -173,20 +173,20 @@ fn doubtful_attributions_are_reported_and_rewritten () {
     remote_hash : Some ( remote_hash_of_url (THEIR_URL) ), .. lost . clone () };
   assert! ( attribution_problems ( &config, [ &fine ] ) . is_empty () );
 
-  let fork_text : String = format! (
-    "title: my reply\npid: R\nforks:\n- N\nattribution:\n  original: N\n  skgrepo: theirs\n  commit: {}\n",
+  let follow_text : String = format! (
+    "title: my reply\npid: R\nfollows:\n- N\nattribution:\n  original: N\n  skgrepo: theirs\n  commit: {}\n",
     f . commit );
-  std::fs::write ( f . mine . join ("R.skg"), &fork_text ) . unwrap ();
+  std::fs::write ( f . mine . join ("R.skg"), &follow_text ) . unwrap ();
   let rewritten = rewrite_attributions ( &config, "theirs", &SkgrepoName::from ("eds-notes") ) . unwrap ();
   assert_eq! ( rewritten, vec! [ f . mine . join ("R.skg") ] );
   assert_eq! ( std::fs::read_to_string ( f . mine . join ("R.skg") ) . unwrap (),
-    format! ( "title: my reply\npid: R\nforks:\n- N\nattribution:\n  original: N\n  skgrepo: eds-notes\n  remote_hash: {}\n  commit: {}\n",
+    format! ( "title: my reply\npid: R\nfollows:\n- N\nattribution:\n  original: N\n  skgrepo: eds-notes\n  remote_hash: {}\n  commit: {}\n",
               remote_hash_of_url (THEIR_URL), f . commit ));
   assert! ( rewrite_attributions ( &config, "theirs", &SkgrepoName::from ("eds-notes") )
             . unwrap () . is_empty (), "a second rewrite finds nothing" );
 
-  // What the original said when forked, though it has changed since.
+  // What the original said when followed, though it has changed since.
   std::fs::write ( f . theirs . join ("N.skg"), "title: N edited since\npid: N\n" ) . unwrap ();
-  let then : String = forked_original_at_fork_time (&config, &ID::new ("R")) . unwrap ();
-  assert! ( then . ends_with ("title: N as forked\npid: N\n"), "{}", then );
+  let then : String = followed_original_at_follow_time (&config, &ID::new ("R")) . unwrap ();
+  assert! ( then . ends_with ("title: N as followed\npid: N\n"), "{}", then );
   assert! ( then . contains (&f . commit), "{}", then ); }

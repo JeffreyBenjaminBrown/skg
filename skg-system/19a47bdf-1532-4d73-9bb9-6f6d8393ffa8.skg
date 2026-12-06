@@ -4,30 +4,30 @@ body: |2-
   Same as skg-delete, but also marks every occurrence below the node at
   point of a note you own that it reaches by going from a note to what
   it contains, from a note to what it hides, and
-  through each forks folder to the mirrors in it and what stands under
+  through each follows folder to the mirrors in it and what stands under
   them, whoever owns what stands between. It enters no containers
   folder, containerward chain, mentioners folder or hiders folder:
   those show what contains, links to or hides a note, and a delete of
   the note is no reason to delete them. A foreign occurrence is
   passed through untouched. So from your x, it reaches your y', your
-  fork of y, where y is someone else's note in their x', their fork of
+  follower of y, where y is someone else's note in their x', their follower of
   x, all drawn under x: x and y' are marked, x' and y are not. A
   write-protected occurrence of a note it marks where the note stands
   editable is skipped; any other write-protected occurrence is marked,
   and the save refuses it. Descendent headlines that are not
   occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
-  are skipped. A note counts as reached through a forks folder where a
-  forks folder, or an editable member of one that HEAD does not alone
+  are skipped. A note counts as reached through a follows folder where a
+  follows folder, or an editable member of one that HEAD does not alone
   record, stands between it and the node at point ('skg--recursive-reach-enters-mirror-p').
 
   Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
-  or no) when among them are notes reached through a forks folder (a
+  or no) when among them are notes reached through a follows folder (a
   mirror, or what stands under one), or notes the buffer also shows
   outside the subtree, counting each; no answer marks nothing. Every
   note it marks stands below the node at point: "also shown outside
   the subtree" says only that the buffer draws such a note elsewhere
   too, and a delete removes a note wherever it stands. In a view of
-  your fork of a mailbox, say, that reaches every receipt of yours the
+  your follower of a mailbox, say, that reaches every receipt of yours the
   view draws under the items. Then it says how many notes it marked,
   how many foreign notes it passed through, and how many of the marked
   are write-protected there.

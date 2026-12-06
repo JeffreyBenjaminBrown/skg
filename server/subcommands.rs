@@ -31,10 +31,10 @@ at startup, prints its warnings, and exits 1 if it is invalid." },
     name        : "check-attributions",
     arguments   : "CONFIG",
     description : "\
-Prints how many attributed forks the owned skgrepos of CONFIG hold,
+Prints how many attributed followers the owned skgrepos of CONFIG hold,
 and what is doubtful in their attributions, each with the command
 that fixes it: the warnings a server prints at startup. Needs no
-server. See docs/forks.org, \"Attribution\"." },
+server. See docs/follows.org, \"Attribution\"." },
   Subcommand {
     name        : "fix-attributions",
     arguments   : "CONFIG OLD SKGREPO",
@@ -43,13 +43,13 @@ Rewrites, in the notes of the owned skgrepos of CONFIG, each
 attribution whose remote hash or skgrepo name is OLD, to name SKGREPO
 as CONFIG loads it now: its name and its remote's hash. The original
 and the commit recorded stay. Prints each file rewritten. Needs no
-server. See docs/forks.org, \"Attribution\"." },
+server. See docs/follows.org, \"Attribution\"." },
   Subcommand {
-    name        : "show-forked-original",
-    arguments   : "CONFIG FORK_ID",
+    name        : "show-followed-original",
+    arguments   : "CONFIG FOLLOW_ID",
     description : "\
-Prints the file of the note that FORK_ID was forked from, as it was at
-the commit FORK_ID's attribution records, read from the gitrepo of the
+Prints the file of the note that FOLLOW_ID was followed from, as it was at
+the commit FOLLOW_ID's attribution records, read from the gitrepo of the
 skgrepo the attribution names. Needs no server." },
   Subcommand {
     name        : "export-org",

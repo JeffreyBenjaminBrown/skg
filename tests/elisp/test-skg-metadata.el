@@ -140,7 +140,7 @@ and leave the headline's own metadata alone."
   "A sample of the C-c l (folders) bindings. No C-c p prefix is bound:
 the folder commands are the way to show a node's partners."
   (dolist (pair '(("C-c l a" . skg-show-folderOf-aliases)
-                  ("C-c l f" . skg-show-folderOf-forks)
+                  ("C-c l f" . skg-show-folderOf-follows)
                   ("C-c l c" . skg-show-folderOf-containers)
                   ("C-c l m" . skg-show-folderOf-mentioners)
                   ("C-c l u" . skg-show-folderOf-mirroredContent)))
@@ -150,9 +150,9 @@ the folder commands are the way to show a node's partners."
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l s")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p"))))
 
-(ert-deftest test-skg-fork-refuses-a-folder ()
+(ert-deftest test-skg-follow-refuses-a-folder ()
   "C-c m f on a folder refuses, as on any headline that is no node's
-occurrence: it writes no fork request and does not save."
+occurrence: it writes no follow request and does not save."
   (with-temp-buffer
     (org-mode)
     (insert "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent\n"
@@ -163,8 +163,8 @@ occurrence: it writes no fork request and does not save."
       (cl-letf (((symbol-function 'skg-request-save-buffer)
                  (lambda () (setq saved t))))
         (should (equal
-                 (cadr (should-error (skg-fork-node) :type 'user-error))
-                 "Only a node's occurrence can be forked; this headline's kind is folder")))
+                 (cadr (should-error (skg-follow-node) :type 'user-error))
+                 "Only a node's occurrence can be followed; this headline's kind is folder")))
       (should (equal (buffer-string) before))
       (should-not saved))))
 
@@ -294,12 +294,12 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                    result
                    '(skg node (editRequest delete)))))))
 
-;; skg-strip-attribution asks the next save to remove the fork's
+;; skg-strip-attribution asks the next save to remove the follower's
 ;; attribution, as its edit request, in place of any other.
 (ert-deftest test-skg-strip-attribution-writes-its-request ()
   (with-temp-buffer
     (org-mode)
-    (insert "* (skg node (gnid fork) (skgRepos (nodeRepo public)) (editRequest delete) (view (attribution theirs) repoBoundary)) title")
+    (insert "* (skg node (gnid follow) (skgRepos (nodeRepo public)) (editRequest delete) (view (attribution theirs) repoBoundary)) title")
     (goto-char (point-min))
     (skg-strip-attribution)
     (let ((result (test-skg--extract-metadata-sexp)))
@@ -838,7 +838,7 @@ unchanged."
   (require 'skg-sexpr-edit)
   (let ((view-requests '("none (default)" "editableView"
                          "writeProtectedView" "writeProtectedSubtreeView"
-                         "fork" "flags" "folder"))
+                         "follow" "flags" "folder"))
         (atom-values '("false (default)" "true")))
     (dolist (case
              `(("* (skg node (gnid x) (skgRepos (nodeRepo main))) x"
@@ -860,7 +860,7 @@ unchanged."
                ("* (skg alias) an alias"
                 ("editRequest" . ("none (default)" "relRepo")))
                ("* (skg tombstone)")
-               ("* (skg forksFolder)")
+               ("* (skg followsFolder)")
                ("* (skg (flag noSearchMatching)) no search matching")))
       (test-skg--with-metadata-editor-on
        (car case)

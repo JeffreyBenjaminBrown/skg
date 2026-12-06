@@ -1,4 +1,4 @@
 pid: C
 title: C
-forks:
+follows:
   - P

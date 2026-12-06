@@ -20,12 +20,12 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::refresh::goal::users_graph::ContainsAfterSave;
 use crate::from_text::local_fieldintent_collection::types::{
-  CollectedFieldIntents, ForksFolderMembers, HiddenOutsideEdit, FieldIntentsForOneId,
+  CollectedFieldIntents, FollowsFolderMembers, HiddenOutsideEdit, FieldIntentsForOneId,
   MemberAsSuchVisibility };
 use crate::types::misc::{
   ID, MSV, RelPartner, SkgrepoName, members_msv, members_of,
   rel_partners_at_relRepo, rel_partners_at_relRepo_msv };
-use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
+use crate::types::nodes::complete::{Flag, EchoedFields, Graphnode};
 use crate::types::nodes::attribution::Attribution;
 use crate::types::config::SkgConfig;
 use crate::types::save::{NodeInstruction, SaveNode, DeleteNode};
@@ -46,7 +46,7 @@ pub struct NodeSaveIntent {
   pub home_skgrepo      : SkgrepoName,
   pub title             : String,
   pub body              : Option<String>,
-  // contains / forks pair each member
+  // contains / follows pair each member
   // with an Option<RepoName>: Some when the buffer's headline
   // carried an '(editRequest (relRepo NAME))' request (see
   // 'RelationshipEditRequest::RelRepo', 'FieldIntent'); None means
@@ -57,14 +57,14 @@ pub struct NodeSaveIntent {
   pub contains          : MSV<(ID, Option<SkgrepoName>)>,
   pub extra_ids         : Vec<ID>,
   pub aliases           : MSV<(String, Option<SkgrepoName>)>,
-  pub forks             : MSV<(ID, Option<SkgrepoName>)>,
+  pub follows             : MSV<(ID, Option<SkgrepoName>)>,
   pub hides             : MSV<ID>,
-  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the floor of the mirrors that explain a new hide of it ('LoweredNodeIntents::add_explained_hide_floor'); empty but where a gesture of a forks folder or a mirrored-content folder hides
+  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the floor of the mirrors that explain a new hide of it ('LoweredNodeIntents::add_explained_hide_floor'); empty but where a gesture of a follows folder or a mirrored-content folder hides
   pub flags              : Vec<Flag>,
   pub flag_request  : Option<(Flag, bool)>,
   pub attribution        : Option<Attribution>, // None from a buffer, which never shows it; the save supplements it from disk
   pub strip_attribution  : bool, // the '(editRequest stripAttribution)' request
-  pub title_and_body_from_the_buffer : bool, // true when lowered from an entry whose title and body the buffer gave; false when seeded from the graph ('graph_save_from_graphnode'). The followed-text step settles only the former ('settle_followed_fields').
+  pub title_and_body_from_the_buffer : bool, // true when lowered from an entry whose title and body the buffer gave; false when seeded from the graph ('graph_save_from_graphnode'). The echoed-text step settles only the former ('settle_echoed_fields').
 }
 
 /// Repos the buffer explicitly requested via '(editRequest
@@ -84,10 +84,10 @@ pub struct NodeSaveIntent {
 pub struct RequestedRelRepos {
   pub contains          : HashMap<ID, SkgrepoName>,
   pub aliases           : HashMap<String, SkgrepoName>,
-  pub forks             : HashMap<ID, SkgrepoName>,
+  pub follows             : HashMap<ID, SkgrepoName>,
   /// Not a request of the buffer's but the save's: by the hidden
   /// node's pid, the floor of the mirrors that explain a new hide that
-  /// a gesture of a forks folder or a mirrored-content folder writes
+  /// a gesture of a follows folder or a mirrored-content folder writes
   /// ('NodeSaveIntent::hide_floors').
   pub hide_floors       : HashMap<ID, SkgrepoName>,
 }
@@ -168,7 +168,7 @@ impl NodeIntent {
           aliases . into_iter ()
           . map ( |alias| (alias . member, None) )
           . collect () ), },
-      forks                        : no_explicit_msv (&node . forks),
+      follows                        : no_explicit_msv (&node . follows),
       hides                        :
         members_msv (&node . hides),
       hide_floors                   : HashMap::new (),
@@ -241,7 +241,7 @@ impl NodeSaveIntent {
         . filter_map ( |(text, skgrepo)| skgrepo . clone ()
           . map ( |skgrepo| (text . clone (), skgrepo) ) )
         . collect (),
-      forks             : collect (self . forks . or_default ()),
+      follows             : collect (self . follows . or_default ()),
       hide_floors       : self . hide_floors . clone (),
     }}
 
@@ -251,7 +251,7 @@ impl NodeSaveIntent {
     let skgrepo  : SkgrepoName = self . home_skgrepo . clone();
     let mut node : Graphnode = Graphnode {
       title                        : self . title,
-      followed_fields              : FollowedFields::default (),
+      echoed_fields              : EchoedFields::default (),
       overPrivateText_telescope               : false,
       aliases                      :
         rel_partners_at_relRepo_msv (
@@ -269,8 +269,8 @@ impl NodeSaveIntent {
       contains                     :
         rel_partners_at_relRepo (
           &skgrepo, gnids_only (self . contains . or_default ()) ),
-      forks                        :
-        rel_partners_at_relRepo_msv (&skgrepo, gnids_only_msv (self . forks)),
+      follows                        :
+        rel_partners_at_relRepo_msv (&skgrepo, gnids_only_msv (self . follows)),
       hides                        :
         rel_partners_at_relRepo_msv (&skgrepo, self . hides),
       flags                         : self . flags,
@@ -308,9 +308,9 @@ pub struct LoweredNodeIntents {
 
 pub struct LoweringOutput {
   pub intents        : LoweredNodeIntents,
-  pub member_as_such_visibility : Vec<(ID, MemberAsSuchVisibility)>, // Each pair is (the note whose forks folder shows the member as such, signal); the list is in the note's first-emission order.
+  pub member_as_such_visibility : Vec<(ID, MemberAsSuchVisibility)>, // Each pair is (the note whose follows folder shows the member as such, signal); the list is in the note's first-emission order.
   pub hidden_outside : Vec<(ID, HiddenOutsideEdit)>,
-  pub forks_folder_members : Vec<(ID, ForksFolderMembers)>, // Each pair is (the note the forks folder describes, its members).
+  pub follows_folder_members : Vec<(ID, FollowsFolderMembers)>, // Each pair is (the note the follows folder describes, its members).
 }
 
 /// This returns the (acquirer, acquiree) pair of every nodeMerge
@@ -342,9 +342,9 @@ pub fn lower_collected_fieldIntents (
   let hidden_outside : Vec<(ID, HiddenOutsideEdit)> =
     each_entrys_slot_in_order (
       &order, &by_pid, |entry| &entry . hidden_outside ) ?;
-  let forks_folder_members : Vec<(ID, ForksFolderMembers)> =
+  let follows_folder_members : Vec<(ID, FollowsFolderMembers)> =
     each_entrys_slot_in_order (
-      &order, &by_pid, |entry| &entry . forks_folder_members ) ?;
+      &order, &by_pid, |entry| &entry . follows_folder_members ) ?;
   let mut intents : LoweredNodeIntents =
     LoweredNodeIntents {
       order  : Vec::with_capacity (lowerable_order . len()),
@@ -364,14 +364,14 @@ pub fn lower_collected_fieldIntents (
     // 'lowerable_order'; so anything else here is a collection bug.
     if leftover . contains . is_some()
       || leftover . aliases       . is_some()
-      || leftover . forks . is_some()
+      || leftover . follows . is_some()
       || leftover . node_merge    . is_some()
       || leftover . flag      . is_some()
       || leftover . strip_attribution
     { return Err ( format!(
         "lower_collected_fieldIntents: entry for {} has field intents but no title/body",
         pid )); }}
-  Ok (LoweringOutput { intents, member_as_such_visibility, hidden_outside, forks_folder_members }) }
+  Ok (LoweringOutput { intents, member_as_such_visibility, hidden_outside, follows_folder_members }) }
 
 /// Each item of the slot 'slot_of' picks, of each entry 'order'
 /// names, in that order, paired with the entry's PID.
@@ -418,8 +418,8 @@ fn lower_one_entry (
         extra_ids                    : vec![],
         aliases                      :
           msv_from_slot (entry . aliases),
-        forks                        :
-          msv_from_slot (entry . forks),
+        follows                        :
+          msv_from_slot (entry . follows),
         hides                        : MSV::Unspecified,
         hide_floors              : HashMap::new (),
         flags                    : Vec::new(),
@@ -445,7 +445,7 @@ impl LoweredNodeIntents {
       . filter_map ( |pid| by_pid . remove (&pid) )
       . collect() }
 
-  /// One (pid, skgrepo, contains, forks) tuple per Save
+  /// One (pid, skgrepo, contains, follows) tuple per Save
   /// nodeIntent whose contains is Specified -- the candidates for
   /// inferring hides from contains removals (see
   /// 'infer_hides_from_contains_removals'). Cloned out so the caller
@@ -462,7 +462,7 @@ impl LoweredNodeIntents {
                 pid . clone (),
                 intent . home_skgrepo . clone (),
                 gnids_only (contains),
-                gnids_only_msv_ref (&intent . forks) )),
+                gnids_only_msv_ref (&intent . follows) )),
               _ => None },
           _ => None })
       . collect () }
@@ -511,20 +511,20 @@ impl LoweredNodeIntents {
     after }
 
   /// As 'note_contains_after_save', but for the post-save list of
-  /// forkees.  Edits of the hidden-outside compound partner folder
+  /// followees.  Edits of the hidden-outside compound partner folder
   /// must classify hides against this list, not against a stale disk
-  /// fork that the same buffer removed.
-  pub fn note_forks_after_save (
+  /// follow that the same buffer removed.
+  pub fn note_follows_after_save (
     &self,
     note_from_disk : &Graphnode,
   ) -> Vec<ID> {
     match self . by_pid . get (&note_from_disk . pid) {
       Some (NodeIntent::Save (intent))
-        if ! intent . forks . is_unspecified () =>
-          gnids_only (intent . forks . or_default ()),
+        if ! intent . follows . is_unspecified () =>
+          gnids_only (intent . follows . or_default ()),
       _ =>
         members_of (
-          note_from_disk . forks . or_default () ),
+          note_from_disk . follows . or_default () ),
     }}
 
   /// The hide IDs after the preceding inference stages.  Edits of the
@@ -543,7 +543,7 @@ impl LoweredNodeIntents {
           note_from_disk . hides . or_default () ),
     }}
 
-  /// This sets the contains of 'member', a member as such of a forks
+  /// This sets the contains of 'member', a member as such of a follows
   /// folder, to 'contains', on its Save nodeIntent, made from its disk
   /// state where it has none. A Delete nodeIntent is left untouched.
   pub fn set_contains_of_member_as_such (
@@ -566,7 +566,7 @@ impl LoweredNodeIntents {
         self . order . push (member . pid . clone ());
         self . by_pid . insert (member . pid, intent); }, }}
 
-  /// This sets the contains of 'member', a member as such of a forks
+  /// This sets the contains of 'member', a member as such of a follows
   /// folder that the graph lacks (the user typed it there), to
   /// 'contains', on its Save nodeIntent (an owned one emits one for
   /// its title and body). It has no list on disk, so what it shows is
@@ -581,14 +581,14 @@ impl LoweredNodeIntents {
       intent . contains = MSV::Specified (
         contains . iter () . map ( |gnid| (gnid . clone (), None) ) . collect () ); }}
 
-  /// This adds 'forkee', once, to the forks of 'note', at the relRepo
+  /// This adds 'followee', once, to the followers of 'note', at the relRepo
   /// the save derives for a new record, or at 'relRepo' where given (as
   /// a buffer's '(relRepo NAME)' request is, and checked as one). A
   /// Delete nodeIntent is left untouched, because deleting wins.
-  pub fn add_forkee_to_note (
+  pub fn add_followee_to_note (
     &mut self,
     note    : Graphnode,
-    forkee  : &ID,
+    followee  : &ID,
     relRepo : Option<SkgrepoName>,
   ) {
     if ! self . by_pid . contains_key (&note . pid) {
@@ -598,15 +598,15 @@ impl LoweredNodeIntents {
         NodeIntent::graph_save_from_graphnode (note . clone ()) ); }
     let Some (NodeIntent::Save (intent)) = self . by_pid . get_mut (&note . pid)
       else { return; };
-    let mut forks : Vec<(ID, Option<SkgrepoName>)> =
-      match &intent . forks {
-        MSV::Specified (forks) => forks . clone (),
+    let mut follows : Vec<(ID, Option<SkgrepoName>)> =
+      match &intent . follows {
+        MSV::Specified (follows) => follows . clone (),
         MSV::Unspecified =>
-          members_of ( note . forks . or_default () ) . into_iter ()
+          members_of ( note . follows . or_default () ) . into_iter ()
           . map ( |gnid| (gnid, None) ) . collect (), };
-    if ! forks . iter () . any ( |(gnid, _)| gnid == forkee ) {
-      forks . push (( forkee . clone (), relRepo )); }
-    intent . forks = MSV::Specified (forks); }
+    if ! follows . iter () . any ( |(gnid, _)| gnid == followee ) {
+      follows . push (( followee . clone (), relRepo )); }
+    intent . follows = MSV::Specified (follows); }
 
   /// This applies inferred hides/unhides to the hider's
   /// nodeIntent, creating a Save nodeIntent from its disk state if it has
@@ -642,7 +642,7 @@ impl LoweredNodeIntents {
   /// of 'hider' must stand, as 'apply_hiderel_delta_to_hider' leaves
   /// one), mirrors whose floor is 'floor' explain it, as a partner on
   /// record would ('hide_skgrepo' in 'supplement_from_disk.rs'). The
-  /// gestures of the forks folder and the mirrored-content folder call
+  /// gestures of the follows folder and the mirrored-content folder call
   /// it ('resolve_visibility/chain_floor.rs'); of two floors for one
   /// hide, the more public stands, either explaining it.
   pub fn add_explained_hide_floor (

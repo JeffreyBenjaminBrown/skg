@@ -66,16 +66,16 @@ fn contains_multi_not_birth () {
 }
 
 #[test]
-fn forkee_as_such () {
-  // bK: grandparent (gen 2) forks it, born of forks.
-  let c = RelationCounts { forkers : 1, .. counts () };
+fn followee_as_such () {
+  // bK: grandparent (gen 2) follows it, born of followers.
+  let c = RelationCounts { followers : 1, .. counts () };
   let mut f = AncestorFlags::default ();
-  f . record (NodeRelation::Forks, true, 2);
+  f . record (NodeRelation::Follows, true, 2);
   assert_eq! (
     emit (&c, 0, 0, &f,
-          &[BirthFact::new (NodeRelation::Forks, Side::In, Some (2))])
+          &[BirthFact::new (NodeRelation::Follows, Side::In, Some (2))])
       . as_deref (),
-    Some ("(rels (forks (in 1 (ancestors 2)))) (birth (forks in 2))") );
+    Some ("(rels (follows (in 1 (ancestors 2)))) (birth (follows in 2))") );
 }
 
 #[test]
@@ -99,10 +99,10 @@ fn contextual_content_distinguishes_applicable_zero_from_absent () {
 #[test]
 fn foreign_members_are_a_subset_of_the_in_sides_of_contains_and_hides () {
   // a/2C3 1/H: the parent, foreign, and a note of the user's contain
-  // it, and a foreign note hides it. Forks and linksTo never say so,
+  // it, and a foreign note hides it. Follows and linksTo never say so,
   // nor does an out-side; none foreign says nothing.
   let c = RelationCounts { containers : 2, contents : 1, hiders : 1,
-                           hides : 1, forkers : 1, .. counts () };
+                           hides : 1, followers : 1, .. counts () };
   let mut f = AncestorFlags::default ();
   f . record (NodeRelation::Contains, true, 1);
   f . containers_foreign_in . push (1);
@@ -111,32 +111,32 @@ fn foreign_members_are_a_subset_of_the_in_sides_of_contains_and_hides () {
     joined ( relationship_heralds_sexp (
       &c, 0, 0, 0, &f, &[], None, &both) ) . as_deref (),
     Some ("(rels (contains (in 2 (ancestors 1) (foreign 1 (ancestors 1))) (out 1)) \
-           (forks (in 1)) (hides (in 1 (foreign 1)) (out 1)))") );
+           (follows (in 1)) (hides (in 1 (foreign 1)) (out 1)))") );
   let hiders_only = ForeignMembers { hiders : 1, .. ForeignMembers::default () };
   f . containers_foreign_in . clear ();
   assert_eq! (
     joined ( relationship_heralds_sexp (
       &c, 0, 0, 0, &f, &[], None, &hiders_only) ) . as_deref (),
     Some ("(rels (contains (in 2 (ancestors 1)) (out 1)) \
-           (forks (in 1)) (hides (in 1 (foreign 1)) (out 1)))") );
+           (follows (in 1)) (hides (in 1 (foreign 1)) (out 1)))") );
 }
 
 #[test]
-fn forker_of_its_grandparent_out_side () {
-  // Kb: it forks its grandparent (out, gen 2), born of forks.
-  let c = RelationCounts { forkees : 1, .. counts () };
+fn follower_of_its_grandparent_out_side () {
+  // Kb: it follows its grandparent (out, gen 2), born of followers.
+  let c = RelationCounts { followees : 1, .. counts () };
   let mut f = AncestorFlags::default ();
-  f . record (NodeRelation::Forks, false, 2);
+  f . record (NodeRelation::Follows, false, 2);
   assert_eq! (
     emit (&c, 0, 0, &f,
-          &[BirthFact::new (NodeRelation::Forks, Side::Out, Some (2))])
+          &[BirthFact::new (NodeRelation::Follows, Side::Out, Some (2))])
       . as_deref (),
-    Some ("(rels (forks (out 1 (ancestors 2)))) (birth (forks out 2))") );
+    Some ("(rels (follows (out 1 (ancestors 2)))) (birth (follows out 2))") );
 }
 
 #[test]
 fn compound_partner_folders_two_births_in_fixed_order () {
-  // HiddenInForkPartner: born of both hides (gen 4) and contains (gen 2).
+  // HiddenInFollowPartner: born of both hides (gen 4) and contains (gen 2).
   // Relations emitted contains-first; birth lists in the given order.
   let c = RelationCounts { hiders : 1, containers : 1, .. counts () };
   let mut f = AncestorFlags::default ();

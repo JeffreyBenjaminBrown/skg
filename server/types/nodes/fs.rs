@@ -3,7 +3,7 @@
 //! One node = one ID = one privacy telescope: same-ID .skg files, at
 //! most one per skgrepo, each a "telescope section" holding the
 //! slice of the node recorded at that privacy level. The most public
-//! section (the home) alone carries title and body, and 'follows', the
+//! section (the home) alone carries title and body, and 'echoes', the
 //! list of those two fields the node follows and stores no text for. Ordered
 //! relations are one flat sequence of 'ListItem's -- members render
 //! as bare "- ID" lines in every section and anchors as
@@ -28,9 +28,9 @@ use serde::{Serialize, Deserialize};
 
 use crate::telescope::types::{ListItem, SectionSlices};
 use crate::types::misc::{ID, MSV, SkgrepoName, rel_partners_at_relRepo, rel_partners_at_relRepo_msv};
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::types::nodes::complete::Graphnode;
-use crate::types::nodes::complete::{Flag, FollowedField, FollowedFields};
+use crate::types::nodes::complete::{Flag, EchoedField, EchoedFields};
 use crate::types::nodes::attribution::Attribution;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
@@ -49,7 +49,7 @@ pub struct GraphnodeOnDisk {
   // Home section only. The fields the node follows, title before
   // body; a field listed here has no key of its own.
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
-  pub follows: Vec<FollowedField>,
+  pub echoes: Vec<EchoedField>,
 
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub aliases: Vec<String>,
@@ -66,7 +66,7 @@ pub struct GraphnodeOnDisk {
   pub contains: Vec<ListItem>,
 
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
-  pub forks: Vec<ListItem>,
+  pub follows: Vec<ListItem>,
 
   #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "hides_from_its_subscriptions")]
   pub hides: Vec<ID>,
@@ -89,16 +89,16 @@ impl GraphnodeOnDisk {
       if v . is_empty () { None } else { Some (v) }};
     SectionSlices {
       title                        : self . title,
-      follows                      :
-        FollowedFields::from_list ( &self . follows ),
+      echoes                      :
+        EchoedFields::from_list ( &self . echoes ),
       body                         : self . body,
       aliases                      :
         if self . aliases . is_empty () { None }
         else { Some ( self . aliases ) },
       contains                     :
         nonempty_items ( self . contains ),
-      forks                        :
-        nonempty_items ( self . forks ),
+      follows                        :
+        nonempty_items ( self . follows ),
       hides                        :
         nonempty_gnids ( self . hides ), }}
 
@@ -107,9 +107,9 @@ impl GraphnodeOnDisk {
   /// behavior (see the module comment). A titleless section gets an
   /// empty title rather than erroring, since blob-parsers must be
   /// total; the telescope validators, not this conversion, own
-  /// missing-title reporting. A section that follows its title, and
+  /// missing-title reporting. A section that echoes its title, and
   /// holds none, gets the unreachable-text placeholder; one that
-  /// follows its body, and holds none, gets no body.
+  /// echoes its body, and holds none, gets no body.
   pub fn into_complete_as_single_section (
     self,
     skgrepo : SkgrepoName,
@@ -123,18 +123,18 @@ impl GraphnodeOnDisk {
     let msv_gnids = |gnids : Vec<ID>| -> MSV<ID> {
       if gnids . is_empty () { MSV::Unspecified }
       else { MSV::Specified (gnids) }};
-    let listed : FollowedFields =
-      FollowedFields::from_list ( &self . follows );
-    let followed_fields : FollowedFields = FollowedFields {
-      // A field held is kept, whatever 'follows' lists.
+    let listed : EchoedFields =
+      EchoedFields::from_list ( &self . echoes );
+    let echoed_fields : EchoedFields = EchoedFields {
+      // A field held is kept, whatever 'echoes' lists.
       title : listed . title && self . title . is_none (),
       body  : listed . body  && self . body  . is_none (), };
     Graphnode {
       title                        :
-        if followed_fields . title {
-          UNREACHABLE_FOLLOWED_TITLE . to_string () }
+        if echoed_fields . title {
+          UNREACHABLE_ECHOED_TITLE . to_string () }
         else { self . title . unwrap_or_default () },
-      followed_fields,
+      echoed_fields,
       overPrivateText_telescope               : false,
       aliases                      : rel_partners_at_relRepo_msv (
         &skgrepo,
@@ -145,8 +145,8 @@ impl GraphnodeOnDisk {
       body                         : self . body,
       contains                     : rel_partners_at_relRepo (
         &skgrepo, members_only ( self . contains ) ),
-      forks                        : rel_partners_at_relRepo_msv (
-        &skgrepo, msv_gnids ( members_only ( self . forks ) ) ),
+      follows                        : rel_partners_at_relRepo_msv (
+        &skgrepo, msv_gnids ( members_only ( self . follows ) ) ),
       hides                        : rel_partners_at_relRepo_msv (
         &skgrepo,
         msv_gnids ( self . hides ) ),
@@ -200,7 +200,7 @@ impl GraphnodeOnDisk {
 
 /// The unfold-side inverse of 'into_section_slices': one section's
 /// on-disk shape. 'pid' names the telescope; 'is_home' decides
-/// whether extra_ids and 'follows' ride along (they live in the home
+/// whether extra_ids and 'echoes' ride along (they live in the home
 /// only).
 pub fn graphnode_on_disk_from_section (
   pid       : &ID,
@@ -212,8 +212,8 @@ pub fn graphnode_on_disk_from_section (
 ) -> GraphnodeOnDisk {
   GraphnodeOnDisk {
     title                        : slices . title,
-    follows                      :
-      if is_home { slices . follows . to_list () } else { Vec::new () },
+    echoes                       :
+      if is_home { slices . echoes . to_list () } else { Vec::new () },
     aliases                      :
       slices . aliases . unwrap_or_default (),
     pid                          : pid . clone (),
@@ -224,8 +224,8 @@ pub fn graphnode_on_disk_from_section (
         slices . body ),
     contains                     :
       slices . contains . unwrap_or_default (),
-    forks                        :
-      slices . forks . unwrap_or_default (),
+    follows                      :
+      slices . follows . unwrap_or_default (),
     hides                        :
       slices . hides . unwrap_or_default (),
     flags                        :

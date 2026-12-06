@@ -157,13 +157,13 @@ opens outside the network process filter."
     containerFolder mentionerFolder acquiredByFolder acquiredFolder
     illegalEditFolder
     integratedElsewhereFolder
-    hiddenInForkPartnerFolder hiddenByForkerFolder
-    hiddenOutsideOfForkPartnersFolder
+    hiddenInFollowPartnerFolder hiddenByFollowerFolder
+    hiddenOutsideOfFollowPartnersFolder
     mirroredContentFolder hiddenMirroredContentFolder
     integratedMirroredContentFolder)
   "The partner folder atoms where an explicit relRepo
 request is unsupported from this side.  The membership of
-hiddenOutsideOfForkPartnersFolder, a compound partner folder, is
+hiddenOutsideOfFollowPartnersFolder, a compound partner folder, is
 editable, but hide repos are still derived and cannot carry this
 request.  The membership of mirroredContentFolder, of
 hiddenMirroredContentFolder and of integratedMirroredContentFolder
@@ -175,13 +175,13 @@ the relationship belongs to the other end, so setting its repo here would
 be meaningless.")
 
 (defconst skg--writable-folder-relations
-  '((forksFolder . "forks"))
+  '((followsFolder . "follows"))
   "The partner folder atoms whose members' relationships are writable
 from this side, each mapped to its relation's wire name
 (NodeRelation::relation_name, server/dbs/in_rust_graph/
 relation_accessors.rs). The folder's viewparent owns the outbound
-relationship to each member that claims; a member of the forks
-folder claiming nothing either forks the viewparent, recording that
+relationship to each member that claims; a member of the follows
+folder claiming nothing either follows the viewparent, recording that
 in its own file, or is a mirror of it only through others, recorded
 nowhere between them, so no relRepo is set on it from here.")
 
@@ -221,7 +221,7 @@ an ID missing."
          ((and writable-folder
                (not (skg--claims-membership-p member-sexp)))
           (user-error
-           "This member of the %s claims nothing: either it forks the view-parent and records that in its own file, or it is a mirror of the view-parent only through others; attach it first to make the view-parent fork it"
+           "This member of the %s claims nothing: either it follows the view-parent and records that in its own file, or it is a mirror of the view-parent only through others; attach it first to make the view-parent follow it"
            (car writable-folder)))
          (writable-folder
           (let* ((folder-viewparent-sexp
@@ -326,19 +326,19 @@ next save will do with the relationship."
      "Links are inferred from body text; they carry no false relRepo, so there is nothing to set.")
     ("mentioned" nil
      "Links are inferred from body text; they carry no false relRepo, so there is nothing to set.")
-    ("forker" nil
-     "A member of the view-parent's forksFolder that claims nothing: either it forks the view-parent, and the forks relationship belongs to the member (the forker), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here.")
-    ("forkee" forkee
-     "A member of the view-parent's forksFolder that claims: the view-parent forks it. Sets the repo of each forks relationship from the view-parent.")
+    ("follower" nil
+     "A member of the view-parent's followsFolder that claims nothing: either it follows the view-parent, and the follows relationship belongs to the member (the follower), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here.")
+    ("followee" followee
+     "A member of the view-parent's followsFolder that claims: the view-parent follows it. Sets the repo of each follows relationship from the view-parent.")
     ("hider" nil
-     "Hide repos are derived at save, floored at the most public forks relationship explaining them; the hiderFolder is write-protected.")
+     "Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiderFolder is write-protected.")
     ("hidden" nil
-     "Hide repos are derived at save, floored at the most public forks relationship explaining them; the hiddenFolder is write-protected."))
+     "Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiddenFolder is write-protected."))
   "For each relation role in 'shared/relations.json',
 (ROLE-NAME KIND-OR-NIL DESCRIPTION), as the relationship-kind menu of
 `skg-set-relRepo-recursive' shows it. ROLE-NAME is the role the
 VIEW-CHILD would play toward its view-parent. KIND-OR-NIL is the
-symbol the walk dispatches on (`content' or `forkee') for the two
+symbol the walk dispatches on (`content' or `followee') for the two
 roles whose relationship is writable from the child's buffer
 position, and nil for the rest; DESCRIPTION then
 explains why the relationship cannot be set from that position.")
@@ -368,8 +368,8 @@ First presents an org-menu of the schema's five node-node relations
 (level-1 headlines) and their roles (level-2 headlines); pick, with
 RET, the role the view-children should play toward their
 view-parents. Only two roles are settable from the child's
-position: `content' (ordinary content) and `forkee' (a
-claiming forksFolder member); RET on any other role explains why it
+position: `content' (ordinary content) and `followee' (a
+claiming followsFolder member); RET on any other role explains why it
 cannot be set from there.
 
 Then prompts for a repo over the whole ladder, plus the
@@ -382,7 +382,7 @@ The walk starts at the node at point (inclusive: its own relationship to
 its view-parent counts when it matches) and recurses only on
 viewchildren that affect their viewparents: member
 occurrences and writable folders. It prunes below write-protected nodes
-and members as such of a forks folder (their viewchildren's
+and members as such of a follows folder (their viewchildren's
 relationships are not collected at save), and prunes write-protected folders and other non-vognodes
 entirely.
 
@@ -481,13 +481,13 @@ explains the refusal; q aborts."
   "Apply CHOICE (a repo name, or
 `skg--relRepo-no-override') to every headline in the
 subtree at point, the headline at point included, whose relationship
-to its view-parent is of KIND (`content' or `forkee'; see
+to its view-parent is of KIND (`content' or `followee'; see
 `skg--relationship-kind-matches-p'). Recurses only
 where edits still affect the graph: it prunes below write-protected
-nodes and members as such of a forks folder, prunes noClaim
+nodes and members as such of a follows folder, prunes noClaim
 nodes -- except the walk's root, which the
 user chose deliberately -- and prunes non-vognodes other than the
-writable forksFolder. Returns how many headlines it applied CHOICE to."
+writable followsFolder. Returns how many headlines it applied CHOICE to."
   (let ((targets (skg--relRepo-recursive-targets kind)))
     ;; Do not let a late conflict leave earlier targets edited.  This
     ;; preflight is deliberately before the first metadata rewrite.
@@ -546,12 +546,12 @@ command, but does not edit anything."
 unknown viewnode or a restricted viewnode whose
 relationship to its view-parent is of KIND, writable-and-collected
 from this position: for `content', the view-parent must be an
-editable occurrence that is no member as such of a forks folder (a
+editable occurrence that is no member as such of a follows folder (a
 write-protected parent's contains is not collected at save, nor is
-a forkee or forker as such's, which shows its content in part, so a
-relRepo request under one would be inert); for `forkee', the viewparent must be the writable
-forksFolder with an editable viewparent, and the headline must claim
-\(a member claiming nothing forks the viewparent, its record its own,
+a followee or follower as such's, which shows its content in part, so a
+relRepo request under one would be inert); for `followee', the viewparent must be the writable
+followsFolder with an editable viewparent, and the headline must claim
+\(a member claiming nothing follows the viewparent, its record its own,
 or is a mirror of it only through others)."
   (let ((meta (skg--metadata-sexp-at-point-or-nil)))
     (and (or (and (skg--occurrence-sexp-p meta)
@@ -566,8 +566,8 @@ or is a mirror of it only through others)."
                          (not (skg--node-write-protected-p parent-sexp))
                          (not (skg--member-as-such-at-point-p))))
                    ((skg--non-vognode-atom-present-p parent-sexp
-                                                  'forksFolder)
-                    (and (eq kind 'forkee)
+                                                  'followsFolder)
+                    (and (eq kind 'followee)
                          (skg--folder-viewparent-editable-p)))
                    (t nil))))))))
 
@@ -582,8 +582,8 @@ not writable relationships."
 
 (defun skg--member-as-such-at-point-p ()
   "Non-nil iff the headline at point is a member as such of a
-forksFolder: an occurrence member of one, a forkee as such if it
-claims, a forker as such if it claims nothing. Either shows its
+followsFolder: an occurrence member of one, a followee as such if it
+claims, a follower as such if it claims nothing. Either shows its
 content in part, less what the folder's viewparent contains or hides
 and what the user keeps in another owned node."
   (let ((meta (skg--metadata-sexp-at-point-or-nil)))
@@ -592,7 +592,7 @@ and what the user keeps in another owned node."
            (and (org-up-heading-safe)
                 (skg--non-vognode-atom-present-p
                  (skg--metadata-sexp-at-point-or-nil)
-                 'forksFolder))))))
+                 'followsFolder))))))
 
 (defun skg--folder-viewparent-editable-p ()
   "Non-nil iff the folder headline at point has an editable occurrence

@@ -171,13 +171,13 @@ end
 ---Is the headline at LINE_NUMBER, with METADATA_SEXP, a write-protected
 ---occurrence (☮, not a ghost), its parent a folder
 ---'shared/herald-styles.json' lists in 'folder_heralds.other_files', or
----a forksFolder where it is born only of forking the folder's
----viewparent (M.born_only_forking_its_folders_viewparent_p),
+---a followsFolder where it is born only of following the folder's
+---viewparent (M.born_only_following_its_folders_viewparent_p),
 ---which it records in its own file? Its changes are drawn at its node's
 ---own editable occurrence, so the plain motions skip it there. A ghost
----is visited: a deleted forker's fork, say, is drawn nowhere else. So
----is a forkee or a mutual in a forksFolder: the viewparent records
----that fork. Mirrors skg--diffView-change-of-other-files-p.
+---is visited: a deleted follower's follower, say, is drawn nowhere else. So
+---is a followee or a mutual in a followsFolder: the viewparent records
+---that follow. Mirrors skg--diffView-change-of-other-files-p.
 ---@param line_number integer
 ---@param metadata_sexp any
 ---@return boolean
@@ -191,23 +191,23 @@ function M.diffView_change_of_other_files_p (line_number, metadata_sexp)
   return folder ~= nil
          and (vim.tbl_contains(
                 shared.herald_styles.folder_heralds.other_files, folder)
-              or (folder == 'forksFolder'
-                  and M.born_only_forking_its_folders_viewparent_p(
+              or (folder == 'followsFolder'
+                  and M.born_only_following_its_folders_viewparent_p(
                         metadata_sexp)))
 end
 
 ---@param metadata_sexp any
----@return boolean do METADATA_SEXP's birth facts name '(forks out 2)'
----and no '(forks in 2)': is it a member of a forks folder that forks
----the folder's viewparent, which does not fork it? Mirrors
----skg--born-only-forking-its-folders-viewparent-p.
-function M.born_only_forking_its_folders_viewparent_p (metadata_sexp)
+---@return boolean do METADATA_SEXP's birth facts name '(follows out 2)'
+---and no '(follows in 2)': is it a member of a follows folder that follows
+---the folder's viewparent, which does not follow it? Mirrors
+---skg--born-only-following-its-folders-viewparent-p.
+function M.born_only_following_its_folders_viewparent_p (metadata_sexp)
   local birth = metadata.form_at_path(metadata_sexp, { 'view', 'birth' })
   local function born_of (side)
     if not birth then return false end
     for i = 2, #birth do
       local fact = birth[i]
-      if metadata.head_name(fact) == 'forks'
+      if metadata.head_name(fact) == 'follows'
          and vim.deep_equal(metadata.arguments(fact), { side, '2' }) then
         return true end
     end

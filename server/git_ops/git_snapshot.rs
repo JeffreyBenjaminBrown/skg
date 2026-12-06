@@ -431,7 +431,7 @@ fn tree_holds_retired_keys (
     . flat_map ( |(_, keys)| keys . iter () . copied () )
     . collect ();
   format! (
-    "The {} of skgrepo '{}' holds keys retired in November 2026, in {} file(s): {}{}. If you have run {} over the worktree, commit the migration first: git -C {} commit -am 'Migrate to forks'",
+    "The {} of skgrepo '{}' holds keys retired in 2026, in {} file(s): {}{}. If you have run {} over the worktree, commit the migration first: git -C {} commit -am 'Migrate to follows'",
     tree_label, skgrepo_name, retired . len (), named . join ("; "), more,
     migration_tools_for (&keys), skgrepo_path . display () ) }
 

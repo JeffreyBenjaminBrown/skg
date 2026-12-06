@@ -2,53 +2,53 @@
 # e6bc021f-1cb8-4ab0-9a5f-53874e60e14b
 # DON'T EDIT THIS FILE. Such edits would be clobbered by the next skg export.
 
-* Fork relationships, substitution, and navigation
+* Follow relationships, substitution, and navigation
 #+date: 2026-09-20
 ** The relationship
-If =R= forks =N=, =R= is the /forker/ and =N= is the /forkee/.  The
-relationship is stored on =R= as an entry in its =forks= list, which
-a '.skg' file writes under the key =forks=:
+If =R= follows =N=, =R= is the /follower/ and =N= is the /followee/.  The
+relationship is stored on =R= as an entry in its =followers= list, which
+a '.skg' file writes under the key =follows=:
 
 #+begin_example
-R.forks = [N]
+R.follows = [N]
 #+end_example
 
 The stored value is a =RelPartner<ID>=.  Its =member= is =N= and its
 =relRepo= says which telescope section records the relationship.
 The relRepo is independent of either endpoint's home skgrepo: two
-public nodes can be connected by a =forks= relationship recorded only
+public nodes can be connected by a =followers= relationship recorded only
 in =private=.  The list is ordered, and a more private section places
 its members among a more public section's with anchors, as =contains=
 does ('docs/api-and-formats.org', "The .skg file format").
 
-=R= forks =N= says two things.  =R= shows =N='s content that =R=
+=R= follows =N= says two things.  =R= shows =N='s content that =R=
 neither contains nor hides, nor keeps in another note of the user's:
-in =R='s forks folder, claiming, =N= is a forkee as such
-('docs/glossary.org', "forkee as such"; 'docs/forks.org', "What you
+in =R='s follows folder, claiming, =N= is a followee as such
+('docs/glossary.org', "followee as such"; 'docs/follows.org', "What you
 keep elsewhere").  And
 =R= and =N= are mirrors, so either may stand in the other's place
-(see "Mirror substitution").  So a fork shown, editable, in its
-original's place draws, by default, its forks folder with the
+(see "Mirror substitution").  So a follower shown, editable, in its
+original's place draws, by default, its follows folder with the
 original in it, and
-two notes that fork one note can stand in each other's places.
+two notes that follow one note can stand in each other's places.
 
-A forker may fork any number of nodes, and any number of nodes, owned
-or not, may fork one node.  Thus =R -> N1= and =R -> N2= are legal, as
-are the linear chain =D -> C -> N=, two owned notes forking one
-target, and owned mutual forks (=A -> B -> A=).  Mirror substitution,
+A follower may follow any number of nodes, and any number of nodes, owned
+or not, may follow one node.  Thus =R -> N1= and =R -> N2= are legal, as
+are the linear chain =D -> C -> N=, two owned notes following one
+target, and owned mutual followers (=A -> B -> A=).  Mirror substitution,
 which ranks a note's mirrors by skgrepo, has no special case for a
 branch or a cycle (see "Mirror substitution").
 
 What an owned note may not do, the save and the startup refuse
 ('docs/data-model_technical.org', "Hard validation constraints"):
-fork itself; contain or hide itself; both fork and contain one note;
-or contain a note that forks it.
+follow itself; contain or hide itself; both follow and contain one note;
+or contain a note that follows it.
 ** Direct visits are exact
 Visiting an ID opens that exact node as the root of a content view:
 from the root homes, its default perspective, the root's own home
 skgrepo decides, and there the node stands as itself (see "Which
 mirror stands").
-It does not redirect to a fork and does not stop at a choice
+It does not redirect to a follower and does not stop at a choice
 buffer.  Re-visiting an ID that is already a root switches to its open
 content view proper, never to a buffer of the diff view.  A node whose home skgrepo the current
 skgrepo restriction keeps out cannot be visited.
@@ -58,16 +58,16 @@ particular, selecting a node in search results or a partner folder
 opens the selected node itself.
 
 The root's ordinary =K= relationship herald reports its visible
-=forks= facts, and its forks folder shows every mirror of it
-(=C-c l f=; drawn unasked on an editable occurrence with a fork
-partner that is no member of another forks folder).
+=follows= facts, and its follows folder shows every mirror of it
+(=C-c l f=; drawn unasked on an editable occurrence with a follow
+partner that is no member of another follows folder).
 ** Partner folders in search results
 Search hits are raw, write-protected, non-content roots.  In the
-search enrichment, each result N gains, folded, its forks folder
-(the nodes N forks, then the nodes that fork N, then its other
+search enrichment, each result N gains, folded, its follows folder
+(the nodes N follows, then the nodes that follow N, then its other
 mirrors), drawn only when it has a member.  The folder is flat, as
-every forks folder is ('docs/forks.org', "Every mirror, flat"): no
-member shows a forks folder of its own.  The members are
+every follows folder is ('docs/follows.org', "Every mirror, flat"): no
+member shows a follows folder of its own.  The members are
 write-protected.  Node visibility and the relationship's relRepo
 both gate them.
 
@@ -78,11 +78,11 @@ owned skgrepo (the most public), then the others in declaration
 order, so that among owned hits the most public stands.  Several in
 one skgrepo tie, and the least pid stands.  If the hit standing is
 owned, every other hit among them is suppressed at the top level,
-and reappears in the forks folder of the hit standing, which lists
+and reappears in the follows folder of the hit standing, which lists
 every mirror of it, the indirect ones (related to it only through
-other mirrors) after its fork partners.  So every suppressed hit stands in the one forks
+other mirrors) after its follow partners.  So every suppressed hit stands in the one follows
 folder of the hit that suppressed it (or, where that hit hides it,
-in that folder's folder of what it hides outside its fork
+in that folder's folder of what it hides outside its follow
 partners).
 A foreign hit never suppresses another top-level result, although
 visible foreign relatives can occur in the folders: a
@@ -92,7 +92,7 @@ A forest is what a folder request draws (the =C-c l= commands;
 skg-for-ai's 'forest KIND ID'): the partners of a note in one
 relation, each with its containerward chain. Wherever a forest walks
 containerward it passes through mirrors: the member, and each note of
-its chain, that has a fork partner holds its forks folder, which lists
+its chain, that has a follow partner holds its follows folder, which lists
 its mirrors, each with its own containers, which pass through mirrors
 in turn ('docs/glossary.org', "foldering, the containerward chain,
 chain node"). So a containers forest says where a note sits in anyone's
@@ -101,8 +101,8 @@ version of it:
 #+begin_example
   * N
   ** These also contain it.
-  *** C              (C contains N; C forks T)
-  **** (forks folder)
+  *** C              (C contains N; C follows T)
+  **** (follows folder)
   ***** T            (theirs)
   ****** These also contain it.
   ******* TT         (TT contains T)
@@ -111,37 +111,37 @@ version of it:
 
 The chain stays raw: each note is itself, never a mirror shown in its
 place, and a set of mirrors is listed once per view, at the first of
-its notes the refresh reaches, so a cycle of containment and forks
-ends. The skgrepo restriction gates the forks folder as any: a mirror
+its notes the refresh reaches, so a cycle of containment and follows
+ends. The skgrepo restriction gates the follows folder as any: a mirror
 it keeps out is not listed, or, where only its home is kept out and
 the record shows, is a restricted headline.
 
 The other traversals:
 - A content view's contentward tree passes through mirrors by
-  substitution ("Mirror substitution"), and an editable note's forks
+  substitution ("Mirror substitution"), and an editable note's follows
   folder lists the rest.
 - The step of a partner folder itself names the note's own partners,
   not its mirrors': a link names one ID, and a hide one note in one
-  forkee's content. Its members' chains pass through mirrors as above.
-- The forks folder lists every mirror already, flat.
-- The diff view draws no forks folder in a chain, as it substitutes
+  followee's content. Its members' chains pass through mirrors as above.
+- The follows folder lists every mirror already, flat.
+- The diff view draws no follows folder in a chain, as it substitutes
   nothing: its chains place a change, and a mirror of an unchanged
   container would not help.
 - Org export follows the stored =contains=.
 ** Mirror substitution
 Substitution is a recursive-content rendering rule, not a navigation
 rule ('server/dbs/in_rust_graph/mirrors.rs'). The mirror shown shows
-its own text as it reads it: a fork that follows its original's title
+its own text as it reads it: a follower that echoes its original's title
 or body, shown in the original's place, shows the original's text as
-the original has it now, marked "≡" ('docs/forks.org', "A fork that
+the original has it now, marked "≡" ('docs/follows.org', "A follower that
 has not changed its text").
 *** Mirrors
-A /fork/ of a note =N= is a note that forks =N=.  The /mirrors/
-of =N= are =N= and every note joined to it by a path of =forks=
+A /follower/ of a note =N= is a note that follows =N=.  The /mirrors/
+of =N= are =N= and every note joined to it by a path of =followers=
 relationships, followed in either direction, each relationship's
 relRepo and each note's home skgrepo shown by the skgrepo
-restriction.  So two forks of one note are mirrors of each other, a
-note's forkee is one of its mirrors, and a cycle of forks is no
+restriction.  So two followers of one note are mirrors of each other, a
+note's followee is one of its mirrors, and a cycle of followers is no
 special case.
 *** Which mirror stands
 Where =N= stands as content of an editable occurrence in a content
@@ -154,13 +154,13 @@ skgrepo in the config's declaration order, whose owned entries run
 most public first.  The mirror shown is the one whose home skgrepo
 comes first in that list; where several do, the tie is broken thus:
 
-1. =N= itself stands, if it is one of them: two forks of =N= in
-   =N='s own skgrepo, an owned chain =D forks C forks N= kept there,
+1. =N= itself stands, if it is one of them: two followers of =N= in
+   =N='s own skgrepo, an owned chain =D follows C follows N= kept there,
    or a mutual pair in one skgrepo, show =N= as itself.
-2. Otherwise the one with the least pid stands, whatever forks what.
-   A chain =D forks C forks N= kept in one skgrepo other than =N='s
+2. Otherwise the one with the least pid stands, whatever follows what.
+   A chain =D follows C follows N= kept in one skgrepo other than =N='s
    shows there whichever of =C= and =D= has the lesser pid.  A
-   clone's pid is a random UUID, so a fork made in the skgrepo of the
+   clone's pid is a random UUID, so a follower made in the skgrepo of the
    mirror shown there stands in its place or not by chance; where it
    does not, the save says so.
 
@@ -169,12 +169,12 @@ skgrepo plays no part: where =S= holds no mirror of =N=, the first
 declared skgrepo that holds one decides, owned or foreign.  So in a
 config that declares a foreign skgrepo first, from a perspective
 holding no mirror of a note the foreign original outranks the user's
-own fork; and of a public and a private fork of one note, each stands
+own follower; and of a public and a private follower of one note, each stands
 from its own skgrepo's perspective, and the public one, declared
 first, from any perspective holding neither.  For
 
 #+begin_example
-D forks C forks N
+D follows C follows N
 #+end_example
 
 with =N= in owned skgrepo =base=, =C= in =mid= and =D= in =top=, the
@@ -190,14 +190,14 @@ the view is drawn from its root's home skgrepo, the
 the node the root stands for (its =(inPlaceOf N)=, else itself),
 throughout the tree, beneath notes homed elsewhere too.  So a view
 of your own note is drawn from your skgrepo, and one of someone
-else's from theirs.  A child the user forks in a view of a foreign
+else's from theirs.  A child the user follows in a view of a foreign
 note is shown there, after the save, as the mirror the root's home
-ranks first, usually the original (the save draws there the forks
+ranks first, usually the original (the save draws there the follows
 folder of what is shown, which lists the clone, and warns of
-nothing: 'docs/forks.org',
+nothing: 'docs/follows.org',
 "Where the note goes on standing"); the clone is shown
 from its own skgrepo's perspective.  Editing the foreign root itself
-forks it, and the saved buffer's root becomes the clone (see below),
+follows it, and the saved buffer's root becomes the clone (see below),
 so that tree then is drawn from the clone's skgrepo.
 
 A view can be switched among perspectives (Emacs 'C-c v p', Neovim
@@ -207,8 +207,8 @@ to a visible mirror of some original the view draws where
 substitution acts, whose list would show some position of the view
 differently, each followed in every tree, whatever the root's home,
 in declaration order.  A skgrepo is offered whoever owns it: from a
-private fork's skgrepo the view shows the private fork, from a public
-one's the public fork.  The client keeps the perspective for its
+private follower's skgrepo the view shows the private follower, from a public
+one's the public follower.  The client keeps the perspective for its
 buffer and names it in each save.  The view's roots are substituted
 too, from every perspective: each root shows the mirror its
 perspective's list ranks first of the node it stands for, re-pointed
@@ -217,19 +217,19 @@ it stands in its own home ('substitute_roots' in
 =server/refresh/substitution.rs=). A re-pointed root's
 folders are drawn afresh for the node it now shows, as a fresh view of
 it draws them ('redraw_folders'): its containers folder; where the root
-is editable, its forks folder where it has a fork partner;
+is editable, its follows folder where it has a follow partner;
 and, where each other folder the old root held stood (mentioners,
-aliases, forks, ...), the folders of its relation for the new node,
+aliases, follows, ...), the folders of its relation for the new node,
 hidden in
 the root if the old one was (its members are drawn anew, unfolded),
 unless it would be empty and is one the user could type
 into, whose emptiness would say the user asked for it. A
 write-protected root, such as a search hit, stays so and gains no
 content. An ID folder is not redrawn, since no request draws one. So
-from the fork's skgrepo's perspective a view of a foreign note the user forked
-shows the fork's forks folder, its original there counting what the user has
-neither filed nor hidden. Since the view's root is now the fork,
-asking to view that fork on the same connection lands in this
+from the follower's skgrepo's perspective a view of a foreign note the user followed
+shows the follower's follows folder, its original there counting what the user has
+neither filed nor hidden. Since the view's root is now the follower,
+asking to view that follow on the same connection lands in this
 view, as following a link to any open root does.
 
 Substitution is disabled in the diff view.  Every refresh of a content
@@ -244,7 +244,7 @@ drawn afresh for the node it now shows, as a re-pointed root's are
 before.  When the original itself becomes the
 mirror shown, the refresh shows the headline that bore the part as itself, without the
 fact, unwarranted and so claiming nothing, and reinstates the
-original beside it.  The buffer whose save creates a fork has the post-save
+original beside it.  The buffer whose save creates a follower has the post-save
 exception described below.
 
 The following positions show the raw node rather than an automatic
@@ -257,24 +257,24 @@ substitute:
 When a node for which another mirror would stand is deliberately
 shown raw ('is_raw_where_another_mirror_would_stand': a root whose
 perspective would show another mirror, or a member of a folder but a
-member as such of a forks folder), its immediate content children are
+member as such of a follows folder), its immediate content children are
 also shown raw.  Substitution resumes at
 the grandchildren.  This one-level rule makes the raw node show its own
 children rather than another mirror's interpretation of them.
-*** The just-saved fork buffer
-Once an approved save creates fork =K= from original =F=, the buffer that made
+*** The just-saved follow buffer
+Once an approved save creates follow =K= from original =F=, the buffer that made
 the edit must not continue to show editable =F=: editing it again would request
-another fork.  The post-save update therefore makes one saved-view-only
+another follower.  The post-save update therefore makes one saved-view-only
 exception to the rule that a root stands for the node it shows (see
 "Mirror substitution"): a level-one =F= named by
-one of this save's exact =ForkSpec=s is rewritten to =K=
-('replace_saved_view_fork_roots' in =server/rerender_pass.rs=).  A
+one of this save's exact =Followspec=s is rewritten to =K=
+('replace_saved_view_follow_roots' in =server/rerender_pass.rs=).  A
 recursive-content occurrence of =F= is replaced by its newly visible
 substitute =K= at any refresh, as substitution always does.
 
 The content occurrence carries =(inPlaceOf F)=; the root does not.  The
 root case is not ordinary recursive-content substitution; it is the one-time
-identity transition of the view which performed the fork, and a root marked
+identity transition of the view which performed the follower, and a root marked
 =(inPlaceOf F)= stands for =F=, which the root homes show as itself.  The
 re-rooted clone is substituted like any root: from the root homes, it stands
 in its own home, so shows; a view switched to another skgrepo shows the mirror
@@ -306,43 +306,43 @@ notation. A crucial =ĥ= directly after =K= marks actual substitution at
 this occurrence.
 
 An ordinary relationship =K= says that the node participates in a
-visible =forks= relationship.  A highlighted birth =K= says that a
-=forks= relationship is why this particular viewnode is present beneath
+visible =follows= relationship.  A highlighted birth =K= says that a
+=followers= relationship is why this particular viewnode is present beneath
 its org parent.
 
-Substituted viewnodes carry =forks=
+Substituted viewnodes carry =follows=
 birth information: a mirror shown in =N='s place carries
-=(forks out)= when it reaches =N= by forker steps only (it
-forks a note that ... forks =N=), =(forks in)= when by
-forkee steps only, =(forks out)= where both hold (mutual forks), and
-none otherwise (a sibling fork, say).  A
+=(follows out)= when it reaches =N= by follower steps only (it
+follows a note that ... follows =N=), =(follows in)= when by
+followee steps only, =(followers out)= where both hold (mutual followers), and
+none otherwise (a sibling follow, say).  A
 node can have ordinary =K= facts without a highlighted birth =K= when
 its placement comes from some other relationship.
-** How fork relationships are created
-*** Forking
-Editing an editable foreign node and saving requests an implicit fork.
-After confirmation, Skg creates an owned clone which forks the
-foreign original, recording =forks: [N]= once.  It shallow-copies the edited content
+** How follow relationships are created
+*** Following
+Editing an editable foreign node and saving requests an implicit follower.
+After confirmation, Skg creates an owned clone which follows the
+foreign original, recording =follows: [N]= once.  It shallow-copies the edited content
 IDs and hides original children removed by the edit.  The original is
 unchanged.
 
-=skg-fork-node= (=C-c m f=) explicitly forks an owned node, commonly to
-add a more-private layer such as =D= over =C=.  Forking a substituted
-viewnode forks the node shown on screen and therefore deepens the chain.
-Either gesture is refused on a note you already fork, naming your fork
-of it ('docs/forks.org', "Once forked: the fork operation's guard");
-a second owned fork made otherwise (by a nodeMerge, in a forks
+=skg-follow-node= (=C-c m f=) explicitly follows an owned node, commonly to
+add a more-private layer such as =D= over =C=.  Following a substituted
+viewnode follows the node shown on screen and therefore deepens the chain.
+Either gesture is refused on a note you already follow, naming your follower
+of it ('docs/follows.org', "Once followed: the follow operation's guard");
+a second owned follower made otherwise (by a nodeMerge, in a follows
 folder, or in a note's file) is saved.
 *** Direct editing and imported data
-The forks folder is editable: a member typed there makes its
-viewparent fork it, and a forkee removed from it ends that =forks=
-relationship (a mutual removed from it is hidden too); a forker, or
+The follows folder is editable: a member typed there makes its
+viewparent follow it, and a followee removed from it ends that =follows=
+relationship (a mutual removed from it is hidden too); a follower, or
 another mirror (an indirect member), removed from it is hidden by its
-viewparent (sharing-model.org, "The forks folder: what a note forks,
-and what forks it").  Raw or imported =.skg= data can contain =forks= facts
+viewparent (sharing-model.org, "The follows folder: what a note follows,
+and what follows it").  Raw or imported =.skg= data can contain =follows= facts
 too.
 ** Merge behavior
-When node =A= acquires node =B=, their outbound =forks=
+When node =A= acquires node =B=, their outbound =follows=
 lists are combined, less any partner that is one of the merged
 node's own IDs.  Duplicate partners keep the more-private
 relRepo, and each relRepo is clamped no more public than =A='s
@@ -350,43 +350,43 @@ home.  References to =B='s primary or extra IDs resolve canonically to
 =A= after the merge.
 
 Merge validates the result as a save does: a merge that would leave an
-owned note containing a note it forks, or one that forks it, is
+owned note containing a note it follows, or one that follows it, is
 rejected ('docs/data-model_technical.org', "Hard validation
-constraints").  Two owned notes forking the merged node, or a cycle
-of forks, are no reason to refuse.
+constraints").  Two owned notes following the merged node, or a cycle
+of followers, are no reason to refuse.
 ** Deletion and dangling references
 Deleting a node removes its primary and extra IDs from the outbound
 relationship lists of owned referencers, including
-=forks=.  Foreign files are not rewritten.  The explicit
-absent-reference cleanup can remove an exact dangling =forks= partner
+=follows=.  Foreign files are not rewritten.  The explicit
+absent-reference cleanup can remove an exact dangling =follows= partner
 from owned data.
 
-A deleted fork shown in its original's place, marked
+A deleted follow shown in its original's place, marked
 =(inPlaceOf N)=, under a container the user does not own, still
 collects =N= for that container's list
 ('deleted_mirror_keeps_its_original' in
 =server/from_text/local_fieldintent_collection/predicates.rs=): the
-deletion takes the fork out of the graph, not =N= out of the
-container, so the container is not forked, and the rerender draws =N=
+deletion takes the follower out of the graph, not =N= out of the
+container, so the container is not followed, and the rerender draws =N=
 there again. Under an owned container the deletion removes =N= from
-its list too ([[./forks.org][forks.org]], "Taking back a fork").
+its list too ([[./follows.org][follows.org]], "Taking back a follower").
 
-A forkee that is an unknown graphnode cannot substitute,
+A followee that is an unknown graphnode cannot substitute,
 because there is no node to show.
 ** Skgrepo-set behavior
 The partner folders, the containerward chain, search grouping, =K=
 relationship counts, and automatic substitution all
 derive their topology from relRepo-gated relationship accessors.
 
-For mirror substitution, a =forks= relationship joins two mirrors
+For mirror substitution, a =followers= relationship joins two mirrors
 only when its relRepo and both notes' home skgrepos are unrestricted.
 A relationship outside the skgrepo restriction therefore cannot
 silently select a node which the corresponding folders and heralds
 omit, and a restricted note in the middle of a path cuts it.
 *** Other relationships
-Initial construction of the default =forksFolder= also asks the
+Initial construction of the default =followsFolder= also asks the
 relRepo-gated accessors, in both directions, whether the note has a
-fork partner ('has_a_fork_partner') before drawing the folder.  A private =forks= relationship between
+follow partner ('has_a_follow_partner') before drawing the folder.  A private =followers= relationship between
 two public nodes therefore creates neither a member nor an empty default
 folder in a public-only view.  An explicitly requested editable folder may
 still be created empty, as intended.
@@ -395,7 +395,7 @@ The other relationship-driven presentation paths do not have the same
 problem:
 
 - =contains= memberships are relRepo-gated before the refresh computes a
-  content goal, including what a member as such of a forks folder
+  content goal, including what a member as such of a follows folder
   shows (its content less what the note contains or hides, and less
   what the user keeps elsewhere);
 - =hides= and the containment memberships used to
@@ -416,22 +416,22 @@ not perform interactive mirror substitution.
 ** Principal implementation references
 - [[file:../server/serve/handlers/single_root_view.rs][exact direct visits]]
 - [[file:../server/dbs/in_rust_graph/mirrors.rs][mirrors, and which one stands]]
-- [[file:../server/dbs/in_rust_graph/fork_rules.rs][what an owned note may not fork, contain or hide]]
+- [[file:../server/dbs/in_rust_graph/follow_rules.rs][what an owned note may not follow, contain or hide]]
 - [[file:../server/refresh/substitution.rs][substitution and raw positions ('substitute_mirrors')]]
 - [[file:../server/refresh/chain.rs][the containerward chain through mirrors ('list_mirrors_of_chain_occurrence')]]
-- [[file:../server/rerender_pass.rs][saved-view fork replacement and collateral rerendering]]
+- [[file:../server/rerender_pass.rs][saved-view follow replacement and collateral rerendering]]
 - [[file:../server/types/views_state.rs][open-view root registration]]
 - [[file:../server/types/viewnode/folder.rs][folder rules]]
 - [[file:../server/types/viewnode.rs][=inPlaceOf= collection]]
 - [[file:../server/refresh/requests.rs][on-demand folder construction ('fulfill_view_requests')]]
 - [[file:../server/serve/handlers/text_search.rs][search suppression]]
 - [[file:../server/serve/handlers/text_search.rs][the search results' folders ('draw_search_buffer')]]
-- [[file:../server/from_text/fork.rs][implicit and explicit fork construction]]
+- [[file:../server/from_text/follow.rs][implicit and explicit follower construction]]
 - [[file:../server/nodeMerge/nodeMergeInstructionTriple.rs][merge list combination]]
 - [[file:../server/dbs/in_rust_graph/prepared_update.rs][the graph validation of a save or a nodeMerge]]
 - [[file:../server/save/delete_propagation.rs][delete propagation]]
 - [[file:../server/export_org.rs][raw contains-based Org export]]
 - [[file:../server/dbs/in_rust_graph/relation_accessors.rs][relRepo-gated relationship access]]
 - [[file:../server/dbs/in_rust_graph/stats.rs][repo-set-gated herald counts]]
-- [[file:../tests/forks_under_search_hits.rs][search folder regression coverage]]
-- [[file:../tests/integration/forked-direct-visit/][exact-visit integration coverage]]
+- [[file:../tests/follows_under_search_hits.rs][search folder regression coverage]]
+- [[file:../tests/integration/followed-direct-visit/][exact-visit integration coverage]]

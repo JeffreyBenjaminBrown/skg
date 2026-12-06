@@ -20,12 +20,12 @@
 //!
 //! An occurrence the refresh draws, where its parent is editable
 //! content, or as a member as such in a content view (a member of the
-//! forks folder of an editable occurrence: a forkee as such, claiming,
-//! or a forker as such, claiming nothing), is drawn write-protected
+//! follows folder of an editable occurrence: a followee as such, claiming,
+//! or a follower as such, claiming nothing), is drawn write-protected
 //! carrying an editable-view request, and so is a write-protected
 //! child that claims membership under an occurrence carrying one, or
-//! any write-protected member of its forks folder: the request passes
-//! on to what it extends ('extend_requested_content'). But a forks
+//! any write-protected member of its follows folder: the request passes
+//! on to what it extends ('extend_requested_content'). But a followers
 //! folder whose viewparent holds a mirrored-content folder draws its
 //! members write-protected, carrying no request, and passes none on:
 //! their content stands in that folder instead
@@ -41,7 +41,7 @@
 //! is the extent's ('extent.rs').
 
 use crate::diff_view::pruned_change_view::prunedChangeView_sets_of_buffer;
-use crate::followed_text::title_and_body_of_note_under;
+use crate::echoed_text::title_and_body_of_note_under;
 use crate::refresh::{Walk, id_rule};
 use crate::refresh::ancestry::parent_reads_claims;
 use crate::refresh::extent::children_are_editable_content;
@@ -284,17 +284,17 @@ pub(crate) fn drawn_occurrence_editability (
     RefreshMode::DiffView { .. } => DrawnEditability::WriteProtected, } }
 
 /// Whether an occurrence of 'pid' in the folder at 'parent' may be
-/// editable as a member as such (a forkee as such, claiming, or a
-/// forker as such, claiming nothing): the folder is a forks folder
+/// editable as a member as such (a followee as such, claiming, or a
+/// follower as such, claiming nothing): the folder is a follows folder
 /// whose members' claims the save reads, since the note it describes
 /// is editable ('parent_reads_claims'), and that holds no
 /// mirrored-content folder beside it ('beside_a_mirrored_content_folder').
 /// The folder's children are not
 /// editable content: they are partners, drawn as content is only as
 /// members as such. In the diff view, which keeps every other
-/// folder member write-protected, only where a fork step of the root
+/// folder member write-protected, only where a follow step of the root
 /// walk reaches the described note from 'pid'
-/// ('PrunedChangeViewSets::fork_steps').
+/// ('PrunedChangeViewSets::follow_steps').
 fn member_as_such_may_be_editable (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
@@ -302,7 +302,7 @@ fn member_as_such_may_be_editable (
   walk   : &Walk,
 ) -> bool {
   matches! ( tree . get (parent) . unwrap () . value () . kind,
-             ViewnodeKind::Folder (Folder::Forks) )
+             ViewnodeKind::Folder (Folder::Follows) )
   && parent_reads_claims (tree, parent)
   && ! beside_a_mirrored_content_folder (tree, parent)
   && match walk . mode {
@@ -311,10 +311,10 @@ fn member_as_such_may_be_editable (
       tree . get (parent) . unwrap () . parent ()
       . and_then ( |described| described . value () . occurrence_gnid () . cloned () )
       . is_some_and ( |described| prunedChangeView_sets_of_buffer (straddle, buffer_kind)
-                                  . has_fork_step (pid, &described) ), } }
+                                  . has_follow_step (pid, &described) ), } }
 
 /// Whether the folder at 'folder' has a mirrored-content folder among
-/// its siblings: the forks folder of a note whose mirrored content the
+/// its siblings: the follows folder of a note whose mirrored content the
 /// view lists. Its members are drawn write-protected, so that the
 /// content each shows stands once, in that folder.
 fn beside_a_mirrored_content_folder (
@@ -414,11 +414,11 @@ pub(crate) fn consume_editableView_request (
 /// membership, and that a drawn occurrence's rule would let be
 /// editable ('drawn_occurrence_editability'), gets the request too,
 /// which its own visit consumes, and which extends its content in
-/// turn. It passes through the occurrence's forks folder to the
-/// members as such standing there, claiming or not: so a forkee or
-/// forker drawn write-protected before (past the node budget, say)
+/// turn. It passes through the occurrence's follows folder to the
+/// members as such standing there, claiming or not: so a followee or
+/// follower drawn write-protected before (past the node budget, say)
 /// becomes editable when the user extends the note. Not through a
-/// forks folder beside a mirrored-content folder
+/// follows folder beside a mirrored-content folder
 /// ('beside_a_mirrored_content_folder'), whose members stay
 /// write-protected. A rerender with no request leaves them as they are.
 pub(crate) fn extend_requested_content (
@@ -429,19 +429,19 @@ pub(crate) fn extend_requested_content (
   if ! carries_editableView_request (tree, parent)
      || tree . get (parent) . unwrap () . value () . editable_gnid () . is_none ()
   { return; }
-  let forks_folders : Vec<NodeId> =
+  let follows_folders : Vec<NodeId> =
     children_of (tree, parent) . into_iter ()
     . filter ( |child| matches! ( tree . get (*child) . unwrap () . value () . kind,
-                                  ViewnodeKind::Folder (Folder::Forks) )
+                                  ViewnodeKind::Folder (Folder::Follows) )
                        && ! beside_a_mirrored_content_folder (tree, *child) )
     . collect ();
-  for under in once (parent) . chain (forks_folders) {
-    let in_the_forks_folder : bool = under != parent;
+  for under in once (parent) . chain (follows_folders) {
+    let in_the_follows_folder : bool = under != parent;
     for child in children_of (tree, under) {
       let gnid : ID = match &tree . get (child) . unwrap () . value () . kind {
         ViewnodeKind::Vognode (Vognode::Occurrence (occurrence))
           if occurrence . is_writeProtected ()
-             && ( occurrence . claimsMembership || in_the_forks_folder ) =>
+             && ( occurrence . claimsMembership || in_the_follows_folder ) =>
           occurrence . gnid . clone (),
         _ => continue, };
       if drawn_occurrence_editability (tree, under, &gnid, walk)

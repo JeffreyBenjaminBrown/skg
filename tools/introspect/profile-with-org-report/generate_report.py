@@ -512,7 +512,7 @@ def main() -> None:
     else:
         principal_finding = (
             "The production save stack contains no complete-graph candidate validation. "
-            "Graph validity, recorderward-relmap auditing, fork-rule checks, and telescope warnings "
+            "Graph validity, recorderward-relmap auditing, follow-rule checks, and telescope warnings "
             "are bounded by the recorded save delta and affected neighborhood."
         )
     median_wall = statistics.median(walls)
@@ -538,7 +538,7 @@ def main() -> None:
         ("normalized_definitions", "normalized definitions"),
         ("affected_ids", "affected IDs"),
         ("owners_reindexed", "owners reindexed"),
-        ("fork_rule_pids_checked", "notes checked for the fork rules"),
+        ("follow_rule_pids_checked", "notes checked for the follow rules"),
         ("local_index_keys_checked", "local-index keys checked"),
     ]:
         values = [row[key] for row in graph_work if key in row]

@@ -6,7 +6,7 @@ body: |2-
   viewparent's list. That is declared: the bare atom =noClaim= says no,
   its absence yes (=claimsMembership= on the occurrence, the ghost, the
   unknown viewnode, the restricted viewnode, the alias and the ID). The save reads claims only under an
-  editable occurrence, and under an editable folder (forks,
+  editable occurrence, and under an editable folder (follows,
   hidden-outside, alias) of one
   (=parent_reads_claims= in =server/refresh/ancestry.rs=); under any
   other viewparent no child claims, whatever it carries, and the
@@ -28,23 +28,23 @@ body: |2-
   the user typed since the last save: a new child claims and is not yet
   warranted, and a child the user marked =noClaim= to detach it is
   warranted and claims nothing (a *pending detachment*, herald
-  "detach"). The refresh sets no claim but a root's and a forks-folder
+  "detach"). The refresh sets no claim but a root's and a follows-folder
   member's (below): the user's claims are the user's to make, and a
   claim the truth does not warrant the refresh does not mark but
   removes, with the child that made it.
 
-  In the forks folder a claim says "the folder's viewparent forks it".
+  In the follows folder a claim says "the folder's viewparent follows it".
   A goal item there may refuse a claim (=GoalItem::claimable= false, a
-  forker-only or an indirect member's), and one drawn for it claims nothing
+  follower-only or an indirect member's), and one drawn for it claims nothing
   (=draw_item=). Before the warrants are set, in a content view, each
   member the folder's goal names takes the claim the graph gives it,
   whatever the buffer gave it
-  (=claim_forks_folder_members_as_the_graph_does=): a refresh draws a
+  (=claim_follows_folder_members_as_the_graph_does=): a refresh draws a
   buffer that holds no gesture still to be saved, being one the server
   drew or one whose save just consumed its gestures, so a member there
-  claiming nothing that the note now forks (another view made the
-  fork) is no detachment, and a member claiming that is now a
-  forker-only member is no request to fork it. So a member claims
-  exactly when the note forks it, in every view the server draws, and a
-  save of the view never makes the note fork a forker it only showed,
-  nor ends a fork another view made.
+  claiming nothing that the note now follows (another view made the
+  follower) is no detachment, and a member claiming that is now a
+  follower-only member is no request to follow it. So a member claims
+  exactly when the note follows it, in every view the server draws, and a
+  save of the view never makes the note follow a follower it only showed,
+  nor ends a follower another view made.

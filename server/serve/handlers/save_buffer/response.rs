@@ -15,7 +15,7 @@ use crate::telescope::text_release::{
 use crate::serve::util::{
   format_string_list_sexp,
   buffer_response_entries,
-  format_fork_confirmation_response_sexp,
+  format_follow_confirmation_response_sexp,
   integer_entry_sexp,
   send_response_with_length_prefix,
   sexp_to_client_string,
@@ -30,7 +30,7 @@ use super::SavePointPosition;
 use sexp::Sexp;
 use std::net::TcpStream;
 
-/// The ordinary terminal message in the save protocol. Hoist, fork, and
+/// The ordinary terminal message in the save protocol. Hoist, follow, and
 /// text-release confirmations are alternative terminal messages.
 /// Contains the re-rendered saved buffer and any warnings/errors when sent.
 /// See <docs/api-and-formats.org § Save buffer> for the full sequence:
@@ -40,14 +40,14 @@ pub struct SaveResponse {
   pub errors              : Vec<String>,
   pub warnings            : Vec<String>,
   pub save_point_position : Option<SavePointPosition>,
-  /// Some when this save found fork candidates and was not pre-approved:
+  /// Some when this save found follow candidates and was not pre-approved:
   /// nothing was skgsave-committed, 'saved_view' instead holds the write-protected
-  /// fork-confirmation buffer, and this holds the one-line minibuffer
-  /// prompt. The handler then sends a 'fork-confirmation' message rather
+  /// follow-confirmation buffer, and this holds the one-line minibuffer
+  /// prompt. The handler then sends a 'follow-confirmation' message rather
   /// than 'save-result'. None for an ordinary save.
-  pub fork_confirmation   : Option<String>,
+  pub follow_confirmation   : Option<String>,
   /// Some when this save found an overPrivateText current disk telescope without an
-  /// exact publication approval. This is checked before fork confirmation;
+  /// exact publication approval. This is checked before follow confirmation;
   /// nothing was skgsave-committed and the response contains no title/body text.
   pub hoist_confirmation  : Option<Vec<HoistCandidate>>,
   /// Fully tagged overPrivateText-telescope-confirmation response produced after the
@@ -74,7 +74,7 @@ pub struct SaveResponse {
   /// only in headline lines, None otherwise.
   pub changed_headlines   : Option<Vec<ViewnodeId>>,
   /// What the save hid and stopped hiding, and each removal from a
-  /// forker that hid nothing ('hide_report_lines' in
+  /// follower that hid nothing ('hide_report_lines' in
   /// 'server/from_text/hide_report.rs'). Sent as '(hides ...)' when
   /// not empty.
   pub hides               : Vec<String>,
@@ -130,15 +130,15 @@ impl SaveResponse {
                    hoist_confirmation : Some (candidates),
                    .. SaveResponse::empty () } }
 
-  /// A save that skgsave-committed nothing, holding the fork-confirmation
+  /// A save that skgsave-committed nothing, holding the follow-confirmation
   /// buffer and its prompt.
-  pub fn fork_confirmation (
+  pub fn follow_confirmation (
     warnings : Vec<String>,
     buffer   : String,
     prompt   : String,
   ) -> SaveResponse {
     SaveResponse { saved_view : buffer, warnings,
-                   fork_confirmation : Some (prompt),
+                   follow_confirmation : Some (prompt),
                    .. SaveResponse::empty () } }
 
   /// The answer to a save sent as a preview, which wrote nothing: what
@@ -169,7 +169,7 @@ impl SaveResponse {
       errors                    : Vec::new (),
       warnings                  : Vec::new (),
       save_point_position       : None,
-      fork_confirmation         : None,
+      follow_confirmation         : None,
       hoist_confirmation        : None,
       text_release_confirmation : None,
       strandeds_confirmation    : None,
@@ -234,7 +234,7 @@ pub(super) fn send_save_response (
         & strandeds_confirmation_response (strandeds) ));
     return; }
   match (&save_response . hoist_confirmation,
-         &save_response . fork_confirmation,
+         &save_response . follow_confirmation,
          &save_response . text_release_confirmation) {
     (Some (candidates), _, _) =>
       send_response_with_length_prefix (
@@ -243,14 +243,14 @@ pub(super) fn send_save_response (
           TcpToClient::TelescopeHoistConfirmation,
           &hoist_confirmation_response (candidates) )),
     (None, Some (to_minibuffer), _) =>
-      // A save that found forks and was not approved: nothing
+      // A save that found follows and was not approved: nothing
       // skgsave-committed; send the confirmation buffer instead of a
       // save-result.
       send_response_with_length_prefix (
         stream,
         & tag_sexp_response (
-          TcpToClient::ForkConfirmation,
-          & format_fork_confirmation_response_sexp (
+          TcpToClient::FollowConfirmation,
+          & format_follow_confirmation_response_sexp (
             & save_response . saved_view, to_minibuffer ))),
     (None, None, Some (confirmation)) =>
       send_response_with_length_prefix (stream, confirmation),

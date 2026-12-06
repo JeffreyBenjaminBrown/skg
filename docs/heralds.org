@@ -68,7 +68,7 @@ assumes 'termguicolors', since the styles are given as RGB colors.
 |                      | crucial     | =☮= write-protected, =⊥= unwarranted, =ĥ= in place of another (=inPlaceOf=)   |
 |                      | high        | =B= omitted body                                                              |
 |                      | medium      | =⟳= cycle                                                                     |
-| home skgrepo heralds | normal      | =⌂:LABEL=, and =⌂:<LABEL/ORIGINAL>= on an attributed fork                     |
+| home skgrepo heralds | normal      | =⌂:LABEL=, and =⌂:<LABEL/ORIGINAL>= on an attributed follower                     |
 |                      | low         | the same, for a skgrepo the user does not own: each part by its own skgrepo   |
 |                      | ugly        | =~NAME=, a relRepo more private than the default                              |
 | labels               | message     | folder labels, =alias=, =ID=, flag rows                                       |
@@ -86,8 +86,8 @@ assumes 'termguicolors', since the styles are given as RGB colors.
 ** Relationship heralds
 *** Letters and sides
 The relations, in display order, are =C= contains, =L= links to, =K=
-forks (the K of forK; =F= is the flags count), and =H= hides (from
-its forks). A relation's token has an in-side before its letter and
+follows (the K of follow; =F= is the flags count), and =H= hides (from
+its followers). A relation's token has an in-side before its letter and
 an out-side after it. The in-side counts nodes that relate to this node
 ("N nodes contain it"); the out-side counts nodes this node relates to
 ("it contains N nodes"). =2C3= thus means two containers and three
@@ -100,7 +100,7 @@ Each side has a tier, which says how much it deserves attention.
 |----------+-----------------------------------+----------------------------------------------------------------------------|
 | contains | medium, its foreign numerator too | normal; low on a write-protected occurrence; unintegrated numerator medium |
 | links to | medium; substantive subset high   | normal                                                                     |
-| forks    | high                              | medium                                                                     |
+| follows    | high                              | medium                                                                     |
 | hides    | medium, its foreign numerator too | normal                                                                     |
 
 Most normal sides are normal because their members are usually visible
@@ -119,7 +119,7 @@ Every glyph has a floor, the least tier it shows: =a= is at least low,
 A side's tier is shown by one part of the side, its carrier: its
 numeral, if it shows one, and otherwise all its ancestor flags. The
 carrier shows the greater of its floor and the side's tier; every other
-glyph shows just its floor. On the forks in-side, whose tier is
+glyph shows just its floor. On the followers in-side, whose tier is
 high, =2aK= shows the 2 high and the 'a' low, while =aK= has no
 numeral, so its 'a' carries the tier and is shown high.
 *** Fractions
@@ -133,8 +133,8 @@ to three distinct visible targets. Whitespace-only bodies, repeated
 links and alternate IDs for the same target do not count. =5L= has no
 resolved outgoing target. A self-link counts when visible.
 
-On a member as such of a forks folder (a forkee, a forker-only or an
-indirect member shown in the note's forks folder), the contains
+On a member as such of a follows folder (a followee, a follower-only or an
+indirect member shown in the note's follows folder), the contains
 out-side counts the contents the note has neither directly included
 nor hidden, and the user keeps in no other owned note: what the
 member shows ('docs/glossary.org', "what a member shows"). In the
@@ -142,8 +142,8 @@ diff view, which draws no folder of what the user keeps elsewhere, it
 counts those too.
 =C2/8= means eight visible direct contents, two of them unintegrated.
 =C8= means none is unintegrated; =C8/= means all eight are. The count
-belongs to that occurrence: another forker can give the same
-forkee a different numerator.
+belongs to that occurrence: another follower can give the same
+followee a different numerator.
 
 On the in-sides of contains and of hides, the numerator counts the
 foreign members: notes homed in a skgrepo the user does not own
@@ -175,20 +175,20 @@ The letter of a relation that put this occurrence here is shown low;
 its counts keep their own styles. An occurrence can have more than one
 birth relation. A side whose only members are ancestors that the birth
 relation already accounts for has tier low: =aC= (the parent is the sole
-container) shows the 'a' low. In the forks folder, whose viewparent
+container) shows the 'a' low. In the follows folder, whose viewparent
 is each member's grandparent 'b', the heralds tell the sides apart:
-a forkee shows =bK= (b forks it), with any other forkers counted
-before the letter (=2bK=: b and one more fork it), and the 'b' medium,
-because of b's floor; a forker-only member shows =Kb= (it forks b),
-with any other forkees counted before the 'b' too (=K2b=: it forks b
+a followee shows =bK= (b follows it), with any other followers counted
+before the letter (=2bK=: b and one more follow it), and the 'b' medium,
+because of b's floor; a follower-only member shows =Kb= (it follows b),
+with any other followees counted before the 'b' too (=K2b=: it follows b
 and one more; on either side the numeral precedes the ancestor flags,
-as in =C9a=); a mutual shows =bKb= (=bK2b= when it forks one more).
+as in =C9a=); a mutual shows =bKb= (=bK2b= when it follows one more).
 An indirect member, a mirror of b joined to it only through others
-(=docs/forks.org=, "Every mirror, flat"), shows neither 'b' flag,
-since it neither forks b nor is forked by it: =K1= for one that
-forks one note, say. The birth letter follows the side that stands
-as a member: =(forks in 2)= on a member that claims, =(forks out 2)=
-on one that forks b, both on a mutual, none on an indirect member.
+(=docs/follows.org=, "Every mirror, flat"), shows neither 'b' flag,
+since it neither follows b nor is followed by it: =K1= for one that
+follows one note, say. The birth letter follows the side that stands
+as a member: =(follows in 2)= on a member that claims, =(follows out 2)=
+on one that follows b, both on a mutual, none on an indirect member.
 
 Immediately after =K=, a crucial =ĥ= (precomposed h with circumflex)
 means this occurrence stands in the place of one of its mirrors. =2Kĥ3= is an
@@ -212,40 +212,40 @@ write-protected position: a node, a ghost, a folder, or a flag row.
 On a node, =B= rides the ☮ when the node's body exists but is
 omitted from the buffer. =⟳= marks a cycle.
 
-The forks folder reads =Its mirrors are these.=, with no ☮:
+The follows folder reads =Its mirrors are these.=, with no ☮:
 it is editable. The labels of the four folders of what a note hides
 name the notes they relate by their ancestor letters (see [[*Ancestor flags and floors][Ancestor flags and floors]]),
-shown high (the style keys 'hiddenInForkPartnerFolder_hider',
-'hiddenOutsideOfForkPartnersFolder_hider',
+shown high (the style keys 'hiddenInFollowPartnerFolder_hider',
+'hiddenOutsideOfFollowPartnersFolder_hider',
 'hiddenMirroredContentFolder_hider',
-'hiddenByForkerFolder_hider' and
-'hiddenByForkerFolder_container' in
-'shared/herald-styles.json'). Under a member as such of a forks
-folder, a forkee or forker as such, the note whose folder holds it is
-the great-grandparent (the note, its forks folder, the member, the
+'hiddenByFollowerFolder_hider' and
+'hiddenByFollowerFolder_container' in
+'shared/herald-styles.json'). Under a member as such of a follows
+folder, a followee or follower as such, the note whose folder holds it is
+the great-grandparent (the note, its follows folder, the member, the
 folder), and the label is the same in both positions, since the
 viewparent contains and the note hides: =☮ It contains these, but c
-hides them.= Under a forker as such that forks the note, the folder
-of what the forker, the viewparent, hides of the note's content reads
-=☮ a hides these, which c contains.= In the forks folder itself, the
-note is the grandparent: =b hides these, but no fork partner shown
-contains them.= (b's hides that no member of the forks folder,
-forkee, forker or indirect member, contains.) The mirrored-content
+hides them.= Under a follower as such that follows the note, the folder
+of what the follower, the viewparent, hides of the note's content reads
+=☮ a hides these, which c contains.= In the follows folder itself, the
+note is the grandparent: =b hides these, but no follow partner shown
+contains them.= (b's hides that no member of the follows folder,
+followee, follower or indirect member, contains.) The mirrored-content
 folder reads =Its mirrors contain these.=, with no ☮; first in it,
 the folder of the mirrored content the note, its grandparent, hides
 reads =b hides these, which
-its mirrors contain.= (b's hides that a member of its forks folder
+its mirrors contain.= (b's hides that a member of its follows folder
 drawn write-protected contains, and none drawn editable); next, the
 folder of the mirrored content the user keeps elsewhere names no
 ancestor: =☮ Its mirrors contain these, and you keep them
 elsewhere.= (what such a member contains that a note of the user's
 but the grandparent and that member keeps; its members are born of
 nothing in the view). The hider and hidden folders read =☮ These hide
-it from their forks.= and =☮ It hides these from its forks.= The
+it from their followers.= and =☮ It hides these from its followers.= The
 folder of what a member as such contains that the user keeps
 elsewhere, first under the member, names no ancestor: =☮ It contains
 these, and you keep them elsewhere.= (its members are born of the
-member's contains, =(contains in 2)=; 'docs/forks.org', "What you
+member's contains, =(contains in 2)=; 'docs/follows.org', "What you
 keep elsewhere").
 
 The bare atom =noClaim= (a child that does not affect its parent's
@@ -253,16 +253,16 @@ membership on save) has no glyph of its own. Under an editable parent
 a child the graph warrants and that claims nothing is one the user
 marked =noClaim= to detach it: it shows =detach= until the next save
 takes it out of its parent's list. The client sees that from the
-parent, since the child's own metadata cannot say it. In a forks
-folder a forker-only or an indirect member claims nothing too; there a pending
-detachment is only a member whose =(rels (forks (in ...)))= names
-ancestor generation 2, which its grandparent still forks. =detach= is
+parent, since the child's own metadata cannot say it. In a follows
+folder a follower-only or an indirect member claims nothing too; there a pending
+detachment is only a member whose =(rels (follows (in ...)))= names
+ancestor generation 2, which its grandparent still follows. =detach= is
 styled as a request, and listed with them above, but it is none:
 detaching writes only the =noClaim= atom, and the save reads that as
 it reads any claim. =C-c s t= ('skg-detach'; =:SkgDetach= in Neovim)
 makes one; nothing in a view the server draws is one, since every
 save consumes it. So =detach= means the next save removes that
-headline from its parent's list (in a forks folder, ends the fork),
+headline from its parent's list (in a follows folder, ends the follower),
 leaving the node itself and the headline in the buffer, shown =⊥=.
 To keep it in the list, =C-c s a= ('skg-attach'; =:SkgAttach=)
 cancels the detachment before the save.
@@ -270,16 +270,16 @@ cancels the detachment before the save.
 =⌂:LABEL= marks a node's home skgrepo boundary (the atom
 =repoBoundary= in =(view ...)=): a root, or a node whose home herald
 would say something other than what the nearest node above it says.
-A fork that records where it was forked from (its attribution,
-=(attribution NAME [unverified])= in =(view ...)=; =docs/forks.org=,
+A follower that records where it was followed from (its attribution,
+=(attribution NAME [unverified])= in =(view ...)=; =docs/follows.org=,
 "Attribution") reads =⌂:<LABEL/ORIGINAL>=: ORIGINAL is the label of
-the skgrepo it was forked from, followed by =?= when no loaded
+the skgrepo it was followed from, followed by =?= when no loaded
 skgrepo is known to be the one recorded, its recorded name then
 shown. The comparison is of the whole herald, so a herald appears
 wherever the voice changes: under =⌂:<jeff/claude>=, a note of
-=jeff= with no attribution reads =⌂:jeff=, one forked from another
-skgrepo reads its own =⌂:<jeff/OTHER>=, and only a fork from the same
-=claude= says nothing; an attributed fork under a plain note of its
+=jeff= with no attribution reads =⌂:jeff=, one followed from another
+skgrepo reads its own =⌂:<jeff/OTHER>=, and only a follower from the same
+=claude= says nothing; an attributed follower under a plain note of its
 own skgrepo reads =⌂:<jeff/claude>=. Folders between them do not
 count: the node above is the nearest node occurrence. LABEL is the skgrepo's skgrepo label,
 its =abbreviation= in the config or else its name, from the label
@@ -287,7 +287,7 @@ table the server sends beside the herald rules. A skgrepo the user
 does not own (=foreign= in the config) has its label in the style
 =foreignSkgrepo=, which is =low=; one the user owns, =normal=. In
 =⌂:<LABEL/ORIGINAL>= each part takes the style of its own skgrepo,
-=⌂:<LABEL= by the home and =/ORIGINAL>= by the original, so a fork
+=⌂:<LABEL= by the home and =/ORIGINAL>= by the original, so a follower
 of the user's of someone else's note reads half and half. A skgrepo
 the label table lacks, as a recorded name no loaded skgrepo answers
 to, counts as not the user's. A pending move of the
@@ -302,19 +302,19 @@ that relationship's skgrepo on save. The home skgrepo belongs to the
 node; relRepo belongs to a relationship.
 
 =≡= stands beside the home skgrepo herald on a note that follows its
-forkee's title, its body or both (the form =(followed [title] [body]
-[unreachable])= in =(view ...)=; =docs/forks.org=, "A fork that has not
+followee's title, its body or both (the form =(echoed [title] [body]
+[unreachable])= in =(view ...)=; =docs/follows.org=, "A follower that has not
 changed its text"): the note stores no text for that field, and the
-headline shows the text it reads through its fork chain. =≡?= marks
-one whose followed text is unreachable here, so it shows the
-unreachable-text placeholder for a followed title and no body for a
-followed body.
+headline shows the text it reads through its follow chain. =≡?= marks
+one whose echoed text is unreachable here, so it shows the
+unreachable-text placeholder for an echoed title and no body for a
+echoed body.
 
 Folder labels, =alias=, =ID= and the flag rows describe their view
 positions. The flags folder spells out =had ID before import=, =was
 overloaded during org-roam import=, and =no search matching= when true.
 =req:folder:...=, =req:flags=, =req:editable=,
-=req:write-protected=, =req:write-protected-subtree= and =req:fork=
+=req:write-protected=, =req:write-protected-subtree= and =req:follow=
 request a view.
 =delete=, =merge:...=, =request:strip attribution=, =request:no search matching=
 or =request:search matching=, and in the diff view =restore membership=
@@ -390,7 +390,7 @@ changeset markers =its content changed= and =some content relationships
 changed skgrepo=, and a node's other changes, each in words, joined by
 "; " (=its content was reordered; its attribution changed=). A folder shown because its
 membership changed reads =its X changed (this file)= or =(other files)=
-(the forks folder, of both sides, =its forks changed=), with =✓= when every changed membership is processed; the server writes the
+(the follows folder, of both sides, =its follows changed=), with =✓= when every changed membership is processed; the server writes the
 folder as its bare atom, and the client sees the change in its
 members and draws that label, from 'folder_heralds' in
 'shared/herald-styles.json', in place of the folder's own. The
@@ -450,7 +450,7 @@ the lens or in its place:
   whether every such change is processed, and then draws the folder's
   herald itself instead of the lens's: ☮ when the folder is
   write-protected, its changed label ("its X changed (this file)",
-  "(other files)", or "its forks changed"), and ✓ when processed, from 'folder_heralds' in
+  "(other files)", or "its follows changed"), and ✓ when processed, from 'folder_heralds' in
   'shared/herald-styles.json'.
 The conformance test counts =pendingDetachment= among the atoms the
 metadata may hold ('client_computed_atoms' in 'server/herald_conformance.rs'),

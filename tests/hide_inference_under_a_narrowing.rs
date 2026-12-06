@@ -4,18 +4,18 @@
 // restriction shows, and records a new hide no more publicly than
 // the records that explain it ('docs/api-and-formats.org',
 // "Restricted-skgrepo nodes"). Deleting a member's line from a
-// forker hides the member from what it forks when a
-// forkee contains it; the 'forks' relationships, the forkees'
-// content and the forker's hides are read by their visible
+// follower hides the member from what it follows when a
+// followee contains it; the 'follows' relationships, the followees'
+// content and the follower's hides are read by their visible
 // records, and the hide's relRepo is at least as private as the
-// 'forks' relationship and the contains record that explain it. Re-adding a
+// 'follows' relationship and the contains record that explain it. Re-adding a
 // member drops no hide the skgrepo restriction keeps out.
 //
-// A forker of the hider explains a hide as a forkee does
+// A follower of the hider explains a hide as a followee does
 // ('docs/glossary.org', "hides"): deleting a member's line
-// that a forker still contains hides it, by the same visible records
-// and at the same floor, the 'forks' relationship read in the
-// forker's file.
+// that a follower still contains hides it, by the same visible records
+// and at the same floor, the 'follows' relationship read in the
+// follower's file.
 //
 // Every fixture has the skgrepos "public" and "private", both owned.
 
@@ -30,7 +30,7 @@ use std::error::Error;
 
 const VIEW : &str = "view";
 
-/// r contains y and forks e, both by public records; e
+/// r contains y and follows e, both by public records; e
 /// contains c publicly and y only privately. Under "public" y's line
 /// under r is deleted: e's content, as the narrowing shows it, is c
 /// alone, so nothing explains a hide of y, and r's files name no
@@ -39,7 +39,7 @@ const VIEW : &str = "view";
 fn a_member_only_a_restricted_record_explains_is_not_hidden (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
-    &[ ("r", "pid: r\ntitle: r\ncontains:\n- y\nforks:\n- e\n"),
+    &[ ("r", "pid: r\ntitle: r\ncontains:\n- y\nfollows:\n- e\n"),
        ("e", "pid: e\ntitle: e\ncontains:\n- c\n"),
        ("c", "pid: c\ntitle: c\n"),
        ("y", "pid: y\ntitle: y\n") ],
@@ -62,7 +62,7 @@ fn a_member_only_a_restricted_record_explains_is_not_hidden (
 fn a_hide_lands_no_more_publicly_than_the_contains_record_that_explains_it (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
-    &[ ("r", "pid: r\ntitle: r\ncontains:\n- y\nforks:\n- e\n"),
+    &[ ("r", "pid: r\ntitle: r\ncontains:\n- y\nfollows:\n- e\n"),
        ("e", "pid: e\ntitle: e\ncontains:\n- c\n"),
        ("c", "pid: c\ntitle: c\n"),
        ("y", "pid: y\ntitle: y\n") ],
@@ -78,19 +78,19 @@ fn a_hide_lands_no_more_publicly_than_the_contains_record_that_explains_it (
                    "r's private section hides y" );
       Ok (( )) } ) }
 
-/// r2 contains z by a public record, and its one 'forks' relationship, to e2
+/// r2 contains z by a public record, and its one 'follows' relationship, to e2
 /// (which contains z publicly), is recorded in r2's private section.
 /// Under "public" z's line is deleted: the relationship is out of
 /// sight, so no hide is inferred, and r2's private section is left
 /// as it was.
 #[test]
-fn a_restricted_fork_explains_no_hide (
+fn a_restricted_follow_explains_no_hide (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
     &[ ("r2", "pid: r2\ntitle: r2\ncontains:\n- z\n"),
        ("e2", "pid: e2\ntitle: e2\ncontains:\n- z\n"),
        ("z",  "pid: z\ntitle: z\n") ],
-    &[ ("r2", "pid: r2\nforks:\n- e2\n") ],
+    &[ ("r2", "pid: r2\nfollows:\n- e2\n") ],
     |f, public| {
       let private_before : String =
         skg_files (f) ? . get ("private/r2.skg") . cloned () . unwrap ();
@@ -102,8 +102,8 @@ fn a_restricted_fork_explains_no_hide (
                    Some (private_before), "r2's private section is as it was" );
       Ok (( )) } ) }
 
-/// r forks e publicly and hides h by a record in its private
-/// section; e contains h. Under "public" the view draws e, a forkee
+/// r follows e publicly and hides h by a record in its private
+/// section; e contains h. Under "public" the view draws e, a followee
 /// as such, editable, showing h (the hide that leaves h out is
 /// restricted); h is moved from there to r's content and saved: r's
 /// public file contains h, and the restricted hide stays.
@@ -111,7 +111,7 @@ fn a_restricted_fork_explains_no_hide (
 fn re_adding_a_member_drops_no_restricted_hide (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
-    &[ ("r", "pid: r\ntitle: r\ncontains:\n- c\nforks:\n- e\n"),
+    &[ ("r", "pid: r\ntitle: r\ncontains:\n- c\nfollows:\n- e\n"),
        ("e", "pid: e\ntitle: e\ncontains:\n- h\n"),
        ("c", "pid: c\ntitle: c\n"),
        ("h", "pid: h\ntitle: h\n") ],
@@ -129,17 +129,17 @@ fn re_adding_a_member_drops_no_restricted_hide (
                    "r's private section still hides h" );
       Ok (( )) } ) }
 
-/// r contains y publicly; f forks r publicly, and contains y only
+/// r contains y publicly; f follows r publicly, and contains y only
 /// by a record in its private section. With no skgrepo restriction,
 /// y's line under r is deleted: f still contains y, so y is hidden in
 /// r (it would come back under f), and the hide lands in r's private
 /// section, no more publicly than f's record that explains it.
 #[test]
-fn a_hide_a_forker_explains_lands_no_more_publicly_than_its_record (
+fn a_hide_a_follower_explains_lands_no_more_publicly_than_its_record (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
     &[ ("r", "pid: r\ntitle: r\ncontains:\n- y\n- c\n"),
-       ("f", "pid: f\ntitle: f\nforks:\n- r\n"),
+       ("f", "pid: f\ntitle: f\nfollows:\n- r\n"),
        ("c", "pid: c\ntitle: c\n"),
        ("y", "pid: y\ntitle: y\n") ],
     &[ ("f", "pid: f\ncontains:\n- y\n") ],
@@ -160,11 +160,11 @@ fn a_hide_a_forker_explains_lands_no_more_publicly_than_its_record (
 /// shows it, lacks y, so nothing explains a hide of y, and r's files
 /// name no hide.
 #[test]
-fn a_member_only_a_forkers_restricted_record_explains_is_not_hidden (
+fn a_member_only_a_followers_restricted_record_explains_is_not_hidden (
 ) -> Result<(), Box<dyn Error>> {
   under_public (
     &[ ("r", "pid: r\ntitle: r\ncontains:\n- y\n- c\n"),
-       ("f", "pid: f\ntitle: f\nforks:\n- r\n"),
+       ("f", "pid: f\ntitle: f\nfollows:\n- r\n"),
        ("c", "pid: c\ntitle: c\n"),
        ("y", "pid: y\ntitle: y\n") ],
     &[ ("f", "pid: f\ncontains:\n- y\n") ],

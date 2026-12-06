@@ -19,7 +19,7 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::prepared_update::{
   PreparedGraphUpdate, prepare_graph_update};
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::followed_text::notes_reading_through_any_of;
+use crate::echoed_text::notes_reading_through_any_of;
 use crate::git_ops::git_snapshot::forget_cached_git_snapshots;
 use crate::repo_watch::own_writes::{canonical_directory, is_own_write_then_forget};
 use crate::save::{emit_telescope_warnings, enqueue_tantivy_delta};
@@ -50,11 +50,11 @@ pub struct RepoChangeNotice {
   /// The nodes the batch wrote to or deleted from the graph, or whose
   /// illegal edits it changed.
   pub changed_pids : HashSet<ID>,
-  /// The notes that follow a field and whose fork chain, under no
+  /// The notes that echo a field and whose follow chain, under no
   /// restriction, passes through a pid of 'changed_pids', in the graph
   /// before the batch or after it ('notes_reading_through_any_of'):
   /// what they show may have changed though their files did not. Empty
-  /// where no note follows a field.
+  /// where no note echoes a field.
   pub notes_reading_through_changed_pids : HashSet<ID>,
   /// For each skgrepo, in declaration order, how many of its files the
   /// batch reloaded.

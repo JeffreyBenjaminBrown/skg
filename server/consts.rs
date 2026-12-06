@@ -2,7 +2,7 @@
 //! ranking's multipliers and coverage exponent, the search's default
 //! title-length threshold, the default port and
 //! initial node limit, and the startup busy signal's timing. Also the
-//! unreachable-text placeholder ('UNREACHABLE_FOLLOWED_TITLE').
+//! unreachable-text placeholder ('UNREACHABLE_ECHOED_TITLE').
 
 /// Tantivy returns at most this many raw results per search.
 /// Context-based reranking can reorder results arbitrarily,
@@ -27,12 +27,12 @@ pub const TANTIVY_WRITER_BUFFER_BYTES : usize = 50_000_000;
 pub const TANTIVY_PER_ID_LOOKUP_LIMIT : usize = 100;
 
 /// The unreachable-text placeholder: the title a node holds for a
-/// title it follows ('FollowedFields'), and the title shown where the
-/// followed title cannot be read. Its words are reserved: a save
-/// refuses them as the title of a note that does not follow its title,
+/// title it echoes ('EchoedFields'), and the title shown where the
+/// echoed title cannot be read. Its words are reserved: a save
+/// refuses them as the title of a note that does not echo its title,
 /// and the writer refuses them as a kept title.
-pub const UNREACHABLE_FOLLOWED_TITLE : &str =
-  "The title this note follows cannot be read here";
+pub const UNREACHABLE_ECHOED_TITLE : &str =
+  "The title this note echoes cannot be read here";
 
 /// Default TCP port for Rust-Emacs communication.
 pub const DEFAULT_PORT : u16 = 1730;

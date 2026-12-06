@@ -5,7 +5,7 @@ body: |2-
   skg-for-ai's 'forest KIND ID'): the partners of a note in one
   relation, each with its containerward chain. Wherever a forest walks
   containerward it passes through mirrors: the member, and each note of
-  its chain, that has a fork partner holds its forks folder, which lists
+  its chain, that has a follow partner holds its follows folder, which lists
   its mirrors, each with its own containers, which pass through mirrors
   in turn ('docs/glossary.org', "foldering, the containerward chain,
   chain node"). So a containers forest says where a note sits in anyone's
@@ -14,8 +14,8 @@ body: |2-
   #+begin_example
     * N
     ** These also contain it.
-    *** C              (C contains N; C forks T)
-    **** (forks folder)
+    *** C              (C contains N; C follows T)
+    **** (follows folder)
     ***** T            (theirs)
     ****** These also contain it.
     ******* TT         (TT contains T)
@@ -24,20 +24,20 @@ body: |2-
 
   The chain stays raw: each note is itself, never a mirror shown in its
   place, and a set of mirrors is listed once per view, at the first of
-  its notes the refresh reaches, so a cycle of containment and forks
-  ends. The skgrepo restriction gates the forks folder as any: a mirror
+  its notes the refresh reaches, so a cycle of containment and follows
+  ends. The skgrepo restriction gates the follows folder as any: a mirror
   it keeps out is not listed, or, where only its home is kept out and
   the record shows, is a restricted headline.
 
   The other traversals:
   - A content view's contentward tree passes through mirrors by
-    substitution ("Mirror substitution"), and an editable note's forks
+    substitution ("Mirror substitution"), and an editable note's follows
     folder lists the rest.
   - The step of a partner folder itself names the note's own partners,
     not its mirrors': a link names one ID, and a hide one note in one
-    forkee's content. Its members' chains pass through mirrors as above.
-  - The forks folder lists every mirror already, flat.
-  - The diff view draws no forks folder in a chain, as it substitutes
+    followee's content. Its members' chains pass through mirrors as above.
+  - The follows folder lists every mirror already, flat.
+  - The diff view draws no follows folder in a chain, as it substitutes
     nothing: its chains place a change, and a mirror of an unchanged
     container would not help.
   - Org export follows the stored =contains=.

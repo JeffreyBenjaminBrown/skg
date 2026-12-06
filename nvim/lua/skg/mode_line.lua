@@ -1,8 +1,8 @@
 -- PURPOSE: The marks Emacs's mode line shows for skg, as one string a
 -- statusline can show ('marks'): the mode name of a view ("SKG", with
 -- the perspective it shows when that is not its root homes, as
--- skg.buffer's 'perspective_mode_line' gives it), of the fork
--- confirmation buffer ("skg-fork-ask") and of the commit-message
+-- skg.buffer's 'perspective_mode_line' gives it), of the follow
+-- confirmation buffer ("skg-follow-ask") and of the commit-message
 -- buffer ("skg-commit-message"), then the lighters of the skg modes on
 -- in the buffer: heralds " ⟪Y⟫", readable IDs " skg-titles", the
 -- linkstack buffer " Linkstack", a search that makes a link
@@ -20,7 +20,7 @@ local M = {}
 ---@param buf integer
 ---@return string|nil
 function M.mode_name (buf)
-  if vim.b[buf].skg_fork_source ~= nil then return 'skg-fork-ask' end
+  if vim.b[buf].skg_follow_source ~= nil then return 'skg-follow-ask' end
   if vim.b[buf].skg_commit_processed_only ~= nil then
     return 'skg-commit-message' end
   if vim.b[buf].skg_content_view then

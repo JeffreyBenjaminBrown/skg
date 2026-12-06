@@ -3,17 +3,17 @@
 //! This is the canonical home for whole-graph constraints. It separates hard
 //! errors (the candidate must
 //! not be swapped in) from warnings (the data remains loadable but
-//! deserves repair): telescope warnings, and the fork rules' violations
+//! deserves repair): telescope warnings, and the follower rules' violations
 //! a foreign note takes part in. It returns each in deterministic order.
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::internal_index_validation::{
   InternalIndexMismatch, validate_internal_indexes,
 };
-use crate::dbs::in_rust_graph::fork_rules::{
-  ForkRuleViolation, describe_fork_rule_violation,
+use crate::dbs::in_rust_graph::follow_rules::{
+  FollowRuleViolation, describe_follow_rule_violation,
   describe_violation_a_foreign_note_takes_part_in, foreign_note_taking_part,
-  validate_fork_rules,
+  validate_follow_rules,
 };
 use crate::telescope::invariants::{TelescopeViolation, validate_all_telescopes};
 use crate::types::config::SkgConfig;
@@ -29,7 +29,7 @@ pub enum CompleteGraphError {
   DuplicateExtraId { gnid : ID, carriers : Vec<ID> },
   PrimaryExtraCollision { gnid : ID, primary_carriers : Vec<ID>, extra_carriers : Vec<ID> },
   UnconfiguredNodeHome { pid : ID, skgrepo : SkgrepoName },
-  ForkRule (ForkRuleViolation),
+  FollowRule (FollowRuleViolation),
   InternalIndex (InternalIndexMismatch),
 }
 
@@ -38,9 +38,9 @@ pub struct CompleteGraphValidation {
   pub graph : InRustGraph,
   pub errors : Vec<CompleteGraphError>,
   pub warnings : Vec<(ID, TelescopeViolation)>,
-  /// The fork rules' violations a foreign note takes part in
+  /// The follower rules' violations a foreign note takes part in
   /// ('foreign_note_taking_part'), described.
-  pub fork_rule_warnings : Vec<String>,
+  pub follow_rule_warnings : Vec<String>,
 }
 
 impl CompleteGraphValidation {
@@ -48,8 +48,8 @@ impl CompleteGraphValidation {
 }
 
 /// Validate all facts requiring the complete set: identity, configured homes,
-/// the rules of owned notes' forks, contents and hides
-/// ('fork_rules.rs'; a violation a foreign note takes part in
+/// the rules of owned notes' follows, contents and hides
+/// ('follow_rules.rs'; a violation a foreign note takes part in
 /// is a warning), internal graph indexes, and telescope provenance/privacy.
 /// Relationship roles themselves are represented by distinct typed fields;
 /// dangling member IDs are deliberately retained and are not errors.
@@ -104,14 +104,14 @@ pub fn validate_complete_graph (
     CompleteGraphError::DuplicatePrimaryId { .. }
     | CompleteGraphError::DuplicateExtraId { .. }
     | CompleteGraphError::PrimaryExtraCollision { .. }));
-  let mut fork_rule_warnings : Vec<String> = Vec::new ();
+  let mut follow_rule_warnings : Vec<String> = Vec::new ();
   if identity_is_unambiguous {
-    for violation in validate_fork_rules (config, &graph) {
+    for violation in validate_follow_rules (config, &graph) {
       match foreign_note_taking_part (config, &graph, &violation) {
-        Some (foreign) => fork_rule_warnings . push (
+        Some (foreign) => follow_rule_warnings . push (
           describe_violation_a_foreign_note_takes_part_in (
             &violation, &foreign )),
-        None => errors . push (CompleteGraphError::ForkRule (violation)), }}
+        None => errors . push (CompleteGraphError::FollowRule (violation)), }}
     errors . extend (validate_internal_indexes (&graph)
       . into_iter () . map (CompleteGraphError::InternalIndex)); }
   errors . sort_by_key (error_sort_key);
@@ -119,7 +119,7 @@ pub fn validate_complete_graph (
   let mut warnings = validate_all_telescopes (config, &graph);
   warnings . sort_by (|(pid_a, a), (pid_b, b)|
     pid_a . cmp (pid_b) . then_with (|| a . to_string () . cmp (&b . to_string ())));
-  CompleteGraphValidation { graph, errors, warnings, fork_rule_warnings }
+  CompleteGraphValidation { graph, errors, warnings, follow_rule_warnings }
 }
 
 fn error_sort_key (error : &CompleteGraphError) -> (u8, String, String) {
@@ -132,7 +132,7 @@ fn error_sort_key (error : &CompleteGraphError) -> (u8, String, String) {
       (2, gnid . to_string (), String::new ()),
     CompleteGraphError::UnconfiguredNodeHome { pid, skgrepo } =>
       (3, pid . to_string (), skgrepo . to_string ()),
-    CompleteGraphError::ForkRule (violation) =>
+    CompleteGraphError::FollowRule (violation) =>
       (4, format!("{:?}", violation), String::new ()),
     CompleteGraphError::InternalIndex (mismatch) =>
       (5, mismatch . index . to_string (), mismatch . key . to_string ()),
@@ -153,8 +153,8 @@ pub fn format_complete_graph_errors (errors : &[CompleteGraphError]) -> String {
           gnid, primary_carriers, extra_carriers),
       CompleteGraphError::UnconfiguredNodeHome { pid, skgrepo } => format! (
         "node '{}' has unconfigured home repo '{}'", pid, skgrepo),
-      CompleteGraphError::ForkRule (violation) =>
-        describe_fork_rule_violation (violation),
+      CompleteGraphError::FollowRule (violation) =>
+        describe_follow_rule_violation (violation),
       CompleteGraphError::InternalIndex (mismatch) => format! (
         "internal index '{}' key '{}' expected {:?}, actual {:?}",
         mismatch . index, mismatch . key, mismatch . expected, mismatch . actual),
@@ -164,7 +164,7 @@ pub fn format_complete_graph_errors (errors : &[CompleteGraphError]) -> String {
 }
 
 /// Convenience gate for startup/rebuild callers: preserve the independently
-/// constructed graph, its telescope warnings and its fork-rule warnings
+/// constructed graph, its telescope warnings and its follow-rule warnings
 /// only when no hard error was found.
 pub fn validated_graph (
   config : &SkgConfig,
@@ -172,7 +172,7 @@ pub fn validated_graph (
 ) -> Result<(InRustGraph, Vec<(ID, TelescopeViolation)>, Vec<String>), String> {
   let report = validate_complete_graph (config, nodes);
   if report . errors . is_empty () {
-    Ok ((report . graph, report . warnings, report . fork_rule_warnings))
+    Ok ((report . graph, report . warnings, report . follow_rule_warnings))
   } else {
     Err (format_complete_graph_errors (&report . errors)) }
 }

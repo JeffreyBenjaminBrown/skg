@@ -2,10 +2,10 @@ title: Adding new content under a foreign node
 pid: d92ef8d3-fdb4-4753-9608-6b377cada2ad
 body: |2-
   Appending a *new* headline under a foreign node is also just an
-  edit: it changes the foreign node's child list, so it forks it. The
+  edit: it changes the foreign node's child list, so it follows it. The
   new node itself needs an owned skgrepo too:
 
-  - A *bare* new headline (no metadata) rides the fork: it lands in
+  - A *bare* new headline (no metadata) rides the follower: it lands in
     the same skgrepo as the clone — whatever the confirmation flow
     settles on — just as a new node under an owned parent lands in that
     parent's skgrepo.

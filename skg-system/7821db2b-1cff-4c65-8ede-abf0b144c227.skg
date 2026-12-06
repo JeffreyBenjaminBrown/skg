@@ -1,26 +1,26 @@
-title: '<localleader>me : :SkgForkEmpty'
+title: '<localleader>me : :SkgFollowEmpty'
 pid: 7821db2b-1cff-4c65-8ede-abf0b144c227
 body: |2-
-  Fork the node at point (yours or someone else's) into a new note of
+  Follow the node at point (yours or someone else's) into a new note of
   yours that takes none of its content: the new note has the node's
-  title and body, forks it, and contains and hides nothing. So all of
+  title and body, follows it, and contains and hides nothing. So all of
   the node's content that you keep nowhere stands under it in the new
-  note's forks folder, as unintegrated content, to take one child at a
+  note's follows folder, as unintegrated content, to take one child at a
   time: write in a child there, or move it out of the folder. It is
-  what typing the node into a new note's forks folder and saving makes,
-  with the attribution an ordinary fork records. (Emacs: C-c m e.)
+  what typing the node into a new note's follows folder and saving makes,
+  with the attribution an ordinary follow records. (Emacs: C-c m e.)
 
   It asks for the skgrepo on the command line: "Repo for the clone
   "TITLE" (default SKGREPO): ", over the owned skgrepos the skgrepo
   restriction shows (S-Left / S-Right cycle them), the default the one
-  the fork operation would suggest (for someone else's node, that of
+  the follow operation would suggest (for someone else's node, that of
   the owned node above it in the view; else your first-declared owned
-  skgrepo); aborting it makes nothing. No fork confirmation follows: the
-  command is the approval. The server makes the fork in one write, a
+  skgrepo); aborting it makes nothing. No follow confirmation follows: the
+  command is the approval. The server makes the follower in one write, a
   notification says what it made, the views that show the node are
   redrawn, and then a view of the new note opens.
 
-  Already forking the node is no bar, unlike <localleader>mf: it says
-  so, and makes another fork. Refuses while the buffer has unsaved
+  Already following the node is no bar, unlike <localleader>mf: it says
+  so, and makes another follower. Refuses while the buffer has unsaved
   edits, which the redraw would replace; other buffers with unsaved
-  edits are not redrawn. See =docs/forks.org=, "The empty fork".
+  edits are not redrawn. See =docs/follows.org=, "The empty follower".

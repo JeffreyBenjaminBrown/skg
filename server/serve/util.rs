@@ -134,13 +134,13 @@ pub(crate) fn buffer_response_entries (
     format_string_list_sexp ("errors", errors),
     format_string_list_sexp ("warnings", warnings) ] }
 
-/// Format the fork-confirmation response: a write-protected buffer listing
-/// the foreign nodes about to be forked, plus the one-line minibuffer
+/// Format the follow-confirmation response: a write-protected buffer listing
+/// the foreign nodes about to be followed, plus the one-line minibuffer
 /// prompt. It has no view-id: the client adopts the buffer under its
 /// own generated view ID because the confirmation is transient, not a
 /// registered server view.
 /// Format: ((content "...") (to-minibuffer "...") (errors ()) (warnings ()))
-pub(crate) fn format_fork_confirmation_response_sexp (
+pub(crate) fn format_follow_confirmation_response_sexp (
   buffer_content : &str,
   to_minibuffer  : &str,
 ) -> String {

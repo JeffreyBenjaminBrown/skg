@@ -26,8 +26,8 @@ use std::error::Error;
 
 use crate::parse_helpers::viewforest_as_written;
 
-const FORKEE_EDIT_CONFIG : &str =
-  "tests/hidden_from_forks/fixtures-forkee-edit/skgconfig.toml";
+const FOLLOWEE_EDIT_CONFIG : &str =
+  "tests/hidden_from_follows/fixtures-followee-edit/skgconfig.toml";
 
 /// This parses the way production does, supplying ids and repos
 /// from the graph on disk. Orgs that mention on-disk nodes need it.
@@ -48,8 +48,8 @@ fn all_tests
     |s| Box::pin ( async move {
       reset_then_run_subtest! (s . reset ("tests/merge/merge_nodes/fixtures"),
         pipeline_basic_mixed_tree ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        pipeline_forkee_hiderels ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        pipeline_followee_hiderels ( &s . config ) . await);
       reset_then_run_subtest! (s . reset ("tests/merge/merge_nodes/fixtures"),
         pipeline_write_protected_folder_member_edits ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/merge/merge_nodes/fixtures"),
@@ -58,7 +58,7 @@ fn all_tests
         pipeline_ghost_subtree ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/merge/merge_nodes/fixtures"),
         pipeline_nodeMerge_requests ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
         pipeline_rejects_text_claim_mismatch ( &s . config ) . await);
       Ok (( )) } )) }
 
@@ -76,11 +76,11 @@ async fn pipeline_basic_mixed_tree (
             ** (skg node (gnid child) (skgRepos (nodeRepo main))) child
             *** (skg node (gnid grandchild) (skgRepos (nodeRepo main))) grandchild
             ** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
             * (skg node (gnid explicit) (skgRepos (nodeRepo main))) explicit
             ** (skg aliasFolder) aliases
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
             "};
       let (plan, nodeMerge_acquisitions)
@@ -105,27 +105,27 @@ async fn pipeline_basic_mixed_tree (
                     MSV::Specified (vec![
                       "first alias" . to_string(),
                       "second alias" . to_string()]) );
-        assert_eq!( members_msv (&root . forks),
+        assert_eq!( members_msv (&root . follows),
                     MSV::Specified (vec![ID::from ("s1")]) ); }
       { let explicit : &Graphnode =
           saved_node_by_gnid (&plan . node_instructions, "explicit");
         // Present-but-empty folders are explicit emptiness.
         assert_eq!( explicit . aliases,
                     MSV::Specified (vec![]) );
-        assert_eq!( explicit . forks,
+        assert_eq!( explicit . follows,
                     MSV::Specified (vec![]) ); }
       assert!( plan . skgrepo_moves . is_empty() );
       assert!( nodeMerge_acquisitions . is_empty() );
       Ok (( )) }
 
-async fn pipeline_forkee_hiderels (
+async fn pipeline_followee_hiderels (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
             * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-            ** (skg forksFolder)
-            *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+            ** (skg followsFolder)
+            *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
             **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
             "};
       let forest : ViewForest =
@@ -141,7 +141,7 @@ async fn pipeline_forkee_hiderels (
       assert!(
         ! instruction_gnids (&plan . node_instructions)
           . contains (&ID::from ("e")),
-        "forkee-as-such should not produce a SaveNode" );
+        "followee-as-such should not produce a SaveNode" );
       Ok (( )) }
 
 async fn pipeline_write_protected_folder_member_edits (
@@ -150,13 +150,13 @@ async fn pipeline_write_protected_folder_member_edits (
 ) -> Result<(), Box<dyn Error>> {
   // This tests the new recursion surface: editable members of
   // write-protected folders (and their subtrees) save their own edits.
-  // The intruder, claiming nothing in the forks folder, is a forker as
+  // The intruder, claiming nothing in the follows folder, is a follower as
   // such the graph lacks: having no list on disk, it contains what it
   // shows.
       let input : &str =
         indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             *** (skg node (gnid intruder) (skgRepos (nodeRepo main)) noClaim) intruder
             **** (skg node (gnid intruder-child) (skgRepos (nodeRepo main))) intruder child
             ** (skg hiddenFolder)
@@ -263,7 +263,7 @@ async fn pipeline_rejects_text_claim_mismatch (
       let input : &str =
         indoc! {"
             * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) changed title
             **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
             "};

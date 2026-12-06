@@ -176,7 +176,7 @@ fn the_request_is_refused_under_a_skgrepo_restriction (
 
 /// History before the November 2026 migration holds the keys it
 /// retired ('server/dbs/filesystem/retired_keys.rs'), and the search
-/// still reads such a blob, as having no forks: a node 'old', which
+/// still reads such a blob, as having no followers: a node 'old', which
 /// contained w and subscribed to and overrode it, deleted in a later
 /// commit, is reported with its title and its contains.
 #[test]
@@ -196,8 +196,8 @@ fn a_deleted_node_whose_blob_holds_retired_keys_is_reported (
             && content . contains ("delete old")
             && content . contains ("**** contains\n***** w"),
             "old must be reported from history:\n{}", content );
-  assert! ( ! content . contains ("forks"),
-            "a retired key is read as no forks:\n{}", content );
+  assert! ( ! content . contains ("follows"),
+            "a retired key is read as no followers:\n{}", content );
   Ok (( )) }
 
 /// A node another file names by one of its extra IDs: 'xv', which had

@@ -7,7 +7,7 @@ body: |2-
   | Index | Key -> value | Purpose |
   |-------+--------------+---------|
   | =contained_by= | contained pid -> container pids | Inverse =contains= traversal. |
-  | =forkers_of= | forkee pid -> forker pids | Inverse =forks= traversal, mirror lookup and validation. |
+  | =followers_of= | followee pid -> follower pids | Inverse =follows= traversal, mirror lookup and validation. |
   | =hiders_of= | hidden pid -> hider pids | Inverse hiding lookup. |
   | =mentioners_of= | destination pid -> linking pids | Incoming text-link traversal. |
   | =extra_id_to_pid= | extra ID -> primary ID | Canonical identity resolution. |

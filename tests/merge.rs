@@ -24,8 +24,8 @@ mod merge_hides_intersection;
 #[path = "merge/merge_keeps_the_saves_own_edits.rs"]
 mod merge_keeps_the_saves_own_edits;
 
-#[path = "merge/merge_with_a_note_it_forks.rs"]
-mod merge_with_a_note_it_forks;
+#[path = "merge/merge_with_a_note_it_follows.rs"]
+mod merge_with_a_note_it_follows;
 
 #[path = "merge/merge_compares_ids_by_pid.rs"]
 mod merge_compares_ids_by_pid;

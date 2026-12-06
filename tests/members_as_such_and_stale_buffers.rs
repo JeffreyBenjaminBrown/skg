@@ -1,21 +1,21 @@
 // cargo nextest run --test grouped_saves -E 'test(members_as_such_and_stale_buffers::)'
 //
-// Members as such of a forks folder ('docs/glossary.org', "member as
+// Members as such of a follows folder ('docs/glossary.org', "member as
 // such") in views saved with their baselines, as a client saves
 // them, so that the stale-buffer check
 // ('server/from_text/save_staleness.rs') judges each save:
-// - An indirect member ('docs/glossary.org', "the forks folder")
-//   stands in the note's flat forks folder, editable,
+// - An indirect member ('docs/glossary.org', "the follows folder")
+//   stands in the note's flat follows folder, editable,
 //   claiming nothing: a fresh view saves unchanged with no warning,
 //   edits of a direct member save, and a cut from the indirect member
-//   makes the note fork it and hide what was cut.
+//   makes the note follow it and hide what was cut.
 // - Every view the server draws after a save gives each member of a
-//   forks folder the claim the graph gives it ('docs/forks.org',
-//   "Claims in a redrawn view"): one the note now forks claims, in a
+//   follows folder the claim the graph gives it ('docs/follows.org',
+//   "Claims in a redrawn view"): one the note now follows claims, in a
 //   stale view another client saves and in a collateral view, so
 //   that view can then edit the note.
 // - A child placed under an owned member as such joins that member's
-//   content ('docs/forks.org', "Adding a child under a member as
+//   content ('docs/follows.org', "Adding a child under a member as
 //   such"), but a stale buffer showing a child another view removed
 //   does not put it back.
 // - A child a stale buffer shows in a member's folder of what the user
@@ -28,11 +28,11 @@
 //   it, its containers folder included.
 // The fixture ('tests/members_as_such_and_stale_buffers/fixtures/'),
 // all owned but for byx, bw1 and bw2:
-// - V forks W; W forks U and contains u1 and w1; U contains u1, u2.
-// - P contains pa, pb, forks Pe and hides pw, ph2; Pe contains pe1;
-//   Pf forks P and contains pa, pw, pf1.
-// - Box contains bx; byx (foreign) forks bx and contains bw1, bw2.
-// - A forks E and contains a1; E contains e1, e2; Shelf contains E.
+// - V follows W; W follows U and contains u1 and w1; U contains u1, u2.
+// - P contains pa, pb, follows Pe and hides pw, ph2; Pe contains pe1;
+//   Pf follows P and contains pa, pw, pf1.
+// - Box contains bx; byx (foreign) followers bx and contains bw1, bw2.
+// - A followers E and contains a1; E contains e1, e2; Shelf contains E.
 
 use crate::save_handler_helpers::{
   Fixture, collateral_view, fixture_from, left_as_the_graph_has_it,
@@ -60,7 +60,7 @@ fn file_text (
     f . dir . path () . join (skgrepo) . join (format! ("{}.skg", gnid)) )
     . unwrap () }
 
-/// The members of the list 'key' ('contains', 'forks', 'hides') in
+/// The members of the list 'key' ('contains', 'follows', 'hides') in
 /// the text of a .skg file, in order.
 fn list_in (
   skg_text : &str,
@@ -83,11 +83,11 @@ fn retitled (
   let metadata_end : usize = line . rfind (") ") . unwrap () + 2;
   buf . replacen ( line, &format! ("{}{}", &line [.. metadata_end], title), 1 ) }
 
-/// The first line showing 'gnid' as a member of a forks folder of
+/// The first line showing 'gnid' as a member of a follows folder of
 /// the view's root (at depth 3), and the lines under it: a member may
 /// stand deeper first, in a containers folder under what another
 /// member keeps.
-fn forks_folder_member<'a> (
+fn follows_folder_member<'a> (
   buf  : &'a str,
   gnid : &str,
 ) -> (&'a str, Vec<&'a str>) {
@@ -125,22 +125,22 @@ fn saves_unchanged_writing_nothing (
 #[test]
 fn a_view_with_an_indirect_member_saves_unchanged
   () -> Result<(), Box<dyn Error>> {
-  // V's view shows W, V's forkee as such, editable; then U, which W
-  // forks, an indirect member, editable, claiming nothing, showing u2
+  // V's view shows W, V's followee as such, editable; then U, which W
+  // follows, an indirect member, editable, claiming nothing, showing u2
   // (V contains and hides nothing), and u1, which W, owned, contains
   // too, in its folder of what the user keeps elsewhere (as W shows
-  // u1, which U keeps); W shows no forks folder.
+  // u1, which U keeps); W shows no follows folder.
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let v : String = open_view (&mut f, &mut connection, "V", "V");
-  let (u_line, under_u) : (&str, Vec<&str>) = forks_folder_member (&v, "U");
+  let (u_line, under_u) : (&str, Vec<&str>) = follows_folder_member (&v, "U");
   assert! ( ! u_line . contains ("writeProtected")
             && u_line . contains ("noClaim")
             && under_u . iter () . any ( |line| line . starts_with ("**** ")
                                                 && line . contains ("(gnid u2)") )
             && under_u . iter () . any ( |line| line . contains ("integratedElsewhereFolder") ),
-            "U stands editable in V's forks folder, claiming nothing, showing u2:\n{}", v );
-  assert_eq! ( v . matches ("forksFolder") . count (), 1, "{}", v );
+            "U stands editable in V's follows folder, claiming nothing, showing u2:\n{}", v );
+  assert_eq! ( v . matches ("followsFolder") . count (), 1, "{}", v );
   saves_unchanged_writing_nothing (&mut f, &mut connection, "V", &v);
   Ok (()) }
 
@@ -159,9 +159,9 @@ fn an_owned_member_as_such_is_retitled
   Ok (()) }
 
 #[test]
-fn a_cut_from_an_indirect_member_makes_the_note_fork_it_and_hide_the_cut
+fn a_cut_from_an_indirect_member_makes_the_note_follow_it_and_hide_the_cut
   () -> Result<(), Box<dyn Error>> {
-  // u2 cut from U, an indirect member of V's forks folder: V forks U
+  // u2 cut from U, an indirect member of V's follows folder: V follows U
   // now, after W, and hides u2; W and U are untouched. The redrawn
   // view shows U claiming, u2 in its folder of what V hides in it.
   let mut f : Fixture = fixture () ?;
@@ -173,16 +173,16 @@ fn a_cut_from_an_indirect_member_makes_the_note_fork_it_and_hide_the_cut
     &mut f, &mut connection, "V", &without_subtree_of (&v, "u2"), Some (&v) );
   assert! ( saved (&result), "{}", result );
   let v_file : String = file_text (&f, "main", "V");
-  assert! ( list_in (&v_file, "forks") == vec! ["W", "U"]
+  assert! ( list_in (&v_file, "follows") == vec! ["W", "U"]
             && list_in (&v_file, "hides") == vec! ["u2"],
-            "V forks U and hides u2:\n{}", v_file );
+            "V follows U and hides u2:\n{}", v_file );
   assert_eq! ( file_text (&f, "main", "W"), w_before, "W is untouched" );
   assert_eq! ( file_text (&f, "main", "U"), u_before, "U is untouched" );
   let redrawn : String = saved_view (&result);
-  let (u_line, under_u) : (&str, Vec<&str>) = forks_folder_member (&redrawn, "U");
+  let (u_line, under_u) : (&str, Vec<&str>) = follows_folder_member (&redrawn, "U");
   assert! ( ! u_line . contains ("noClaim")
             && under_u . iter () . any ( |line|
-                 line . contains ("hiddenInForkPartnerFolder") ),
+                 line . contains ("hiddenInFollowPartnerFolder") ),
             "U claims now, u2 in its folder of what V hides in it:\n{}", redrawn );
   Ok (()) }
 
@@ -191,14 +191,14 @@ fn a_cut_from_an_indirect_member_makes_the_note_fork_it_and_hide_the_cut
 //
 
 #[test]
-fn another_clients_stale_view_redraws_a_fork_made_elsewhere_as_a_claim
+fn another_clients_stale_view_redraws_a_follow_made_elsewhere_as_a_claim
   () -> Result<(), Box<dyn Error>> {
-  // Two clients each hold a view of P, where Pf, a forker as such,
-  // claims nothing. The second cuts pf1 from Pf, so P forks Pf. The
+  // Two clients each hold a view of P, where Pf, a follower as such,
+  // claims nothing. The second cuts pf1 from Pf, so P follows Pf. The
   // first saves its view unchanged: P is left as the graph has it,
   // and the view it draws shows Pf claiming. Saved again, that view
   // finds nothing stale and writes nothing, and an edit of P there
-  // saves, P still forking Pf.
+  // saves, P still following Pf.
   let mut f : Fixture = fixture () ?;
   let mut first : ViewsState = new_connection ();
   let mut second : ViewsState = new_connection ();
@@ -209,7 +209,7 @@ fn another_clients_stale_view_redraws_a_fork_made_elsewhere_as_a_claim
     &mut f, &mut second, "P-second",
     &without_subtree_of (&p_in_second, "pf1"), Some (&p_in_second) );
   assert! ( saved (&cut), "{}", cut );
-  assert_eq! ( list_in (&file_text (&f, "main", "P"), "forks"), vec! ["Pe", "Pf"] );
+  assert_eq! ( list_in (&file_text (&f, "main", "P"), "follows"), vec! ["Pe", "Pf"] );
   let result : String = save (
     &mut f, &mut first, "P-first", &p_in_first, Some (&p_in_first) );
   assert! ( saved (&result)
@@ -217,7 +217,7 @@ fn another_clients_stale_view_redraws_a_fork_made_elsewhere_as_a_claim
             "{}", result );
   let redrawn : String = saved_view (&result);
   assert! ( ! line_of (&redrawn, "Pf") . contains ("noClaim"),
-            "Pf, which P now forks, claims:\n{}", redrawn );
+            "Pf, which P now follows, claims:\n{}", redrawn );
   let redrawn : String = saves_unchanged_writing_nothing (
     &mut f, &mut first, "P-first", &redrawn );
   let edited : String = save (
@@ -226,15 +226,15 @@ fn another_clients_stale_view_redraws_a_fork_made_elsewhere_as_a_claim
   assert! ( saved (&edited), "{}", edited );
   let p : String = file_text (&f, "main", "P");
   assert! ( p . contains ("title: P retitled")
-            && list_in (&p, "forks") == vec! ["Pe", "Pf"],
+            && list_in (&p, "follows") == vec! ["Pe", "Pf"],
             "{}", p );
   Ok (()) }
 
 #[test]
-fn a_collateral_view_redraws_a_fork_the_save_made_as_a_claim
+fn a_collateral_view_redraws_a_follow_the_save_made_as_a_claim
   () -> Result<(), Box<dyn Error>> {
   // One client holds a view of Box and one of bx. In bx's view, bw1
-  // is cut from byx, a foreign forker as such, so bx forks byx. The
+  // is cut from byx, a foreign follower as such, so bx follows byx. The
   // save redraws Box's view, a collateral view, showing byx claiming
   // under bx. Saved unchanged, that view finds nothing stale and
   // writes nothing; and an edit of bx there saves.
@@ -248,11 +248,11 @@ fn a_collateral_view_redraws_a_fork_the_save_made_as_a_claim
     Some (&bx_view), &["Box"] );
   let result : &String = messages . last () . unwrap ();
   assert! ( saved (result), "{}", result );
-  assert_eq! ( list_in (&file_text (&f, "main", "bx"), "forks"), vec! ["byx"] );
+  assert_eq! ( list_in (&file_text (&f, "main", "bx"), "follows"), vec! ["byx"] );
   let collateral : String = collateral_view (&messages, "Box")
     . unwrap_or_else ( || panic! ( "Box's view is redrawn:\n{:?}", messages ));
   assert! ( ! line_of (&collateral, "byx") . contains ("noClaim"),
-            "byx, which bx now forks, claims:\n{}", collateral );
+            "byx, which bx now follows, claims:\n{}", collateral );
   let collateral : String = saves_unchanged_writing_nothing (
     &mut f, &mut connection, "Box", &collateral );
   let edited : String = save (
@@ -261,7 +261,7 @@ fn a_collateral_view_redraws_a_fork_the_save_made_as_a_claim
   assert! ( saved (&edited), "{}", edited );
   let bx : String = file_text (&f, "main", "bx");
   assert! ( bx . contains ("title: bx retitled")
-            && list_in (&bx, "forks") == vec! ["byx"],
+            && list_in (&bx, "follows") == vec! ["byx"],
             "{}", bx );
   Ok (()) }
 
@@ -272,7 +272,7 @@ fn a_collateral_view_redraws_a_fork_the_save_made_as_a_claim
 #[test]
 fn a_stale_buffer_does_not_put_back_a_child_removed_from_a_member_as_such
   () -> Result<(), Box<dyn Error>> {
-  // The first client's view of A shows E, A's forkee as such, with e1
+  // The first client's view of A shows E, A's followee as such, with e1
   // and e2 under it. The second removes e2 from E in E's own view.
   // The first view still shows e2 under E, and its baseline does too,
   // so E is stale and unedited there: saved unchanged, or with
@@ -317,7 +317,7 @@ fn a_stale_buffer_does_not_put_back_a_child_removed_from_a_member_as_such
 // A stale buffer and what a member as such showed beside its content
 //
 
-/// The fixture of 'tests/hides_by_integration.rs': M (public) forks
+/// The fixture of 'tests/hides_by_integration.rs': M (public) followers
 /// x (theirs: a, b, c, d) and contains d and z; y (private) keeps a.
 fn integration_fixture (
 ) -> Result<Fixture, Box<dyn Error>> {
@@ -384,13 +384,13 @@ fn a_stale_buffer_does_not_hide_again_what_another_view_unhid
     assert_eq! ( list_in (&file_text (&f, "public", "M"), "hides"), vec! ["c"] );
     let m_in_first : String = saved_view (&cut);
     assert! ( line_of (&m_in_first, "c") . contains ("writeProtected")
-              && m_in_first . contains ("hiddenInForkPartnerFolder)"),
+              && m_in_first . contains ("hiddenInFollowPartnerFolder)"),
               "c stands in x's folder of what M hides in it:\n{}", m_in_first );
     let m_in_second : String = open_view (&mut f, &mut second, "M", "M-second");
     let moved_out : String = {
       let x_line : &str = line_of (&m_in_second, "x");
       let without_folder : String = m_in_second . lines ()
-        . filter ( |line| ! line . contains ("hiddenInForkPartnerFolder)")
+        . filter ( |line| ! line . contains ("hiddenInFollowPartnerFolder)")
                           && ! line . contains ("(gnid c)") )
         . map ( |line| format! ("{}\n", line) )
         . collect ();
@@ -422,10 +422,10 @@ fn a_stale_buffer_does_not_hide_again_what_another_view_unhid
 #[test]
 fn a_member_extended_on_request_gets_its_containers_folder
   () -> Result<(), Box<dyn Error>> {
-  // A's view, with E standing write-protected and bare in A's forks
+  // A's view, with E standing write-protected and bare in A's follows
   // folder (as an older server drew it), rerenders so. With an
   // editable-view request on A (C-c s e), E is extended: editable,
-  // with its content, its forks folder, and its containers folder
+  // with its content, its follows folder, and its containers folder
   // holding Shelf, folded, as in a fresh view of A.
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();

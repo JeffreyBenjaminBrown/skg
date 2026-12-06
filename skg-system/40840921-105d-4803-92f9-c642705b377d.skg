@@ -4,19 +4,19 @@ body: |2-
   A changed set of containers, mentioners or
   hiders adds a write-protected folder labelled "its other containers changed
   (other files)" and so on; a changed set of hidden nodes adds the
-  folder labelled "the nodes it hides changed (this file)". The forks
-  folder holds both sides of 'forks', so it is neither an in-folder nor
-  an out-folder: a change of a fork the node records, or of one
-  recorded by a note that forks it, adds the one forks folder,
-  labelled "its forks changed". A node a fork step of the root walk
-  reached ("R and U") holds its forks folder too, changed or not, so
+  folder labelled "the nodes it hides changed (this file)". The follows
+  folder holds both sides of 'follows', so it is neither an in-folder nor
+  an out-folder: a change of a follower the node records, or of one
+  recorded by a note that follows it, adds the one follows folder,
+  labelled "its follows changed". A node a follow step of the root walk
+  reached ("R and U") holds its follows folder too, changed or not, so
   that the walk is drawn: the member the step came from stands there
   editable, a member as such, with what it adds to the note's content
   under it, the rest of the walk among that. A member as such whose
-  only change of 'forks' is with the folder's note draws no forks folder
+  only change of 'follows' is with the folder's note draws no follows folder
   of its own for it, since its headline shows that change
-  ('forks_changed_only_with'). The changed folders stand in the order
-  containers, mentioners, forks, hiders, hidden ('PARTNER_FOLDERS' in
+  ('follows_changed_only_with'). The changed folders stand in the order
+  containers, mentioners, follows, hiders, hidden ('PARTNER_FOLDERS' in
   'server/diff_view/changes.rs'). A containers folder is drawn only
   when a container not above the node in the view gained or lost it,
   and, as in every view, leaves out the node's view-ancestors: the
@@ -28,10 +28,10 @@ body: |2-
   'rel' there marks its file, and the existence of its relationship to
   the folder's viewparent, of the folder's kind. The compound partner
   folders ("It contains these, but c hides them", "a hides these, which
-  c contains" and "b hides these, but no fork partner shown contains them";
+  c contains" and "b hides these, but no follow partner shown contains them";
   the diff view draws none unasked) show no change and carry no '(rel ...)'. Under each
   write-protected member of a changed folder hangs its containerward chain directly, a
-  forks folder's member's too (a content view puts that one in a
+  follows folder's member's too (a content view puts that one in a
   containers folder under the member), so that the user sees where the
   member sits: the member's
   containers as write-protected occurrences, theirs under them, up to

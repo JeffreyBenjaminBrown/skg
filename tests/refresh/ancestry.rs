@@ -78,21 +78,21 @@ fn a_body_diff_stands_only_under_an_old_text () {
     . collect ();
   assert_eq! ( unsayable, vec! [ false, true ] ); }
 
-/// The deepest rows: the folder of what a forker hides in one
-/// forkee needs that forkee, the forks folder and the
-/// forker above it; the folder of what it hides outside its
-/// forkees needs the forks folder and the forker. Where
-/// the forker is a ghost, both are unsayable, though their
+/// The deepest rows: the folder of what a follower hides in one
+/// followee needs that followee, the follows folder and the
+/// follower above it; the folder of what it hides outside its
+/// followees needs the follows folder and the follower. Where
+/// the follower is a ghost, both are unsayable, though their
 /// viewparents are of the right kinds.
 #[test]
-fn the_deep_rows_of_the_hidden_folders_reach_the_forker () {
-  let chain = |forker : &str| -> ViewForest { parse ( &formatdoc! ("
+fn the_deep_rows_of_the_hidden_folders_reach_the_follower () {
+  let chain = |follower : &str| -> ViewForest { parse ( &formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
-    **** (skg hiddenInForkPartnerFolder)
-    *** (skg hiddenOutsideOfForkPartnersFolder)
-    ", forker, occurrence_metadata ("e", "writeProtected") ),
+    **** (skg hiddenInFollowPartnerFolder)
+    *** (skg hiddenOutsideOfFollowPartnersFolder)
+    ", follower, occurrence_metadata ("e", "writeProtected") ),
     IdResolution::AsWritten ) };
   let folder = |forest : &ViewForest, wanted : Folder| -> NodeId {
     forest . nodes ()
@@ -100,8 +100,8 @@ fn the_deep_rows_of_the_hidden_folders_reach_the_forker () {
                                if *folder == wanted ))
     . unwrap () . id () };
   { let forest : ViewForest = chain (&occurrence_metadata ("s", ""));
-    let hidden_in : NodeId = folder (&forest, Folder::HiddenInForkPartner);
-    let hidden_outside : NodeId = folder (&forest, Folder::HiddenOutsideOfForkPartners);
+    let hidden_in : NodeId = folder (&forest, Folder::HiddenInFollowPartner);
+    let hidden_outside : NodeId = folder (&forest, Folder::HiddenOutsideOfFollowPartners);
     assert! ( ! is_unsayable (&forest, hidden_in) );
     assert! ( ! is_unsayable (&forest, hidden_outside) );
     let title_at = |treeid : Option<NodeId>| -> Option<String> {
@@ -109,7 +109,7 @@ fn the_deep_rows_of_the_hidden_folders_reach_the_forker () {
     assert_eq! ( required_ancestors (&forest, hidden_in) . into_iter ()
                  . map ( |treeid| outline_line (&forest, treeid) )
                  . collect::<Vec<String>> (),
-                 vec! [ "node e wp", "forksFolder", "node s" ] );
+                 vec! [ "node e wp", "followsFolder", "node s" ] );
     let parties : CompoundFolderParties =
       compound_folder_parties (&forest, hidden_in) . unwrap ();
     assert_eq! ( title_at ( Some (parties . hider) ), Some ("node s" . to_string ()) );
@@ -124,17 +124,17 @@ fn the_deep_rows_of_the_hidden_folders_reach_the_forker () {
                  Some ("node s" . to_string ()) ); }
   { let forest : ViewForest = chain (
       "(skg (vnid ss) ghost (gnid s) (skgRepos (nodeRepo main)))" );
-    assert! ( is_unsayable ( &forest, folder (&forest, Folder::HiddenInForkPartner) ),
-              "its viewparent is an occurrence, but its forker is a ghost" );
-    assert! ( is_unsayable ( &forest, folder (&forest, Folder::HiddenOutsideOfForkPartners) ),
-              "its viewparent is a forks folder, but that folder's is a ghost" ); }}
+    assert! ( is_unsayable ( &forest, folder (&forest, Folder::HiddenInFollowPartner) ),
+              "its viewparent is an occurrence, but its follower is a ghost" );
+    assert! ( is_unsayable ( &forest, folder (&forest, Folder::HiddenOutsideOfFollowPartners) ),
+              "its viewparent is a follows folder, but that folder's is a ghost" ); }}
 
 /// The two rows of the mirrored content: its folder under an
 /// occurrence, x; each of its two subfolders, of the mirrored content
 /// x hides and of what the user keeps elsewhere, under that folder,
 /// then x. Each describes x, and the hidden subfolder's hider is x, two
 /// generations up; the kept-elsewhere subfolder shows no hide and has
-/// no parties. Elsewhere, each is unsayable: a subfolder in a forks
+/// no parties. Elsewhere, each is unsayable: a subfolder in a follows
 /// folder, the mirrored-content folder in another folder.
 #[test]
 fn the_rows_of_the_mirrored_content_folders () {
@@ -146,7 +146,7 @@ fn the_rows_of_the_mirrored_content_folders () {
                     ExpectedAncestor::Occurrence ] ); }
   let forest : ViewForest = parse ( &formatdoc! ("
     * {} x
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** (skg mirroredContentFolder)
     *** (skg hiddenMirroredContentFolder)
     *** (skg integratedMirroredContentFolder)
@@ -159,7 +159,7 @@ fn the_rows_of_the_mirrored_content_folders () {
     . map ( |node| format! ( "{} {}", outline_line (&forest, node . id ()),
                              is_unsayable (&forest, node . id ()) ))
     . collect ();
-  assert_eq! ( outline, vec! [ "forksFolder false",
+  assert_eq! ( outline, vec! [ "followsFolder false",
                                "mirroredContentFolder true",
                                "hiddenMirroredContentFolder true",
                                "integratedMirroredContentFolder true",
@@ -187,7 +187,7 @@ fn the_rows_of_the_mirrored_content_folders () {
 
 /// An occurrence has no row: wherever it stands it stays an
 /// occurrence, so it keeps standing for its node. Here its viewparents
-/// become tombstones (a hidden-outside folder not in a forks
+/// become tombstones (a hidden-outside folder not in a follows
 /// folder, which is unsayable, and an old text, which describes
 /// nothing in a content view); it does not.
 #[test]
@@ -195,7 +195,7 @@ fn an_occurrence_is_never_unsayable () {
   let graph : InRustGraph = graph (&[ node ("p"), node ("c") ]);
   let input : String = formatdoc! ("
     * {} p
-    ** (skg hiddenOutsideOfForkPartnersFolder)
+    ** (skg hiddenOutsideOfFollowPartnersFolder)
     *** {} c
     ** (skg (oldText title)) old
     *** {} c
@@ -207,7 +207,7 @@ fn an_occurrence_is_never_unsayable () {
                              is_unsayable (&forest, node . id ()) ))
     . collect ();
   assert_eq! ( unsayable, vec! [ "node p false",
-                                 "hiddenOutsideOfForkPartnersFolder true",
+                                 "hiddenOutsideOfFollowPartnersFolder true",
                                  "node c wp false",
                                  "oldText false",
                                  "node c wp false" ] );

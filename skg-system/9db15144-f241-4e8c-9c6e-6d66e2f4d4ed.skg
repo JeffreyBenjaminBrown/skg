@@ -5,7 +5,7 @@ body: |2-
   processed requests after its graph edits succeed: each sets or clears
   the marks of the change-forest leaves its headline names, at their
   current fingerprints. A save that stops for a confirmation (strandeds,
-  Hoist, forks) or fails consumes none, and leaves them in the buffer. A
+  Hoist, follows) or fails consumes none, and leaves them in the buffer. A
   request that names no current change is dropped, with the warning =A
   processed request names no current change; it was dropped.=, naming its
   headline as a subheadline. See "Save buffer" above.

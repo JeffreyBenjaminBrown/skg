@@ -1,7 +1,7 @@
-// View and save helpers for the tests of the forks folder's members
+// View and save helpers for the tests of the follows folder's members
 // as such: each test saves a buffer as a view of one root, reads a
 // fresh view, and finds headlines by their gnid.
-// Declared in 'tests/grouped_forks.rs', 'tests/grouped_saves.rs' and
+// Declared in 'tests/grouped_follows.rs', 'tests/grouped_saves.rs' and
 // 'tests/grouped_views.rs'.
 
 use std::collections::BTreeMap;
@@ -73,7 +73,7 @@ pub async fn is_a_fixpoint (
   Ok (( )) }
 
 /// Save 'buf' as a view of 'root' as a client saves it, carrying
-/// 'baseline', the text the server drew for it, the forks approved.
+/// 'baseline', the text the server drew for it, the followers approved.
 pub async fn save_with_baseline (
   buf      : &str,
   baseline : &str,
@@ -153,7 +153,7 @@ pub async fn saves_writing (
 ) -> Result<String, Box<dyn Error>> {
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let response : SaveResponse = save_with_baseline (buf, baseline, root, config, tantivy) . await ?;
-  assert! ( response . errors . is_empty () && response . fork_confirmation . is_none (),
+  assert! ( response . errors . is_empty () && response . follow_confirmation . is_none (),
             "the save must save: {:?}\n{}", response . errors, buf );
   assert_eq! ( files_changed (&before, &skg_files (config) ?), written,
                "what the save wrote:\n{}", buf );
@@ -313,15 +313,15 @@ pub fn moved_after (
     &without_subtree_of (view, moved), sibling,
     &format! ( "{} {}", stars, moved_line . trim_start_matches ('*') . trim_start () )) }
 
-/// The gnids of the members of the first forks folder in 'buf', in
+/// The gnids of the members of the first follows folder in 'buf', in
 /// order.
-pub fn first_forks_folders_members (
+pub fn first_follows_folders_members (
   buf : &str,
 ) -> Vec<String> {
   let lines : Vec<&str> = buf . lines () . collect ();
   let at : usize = lines . iter ()
-    . position ( |line| line . contains ("forksFolder") )
-    . unwrap_or_else ( || panic! ( "no forks folder in:\n{}", buf ));
+    . position ( |line| line . contains ("followsFolder") )
+    . unwrap_or_else ( || panic! ( "no follows folder in:\n{}", buf ));
   lines [at + 1 ..] . iter ()
     . take_while ( |line| depth (line) > depth (lines [at]) )
     . filter ( |line| depth (line) == depth (lines [at]) + 1 )
@@ -353,11 +353,11 @@ pub fn hides_of (
 ) -> Result<Vec<ID>, Box<dyn Error>> {
   Ok ( members_of ( node (config, pid) ? . hides . or_default () )) }
 
-pub fn forks_of (
+pub fn follows_of (
   config : &SkgConfig,
   pid    : &str,
 ) -> Result<Vec<ID>, Box<dyn Error>> {
-  Ok ( members_of ( node (config, pid) ? . forks . or_default () )) }
+  Ok ( members_of ( node (config, pid) ? . follows . or_default () )) }
 
 pub fn contains_of (
   config : &SkgConfig,

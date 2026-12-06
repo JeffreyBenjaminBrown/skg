@@ -15,40 +15,40 @@ body: |2-
   On a node, =B= rides the ☮ when the node's body exists but is
   omitted from the buffer. =⟳= marks a cycle.
 
-  The forks folder reads =Its mirrors are these.=, with no ☮:
+  The follows folder reads =Its mirrors are these.=, with no ☮:
   it is editable. The labels of the four folders of what a note hides
   name the notes they relate by their ancestor letters (see [[id:b1ab14b7-2371-4ccf-a0dd-9c441b052aeb][Ancestor flags and floors]]),
-  shown high (the style keys 'hiddenInForkPartnerFolder_hider',
-  'hiddenOutsideOfForkPartnersFolder_hider',
+  shown high (the style keys 'hiddenInFollowPartnerFolder_hider',
+  'hiddenOutsideOfFollowPartnersFolder_hider',
   'hiddenMirroredContentFolder_hider',
-  'hiddenByForkerFolder_hider' and
-  'hiddenByForkerFolder_container' in
-  'shared/herald-styles.json'). Under a member as such of a forks
-  folder, a forkee or forker as such, the note whose folder holds it is
-  the great-grandparent (the note, its forks folder, the member, the
+  'hiddenByFollowerFolder_hider' and
+  'hiddenByFollowerFolder_container' in
+  'shared/herald-styles.json'). Under a member as such of a follows
+  folder, a followee or follower as such, the note whose folder holds it is
+  the great-grandparent (the note, its follows folder, the member, the
   folder), and the label is the same in both positions, since the
   viewparent contains and the note hides: =☮ It contains these, but c
-  hides them.= Under a forker as such that forks the note, the folder
-  of what the forker, the viewparent, hides of the note's content reads
-  =☮ a hides these, which c contains.= In the forks folder itself, the
-  note is the grandparent: =b hides these, but no fork partner shown
-  contains them.= (b's hides that no member of the forks folder,
-  forkee, forker or indirect member, contains.) The mirrored-content
+  hides them.= Under a follower as such that follows the note, the folder
+  of what the follower, the viewparent, hides of the note's content reads
+  =☮ a hides these, which c contains.= In the follows folder itself, the
+  note is the grandparent: =b hides these, but no follow partner shown
+  contains them.= (b's hides that no member of the follows folder,
+  followee, follower or indirect member, contains.) The mirrored-content
   folder reads =Its mirrors contain these.=, with no ☮; first in it,
   the folder of the mirrored content the note, its grandparent, hides
   reads =b hides these, which
-  its mirrors contain.= (b's hides that a member of its forks folder
+  its mirrors contain.= (b's hides that a member of its follows folder
   drawn write-protected contains, and none drawn editable); next, the
   folder of the mirrored content the user keeps elsewhere names no
   ancestor: =☮ Its mirrors contain these, and you keep them
   elsewhere.= (what such a member contains that a note of the user's
   but the grandparent and that member keeps; its members are born of
   nothing in the view). The hider and hidden folders read =☮ These hide
-  it from their forks.= and =☮ It hides these from its forks.= The
+  it from their followers.= and =☮ It hides these from its followers.= The
   folder of what a member as such contains that the user keeps
   elsewhere, first under the member, names no ancestor: =☮ It contains
   these, and you keep them elsewhere.= (its members are born of the
-  member's contains, =(contains in 2)=; 'docs/forks.org', "What you
+  member's contains, =(contains in 2)=; 'docs/follows.org', "What you
   keep elsewhere").
 
   The bare atom =noClaim= (a child that does not affect its parent's
@@ -56,16 +56,16 @@ body: |2-
   a child the graph warrants and that claims nothing is one the user
   marked =noClaim= to detach it: it shows =detach= until the next save
   takes it out of its parent's list. The client sees that from the
-  parent, since the child's own metadata cannot say it. In a forks
-  folder a forker-only or an indirect member claims nothing too; there a pending
-  detachment is only a member whose =(rels (forks (in ...)))= names
-  ancestor generation 2, which its grandparent still forks. =detach= is
+  parent, since the child's own metadata cannot say it. In a follows
+  folder a follower-only or an indirect member claims nothing too; there a pending
+  detachment is only a member whose =(rels (follows (in ...)))= names
+  ancestor generation 2, which its grandparent still follows. =detach= is
   styled as a request, and listed with them above, but it is none:
   detaching writes only the =noClaim= atom, and the save reads that as
   it reads any claim. =C-c s t= ('skg-detach'; =:SkgDetach= in Neovim)
   makes one; nothing in a view the server draws is one, since every
   save consumes it. So =detach= means the next save removes that
-  headline from its parent's list (in a forks folder, ends the fork),
+  headline from its parent's list (in a follows folder, ends the follower),
   leaving the node itself and the headline in the buffer, shown =⊥=.
   To keep it in the list, =C-c s a= ('skg-attach'; =:SkgAttach=)
   cancels the detachment before the save.
@@ -73,16 +73,16 @@ body: |2-
   =⌂:LABEL= marks a node's home skgrepo boundary (the atom
   =repoBoundary= in =(view ...)=): a root, or a node whose home herald
   would say something other than what the nearest node above it says.
-  A fork that records where it was forked from (its attribution,
-  =(attribution NAME [unverified])= in =(view ...)=; =docs/forks.org=,
+  A follower that records where it was followed from (its attribution,
+  =(attribution NAME [unverified])= in =(view ...)=; =docs/follows.org=,
   "Attribution") reads =⌂:<LABEL/ORIGINAL>=: ORIGINAL is the label of
-  the skgrepo it was forked from, followed by =?= when no loaded
+  the skgrepo it was followed from, followed by =?= when no loaded
   skgrepo is known to be the one recorded, its recorded name then
   shown. The comparison is of the whole herald, so a herald appears
   wherever the voice changes: under =⌂:<jeff/claude>=, a note of
-  =jeff= with no attribution reads =⌂:jeff=, one forked from another
-  skgrepo reads its own =⌂:<jeff/OTHER>=, and only a fork from the same
-  =claude= says nothing; an attributed fork under a plain note of its
+  =jeff= with no attribution reads =⌂:jeff=, one followed from another
+  skgrepo reads its own =⌂:<jeff/OTHER>=, and only a follower from the same
+  =claude= says nothing; an attributed follower under a plain note of its
   own skgrepo reads =⌂:<jeff/claude>=. Folders between them do not
   count: the node above is the nearest node occurrence. LABEL is the skgrepo's skgrepo label,
   its =abbreviation= in the config or else its name, from the label
@@ -90,7 +90,7 @@ body: |2-
   does not own (=foreign= in the config) has its label in the style
   =foreignSkgrepo=, which is =low=; one the user owns, =normal=. In
   =⌂:<LABEL/ORIGINAL>= each part takes the style of its own skgrepo,
-  =⌂:<LABEL= by the home and =/ORIGINAL>= by the original, so a fork
+  =⌂:<LABEL= by the home and =/ORIGINAL>= by the original, so a follower
   of the user's of someone else's note reads half and half. A skgrepo
   the label table lacks, as a recorded name no loaded skgrepo answers
   to, counts as not the user's. A pending move of the
@@ -105,19 +105,19 @@ body: |2-
   node; relRepo belongs to a relationship.
 
   =≡= stands beside the home skgrepo herald on a note that follows its
-  forkee's title, its body or both (the form =(followed [title] [body]
-  [unreachable])= in =(view ...)=; =docs/forks.org=, "A fork that has not
+  followee's title, its body or both (the form =(echoed [title] [body]
+  [unreachable])= in =(view ...)=; =docs/follows.org=, "A follower that has not
   changed its text"): the note stores no text for that field, and the
-  headline shows the text it reads through its fork chain. =≡?= marks
-  one whose followed text is unreachable here, so it shows the
-  unreachable-text placeholder for a followed title and no body for a
-  followed body.
+  headline shows the text it reads through its follow chain. =≡?= marks
+  one whose echoed text is unreachable here, so it shows the
+  unreachable-text placeholder for an echoed title and no body for a
+  echoed body.
 
   Folder labels, =alias=, =ID= and the flag rows describe their view
   positions. The flags folder spells out =had ID before import=, =was
   overloaded during org-roam import=, and =no search matching= when true.
   =req:folder:...=, =req:flags=, =req:editable=,
-  =req:write-protected=, =req:write-protected-subtree= and =req:fork=
+  =req:write-protected=, =req:write-protected-subtree= and =req:follow=
   request a view.
   =delete=, =merge:...=, =request:strip attribution=, =request:no search matching=
   or =request:search matching=, and in the diff view =restore membership=

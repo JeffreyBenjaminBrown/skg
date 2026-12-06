@@ -41,7 +41,7 @@ body: |2-
   changed in it since the view was drawn: the title (old and new), the
   body (with its changed lines, then against now), the content (the IDs
   gained and lost), the home skgrepo (old and new), or by name its
-  aliases, extra IDs, flags, forks or hides; or that
+  aliases, extra IDs, flags, follows or hides; or that
   the node was deleted. Your edits stay in the view: archive them if
   needed (:SkgShowUnsavedChanges), open a fresh view, and reapply them.
 

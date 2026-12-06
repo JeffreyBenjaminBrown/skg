@@ -69,7 +69,7 @@ node p
     node a wp noClaim
     node b wp noClaim" ); }
 
-/// Another buffer's save reordered p's aliases and forkees; this
+/// Another buffer's save reordered p's aliases and followees; this
 /// collateral view still holds the old orders.
 /// Its editable folders take the new ones, since its next save would
 /// write the order it shows.
@@ -79,7 +79,7 @@ fn the_editable_ordered_folders_take_the_goals_order () {
     Graphnode { aliases      : MSV::Specified ( rel_partners_at_relRepo (
                   &SkgrepoName::from ("main"),
                   vec! [ "x" . to_string (), "y" . to_string () ] )),
-                forks : msv_ids (&["a", "b"]),
+                follows : msv_ids (&["a", "b"]),
                 .. node ("p") },
     node ("a"), node ("b"), ]);
   let input : String = formatdoc! ("
@@ -87,7 +87,7 @@ fn the_editable_ordered_folders_take_the_goals_order () {
     ** (skg aliasFolder)
     *** (skg alias) y
     *** (skg alias) x
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} b
     *** {} a
     ", occurrence_metadata ("p", ""),
@@ -98,6 +98,6 @@ node p
   aliasFolder
     alias x
     alias y
-  forksFolder
+  followsFolder
     node a wp
     node b wp" ); }

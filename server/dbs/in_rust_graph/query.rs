@@ -31,9 +31,9 @@ pub fn find_related_nodes (
       ("contains",                     "container",   "content")  =>
         if let Some (n) = graph . nodes . get (&pid) {
           out . extend ( members_of (& n . contains) . iter () . map (&pid_or_self) ); },
-      ("forks",                        "forker",      "forkee")     =>
+      ("follows",                        "follower",      "followee")     =>
         if let Some (n) = graph . nodes . get (&pid) {
-          out . extend ( members_of ( n . forks . or_default () )
+          out . extend ( members_of ( n . follows . or_default () )
                          . iter () . map (&pid_or_self) ); },
       ("hides", "hider",                      "hidden")     =>
         if let Some (n) = graph . nodes . get (&pid) {
@@ -47,8 +47,8 @@ pub fn find_related_nodes (
       ("contains",                     "content",   "container")   =>
         if let Some (s) = graph . contained_by . get (&pid) {
           out . extend ( s . iter () . cloned () ); },
-      ("forks",                        "forkee",      "forker")      =>
-        if let Some (s) = graph . forkers_of . get (&pid) {
+      ("follows",                        "followee",      "follower")      =>
+        if let Some (s) = graph . followers_of . get (&pid) {
           out . extend ( s . iter () . cloned () ); },
       ("hides",                "hidden",      "hider")       =>
         if let Some (s) = graph . hiders_of . get (&pid) {

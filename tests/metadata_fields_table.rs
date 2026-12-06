@@ -81,11 +81,11 @@ fn every_kind_atom (
         | ChangeViewnode::OtherChanges { .. } => (), } }
   let folders : Vec<Folder> = vec! [
     Folder::Alias, Folder::ID, Folder::flags (),
-    Folder::Forks,
+    Folder::Follows,
     Folder::Hider, Folder::Hidden,
     Folder::IntegratedElsewhere,
-    Folder::HiddenInForkPartner, Folder::HiddenByForker,
-    Folder::HiddenOutsideOfForkPartners,
+    Folder::HiddenInFollowPartner, Folder::HiddenByFollower,
+    Folder::HiddenOutsideOfFollowPartners,
     Folder::MirroredContent, Folder::HiddenMirroredContent,
     Folder::IntegratedMirroredContent,
     Folder::Container, Folder::Mentioner,
@@ -93,11 +93,11 @@ fn every_kind_atom (
   for folder in &folders {
     match folder {
       Folder::Alias | Folder::ID | Folder::Flags { .. }
-        | Folder::Forks
+        | Folder::Follows
         | Folder::Hider | Folder::Hidden
         | Folder::IntegratedElsewhere
-        | Folder::HiddenInForkPartner | Folder::HiddenByForker
-        | Folder::HiddenOutsideOfForkPartners
+        | Folder::HiddenInFollowPartner | Folder::HiddenByFollower
+        | Folder::HiddenOutsideOfFollowPartners
         | Folder::MirroredContent | Folder::HiddenMirroredContent
         | Folder::IntegratedMirroredContent
         | Folder::Container | Folder::Mentioner
@@ -168,14 +168,14 @@ fn view_request_wire_name (
     ViewRequest::Editable               => "editableView",
     ViewRequest::WriteProtected         => "writeProtectedView",
     ViewRequest::WriteProtectedSubtree  => "writeProtectedSubtreeView",
-    ViewRequest::Fork                   => "fork", } }
+    ViewRequest::Follow                   => "follow", } }
 
 fn every_view_request (
 ) -> Vec<ViewRequest> {
   vec! [ ViewRequest::Folder (FolderRelation::Aliases),
          ViewRequest::Flags, ViewRequest::Editable,
          ViewRequest::WriteProtected, ViewRequest::WriteProtectedSubtree,
-         ViewRequest::Fork ] }
+         ViewRequest::Follow ] }
 
 /// A minimal headline metadata of the kind whose head atom is 'atom'.
 fn example_of_kind (
@@ -484,10 +484,10 @@ fn each_variant_takes_its_tables_parts_and_no_other () {
 /// printer writes them: an occurrence carrying every part prints each
 /// where the table puts it, and each kind's fields stand in that order.
 /// No occurrence carries both 'writeProtected' and 'contentInPart',
-/// which the printer writes on an editable one standing in a forks
+/// which the printer writes on an editable one standing in a follows
 /// folder: so a write-protected occurrence carrying every other part,
 /// standing alone, prints each in order, and so does the same
-/// occurrence made editable, standing in an editable note's forks
+/// occurrence made editable, standing in an editable note's follows
 /// folder.
 #[test]
 fn the_printer_writes_the_parts_in_the_tables_order () {
@@ -526,7 +526,7 @@ fn the_printer_writes_the_parts_in_the_tables_order () {
                              "note" . to_string (), true,
                              Editability::Editable { body : None, edit_request : None },
                              HashSet::new () ))
-    . append ( viewnode_of ( ViewnodeKind::Folder (Folder::Forks) ))
+    . append ( viewnode_of ( ViewnodeKind::Folder (Folder::Follows) ))
     . append (viewnode);
   let rendered : String = viewforest_to_string (&tree) . unwrap ();
   let member_line : &str = rendered . lines () . nth (2) . unwrap ();

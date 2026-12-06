@@ -26,7 +26,7 @@ use std::path::PathBuf;
 /// '(diff (leaves N OBJECT...))'. With ctx removed from ct in the buffer
 /// too, ct's content changeset marker gathers three content
 /// relationships (k1 and ctx removed, k2 added); the
-/// ghost of gone, in orph's forks folder, names a leaf on each
+/// ghost of gone, in orph's follows folder, names a leaf on each
 /// of its objects; an old text names its one leaf.
 #[test]
 fn a_headline_carries_the_leaves_it_names (
@@ -45,9 +45,9 @@ fn a_headline_carries_the_leaves_it_names (
                 "{:?} in:\n{}", line, saved ); }
     Ok (( )) }) }
 
-/// The relationship by which sub no longer forks s1 is one
-/// leaf. Marked on its image under sub (which stands in the forks
-/// folder of s2, the note it forks now), it shows processed on its
+/// The relationship by which sub no longer follows s1 is one
+/// leaf. Marked on its image under sub (which stands in the follows
+/// folder of s2, the note it follows now), it shows processed on its
 /// image under s1 too.
 #[test]
 fn a_mark_shows_on_both_images_of_a_relationship (
@@ -71,15 +71,15 @@ fn a_mark_shows_on_both_images_of_a_relationship (
     Ok (( )) }) }
 
 /// A folder member carries its node's other properties as a content
-/// member does: sub, in s1's forks folder, whose file records
-/// two leaves (its fork of s1 removed, of s2 added), shows
-/// '(properties changed)' there, for its 'forks' relationship to s2, which no
+/// member does: sub, in s1's follows folder, whose file records
+/// two leaves (its follower of s1 removed, of s2 added), shows
+/// '(properties changed)' there, for its 'follows' relationship to s2, which no
 /// headline under it shows; 'rel' is its relationship to s1. One
 /// request naming 'node' and 'rel' there marks its file. Sub stands
-/// editable in the forks folder of s2, the note it forks now, where
-/// 'rel' is its fork of s2 and its own forks folder shows the other
+/// editable in the follows folder of s2, the note it follows now, where
+/// 'rel' is its follower of s2 and its own follows folder shows the other
 /// leaf, on s1: that image is processed, and so is each member of
-/// the forks folder under it.
+/// the follows folder under it.
 #[test]
 fn a_gesture_on_a_modified_folder_member_marks_its_file (
 ) -> Result<(), Box<dyn Error>> {
@@ -105,7 +105,7 @@ fn a_gesture_on_a_modified_folder_member_marks_its_file (
     assert! ( lines_of_sub . iter () . all ( |line| line . starts_with ("*** ") )
               && lines_of_sub . iter ()
                  . filter ( |line| ! line . contains ("writeProtected") ) . count () == 1,
-              "sub is no root: it stands in two forks folders, editable in one:\n{}", saved );
+              "sub is no root: it stands in two follows folders, editable in one:\n{}", saved );
     for line in [
       "***** (skg node (gnid s1) (skgRepos (nodeRepo public)) noClaim writeProtected (view ghostWarrant) (diff (rel removed) (leaves 1 rel) (processed rel))) s1" ] {
       assert! ( saved . contains (line), "{:?} in:\n{}", line, saved ); }

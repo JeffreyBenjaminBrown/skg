@@ -7,7 +7,7 @@
 ;;; it shows in a note's place. A fresh view is drawn from each root's
 ;;; home skgrepo; the cycle then holds each skgrepo home to a mirror in
 ;;; the view whose perspective would show the view differently, so
-;;; that you can choose among them (a private and a public fork, say).
+;;; that you can choose among them (a private and a public follower, say).
 ;;; It refuses while the buffer has unsaved edits. The server computes
 ;;; the cycle afresh at each request, switches the view to the next
 ;;; perspective and redraws it; the answer names the view and the

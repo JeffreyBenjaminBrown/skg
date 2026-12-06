@@ -1,4 +1,4 @@
-// cargo nextest run --test grouped_forks -E 'test(partner_folder_matrix::)'
+// cargo nextest run --test grouped_follows -E 'test(partner_folder_matrix::)'
 //
 // The batched relationship-matrix target
 // ('docs/sharing-model.org', "The write-protected folders"). One test
@@ -7,8 +7,8 @@
 // against it: de novo omission of unrequested write-protected folders,
 // and -- after explicit folder requests, per folder -- save after
 // reorder, insertion of a child claiming nothing, deletion of a member;
-// the same three for the forks folder's forker-only members, which
-// claim nothing and keep the graph's order; plus the forks folder's membership edits and the
+// the same three for the follows folder's follower-only members, which
+// claim nothing and keep the graph's order; plus the follows folder's membership edits and the
 // restricted-set omission.
 // Scenario failures accumulate: every mismatch is collected and the
 // test fails once at the end, so one broken folder does not mask the
@@ -27,7 +27,7 @@ use skg::metadata_canon::without_viewnode_ids;
 use std::error::Error;
 
 use skg::skgrepo_sets::SkgrepoRestriction;
-use skg::test_utils::{run_with_skgrepo_set_test_db, save_added_forks};
+use skg::test_utils::{run_with_skgrepo_set_test_db, save_added_follows};
 use skg::types::misc::SkgrepoName;
 use skg::test_utils::graph_handle_from_config;
 use skg::test_utils::{
@@ -136,7 +136,7 @@ async fn render_with_requested_relation_folders (
 }
 
 /// 'buf' without the first headline carrying this metadata fragment
-/// and the lines under it: deleting a forkee as such, drawn editable
+/// and the lines under it: deleting a followee as such, drawn editable
 /// with its own folders, deletes what it shows too.
 fn without_subtree_of ( buf : &str, fragment : &str ) -> String {
   let depth = |line : &str| -> usize { line . chars () . take_while ( |c| *c == '*' ) . count () };
@@ -163,7 +163,7 @@ fn subtree_of ( buf : &str, fragment : &str ) -> String {
     . map ( |line| format! ("{}\n", line) ) . collect () }
 
 /// Swap the two subtrees headed by the lines carrying these metadata
-/// fragments: a forker as such, drawn editable, carries its own folders.
+/// fragments: a follower as such, drawn editable, carries its own folders.
 fn swap_subtrees ( buf : &str, a : &str, b : &str ) -> String {
   let a_tree : String = subtree_of (buf, a);
   let b_tree : String = subtree_of (buf, b);
@@ -202,7 +202,7 @@ fn intruder_with_child (
 //////////////////////////////////////////////////////////////
 
 struct FolderSpec {
-  atom     : &'static str, // e.g. "forksFolder"
+  atom     : &'static str, // e.g. "followsFolder"
   relation : &'static str,
   recorder : &'static str,
   member_a : &'static str, // sorts before member_b
@@ -337,18 +337,18 @@ async fn write_protected_delete (
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
-// The forks folder's forker-only members: roSub-a and roSub-b fork
-// roSub-owner, which forks nothing. Its forks folder, drawn unasked,
-// holds them claiming nothing, each drawn editable (forkers as such).
+// The follows folder's follower-only members: roSub-a and roSub-b follow
+// roSub-owner, which follows nothing. Its follows folder, drawn unasked,
+// holds them claiming nothing, each drawn editable (followers as such).
 // Reordering them does not last: the refresh puts them back in the
 // graph's and the config's order (here, by pid); a note placed there
 // claiming nothing stays, unwarranted; and
 // deleting one hides it in roSub-owner, so that it leaves the folder
-// for the folder of what roSub-owner hides outside its fork partners.
+// for the folder of what roSub-owner hides outside its follow partners.
 // They run in that order: the deletion writes the hide.
 //////////////////////////////////////////////////////////////
 
-async fn forker_only_members (
+async fn follower_only_members (
   fails : &mut Fails,
   config : &SkgConfig,
   tantivy : &mut TantivyIndex, graph : &InRustGraphHandle,
@@ -357,15 +357,15 @@ async fn forker_only_members (
   for member in [ "roSub-a", "roSub-b" ] {
     let line : &str = line_containing (&buf, &format! ("(gnid {})", member));
     if ! line . contains ("noClaim") {
-      fails . record ("forksFolder/forker-only", format! (
-        "a forker-only member must claim nothing: {}", line )); }}
-  { let s : &str = "forksFolder/forker-only/reorder";
+      fails . record ("followsFolder/follower-only", format! (
+        "a follower-only member must claim nothing: {}", line )); }}
+  { let s : &str = "followsFolder/follower-only/reorder";
     let swapped : String = swap_subtrees (&buf, "(gnid roSub-a)", "(gnid roSub-b)");
     let resp : SaveResponse = save (&swapped, config, tantivy, graph) . await ?;
     if ! resp . errors . is_empty () {
       fails . record (s, format! ("save reported errors: {:?}", resp . errors)); }
     fails . want_before (s, &resp . saved_view, "(gnid roSub-a)", "(gnid roSub-b)"); }
-  { let s : &str = "forksFolder/forker-only/insert";
+  { let s : &str = "followsFolder/follower-only/insert";
     let b_line : String = line_containing (&buf, "(gnid roSub-b)") . to_string ();
     let b_tree : String = subtree_of (&buf, "(gnid roSub-b)");
     let (intruder_line, child_line) : (String, String) =
@@ -381,18 +381,18 @@ async fn forker_only_members (
     if ! ( intruder_after . contains ("noWarrant") && intruder_after . contains ("noClaim") ) {
       fails . record (s, format! (
         "the intruder must stay unwarranted, claiming nothing: {}", intruder_after )); } }
-  { let s : &str = "forksFolder/forker-only/delete";
+  { let s : &str = "followsFolder/follower-only/delete";
     let edited : String = without_subtree_of (&buf, "(gnid roSub-a)");
     let resp : SaveResponse = save (&edited, config, tantivy, graph) . await ?;
     if ! resp . errors . is_empty () {
       fails . record (s, format! ("save reported errors: {:?}", resp . errors)); }
     fails . want_before (s, &resp . saved_view,
-                         "(skg hiddenOutsideOfForkPartnersFolder)", "(gnid roSub-a)");
+                         "(skg hiddenOutsideOfFollowPartnersFolder)", "(gnid roSub-a)");
     let owner : Graphnode = graphnode_by_gnid (
       &graph . load_full (), &ID::from ("roSub-owner") ) ?;
     if members_of (owner . hides . or_default ()) != vec! [ ID::from ("roSub-a") ] {
       fails . record (s, format! (
-        "deleting a forker-only member must hide it: hides = {:?}",
+        "deleting a follower-only member must hide it: hides = {:?}",
         owner . hides )); } }
   Ok (( )) }
 
@@ -409,12 +409,12 @@ async fn denovo_omits_unrequested_write_protected_folders (
   for atom in ["hiderFolder", "hiddenFolder", "mentionerFolder"] {
     fails . want_absent (s, &buf, &format! ("(skg {})", atom)); }
   // But a root shows its containers folder, with the containerward
-  // chain under its members, and its forks folder, holding the notes
-  // forking it, claiming nothing.
+  // chain under its members, and its follows folder, holding the notes
+  // following it, claiming nothing.
   fails . want_contains (s, &buf, "** (skg containerFolder)");
-  fails . want_contains (s, &buf, "** (skg forksFolder)");
+  fails . want_contains (s, &buf, "** (skg followsFolder)");
   if ! line_containing (&buf, "(gnid dn-sub-a)") . contains ("noClaim") {
-    fails . record (s, format! ("a forker must claim nothing:\n{}", buf )); }
+    fails . record (s, format! ("a follower must claim nothing:\n{}", buf )); }
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
@@ -443,9 +443,9 @@ fn relationship_matrix
         write_protected_delete (
           &mut fails, spec, config, tantivy, &graph) . await ?;
       }
-      forker_only_members (
+      follower_only_members (
         &mut fails, config, tantivy, &graph ) . await ?;
-      editable_forksFolder (&mut fails, config) . await ?;
+      editable_followsFolder (&mut fails, config) . await ?;
       hiddenFolder_delete_does_not_unhide (
         &mut fails, config, tantivy, &graph ) . await ?;
       omission_scenarios (&mut fails, config) . await ?;
@@ -466,7 +466,7 @@ fn relationship_matrix
 // the owner's folder is contained by chain-c, which chain-cc contains.
 // Under m hang chain-c and, under it, chain-cc, each
 // write-protected, claiming nothing, and the view saves back unchanged.
-// A member of the forks folder holds them in a containers folder,
+// A member of the follows folder holds them in a containers folder,
 // chain-c folded.
 //////////////////////////////////////////////////////////////
 
@@ -479,10 +479,10 @@ struct ChainFolderSpec {
 }
 
 const CHAIN_FOLDERS : [ChainFolderSpec; 6] = [
-  ChainFolderSpec { atom : "forksFolder", owner : "chSubr-owner",
+  ChainFolderSpec { atom : "followsFolder", owner : "chSubr-owner",
                     member : "chSubr-m", relation : None,
                     in_a_containers_folder : true },
-  ChainFolderSpec { atom : "forksFolder", owner : "chSube-owner",
+  ChainFolderSpec { atom : "followsFolder", owner : "chSube-owner",
                     member : "chSube-m", relation : None,
                     in_a_containers_folder : true },
   ChainFolderSpec { atom : "hiderFolder", owner : "chHider-owner",
@@ -563,8 +563,8 @@ async fn roleTree_request_is_refused (
   config : &SkgConfig,
   tantivy : &mut TantivyIndex, graph : &InRustGraphHandle,
 ) -> Result<(), Box<dyn Error>> {
-  for role in [ "container", "mentioner", "mentioned", "forkee",
-                "forker" ] {
+  for role in [ "container", "mentioner", "mentioned", "followee",
+                "follower" ] {
     let s : String = format! ("roleTree/{}", role);
     let buffer : String = format! (
       "* (skg node (gnid wOvr-owner) (skgRepos (nodeRepo public)) (viewRequests (roleTree {}))) wOvr-owner\n",
@@ -612,14 +612,14 @@ async fn folder_request_scenarios (
         fails . record (s, format! (
           "expected a refusal, got the view:\n{}", resp . saved_view )),
       Ok (_) | Err (_) => {}, } }
-  { // (folder forks) on wSub-owner: forksFolder populated (a,b,c).
-    let s : &str = "folder-request/forks-populated";
+  { // (folder follows) on wSub-owner: followsFolder populated (a,b,c).
+    let s : &str = "folder-request/follows-populated";
     let resp : SaveResponse = save (
-      &request_buf ("wSub-owner", "forks"),
+      &request_buf ("wSub-owner", "follows"),
       config, tantivy, graph) . await ?;
     if ! resp . errors . is_empty () {
       fails . record (s, format! ("save errors: {:?}", resp . errors)); }
-    fails . want_contains (s, &resp . saved_view, "(skg forksFolder)");
+    fails . want_contains (s, &resp . saved_view, "(skg followsFolder)");
     fails . want_contains (s, &resp . saved_view, "(gnid wSub-a)"); }
   { // (folder hides) on wSub-owner, which neither hides nor is hidden:
     // both sides write-protected and empty, so nothing appears.
@@ -634,7 +634,7 @@ async fn folder_request_scenarios (
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
-// The editable forksFolder: the membership
+// The editable followsFolder: the membership
 // edits land on disk. Checked through buffer_to_validated_saveplan,
 // which builds (but does not write) the plan, so we read the
 // would-be Graphnode for the recorder.
@@ -658,37 +658,37 @@ fn folder_member_stars ( buf : &str, any_member_fragment : &str ) -> usize {
   line_containing (buf, any_member_fragment)
     . chars () . take_while ( |c| *c == '*' ) . count () }
 
-async fn editable_forksFolder (
+async fn editable_followsFolder (
   fails : &mut Fails,
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
   let buf : String = render ("wSub-owner", config) . await ?;
   let stars : usize = folder_member_stars (&buf, "(gnid wSub-a)");
   { // reorder: [a,b,c] -> swap a,c -> [c,b,a]
-    let s : &str = "forksFolder/reorder";
+    let s : &str = "followsFolder/reorder";
     let reordered : String =
       swap_lines (&buf, "(gnid wSub-a)", "(gnid wSub-c)");
     let nodes : Vec<NodeInstruction> =
       saveplan_nodes (&reordered, config, &SkgrepoRestriction::unrestricted (config)) . await ?;
     match opt_saved_node_by_gnid (&nodes, "wSub-owner") {
-      Some (n) => if members_msv (&n . forks) != MSV::Specified (vec![
+      Some (n) => if members_msv (&n . follows) != MSV::Specified (vec![
           ID::from ("wSub-c"), ID::from ("wSub-b"), ID::from ("wSub-a")]) {
         fails . record (s, format! (
-          "reordered forks wrong: {:?}", n . forks)); },
+          "reordered follows wrong: {:?}", n . follows)); },
       None => fails . record (s, "no SaveNode for wSub-owner" . into ()), } }
   { // delete one: remove b -> [a,c]
-    let s : &str = "forksFolder/delete";
+    let s : &str = "followsFolder/delete";
     let edited : String = without_subtree_of (&buf, "(gnid wSub-b)");
     let nodes  : Vec<NodeInstruction> =
       saveplan_nodes (&edited, config, &SkgrepoRestriction::unrestricted (config)) . await ?;
     match opt_saved_node_by_gnid (&nodes, "wSub-owner") {
-      Some (n) => if members_msv (&n . forks) != MSV::Specified (vec![
+      Some (n) => if members_msv (&n . follows) != MSV::Specified (vec![
           ID::from ("wSub-a"), ID::from ("wSub-c")]) {
         fails . record (s, format! (
-          "after delete, forks wrong: {:?}", n . forks)); },
+          "after delete, follows wrong: {:?}", n . follows)); },
       None => fails . record (s, "no SaveNode for wSub-owner" . into ()), } }
   { // insert a member: add d -> [a,b,c,d]
-    let s : &str = "forksFolder/insert";
+    let s : &str = "followsFolder/insert";
     let c_line : String =
       line_containing (&buf, "(gnid wSub-c)") . to_string ();
     let edited : String = buf . replace (
@@ -696,11 +696,11 @@ async fn editable_forksFolder (
     let nodes : Vec<NodeInstruction> =
       saveplan_nodes (&edited, config, &SkgrepoRestriction::unrestricted (config)) . await ?;
     match opt_saved_node_by_gnid (&nodes, "wSub-owner") {
-      Some (n) => if members_msv (&n . forks) != MSV::Specified (vec![
+      Some (n) => if members_msv (&n . follows) != MSV::Specified (vec![
           ID::from ("wSub-a"), ID::from ("wSub-b"),
           ID::from ("wSub-c"), ID::from ("wSub-d")]) {
         fails . record (s, format! (
-          "after insert, forks wrong: {:?}", n . forks)); },
+          "after insert, follows wrong: {:?}", n . follows)); },
       None => fails . record (s, "no SaveNode for wSub-owner" . into ()), } }
   Ok (( )) }
 
@@ -748,27 +748,27 @@ async fn omission_scenarios (
 ) -> Result<(), Box<dyn Error>> {
   let restriction : SkgrepoRestriction =
     SkgrepoRestriction::named (config, SkgrepoName::from ("public")) ?;
-  { // the forks folder's forkers, drawn unasked: the one whose record
+  { // the follows folder's followers, drawn unasked: the one whose record
     // the restriction keeps out is omitted, the other shown
-    let s : &str = "forksFolder/forker-omission";
+    let s : &str = "followsFolder/follower-omission";
     let (buf, _p, _t) : (String, Vec<ID>, Tree<Viewnode>) =
       multi_root_view_with_skgrepo_set (
         config, None, &[ID::from ("omSub-owner")], &restriction ) ?;
     fails . want_contains (s, &buf, "(gnid omSub-active)");
     fails . want_absent (s, &buf, "omSub-inactive"); }
-  { // editable forksFolder: omWsub-inactive, private, recorded in
+  { // editable followsFolder: omWsub-inactive, private, recorded in
     // the owner's public section, stands as a Restricted vognode;
     // omWsub-unseen, recorded in its private section, is omitted from
     // the render, and the restricted save weaves it back into
-    // forks.
-    let s : &str = "forksFolder/omission";
+    // follows.
+    let s : &str = "followsFolder/omission";
     let (buf, _p, _t) : (String, Vec<ID>, Tree<Viewnode>) =
       multi_root_view_with_skgrepo_set (
         config, None, &[ID::from ("omWsub-owner")], &restriction ) ?;
     fails . want_contains (s, &buf, "(gnid omWsub-active)");
     fails . want_contains (s, &buf, "restricted (gnid omWsub-inactive)");
     fails . want_absent (s, &buf, "omWsub-unseen");
-    // Delete the only unrestricted forkee and save under the
+    // Delete the only unrestricted followee and save under the
     // restricted set: the Restricted vognode keeps omWsub-inactive, the
     // weave preserves the invisible omWsub-unseen (a restricted save
     // cannot delete what it cannot see), and the deleted unrestricted
@@ -777,73 +777,73 @@ async fn omission_scenarios (
     let nodes : Vec<NodeInstruction> =
       saveplan_nodes (&edited, config, &restriction) . await ?;
     match opt_saved_node_by_gnid (&nodes, "omWsub-owner") {
-      Some (n) => { let subs : Vec<ID> = match &n . forks {
+      Some (n) => { let subs : Vec<ID> = match &n . follows {
           MSV::Specified (gnids) => members_of (gnids),
           MSV::Unspecified => Vec::new (), };
         if ! subs . contains (&ID::from ("omWsub-inactive")) {
           fails . record (s, format! (
-            "restricted save dropped the Restricted vognode's forkee: {:?}",
+            "restricted save dropped the Restricted vognode's followee: {:?}",
             subs)); }
         if ! subs . contains (&ID::from ("omWsub-unseen")) {
           fails . record (s, format! (
-            "restricted save dropped the invisible forkee: {:?}",
+            "restricted save dropped the invisible followee: {:?}",
             subs)); }
         if subs . contains (&ID::from ("omWsub-active")) {
           fails . record (s, format! (
-            "deleted visible forkee should be gone: {:?}", subs)); } }
+            "deleted visible followee should be gone: {:?}", subs)); } }
       None => fails . record (s,
-        "deleting the visible forkee should change the recorder" . into ()), } }
+        "deleting the visible followee should change the recorder" . into ()), } }
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
 // Function 2 (each its own database, since each must observe the
-// disk after a save): a save adding a second owned fork of a note
+// disk after a save): a save adding a second owned follower of a note
 // saves (through the save's graph update); a buffer save making a
-// note fork itself is refused, and disk is unchanged. The buffer is hand-written rather than rendered.
+// note follow itself is refused, and disk is unchanged. The buffer is hand-written rather than rendered.
 //////////////////////////////////////////////////////////////
 
 #[test]
-fn a_save_admits_a_second_owned_fork
+fn a_save_admits_a_second_owned_follow
   () -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-partner-folder-matrix-second-owned-fork",
+    "skg-test-partner-folder-matrix-second-owned-follow",
     "tests/partner_folder_matrix/fixtures-monogamy/skgconfig.toml",
-    "/tmp/tantivy-test-partner-folder-matrix-second-owned-fork",
+    "/tmp/tantivy-test-partner-folder-matrix-second-owned-follow",
     |config, tantivy| Box::pin ( async move {
-      // mono-r1 already forks mono-target on disk; this save
-      // makes mono-r2 fork it too.
-      save_added_forks (
+      // mono-r1 already follows mono-target on disk; this save
+      // makes mono-r2 follow it too.
+      save_added_follows (
         &ID::from ("mono-r2"), &[ ID::from ("mono-target") ],
         config, tantivy ) . await ?;
       let r2 : Graphnode =
         graphnode_by_gnid (
           &graph_handle_from_config (config) ? . load_full (),
           &ID::from ("mono-r2") ) ?;
-      assert_eq! ( members_msv (&r2 . forks) . or_default (),
+      assert_eq! ( members_msv (&r2 . follows) . or_default (),
                    &[ ID::from ("mono-target") ],
-                   "the save must write mono-r2's fork" );
+                   "the save must write mono-r2's follower" );
       Ok (( )) } )) }
 
 #[test]
-fn buffer_save_refuses_a_self_fork
+fn buffer_save_refuses_a_self_follow
   () -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-partner-folder-matrix-self-fork",
+    "skg-test-partner-folder-matrix-self-follow",
     "tests/partner_folder_matrix/fixtures-monogamy/skgconfig.toml",
-    "/tmp/tantivy-test-partner-folder-matrix-self-fork",
+    "/tmp/tantivy-test-partner-folder-matrix-self-follow",
     |config, tantivy| Box::pin ( async move {
       let graph : InRustGraphHandle =
         graph_handle_from_config (config) ?;
       let buffer : &str = indoc! {"
         * (skg node (gnid mono-r2) (skgRepos (nodeRepo public))) mono-r2
-        ** (skg forksFolder)
+        ** (skg followsFolder)
         *** (skg node (gnid mono-r2) (skgRepos (nodeRepo public)) writeProtected) mono-r2
       "};
       let result : Result<SaveResponse, Box<dyn Error>> =
         save (buffer, config, tantivy, &graph) . await;
       let err : Box<dyn Error> = match result {
         Ok (_)  => panic! (
-          "a save making a note fork itself must be refused"),
+          "a save making a note follow itself must be refused"),
         Err (e) => e, };
       let save_error : &SaveError =
         err . downcast_ref::<SaveError> ()
@@ -854,33 +854,33 @@ fn buffer_save_refuses_a_self_fork
         SaveError::BufferValidationErrors { errors, .. }
           if errors . iter () . any (
             |e| matches! (
-              e, BufferValidationError::ForkRuleViolation (message)
-                if message . contains ("node mono-r2 forks itself") )) ),
-        "expected a self-fork violation, got {:?}", save_error );
+              e, BufferValidationError::FollowRuleViolation (message)
+                if message . contains ("node mono-r2 follows itself") )) ),
+        "expected a self-follow violation, got {:?}", save_error );
       // Disk unchanged: the check runs before the filesystem write.
       let r2 : Graphnode =
         graphnode_by_gnid (
           &skg::test_utils::graph_handle_from_config (config)? . load_full (),
           &ID::from ("mono-r2") ) ?;
-      let forks_empty : bool = match &r2 . forks {
+      let follows_empty : bool = match &r2 . follows {
         MSV::Unspecified       => true,
         MSV::Specified (gnids)   => gnids . is_empty (), };
-      assert! ( forks_empty,
-        "a refused save must not write mono-r2's fork: {:?}",
-        r2 . forks );
+      assert! ( follows_empty,
+        "a refused save must not write mono-r2's follower: {:?}",
+        r2 . follows );
       Ok (( )) } )) }
 
-/// Owned E contains foreign R, which forks E: the
+/// Owned E contains foreign R, which follows E: the
 /// server starts on this, with a warning ('init_refusal.rs'), but a
 /// save that leaves the pair is refused, naming both notes; a save
 /// that ends it saves.
 #[test]
-fn a_save_leaving_an_owned_note_containing_its_foreign_forker_is_refused
+fn a_save_leaving_an_owned_note_containing_its_foreign_follower_is_refused
   () -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-partner-folder-matrix-foreign-forker",
-    "tests/partner_folder_matrix/fixtures-foreign-forker/skgconfig.toml",
-    "/tmp/tantivy-test-partner-folder-matrix-foreign-forker",
+    "skg-test-partner-folder-matrix-foreign-follower",
+    "tests/partner_folder_matrix/fixtures-foreign-follower/skgconfig.toml",
+    "/tmp/tantivy-test-partner-folder-matrix-foreign-follower",
     |config, tantivy| Box::pin ( async move {
       let graph : InRustGraphHandle =
         graph_handle_from_config (config) ?;
@@ -898,8 +898,8 @@ fn a_save_leaving_an_owned_note_containing_its_foreign_forker_is_refused
                   err . downcast_ref::<SaveError> (),
                   Some (SaveError::BufferValidationErrors { errors, .. })
                     if errors . iter () . any ( |e| matches! (
-                      e, BufferValidationError::ForkRuleViolation (message)
-                        if message . contains ("node E contains node R, which forks it") ))),
+                      e, BufferValidationError::FollowRuleViolation (message)
+                        if message . contains ("node E contains node R, which follows it") ))),
                 "expected the pair named: {}", err );
       let dropping_r : &str = indoc! {"
         * (skg node (gnid E) (skgRepos (nodeRepo public))) E, retitled

@@ -59,8 +59,8 @@ name = "grouped_views"
 path = "tests/grouped_views.rs"
 
 [[test]]
-name = "grouped_forks"
-path = "tests/grouped_forks.rs"
+name = "grouped_follows"
+path = "tests/grouped_follows.rs"
 
 [[test]]
 name = "grouped_saves"

@@ -11,7 +11,7 @@ body: |2-
   claiming membership, so a later save keeps it.
   Then it re-adds the node's in-links, from the before-graph's inbound
   indexes: each node that recorded it at HEAD (as content, as a
-  forkee or as a hidden node) gains it in that list, at the
+  followee or as a hidden node) gains it in that list, at the
   index it had at HEAD, clamped to the list's length, in the skgrepo
   that recorded it, unless that recorder is itself deleted (it is
   skipped) or lists it already. A recorder the save already writes, as

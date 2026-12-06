@@ -5,13 +5,13 @@
 -- folder commands ('request_view') are the 'show_folderOf_*'
 -- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lf',
 -- 'lp', 'lc', 'lm', 'lu'), each draw the folders of a relation, or the
--- aliases or flags folder, or the forks folder afresh with the
+-- aliases or flags folder, or the follows folder afresh with the
 -- mirrored-content folder after it ('docs/COMMANDS.org', "C-c l"). The
 -- others are the editable-view and write-protect requests,
 -- 'request_editable_view' (':SkgSetEditable', '<localleader>se'),
 -- 'request_write_protected' ('<localleader>sw') and
 -- 'request_write_protected_recursive' ('<localleader>sW'), and the
--- explicit fork, 'fork_node' (':SkgFork', '<localleader>mf'). The Lua
+-- explicit follower, 'follow_node' (':SkgFollow', '<localleader>mf'). The Lua
 -- port of elisp/skg-request-views.el.
 
 local compare = require('skg.sexpr.compare')
@@ -21,7 +21,7 @@ local sexpr = require('skg.sexpr.parse')
 
 local M = {}
 
----Request VIEW_REQUEST_TEXT (e.g. '(folder aliases)', 'flags', 'fork') for the headline owning point, which the next save fulfills.
+---Request VIEW_REQUEST_TEXT (e.g. '(folder aliases)', 'flags', 'follow') for the headline owning point, which the next save fulfills.
 ---VERB_PHRASE completes the refusal on a headline that is no node's
 ---occurrence, "Only a node's occurrence can ..."; 'show a folder' if nil.
 ---@param view_request_text string
@@ -38,7 +38,7 @@ end
 local command_rows = {
   { 'show_folderOf_aliases', '(folder aliases)' },
   { 'show_folderOf_hides', '(folder hides)' },
-  { 'show_folderOf_forks', '(folder forks)' },
+  { 'show_folderOf_follows', '(folder follows)' },
   { 'show_folderOf_flags', 'flags' },
   { 'show_folderOf_containers', '(folder containers)' },
   { 'show_folderOf_mentioners', '(folder mentioners)' },
@@ -117,13 +117,13 @@ function M.request_write_protected_recursive ()
     sexpr.read('(skg node (viewRequests writeProtectedSubtreeView))'))
 end
 
----Fork the (owned) node at point: create a private clone that
----forks it. Stamps (viewRequests fork); the next save answers with
----the usual fork-confirmation buffer. The clone is the node as it
+---Follow the (owned) node at point: create a private clone that
+---follows it. Stamps (viewRequests follow); the next save answers with
+---the usual follow-confirmation buffer. The clone is the node as it
 ---was last saved: edits of the node that the same save carries go to
 ---the node, not to its clone.
-function M.fork_node ()
-  M.request_view('fork', 'be forked')
+function M.follow_node ()
+  M.request_view('follow', 'be followed')
 end
 
 return M

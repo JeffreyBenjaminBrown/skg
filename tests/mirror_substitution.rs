@@ -1,4 +1,4 @@
-// cargo nextest run --test grouped_forks -E 'test(mirror_substitution::)'
+// cargo nextest run --test grouped_follows -E 'test(mirror_substitution::)'
 //
 // Mirror substitution ('docs/mirrors.org', "Mirror substitution"):
 // when the refresh would draw a viewnode for node N as recursive
@@ -9,7 +9,7 @@
 //
 // Fixture (tests/mirror_substitution/fixtures, single skgrepo
 // "main", owned): Q contains P and P2; P contains N and M;
-// R forks N and contains W; S forks E; E contains N. In one skgrepo
+// R follows N and contains W; S follows E; E contains N. In one skgrepo
 // N always stands as itself.
 //
 // The apart fixture (fixtures-apart) is the same graph with N homed
@@ -17,29 +17,29 @@
 // "main", shows R in N's place.
 //
 // The multi-repo fixture (fixtures-multi) adds the skgrepo and
-// visibility gates: FR (skgrepo "foreign", not owned) forks
-// N1; R2 (skgrepo "other", owned) forks N2; N3 lives in
-// "other" while P3 and its fork R3 live in "main".
+// visibility gates: FR (skgrepo "foreign", not owned) followers
+// N1; R2 (skgrepo "other", owned) followers N2; N3 lives in
+// "other" while P3 and its follower R3 live in "main".
 //
 // The foreign-root fixture (fixtures-foreign-root) gives a view its
 // root's home skgrepo's perspective: R (skgrepo "foreign", not owned)
 // contains M (skgrepo "origin", foreign) and K (foreign); A, in
-// "foreign", and U, in "main", each fork M; P, in "main", contains M,
+// "foreign", and U, in "main", each follower M; P, in "main", contains M,
 // and W, in "main", contains U. A third foreign skgrepo, "third",
-// forks M with B and K with T. Foreign F2 contains M2, which contains
-// N2; U2, in "main", forks M2, and T2, third's, N2. The config
+// follows M with B and K with T. Foreign F2 contains M2, which contains
+// N2; U2, in "main", follows M2, and T2, third's, N2. The config
 // declares foreign, main, third, origin.
 //
 // The replaced-root-folders fixture (fixtures-replaced-root-folders)
-// gives a foreign root and the user's fork of it different folders:
+// gives a foreign root and the user's follower of it different folders:
 // foreign L, titled "missive", alias "letter", contains L1, L2 and L3;
 // foreign Q contains L, and foreign X links to it. J, in "main",
 // titled "answer", alias "reply",
-// forks L, contains L1 and hides L2; V, in
+// follows L, contains L1 and hides L2; V, in
 // "main", contains J, and Y, in "main", links to it.
 
 use skg::reset_then_run_subtest;
-use skg::test_utils::{save_added_forks, save_and_rerender};
+use skg::test_utils::{save_added_follows, save_and_rerender};
 use indoc::indoc;
 use std::error::Error;
 use std::net::TcpStream;
@@ -69,7 +69,7 @@ use skg::serve::handlers::text_search::handle_text_search_request;
 use skg::serve::handlers::save_buffer::{
   SaveApprovals, update_from_and_rerender_buffer_with_approvals};
 use skg::serve::handlers::save_buffer::response::SaveResponse;
-use skg::from_text::buffer_to_validated_saveplan_with_fork_skgrepos_in_graph;
+use skg::from_text::buffer_to_validated_saveplan_with_follow_skgrepos_in_graph;
 use skg::from_text::save_staleness::WhatTheBaselineShows;
 use skg::test_utils::{
   extract_string_field_from_sexp, read_all_lp_messages, skg_env_from_parts};
@@ -99,7 +99,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         extraction_honors_inPlaceOf ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        a_second_owned_fork_saves_and_the_original_stands ( &s . config, &mut s . tantivy ) . await);
+        a_second_owned_follow_saves_and_the_original_stands ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         an_owned_mutual_pair_saves_and_the_original_stands ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset_from_config ("tests/mirror_substitution/fixtures-multi/skgconfig.toml"),
@@ -115,15 +115,15 @@ fn all_tests
       reset_then_run_subtest! (s . reset (foreign_root),
         the_tamper_check_accepts_any_mirror_and_refuses_a_non_mirror ( &s . config ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
-        under_a_foreign_root_a_forked_child_is_shown_as_the_original ( &s . config, &mut s . tantivy ) . await);
+        under_a_foreign_root_a_followed_child_is_shown_as_the_original ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
-        a_forked_foreign_root_follows_its_clones_home ( &s . config, &mut s . tantivy ) . await);
+        a_followed_foreign_root_follows_its_clones_home ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
         a_switched_view_follows_a_skgrepos_perspective_until_switched_back ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
         a_switch_of_perspective_re_points_a_substituted_content_child ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset ("tests/mirror_substitution/fixtures-re-pointed-child"),
-        a_re_pointed_content_child_draws_its_forks_folder_afresh ( &s . config, &mut s . tantivy ));
+        a_re_pointed_content_child_draws_its_follows_folder_afresh ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset ("tests/mirror_substitution/fixtures-third-author"),
         the_first_declared_mirror_stands_where_the_perspectives_skgrepo_holds_none ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
@@ -131,7 +131,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (foreign_root),
         next_cycles_through_every_perspective_that_shows_the_view_differently ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
-        a_perspective_stays_in_the_cycle_where_another_hides_what_it_forks ( &s . config, &mut s . tantivy ));
+        a_perspective_stays_in_the_cycle_where_another_hides_what_it_follows ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
         the_root_homes_are_named_in_the_order_of_their_first_roots ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
@@ -149,15 +149,15 @@ fn all_tests
       reset_then_run_subtest! (s . reset (replaced_root_folders),
         a_replaced_search_hit_stays_a_hit ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
-        a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place ( &s . config, &mut s . tantivy ) . await);
+        a_save_following_a_skgrepos_perspective_shows_a_new_follow_in_place ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
-        a_held_view_follows_whatever_its_save_names ( &s . config, &mut s . tantivy ) . await);
+        a_held_view_echoes_whatever_its_save_names ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
-        a_forked_root_another_perspective_shows_holds_its_forks_folder ( &s . config, &mut s . tantivy ) . await);
+        a_followed_root_another_perspective_shows_holds_its_follows_folder ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
         the_tamper_check_accepts_a_mirror_whatever_perspective_the_save_names ( &s . config ));
       reset_then_run_subtest! (s . reset (foreign_root),
-        deleting_the_users_fork_in_a_foreign_parent_leaves_the_parent_and_shows_another_mirror ( &s . config, &mut s . tantivy ) . await);
+        deleting_the_users_follow_in_a_foreign_parent_leaves_the_parent_and_shows_another_mirror ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
         a_deleted_mirror_keeps_its_original_but_a_removed_one_does_not ( &s . config ));
       Ok (( )) } )) }
@@ -208,7 +208,7 @@ async fn de_novo_rendering_shows_the_mirror_marked (
       assert! ( view . lines () . any (
                   |l| l . contains ("(gnid M)")
                       && ! l . contains ("inPlaceOf") ),
-        "M, not forked, is shown raw:\n{}", view );
+        "M, not followed, is shown raw:\n{}", view );
       Ok (( )) }
 
 async fn save_roundtrips_to_original_and_is_a_fixpoint (
@@ -245,14 +245,14 @@ async fn save_roundtrips_to_original_and_is_a_fixpoint (
       Ok (( )) }
 
 /// In its own skgrepo a note stands as itself, however many of its
-/// forks are there (rule 1 of 'docs/mirrors.org', "Which mirror
+/// followers are there (rule 1 of 'docs/mirrors.org', "Which mirror
 /// stands"): a view of P, drawn from "main", shows N, R only in its
-/// forks folder. M, in N's skgrepo, comes to fork N beside R (saved
+/// follows folder. M, in N's skgrepo, comes to follow N beside R (saved
 /// through the save's graph update); N's three mirrors tie there, and
 /// N still stands as itself, and M, whose mirrors are the same three,
-/// as itself. R and M stand in N's forks folder, forkers claiming
+/// as itself. R and M stand in N's follows folder, followers claiming
 /// nothing; R stands in M's too, an indirect member, born of nothing.
-async fn a_second_owned_fork_saves_and_the_original_stands (
+async fn a_second_owned_follow_saves_and_the_original_stands (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -260,12 +260,12 @@ async fn a_second_owned_fork_saves_and_the_original_stands (
     multi_root_view ( config, Some (tantivy), &[ ID::from ("P") ] ) ?;
   assert! ( marked_lines (&before, "N") . is_empty ()
             && before . lines () . filter ( |l| l . contains ("(gnid R)") )
-               . all ( |l| l . contains ("(birth (forks out 2))") ),
-            "before the save, N stands as itself, R only in its forks folder:\n{}", before );
-  save_added_forks (
+               . all ( |l| l . contains ("(birth (follows out 2))") ),
+            "before the save, N stands as itself, R only in its follows folder:\n{}", before );
+  save_added_follows (
     &ID::from ("M"), &[ ID::from ("N") ], config, tantivy ) . await ?;
   assert! ( read_fixture_file (config, "M") . contains ("- N"),
-            "M forks N on disk:\n{}", read_fixture_file (config, "M") );
+            "M follows N on disk:\n{}", read_fixture_file (config, "M") );
   let (after, _pids, _tree) =
     multi_root_view ( config, Some (tantivy), &[ ID::from ("P") ] ) ?;
   assert! ( marked_lines (&after, "N") . is_empty ()
@@ -276,31 +276,31 @@ async fn a_second_owned_fork_saves_and_the_original_stands (
   assert! ( line_of_gnid (&after, "N") . is_some ()
             && line_of_gnid (&after, "M") . is_some ()
             && r_lines . len () == 2
-            && r_lines [0] . contains ("(birth (forks out 2))")
+            && r_lines [0] . contains ("(birth (follows out 2))")
             && ! r_lines [1] . contains ("birth"),
-            "N and M are shown as themselves, R only as a forker in N's forks folder and an indirect member in M's:\n{}", after );
+            "N and M are shown as themselves, R only as a follower in N's follows folder and an indirect member in M's:\n{}", after );
   Ok (( )) }
 
-/// N comes to fork R, which forks N: an owned mutual pair, in
+/// N comes to follow R, which follows N: an owned mutual pair, in
 /// one skgrepo (saved as above). N stands as itself there (rule 1 of
 /// 'docs/mirrors.org', "Which mirror stands"); R
-/// is drawn in N's forks folder, a mutual, born of both sides.
+/// is drawn in N's follows folder, a mutual, born of both sides.
 async fn an_owned_mutual_pair_saves_and_the_original_stands (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
-  save_added_forks (
+  save_added_follows (
     &ID::from ("N"), &[ ID::from ("R") ], config, tantivy ) . await ?;
   assert! ( read_fixture_file (config, "N") . contains ("- R"),
-            "N forks R on disk:\n{}", read_fixture_file (config, "N") );
+            "N follows R on disk:\n{}", read_fixture_file (config, "N") );
   let (after, _pids, _tree) =
     multi_root_view ( config, Some (tantivy), &[ ID::from ("P") ] ) ?;
   assert! ( marked_lines (&after, "N") . is_empty ()
             && line_of_gnid (&after, "N") . is_some (),
             "N is shown as itself:\n{}", after );
   assert! ( line_of_gnid (&after, "R")
-            . is_some_and ( |l| l . contains ("(birth (forks in 2) (forks out 2))") ),
-            "R is shown only as N's mutual, in its forks folder:\n{}", after );
+            . is_some_and ( |l| l . contains ("(birth (follows in 2) (follows out 2))") ),
+            "R is shown only as N's mutual, in its follows folder:\n{}", after );
   Ok (( )) }
 
 async fn extraction_honors_inPlaceOf (
@@ -403,11 +403,11 @@ async fn extraction_honors_inPlaceOf (
           other => panic! (
             "tampered fact must abort the save; got: {:?}",
             other . map ( |v| v . len () ) ), }}
-      { // Forkee-as-such: the visible-content signal speaks of
+      { // Followee-as-such: the visible-content signal speaks of
         // the original, so no spurious hide of N is inferred.
         let buffer = indoc! {"
           * (skg node (gnid S) (skgRepos (nodeRepo main))) S
-          ** (skg forksFolder)
+          ** (skg followsFolder)
           *** (skg node (gnid E) (skgRepos (nodeRepo main))) E
           **** (skg node (gnid R) (skgRepos (nodeRepo main)) writeProtected (inPlaceOf N)) R
         "};
@@ -419,14 +419,14 @@ async fn extraction_honors_inPlaceOf (
               . iter () . any ( |m| &m . member == &ID::from ("N") ),
             "S must not hide N: the shown R stands for N" ); }}
       { // Deleting R where it stands for N there deletes R. It hides
-        // nothing from S: P, an owned note, keeps N, so a forkee as
-        // such never shows N ('docs/forks.org', "What you keep
+        // nothing from S: P, an owned note, keeps N, so a followee as
+        // such never shows N ('docs/follows.org', "What you keep
         // elsewhere"), and a buffer drawn before that rule, as this
         // one is, which shows it, cuts nothing the view drew. Nor is N
         // filed in S.
         let buffer = indoc! {"
           * (skg node (gnid S) (skgRepos (nodeRepo main))) S
-          ** (skg forksFolder)
+          ** (skg followsFolder)
           *** (skg node (gnid E) (skgRepos (nodeRepo main))) E
           **** (skg node (gnid R) (skgRepos (nodeRepo main)) (inPlaceOf N) (editRequest delete)) R
         "};
@@ -447,9 +447,9 @@ async fn extraction_honors_inPlaceOf (
       Ok (( )) }
 
 /// Which mirror stands is the perspective's skgrepo's choice, and
-/// the skgrepo restriction gates it. FR, foreign, forks N1, which P1's
+/// the skgrepo restriction gates it. FR, foreign, followers N1, which P1's
 /// home, "main", holds: from the root homes N1 stands as itself; from
-/// foreign's perspective FR stands. R2, in "other", forks N2, in
+/// foreign's perspective FR stands. R2, in "other", followers N2, in
 /// "main": from the root homes N2 stands; from other's, R2, unless
 /// the skgrepo restriction keeps "other" out.
 async fn the_perspectives_skgrepo_and_visibility_gate_substitution (
@@ -458,7 +458,7 @@ async fn the_perspectives_skgrepo_and_visibility_gate_substitution (
       (
         graph_handle_from_config (config) ? );
       let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (config);
-      { // A foreign fork stands only from its own skgrepo's perspective.
+      { // A foreign follower stands only from its own skgrepo's perspective.
         let (view, _pids, _tree) =
           multi_root_view (
             config, None,
@@ -488,7 +488,7 @@ async fn the_perspectives_skgrepo_and_visibility_gate_substitution (
         let marked : Vec<&str> = marked_lines (&view, "N2");
         assert_eq! ( marked . len (), 1, "{}", view );
         assert! ( marked [0] . contains ("(gnid R2)"), "{}", view ); }
-      { // A restricted owned fork does not substitute, even from its
+      { // A restricted owned follower does not substitute, even from its
         // own skgrepo's perspective.
         let view : String = multi_root_view_from_perspective (
           config, &[ ID::from ("P2") ], &restriction, skgrepo ("other") ) ? . 0;
@@ -496,9 +496,9 @@ async fn the_perspectives_skgrepo_and_visibility_gate_substitution (
           "R2's repo is restricted; N2 is shown raw:\n{}", view );
         assert! ( view . contains ("(gnid N2)"), "{}", view ); }
       { // The skgrepo restriction beats substitution: restricted original,
-        // recorded in an unrestricted section, unrestricted fork
+        // recorded in an unrestricted section, unrestricted follow
         // -> the original stands as a Restricted vognode, and the
-        // fork is not shown in its place.
+        // follower is not shown in its place.
         let (view, _pids, _tree) =
           multi_root_view_with_skgrepo_set (
             config, None,
@@ -506,7 +506,7 @@ async fn the_perspectives_skgrepo_and_visibility_gate_substitution (
         assert! ( view . contains ("restricted (gnid N3)"),
           "the restricted original stands as a Restricted vognode:\n{}", view );
         assert! ( ! view . contains ("(gnid R3)"),
-          "its fork must not be shown in its place (the \
+          "its follower must not be shown in its place (the \
            fact would name a restricted node):\n{}", view ); }
       Ok (( )) }
 
@@ -537,7 +537,7 @@ async fn save_under_set (
     "save must not error; got: {:?}", response . errors );
   Ok ( response . saved_view ) }
 
-/// An owned chain D forks C forks N, D in skgrepo "other", C and N in
+/// An owned chain D follows C follows N, D in skgrepo "other", C and N in
 /// "main" with P, which contains N. From the root homes ("main") N
 /// stands as itself, unrestricted or not: the chain kept in N's
 /// skgrepo shows N. From other's perspective the chain end D stands;
@@ -622,23 +622,23 @@ fn read_skgrepo_file (
   std::fs::read_to_string (&path)
     . unwrap_or_else ( |e| panic! ("reading {:?}: {}", path, e) ) }
 
-/// The one owned node on disk that forks 'original'.
-fn owned_fork_on_disk (
+/// The one owned node on disk that follows 'original'.
+fn owned_follow_on_disk (
   config   : &SkgConfig,
   original : &str,
 ) -> Result<Graphnode, Box<dyn Error>> {
-  let forks : Vec<Graphnode> =
+  let follows : Vec<Graphnode> =
     read_all_skg_files_from_skgrepos (config) ?
     . into_iter ()
     . filter ( |node| config . skgrepo_is_owned (&node . home_skgrepo)
-               && node . forks . or_default () . iter ()
+               && node . follows . or_default () . iter ()
                . any ( |m| m . member == ID::from (original) ) )
     . collect ();
-  match forks . as_slice () {
+  match follows . as_slice () {
     [one] => Ok (one . clone ()),
-    _ => Err ( format! ( "expected one owned fork of {} on disk; found {:?}",
+    _ => Err ( format! ( "expected one owned follower of {} on disk; found {:?}",
                          original,
-                         forks . iter () . map ( |n| &n . pid )
+                         follows . iter () . map ( |n| &n . pid )
                          . collect::<Vec<&ID>> () ) . into () ), }}
 
 /// The view's line for the occurrence whose gnid is 'gnid'.
@@ -650,8 +650,8 @@ fn line_of_gnid<'a> (
   view . lines () . find ( |l| l . contains (&fact) ) }
 
 /// As 'line_of_gnid', passing over a line that claims nothing: a
-/// forker of a forkee as such, which that forkee, drawn editable, shows
-/// in its own forks folder.
+/// follower of a followee as such, which that followee, drawn editable, shows
+/// in its own follows folder.
 fn claiming_line_of_gnid<'a> (
   view : &'a str,
   gnid : &str,
@@ -660,7 +660,7 @@ fn claiming_line_of_gnid<'a> (
   view . lines () . find ( |l| l . contains (&fact) && ! l . contains ("noClaim") ) }
 
 /// R, in "foreign", contains M, in "origin"; A, in "foreign", and U,
-/// in "main", each fork M; P, in "main", contains M. A view of R
+/// in "main", each follower M; P, in "main", contains M. A view of R
 /// shows A in M's place, a view of P shows U, and a view of both
 /// shows each under its own root: each tree is drawn from its root's
 /// home skgrepo.
@@ -701,8 +701,8 @@ async fn under_a_foreign_root_a_save_roundtrips_its_homes_mirror (
   let saved : String = save_and_rerender (&view, config, tantivy) . await ?;
   assert_eq! ( read_skgrepo_file (config, "foreign", "R"), r_before,
     "R, still containing M, is untouched by the save" );
-  assert! ( owned_fork_on_disk (config, "K") . is_err (),
-    "an unchanged save forks nothing" );
+  assert! ( owned_follow_on_disk (config, "K") . is_err (),
+    "an unchanged save follows nothing" );
   assert_metadata_eq! ( view, saved,
     "the save of an unchanged view of R is a fixpoint" );
   Ok (( )) }
@@ -710,7 +710,7 @@ async fn under_a_foreign_root_a_save_roundtrips_its_homes_mirror (
 /// The tamper check accepts any mirror of the original as its
 /// bearer, whichever the tree's perspective would show: under owned
 /// P, whose tree is drawn from "main" (which shows U in M's place),
-/// A, a fork of M in "foreign", carrying
+/// A, a follower of M in "foreign", carrying
 /// '(inPlaceOf M)', saves. K, no mirror of M, carrying it, aborts
 /// the save, the refusal naming U, the mirror shown.
 async fn the_tamper_check_accepts_any_mirror_and_refuses_a_non_mirror (
@@ -737,13 +737,13 @@ async fn the_tamper_check_accepts_any_mirror_and_refuses_a_non_mirror (
   Ok (( )) }
 
 /// Intended: under a foreign root the view is drawn from the root's
-/// home skgrepo, so a child of R the user edits there, which forks it
+/// home skgrepo, so a child of R the user edits there, which follows it
 /// into the user's clone, is shown afterward as the original,
 /// unedited, and not as the clone; the save's plan warns so. The
 /// clone is shown where the view is drawn from the clone's skgrepo
-/// (under an owned root, or under a fork of R:
-/// 'a_forked_foreign_root_follows_its_clones_home').
-async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
+/// (under an owned root, or under a follower of R:
+/// 'a_followed_foreign_root_follows_its_clones_home').
+async fn under_a_foreign_root_a_followed_child_is_shown_as_the_original (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -755,17 +755,17 @@ async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
   assert! ( ! k_line . contains ("writeProtected"), "{}", view );
   let edited : String = view . replace (
     k_line, &k_line . replace (") K", ") K-edited") );
-  { // The save plan warns of nothing: the fork will stand in the
-    // forks folder under the original, which says where the edit went.
+  { // The save plan warns of nothing: the follower will stand in the
+    // follows folder under the original, which says where the edit went.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
-    let (_, _, warnings) = buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+    let (_, _, warnings) = buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
       &edited, &graph, config, &SkgrepoRestriction::unrestricted (config),
       &HashMap::new (), &WhatTheBaselineShows::default (), Perspective::RootHomes, false ) ?;
     assert! ( warnings . is_empty (), "{:?}", warnings ); }
   let saved : String = save_and_rerender (&edited, config, tantivy) . await ?;
-  let clone : Graphnode = owned_fork_on_disk (config, "K") ?;
-  assert_eq! ( clone . title, "K-edited", "the edit forked K" );
+  let clone : Graphnode = owned_follow_on_disk (config, "K") ?;
+  assert_eq! ( clone . title, "K-edited", "the edit followed K" );
   assert_eq! ( clone . home_skgrepo, SkgrepoName::from ("main") );
   assert! ( line_of_gnid (&saved, "K")
             . is_some_and ( |l| l . ends_with (") K") ),
@@ -773,12 +773,12 @@ async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
   let clone_lines : Vec<&str> = saved . lines ()
     . filter ( |line| line . contains (&format! ("(gnid {})", clone . pid . 0)) )
     . collect ();
-  assert! ( clone_lines . iter () . all ( |line| line . contains ("(birth (forks out 2))") ),
-    "under R, the user's clone of K is shown only in K's forks folder, as its forker:\n{}", saved );
+  assert! ( clone_lines . iter () . all ( |line| line . contains ("(birth (follows out 2))") ),
+    "under R, the user's clone of K is shown only in K's follows folder, as its follower:\n{}", saved );
   assert! ( line_of_gnid (&saved, "A")
             . is_some_and ( |l| l . contains ("(inPlaceOf M)") ),
     "under R, A still stands for M:\n{}", saved );
-  { // Editing K there again would fork it again; the save refuses,
+  { // Editing K there again would follow it again; the save refuses,
     // naming the clone to edit instead.
     let k_line : &str = line_of_gnid (&saved, "K") . unwrap ();
     let edited_again : String = saved . replace (
@@ -786,21 +786,21 @@ async fn under_a_foreign_root_a_forked_child_is_shown_as_the_original (
     match node_instructions_from (&edited_again, config) . await {
       Err (SaveError::BufferValidationErrors { errors, .. }) =>
         assert! ( errors . iter () . any ( |e| matches! (
-          e, BufferValidationError::ForkAlreadyExists (original, existing)
+          e, BufferValidationError::FollowAlreadyExists (original, existing)
              if *original == ID::from ("K") && *existing == clone . pid )),
           "got: {:?}", errors ),
-      other => panic! ( "a second fork of K must be refused; got: {:?}",
+      other => panic! ( "a second follower of K must be refused; got: {:?}",
                         other . map ( |v| v . len () ) ), }}
   Ok (( )) }
 
-/// Editing foreign root R forks it; the saved view is re-rooted at the
+/// Editing foreign root R follows it; the saved view is re-rooted at the
 /// user's clone of R, which stands for nothing (no '(inPlaceOf R)'),
 /// and beneath it the clone's home, "main", decides: U, not A, is
 /// shown in M's place. The save's plan warns of nothing, since the
 /// clone, a root in its own home, is shown; had the view been
 /// switched to "foreign", R would stand in its clone's place, and the
 /// plan warns so.
-async fn a_forked_foreign_root_follows_its_clones_home (
+async fn a_followed_foreign_root_follows_its_clones_home (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -812,13 +812,13 @@ async fn a_forked_foreign_root_follows_its_clones_home (
             && ! r_line . contains ("writeProtected"), "{}", view );
   let edited : String = view . replacen (
     r_line, &r_line . replace (") R", ") R-edited"), 1 );
-  { // A fork of a root warns of nothing, whether the view would show
-    // the clone at the root or in the original's forks folder.
+  { // A follower of a root warns of nothing, whether the view would show
+    // the clone at the root or in the original's follows folder.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
     let warnings_from = |perspective : Perspective|
       -> Result<Vec<String>, Box<dyn Error>> {
-      let (_, _, warnings) = buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+      let (_, _, warnings) = buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
         &edited, &graph, config, &SkgrepoRestriction::unrestricted (config),
         &HashMap::new (), &WhatTheBaselineShows::default (), perspective, false ) ?;
       Ok (warnings) };
@@ -826,7 +826,7 @@ async fn a_forked_foreign_root_follows_its_clones_home (
     let switched : Vec<String> = warnings_from ( skgrepo ("foreign") ) ?;
     assert! ( switched . is_empty (), "{:?}", switched ); }
   let saved : String = save_and_rerender (&edited, config, tantivy) . await ?;
-  let clone : Graphnode = owned_fork_on_disk (config, "R") ?;
+  let clone : Graphnode = owned_follow_on_disk (config, "R") ?;
   let root_line : &str = saved . lines () . next () . unwrap ();
   assert! ( root_line . contains (&format! ("(gnid {})", clone . pid . 0))
             && ! root_line . contains ("inPlaceOf"),
@@ -837,8 +837,8 @@ async fn a_forked_foreign_root_follows_its_clones_home (
   assert! ( saved . lines ()
               . filter ( |line| line . contains ("(gnid A)") )
               . all ( |line| line . contains ("noClaim") ),
-    "under the clone of R, A is not shown in M's place, only as a forker \
-     of M in M's forks folder, M being drawn editable as U's forkee:\n{}",
+    "under the clone of R, A is not shown in M's place, only as a follower \
+     of M in M's follows folder, M being drawn editable as U's followee:\n{}",
     saved );
   Ok (( )) }
 
@@ -986,25 +986,25 @@ fn a_switch_of_perspective_re_points_a_substituted_content_child (
 /// A content child re-pointed by a switch of perspective draws its
 /// folders afresh, for the note it now shows, since those it held
 /// describe the note it showed before. P, the user's, contains N,
-/// alice's; bob's F forks N, and the user's U forks F. A view of P
-/// shows U in N's place, its forks folder holding F, which U forks,
+/// alice's; bob's F follows N, and the user's U follows F. A view of P
+/// shows U in N's place, its follows folder holding F, which U follows,
 /// then N, an indirect member. From alice's perspective N stands raw,
-/// its forks folder holding F, which forks it, then U, an indirect
-/// member; from bob's, F stands in N's place, its forks folder
-/// holding N, which it forks, and U, which forks it. No folder holds
-/// the note it describes or an unwarranted member, and U's forkee F
+/// its follows folder holding F, which follows it, then U, an indirect
+/// member; from bob's, F stands in N's place, its follows folder
+/// holding N, which it follows, and U, which follows it. No folder holds
+/// the note it describes or an unwarranted member, and U's followee F
 /// claims (drawn claiming nothing, a client would read it as a pending
 /// detachment). Back at the root homes', the view is drawn as the
 /// fresh view drew it, and a second round of switches draws the same
 /// views again.
-fn a_re_pointed_content_child_draws_its_forks_folder_afresh (
+fn a_re_pointed_content_child_draws_its_follows_folder_afresh (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let (mut views_state, env, view) : (ViewsState, SkgEnv, String) =
     connection_holding_a_view_of (config, tantivy, "P", &[ ID::from ("P") ]) ?;
-  assert_eq! ( forks_folder_members_under (&view, "U"), vec! [ "F", "N" ],
-    "a fresh view of P shows U in N's place, its forks folder holding F, then N:\n{}", view );
+  assert_eq! ( follows_folder_members_under (&view, "U"), vec! [ "F", "N" ],
+    "a fresh view of P shows U in N's place, its follows folder holding F, then N:\n{}", view );
   for _round in 0 .. 2 {
     for (perspective, shown, members) in [
       ( skgrepo ("alice"),       "N", vec! [ "F", "U" ] ),
@@ -1015,8 +1015,8 @@ fn a_re_pointed_content_child_draws_its_forks_folder_afresh (
         &switch_request ("P", perspective . clone ()),
         &mut views_state, &env, config, handle_set_perspective_request ))
         . ok_or_else ( || format! ("the switch to {:?} rerenders the view", perspective) ) ?;
-      assert_eq! ( forks_folder_members_under (&switched, shown), members,
-        "from {:?}, {}'s forks folder holds its own mirrors:\n{}",
+      assert_eq! ( follows_folder_members_under (&switched, shown), members,
+        "from {:?}, {}'s follows folder holds its own mirrors:\n{}",
         perspective, shown, switched );
       assert! ( ! switched . contains ("noWarrant"),
         "from {:?}, no member is unwarranted:\n{}", perspective, switched );
@@ -1025,12 +1025,12 @@ fn a_re_pointed_content_child_draws_its_forks_folder_afresh (
                      without_vnids ( view . lines () ),
           "back at the root homes', the view is drawn as the fresh view drew it" ); }}}
   assert! ( line_of_gnid (&view, "F") . is_some_and ( |line| ! line . contains ("noClaim") ),
-    "U's forkee F claims, so is no pending detachment:\n{}", view );
+    "U's followee F claims, so is no pending detachment:\n{}", view );
   Ok (( )) }
 
-/// The gnids of the members of the forks folder right under the
+/// The gnids of the members of the follows folder right under the
 /// occurrence of 'gnid' in 'view', in order.
-fn forks_folder_members_under (
+fn follows_folder_members_under (
   view : &str,
   gnid : &str,
 ) -> Vec<String> {
@@ -1038,14 +1038,14 @@ fn forks_folder_members_under (
   let fact : String = format! ("(gnid {})", gnid);
   let Some (at) : Option<usize> =
     lines . iter () . position ( |line| line . contains (&fact)
-                                        && ! line . contains ("forksFolder") )
+                                        && ! line . contains ("followsFolder") )
     else { return Vec::new (); };
   let depth : usize = headline_depth (lines [at]);
   let folder : Option<usize> =
     lines . iter () . enumerate () . skip (at + 1)
     . take_while ( |(_, line)| headline_depth (line) > depth )
     . find ( |(_, line)| headline_depth (line) == depth + 1
-                         && line . contains ("forksFolder") )
+                         && line . contains ("followsFolder") )
     . map ( |(index, _)| index );
   let Some (folder) : Option<usize> = folder else { return Vec::new (); };
   lines . iter () . skip (folder + 1)
@@ -1065,12 +1065,12 @@ fn headline_depth (
 
 /// Where the perspective's skgrepo holds no mirror of a note, the
 /// first mirror by declaration order stands, whoever owns it: P, in
-/// "main", contains N, alice's, which bob's F forks; the config
+/// "main", contains N, alice's, which bob's F follows; the config
 /// declares bob's skgrepo before alice's, so a view of P shows F in
-/// N's place, born of its forking N ('(birth (forks out))'). From
+/// N's place, born of its following N ('(birth (follows out))'). From
 /// alice's perspective N shows raw there; and under Q, which contains
-/// F, N stands in F's place, born of being forked by it
-/// ('(birth (forks in))').
+/// F, N stands in F's place, born of being followed by it
+/// ('(birth (follows in))').
 fn the_first_declared_mirror_stands_where_the_perspectives_skgrepo_holds_none (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1079,7 +1079,7 @@ fn the_first_declared_mirror_stands_where_the_perspectives_skgrepo_holds_none (
     connection_holding_a_view_of (config, tantivy, "P", &[ ID::from ("P") ]) ?;
   let marked : Vec<&str> = marked_lines (&view, "N");
   assert! ( marked . len () == 1 && marked [0] . contains ("(gnid F)")
-            && marked [0] . contains ("(birth (forks out))"),
+            && marked [0] . contains ("(birth (follows out))"),
     "main holds no mirror of N, so bob's F, declared first, stands:\n{}", view );
   let alices : String = rerendered_text ( &messages_answering (
     &switch_request ("P", skgrepo ("alice")),
@@ -1096,8 +1096,8 @@ fn the_first_declared_mirror_stands_where_the_perspectives_skgrepo_holds_none (
     . ok_or ("the switch to alice's perspective rerenders the view of Q") ?;
   let in_fs_place : Vec<&str> = marked_lines (&alices_q, "F");
   assert! ( in_fs_place . len () == 1 && in_fs_place [0] . contains ("(gnid N)")
-            && in_fs_place [0] . contains ("(birth (forks in))"),
-    "from alice's perspective N, which F forks, stands in F's place:\n{}", alices_q );
+            && in_fs_place [0] . contains ("(birth (follows in))"),
+    "from alice's perspective N, which F follows, stands in F's place:\n{}", alices_q );
   Ok (( )) }
 
 /// A view of P, in "main", is drawn from "main" already, so a switch
@@ -1219,11 +1219,11 @@ fn next_cycles_through_every_perspective_that_shows_the_view_differently (
 
 /// The cycle does not depend on the path taken. In a view of F2,
 /// switched to "main", main's U2 stands in M2's place and holds
-/// nothing; N2, which third forks, is drawn from main's perspective
-/// only as content of M2, U2's forkee as such, where it stands raw;
+/// nothing; N2, which third follows, is drawn from main's perspective
+/// only as content of M2, U2's followee as such, where it stands raw;
 /// third's is the next after main's, as found from the root homes'
 /// drawing, and a request naming it from there is not refused.
-fn a_perspective_stays_in_the_cycle_where_another_hides_what_it_forks (
+fn a_perspective_stays_in_the_cycle_where_another_hides_what_it_follows (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -1293,7 +1293,7 @@ async fn next_from_a_perspective_that_left_the_cycle_goes_back_to_the_root_homes
     update_from_and_rerender_buffer_with_approvals (
       &mut stream, &view, &view, &mut env, &Ok ( view_id . clone () ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
       &[], None,
       skgrepo ("third") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
@@ -1309,9 +1309,9 @@ async fn next_from_a_perspective_that_left_the_cycle_goes_back_to_the_root_homes
   Ok (( )) }
 
 /// The root too: a view of M, which A (foreign's), U (main's) and B
-/// (third's) each fork, shows M raw from the root homes, as a fresh
+/// (third's) each follower, shows M raw from the root homes, as a fresh
 /// view does, M standing in its own home, "origin"; and each
-/// skgrepo's fork of it from that skgrepo's perspective, marked
+/// skgrepo's follower of it from that skgrepo's perspective, marked
 /// '(inPlaceOf M)', in declaration order. The root is re-pointed where
 /// it stands, so it keeps its viewnode ID both ways, and the root
 /// homes show M raw again. A save through the replaced root edits the
@@ -1353,7 +1353,7 @@ async fn a_perspective_replaces_the_root_and_the_root_homes_restore_it (
       &mut stream, &edited, &switched, &mut env,
       &Ok ( ViewforestId::from_client_string ("M" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
       &[], None,
       skgrepo ("main") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
@@ -1400,8 +1400,8 @@ fn a_replaced_root_shows_its_own_containers (
             && users_container_folder [0] . contains ("(gnid W)")
             && ! users . contains ("noWarrant"),
     "from main's, U's folder lists W, which contains U, and nothing of M's \
-     (M's containers show only under M, in U's forks folder, since U \
-     forks M):\n{}", users );
+     (M's containers show only under M, in U's follows folder, since U \
+     follows M):\n{}", users );
   assert_eq! ( without_vnids ( users . lines () . skip (1) ),
                without_vnids ( fresh_view_of_u . lines () . skip (1) ),
     "U's folder is drawn as a fresh view of U draws it" );
@@ -1410,17 +1410,17 @@ fn a_replaced_root_shows_its_own_containers (
             && ! foreigns . lines () . any ( |l| l . starts_with ("** ")
                                                 && l . contains ("containerFolder") ),
     "from foreign's, A, which nothing contains, has no containers folder \
-     (M, in its forks folder, has its own):\n{}", foreigns );
+     (M, in its follows folder, has its own):\n{}", foreigns );
   let back : String = switch ("root homes") ?;
   assert_eq! ( without_vnids ( back . lines () ), without_vnids ( view . lines () ),
     "back at the root homes, M's folder is drawn again as the fresh view drew it" );
   Ok (( )) }
 
 /// A replaced root's default folders are the replacement's: a view
-/// of foreign L shows its forks folder holding J, which forks it,
+/// of foreign L shows its follows folder holding J, which follows it,
 /// claiming nothing. From main's perspective the root is J, the
-/// user's fork of L, and it is drawn as a fresh view of J draws it:
-/// its containers folder, and its forks folder holding L, claiming,
+/// user's follower of L, and it is drawn as a fresh view of J draws it:
+/// its containers folder, and its follows folder holding L, claiming,
 /// counting the one child of L that J neither contains nor hides. Back
 /// at the root homes, L is drawn again as the fresh view drew it.
 fn a_replaced_root_shows_its_own_default_folders (
@@ -1432,8 +1432,8 @@ fn a_replaced_root_shows_its_own_default_folders (
   let (_, _, fresh_view_of_j) : (ViewsState, SkgEnv, String) =
     connection_holding_a_view_of (config, tantivy, "J", &[ ID::from ("J") ]) ?;
   assert! ( line_of_gnid (&view, "J") . is_some_and (
-              |line| line . contains ("noClaim") && line . contains ("(birth (forks out 2))") ),
-    "a fresh view of L shows J in its forks folder, claiming nothing:\n{}", view );
+              |line| line . contains ("noClaim") && line . contains ("(birth (follows out 2))") ),
+    "a fresh view of L shows J in its follows folder, claiming nothing:\n{}", view );
   let mut switch = |named : &str| -> Result<String, Box<dyn Error>> {
     let messages : Vec<String> = messages_answering (
       &switch_request_naming ("L", named),
@@ -1441,11 +1441,11 @@ fn a_replaced_root_shows_its_own_default_folders (
     assert! ( refusal_of (&messages) . is_none (), "{:?}", messages );
     Ok ( rerendered_text (&messages) . ok_or ("the switch rerenders") ? ) };
   let users : String = switch ("skgrepo main") ?;
-  assert! ( users . contains ("forksFolder")
+  assert! ( users . contains ("followsFolder")
             && line_of_gnid (&users, "L") . is_some_and (
                  |line| line . contains ("(unintegrated 1)") )
             && ! users . contains ("noWarrant"),
-    "from main's, J shows its forks folder, L in it with its count:\n{}", users );
+    "from main's, J shows its follows folder, L in it with its count:\n{}", users );
   assert_eq! ( without_vnids ( users . lines () . skip (1) ),
                without_vnids ( fresh_view_of_j . lines () . skip (1) ),
     "J's folders are drawn as a fresh view of J draws them" );
@@ -1476,7 +1476,7 @@ async fn a_replaced_root_redraws_the_folders_it_was_asked_for (
       &mut stream, &requesting, &view, &mut env,
       &Ok ( ViewforestId::from_client_string ("L" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
       &[], None,
       Perspective::RootHomes ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
@@ -1508,9 +1508,9 @@ async fn a_replaced_root_redraws_the_folders_it_was_asked_for (
 
 /// A search hit is a write-protected root that shows only its
 /// folders. Switched to main's perspective, the hit for foreign L
-/// ("missive") shows J, the user's fork, still write-protected, with
+/// ("missive") shows J, the user's follower, still write-protected, with
 /// what a search hit for J ("answer") shows: its containers folder and
-/// its forks folder, folded, and no content, which only an
+/// its follows folder, folded, and no content, which only an
 /// editable root draws. Back at the root homes, the hit shows L's
 /// folders again.
 fn a_replaced_search_hit_stays_a_hit (
@@ -1565,12 +1565,12 @@ fn without_vnids<'a> (
     . collect () }
 
 /// In a view of foreign R drawn from main's perspective, editing
-/// R's child K forks it, and the save's rerender shows the clone, with
+/// R's child K follows it, and the save's rerender shows the clone, with
 /// the edit, in K's place, as '(inPlaceOf K)', K standing only in
-/// the clone's forks folder (the folder K's occurrence carried, now
+/// the clone's follows folder (the folder K's occurrence carried, now
 /// the clone's); U still stands in M's place. The connection keeps the
 /// choice the save named.
-async fn a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place (
+async fn a_save_following_a_skgrepos_perspective_shows_a_new_follow_in_place (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -1590,18 +1590,18 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place (
       &mut stream, &edited, &switched, &mut env,
       &Ok ( ViewforestId::from_client_string ("R" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
       &[], None,
       skgrepo ("main") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  let clone : Graphnode = owned_fork_on_disk (config, "K") ?;
+  let clone : Graphnode = owned_follow_on_disk (config, "K") ?;
   let saved : &str = &response . saved_view;
   assert! ( line_of_gnid (saved, &clone . pid . 0)
             . is_some_and ( |l| l . contains ("(inPlaceOf K)") && l . ends_with (") K-edited") ),
     "the clone, edited, stands in K's place:\n{}", saved );
   assert! ( saved . lines () . filter ( |line| line . contains ("(gnid K)") )
-            . all ( |line| line . contains ("(birth (forks in 2))") ),
-            "K stands only in the clone's forks folder:\n{}", saved );
+            . all ( |line| line . contains ("(birth (follows in 2))") ),
+            "K stands only in the clone's follows folder:\n{}", saved );
   assert! ( line_of_gnid (saved, "U") . is_some_and ( |l| l . contains ("(inPlaceOf M)") ),
     "U still stands in M's place:\n{}", saved );
   assert_eq! ( views_state . open_views . perspective_of_view (
@@ -1609,18 +1609,18 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_fork_in_place (
                skgrepo ("main") );
   Ok (( )) }
 
-/// A save that names foreign's perspective and edits the root R forks
+/// A save that names foreign's perspective and edits the root R follows
 /// it; the view is re-rooted at the clone, in whose place that
 /// perspective shows R itself. The save warns of nothing, and R's
-/// forks folder is drawn, listing the clone.
-async fn a_forked_root_another_perspective_shows_holds_its_forks_folder (
+/// follows folder is drawn, listing the clone.
+async fn a_followed_root_another_perspective_shows_holds_its_follows_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let (mut views_state, mut env, view) : (ViewsState, SkgEnv, String) =
     connection_holding_a_view_of (config, tantivy, "R", &[ ID::from ("R") ]) ?;
   let r_line : &str = view . lines () . next () . unwrap ();
-  assert! ( r_line . contains ("(gnid R)") && ! view . contains ("forksFolder)\n*** (skg (vnid"),
+  assert! ( r_line . contains ("(gnid R)") && ! view . contains ("followsFolder)\n*** (skg (vnid"),
             "{}", view );
   let edited : String = view . replacen (
     r_line, &r_line . replace (") R", ") R-edited"), 1 );
@@ -1630,26 +1630,26 @@ async fn a_forked_root_another_perspective_shows_holds_its_forks_folder (
       &mut stream, &edited, &view, &mut env,
       &Ok ( ViewforestId::from_client_string ("R" . to_string ()) ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
       &[], None,
       skgrepo ("foreign") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  assert! ( response . warnings . is_empty (), // the forks folder below says where the edit went
+  assert! ( response . warnings . is_empty (), // the follows folder below says where the edit went
     "{:?}", response . warnings );
-  let clone : Graphnode = owned_fork_on_disk (config, "R") ?;
+  let clone : Graphnode = owned_follow_on_disk (config, "R") ?;
   let saved : &str = &response . saved_view;
   let lines : Vec<&str> = saved . lines () . collect ();
   assert! ( lines [0] . contains ("(gnid R)") && lines [0] . ends_with (") R"),
     "R itself stands at the root, unedited:\n{}", saved );
   let folder : usize = lines . iter ()
-    . position ( |line| line . starts_with ("** ") && line . contains ("forksFolder") )
-    . ok_or_else ( || format! ("R holds a forks folder:\n{}", saved) ) ?;
+    . position ( |line| line . starts_with ("** ") && line . contains ("followsFolder") )
+    . ok_or_else ( || format! ("R holds a follows folder:\n{}", saved) ) ?;
   assert! ( lines [folder + 1 ..] . iter ()
               . take_while ( |line| line . starts_with ("***") )
               . any ( |line| line . starts_with ("*** ")
                              && line . contains (& format! ("(gnid {})", clone . pid . 0))
                              && line . ends_with (") R-edited") ),
-    "R's forks folder lists the clone, which holds the edit:\n{}", saved );
+    "R's follows folder lists the clone, which holds the edit:\n{}", saved );
   Ok (( )) }
 
 /// Under foreign R, U, main's, and A, foreign's, each carrying
@@ -1669,7 +1669,7 @@ fn the_tamper_check_accepts_a_mirror_whatever_perspective_the_save_names (
     "* (skg node (gnid R) (skgRepos (nodeRepo foreign))) R\n** (skg node (gnid {}) (skgRepos (nodeRepo {})) (inPlaceOf M)) {}\n",
     bearer, repo, bearer ) };
   let mismatch_naming = |buffer : &str, followed : Perspective| -> Option<ID> {
-    match buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+    match buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
       buffer, &graph, config, &SkgrepoRestriction::unrestricted (config),
       &HashMap::new (), &WhatTheBaselineShows::default (), followed, false ) {
       Err (SaveError::BufferValidationErrors { errors, .. }) =>
@@ -1701,7 +1701,7 @@ fn the_tamper_check_accepts_a_mirror_whatever_perspective_the_save_names (
 /// the switch, as after a lost answer, or by a client that never
 /// switched), is checked and redrawn following the root homes, and
 /// the connection takes that choice for it.
-async fn a_held_view_follows_whatever_its_save_names (
+async fn a_held_view_echoes_whatever_its_save_names (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -1718,7 +1718,7 @@ async fn a_held_view_follows_whatever_its_save_names (
     update_from_and_rerender_buffer_with_approvals (
       &mut stream, &view, &view, &mut env, &Ok ( view_id . clone () ),
       &mut views_state, &SkgrepoRestriction::unrestricted (config),
-      &SaveApprovals { approved_forks : true, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows : true, .. SaveApprovals::default () },
       &[], None,
       Perspective::RootHomes ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
@@ -1729,16 +1729,16 @@ async fn a_held_view_follows_whatever_its_save_names (
                Perspective::RootHomes );
   Ok (( )) }
 
-/// The user takes back a fork where it stands in place of another's
+/// The user takes back a follower where it stands in place of another's
 /// original: a view of foreign R, switched to main's perspective,
 /// shows U in M's place, and 'delete' is written on U. The save
-/// deletes U and nothing else: it asks to fork nothing, R keeps M, and
+/// deletes U and nothing else: it asks to follow nothing, R keeps M, and
 /// the redrawn view shows in U's place the mirror of M that main's
 /// perspective now ranks first: A, in "foreign", which main's list
 /// ranks above third's and origin's, by declaration order. Deleting a
 /// mirror shown in its original's place deletes the mirror, not the
 /// original's membership, so it edits no foreign parent.
-async fn deleting_the_users_fork_in_a_foreign_parent_leaves_the_parent_and_shows_another_mirror (
+async fn deleting_the_users_follow_in_a_foreign_parent_leaves_the_parent_and_shows_another_mirror (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -1764,25 +1764,25 @@ async fn deleting_the_users_fork_in_a_foreign_parent_leaves_the_parent_and_shows
       &SaveApprovals::default (), &[], None,
       skgrepo ("main") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  assert! ( response . fork_confirmation . is_none (),
-    "deleting one's own fork asks to fork nothing:\n{}", response . saved_view );
+  assert! ( response . follow_confirmation . is_none (),
+    "deleting one's own follower asks to follow nothing:\n{}", response . saved_view );
   assert! ( read_all_skg_files_from_skgrepos (config) ?
             . iter () . all ( |node| node . pid != ID::from ("U") ),
     "U is deleted" );
   assert_eq! ( read_skgrepo_file (config, "foreign", "R"), r_before,
     "R is as its author wrote it" );
-  assert! ( owned_fork_on_disk (config, "R") . is_err (), "R was not forked" );
+  assert! ( owned_follow_on_disk (config, "R") . is_err (), "R was not followed" );
   let saved : &str = &response . saved_view;
   assert! ( line_of_gnid (saved, "A")
             . is_some_and ( |l| l . starts_with ("** ")
                                 && l . contains ("(inPlaceOf M)") ),
-    "A, foreign's fork, is shown in U's place:\n{}", saved );
+    "A, foreign's follower, is shown in U's place:\n{}", saved );
   assert! ( line_of_gnid (saved, "U") . is_none (), "{}", saved );
   Ok (( )) }
 
 /// At the plan: 'delete' on a mirror standing for M leaves M in
-/// its parent's list under a foreign parent, which is not forked;
-/// removing the mirror's headline instead removes M, which forks
+/// its parent's list under a foreign parent, which is not followed;
+/// removing the mirror's headline instead removes M, which follows
 /// R. Under an owned parent, the deletion takes M out of the list too,
 /// as it did before.
 fn a_deleted_mirror_keeps_its_original_but_a_removed_one_does_not (
@@ -1791,7 +1791,7 @@ fn a_deleted_mirror_keeps_its_original_but_a_removed_one_does_not (
   let graph : InRustGraph = InRustGraph::from_graphnodes (
     &read_all_skg_files_from_skgrepos (config) ? );
   let plan = |buffer : &str| -> Result<skg::types::save::SavePlan, SaveError> {
-    buffer_to_validated_saveplan_with_fork_skgrepos_in_graph (
+    buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
       buffer, &graph, config, &SkgrepoRestriction::unrestricted (config),
       &HashMap::new (), &WhatTheBaselineShows::default (),
       skgrepo ("main"), false ) . map ( |(_, plan, _)| plan ) };
@@ -1805,16 +1805,16 @@ fn a_deleted_mirror_keeps_its_original_but_a_removed_one_does_not (
       ** (skg node (gnid K) (skgRepos (nodeRepo foreign))) K
       "} ) ?;
     assert! ( deletes_u (&deleted . node_instructions) );
-    assert! ( deleted . fork_specs . is_empty (),
-      "deleting U forks nothing: {:?}", deleted . fork_specs );
+    assert! ( deleted . follow_specs . is_empty (),
+      "deleting U follows nothing: {:?}", deleted . follow_specs );
     assert! ( opt_saved_node_by_gnid (&deleted . node_instructions, "R") . is_none () );
     let removed : skg::types::save::SavePlan = plan ( indoc! {"
       * (skg node (gnid R) (skgRepos (nodeRepo foreign))) R
       ** (skg node (gnid K) (skgRepos (nodeRepo foreign))) K
       "} ) ?;
-    assert! ( removed . fork_specs . iter ()
+    assert! ( removed . follow_specs . iter ()
               . any ( |spec| spec . original_gnid == ID::from ("R") ),
-      "removing U from R removes M, which forks R: {:?}", removed . fork_specs ); }
+      "removing U from R removes M, which follows R: {:?}", removed . follow_specs ); }
   { // Under owned P, which contains M.
     let deleted : skg::types::save::SavePlan = plan ( indoc! {"
       * (skg node (gnid P) (skgRepos (nodeRepo main))) P

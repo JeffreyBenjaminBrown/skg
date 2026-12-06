@@ -22,11 +22,11 @@ fn all_tests
     |s| Box::pin ( async move {
       reset_then_run_subtest! (s . reset_from_config (CONFIG_PATH),
         test_unmodified_foreign_node_allowed ( &s . config ) . await);
-      s . reset_from_config ("test_modified_foreign_node_forks_with_default_repo", CONFIG_PATH) ?;
-      test_modified_foreign_node_forks_with_default_skgrepo (
+      s . reset_from_config ("test_modified_foreign_node_follows_with_default_repo", CONFIG_PATH) ?;
+      test_modified_foreign_node_follows_with_default_skgrepo (
         &s . config ) . await ?;
-      s . reset_from_config ("test_modified_foreign_node_body_forks_with_default_repo", CONFIG_PATH) ?;
-      test_modified_foreign_node_body_forks_with_default_skgrepo (
+      s . reset_from_config ("test_modified_foreign_node_body_follows_with_default_repo", CONFIG_PATH) ?;
+      test_modified_foreign_node_body_follows_with_default_skgrepo (
         &s . config ) . await ?;
       reset_then_run_subtest! (s . reset_from_config (CONFIG_PATH),
         test_writeProtected_foreign_node_filtered ( &s . config ) . await);
@@ -63,13 +63,13 @@ async fn test_unmodified_foreign_node_allowed (
       Ok(())
     }
 
-async fn test_modified_foreign_node_forks_with_default_skgrepo (
+async fn test_modified_foreign_node_follows_with_default_skgrepo (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
-      // Editing a foreign node forks it. The foreign node is a root with
+      // Editing a foreign node follows it. The foreign node is a root with
       // no owned ancestor to infer a clone skgrepo from, so the clone's
       // skgrepo defaults to the user's first owned skgrepo ("main"). The
-      // fork rides in the plan's fork_specs (skgsave-committed only on
+      // follow rides in the plan's follow_specs (skgsave-committed only on
       // confirmation); the foreign node itself is not written.
       let org_text: &str = indoc! {"
         * (skg node (gnid foreign2) (skgRepos (nodeRepo foreign))) MODIFIED TITLE
@@ -78,10 +78,10 @@ async fn test_modified_foreign_node_forks_with_default_skgrepo (
       let ( _viewforest, save_plan, _warnings ) =
         buffer_to_validated_saveplan (
           org_text, config, &SkgrepoRestriction::unrestricted (config) )  ?;
-      assert_eq! ( save_plan . fork_specs . len (), 1,
-        "editing the foreign node should produce one fork" );
-      assert_eq! ( save_plan . fork_specs[0] . original_gnid, ID::from ("foreign2") );
-      assert_eq! ( save_plan . fork_specs[0] . clone . 0 . home_skgrepo,
+      assert_eq! ( save_plan . follow_specs . len (), 1,
+        "editing the foreign node should produce one follower" );
+      assert_eq! ( save_plan . follow_specs[0] . original_gnid, ID::from ("foreign2") );
+      assert_eq! ( save_plan . follow_specs[0] . clone . 0 . home_skgrepo,
                    SkgrepoName::from ("main"),
         "with no owned ancestor, the clone defaults to the first owned repo" );
       assert! ( save_plan . node_instructions . iter () . all ( |d| ! matches! (
@@ -91,10 +91,10 @@ async fn test_modified_foreign_node_forks_with_default_skgrepo (
       Ok(())
     }
 
-async fn test_modified_foreign_node_body_forks_with_default_skgrepo (
+async fn test_modified_foreign_node_body_follows_with_default_skgrepo (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
-      // Editing a foreign node's body forks it too; same no-owned-ancestor
+      // Editing a foreign node's body follows it too; same no-owned-ancestor
       // situation -> the clone defaults to the first owned skgrepo.
       let org_text: &str = indoc! {"
         * (skg node (gnid foreign2) (skgRepos (nodeRepo foreign))) Foreign node to modify
@@ -103,9 +103,9 @@ async fn test_modified_foreign_node_body_forks_with_default_skgrepo (
       let ( _viewforest, save_plan, _warnings ) =
         buffer_to_validated_saveplan (
           org_text, config, &SkgrepoRestriction::unrestricted (config) )  ?;
-      assert_eq! ( save_plan . fork_specs . len (), 1,
-        "editing the body should produce one fork" );
-      assert_eq! ( save_plan . fork_specs[0] . clone . 0 . home_skgrepo,
+      assert_eq! ( save_plan . follow_specs . len (), 1,
+        "editing the body should produce one follower" );
+      assert_eq! ( save_plan . follow_specs[0] . clone . 0 . home_skgrepo,
                    SkgrepoName::from ("main"),
         "with no owned ancestor, the clone defaults to the first owned repo" );
       Ok(())

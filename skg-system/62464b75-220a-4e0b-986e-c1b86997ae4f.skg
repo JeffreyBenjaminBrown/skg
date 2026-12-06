@@ -15,6 +15,6 @@ body: |2-
   client created it with. The server compares the baseline with the
   graph to decide whether the save is stale ("Save buffer", the stale
   buffer); a dirty other view's baseline serves the dirty-view
-  conflict check. The fork-confirmation buffer has none: it is not
+  conflict check. The follow-confirmation buffer has none: it is not
   saved, and approving it re-saves the source buffer, with that
   buffer's baseline.

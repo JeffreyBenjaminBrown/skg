@@ -1,10 +1,10 @@
 """'save': 'command_save' and what it does with an edited outline.
 It rebuilds the full buffer, reports the changes it would make,
-places existing nodes, predicts forks, stops on retyped headlines,
+places existing nodes, predicts follows, stops on retyped headlines,
 answers the server's questions and writes the view the server
 rerenders. Four modules beside it hold parts of that:
 'placed_nodes' (a headline ending in '⟨node:ID⟩', and a merge's
-acquiree), 'fork_prediction' (the forks the report says the save
+acquiree), 'follow_prediction' (the followers the report says the save
 makes), 'retyped_headlines' (a new headline whose title is, or
 resembles, a removed one's) and 'save_dialogue' (the save sent, the
 server's questions answered, its rerender written). Also what other
@@ -40,7 +40,7 @@ from save_dialogue import (
   print_save_preview, send_save_and_write_its_rerender, server_supports )
 from placed_nodes import (
   assign_placed_view_requests, resolve_merge_acquirees, resolve_placed_nodes )
-from fork_prediction import PredictedForks, predicted_forks
+from follow_prediction import PredictedFollows, predicted_follows
 
 # What a client asks before a processed gesture that unmarks more
 # than one leaf ('skg--processed-wide-unmark-question' in
@@ -63,9 +63,9 @@ def command_save (arguments):
   would hide and stop hiding, which it infers and no edit shows: the
   save is sent as a preview, which writes nothing ('print_save_preview').
   A placed node ('⟨node:ID⟩') takes its title from the server. When
-  the save forks, the report says so; the server then answers with a
-  fork confirmation, which the save prints and approves, as the
-  clients' approval does, if it forks only what the report said. The
+  the save follows, the report says so; the server then answers with a
+  follow confirmation, which the save prints and approves, as the
+  clients' approval does, if it follows only what the report said. The
   server's other questions are printed, and answered as the command
   line says ('answer_save_question'): each answer sends the same save
   again, carrying it and the earlier ones. A save whose rerender the
@@ -140,7 +140,7 @@ def command_save (arguments):
       print ( "Not saved. Run again with '--yes' to save." )
       return
     written_paths = send_save_and_write_its_rerender (
-      connection, saved_view, buffer_text, arguments, report . forks )
+      connection, saved_view, buffer_text, arguments, report . follows )
   finally:
     connection . close ()
   for path in written_paths:
@@ -148,22 +148,22 @@ def command_save (arguments):
 
 class SaveReport:
   """What 'save_report' finds in an edited compact view. 'error_lines'
-  stop the save. 'change_lines' are the changes, then the forks
-  ('forks', a 'PredictedForks') and the questions; none when there are
+  stop the save. 'change_lines' are the changes, then the followers
+  ('follows', a 'PredictedFollows') and the questions; none when there are
   errors. 'question_lines' ask whether new headlines reword removed
   ones, and stop the save until answered. 'note_lines' say what the
   handles' words leave out."""
   def __init__ (self, error_lines, change_lines, question_lines,
-                note_lines, forks):
+                note_lines, follows):
     self . error_lines = error_lines
     self . change_lines = change_lines
     self . question_lines = question_lines
     self . note_lines = note_lines
-    self . forks = forks
+    self . follows = follows
 
 def save_report (connection, saved_view, edited, original, arguments):
   """Read EDITED, the edited compact view's outline, against ORIGINAL,
-  the full view's: its errors, its changes, the forks it would make and
+  the full view's: its errors, its changes, the followers it would make and
   the questions it raises, as a 'SaveReport'. It completes EDITED as
   the save needs it: a placed node's title and request, and with
   '--keep-ids' the removed handles of new headlines that reword
@@ -188,14 +188,14 @@ def save_report (connection, saved_view, edited, original, arguments):
            edited, reworded_pairs, saved_view . headline_of_handle ))
   changes = [] if errors else change_report_lines (
     edited, original, saved_view . headline_of_handle )
-  forks = PredictedForks () if errors else predicted_forks (
+  follows = PredictedFollows () if errors else predicted_follows (
     edited, original, saved_view . headline_of_handle, ownership,
-    arguments . fork_into )
-  errors = errors + forks . error_lines
-  changes = [] if errors else changes + forks . lines + questions
+    arguments . follow_into )
+  errors = errors + follows . error_lines
+  changes = [] if errors else changes + follows . lines + questions
   return SaveReport ( error_lines = errors, change_lines = changes,
                       question_lines = questions,
-                      note_lines = word_check . note_lines, forks = forks )
+                      note_lines = word_check . note_lines, follows = follows )
 
 def register_view_by_saving_it_unchanged (connection, saved_view, refusal):
   """Save SAVED_VIEW's full view back unchanged, as the view it is (a
@@ -549,7 +549,7 @@ def request_report_lines (edited, headline_of_handle, described):
       ( "restoreNode", "Restore node", ", as HEAD has it" ),
       ( "restoreRel", "Restore membership", ", as HEAD has it" ),
       ( "stripAttribution", "Strip attribution",
-        ": it no longer records the note it was forked from" ) ]:
+        ": it no longer records the note it was followed from" ) ]:
     lines += [ label + ": " + described (headline . handle) + suffix + "."
                for headline in with_word (word) ]
   for headline, word in with_word_prefix (MERGE_WORD_PREFIX):

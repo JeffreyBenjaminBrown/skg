@@ -122,7 +122,7 @@ def check_search_matching (context):
   it. 'noSearchMatching subtree' sets it on the node and every member
   occurrence below, skipping the foreign and the write-protected ones,
   which it names. (Fred's note, typed into 'Contained twice', is drawn
-  there as 'Second child', the user's fork of it, which is editable
+  there as 'Second child', the user's follower of it, which is editable
   elsewhere in the view and so write-protected there.)"""
   folder = fresh_root_view (context, "search-matching")
   edit_compact ( folder, [ ( "** First child ⟨0d aC1⟩",
@@ -161,11 +161,11 @@ def check_search_matching (context):
                     "noSearchMatching true)': the node no longer matches searches.",
                     "Search matching: ⟨0e⟩ 'Contained twice', as '(flag "
                     "noSearchMatching true)': the node no longer matches searches.",
-                    "Search matching: ⟨0f⟩ 'Second child, a forker', as "
+                    "Search matching: ⟨0f⟩ 'Second child, a follower', as "
                     "'(flag noSearchMatching true)': the node no longer matches "
                     "searches.",
                     "Skipped: 'noSearchMatching subtree' on ⟨0a⟩ leaves ⟨0n⟩ "
-                    "'Second child, a forker' (write-protected)." ] )
+                    "'Second child, a follower' (write-protected)." ] )
   for node_id in [ "root-id", "child-a-id", "shared-id", "child-b-id" ]:
     require_equal ( node_id + "'s flags after 'noSearchMatching subtree'",
                     skg_list (context, node_id, "flags"), [ "NoSearchMatching" ] )
@@ -186,20 +186,20 @@ def check_merging (context):
     head + "Error: ⟨0a⟩ on line 1 of the compact view carries "
     "'merge:nobody-id', which names no node of the graph.\n",
     expected_returncode = 1 )
-  edit_compact ( folder, [ ( "merge:nobody-id", "merge:forkee-id" ) ], base_name )
+  edit_compact ( folder, [ ( "merge:nobody-id", "merge:followee-id" ) ], base_name )
   require_output (
     run_save (folder, "--yes"),
     head + "Merge: ⟨0a⟩ 'A second container, outside the view' acquires "
-    "⟨node:forkee-id⟩ 'A forkee, outside the view', as '(merge "
-    "forkee-id)': a nodeMerge makes the two one node, this one, with the "
+    "⟨node:followee-id⟩ 'A followee, outside the view', as '(merge "
+    "followee-id)': a nodeMerge makes the two one node, this one, with the "
     "relationships of both.\n" + saved_line (0) +
     "" . join ( os . path . join (folder, base_name + suffix) + "\n"
                 for suffix in ( ".full.org", ".compact.org", ".view.json" )))
   require_equal ( "whether the acquiree's file remains",
-                  os . path . exists ( skg_path (context, "forkee-id") ), False )
+                  os . path . exists ( skg_path (context, "followee-id") ), False )
   require_equal ( "the acquirer's extra IDs",
                   skg_list (context, "elsewhere-id", "extra_ids"),
-                  [ "forkee-id" ] )
+                  [ "followee-id" ] )
 
 def check_deleting_a_subtree (context):
   """'delete subtree' deletes the node and every node occurrence below
@@ -256,7 +256,7 @@ def check_misplaced_words (context):
   new_line = len ( read_compact (folder) . split ("\n") ) - 1
   root = append_word ("* The fixture root ⟨", "relRepo:main")
   contained = append_word ("*** Contained twice ⟨", "repo:fred")
-  second = append_word ("** Second child, a forker ⟨", "repo:main")
+  second = append_word ("** Second child, a follower ⟨", "repo:main")
   require_output (
     run_save (folder, "--yes"),
     REPORT_HEAD +

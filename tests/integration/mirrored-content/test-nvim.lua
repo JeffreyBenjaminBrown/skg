@@ -91,7 +91,7 @@ require('skg.save').request_save_buffer()
 wait_for_saves()
 print('After <localleader>lu:\n' .. T.buffer_text(buf))
 T.check(not vim.bo[buf].modified, 'the view is saved')
-require_line(buf, 2, '%(skg %(vnid [%l%d]+%) forksFolder%)$')
+require_line(buf, 2, '%(skg %(vnid [%l%d]+%) followsFolder%)$')
 require_line(buf, 2, FOLDER)
 for _, title in ipairs({ 'N', 'T', 'y', 'z' }) do
   T.check(node_line(buf, 3, title).text:find('writeProtected', 1, true),
@@ -168,7 +168,7 @@ T.check(line_matching(buf, 3, '%(skg .*%) y$') == nil,
         'the folder no longer lists y')
 
 -- The folder's headline deleted with everything under it, then a save:
--- dismissed, the forks folder beside it drawn afresh
+-- dismissed, the follows folder beside it drawn afresh
 do
   local folder_start = require_line(buf, 2, FOLDER).number
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
@@ -218,7 +218,7 @@ local reported = false
 for index = notified_before + 1, #notified do
   if notified[index]:find("Hides 'z' from 'x', as content of 'T'. If you moved 'z'"
                           .. " into another view rather than deleting it, unhide it:"
-                          .. " open a mirror holding it in the forks folder of 'x' for"
+                          .. " open a mirror holding it in the follows folder of 'x' for"
                           .. " editing, and move 'z' out of the folder of what 'x'"
                           .. " hides in that mirror.", 1, true) then
     reported = true end
@@ -261,6 +261,6 @@ T.check(errors:find("'v' left the folder of the mirrored content of 'x' you keep
 T.check(x_file() == x_before, 'x.skg is as it was')
 T.pass('PASS: <localleader>lu drew the folders; <localleader>ic<localleader>se'
        .. ' and a save made every member editable; a member moved under x was'
-       .. ' integrated; the folder dismissed drew the forks folder afresh;'
+       .. ' integrated; the folder dismissed drew the follows folder afresh;'
        .. ' a member deleted was hidden, the save saying so; a deletion of'
        .. ' what you keep elsewhere was refused, writing nothing')

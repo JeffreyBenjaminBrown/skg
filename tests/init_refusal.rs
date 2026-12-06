@@ -1,9 +1,9 @@
 // cargo nextest run --test grouped_unit -E 'test(init_refusal::)'
 //
 // The init/rebuild refusal wiring ('docs/data-model_technical.org', "Hard
-// validation constraints"): the rules of forks, contents and hides are
+// validation constraints"): the rules of followers, contents and hides are
 // validated not only at their own seam (tests/dbs/in_rust_graph/
-// fork_rules.rs) but actually block initialization, unless a
+// follow_rules.rs) but actually block initialization, unless a
 // foreign note's record takes part in the violation, which only warns.
 // This drives the graph validator shared by server start and rebuild.
 
@@ -20,7 +20,7 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
-fn init_refuses_a_self_fork
+fn init_refuses_a_self_follow
   () -> Result<(), Box<dyn Error>> {
   block_on ( async {
     let config : SkgConfig =
@@ -33,15 +33,15 @@ fn init_refuses_a_self_fork
     let result = validated_graph (&config, &nodes);
     let msg : String = match result {
       Ok (_)  => panic! (
-        "init must refuse a note that forks itself"),
+        "init must refuse a note that follows itself"),
       Err (e) => e, };
     assert! (
-      msg . contains ("node R forks itself"),
-      "the refusal must name the self-fork of R: {}",
+      msg . contains ("node R follows itself"),
+      "the refusal must name the self-follow of R: {}",
       msg );
     Ok (( )) } ) }
 
-/// Owned E contains foreign R, which forks E. Only a
+/// Owned E contains foreign R, which follows E. Only a
 /// hand edit of E could mend what R's author did, so the server starts,
 /// with a warning naming both notes.
 #[test]
@@ -50,25 +50,25 @@ fn init_warns_and_starts_when_a_foreign_note_takes_part
   block_on ( async {
     let config : SkgConfig =
       load_config_with_overrides (
-        "tests/init_refusal/fixtures-foreign-forker/skgconfig.toml",
-        Some ("skg-test-init-refusal-foreign-forker"),
+        "tests/init_refusal/fixtures-foreign-follower/skgconfig.toml",
+        Some ("skg-test-init-refusal-foreign-follower"),
         &[] ) ?;
     let nodes : Vec<Graphnode> =
       read_all_skg_files_from_skgrepos (&config) ?;
-    let fork_rule_warnings : Vec<String> =
+    let follow_rule_warnings : Vec<String> =
       match validated_graph (&config, &nodes) {
-        Ok ((_graph, _telescope_warnings, fork_rule_warnings)) =>
-          fork_rule_warnings,
+        Ok ((_graph, _telescope_warnings, follow_rule_warnings)) =>
+          follow_rule_warnings,
         Err (e) => panic! (
           "init must not refuse a violation a foreign note takes part in: {}",
           e ), };
-    assert_eq! ( fork_rule_warnings . len (), 1,
-      "one warning: {:?}", fork_rule_warnings );
+    assert_eq! ( follow_rule_warnings . len (), 1,
+      "one warning: {:?}", follow_rule_warnings );
     assert! (
-      fork_rule_warnings [0] . contains ("node E contains node R, which forks it")
-      && fork_rule_warnings [0] . contains ("Node R is foreign"),
+      follow_rule_warnings [0] . contains ("node E contains node R, which follows it")
+      && follow_rule_warnings [0] . contains ("Node R is foreign"),
       "the warning must name both notes, and R as foreign: {}",
-      fork_rule_warnings [0] );
+      follow_rule_warnings [0] );
     Ok (( )) } ) }
 
 /// A file holding a key retired in November 2026 is unreadable, in an
@@ -102,26 +102,29 @@ foreign = true
   fs::write ( mine . join ("a.skg"),
               "pid: a\ntitle: a\nsubscribesTo:\n- c\noverrides:\n- c\n" ) ?;
   fs::write ( mine . join ("b.skg"), "pid: b\ntitle: b\nhidesFromSubs:\n- c\n" ) ?;
-  fs::write ( mine . join ("c.skg"), "pid: c\ntitle: c\nforks:\n- t\nhides:\n- a\n" ) ?;
+  fs::write ( mine . join ("c.skg"), "pid: c\ntitle: c\nfollows:\n- t\nhides:\n- a\n" ) ?;
   fs::write ( mine . join ("d.skg"), "pid: d\ntitle: d\noverrides_view_of:\n- c\n" ) ?;
+  fs::write ( mine . join ("e.skg"), "pid: e\ntitle: e\nforks:\n- c\n" ) ?;
   fs::write ( theirs . join ("t.skg"), "pid: t\ntitle: t\noverrides:\n- a\n" ) ?;
   let (config, _warnings) : (SkgConfig, Vec<String>) =
     load_config ( &dir . path () . join ("skgconfig.toml") . to_string_lossy () ) ?;
   let error : String = match read_all_skg_files_from_skgrepos (&config) {
     Ok (_) => panic! ("init must refuse files holding retired keys"),
     Err (e) => e . to_string (), };
-  assert_eq! ( error, "4 unreadable file(s)" );
+  assert_eq! ( error, "5 unreadable file(s)" );
   let report : String = fs::read_to_string (
     dir . path () . join ("initialization-error_unreadable-skg-files.org") ) ?;
   for expected in [
     &format! ("* {}", mine . join ("a.skg") . display ()),
-    "holds 'subscribesTo', 'overrides'; these keys were retired in November 2026: run tools/migrate-forks-2026-11/migrate.py over your skgrepos",
+    "holds 'subscribesTo', 'overrides'; these keys were retired in November 2026: run tools/migrate-forks-2026-11/migrate.py, then tools/migrate-follows-2026-12/migrate.py over your skgrepos",
     &format! ("* {}", mine . join ("b.skg") . display ()),
     "holds 'hidesFromSubs';",
     &format! ("* {}", mine . join ("d.skg") . display ()),
-    "holds 'overrides_view_of'; these keys were retired in November 2026: run tools/migrate-skg-keys-2026-10/migrate.py, then tools/migrate-forks-2026-11/migrate.py over your skgrepos",
+    "holds 'overrides_view_of'; these keys were retired in November 2026: run tools/migrate-skg-keys-2026-10/migrate.py, then tools/migrate-forks-2026-11/migrate.py, then tools/migrate-follows-2026-12/migrate.py over your skgrepos",
+    &format! ("* {}", mine . join ("e.skg") . display ()),
+    "holds 'forks'; these keys were retired in December 2026: run tools/migrate-follows-2026-12/migrate.py over your skgrepos",
     &format! ("* {}", theirs . join ("t.skg") . display ()),
-    "holds 'overrides'; these keys were retired in November 2026: this skgrepo's owner should run tools/migrate-forks-2026-11/migrate.py over their skgrepos; until they have, you may remove it from skgconfig.toml",
+    "holds 'overrides'; these keys were retired in November 2026: this skgrepo's owner should run tools/migrate-forks-2026-11/migrate.py, then tools/migrate-follows-2026-12/migrate.py over their skgrepos; until they have, you may remove it from skgconfig.toml",
   ] {
     assert! ( report . contains (expected), "missing {:?}:\n{}", expected, report ); }
   assert! ( ! report . contains ("c.skg"), "{}", report );

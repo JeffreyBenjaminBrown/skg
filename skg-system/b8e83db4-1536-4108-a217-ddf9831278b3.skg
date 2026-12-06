@@ -21,5 +21,5 @@ body: |2-
   While another view has unsaved edits, C-c i c refuses, once it has
   read the command and before any run, wherever a run's edit would
   pause to ask: in a view without unsaved edits. No run ever asks. In
-  a buffer with view keys that is no view (the fork confirmation), no
+  a buffer with view keys that is no view (the follow confirmation), no
   edit asks, so it runs.

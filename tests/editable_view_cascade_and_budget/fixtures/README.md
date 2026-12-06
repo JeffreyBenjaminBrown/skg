@@ -7,7 +7,7 @@ if node A's ID is a prefix of node B's ID, then A contains B.
 
 Every node has a body equal to "ID body" where ID is the node's ID.
 
-There are no other relationships (no links, forks or hides).
+There are no other relationships (no links, follows or hides).
 
 ```
 1

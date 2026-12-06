@@ -36,7 +36,7 @@ body: |2-
     whether every such change is processed, and then draws the folder's
     herald itself instead of the lens's: ☮ when the folder is
     write-protected, its changed label ("its X changed (this file)",
-    "(other files)", or "its forks changed"), and ✓ when processed, from 'folder_heralds' in
+    "(other files)", or "its follows changed"), and ✓ when processed, from 'folder_heralds' in
     'shared/herald-styles.json'.
   The conformance test counts =pendingDetachment= among the atoms the
   metadata may hold ('client_computed_atoms' in 'server/herald_conformance.rs'),

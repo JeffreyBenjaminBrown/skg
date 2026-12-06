@@ -11,7 +11,7 @@ body: |2-
   them, each charging it once at its visit, and once it is spent the
   occurrences the refresh draws are write-protected (they carry an
   editable-view request their visit consumes,
-  'consume_editableView_request'). A folder fills its members without spending any, but a forkee as
+  'consume_editableView_request'). A folder fills its members without spending any, but a followee as
   such it draws is an editable occurrence, which spends one at its
   visit, in level order with content. The
   module comment of 'server/refresh/extent.rs' states the extent, and

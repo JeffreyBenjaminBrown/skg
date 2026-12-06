@@ -348,9 +348,9 @@ fn a_view_left_unrerendered_across_a_rebuild_is_compared_at_its_save
   Ok (()) }
 
 #[test]
-fn a_buffer_cannot_fork_a_foreign_node_reloaded_after_it_was_rendered
+fn a_buffer_cannot_follow_a_foreign_node_reloaded_after_it_was_rendered
   () -> Result<(), Box<dyn Error>> {
-  // Editing a foreign node asks to fork it; the clone would copy the
+  // Editing a foreign node asks to follow it; the clone would copy the
   // buffer's stale text of it, so the save is refused, naming it.
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();
@@ -552,7 +552,7 @@ fn rewrite_and_reload_n (
   Ok (()) }
 
 #[test]
-fn an_unedited_stale_foreign_node_is_not_forked
+fn an_unedited_stale_foreign_node_is_not_followed
   () -> Result<(), Box<dyn Error>> {
   let mut f : Fixture = fixture () ?;
   let mut first : ViewsState = new_connection ();
@@ -570,7 +570,7 @@ fn an_unedited_stale_foreign_node_is_not_forked
                . contains ("n as they rewrote it") );
   assert! ( ! texts_of_files_in (&f, "main") . iter ()
               . chain ( texts_of_files_in (&f, "other") . iter () )
-              . any ( |text| text . contains ("forks:") ),
+              . any ( |text| text . contains ("follows:") ),
             "no clone of n" );
   Ok (()) }
 
@@ -659,9 +659,9 @@ fn fixture_with_two_foreign_skgrepos (
                  "save-stale-buffers-two-foreign",
                  &["main", "theirs", "theirs-private"] ) }
 
-/// As 'save', the forks approved, as a client sends the save again
+/// As 'save', the followers approved, as a client sends the save again
 /// once the user approves them: every message of the answer, joined.
-fn save_with_forks_approved (
+fn save_with_follows_approved (
   f           : &mut Fixture,
   views_state : &mut ViewsState,
   view_id     : &str,
@@ -669,7 +669,7 @@ fn save_with_forks_approved (
   baseline    : &str,
 ) -> String {
   let request : String = format! (
-    "((request . \"save buffer\") (view-id . \"{}\") (approved-forks . \"true\"))",
+    "((request . \"save buffer\") (view-id . \"{}\") (approved-follows . \"true\"))",
     view_id );
   let envelope : String = format! (
     "((saved-buffer \"{}\") (baseline \"{}\") (other-views ()))",
@@ -708,16 +708,16 @@ fn a_foreign_note_with_a_relationship_in_another_foreign_skgrepo_is_not_stale
               "{}", result ); }
   let n_edited : String =
     n_view . replace ("n as they wrote it", "n as I would have it");
-  { // An edit of n asks to fork it; it is not refused as stale.
+  { // An edit of n asks to follow it; it is not refused as stale.
     let answer : String = save_with_other_views (
       &mut f, &mut connection, "n-view", &n_edited, Some (&n_view), &[] )
       . join ("\n");
     assert! ( ! answer . contains ("changed after the buffer was rendered")
-              && answer . contains ("(response-type fork-confirmation)"),
+              && answer . contains ("(response-type follow-confirmation)"),
               "{}", answer ); }
-  { // Approved, the fork is written in the one owned skgrepo, and
+  { // Approved, the follower is written in the one owned skgrepo, and
     // nothing in either foreign one.
-    let answer : String = save_with_forks_approved (
+    let answer : String = save_with_follows_approved (
       &mut f, &mut connection, "n-view", &n_edited, &n_view );
     assert! ( answer . contains ("(response-type save-result)")
               && answer . contains ("(errors ())")

@@ -11,8 +11,8 @@ body: |2-
   links and alternate IDs for the same target do not count. =5L= has no
   resolved outgoing target. A self-link counts when visible.
 
-  On a member as such of a forks folder (a forkee, a forker-only or an
-  indirect member shown in the note's forks folder), the contains
+  On a member as such of a follows folder (a followee, a follower-only or an
+  indirect member shown in the note's follows folder), the contains
   out-side counts the contents the note has neither directly included
   nor hidden, and the user keeps in no other owned note: what the
   member shows ('docs/glossary.org', "what a member shows"). In the
@@ -20,8 +20,8 @@ body: |2-
   counts those too.
   =C2/8= means eight visible direct contents, two of them unintegrated.
   =C8= means none is unintegrated; =C8/= means all eight are. The count
-  belongs to that occurrence: another forker can give the same
-  forkee a different numerator.
+  belongs to that occurrence: another follower can give the same
+  followee a different numerator.
 
   On the in-sides of contains and of hides, the numerator counts the
   foreign members: notes homed in a skgrepo the user does not own

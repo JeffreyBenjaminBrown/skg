@@ -316,7 +316,7 @@ def check_marking_a_reorder (context):
   first = next ( i for i, line in enumerate (lines)
                  if line . startswith ("** First child, renamed ⟨") )
   second = next ( i for i, line in enumerate (lines)
-                  if line . startswith ("** Second child, a forker ⟨") )
+                  if line . startswith ("** Second child, a follower ⟨") )
   end = len (lines) - 1 if lines [-1] == "" else len (lines)
   lines = lines [ : first ] + lines [ second : end ] + lines [ first : second ] + lines [ end : ]
   with open (compact_path, "w") as f:
@@ -328,9 +328,9 @@ def check_marking_a_reorder (context):
     raise CaseFailure ( f"'diff' wrote no order-only buffer: {completed . stdout!r}" )
   shown = ( "its content was reordered⟩\n"
             "The order of its content (- at HEAD, + now):\n"
-            "+Second child, a forker\n"
+            "+Second child, a follower\n"
             " First child, renamed\n"
-            "-Second child, a forker\n" )
+            "-Second child, a follower\n" )
   require_in_diff_compact (folder, shown)
   edit_compact ( folder, [ ( "its content was reordered⟩",
                              "its content was reordered processed node⟩" ) ],
@@ -391,7 +391,7 @@ EXPECTED_DIFF_COMPACT = (
   "content 2, ghost 2, oldText title 1.\n"
   "# Skgrepos: main (owned) 6.\n"
   "# Foreign 0, write-protected 1, folded 0.\n"
-  "# Contained elsewhere too 0, forked 0, forking 1.\n"
+  "# Contained elsewhere too 0, followed 0, following 1.\n"
   "# Links 3, distinct targets 3, resolved 2, unresolved 1 (missing 1).\n"
   "# Server errors 0, warnings 0.\n"
   # The deleted node's other container, a root of its own
@@ -401,7 +401,7 @@ EXPECTED_DIFF_COMPACT = (
   "* Above the root ⟨0d C1 ⌂:main⟩\n"
   "** The fixture root ⟨0e aC2 L2⟩\n"
   "The root links to [[id:child-b-id][its second child]]⟦→ Second child, "
-  "a forker ⌂:main⟧,\n"
+  "a follower ⌂:main⟧,\n"
   "to [[id:fred-note-id][Fred's note]]⟦→ Fred's note ⌂:fred⟧ in the "
   "foreign repo,\n"
   "and to [[id:missing-id][a node nobody wrote]]⟦not held here⟧.\n"
@@ -414,4 +414,4 @@ EXPECTED_DIFF_COMPACT = (
   # container stands above it, so no containers folder is drawn; its
   # '~+' says the change.
   "**** A new grandchild ⟨0j ∃+ ~+⟩\n"
-  "*** Second child, a forker ⟨0k ☮ a/L K1 H2⟩\n" )
+  "*** Second child, a follower ⟨0k ☮ a/L K1 H2⟩\n" )

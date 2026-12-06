@@ -7,7 +7,7 @@
 //! file). Finding buffer errors is 'from_text/validate.rs' and the
 //! rest of 'from_text/'.
 
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use super::misc::{ID, SkgrepoName};
 use crate::diff_view::named_leaf_set::NamedLeafSet;
 use crate::heralds::rule_texts_at_path;
@@ -48,7 +48,7 @@ pub enum StaleGraphnodeReport {
 
 /// One aspect of a stale graphnode that differs between a buffer's
 /// baseline and the graph: title, body, content, aliases, extra IDs,
-/// flags, forks, hides or home skgrepo. These are
+/// flags, follows, hides or home skgrepo. These are
 /// the stale error's own grain, not the diff aspects of change-forest
 /// leaves ('NodeAspect') nor the diff view's 'ChangedAspects': this
 /// says "body" where those say "text", and names a relationship list
@@ -100,15 +100,15 @@ pub enum BufferValidationError {
     role  : NodeMergeRole, // which merge node of its merge pair it is
   }, // The buffer deletes the acquirer or the acquiree of one of its own merge requests.
   SkgrepoNotInConfig              (ID, SkgrepoName),
-  // Fork errors. Editing a foreign node N is read as a request to
-  // clone it (the clone C lives in an owned skgrepo and forks N).
+  // Follow errors. Editing a foreign node N is read as a request to
+  // clone it (the clone C lives in an owned skgrepo and follows N).
   // These are the ways that request can be refused.
-  ForkSkgrepoUnresolved           (ID), // N's pid: no owned vognode ancestor in the view to inherit C's skgrepo from, and the user set none in the confirmation buffer.
-  ForkAlreadyExists              (ID,   // N's pid
-                                  ID),  // a note the user owns that already forks N: the fork operation's guard ('validate_fork_specs_in_graph')
-  ForkSkgrepoRestricted             (ID,           // N's pid
+  FollowskgrepoUnresolved           (ID), // N's pid: no owned vognode ancestor in the view to inherit C's skgrepo from, and the user set none in the confirmation buffer.
+  FollowAlreadyExists              (ID,   // N's pid
+                                  ID),  // a note the user owns that already follows N: the follow operation's guard ('validate_follow_specs_in_graph')
+  FollowskgrepoRestricted             (ID,           // N's pid
                                   SkgrepoName),  // C's resolved owned skgrepo, which is restricted under the skgrepo restriction
-  ForkSkgrepoNotOwned             (ID,           // N's pid
+  FollowskgrepoNotOwned             (ID,           // N's pid
                                   SkgrepoName),  // C's chosen skgrepo, which the user does not own (a typed or hand-edited skgrepo the rotation would never offer)
   RecordSkgrepoRestricted        (ID,           // the recorder's pid
                                   String,       // the relation, as the file names it ("contains")
@@ -118,9 +118,9 @@ pub enum BufferValidationError {
                                   String,       // the relation, as the file names it ("contains")
                                   String,       // the member's ID
                                   SkgrepoName), // the relRepo the graph holds the record at, which the skgrepo restriction keeps out
-  ForkRequestOnUnknownNode       (ID, HeadlineName),  // An explicit 'skg-fork-node' request on a node whose id is not in the graph (an unsaved headline): nothing exists to clone.
-  ForkRequestMultiple            (ID, Vec<HeadlineName>),  // Two headlines for the same id both carry an explicit fork request; at most one is allowed.
-  ForkRuleViolation              (String),
+  FollowRequestOnUnknownNode       (ID, HeadlineName),  // An explicit 'skg-follow-node' request on a node whose id is not in the graph (an unsaved headline): nothing exists to clone.
+  FollowRequestMultiple            (ID, Vec<HeadlineName>),  // Two headlines for the same id both carry an explicit follow request; at most one is allowed.
+  FollowRuleViolation              (String),
   ChangedSinceRendered {
     gnid      : ID, // the node's pid
     change    : StaleGraphnodeReport, // how the graph's graphnode differs from the buffer's baseline copy of it
@@ -133,7 +133,7 @@ pub enum BufferValidationError {
   MultipleEditableViewRequestsForSameId    (ID, Vec<HeadlineName>), // Multiple editable view requests for the same ID
   WriteProtectAndEditableViewRequestsOnOneOccurrence (ID, HeadlineName), // One occurrence asks to become both write-protected and the editable one. (On different occurrences of a node, the two requests move editability, and are allowed.)
   EmptyTitle                             (ID),
-  ReservedTitle                          (ID, HeadlineName), // The save would write a note that does not follow its title with the title 'UNREACHABLE_FOLLOWED_TITLE', whose words are reserved. The headline is the note's occurrence.
+  ReservedTitle                          (ID, HeadlineName), // The save would write a note that does not echo its title with the title 'UNREACHABLE_ECHOED_TITLE', whose words are reserved. The headline is the note's occurrence.
   LocalStructureViolation        (String, ID, HeadlineName), // (error message, nearest ancestor ID, the headline violating)
   EditRequestOnWriteProtectedOccurrence      (ID, HeadlineName), // Write-protected nodes -- ghosts and unknowns in particular -- cannot carry write instructions like (editRequest delete) or (editRequest (merge X)). The user must visit an editable view of the node first.
   EditedWriteProtectedOccurrence {
@@ -253,7 +253,7 @@ pub enum MirroredContentEdit {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NoteUnwritten {
   MarkedForDeletion, // its line carries a delete request
-  ContentNotSaved, // it stands as a member of a forks folder, or shows its content in part ('contentInPart')
+  ContentNotSaved, // it stands as a member of a follows folder, or shows its content in part ('contentInPart')
 }
 
 /// Why a note moved out of the mirrored-content folder directly under
@@ -286,13 +286,13 @@ pub enum MirroredContentFolderKind {
 
 /// Whose note a mirrored-content folder stands under. A member moved
 /// directly under it edits its content, which for a note not the
-/// user's is a fork of it ('docs/forks.org', "The implicit gesture"),
-/// which the fork guard refuses where the user forks it already.
+/// user's is a follower of it ('docs/follows.org', "The implicit gesture"),
+/// which the follower guard refuses where the user follows it already.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NoteOwner {
   Yours,
-  ForkedByYours (String), // not the user's, and the user's note of this title forks it
-  NotYours, // not the user's, and no note of the user's forks it
+  FollowedByYours (String), // not the user's, and the user's note of this title follows it
+  NotYours, // not the user's, and no note of the user's followers it
 }
 
 /// How the occurrence a mirrored-content folder stands under is drawn.
@@ -488,7 +488,7 @@ impl MirroredContentEdit {
                   title, folder, folder . note ),
       MirroredContentEdit::MemberLeft {
         title, folder, unwritten : Some (NoteUnwritten::ContentNotSaved), .. } =>
-        format! ( "'{}' left {}. This occurrence of '{}' stands as a member of a forks folder, or shows its content only in part, so the save writes nothing of what it hides. {} To dismiss the folder, delete its headline with everything under it.",
+        format! ( "'{}' left {}. This occurrence of '{}' stands as a member of a follows folder, or shows its content only in part, so the save writes nothing of what it hides. {} To dismiss the folder, delete its headline with everything under it.",
                   title, folder, folder . note, folder . hide_in_the_view_of_the_note (title) ),
       MirroredContentEdit::MemberLeft { title, folder, may_move, .. } =>
         format! ( "'{}' left {}. {}",
@@ -549,10 +549,10 @@ impl MirroredContentEdit {
             format! ( "'{}' came from {} and stands directly under '{}', but not as the folder drew it, so it is not integrated.",
                       title, folder, folder . note ) };
         let then : String = match &folder . owner {
-          NoteOwner::ForkedByYours (_) =>
+          NoteOwner::FollowedByYours (_) =>
             folder . nothing_here_integrates (&format! ("'{}'", title), false),
           _ => format! ( "Move it there as drawn, with everything under it, and save; then edit it there in a later save.{}",
-                         folder . which_forks_it (&format! ("'{}'", title)) ), };
+                         folder . which_follows_it (&format! ("'{}'", title)) ), };
         format! ("{} {}", what, then) },
       MirroredContentEdit::NotIntegrated {
         title, folder, why : WhyNotIntegrated::GoneFromTheGraph, .. } =>
@@ -590,7 +590,7 @@ impl MirroredContentFolderName {
   ) -> String {
     let dismiss : &str =
       "To dismiss the folder, delete its headline with everything under it.";
-    if let NoteOwner::ForkedByYours (_) = &self . owner {
+    if let NoteOwner::FollowedByYours (_) = &self . owner {
       return format! ( "{} {}", self . nothing_here_integrates (&format! ("'{}'", title), true),
                        dismiss ); }
     let integrate : String =
@@ -614,7 +614,7 @@ impl MirroredContentFolderName {
       NoteOccurrence::WriteProtected { editable_elsewhere : false } =>
         format! ( "To integrate {}, open the view of '{}' (C-c g r on it; in skg-for-ai, 'view') and move it there directly under '{}'; this occurrence of '{}' is write-protected.",
                   member, note, note, note ), };
-    format! ( "{}{}", how, self . which_forks_it (member) ) }
+    format! ( "{}{}", how, self . which_follows_it (member) ) }
 
   /// The advice of a member changed in place: integrate 'member' first,
   /// then edit it.
@@ -623,11 +623,11 @@ impl MirroredContentFolderName {
     member : &str,
   ) -> String {
     match (&self . owner, &self . occurrence) {
-      (NoteOwner::ForkedByYours (_), _) =>
+      (NoteOwner::FollowedByYours (_), _) =>
         self . nothing_here_integrates (member . trim_end_matches (','), false),
       (_, NoteOccurrence::Editable) =>
         format! ( "Move {} directly under '{}' first, then edit it there.{}",
-                  member, self . note, self . which_forks_it (member) ),
+                  member, self . note, self . which_follows_it (member) ),
       _ => format! ( "{} Then edit it there.", self . how_to_integrate (member) ), }}
 
   /// What rule B allows a member of the mirrored-content folder: where
@@ -638,44 +638,44 @@ impl MirroredContentFolderName {
   ) -> String {
     let note : &str = &self . note;
     match (&self . owner, &self . occurrence) {
-      (NoteOwner::ForkedByYours (_), _) =>
+      (NoteOwner::FollowedByYours (_), _) =>
         self . nothing_here_integrates (&format! ("'{}'", title), false),
       (_, NoteOccurrence::Editable) =>
         format! ( "It may move only directly under '{}' for now.{}",
-                  note, self . which_forks_it (&format! ("'{}'", title)) ),
+                  note, self . which_follows_it (&format! ("'{}'", title)) ),
       (_, NoteOccurrence::WriteProtected { editable_elsewhere : true }) =>
         format! ( "It may move only directly under the editable occurrence of '{}' in this buffer; this one is write-protected.{}",
-                  note, self . which_forks_it (&format! ("'{}'", title)) ),
+                  note, self . which_follows_it (&format! ("'{}'", title)) ),
       (_, NoteOccurrence::WriteProtected { editable_elsewhere : false }) =>
         format! ( "It may move only directly under an editable occurrence of '{}', and this buffer holds none: open the view of '{}' (C-c g r on it; in skg-for-ai, 'view') and move it there.{}",
-                  note, note, self . which_forks_it (&format! ("'{}'", title)) ), }}
+                  note, note, self . which_follows_it (&format! ("'{}'", title)) ), }}
 
-  /// Where the note is not the user's and no note of his forks it, the
-  /// sentence saying that the move forks it; else nothing.
-  fn which_forks_it (
+  /// Where the note is not the user's and no note of his followers it, the
+  /// sentence saying that the move follows it; else nothing.
+  fn which_follows_it (
     &self,
     member : &str,
   ) -> String {
     match &self . owner {
       NoteOwner::NotYours =>
-        format! ( " Since '{}' is not yours, that save will ask to fork it, and your fork will contain {}.",
+        format! ( " Since '{}' is not yours, that save will ask to follow it, and your follower will contain {}.",
                   self . note, member . trim_end_matches (',') ),
       _ => String::new (), }}
 
-  /// Where the note is not the user's and his note forks it: nothing
+  /// Where the note is not the user's and his note follows it: nothing
   /// here can integrate 'member' (or hide it, if 'or_hide'), since
-  /// that would fork the note again; his fork can.
+  /// that would follow the note again; his follower can.
   fn nothing_here_integrates (
     &self,
     member  : &str,
     or_hide : bool,
   ) -> String {
-    let fork : &str = match &self . owner {
-      NoteOwner::ForkedByYours (fork) => fork,
+    let follow : &str = match &self . owner {
+      NoteOwner::FollowedByYours (follow) => follow,
       _ => "", };
-    format! ( "'{}' is not yours, and your note '{}' forks it, so nothing here can integrate {}{}: open '{}' and do it there.",
-              self . note, fork, member,
-              if or_hide { " or hide it" } else { "" }, fork ) }
+    format! ( "'{}' is not yours, and your note '{}' follows it, so nothing here can integrate {}{}: open '{}' and do it there.",
+              self . note, follow, member,
+              if or_hide { " or hide it" } else { "" }, follow ) }
 
   /// How to hide 'title', a member of the folder, from the note, from
   /// this view: in the mirrored-content folder under an editable
@@ -723,7 +723,7 @@ fn made_editable_by_their_lines_text (
     [rest @ .., last] => ( format! ( "{} and {}", rest . join (", "), last ),
                            "were drawn write-protected and are editable here" ),
     [] => ( "No occurrence" . to_string (), "was" ), };
-  format! ( "{} {}. Read from its line alone, such an occurrence would save as a note with no body and no content: erasing an owned note's, forking a foreign note empty, or hiding what a mirror showed. So nothing was saved. If you undid past a save or a redraw, this buffer is older than the view the server last drew: redo, or reopen the view, and make your edit again. If you removed a 'writeProtected' mark by hand, restore it and ask for an editable view instead (C-c s e; in skg-for-ai, the word 'editable'), then save.",
+  format! ( "{} {}. Read from its line alone, such an occurrence would save as a note with no body and no content: erasing an owned note's, following a foreign note empty, or hiding what a mirror showed. So nothing was saved. If you undid past a save or a redraw, this buffer is older than the view the server last drew: redo, or reopen the view, and make your edit again. If you removed a 'writeProtected' mark by hand, restore it and ask for an editable view instead (C-c s e; in skg-for-ai, the word 'editable'), then save.",
             named, verb ) }
 
 /// 'text' with its first letter in capitals.
@@ -784,23 +784,23 @@ impl std::fmt::Display for BufferValidationError {
                pid, title, role . with_article ()),
       BufferValidationError::SkgrepoNotInConfig(gnid, skgrepo) =>
         write!(f, "Node {:?} references repo '{}' which does not exist in config", gnid, skgrepo),
-      BufferValidationError::ForkSkgrepoUnresolved(gnid) =>
-        write!(f, "Cannot fork node {:?}: no owned repo to put the clone in. It has no owned ancestor in the view to inherit a repo from; set the clone's repo in the confirmation buffer (C-c s s).", gnid),
-      BufferValidationError::ForkAlreadyExists(original, existing) =>
-        write!(f, "Cannot fork node {:?}: you already fork it; your fork is {:?}. Edit that fork instead. To fork it a second time deliberately, make another note of yours fork it.", original, existing),
-      BufferValidationError::ForkSkgrepoRestricted(gnid, skgrepo) =>
-        write!(f, "Cannot fork node {:?}: the clone's repo '{}' is kept out by the skgrepo restriction. Activate it first; an invisible clone is never created silently.", gnid, skgrepo),
+      BufferValidationError::FollowskgrepoUnresolved(gnid) =>
+        write!(f, "Cannot follow node {:?}: no owned repo to put the clone in. It has no owned ancestor in the view to inherit a repo from; set the clone's repo in the confirmation buffer (C-c s s).", gnid),
+      BufferValidationError::FollowAlreadyExists(original, existing) =>
+        write!(f, "Cannot follow node {:?}: you already follow it; your follower is {:?}. Edit that follow instead. To follow it a second time deliberately, make another note of yours follow it.", original, existing),
+      BufferValidationError::FollowskgrepoRestricted(gnid, skgrepo) =>
+        write!(f, "Cannot follow node {:?}: the clone's repo '{}' is kept out by the skgrepo restriction. Activate it first; an invisible clone is never created silently.", gnid, skgrepo),
       BufferValidationError::RecordSkgrepoRestricted(recorder, relation, member, skgrepo) =>
         write!(f, "Cannot save node {:?}: its {} record of {} would land in repo '{}', which the skgrepo restriction keeps out. Activate it first; an invisible record is never created silently.", recorder, relation, member, skgrepo),
       BufferValidationError::RecordMovedOutOfRestrictedSkgrepo(recorder, relation, member, skgrepo) =>
         write!(f, "Cannot save node {:?}: its {} record of {} would leave repo '{}', which the skgrepo restriction keeps out. Activate it first; a record you cannot see is never moved silently.", recorder, relation, member, skgrepo),
-      BufferValidationError::ForkSkgrepoNotOwned(gnid, skgrepo) =>
-        write!(f, "Cannot fork node {:?}: the clone's repo '{}' is not one you own. Choose an owned repo for the clone (C-c s s in the confirmation buffer).", gnid, skgrepo),
-      BufferValidationError::ForkRequestOnUnknownNode(gnid, headline) =>
-        write!(f, "Cannot fork node {:?} ({}): it is not in the graph. Only a saved node can be forked; save it first, then fork.", gnid, headline),
-      BufferValidationError::ForkRequestMultiple(gnid, headlines) =>
-        write!(f, "Multiple fork requests for the same node {:?} ({}). At most one fork request per node is allowed.", gnid, name_headlines (headlines)),
-      BufferValidationError::ForkRuleViolation(msg) =>
+      BufferValidationError::FollowskgrepoNotOwned(gnid, skgrepo) =>
+        write!(f, "Cannot follow node {:?}: the clone's repo '{}' is not one you own. Choose an owned repo for the clone (C-c s s in the confirmation buffer).", gnid, skgrepo),
+      BufferValidationError::FollowRequestOnUnknownNode(gnid, headline) =>
+        write!(f, "Cannot follow node {:?} ({}): it is not in the graph. Only a saved node can be followed; save it first, then follow.", gnid, headline),
+      BufferValidationError::FollowRequestMultiple(gnid, headlines) =>
+        write!(f, "Multiple follow requests for the same node {:?} ({}). At most one follow request per node is allowed.", gnid, name_headlines (headlines)),
+      BufferValidationError::FollowRuleViolation(msg) =>
         write!(f, "{}", msg),
       BufferValidationError::MultipleEditableViewRequestsForSameId (gnid, headlines) =>
         write!(f, "Multiple editable view requests for the same ID {:?} ({}). At most one request per ID is allowed.", gnid, name_headlines (headlines)),
@@ -809,7 +809,7 @@ impl std::fmt::Display for BufferValidationError {
       BufferValidationError::EmptyTitle(gnid) =>
         write!(f, "Node {:?} has an empty title. Every editable node must have a non-empty title.", gnid),
       BufferValidationError::ReservedTitle (gnid, headline) =>
-        write!(f, "Node {:?} ({}) would be saved with the title \"{}\", whose words skg reserves for a note that follows its original's title and cannot read it. Give it another title.", gnid, headline, UNREACHABLE_FOLLOWED_TITLE),
+        write!(f, "Node {:?} ({}) would be saved with the title \"{}\", whose words skg reserves for a note that echoes its original's title and cannot read it. Give it another title.", gnid, headline, UNREACHABLE_ECHOED_TITLE),
       BufferValidationError::LocalStructureViolation(msg, gnid, headline) =>
         write!(f, "Local structure violation at ID {:?} ({}): {}", gnid, headline, msg),
       BufferValidationError::IDFolder_Edited(recorder, buffer_gnids, real_gnids, headline) =>
@@ -825,7 +825,7 @@ impl std::fmt::Display for BufferValidationError {
         write!(f, "The flags surface under node {:?} ({:?}, {}) was edited: {}. It is server-owned and no changes were saved. Use skg-set-flag-search-matching for noSearchMatching; provenance flags have no setter.",
                recorder_gnid, recorder_title, headline, changes . join ("; ")),
       BufferValidationError::FlagEditOnForeignNode (gnid, skgrepo) =>
-        write! (f, "Cannot change flags of node {:?} from foreign repo '{}'; this gesture never creates an implicit fork.", gnid, skgrepo),
+        write! (f, "Cannot change flags of node {:?} from foreign repo '{}'; this gesture never creates an implicit follower.", gnid, skgrepo),
       BufferValidationError::FlagEditOnUnknownNode (gnid) =>
         write! (f, "Cannot change flags of unsaved or unknown graphnode {:?}; save the node first.", gnid),
       BufferValidationError::InPlaceOf_Mismatch(bearer, original, effective, headline) =>
@@ -859,7 +859,7 @@ impl BufferValidationError {
   ) -> Vec<&HeadlineName> {
     match self {
       BufferValidationError::Body_of_NonVognode (_, _, headline)
-        | BufferValidationError::ForkRequestOnUnknownNode (_, headline)
+        | BufferValidationError::FollowRequestOnUnknownNode (_, headline)
         | BufferValidationError::WriteProtectAndEditableViewRequestsOnOneOccurrence (_, headline)
         | BufferValidationError::LocalStructureViolation (_, _, headline)
         | BufferValidationError::EditRequestOnWriteProtectedOccurrence (_, headline)
@@ -872,7 +872,7 @@ impl BufferValidationError {
       BufferValidationError::Multiple_Defining_Viewnodes (_, headlines)
         | BufferValidationError::AmbiguousDeletion (_, headlines)
         | BufferValidationError::ContradictoryProcessedRequests (_, headlines)
-        | BufferValidationError::ForkRequestMultiple (_, headlines)
+        | BufferValidationError::FollowRequestMultiple (_, headlines)
         | BufferValidationError::MultipleEditableViewRequestsForSameId (_, headlines)
         | BufferValidationError::ChangedSinceRendered { headlines, .. } =>
         headlines . iter () . collect (),
@@ -885,13 +885,13 @@ impl BufferValidationError {
         | BufferValidationError::CannotMoveAndMergeSimultaneously (_)
         | BufferValidationError::CannotDeleteAndMergeSimultaneously { .. }
         | BufferValidationError::SkgrepoNotInConfig (..)
-        | BufferValidationError::ForkSkgrepoUnresolved (_)
-        | BufferValidationError::ForkAlreadyExists (..)
-        | BufferValidationError::ForkSkgrepoRestricted (..)
+        | BufferValidationError::FollowskgrepoUnresolved (_)
+        | BufferValidationError::FollowAlreadyExists (..)
+        | BufferValidationError::FollowskgrepoRestricted (..)
         | BufferValidationError::RecordSkgrepoRestricted (..)
         | BufferValidationError::RecordMovedOutOfRestrictedSkgrepo (..)
-        | BufferValidationError::ForkSkgrepoNotOwned (..)
-        | BufferValidationError::ForkRuleViolation (_)
+        | BufferValidationError::FollowskgrepoNotOwned (..)
+        | BufferValidationError::FollowRuleViolation (_)
         | BufferValidationError::EmptyTitle (_)
         | BufferValidationError::FlagEditOnForeignNode (..)
         | BufferValidationError::FlagEditOnUnknownNode (_)
@@ -1033,14 +1033,14 @@ fn buffer_validation_error_text (
     BufferValidationError::SkgrepoNotInConfig(gnid, skgrepo) => {
       format!("Node references a repo that does not exist in config:\n- ID: {}\n- Repo: {}\n- Please check your config file and ensure this repo is defined.\n",
               gnid . 0, skgrepo) },
-    BufferValidationError::ForkSkgrepoUnresolved(gnid) => {
-      format!("Cannot fork a foreign node -- no owned repo for the clone:\n- Foreign node: {}\n- It has no owned ancestor in the view to inherit a repo from.\n- Set the clone's repo in the fork-confirmation buffer (C-c s s), then approve.\n",
+    BufferValidationError::FollowskgrepoUnresolved(gnid) => {
+      format!("Cannot follow a foreign node -- no owned repo for the clone:\n- Foreign node: {}\n- It has no owned ancestor in the view to inherit a repo from.\n- Set the clone's repo in the follow-confirmation buffer (C-c s s), then approve.\n",
               gnid . 0) },
-    BufferValidationError::ForkAlreadyExists(original, existing) => {
-      format!("Cannot fork a node you already fork:\n- Foreign node: {}\n- Your fork of it: {}\n- Edit that fork instead. To fork it a second time deliberately, make another note of yours fork it.\n",
+    BufferValidationError::FollowAlreadyExists(original, existing) => {
+      format!("Cannot follow a node you already follow:\n- Foreign node: {}\n- Your follower of it: {}\n- Edit that follow instead. To follow it a second time deliberately, make another note of yours follow it.\n",
               original . 0, existing . 0) },
-    BufferValidationError::ForkSkgrepoRestricted(gnid, skgrepo) => {
-      format!("Cannot fork into a restricted repo:\n- Foreign node: {}\n- Clone's resolved repo: {}\n- That repo is not in the skgrepo restriction. Activate it first; an invisible clone is never created silently.\n",
+    BufferValidationError::FollowskgrepoRestricted(gnid, skgrepo) => {
+      format!("Cannot follow into a restricted repo:\n- Foreign node: {}\n- Clone's resolved repo: {}\n- That repo is not in the skgrepo restriction. Activate it first; an invisible clone is never created silently.\n",
               gnid . 0, skgrepo) },
     BufferValidationError::RecordSkgrepoRestricted(recorder, relation, member, skgrepo) => {
       format!("Cannot save a record into a restricted repo:\n- Recorder: {}\n- Relation: {}\n- Member: {}\n- The record's repo: {}\n- That repo is not in the skgrepo restriction. Activate it first; an invisible record is never created silently.\n",
@@ -1048,16 +1048,16 @@ fn buffer_validation_error_text (
     BufferValidationError::RecordMovedOutOfRestrictedSkgrepo(recorder, relation, member, skgrepo) => {
       format!("Cannot move a record out of a restricted repo:\n- Recorder: {}\n- Relation: {}\n- Member: {}\n- The record's repo: {}\n- That repo is not in the skgrepo restriction. Activate it first; a record you cannot see is never moved silently.\n",
               recorder . 0, relation, member, skgrepo) },
-    BufferValidationError::ForkSkgrepoNotOwned(gnid, skgrepo) => {
-      format!("Cannot fork into a repo you do not own:\n- Foreign node: {}\n- Clone's chosen repo: {}\n- Pick an owned repo for the clone (C-c s s in the confirmation buffer).\n",
+    BufferValidationError::FollowskgrepoNotOwned(gnid, skgrepo) => {
+      format!("Cannot follow into a repo you do not own:\n- Foreign node: {}\n- Clone's chosen repo: {}\n- Pick an owned repo for the clone (C-c s s in the confirmation buffer).\n",
               gnid . 0, skgrepo) },
-    BufferValidationError::ForkRequestOnUnknownNode(gnid, _) => {
-      format!("Cannot fork an unsaved node:\n- Node: {}\n- It is not in the graph. Only a saved node can be forked; save it first, then fork.\n",
+    BufferValidationError::FollowRequestOnUnknownNode(gnid, _) => {
+      format!("Cannot follow an unsaved node:\n- Node: {}\n- It is not in the graph. Only a saved node can be followed; save it first, then follow.\n",
               gnid . 0) },
-    BufferValidationError::ForkRequestMultiple(gnid, _) => {
-      format!("Multiple fork requests for the same node:\n- Node: {}\n- At most one fork request per node is allowed.\n",
+    BufferValidationError::FollowRequestMultiple(gnid, _) => {
+      format!("Multiple follow requests for the same node:\n- Node: {}\n- At most one follow request per node is allowed.\n",
               gnid . 0) },
-    BufferValidationError::ForkRuleViolation(msg) => {
+    BufferValidationError::FollowRuleViolation(msg) => {
       format!("{}\n", msg) },
     BufferValidationError::MultipleEditableViewRequestsForSameId (gnid, _) => {
       format!("Multiple editable view requests for the same ID:\n- ID: {}\n- At most one editable view request per ID is allowed.\n",
@@ -1070,7 +1070,7 @@ fn buffer_validation_error_text (
               gnid . 0) },
     BufferValidationError::ReservedTitle (gnid, _) => {
       format!("A title whose words are reserved:\n- ID: {}\n- Title: {}\n- Skg shows these words in place of a title that a note follows from its original and cannot read here, so no note may hold them as its own title. Give the headline another title.\n",
-              gnid . 0, UNREACHABLE_FOLLOWED_TITLE) },
+              gnid . 0, UNREACHABLE_ECHOED_TITLE) },
     BufferValidationError::LocalStructureViolation(msg, gnid, _) => {
       format!("Local structure violation:\n- ID: {}\n- {}\n",
               gnid . 0, msg) },
@@ -1086,7 +1086,7 @@ fn buffer_validation_error_text (
       format!("Edited server-owned flags surface:\n- Recorder ID: {}\n- Recorder title: {}\n- Changes: {}\n- No changes were saved. Use skg-set-flag-search-matching for noSearchMatching. HadId and WasOverloaded are provenance and have no setter.\n",
               recorder_gnid . 0, recorder_title, changes . join ("; ")) },
     BufferValidationError::FlagEditOnForeignNode (gnid, skgrepo) => {
-      format!("Cannot change a flag on a foreign node:\n- ID: {}\n- Repo: {}\n- Flag changes never create an implicit fork. Visit an owned node instead.\n",
+      format!("Cannot change a flag on a foreign node:\n- ID: {}\n- Repo: {}\n- Flag changes never create an implicit follower. Visit an owned node instead.\n",
               gnid . 0, skgrepo) },
     BufferValidationError::FlagEditOnUnknownNode (gnid) => {
       format!("Cannot change a flag on an unsaved or unknown graphnode:\n- ID: {}\n- Save the node first, then run the flag setter.\n",

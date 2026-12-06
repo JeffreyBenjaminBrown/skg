@@ -149,7 +149,7 @@ end
 
 ---The partner folder atoms where an explicit relRepo request is
 ---unsupported from this side: the relationship belongs to the other
----end. The membership of hiddenOutsideOfForkPartnersFolder, a compound
+---end. The membership of hiddenOutsideOfFollowPartnersFolder, a compound
 ---partner folder, is editable, but hide repos are still derived and
 ---cannot carry this request. The membership of mirroredContentFolder,
 ---of hiddenMirroredContentFolder and of integratedMirroredContentFolder
@@ -160,20 +160,20 @@ M.relRepo_unsupported_folder_atoms = {
   'hiderFolder', 'hiddenFolder',
   'containerFolder', 'mentionerFolder', 'acquiredByFolder',
   'acquiredFolder', 'illegalEditFolder', 'integratedElsewhereFolder',
-  'hiddenInForkPartnerFolder', 'hiddenByForkerFolder',
-  'hiddenOutsideOfForkPartnersFolder',
+  'hiddenInFollowPartnerFolder', 'hiddenByFollowerFolder',
+  'hiddenOutsideOfFollowPartnersFolder',
   'mirroredContentFolder', 'hiddenMirroredContentFolder',
   'integratedMirroredContentFolder' }
 
 ---The partner folder atoms whose members' relationships are writable
 ---from this side, each with its relation's wire name. The folder's
 ---viewparent records the relationship to each member that claims; a
----member of the forks folder claiming nothing either forks the
+---member of the follows folder claiming nothing either follows the
 ---viewparent, recording that in its own file, or is a mirror of it
 ---only through others, recorded nowhere between them, so no relRepo is
 ---set on it from here. Mirrors skg--writable-folder-relations.
 M.writable_folder_relations = {
-  { atom = 'forksFolder', relation = 'forks' } }
+  { atom = 'followsFolder', relation = 'follows' } }
 
 ---The menu entry that removes the pending '(editRequest (relRepo
 ---...))' request instead of setting one. For a relationship already on
@@ -260,10 +260,10 @@ function M.rel_at_line (line_number)
   local writable_folder = writable_folder_relation(parent_sexp)
   if writable_folder and not metadata.claims_membership_p(member_sexp) then
     error(string.format(
-      'This member of the %s claims nothing: either it forks the'
+      'This member of the %s claims nothing: either it follows the'
         .. ' view-parent and records that in its own file, or it is a'
         .. ' mirror of the view-parent only through others; attach it'
-        .. ' first to make the view-parent fork it', writable_folder.atom), 0) end
+        .. ' first to make the view-parent follow it', writable_folder.atom), 0) end
   if writable_folder then
     local folder_viewparent = metadata.parent_line(parent)
     local folder_viewparent_sexp = folder_viewparent
@@ -379,7 +379,7 @@ end
 ---For each relation role in 'shared/relations.json', as the
 ---relationship-kind menu of M.set_relRepo_recursive shows it: the role
 ---the view-child would play toward its view-parent; the kind the walk
----dispatches on ('content' or 'forkee') for the two roles whose
+---dispatches on ('content' or 'followee') for the two roles whose
 ---relationship is writable from the child's position, else
 ---false; and a description, which says why when it is not. Mirrors
 ---skg--relationship-role-menu-prose.
@@ -392,14 +392,14 @@ M.relationship_role_menu_prose = {
     'Links are inferred from body text; they carry no false relRepo, so there is nothing to set.' },
   mentioned = { kind = false, description =
     'Links are inferred from body text; they carry no false relRepo, so there is nothing to set.' },
-  forker = { kind = false, description =
-    "A member of the view-parent's forksFolder that claims nothing: either it forks the view-parent, and the forks relationship belongs to the member (the forker), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here." },
-  forkee = { kind = 'forkee', description =
-    "A member of the view-parent's forksFolder that claims: the view-parent forks it. Sets the repo of each forks relationship from the view-parent." },
+  follower = { kind = false, description =
+    "A member of the view-parent's followsFolder that claims nothing: either it follows the view-parent, and the follows relationship belongs to the member (the follower), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here." },
+  followee = { kind = 'followee', description =
+    "A member of the view-parent's followsFolder that claims: the view-parent follows it. Sets the repo of each follows relationship from the view-parent." },
   hider = { kind = false, description =
-    'Hide repos are derived at save, floored at the most public forks relationship explaining them; the hiderFolder is write-protected.' },
+    'Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiderFolder is write-protected.' },
   hidden = { kind = false, description =
-    'Hide repos are derived at save, floored at the most public forks relationship explaining them; the hiddenFolder is write-protected.' } }
+    'Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiddenFolder is write-protected.' } }
 
 ---The relationship-kind menu: one entry { relation, roles } per
 ---relation in 'shared/relations.json', each role { role, kind,
@@ -428,7 +428,7 @@ local relRepo_namespace =
 ---Set the relRepo of every matching relationship in the subtree at
 ---point. First a menu of the relation roles (M.select_relationship_kind)
 ---asks which role the view-children should play toward their
----view-parents; only 'content' and 'forkee' are
+---view-parents; only 'content' and 'followee' are
 ---settable from the child's position. Then a prompt over the whole
 ---ladder, plus the no-override choice, which removes the pending
 ---requests instead. No per-relationship default is fetched: the
@@ -584,7 +584,7 @@ end
 ---The lines of the relationships of KIND in the subtree at
 ---LINE_NUMBER, that headline included. Recurses only where edits still
 ---affect the graph: below an occurrence that claims membership and is
----neither write-protected nor a member as such of a forks folder, and below a
+---neither write-protected nor a member as such of a follows folder, and below a
 ---writable folder; a noClaim occurrence, a write-protected folder and
 ---every other non-vognode are pruned with their subtrees. Mirrors
 ---skg--relRepo-recursive-targets.
@@ -631,9 +631,9 @@ end
 ---an unknown viewnode or a restricted viewnode, whose
 ---relationship to its view-parent is of KIND and is collected at save from this position?
 ---For 'content', the view-parent is an editable occurrence that is no
----member as such of a forks folder; for 'forkee', it is the writable
----forksFolder with an editable viewparent, and the headline claims (a
----member claiming nothing forks the viewparent, its record its own,
+---member as such of a follows folder; for 'followee', it is the writable
+---followsFolder with an editable viewparent, and the headline claims (a
+---member claiming nothing follows the viewparent, its record its own,
 ---or is a mirror of it only through others). Mirrors
 ---skg--relationship-kind-matches-p.
 ---@param line_number integer
@@ -651,8 +651,8 @@ function M.relationship_kind_matches_p (line_number, kind)
     return kind == 'content'
            and not metadata.node_write_protected_p(parent_sexp)
            and not M.member_as_such_at_line_p(parent) end
-  if M.non_vognode_atom_present_p(parent_sexp, 'forksFolder') then
-    return kind == 'forkee' and M.folder_viewparent_editable_p(parent) end
+  if M.non_vognode_atom_present_p(parent_sexp, 'followsFolder') then
+    return kind == 'followee' and M.folder_viewparent_editable_p(parent) end
   return false
 end
 
@@ -670,8 +670,8 @@ function M.relRepo_prune_below_p (line_number, metadata_sexp)
 end
 
 ---@param line_number integer
----@return boolean is the headline a member as such of a forksFolder:
----an occurrence member of one, a forkee as such if it claims, a forker
+---@return boolean is the headline a member as such of a followsFolder:
+---an occurrence member of one, a followee as such if it claims, a follower
 ---as such if it claims nothing? Either shows its content in part.
 ---Mirrors skg--member-as-such-at-point-p.
 function M.member_as_such_at_line_p (line_number)
@@ -680,7 +680,7 @@ function M.member_as_such_at_line_p (line_number)
     return false end
   local parent = metadata.parent_line(line_number)
   return parent ~= nil and M.non_vognode_atom_present_p(
-    metadata.metadata_sexp_at_line_or_nil(parent), 'forksFolder')
+    metadata.metadata_sexp_at_line_or_nil(parent), 'followsFolder')
 end
 
 ---@param line_number integer

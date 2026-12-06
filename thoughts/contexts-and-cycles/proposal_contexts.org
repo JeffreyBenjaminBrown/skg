@@ -25,7 +25,7 @@ Algorithm:
   that are not themselves parts of cycles. I don't care.
   Cycles are bad and should not happen;
   I just want the user to be confronted with them.)
-* containerward, forking contexts at multicontent
+* containerward, following contexts at multicontent
 There will be only two rootlike kinds of nodes: True roots and cycles.
 
 To grow each node into a containerward context would take forever, so we need to parallelize. The algorithm I'm thinking of is this:

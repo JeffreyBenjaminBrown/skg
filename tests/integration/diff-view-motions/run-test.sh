@@ -11,13 +11,13 @@
 # and y stand alone. In the worktree:
 #   - m is deleted (a's containers change, and m's ghost is a root);
 #   - r2 contains a (a's containers change again);
-#   - s forks a (a's forks change, on its forkers' side);
+#   - s follows a (a's followers change, on its followers' side);
 #   - y is retitled and its body mentions a (a's mentioners change).
 # So a, under m's ghost, shows its containers, mentioners and
-# forks folders. The first two each hold a write-protected member
+# follows folders. The first two each hold a write-protected member
 # whose change is drawn where that member's node stands editable; in
-# the forks folder s itself stands editable, a fork of the user's own
-# note being drawn under what it forks.
+# the follows folder s itself stands editable, a follower of the user's own
+# note being drawn under what it follows.
 #
 # The data is generated here, in data/, and removed afterward.
 
@@ -47,7 +47,7 @@ set_up_test_data () {
     echo "=== Changing the worktree ==="
     rm "$MAIN/m.skg"
     printf 'pid: r2\ntitle: r2\ncontains:\n- a\n' > "$MAIN/r2.skg"
-    printf 'pid: s\ntitle: s\nforks:\n- a\n' > "$MAIN/s.skg"
+    printf 'pid: s\ntitle: s\nfollows:\n- a\n' > "$MAIN/s.skg"
     printf 'pid: y\ntitle: y2\nbody: |-\n  see [[id:a][a]]\n' > "$MAIN/y.skg"
     echo "✓ Test data ready"
 }

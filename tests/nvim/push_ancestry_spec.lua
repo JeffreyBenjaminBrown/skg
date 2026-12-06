@@ -10,28 +10,28 @@ local state = require('skg.state')
 
 local buffer_text = helpers.buffer_text
 
----Jeff's example: a contains b, whose forks folder holds c, which b
----forks; c contains d.
+---Jeff's example: a contains b, whose follows folder holds c, which b
+---follows; c contains d.
 local example_buffer = {
   '* (skg node (gnid a)) a',
   '** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b',
-  '*** (skg forksFolder)',
-  '**** (skg node (gnid c) (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) c',
+  '*** (skg followsFolder)',
+  '**** (skg node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c',
   '***** (skg node (gnid d) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) d' }
 
 local example_tree =
   { 'a', 'a', nil, { { 'b', 'b', { 'contains', 'in' },
-                       { { 'c', 'c', { 'forks', 'in' } } } } } }
+                       { { 'c', 'c', { 'follows', 'in' } } } } } }
 
----r contains p, which contains n. n2, which forks n, is shown in n's
+---r contains p, which contains n. n2, which follows n, is shown in n's
 ---place, and contains c. s, shown in place of t, is a mirror of t
 ---joined to it only through other mirrors: it has no birth fact.
 local mirror_buffer = {
   '* (skg node (gnid r)) r',
   '** (skg node (gnid p) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) p',
-  "*** (skg node (gnid n2) (inPlaceOf n) (view (rels (forks (out 1))) (birth (forks out)))) n's fork",
+  "*** (skg node (gnid n2) (inPlaceOf n) (view (rels (follows (out 1))) (birth (follows out)))) n's follower",
   '**** (skg node (gnid c) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) c',
-  '*** (skg node (gnid s) (inPlaceOf t) (view (rels (forks (out 1))))) a sibling of t' }
+  '*** (skg node (gnid s) (inPlaceOf t) (view (rels (follows (out 1))))) a sibling of t' }
 
 ---Push the ancestry of the first line of LINES holding SEARCH.
 local function push_from (lines, search)
@@ -82,7 +82,7 @@ describe('skg.push_ancestry', function ()
           { force = true })
   end)
 
-  it("pushes Jeff's example from c: a / b ~ c, the forks folder skipped",
+  it("pushes Jeff's example from c: a / b ~ c, the follows folder skipped",
      function ()
     state.linkstack = { { 'old', 'old' } }
     push_from(example_buffer, 'gnid c')
@@ -99,8 +99,8 @@ describe('skg.push_ancestry', function ()
     state.linkstack = {}
     local refusal = refusal_of(function ()
       push_from({ '* (skg node (gnid a)) a',
-                  '** (skg forksFolder)',
-                  '*** (skg node (gnid m) (view (rels (forks (in 1))))) m' },
+                  '** (skg followsFolder)',
+                  '*** (skg node (gnid m) (view (rels (follows (in 1))))) m' },
                 'gnid m') end)
     assert.are.equal('Cannot push this ancestry: no edge of the graph joins'
                      .. ' "m" to "a", the note above it in this view', refusal)
@@ -108,7 +108,7 @@ describe('skg.push_ancestry', function ()
   end)
 
   it('runs through a mirror shown in place of its original', function ()
-    -- No edge joins n2 to p, but p contains n, which n2 forks: from c
+    -- No edge joins n2 to p, but p contains n, which n2 follows: from c
     -- the chain runs r / p / n ~ n2 / c, n labelled with the title
     -- shown in its place, and pastes as r / p / n ~/ c. From n2 it
     -- ends at n2.
@@ -118,17 +118,17 @@ describe('skg.push_ancestry', function ()
     assert.are.same({
       { 'r', 'r', nil,
         { { 'p', 'p', { 'contains', 'in' },
-            { { 'n', "n's fork", { 'contains', 'in' },
-                { { 'n2', "n's fork", { 'forks', 'out' } } } } } } } },
+            { { 'n', "n's follower", { 'contains', 'in' },
+                { { 'n2', "n's follower", { 'follows', 'out' } } } } } } } },
       { 'r', 'r', nil,
         { { 'p', 'p', { 'contains', 'in' },
-            { { 'n', "n's fork", { 'contains', 'in' },
-                { { 'n2', "n's fork", { 'forks', 'out' },
+            { { 'n', "n's follower", { 'contains', 'in' },
+                { { 'n2', "n's follower", { 'follows', 'out' },
                     { { 'c', 'c', { 'contains', 'in' } } } } } } } } } } },
       state.linkstack)
-    assert.are.equal("[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]] ~/ [[id:c][c]]",
+    assert.are.equal("[[id:r][r]] / [[id:p][p]] / [[id:n][n's follower]] ~/ [[id:c][c]]",
                      linkstack.tree_text(state.linkstack[2], 'c'))
-    assert.are.equal("[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]] ~ [[id:n2][n2]]",
+    assert.are.equal("[[id:r][r]] / [[id:p][p]] / [[id:n][n's follower]] ~ [[id:n2][n2]]",
                      linkstack.tree_text(state.linkstack[1], 'n2'))
   end)
 
@@ -152,7 +152,7 @@ describe('skg.push_ancestry', function ()
     assert.are.same({ { 'old', 'old' } }, state.linkstack)
   end)
 
-  it('refuses a mirror no one fork joins to its original', function ()
+  it('refuses a mirror no one follower joins to its original', function ()
     state.linkstack = {}
     local refusal = refusal_of(function ()
       push_from(mirror_buffer, 'gnid s') end)
@@ -164,7 +164,7 @@ describe('skg.push_ancestry', function ()
     state.linkstack = {}
     assert.are.equal('No ID in metadata on this headline',
                      refusal_of(function ()
-                       push_from(example_buffer, 'forksFolder') end))
+                       push_from(example_buffer, 'followsFolder') end))
     assert.are.same({}, state.linkstack)
   end)
 
@@ -175,9 +175,9 @@ describe('skg.push_ancestry', function ()
         { '(contains (out 1 (ancestors 2)))', 2, { 'contains', 'out' } },
         { '(linksTo (in 3 (ancestors 1) (substantive 1 (ancestors 1))))', 1, { 'linksTo', 'in' } },
         { '(linksTo (out 1 (ancestors 2)))', 2, { 'linksTo', 'out' } },
-        { '(forks (in 1 (ancestors 2)))', 2, { 'forks', 'in' } },
-        { '(forks (out 1 (ancestors 2)))', 2, { 'forks', 'out' } },
-        { '(forks (in 1 (ancestors 2)) (out 1 (ancestors 2)))', 2, { 'forks', 'in', 'out' } },
+        { '(follows (in 1 (ancestors 2)))', 2, { 'follows', 'in' } },
+        { '(follows (out 1 (ancestors 2)))', 2, { 'follows', 'out' } },
+        { '(follows (in 1 (ancestors 2)) (out 1 (ancestors 2)))', 2, { 'follows', 'in', 'out' } },
         { '(hides (in 1 (ancestors 3)))', 3, { 'hides', 'in' } },
         { '(hides (out 1 (ancestors 2)))', 2, { 'hides', 'out' } },
         { '(contains (in 1 (ancestors 4)))', 2, nil } }) do
@@ -188,7 +188,7 @@ describe('skg.push_ancestry', function ()
   end)
 
   it('prefers the birth fact', function ()
-    -- A member of a hidden-in-fork-partner folder: the partner two up
+    -- A member of a hidden-in-follow-partner folder: the partner two up
     -- contains it, the note four up hides it; at generation 2 the
     -- birth fact chooses contains over the relation order.
     local sexpr = require('skg.sexpr.parse')
@@ -236,9 +236,9 @@ describe('skg.linkstack trees', function ()
         { { 'contains', 'out' }, '\\', 'Ca' },
         { { 'linksTo', 'in' }, '->', 'aL' },
         { { 'linksTo', 'out' }, '<-', 'La' },
-        { { 'forks', 'in' }, '~', 'aK' },
-        { { 'forks', 'out' }, '~', 'Ka' },
-        { { 'forks', 'in', 'out' }, '~', 'aKa' },
+        { { 'follows', 'in' }, '~', 'aK' },
+        { { 'follows', 'out' }, '~', 'Ka' },
+        { { 'follows', 'in', 'out' }, '~', 'aKa' },
         { { 'hides', 'in' }, 'hides', 'aH' },
         { { 'hides', 'out' }, 'is hidden by', 'Ha' } }) do
       local text = linkstack.element_metadata('x', case[1])
@@ -337,7 +337,7 @@ describe('skg.linkstack trees', function ()
     assert.are.equal(
       '* (skg node (gnid a) writeProtected) a\n'
       .. '** (skg node (gnid b) writeProtected (view (rels (contains (in 1 (ancestors 1)))))) b\n'
-      .. '*** (skg node (gnid c) writeProtected (view (rels (forks (in 1 (ancestors 1)))))) c\n'
+      .. '*** (skg node (gnid c) writeProtected (view (rels (follows (in 1 (ancestors 1)))))) c\n'
       .. '* (skg node (gnid x) writeProtected) x',
       linkstack.format_linkstack_as_org())
     local buf = helpers.buffer_with(linkstack.format_linkstack_as_org())
@@ -386,7 +386,7 @@ describe('skg.linkstack trees', function ()
       '** (skg node (gnid b) (view (rels (contain (in 1 (ancestors 1)))))) b' }))
     assert.is_false(ok)
     assert.are.equal("headline 'b' records the relation contain to the headline above it;"
-                     .. " a chain's relation is one of contains, forks, linksTo, hides",
+                     .. " a chain's relation is one of contains, follows, linksTo, hides",
                      message)
     local result
     ok, result = linkstack.validate_linkstack_buffer(helpers.buffer_with({
@@ -417,11 +417,11 @@ describe('skg.linkstack trees', function ()
                      said)
   end)
 
-  it('shortens a fork before content to one side, keeping both notes',
+  it('shortens a follower before content to one side, keeping both notes',
      function ()
     local tree = { 'n', 'N', nil,
                    { { 'm', 'M', { 'contains', 'in' },
-                       { { 'm2', 'M', { 'forks', 'out' },
+                       { { 'm2', 'M', { 'follows', 'out' },
                            { { 'o', 'O', { 'contains', 'in' } } } } } } } }
     assert.are.equal('[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]',
                      linkstack.tree_text(tree, 'O'))
@@ -432,28 +432,28 @@ describe('skg.linkstack trees', function ()
     assert.are.same({ 'n', 'm', 'm2', 'o' }, gnids)
   end)
 
-  it('shortens a fork followed by content, whatever the titles; a chain of'
-     .. ' forks before content to one "~" a fork; not a fork that ends the'
+  it('shortens a follower followed by content, whatever the titles; a chain of'
+     .. ' follows before content to one "~" a follower; not a follower that ends the'
      .. ' chain, nor one followed by another edge', function ()
     for _, case in ipairs({
         { chain_of({ { 'n', 'N' }, { 'm', 'M', { 'contains', 'in' } },
-                     { 'm2', 'M two', { 'forks', 'in' } }, { 'o', 'O', { 'contains', 'in' } } }),
+                     { 'm2', 'M two', { 'follows', 'in' } }, { 'o', 'O', { 'contains', 'in' } } }),
           '[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]' },
-        { chain_of({ { 'm', 'M' }, { 'm2', 'M', { 'forks', 'in' } },
-                     { 'm3', 'M', { 'forks', 'in', 'out' } }, { 'o', 'O', { 'contains', 'in' } } }),
+        { chain_of({ { 'm', 'M' }, { 'm2', 'M', { 'follows', 'in' } },
+                     { 'm3', 'M', { 'follows', 'in', 'out' } }, { 'o', 'O', { 'contains', 'in' } } }),
           '[[id:m][M]] ~~/ [[id:o][O]]' },
         { chain_of({ { 'n', 'N' }, { 'm', 'M', { 'contains', 'in' } },
-                     { 'm2', 'M', { 'forks', 'out' } } }),
+                     { 'm2', 'M', { 'follows', 'out' } } }),
           '[[id:n][N]] / [[id:m][M]] ~ [[id:m2][M]]' },
-        { chain_of({ { 'm', 'M' }, { 'm2', 'M', { 'forks', 'in' } },
-                     { 'm3', 'M', { 'forks', 'in' } } }),
+        { chain_of({ { 'm', 'M' }, { 'm2', 'M', { 'follows', 'in' } },
+                     { 'm3', 'M', { 'follows', 'in' } } }),
           '[[id:m][M]] ~ [[id:m2][M]] ~ [[id:m3][M]]' },
-        { chain_of({ { 'm', 'M' }, { 'm2', 'M', { 'forks', 'in' } },
+        { chain_of({ { 'm', 'M' }, { 'm2', 'M', { 'follows', 'in' } },
                      { 'o', 'O', { 'contains', 'out' } } }),
           '[[id:m][M]] ~ [[id:m2][M]] \\ [[id:o][O]]' },
         { chain_of({ { 'a', 'A' }, { 'b', 'B', { 'contains', 'in' } },
-                     { 'b2', 'B', { 'forks', 'out' } }, { 'c', 'C', { 'contains', 'in' } },
-                     { 'c2', 'C', { 'forks', 'out' } }, { 'd', 'D', { 'contains', 'in' } } }),
+                     { 'b2', 'B', { 'follows', 'out' } }, { 'c', 'C', { 'contains', 'in' } },
+                     { 'c2', 'C', { 'follows', 'out' } }, { 'd', 'D', { 'contains', 'in' } } }),
           '[[id:a][A]] / [[id:b][B]] ~/ [[id:c][C]] ~/ [[id:d][D]]' } }) do
       assert.are.equal(case[2], linkstack.tree_text(
         case[1], linkstack.tree_leaf(case[1])[2]))
@@ -466,7 +466,7 @@ describe('skg.linkstack trees', function ()
         { { 'a', 'a', nil, { { 'b', 'b', { 'contains', 'in' } } } }, nil },
         { { 'a', 'a', nil, { { 'b', 'b' } } },
           'it is not connected: "b" records no relation to "a", the note above it' },
-        { { 'b', 'b', { 'contains', 'in' }, { { 'c', 'c', { 'forks', 'in' } } } },
+        { { 'b', 'b', { 'contains', 'in' }, { { 'c', 'c', { 'follows', 'in' } } } },
           'it is not connected: its first note, "b", records a relation to a note'
           .. ' above it, which the stack does not hold' },
         { { 'a', 'a', nil, { { 'b', 'b', { 'contains', 'in' } },
@@ -524,7 +524,7 @@ describe('skg.linkstack trees', function ()
     local buf = helpers.buffer_with(lines)
     with_input(nil, function () linkstack.save_linkstack_buffer(buf) end)
     assert.are.same({ { 'a', 'a' },
-                      { 'b', 'b', { 'contains', 'in' }, { { 'c', 'c', { 'forks', 'in' } } } },
+                      { 'b', 'b', { 'contains', 'in' }, { { 'c', 'c', { 'follows', 'in' } } } },
                       { 'p', 'p', nil, { { 'q', 'q' } } } },
                     state.linkstack)
     helpers.buffer_with('')

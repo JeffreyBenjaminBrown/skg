@@ -155,7 +155,7 @@ fn verify_body_not_needed (
 
 pub fn reverse_some_of_node(node: &Graphnode) -> Graphnode {
   // Create a new Graphnode reversing two of its lists,
-  // `contains` and `forks`.
+  // `contains` and `follows`.
   // This is only for testing purposes,
   // to show reading from and writing to disk work;
   // there's no other reason anyone would want to do this.
@@ -163,17 +163,17 @@ pub fn reverse_some_of_node(node: &Graphnode) -> Graphnode {
     let mut v : Vec<RelPartner<ID>> = node . contains . clone();
     v . reverse();
     v };
-  let reversed_forks = match node . forks . clone() {
+  let reversed_follows = match node . follows . clone() {
     MSV::Unspecified => MSV::Unspecified,
     MSV::Specified (mut v) => {
       v . reverse();
       MSV::Specified (v) } };
   Graphnode {
     contains          : reversed_contains,
-    forks             : reversed_forks,
+    follows             : reversed_follows,
 
     title             : node . title             . clone(),
-    followed_fields   : node . followed_fields,
+    echoed_fields   : node . echoed_fields,
     overPrivateText_telescope    : node . overPrivateText_telescope,
     aliases           : node . aliases           . clone(),
     home_skgrepo      : node . home_skgrepo            . clone(),

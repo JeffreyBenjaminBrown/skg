@@ -39,7 +39,7 @@ pub(super) fn collect_documents (
     . collect ();
   let mut roots : HashSet<ID> = index . by_pid . iter ()
     . filter ( |(pid, section)| ! contained . contains (*pid)
-                                || ! section . forks . is_empty () )
+                                || ! section . follows . is_empty () )
     . map ( |(pid, _)| pid . clone () )
     . collect ();
   let mut documents : Vec<Document> = Vec::new ();

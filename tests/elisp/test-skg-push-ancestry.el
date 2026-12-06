@@ -9,14 +9,14 @@
   (concat
    "* (skg node (gnid a)) a\n"
    "** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b\n"
-   "*** (skg forksFolder)\n"
-   "**** (skg node (gnid c) (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) c\n"
+   "*** (skg followsFolder)\n"
+   "**** (skg node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c\n"
    "***** (skg node (gnid d) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) d\n")
-  "Jeff's example: a contains b, whose forks folder holds c, which b
-forks; c contains d.")
+  "Jeff's example: a contains b, whose follows folder holds c, which b
+follows; c contains d.")
 
 (defconst test-skg-push-ancestry-tree
-  '("a" "a" nil (("b" "b" (contains in) (("c" "c" (forks in)))))))
+  '("a" "a" nil (("b" "b" (contains in) (("c" "c" (follows in)))))))
 
 (defun test-skg-push-ancestry--from (buffer-text search)
   "Push the ancestry of the headline of BUFFER-TEXT holding SEARCH."
@@ -28,7 +28,7 @@ forks; c contains d.")
     (skg-push-ancestry)))
 
 (ert-deftest test-skg-push-ancestry-of-jeffs-example ()
-  "Pushing from c pushes a / b ~ c, the forks folder skipped."
+  "Pushing from c pushes a / b ~ c, the follows folder skipped."
   (let (( skg-linkstack '(("old" "old")) ))
     (test-skg-push-ancestry--from test-skg-push-ancestry-buffer "gnid c")
     (should (equal skg-linkstack
@@ -46,8 +46,8 @@ refuses the push, naming both notes, and pushes nothing."
     (let (( err (should-error
                  (test-skg-push-ancestry--from
                   (concat "* (skg node (gnid a)) a\n"
-                          "** (skg forksFolder)\n"
-                          "*** (skg node (gnid m) (view (rels (forks (in 1))))) m\n")
+                          "** (skg followsFolder)\n"
+                          "*** (skg node (gnid m) (view (rels (follows (in 1))))) m\n")
                   "gnid m")
                  :type 'user-error) ))
       (should (string-match-p "\"m\" to \"a\"" (cadr err))))
@@ -57,15 +57,15 @@ refuses the push, naming both notes, and pushes nothing."
   (concat
    "* (skg node (gnid r)) r\n"
    "** (skg node (gnid p) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) p\n"
-   "*** (skg node (gnid n2) (inPlaceOf n) (view (rels (forks (out 1))) (birth (forks out)))) n's fork\n"
+   "*** (skg node (gnid n2) (inPlaceOf n) (view (rels (follows (out 1))) (birth (follows out)))) n's follower\n"
    "**** (skg node (gnid c) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) c\n"
-   "*** (skg node (gnid s) (inPlaceOf t) (view (rels (forks (out 1))))) a sibling of t\n")
-  "r contains p, which contains n. n2, which forks n, is shown in n's
+   "*** (skg node (gnid s) (inPlaceOf t) (view (rels (follows (out 1))))) a sibling of t\n")
+  "r contains p, which contains n. n2, which follows n, is shown in n's
 place, and contains c. s, shown in place of t, is a mirror of t
 joined to it only through other mirrors: it has no birth fact.")
 
 (ert-deftest test-skg-push-ancestry-through-a-mirror-shown-in-place ()
-  "No edge joins n2 to p, but p contains n, which n2 forks: from c
+  "No edge joins n2 to p, but p contains n, which n2 follows: from c
 the chain runs r / p / n ~ n2 / c, n labelled with the title shown
 in its place, and pastes as r / p / n ~/ c. From n2 it ends at n2."
   (let (( skg-linkstack nil ))
@@ -76,18 +76,18 @@ in its place, and pastes as r / p / n ~/ c. From n2 it ends at n2."
     (should (equal skg-linkstack
                    '(("r" "r" nil
                       (("p" "p" (contains in)
-                        (("n" "n's fork" (contains in)
-                          (("n2" "n's fork" (forks out))))))))
+                        (("n" "n's follower" (contains in)
+                          (("n2" "n's follower" (follows out))))))))
                      ("r" "r" nil
                       (("p" "p" (contains in)
-                        (("n" "n's fork" (contains in)
-                          (("n2" "n's fork" (forks out)
+                        (("n" "n's follower" (contains in)
+                          (("n2" "n's follower" (follows out)
                             (("c" "c" (contains in)))))))))))))
     (should (equal (skg--linkstack-tree-text (cadr skg-linkstack) "c")
-                   (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]]"
+                   (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's follower]]"
                            " ~/ [[id:c][c]]")))
     (should (equal (skg--linkstack-tree-text (car skg-linkstack) "n2")
-                   (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]]"
+                   (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's follower]]"
                            " ~ [[id:n2][n2]]")))))
 
 (ert-deftest test-skg-linkstack-paste-never-nests-a-link ()
@@ -114,8 +114,8 @@ the push is refused, naming the note, and pushes nothing."
                      "Cannot push this ancestry: it is not a line: it reaches a (\"a again\") twice")))
     (should (equal skg-linkstack '(("old" "old"))))))
 
-(ert-deftest test-skg-push-ancestry-refuses-a-mirror-no-one-fork-joins ()
-  "s stands in t's place, but no one fork joins them, nor any edge s
+(ert-deftest test-skg-push-ancestry-refuses-a-mirror-no-one-follow-joins ()
+  "s stands in t's place, but no one follower joins them, nor any edge s
 to p: the push is refused, naming both."
   (let (( skg-linkstack nil ))
     (let (( err (should-error
@@ -128,7 +128,7 @@ to p: the push is refused, naming both."
 (ert-deftest test-skg-push-ancestry-refuses-a-folder ()
   (let (( skg-linkstack nil ))
     (should-error (test-skg-push-ancestry--from test-skg-push-ancestry-buffer
-                                                "forksFolder")
+                                                "followsFolder")
                   :type 'user-error)
     (should (null skg-linkstack))))
 
@@ -138,9 +138,9 @@ to p: the push is refused, naming both."
                    ((contains (out 1 (ancestors 2))) 2 (contains out))
                    ((linksTo (in 3 (ancestors 1) (substantive 1 (ancestors 1)))) 1 (linksTo in))
                    ((linksTo (out 1 (ancestors 2))) 2 (linksTo out))
-                   ((forks (in 1 (ancestors 2)))     2 (forks in))
-                   ((forks (out 1 (ancestors 2)))    2 (forks out))
-                   ((forks (in 1 (ancestors 2)) (out 1 (ancestors 2))) 2 (forks in out))
+                   ((follows (in 1 (ancestors 2)))     2 (follows in))
+                   ((follows (out 1 (ancestors 2)))    2 (follows out))
+                   ((follows (in 1 (ancestors 2)) (out 1 (ancestors 2))) 2 (follows in out))
                    ((hides (in 1 (ancestors 3)))     3 (hides in))
                    ((hides (out 1 (ancestors 2)))    2 (hides out))
                    ((contains (in 1 (ancestors 4)))  2 nil) ))
@@ -150,7 +150,7 @@ to p: the push is refused, naming both."
                    (nth 2 case)))))
 
 (ert-deftest test-skg-ancestry-edge-prefers-the-birth-fact ()
-  "A member of a hidden-in-fork-partner folder: the partner two up
+  "A member of a hidden-in-follow-partner folder: the partner two up
 contains it, the note four up hides it; at generation 2 the birth
 fact chooses contains over the relation order."
   (let (( sexp '(skg node (gnid x)
@@ -176,9 +176,9 @@ heralds draw as the edge's herald."
                    ((contains out)    "\\"           "Ca")
                    ((linksTo in)      "->"           "aL")
                    ((linksTo out)     "<-"           "La")
-                   ((forks in)        "~"            "aK")
-                   ((forks out)       "~"            "Ka")
-                   ((forks in out)    "~"            "aKa")
+                   ((follows in)        "~"            "aK")
+                   ((follows out)       "~"            "Ka")
+                   ((follows in out)    "~"            "aKa")
                    ((hides in)        "hides"        "aH")
                    ((hides out)       "is hidden by" "Ha") ))
     (let* (( text (skg--linkstack-element-metadata "x" (car case)) )
@@ -268,7 +268,7 @@ same trees back."
     (should (equal (skg--format-linkstack-as-org)
                    (concat "* (skg node (gnid a) writeProtected) a\n"
                            "** (skg node (gnid b) writeProtected (view (rels (contains (in 1 (ancestors 1)))))) b\n"
-                           "*** (skg node (gnid c) writeProtected (view (rels (forks (in 1 (ancestors 1)))))) c\n"
+                           "*** (skg node (gnid c) writeProtected (view (rels (follows (in 1 (ancestors 1)))))) c\n"
                            "* (skg node (gnid x) writeProtected) x")))
     (with-temp-buffer
       (insert (skg--format-linkstack-as-org))
@@ -313,7 +313,7 @@ recording no relation is read, with no edge."
   (with-temp-buffer ;; a relation no paste prints, which a hand edit can write
     (insert "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contain (in 1 (ancestors 1)))))) b\n")
     (should (equal (skg-validate-linkstack-buffer)
-                   '(error "headline 'b' records the relation contain to the headline above it; a chain's relation is one of contains, forks, linksTo, hides"))))
+                   '(error "headline 'b' records the relation contain to the headline above it; a chain's relation is one of contains, follows, linksTo, hides"))))
   (with-temp-buffer
     (insert "* (skg node (gnid a)) a\n** (skg node (gnid b)) b\n")
     (should (equal (skg-validate-linkstack-buffer)
@@ -343,13 +343,13 @@ which one, and why no paste would take it."
     (should (equal said
                    "Linkstack updated (2 items). Item 2 will not paste: it is not connected: \"b\" records no relation to \"a\", the note above it"))))
 
-(ert-deftest test-skg-linkstack-chain-display-shortens-a-fork-before-content ()
-  "A fork followed by a content step shows one side: its first note,
+(ert-deftest test-skg-linkstack-chain-display-shortens-a-follow-before-content ()
+  "A follower followed by a content step shows one side: its first note,
 the one joined to the note before it, labelled and linked as itself.
 The tree keeps both notes."
   (let (( tree '("n" "N" nil
                  (("m" "M" (contains in)
-                   (("m2" "M" (forks out)
+                   (("m2" "M" (follows out)
                      (("o" "O" (contains in)))))))) ))
     (should (equal (skg--linkstack-tree-text tree "O")
                    "[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]"))
@@ -367,38 +367,38 @@ root first, its EDGE nil."
     tree))
 
 (ert-deftest test-skg-linkstack-chain-display-rules ()
-  "Which forks a chain's display shortens: one followed by content,
-whatever the titles; a chain of forks before content, to one '~' a
-fork; not a fork that ends the chain, nor one followed by another
+  "Which follows a chain's display shortens: one followed by content,
+whatever the titles; a chain of followers before content, to one '~' a
+follower; not a follower that ends the chain, nor one followed by another
 edge."
   (dolist (case
            (list
             ;; the two titles differ: still one side
             (list (test-skg-linkstack--chain
                    '("n" "N" nil) '("m" "M" (contains in))
-                   '("m2" "M two" (forks in)) '("o" "O" (contains in)))
+                   '("m2" "M two" (follows in)) '("o" "O" (contains in)))
                   "[[id:n][N]] / [[id:m][M]] ~/ [[id:o][O]]")
-            ;; a chain of forks, then content
+            ;; a chain of followers, then content
             (list (test-skg-linkstack--chain
-                   '("m" "M" nil) '("m2" "M" (forks in))
-                   '("m3" "M" (forks in out)) '("o" "O" (contains in)))
+                   '("m" "M" nil) '("m2" "M" (follows in))
+                   '("m3" "M" (follows in out)) '("o" "O" (contains in)))
                   "[[id:m][M]] ~~/ [[id:o][O]]")
-            ;; the fork ends the chain
+            ;; the follower ends the chain
             (list (test-skg-linkstack--chain
-                   '("n" "N" nil) '("m" "M" (contains in)) '("m2" "M" (forks out)))
+                   '("n" "N" nil) '("m" "M" (contains in)) '("m2" "M" (follows out)))
                   "[[id:n][N]] / [[id:m][M]] ~ [[id:m2][M]]")
-            ;; a chain of forks ends it
+            ;; a chain of followers ends it
             (list (test-skg-linkstack--chain
-                   '("m" "M" nil) '("m2" "M" (forks in)) '("m3" "M" (forks in)))
+                   '("m" "M" nil) '("m2" "M" (follows in)) '("m3" "M" (follows in)))
                   "[[id:m][M]] ~ [[id:m2][M]] ~ [[id:m3][M]]")
-            ;; another edge follows the fork
+            ;; another edge follows the follower
             (list (test-skg-linkstack--chain
-                   '("m" "M" nil) '("m2" "M" (forks in)) '("o" "O" (contains out)))
+                   '("m" "M" nil) '("m2" "M" (follows in)) '("o" "O" (contains out)))
                   "[[id:m][M]] ~ [[id:m2][M]] \\ [[id:o][O]]")
-            ;; two forks, each before content
+            ;; two followers, each before content
             (list (test-skg-linkstack--chain
-                   '("a" "A" nil) '("b" "B" (contains in)) '("b2" "B" (forks out))
-                   '("c" "C" (contains in)) '("c2" "C" (forks out))
+                   '("a" "A" nil) '("b" "B" (contains in)) '("b2" "B" (follows out))
+                   '("c" "C" (contains in)) '("c2" "C" (follows out))
                    '("d" "D" (contains in)))
                   "[[id:a][A]] / [[id:b][B]] ~/ [[id:c][C]] ~/ [[id:d][D]]")))
     (let (( tree (car case) ))
@@ -413,7 +413,7 @@ edge."
               (("a" "a" nil (("b" "b" (contains in)))) nil)
               (("a" "a" nil (("b" "b")))
                "it is not connected: \"b\" records no relation to \"a\", the note above it")
-              (("b" "b" (contains in) (("c" "c" (forks in))))
+              (("b" "b" (contains in) (("c" "c" (follows in))))
                "it is not connected: its first note, \"b\", records a relation to a note above it, which the stack does not hold")
               (("a" "a" nil (("b" "b" (contains in)) ("c" "c" (contains in))))
                "it is not a line: 2 notes are below \"a\"")
@@ -472,7 +472,7 @@ the sound one works."
       (skg--save-linkstack-buffer))
     (should (equal skg-linkstack
                    '(("a" "a")
-                     ("b" "b" (contains in) (("c" "c" (forks in))))
+                     ("b" "b" (contains in) (("c" "c" (follows in))))
                      ("p" "p" nil (("q" "q"))))))
     (with-temp-buffer
       (skg-paste-id)

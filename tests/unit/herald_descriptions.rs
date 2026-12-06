@@ -48,44 +48,44 @@ fn a_herald_without_a_sentence_says_so () {
                vec! [ "No description yet for view/somethingNew." . to_string () ] ); }
 
 #[test]
-fn a_forks_folder_says_what_its_members_are () {
+fn a_follows_folder_says_what_its_members_are () {
   let lines : Vec<String> = describe_heralds (
-    "(skg (vnid 3) forksFolder)", None, &config_with_skgrepos () ) . unwrap ();
+    "(skg (vnid 3) followsFolder)", None, &config_with_skgrepos () ) . unwrap ();
   assert_eq! ( lines . len (), 1 );
   assert! ( lines [0] . starts_with (
-    "Its mirrors are these.: its mirrors: the notes this one forks or is \
-     forked by, and the notes joined to those by forks." ));
+    "Its mirrors are these.: its mirrors: the notes this one followers or is \
+     followed by, and the notes joined to those by follows." ));
   assert! ( lines [0] . contains ("'bK'") && lines [0] . contains ("'Kb'") ); }
 
 #[test]
-fn a_forkee_in_a_forks_folder () {
+fn a_followee_in_a_follows_folder () {
   let lines : Vec<String> = describe_heralds (
     "(skg (vnid 4) node (gnid g4) (skgRepos (nodeRepo theirs)) \
           (view (rels (contains (in 1) (out 8 (unintegrated 2))) \
-                      (forks (in 1 (ancestors 2)))) \
-                (birth (forks in 2)) repoBoundary))",
+                      (follows (in 1 (ancestors 2)))) \
+                (birth (follows in 2)) repoBoundary))",
     None, &config_with_skgrepos () ) . unwrap ();
   assert_eq! ( lines, vec! [
     "1C2/8: 1 note contains this one; this note contains 8 notes; 2 of them \
      are new to you (neither the folder's note nor another note of yours \
      holds or hides them).",
-    "bK: the headline two levels up (b) forks this one. This relationship \
+    "bK: the headline two levels up (b) follows this one. This relationship \
      is why it is drawn here.",
     "⌂:th: it lives in the skgrepo 'th', which you do not own.",
   ] ); }
 
 // A side with no members shows nothing in the token, so no clause.
 #[test]
-fn a_forker_with_no_content_says_nothing_of_its_content () {
+fn a_follower_with_no_content_says_nothing_of_its_content () {
   let lines : Vec<String> = describe_heralds (
     "(skg (vnid 8) node (gnid g8) \
           (view (rels (contains (in 1) (out 0 (unintegrated 0))) \
-                      (forks (out 1 (ancestors 2)))) \
-                (birth (forks out 2))))",
+                      (follows (out 1 (ancestors 2)))) \
+                (birth (follows out 2))))",
     None, &config_with_skgrepos () ) . unwrap ();
   assert_eq! ( lines, vec! [
     "1C: 1 note contains this one.",
-    "Kb: this note forks the headline two levels up (b). This relationship \
+    "Kb: this note follows the headline two levels up (b). This relationship \
      is why it is drawn here.",
   ] ); }
 
@@ -97,7 +97,7 @@ fn an_ordinary_headline_with_several_heralds () {
           (view omittedBody repoBoundary (attribution theirs) \
                 (rels (contains (in 2 (ancestors 1)) (out 3)) \
                       (linksTo (in 5 (substantive 2))) \
-                      (forks (in 1 (ancestors 1)))) \
+                      (follows (in 1 (ancestors 1)))) \
                 (props (aliases 2)) (birth (contains in 1))) \
           (editRequest delete))",
     None, &config_with_skgrepos () ) . unwrap ();
@@ -108,11 +108,11 @@ fn an_ordinary_headline_with_several_heralds () {
      visit the note to read it.",
     "2/5L: 5 notes link to this one; 2 of them are substantive (they have a \
      body, content, or link to other notes too).",
-    "aK: the headline above it (a) forks this one.",
+    "aK: the headline above it (a) follows this one.",
     "delete: a pending request: the next save deletes this note.",
     "2aC3: 2 notes, among them the headline above it (a), contain this one; \
      this note contains 3 notes. This relationship is why it is drawn here.",
-    "⌂:<mine/th>: it lives in your skgrepo 'mine' and was forked from a \
+    "⌂:<mine/th>: it lives in your skgrepo 'mine' and was followed from a \
      note of 'th'.",
     "A2: it has 2 aliases, other names for it.",
   ] ); }
@@ -133,7 +133,7 @@ fn a_message_in_a_foreign_mailbox_the_user_files_and_others_hide () {
      one; 1 of them is foreign (its home is a skgrepo you do not own), \
      among them the headline above it (a). This relationship is why it is \
      drawn here.",
-    "2/H: 2 notes hide this one from their forks; all of them are foreign \
+    "2/H: 2 notes hide this one from their followers; all of them are foreign \
      (their homes are skgrepos you do not own).",
   ] ); }
 
@@ -151,8 +151,8 @@ fn the_endpoint_answers_lines_or_an_error () {
       r#"((request . "describe heralds") (metadata . "(skg (vnid 7) node pendingDetachment)"))"#,
       &config ),
     "((response-type describe-heralds) (lines \"detach: the next save takes \
-     this headline out of its parent's list (in a forks folder, ends the \
-     fork), leaving the note itself; attaching it again (C-c s a; \
+     this headline out of its parent's list (in a follows folder, ends the \
+     follower), leaving the note itself; attaching it again (C-c s a; \
      :SkgAttach) first cancels that.\"))" );
   assert! ( describe_heralds_response (
       r#"((request . "describe heralds") (metadata . "(view)"))"#, &config )

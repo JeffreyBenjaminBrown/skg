@@ -2,7 +2,7 @@
 // and worktree differ, with the config, search index, live graph and
 // views a test of the graph straddle or the diff view runs against.
 // Declared in 'tests/grouped_repos.rs', and in
-// 'tests/grouped_forks.rs' for the fixpoint in 'tests/idempotence.rs'.
+// 'tests/grouped_follows.rs' for the fixpoint in 'tests/idempotence.rs'.
 
 use crate::git_fixture_helpers::setup_gitrepo_with_fixtures;
 
@@ -250,7 +250,7 @@ pub fn under_public (
       body (f, &restriction) } ) }
 
 /// Save 'text' as the content view 'view' under 'restriction', its
-/// fork operations approved, whatever the response.
+/// follow operations approved, whatever the response.
 pub fn save_view_under (
   f           : &mut Fixture,
   view        : &str,
@@ -260,14 +260,14 @@ pub fn save_view_under (
   save_under (f, view, text, restriction, true, DeleteFrom::NotChosen) }
 
 /// Save 'text' as the content view 'view' through the save handler's
-/// own pipeline, under 'restriction', its fork operations approved when 'approved_forks', with the
+/// own pipeline, under 'restriction', its follow operations approved when 'approved_follows', with the
 /// delete-from choice 'delete_from'.
 pub fn save_under (
   f              : &mut Fixture,
   view           : &str,
   text           : &str,
   restriction    : &SkgrepoRestriction,
-  approved_forks : bool,
+  approved_follows : bool,
   delete_from    : DeleteFrom,
 ) -> Result<SaveResponse, Box<dyn Error>> {
   let (mut stream, _read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
@@ -279,7 +279,7 @@ pub fn save_under (
       &mut env,
       &Ok ( ViewforestId::ContentView (view . into ()) ),
       &mut f . views_state, restriction,
-      &SaveApprovals { approved_forks, delete_from, .. SaveApprovals::default () },
+      &SaveApprovals { approved_follows, delete_from, .. SaveApprovals::default () },
       &[], None,
       Perspective::RootHomes )) ? ) }
 

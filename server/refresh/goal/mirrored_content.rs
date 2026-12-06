@@ -1,21 +1,21 @@
 //! The goals of the mirrored-content folder and of its two
 //! subfolders, the folder of mirrored content its note hides and the
 //! folder of mirrored content the user keeps elsewhere, which stand
-//! under an occurrence of a note x, beside x's forks folder
+//! under an occurrence of a note x, beside x's follows folder
 //! ('docs/glossary.org', "mirrored content"). Each splits the members
-//! of x's forks folder, as the tree
+//! of x's follows folder, as the tree
 //! shows them at the folder's visit, into those drawn editable there,
 //! which draw their own content, and the rest
-//! ('forks_folder_members_by_editability'). The forks folder and the
+//! ('follows_folder_members_by_editability'). The follows folder and the
 //! mirrored-content folder are siblings, so the walk has settled the
-//! forks folder's members before any of the three folders' visits; beside a
+//! follows folder's members before any of the three folders' visits; beside a
 //! mirrored-content folder a member the refresh draws is drawn
 //! write-protected ('member_as_such_may_be_editable'), so only one an
 //! editable-view request made editable before the walk, or one the
 //! buffer showed editable, is editable there.
 
 use super::{
-  GoalItem, GoalMember, forks_folder_goal, gnid_items,
+  GoalItem, GoalMember, follows_folder_goal, gnid_items,
   unknown_or_restricted_members_relRepos, resolve_all};
 use super::users_graph::{integrated_elsewhere, what_the_member_shows};
 use crate::dbs::in_rust_graph::InRustGraph;
@@ -32,10 +32,10 @@ use crate::types::viewnode::folder::Folder;
 use ego_tree::{NodeId, Tree};
 use std::collections::{HashMap, HashSet};
 
-/// The members of x's forks folder by the graph, in that folder's
-/// order ('forks_folder_goal'), split by how the tree draws them.
-struct ForksFolderMembersByEditability {
-  /// Each member not drawn editable in x's forks folder, in the
+/// The members of x's follows folder by the graph, in that folder's
+/// order ('follows_folder_goal'), split by how the tree draws them.
+struct FollowsFolderMembersByEditability {
+  /// Each member not drawn editable in x's follows folder, in the
   /// folder's order: a member the tree lacks, or draws
   /// write-protected.
   not_editable : Vec<ID>,
@@ -44,7 +44,7 @@ struct ForksFolderMembersByEditability {
 }
 
 /// The goal of the mirrored-content folder at 'folder', of the note
-/// x it describes: what each member of x's forks folder that the view
+/// x it describes: what each member of x's follows folder that the view
 /// does not draw editable there shows ('what_the_member_shows', x the
 /// note, the user's graph counting), less what any member drawn
 /// editable there shows (that member draws it), each node once, in
@@ -61,12 +61,12 @@ pub(crate) fn mirrored_content_goal (
   let x : ID = tree . get (x_treeid) ? . value () . occurrence_gnid () ? . clone ();
   let (shown, relRepos) : (Vec<ID>, HashMap<ID, SkgrepoName>) =
     mirrored_content (
-      &x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk );
+      &x, &drawn_editable_in_the_follows_folder (tree, x_treeid, walk), walk );
   Some ( Goal::ordered ( gnid_items (shown, &relRepos) )) }
 
 /// Whether 'note' has novel mirrored content (what its folder lists
-/// itself, its subfolders aside) where its forks folder draws no
-/// member editable, as a forks folder drawn afresh beside a
+/// itself, its subfolders aside) where its follows folder draws no
+/// member editable, as a follows folder drawn afresh beside a
 /// mirrored-content folder draws none.
 pub(crate) fn has_mirrored_content (
   note : &ID,
@@ -75,7 +75,7 @@ pub(crate) fn has_mirrored_content (
   ! mirrored_content (note, &HashSet::new (), walk) . 0 . is_empty () }
 
 /// Whether the mirrored-content folder of 'note' would hold anything,
-/// its forks folder drawing no member editable (drawn afresh): novel
+/// its follows folder drawing no member editable (drawn afresh): novel
 /// mirrored content ('has_mirrored_content'), or what the user keeps
 /// elsewhere, or what the note hides, which its two subfolders list.
 /// What a re-pointed root's redrawn mirrored-content folder would
@@ -90,7 +90,7 @@ pub(crate) fn mirrored_content_folder_would_hold_anything (
   || ! hidden_mirrored_content_given (note, &none_editable, walk) . is_empty () }
 
 /// The mirrored content of 'note', as 'mirrored_content_goal' says,
-/// the members of its forks folder in 'drawn_editable' counting as
+/// the members of its follows folder in 'drawn_editable' counting as
 /// drawn editable there; and the relRepos of its unknown or
 /// restricted members.
 fn mirrored_content (
@@ -100,8 +100,8 @@ fn mirrored_content (
 ) -> (Vec<ID>, HashMap<ID, SkgrepoName>) {
   let graph : &InRustGraph = walk . truth . graph;
   let restriction : &SkgrepoRestriction = walk . truth . restriction;
-  let members : ForksFolderMembersByEditability =
-    forks_folder_members_by_editability (x, drawn_editable, walk);
+  let members : FollowsFolderMembersByEditability =
+    follows_folder_members_by_editability (x, drawn_editable, walk);
   let drawn_by_an_editable_member : HashSet<ID> =
     members . editable . iter ()
     . flat_map ( |member| shown_by (member, x, walk) )
@@ -116,7 +116,7 @@ fn mirrored_content (
                      . filter ( |gnid| ! drawn_by_an_editable_member . contains (gnid) )); }
   ( in_reverse_priority_order (shown, &members . not_editable, walk), relRepos ) }
 
-/// What 'member', a member of the forks folder of 'x', shows of its
+/// What 'member', a member of the follows folder of 'x', shows of its
 /// content there ('what_the_member_shows', the user's graph counting).
 fn shown_by (
   member : &ID,
@@ -148,7 +148,7 @@ pub(crate) fn integrated_mirrored_content_goal (
     &HashMap::new () ))) }
 
 /// What x, the note at 'x_treeid', has among its mirrored content that
-/// the user keeps elsewhere: what each member of x's forks folder not
+/// the user keeps elsewhere: what each member of x's follows folder not
 /// drawn editable there contains, by records the skgrepo restriction
 /// shows, that a note of the user's graph other than that member
 /// contains ('integrated_elsewhere', which leaves out what x hides),
@@ -169,9 +169,9 @@ pub(crate) fn integrated_mirrored_content (
   walk     : &Walk,
 ) -> Vec<ID> {
   integrated_mirrored_content_given (
-    x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk ) }
+    x, &drawn_editable_in_the_follows_folder (tree, x_treeid, walk), walk ) }
 
-/// As 'integrated_mirrored_content', the members of x's forks folder
+/// As 'integrated_mirrored_content', the members of x's follows folder
 /// in 'drawn_editable' counting as drawn editable there.
 fn integrated_mirrored_content_given (
   x              : &ID,
@@ -179,8 +179,8 @@ fn integrated_mirrored_content_given (
   walk           : &Walk,
 ) -> Vec<ID> {
   let graph : &InRustGraph = walk . truth . graph;
-  let members : ForksFolderMembersByEditability =
-    forks_folder_members_by_editability (x, drawn_editable, walk);
+  let members : FollowsFolderMembersByEditability =
+    follows_folder_members_by_editability (x, drawn_editable, walk);
   let drawn_elsewhere : HashSet<ID> =
     resolve_all (
       &graph . outbound_gnids_for_relation_gated (
@@ -200,13 +200,13 @@ fn integrated_mirrored_content_given (
 
 /// The goal of the folder of mirrored content x hides, at 'folder',
 /// x being the note two generations up: x's hides, by records the
-/// skgrepo restriction shows, that some member of x's forks folder
+/// skgrepo restriction shows, that some member of x's follows folder
 /// not drawn editable there contains and no member drawn editable
 /// there contains, in reverse priority order, as the
 /// mirrored-content folder's own ('in_reverse_priority_order') (that member shows the
 /// hide in its folder of what x hides in it). Disjoint from the
 /// hidden-outside folder's goal, whose hides no member contains
-/// ('hidden_outside_of_fork_partners'). Ordered. None where the
+/// ('hidden_outside_of_follow_partners'). Ordered. None where the
 /// folder stands where its ancestry is missing.
 pub(crate) fn hidden_mirrored_content_goal (
   tree   : &Tree<Viewnode>,
@@ -229,9 +229,9 @@ pub(crate) fn hidden_mirrored_content (
   walk     : &Walk,
 ) -> Vec<ID> {
   hidden_mirrored_content_given (
-    x, &drawn_editable_in_the_forks_folder (tree, x_treeid, walk), walk ) }
+    x, &drawn_editable_in_the_follows_folder (tree, x_treeid, walk), walk ) }
 
-/// As 'hidden_mirrored_content', the members of x's forks folder in
+/// As 'hidden_mirrored_content', the members of x's follows folder in
 /// 'drawn_editable' counting as drawn editable there.
 fn hidden_mirrored_content_given (
   x              : &ID,
@@ -240,8 +240,8 @@ fn hidden_mirrored_content_given (
 ) -> Vec<ID> {
   let graph : &InRustGraph = walk . truth . graph;
   let restriction : &SkgrepoRestriction = walk . truth . restriction;
-  let members : ForksFolderMembersByEditability =
-    forks_folder_members_by_editability (x, drawn_editable, walk);
+  let members : FollowsFolderMembersByEditability =
+    follows_folder_members_by_editability (x, drawn_editable, walk);
   let contained_by : &dyn Fn (&[ID]) -> HashSet<ID> = &|pids : &[ID]| -> HashSet<ID> {
     pids . iter ()
     . flat_map ( |member| resolve_all (
@@ -265,13 +265,13 @@ fn hidden_mirrored_content_given (
 /// ('docs/glossary.org', "author priority"): the author priority of
 /// a member containing it ('SkgConfig::author_rank' of the owner of
 /// the member's home skgrepo), the member's place among the members
-/// in the forks folder's order (so one author's members stand in
+/// in the follows folder's order (so one author's members stand in
 /// that order, one note's content together), and the node's position
 /// in the member's contains list. Lower is more urgent.
 type PriorityKey = (usize, usize, usize);
 
 /// 'nodes', each once, in reverse priority order: by the most urgent
-/// key ('PriorityKey') of any place where one of 'members' (x's forks
+/// key ('PriorityKey') of any place where one of 'members' (x's follows
 /// folder's members not drawn editable there, in the folder's order)
 /// contains it, most urgent last, so that the folder's last line, the
 /// most urgent author's first content, meets x's first content line.
@@ -308,38 +308,38 @@ fn in_reverse_priority_order (
     keys . get (gnid) . copied () . unwrap_or ((usize::MAX, usize::MAX, usize::MAX)) ));
   ordered }
 
-/// The pids of the members the tree draws editable in the forks
+/// The pids of the members the tree draws editable in the follows
 /// folder of the note at 'x_treeid': its children that are editable
-/// occurrences. None where the note has no forks folder in the view.
-fn drawn_editable_in_the_forks_folder (
+/// occurrences. None where the note has no follows folder in the view.
+fn drawn_editable_in_the_follows_folder (
   tree     : &Tree<Viewnode>,
   x_treeid : NodeId,
   walk     : &Walk,
 ) -> HashSet<ID> {
   let graph : &InRustGraph = walk . truth . graph;
-  child_folder (tree, x_treeid, &Folder::Forks) . into_iter ()
-    . flat_map ( |forks_folder| tree . get (forks_folder) . unwrap () . children ()
+  child_folder (tree, x_treeid, &Folder::Follows) . into_iter ()
+    . flat_map ( |follows_folder| tree . get (follows_folder) . unwrap () . children ()
                  . filter_map ( |child| child . value () . editable_gnid ()
                                 . map ( |gnid| graph . pid_else_raw_id (gnid) ))
                  . collect::<Vec<ID>> () )
     . collect () }
 
-/// The members of the forks folder of 'x' by the graph, in the
-/// folder's order ('forks_folder_goal'), each resolved to its pid,
+/// The members of the follows folder of 'x' by the graph, in the
+/// folder's order ('follows_folder_goal'), each resolved to its pid,
 /// split by whether 'drawn_editable' names it.
-fn forks_folder_members_by_editability (
+fn follows_folder_members_by_editability (
   x              : &ID,
   drawn_editable : &HashSet<ID>,
   walk           : &Walk,
-) -> ForksFolderMembersByEditability {
+) -> FollowsFolderMembersByEditability {
   let graph : &InRustGraph = walk . truth . graph;
   let (editable, not_editable) : (Vec<ID>, Vec<ID>) =
-    forks_folder_goal (x, walk) . items . into_iter ()
+    follows_folder_goal (x, walk) . items . into_iter ()
     . filter_map ( |item : GoalItem| match item . member {
         GoalMember::Gnid (gnid) => Some ( graph . pid_else_raw_id (&gnid) ),
         _ => None, } )
     . partition ( |member| drawn_editable . contains (member) );
-  ForksFolderMembersByEditability { not_editable, editable } }
+  FollowsFolderMembersByEditability { not_editable, editable } }
 
 /// What 'member' contains, by the records the skgrepo restriction
 /// shows, in its list's order, with their raw IDs.

@@ -17,8 +17,8 @@ use crate::refresh::editability::{
 use crate::refresh::extent::{Extent, extent_of_parent};
 use crate::refresh::goal::{
   Goal, GoalMember, goal_of_parent, member_of_child, visible_illegal_edits};
-use crate::refresh::goal::forks_folder::{
-  has_a_fork_partner, hidden_in_fork_partner, note_forked_by_forker_as_such,
+use crate::refresh::goal::follows_folder::{
+  has_a_follow_partner, hidden_in_follow_partner, note_followed_by_follower_as_such,
   note_of_member_as_such};
 use crate::refresh::goal::users_graph::integrated_elsewhere;
 use crate::telescope::types::IllegalEdit;
@@ -30,7 +30,7 @@ use crate::refresh::mode::RefreshMode;
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::refresh::diff_view;
 use crate::refresh::claims::{
-  claim_forks_folder_members_as_the_graph_does, mark_claims};
+  claim_follows_folder_members_as_the_graph_does, mark_claims};
 use crate::refresh::reinstate::{
   add_containers_folder_to_a_standing_member, reinstate};
 use crate::refresh::substitution::substitute_mirrors;
@@ -61,12 +61,12 @@ pub(crate) fn visit_parent (
   add_containers_folder_to_a_standing_member (tree, parent, walk) ?;
   add_default_folders (tree, parent, walk);
   add_illegal_edit_folder (tree, parent, walk);
-  add_hidden_outside_folder_to_forks_folder (tree, parent, walk);
+  add_hidden_outside_folder_to_follows_folder (tree, parent, walk);
   add_mirrored_content_subfolders (tree, parent, walk);
   let goal : Option<Goal> = goal_of_parent (tree, parent, walk);
   rekind_children (tree, parent, goal . as_ref (), walk) ?;
   viewnode_merge (tree, parent, walk) ?;
-  claim_forks_folder_members_as_the_graph_does (tree, parent, goal . as_ref (), walk);
+  claim_follows_folder_members_as_the_graph_does (tree, parent, goal . as_ref (), walk);
   set_warrants (tree, parent, goal . as_ref (), walk);
   mark_claims (tree, parent, goal . as_ref (), walk) ?;
   if let Some (goal) = &goal {
@@ -99,36 +99,36 @@ fn add_default_folders (
     else { return; };
   if carries_editableView_request (tree, parent)
      && note_of_member_as_such (tree, parent) . is_none ()
-     && has_a_fork_partner (walk . truth . graph, walk . truth . restriction, &pid)
-  { let had_one : bool = child_folder (tree, parent, &Folder::Forks) . is_some ();
-    add_folders (tree, parent, &[ Folder::Forks ], walk);
+     && has_a_follow_partner (walk . truth . graph, walk . truth . restriction, &pid)
+  { let had_one : bool = child_folder (tree, parent, &Folder::Follows) . is_some ();
+    add_folders (tree, parent, &[ Folder::Follows ], walk);
     // A new one goes after any folder the occurrence was asked for.
-    if let Some (forks_folder) = child_folder (tree, parent, &Folder::Forks)
+    if let Some (follows_folder) = child_folder (tree, parent, &Folder::Follows)
                                  . filter ( |_| ! had_one ) {
       let last_leading_folder : Option<NodeId> =
         tree . get (parent) . unwrap () . children ()
         . take_while ( |child| matches! ( child . value () . kind, ViewnodeKind::Folder (_) ))
-        . filter ( |child| child . id () != forks_folder )
+        . filter ( |child| child . id () != follows_folder )
         . map ( |child| child . id () )
         . last ();
       if let Some (folder) = last_leading_folder {
-        move_after (tree, folder, forks_folder)
+        move_after (tree, folder, follows_folder)
           . expect ("add_default_folders: both are children"); }}}
   if let Some (note) = note_of_member_as_such (tree, parent) {
     // The folder of what the user keeps elsewhere goes first; the
     // folder of what the note hides in the member right after it;
-    // the folder of what a forker as such hides of the note's content
+    // the folder of what a follower as such hides of the note's content
     // right after them. Each new one follows the last of those
     // before it that stands.
     let mut last_placed : Option<NodeId> = None;
     for (kind, holds_something) in [
       ( Folder::IntegratedElsewhere,
         ! integrated_elsewhere (&pid, &note, walk) . is_empty () ),
-      ( Folder::HiddenInForkPartner,
-        ! hidden_in_fork_partner (&pid, &note, walk) . is_empty () ),
-      ( Folder::HiddenByForker,
-        note_forked_by_forker_as_such (tree, parent, walk) . is_some ()
-        && ! hidden_in_fork_partner (&note, &pid, walk) . is_empty () ), ]
+      ( Folder::HiddenInFollowPartner,
+        ! hidden_in_follow_partner (&pid, &note, walk) . is_empty () ),
+      ( Folder::HiddenByFollower,
+        note_followed_by_follower_as_such (tree, parent, walk) . is_some ()
+        && ! hidden_in_follow_partner (&note, &pid, walk) . is_empty () ), ]
     { last_placed = match child_folder (tree, parent, &kind) {
         Some (present) => Some (present),
         None if holds_something => {
@@ -142,18 +142,18 @@ fn add_default_folders (
           Some (folder) },
         None => last_placed, }; }}}
 
-/// In a forks folder of a content view, the folder of what its
-/// viewparent hides outside its fork partners ('add_hidden_outside_folder'):
-/// so a forker that a save hid, which leaves the forks folder, stands
+/// In a follows folder of a content view, the folder of what its
+/// viewparent hides outside its follow partners ('add_hidden_outside_folder'):
+/// so a follower that a save hid, which leaves the follows folder, stands
 /// there, where removing it unhides it.
-fn add_hidden_outside_folder_to_forks_folder (
+fn add_hidden_outside_folder_to_follows_folder (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
   walk   : &mut Walk,
 ) {
   if walk . is_diff_view ()
      || ! matches! ( tree . get (parent) . unwrap () . value () . kind,
-                     ViewnodeKind::Folder (Folder::Forks) )
+                     ViewnodeKind::Folder (Folder::Follows) )
   { return; }
   let Some (note) : Option<ID> =
     tree . get (parent) . unwrap () . parent ()
@@ -410,8 +410,8 @@ fn merge_requests (
 /// Each child's warrant: 'ByGraph' when the truth's part of the goal
 /// names it, 'ByHead' when only HEAD's does, 'No' otherwise; under a
 /// parent with no goal, whose position implies no relationship,
-/// 'ByGraph'. A child claiming an item no child may claim (a forks
-/// folder's forker-only or indirect member: 'GoalItem::claimable') is warranted
+/// 'ByGraph'. A child claiming an item no child may claim (a follows
+/// folder's follower-only or indirect member: 'GoalItem::claimable') is warranted
 /// 'No': its viewparent records no such relationship. None for a child
 /// that carries no warrant.
 pub(crate) fn warrant_of_child (
@@ -436,7 +436,7 @@ pub(crate) fn warrant_of_child (
 /// parent that reads no claims ('parent_reads_claims'), each child
 /// first claims nothing, as 'mark_claims' leaves it: the printer
 /// writes no 'noClaim' there, so a child read back from the text
-/// claims, and a forker-only or indirect member of a forks folder
+/// claims, and a follower-only or indirect member of a follows folder
 /// under a write-protected occurrence would be unwarranted.
 fn set_warrants (
   tree   : &mut Tree<Viewnode>,
@@ -520,7 +520,7 @@ fn reorder (
 /// Folders whose place among their siblings no goal names, kept
 /// there: 'reorder' lets a child the goal does not name ride after the
 /// sibling it followed, so none would stay put by itself.
-/// - In a forks folder, its hidden-outside folder stands last.
+/// - In a follows folder, its hidden-outside folder stands last.
 /// - In a mirrored-content folder, the folder of mirrored content its
 ///   note hides stands first, and the folder of mirrored content the
 ///   user keeps elsewhere right after it (first where the other does
@@ -534,8 +534,8 @@ fn keep_subfolders_in_place (
   parent : NodeId,
 ) -> Result<(), Box<dyn Error>> {
   match &tree . get (parent) . unwrap () . value () . kind {
-    ViewnodeKind::Folder (Folder::Forks) => {
-      if let Some (hidden) = child_folder (tree, parent, &Folder::HiddenOutsideOfForkPartners) {
+    ViewnodeKind::Folder (Folder::Follows) => {
+      if let Some (hidden) = child_folder (tree, parent, &Folder::HiddenOutsideOfFollowPartners) {
         move_to_last_child (tree, parent, hidden) ?; }},
     ViewnodeKind::Folder (Folder::MirroredContent) => {
       if let Some (kept) = child_folder (tree, parent, &Folder::IntegratedMirroredContent) {
@@ -587,7 +587,7 @@ fn entombstone_if_an_empty_folder (
 /// any but one whose membership the save reads, where the user could
 /// add something, a flags folder, which shows that the node has no
 /// true flag, or an illegal-edit folder, whose text says something.
-/// The folder of what a note hides outside its fork partners is read
+/// The folder of what a note hides outside its follow partners is read
 /// by the save, but goes too: it is drawn only when it holds
 /// something ('add_hidden_outside_folder'), so a view whose save
 /// emptied it is drawn as a fresh one is. So does the folder of
@@ -598,7 +598,7 @@ pub(crate) fn folder_goes_when_empty (
   matches! ( &viewnode . kind,
              ViewnodeKind::Folder (folder)
                if ( ! folder . is_editable ()
-                    || matches! ( folder, Folder::HiddenOutsideOfForkPartners
+                    || matches! ( folder, Folder::HiddenOutsideOfFollowPartners
                                           | Folder::HiddenMirroredContent ))
                   && ! folder . is_flags ()
                   && ! matches! ( folder, Folder::IllegalEdit { .. } )) }

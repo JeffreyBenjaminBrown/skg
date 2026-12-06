@@ -1,15 +1,15 @@
-title: 'Unintegrated content: the forks folder'
+title: 'Unintegrated content: the follows folder'
 pid: c6cd5719-7e98-4228-b56d-7c6de070ea70
 body: |2-
-  Because =C= forks =N=, a generated *forksFolder* ("Its mirrors are
+  Because =C= follows =N=, a generated *followsFolder* ("Its mirrors are
   these.") appears under =C= listing =N=, claiming, as a
-  /forkee as such/. The same folder lists, after
-  the forkees, the notes that fork =C=, and then =C='s other mirrors,
+  /followee as such/. The same folder lists, after
+  the followees, the notes that follow =C=, and then =C='s other mirrors,
   each claiming nothing (deleting one hides it, attaching it makes =C=
-  fork it: [[id:ab83219a-c1c5-4dc3-a0b5-96d2faecb587][sharing-model.org]], "The
-  forks folder"; see "Every mirror, flat", below). A forkee's content is exactly
-  what you have *not* yet integrated: a forkee as such shows only the
-  children its forker (=C=) neither hides nor already contains, and that
+  follow it: [[id:ab83219a-c1c5-4dc3-a0b5-96d2faecb587][sharing-model.org]], "The
+  follows folder"; see "Every mirror, flat", below). A followee's content is exactly
+  what you have *not* yet integrated: a followee as such shows only the
+  children its follower (=C=) neither hides nor already contains, and that
   no other note of yours contains (see "What you keep elsewhere",
   below). A fresh clone has ~C.contains == N.contains~, so it starts
   showing no content: every child you copied stands, folded, in its

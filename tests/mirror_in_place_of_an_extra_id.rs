@@ -1,11 +1,11 @@
-// cargo nextest run --test grouped_forks -E 'test(mirror_in_place_of_an_extra_id::)'
+// cargo nextest run --test grouped_follows -E 'test(mirror_in_place_of_an_extra_id::)'
 //
 // A mirror shown '(inPlaceOf X)', where X has since become an extra ID
 // of K (a nodeMerge folded X into K, made from another view): the
 // refresh reads the original by its pid, as its parent's goal names it
 // ('member_of_child' in 'server/refresh/goal.rs').
 // The fixture: "main" and "base", both owned. P (main) contains X; R
-// (main) forks X and contains W; X is in base. A view of P, drawn from
+// (main) follows X and contains W; X is in base. A view of P, drawn from
 // main, shows R in X's place. Each sub-test draws a view, then folds
 // X into K on disk (K, in base, titled "X", has the extra ID X):
 // - saved unchanged, R keeps its place, viewnode ID, fold state and
@@ -118,7 +118,7 @@ async fn a_containers_folder_omits_the_original_a_mirror_above_stands_for (
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = single_root_view_text (config, Some (tantivy), &ID::from ("P")) ?;
-  let w_line : &str = view . lines () // R's own child, after X's in R's forks folder
+  let w_line : &str = view . lines () // R's own child, after X's in R's follows folder
     . filter ( |line| line . contains ("(gnid W)") ) . last () . unwrap ();
   let typed : String = format! ( "{}\n{} (skg containerFolder)\n",
                                  w_line, "*" . repeat ( depth (w_line) + 1 ));

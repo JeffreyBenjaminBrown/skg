@@ -75,7 +75,7 @@ fn a_note_with_two_containers_is_written_once_and_embedded_elsewhere () {
   assert! (threads . contains (& format! ("- Shared note ^{}\n", id (SHARED) . as_str ())));
   assert! (other . contains (& format! (
     "- ![[Threads (00000001)#^{}]]\n", id (SHARED) . as_str ())), "{}", other);
-  assert! (other . contains ("- ![[Forker (00000007)]]\n"), "{}", other); }
+  assert! (other . contains ("- ![[Follower (00000007)]]\n"), "{}", other); }
 
 #[test]
 fn a_cycle_is_closed_by_an_embed () {
@@ -88,13 +88,13 @@ fn a_cycle_is_closed_by_an_embed () {
   assert! (cycle . contains ("  - ![[Cycle one (00000009)]]\n"), "{}", cycle); }
 
 #[test]
-fn a_fork_has_its_own_file_with_its_metadata_as_properties () {
+fn a_follow_has_its_own_file_with_its_metadata_as_properties () {
   let vault : RenderedVault = render_fixture ();
-  let (_, forker) = file_starting (&vault, "Forker (00000007)");
+  let (_, follower) = file_starting (&vault, "Follower (00000007)");
   let expected_head : String = format! (
 "---
-skg-id: \"{forker}\"
-skg-forks:
+skg-id: \"{follower}\"
+skg-follows:
   - \"{outside}\"
   - \"[[Threads (00000001)#^{shared}]]\"
   - \"skg-anchor {shared}\"
@@ -104,13 +104,13 @@ skg-attribution-remote-hash: \"abc123\"
 skg-attribution-commit: \"def456\"
 skg-attribution-uncommitted: true
 ---
-# Forker
+# Follower
 
-- Forker's child ^{kid}
+- Follower's child ^{kid}
 ",
-    forker = id (FORKER) . as_str (), outside = id (OUTSIDE + 3) . as_str (),
-    shared = id (SHARED) . as_str (), kid = id (FORKER_KID) . as_str () );
-  assert_eq! (forker, expected_head); }
+    follower = id (FOLLOWER) . as_str (), outside = id (OUTSIDE + 3) . as_str (),
+    shared = id (SHARED) . as_str (), kid = id (FOLLOWER_KID) . as_str () );
+  assert_eq! (follower, expected_head); }
 
 #[test]
 fn a_bullet_carries_its_metadata_in_one_comment () {

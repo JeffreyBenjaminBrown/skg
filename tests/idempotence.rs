@@ -1,4 +1,4 @@
-// cargo nextest run --test grouped_forks -E 'test(idempotence::)'
+// cargo nextest run --test grouped_follows -E 'test(idempotence::)'
 //
 // The refresh is a fixpoint. Re-rendering an already-rendered buffer,
 // with no edits and an unchanged graph, must yield byte-identical output. This is
@@ -11,9 +11,9 @@
 // metadata; the fixpoint is specifically that a second rerender changes nothing.)
 //
 // Fixture exercises several Viewnode kinds in one view: occurrences as content (a -> b,
-// c), an AliasFolder + Alias (b has alias "bee"), the IDFolders, a forks folder +
-// forkee-as-such (c forks d), the hiddenOutsideOfForkPartnersFolder, and
-// a partner folder -- e forks b, so b shows a forks folder listing e.
+// c), an AliasFolder + Alias (b has alias "bee"), the IDFolders, a follows folder +
+// followee-as-such (c follows d), the hiddenOutsideOfFollowPartnersFolder, and
+// a partner folder -- e follows b, so b shows a follows folder listing e.
 // (The death-cleanup path for an orphan folder -- a folder whose owning node was
 // deleted -- is covered separately by the save_collateral_delete_then_edit_under_it
 // integration test, which only a delete can trigger, not an unchanged-graph rerender.)

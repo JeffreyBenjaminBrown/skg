@@ -6,11 +6,11 @@
 // still shows loses its ID or takes another's.
 //
 // The fixture, written by the test:
-//   public  : r contains a, b, c, s; a contains a1; c forks d;
+//   public  : r contains a, b, c, s; a contains a1; c follows d;
 //             x contains r; s1.
 //   private : s ("s secret") contains s1.
 // The view of r shows x in a containers folder once it is requested,
-// and d in c's forks folder. Under the skgrepo restriction
+// and d in c's follows folder. Under the skgrepo restriction
 // "public", s, which r records in its public file, is a Restricted
 // vognode holding s1, and an occurrence again, with its viewnode ID,
 // back under "private" (no restriction).
@@ -86,7 +86,7 @@ fn write_fixture (
     ("a",  "pid: a\ntitle: a\ncontains:\n- a1\n"),
     ("a1", "pid: a1\ntitle: a1\n"),
     ("b",  "pid: b\ntitle: b\n"),
-    ("c",  "pid: c\ntitle: c\nforks:\n- d\n"),
+    ("c",  "pid: c\ntitle: c\nfollows:\n- d\n"),
     ("d",  "pid: d\ntitle: d\n"),
     ("x",  "pid: x\ntitle: x\ncontains:\n- r\n"),
     ("s1", "pid: s1\ntitle: s1\n"), ];

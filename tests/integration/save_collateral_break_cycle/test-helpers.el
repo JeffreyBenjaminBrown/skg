@@ -8,13 +8,13 @@ sub-forms like (contains (in ...) (out ...)). A chain node (a
 node of the containerward chain) relates outbound to a tracked
 ancestor: it has a relation with an (out ... (ancestors ...)) side.
 That relation names the role: contains -> container, linksTo ->
-mentioner, forks -> forker, hides -> hider. Only meaningful
+mentioner, follows -> follower, hides -> hider. Only meaningful
 for a node already known by its position to be a chain node; an
 ordinary content child can carry
 the same outbound ancestor (e.g. a cycle) yet is not a chain node."
   (cl-loop for (rel . role) in '((contains    . container)
                                  (linksTo . mentioner)
-                                 (forks . forker)
+                                 (follows . follower)
                                  (hides . hider))
            for form = (assq rel rels-body)
            when (and form
@@ -190,7 +190,7 @@ PHASE-LABEL is used in log messages. Kills emacs with exit 1 on failure."
 (defun headline-types-and-titles (buffer)
   "Extract (depth type title) triples from every headline in BUFFER.
 Type is a symbol derived from the metadata:
-  node, ghost, tombstone, forksFolder, etc.
+  node, ghost, tombstone, followsFolder, etc.
 For (skg node ...) the type is node; for (skg ghost ...) it is
 ghost; for (skg tombstone) it is tombstone; and so on."
   (with-current-buffer buffer

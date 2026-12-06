@@ -26,8 +26,8 @@ derived text links.
 | =overPrivateText_telescope= | =bool= | True when the selected title or body came from a section below the home skgrepo.  Release decisions use this conservative folded fact. |
 | =aliases= | =MSV<RelPartner<String>>= | Search aliases and the skgrepo at which each is recorded. |
 | =contains= | =Vec<RelPartner<ID>>= | Ordered content children and each relationship's relRepo. |
-| =forks= | =MSV<RelPartner<ID>>= | Ordered nodes this node forks, with relRepos: their content it does not contain or hide, and the user keeps in no other owned note, shows under it, and each is its mirror.  Stored under the '.skg' key 'forks'. |
-| =hides= | =MSV<RelPartner<ID>>= | Nodes suppressed when reached through what this node forks, with relRepos. |
+| =follows= | =MSV<RelPartner<ID>>= | Ordered nodes this node follows, with relRepos: their content it does not contain or hide, and the user keeps in no other owned note, shows under it, and each is its mirror.  Stored under the '.skg' key 'follows'. |
+| =hides= | =MSV<RelPartner<ID>>= | Nodes suppressed when reached through what this node follows, with relRepos. |
 | =flags= | =Vec<Flag>= | Node flags: import provenance (=Had_ID_Before_Import=, =Was_Overloaded=) and behavior settings such as =NoSearchMatching=. |
 | =linksTo= | =Vec<ID>= on =GraphnodeInRust= | Outbound Org =id:= links parsed from title/body text.  Derived rather than serialized as a graph field. |
 
@@ -46,8 +46,8 @@ that hand-authored or temporarily incomplete graphs remain representable.
 | Relationship | First role | Second role | Semantics |
 |--------------+------------+-------------+-----------|
 | =contains= | container | contained | Ordered document/content nesting. |
-| =forks= | forker | forkee | The forker shows the forkee's content that the forker neither contains nor hides, nor the user keeps in another owned note, and the two are mirrors: either may stand in the other's place where mirror substitution acts.  The fork operation's clone forks its original. |
-| =hides= | hider | hidden | Suppresses the hidden node only when it would be reached through what the hider forks. |
+| =follows= | follower | followee | The follower shows the followee's content that the follower neither contains nor hides, nor the user keeps in another owned note, and the two are mirrors: either may stand in the other's place where mirror substitution acts.  The follow operation's clone follows its original. |
+| =hides= | hider | hidden | Suppresses the hidden node only when it would be reached through what the hider follows. |
 | =linksTo= | mentioner | mentioned | Plain Org ID links derived from text. |
 
 Home skgrepo and which node carries each extra ID are node properties, not separate runtime
@@ -65,26 +65,26 @@ rejected when any of these conditions holds:
 2. An extra ID belongs to more than one node.
 3. An ID is both a primary ID and an extra ID.
 4. A node's home skgrepo is absent from the current configuration.
-5. An owned note forks itself, contains itself or hides itself.  A link to
+5. An owned note follows itself, contains itself or hides itself.  A link to
    itself is fine.
-6. An owned note both forks and contains one note, contains a note that
-   forks it, or forks a note that contains it.  A dangling ID, naming no
+6. An owned note both followers and contains one note, contains a note that
+   follows it, or follows a note that contains it.  A dangling ID, naming no
    note, breaks no such pair.
 7. Any stored graph index differs from an independently recomputed
    one.
 
 The complete validator makes one exception to rule 6: a pair in which a
-foreign note takes part (a foreign note forking an owned note that
-contains it, or an owned note forking a foreign note that contains it)
+foreign note takes part (a foreign note following an owned note that
+contains it, or an owned note following a foreign note that contains it)
 is a warning there, not an error, since only a hand edit of the owned
 note could otherwise mend what the foreign author did.  Startup and
 rebuild report it among the startup warnings, naming both notes and
 which is foreign ('foreign_note_taking_part' in
-'server/dbs/in_rust_graph/fork_rules.rs'), and proceed.  A save
+'server/dbs/in_rust_graph/follow_rules.rs'), and proceed.  A save
 that leaves such a pair is still refused, so a save of the owned note
 succeeds only once it ends the pair.
 
-Any number of notes, owned or not, may fork one note, and forks may form
+Any number of notes, owned or not, may follow one note, and followers may form
 cycles: mirror substitution ([[./mirrors.org][mirrors.org]], "Mirror
 substitution") ranks a note's mirrors and has no cycle case.
 
@@ -98,9 +98,9 @@ The incremental proof relies on induction: startup or rebuild establishes a
 valid base (but for the warned pairs above, which a save touching their
 owned note must end), and each serialized save proves that its delta preserves validity.
 Which node carries each ID is evaluated as one simultaneous final-state overlay;
-the checks of forks, contents and hides cover the touched notes, the notes
-they contain or fork or that contain or fork them, and untouched notes whose
-contents or forks name an ID that canonicalization re-keys.  Local graph-index checks compare
+the checks of followers, contents and hides cover the touched notes, the notes
+they contain or follow or that contain or follow them, and untouched notes whose
+contents or follows name an ID that canonicalization re-keys.  Local graph-index checks compare
 only keys that could change.  The complete validator remains an independent
 startup/rebuild gate and test oracle.
 
@@ -116,7 +116,7 @@ derived indexes are:
 | Index | Key -> value | Purpose |
 |-------+--------------+---------|
 | =contained_by= | contained pid -> container pids | Inverse =contains= traversal. |
-| =forkers_of= | forkee pid -> forker pids | Inverse =forks= traversal, mirror lookup and validation. |
+| =followers_of= | followee pid -> follower pids | Inverse =follows= traversal, mirror lookup and validation. |
 | =hiders_of= | hidden pid -> hider pids | Inverse hiding lookup. |
 | =mentioners_of= | destination pid -> linking pids | Incoming text-link traversal. |
 | =extra_id_to_pid= | extra ID -> primary ID | Canonical identity resolution. |
@@ -286,7 +286,7 @@ membership* when the save will read it as a member of its
 viewparent's list. That is declared: the bare atom =noClaim= says no,
 its absence yes (=claimsMembership= on the occurrence, the ghost, the
 unknown viewnode, the restricted viewnode, the alias and the ID). The save reads claims only under an
-editable occurrence, and under an editable folder (forks,
+editable occurrence, and under an editable folder (follows,
 hidden-outside, alias) of one
 (=parent_reads_claims= in =server/refresh/ancestry.rs=); under any
 other viewparent no child claims, whatever it carries, and the
@@ -308,33 +308,33 @@ with its subtree, and the next save makes every claim warranted. They differ onl
 the user typed since the last save: a new child claims and is not yet
 warranted, and a child the user marked =noClaim= to detach it is
 warranted and claims nothing (a *pending detachment*, herald
-"detach"). The refresh sets no claim but a root's and a forks-folder
+"detach"). The refresh sets no claim but a root's and a follows-folder
 member's (below): the user's claims are the user's to make, and a
 claim the truth does not warrant the refresh does not mark but
 removes, with the child that made it.
 
-In the forks folder a claim says "the folder's viewparent forks it".
+In the follows folder a claim says "the folder's viewparent follows it".
 A goal item there may refuse a claim (=GoalItem::claimable= false, a
-forker-only or an indirect member's), and one drawn for it claims nothing
+follower-only or an indirect member's), and one drawn for it claims nothing
 (=draw_item=). Before the warrants are set, in a content view, each
 member the folder's goal names takes the claim the graph gives it,
 whatever the buffer gave it
-(=claim_forks_folder_members_as_the_graph_does=): a refresh draws a
+(=claim_follows_folder_members_as_the_graph_does=): a refresh draws a
 buffer that holds no gesture still to be saved, being one the server
 drew or one whose save just consumed its gestures, so a member there
-claiming nothing that the note now forks (another view made the
-fork) is no detachment, and a member claiming that is now a
-forker-only member is no request to fork it. So a member claims
-exactly when the note forks it, in every view the server draws, and a
-save of the view never makes the note fork a forker it only showed,
-nor ends a fork another view made.
+claiming nothing that the note now follows (another view made the
+follower) is no detachment, and a member claiming that is now a
+follower-only member is no request to follow it. So a member claims
+exactly when the note follows it, in every view the server draws, and a
+save of the view never makes the note follow a follower it only showed,
+nor ends a follower another view made.
 *** The goal
 A parent's *goal* is what the truth says its children should be
 (=goal_of_parent= in =server/refresh/goal.rs=): for an occurrence's
 content, its =contains= list in file order (for a member as such of
-a forks folder, less what the note whose folder holds it hides or
+a follows folder, less what the note whose folder holds it hides or
 already contains, and less what another note the user owns contains:
-'docs/forks.org', "What you keep elsewhere"); for a node
+'docs/follows.org', "What you keep elsewhere"); for a node
 of the containerward chain, its containers; for a folder, its
 partners in the folder's relation, or the compound folders' derived
 lists; for a property folder, the node's aliases, IDs or true flags.
@@ -346,14 +346,14 @@ over, since the view already shows that container
 Each item names a gnid, by the pid its list entry resolves to or the
 raw ID when nothing answers to it, or a property value. The goal is
 ordered where the viewparent's own file records the order (content,
-aliases, and the forks, hidden and hidden-outside folders:
-=Folder::goal_is_ordered=), and unordered elsewhere. The forks
-folder's goal is ordered throughout: its forkees lead, in the order
-of the note's 'forks' list, and its forker-only and indirect members
-follow them all, in the graph's and the config's order ("The forks
-folder" below). In the diff view's forks folder, which holds the
-direct fork partners only, the forker-only members follow the
-forkees in the order the view has them
+aliases, and the followers, hidden and hidden-outside folders:
+=Folder::goal_is_ordered=), and unordered elsewhere. The follows
+folder's goal is ordered throughout: its followees lead, in the order
+of the note's 'follows' list, and its follower-only and indirect members
+follow them all, in the graph's and the config's order ("The follows
+folder" below). In the diff view's follows folder, which holds the
+direct follow partners only, the follower-only members follow the
+followees in the order the view has them
 (=Goal::ordered_then_unordered=). In the diff view the goal is the union
 of the parent's lists in the two graphs of the straddle, an item only
 HEAD's list holds being warranted by HEAD. A parent whose position
@@ -380,28 +380,28 @@ while it claims, and deleting its line removes the record.
 The rule behind the mirror: the skgrepo restriction limits what the
 save may write as it limits what the refresh may show. Every decision
 of the save that a record's absence from the buffer drives (a member
-gone from a list, a hide, an alias, an extra ID, a forks relationship
+gone from a list, a hide, an alias, an extra ID, a follows relationship
 gone, a relRepo or a home that differs) asks the record's
 visibility first, and a record the skgrepo restriction keeps out is
 neither removed, moved nor rewritten, whatever the buffer shows in its
 place. A write that acts on the skgrepo restriction's silence is a defect.
-So the forkee-visibility step, which rewrites a forker's
-hides from what an editable forkee as such shows of its content under it
-(=resolve_visibility/forkee.rs=), reads the forkee's content and the
-forker's hides by their visible records: a hide recorded in a
+So the followee-visibility step, which rewrites a follower's
+hides from what an editable followee as such shows of its content under it
+(=resolve_visibility/followee.rs=), reads the followee's content and the
+follower's hides by their visible records: a hide recorded in a
 restricted section is neither removed nor moved, though the
-forkee's visible record shows the hidden node as its content, and
+followee's visible record shows the hidden node as its content, and
 no hide is written of a member that only a restricted record
 explains. The inference of hides from a removal
 (=infer_hides_from_contains_removals=) reads the same way: the
-note's visible forkees, forkers and indirect members (the members its
-forks folder shows, =forks_folder_members_shown=), their content by visible
+note's visible followees, followers and indirect members (the members its
+follows folder shows, =follows_folder_members_shown=), their content by visible
 records, and its visible hides. A child removed from the note that
-such a member still contains is hidden, a forker's content as a
-forkee's, so that it does not come back under that member, unless
+such a member still contains is hidden, a follower's content as a
+followee's, so that it does not come back under that member, unless
 the note, or another owned note but that member, contains it after
-the save. So does the hiding of a forker deleted from a
-forks folder (=resolve_forks_folder_removals=): only a forker whose
+the save. So does the hiding of a follower deleted from a
+follows folder (=resolve_follows_folder_removals=): only a follower whose
 record the skgrepo restriction shows was drawn, so only such a one
 is hidden for its absence.
 
@@ -411,14 +411,14 @@ holds it there (=refuse_records_landing_restricted= in
 =server/from_text/validate.rs=, after the suppression of writes to
 restricted nodes, which keys on the graph's home as well as the
 buffer's). A new hide's relRepo is at least as private as the
-records of some partner on record for it (a fork partner in the graph
+records of some partner on record for it (a follow partner in the graph
 that contains the hidden node, whatever the skgrepo restriction and
-whether or not the hider hides it): the forks relationship (in the
-hider's file for a forkee, in the forker's for a forker) and the
+whether or not the hider hides it): the follows relationship (in the
+hider's file for a followee, in the follower's for a follower) and the
 partner's contains record (=hide_skgrepo=), so that a public hide
 never names a private membership. The writes built from the graph rather than the buffer
-obey the rule apart: a fork's clone copies only the visible records
-(=build_fork_clone=); a nodeMerge, like a delete, is refused when
+obey the rule apart: a follower's clone copies only the visible records
+(=build_follow_clone=); a nodeMerge, like a delete, is refused when
 either graphnode has a restricted section; and a delete's propagation
 (=apply_delete_propagation_cleanup=) counts the restricted records
 naming a deleted graphnode first, and the save stops for the
@@ -475,20 +475,20 @@ text calls them the ladder):
    the extent allows (below); what it draws is what the ID rule makes
    of the item, and a member of a folder whose members carry the
    containerward chain gets its chain, in a content view through
-   mirrors: the member and each chain node with a fork partner whose
-   mirrors no forks folder of the view lists yet gets a forks folder
+   mirrors: the member and each chain node with a follow partner whose
+   mirrors no follows folder of the view lists yet gets a follows folder
    ('list_mirrors_of_chain_occurrence'); in a content view a member of
-   the forks folder gets, unless it is a repeat, a containers folder
+   the follows folder gets, unless it is a repeat, a containers folder
    instead, whose members are drawn folded and carry their chains
    ('after_drawing');
 6. reorder: where the goal is ordered, the children it names take its
    order, and every other child rides right after the sibling it
    followed; where it is not, nothing moves, and a drawn item follows
-   the last child the goal names (as does a drawn forker-only member
-   of a forks folder in the diff view, all of which share the
-   position after the last forkee: =Goal::keeps_the_views_order=);
+   the last child the goal names (as does a drawn follower-only member
+   of a follows folder in the diff view, all of which share the
+   position after the last followee: =Goal::keeps_the_views_order=);
    then the subfolders no goal names are kept in place
-   (=keep_subfolders_in_place=): a forks folder's hidden-outside folder
+   (=keep_subfolders_in_place=): a follows folder's hidden-outside folder
    last in it, a mirrored-content folder's folder of what its note
    hides first in it, and an occurrence's mirrored-content folder last
    among the folders that lead its children;
@@ -496,15 +496,15 @@ text calls them the ladder):
    member is shown as the mirror shown for it, with =(inPlaceOf
    N)=, except where P is itself shown raw where another mirror would
    stand (a root whose perspective would show another mirror, or a
-   member of a folder that is no member as such of a forks folder, a
-   forkee or forker as such);
+   member of a folder that is no member as such of a follows folder, a
+   followee or follower as such);
    when the original itself becomes the mirror shown, the
    carrier loses the part and the original is reinstated beside it
    (=docs/api-and-formats.org=, "Mirror substitution and the
    inPlaceOf part");
 8. requests: each child's view requests are fulfilled and dropped
    (=writeProtectedView=, =writeProtectedSubtreeView=, =(folder
-   REL)=, =flags=); =fork= stays for the save. An edit request is carried through untouched unless the
+   REL)=, =flags=); =follow= stays for the save. An edit request is carried through untouched unless the
    child's new kind has no slot for it, in which case it is dropped
    and reported.
 In the diff view, between rungs 5 and 6, the change viewnodes P
@@ -517,34 +517,34 @@ membership or it is the flags folder, which stays visible when empty
 A content view draws some folders unasked (=add_default_folders=): an
 occurrence that an editable-view request extends, a fresh view's
 roots and every occurrence the refresh draws editable among them,
-shows its forks folder when it has a fork partner, either way, by a
-record the skgrepo restriction shows (=has_a_fork_partner=), unless
-it is a member as such of a forks folder ('note_of_member_as_such'),
-which shows one only when asked ('(folder forks)'): the folder it
-stands in lists every mirror already. A forks folder already
+shows its follows folder when it has a follow partner, either way, by a
+record the skgrepo restriction shows (=has_a_follow_partner=), unless
+it is a member as such of a follows folder ('note_of_member_as_such'),
+which shows one only when asked ('(folder follows)'): the folder it
+stands in lists every mirror already. A follows folder already
 standing under a member stays, as the refresh keeps what a buffer
-holds. A save that forks asks for one more
-(=ask_for_forks_folder_where_a_new_forkee_stands= in
-=server/rerender_pass.rs=; 'docs/forks.org', "Where the note goes on
+holds. A save that follows asks for one more
+(=ask_for_follows_folder_where_a_new_followee_stands= in
+=server/rerender_pass.rs=; 'docs/follows.org', "Where the note goes on
 standing"): once it has refreshed a content view it redraws, the
 saved one or a collateral one, each occurrence there that shows a
-note the save forked, or another of its mirrors than the clone in
+note the save followed, or another of its mirrors than the clone in
 its place, standing as a root or as content outside the
-containerward chain and holding no forks folder, is given a
-'(folder forks)' request, and the view is refreshed once more, which
+containerward chain and holding no follows folder, is given a
+'(folder follows)' request, and the view is refreshed once more, which
 fulfills it. The refresh itself learns nothing of the save: the
-request stands in the buffer, as one the user made. An editable member as such of a forks folder (a forkee or
-forker as such) shows, first, the folder of what it contains that the
+request stands in the buffer, as one the user made. An editable member as such of a follows folder (a followee or
+follower as such) shows, first, the folder of what it contains that the
 user keeps elsewhere ('Folder::IntegratedElsewhere',
 'integrated_elsewhere'), then the folder of what the note whose
 folder holds it hides in it, each when it holds anything; and an
-editable forker as such that forks that note
-('note_forked_by_forker_as_such') shows, after them, the folder of
-what it hides of that note's content ('Folder::HiddenByForker'),
-when that holds anything; once a cut makes that forker a forkee, the
+editable follower as such that follows that note
+('note_followed_by_follower_as_such') shows, after them, the folder of
+what it hides of that note's content ('Folder::HiddenByFollower'),
+when that holds anything; once a cut makes that follower a followee, the
 folder's members vanish and it goes, and so they do under an
 indirect member, whose hides do not apply to the note
-('is_hiddenByForkerFolder_under_no_forker_as_such' in
+('is_hiddenByFollowerFolder_under_no_follower_as_such' in
 'server/refresh/claims.rs'). A
 member as such the refresh draws under an editable occurrence is
 itself such an occurrence: it is drawn editable, as content is (see
@@ -552,135 +552,135 @@ itself such an occurrence: it is drawn editable, as content is (see
 the note contains or hides and what the user keeps elsewhere
 ('note_of_member_as_such'). The folder of what the user keeps
 elsewhere is write-protected; each member drawn into it carries a
-folded containers folder, as a member of a forks folder does, and
+folded containers folder, as a member of a follows folder does, and
 an unwarranted member of it vanishes, the folder being derived each
 time from where the user keeps it ('leaves_its_write_protected_folder').
 The diff view draws none of these folders, and there a member shows
-what the user keeps elsewhere among its content. A forkee as such that becomes a
+what the user keeps elsewhere among its content. A followee as such that becomes a
 Restricted vognode (a skgrepo narrowing keeps its node out) loses the
 folders it showed, and draws them anew once it is an occurrence again
 ('rekind_to_gnid_only', 'rekind_to_occurrence' in
 'server/refresh/id_rule.rs'); elsewhere an occurrence re-kinded so
-keeps its folders, as tombstones. And every forks folder of a
+keeps its folders, as tombstones. And every follows folder of a
 content view holds, last, the folder of what its viewparent hides
-outside its fork partners, when it hides something there
-(=add_hidden_outside_folder_to_forks_folder=), so that a forker a
+outside its follow partners, when it hides something there
+(=add_hidden_outside_folder_to_follows_folder=), so that a follower a
 save hid stands there.
 *** The ancestry table
 =required_ancestry= (=server/refresh/ancestry.rs=) gives each kind of
 descriptor the ancestors it may stand under, nearest first: a folder
 under an occurrence (the acquired-by folder under a ghost; the
-hidden-outside folder in a forks folder; the integrated-elsewhere,
-hidden-in and hidden-by folders under a member of a forks folder); a
+hidden-outside folder in a follows folder; the integrated-elsewhere,
+hidden-in and hidden-by folders under a member of a follows folder); a
 property member in its
 property folder; a change viewnode under an occurrence or a ghost,
 and a body diff under an old text. A descriptor whose ancestors are
 not those is unsayable. A vognode has no row: an occurrence is never
 unsayable.
-*** The forks folder
-The forks folder ('Folder::Forks', =forksFolder=) under an occurrence
-of a note N holds every mirror of N, each once, flat: N's fork
-partners (the notes N forks, or forkees, and those that fork it),
+*** The follows folder
+The follows folder ('Folder::Follows', =followsFolder=) under an occurrence
+of a note N holds every mirror of N, each once, flat: N's follow
+partners (the notes N follows, or followees, and those that follow it),
 and its *indirect members*, the other mirrors
 of N, joined to it only through others; all by records the skgrepo
-restriction shows. A *mutual* both forks N and is forked by it; a
-*forker-only member* forks N and is not forked by it.
+restriction shows. A *mutual* both followers N and is followed by it; a
+*follower-only member* follows N and is not followed by it.
 **** Its goal and its claims
-Its goal (=forks_folder_goal= in =server/refresh/goal.rs=) is N's
-forkees in the order of N's 'forks' list, each claimable, with the
-relRepo of each unknown or restricted one; then its forker-only
-members (=forker_only_members=): the notes that fork N, less those N
-forks or hides, by the declaration order of their home skgrepos
+Its goal (=follows_folder_goal= in =server/refresh/goal.rs=) is N's
+followees in the order of N's 'follows' list, each claimable, with the
+relRepo of each unknown or restricted one; then its follower-only
+members (=follower_only_members=): the notes that follow N, less those N
+follows or hides, by the declaration order of their home skgrepos
 ('SkgConfig::declaration_rank'), then pid; then its indirect members
 (=indirect_members=): the mirrors of N ('mirrors_of',
-N forking what its list names) less N, its fork partners and what N
+N following what its list names) less N, its follow partners and what N
 hides, nearest first, then by the declaration order of their homes,
 then pid; the members of both tails unclaimable
-(=GoalItem::claimable= false). The goal is ordered: the forkees take
+(=GoalItem::claimable= false). The goal is ordered: the followees take
 the list's order, and the tails the graph's and the config's, which
 the refresh restores where a view moved a member. So a member claims
-exactly when N forks it: a forkee or a mutual claims, a forker-only
-or an indirect member claims nothing. A member claiming what N no longer forks
-(another view's save removed the fork) vanishes, unwarranted, unless
-it still forks N: then it stays where it stands, claiming nothing, as
+exactly when N follows it: a followee or a mutual claims, a follower-only
+or an indirect member claims nothing. A member claiming what N no longer follows
+(another view's save removed the follower) vanishes, unwarranted, unless
+it still follows N: then it stays where it stands, claiming nothing, as
 the refresh gives each member the goal names the graph's claim
-(=claim_forks_folder_members_as_the_graph_does=). So in a view the
+(=claim_follows_folder_members_as_the_graph_does=). So in a view the
 server draws no member is a pending detachment; one is only where the
-user removes a forkee's claim before saving.
+user removes a followee's claim before saving.
 
 The folder is editable: it stays when empty, and is drawn unasked
-where N has a fork partner either way and N is no member as such of
-another ('add_default_folders'); a request for it is '(folder forks)'
-('FolderRelation::Forks'), on a member as such too. A forker or an
+where N has a follow partner either way and N is no member as such of
+another ('add_default_folders'); a request for it is '(folder follows)'
+('FolderRelation::Follows'), on a member as such too. A follower or an
 indirect member N hides is not drawn in it: it stands in the folder
-of what N hides outside its fork partners, which the forks folder
+of what N hides outside its follow partners, which the follows folder
 holds last. A mirror reached only through a note N hides is still a
 member.
 **** What each member shows
-A member as such -- a forkee as such, or a forker-only or an
-indirect member (a forker as such) -- shows its content less what N
+A member as such -- a followee as such, or a follower-only or an
+indirect member (a follower as such) -- shows its content less what N
 contains or hides and less what a note the user owns, but the
 member, contains (=owned_notes_containing=), and, drawn editable, its
-own folders but a forks folder, the folders of what the user keeps
-elsewhere, of what N hides in it and, under a forker of N, of what it
+own folders but a follows folder, the folders of what the user keeps
+elsewhere, of what N hides in it and, under a follower of N, of what it
 hides of N's content among them.
 The birth facts follow the roles in which the member stands
-(=forks_folder_member_roles= in =server/refresh/viewnodestats.rs=):
-=(forks in 2)= where it claims (where the folder reads no claims,
-where the graph says N forks it), =(forks out 2)= where the graph's
-warrant and a visible record say it forks N; a mutual carries both,
-a detached forkee and an indirect member neither (so an indirect
+(=follows_folder_member_roles= in =server/refresh/viewnodestats.rs=):
+=(follows in 2)= where it claims (where the folder reads no claims,
+where the graph says N follows it), =(follows out 2)= where the graph's
+warrant and a visible record say it follows N; a mutual carries both,
+a detached followee and an indirect member neither (so an indirect
 member's heralds show no 'b' flag toward N). Its relRepo fact is N's
-record of the fork where it claims, else its own record of forking
+record of the follower where it claims, else its own record of following
 N; an indirect member has none. A relRepo request
 on a member claiming nothing is refused at validation
-(=is_forks_folder_member_claiming_nothing= in
+(=is_follows_folder_member_claiming_nothing= in
 =server/from_text/buffer_to_viewnodes/validate_tree.rs=): its record
 is in its own file, or it has none with N.
 **** What a save reads there
-The save's traversal (=visit_forks_folder= in
+The save's traversal (=visit_follows_folder= in
 =server/from_text/local_fieldintent_collection/traverse.rs=) reads
-the folder's claiming members as N's 'forks', and visits a claiming
-member as a forkee as such and one claiming nothing as a forker as
+the folder's claiming members as N's 'follows', and visits a claiming
+member as a followee as such and one claiming nothing as a follower as
 such; neither is save-eligible, so neither's partial content is ever
 read as its whole list. It also emits a signal,
-=FieldIntent::ForksFolderMembers=, listing every vognode the folder
+=FieldIntent::FollowsFolderMembers=, listing every vognode the folder
 shows, claiming or not, but those marked for deletion. Visibility
 resolution then hides in N each member of the folder as the view
-drew it ('forks_folder_members_shown' with N's forkees on disk; in the diff
-view, whose forks folders hold direct partners only, N's forkees and
-forker-only members) that would stand in it claiming nothing after
-the save (with N's forkees as the save leaves them), that the folder
+drew it ('follows_folder_members_shown' with N's followees on disk; in the diff
+view, whose follows folders hold direct partners only, N's followees and
+follower-only members) that would stand in it claiming nothing after
+the save (with N's followees as the save leaves them), that the folder
 no longer shows, and that N does not hide already
-(=resolve_forks_folder_removals= in =resolve_visibility/forks_folder_removals.rs=), before
-the edits of the hidden-outside folder, which run last. So a forkee
-whose deletion ends N's fork of it is hidden only where another
-mirror still joins it to N, and an indirect member only that forkee
+(=resolve_follows_folder_removals= in =resolve_visibility/follows_folder_removals.rs=), before
+the edits of the hidden-outside folder, which run last. So a followee
+whose deletion ends N's follower of it is hidden only where another
+mirror still joins it to N, and an indirect member only that followee
 joined to N is not hidden. So:
-- typing a member there, claiming, makes N fork it;
-- deleting a forkee ends N's fork of it;
-- deleting a forker-only or an indirect member hides it in N, and
-  it leaves the forks folder for the hidden-outside folder; removing
-  it there unhides it, and it is drawn in the forks folder again;
-- deleting a mutual ends N's fork of it and hides it;
-- detaching a mutual ends N's fork of it only: it stands as a
-  forker, claiming nothing;
-- attaching a forker-only member makes N fork it: a mutual;
-  attaching an indirect member makes N fork it;
-- in a forkee as such E, drawn editable: E's title and body are saved
+- typing a member there, claiming, makes N follow it;
+- deleting a followee ends N's follower of it;
+- deleting a follower-only or an indirect member hides it in N, and
+  it leaves the follows folder for the hidden-outside folder; removing
+  it there unhides it, and it is drawn in the follows folder again;
+- deleting a mutual ends N's follower of it and hides it;
+- detaching a mutual ends N's follower of it only: it stands as a
+  follower, claiming nothing;
+- attaching a follower-only member makes N follow it: a mutual;
+  attaching an indirect member makes N follow it;
+- in a followee as such E, drawn editable: E's title and body are saved
   when the user owns E, and refused (a text claim) when it is foreign;
   cutting one of E's children (one the view drew there, by the graph
   before the save, that the buffer shows neither under E nor in E's
   folder of what the user keeps elsewhere or of what N hides in it)
   hides it in N unless N, or a note the user owns
   but E, contains it after the save, and a child N hides,
-  shown claiming under E, is unhidden (the forkee-visibility step), a
+  shown claiming under E, is unhidden (the followee-visibility step), a
   save that would hide or unhide anything in a foreign N being
   refused; a child placed under E that E's list does not name (a
   headline typed there, or a node moved there) joins E's content,
   after the sibling it follows, when the user owns E, and is refused
   otherwise;
-- in a forker as such F, drawn editable: F's title and body are saved
+- in a follower as such F, drawn editable: F's title and body are saved
   or refused as E's are, and a child placed under F joins F's
   content as under E; a child N hides, shown claiming under F, is
   unhidden; a child F showed that the buffer no longer shows under
@@ -688,26 +688,26 @@ joined to N is not hidden. So:
   hides in it, was cut from it (what F showed is read as its content less what
   N contains or hides and what the user kept elsewhere, wherever F is
   a mirror of N, 'is_mirror_of', an indirect member included), which
-  makes N fork F (a mutual now, where F forks N) and hides the child
+  makes N follow F (a mutual now, where F follows N) and hides the child
   in N unless N, or a note the user owns but F, contains it after the
   save (the
-  forker-visibility step, 'resolve_forker_visibility'); the view
+  follower-visibility step, 'resolve_follower_visibility'); the view
   the save redraws gives F's headline its claim, as every refresh
-  gives each member of a forks folder the claim the graph gives it
-  ('claim_forks_folder_members_as_the_graph_does'); under a
+  gives each member of a follows folder the claim the graph gives it
+  ('claim_follows_folder_members_as_the_graph_does'); under a
   foreign N such a save is refused, as under E; a cut from a mutual
   whose claim the same save removes only hides;
 - deleting a restricted viewnode (a member whose node the skgrepo
-  restriction keeps out), from the forks folder or the hidden-outside
+  restriction keeps out), from the follows folder or the hidden-outside
   folder, changes no relationship to the note it stands for: the
-  save leaves the forks and hides involving it as they are, and the
+  save leaves the followers and hides involving it as they are, and the
   rerender draws it again ('preserve_invisible_members' in
   'supplement_from_disk.rs', and the two steps above).
-The hidden-outside folder holds N's hides that no member the forks
-folder shows contains, forkee, forker or indirect
-('hidden_outside_of_fork_partners'); its edits are read against the
+The hidden-outside folder holds N's hides that no member the follows
+folder shows contains, followee, follower or indirect
+('hidden_outside_of_follow_partners'); its edits are read against the
 same members ('apply_hiddenoutside_edits'), so a hide of what only a
-forker contains, unhidden under that forker as such, is not hidden
+follower contains, unhidden under that follower as such, is not hidden
 again by a buffer that keeps the hidden-outside folder.
 
 No save reads the mirrored-content folder or the folder of mirrored
@@ -732,12 +732,12 @@ the second as 'MirroredContentGestures', which extraction carries to
 the last step of visibility resolution,
 'apply_mirrored_content_gestures'
 ('resolve_visibility/mirrored_content.rs'): N hides the member
-unless N or a note of the user's graph but the members of N's forks
+unless N or a note of the user's graph but the members of N's follows
 folder containing it (by the graph before the save) contains it after
 the save, or N hides or contains it already by a record the skgrepo
 restriction keeps out; those members count as partners on record
 where 'apply_sticky_relRepos' chooses the hide's relRepo, at the
-floor of the fork records that join each to N
+floor of the follow records that join each to N
 ('NodeSaveIntent::hide_floors', 'resolve_visibility/chain_floor.rs'). The traversal reads nothing of either.
 Every other change there is refused:
 - every folder of either kind in the buffer must match one the
@@ -750,7 +750,7 @@ Every other change there is refused:
   any order, each the same subtree with its children in order, once
   four things that write nothing are set aside: the fold and focus
   atoms, the viewnode IDs, the stats, and the view requests but
-  'Fork'; a direct occurrence member of the mirrored-content folder
+  'Follow'; a direct occurrence member of the mirrored-content folder
   that the buffer shows as the first gesture moves it, or that the
   second deletes, may be absent (one still standing deeper in the
   folder is refused, the deletion being none); a
@@ -759,8 +759,8 @@ Every other change there is refused:
   folder, after an outline edit, is refused by the structural check,
   'subfolder_outside_its_folder_error'); a subfolder is paired with
   the baseline's of its kind; the
-  save's redraw draws the forks folder beside a dismissed folder
-  afresh ('draw_afresh_the_forks_folders_beside_dismissed_folders',
+  save's redraw draws the follows folder beside a dismissed folder
+  afresh ('draw_afresh_the_follows_folders_beside_dismissed_folders',
   which takes its members out of the saved view for the refresh to
   draw anew);
 - a node the baseline showed directly in either folder may stand
@@ -792,13 +792,13 @@ already shows, for a write-protected occurrence's content and for the
 containerward chain. An occurrence the refresh draws where its
 parent's children are editable content is drawn write-protected,
 carrying an editable-view request, and so is a member as such it
-draws in a content view (a member of the forks folder of an editable
-occurrence, a forkee or forker as such, 'drawn_occurrence_editability'
+draws in a content view (a member of the follows folder of an editable
+occurrence, a followee or follower as such, 'drawn_occurrence_editability'
 in 'server/refresh/editability.rs'); so is a write-protected child
 that claims membership under an occurrence carrying one, or any
-write-protected member of that occurrence's forks folder: the request
+write-protected member of that occurrence's follows folder: the request
 passes on to the content it extends, showing or drawing, and to the
-members as such its forks folder holds. A plain rerender, which
+members as such its follows folder holds. A plain rerender, which
 carries no request, leaves a member as such standing write-protected
 as it is. At the
 occurrence's own visit the request is consumed: the occurrence

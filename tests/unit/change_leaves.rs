@@ -325,12 +325,12 @@ fn processed_aggregates_over_the_leaves_that_exist () {
     order_only_nodes : 0, waiting_nodes : 0 } ); }
 
 /// Before: r contains a. After: r also contains the new node n1, which
-/// contains the new n2 and the existing a, and forks the new
+/// contains the new n2 and the existing a, and follows the new
 /// n5; n2 contains n1 back; a contains the new n3; n5 contains the new
 /// n6; the new n4 stands alone.
 fn straddle_with_new_nodes () -> GraphStraddle {
   let mut n1 : Graphnode = node ("n1", "n1", &["n2", "a"]);
-  n1 . forks = MSV::Specified ( vec! [ RelPartner::at_relRepo (
+  n1 . follows = MSV::Specified ( vec! [ RelPartner::at_relRepo (
     SkgrepoName::from ("main"), ID::from ("n5") ) ] );
   straddle (
     vec! [ node ("r", "r", &["a"]), node ("a", "a", &[]) ],
@@ -343,10 +343,10 @@ fn straddle_with_new_nodes () -> GraphStraddle {
            node ("n5", "n5", &["n6"]),
            node ("n6", "n6", &[]) ] ) }
 
-fn n1_forks_n5 () -> LeafKey {
+fn n1_follows_n5 () -> LeafKey {
   LeafKey::Relationship {
     relationship : RelationshipKey {
-      relation : NodeRelation::Forks,
+      relation : NodeRelation::Follows,
       recorder : ID::from ("n1"),
       member   : ID::from ("n5") },
     aspect : RelationshipAspect::Existence } }
@@ -363,7 +363,7 @@ fn a_walk_through_new_nodes_follows_its_relations_only () {
                "through the cycle once, not into the existing a, nor n5" );
   assert_eq! ( walk ("n1", NewNodeWalk::Outward),
                ids (&["n1", "n2", "n5", "n6"]),
-               "into what n1 forks, and on from there" );
+               "into what n1 follows, and on from there" );
   assert_eq! ( walk ("r", NewNodeWalk::Contentward), ids (&["n1", "n2"]),
                "from a node that is not new, into its new members" );
   assert_eq! ( walk ("a", NewNodeWalk::Contentward), ids (&["n3"]) );
@@ -403,12 +403,12 @@ fn a_request_on_new_nodes_marks_what_its_walk_follows () {
     marked_by ( forest, NamedLeafSet::NewNodesFrom (
       ID::from ("n1"), NewNodeWalk::Contentward, BOTH_KINDS )),
     contentward,
-    "neither r's relationship to n1, nor n1's 'forks' relationship, nor a or n3" );
+    "neither r's relationship to n1, nor n1's 'follows' relationship, nor a or n3" );
   assert_eq! (
     marked_by ( forest, NamedLeafSet::NewNodesFrom (
       ID::from ("n1"), NewNodeWalk::Outward, BOTH_KINDS )),
     contentward . into_iter ()
-      . chain ([ n1_forks_n5 (),
+      . chain ([ n1_follows_n5 (),
                  node_key ("n5", NodeAspect::Existence),
                  contains_key ("n5", "n6", RelationshipAspect::Existence),
                  node_key ("n6", NodeAspect::Existence) ])
@@ -442,7 +442,7 @@ fn the_letters_beside_a_walk_filter_what_it_marks () {
     [ contains_key ("n1", "n2", RelationshipAspect::Existence),
       contains_key ("n1", "a",  RelationshipAspect::Existence),
       contains_key ("n2", "n1", RelationshipAspect::Existence),
-      n1_forks_n5 (),
+      n1_follows_n5 (),
       contains_key ("n5", "n6", RelationshipAspect::Existence) ]
       . into_iter () . collect () ); }
 

@@ -20,11 +20,11 @@ const CLAIMS_MEMBERSHIP : bool = true;
 #[test]
 fn folder_kind_rules () {
   let ordered : Vec<Folder> = vec! [
-    Folder::Forks, Folder::Hidden, Folder::IntegratedElsewhere,
-    Folder::HiddenOutsideOfForkPartners, Folder::Alias ];
+    Folder::Follows, Folder::Hidden, Folder::IntegratedElsewhere,
+    Folder::HiddenOutsideOfFollowPartners, Folder::Alias ];
   let unordered : Vec<Folder> = vec! [
     Folder::Hider,
-    Folder::HiddenInForkPartner, Folder::HiddenByForker,
+    Folder::HiddenInFollowPartner, Folder::HiddenByFollower,
     Folder::Container, Folder::Mentioner,
     Folder::AcquiredBy, Folder::Acquired, Folder::ID, Folder::flags () ];
   for folder in &ordered {
@@ -34,8 +34,8 @@ fn folder_kind_rules () {
   for folder in ordered . iter () . chain (&unordered) {
     assert_eq! ( folder . is_editable (),
                  matches! ( folder,
-                            Folder::Forks
-                            | Folder::HiddenOutsideOfForkPartners
+                            Folder::Follows
+                            | Folder::HiddenOutsideOfFollowPartners
                             | Folder::Alias ),
                  "{:?}", folder ); }
   for folder in ordered . iter () . chain (&unordered) {

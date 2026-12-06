@@ -56,8 +56,8 @@ describe('skg.describe_heralds', function ()
     local real_notify, shown = vim.notify, nil
     vim.notify = function (message) shown = message end
     local ok, err = pcall(function ()
-      describe_heralds.show({ 'aK: the headline above it (a) forks this one.' })
-      assert.are.equal('aK: the headline above it (a) forks this one.', shown)
+      describe_heralds.show({ 'aK: the headline above it (a) follows this one.' })
+      assert.are.equal('aK: the headline above it (a) follows this one.', shown)
       shown = nil
       describe_heralds.show({ 'one.', 'two.', 'three.' })
       assert.is_nil(shown)

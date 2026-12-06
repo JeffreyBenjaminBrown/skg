@@ -3,7 +3,7 @@
 ;;; Commentary:
 ;;;
 ;;; Each feature that draws overlays in a buffer (the heralds, the
-;;; fork-dedup covers, the link annotations, the readable IDs) tags
+;;; follow-dedup covers, the link annotations, the readable IDs) tags
 ;;; every overlay it makes with a property of its own, and finds them
 ;;; again by that tag, never by a list it keeps: a list is a variable,
 ;;; which a change of major mode kills while the overlays live on

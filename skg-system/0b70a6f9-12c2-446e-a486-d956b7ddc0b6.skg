@@ -3,7 +3,7 @@ pid: 0b70a6f9-12c2-446e-a486-d956b7ddc0b6
 body: |2-
   Each KIND is one way: =sectionMove= (its text moved between a private
   and a public section), =attributionChange=, =aliasSkgrepoMove= (an
-  alias moved to another skgrepo), =contentOrder=, =forksOrder=,
+  alias moved to another skgrepo), =contentOrder=, =followsOrder=,
   =hiddenOrder=, =aliasOrder=, =idOrder=, =flagOrder= (that list was
   reordered) and =otherInFile= (something else in its file changed). Its
   headline has no title. Its body, for each reordered list, is a header

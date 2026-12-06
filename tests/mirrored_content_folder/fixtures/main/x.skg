@@ -2,7 +2,7 @@ pid: x
 title: x
 contains:
 - a
-forks:
+follows:
 - N
 hides:
 - w

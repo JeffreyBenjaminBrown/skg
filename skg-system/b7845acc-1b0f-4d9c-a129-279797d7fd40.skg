@@ -11,7 +11,7 @@ body: |2-
       the first such node (ID and title), how many more there are, the
       skgrepo and the home, and saying that an owned one is shown only
       under the node and a foreign one ignored (=docs/telescopes.org=,
-      "Illegal edits"); one per violation of the fork rules that a
+      "Illegal edits"); one per violation of the follow rules that a
       foreign note takes part in, naming both notes and which is foreign
       (=docs/data-model_technical.org=, "Hard validation constraints");
       and one per pair of one foreign owner's

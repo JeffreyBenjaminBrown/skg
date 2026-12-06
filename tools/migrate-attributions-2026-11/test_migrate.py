@@ -116,30 +116,30 @@ name of None is left out."""
     for line in lines:
       self . assertIn (line, stdout . splitlines ())
 
-  # The usual setting: Jeff's fork in his owned 'mine' of a note in
+  # The usual setting: Jeff's follower in his owned 'mine' of a note in
   # Claude's foreign 'theirs'.
-  def a_fork_of_a_foreign_note (self):
+  def a_follow_of_a_foreign_note (self):
     self . config ( ("mine", "mine", False), ("theirs", "theirs", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
-    self . fork_text = skg ("""
+    self . follow_text = skg ("""
       title: F
       pid: f
       body: |2-
-        forks:
+        follows:
         - not-a-key
       contains:
       - c
-      forks:
+      follows:
       - anchor: x
       - o
       - p
       """ )
-    self . write ("mine/f.skg", self . fork_text)
+    self . write ("mine/f.skg", self . follow_text)
 
   # A foreign original whose skgrepo is its own gitrepo with a remote:
   # all three fields, appended as the last key.
   def test_a_foreign_original_with_a_remote (self):
-    self . a_fork_of_a_foreign_note ()
+    self . a_follow_of_a_foreign_note ()
     self . git ("theirs", "init", "-q")
     self . git ( "theirs", "remote", "add", "origin",
                  "git@github.com:Jeff/notes.git" )
@@ -147,20 +147,20 @@ name of None is left out."""
     self . assertEqual (code, 0)
     self . assertEqual (
       self . read ("mine/f.skg"),
-      self . fork_text
+      self . follow_text
       + "attribution:\n  original: o\n  skgrepo: theirs\n"
       + "  remote_hash: " + JEFF_NOTES_HASH + "\n" )
     self . assertReports ( out, "1 files attributed", "  mine: 1" )
 
   # With no remote, no 'remote_hash'.
   def test_a_foreign_original_with_no_remote (self):
-    self . a_fork_of_a_foreign_note ()
+    self . a_follow_of_a_foreign_note ()
     self . git ("theirs", "init", "-q")
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
     self . assertEqual (
       self . read ("mine/f.skg"),
-      self . fork_text + "attribution:\n  original: o\n  skgrepo: theirs\n" )
+      self . follow_text + "attribution:\n  original: o\n  skgrepo: theirs\n" )
 
   # A skgrepo folder inside an enclosing gitrepo has no remote of its
   # own, though the enclosing one has.
@@ -168,7 +168,7 @@ name of None is left out."""
     self . config ( ("mine", "mine", False),
                     ("theirs", "outer/theirs", True) )
     self . write ( "outer/theirs/o.skg", "title: O\npid: o\n" )
-    self . write ( "mine/f.skg", "title: F\npid: f\nforks:\n- o\n" )
+    self . write ( "mine/f.skg", "title: F\npid: f\nfollows:\n- o\n" )
     self . git ("outer", "init", "-q")
     self . git ( "outer", "remote", "add", "origin",
                  "git@github.com:Jeff/notes.git" )
@@ -176,12 +176,12 @@ name of None is left out."""
     self . assertEqual (code, 0)
     self . assertEqual (
       self . read ("mine/f.skg"),
-      "title: F\npid: f\nforks:\n- o\n"
+      "title: F\npid: f\nfollows:\n- o\n"
       "attribution:\n  original: o\n  skgrepo: theirs\n" )
 
   # 'origin' is chosen over a remote named before it.
   def test_origin_is_preferred_over_other_remotes (self):
-    self . a_fork_of_a_foreign_note ()
+    self . a_follow_of_a_foreign_note ()
     self . git ("theirs", "init", "-q")
     self . git ( "theirs", "remote", "add", "aaa",
                  "https://example.org/other.git" )
@@ -194,7 +194,7 @@ name of None is left out."""
 
   # Without 'origin', the alphabetically first remote.
   def test_without_origin_the_first_remote (self):
-    self . a_fork_of_a_foreign_note ()
+    self . a_follow_of_a_foreign_note ()
     self . git ("theirs", "init", "-q")
     self . git ( "theirs", "remote", "add", "zzz",
                  "https://example.org/other.git" )
@@ -205,18 +205,18 @@ name of None is left out."""
     self . assertTrue ( self . read ("mine/f.skg") . endswith (
       "  remote_hash: " + JEFF_NOTES_HASH + "\n" ) )
 
-  # A fork of a note in its own home skgrepo is skipped.
-  def test_an_original_in_the_forks_own_home_is_skipped (self):
+  # A follower of a note in its own home skgrepo is skipped.
+  def test_an_original_in_the_follows_own_home_is_skipped (self):
     self . config ( ("mine", "mine", False) )
     self . write ( "mine/o.skg", "title: O\npid: o\n" )
-    fork = "title: F\npid: f\nforks:\n- o\n"
-    self . write ("mine/f.skg", fork)
+    follow = "title: F\npid: f\nfollows:\n- o\n"
+    self . write ("mine/f.skg", follow)
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
-    self . assertEqual ( self . read ("mine/f.skg"), fork )
+    self . assertEqual ( self . read ("mine/f.skg"), follow )
     self . assertReports (
       out, "0 files attributed",
-      "skipped, original's home is the fork's own home skgrepo: 1" )
+      "skipped, original's home is the follower's own home skgrepo: 1" )
 
   # An original named by an extra ID (recorded in a non-home section)
   # is recorded by its pid; its home is where its title is.
@@ -225,22 +225,22 @@ name of None is left out."""
                     ("theirs2", "theirs2", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
     self . write ( "theirs2/o.skg", "pid: o\nextra_ids:\n- o-old\n" )
-    self . write ( "mine/f.skg", "title: F\npid: f\nforks:\n- o-old\n" )
+    self . write ( "mine/f.skg", "title: F\npid: f\nfollows:\n- o-old\n" )
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
     self . assertEqual (
       self . read ("mine/f.skg"),
-      "title: F\npid: f\nforks:\n- o-old\n"
+      "title: F\npid: f\nfollows:\n- o-old\n"
       "attribution:\n  original: o\n  skgrepo: theirs\n" )
 
   # An original in no configured skgrepo is skipped.
   def test_an_original_not_loaded_is_skipped (self):
     self . config ( ("mine", "mine", False) )
-    fork = "title: F\npid: f\nforks:\n- elsewhere\n"
-    self . write ("mine/f.skg", fork)
+    follow = "title: F\npid: f\nfollows:\n- elsewhere\n"
+    self . write ("mine/f.skg", follow)
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
-    self . assertEqual ( self . read ("mine/f.skg"), fork )
+    self . assertEqual ( self . read ("mine/f.skg"), follow )
     self . assertReports (
       out, "skipped, original not in any configured skgrepo: 1" )
 
@@ -249,20 +249,20 @@ name of None is left out."""
   def test_an_already_attributed_file_is_untouched (self):
     self . config ( ("mine", "mine", False), ("theirs", "theirs", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
-    fork = ( "title: F\npid: f\nforks:\n- o\n"
+    follow = ( "title: F\npid: f\nfollows:\n- o\n"
              "attribution:\n  original: q\n  skgrepo: else\n" )
-    self . write ("mine/f.skg", fork)
+    self . write ("mine/f.skg", follow)
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
-    self . assertEqual ( self . read ("mine/f.skg"), fork )
+    self . assertEqual ( self . read ("mine/f.skg"), follow )
     self . assertReports ( out, "0 files attributed", "already attributed: 1" )
 
-  # Only owned skgrepos are written: a foreign skgrepo's fork of an
+  # Only owned skgrepos are written: a foreign skgrepo's follower of an
   # owned note stays as it was.
   def test_only_owned_skgrepos_are_modified (self):
     self . config ( ("mine", "mine", False), ("theirs", "theirs", True) )
     self . write ( "mine/o.skg", "title: O\npid: o\n" )
-    theirs = "title: T\npid: t\nforks:\n- o\n"
+    theirs = "title: T\npid: t\nfollows:\n- o\n"
     self . write ("theirs/t.skg", theirs)
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
@@ -276,7 +276,7 @@ name of None is left out."""
                     ("theirs", "theirs", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
     self . write ( "mine/f.skg", "title: F\npid: f\n" )
-    private = "pid: f\nforks:\n- o\n"
+    private = "pid: f\nfollows:\n- o\n"
     self . write ("mine2/f.skg", private)
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
@@ -288,7 +288,7 @@ name of None is left out."""
   def test_an_unnamed_skgrepo_is_named_by_its_path (self):
     self . config ( ("mine", "mine", False), (None, "sub/theirs", True) )
     self . write ( "sub/theirs/o.skg", "title: O\npid: o\n" )
-    self . write ( "mine/f.skg", "title: F\npid: f\nforks:\n- o\n" )
+    self . write ( "mine/f.skg", "title: F\npid: f\nfollows:\n- o\n" )
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
     self . assertTrue ( self . read ("mine/f.skg") . endswith (
@@ -296,14 +296,14 @@ name of None is left out."""
 
   # '--dry-run' writes nothing, and reports what a run would.
   def test_dry_run_writes_nothing_and_reports_the_same_counts (self):
-    self . a_fork_of_a_foreign_note ()
+    self . a_follow_of_a_foreign_note ()
     self . git ("mine", "init", "-q")
     code, dry_out = self . run_tool ("--dry-run")
     self . assertEqual (code, 0)
-    self . assertEqual ( self . read ("mine/f.skg"), self . fork_text )
+    self . assertEqual ( self . read ("mine/f.skg"), self . follow_text )
     code, real_out = self . run_tool ()
     self . assertEqual (code, 0)
-    self . assertNotEqual ( self . read ("mine/f.skg"), self . fork_text )
+    self . assertNotEqual ( self . read ("mine/f.skg"), self . follow_text )
     self . assertEqual (
       dry_out . replace ("(dry run: nothing written) ", "")
               . replace ("after a run without --dry-run, ", ""),
@@ -311,7 +311,7 @@ name of None is left out."""
 
   # A second run changes nothing.
   def test_a_second_run_changes_nothing (self):
-    self . a_fork_of_a_foreign_note ()
+    self . a_follow_of_a_foreign_note ()
     self . run_tool ()
     after_first = self . read ("mine/f.skg")
     code, out = self . run_tool ()
@@ -324,17 +324,17 @@ name of None is left out."""
   def test_a_missing_final_newline_is_added (self):
     self . config ( ("mine", "mine", False), ("theirs", "theirs", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
-    self . write ( "mine/f.skg", "title: F\npid: f\nforks:\n- o" )
-    self . write ( "mine/g.skg", "title: G\r\npid: g\r\nforks:\r\n- o\r\n" )
+    self . write ( "mine/f.skg", "title: F\npid: f\nfollows:\n- o" )
+    self . write ( "mine/g.skg", "title: G\r\npid: g\r\nfollows:\r\n- o\r\n" )
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
     self . assertEqual (
       self . read ("mine/f.skg"),
-      "title: F\npid: f\nforks:\n- o\n"
+      "title: F\npid: f\nfollows:\n- o\n"
       "attribution:\n  original: o\n  skgrepo: theirs\n" )
     self . assertEqual (
       self . read ("mine/g.skg"),
-      "title: G\r\npid: g\r\nforks:\r\n- o\r\n"
+      "title: G\r\npid: g\r\nfollows:\r\n- o\r\n"
       "attribution:\r\n  original: o\r\n  skgrepo: theirs\r\n" )
 
   # A value that would need YAML quoting is refused: the file is left
@@ -349,7 +349,7 @@ name of None is left out."""
     for (name, original) in ( ("f", "o"), ("g", "p"), ("h", "q"),
                               ("i", "'55'") ):
       self . write ( "mine/{}.skg" . format (name),
-                     "title: X\npid: {}\nforks:\n- {}\n" . format (
+                     "title: X\npid: {}\nfollows:\n- {}\n" . format (
                        name, original ) )
     code, out = self . run_tool ()
     self . assertEqual (code, 1)
@@ -368,15 +368,15 @@ name of None is left out."""
     self . config ( ("mine", "mine", False), ("inner", "outer/inner", False),
                     ("theirs", "theirs", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
-    self . write ( "mine/f.skg", "title: F\npid: f\nforks:\n- o\n" )
-    self . write ( "outer/inner/g.skg", "title: G\npid: g\nforks:\n- o\n" )
+    self . write ( "mine/f.skg", "title: F\npid: f\nfollows:\n- o\n" )
+    self . write ( "outer/inner/g.skg", "title: G\npid: g\nfollows:\n- o\n" )
     self . git ("mine", "init", "-q")
     self . git ("outer", "init", "-q")
     code, out = self . run_tool ()
     self . assertEqual (code, 0)
     self . assertReports (
       out, "2 files attributed",
-      "  git -C {} commit -am 'Record fork attributions'" . format (
+      "  git -C {} commit -am 'Record follow attributions'" . format (
         self . path ("mine") ) )
     self . assertNotIn ( "inner commit", out )
     self . assertEqual ( out . count ("commit -am"), 1 )
@@ -385,7 +385,7 @@ name of None is left out."""
   def test_subfolders_are_not_read (self):
     self . config ( ("mine", "mine", False), ("theirs", "theirs", True) )
     self . write ( "theirs/o.skg", "title: O\npid: o\n" )
-    nested = "title: F\npid: f\nforks:\n- o\n"
+    nested = "title: F\npid: f\nfollows:\n- o\n"
     self . write ("mine/sub/f.skg", nested)
     code, out = self . run_tool ()
     self . assertEqual (code, 0)

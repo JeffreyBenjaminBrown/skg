@@ -11,13 +11,13 @@ body: |2-
   most public first.  The mirror shown is the one whose home skgrepo
   comes first in that list; where several do, the tie is broken thus:
 
-  1. =N= itself stands, if it is one of them: two forks of =N= in
-     =N='s own skgrepo, an owned chain =D forks C forks N= kept there,
+  1. =N= itself stands, if it is one of them: two followers of =N= in
+     =N='s own skgrepo, an owned chain =D follows C follows N= kept there,
      or a mutual pair in one skgrepo, show =N= as itself.
-  2. Otherwise the one with the least pid stands, whatever forks what.
-     A chain =D forks C forks N= kept in one skgrepo other than =N='s
+  2. Otherwise the one with the least pid stands, whatever follows what.
+     A chain =D follows C follows N= kept in one skgrepo other than =N='s
      shows there whichever of =C= and =D= has the lesser pid.  A
-     clone's pid is a random UUID, so a fork made in the skgrepo of the
+     clone's pid is a random UUID, so a follower made in the skgrepo of the
      mirror shown there stands in its place or not by chance; where it
      does not, the save says so.
 
@@ -26,12 +26,12 @@ body: |2-
   declared skgrepo that holds one decides, owned or foreign.  So in a
   config that declares a foreign skgrepo first, from a perspective
   holding no mirror of a note the foreign original outranks the user's
-  own fork; and of a public and a private fork of one note, each stands
+  own follower; and of a public and a private follower of one note, each stands
   from its own skgrepo's perspective, and the public one, declared
   first, from any perspective holding neither.  For
 
   #+begin_example
-  D forks C forks N
+  D follows C follows N
   #+end_example
 
   with =N= in owned skgrepo =base=, =C= in =mid= and =D= in =top=, the

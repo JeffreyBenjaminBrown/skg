@@ -5,9 +5,9 @@ contains:
 - "11"
 - "12"
 - "overlap"
-forks:
-- 1-forks
-- 1-forks-too
+follows:
+- 1-follows
+- 1-follows-too
 hides:
 - 1-hides
 - 1-hides-but-2-contains

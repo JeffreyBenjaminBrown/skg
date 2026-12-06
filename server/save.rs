@@ -51,11 +51,11 @@ fn graph_preparation_save_error (
 ) -> Box<dyn Error> {
   if error . is_internal () {
     return Box::new (SaveError::DatabaseError (Box::new (error))); }
-  let is_fork_rule_violation : bool =
-    error . is_fork_rule_violation_only ();
+  let is_follow_rule_violation : bool =
+    error . is_follow_rule_violation_only ();
   let message : String = error . to_string ();
-  let buffer_error : BufferValidationError = if is_fork_rule_violation {
-    BufferValidationError::ForkRuleViolation (message)
+  let buffer_error : BufferValidationError = if is_follow_rule_violation {
+    BufferValidationError::FollowRuleViolation (message)
   } else {
     BufferValidationError::Other (message)
   };

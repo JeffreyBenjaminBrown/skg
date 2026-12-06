@@ -1,6 +1,6 @@
 """'save_dialogue': what 'save --yes' does once the save is sent:
 'send_save_and_write_its_rerender' sends it, answers the server's
-questions by retries ('answer_save_question': the fork confirmation,
+questions by retries ('answer_save_question': the follow confirmation,
 '--delete-from', '--strandeds', '--hoist') and writes the view the
 server rerenders ('rerendered_view_of_save'). Also what a preview
 reads of the server's answer: 'server_supports', 'print_save_preview'."""
@@ -19,9 +19,9 @@ from views import (
   shows_containers_of_sidecar, write_view_files )
 
 def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
-                                      arguments, forks):
+                                      arguments, follows):
   """Send the save of BUFFER_TEXT, answering the server's questions as
-  ARGUMENTS say and approving only the forks FORKS predicts
+  ARGUMENTS say and approving only the followers FOLLOWS predicts
   ('answer_save_question'); release a withheld rerender when
   '--show-overPrivateText' allows; print the server's answer, and
   write its re-rendered view over SAVED_VIEW's three files. Return
@@ -35,7 +35,7 @@ def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
       perspective_of_sidecar (saved_view . sidecar) )
     if response_type ( messages [-1] ) not in SAVE_QUESTION_TYPES:
       break
-    answer_save_question ( messages [-1], answers, arguments, forks )
+    answer_save_question ( messages [-1], answers, arguments, follows )
   terminal = messages [-1]
   if response_type (terminal) == "overPrivateText-telescope-confirmation":
     overPrivateText_answer (
@@ -57,34 +57,34 @@ def send_save_and_write_its_rerender (connection, saved_view, buffer_text,
   return written_paths
 
 # ============================================================
-# The fork confirmation
+# The follow confirmation
 # ============================================================
 
-# What the server's fork confirmation shows as the skgrepo of a clone
+# What the server's follow confirmation shows as the skgrepo of a clone
 # whose skgrepo the edit did not settle, which the client must replace
-# ('FORK_SKGREPO_PLACEHOLDER' in 'server/from_text/fork.rs').
-FORK_SKGREPO_PLACEHOLDER = "PICK-A-REPO"
+# ('FOLLOW_SKGREPO_PLACEHOLDER' in 'server/from_text/follow.rs').
+FOLLOW_SKGREPO_PLACEHOLDER = "PICK-A-REPO"
 # The comment the server writes above such a clone.
-SUGGESTED_FORK_SKGREPO_PATTERN = re . compile (
+SUGGESTED_FOLLOW_SKGREPO_PATTERN = re . compile (
   r'^# Suggested repo for the clone below: (.+)$' )
 
-class ForkConfirmationClone:
-  """A clone-to-be of the fork confirmation: its title, the skgrepo
+class FollowConfirmationClone:
+  """A clone-to-be of the follow confirmation: its title, the skgrepo
   shown for it (perhaps the placeholder), the server's suggestion
   above it (or None), and 'originals', [(ID, SKGREPO, TITLE)], the
-  nodes it forks."""
+  nodes it follows."""
   def __init__ (self, title, skgrepo, suggested_skgrepo):
     self . title = title
     self . skgrepo = skgrepo
     self . suggested_skgrepo = suggested_skgrepo
     self . originals = []
 
-def fork_confirmation_clones (content):
-  """The clones-to-be of the fork confirmation's buffer CONTENT, read
-  as the clients read it ('skg--fork-repos-from-confirmation-buffer'
+def follow_confirmation_clones (content):
+  """The clones-to-be of the follow confirmation's buffer CONTENT, read
+  as the clients read it ('skg--follow-repos-from-confirmation-buffer'
   in 'elisp/skg-request-save/skg-save-confirmations.el'): each top-level headline with
   metadata is a clone-to-be, and each headline with an ID under one
-  that names its skgrepo is an original it forks. The instructions
+  that names its skgrepo is an original it follows. The instructions
   headline has no metadata."""
   clones = []
   clone = None
@@ -93,8 +93,8 @@ def fork_confirmation_clones (content):
     if view_line . is_headline and len (view_line . stars) == 1:
       clone = None
       if view_line . metadata is not None:
-        suggestion = SUGGESTED_FORK_SKGREPO_PATTERN . match (previous_text)
-        clone = ForkConfirmationClone (
+        suggestion = SUGGESTED_FOLLOW_SKGREPO_PATTERN . match (previous_text)
+        clone = FollowConfirmationClone (
           view_line . title, headline_node_repo (view_line . metadata),
           suggestion . group (1) . strip () if suggestion else None )
         clones . append (clone)
@@ -108,45 +108,45 @@ def fork_confirmation_clones (content):
     previous_text = view_line . text
   return clones
 
-def approved_fork_skgrepos_of_confirmation (confirmation, forks):
-  """Print the fork confirmation, as the clients' confirmation buffer
-  shows it: each clone-to-be, its skgrepo, and the original it forks.
+def approved_follow_skgrepos_of_confirmation (confirmation, follows):
+  """Print the follow confirmation, as the clients' confirmation buffer
+  shows it: each clone-to-be, its skgrepo, and the original it follows.
   Return [(ID, SKGREPO)], each original's ID with its clone's skgrepo,
-  which approves it: a placeholder is replaced by FORKS'
+  which approves it: a placeholder is replaced by FOLLOWS'
   'clone_skgrepo', as a client's prompt replaces it. Raise, saving
-  nothing, when the server forks a node the report did not list
-  (FORKS' 'gnids'): '--yes' approved only what the report showed."""
-  clones = fork_confirmation_clones (
+  nothing, when the server follows a node the report did not list
+  (FOLLOWS' 'gnids'): '--yes' approved only what the report showed."""
+  clones = follow_confirmation_clones (
     sexp_to_text ( response_field (confirmation, "content") or "" ))
   originals = [ original for clone in clones for original in clone . originals ]
-  print ( f"Server: fork confirmation: the save forks {len (originals)} "
+  print ( f"Server: follow confirmation: the save follows {len (originals)} "
           f"node{'' if len (originals) == 1 else 's'}, and writes nothing "
           "until that is approved." )
   approved = []
   for clone in clones:
-    placeholder = clone . skgrepo == FORK_SKGREPO_PLACEHOLDER
-    skgrepo = forks . clone_skgrepo if placeholder else clone . skgrepo
+    placeholder = clone . skgrepo == FOLLOW_SKGREPO_PLACEHOLDER
+    skgrepo = follows . clone_skgrepo if placeholder else clone . skgrepo
     print ( f"Clone-to-be: '{clone . title}', in " +
             ( f"'{skgrepo}'" if skgrepo is not None else "no skgrepo yet" ) +
             ( "" if placeholder else ", as the edit settles it" ) +
             ( f" (the server suggests '{clone . suggested_skgrepo}')"
               if clone . suggested_skgrepo else "" ) + "." )
     for gnid, original_skgrepo, title in clone . originals:
-      print ( f"  It forks '{title}' ({gnid}), of the skgrepo "
+      print ( f"  It follows '{title}' ({gnid}), of the skgrepo "
               f"'{original_skgrepo}'." )
       approved . append (( gnid, skgrepo ))
-  unlisted = [ gnid for gnid, _, _ in originals if gnid not in forks . gnids ]
+  unlisted = [ gnid for gnid, _, _ in originals if gnid not in follows . gnids ]
   if unlisted or not approved:
     raise SkgToolError (
-      "Nothing was saved: the server asks to fork " +
+      "Nothing was saved: the server asks to follow " +
       ( ", " . join (unlisted) if unlisted else "nothing it names" ) +
-      ", which the report did not list as a fork; '--yes' approves only "
+      ", which the report did not list as a follower; '--yes' approves only "
       "what the report showed. A client can review it." )
   if any ( skgrepo is None for _, skgrepo in approved ):
     raise SkgToolError (
       "Nothing was saved: a clone needs an owned skgrepo; name one with "
-      "'--fork-into REPO'." )
-  print ( "Approved: the save is sent again with the forks approved." )
+      "'--follow-into REPO'." )
+  print ( "Approved: the save is sent again with the followers approved." )
   return approved
 
 # ============================================================
@@ -157,7 +157,7 @@ def approved_fork_skgrepos_of_confirmation (confirmation, forks):
 # a retry of the same save that carries the answer.
 SAVE_QUESTION_TYPES = (
   "delete-from-confirmation", "strandeds-confirmation",
-  "telescope-hoist-confirmation", "fork-confirmation" )
+  "telescope-hoist-confirmation", "follow-confirmation" )
 # How many times one save may be sent: once, and once per question
 # (the Hoist question can come again when a telescope became dirty
 # meanwhile).
@@ -166,13 +166,13 @@ SAVE_ATTEMPTS_LIMIT = 8
 class SaveAnswers:
   """The answers a save carries on its retries, each retry carrying
   every earlier one, as the clients' do ('skg--save-request-sexp' in
-  'elisp/skg-request-save.el'): 'fork_skgrepos', [(ID, SKGREPO)], the
-  approved forks; 'hoist_pids', the telescopes approved for Hoist;
+  'elisp/skg-request-save.el'): 'follow_skgrepos', [(ID, SKGREPO)], the
+  approved follows; 'hoist_pids', the telescopes approved for Hoist;
   'strandeds_reset', None until the strandeds are reviewed, then the
   [(RELATION, RECORDER, MEMBER)] to reset to default; 'delete_from',
   'visible' or 'all'."""
   def __init__ (self):
-    self . fork_skgrepos = None
+    self . follow_skgrepos = None
     self . hoist_pids = None
     self . strandeds_reset = None
     self . delete_from = None
@@ -181,11 +181,11 @@ class SaveAnswers:
     """The fields the save request carries for these answers, each
     after a space."""
     fields = []
-    if self . fork_skgrepos is not None:
-      fields += [ '(approved-forks . "true")',
-                  "(fork-repos (" + " " . join (
+    if self . follow_skgrepos is not None:
+      fields += [ '(approved-follows . "true")',
+                  "(follow-repos (" + " " . join (
                     "(" + quote_string (gnid) + " . " + quote_string (skgrepo) + ")"
-                    for gnid, skgrepo in self . fork_skgrepos ) + "))" ]
+                    for gnid, skgrepo in self . follow_skgrepos ) + "))" ]
     if self . hoist_pids:
       fields . append ( "(approved-hoist-pids " +
                         " " . join ( map ( quote_string, self . hoist_pids )) + ")" )
@@ -199,15 +199,15 @@ class SaveAnswers:
       fields . append ( "(delete-from . " + quote_string (self . delete_from) + ")" )
     return "" . join ( " " + field for field in fields )
 
-def answer_save_question (question, answers, arguments, forks):
+def answer_save_question (question, answers, arguments, follows):
   """Print the save's QUESTION, and record in ANSWERS the answer the
   command line gives it, so that the save is sent again with it; raise,
   sending nothing more, when it gives none. '--yes' alone takes the
-  answer that writes nothing more: Abort, cancel, decline. FORKS are
-  what the report predicted, which approves a fork confirmation."""
+  answer that writes nothing more: Abort, cancel, decline. FOLLOWERS are
+  what the report predicted, which approves a follow confirmation."""
   kind = response_type (question)
-  if kind == "fork-confirmation":
-    answers . fork_skgrepos = approved_fork_skgrepos_of_confirmation (question, forks)
+  if kind == "follow-confirmation":
+    answers . follow_skgrepos = approved_follow_skgrepos_of_confirmation (question, follows)
   elif kind == "delete-from-confirmation":
     answers . delete_from = delete_from_answer (question, arguments . delete_from)
   elif kind == "strandeds-confirmation":

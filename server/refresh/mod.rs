@@ -107,7 +107,7 @@ pub fn refresh_content_viewforest (
 /// draws. Edit requests pass through, but for
 /// one a headline's new kind or new write-protection has no slot for,
 /// which is dropped; view requests are fulfilled and dropped, but for
-/// a fork request, which stays for the save.
+/// a follow request, which stays for the save.
 pub fn refresh_viewforest (
   viewforest         : &mut ViewForest,
   viewnode_id_record : &mut ViewnodeIdRecord,
@@ -138,7 +138,7 @@ pub(crate) struct Walk<'a> {
   /// ('consume_editableView_request').
   pub editable_occurrence_of   : HashMap<ID, NodeId>,
   /// The folders this refresh added to be drawn folded: the compound
-  /// folders, and the containers folder under a member of a forks
+  /// folders, and the containers folder under a member of a follows
   /// folder ('after_drawing' in 'reinstate.rs'). The members drawn into
   /// them are drawn folded: in the clients' encoding a folder's
   /// collapse lives on its members, since 'folded' on a headline
@@ -152,11 +152,11 @@ pub(crate) struct Walk<'a> {
   /// The view's perspective
   /// ('perspective_skgrepo_of_tree_containing').
   pub perspective              : Perspective,
-  /// The pid of every mirror of every note whose forks folder the
+  /// The pid of every mirror of every note whose follows folder the
   /// view holds: what the buffer held when the walk began, and each
-  /// forks folder the walk adds ('add_folders' in 'folders.rs'). A note
+  /// follows folder the walk adds ('add_folders' in 'folders.rs'). A note
   /// of the containerward chain whose mirrors are not among them gets
-  /// a forks folder of its own ('list_mirrors_of_chain_occurrence' in
+  /// a follows folder of its own ('list_mirrors_of_chain_occurrence' in
   /// 'chain.rs'), so that each class of mirrors is listed once.
   pub pids_whose_mirrors_are_listed : HashSet<ID>,
 }

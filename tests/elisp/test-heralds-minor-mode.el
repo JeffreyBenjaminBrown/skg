@@ -366,11 +366,11 @@ unknown viewnode."
     (test-heralds--shows-after
      (list test-heralds--editable-root test-heralds--child-at-home)
      (car gesture-and-text) (cdr gesture-and-text)))
-  ;; 'skg-fork-node' writes the request and leaves the save to the user.
+  ;; 'skg-follow-node' writes the request and leaves the save to the user.
   (test-heralds--shows-after
    (list test-heralds--editable-root test-heralds--child-at-home)
-   #'skg-fork-node
-   "req:fork"))
+   #'skg-follow-node
+   "req:follow"))
 
 (ert-deftest test-heralds-minor-mode-toggle ()
   "Test that heralds-minor-mode properly adds and removes overlays."

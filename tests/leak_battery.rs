@@ -3,7 +3,7 @@
 // THE LEAK BATTERY ('docs/telescopes.org', "What lives where"): a
 // membership's relRepo, not just the member node's own skgrepo, gates
 // whether it renders. Fixtures pin the shape the sweep exists to close: a
-// public node (N) whose private section privately contains/forks
+// public node (N) whose private section privately contains/follows
 // another public node (C) -- a private reading-list entry between two nodes
 // that are each individually visible at every skgrepo. Without relRepo
 // gating this leaks by omission (a public session would still show the
@@ -15,7 +15,7 @@
 // - N: public home ("leak-battery-N"), no contains there; a private
 //   section (owned/private/N.skg, no title) holds `contains: - C`.
 // - S: public home ("leak-battery-S"); a private section
-//   (owned/private/S.skg, no title) holds `forks: - C`.
+//   (owned/private/S.skg, no title) holds `follows: - C`.
 
 use crate::parse_helpers::{first_root, occurrence_children_gnids, viewnode_tree_as_written};
 use ego_tree::{NodeId, Tree};
@@ -158,12 +158,12 @@ fn inbound_containerward_data_hides_N_at_public (
       Ok (( )) } )) }
 
 #[test]
-fn forksFolder_style_inbound_gates_a_privately_recorded_fork (
+fn followsFolder_style_inbound_gates_a_privately_recorded_follow (
 ) -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-leak-battery-forker",
+    "skg-test-leak-battery-follower",
     "tests/leak_battery/fixtures/skgconfig.toml",
-    "/tmp/tantivy-test-leak-battery-forker",
+    "/tmp/tantivy-test-leak-battery-follower",
     |config, _tantivy| Box::pin ( async move {
       let public : SkgrepoRestriction =
         SkgrepoRestriction::named (config, SkgrepoName::from ("public"))?;
@@ -174,42 +174,42 @@ fn forksFolder_style_inbound_gates_a_privately_recorded_fork (
       let graph : InRustGraph =
         InRustGraph::from_graphnodes (&nodes);
 
-      // C's forksFolder goal list: 'other_member_pids_gated' at
-      // the FORKEE role (C's own role -- who forks C).
-      // S's 'forks' relationship is recorded only in S's private section, so
+      // C's followsFolder goal list: 'other_member_pids_gated' at
+      // the FOLLOWEE role (C's own role -- who follows C).
+      // S's 'follows' relationship is recorded only in S's private section, so
       // it must not appear at "public" even though S itself is a
       // fully public node.
-      let forkers_public : Vec<ID> =
+      let followers_public : Vec<ID> =
         graph . other_member_pids_gated (
-          &ID::from ("C"), RelationRole::FORKEE, &public );
+          &ID::from ("C"), RelationRole::FOLLOWEE, &public );
       assert! (
-        ! forkers_public . contains (&ID::from ("S")),
-        "S's privately-recorded 'forks' relationship to C must not surface \
-         in C's forksFolder goal list at public: {:?}",
-        forkers_public );
-      let forkers_all : Vec<ID> =
+        ! followers_public . contains (&ID::from ("S")),
+        "S's privately-recorded 'follows' relationship to C must not surface \
+         in C's followsFolder goal list at public: {:?}",
+        followers_public );
+      let followers_all : Vec<ID> =
         graph . other_member_pids_gated (
-          &ID::from ("C"), RelationRole::FORKEE, &all );
+          &ID::from ("C"), RelationRole::FOLLOWEE, &all );
       assert! (
-        forkers_all . contains (&ID::from ("S")),
-        "unrestricted S's 'forks' relationship to C is visible: {:?}",
-        forkers_all );
+        followers_all . contains (&ID::from ("S")),
+        "unrestricted S's 'follows' relationship to C is visible: {:?}",
+        followers_all );
       Ok (( )) } )) }
 
 #[test]
-fn default_forksFolder_requires_an_unrestricted_forks_relationship (
+fn default_followsFolder_requires_an_unrestricted_follows_relationship (
 ) -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-leak-battery-default-forks-folder",
+    "skg-test-leak-battery-default-follows-folder",
     "tests/leak_battery/fixtures/skgconfig.toml",
-    "/tmp/tantivy-test-leak-battery-default-forks-folder",
+    "/tmp/tantivy-test-leak-battery-default-follows-folder",
     |config, tantivy| Box::pin ( async move {
       let public : SkgrepoRestriction =
         SkgrepoRestriction::named (config, SkgrepoName::from ("public"))?;
       let all : SkgrepoRestriction =
         SkgrepoRestriction::unrestricted (config);
 
-      // S and C are both public, but S's 'forks' relationship to C is recorded
+      // S and C are both public, but S's 'follows' relationship to C is recorded
       // only in private.  The default folder's existence must follow the
       // relationship skgrepo, not merely the visibility of its endpoints.
       let (at_public, _pids, _tree) : (String, Vec<ID>, Tree<Viewnode>) =
@@ -217,17 +217,17 @@ fn default_forksFolder_requires_an_unrestricted_forks_relationship (
           config, Some (tantivy),
           &[ ID::from ("S") ], &public ) ?;
       assert! (
-        ! at_public . contains ("forksFolder"),
-        "a restricted 'forks' relationship must not leave an empty default \
-         forksFolder behind:\n{}", at_public );
+        ! at_public . contains ("followsFolder"),
+        "a restricted 'follows' relationship must not leave an empty default \
+         followsFolder behind:\n{}", at_public );
 
       let (at_all, _pids, _tree) : (String, Vec<ID>, Tree<Viewnode>) =
         multi_root_view_with_skgrepo_set (
           config, Some (tantivy),
           &[ ID::from ("S") ], &all ) ?;
       assert! (
-        at_all . contains ("forksFolder"),
-        "the unrestricted 'forks' relationship must create the default folder unrestricted:\n{}",
+        at_all . contains ("followsFolder"),
+        "the unrestricted 'follows' relationship must create the default folder unrestricted:\n{}",
         at_all );
       assert! (
         at_all . contains ("leak-battery-C"),
@@ -250,7 +250,7 @@ fn ancestor_heralds_gate_privately_recorded_relations (
       let graph_handle = (
         graph_handle_from_config (config)? );
       let graph = graph_handle . load_full ();
-      // Buffer: C with child S. S forks C, but that relationship is
+      // Buffer: C with child S. S follows C, but that relationship is
       // recorded only in S's private section, so the ancestor-flag
       // pass must not tint S's herald with the 'K' token at public.
       // (Both nodes are individually public; the relationship is what gates.)
@@ -285,18 +285,18 @@ fn ancestor_heralds_gate_privately_recorded_relations (
           & s_ref . value () . kind
         else { return Err ("S is not an occurrence" . into ()); };
         Ok ( t . viewStats . rel_heralds . rels . clone () ) };
-      // In the semantic wire the relationship shows as a `forks`
+      // In the semantic wire the relationship shows as a `followers`
       // relation; gated out at public, present under `all`. (S's only
-      // fork here is of its buffer-parent C.)
+      // follow here is of its buffer-parent C.)
       let at_public : Option<String> = herald_of_S (&public) ?;
       assert! (
         ! at_public . as_deref () . unwrap_or ("")
-          . contains ("forks"),
-        "S's privately-recorded 'forks' relationship to its buffer-parent C \
+          . contains ("follows"),
+        "S's privately-recorded 'follows' relationship to its buffer-parent C \
          must not tint an ancestor herald at public: {:?}", at_public );
       let at_all : Option<String> = herald_of_S (&all) ?;
       assert! (
-        at_all . as_deref () . unwrap_or ("") . contains ("forks"),
+        at_all . as_deref () . unwrap_or ("") . contains ("follows"),
         "unrestricted the relationship flags S's herald: {:?}", at_all );
       Ok (( )) } )) }
 

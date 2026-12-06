@@ -2,5 +2,5 @@ pid: a
 title: "a"
 contains:
 - k
-forks:
+follows:
 - f

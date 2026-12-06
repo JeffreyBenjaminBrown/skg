@@ -12,7 +12,7 @@
 //! of its content, and the save reads an editable occurrence's body and
 //! children as the note's whole body and content; so such an occurrence,
 //! its 'writeProtected' mark removed by hand, would erase an owned note's
-//! body and content, or fork a foreign note empty. The way to edit it is
+//! body and content, or follow a foreign note empty. The way to edit it is
 //! to ask for an editable view (C-c s e), which keeps the mark until the
 //! server redraws the occurrence with its content.
 
@@ -25,7 +25,7 @@ use crate::types::viewnode::{RelationshipEditRequest, PropertyMember, Occurrence
 use crate::types::viewnode::folder::Folder;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::followed_text::title_of_note_under_else_gnid;
+use crate::echoed_text::title_of_note_under_else_gnid;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::nodes::complete::flag_is_true;
 
@@ -35,7 +35,7 @@ use std::collections::BTreeMap;
 /// Every write-protected occurrence of the saved view must agree with
 /// the graph: its title equals what the node reads as under the skgrepo
 /// 'restriction' ('text_of_note_under': its stored title, unless it
-/// follows its title), its home skgrepo the node's (or, for either,
+/// echoes its title), its home skgrepo the node's (or, for either,
 /// those of
 /// an occurrence of it in the baseline, editable or write-protected:
 /// an occurrence still showing what the server drew is no edit), and its
@@ -361,8 +361,8 @@ mod tests {
   use crate::types::config::SkgConfig;
   use crate::types::misc::{MSV, rel_partners_at_relRepo};
   use std::collections::HashMap;
-  use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
-  use crate::types::nodes::complete::{FollowedFields, empty_graphnode};
+  use crate::consts::UNREACHABLE_ECHOED_TITLE;
+  use crate::types::nodes::complete::{EchoedFields, empty_graphnode};
   use indoc::indoc;
 
   fn forest (text : &str) -> ViewForest {
@@ -373,7 +373,7 @@ mod tests {
   }
 
   /// root contains recorder, which contains c1 then c2, has the alias
-  /// "another name" and the flag noSearchMatching, and forks
+  /// "another name" and the flag noSearchMatching, and follows
   /// sub and to private_sub, whose home is the skgrepo private.
   fn graph () -> InRustGraph {
     let main : SkgrepoName = SkgrepoName::from ("main");
@@ -392,7 +392,7 @@ mod tests {
         aliases  : MSV::Specified (rel_partners_at_relRepo (
           &main, vec! ["another name" . to_string ()])),
         flags    : vec! [Flag::NoSearchMatching],
-        forks : MSV::Specified (rel_partners_at_relRepo (
+        follows : MSV::Specified (rel_partners_at_relRepo (
           &main, vec! [ID::from ("sub"), ID::from ("private_sub")])),
         .. node ("recorder") },
       node ("c1"),
@@ -485,12 +485,12 @@ mod tests {
       1);
   }
 
-  /// A write-protected occurrence of a note that follows its title is
+  /// A write-protected occurrence of a note that echoes its title is
   /// compared with what the note reads as: its original's title passes,
   /// and another title is refused, the refusal naming the note by what
   /// it reads as.
   #[test]
-  fn a_following_notes_title_is_compared_with_what_it_reads_as () {
+  fn a_echoing_notes_title_is_compared_with_what_it_reads_as () {
     let main : SkgrepoName = SkgrepoName::from ("main");
     let graph : InRustGraph = InRustGraph::from_graphnodes (&[
       Graphnode { pid          : ID::from ("n"),
@@ -498,10 +498,10 @@ mod tests {
                   home_skgrepo : main . clone (),
                   .. empty_graphnode () },
       Graphnode { pid             : ID::from ("f"),
-                  title           : UNREACHABLE_FOLLOWED_TITLE . to_string (),
-                  followed_fields : FollowedFields { title : true, body : true },
+                  title           : UNREACHABLE_ECHOED_TITLE . to_string (),
+                  echoed_fields : EchoedFields { title : true, body : true },
                   home_skgrepo    : main . clone (),
-                  forks           : MSV::Specified ( rel_partners_at_relRepo (
+                  follows           : MSV::Specified ( rel_partners_at_relRepo (
                                       &main, vec! [ID::from ("n")] )),
                   .. empty_graphnode () } ]);
     let errors_in_following = |text : &str| -> Vec<BufferValidationError> {

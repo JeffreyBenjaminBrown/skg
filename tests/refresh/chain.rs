@@ -1,6 +1,6 @@
 // The containerward chain ('server/refresh/chain.rs'): each chain node
 // is what the ID rule makes of its gnid under its parent's chain goal,
-// built as the refresh builds that kind. Under a member of a forks
+// built as the refresh builds that kind. Under a member of a follows
 // folder a content view draws it in a containers folder, folded, and
 // under a repeat nothing; the diff view hangs it directly.
 
@@ -95,39 +95,39 @@ node m
     restricted h noClaim
     node top wp noClaim" ); }
 
-/// p contains n, e and f; q contains e and f; top contains q. n forks
-/// e, and f forks n.
-fn n_and_its_fork_partners () -> InRustGraph {
+/// p contains n, e and f; q contains e and f; top contains q. n follows
+/// e, and f follows n.
+fn n_and_its_follow_partners () -> InRustGraph {
   graph (&[
     Graphnode { contains : ids (&["n", "e", "f"]), .. node ("p") },
     Graphnode { contains : ids (&["e", "f"]), .. node ("q") },
     Graphnode { contains : ids (&["q"]), .. node ("top") },
-    Graphnode { forks : msv_ids (&["e"]), .. node ("n") },
+    Graphnode { follows : msv_ids (&["e"]), .. node ("n") },
     node ("e"),
-    Graphnode { forks : msv_ids (&["n"]), .. node ("f") }, ]) }
+    Graphnode { follows : msv_ids (&["n"]), .. node ("f") }, ]) }
 
-/// In a content view a member of the forks folder carries its chain
+/// In a content view a member of the follows folder carries its chain
 /// in a containers folder, drawn folded, which leaves out the
-/// member's view-ancestors: under e, the forkee (drawn editable), and
-/// under f, a forker claiming nothing (editable too), the folder
+/// member's view-ancestors: under e, the followee (drawn editable), and
+/// under f, a follower claiming nothing (editable too), the folder
 /// holds q (folded, with its own
 /// chain), not p, which stands above them. Nothing of the chain
 /// stands directly under either member, and neither, a member as
-/// such, shows a forks folder unasked. (p is write-protected, so
+/// such, shows a follows folder unasked. (p is write-protected, so
 /// its content does not draw e or f, whose occurrences there would
 /// hold their nodes' editability.)
 #[test]
-fn a_forks_folder_member_carries_its_chain_in_a_folded_containers_folder () {
+fn a_follows_folder_member_carries_its_chain_in_a_folded_containers_folder () {
   let input : String = formatdoc! ("
     * {} p
     ** {} n
     ", occurrence_metadata ("p", "writeProtected"),
        occurrence_metadata ("n", "(viewRequests editableView)") );
-  let run : Run = run_asserting_fixpoint (&input, &n_and_its_fork_partners ());
+  let run : Run = run_asserting_fixpoint (&input, &n_and_its_follow_partners ());
   assert_eq! ( run . outline (), "\
 node p wp
   node n noClaim
-    forksFolder
+    followsFolder
       node e
         containerFolder
           node q wp noClaim folded
@@ -138,16 +138,16 @@ node p wp
             node top wp noClaim" ); }
 
 /// A repeat (an occurrence of a node another occurrence holds the
-/// editability of) in the forks folder shows nothing, not even its
+/// editability of) in the follows folder shows nothing, not even its
 /// containers folder: e, a root of the view too. g, which n also
-/// forks, is no repeat: it is drawn editable, and shows its
-/// containers folder (and no forks folder: a member as such shows one
+/// follows, is no repeat: it is drawn editable, and shows its
+/// containers folder (and no follows folder: a member as such shows one
 /// only when asked).
 #[test]
-fn a_repeat_in_the_forks_folder_shows_nothing () {
+fn a_repeat_in_the_follows_folder_shows_nothing () {
   let graph : InRustGraph = graph (&[
     Graphnode { contains : ids (&["e", "g"]), .. node ("q") },
-    Graphnode { forks : msv_ids (&["e", "g"]), .. node ("n") },
+    Graphnode { follows : msv_ids (&["e", "g"]), .. node ("n") },
     node ("e"), node ("g"), ]);
   let input : String = formatdoc! ("
     * {} n
@@ -156,28 +156,28 @@ fn a_repeat_in_the_forks_folder_shows_nothing () {
        occurrence_metadata ("e", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node n
-  forksFolder
+  followsFolder
     node e wp
     node g
       containerFolder
         node q wp noClaim folded
 node e" ); }
 
-/// The diff view hangs the chain directly under a member of the forks
+/// The diff view hangs the chain directly under a member of the follows
 /// folder, as under every partner folder's member, and draws it
 /// write-protected; a content view puts it in a containers folder, and
-/// draws a forkee as such editable, with no forks folder of its own.
+/// draws a followee as such editable, with no follows folder of its own.
 #[test]
-fn the_diff_view_hangs_a_forks_folder_members_chain_directly () {
+fn the_diff_view_hangs_a_follows_folder_members_chain_directly () {
   let graph_nodes : Vec<Graphnode> = vec! [
     Graphnode { contains : ids (&["e"]), .. node ("q") },
-    Graphnode { forks : msv_ids (&["e"]), .. node ("s") },
+    Graphnode { follows : msv_ids (&["e"]), .. node ("s") },
     node ("e"), ];
   let straddle : GraphStraddle = straddle (&graph_nodes, &graph_nodes);
   let processed_store : ProcessedStore = ProcessedStore::default ();
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     ", occurrence_metadata ("s", "") );
   assert_eq! ( run_asserting_fixpoint_in (
     &input, &straddle . after, &unrestricted (),
@@ -186,19 +186,19 @@ fn the_diff_view_hangs_a_forks_folder_members_chain_directly () {
                             processed_store : &processed_store },
     100 ) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e wp
       node q wp noClaim" );
   assert_eq! ( run_asserting_fixpoint (&input, &graph (&graph_nodes)) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e
       containerFolder
         node q wp noClaim folded",
     "a content view puts the chain in a containers folder" ); }
 
-/// n, in 'main', is contained by c, contained by top. c forks t, in
-/// 'theirs', which u, in 'theirs' too, forks: c, t and u are mirrors,
+/// n, in 'main', is contained by c, contained by top. c follows t, in
+/// 'theirs', which u, in 'theirs' too, follows: c, t and u are mirrors,
 /// across two skgrepos. tt contains t, and uu contains u.
 fn n_whose_container_has_mirrors () -> InRustGraph {
   graph (&nodes_of_n_whose_container_has_mirrors ()) }
@@ -206,19 +206,19 @@ fn n_whose_container_has_mirrors () -> InRustGraph {
 fn nodes_of_n_whose_container_has_mirrors () -> Vec<Graphnode> {
   vec! [
     node ("n"),
-    Graphnode { contains : ids (&["n"]), forks : msv_ids (&["t"]), .. node ("c") },
+    Graphnode { contains : ids (&["n"]), follows : msv_ids (&["t"]), .. node ("c") },
     Graphnode { contains : ids (&["c"]), .. node ("top") },
     node_in ("theirs", "t"),
-    Graphnode { forks : msv_ids (&["t"]), .. node_in ("theirs", "u") },
+    Graphnode { follows : msv_ids (&["t"]), .. node_in ("theirs", "u") },
     Graphnode { contains : ids (&["t"]), .. node_in ("theirs", "tt") },
     Graphnode { contains : ids (&["u"]), .. node_in ("theirs", "uu") }, ] }
 
 /// The chain passes through mirrors: c, n's container, holds its
-/// forks folder, first, before its own containers; there t and u,
+/// follows folder, first, before its own containers; there t and u,
 /// write-protected, each carry their containers in a containers
-/// folder, as every forks folder's members do.
+/// folder, as every follows folder's members do.
 #[test]
-fn a_chain_node_with_mirrors_holds_its_forks_folder () {
+fn a_chain_node_with_mirrors_holds_its_follows_folder () {
   let input : String = formatdoc! ("
     * {} n
     ** (skg containerFolder)
@@ -228,7 +228,7 @@ fn a_chain_node_with_mirrors_holds_its_forks_folder () {
 node n wp
   containerFolder
     node c wp noClaim
-      forksFolder
+      followsFolder
         node t wp noClaim
           containerFolder
             node tt wp noClaim folded
@@ -237,13 +237,13 @@ node n wp
             node uu wp noClaim folded
       node top wp noClaim" ); }
 
-/// A class of mirrors is listed once in a view. With c's forks folder
+/// A class of mirrors is listed once in a view. With c's follows folder
 /// already in the buffer (a root's, here), c in n's chain holds none.
 #[test]
 fn a_class_listed_elsewhere_in_the_view_is_not_listed_again () {
   let input : String = formatdoc! ("
     * {} c
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     * {} n
     ** (skg containerFolder)
     ", occurrence_metadata ("c", "writeProtected"),
@@ -256,17 +256,17 @@ node n wp
       node top wp noClaim" ),
     "{}", run . outline () ); }
 
-/// m is contained by a, a by b. b forks b2, which a2 contains, and a2
-/// forks a: a cycle of containment and forks, which a chain through
+/// m is contained by a, a by b. b follows b2, which a2 contains, and a2
+/// follows a: a cycle of containment and follows, which a chain through
 /// mirrors would walk forever if it listed a class twice.
 #[test]
 fn a_cycle_through_mirrors_ends () {
   let graph : InRustGraph = graph (&[
     node ("m"),
     Graphnode { contains : ids (&["m"]), .. node ("a") },
-    Graphnode { contains : ids (&["a"]), forks : msv_ids (&["b2"]), .. node ("b") },
+    Graphnode { contains : ids (&["a"]), follows : msv_ids (&["b2"]), .. node ("b") },
     node ("b2"),
-    Graphnode { contains : ids (&["b2"]), forks : msv_ids (&["a"]), .. node ("a2") }, ]);
+    Graphnode { contains : ids (&["b2"]), follows : msv_ids (&["a"]), .. node ("a2") }, ]);
   let input : String = formatdoc! ("
     * {} m
     ** (skg containerFolder)
@@ -275,25 +275,25 @@ fn a_cycle_through_mirrors_ends () {
 node m wp
   containerFolder
     node a wp noClaim
-      forksFolder
+      followsFolder
         node a2 wp noClaim
       node b wp noClaim
-        forksFolder
+        followsFolder
           node b2 wp noClaim
             containerFolder
               node a2 wp noClaim folded" ); }
 
 /// A mirror the skgrepo restriction keeps out is not drawn, nor is a
-/// forks folder for it: c's fork p is private, and records its fork
-/// in 'private'. (A visible record of a restricted fork would draw it
+/// follows folder for it: c's follower p is private, and records its follower
+/// in 'private'. (A visible record of a restricted follower would draw it
 /// as a restricted headline, titleless, as the chain draws any.)
 #[test]
-fn a_restricted_mirror_makes_no_forks_folder_in_the_chain () {
+fn a_restricted_mirror_makes_no_follows_folder_in_the_chain () {
   let graph : InRustGraph = graph (&[
     node ("n"),
     Graphnode { contains : ids (&["n"]), .. node ("c") },
     Graphnode { title    : "p's secret title" . to_string (),
-                forks    : MSV::Specified ( rel_partners_at_relRepo (
+                follows   : MSV::Specified ( rel_partners_at_relRepo (
                   &SkgrepoName::from ("private"), vec! [ ID::from ("c") ] )),
                 .. node_in ("private", "p") },
     Graphnode { contains : ids (&["p"]), .. node_in ("private", "pc") }, ]);
@@ -312,14 +312,14 @@ node n wp
 node n wp
   containerFolder
     node c wp noClaim
-      forksFolder
+      followsFolder
         node p wp noClaim
           containerFolder
             node pc wp noClaim folded",
-    "unrestricted, the private fork is listed" ); }
+    "unrestricted, the private follower is listed" ); }
 
 /// The diff view's chain does not pass through mirrors: c, n's
-/// container, holds no forks folder there.
+/// container, holds no follows folder there.
 #[test]
 fn the_diff_views_chain_lists_no_mirrors () {
   let graph_nodes : Vec<Graphnode> = nodes_of_n_whose_container_has_mirrors ();

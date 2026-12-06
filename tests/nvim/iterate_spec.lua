@@ -16,7 +16,7 @@ local metadata = require('skg.metadata')
 local view_lines = {
   '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
   '** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a',
-  '** (skg (vnid f) forksFolder) forks',
+  '** (skg (vnid f) followsFolder) follows',
   '*** (skg (vnid m) node (gnid m) (skgRepos (nodeRepo r)) writeProtected) member',
   '** (skg (vnid b) node (gnid b) (skgRepos (nodeRepo r)) writeProtected) b',
   'body of b',
@@ -105,7 +105,7 @@ describe('skg.iterate', function ()
       assert.is_true(runs == nil or runs == true, name)
     end
     assert.is_true(keymaps.commands.SetEditable.iterate)
-    assert.is_true(keymaps.commands.ShowFolderOfForks.iterate)
+    assert.is_true(keymaps.commands.ShowFolderOfFollows.iterate)
   end)
 
   it('defines each command it runs', function ()
@@ -174,7 +174,7 @@ describe('skg.iterate', function ()
     vim.api.nvim_buf_delete(vim.api.nvim_get_current_buf(), { force = true })
     local buf = helpers.buffer_with({
       '* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x',
-      '** (skg (vnid f) forksFolder) forks',
+      '** (skg (vnid f) followsFolder) follows',
       '*** (skg (vnid n) node (gnid n) (skgRepos (nodeRepo t)) writeProtected) N',
       '** (skg (vnid u) mirroredContentFolder) mirrored content',
       '*** (skg (vnid y) node (gnid y) (skgRepos (nodeRepo t)) writeProtected) y',
@@ -313,21 +313,21 @@ describe('skg.iterate', function ()
       iterate.iterate_over_children('SetEditable') end)
   end)
 
-  it('ic lf writes the forks-folder request on each node child and'
+  it('ic lf writes the follows-folder request on each node child and'
      .. ' sends no save', function ()
     local save = require('skg.save')
     local saves = 0
     local original_save = save.request_save_buffer
     save.request_save_buffer = function () saves = saves + 1 end
-    local ok, err = pcall(iterate.iterate_over_children, 'ShowFolderOfForks')
+    local ok, err = pcall(iterate.iterate_over_children, 'ShowFolderOfFollows')
     save.request_save_buffer = original_save
     assert(ok, err)
     assert.are.equal(0, saves)
     for _, vnid in ipairs({ 'a', 'b', 'c' }) do
-      assert.is_truthy(line_of(vnid):find('(viewRequests (folder forks))',
+      assert.is_truthy(line_of(vnid):find('(viewRequests (folder follows))',
                                           1, true), vnid) end
     assert.is_true(vim.bo.modified)
-    assert.are.equal('Ran ShowFolderOfForks on 3 children',
+    assert.are.equal('Ran ShowFolderOfFollows on 3 children',
                      notified[#notified])
   end)
 

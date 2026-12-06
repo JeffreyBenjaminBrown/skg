@@ -1,0 +1,4 @@
+pid: follower
+title: foreign follower
+follows:
+- victim-alt

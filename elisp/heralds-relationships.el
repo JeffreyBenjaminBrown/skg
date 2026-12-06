@@ -187,7 +187,7 @@ containers or hiders, whose numerator shows the side's own tier."
   "Render relation REL's token from FORM, or nil if it has nothing to show."
   (let ((in-s (heralds--rel-side-text rel 'in form birth write-protected))
         (out-s (heralds--rel-side-text rel 'out form birth write-protected))
-        (shows-in-place-of (and (eq rel 'forks) in-place-of)))
+        (shows-in-place-of (and (eq rel 'follows) in-place-of)))
     (unless (and (string-empty-p in-s) (string-empty-p out-s) (not shows-in-place-of))
       (concat in-s
               (heralds--styled (heralds--rel-letter rel)
@@ -217,7 +217,7 @@ F, space-separated."
              (tokens '()))
         (dolist (rel heralds--rel-order)
           (let ((form (assq rel (cdr rels))))
-            (when (or form (and (eq rel 'forks) in-place-of))
+            (when (or form (and (eq rel 'follows) in-place-of))
               (let ((tok (heralds--rel-token rel form birth write-protected
                                              in-place-of)))
                 (when tok (push tok tokens))))))

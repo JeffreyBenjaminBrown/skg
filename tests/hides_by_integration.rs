@@ -1,7 +1,7 @@
-// cargo nextest run --test grouped_forks -E 'test(hides_by_integration::)'
+// cargo nextest run --test grouped_follows -E 'test(hides_by_integration::)'
 //
-// Hides by integration ('docs/forks.org', "What you keep elsewhere"):
-// a member as such of a note's forks folder shows what neither the
+// Hides by integration ('docs/follows.org', "What you keep elsewhere"):
+// a member as such of a note's follows folder shows what neither the
 // note nor any owned note but the member contains, and the note does
 // not hide; what the user keeps elsewhere stands in the member's
 // folder of it ('integratedElsewhereFolder'), first, each member there
@@ -10,10 +10,10 @@
 // save.
 // The fixture: "public" and "private" are owned, declared in that
 // order (most public first), and "theirs" is foreign. Your x (theirs)
-// contains a, b, c and d. My M (public) forks x and contains d and z
+// contains a, b, c and d. My M (public) followers x and contains d and z
 // (public, empty). My y (private) contains a, f2 and g2. F (theirs)
-// forks M and contains f1 and f2; G (theirs) forks x and contains g1
-// and g2. So M's forks folder holds x, its forkee, F, a forker-only
+// follows M and contains f1 and f2; G (theirs) follows x and contains g1
+// and g2. So M's follows folder holds x, its followee, F, a follower-only
 // member, and G, an indirect member; a, f2 and g2 are kept in y, and
 // d in M itself. y stands in no view of M, so that the containers
 // folder under each kept child is no repeat and shows y.
@@ -27,8 +27,8 @@
 // - an existing hide of a, which y keeps, stands in the folder of
 //   what M hides in x, and moving a out of it unhides it;
 // - under a narrowing that keeps out y's records, what y keeps shows;
-// - moving f1 from F to z makes M fork F and hides nothing;
-// - cutting g1 from G makes M fork G and hides g1; moving it to z
+// - moving f1 from F to z makes M follow F and hides nothing;
+// - cutting g1 from G makes M follow G and hides g1; moving it to z
 //   instead hides nothing;
 // - d, kept by M alone and so drawing no containers folder, kept in y
 //   too and then removed from M: the saved view names y, as a fresh
@@ -42,15 +42,15 @@
 // "Hides nothing:" line for each rule that can hold (the child, or
 // the original it mirrors, hidden already; one owned note or two
 // keeping it; the save showing it under x); the hides before those
-// lines; and a hide and an unhide of a node no member of the forks
+// lines; and a hide and an unhide of a node no member of the follows
 // folder contains, which name no container. Some add to the fixture
-// first: dm (public), a mirror of d, which it forks; v and w
+// first: dm (public), a mirror of d, which it follows; v and w
 // (theirs), which no one contains.
 
 use std::error::Error;
 
 use crate::view_and_save_helpers::{
-  contains_of, content_of, depth, first_forks_folders_members, forks_of, hides_of,
+  contains_of, content_of, depth, first_follows_folders_members, follows_of, hides_of,
   ids, is_a_fixpoint, line_of, save, save_cleanly, under, view_of,
   with_line_after_subtree_of, without_subtree_of};
 use skg::metadata_canon::without_viewnode_ids;
@@ -84,13 +84,13 @@ fn all_tests
         FIXTURES,
         |root| { std::fs::write (
                    root . join ("public/M.skg"),
-                   "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- a\n" ) ?;
+                   "pid: M\ntitle: M\ncontains:\n- d\n- z\nfollows:\n- x\nhides:\n- a\n" ) ?;
                  Ok (( )) } ),
         an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         under_a_narrowing_what_it_keeps_out_shows (&s . config, &s . tantivy));
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_move_from_a_forker_as_such_into_an_owned_note_hides_nothing (&s . config, &mut s . tantivy) . await);
+        a_move_from_a_follower_as_such_into_an_owned_note_hides_nothing (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_cut_from_an_indirect_member_hides_the_child (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -101,18 +101,18 @@ fn all_tests
         under_a_foreign_note_what_it_contains_is_not_kept_by_the_user (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset_with_fixture_prep (
         FIXTURES, |root| with_files (root, &[
-          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- d\n") ]) ),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nfollows:\n- x\nhides:\n- d\n") ]) ),
         a_child_hidden_already_hides_nothing_when_cut (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset_with_fixture_prep (
         FIXTURES, |root| with_files (root, &[
-          ("public/dm.skg", "pid: dm\ntitle: dm\nforks:\n- d\n"),
-          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- dm\n- z\nforks:\n- x\nhides:\n- d\n") ]) ),
+          ("public/dm.skg", "pid: dm\ntitle: dm\nfollows:\n- d\n"),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- dm\n- z\nfollows:\n- x\nhides:\n- d\n") ]) ),
         a_mirror_of_a_child_hidden_already_hides_nothing_when_cut (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset_with_fixture_prep (
         FIXTURES, |root| with_files (root, &[
-          ("public/dm.skg", "pid: dm\ntitle: dm\nforks:\n- d\n"),
+          ("public/dm.skg", "pid: dm\ntitle: dm\nfollows:\n- d\n"),
           ("public/z.skg", "pid: z\ntitle: z\ncontains:\n- d\n"),
-          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- dm\n- z\nforks:\n- x\n") ]) ),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- dm\n- z\nfollows:\n- x\n") ]) ),
         a_mirror_cut_whose_original_an_owned_note_keeps_hides_nothing (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset_with_fixture_prep (
         FIXTURES, |root| with_files (root, &[
@@ -126,13 +126,13 @@ fn all_tests
         FIXTURES, |root| with_files (root, &[
           ("theirs/v.skg", "pid: v\ntitle: v\n"),
           ("theirs/w.skg", "pid: w\ntitle: w\n"),
-          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- v\n") ]) ),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nfollows:\n- x\nhides:\n- v\n") ]) ),
         an_unhide_of_what_no_member_contains_names_no_container (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset_with_fixture_prep (
         FIXTURES, |root| with_files (root, &[
           ("theirs/v.skg", "pid: v\ntitle: v\n"),
           ("theirs/w.skg", "pid: w\ntitle: w\n"),
-          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nforks:\n- x\nhides:\n- v\n") ]) ),
+          ("public/M.skg", "pid: M\ntitle: M\ncontains:\n- d\n- z\nfollows:\n- x\nhides:\n- v\n") ]) ),
         a_hide_of_what_no_member_contains_names_no_container (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
 
@@ -229,11 +229,11 @@ fn without_line_at_depth (
 // The sub-tests
 //
 
-/// x, M's forkee, shows b and c, and, first among its children, its
+/// x, M's followee, shows b and c, and, first among its children, its
 /// folder of what the user keeps elsewhere: a, which y keeps, and d,
 /// which M contains, in x's order, each folded. a's containers folder
 /// names y (x, its view-ancestor, left out); d's would name only
-/// view-ancestors, and is not drawn. F, a forker-only member, shows
+/// view-ancestors, and is not drawn. F, a follower-only member, shows
 /// f1, and f2 in that folder; G, an indirect member, g1, and g2 in it.
 /// Saved unchanged, the view writes nothing.
 async fn what_the_user_keeps_elsewhere_stands_in_its_own_folder (
@@ -266,7 +266,7 @@ async fn what_the_user_keeps_elsewhere_stands_in_its_own_folder (
   Ok (( )) }
 
 /// b moved from under x to under z, my note: z contains b, M hides
-/// nothing and forks x alone. The redrawn view shows b in x's folder
+/// nothing and follows x alone. The redrawn view shows b in x's folder
 /// of what the user keeps elsewhere, between a and d, and c alone as
 /// x's content. Saved unchanged, it writes nothing.
 async fn a_move_into_an_owned_note_hides_nothing (
@@ -278,7 +278,7 @@ async fn a_move_into_an_owned_note_hides_nothing (
     save_cleanly (&moved_under (&view, "b", 4, "z"), "M", config, tantivy) . await ?;
   assert_eq! ( contains_of (config, "z") ?, ids (&["b"]), "z contains b" );
   assert_eq! ( hides_of (config, "M") ?, ids (&[]), "M hides nothing" );
-  assert_eq! ( forks_of (config, "M") ?, ids (&["x"]), "M forks x alone" );
+  assert_eq! ( follows_of (config, "M") ?, ids (&["x"]), "M follows x alone" );
   assert_eq! ( members_of_folder_under (&saved, "x", "integratedElsewhereFolder"),
                vec! ["a", "b", "d"], "{}", saved );
   assert_eq! ( content_gnids_of (&saved, "x"), vec! ["c"], "{}", saved );
@@ -296,7 +296,7 @@ async fn a_cut_hides_the_child (
   let saved : String =
     save_cleanly (&without_subtree_of (&view, "c"), "M", config, tantivy) . await ?;
   assert_eq! ( hides_of (config, "M") ?, ids (&["c"]), "M hides c" );
-  assert_eq! ( members_of_folder_under (&saved, "x", "hiddenInForkPartnerFolder"),
+  assert_eq! ( members_of_folder_under (&saved, "x", "hiddenInFollowPartnerFolder"),
                vec! ["c"], "{}", saved );
   assert_eq! ( members_of_folder_under (&saved, "x", "integratedElsewhereFolder"),
                vec! ["a", "d"], "{}", saved );
@@ -338,7 +338,7 @@ async fn a_child_removed_from_the_note_alone_is_hidden (
     save_cleanly (&without_line_at_depth (&view, "d", 2), "M", config, tantivy) . await ?;
   assert_eq! ( contains_of (config, "M") ?, ids (&["z"]), "M contains z alone" );
   assert_eq! ( hides_of (config, "M") ?, ids (&["d"]), "M hides d" );
-  assert_eq! ( members_of_folder_under (&saved, "x", "hiddenInForkPartnerFolder"),
+  assert_eq! ( members_of_folder_under (&saved, "x", "hiddenInFollowPartnerFolder"),
                vec! ["d"], "{}", saved );
   is_a_fixpoint (&saved, "M", config, tantivy) . await ?;
   Ok (( )) }
@@ -371,7 +371,7 @@ async fn an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder (
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "M") ?;
-  assert_eq! ( members_of_folder_under (&view, "x", "hiddenInForkPartnerFolder"),
+  assert_eq! ( members_of_folder_under (&view, "x", "hiddenInFollowPartnerFolder"),
                vec! ["a"], "{}", view );
   assert_eq! ( members_of_folder_under (&view, "x", "integratedElsewhereFolder"),
                vec! ["d"], "{}", view );
@@ -379,7 +379,7 @@ async fn an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder (
   let x_line : &str = line_of (&view, "x");
   let moved_out : String = {
     let without_folder : String = view . lines ()
-      . filter ( |line| ! line . contains ("(skg hiddenInForkPartnerFolder)") )
+      . filter ( |line| ! line . contains ("(skg hiddenInFollowPartnerFolder)") )
       . map ( |line| format! ("{}\n", line) )
       . collect ();
     let without_a : String = without_line_at_depth (&without_folder, "a", 5);
@@ -391,7 +391,7 @@ async fn an_existing_hide_of_a_kept_child_stands_in_the_hidden_in_folder (
   assert_eq! ( hides_of (config, "M") ?, ids (&[]), "M hides a no longer" );
   assert_eq! ( members_of_folder_under (&saved, "x", "integratedElsewhereFolder"),
                vec! ["a", "d"], "{}", saved );
-  assert! ( members_of_folder_under (&saved, "x", "hiddenInForkPartnerFolder") . is_empty (),
+  assert! ( members_of_folder_under (&saved, "x", "hiddenInFollowPartnerFolder") . is_empty (),
             "{}", saved );
   assert_eq! ( content_gnids_of (&saved, "x"), vec! ["b", "c"], "{}", saved );
   is_a_fixpoint (&saved, "M", config, tantivy) . await ?;
@@ -420,11 +420,11 @@ fn under_a_narrowing_what_it_keeps_out_shows (
             "{}", view );
   Ok (( )) }
 
-/// f1 moved from under F, a forker-only member, to under z: M comes
-/// to fork F, as any cut from a member claiming nothing makes it, but
+/// f1 moved from under F, a follower-only member, to under z: M comes
+/// to follow F, as any cut from a member claiming nothing makes it, but
 /// hides nothing, since z keeps f1. F, a mutual now, keeps f1 and f2
 /// in its folder of what the user keeps elsewhere.
-async fn a_move_from_a_forker_as_such_into_an_owned_note_hides_nothing (
+async fn a_move_from_a_follower_as_such_into_an_owned_note_hides_nothing (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -432,14 +432,14 @@ async fn a_move_from_a_forker_as_such_into_an_owned_note_hides_nothing (
   let saved : String =
     save_cleanly (&moved_under (&view, "f1", 4, "z"), "M", config, tantivy) . await ?;
   assert_eq! ( contains_of (config, "z") ?, ids (&["f1"]), "z contains f1" );
-  assert_eq! ( forks_of (config, "M") ?, ids (&["x", "F"]), "M forks F" );
+  assert_eq! ( follows_of (config, "M") ?, ids (&["x", "F"]), "M follows F" );
   assert_eq! ( hides_of (config, "M") ?, ids (&[]), "M hides nothing" );
   assert_eq! ( members_of_folder_under (&saved, "F", "integratedElsewhereFolder"),
                vec! ["f1", "f2"], "{}", saved );
   is_a_fixpoint (&saved, "M", config, tantivy) . await ?;
   Ok (( )) }
 
-/// g1 cut from under G, an indirect member, kept nowhere: M forks G
+/// g1 cut from under G, an indirect member, kept nowhere: M follows G
 /// and hides g1.
 async fn a_cut_from_an_indirect_member_hides_the_child (
   config  : &SkgConfig,
@@ -448,12 +448,12 @@ async fn a_cut_from_an_indirect_member_hides_the_child (
   let view : String = view_of (config, tantivy, "M") ?;
   let saved : String =
     save_cleanly (&without_subtree_of (&view, "g1"), "M", config, tantivy) . await ?;
-  assert_eq! ( forks_of (config, "M") ?, ids (&["x", "G"]), "M forks G" );
+  assert_eq! ( follows_of (config, "M") ?, ids (&["x", "G"]), "M follows G" );
   assert_eq! ( hides_of (config, "M") ?, ids (&["g1"]), "M hides g1" );
   is_a_fixpoint (&saved, "M", config, tantivy) . await ?;
   Ok (( )) }
 
-/// g1 moved from under G, an indirect member, to under z: M forks G
+/// g1 moved from under G, an indirect member, to under z: M follows G
 /// and hides nothing.
 async fn a_move_from_an_indirect_member_into_an_owned_note_hides_nothing (
   config  : &SkgConfig,
@@ -463,7 +463,7 @@ async fn a_move_from_an_indirect_member_into_an_owned_note_hides_nothing (
   let saved : String =
     save_cleanly (&moved_under (&view, "g1", 4, "z"), "M", config, tantivy) . await ?;
   assert_eq! ( contains_of (config, "z") ?, ids (&["g1"]), "z contains g1" );
-  assert_eq! ( forks_of (config, "M") ?, ids (&["x", "G"]), "M forks G" );
+  assert_eq! ( follows_of (config, "M") ?, ids (&["x", "G"]), "M follows G" );
   assert_eq! ( hides_of (config, "M") ?, ids (&[]), "M hides nothing" );
   assert_eq! ( members_of_folder_under (&saved, "G", "integratedElsewhereFolder"),
                vec! ["g1", "g2"], "{}", saved );
@@ -509,7 +509,7 @@ async fn a_member_standing_in_the_folder_names_its_new_keeper (
                "and that saved view is a fresh one too" );
   Ok (( )) }
 
-/// A view of x, foreign: M, a forker-only member of its forks folder,
+/// A view of x, foreign: M, a follower-only member of its follows folder,
 /// contains d, which x contains too. That is x's own content, not
 /// something the user keeps elsewhere: M draws only z, and no folder
 /// of what the user keeps elsewhere. G and F, whose f2 and g2 y keeps,
@@ -519,7 +519,7 @@ async fn under_a_foreign_note_what_it_contains_is_not_kept_by_the_user (
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "x") ?;
-  assert_eq! ( first_forks_folders_members (&view), vec! ["M", "G", "F"], "{}", view );
+  assert_eq! ( first_follows_folders_members (&view), vec! ["M", "G", "F"], "{}", view );
   assert_eq! ( content_gnids_of (&view, "M"), vec! ["z"], "{}", view );
   assert! ( members_of_folder_under (&view, "M", "integratedElsewhereFolder") . is_empty (),
             "{}", view );
@@ -627,7 +627,7 @@ async fn a_child_moved_from_the_note_to_stand_under_x_hides_nothing (
     vec! [ "Hides nothing: 'd' left 'M', but this save shows it under 'x'." ] );
   Ok (( )) }
 
-/// M hides v, which no member of its forks folder contains: v stands
+/// M hides v, which no member of its follows folder contains: v stands
 /// in the folder of what M hides outside them, and cut from there it
 /// is unhidden, the line naming no container.
 async fn an_unhide_of_what_no_member_contains_names_no_container (
@@ -640,7 +640,7 @@ async fn an_unhide_of_what_no_member_contains_names_no_container (
     vec! [ "Stops hiding 'v' from 'M'." ] );
   Ok (( )) }
 
-/// M hides v; w, which no member of its forks folder contains, typed
+/// M hides v; w, which no member of its follows folder contains, typed
 /// into the folder of what M hides outside them beside v, is hidden,
 /// the line naming no container.
 async fn a_hide_of_what_no_member_contains_names_no_container (

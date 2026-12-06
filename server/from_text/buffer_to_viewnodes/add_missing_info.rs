@@ -60,7 +60,7 @@ impl IdResolution<'_> {
 /// their nearest occurrence ancestor). Downstream policy needs the
 /// distinction the parsed tree itself has erased -- e.g. a new node
 /// whose inherited skgrepo is foreign is not a foreign-creation error
-/// but a rider on its ancestor's fork, whereas an explicitly foreign
+/// but a rider on its ancestor's follower, whereas an explicitly foreign
 /// new node is the error.
 /// It also needs a fact the tree does not show:
 /// 'writeProtected_skgrepos_after_save' (see

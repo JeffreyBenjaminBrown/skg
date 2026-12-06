@@ -2,5 +2,5 @@ title: T
 pid: T
 contains:
 - z
-forks:
+follows:
 - N

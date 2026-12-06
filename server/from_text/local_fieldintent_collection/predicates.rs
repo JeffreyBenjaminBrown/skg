@@ -12,7 +12,7 @@
 use crate::types::viewnode::{NodeEditRequest, Occurrence};
 
 /// This returns true iff the given occurrence counts as a
-/// member of the writable partner folder (a forksFolder) that is
+/// member of the writable partner folder (a followsFolder) that is
 /// its parent. To count, it must be a member
 /// and not marked for deletion.
 pub fn member_counts_for_partnerFolder (
@@ -38,13 +38,13 @@ pub fn occurrence_child_counts_as_content (
 /// the user does not own, still stands in that parent's list for N
 /// ('content_members' in 'traverse.rs' asks only there). Deleting it
 /// deletes the mirror, which the list never named; the list keeps N,
-/// so a fork deleted where it stands in place of another's original
-/// leaves that original's parent as its author wrote it, unforked, and
+/// so a follower deleted where it stands in place of another's original
+/// leaves that original's parent as its author wrote it, unfollowed, and
 /// N is drawn again there. Under a parent the user owns, the deletion
 /// still takes N out of the list too, as it did before 2026-11-15
-/// (and so, in a forker, hides N). Removing the headline removes N
-/// from any list, as removing any child does ('docs/forks.org',
-/// "Taking back a fork").
+/// (and so, in a follower, hides N). Removing the headline removes N
+/// from any list, as removing any child does ('docs/follows.org',
+/// "Taking back a follower").
 pub fn deleted_mirror_keeps_its_original (
   t : &Occurrence,
 ) -> bool {
@@ -54,9 +54,9 @@ pub fn deleted_mirror_keeps_its_original (
                  Some (&NodeEditRequest::Delete)) }
 
 /// This returns true iff the given occurrence, a child of a
-/// editable forkee-as-such, counts as visible content of the
-/// forkee. That visible content is the signal from which the
-/// forker's hides/unhides are inferred.
+/// editable followee-as-such, counts as visible content of the
+/// followee. That visible content is the signal from which the
+/// follower's hides/unhides are inferred.
 pub fn occurrence_child_counts_as_visible_content (
   t : &Occurrence,
 ) -> bool {
@@ -66,13 +66,13 @@ pub fn occurrence_child_counts_as_visible_content (
 
 /// This returns true iff the save reads the children of the editable
 /// occurrence 't', standing anywhere but as a member as such of a
-/// forks folder, as its whole content. Not when its line says that
+/// follows folder, as its whole content. Not when its line says that
 /// the view drew it showing its content only in part
 /// ('Occurrence::shows_content_in_part'), as a member as such: it was
 /// moved from there, so the view never drew the rest of its content.
 /// The save then leaves its content as the graph has it, reading what
 /// stands under it as no list, and the next view draws that content
-/// whole ('docs/forks.org', "Moving a member out of the folder").
+/// whole ('docs/follows.org', "Moving a member out of the folder").
 pub fn children_are_its_whole_content (
   t : &Occurrence,
 ) -> bool {

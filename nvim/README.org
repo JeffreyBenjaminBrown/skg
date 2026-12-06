@@ -84,7 +84,7 @@ names the module and function).
 - herald_rules.lua -- fetch and cache the server's herald rules and skgrepo labels
 - describe_heralds.lua -- '<localleader>v?': what this headline's heralds mean
 - link_annotations.lua -- broken links; '<localleader>vL' skgrepo suffixes
-- fork_dedup.lua -- '<localleader>vu': cover what forks-folder members repeat
+- follow_dedup.lua -- '<localleader>vu': cover what follows-folder members repeat
 - readable_ids.lua -- titles after UUIDs in .skg files and git buffers
 - folds.lua -- view folds, '<localleader>vb', folds kept across saves
 - focus.lua -- keep the cursor's headline across a save
@@ -96,7 +96,7 @@ names the module and function).
 - set_repo.lua -- '<localleader>ss'/'sS': move a node (and its subtree) to another skgrepo
 - detach_attach.lua -- '<localleader>st'/'sa': take a headline out of its parent's list, or put it back
 - relRepo_info.lua -- '<localleader>sr'/'sR': the skgrepo that records a relationship
-- views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests, 'mf' fork
+- views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests, 'mf' follow
 - iterate.lua -- '<localleader>ic'/'is': run the next command at each child or sibling
 - modify_graph.lua -- branch to link, link to branch, biggest branch
 - flag_state.lua -- '<localleader>sx': stage whether a node matches searches
@@ -105,7 +105,7 @@ names the module and function).
 - sexpr_edit/sexpr_cycling.lua -- S-left/S-right cycle a field in the metadata editor
 *** Saving and redrawing
 - save.lua -- ':w' on a view: send it, redraw the answer
-- save/confirmations.lua -- questions a save stops to ask (fork, hoist, ...)
+- save/confirmations.lua -- questions a save stops to ask (follow, hoist, ...)
 - lock.lua -- views refuse edits while a save or rerender runs
 - redraw_delta.lua -- after ':w', redraw only the changed headlines
 - redraw_whole_view.lua -- redraw a whole view, keeping cursor and folds

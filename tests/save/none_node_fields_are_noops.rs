@@ -25,7 +25,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         test_none_aliases_get_replaced_with_disk_aliases ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        test_none_forks_get_replaced_with_disk_forks ( &s . config, &mut s . tantivy ) . await);
+        test_none_follows_get_replaced_with_disk_follows ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         test_none_hides_get_replaced_with_disk_hides ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
@@ -104,15 +104,15 @@ async fn test_none_aliases_get_replaced_with_disk_aliases_logic (
 
   Ok (( )) }
 
-async fn test_none_forks_get_replaced_with_disk_forks (
+async fn test_none_follows_get_replaced_with_disk_follows (
   config : &SkgConfig,
   _tantivy : &mut TantivyIndex,
 ) -> Result < (), Box<dyn Error> > {
-      test_none_forks_get_replaced_with_disk_forks_logic (
+      test_none_follows_get_replaced_with_disk_follows_logic (
         config ) . await
     }
 
-async fn test_none_forks_get_replaced_with_disk_forks_logic (
+async fn test_none_follows_get_replaced_with_disk_follows_logic (
   config : &SkgConfig,
 
 ) -> Result < (), Box<dyn Error> > {
@@ -120,44 +120,44 @@ async fn test_none_forks_get_replaced_with_disk_forks_logic (
   { let mut user_node : Graphnode = empty_graphnode ();
     { user_node . title   = "Title from user" . to_string ();
       user_node . pid     = ID::new ("test_node");
-      user_node . forks = MSV::Unspecified; }
+      user_node . follows = MSV::Unspecified; }
     let result : Graphnode =
       supplement_from_disk_then_extract_graphnode (
         &config, user_node ) . await ?;
     assert_eq! (
-      members_msv (&result . forks),
-      MSV::Specified ( vec![ ID::new ("fork_1_on_disk"),
-                   ID::new ("fork_2_on_disk"),
-                   ID::new ("fork_3_on_disk"),
-                   ID::new ("fork_4_on_disk"),
-                   ID::new ("fork_5_on_disk") ]),
-      "Unspecified forks from client should be replaced with forks from disk." ); }
+      members_msv (&result . follows),
+      MSV::Specified ( vec![ ID::new ("follow_1_on_disk"),
+                   ID::new ("follow_2_on_disk"),
+                   ID::new ("follow_3_on_disk"),
+                   ID::new ("follow_4_on_disk"),
+                   ID::new ("follow_5_on_disk") ]),
+      "Unspecified follows from client should be replaced with follows from disk." ); }
 
   { let mut user_node : Graphnode = empty_graphnode ();
     { user_node . title   = "Title from user" . to_string ();
       user_node . pid     = ID::new ("test_node");
-      user_node . forks = MSV::Specified ( vec![] ); }
+      user_node . follows = MSV::Specified ( vec![] ); }
     let result : Graphnode =
       supplement_from_disk_then_extract_graphnode (
         &config, user_node ) . await ?;
     assert_eq! (
-      result . forks,
+      result . follows,
       MSV::Specified ( vec![] ),
-      "Specified ( [] ) forks from client should be preserved, not replaced by data from disk." ); }
+      "Specified ( [] ) follows from client should be preserved, not replaced by data from disk." ); }
 
   { let mut user_node : Graphnode = empty_graphnode ();
     { user_node . title   = "Title from user" . to_string ();
       user_node . pid     = ID::new ("test_node");
-      user_node . forks = rel_partners_at_relRepo_msv (
+      user_node . follows = rel_partners_at_relRepo_msv (
         & SkgrepoName::from ("main"),
         MSV::Specified ( vec![ ID::new ("new_sub") ] ) ); }
     let result : Graphnode =
       supplement_from_disk_then_extract_graphnode (
         &config, user_node ) . await ?;
     assert_eq! (
-      members_msv (&result . forks),
+      members_msv (&result . follows),
       MSV::Specified ( vec![ ID::new ("new_sub") ] ),
-      "forks from client should be preserved, not replaced by data from disk." ); }
+      "follows from client should be preserved, not replaced by data from disk." ); }
 
   Ok (( )) }
 

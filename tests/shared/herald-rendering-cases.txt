@@ -111,12 +111,12 @@
 (skg node (gnid x) (view (rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1))) (out 8 (unintegrated 2)))) (birth (contains in 1))))
 ---- text: a/C2/8
 ---- styles: low*3 medium*1 normal*2
-==== forks: inPlaceOf beside an ancestor h
-(skg node (gnid x) (inPlaceOf y) (view (rels (forks (out 1 (ancestors 8))))))
+==== follows: inPlaceOf beside an ancestor h
+(skg node (gnid x) (inPlaceOf y) (view (rels (follows (out 1 (ancestors 8))))))
 ---- text: Kĥh
 ---- styles: normal*1 crucial*1 medium*1
-==== birth: links and forks
-(skg node (gnid x) (view (rels (linksTo (in 5 (substantive 2)) (out 3)) (forks (out 1))) (birth (forks out 2))))
+==== birth: links and follows
+(skg node (gnid x) (view (rels (linksTo (in 5 (substantive 2)) (out 3)) (follows (out 1))) (birth (follows out 2))))
 ---- text: 2/5L3 K1
 ---- styles: high*1 medium*2 normal*2 -*1 low*1 medium*1
 ==== birth: contains
@@ -131,8 +131,8 @@
 (skg node (gnid x) (view (rels (contains (out 8 (unintegrated 2)))) (birth (contains in 1))))
 ---- text: C2/8
 ---- styles: low*1 medium*1 normal*2
-==== birth: forks
-(skg node (gnid x) (view (rels (forks (in 1) (out 2))) (birth (forks in 2))))
+==== birth: follows
+(skg node (gnid x) (view (rels (follows (in 1) (out 2))) (birth (follows in 2))))
 ---- text: 1K2
 ---- styles: high*1 low*1 medium*1
 ==== birth: hides
@@ -173,10 +173,10 @@
 (skg node (gnid 4) (viewRequests (folder aliases) (folder containers) flags))
 ---- text: req:folder:aliases req:folder:containers req:flags
 ---- styles: nonstandard*18 -*1 nonstandard*21 -*1 nonstandard*9
-==== view requests: a fork
-(skg node (gnid 1) (viewRequests fork))
----- text: req:fork
----- styles: nonstandard*8
+==== view requests: follow
+(skg node (gnid 1) (viewRequests follow))
+---- text: req:follow
+---- styles: nonstandard*10
 ==== flags: had ID before import
 (skg (flag hadId))
 ---- text: ☮ had ID before import
@@ -209,20 +209,20 @@
 (skg folded aliasFolder)
 ---- text: aliases
 ---- styles: message*7
-==== carriers: two forkers, one the parent
-(skg node (gnid x) (view (rels (forks (in 2 (ancestors 1))))))
+==== carriers: two followers, one the parent
+(skg node (gnid x) (view (rels (follows (in 2 (ancestors 1))))))
 ---- text: 2aK
 ---- styles: high*1 low*1 normal*1
-==== carriers: the parent is the only forker
-(skg node (gnid x) (view (rels (forks (in 1 (ancestors 1))))))
+==== carriers: the parent is the only follower
+(skg node (gnid x) (view (rels (follows (in 1 (ancestors 1))))))
 ---- text: aK
 ---- styles: high*1 normal*1
 ==== birth-explained: the parent is the sole container
 (skg node (gnid x) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1))))
 ---- text: aC
 ---- styles: low*2
-==== birth-explained: a forkee whose forker is the grandparent
-(skg node (gnid x) (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2))))
+==== birth-explained: a followee whose follower is the grandparent
+(skg node (gnid x) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2))))
 ---- text: bK
 ---- styles: medium*1 low*1
 ==== birth-explained: not when another node also contains it
@@ -239,13 +239,13 @@
 ---- styles: boring*2 -*1 boring*2 -*1 boring*2
 ==== folders: a write-protected folder
 (skg hiderFolder)
----- text: ☮ These hide it from their forks.
----- styles: crucial*1 -*1 message*31
+---- text: ☮ These hide it from their followers.
+---- styles: crucial*1 -*1 message*35
 ==== folders: a writable folder
-(skg forksFolder)
+(skg followsFolder)
 ---- text: Its mirrors are these.
 ---- styles: message*22
-==== folders: what a forkee or forker as such contains that the user keeps elsewhere
+==== folders: what a followee or follower as such contains that the user keeps elsewhere
 (skg integratedElsewhereFolder)
 ---- text: ☮ It contains these, and you keep them elsewhere.
 ---- styles: crucial*1 -*1 message*47
@@ -253,18 +253,18 @@
 (skg integratedMirroredContentFolder)
 ---- text: ☮ Its mirrors contain these, and you keep them elsewhere.
 ---- styles: crucial*1 -*1 message*55
-==== folders: hidden in a forkee or forker as such, by the note the great-grandparent
-(skg hiddenInForkPartnerFolder)
+==== folders: hidden in a followee or follower as such, by the note the great-grandparent
+(skg hiddenInFollowPartnerFolder)
 ---- text: ☮ It contains these, but c hides them.
 ---- styles: crucial*1 -*1 message*22 -*1 high*1 -*1 message*11
-==== folders: what a forker as such hides of the note three up, which contains it
-(skg hiddenByForkerFolder)
+==== folders: what a follower as such hides of the note three up, which contains it
+(skg hiddenByFollowerFolder)
 ---- text: ☮ a hides these, which c contains.
 ---- styles: crucial*1 -*1 high*1 -*1 message*18 -*1 high*1 -*1 message*9
-==== folders: hidden outside of its fork partners, the note the grandparent
-(skg hiddenOutsideOfForkPartnersFolder)
----- text: b hides these, but no fork partner shown contains them.
----- styles: high*1 -*1 message*53
+==== folders: hidden outside of its follow partners, the note the grandparent
+(skg hiddenOutsideOfFollowPartnersFolder)
+---- text: b hides these, but no follow partner shown contains them.
+---- styles: high*1 -*1 message*55
 ==== placeholders: unknown node
 (skg unknown (gnid gone))
 ---- text: Reference to unknown node.
@@ -297,15 +297,15 @@
 (skg node (gnid x) (skgRepos (nodeRepo theirs)) (view repoBoundary))
 ---- text: ⌂:their
 ---- styles: low*7
-==== node: an attributed fork names its home and the skgrepo forked from
+==== node: an attributed follower names its home and the skgrepo followed from
 (skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution theirs) repoBoundary))
 ---- text: ⌂:<public/their>
 ---- styles: normal*9 low*7
-==== node: someone else's fork of the user's note
+==== node: someone else's follower of the user's note
 (skg node (gnid x) (skgRepos (nodeRepo theirs)) (view (attribution pub) repoBoundary))
 ---- text: ⌂:<their/public>
 ---- styles: low*8 normal*8
-==== node: a fork of a fork of the user's own
+==== node: a follower of a follower of the user's own
 (skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution main) repoBoundary))
 ---- text: ⌂:<public/m>
 ---- styles: normal*12
@@ -313,16 +313,16 @@
 (skg node (gnid x) (skgRepos (nodeRepo pub)) (view (attribution oldname unverified) repoBoundary))
 ---- text: ⌂:<public/oldname?>
 ---- styles: normal*9 low*10
-==== node: a following fork shows "≡" beside its home herald
-(skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (followed title body)))
+==== node: an echoing follower shows "≡" beside its home herald
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (echoed title body)))
 ---- text: ⌂:public ≡
 ---- styles: normal*8 -*1 normal*1
-==== node: a following fork with no home herald shows "≡" alone
-(skg node (gnid x) (skgRepos (nodeRepo pub)) (view (followed body)))
+==== node: an echoing follower with no home herald shows "≡" alone
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view (echoed body)))
 ---- text: ≡
 ---- styles: normal*1
-==== node: a following fork whose followed text is unreachable shows "≡?"
-(skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (followed title unreachable)))
+==== node: an echoing follower whose echoed text is unreachable shows "≡?"
+(skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary (echoed title unreachable)))
 ---- text: ⌂:public ≡?
 ---- styles: normal*8 -*1 normal*2
 ==== node: a strip-attribution request
@@ -451,11 +451,11 @@
 ---- context: folderChange unprocessed
 ---- text: its aliases changed (this file)
 ---- styles: message*31
-==== diff view: the node's forks changed, of either side
-(skg forksFolder)
+==== diff view: the node's follows changed, of either side
+(skg followsFolder)
 ---- context: folderChange unprocessed
----- text: its forks changed
----- styles: message*17
+---- text: its follows changed
+---- styles: message*19
 ==== diff view: a node in the skgrepo-changes buffer whose home moved
 (skg node (gnid x) (diff (homeSkgrepoMove (old pub) (new priv))))
 ---- text: -pub +priv

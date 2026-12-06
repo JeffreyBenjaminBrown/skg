@@ -119,7 +119,7 @@ fn add_nodes_added_and_deleted_by_stage (
 /// currently distinguish the two cases, but a corrupt file will at
 /// least show up in the server logs. A file holding a retired key
 /// ('retired_keys.rs') is treated likewise: read, it would seem a node
-/// with no forks.
+/// with no followers.
 fn graphnode_on_disk_as_graphnode_with_default_skgrepo (
   yaml    : &str,
   origin  : &str,
@@ -129,7 +129,7 @@ fn graphnode_on_disk_as_graphnode_with_default_skgrepo (
   if ! retired . is_empty () {
     tracing::warn! (
       origin, path = %context . display (), keys = %quoted_keys (&retired),
-      "compute_graphnode_diff: the file holds keys retired in November 2026; \
+      "compute_graphnode_diff: the file holds keys retired in 2026; \
        treating as if file were absent");
     return None; }
   match yaml_serde::from_str::<GraphnodeOnDisk> (yaml) {

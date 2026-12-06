@@ -4,18 +4,18 @@
 // ghost.
 //
 // In the 'removed_partners' fixture b, bb, d and e drop x or c from their
-// content and s drops its forkee s2. Its "all changes" buffer holds
+// content and s drops its followee s2. Its "all changes" buffer holds
 // b with x as an editable removed member, d with c likewise, and under
 // x's container folder e as a '~-' container (b, above x, stands in no
-// folder); and s2 with s, in its forks folder, as a '~-'
-// forker.
+// folder); and s2 with s, in its follows folder, as a '~-'
+// follower.
 //
 // In the 'restore' fixture g, deleted since HEAD, was contained by q
-// (between q1 and q2), forked by t, and contained gc and gd; gd
+// (between q1 and q2), followed by t, and contained gc and gd; gd
 // is deleted too, and r dropped gc from its content. Its buffer holds
 // q with g as a ghost (gc and gd under it), r with gc as
 // a removed member (g, historical, in gc's container folder), and t
-// with g in its forks folder.
+// with g in its follows folder.
 
 use crate::pruned_change_view::common::{
   assert_lines_in_order, open_all_changes_buffer, save, saved_and_rerendered, with_fixture};
@@ -50,7 +50,7 @@ const X_REMOVED_FROM_B : &str =
   "** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim (view (rels";
 const E_REMOVED_AS_XS_CONTAINER : &str =
   "**** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (view ghostWarrant)";
-const S_REMOVED_AS_S2S_FORKER : &str =
+const S_REMOVED_AS_S2S_FOLLOWER : &str =
   "*** (skg node (gnid s) (skgRepos (nodeRepo main)) noClaim writeProtected";
 /// d, a node of the containerward chain under c, a member of x's
 /// containers folder.
@@ -139,24 +139,24 @@ fn restoring_a_removed_container_from_a_folder () -> Result<(), Box<dyn Error>> 
     saved_and_rerendered (f, &response . saved_view) ?;
     Ok (( )) }) }
 
-/// A removed fork, from the forks folder of the forkee, where the
-/// forker stands claiming nothing: it returns to its index at HEAD in
-/// the forker's list.
+/// A removed follow, from the follows folder of the followee, where the
+/// follower stands claiming nothing: it returns to its index at HEAD in
+/// the follower's list.
 #[test]
-fn restoring_a_removed_fork_from_the_forkees_forks_folder (
+fn restoring_a_removed_follow_from_the_followees_follows_folder (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("removed_partners", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     let (response, files) : (SaveResponse, BTreeMap<String, String>) = saved ( f,
-      &requesting (&buffer, S_REMOVED_AS_S2S_FORKER, "restoreRel") ) ?;
+      &requesting (&buffer, S_REMOVED_AS_S2S_FOLLOWER, "restoreRel") ) ?;
     assert_eq! ( file_of (&files, "s"),
-                 "title: s\npid: s\nforks:\n- s1\n- s2\n- s3\n" );
+                 "title: s\npid: s\nfollows:\n- s1\n- s2\n- s3\n" );
     assert! ( response . warnings . is_empty (), "{:?}", response . warnings );
     saved_and_rerendered (f, &response . saved_view) ?;
     Ok (( )) }) }
 
 /// The node's file is written back as HEAD had it, its out-link to
-/// gd (still deleted) included; its container and its forker list
+/// gd (still deleted) included; its container and its follower list
 /// it again, q at its index at HEAD. g's list names gd, which HEAD
 /// has, so gd is its ghost there, claiming membership: a later save of
 /// the buffer keeps gd in g's list, as it would an unknown's.
@@ -170,7 +170,7 @@ fn restoring_a_deleted_node () -> Result<(), Box<dyn Error>> {
                  G_AT_HEAD );
     assert_eq! ( file_of (&files, "q"),
                  "title: q\npid: q\ncontains:\n- q1\n- g\n- q2\n" );
-    assert_eq! ( file_of (&files, "t"), "title: t\npid: t\nforks:\n- g\n" );
+    assert_eq! ( file_of (&files, "t"), "title: t\npid: t\nfollows:\n- g\n" );
     assert! ( ! files . contains_key ("main/gd.skg") );
     assert! ( response . warnings . is_empty (), "{:?}", response . warnings );
     let rerendered : &str = &response . saved_view;
@@ -244,14 +244,14 @@ fn restore_requests_on_the_wrong_kind_stop_the_save () -> Result<(), Box<dyn Err
       assert_eq! ( skg_files (f) ?, files_before ); }
     Ok (( )) }) }
 
-/// In the 'forker_member' fixture, p hangs under sub, the added
-/// member of s1's changed forks folder, as sub's containerward
+/// In the 'follower_member' fixture, p hangs under sub, the added
+/// member of s1's changed follows folder, as sub's containerward
 /// chain. A restoreRel with '(rel removed)' typed beside it there is
 /// refused, as on a chain node under a containers folder's member.
 #[test]
-fn restoreRel_is_refused_on_a_chain_node_under_a_forks_folders_forker (
+fn restoreRel_is_refused_on_a_chain_node_under_a_follows_folders_follower (
 ) -> Result<(), Box<dyn Error>> {
-  with_fixture ("forker_member", &["main"], |f| {
+  with_fixture ("follower_member", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     let files_before : BTreeMap<String, String> = skg_files (f) ?;
     let requested : String = edit_line (

@@ -12,7 +12,7 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::{
   NodeRelation, RelationRole};
 use crate::diff_view::change_leaves::ChangeLeaves;
-use crate::followed_text::title_of_note_under;
+use crate::echoed_text::title_of_note_under;
 use crate::graph_straddle::types::{
   ChangedPids, GraphStraddle, NodeChanges, Partner,
   existence_across_straddle};
@@ -31,7 +31,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// (Mentions are not in a list; they change with the text.)
 pub(crate) const ROLES_OF_LISTED_MEMBERS : [RelationRole; 3] = [
   RelationRole::CONTENT,
-  RelationRole::FORKEE,
+  RelationRole::FOLLOWEE,
   RelationRole::HIDDEN, ];
 
 impl GraphStraddle {

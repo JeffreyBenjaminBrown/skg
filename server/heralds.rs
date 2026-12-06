@@ -396,7 +396,7 @@ fn view_request_rules (
     rule ("editableView", vec! [ s ("req:editable") ]),
     rule ("writeProtectedView", vec! [ s ("req:write-protected") ]),
     rule ("writeProtectedSubtreeView", vec! [ s ("req:write-protected-subtree") ]),
-    rule ("fork", vec! [ s ("req:fork") ]) ]) }
+    rule ("follow", vec! [ s ("req:follow") ]) ]) }
 
 /// (ANY children...)
 fn any (
@@ -471,46 +471,46 @@ pub fn herald_rule_table () -> HeraldRule {
           crule_styled_as ("editRequest_relRepo", "relRepo", vec! [
             any (vec! [ s ("request:~"), RuleChild::It ]) ]) ]) ]) ],
       // The write-protected folders carry ☮ ("cannot be changed
-      // from here"); the editable folders (forksFolder,
-      // hiddenOutsideOfForkPartnersFolder, mirroredContentFolder,
+      // from here"); the editable folders (followsFolder,
+      // hiddenOutsideOfFollowPartnersFolder, mirroredContentFolder,
       // hiddenMirroredContentFolder, aliasFolder) do not.
       // The compound folders name the notes whose hides they show by
       // their ancestor letters (docs/heralds.org, "Ancestor flags and
       // floors"), styled apart from the words around them. The hider
-      // stands three generations up in note > forksFolder > member >
-      // hiddenInForkPartnerFolder, so 'c', and two up in note >
-      // forksFolder > hiddenOutsideOfForkPartnersFolder and in note >
+      // stands three generations up in note > followsFolder > member >
+      // hiddenInFollowPartnerFolder, so 'c', and two up in note >
+      // followsFolder > hiddenOutsideOfFollowPartnersFolder and in note >
       // mirroredContentFolder > hiddenMirroredContentFolder, so 'b'; in
-      // note > forksFolder > forker > hiddenByForkerFolder the
-      // hider is the forker, 'a', and the note containing what it
+      // note > followsFolder > follower > hiddenByFollowerFolder the
+      // hider is the follower, 'a', and the note containing what it
       // hides is 'c' (see 'CompoundFolderParties').
       vec! [
       leaf_styled_as ("writeProtected",
-                      Folder::HiddenInForkPartner . repr_in_client (), "☮"),
-      leaf (Folder::HiddenInForkPartner . repr_in_client (),
+                      Folder::HiddenInFollowPartner . repr_in_client (), "☮"),
+      leaf (Folder::HiddenInFollowPartner . repr_in_client (),
             "It contains these, but"),
-      leaf_styled_as ("hiddenInForkPartnerFolder_hider",
-                      Folder::HiddenInForkPartner . repr_in_client (), "c"),
-      leaf (Folder::HiddenInForkPartner . repr_in_client (),
+      leaf_styled_as ("hiddenInFollowPartnerFolder_hider",
+                      Folder::HiddenInFollowPartner . repr_in_client (), "c"),
+      leaf (Folder::HiddenInFollowPartner . repr_in_client (),
             "hides them."),
-      // Under a forker as such, what it hides of the note's content:
-      // the forker is the folder's viewparent, 'a', and the note
+      // Under a follower as such, what it hides of the note's content:
+      // the follower is the folder's viewparent, 'a', and the note
       // three generations up, 'c'.
       leaf_styled_as ("writeProtected",
-                      Folder::HiddenByForker . repr_in_client (), "☮"),
-      leaf_styled_as ("hiddenByForkerFolder_hider",
-                      Folder::HiddenByForker . repr_in_client (), "a"),
-      leaf (Folder::HiddenByForker . repr_in_client (),
+                      Folder::HiddenByFollower . repr_in_client (), "☮"),
+      leaf_styled_as ("hiddenByFollowerFolder_hider",
+                      Folder::HiddenByFollower . repr_in_client (), "a"),
+      leaf (Folder::HiddenByFollower . repr_in_client (),
             "hides these, which"),
-      leaf_styled_as ("hiddenByForkerFolder_container",
-                      Folder::HiddenByForker . repr_in_client (), "c"),
-      leaf (Folder::HiddenByForker . repr_in_client (),
+      leaf_styled_as ("hiddenByFollowerFolder_container",
+                      Folder::HiddenByFollower . repr_in_client (), "c"),
+      leaf (Folder::HiddenByFollower . repr_in_client (),
             "contains."),
-      leaf_styled_as ("hiddenOutsideOfForkPartnersFolder_hider",
-                      Folder::HiddenOutsideOfForkPartners . repr_in_client (), "b"),
-      leaf (Folder::HiddenOutsideOfForkPartners . repr_in_client (),
-            "hides these, but no fork partner shown contains them."),
-      leaf (Folder::Forks . repr_in_client (),
+      leaf_styled_as ("hiddenOutsideOfFollowPartnersFolder_hider",
+                      Folder::HiddenOutsideOfFollowPartners . repr_in_client (), "b"),
+      leaf (Folder::HiddenOutsideOfFollowPartners . repr_in_client (),
+            "hides these, but no follow partner shown contains them."),
+      leaf (Folder::Follows . repr_in_client (),
             "Its mirrors are these."),
       leaf (Folder::MirroredContent . repr_in_client (),
             "Its mirrors contain these."),
@@ -520,7 +520,7 @@ pub fn herald_rule_table () -> HeraldRule {
             "hides these, which its mirrors contain.") ],
       // Under a member as such, what it contains that the user keeps
       // elsewhere (in an owned note but the member, the note whose
-      // forks folder holds the member among them when owned): names
+      // follows folder holds the member among them when owned): names
       // no ancestor.
       write_protected_leaves (Folder::IntegratedElsewhere . repr_in_client (),
             "It contains these, and you keep them elsewhere."),
@@ -530,9 +530,9 @@ pub fn herald_rule_table () -> HeraldRule {
       write_protected_leaves (Folder::IntegratedMirroredContent . repr_in_client (),
             "Its mirrors contain these, and you keep them elsewhere."),
       write_protected_leaves (Folder::Hidden . repr_in_client (),
-            "It hides these from its forks."),
+            "It hides these from its followers."),
       write_protected_leaves (Folder::Hider . repr_in_client (),
-            "These hide it from their forks."),
+            "These hide it from their followers."),
       write_protected_leaves (Folder::Container . repr_in_client (),
             "These also contain it."),
       write_protected_leaves (Folder::Mentioner . repr_in_client (),
@@ -633,7 +633,7 @@ pub fn herald_rule_table () -> HeraldRule {
           // the lens '(repoBoundary (home LABEL))', LABEL from the
           // skgrepo label table ('skgrepo_labels_sexp'), for
           // "⌂:LABEL"; the bare atom, which it keeps when the node
-          // names no nodeRepo, shows "⌂". On an attributed fork the
+          // names no nodeRepo, shows "⌂". On an attributed follower the
           // client hands it '(repoBoundary (home "<LABEL") (original
           // "/ORIGINAL>"))' from '(attribution NAME [unverified])',
           // ORIGINAL NAME's label, followed by "?" when unverified,
@@ -652,12 +652,12 @@ pub fn herald_rule_table () -> HeraldRule {
             crule_styled_as ("foreignSkgrepo", "foreignOriginal",
                              vec! [ any (vec! [ RuleChild::It ]) ]) ]),
           leaf ("repoBoundary", "⌂"),
-          // Beside it: the node follows its forkee's title or body
-          // (or both), and shows the text it reads through its fork
+          // Beside it: the node echoes its followee's title or body
+          // (or both), and shows the text it reads through its follow
           // chain, "≡"; "≡?" where that text is unreachable here, so
           // it shows the unreachable-text placeholder or no body. The
           // prefix "≡" stands alone unless 'unreachable' adds its "?".
-          crule ("followed", vec! [
+          crule ("echoed", vec! [
             s ("≡"),
             vac ("title"),
             vac ("body"),

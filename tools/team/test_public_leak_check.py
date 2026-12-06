@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """PURPOSE: test that 'public-leak-check.sh' flags a note of Claude's
-public skgrepo that contains, forks or links to a note of one of
+public skgrepo that contains, follows or links to a note of one of
 Jeff's private skgrepos, and passes one that links to a note of his
 'deciduous' skgrepo, a public note (by its pid or an extra ID), a note
-of 'skg-system/', or that is a fork whose original no longer exists.
+of 'skg-system/', or that is a follower whose original no longer exists.
 
 Run from anywhere: 'python3 tools/team/test_public_leak_check.py'. It
 copies the check into a temporary folder beside a made-up 'data/' and
@@ -57,20 +57,20 @@ PERSONAL      = uuid (4)
 SYSTEM        = uuid (5)
 VANISHED      = uuid (6)
 
-def note (pid, title, body = None, contains = (), forks = (),
+def note (pid, title, body = None, contains = (), follows = (),
           extra_ids = (), attribution = None):
   """A '.skg' file's text. A 'title' of None writes the file of a
-  note that follows its forkee's title and body."""
+  note that echoes its followee's title and body."""
   lines = ( [ "title: " + title ] if title is not None
-            else [ "follows:", "- title", "- body" ] ) + [ "pid: " + pid ]
+            else [ "echoes:", "- title", "- body" ] ) + [ "pid: " + pid ]
   if extra_ids:
     lines += [ "extra_ids:" ] + [ "- " + i for i in extra_ids ]
   if body is not None:
     lines += [ "body: |2-", "  " + body ]
   if contains:
     lines += [ "contains:" ] + [ "- " + i for i in contains ]
-  if forks:
-    lines += [ "forks:" ] + [ "- " + i for i in forks ]
+  if follows:
+    lines += [ "follows:" ] + [ "- " + i for i in follows ]
   if attribution:
     original, skgrepo = attribution
     lines += [ "attribution:", "  original: " + original,
@@ -87,23 +87,23 @@ CLAUDE_PUBLIC = {
                             body = "see [[id:%s][that]]" % PERSONAL)),
   uuid (102): (True,  note (uuid (102), "contains decid",
                             contains = [ DECID ])),
-  uuid (103): (True,  note (uuid (103), "forks decid", forks = [ DECID ],
+  uuid (103): (True,  note (uuid (103), "follows decid", follows = [ DECID ],
                             attribution = (DECID, "jeff-decid"))),
   uuid (104): (False, note (uuid (104), "names own extra ID",
                             extra_ids = [ uuid (204) ],
                             body = "was " + uuid (204))),
-  uuid (105): (False, note (uuid (105), "forks a vanished original",
-                            forks = [ VANISHED ],
+  uuid (105): (False, note (uuid (105), "follows a vanished original",
+                            follows = [ VANISHED ],
                             attribution = (VANISHED, "jeff-public"))),
   uuid (106): (False, note (uuid (106), "links system and extra",
                             body = "[[id:%s][a]] [[id:%s][b]]"
                                    % (SYSTEM, JEFF_EXTRA))),
-  uuid (107): (True,  note (uuid (107), "forks a vanished personal note",
-                            forks = [ VANISHED ],
+  uuid (107): (True,  note (uuid (107), "follows a vanished personal note",
+                            follows = [ VANISHED ],
                             attribution = (VANISHED, "jeff-pers-i"))),
   uuid (108): (False, note (uuid (108), "contains public",
                             contains = [ JEFF_PUBLIC, uuid (100) ])),
-  uuid (109): (True,  note (uuid (109), None, forks = [ PERSONAL ],
+  uuid (109): (True,  note (uuid (109), None, follows = [ PERSONAL ],
                             attribution = (PERSONAL, "jeff-pers-i"))),
 }
 
@@ -150,13 +150,13 @@ class PublicLeakCheckTest (unittest . TestCase):
                  if leaks }
     self . assertEqual (flagged, expected, result . stdout)
     self . assertEqual (result . returncode, 1)
-    # A following fork's file holds no title, so the check says so.
+    # An echoing follower's file holds no title, so the check says so.
     following = [ line for line in result . stdout . splitlines ()
                   if line . startswith (uuid (109)) ]
     self . assertTrue (following, result . stdout)
     for line in following:
       self . assertTrue (
-        line . startswith (uuid (109) + ".skg (follows its forkee) "),
+        line . startswith (uuid (109) + ".skg (follows its followee) "),
         line)
 
 if __name__ == "__main__":

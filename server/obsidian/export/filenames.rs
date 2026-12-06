@@ -1,14 +1,14 @@
 //! Each document's filename: its root's title made safe
 //! ('filename_base') and a suffix of the root's ID that no other
 //! document's name has taken ('assign_filenames', 'id_suffixes'). A
-//! root that follows its title is named after the unreachable-text
+//! root that echoes its title is named after the unreachable-text
 //! placeholder, as its heading is.
 
 use super::{Document, VaultIndex};
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::types::links::replace_each_link_with_its_label;
 use crate::types::misc::ID;
-use crate::types::nodes::complete::FollowedField;
+use crate::types::nodes::complete::EchoedField;
 use crate::types::nodes::fs::GraphnodeOnDisk;
 
 use std::collections::HashSet;
@@ -28,8 +28,8 @@ pub(super) fn assign_filenames (
     let root : &GraphnodeOnDisk = index . by_pid [&document . root];
     let title : &str = root . title . as_deref ()
       . unwrap_or (
-        if root . follows . contains (&FollowedField::Title) {
-          UNREACHABLE_FOLLOWED_TITLE }
+        if root . echoes . contains (&EchoedField::Title) {
+          UNREACHABLE_ECHOED_TITLE }
         else { "section" } );
     let base : String = filename_base (title);
     let stem : String = id_suffixes (&document . root) . into_iter ()

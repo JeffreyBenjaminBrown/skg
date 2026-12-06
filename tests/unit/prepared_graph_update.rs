@@ -6,7 +6,7 @@ use crate::dbs::in_rust_graph::complete_validation::{
 };
 use crate::dbs::in_rust_graph::{InRustGraph, InRustGraphHandle, new_handle};
 use crate::dbs::in_rust_graph::apply_nodeInstructions_to_inRustGraph;
-use crate::dbs::in_rust_graph::fork_rules::ForkRuleViolation;
+use crate::dbs::in_rust_graph::follow_rules::FollowRuleViolation;
 use crate::dbs::in_rust_graph::internal_index_validation::{
   LocalIndexValidation, validate_local_internal_indexes,
 };
@@ -375,16 +375,16 @@ fn local_index_check_work_does_not_grow_with_unrelated_nodes () {
 }
 
 #[test]
-fn a_nodeMerge_leaving_two_owned_forks_of_one_note_is_prepared () {
-  // R1 forks N1 and R2 forks N2; N2 merges into N1, so both come to
-  // fork N1. Several forks of one note are legal.
+fn a_nodeMerge_leaving_two_owned_follows_of_one_note_is_prepared () {
+  // R1 follows N1 and R2 follows N2; N2 merges into N1, so both come to
+  // follow N1. Several followers of one note are legal.
   let skgrepo : SkgrepoName = SkgrepoName::from ("main");
   let mut n1 : Graphnode = node ("N1");
   let mut r1 : Graphnode = node ("R1");
-  r1 . forks = MSV::Specified (rel_partners_at_relRepo (
+  r1 . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("N1")]));
   let mut r2 : Graphnode = node ("R2");
-  r2 . forks = MSV::Specified (rel_partners_at_relRepo (
+  r2 . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("N2")]));
   let base : Arc<InRustGraph> = Arc::new (
     InRustGraph::from_graphnodes (&[n1 . clone (), node ("N2"), r1, r2]));
@@ -395,21 +395,21 @@ fn a_nodeMerge_leaving_two_owned_forks_of_one_note_is_prepared () {
       NodeInstruction::Delete (DeleteNode {
         gnid : ID::from ("N2"), home_skgrepo: skgrepo,
       }),
-    ]) . expect ("two owned forks of one note are legal");
-  let mut forkers : Vec<ID> = prepared . candidate () . forkers_of
-    . get (&ID::from ("N1")) . expect ("N1 is forked")
+    ]) . expect ("two owned followers of one note are legal");
+  let mut followers : Vec<ID> = prepared . candidate () . followers_of
+    . get (&ID::from ("N1")) . expect ("N1 is followed")
     . iter () . cloned () . collect ();
-  forkers . sort ();
-  assert_eq! (forkers, vec![ID::from ("R1"), ID::from ("R2")]);
+  followers . sort ();
+  assert_eq! (followers, vec![ID::from ("R1"), ID::from ("R2")]);
 }
 
 #[test]
-fn an_acquirer_left_forking_its_acquiree_is_refused_as_a_self_fork () {
+fn an_acquirer_left_following_its_acquiree_is_refused_as_a_self_follow () {
   // The nodeMerge drops such a relationship ('acquirer_after_nodeMerge');
   // a save that keeps one is refused here.
   let skgrepo : SkgrepoName = SkgrepoName::from ("main");
   let mut a : Graphnode = node ("A");
-  a . forks = MSV::Specified (rel_partners_at_relRepo (
+  a . follows = MSV::Specified (rel_partners_at_relRepo (
     &skgrepo, vec![ID::from ("B")]));
   let base : Arc<InRustGraph> = Arc::new (
     InRustGraph::from_graphnodes (&[a . clone (), node ("B")]));
@@ -420,10 +420,10 @@ fn an_acquirer_left_forking_its_acquiree_is_refused_as_a_self_fork () {
       NodeInstruction::Delete (DeleteNode {
         gnid : ID::from ("B"), home_skgrepo: skgrepo,
       }),
-    ]) . expect_err ("a note may not fork itself");
-  assert! (error . is_fork_rule_violation_only ());
+    ]) . expect_err ("a note may not follow itself");
+  assert! (error . is_follow_rule_violation_only ());
   assert_eq! (error . complete_graph_errors, vec![
-    CompleteGraphError::ForkRule (ForkRuleViolation::SelfFork {
+    CompleteGraphError::FollowRule (FollowRuleViolation::SelfFollow {
       node : ID::from ("A") }) ]);
 }
 
@@ -481,7 +481,7 @@ proptest! {
       prop_assert_eq! (&actual . nodes, &full . graph . nodes);
       prop_assert_eq! (&actual . extra_id_to_pid, &full . graph . extra_id_to_pid);
       prop_assert_eq! (&actual . contained_by, &full . graph . contained_by);
-      prop_assert_eq! (&actual . forkers_of, &full . graph . forkers_of);
+      prop_assert_eq! (&actual . followers_of, &full . graph . followers_of);
       prop_assert_eq! (&actual . hiders_of, &full . graph . hiders_of);
       prop_assert_eq! (&actual . mentioners_of, &full . graph . mentioners_of);
     }

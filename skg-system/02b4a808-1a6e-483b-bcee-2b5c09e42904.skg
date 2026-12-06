@@ -12,4 +12,4 @@ body: |2-
   - a *nodeInstruction* ('NodeInstruction': 'Save' or 'Delete') is a
     nodeIntent after disk supplementation: complete, ready to write.
   - the *savePlan* ('SavePlan') is everything one save applies: its
-    nodeInstructions, plus fork operations and nodeMerges.
+    nodeInstructions, plus follow operations and nodeMerges.

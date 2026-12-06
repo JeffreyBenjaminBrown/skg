@@ -31,8 +31,8 @@ use skg::types::tree::forest::ViewForest;
 use skg::types::viewnode::viewforest_root_viewnode;
 use std::error::Error;
 
-const FORKEE_EDIT_CONFIG: &str =
-  "tests/hidden_from_forks/fixtures-forkee-edit/skgconfig.toml";
+const FOLLOWEE_EDIT_CONFIG: &str =
+  "tests/hidden_from_follows/fixtures-followee-edit/skgconfig.toml";
 
 /// This runs collection plus lowering, with no disk involved: the
 /// pure half of extraction.
@@ -49,8 +49,8 @@ fn nodeInstructions_from_tree (
     . map (NodeIntent::into_node_instruction)
     . collect() }
 
-/// This returns the (forker, visibility-signal) pairs that
-/// collection emits for forkees as such.
+/// This returns the (follower, visibility-signal) pairs that
+/// collection emits for followees as such.
 fn visibility_pairs_from_tree (
   viewforest : Tree<Viewnode>,
 ) -> Vec<(ID, MemberAsSuchVisibility)> {
@@ -60,7 +60,7 @@ fn visibility_pairs_from_tree (
     lower_collected_fieldIntents (
       collect_instructions_locally (&forest, &|_| true) . unwrap() ) . unwrap();
   member_as_such_visibility . into_iter ()
-    . filter ( |(_, signal)| signal . role == MemberAsSuch::Forkee )
+    . filter ( |(_, signal)| signal . role == MemberAsSuch::Followee )
     . collect () }
 
 fn visibility_pairs_from_org (
@@ -83,19 +83,19 @@ fn unknown_members_write_their_editable_relationship_recorders_only () {
   let input = indoc! {"
     * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
     ** (skg unknown (gnid content-unknown))
-    ** (skg forksFolder)
-    *** (skg unknown (gnid forkee-unknown))
-    *** (skg hiddenOutsideOfForkPartnersFolder)
+    ** (skg followsFolder)
+    *** (skg unknown (gnid followee-unknown))
+    *** (skg hiddenOutsideOfFollowPartnersFolder)
     **** (skg unknown (gnid hiddenoutside-unknown))
   "};
   let instructions = nodeInstructions_from_tree (viewnode_tree_as_written (input))
     . expect ("Unknown relationship members are valid in a save");
   assert_eq! (instruction_gnids (&instructions), vec! [ID::from ("recorder")],
-              "an Unknown must not create a node save, delete, merge, or fork instruction");
+              "an Unknown must not create a node save, delete, merge, or follow instruction");
   let recorder = saved_node_by_gnid (&instructions, "recorder");
   assert_eq! (members_of (&recorder . contains), vec! [ID::from ("content-unknown")]);
-  assert_eq! (members_msv (&recorder . forks),
-              MSV::Specified (vec! [ID::from ("forkee-unknown")]));
+  assert_eq! (members_msv (&recorder . follows),
+              MSV::Specified (vec! [ID::from ("followee-unknown")]));
   assert_eq! (hiddenoutside_edits_from_tree (viewnode_tree_as_written (input)),
               vec! [(ID::from ("recorder"),
                     skg::from_text::local_fieldintent_collection::types::HiddenOutsideEdit {
@@ -352,17 +352,17 @@ fn extraction_skips_alias_and_id_display_nodes (
     vec![ID::from ("child")]); }
 
 #[test]
-fn extraction_collects_forkees_without_hidden_branches (
+fn extraction_collects_followees_without_hidden_branches (
 ) {
   let input: &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
-            **** (skg hiddenInForkPartnerFolder)
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
+            **** (skg hiddenInFollowPartnerFolder)
             ***** (skg node (gnid hidden-in) (skgRepos (nodeRepo main))) hidden in child
-            **** (skg node (gnid forkee-content) (skgRepos (nodeRepo main))) forkee content
-            *** (skg hiddenOutsideOfForkPartnersFolder)
+            **** (skg node (gnid followee-content) (skgRepos (nodeRepo main))) followee content
+            *** (skg hiddenOutsideOfFollowPartnersFolder)
             **** (skg node (gnid hidden-outside) (skgRepos (nodeRepo main))) hidden outside child
         "};
 
@@ -373,21 +373,21 @@ fn extraction_collects_forkees_without_hidden_branches (
     instruction_gnids (&instructions),
     // hidden-in and hidden-outside are editable members of
     // write-protected folders, so they are self-writers on the new recursion
-    // surface. The owned forkee as such saves its title and body.
+    // surface. The owned followee as such saves its title and body.
     vec![
-      ID::from ("forker"),
-      ID::from ("forkee"),
+      ID::from ("follower"),
+      ID::from ("followee"),
       ID::from ("hidden-in"),
-      ID::from ("forkee-content"),
+      ID::from ("followee-content"),
       ID::from ("hidden-outside")]);
   assert_eq!(
-    members_msv (&saved_node_by_gnid (&instructions, "forker") . forks),
-    MSV::Specified (vec![ID::from ("forkee")]));
+    members_msv (&saved_node_by_gnid (&instructions, "follower") . follows),
+    MSV::Specified (vec![ID::from ("followee")]));
   assert_eq!(
-    saved_node_by_gnid (&instructions, "forker") . contains,
+    saved_node_by_gnid (&instructions, "follower") . contains,
     vec![]);
-  assert_eq!( // the owned forkee as such saves its title and body, no list
-    saved_node_by_gnid (&instructions, "forkee") . forks,
+  assert_eq!( // the owned followee as such saves its title and body, no list
+    saved_node_by_gnid (&instructions, "followee") . follows,
     MSV::Unspecified); }
 
 #[test]
@@ -396,8 +396,8 @@ fn write_protected_folder_members_save_themselves_but_not_their_recorder (
   let input: &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg forksFolder)
-            *** (skg node (gnid forker) (skgRepos (nodeRepo main)) noClaim) forker
+            ** (skg followsFolder)
+            *** (skg node (gnid follower) (skgRepos (nodeRepo main)) noClaim) follower
             ** (skg hiderFolder)
             *** (skg node (gnid hider) (skgRepos (nodeRepo main))) hider
             ** (skg hiddenFolder)
@@ -412,7 +412,7 @@ fn write_protected_folder_members_save_themselves_but_not_their_recorder (
     // The members are self-writers, on the new recursion surface;
     // the recorder is unaffected by any of these write-protected folders.
     vec![ID::from ("recorder"),
-         ID::from ("forker"),
+         ID::from ("follower"),
          ID::from ("hider"),
          ID::from ("hidden")]);
   assert_eq!(
@@ -420,34 +420,34 @@ fn write_protected_folder_members_save_themselves_but_not_their_recorder (
     Vec::<ID>::new()); }
 
 #[test]
-fn forkee_hiderel_intent_collects_visible_content (
+fn followee_hiderel_intent_collects_visible_content (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             **** (skg node (gnid b) (skgRepos (nodeRepo main))) b
             "};
 
   assert_eq!(
     visibility_pairs_from_org (input),
-    vec![(ID::from ("forker"),
+    vec![(ID::from ("follower"),
        MemberAsSuchVisibility {
-         member     : ID::from ("forkee"),
-         role       : MemberAsSuch::Forkee,
+         member     : ID::from ("followee"),
+         role       : MemberAsSuch::Followee,
          visible    : vec![ID::from ("a"), ID::from ("b")],
          in_integratedElsewhere_or_hiddenIn_folder : vec![],
        })]); }
 
 #[test]
-fn forkee_hiderel_intents_preserve_forkee_tree_order (
+fn followee_hiderel_intents_preserve_followee_tree_order (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
             *** (skg node (gnid first) (skgRepos (nodeRepo main))) first
             **** (skg node (gnid first-child) (skgRepos (nodeRepo main))) first child
             *** (skg node (gnid second) (skgRepos (nodeRepo main))) second
@@ -457,51 +457,51 @@ fn forkee_hiderel_intents_preserve_forkee_tree_order (
   assert_eq!(
     visibility_pairs_from_org (input),
     vec![
-      (ID::from ("forker"),
+      (ID::from ("follower"),
          MemberAsSuchVisibility {
            member     : ID::from ("first"),
-           role       : MemberAsSuch::Forkee,
+           role       : MemberAsSuch::Followee,
            visible    : vec![ID::from ("first-child")],
            in_integratedElsewhere_or_hiddenIn_folder : vec![],
          }),
-      (ID::from ("forker"),
+      (ID::from ("follower"),
          MemberAsSuchVisibility {
            member     : ID::from ("second"),
-           role       : MemberAsSuch::Forkee,
+           role       : MemberAsSuch::Followee,
            visible    : vec![ID::from ("second-child")],
            in_integratedElsewhere_or_hiddenIn_folder : vec![],
          })]); }
 
 #[test]
-fn forkee_hiderel_intent_uses_only_children (
+fn followee_hiderel_intent_uses_only_children (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid child) (skgRepos (nodeRepo main))) child
             ***** (skg node (gnid grandchild) (skgRepos (nodeRepo main))) grandchild
             "};
 
   assert_eq!(
     visibility_pairs_from_org (input),
-    vec![(ID::from ("forker"),
+    vec![(ID::from ("follower"),
        MemberAsSuchVisibility {
-         member     : ID::from ("forkee"),
-         role       : MemberAsSuch::Forkee,
+         member     : ID::from ("followee"),
+         role       : MemberAsSuch::Followee,
          visible    : vec![ID::from ("child")],
          in_integratedElsewhere_or_hiddenIn_folder : vec![],
        })]); }
 
 #[test]
-fn forkee_hiderel_intent_ignores_writeProtected_forkee (
+fn followee_hiderel_intent_ignores_writeProtected_followee (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) forkee
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) followee
             "};
 
   assert_eq!(
@@ -509,18 +509,18 @@ fn forkee_hiderel_intent_ignores_writeProtected_forkee (
     Vec::<(ID, MemberAsSuchVisibility)>::new()); }
 
 #[test]
-fn forkee_hiderel_intent_ignores_writeProtected_forker (
+fn followee_hiderel_intent_ignores_writeProtected_follower (
 ) {
-  // At-most-one-writer-per-ID: even though the forkee
-  // here is editable with visible content, its forker instance is
-  // write-protected, so no hide/unhide edits are inferred for the forker
-  // -- those belong only to the forks folder under the editable
-  // instance of that forker.
+  // At-most-one-writer-per-ID: even though the followee
+  // here is editable with visible content, its follower instance is
+  // write-protected, so no hide/unhide edits are inferred for the follower
+  // -- those belong only to the follows folder under the editable
+  // instance of that follower.
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            * (skg node (gnid follower) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             "};
 
@@ -529,13 +529,13 @@ fn forkee_hiderel_intent_ignores_writeProtected_forker (
     Vec::<(ID, MemberAsSuchVisibility)>::new()); }
 
 #[test]
-fn forkee_hiderel_intent_excludes_non_content_delete_and_ghost_children (
+fn followee_hiderel_intent_excludes_non_content_delete_and_ghost_children (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid keep) (skgRepos (nodeRepo main))) keep
             **** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
             **** (skg node (gnid delete-me) (skgRepos (nodeRepo main)) (editRequest delete)) delete me
@@ -546,40 +546,40 @@ fn forkee_hiderel_intent_excludes_non_content_delete_and_ghost_children (
 
   assert_eq!(
     intents,
-    vec![(ID::from ("forker"),
+    vec![(ID::from ("follower"),
        MemberAsSuchVisibility {
-         member     : ID::from ("forkee"),
-         role       : MemberAsSuch::Forkee,
+         member     : ID::from ("followee"),
+         role       : MemberAsSuch::Followee,
          visible    : vec![ID::from ("keep")],
          in_integratedElsewhere_or_hiddenIn_folder : vec![],
        })]); }
 
 #[test]
-fn forkee_hiderel_intent_ignores_hidden_folder_contents (
+fn followee_hiderel_intent_ignores_hidden_folder_contents (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg integratedElsewhereFolder)
             ***** (skg node (gnid kept) (skgRepos (nodeRepo main))) kept elsewhere child
-            **** (skg hiddenInForkPartnerFolder)
+            **** (skg hiddenInFollowPartnerFolder)
             ***** (skg node (gnid hidden-in) (skgRepos (nodeRepo main))) hidden in child
             **** (skg node (gnid visible) (skgRepos (nodeRepo main))) visible
-            *** (skg hiddenOutsideOfForkPartnersFolder)
+            *** (skg hiddenOutsideOfFollowPartnersFolder)
             **** (skg node (gnid hidden-outside) (skgRepos (nodeRepo main))) hidden outside child
             "};
 
-  // What stands in the forkee's folders of what the user keeps
-  // elsewhere and of what the forker hides in it is not visible
+  // What stands in the followee's folders of what the user keeps
+  // elsewhere and of what the follower hides in it is not visible
   // content, but set aside there, not cut.
   assert_eq!(
     visibility_pairs_from_org (input),
-    vec![(ID::from ("forker"),
+    vec![(ID::from ("follower"),
        MemberAsSuchVisibility {
-         member     : ID::from ("forkee"),
-         role       : MemberAsSuch::Forkee,
+         member     : ID::from ("followee"),
+         role       : MemberAsSuch::Followee,
          visible    : vec![ID::from ("visible")],
          in_integratedElsewhere_or_hiddenIn_folder : vec![ID::from ("kept"), ID::from ("hidden-in")],
        })]); }
@@ -595,8 +595,8 @@ fn intent_layer_preserves_mixed_naive_instruction_shape (
             *** (skg alias) root alias
             ** (skg node (gnid child) (skgRepos (nodeRepo main))) child
             Child body
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
             Doomed body
         "};
@@ -606,10 +606,10 @@ fn intent_layer_preserves_mixed_naive_instruction_shape (
 
   assert_eq!(
     instruction_gnids (&instructions),
-    vec![ // the owned forkee as such saves its title and body
+    vec![ // the owned followee as such saves its title and body
       ID::from ("root"),
       ID::from ("child"),
-      ID::from ("forkee"),
+      ID::from ("followee"),
       ID::from ("doomed")]);
   let root : &Graphnode =
     saved_node_by_gnid (&instructions, "root");
@@ -618,8 +618,8 @@ fn intent_layer_preserves_mixed_naive_instruction_shape (
   assert_eq!(members_msv (&root . aliases), MSV::Specified (vec![
     "root alias" . to_string()]));
   assert_eq!(members_of (&root . contains), vec![ID::from ("child")]);
-  assert_eq!(members_msv (&root . forks), MSV::Specified (vec![
-    ID::from ("forkee")]));
+  assert_eq!(members_msv (&root . follows), MSV::Specified (vec![
+    ID::from ("followee")]));
   assert!(matches!(
     instructions . last(),
     Some (NodeInstruction::Delete (DeleteNode { gnid, .. }))
@@ -636,8 +636,8 @@ fn split_extraction_passes_preserve_mixed_instruction_shape (
             ** (skg node (gnid content) (skgRepos (nodeRepo main))) content
             ** (skg aliasFolder) aliases
             *** (skg alias) root alias
-            ** (skg forksFolder)
-            *** (skg node (gnid forkee) (skgRepos (nodeRepo main))) forkee
+            ** (skg followsFolder)
+            *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
             Doomed body
         "};
@@ -647,11 +647,11 @@ fn split_extraction_passes_preserve_mixed_instruction_shape (
 
   assert_eq!(
     instruction_gnids (&instructions),
-    vec![ // the owned forkee as such saves its title and body
+    vec![ // the owned followee as such saves its title and body
       ID::from ("root"),
       ID::from ("independent"),
       ID::from ("content"),
-      ID::from ("forkee"),
+      ID::from ("followee"),
       ID::from ("doomed")]);
   let root : &Graphnode =
     saved_node_by_gnid (&instructions, "root");
@@ -660,8 +660,8 @@ fn split_extraction_passes_preserve_mixed_instruction_shape (
   assert_eq!(members_of (&root . contains), vec![ID::from ("content")]);
   assert_eq!(members_msv (&root . aliases), MSV::Specified (vec![
     "root alias" . to_string()]));
-  assert_eq!(members_msv (&root . forks), MSV::Specified (vec![
-    ID::from ("forkee")]));
+  assert_eq!(members_msv (&root . follows), MSV::Specified (vec![
+    ID::from ("followee")]));
   assert_eq!(
     saved_node_by_gnid (&instructions, "independent") . contains,
     vec![]);
@@ -676,45 +676,45 @@ fn all_tests
   run_with_shared_test_stores (
     "skg-test-new-lic-extraction",
     |s| Box::pin ( async move {
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        forkee_as_such_child_list_removal_does_not_save_forkee ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        forkee_as_such_child_removal_is_not_foreign_contains_edit ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        forkee_as_such_child_list_removal_infers_forker_hide ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        moving_forkee_as_such_child_to_forker_does_not_hide ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config ("tests/hidden_from_forks/fixtures-hidden-within-but-none-without/skgconfig.toml"),
-        forkee_as_such_visible_child_removes_forker_hide ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config ("tests/hidden_from_forks/fixtures-every-kind-of-folder/skgconfig.toml"),
-        forkee_as_such_unhide_preserves_unrelated_hides ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config ("tests/hidden_from_forks/fixtures-overlapping-forkees/skgconfig.toml"),
-        overlapping_forkee_hiderel_conflict_rejects_save ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        followee_as_such_child_list_removal_does_not_save_followee ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        followee_as_such_child_removal_is_not_foreign_contains_edit ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        followee_as_such_child_list_removal_infers_follower_hide ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        moving_followee_as_such_child_to_follower_does_not_hide ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config ("tests/hidden_from_follows/fixtures-hidden-within-but-none-without/skgconfig.toml"),
+        followee_as_such_visible_child_removes_follower_hide ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config ("tests/hidden_from_follows/fixtures-every-kind-of-folder/skgconfig.toml"),
+        followee_as_such_unhide_preserves_unrelated_hides ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config ("tests/hidden_from_follows/fixtures-overlapping-followees/skgconfig.toml"),
+        overlapping_followee_hiderel_conflict_rejects_save ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
         ordinary_owned_child_list_edit_still_changes_contains ( &s . config ) . await);
       s . reset_from_config (
-        "ordinary_same_id_occurrence_keeps_contains_edit_when_also_as_forkee",
-        FORKEE_EDIT_CONFIG) ?;
-      ordinary_same_gnid_occurrence_keeps_contains_edit_when_also_as_forkee (
+        "ordinary_same_id_occurrence_keeps_contains_edit_when_also_as_followee",
+        FOLLOWEE_EDIT_CONFIG) ?;
+      ordinary_same_gnid_occurrence_keeps_contains_edit_when_also_as_followee (
         &s . config ) . await ?;
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        recursive_descendant_under_as_forkee_keeps_own_contains_edit ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        foreign_forkee_as_such_title_edit_is_rejected ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        owned_as_forkee_title_edit_is_saved ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset_from_config (FORKEE_EDIT_CONFIG),
-        owned_as_forkee_body_edit_is_saved ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        recursive_descendant_under_as_followee_keeps_own_contains_edit ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        foreign_followee_as_such_title_edit_is_rejected ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        owned_as_followee_title_edit_is_saved ( &s . config ) . await);
+      reset_then_run_subtest! (s . reset_from_config (FOLLOWEE_EDIT_CONFIG),
+        owned_as_followee_body_edit_is_saved ( &s . config ) . await);
       Ok (( )) } )) }
 
-async fn forkee_as_such_child_list_removal_does_not_save_forkee (
+async fn followee_as_such_child_list_removal_does_not_save_followee (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
-                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                ** (skg followsFolder)
+                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
       let instructions : Vec<NodeInstruction> =
@@ -722,61 +722,61 @@ async fn forkee_as_such_child_list_removal_does_not_save_forkee (
           input, config) . await?;
       assert!(
         ! instruction_gnids (&instructions) . contains (&ID::from ("e")),
-        "forkee-as-such should not produce a SaveNode: {:?}",
+        "followee-as-such should not produce a SaveNode: {:?}",
         instructions);
       Ok (()) }
 
-async fn forkee_as_such_child_removal_is_not_foreign_contains_edit (
+async fn followee_as_such_child_removal_is_not_foreign_contains_edit (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
-                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                ** (skg followsFolder)
+                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
       let instructions : Vec<NodeInstruction> =
         nodeInstructions_from_org_with_disk (
           input, config) . await?;
-      // Editing within a forkee-as-such is not a foreign-contains
+      // Editing within a followee-as-such is not a foreign-contains
       // edit of e: e is neither rejected as a ModifiedForeignNode, nor
-      // written, nor forked. (e2, the foreign content shown under it, may
-      // fork -- now resolving to the default owned skgrepo rather than
+      // written, nor followed. (e2, the foreign content shown under it, may
+      // follow -- now resolving to the default owned skgrepo rather than
       // erroring, which is why this no longer returns Err.)
       // Supply a default clone skgrepo (as the production caller does),
-      // so the foreign grandchild e2 forks cleanly and the call returns
+      // so the foreign grandchild e2 follows cleanly and the call returns
       // Ok -- this test is about e, not e2.
-      let clone_skgrepo_inputs : skg::from_text::fork::CloneSkgrepoInputs =
-        skg::from_text::fork::CloneSkgrepoInputs {
+      let clone_skgrepo_inputs : skg::from_text::follow::CloneSkgrepoInputs =
+        skg::from_text::follow::CloneSkgrepoInputs {
           user_set          : std::collections::HashMap::new(),
           explicit_child    : std::collections::HashMap::new(),
           inferred_ancestor : std::collections::HashMap::new(),
           default           : Some (SkgrepoName::from ("owned")), };
-      let ( node_instructions, fork_specs ) =
+      let ( node_instructions, follow_specs ) =
         validate_and_filter_foreign_instructions (
           instructions, &[],
           &graph_handle_from_config (config)? . load_full (),
           &clone_skgrepo_inputs,
           &std::collections::HashMap::new(),
           config, &SkgrepoRestriction::unrestricted (config))
-        . expect ("the forkee-as-such edit must not error");
+        . expect ("the followee-as-such edit must not error");
       assert!(
         ! instruction_gnids (&node_instructions) . contains (&ID::from ("e")),
         "e must not be written as a foreign node: {:?}", node_instructions);
       assert!(
-        ! fork_specs . iter() . any (|spec| spec . original_gnid == ID::from ("e")),
-        "e must not be forked: {:?}", fork_specs);
+        ! follow_specs . iter() . any (|spec| spec . original_gnid == ID::from ("e")),
+        "e must not be followed: {:?}", follow_specs);
       Ok (()) }
 
-async fn forkee_as_such_child_list_removal_infers_forker_hide (
+async fn followee_as_such_child_list_removal_infers_follower_hide (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
-                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                ** (skg followsFolder)
+                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
       let instructions : Vec<NodeInstruction> =
@@ -788,18 +788,18 @@ async fn forkee_as_such_child_list_removal_infers_forker_hide (
         MSV::Specified (vec![ID::from ("e1")]));
       assert!(
         ! instruction_gnids (&instructions) . contains (&ID::from ("e")),
-        "forkee-as-such should not produce a SaveNode: {:?}",
+        "followee-as-such should not produce a SaveNode: {:?}",
         instructions);
       Ok (()) }
 
-async fn moving_forkee_as_such_child_to_forker_does_not_hide (
+async fn moving_followee_as_such_child_to_follower_does_not_hide (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
-                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                ** (skg followsFolder)
+                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 ** (skg node (gnid e1) (skgRepos (nodeRepo foreign)) writeProtected) e1
                 "};
@@ -815,14 +815,14 @@ async fn moving_forkee_as_such_child_to_forker_does_not_hide (
         vec![ID::from ("e1")]);
       Ok (()) }
 
-async fn forkee_as_such_visible_child_removes_forker_hide (
+async fn followee_as_such_visible_child_removes_follower_hide (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-                ** (skg forksFolder)
-                *** (skg node (gnid E1) (skgRepos (nodeRepo main))) forkee-1
+                ** (skg followsFolder)
+                *** (skg node (gnid E1) (skgRepos (nodeRepo main))) followee-1
                 **** (skg node (gnid E11) (skgRepos (nodeRepo main))) E11
                 **** (skg node (gnid H) (skgRepos (nodeRepo main))) H
                 **** (skg node (gnid E12) (skgRepos (nodeRepo main))) E12
@@ -836,21 +836,21 @@ async fn forkee_as_such_visible_child_removes_forker_hide (
         MSV::Specified (vec![]));
       assert!(
         ! instruction_gnids (&instructions) . contains (&ID::from ("E1")),
-        "forkee-as-such should not produce a SaveNode: {:?}",
+        "followee-as-such should not produce a SaveNode: {:?}",
         instructions);
       Ok (()) }
 
-async fn forkee_as_such_unhide_preserves_unrelated_hides (
+async fn followee_as_such_unhide_preserves_unrelated_hides (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-                ** (skg forksFolder)
-                *** (skg node (gnid E1) (skgRepos (nodeRepo main))) forkee-1
+                ** (skg followsFolder)
+                *** (skg node (gnid E1) (skgRepos (nodeRepo main))) followee-1
                 **** (skg node (gnid hidden-in-E1) (skgRepos (nodeRepo main))) hidden-in-E1
                 **** (skg node (gnid E11) (skgRepos (nodeRepo main))) E11
-                *** (skg node (gnid E2) (skgRepos (nodeRepo main))) forkee-2
+                *** (skg node (gnid E2) (skgRepos (nodeRepo main))) followee-2
                 **** (skg node (gnid E21) (skgRepos (nodeRepo main))) E21
                 "};
       let instructions : Vec<NodeInstruction> =
@@ -867,13 +867,13 @@ async fn forkee_as_such_unhide_preserves_unrelated_hides (
 /// E1 and E2, foreign, both contain 'shared', which no owned note
 /// keeps, so each shows it: the buffer shows it under E1 and not
 /// under E2, which would both unhide and hide it in R.
-async fn overlapping_forkee_hiderel_conflict_rejects_save (
+async fn overlapping_followee_hiderel_conflict_rejects_save (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-                ** (skg forksFolder)
+                ** (skg followsFolder)
                 *** (skg node (gnid E1) (skgRepos (nodeRepo theirs))) E1
                 **** (skg node (gnid shared) (skgRepos (nodeRepo theirs))) shared
                 *** (skg node (gnid E2) (skgRepos (nodeRepo theirs))) E2
@@ -890,7 +890,7 @@ async fn overlapping_forkee_hiderel_conflict_rejects_save (
         matches!(
           buffer_error,
           BufferValidationError::Other (msg)
-            if msg . contains ("Conflicting forkee visibility edits")),
+            if msg . contains ("Conflicting followee visibility edits")),
         "expected overlapping visibility conflict, got {:?}",
         buffer_error);
       Ok (()) }
@@ -911,16 +911,16 @@ async fn ordinary_owned_child_list_edit_still_changes_contains (
         vec![ID::from ("r1")]);
       Ok (()) }
 
-async fn ordinary_same_gnid_occurrence_keeps_contains_edit_when_also_as_forkee (
+async fn ordinary_same_gnid_occurrence_keeps_contains_edit_when_also_as_followee (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
-                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                ** (skg followsFolder)
+                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
-                * (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                * (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 ** (skg node (gnid e1) (skgRepos (nodeRepo foreign))) e1
                 "};
       let instructions : Vec<NodeInstruction> =
@@ -960,14 +960,14 @@ fn idfolder_resident_occurrence_saves_itself_but_is_not_content (
     members_of (&saved_node_by_gnid (&instructions, "root") . contains),
     vec![ID::from ("real-child")]); }
 
-async fn recursive_descendant_under_as_forkee_keeps_own_contains_edit (
+async fn recursive_descendant_under_as_followee_keeps_own_contains_edit (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
-                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) forkee-e
+                ** (skg followsFolder)
+                *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
       let instructions : Vec<NodeInstruction> =
@@ -975,20 +975,20 @@ async fn recursive_descendant_under_as_forkee_keeps_own_contains_edit (
           input, config) . await?;
       assert!(
         ! instruction_gnids (&instructions) . contains (&ID::from ("e")),
-        "forkee-as-such should not produce a SaveNode: {:?}",
+        "followee-as-such should not produce a SaveNode: {:?}",
         instructions);
       assert_eq!(
         members_of (&saved_node_by_gnid (&instructions, "e2") . contains),
         Vec::<ID>::new());
       Ok (()) }
 
-async fn foreign_forkee_as_such_title_edit_is_rejected (
+async fn foreign_followee_as_such_title_edit_is_rejected (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg forksFolder)
+                ** (skg followsFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) changed title
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
@@ -1005,22 +1005,22 @@ async fn foreign_forkee_as_such_title_edit_is_rejected (
           buffer_error,
           BufferValidationError::Other (msg)
             if msg . contains ("Cannot edit title/body")
-               && msg . contains ("a member of a forks folder")
+               && msg . contains ("a member of a follows folder")
                && msg . contains ("e")),
-        "expected foreign forkee-as-such title edit rejection, got {:?}",
+        "expected foreign followee-as-such title edit rejection, got {:?}",
         buffer_error);
       Ok (()) }
 
-/// An owned forkee as such saves its title, and its contains stays as
+/// An owned followee as such saves its title, and its contains stays as
 /// on disk ('r1' and 'r2', both shown): only the title and body of the
 /// node itself are read there.
-async fn owned_as_forkee_title_edit_is_saved (
+async fn owned_as_followee_title_edit_is_saved (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid a) (skgRepos (nodeRepo owned))) a
-                ** (skg forksFolder)
+                ** (skg followsFolder)
                 *** (skg node (gnid r) (skgRepos (nodeRepo owned))) changed title
                 **** (skg node (gnid r1) (skgRepos (nodeRepo owned))) r1
                 **** (skg node (gnid r2) (skgRepos (nodeRepo owned))) r2
@@ -1032,18 +1032,18 @@ async fn owned_as_forkee_title_edit_is_saved (
       assert_eq! ( r . title, "changed title" );
       assert_eq! ( members_of (&r . contains),
                    vec! [ ID::from ("r1"), ID::from ("r2") ] );
-      assert_eq! ( members_msv (&r . forks),
+      assert_eq! ( members_msv (&r . follows),
                    MSV::Specified (vec! [ ID::from ("e") ]) );
       Ok (()) }
 
-/// As 'owned_as_forkee_title_edit_is_saved', for the body.
-async fn owned_as_forkee_body_edit_is_saved (
+/// As 'owned_as_followee_title_edit_is_saved', for the body.
+async fn owned_as_followee_body_edit_is_saved (
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
       let input : &str =
         indoc! {"
                 * (skg node (gnid a) (skgRepos (nodeRepo owned))) a
-                ** (skg forksFolder)
+                ** (skg followsFolder)
                 *** (skg node (gnid r) (skgRepos (nodeRepo owned))) r
                 a body typed under r as such
                 **** (skg node (gnid r1) (skgRepos (nodeRepo owned))) r1
@@ -1205,19 +1205,19 @@ fn test_extract_nonmergeSavePlan_complex_scenario() {
 // extraction, with one test per condition not already covered above.
 
 #[test]
-fn toDelete_member_is_excluded_from_forkees (
+fn toDelete_member_is_excluded_from_followees (
 ) {
   let input : &str =
     indoc! {"
-            * (skg node (gnid forker) (skgRepos (nodeRepo main))) forker
-            ** (skg forksFolder)
+            * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
+            ** (skg followsFolder)
             *** (skg node (gnid keep) (skgRepos (nodeRepo main))) keep
             *** (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
         "};
   let instructions : Vec<NodeInstruction> =
     nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
-    members_msv (&saved_node_by_gnid (&instructions, "forker") . forks),
+    members_msv (&saved_node_by_gnid (&instructions, "follower") . follows),
     MSV::Specified (vec![ID::from ("keep")])); }
 
 #[test]
@@ -1232,7 +1232,7 @@ fn duplicate_members_of_defining_folders_are_silently_deduplicated (
             *** (skg alias) echo
             *** (skg alias) other
             *** (skg alias) echo
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
             *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected) s2
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
@@ -1246,25 +1246,25 @@ fn duplicate_members_of_defining_folders_are_silently_deduplicated (
     MSV::Specified (vec![
       "echo" . to_string(), "other" . to_string()]));
   assert_eq!(
-    members_msv (&recorder . forks),
+    members_msv (&recorder . follows),
     MSV::Specified (vec![ID::from ("s1"), ID::from ("s2")])); }
 
 // The next three tests pin the editable-folder membership semantics that
 // the relationship matrix asks for at the cheapest seam:
-// forksFolder order and one-member removal persist to
-// forks; and the write-protected hiddenFolder never writes the
+// followsFolder order and one-member removal persist to
+// follows; and the write-protected hiddenFolder never writes the
 // recorder's hides.
 
 #[test]
-fn reordering_forkees_reorders_forks (
+fn reordering_followees_reorders_follows (
 ) {
-  // A forksFolder is writable: its member order is the recorder's
-  // forks order. Members [c, a, b] (a reorder of [a, b, c])
-  // emit forks = [c, a, b].
+  // A followsFolder is writable: its member order is the recorder's
+  // follows order. Members [c, a, b] (a reorder of [a, b, c])
+  // emit follows = [c, a, b].
   let input : &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             *** (skg node (gnid c) (skgRepos (nodeRepo main))) c
             *** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             *** (skg node (gnid b) (skgRepos (nodeRepo main))) b
@@ -1272,26 +1272,26 @@ fn reordering_forkees_reorders_forks (
   let instructions : Vec<NodeInstruction> =
     nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
-    members_msv (&saved_node_by_gnid (&instructions, "recorder") . forks),
+    members_msv (&saved_node_by_gnid (&instructions, "recorder") . follows),
     MSV::Specified (vec![
       ID::from ("c"), ID::from ("a"), ID::from ("b")])); }
 
 #[test]
-fn removing_one_forkee_keeps_the_rest (
+fn removing_one_followee_keeps_the_rest (
 ) {
   // Deleting one member of an editable folder (b, from [a, b, c]) leaves
-  // the rest: forks = [a, c], neither empty nor unspecified.
+  // the rest: follows = [a, c], neither empty nor unspecified.
   let input : &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg forksFolder)
+            ** (skg followsFolder)
             *** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             *** (skg node (gnid c) (skgRepos (nodeRepo main))) c
         "};
   let instructions : Vec<NodeInstruction> =
     nodeInstructions_from_tree (viewnode_tree_as_written (input)) . unwrap ();
   assert_eq!(
-    members_msv (&saved_node_by_gnid (&instructions, "recorder") . forks),
+    members_msv (&saved_node_by_gnid (&instructions, "recorder") . follows),
     MSV::Specified (vec![ID::from ("a"), ID::from ("c")])); }
 
 #[test]

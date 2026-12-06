@@ -1,21 +1,21 @@
 title: mirror, and a perspective's skgrepo list
 pid: 6f2291ee-0e0e-4444-af2c-c6b4abe78ee1
 body: |2-
-  A *fork*, bare, is a note that forks another: a *fork of* N is a
-  note that forks N (see "clone, and the fork operation" for the
-  gesture that makes one, which is always "the fork operation", never
-  bare "a fork"). A note's *forks*, as in "its forks", are the members
-  of its forks folder ("the forks folder"): its fork partners, either
-  way, the notes it forks and the notes that fork it, and its indirect
-  members. So "its forks" is wider than "the forks of it"; where only
-  one direction is meant, say "its forkees" or "its forkers", or "what
-  it forks". The
+  A *follower*, bare, is a note that follows another: a *follower of* N is a
+  note that follows N (see "clone, and the follow operation" for the
+  gesture that makes one, which is always "the follow operation", never
+  bare "a follower"). A note's *followers*, as in "its followers", are the members
+  of its follows folder ("the follows folder"): its follow partners, either
+  way, the notes it follows and the notes that follow it, and its indirect
+  members. So "its followers" is wider than "the followers of it"; where only
+  one direction is meant, say "its followees" or "its followers", or "what
+  it follows". The
   *mirrors* of N are N and every note joined to N by a path of
-  'forks' relationships, followed in either direction, every
+  'follows' relationships, followed in either direction, every
   relationship's relRepo and every note's home skgrepo on the path shown
   by the skgrepo restriction ('mirrors_of' in
-  'server/dbs/in_rust_graph/mirrors.rs'). Two forks of one note are
-  mirrors of each other, and a cycle of forks is no special case. (Not
+  'server/dbs/in_rust_graph/mirrors.rs'). Two followers of one note are
+  mirrors of each other, and a cycle of followers is no special case. (Not
   "mirror" in its other senses: the save is its mirror, a Neovim
   function mirrors an Emacs one, a server mirror.)
 

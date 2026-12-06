@@ -19,16 +19,16 @@
 //! public occurrence, with a warning.
 //!
 //! Title and body: the first section in fold order that holds one
-//! selects it, except that a field the home follows and does not hold
+//! selects it, except that a field the home echoes and does not hold
 //! counts as selected at the home: the node holds the unreachable-text
-//! placeholder ('UNREACHABLE_FOLLOWED_TITLE') for a followed title and
-//! no body for a followed body ('docs/api-and-formats.org', "The .skg
+//! placeholder ('UNREACHABLE_ECHOED_TITLE') for an echoed title and
+//! no body for an echoed body ('docs/api-and-formats.org', "The .skg
 //! file format").
 
-use crate::consts::UNREACHABLE_FOLLOWED_TITLE;
+use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::telescope::types::{CompositionWarning, ListItem, SectionSlices, Telescope};
 use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName};
-use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
+use crate::types::nodes::complete::{Flag, EchoedFields, Graphnode};
 use crate::types::nodes::attribution::Attribution;
 
 use std::collections::{HashMap, HashSet};
@@ -38,9 +38,9 @@ use std::io;
 /// title/body text. Field names mirror 'Graphnode'.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ComposedNode {
-  pub title                        : Option<String>, // None for a followed title
-  pub title_skgrepo                : Option<SkgrepoName>, // the home, for a followed title
-  pub followed_fields              : FollowedFields,
+  pub title                        : Option<String>, // None for an echoed title
+  pub title_skgrepo                : Option<SkgrepoName>, // the home, for an echoed title
+  pub echoed_fields              : EchoedFields,
   pub body                         : Option<String>,
   pub body_skgrepo                 : Option<SkgrepoName>,
   pub home                         : Option<SkgrepoName>,
@@ -49,7 +49,7 @@ pub struct ComposedNode {
   // Graphnode's.
   pub aliases                      : Option<Vec<RelPartner<String>>>,
   pub contains                     : Vec<RelPartner<ID>>,
-  pub forks                        : Option<Vec<RelPartner<ID>>>,
+  pub follows                        : Option<Vec<RelPartner<ID>>>,
   pub hides                        : Option<Vec<RelPartner<ID>>>,
 }
 
@@ -60,7 +60,7 @@ pub struct ComposedNode {
 /// dangle an anchor).
 ///
 /// Errors only when no section anywhere carries a title and the home
-/// does not follow its title. A title present but below the home
+/// does not echo its title. A title present but below the home
 /// composes fine, carrying a 'TitleBelowHome' warning.
 pub fn compose_telescope_collecting_warnings (
   telescope : Telescope,
@@ -97,11 +97,11 @@ pub fn compose_telescope (
 
 /// The compose as a Graphnode. None iff the telescope has no
 /// sections at all, or no section carried a title anywhere and the
-/// home does not follow its title -- the caller decides whether that
+/// home does not echo its title -- the caller decides whether that
 /// is a hard load error (it is, at init) or a warning. A title present
 /// but below the home is not such a case: it composes, carrying a
-/// 'TitleBelowHome' warning. A followed title is the unreachable-text
-/// placeholder, a followed body none.
+/// 'TitleBelowHome' warning. An echoed title is the unreachable-text
+/// placeholder, an echoed body none.
 pub fn graphnode_from_composition (
   pid       : ID,
   extra_ids : Vec<ID>,
@@ -120,13 +120,13 @@ pub fn graphnode_from_composition (
     match o {
       None     => MSV::Unspecified,
       Some (v) => MSV::Specified (v), }};
-  let followed_fields : FollowedFields = composed . followed_fields;
+  let echoed_fields : EchoedFields = composed . echoed_fields;
   Some ( Graphnode {
     title                        :
-      if followed_fields . title {
-        UNREACHABLE_FOLLOWED_TITLE . to_string () }
+      if echoed_fields . title {
+        UNREACHABLE_ECHOED_TITLE . to_string () }
       else { composed . title ? },
-    followed_fields,
+    echoed_fields,
     overPrivateText_telescope,
     aliases                      : match composed . aliases {
       None     => MSV::Unspecified,
@@ -136,7 +136,7 @@ pub fn graphnode_from_composition (
     extra_ids,
     body                         : composed . body,
     contains                     : composed . contains,
-    forks                        : msv ( composed . forks ),
+    follows                        : msv ( composed . follows ),
     hides                        :
       msv ( composed . hides ),
     flags,
@@ -159,13 +159,13 @@ pub fn compose_sections (
     // text, so a later section's text for it is not selected.
     composed . home = sections . first ()
       . map ( |(skgrepo, _)| skgrepo . clone () );
-    composed . followed_fields = followed_at_home (sections);
-    if composed . followed_fields . title {
+    composed . echoed_fields = echoed_at_home (sections);
+    if composed . echoed_fields . title {
       composed . title_skgrepo = composed . home . clone (); }
-    if composed . followed_fields . body {
+    if composed . echoed_fields . body {
       composed . body_skgrepo = composed . home . clone (); }
     for (position, (skgrepo, section)) in sections . iter () . enumerate () {
-      follows_warnings (
+      echoes_warnings (
         position == 0, skgrepo, section, &composed . home, &mut warnings );
       // One loop, title then body per section: the warnings interleave so.
       select_text_scalar (
@@ -180,17 +180,17 @@ pub fn compose_sections (
         |home, body_at| CompositionWarning::BodyBelowHome { home, body_at },
         |skgrepo, selected_at| CompositionWarning::NonHomeBody { skgrepo, selected_at },
         &mut warnings ); }
-    if composed . title . is_none () && ! composed . followed_fields . title {
+    if composed . title . is_none () && ! composed . echoed_fields . title {
       warnings . push ( CompositionWarning::MissingTitle ); }}
   composed . contains = compose_ordered (
     sections, |s| s . contains . as_deref (),
     resolve, &mut warnings );
   let mentioned = |proj : &dyn Fn (&SectionSlices) -> bool| -> bool {
     sections . iter () . any ( |(_, s)| proj (s) ) };
-  composed . forks =
-    if mentioned ( &|s| s . forks . is_some () ) {
+  composed . follows =
+    if mentioned ( &|s| s . follows . is_some () ) {
       Some ( compose_ordered (
-        sections, |s| s . forks . as_deref (),
+        sections, |s| s . follows . as_deref (),
         resolve, &mut warnings ) ) }
     else { None };
   composed . hides =
@@ -202,40 +202,40 @@ pub fn compose_sections (
   composed . aliases = compose_aliases (sections, &mut warnings);
   (composed, warnings) }
 
-/// The fields the home section (the first) lists under 'follows' and
-/// does not hold: the node's followed fields. A field it lists and
-/// holds is kept ('CompositionWarning::FollowsAndHolds').
-fn followed_at_home (
+/// The fields the home section (the first) lists under 'echoes' and
+/// does not hold: the node's echoed fields. A field it lists and
+/// holds is kept ('CompositionWarning::EchoesAndHolds').
+fn echoed_at_home (
   sections : &[(SkgrepoName, SectionSlices)],
-) -> FollowedFields {
+) -> EchoedFields {
   let Some ((_, home)) = sections . first () else {
-    return FollowedFields::default (); };
-  FollowedFields {
-    title : home . follows . title && home . title . is_none (),
-    body  : home . follows . body  && home . body  . is_none (), }}
+    return EchoedFields::default (); };
+  EchoedFields {
+    title : home . echoes . title && home . title . is_none (),
+    body  : home . echoes . body  && home . body  . is_none (), }}
 
-/// One section's warnings about its 'follows' list: at the home
-/// ('is_home'), 'FollowsAndHolds' for the fields it lists and holds;
-/// below it, 'FollowsBelowHome' for any list at all. One warning per
+/// One section's warnings about its 'echoes' list: at the home
+/// ('is_home'), 'EchoesAndHolds' for the fields it lists and holds;
+/// below it, 'EchoesBelowHome' for any list at all. One warning per
 /// section at most.
-fn follows_warnings (
+fn echoes_warnings (
   is_home  : bool,
   skgrepo  : &SkgrepoName,
   section  : &SectionSlices,
   home     : &Option<SkgrepoName>,
   warnings : &mut Vec<CompositionWarning>,
 ) {
-  if section . follows . is_none () { return; }
+  if section . echoes . is_none () { return; }
   if is_home {
-    let held_and_followed : FollowedFields = FollowedFields {
-      title : section . follows . title && section . title . is_some (),
-      body  : section . follows . body  && section . body  . is_some (), };
-    if ! held_and_followed . is_none () {
-      warnings . push ( CompositionWarning::FollowsAndHolds {
+    let held_and_echoed : EchoedFields = EchoedFields {
+      title : section . echoes . title && section . title . is_some (),
+      body  : section . echoes . body  && section . body  . is_some (), };
+    if ! held_and_echoed . is_none () {
+      warnings . push ( CompositionWarning::EchoesAndHolds {
         skgrepo : skgrepo . clone (),
-        fields  : held_and_followed } ); }}
+        fields  : held_and_echoed } ); }}
   else {
-    warnings . push ( CompositionWarning::FollowsBelowHome {
+    warnings . push ( CompositionWarning::EchoesBelowHome {
       home    : home . clone () . expect ("a section establishes the home"),
       skgrepo : skgrepo . clone () } ); }}
 

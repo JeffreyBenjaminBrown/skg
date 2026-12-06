@@ -681,7 +681,7 @@ fn parse_one_edit_request (
 
 /// Parse the (viewRequests ...) s-expression and update viewRequests.
 /// Each request is either a bare atom ('editableView',
-/// 'writeProtectedView', 'writeProtectedSubtreeView', 'fork',
+/// 'writeProtectedView', 'writeProtectedSubtreeView', 'follow',
 /// 'flags'), or a nested
 /// '(folder RELNAME)' form.
 fn parse_viewrequests_sexp (
@@ -695,7 +695,7 @@ fn parse_viewrequests_sexp (
         if atom == "editableView" { ViewRequest::Editable }
         else if atom == "writeProtectedView" { ViewRequest::WriteProtected }
         else if atom == "writeProtectedSubtreeView" { ViewRequest::WriteProtectedSubtree }
-        else if atom == "fork" { ViewRequest::Fork }
+        else if atom == "follow" { ViewRequest::Follow }
         else if atom == "flags" { ViewRequest::Flags }
         else { return Err ( format! (
           "Invalid view request atom: {}", atom )); } },

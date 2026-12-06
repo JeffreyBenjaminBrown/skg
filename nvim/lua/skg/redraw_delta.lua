@@ -222,7 +222,7 @@ function M.reherald_after_rewrites (buf, indices)
   end
   local rows = {}
   for _, index in ipairs(indices) do table.insert(rows, index - 1) end
-  require('skg.fork_dedup').refresh_rows(buf, rows, lines)
+  require('skg.follow_dedup').refresh_rows(buf, rows, lines)
 end
 
 -- ── the stripped form ────────────────────────────────────────────────

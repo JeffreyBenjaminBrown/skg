@@ -4,14 +4,14 @@
 # ('docs/api-and-formats.org', "Set perspective").
 # R, in foreign skgrepo "foreign", contains M, in foreign skgrepo
 # "origin", and K; A, in "foreign", U, in owned "main", and B, in
-# foreign "third", each fork M. The client opens R, drawn from R's
+# foreign "third", each follower M. The client opens R, drawn from R's
 # home, "foreign", which shows A in M's place; switches the view to
 # the next perspective, main's, which shows U there; is refused the
 # switch while the buffer has unsaved edits; saves, which keeps the
 # perspective; switches to the next, third's, which shows B; to the
 # next, origin's, which shows M itself; and to the next, which is the
 # root homes again. Then it opens M and cycles its root through
-# foreign's, main's and third's forks of it, and back. The data is
+# foreign's, main's and third's followers of it, and back. The data is
 # copied to a scratch folder first, so the save writes nothing
 # tracked.
 

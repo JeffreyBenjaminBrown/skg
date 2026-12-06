@@ -1,6 +1,6 @@
 pid: child-b-id
-title: Second child, a forker
-forks:
+title: Second child, a follower
+follows:
 - fred-note-id
 hides:
 - fred-detail-id

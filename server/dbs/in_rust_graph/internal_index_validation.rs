@@ -55,7 +55,7 @@ pub(crate) fn validate_local_internal_indexes (
       . map (|node| relationship_keys (candidate, node))
       . unwrap_or_default ();
     for index_name in [
-      "contained_by", "forkers_of", "hiders_of", "mentioners_of",
+      "contained_by", "followers_of", "hiders_of", "mentioners_of",
     ] {
       let keys : BTreeSet<ID> = old_keys . get (index_name) . into_iter ()
         . flatten () . chain (
@@ -159,7 +159,7 @@ fn relationship_keys (
   BTreeMap::from ([
     ("contained_by", members_of (&node . contains) . into_iter ()
       . map (|raw| canonical (&raw)) . collect ()),
-    ("forkers_of", members_of (node . forks . or_default ())
+    ("followers_of", members_of (node . follows . or_default ())
       . into_iter () . map (|raw| canonical (&raw)) . collect ()),
     ("hiders_of", members_of (node . hides . or_default ())
       . into_iter () . map (|raw| canonical (&raw)) . collect ()),
@@ -174,7 +174,7 @@ fn relationship_index<'a> (
 ) -> &'a im::HashMap<ID, im::HashSet<ID>> {
   match name {
     "contained_by"   => &graph . contained_by,
-    "forkers_of"     => &graph . forkers_of,
+    "followers_of"     => &graph . followers_of,
     "hiders_of"      => &graph . hiders_of,
     "mentioners_of"   => &graph . mentioners_of,
     _ => unreachable! ("known relationship index"),
@@ -213,7 +213,7 @@ pub fn validate_internal_indexes (
         carriers . first () . unwrap () . clone (),
       _ => raw . clone (), } };
   let mut contained_by : ExpectedIndex = BTreeMap::new ();
-  let mut forkers_of : ExpectedIndex = BTreeMap::new ();
+  let mut followers_of : ExpectedIndex = BTreeMap::new ();
   let mut hiders_of : ExpectedIndex = BTreeMap::new ();
   let mut mentioners_of : ExpectedIndex = BTreeMap::new ();
   let record = |index : &mut ExpectedIndex, member : &ID, recorder : &ID| {
@@ -222,8 +222,8 @@ pub fn validate_internal_indexes (
   for node in graph . nodes . values () {
     for member in members_of (&node . contains) {
       record (&mut contained_by, &member, &node . pid); }
-    for member in members_of (node . forks . or_default ()) {
-      record (&mut forkers_of, &member, &node . pid); }
+    for member in members_of (node . follows . or_default ()) {
+      record (&mut followers_of, &member, &node . pid); }
     for member in members_of (node . hides . or_default ()) {
       record (&mut hiders_of, &member, &node . pid); }
     for member in &node . linksTo {
@@ -233,7 +233,7 @@ pub fn validate_internal_indexes (
   compare_set_index (
     "contained_by", &contained_by, &graph . contained_by, &mut result);
   compare_set_index (
-    "forkers_of", &forkers_of, &graph . forkers_of, &mut result);
+    "followers_of", &followers_of, &graph . followers_of, &mut result);
   compare_set_index (
     "hiders_of", &hiders_of, &graph . hiders_of, &mut result);
   compare_set_index (

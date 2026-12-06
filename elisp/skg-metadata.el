@@ -25,7 +25,7 @@
 ;;; request (for 'skg-processed.el');
 ;;; 'skg--ancestor-headline-starts-on-line' and
 ;;; 'skg--descendant-headline-starts-on-line' find the headlines around
-;;; one; 'skg-strip-fork-requests-in-buffer' serves the save's fork
+;;; one; 'skg-strip-follow-requests-in-buffer' serves the save's follow
 ;;; confirmation.
 ;;;
 ;;; Elsewhere: detaching and attaching ('skg-detach', 'skg-attach') and
@@ -117,22 +117,22 @@ Does not save; call `skg-request-save-buffer' afterward."
 
 ;; A recursive gesture (C-u C-c <backspace>, C-c s S, C-u C-c m ...)
 ;; reaches the headlines below the one at point content-ward, and
-;; forker-ward and forkee-ward through the forks folders, whoever owns
+;; follower-ward and followee-ward through the follows folders, whoever owns
 ;; what stands between; each also passes through the folders it always
-;; passed through. Where it passes through a forks folder,
+;; passed through. Where it passes through a follows folder,
 ;; `skg--recursive-reach-enters-mirror-p' alone says.
 
 (defun skg--recursive-reach-enters-mirror-p (metadata-sexp parent-sexp)
-  "Non-nil where a recursive gesture passes forker-ward or forkee-ward
+  "Non-nil where a recursive gesture passes follower-ward or followee-ward
 into what stands below the headline with METADATA-SEXP, whose
-viewparent's metadata is PARENT-SEXP: a forks folder, and an editable
+viewparent's metadata is PARENT-SEXP: a follows folder, and an editable
 occurrence standing directly in one (a mirror of the folder's
 viewparent, which shows its content there) that is not a removed
-member (a fork only HEAD has). A write-protected member of a forks
+member (a follower only HEAD has). A write-protected member of a follows
 folder holds its containerward chain or nothing, so no gesture passes
 below it, though each may act on it by its own rule."
-  (or (eq (skg--folder-atom metadata-sexp) 'forksFolder)
-      (and (eq (skg--folder-atom parent-sexp) 'forksFolder)
+  (or (eq (skg--folder-atom metadata-sexp) 'followsFolder)
+      (and (eq (skg--folder-atom parent-sexp) 'followsFolder)
            (skg--occurrence-sexp-p metadata-sexp)
            (not (skg--node-write-protected-p metadata-sexp))
            (not (skg--relationship-removed-p metadata-sexp)))))
@@ -164,7 +164,7 @@ FN must not edit the buffer. Restores point."
 (defun skg--reached-through-mirror-p (above)
   "Non-nil when a headline whose ABOVE (from
 `skg--walk-subtree-with-ancestors': the metadata of the headlines above
-it, nearest first, the gesture's own headline last) passes a forks
+it, nearest first, the gesture's own headline last) passes a follows
 folder below the gesture's headline: it is a mirror, or stands under
 one."
   (let ((found nil))
@@ -196,7 +196,7 @@ neither marking it nor going below it: a containers folder, a
 mentioners folder or a hiders folder, which show what contains, links
 to or hides the note above them; and a headline of a containerward
 chain (`skg--stands-containerward-p'). A delete goes only from a note
-to what it contains or hides, and through forks."
+to what it contains or hides, and through follows."
   (or (memq (skg--folder-atom metadata-sexp)
             '(containerFolder mentionerFolder hiderFolder))
       (skg--stands-containerward-p above)))
@@ -236,9 +236,9 @@ COUNT above zero; else nil."
               ". "))))
 
 (defconst skg--recursive-reach-through-mirror-words
-  "reached through a forks folder (a mirror, or what stands under one)"
+  "reached through a follows folder (a mirror, or what stands under one)"
   "How a recursive gesture's question names the notes it reaches
-through a forks folder.")
+through a follows folder.")
 
 (defconst skg--recursive-reach-outside-subtree-words
   "also shown in this buffer outside this subtree"
@@ -248,7 +248,7 @@ the buffer also shows outside the subtree.")
 (defun skg-delete-recursive ()
   "Mark the headline at point for deletion, and every occurrence below it
 of a note you own that the walk reaches by going from a note to what it
-contains, from a note to what it hides, and through each forks folder
+contains, from a note to what it hides, and through each follows folder
 to the mirrors and what stands under them
 \(`skg--recursive-reach-enters-mirror-p'). It enters no containers
 folder, containerward chain, mentioners folder or hiders folder
@@ -259,7 +259,7 @@ passed through untouched, and a write-protected one whose node the walk
 marks at an editable occurrence is skipped, the delete standing there.
 Other headlines (ghosts, unknown viewnodes, aliasFolder, idFolder,
 etc.) are skipped. Before marking, asks yes or no when among the notes
-are some a careful user might not expect: reached through a forks
+are some a careful user might not expect: reached through a follows
 folder, or also shown in the buffer outside the subtree. Does not
 save; call `skg-request-save-buffer' afterward."
   (interactive)
@@ -349,8 +349,8 @@ target stands for. F counts the foreign occurrences passed through."
 
 (defun skg-strip-attribution ()
   "Ask the next save to remove the attribution of the node at point: the
-record a fork keeps of the note it was forked from, which its herald
-shows as \"⌂:<HOME/ORIGINAL>\" ('docs/forks.org', \"Attribution\").
+record a follower keeps of the note it was followed from, which its herald
+shows as \"⌂:<HOME/ORIGINAL>\" ('docs/follows.org', \"Attribution\").
 Writes `stripAttribution' as the headline's edit request. Does not
 save; call `skg-request-save-buffer' afterward."
   (interactive)
@@ -712,27 +712,27 @@ write-protected."
 METADATA-SEXP carries '(view omittedBody)'."
   (skg-sexp-subtree-p metadata-sexp '(skg (view omittedBody))))
 
-(defun skg--remove-fork-from-viewrequests (host-sexp)
-  "Return HOST-SEXP with the `fork' symbol removed from its
+(defun skg--remove-follow-from-viewrequests (host-sexp)
+  "Return HOST-SEXP with the `follower' symbol removed from its
 \(viewRequests ...) form, dropping that form entirely if it becomes empty.
 HOST-SEXP is a (skg ...) sexp. The result is `equal' to
-HOST-SEXP when there was no fork request, so callers can detect a no-op."
+HOST-SEXP when there was no follow request, so callers can detect a no-op."
   (cons
    'skg
    (delq nil
          (mapcar
           (lambda (elem)
             (if (and (consp elem) (eq (car elem) 'viewRequests))
-                (let ((kept (delq 'fork (copy-sequence (cdr elem)))))
+                (let ((kept (delq 'follow (copy-sequence (cdr elem)))))
                   (and kept (cons 'viewRequests kept)))
               elem))
           (cdr host-sexp)))))
 
-(defun skg-strip-fork-requests-in-buffer ()
-  "Remove every (viewRequests ... fork ...) fork request from the headlines
+(defun skg-strip-follow-requests-in-buffer ()
+  "Remove every (viewRequests ... follow ...) follow request from the headlines
 of the current buffer, narrowed or not, since a save sends the whole
-view. Used on fork-decline so a lingering explicit-fork atom does not
-silently re-fork on the next save."
+view. Used on follow-decline so a lingering explicit-follow atom does not
+silently re-follow on the next save."
   (save-restriction
     (widen)
     (save-excursion
@@ -741,7 +741,7 @@ silently re-fork on the next save."
         (beginning-of-line)
         (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
           (when sexp
-            (let ((stripped (skg--remove-fork-from-viewrequests sexp)))
+            (let ((stripped (skg--remove-follow-from-viewrequests sexp)))
               (unless (equal stripped sexp)
                 (skg--rewrite-metadata-at-point
                  (lambda (_metadata-sexp) stripped))))))

@@ -76,10 +76,10 @@ def command_linkstack (arguments):
 # them when no birth fact chooses one; and what each reads as in a
 # chain, between a note (first) and the one below it, by side: 'in'
 # where the note above relates to the one below, 'out' the reverse.
-ANCESTRY_RELATIONS = ( "contains", "forks", "linksTo", "hides" )
+ANCESTRY_RELATIONS = ( "contains", "follows", "linksTo", "hides" )
 ANCESTRY_EDGE_TEXTS = {
   "contains" : { "in" : "/",     "out" : "\\" },
-  "forks"    : { "in" : "~",     "out" : "~" },
+  "follows"    : { "in" : "~",     "out" : "~" },
   "linksTo"  : { "in" : "->",    "out" : "<-" },
   "hides"    : { "in" : "hides", "out" : "is hidden by" } }
 
@@ -89,7 +89,7 @@ def command_chain (arguments):
   headlines skipped, each a link '[[id:ID][TITLE]]', joined by the
   edge the metadata records between them ('ancestry_edge'); a mirror
   shown in place of a note is joined to it through that note
-  ('steps_through_the_original'). A fork followed by a content step
+  ('steps_through_the_original'). A follower followed by a content step
   shows by one side ('chain_display_text'). Refuses, naming the two
   notes, where no edge joins a note to the one above, and, naming it,
   where the chain reaches a note twice ('require_a_line')."""
@@ -124,8 +124,8 @@ def chain_text (headlines, index):
     above, generation = found
     through_the_original = steps_through_the_original (below, generation)
     if through_the_original is not None:
-      fork_text, original = through_the_original
-      notes += [ joined_below + ( fork_text, ), original + ( "/", ) ]
+      follow_text, original = through_the_original
+      notes += [ joined_below + ( follow_text, ), original + ( "/", ) ]
     else:
       edge = ancestry_edge ( below . metadata, generation )
       if edge is None:
@@ -140,7 +140,7 @@ def chain_text (headlines, index):
 def require_a_line (chain):
   """Refuse CHAIN, its notes (GNID, TITLE, JOINER) root first, when it
   reaches a note twice, as an ancestry through a cycle, or back to a
-  note's own fork partner, does: it is no line, and the clients'
+  note's own follow partner, does: it is no line, and the clients'
   'skg-push-ancestry' refuses it too ('skg--linkstack-tree-malformation')."""
   seen = set ()
   for gnid, title, joiner in chain:
@@ -153,25 +153,25 @@ def require_a_line (chain):
 def chain_display_text (chain):
   """CHAIN, its notes (GNID, TITLE, JOINER) root first, as links joined
   by their edges' texts, as the clients' 'skg-paste-link' pastes it
-  ('skg--linkstack-chain-display'): a run of forks followed by a note
+  ('skg--linkstack-chain-display'): a run of followers followed by a note
   its predecessor contains shows only the run's first note, then a '~'
-  for each fork and the '/', so 'N / M ~ M2 / O' shows as 'N / M ~/ O'
-  and 'M ~ M2 ~ M3 / O' as 'M ~~/ O'. A fork that ends the chain, or
+  for each follower and the '/', so 'N / M ~ M2 / O' shows as 'N / M ~/ O'
+  and 'M ~ M2 ~ M3 / O' as 'M ~~/ O'. A follower that ends the chain, or
   is followed by another edge, shows both its sides."""
   pieces = []
-  forks = ""
+  follows = ""
   for position, ( gnid, title, joiner ) in enumerate (chain):
-    if joiner == "~" and forks_lead_to_content ( chain [ position + 1 : ] ):
-      forks += "~"
+    if joiner == "~" and follows_lead_to_content ( chain [ position + 1 : ] ):
+      follows += "~"
       continue
     link = f"[[id:{gnid}][{title}]]"
-    pieces . append ( link if joiner is None else f"{forks}{joiner} {link}" )
-    forks = ""
+    pieces . append ( link if joiner is None else f"{follows}{joiner} {link}" )
+    follows = ""
   return " " . join (pieces)
 
-def forks_lead_to_content (rest):
+def follows_lead_to_content (rest):
   """Whether REST, a chain's notes after one joined to the note before
-  it by a fork, are joined by forks alone and then by '/'."""
+  it by a follower, are joined by follows alone and then by '/'."""
   for gnid, title, joiner in rest:
     if joiner != "~":
       return joiner == "/"
@@ -179,25 +179,25 @@ def forks_lead_to_content (rest):
 
 def steps_through_the_original (headline, generation):
   """For HEADLINE shown in place of a note N ('(inPlaceOf N)'), its
-  viewparent GENERATION levels up: the text of the fork joining it to
-  N, as its birth fact '(forks SIDE)' records it, and N as a note
+  viewparent GENERATION levels up: the text of the follower joining it to
+  N, as its birth fact '(follows SIDE)' records it, and N as a note
   (GNID, TITLE), as 'skg--ancestry-steps-through-the-original' reads
   them. Its viewparent contains N: only content stands in another's
   place (docs/mirrors.org, "Mirror substitution"). N's title is not in
   the view, so N is labelled with HEADLINE's, the title shown where N
   stands. None when HEADLINE stands for itself, when the note above
-  is not its viewparent, or when no one fork joins it to N (a mirror
+  is not its viewparent, or when no one follower joins it to N (a mirror
   reaching N only through other mirrors has no birth fact)."""
   in_place_of = metadata_form (headline . metadata, "inPlaceOf")
-  fork_birth = next (
+  follow_birth = next (
     ( fact for fact in birth_facts (headline . metadata)
-      if len (fact) == 2 and str ( fact [0] ) == "forks" ),
+      if len (fact) == 2 and str ( fact [0] ) == "follows" ),
     None )
-  if in_place_of is None or len (in_place_of) < 2 or fork_birth is None \
+  if in_place_of is None or len (in_place_of) < 2 or follow_birth is None \
      or generation != 1:
     return None
   original = sexp_to_text ( in_place_of [1] )
-  return ( ANCESTRY_EDGE_TEXTS [ "forks" ] [ str ( fork_birth [1] ) ],
+  return ( ANCESTRY_EDGE_TEXTS [ "follows" ] [ str ( follow_birth [1] ) ],
            ( original, headline . title ) )
 
 def nearest_note_above (headlines, index):
@@ -231,7 +231,7 @@ def ancestry_edge (metadata, generation):
   if relation is None:
     return None
   sides = ancestry_sides (metadata, relation, generation) or [ str ( born [1] ) ]
-  if relation != "forks":
+  if relation != "follows":
     sides = [ str ( born [1] ) ] if born else sides [ : 1 ]
   return ( relation, sides )
 

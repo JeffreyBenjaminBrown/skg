@@ -1,9 +1,9 @@
-// The two hide folders under a skgrepo narrowing. A forker s
-// forks e and hides h. A hide is inside when a forkee
+// The two hide folders under a skgrepo narrowing. A follower s
+// follows e and hides h. A hide is inside when a followee
 // contains the hidden graphnode, and outside otherwise; under e shown
-// editable as s's forkee, the folder 'hiddenInForkPartnerFolder'
-// shows the inside hides, and beside e, in s's forks folder,
-// 'hiddenOutsideOfForkPartnersFolder' shows the outside ones. Both
+// editable as s's followee, the folder 'hiddenInFollowPartnerFolder'
+// shows the inside hides, and beside e, in s's follows folder,
+// 'hiddenOutsideOfFollowPartnersFolder' shows the outside ones. Both
 // folders, and e's content, are read by the records the skgrepo
 // restriction shows: s's hide of h, and e's containment of h, each
 // recorded in 'main' (visible under every skgrepo restriction here)
@@ -34,7 +34,7 @@ fn at (
     &SkgrepoName::from (record . skgrepo ()),
     members . iter () . map ( |member| ID::from (*member) ) . collect () ) }
 
-/// s forks e (recorded in 'main') and hides h by 'hide'; e
+/// s follows e (recorded in 'main') and hides h by 'hide'; e
 /// contains c (in 'main'), and h by 'containment' when there is one.
 fn s_e_h (
   hide        : Record,
@@ -44,25 +44,25 @@ fn s_e_h (
     None => at (Record::Main, &["c"]),
     Some (record) => [ at (Record::Main, &["c"]), at (record, &["h"]) ] . concat (), };
   graph (&[
-    Graphnode { forks : MSV::Specified ( at (Record::Main, &["e"]) ),
+    Graphnode { follows : MSV::Specified ( at (Record::Main, &["e"]) ),
                 hides : MSV::Specified ( at (hide, &["h"]) ),
                 .. node ("s") },
     Graphnode { contains : e_contains, .. node ("e") },
     node ("c"), node ("h") ]) }
 
-/// Where h stands in a view of s whose forks folder the user
+/// Where h stands in a view of s whose follows folder the user
 /// requested, e editable in it, refreshed under no skgrepo restriction
 /// and under 'main' alone: the viewparent of each of h's headlines, as
-/// the outline describes it ("hiddenOutsideOfForkPartnersFolder",
-/// "hiddenInForkPartnerFolder", or "node e" for e's content).
+/// the outline describes it ("hiddenOutsideOfFollowPartnersFolder",
+/// "hiddenInFollowPartnerFolder", or "node e" for e's content).
 fn where_h_stands (
   graph : &InRustGraph,
 ) -> ( Vec<String>, Vec<String> ) {
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
-    ", occurrence_metadata ("s", "(viewRequests (folder forks))"),
+    ", occurrence_metadata ("s", "(viewRequests (folder follows))"),
        occurrence_metadata ("e", "") );
   let restriction : SkgrepoRestriction = main_only ();
   let under = |restriction : &SkgrepoRestriction| -> Vec<String> {
@@ -85,8 +85,8 @@ fn viewparents_of_h (
         . unwrap_or_default () } )
     . collect () }
 
-const OUTSIDE : &str = "hiddenOutsideOfForkPartnersFolder";
-const INSIDE  : &str = "hiddenInForkPartnerFolder";
+const OUTSIDE : &str = "hiddenOutsideOfFollowPartnersFolder";
+const INSIDE  : &str = "hiddenInFollowPartnerFolder";
 const CONTENT : &str = "node e";
 
 #[test]
@@ -126,13 +126,13 @@ fn a_restricted_hide_of_what_e_contains_restrictedly_stands_nowhere_under_a_narr
                ( vec! [INSIDE . to_string ()], Vec::<String>::new () )); }
 
 /// Lead 2's case B: e itself is private, so its content, recorded in
-/// its own file, is restricted, while s's 'forks' relationship and hide are
+/// its own file, is restricted, while s's 'follows' relationship and hide are
 /// visible. Under the skgrepo narrowing e is a restricted viewnode,
 /// and the hide stands outside, which says nothing of e's content.
 #[test]
-fn a_visible_hide_of_what_a_restricted_forkee_contains_stands_outside_under_a_narrowing () {
+fn a_visible_hide_of_what_a_restricted_followee_contains_stands_outside_under_a_narrowing () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : MSV::Specified ( at (Record::Main, &["e"]) ),
+    Graphnode { follows : MSV::Specified ( at (Record::Main, &["e"]) ),
                 hides : MSV::Specified ( at (Record::Main, &["h"]) ),
                 .. node ("s") },
     Graphnode { home_skgrepo : SkgrepoName::from ("private"),

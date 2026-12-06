@@ -22,7 +22,7 @@
 //!   'claiming_children_have_distinct_gnids', and write-protected-folder
 //!   members have distinct IDs per
 //!   'partnerFolder_children_have_distinct_gnids'. The defining folders
-//!   (aliasFolder, forksFolder) may contain
+//!   (aliasFolder, followsFolder) may contain
 //!   duplicates; emission dedups them silently.
 //! Collection performs no ancestry re-verification. On shapes that
 //! validation precludes, it stays total, emitting nothing rather
@@ -30,7 +30,7 @@
 //! .
 //! DEFINITION: a vognode is *save-eligible* iff it is an occurrence,
 //! editable, lacks a Delete edit request, and is no member as such of
-//! a forks folder. (Its position may be anywhere else -- including as
+//! a follows folder. (Its position may be anywhere else -- including as
 //! a member of a write-protected folder, where it is save-eligible for
 //! itself but invisible to the folder's recorder.) An editable member
 //! as such is not save-eligible, since it shows its content in part
@@ -41,13 +41,13 @@
 //! content ('resolve_visibility'). A foreign one's title and body are
 //! text claims, which must match the disk.
 //! .
-//! DEFINITION: a vognode is a *member as such* of a forks folder iff
+//! DEFINITION: a vognode is a *member as such* of a follows folder iff
 //! it is an occurrence direct child of the folder. One that claims is
-//! *in forkee-as-such position* (a forkee as such): the note forks it.
-//! One claiming nothing is *in forker-as-such position* (a forker as
-//! such): a forker-only member, which forks the note and records so in
+//! *in followee-as-such position* (a followee as such): the note follows it.
+//! One claiming nothing is *in follower-as-such position* (a follower as
+//! such): a follower-only member, which follows the note and records so in
 //! its own file, an indirect member, a mirror of the note joined to it
-//! only through others, or a detached forkee.
+//! only through others, or a detached followee.
 
 use crate::from_text::local_fieldintent_collection::predicates::{
   children_are_its_whole_content,
@@ -57,7 +57,7 @@ use crate::from_text::local_fieldintent_collection::predicates::{
   member_counts_for_partnerFolder };
 use crate::from_text::local_fieldintent_collection::types::{
   CollectedFieldIntents, DefiningFolderRecorder, LocalContext, FieldIntent,
-  ForksFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchTextClaim,
+  FollowsFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchTextClaim,
   MemberAsSuchVisibility };
 use crate::types::errors::HeadlineName;
 use crate::types::misc::{ID, SkgrepoName};
@@ -101,7 +101,7 @@ fn visit (
         Some ( DefiningFolderRecorder {
           // Carrying the identity of the ghost or gnid-only vognode
           // (write-protected, not save-eligible) keeps a
-          // forksFolder found under a ghost meaningful: its
+          // followsFolder found under a ghost meaningful: its
           // children stay members as such, so their contents are
           // never read as whole lists, and a foreign one's title
           // edits bounce via text claims.
@@ -129,9 +129,9 @@ fn visit (
     // save reads. The arm after them covers the two editable folders
     // whose membership it does not read, and the catch-all folder arm
     // the write-protected ones.
-    ViewnodeKind::Folder (Folder::Forks) =>
-      visit_forks_folder (node_ref, context, collected, owned),
-    ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners) =>
+    ViewnodeKind::Folder (Folder::Follows) =>
+      visit_follows_folder (node_ref, context, collected, owned),
+    ViewnodeKind::Folder (Folder::HiddenOutsideOfFollowPartners) =>
       visit_hiddenOutside_folder (node_ref, context, collected, owned),
     ViewnodeKind::Folder (Folder::MirroredContent | Folder::HiddenMirroredContent) =>
       // Editable folders whose membership the save does not read:
@@ -162,7 +162,7 @@ fn visit_occurrence (
   collected : &mut CollectedFieldIntents,
   owned     : IsOwned,
 ) -> Result<(), String> {
-  let member_as_such_of : Option<(&ID, bool)> = // the note whose forks folder holds it, and whether that note is editable
+  let member_as_such_of : Option<(&ID, bool)> = // the note whose follows folder holds it, and whether that note is editable
     match context {
       LocalContext::MemberAsSuchPosition {
         note, note_is_editable } =>
@@ -200,7 +200,7 @@ fn visit_occurrence (
     if is_saveEligible { Some (t . gnid . clone()) } else { None },
     collected, owned) }
 
-/// What an editable member as such of a forks folder emits: its own
+/// What an editable member as such of a follows folder emits: its own
 /// title and body (as a save if owned, else as a text claim), and, if
 /// the folder's note is editable, the member's visibility for the
 /// note's hides.
@@ -234,10 +234,10 @@ fn emit_member_as_such_fieldIntents (
           headline : headline . clone () } )) ?; }
   if note_is_editable {
     // The at-most-one-writer-per-ID guard: only the
-    // forksFolder under the editable instance of a
+    // followsFolder under the editable instance of a
     // note may write its hide edits. The same note
     // can recur write-protected elsewhere with its own
-    // forksFolder; without this guard those could emit
+    // followsFolder; without this guard those could emit
     // contradictory hide edits for one ID.
     let visible : Vec<ID> = visible_content_members (node_ref);
     let in_integratedElsewhere_or_hiddenIn_folder : Vec<ID> =
@@ -248,12 +248,12 @@ fn emit_member_as_such_fieldIntents (
       FieldIntent::MemberAsSuchVisibility (
         MemberAsSuchVisibility {
           member : t . gnid . clone(),
-          role   : if t . claimsMembership { MemberAsSuch::Forkee }
-                   else { MemberAsSuch::Forker },
+          role   : if t . claimsMembership { MemberAsSuch::Followee }
+                   else { MemberAsSuch::Follower },
           visible, in_integratedElsewhere_or_hiddenIn_folder } )) ?; }
   // Delete, NodeMerge and flag edit requests here are ignored
   // (the module doc's "save-eligible"). Deleting it from the
-  // folder is read from the folder ('ForksFolderMembers').
+  // folder is read from the folder ('FollowsFolderMembers').
   Ok (( )) }
 
 /// What any other editable occurrence emits: a delete, or else its
@@ -328,7 +328,7 @@ fn recurse_under_vognode (
     let child_context : LocalContext =
       match &child . value() . kind {
         ViewnodeKind::Folder (Folder::Alias)
-          | ViewnodeKind::Folder (Folder::Forks) =>
+          | ViewnodeKind::Folder (Folder::Follows) =>
           match &recorder {
             Some (o) =>
               LocalContext::UnderDefiningFolder (o . clone()),
@@ -392,12 +392,12 @@ fn visit_aliasFolder (
   recurse_with_uniform_context (
     node_ref, &LocalContext::UnderWriteProtectedFolder, collected, owned) }
 
-/// The forks folder: its claiming members are the recorder's 'forks',
+/// The follows folder: its claiming members are the recorder's 'follows',
 /// and the members it shows at all, claiming or not, the signal from
-/// which deleting a forker hides it ('ForksFolderMembers'). A claiming
-/// member stands as a forkee as such; one claiming nothing, as a
-/// forker as such.
-fn visit_forks_folder (
+/// which deleting a follower hides it ('FollowsFolderMembers'). A claiming
+/// member stands as a followee as such; one claiming nothing, as a
+/// follower as such.
+fn visit_follows_folder (
   node_ref  : NodeRef<Viewnode>,
   context   : &LocalContext,
   collected : &mut CollectedFieldIntents,
@@ -409,17 +409,17 @@ fn visit_forks_folder (
         collected . instructionMerge_fieldIntent (
           &recorder . headline,
           recorder . gnid . clone(),
-          FieldIntent::SetForks (
+          FieldIntent::SetFollows (
             partnerFolder_members (node_ref) )) ?;
         collected . instructionMerge_fieldIntent (
           &recorder . headline,
           recorder . gnid . clone(),
-          FieldIntent::ForksFolderMembers ( ForksFolderMembers {
-            members : forks_folder_members_shown (node_ref) } )) ?; }
+          FieldIntent::FollowsFolderMembers ( FollowsFolderMembers {
+            members : follows_folder_members_shown (node_ref) } )) ?; }
       for child in node_ref . children() {
         let child_context : LocalContext =
           match &child . value() . kind {
-            ViewnodeKind::Folder (Folder::HiddenOutsideOfForkPartners) =>
+            ViewnodeKind::Folder (Folder::HiddenOutsideOfFollowPartners) =>
               LocalContext::HiddenOutsidePosition {
                 hider           : recorder . gnid . clone(),
                 is_saveEligible : recorder . is_saveEligible },
@@ -442,7 +442,7 @@ fn visit_forks_folder (
 
 /// Collect the explicitly submitted visible-outside subset.  This folder is a
 /// compound partner folder rather than a direct relationship set, so its meaning is
-/// resolved only after ordinary forkee visibility inference has run.
+/// resolved only after ordinary followee visibility inference has run.
 fn visit_hiddenOutside_folder (
   node_ref  : NodeRef<Viewnode>,
   context   : &LocalContext,
@@ -464,7 +464,7 @@ fn visit_hiddenOutside_folder (
             _ => claiming_gnid_only_or_ghost_member (child . value ()), };
         if let Some ((gnid, relRepo_request)) = member {
           if relRepo_request . is_some () {
-            return Err ("HiddenOutsideOfForkPartners membership is editable, but hide relRepos are derived." . to_string ()); }
+            return Err ("HiddenOutsideOfFollowPartners membership is editable, but hide relRepos are derived." . to_string ()); }
           members . push (gnid); }}
       collected . instructionMerge_fieldIntent (
         &node_ref . value () . headline_name (),
@@ -489,10 +489,10 @@ fn dedup_members_by_gnid (
       result . push ((gnid, skgrepo)); }}
   result }
 
-/// Every vognode the forks folder at 'node_ref' shows, claiming or not,
+/// Every vognode the follows folder at 'node_ref' shows, claiming or not,
 /// but those marked for deletion: the members present in the saved
-/// buffer, against which a forker it no longer shows counts as deleted.
-fn forks_folder_members_shown (
+/// buffer, against which a follower it no longer shows counts as deleted.
+fn follows_folder_members_shown (
   node_ref : NodeRef<Viewnode>,
 ) -> Vec<ID> {
   node_ref . children ()
@@ -504,7 +504,7 @@ fn forks_folder_members_shown (
       _ => None, } )
     . collect () }
 
-/// This returns the members of a forksFolder: its occurrence
+/// This returns the members of a followsFolder: its occurrence
 /// children that pass the partner
 /// folder membership predicate, and its claiming gnid-only vognodes
 /// and ghosts ('claiming_gnid_only_or_ghost_member'),
@@ -514,7 +514,7 @@ fn forks_folder_members_shown (
 /// '(editRequest (relRepo NAME))' request, if any (see 'FieldIntent').
 /// Tombstones contribute nothing. A member whose record the
 /// skgrepo restriction keeps out has no headline: the folder omits it from
-/// display, and the save preserves it ('forks' is
+/// display, and the save preserves it ('follows' is
 /// order-meaningful: disk supplementation's weave restores it at its
 /// disk position; see the API doc's "Restricted-skgrepo nodes").
 fn partnerFolder_members (
@@ -592,7 +592,7 @@ fn content_members (
   contents }
 
 /// This returns the children that the buffer presents as visible
-/// content of one member as such of a forks folder. The list is not
+/// content of one member as such of a follows folder. The list is not
 /// saved as the member's contains; it is the signal from which the
 /// note's hides and unhides, and the children placed under the
 /// member (typed there, or moved there), are inferred, downstream. It is not deduplicated.
@@ -614,9 +614,9 @@ fn visible_content_members (
   visible }
 
 /// The members the buffer shows in the folders of one member as such
-/// of a forks folder that set its content aside: what the user keeps
+/// of a follows folder that set its content aside: what the user keeps
 /// elsewhere ('Folder::IntegratedElsewhere') and what the note hides
-/// in it ('Folder::HiddenInForkPartner'). A child standing there was
+/// in it ('Folder::HiddenInFollowPartner'). A child standing there was
 /// not cut from the member, even where the graph changed since the
 /// buffer was drawn (another view stopped keeping it, or unhid it):
 /// the save reads what the buffer showed ('resolve_visibility').
@@ -627,7 +627,7 @@ fn members_of_integratedElsewhere_and_hiddenIn_folders (
     . filter ( |child| matches! (
       &child . value () . kind,
       ViewnodeKind::Folder ( Folder::IntegratedElsewhere
-                             | Folder::HiddenInForkPartner )) )
+                             | Folder::HiddenInFollowPartner )) )
     . flat_map ( |folder| folder . children () )
     . filter_map ( |member| match &member . value () . kind {
       ViewnodeKind::Vognode (Vognode::Occurrence (t)) =>

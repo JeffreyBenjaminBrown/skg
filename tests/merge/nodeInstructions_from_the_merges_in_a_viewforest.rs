@@ -71,9 +71,9 @@ fn test_single_merge() -> Result<(), Box<dyn Error>> {
        assert_eq!(acquiree_text_preserver . contains . len(),
              0, "acquiree_text_preserver should have no contents");
         assert_eq!(
-          acquiree_text_preserver . forks,
+          acquiree_text_preserver . follows,
           MSV::Specified(vec![]),
-          "acquiree_text_preserver should have empty forks" );
+          "acquiree_text_preserver should have empty followers" );
         assert_eq!(
           acquiree_text_preserver . hides,
           MSV::Specified(vec![]),

@@ -340,19 +340,19 @@ node r
 
 #[test]
 fn an_editable_folder_a_narrowing_empties_stays_and_fills_again_on_widening () {
-  // s, in 'main', forks e, in 'private', recording it in its
+  // s, in 'main', follows e, in 'private', recording it in its
   // 'private' section, so that under 'main' alone nothing stands for
   // e. One forest, kept between refreshes as a view is: narrowed, then
   // widened.
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : MSV::Specified ( rel_partners_at_relRepo (
+    Graphnode { follows : MSV::Specified ( rel_partners_at_relRepo (
                   &SkgrepoName::from ("private"), vec! [ ID::from ("e") ] )),
                 .. node ("s") },
     Graphnode { home_skgrepo : SkgrepoName::from ("private"), .. node ("e") } ]);
   let restriction : SkgrepoRestriction = main_only ();
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
     ", occurrence_metadata ("s", ""),
        "(skg node (gnid e) (skgRepos (nodeRepo private)))" );
@@ -362,13 +362,13 @@ fn an_editable_folder_a_narrowing_empties_stays_and_fills_again_on_widening () {
     . into_iter () . map ( |(_text, outline)| outline ) . collect ();
   assert_eq! ( outlines, vec! [ "\
 node s
-  forksFolder" . to_string (), "\
+  followsFolder" . to_string (), "\
 node s
-  forksFolder
+  followsFolder
     node e" . to_string () ],
     "the editable folder stays, empty, where a save would read it, and \
      the skgrepo widening fills it again, claiming, e drawn editable \
-     as a forkee as such is" ); }
+     as a followee as such is" ); }
 
 /// p, in 'main', lists f in its 'main' section; f is foreign, its
 /// home 'theirs', and lists g in its own section; g is foreign too.
@@ -403,7 +403,7 @@ node p
   node f
     node g
   node c",
-      "shown, the foreign node is drawn, as an edit to it would fork it" );
+      "shown, the foreign node is drawn, as an edit to it would follow it" );
     run . text };
   let mut forest : ViewForest =
     parse (&shown_text, IdResolution::ThroughGraph (&p_with_foreign_f ()));

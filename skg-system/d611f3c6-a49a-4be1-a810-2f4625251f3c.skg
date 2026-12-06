@@ -5,20 +5,20 @@ body: |2-
   its counts keep their own styles. An occurrence can have more than one
   birth relation. A side whose only members are ancestors that the birth
   relation already accounts for has tier low: =aC= (the parent is the sole
-  container) shows the 'a' low. In the forks folder, whose viewparent
+  container) shows the 'a' low. In the follows folder, whose viewparent
   is each member's grandparent 'b', the heralds tell the sides apart:
-  a forkee shows =bK= (b forks it), with any other forkers counted
-  before the letter (=2bK=: b and one more fork it), and the 'b' medium,
-  because of b's floor; a forker-only member shows =Kb= (it forks b),
-  with any other forkees counted before the 'b' too (=K2b=: it forks b
+  a followee shows =bK= (b follows it), with any other followers counted
+  before the letter (=2bK=: b and one more follow it), and the 'b' medium,
+  because of b's floor; a follower-only member shows =Kb= (it follows b),
+  with any other followees counted before the 'b' too (=K2b=: it follows b
   and one more; on either side the numeral precedes the ancestor flags,
-  as in =C9a=); a mutual shows =bKb= (=bK2b= when it forks one more).
+  as in =C9a=); a mutual shows =bKb= (=bK2b= when it follows one more).
   An indirect member, a mirror of b joined to it only through others
-  (=docs/forks.org=, "Every mirror, flat"), shows neither 'b' flag,
-  since it neither forks b nor is forked by it: =K1= for one that
-  forks one note, say. The birth letter follows the side that stands
-  as a member: =(forks in 2)= on a member that claims, =(forks out 2)=
-  on one that forks b, both on a mutual, none on an indirect member.
+  (=docs/follows.org=, "Every mirror, flat"), shows neither 'b' flag,
+  since it neither follows b nor is followed by it: =K1= for one that
+  follows one note, say. The birth letter follows the side that stands
+  as a member: =(follows in 2)= on a member that claims, =(follows out 2)=
+  on one that follows b, both on a mutual, none on an indirect member.
 
   Immediately after =K=, a crucial =ĥ= (precomposed h with circumflex)
   means this occurrence stands in the place of one of its mirrors. =2Kĥ3= is an

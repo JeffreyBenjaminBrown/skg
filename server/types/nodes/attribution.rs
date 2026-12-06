@@ -1,12 +1,12 @@
-//! Attribution: what a fork records of the note it was forked from.
+//! Attribution: what a follower records of the note it was followed from.
 //!
-//! The fork operation writes it into the clone's home section, once,
-//! when the clone is made ('build_fork_clone' in
-//! [[../../from_text/fork.rs]]). It is never derived from the 'forks'
+//! The follow operation writes it into the clone's home section, once,
+//! when the clone is made ('build_follow_clone' in
+//! [[../../from_text/follow.rs]]). It is never derived from the 'follows'
 //! relation at render time, so it outlives the original's deletion, a
 //! nodeMerge, and the original's skgrepo not being loaded. The herald
 //! reads it ('docs/heralds.org', "Attribution"); 'skg-strip-attribution'
-//! removes it. See 'docs/forks.org', "Attribution".
+//! removes it. See 'docs/follows.org', "Attribution".
 
 use serde::{Serialize, Deserialize};
 
@@ -15,10 +15,10 @@ use crate::types::misc::{ID, SkgrepoName};
 /// Field order fixes YAML output order.
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 pub struct Attribution {
-  /// The note forked: the pid it had when forked.
+  /// The note followed: the pid it had when followed.
   pub original : ID,
 
-  /// The original's home skgrepo, by the name the forker's config gave
+  /// The original's home skgrepo, by the name the follower's config gave
   /// it then. A name is only a local alias, so it is the fallback: the
   /// herald shows it, marked unverified, only where no loaded skgrepo
   /// has the recorded remote.
@@ -33,14 +33,14 @@ pub struct Attribution {
   pub remote_hash : Option<String>,
 
   /// The HEAD commit of the gitrepo holding that skgrepo when the
-  /// fork was made, so the original's text then can be read back
-  /// ('skg show-forked-original'). None when it was no gitrepo.
+  /// follower was made, so the original's text then can be read back
+  /// ('skg show-followed-original'). None when it was no gitrepo.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub commit : Option<String>,
 
   /// True when the original's home file differed from that commit when
-  /// the fork was made: the commit then lacks the text forked, which
-  /// only the fork's own first version holds.
+  /// the follower was made: the commit then lacks the text followed, which
+  /// only the follower's own first version holds.
   #[serde(default, skip_serializing_if = "std::ops::Not::not")]
   pub uncommitted : bool,
 }

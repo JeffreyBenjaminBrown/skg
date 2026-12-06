@@ -1,20 +1,20 @@
 // The root walk through mirrors ('docs/diff-view.org', "R and U";
 // 'server/diff_view/root_walk.rs'), on the 'through_mirrors' fixture:
 // 'main' owned, 'foreign' not.
-// - His example: x (main) is forked by xf (foreign), which contains y
-//   (foreign), which yf (main, new) forks. yf is drawn under x,
-//   through the two forks folders.
-// - The same with xf contained by w2 (foreign): x2's fork xf2 sits in
-//   w2, and yf2 (retitled) forks y2, which xf2 contains. Its root is
+// - His example: x (main) is followed by xf (foreign), which contains y
+//   (foreign), which yf (main, new) followers. yf is drawn under x,
+//   through the two follows folders.
+// - The same with xf contained by w2 (foreign): x2's follower xf2 sits in
+//   w2, and yf2 (retitled) follows y2, which xf2 contains. Its root is
 //   x2, not w2.
 // - A settled root stays: oc (retitled) is in o (main), which of
-//   (foreign, in F) forks. Its root is o.
-// - Nothing of the user's beyond: zf (retitled) forks z, which Z
+//   (foreign, in F) follows. Its root is o.
+// - Nothing of the user's beyond: zf (retitled) follows z, which Z
 //   (foreign) contains. Its root is zf, as before.
-// - A cycle of forks: pf (retitled) forks p; p and q (foreign) fork
+// - A cycle of followers: pf (retitled) follows p; p and q (foreign) follower
 //   each other. Its root is pf; the walk ends.
-// - Fewer fork steps win: sf (retitled) forks s (foreign), which S1
-//   (main) contains, one fork step away, and which r0 (main) forks,
+// - Fewer follow steps win: sf (retitled) follows s (foreign), which S1
+//   (main) contains, one follow step away, and which r0 (main) follows,
 //   two away. Its root is S1.
 
 use crate::git_fixture::{Fixture, graph_straddle};
@@ -27,7 +27,7 @@ use crate::pruned_change_view::common::{
 use skg::diff_view::buffer_rerender::changed_notes_held_definitively_nowhere;
 use skg::graph_straddle::build::current_graph_straddle_in_slot;
 use skg::org_to_text::viewforest_to_string;
-use skg::serve::handlers::fork_empty::handle_fork_empty_request;
+use skg::serve::handlers::follow_empty::handle_follow_empty_request;
 use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::test_utils::{mk_test_tcp_stream_pair, skg_env_from_parts};
 use skg::types::env::SkgEnv;
@@ -64,7 +64,7 @@ fn step (
   ( ID::from (from), ID::from (to) ) }
 
 #[test]
-fn a_fork_of_the_users_under_someone_elses_note_hangs_from_the_users_root (
+fn a_follow_of_the_users_under_someone_elses_note_hangs_from_the_users_root (
 ) -> Result<(), Box<dyn Error>> {
   let sets : PrunedChangeViewSets = through_mirrors_sets () ?;
   assert! ( sets . d . contains (&ID::from ("x")), "{:?}", sets );
@@ -72,22 +72,22 @@ fn a_fork_of_the_users_under_someone_elses_note_hangs_from_the_users_root (
     assert! ( ! sets . d . contains (&ID::from (gone)),
               "{} is drawn under x, not as a root: {:?}", gone, sets ); }
   assert! ( sets . u . is_superset (&ids (&[ "x", "xf", "y", "yf" ])), "{:?}", sets );
-  assert! ( sets . fork_steps . is_superset (
+  assert! ( sets . follow_steps . is_superset (
               &[ step ("yf", "y"), step ("xf", "x") ] . into_iter () . collect () ),
-            "{:?}", sets . fork_steps );
+            "{:?}", sets . follow_steps );
   Ok (( )) }
 
 #[test]
-fn a_fork_step_from_a_contained_mirror_reaches_the_users_root_past_a_foreign_one (
+fn a_follow_step_from_a_contained_mirror_reaches_the_users_root_past_a_foreign_one (
 ) -> Result<(), Box<dyn Error>> {
   let sets : PrunedChangeViewSets = through_mirrors_sets () ?;
   assert! ( sets . d . contains (&ID::from ("x2")), "{:?}", sets );
   assert! ( ! sets . d . contains (&ID::from ("yf2")), "{:?}", sets );
   assert! ( ! sets . u . contains (&ID::from ("w2")),
             "the walk passed w2 by, so it is not drawn: {:?}", sets . u );
-  assert! ( sets . fork_steps . is_superset (
+  assert! ( sets . follow_steps . is_superset (
               &[ step ("yf2", "y2"), step ("xf2", "x2") ] . into_iter () . collect () ),
-            "{:?}", sets . fork_steps );
+            "{:?}", sets . follow_steps );
   Ok (( )) }
 
 #[test]
@@ -97,12 +97,12 @@ fn a_settled_root_of_the_users_is_not_left_for_a_mirror (
   assert! ( sets . d . contains (&ID::from ("o")), "{:?}", sets );
   for passed_by in [ "of", "F" ] {
     assert! ( ! sets . u . contains (&ID::from (passed_by)), "{:?}", sets . u ); }
-  assert! ( ! sets . fork_steps . iter () . any ( |(from, _)| *from == ID::from ("o") ),
-            "{:?}", sets . fork_steps );
+  assert! ( ! sets . follow_steps . iter () . any ( |(from, _)| *from == ID::from ("o") ),
+            "{:?}", sets . follow_steps );
   Ok (( )) }
 
 #[test]
-fn with_nothing_of_the_users_beyond_its_mirrors_a_fork_is_its_own_root (
+fn with_nothing_of_the_users_beyond_its_mirrors_a_follow_is_its_own_root (
 ) -> Result<(), Box<dyn Error>> {
   let sets : PrunedChangeViewSets = through_mirrors_sets () ?;
   for own_root in [ "zf", "pf" ] {
@@ -112,13 +112,13 @@ fn with_nothing_of_the_users_beyond_its_mirrors_a_fork_is_its_own_root (
   Ok (( )) }
 
 #[test]
-fn of_the_users_roots_beyond_mirrors_the_one_fewer_fork_steps_away_wins (
+fn of_the_users_roots_beyond_mirrors_the_one_fewer_follow_steps_away_wins (
 ) -> Result<(), Box<dyn Error>> {
   let sets : PrunedChangeViewSets = through_mirrors_sets () ?;
   assert! ( sets . d . contains (&ID::from ("S1")), "{:?}", sets );
   assert! ( ! sets . d . contains (&ID::from ("sf")), "{:?}", sets );
   assert! ( ! sets . u . contains (&ID::from ("r0")),
-            "r0 is two fork steps from sf, S1 one: {:?}", sets . u );
+            "r0 is two follow steps from sf, S1 one: {:?}", sets . u );
   Ok (( )) }
 
 #[test]
@@ -150,16 +150,16 @@ fn tree_of (
     . collect () }
 
 #[test]
-fn the_buffer_draws_his_example_through_the_forks_folders (
+fn the_buffer_draws_his_example_through_the_follows_folders (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
     let buffer : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
     assert_eq! ( tree_of (&buffer, "x"), [
       "* (skg node (gnid x)",
-      "** (skg forksFolder)",
+      "** (skg followsFolder)",
       "*** (skg node (gnid xf)",
       "**** (skg node (gnid y)",
-      "***** (skg forksFolder)",
+      "***** (skg followsFolder)",
       "****** (skg node (gnid yf)" ], "{}", buffer );
     for editable in [ "xf", "y", "yf" ] {
       let line : &str = buffer . lines ()
@@ -192,9 +192,9 @@ fn the_walk_through_mirrors_changes_no_set_but_r_u_and_d (
   assert_eq! ( sets . c, changed );
   Ok (( )) }
 
-/// Send the empty fork of 'original' into 'skgrepo' from the "all
+/// Send the empty follower of 'original' into 'skgrepo' from the "all
 /// changes" buffer, as C-c m e does; return what the handler sent.
-fn fork_empty_from_the_buffer (
+fn follow_empty_from_the_buffer (
   f        : &mut Fixture,
   original : &str,
   skgrepo  : &str,
@@ -202,9 +202,9 @@ fn fork_empty_from_the_buffer (
   let mut env : SkgEnv = skg_env_from_parts (&f . config, &f . tantivy, &f . graph);
   let restriction : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
   let (mut stream, mut read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
-  handle_fork_empty_request (
+  handle_follow_empty_request (
     &mut stream,
-    &format! ( "((request . \"fork-empty\") (id . \"{}\") (into . \"{}\"))", original, skgrepo ),
+    &format! ( "((request . \"follow-empty\") (id . \"{}\") (into . \"{}\"))", original, skgrepo ),
     &mut env, &mut f . views_state, &restriction );
   drop (stream);
   let mut response : String = String::new ();
@@ -241,13 +241,13 @@ fn assert_every_changed_note_stands_definitively_once (
     assert! ( editable <= 1, "{}: {} is drawn editable {} times:\n{}", what, pid, editable, text ); }
   Ok (( )) }
 
-/// An empty fork of his own x, made from the buffer (C-c m e), forks a
-/// note of his and has no container. Like a fork of someone else's
-/// note, it is drawn under what it forks: the redraw appends no root,
-/// and the fork stands in x's forks folder, editable, its only
+/// An empty follower of his own x, made from the buffer (C-c m e), follows a
+/// note of his and has no container. Like a follower of someone else's
+/// note, it is drawn under what it follows: the redraw appends no root,
+/// and the follower stands in x's follows folder, editable, its only
 /// occurrence.
 #[test]
-fn an_empty_fork_of_his_own_note_made_from_the_buffer_stands_in_its_forks_folder (
+fn an_empty_follow_of_his_own_note_made_from_the_buffer_stands_in_its_follows_folder (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
     let opened : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
@@ -255,7 +255,7 @@ fn an_empty_fork_of_his_own_note_made_from_the_buffer_stands_in_its_forks_folder
       . filter ( |line| line . starts_with ("* ") )
       . map ( |line| line . split (" (skgRepos") . next () . unwrap () . to_string () )
       . collect () };
-    let response : String = fork_empty_from_the_buffer (f, "x", "main") ?;
+    let response : String = follow_empty_from_the_buffer (f, "x", "main") ?;
     let shown : String = without_viewnode_ids (&rerendered_view_content (&response));
     assert_eq! ( roots_of (&shown), roots_of (&opened),
                  "the redraw appends no root:\n{}", shown );
@@ -264,40 +264,40 @@ fn an_empty_fork_of_his_own_note_made_from_the_buffer_stands_in_its_forks_folder
       . skip (1)
       . take_while ( |line| ! line . starts_with ("* ") )
       . collect ();
-    assert_eq! ( under_x . first (), Some (&"** (skg forksFolder)"), "{}", shown );
-    let forks : Vec<&str> = under_x . iter () . copied ()
+    assert_eq! ( under_x . first (), Some (&"** (skg followsFolder)"), "{}", shown );
+    let follows : Vec<&str> = under_x . iter () . copied ()
       . filter ( |line| line . starts_with ("*** (skg node (gnid ")
                         && line . contains ("(node added)") )
       . collect ();
-    assert! ( forks . len () == 1 && ! forks [0] . contains ("writeProtected"),
-              "the new fork stands in x's forks folder, editable:\n{}", shown );
-    let fork_id : &str = forks [0] . split (" node (gnid ") . nth (1) . unwrap ()
+    assert! ( follows . len () == 1 && ! follows [0] . contains ("writeProtected"),
+              "the new follower stands in x's follows folder, editable:\n{}", shown );
+    let follow_id : &str = follows [0] . split (" node (gnid ") . nth (1) . unwrap ()
       . split (')') . next () . unwrap ();
     assert_eq! ( shown . lines ()
-                   . filter ( |line| line . contains (&format! (" node (gnid {}) ", fork_id)) )
+                   . filter ( |line| line . contains (&format! (" node (gnid {}) ", follow_id)) )
                    . count (),
                  1, "that is its only occurrence:\n{}", shown );
-    assert_every_changed_note_stands_definitively_once (f, "after the empty fork") }) }
+    assert_every_changed_note_stands_definitively_once (f, "after the empty follower") }) }
 
-/// Forks of the user's that only fork each other have no root that
-/// forks nothing ('server/diff_view/root_walk.rs'). The 'fork_ring'
-/// fixture: ra and rb fork each other, rc forks rb, none has a
+/// Followers of the user's that only follower each other have no root that
+/// follows nothing ('server/diff_view/root_walk.rs'). The 'follow_ring'
+/// fixture: ra and rb follow each other, rc follows rb, none has a
 /// container, and all three are retitled. Each one's walk would send
 /// it to another, round the ring; the root is the ring's member with
 /// the least ID, ra, which stands as its own root. rb is drawn in
-/// ra's forks folder and rc in rb's, each editable once, and neither
+/// ra's follows folder and rc in rb's, each editable once, and neither
 /// is a root.
 #[test]
-fn a_ring_of_his_own_forks_hangs_under_its_member_with_the_least_id (
+fn a_ring_of_his_own_follows_hangs_under_its_member_with_the_least_id (
 ) -> Result<(), Box<dyn Error>> {
-  with_fixture ("fork_ring", &["main"], |f| {
+  with_fixture ("follow_ring", &["main"], |f| {
     let buffer : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
     let roots : Vec<&str> = buffer . lines ()
       . filter ( |line| line . starts_with ("* ") ) . collect ();
     assert! ( roots . len () == 1 && roots [0] . starts_with ("* (skg node (gnid ra) "),
               "ra is the one root:\n{}", buffer );
-    for (prefix, what) in [ ("*** (skg node (gnid rb) ", "rb, in ra's forks folder"),
-                            ("***** (skg node (gnid rc) ", "rc, in rb's forks folder") ] {
+    for (prefix, what) in [ ("*** (skg node (gnid rb) ", "rb, in ra's follows folder"),
+                            ("***** (skg node (gnid rc) ", "rc, in rb's follows folder") ] {
       assert_eq! ( buffer . lines ()
                      . filter ( |line| line . starts_with (prefix)
                                        && ! line . contains ("writeProtected") )

@@ -2,7 +2,7 @@ title: '<localleader>lu : :SkgShowFolderOfMirroredContent'
 pid: 44fa23bd-a248-488a-b9f5-94d0e5f4eea6
 body: |2-
   The mirroredContentFolder, "Its mirrors contain these.", after the
-  forksFolder, which it draws afresh, each mirror there write-protected
+  followsFolder, which it draws afresh, each mirror there write-protected
   and bare, and last among this node's folders, right before its
   content: first in it, when this node hides some of them, the folder
   of those it hides; next, when you keep some of them in another note of
@@ -22,4 +22,4 @@ body: |2-
   ('dd' on its folded line), which this node then hides, the save
   saying so. Every other change in the three folders is refused, and
   nothing is written.
-  See 'docs/forks.org', "Mirrored content, in one folder".
+  See 'docs/follows.org', "Mirrored content, in one folder".

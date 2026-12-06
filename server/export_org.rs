@@ -7,10 +7,10 @@
 //! `<output_base>/<target_filepath>.org` as a recursive content
 //! view, under a chosen skgrepo restriction, stripped of skg metadata,
 //! with `[[id:..][label]]` links rewritten to relative org links.
-//! A note that follows its title or body shows the text it reads as
+//! A note that echoes its title or body shows the text it reads as
 //! under that restriction ('text_of_note_under'), and links address
 //! its headline by that text; the unreachable-text placeholder where
-//! the restriction keeps out its fork chain.
+//! the restriction keeps out its follow chain.
 //!
 //! The core (`export_to_org`) takes nodes + an SkgrepoRestriction + an
 //! output base, so it needs neither the live graph nor Tantivy and is
@@ -37,7 +37,7 @@ use header::export_header;
 use homes::{Home, build_homes};
 use render::{custom_id_link_targets, render_root};
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::{NoteAsItReads, text_of_note_under};
+use crate::echoed_text::{NoteAsItReads, text_of_note_under};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
@@ -111,7 +111,7 @@ impl ExportReport {
 /// The lookup tables that every stage of an export reads: the nodes
 /// by PID, the PID of each extra ID, the export roots and markers
 /// ('discover_roots'), the skgrepo restriction, and the text each note
-/// that follows a field reads as under it ('followed_text_under').
+/// that echoes a field reads as under it ('echoed_text_under').
 /// Rendering and link addressing read a node's text through
 /// 'title_shown' and 'body_shown'; discovery reads the markers' stored
 /// text, since a marker is what its own file holds.
@@ -121,7 +121,7 @@ struct ExportGraph<'a> {
   roots_by_pid  : HashMap<ID, ExportRoot>,
   marker_pids   : HashSet<ID>,
   restriction   : &'a SkgrepoRestriction,
-  followed_text : HashMap<ID, NoteAsItReads>,
+  echoed_text : HashMap<ID, NoteAsItReads>,
 }
 
 impl<'a> ExportGraph<'a> {
@@ -137,10 +137,10 @@ impl<'a> ExportGraph<'a> {
                                        HashSet<ID>) =
       discover_roots (
         nodes, &alias_to_pid, restriction, warnings );
-    let followed_text : HashMap<ID, NoteAsItReads> =
-      followed_text_under (restriction, nodes);
+    let echoed_text : HashMap<ID, NoteAsItReads> =
+      echoed_text_under (restriction, nodes);
     ExportGraph { by_pid, alias_to_pid, roots_by_pid, marker_pids,
-                  restriction, followed_text } }
+                  restriction, echoed_text } }
 
   fn resolve_pid (
     &self,
@@ -154,7 +154,7 @@ impl<'a> ExportGraph<'a> {
     &'b self,
     node : &'b Graphnode,
   ) -> &'b str {
-    self . followed_text . get (&node . pid)
+    self . echoed_text . get (&node . pid)
       . map_or ( node . title . as_str (), |note| note . title . text . as_str () ) }
 
   /// The body the export shows for 'node': what it reads as under the
@@ -163,24 +163,24 @@ impl<'a> ExportGraph<'a> {
     &'b self,
     node : &'b Graphnode,
   ) -> Option<&'b str> {
-    match self . followed_text . get (&node . pid) {
+    match self . echoed_text . get (&node . pid) {
       Some (note) => note . body . text . as_deref (),
       None        => node . body . as_deref (), }}
 }
 
-/// What each note of 'nodes' that follows a field reads as under
+/// What each note of 'nodes' that echoes a field reads as under
 /// 'restriction', by its PID, through a graph built from 'nodes'; built
-/// only when one of them follows a field. A note that follows nothing
+/// only when one of them echoes a field. A note that echoes nothing
 /// is not in it: its stored text is what it reads as.
-fn followed_text_under (
+fn echoed_text_under (
   restriction : &SkgrepoRestriction,
   nodes       : &[Graphnode],
 ) -> HashMap<ID, NoteAsItReads> {
-  if nodes . iter () . all ( |node| node . followed_fields . is_none () ) {
+  if nodes . iter () . all ( |node| node . echoed_fields . is_none () ) {
     return HashMap::new (); }
   let graph : InRustGraph = InRustGraph::from_graphnodes (nodes);
   nodes . iter ()
-    . filter ( |node| ! node . followed_fields . is_none () )
+    . filter ( |node| ! node . echoed_fields . is_none () )
     . filter_map ( |node|
       text_of_note_under (&graph, &node . pid, Some (restriction))
       . map ( |reads| ( node . pid . clone (), reads )) )

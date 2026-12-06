@@ -80,12 +80,12 @@ skg-config-file-path is set and `skg--repo-names' works."
                       :relation "contains"))))))
 
 (ert-deftest test-rel-writable-folder-member ()
-  "A forksFolder member's relationship: recorder = the folder's
+  "A followsFolder member's relationship: recorder = the folder's
 viewparent, relation = the folder's relation."
   (test--with-skg-content-view
    (concat
     "* (skg node (gnid anchor) (skgRepos (nodeRepo public))) anchor\n"
-    "** (skg forksFolder)\n"
+    "** (skg followsFolder)\n"
     "*** (skg node (gnid seen) (skgRepos (nodeRepo public)) writeProtected) seen\n")
    test--config-public-private-trusted
    (lambda ()
@@ -94,7 +94,7 @@ viewparent, relation = the folder's relation."
      (beginning-of-line)
      (should (equal (skg--rel-at-point)
                     '(:recorder "anchor" :member "seen"
-                      :relation "forks"))))))
+                      :relation "follows"))))))
 
 (ert-deftest test-rel-writable-folder-member-refusals-name-the-folders-viewparent ()
   "A writable folder's member under a write-protected viewparent, or
@@ -106,7 +106,7 @@ with none, is refused in words that name the folder's viewparent."
               "Could not find the folder's viewparent")))
     (test--with-skg-content-view
      (concat (car case)
-             "** (skg forksFolder)\n"
+             "** (skg followsFolder)\n"
              "*** (skg node (gnid seen) (skgRepos (nodeRepo public))) seen\n")
      test--config-public-private-trusted
      (lambda ()
@@ -167,29 +167,29 @@ would not let write the relationship."
        (should (string-match-p "write-protected" (cadr err)))
        (should (string-match-p "hiderFolder" (cadr err)))))))
 
-(ert-deftest test-rel-in-a-forks-folder-needs-a-claim ()
-  "In a forksFolder, a member claiming nothing (a forker the viewparent
-does not fork, which records its fork in its own file) is refused; a
-claiming member is the viewparent's fork."
+(ert-deftest test-rel-in-a-follows-folder-needs-a-claim ()
+  "In a followsFolder, a member claiming nothing (a follower the viewparent
+does not follow, which records its follower in its own file) is refused; a
+claiming member is the viewparent's follower."
   (test--with-skg-content-view
    (concat
     "* (skg node (gnid recorder) (skgRepos (nodeRepo public))) recorder\n"
-    "** (skg forksFolder)\n"
-    "*** (skg node (gnid forker) (skgRepos (nodeRepo public)) noClaim) forker\n"
-    "*** (skg node (gnid forkee) (skgRepos (nodeRepo public))) forkee\n")
+    "** (skg followsFolder)\n"
+    "*** (skg node (gnid follower) (skgRepos (nodeRepo public)) noClaim) follower\n"
+    "*** (skg node (gnid followee) (skgRepos (nodeRepo public))) followee\n")
    test--config-public-private-trusted
    (lambda ()
      (goto-char (point-min))
-     (search-forward "(gnid forker)" nil t)
+     (search-forward "(gnid follower)" nil t)
      (beginning-of-line)
      (let ((err (should-error (skg--rel-at-point)
                               :type 'user-error)))
        (should (string-match-p "claims nothing" (cadr err))))
-     (search-forward "(gnid forkee)" nil t)
+     (search-forward "(gnid followee)" nil t)
      (beginning-of-line)
      (should (equal (skg--rel-at-point)
-                    '(:recorder "recorder" :member "forkee"
-                      :relation "forks"))))))
+                    '(:recorder "recorder" :member "followee"
+                      :relation "follows"))))))
 
 (ert-deftest test-rel-refuses-on-root ()
   "Refuses on a root headline: with no viewparent there is no relationship."
@@ -560,14 +560,14 @@ choices, so the prompt pre-fills with the default instead."
    "*** (skg node (gnid d) (skgRepos (nodeRepo public))) d\n"
    "** (skg node (gnid e) (skgRepos (nodeRepo public)) writeProtected) e\n"
    "*** (skg node (gnid f) (skgRepos (nodeRepo public))) f\n"
-   "** (skg forksFolder)\n"
+   "** (skg followsFolder)\n"
    "*** (skg node (gnid g) (skgRepos (nodeRepo public))) g\n"
    "**** (skg node (gnid h) (skgRepos (nodeRepo public))) h\n"
    "** (skg aliasFolder) aliases\n")
   "A view-root tree exercising the walk's qualification and pruning:
 true content (a, b), an false branch (c, d), an
 write-protected-but-true member (e) over content (f), a
-forksFolder member (g) over forkee-as-such content (h), and an
+followsFolder member (g) over followee-as-such content (h), and an
 aliasFolder.")
 
 (defun test--line-of-id (gnid)
@@ -582,7 +582,7 @@ aliasFolder.")
   "Kind `content' hits true content children of editable
 occurrence parents only: the root's own (na) relationship is skipped, the
 false branch and everything below the write-protected node and the
-forkee-as-such member are pruned, and folder members are untouched."
+followee-as-such member are pruned, and folder members are untouched."
   (test--with-skg-content-view
    test--recursive-content-tree
    test--config-public-private-trusted
@@ -598,16 +598,16 @@ forkee-as-such member are pruned, and folder members are untouched."
          (should-not (string-match-p "relRepo"
                                      (test--line-of-id gnid))))))))
 
-(ert-deftest test-recursive-walk-forkee ()
-  "Kind `forkee' hits only the claiming forksFolder members, leaving content
-children and forkee-as-such content untouched."
+(ert-deftest test-recursive-walk-followee ()
+  "Kind `followee' hits only the claiming followsFolder members, leaving content
+children and followee-as-such content untouched."
   (test--with-skg-content-view
    test--recursive-content-tree
    test--config-public-private-trusted
    (lambda ()
      (goto-char (point-min))
      (let ((count (skg--set-relRepo-recursive-walk
-                   'forkee "private")))
+                   'followee "private")))
        (should (= count 1)) ;; g
        (should (string-match-p "(relRepo private)"
                                (test--line-of-id "g")))
@@ -658,24 +658,24 @@ folder's viewparent (pruned below the write-protected node) or at the
 folder itself (refused by `skg--folder-viewparent-editable-p')."
   (let ((tree (concat
                "* (skg node (gnid anchor) (skgRepos (nodeRepo public)) writeProtected) anchor\n"
-               "** (skg forksFolder)\n"
+               "** (skg followsFolder)\n"
                "*** (skg node (gnid g) (skgRepos (nodeRepo public))) g\n")))
     (test--with-skg-content-view
      tree test--config-public-private-trusted
      (lambda ()
        (goto-char (point-min))
        (should (= 0 (skg--set-relRepo-recursive-walk
-                     'forkee "trusted")))
+                     'followee "trusted")))
        (should-not (string-match-p "relRepo"
                                    (test--line-of-id "g")))))
     (test--with-skg-content-view
      tree test--config-public-private-trusted
      (lambda ()
        (goto-char (point-min))
-       (search-forward "forksFolder")
+       (search-forward "followsFolder")
        (beginning-of-line)
        (should (= 0 (skg--set-relRepo-recursive-walk
-                     'forkee "trusted")))
+                     'followee "trusted")))
        (should-not (string-match-p "relRepo"
                                    (test--line-of-id "g")))))))
 
@@ -702,13 +702,13 @@ the subtree, while preserving derived facts."
   "The menu tree offers exactly the two writable kinds, one per
 writable position, and covers all four schema relations."
   (should (equal (mapcar #'car (skg--relationship-kind-menu-tree))
-                 '("contains" "linksTo" "forks" "hides")))
+                 '("contains" "linksTo" "follows" "hides")))
   (should (equal (delq nil
                        (mapcar (lambda (role) (nth 1 role))
                                (apply #'append
                                       (mapcar #'cdr
                                               (skg--relationship-kind-menu-tree)))))
-                 '(content forkee))))
+                 '(content followee))))
 
 (defun test--choose-menu-role (role-line)
   "In the relationship-kind menu buffer, move to ROLE-LINE and choose it."
@@ -731,11 +731,11 @@ does neither."
              (lambda (kind) (setq chosen kind))))
           (with-current-buffer "*skg-relationship-kinds*"
             (goto-char (point-min))
-            (search-forward "* forks")
+            (search-forward "* follows")
             (beginning-of-line)
             (skg--relationship-kind-menu-choose) ;; level-1: a no-op
             (should-not chosen)
-            (should-error (test--choose-menu-role "** forker")
+            (should-error (test--choose-menu-role "** follower")
                           :type 'user-error))
           (test--choose-menu-role "** content")
           (should (eq chosen 'content))

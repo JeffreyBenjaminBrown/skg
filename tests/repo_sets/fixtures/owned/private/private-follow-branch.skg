@@ -1,0 +1,4 @@
+pid: private-follow-branch
+title: private follower branch title must not leak
+contains:
+- child-with-follow

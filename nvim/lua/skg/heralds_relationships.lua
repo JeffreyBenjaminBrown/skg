@@ -204,7 +204,7 @@ end
 local function rel_chunks (rel, form, birth, write_protected, in_place_of)
   local in_c = rel_side_chunks(rel, 'in', form, birth, write_protected)
   local out_c = rel_side_chunks(rel, 'out', form, birth, write_protected)
-  local shows_in_place_of = rel == 'forks' and in_place_of
+  local shows_in_place_of = rel == 'follows' and in_place_of
   if #in_c == 0 and #out_c == 0 and not shows_in_place_of then return nil end
   local born = false
   for _, fact in ipairs(birth) do
@@ -255,7 +255,7 @@ function M.render_rel_facts (sexp)
   end
   for _, rel in ipairs(REL_ORDER) do
     local form = rels and assq(rels, rel)
-    if form or (rel == 'forks' and in_place_of) then
+    if form or (rel == 'follows' and in_place_of) then
       add_token(rel_chunks(rel, form, birth, write_protected, in_place_of))
     end
   end

@@ -5,7 +5,7 @@
 //!   holds it.
 //! - 'rust': 'GraphnodeInRust', the in-Rust graph's node.
 //! - 'tantivy': 'GraphnodeInTantivy', what the search index holds.
-//! - 'attribution': what a fork records of the note it forked.
+//! - 'attribution': what a follower records of the note it followed.
 
 pub mod attribution;
 pub mod complete;

@@ -9,7 +9,7 @@
 //! 'graphnodestats.rs'.
 //! This file walks the view and says what every part reads: whether
 //! an occurrence stands as a member of its viewparent (in which roles,
-//! in a forks folder), what kind of parent it has, and whether the
+//! in a follows folder), what kind of parent it has, and whether the
 //! restriction shows a relationship's record; it sets 'cycle' and
 //! 'omittedBody'. The relationship heralds' facts are
 //! 'viewnodestats/relationship_heralds.rs', the relRepo
@@ -20,11 +20,11 @@ mod home_voice;
 mod relRepo;
 mod relationship_heralds;
 
-use home_voice::{set_attribution, set_followed_fields, set_skgrepo_at_boundary};
+use home_voice::{set_attribution, set_echoed_fields, set_skgrepo_at_boundary};
 use relRepo::set_relRepo;
 use relationship_heralds::set_herald_strings_in_viewnode;
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::title_and_body_of_note_under;
+use crate::echoed_text::title_and_body_of_note_under;
 use crate::dbs::in_rust_graph::relation_accessors::{
   NodeRelation, RelRepoLookup, RelationRole };
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -89,18 +89,18 @@ fn set_viewnodestats_recursive (
         tree, treeid, &node_pid, ancestor_gnids );
       set_attribution (tree, treeid, &node_pid, pass . graph, pass . config);
       set_skgrepo_at_boundary (tree, treeid, pass . multi_skgrepo);
-      set_followed_fields (tree, treeid, &node_pid, pass . graph, pass . restriction);
-      let fork_roles : Option<ForksFolderMemberRoles> =
-        forks_folder_member_roles (
+      set_echoed_fields (tree, treeid, &node_pid, pass . graph, pass . restriction);
+      let follow_roles : Option<FollowsFolderMemberRoles> =
+        follows_folder_member_roles (
           tree, treeid, pass . graph, pass . restriction, pass . relRepos );
-      let stands_as_member_here : bool = match &fork_roles {
-        Some (roles) => roles . as_forkee || roles . as_forker,
+      let stands_as_member_here : bool = match &follow_roles {
+        Some (roles) => roles . as_followee || roles . as_follower,
         None => stands_as_member (tree, treeid), };
       set_herald_strings_in_viewnode (
-        tree, treeid, &node_pid, stands_as_member_here, fork_roles . as_ref (),
+        tree, treeid, &node_pid, stands_as_member_here, follow_roles . as_ref (),
         pass );
       set_omitted_body (tree, treeid, &node_pid, pass . graph, pass . restriction);
-      set_relRepo (tree, treeid, stands_as_member_here, fork_roles . as_ref (),
+      set_relRepo (tree, treeid, stands_as_member_here, follow_roles . as_ref (),
                    pass . graph, pass . relRepos, pass . config);
       Some (node_pid)
     } else { None };
@@ -140,33 +140,33 @@ fn stands_as_member (
     ViewnodeKind::Folder (_) => t . viewStats . warrant == Warrant::ByGraph,
     _ => false, } }
 
-/// The roles ('FORKS_FOLDER_MEMBER_ROLES') in which a member of a forks
-/// folder stands as a member of it. As a forkee: where the folder
+/// The roles ('FOLLOWS_FOLDER_MEMBER_ROLES') in which a member of a follows
+/// folder stands as a member of it. As a followee: where the folder
 /// reads its members' claims, when it claims; elsewhere, when the
 /// graph's warrant and a record the skgrepo restriction shows say the
-/// viewparent forks it. As a forker: when such a warrant and record
-/// say that it forks the viewparent, whatever it claims. A forkee the
+/// viewparent follows it. As a follower: when such a warrant and record
+/// say that it follows the viewparent, whatever it claims. A followee the
 /// user detached, and an indirect member, stand in neither: no birth
 /// fact and no relRepo.
-struct ForksFolderMemberRoles {
-  as_forkee : bool,
-  as_forker : bool,
+struct FollowsFolderMemberRoles {
+  as_followee : bool,
+  as_follower : bool,
 }
 
 /// The roles the occurrence at 'treeid' plays as a member of the
-/// forks folder it stands in; None for any other viewnode.
-fn forks_folder_member_roles (
+/// follows folder it stands in; None for any other viewnode.
+fn follows_folder_member_roles (
   tree        : &Tree<Viewnode>,
   treeid      : NodeId,
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
   relRepos    : &mut RelRepoLookup,
-) -> Option<ForksFolderMemberRoles> {
+) -> Option<FollowsFolderMemberRoles> {
   let node : NodeRef<Viewnode> = tree . get (treeid) ?;
   let ViewnodeKind::Vognode (Vognode::Occurrence (t)) = &node . value () . kind
     else { return None; };
   let folder : NodeRef<Viewnode> = node . parent () ?;
-  if ! matches! ( folder . value () . kind, ViewnodeKind::Folder (Folder::Forks) ) {
+  if ! matches! ( folder . value () . kind, ViewnodeKind::Folder (Folder::Follows) ) {
     return None; }
   let note : ID = folder . parent () ? . value () . occurrence_gnid () ? . clone ();
   let warranted : bool = t . viewStats . warrant == Warrant::ByGraph;
@@ -174,12 +174,12 @@ fn forks_folder_member_roles (
     &mut |role : RelationRole| -> bool {
     warranted && relationship_is_visible (
       graph, restriction, relRepos, &t . gnid, &note, role ) };
-  let note_forks_it : bool = note_plays (RelationRole::FORKER);
-  let it_forks_note : bool = note_plays (RelationRole::FORKEE);
-  Some ( ForksFolderMemberRoles {
-    as_forkee : if parent_reads_claims (tree, folder . id ()) { t . claimsMembership }
-                else { note_forks_it },
-    as_forker : it_forks_note, } ) }
+  let note_follows_it : bool = note_plays (RelationRole::FOLLOWER);
+  let it_follows_note : bool = note_plays (RelationRole::FOLLOWEE);
+  Some ( FollowsFolderMemberRoles {
+    as_followee : if parent_reads_claims (tree, folder . id ()) { t . claimsMembership }
+                else { note_follows_it },
+    as_follower : it_follows_note, } ) }
 
 /// What the occurrence at treeid is born of, and which ancestors to
 /// flag. The viewparent is at ancestor generation 1 (a non-vognode folder

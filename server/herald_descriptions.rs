@@ -167,14 +167,14 @@ fn sentences_for_path (
     "view/cycle" => one ( "⟳: it repeats a note above it in this view, so its \
                            content is not drawn again here." . to_string () ),
     "view/repoBoundary" => one ( home_skgrepo_sentence (context) ),
-    "view/followed" => one ( followed_sentence (&words) ),
+    "view/echoed" => one ( followed_sentence (&words) ),
     // Read by the home skgrepo and relationship sentences.
     "view/attribution" | "view/birth" => Some ( vec! [] ),
     "view/rels" => Some ( relationship_sentences (values, context) ),
     "view/props" => Some ( property_count_sentences (values) ),
     "inPlaceOf" => Some ( vec! [ ( Some ( relationship_style ("in_place_of") ),
       "ĥ (after K): it stands in the place of one of its mirrors, a note \
-       joined to it by forks; its parent contains that note, not this one."
+       joined to it by follows; its parent contains that note, not this one."
        . to_string () ) ] ),
     "skgRepos/relRepo" => one ( format! (
       "~{0}: its relationship to the headline above it is stored in the \
@@ -183,7 +183,7 @@ fn sentences_for_path (
       "request:~{0}: a pending request: the next save stores its \
        relationship to the headline above it in the skgrepo '{0}'.", first )),
     "pendingDetachment" => one ( "detach: the next save takes this headline \
-      out of its parent's list (in a forks folder, ends the fork), leaving the \
+      out of its parent's list (in a follows folder, ends the follower), leaving the \
       note itself; attaching it again (C-c s a; :SkgAttach) first cancels \
       that." . to_string () ),
     "alias" => one ( "alias: an alias of the note two levels up: another \
@@ -247,7 +247,7 @@ fn sentences_for_path (
       (the last git-commit) has it." . to_string () ),
     "editRequest/stripAttribution" => one ( "request:strip attribution: a \
       pending request: the next save removes its record of the note it was \
-      forked from." . to_string () ),
+      followed from." . to_string () ),
     "editRequest/flag" => one ( match words . last () . map (String::as_str) {
       Some ("true") => "request:no search matching: a pending request: after \
         the next save, text searches no longer match it directly.",
@@ -270,44 +270,44 @@ pub fn folder_sentence (
   folder : &Folder,
 ) -> String {
   match folder {
-    Folder::Forks =>
-      "Its mirrors are these.: its mirrors: the notes this one forks or is \
-       forked by, and the notes joined to those by forks. On a member, 'bK' \
-       says this note (b, two levels up) forks it, 'Kb' that it forks this \
+    Folder::Follows =>
+      "Its mirrors are these.: its mirrors: the notes this one followers or is \
+       followed by, and the notes joined to those by follows. On a member, 'bK' \
+       says this note (b, two levels up) follows it, 'Kb' that it follows this \
        note, 'bKb' both, and no 'b' that it is joined to this note only \
-       through other forks. Each member shows only what it contains that this \
+       through other followers. Each member shows only what it contains that this \
        note neither contains nor hides and you keep in no other note.",
     Folder::Hider =>
-      "☮ These hide it from their forks.: the notes that hide the note above \
-       from their forks: each keeps it out of what it shows of the members of \
-       its own forks folder. Write-protected here; a hide is edited in the \
+      "☮ These hide it from their followers.: the notes that hide the note above \
+       from their followers: each keeps it out of what it shows of the members of \
+       its own follows folder. Write-protected here; a hide is edited in the \
        hider's view.",
     Folder::Hidden =>
-      "☮ It hides these from its forks.: the notes the note above hides from \
-       its forks: it keeps them out of what it shows of every member of its \
-       forks folder. Write-protected here; edit those hides in its forks \
+      "☮ It hides these from its followers.: the notes the note above hides from \
+       its followers: it keeps them out of what it shows of every member of its \
+       follows folder. Write-protected here; edit those hides in its followers \
        folder.",
     Folder::IntegratedElsewhere =>
-      "☮ It contains these, and you keep them elsewhere.: what the forks-folder \
+      "☮ It contains these, and you keep them elsewhere.: what the follows-folder \
        member above contains that you already keep in another note of yours, \
        so the member does not show it as new.",
-    Folder::HiddenInForkPartner =>
-      "☮ It contains these, but c hides them.: what the forks-folder member \
-       above contains that c, the note whose forks folder holds it (three \
+    Folder::HiddenInFollowPartner =>
+      "☮ It contains these, but c hides them.: what the follows-folder member \
+       above contains that c, the note whose follows folder holds it (three \
        levels up), hides.",
-    Folder::HiddenByForker =>
-      "☮ a hides these, which c contains.: what a, the forker above, hides of \
-       the content of c, the note whose forks folder holds it (three levels \
+    Folder::HiddenByFollower =>
+      "☮ a hides these, which c contains.: what a, the follower above, hides of \
+       the content of c, the note whose follows folder holds it (three levels \
        up). Write-protected: a's hides are edited in a's own view.",
-    Folder::HiddenOutsideOfForkPartners =>
-      "b hides these, but no fork partner shown contains them.: what b, the \
-       note whose forks folder this stands in, hides that no member of that \
+    Folder::HiddenOutsideOfFollowPartners =>
+      "b hides these, but no follow partner shown contains them.: what b, the \
+       note whose follows folder this stands in, hides that no member of that \
        folder contains. Editable: removing a headline from here unhides it.",
     Folder::MirroredContent =>
       "Its mirrors contain these.: the mirrored content of the note above: \
        first, when it hides some, the folder of what it hides; next, when you \
        keep some elsewhere, the folder of what you keep elsewhere; then what \
-       the members of its forks folder show, each node once, in reverse priority \
+       the members of its follows folder show, each node once, in reverse priority \
        order (the most urgent author's last, each member's list read bottom \
        up, so the last line meets the note's own content), but what a member \
        drawn editable there shows, which it draws itself. Each is drawn \
@@ -315,12 +315,12 @@ pub fn folder_sentence (
        note's.",
     Folder::HiddenMirroredContent =>
       "b hides these, which its mirrors contain.: what b, the note two levels \
-       up, hides that a member of its forks folder not drawn editable there \
+       up, hides that a member of its follows folder not drawn editable there \
        contains, and no member drawn editable contains, in reverse priority \
        order; first in the mirrored-content folder.",
     Folder::IntegratedMirroredContent =>
       "☮ Its mirrors contain these, and you keep them elsewhere.: what the \
-       members of the forks folder of the note two levels up contain that a \
+       members of the follows folder of the note two levels up contain that a \
        note of yours other than that note keeps, in reverse priority order, \
        each with a containers folder naming where you keep it; second in the \
        mirrored-content folder, after the folder of what the note hides. \
@@ -393,7 +393,7 @@ fn home_skgrepo_sentence (
     None => format! ("⌂:{}: {}.", label, lives_in),
     Some ((original, unverified)) => {
       let original_label : String = skgrepo_label (original, context . config);
-      format! ( "⌂:<{}/{}{}>: {} and was forked from a note of '{}'{}.",
+      format! ( "⌂:<{}/{}{}>: {} and was followed from a note of '{}'{}.",
                 label, original_label,
                 if *unverified { "?" } else { "" },
                 lives_in, original_label,
@@ -401,8 +401,8 @@ fn home_skgrepo_sentence (
                   ", though no loaded skgrepo is known to be the one it records"
                 } else { "" } ) }}}
 
-/// The sentence of '(view (followed [title] [body] [unreachable]))':
-/// which fields the note follows, and whether their text can be read
+/// The sentence of '(view (echoed [title] [body] [unreachable]))':
+/// which fields the note echoes, and whether their text can be read
 /// here.
 fn followed_sentence (
   words : &[String],
@@ -414,14 +414,14 @@ fn followed_sentence (
     (false, true)  => "body",
     (false, false) => "text", };
   if has ("unreachable") {
-    format! ( "≡?: it follows its forkee's {0}, storing no copy, \
+    format! ( "≡?: it follows its followee's {0}, storing no copy, \
                but the note it reads them from cannot be read here (not \
                loaded, deleted, a loop, or kept out by the skgrepo \
                restriction), so it shows the unreachable-text placeholder \
-               where it follows the title, and no body where it follows the \
+               where it echoes the title, and no body where it follows the \
                body.", fields )
   } else {
-    format! ( "≡: it follows its forkee's {0}, storing no copy, \
+    format! ( "≡: it follows its followee's {0}, storing no copy, \
                so it shows that note's {0} as that note has it now; editing \
                it here makes the note keep the edited text.", fields ) }}
 
@@ -564,7 +564,7 @@ fn side_clause (
   let (verb_one, verb_many) : (&str, &str) = match relation {
     "contains" => ("contains", "contain"),
     "linksTo"  => ("links to", "link to"),
-    "forks"    => ("forks", "fork"),
+    "follows"    => ("follows", "follow"),
     _          => ("hides", "hide"), };
   let hides : bool = relation == "hides";
   let (members, among) : (String, Option<String>) =
@@ -576,12 +576,12 @@ fn side_clause (
               among . map ( |names| format! (", among them {},", names) )
                 . unwrap_or_default (),
               if many { verb_many } else { verb_one },
-              if ! hides { "" } else if many { " from their forks" }
-              else { " from its forks" } )
+              if ! hides { "" } else if many { " from their followers" }
+              else { " from its followers" } )
   } else {
     format! ( "this note {} {}{}{}",
               verb_one, members,
-              if hides { " from its forks" } else { "" },
+              if hides { " from its followers" } else { "" },
               among . map ( |names| format! (", among them {}", names) )
                 . unwrap_or_default () ) };
   match ( relation, &facts . subset ) {
@@ -896,8 +896,8 @@ fn view_request_sentence (
     "writeProtectedSubtreeView" => "req:write-protected-subtree: a pending \
       view request: the next save makes it and its whole content subtree \
       write-protected here." . to_string (),
-    "fork" => "req:fork: a pending view request: the next save makes a \
-               private copy of it that forks it." . to_string (),
+    "follow" => "req:follow: a pending view request: the next save makes a \
+               private copy of it that follows it." . to_string (),
     other => format! ("No description yet for viewRequests/{}.", other), }}
 
 //

@@ -261,8 +261,8 @@ fn viewstats_atoms () -> Vec<&'static str> {
       omitted_body : _,     // -> the omittedBody atom
       relRepo : _,          // -> the relRepo atom and herald
       attribution : _,      // -> the attribution form, folded into repoBoundary's herald
-      followed_fields : _,  // -> the followed form and its title and body atoms
-      followed_text_unreachable : _, // -> the unreachable atom inside the followed form
+      echoed_fields : _,  // -> the followed form and its title and body atoms
+      echoed_text_unreachable : _, // -> the unreachable atom inside the followed form
     } = v; }
   let _ = guard;
   vec! [ "cycle", "repoBoundary", "noWarrant", "omittedBody",
@@ -272,13 +272,13 @@ fn viewstats_atoms () -> Vec<&'static str> {
          "attribution",
          // The parts the clients hand the lens in place of the atom
          // 'repoBoundary': its home skgrepo's label and an attributed
-         // fork's original's, each 'foreign' when the user does not
+         // follow's original's, each 'foreign' when the user does not
          // own that skgrepo ('server/heralds.rs').
          "home", "foreignHome", "original", "foreignOriginal",
-         // The followed form: the fields a note follows, and whether
+         // The followed form: the fields a note echoes, and whether
          // their text is unreachable ('title' and 'body' are also
          // property arguments, 'property_and_folder_atoms').
-         "followed", "title", "body", "unreachable",
+         "echoed", "title", "body", "unreachable",
          // A ghost warrant ('Warrant::ByHead').
          "ghostWarrant" ] }
 

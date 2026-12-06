@@ -130,7 +130,7 @@ the approved view stays visible."
       (delete-other-windows))))
 
 (ert-deftest test-skg-dirty-view-confirmation-ignores-view-id-less-buffers ()
-  "A content-view-mode buffer with no view ID (like the fork
+  "A content-view-mode buffer with no view ID (like the follow
 confirmation buffer) neither asks nor counts as dirty."
   (skg-test--with-views (a b)
     (with-current-buffer b (setq skg-view-id nil))

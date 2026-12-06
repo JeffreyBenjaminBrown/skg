@@ -4,13 +4,13 @@
 # client: C-c l u ('skg-show-folderOf-mirroredContent'; Neovim
 # '<localleader>lu'), then C-c i c C-c s e on the folder, a member
 # integrated, a member deleted and so hidden, and a deletion of what
-# you keep elsewhere refused ('docs/forks.org', "Mirrored
+# you keep elsewhere refused ('docs/follows.org', "Mirrored
 # content, in one folder").
-# - Owned skgrepo "main" holds x, which forks N, contains a and hides
+# - Owned skgrepo "main" holds x, which follows N, contains a and hides
 #   w, and p, which contains v. Foreign skgrepo "theirs" holds N, which
-#   contains a, y, w and v; T, which forks N and contains z; y, with a
+#   contains a, y, w and v; T, which follows N and contains z; y, with a
 #   body and a child yc.
-# - The client opens x and asks for the folder: the forks folder lists
+# - The client opens x and asks for the folder: the follows folder lists
 #   N and T write-protected, bare; the mirrored-content folder lists
 #   first the folder of what x hides, with w, then the folder of what
 #   you keep elsewhere, with v (p keeps it), then z and y,
@@ -20,7 +20,7 @@
 #   editable, y's body and yc drawn, the hidden subfolder unchanged.
 # - y moved directly under x, then a save: x contains y.
 # - The folder's headline deleted with everything under it, then a
-#   save: the folder is dismissed, and the forks folder beside it is
+#   save: the folder is dismissed, and the follows folder beside it is
 #   drawn afresh, N and T editable, z under T. C-c l u again draws the
 #   folder again, z in it.
 # - z's line deleted, then a save: x hides z, the save's report saying

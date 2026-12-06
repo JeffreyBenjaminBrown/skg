@@ -3,5 +3,5 @@ title: G
 contains:
 - g1
 - g2
-forks:
+follows:
 - x

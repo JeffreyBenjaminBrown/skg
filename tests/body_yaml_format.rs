@@ -15,13 +15,13 @@ fn node_with_body (
 ) -> GraphnodeOnDisk {
   GraphnodeOnDisk {
     title                        : Some ("t" . to_string ()),
-    follows                      : vec! [],
+    echoes                      : vec! [],
     aliases                      : vec! [],
     pid                          : ID::new ("p"),
     extra_ids                    : vec! [],
     body                         : Some (body . to_string ()),
     contains                     : vec! [],
-    forks                        : vec! [],
+    follows                        : vec! [],
     hides                        : vec! [],
     flags                        : vec! [],
     attribution                  : None,
@@ -88,7 +88,7 @@ fn field_order_places_body_between_extra_ids_and_contains () {
   // a custom path for 'body'.
   let node : GraphnodeOnDisk = GraphnodeOnDisk {
     title                        : Some ("t" . to_string ()),
-    follows                      : vec! [],
+    echoes                      : vec! [],
     aliases                      : vec! [],
     pid                          : ID::new ("p"),
     extra_ids                    : vec! [ ID::new ("x1"),
@@ -97,7 +97,7 @@ fn field_order_places_body_between_extra_ids_and_contains () {
       "multi\nline\n\tbody" . to_string ()),
     contains                     : vec! [
       ListItem::Member ( ID::new ("c1") ) ],
-    forks                        : vec! [],
+    follows                        : vec! [],
     hides                        : vec! [],
     flags                        : vec! [],
     attribution                  : None,

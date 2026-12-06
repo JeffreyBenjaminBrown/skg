@@ -33,7 +33,7 @@ use crate::dbs::tantivy::search::{
   SearchOptions, gnids_of_documents, has_overPrivateText_telescope,
   search_index_split_by_title_words, text_query};
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::title_of_note_under;
+use crate::echoed_text::title_of_note_under;
 use crate::dbs::in_rust_graph::mirrors::{
   Mirror, Mirrors, first_ranked_mirrors, mirrors_of};
 use crate::types::env::SkgEnv;
@@ -464,7 +464,7 @@ fn search_results_text (
   tag_text_response (TcpToClient::SearchResults, text) }
 
 /// Whether the search may release the text of 'pids', each with the
-/// pids its fork chains read through ('with_the_pids_they_read_through'):
+/// pids its follow chains read through ('with_the_pids_they_read_through'):
 /// each of those approved when the search includes overPrivateText
 /// telescopes, none otherwise.
 fn release_decision (
@@ -484,7 +484,7 @@ fn release_decision (
 /// drawn. Where the search includes overPrivateText telescopes, as
 /// 'release_decision' says. Where it excludes them, by the hits' own
 /// flags, which the query's exclusion already left out: a hit whose
-/// fork chain reads through an overPrivateText note is not refused
+/// follow chain reads through an overPrivateText note is not refused
 /// here but entombed when the buffer is drawn ('draw_search_buffer'),
 /// as every occurrence the exclusion covers is.
 fn release_decision_before_the_draw (
@@ -524,8 +524,8 @@ fn filter_match_groups_to_unrestricted_skgrepos (
 /// made of the hits ('build_search_viewforest'), the same code every
 /// view is drawn with. Each hit (a root standing for one of
 /// 'search_results') is a write-protected occurrence asking for its
-/// containers folder, and holds its forks folder (every mirror of it,
-/// flat, as every forks folder is: so each hit suppressed in its
+/// containers folder, and holds its follows folder (every mirror of it,
+/// flat, as every follows folder is: so each hit suppressed in its
 /// favor stands there) when that folder would have members
 /// ('stub_root_of_hit'), and, when it was found through an alias,
 /// its alias folder; the refresh fills the folders, each member of the
@@ -569,7 +569,7 @@ pub fn draw_search_buffer (
 
 /// Make the hit at 'hit' a root of the search's stub: a
 /// write-protected occurrence asking for its containers folder,
-/// holding, after any alias folder it has, its forks folder, only
+/// holding, after any alias folder it has, its follows folder, only
 /// when the folder's own goal, the one the refresh fills it from, has
 /// members.
 fn stub_root_of_hit (
@@ -586,21 +586,21 @@ fn stub_root_of_hit (
     occurrence . write_protect ();
     occurrence . view_requests . insert (
       ViewRequest::Folder (FolderRelation::Containers) );
-    { // A hit on a note that follows its title shows what it reads as
+    { // A hit on a note that echoes its title shows what it reads as
       // ('text_of_note_under'); every other keeps the title of its
       // best match.
-      let follows_its_title : bool =
+      let echoes_its_title : bool =
         graph . pid_of (&occurrence . gnid) . and_then ( |pid| graph . get (&pid) )
-        . is_some_and ( |node| node . followed_fields . title );
-      if follows_its_title {
+        . is_some_and ( |node| node . echoed_fields . title );
+      if echoes_its_title {
         if let Some (title) = title_of_note_under (
              graph, &occurrence . gnid, Some (restriction) ) {
           occurrence . title = title; }}}
     occurrence . gnid . clone () };
-  if partnerFolder_members_in_graph (graph, &gnid, &Folder::Forks, restriction)
+  if partnerFolder_members_in_graph (graph, &gnid, &Folder::Follows, restriction)
      . is_some_and ( |members| ! members . is_empty () ) {
     viewforest . get_mut (hit) . unwrap ()
-      . append ( viewnode_of ( ViewnodeKind::Folder (Folder::Forks) )); }}
+      . append ( viewnode_of ( ViewnodeKind::Folder (Folder::Follows) )); }}
 
 /// Fold what the refresh drew under the hit at 'hit', so that it
 /// shows collapsed. (In the clients' encoding, a viewnode marked
@@ -755,8 +755,8 @@ fn search_match_of_document (
 /// the hits); if it is owned, every other hit among them is
 /// suppressed. So among owned hits the most public stands. A foreign hit
 /// never suppresses -- so a pure-foreign mutual pair shows both, and a
-/// "boring" foreign fork does not hide the node it forks. A suppressed
-/// hit reappears in its suppressor's forks folder, which holds every
+/// "boring" foreign follower does not hide the node it follows. A suppressed
+/// hit reappears in its suppressor's follows folder, which holds every
 /// mirror (the API doc's "Text search").
 /// Only search hits ('matches_by_gnid' keys) are ever suppressed. An
 /// owned hit that matched the query but ranks past the

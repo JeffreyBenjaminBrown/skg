@@ -6,13 +6,13 @@
 ;;; prompts for the new skgrepo of the node at point, and
 ;;; 'skg-set-repo-recursive' (C-c s S; or 'skg-set-repo' with a prefix
 ;;; argument) also moves each member descendant that shared its old
-;;; one, reached content-ward and through the forks folders. Neither
+;;; one, reached content-ward and through the follows folders. Neither
 ;;; saves; each marks the moved headline a home skgrepo boundary, so
 ;;; its herald shows the pending move. On a headline without metadata,
 ;;; 'skg-set-repo' writes a node's minimal metadata instead
 ;;; ('skg--populate-minimal-node-metadata', which
 ;;; 'skg-sexpr-edit.el' also uses). 'skg--change-repo-at-point' is the
-;;; one edit every move makes (the save's fork confirmation,
+;;; one edit every move makes (the save's follow confirmation,
 ;;; 'skg-request-save/skg-save-confirmations.el', uses it too). The
 ;;; prompts are 'skg-picker.el's; reading and editing the metadata is
 ;;; 'skg-metadata.el's; the relRepo gestures are
@@ -44,10 +44,10 @@ through owned repos, C-? displays all configured repos and
 their paths, and typed repo names are accepted directly.
 With a prefix argument RECURSIVE, changes every true content
 descendent whose repo matches the repo at point.
-Only member descendents (no noClaim atom) are traversed, and the forks
+Only member descendents (no noClaim atom) are traversed, and the follows
 folders below them, with the mirrors in them and what stands under
 those (`skg--recursive-repo-move-targets'); before moving a note
-reached through a forks folder, or one also shown outside the subtree,
+reached through a follows folder, or one also shown outside the subtree,
 it asks.
 On a headline that has no metadata yet, instead populates it minimally
 via `skg--populate-minimal-node-metadata' (RECURSIVE is then moot).
@@ -80,7 +80,7 @@ Does not save; call `skg-request-save-buffer' afterward."
   "Prompt for and recursively change the repo of the node at point.
 This is the recursive form of `skg-set-repo': it changes every
 content-descendent whose repo matches the repo at point.
-Only member descendents (no noClaim atom) are traversed, and the forks
+Only member descendents (no noClaim atom) are traversed, and the follows
 folders below them, with the mirrors in them and what stands under
 those.
 Does not save; call `skg-request-save-buffer' afterward."
@@ -130,10 +130,10 @@ write-protected -- the save would refuse that edit. Returns
 
 (defun skg--change-repo-recursive (old-skgrepo new-skgrepo)
   "Change OLD-SKGREPO to NEW-SKGREPO in this content subtree, through
-its forks folders too (`skg--recursive-repo-move-targets').
+its follows folders too (`skg--recursive-repo-move-targets').
 Returns (CHANGED-COUNT . WRITE-PROTECTED-IDS), or nil when the user
 declines the question it asks first where it would move a note
-reached through a forks folder or also shown outside the subtree
+reached through a follows folder or also shown outside the subtree
 \(`skg--recursive-reach-question').
 A write-protected occurrence is not edited -- the save would refuse
 its repo edit -- and its ID is
@@ -181,7 +181,7 @@ their repo edits take effect even under a write-protected parent."
   "The headlines a recursive repo move from the headline at point
 covers, each (MARKER GNID THROUGH-MIRROR WRITE-PROTECTED), in buffer
 order: that root, and every viewdescendant reached through member
-occurrences whose repo is OLD-SKGREPO. It passes through each forks
+occurrences whose repo is OLD-SKGREPO. It passes through each follows
 folder below a reached occurrence and each member of it
 `skg--recursive-reach-enters-mirror-p' admits, claiming or not, and
 moves such a member, as any reached occurrence, when its repo is
@@ -198,7 +198,7 @@ rule alone, and nothing below it is reached."
               (enters (and (not root)
                            (skg--recursive-reach-enters-mirror-p
                             metadata-sexp parent-sexp)))
-              (in-forks-folder (eq (skg--folder-atom parent-sexp) 'forksFolder))
+              (in-follows-folder (eq (skg--folder-atom parent-sexp) 'followsFolder))
               (reached (or root member enters)))
          (when (and reached
                     (or root
@@ -211,7 +211,7 @@ rule alone, and nothing below it is reached."
                        (skg--node-write-protected-p metadata-sexp))
                  targets))
          (setq root nil)
-         (if (and in-forks-folder (not enters))
+         (if (and in-follows-folder (not enters))
              nil
            reached))))
     (nreverse targets)))

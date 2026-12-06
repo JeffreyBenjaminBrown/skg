@@ -4,9 +4,9 @@
 // name a note by an extra ID ('acquirer_after_nodeMerge').
 //
 // Fixture: k has the extra ID m, f has g, p has q, r has s.
-// - a contains k and forks f; b contains m and forks g.
+// - a contains k and follows f; b contains m and follows g.
 // - c contains p; d hides q.
-// - h hides s; i forks G, which contains r, so i shows r.
+// - h hides s; i follows G, which contains r, so i shows r.
 
 use skg::nodeMerge::nodeMergeInstructionTriple::nodeMerge_instructions_from_pairs;
 use skg::test_utils::{run_with_shared_test_stores, graph_handle_from_config};
@@ -39,14 +39,14 @@ fn all_tests
 
 /// a contains k and b contains m, one note: the merged note contains
 /// it once (besides the acquiree's text preserver), as a's list names
-/// it. So with the forks of f and g.
+/// it. So with the followers of f and g.
 fn a_note_both_members_name_differently_is_recorded_once (
   merge : &NodeMerge,
 ) {
   let merged = &merge . updated_acquirer . 0;
   let preserver : ID = merge . acquiree_text_preserver . 0 . pid . clone ();
   assert_eq! ( members_of (&merged . contains), vec! [ preserver, ID::from ("k") ] );
-  assert_eq! ( members_of ( merged . forks . or_default () ), vec! [ ID::from ("f") ] ); }
+  assert_eq! ( members_of ( merged . follows . or_default () ), vec! [ ID::from ("f") ] ); }
 
 /// c contains p, which d hides as q: the merged note, containing it,
 /// does not hide it.

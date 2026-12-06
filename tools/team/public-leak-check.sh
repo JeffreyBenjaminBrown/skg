@@ -3,8 +3,8 @@
 #
 #   tools/team/public-leak-check.sh
 #
-# Claude's server reads Jeff's private skgrepos. A fork copies the
-# original's title, body and list of children, so a fork of one of
+# Claude's server reads Jeff's private skgrepos. A follower copies the
+# original's title, body and list of children, so a follower of one of
 # Jeff's private notes, or a public note that contains one, would
 # publish something of his once 'data/claude/public' is pushed.
 #
@@ -15,9 +15,9 @@
 #   - its title or body names (an '[[id:...]]' link, or a bare ID),
 #     unless the ID is public or a note of Jeff's 'deciduous' skgrepo
 #     (Jeff allows links to those);
-#   - its 'forks' list or its attribution's 'original' names, if that
+#   - its 'follows' list or its attribution's 'original' names, if that
 #     ID is a note of a non-public skgrepo. These are records of where
-#     the fork came from, not links, so an original that no longer
+#     the follower came from, not links, so an original that no longer
 #     exists anywhere is no leak;
 #   - any other list names ('contains', 'hides', ...), unless public.
 # Its own 'pid' and 'extra_ids' are skipped. It also prints an
@@ -77,7 +77,7 @@ done < <(awk -F' *= *' '
 
 # Each ID a '.skg' file of 'data/claude/public' names, as "FILE KIND
 # ID": KIND is 'own' (pid, extra_ids), 'text' (title, body), 'record'
-# (forks, attribution's original), 'skgrepo' (attribution's skgrepo, a
+# (follows, attribution's original), 'skgrepo' (attribution's skgrepo, a
 # name, not an ID) or 'list' (anything else).
 named_ids () {
   find "$DATA/claude/public" -maxdepth 1 -name '*.skg' -print0 \
@@ -89,7 +89,7 @@ named_ids () {
     { kind = "list"
       if (key == "pid" || key == "extra_ids") kind = "own"
       else if (key == "title" || key == "body") kind = "text"
-      else if (key == "forks") kind = "record"
+      else if (key == "follows") kind = "record"
       else if (key == "attribution") next
       line = $0
       while (match(line, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)) {
@@ -97,14 +97,14 @@ named_ids () {
         line = substr(line, RSTART + RLENGTH) } }' | sort -u
 }
 
-# FILE's name and title. A file whose 'follows' lists 'title' holds no
-# title (its node shows its forkee's), so it says so instead.
+# FILE's name and title. A file whose 'echoes' lists 'title' holds no
+# title (its node shows its followee's), so it says so instead.
 label () {
   local title
   if awk '/^[a-z_]+:/ { key = $1 }
-          key == "follows:" && $0 == "- title" { found = 1 }
+          key == "echoes:" && $0 == "- title" { found = 1 }
           END { exit !found }' "$1"; then
-    title="follows its forkee"
+    title="follows its followee"
   else
     title="$(sed -n 's/^title: //p' "$1" | cut -c1-40)"
   fi
@@ -116,7 +116,7 @@ while read -r file kind id; do
   [ "$kind" = own ] && continue
   if [ "$kind" = skgrepo ]; then
     [ -n "${public_skgrepo[$id]:-}" ] && continue
-    echo "$(label "$file") is a fork of a note of skgrepo $id, which is not public"
+    echo "$(label "$file") is a follower of a note of skgrepo $id, which is not public"
     found=1; continue
   fi
   [ -n "${public_id[$id]:-}" ] && continue
@@ -124,7 +124,7 @@ while read -r file kind id; do
   case "$kind" in
     text) is_in "$id" "${linkable_folders[@]}" && continue ;;
     record) [ "$where" = "no skgrepo" ] && continue
-            echo "$(label "$file") is a fork of $id, which is in $where"
+            echo "$(label "$file") is a follower of $id, which is in $where"
             found=1; continue ;;
   esac
   echo "$(label "$file") names $id, which is in $where"

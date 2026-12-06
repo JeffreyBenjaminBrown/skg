@@ -5,10 +5,10 @@
 -- Phase 1: Open the diff view; its buffers open, and <localleader>rnu,
 --          walked from the top of the "all changes" buffer, reaches
 --          every unprocessed change.
--- Phase 1b: His example: alpha's new ym forks gamma's yt, which
---          gamma's xt contains, which forks alpha's xm. ym is drawn
---          under the root xm, through xm's forks folder, xt and yt's
---          forks folder, editable there and nowhere else, and
+-- Phase 1b: His example: alpha's new ym follows gamma's yt, which
+--          gamma's xt contains, which follows alpha's xm. ym is drawn
+--          under the root xm, through xm's follows folder, xt and yt's
+--          follows folder, editable there and nowhere else, and
 --          '<localleader>mbP' on xm marks it.
 -- Phase 2: Mark and unmark with each letter and each walk, and see
 --          what the server says is processed: 5 of 10 changed nodes
@@ -26,9 +26,9 @@
 --          rerenders every view; open a view of r beside the
 --          buffers of the diff view, one of which r is a root of,
 --          and investigate the unknown node d.
--- Phase 7: Fork t empty (<localleader>me) into beta from the "all
---          changes" buffer. The fork's redraw, which would otherwise
---          show it only in t's forks folder, appends it as a root,
+-- Phase 7: Follow t empty (<localleader>me) into beta from the "all
+--          changes" buffer. The follower's redraw, which would otherwise
+--          show it only in t's follows folder, appends it as a root,
 --          last and editable; <localleader>rnu, walked from the top,
 --          visits it there and skips its mention under t.
 
@@ -182,7 +182,7 @@ check_the_walk_reaches_every_unprocessed_change('the "all changes" buffer as it 
 local processed = require('skg.processed')
 
 -- PHASE 1b: his example.
-print('=== PHASE 1b: A fork reached through someone else\'s notes ===')
+print('=== PHASE 1b: A follower reached through someone else\'s notes ===')
 vim.api.nvim_set_current_buf(all_changes)
 do
   local lines = vim.api.nvim_buf_get_lines(all_changes, 0, -1, false)
@@ -197,14 +197,14 @@ do
     if lnum > root and line:find('^%* ') then break end
     local stars = line:match('^(%*+) %(skg')
     if stars then
-      local what = (line:find('forksFolder', 1, true) and not line:find('(gnid ', 1, true))
-          and 'forksFolder'
+      local what = (line:find('followsFolder', 1, true) and not line:find('(gnid ', 1, true))
+          and 'followsFolder'
         or line:match('%(gnid [a-z0-9]+%)')
       if what then table.insert(outline, #stars .. ' ' .. what) end
     end
   end
-  T.check(vim.deep_equal(outline, { '1 (gnid xm)', '2 forksFolder', '3 (gnid xt)', '4 (gnid yt)',
-                                    '5 forksFolder', '6 (gnid ym)' }),
+  T.check(vim.deep_equal(outline, { '1 (gnid xm)', '2 followsFolder', '3 (gnid xt)', '4 (gnid yt)',
+                                    '5 followsFolder', '6 (gnid ym)' }),
           "xm's tree is his example: " .. vim.inspect(outline))
   local editable_ym = 0
   for lnum, line in ipairs(lines) do
@@ -271,7 +271,7 @@ expect_processed('ghost (gnid d)', '(processed node rel))', 'mrp on d')
 mark_at('ghost (gnid d)', processed.mark_both_unprocessed, 'mbu on d')
 expect_processed('ghost (gnid d)', nil, 'mbu on d')
 -- The walks, on the new node n: outward naming relationships, then
--- contentward naming nodes; n3, three deep, follows both.
+-- contentward naming nodes; n3, three deep, echoes both.
 mark_at('(gnid n)', processed.mark_rel_processed_outward, 'Mrp on n')
 expect_processed('(gnid n)', '(processed rel))', 'Mrp on n')
 expect_processed('(gnid n3)', '(processed rel))', 'Mrp on n, at n3')
@@ -513,11 +513,11 @@ do
   end
 end
 
--- PHASE 7: fork t empty into beta from the "all changes" buffer: the
--- redraw appends no root; the new fork stands in t's forks folder,
+-- PHASE 7: follow t empty into beta from the "all changes" buffer: the
+-- redraw appends no root; the new follower stands in t's follows folder,
 -- editable, its only occurrence, and <localleader>rnu, walked from
 -- the top, visits it there.
-print('=== PHASE 7: An empty fork of a note of his stands in its forks folder ===')
+print('=== PHASE 7: An empty follower of a note of his stands in its follows folder ===')
 vim.api.nvim_set_current_buf(all_changes)
 vim.api.nvim_win_set_cursor(0, { line_holding('(gnid t)'), 0 })
 ---@return integer|nil the line of the "all changes" buffer that names
@@ -541,32 +541,32 @@ do
   local picker = require('skg.picker')
   local completing_read_with_cycle = picker.completing_read_with_cycle
   picker.completing_read_with_cycle = function () return 'beta' end
-  require('skg.fork_empty').fork_empty()
+  require('skg.follow_empty').follow_empty()
   T.check(T.wait_for(new_node_line, 20),
-    'the new fork appeared in the "all changes" buffer:\n' .. T.buffer_text(all_changes))
+    'the new follower appeared in the "all changes" buffer:\n' .. T.buffer_text(all_changes))
   T.wait_for(function () return not require('skg.lock').stream_in_progress end, 20)
   picker.completing_read_with_cycle = completing_read_with_cycle
 end
 vim.api.nvim_set_current_buf(all_changes)
 do
   local lines = vim.api.nvim_buf_get_lines(all_changes, 0, -1, false)
-  local fork_line = new_node_line()
-  local fork_text = lines[fork_line]
-  local fork_gnid = fork_text:match('%(gnid ([^)]+)%)')
-  T.check(fork_text:find('^%*%*+ ') ~= nil,
-          "the new fork is no root, but a member of t's forks folder: " .. fork_text)
-  T.check(not fork_text:find('writeProtected', 1, true),
-          'the new fork is editable there: ' .. fork_text)
+  local follow_line = new_node_line()
+  local follow_text = lines[follow_line]
+  local follow_gnid = follow_text:match('%(gnid ([^)]+)%)')
+  T.check(follow_text:find('^%*%*+ ') ~= nil,
+          "the new follower is no root, but a member of t's follows folder: " .. follow_text)
+  T.check(not follow_text:find('writeProtected', 1, true),
+          'the new follower is editable there: ' .. follow_text)
   local occurrences = 0
   for _, line in ipairs(lines) do
-    if line:find('(gnid ' .. fork_gnid .. ')', 1, true) then occurrences = occurrences + 1 end
+    if line:find('(gnid ' .. follow_gnid .. ')', 1, true) then occurrences = occurrences + 1 end
   end
-  T.check(occurrences == 1, 'the new fork is drawn once')
-  T.check(root_count() == roots_before, 'the empty fork appended no root')
+  T.check(occurrences == 1, 'the new follower is drawn once')
+  T.check(root_count() == roots_before, 'the empty follower appended no root')
   local visited = check_the_walk_reaches_every_unprocessed_change(
-    'the "all changes" buffer after an empty fork of t')
-  T.check(vim.tbl_contains(visited, fork_line),
-          '<localleader>rnu visits the new fork in the forks folder:\n' .. T.buffer_text(all_changes))
+    'the "all changes" buffer after an empty follower of t')
+  T.check(vim.tbl_contains(visited, follow_line),
+          '<localleader>rnu visits the new follower in the follows folder:\n' .. T.buffer_text(all_changes))
 end
 
 print('')

@@ -186,8 +186,8 @@ pub fn telescope_violations_of (
   check ("contains", &node . contains);
   let msv = |m : &MSV<RelPartner<ID>>| -> Vec<RelPartner<ID>> {
     m . or_default () . to_vec () };
-  check ("forks",
-         & msv ( &node . forks ));
+  check ("follows",
+         & msv ( &node . follows ));
   check ("hides",
          & msv ( &node . hides ));
   violations }
@@ -220,7 +220,7 @@ pub fn derive_affected_telescope_recorders (
     ] {
       for index in [
         &graph . contained_by,
-        &graph . forkers_of,
+        &graph . followers_of,
         &graph . hiders_of,
       ] {
         if let Some (inbound) = index . get (key) {

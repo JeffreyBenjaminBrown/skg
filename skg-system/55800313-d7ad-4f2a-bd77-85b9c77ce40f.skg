@@ -1,23 +1,23 @@
-title: followed text, unreachable, the followed-text step
+title: echoed text, unreachable, the echoed-text step
 pid: 55800313-d7ad-4f2a-bd77-85b9c77ce40f
 body: |2-
-  The *followed text* of a followed field is what the field reads as:
-  the stored text of the note at the end of its fork chain, read under a
+  The *echoed text* of an echoed field is what the field reads as:
+  the stored text of the note at the end of its follow chain, read under a
   skgrepo restriction ('text_of_note_under' in
-  =server/followed_text.rs=; =docs/forks.org=, "A fork that has not
+  =server/echoed_text.rs=; =docs/follows.org=, "A follower that has not
   changed its text"). It is *unreachable* where that reading fails: the
-  fork chain ends (no record of the note's =forks= list is visible),
+  follow chain ends (no record of the note's =followers= list is visible),
   dangles (the first visible record names no note), loops, or reaches a
-  note the skgrepo restriction keeps out. Unreachable followed text
+  note the skgrepo restriction keeps out. Unreachable echoed text
   reads as the unreachable-text placeholder for a title and as no body
-  for a body. Followed text is never written into a file, nor put into
+  for a body. Echoed text is never written into a file, nor put into
   the graph or the search index.
 
-  *The followed-text step* is the stage of a save, after the save's
+  *The echoed-text step* is the stage of a save, after the save's
   nodeInstructions are supplemented from disk and before the noop
-  filter, that settles each followed field of each Save whose title and
+  filter, that settles each echoed field of each Save whose title and
   body came from the buffer: the field stays followed where the buffer
   shows the text its baseline drew for it or the text it would read as,
   and otherwise becomes kept, holding the buffer's text
-  ('settle_followed_fields'). A Save the save seeds from the graph is
+  ('settle_echoed_fields'). A Save the save seeds from the graph is
   left as the graph has it.

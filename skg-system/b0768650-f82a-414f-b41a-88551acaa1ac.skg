@@ -11,6 +11,6 @@ body: |2-
   A clean buffer the server rerenders after reloading files changed on
   disk is extended the same way, with no key pressed, and so is a
   buffer after any redraw that would otherwise leave a changed note
-  with no definitive occurrence in it (a new empty fork shown only in
-  its original's forks folder, say): 'docs/diff-view.org', "A redraw
+  with no definitive occurrence in it (a new empty follower shown only in
+  its original's follows folder, say): 'docs/diff-view.org', "A redraw
   holds every changed note definitively".

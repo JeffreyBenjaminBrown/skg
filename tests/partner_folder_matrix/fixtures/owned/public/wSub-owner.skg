@@ -1,6 +1,6 @@
 pid: wSub-owner
 title: wSub-owner
-forks:
+follows:
 - wSub-a
 - wSub-b
 - wSub-c

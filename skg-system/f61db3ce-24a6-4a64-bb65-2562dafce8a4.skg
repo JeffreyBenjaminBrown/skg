@@ -1,32 +1,32 @@
-title: 'C-c m f : skg-fork-node'
+title: 'C-c m f : skg-follow-node'
 pid: f61db3ce-24a6-4a64-bb65-2562dafce8a4
 body: |2-
-  Fork the node at point that you already own: create a private
-  clone that forks it. This is the explicit counterpart to the
-  implicit fork (which is triggered by editing a /foreign/ node);
-  use it to deepen a fork chain, e.g. to layer a private =D=
-  over a public clone =C= that already forks a foreign =N=.
+  Follow the node at point that you already own: create a private
+  clone that follows it. This is the explicit counterpart to the
+  implicit follower (which is triggered by editing a /foreign/ node);
+  use it to deepen a follow chain, e.g. to layer a private =D=
+  over a public clone =C= that already follows a foreign =N=.
 
-  It stamps the node (herald =req:fork=) and does not save. The next
+  It stamps the node (herald =req:follow=) and does not save. The next
   save answers with
-  the usual fork-confirmation buffer, and Emacs asks at once. The clone
+  the usual follow-confirmation buffer, and Emacs asks at once. The clone
   is the node as it was last saved: where the same save also edits the
   node, the edits go to the node, and the clone has none of them. For each
   clone still showing the placeholder PICK-A-REPO it prompts "Repo for
   the clone "TITLE" (default SKGREPO): ", over the skgrepos you own,
   the default being the skgrepo suggested above the clone, else your
-  first-declared owned skgrepo; then it asks "Fork the listed node(s)? ":
-  yes approves, no declines (which also strips the fork request so the
-  next save does not re-fork). Quitting a prompt with C-g leaves the
+  first-declared owned skgrepo; then it asks "Follow the listed node(s)? ":
+  yes approves, no declines (which also strips the follow request so the
+  next save does not re-follow). Quitting a prompt with C-g leaves the
   confirmation buffer open: there set a clone's skgrepo with =C-c s s=,
   approve with =C-c C-c=, or decline with =C-c C-k=.
 
-  The clone forks the node, and the original
-  keeps its own (owned) content. A root you fork is replaced, in that
+  The clone follows the node, and the original
+  keeps its own (owned) content. A root you follower is replaced, in that
   buffer, by the clone; wherever else a view goes on showing the
-  original, the save draws its forks folder there, which lists the
-  clone (=docs/forks.org=, "Where the note goes on standing"). If a note you own already forks
-  the node, the save is rejected, naming that fork: edit it instead.
-  This guard keeps a second fork from being made by accident; to make
-  another fork of the node on purpose, use =C-c m e= (=skg-fork-empty=),
-  which the guard does not stop. See =docs/forks.org=.
+  original, the save draws its follows folder there, which lists the
+  clone (=docs/follows.org=, "Where the note goes on standing"). If a note you own already follows
+  the node, the save is rejected, naming that follow: edit it instead.
+  This guard keeps a second follower from being made by accident; to make
+  another follower of the node on purpose, use =C-c m e= (=skg-follow-empty=),
+  which the guard does not stop. See =docs/follows.org=.

@@ -9,7 +9,7 @@ body: |2-
   view draws a containers folder on each root; the search enrichment
   (what a text search draws under each hit, in the one message that
   answers it) draws a containers folder under each hit, its
-  forks folder when it has fork partners, and its
+  follows folder when it has follow partners, and its
   alias folder when an alias of its node matched.
 
   The *containerward chain* is the one tree that goes on below a
@@ -21,17 +21,17 @@ body: |2-
   container met again on the way is drawn once more, as a leaf. The
   nodes of a chain are *chain nodes*. The chain passes through
   mirrors: outside the diff view, the member and each chain node that
-  has a fork partner hold its forks folder, first among their
+  has a follow partner hold its follows folder, first among their
   children, listing its mirrors, write-protected, each with its
-  containers in a containers folder, as below; but not where a forks
+  containers in a containers folder, as below; but not where a follows
   folder elsewhere in the view lists that note's mirrors already, so
-  that each set of mirrors is listed once, and a cycle through forks
-  ends. A member of the forks folder is
+  that each set of mirrors is listed once, and a cycle through follows
+  ends. A member of the follows folder is
   the exception, outside the diff view: its chain is itself foldered.
   Under it the refresh draws a containers folder, drawn folded (only
   its headline shows), which leaves out the member's view-ancestors,
   and each member of that folder carries its chain; a repeat (see
-  "editability rule") gets none, and shows nothing. So a fork
+  "editability rule") gets none, and shows nothing. So a follow
   partner's containers never look like its content. A buffer drawn
   before this rule holds chain nodes directly under such a member,
   which the refresh reads as its content (unwarranted under a

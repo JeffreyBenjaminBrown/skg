@@ -6,9 +6,9 @@
 //! A node the walk met before (a cycle or a diamond) is shown once
 //! more, as a leaf ('ContainerwardRoleTree::Repeated'). The chain
 //! passes through mirrors: the member and each chain node that
-//! occurs, where it has a fork partner and the view lists none of its
-//! mirrors yet, holds its forks folder, whose members carry their own
-//! containers in a containers folder, as every forks folder's do
+//! occurs, where it has a follow partner and the view lists none of its
+//! mirrors yet, holds its follows folder, whose members carry their own
+//! containers in a containers folder, as every follows folder's do
 //! ('list_mirrors_of_chain_occurrence'). Each chain
 //! node is what the ID rule makes of its gnid under its parent's chain
 //! goal ('chain_goal'), built as the refresh builds that kind, from the
@@ -29,7 +29,7 @@ use crate::dbs::in_rust_graph::relation_accessors::RelationRole;
 use crate::refresh::Walk;
 use crate::refresh::editability::{DrawnEditability, EditabilityAndClaim};
 use crate::refresh::goal::{Goal, GoalItem, GoalMember, chain_goal};
-use crate::refresh::goal::forks_folder::has_a_fork_partner;
+use crate::refresh::goal::follows_folder::has_a_follow_partner;
 use crate::refresh::id_rule::{WhereTheHeadlineStands, id_rule, vognode_for_answer};
 use crate::refresh::mode::RefreshMode;
 use crate::refresh::folders::add_folders;
@@ -44,7 +44,7 @@ use std::error::Error;
 /// Draw the chain under the occurrence at 'member': its containers'
 /// role trees, each prepended so that the first container comes
 /// first, and, where the member and each chain node have mirrors the
-/// view lists nowhere, their forks folders
+/// view lists nowhere, their follows folders
 /// ('list_mirrors_of_chain_occurrence'). The role tree gives the chain
 /// its shape (the order, the depth, a node met before shown as a
 /// leaf); the chain goal of each chain node's parent says which of its
@@ -68,15 +68,15 @@ pub(crate) fn draw_containerward_chain (
   Ok (( )) }
 
 /// Under the occurrence at 'occurrence', of 'pid', a member carrying
-/// the containerward chain or a node of it, its forks folder, first
+/// the containerward chain or a node of it, its follows folder, first
 /// among its children, as 'add_folders' adds any: where 'pid' has a
-/// fork partner the skgrepo restriction shows ('has_a_fork_partner')
-/// and no forks folder of the view lists its mirrors yet
+/// follow partner the skgrepo restriction shows ('has_a_follow_partner')
+/// and no follows folder of the view lists its mirrors yet
 /// ('Walk::pids_whose_mirrors_are_listed'), so that each class of
 /// mirrors is listed once, at the first of its notes the walk reaches.
 /// The refresh fills the folder, its members write-protected, each
 /// with its containers in a containers folder whose members carry
-/// their chains in turn. Not in the diff view, which draws no forks
+/// their chains in turn. Not in the diff view, which draws no follows
 /// folder unasked.
 fn list_mirrors_of_chain_occurrence (
   tree       : &mut Tree<Viewnode>,
@@ -87,12 +87,12 @@ fn list_mirrors_of_chain_occurrence (
   if walk . is_diff_view ()
      || walk . pids_whose_mirrors_are_listed . contains (
           &walk . truth . graph . pid_else_raw_id (pid) )
-     || ! has_a_fork_partner (walk . truth . graph, walk . truth . restriction, pid)
+     || ! has_a_follow_partner (walk . truth . graph, walk . truth . restriction, pid)
   { return; }
-  add_folders (tree, occurrence, &[ Folder::Forks ], walk); }
+  add_folders (tree, occurrence, &[ Folder::Follows ], walk); }
 
 /// The pid of every mirror of every occurrence in 'tree' that holds a
-/// forks folder, under the walk's skgrepo restriction
+/// follows folder, under the walk's skgrepo restriction
 /// ('Walk::pids_whose_mirrors_are_listed').
 pub(crate) fn mirrors_listed_in (
   tree : &Tree<Viewnode>,
@@ -100,7 +100,7 @@ pub(crate) fn mirrors_listed_in (
 ) -> HashSet<ID> {
   let mut listed : HashSet<ID> = HashSet::new ();
   for node in tree . nodes () {
-    let ViewnodeKind::Folder (Folder::Forks) = &node . value () . kind
+    let ViewnodeKind::Folder (Folder::Follows) = &node . value () . kind
       else { continue; };
     let Some (note) : Option<&ID> =
       node . parent () . and_then ( |parent| parent . value () . occurrence_gnid () )
@@ -133,7 +133,7 @@ fn containerward_role_tree (
 /// 'containers' that stands ('prepend_containerward_chain_node'), in
 /// reverse so that they keep their order; and under each that is an
 /// occurrence, its own containers and, where it lists mirrors no
-/// other forks folder lists, its forks folder.
+/// other follows folder lists, its follows folder.
 fn insert_containers (
   tree       : &mut Tree<Viewnode>,
   parent     : NodeId,

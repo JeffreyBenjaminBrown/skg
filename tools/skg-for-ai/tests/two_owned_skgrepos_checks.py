@@ -198,20 +198,20 @@ def check_hiding_the_foreign_skgrepos (context):
   """'restrict --foreign hidden' hides the foreign skgrepos: the held
   views are rerendered under it, one showing overPrivateText text only
   with '--show-overPrivateText', and a held view of a foreign node's
-  forker no longer shows it. The switch is refused while a held
+  follower no longer shows it. The switch is refused while a held
   view has unsaved edits. 'restrict private --foreign shown' lifts the
   restriction."""
   folder = context [ "daemon_folder" ]
   require_tool_run ([ "view", "child-b-id", "--out-dir", folder ])
   require_in_file ( folder, "view_child-b-id", "*** Fred's note ⟨" )
-  edit_compact ( folder, [ ( "* Second child, a forker ⟨0a ",
+  edit_compact ( folder, [ ( "* Second child, a follower ⟨0a ",
                              "* Second child, unsaved ⟨0a " ) ], "view_child-b-id" )
   completed = run_tool ([ "restrict", "--foreign", "hidden" ])
   require_output ( completed, "", expected_returncode = 1 )
   if "view_child-b-id.compact.org has unsaved edits" not in completed . stderr:
     raise CaseFailure ( f"stderr was {completed . stderr!r}" )
   edit_compact ( folder, [ ( "* Second child, unsaved ⟨0a ",
-                             "* Second child, a forker ⟨0a " ) ], "view_child-b-id" )
+                             "* Second child, a follower ⟨0a " ) ], "view_child-b-id" )
   require_failure (
     run_tool ([ "restrict", "--foreign", "hidden" ]), [],
     "skg_for_ai: The skgrepo restriction is as it was: run again with "
@@ -282,11 +282,11 @@ def check_setting_relRepos (context):
                                                             "contains"), [] )
   require_equal ( "whether the private section of the first child records it",
                   "- shared-id" in private_lines (context, "child-a-id"), True )
-  second = compact_line_starting (folder, "** Second child, a forker ⟨")
+  second = compact_line_starting (folder, "** Second child, a follower ⟨")
   edit_compact ( folder, [ ( second + "\n",
                              second + "\n*** A child kept private\n" ) ])
   require_save_succeeds (folder)
-  second = compact_line_starting (folder, "** Second child, a forker ⟨")
+  second = compact_line_starting (folder, "** Second child, a follower ⟨")
   child = compact_line_starting (folder, "*** A child kept private ⟨")
   edit_compact ( folder, [ ( second, second [ : -1 ] + " relRepo:private subtree⟩" ) ])
   completed = require_save_succeeds (folder)
@@ -337,7 +337,7 @@ def check_moving_to_another_skgrepo (context):
                   private_lines (context, "secret-id") [ 1 : ],
                   [ "contains:", "- shared-id", "- doomed-id", "" ] )
   folder = fresh_root_view (context, "move-new")
-  second = compact_line_starting (folder, "** Second child, a forker ⟨")
+  second = compact_line_starting (folder, "** Second child, a follower ⟨")
   edit_compact ( folder, [ ( second + "\n", second +
                              "\n*** Made private ⟨new repo:private⟩\n" ) ])
   completed = require_save_succeeds (folder)
@@ -398,7 +398,7 @@ def check_deleting_references (context):
   require_output (
     run_tool ([ "delete-references", "absent-id" ]),
     "Not sent. This removes every owned structured reference to the absent "
-    "node absent-id (in 'contains', 'forks' and 'hides' lists); run again "
+    "node absent-id (in 'contains', 'follows' and 'hides' lists); run again "
     "with '--yes'.\n" )
   warning = [ "Server: delete-references confirmation: titles or bodies link to "
               "absent-id; the cleanup leaves those links, dangling. Remove the "

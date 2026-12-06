@@ -13,5 +13,5 @@ body: |2-
   It refuses any other command before anything runs, saying so: one
   that acts on the whole buffer (a save, a search, a diff-view motion),
   opens another buffer (C-c g RET, C-c v m), or asks the server
-  (C-c s r, C-c v ?); the fork (C-c m f) and the two link commands
+  (C-c s r, C-c v ?); the follower (C-c m f) and the two link commands
   (C-c m c, C-c m l); and C-c i c and C-c i s themselves.

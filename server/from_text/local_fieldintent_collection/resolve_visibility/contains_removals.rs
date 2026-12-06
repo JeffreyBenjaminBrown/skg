@@ -1,5 +1,5 @@
 //! The contains-removal step of visibility resolution: a child an
-//! owned note stops containing that a member of its forks folder
+//! owned note stops containing that a member of its follows folder
 //! contains is hidden in the note, and one it contains again is
 //! unhidden ('infer_hides_from_contains_removals'). For each note
 //! whose contains the save writes, three sets: the children it removes
@@ -12,7 +12,7 @@ use super::{
   owned_notes_containing_after_save};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::refresh::goal::forks_folder::forks_folder_members_shown;
+use crate::refresh::goal::follows_folder::follows_folder_members_shown;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::local_fieldintent_collection::types::MemberAsSuchVisibility;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -24,9 +24,9 @@ use std::collections::HashSet;
 use std::error::Error;
 
 /// Deleting (or moving away) a child of an owned note F, where
-/// that child is disk-content of a member of F's forks folder (a node
-/// F forks, a forker of F that F does not hide, or an indirect member:
-/// 'forks_folder_members_shown'), hides the child from F's forks
+/// that child is disk-content of a member of F's follows folder (a node
+/// F follows, a follower of F that F does not hide, or an indirect member:
+/// 'follows_folder_members_shown'), hides the child from F's follows
 /// folder -- otherwise the child would reappear under that member as
 /// unintegrated content the user just dismissed (docs/sharing-model.org:
 /// branches deleted from a clone become hides). Symmetrically,
@@ -45,13 +45,13 @@ use std::error::Error;
 ///   where the skgrepo restriction keeps out its node), so its absence
 ///   is a removal.
 /// - A child the same save explicitly shows through a member as such
-///   of F's forks folder (a forkee or forker as such) is not hidden
+///   of F's follows folder (a followee or follower as such) is not hidden
 ///   here: the explicit gesture wins. This runs before the signal
 ///   loops, so signal deltas also land last.
-/// - A node with no disk entry removes nothing (a fork clone's
-///   creation-time hides are computed in 'build_fork_clone').
+/// - A node with no disk entry removes nothing (a follow clone's
+///   creation-time hides are computed in 'build_follow_clone').
 /// - Only what the skgrepo restriction shows explains or blocks a
-///   hide: the note's forks, its forkers, each partner's content
+///   hide: the note's followers, its followers, each partner's content
 ///   and the note's hides are read by their visible records. A
 ///   member only a restricted record explains is not hidden, and
 ///   re-adding a member drops no restricted hide of it.
@@ -67,7 +67,7 @@ pub(super) fn infer_hides_from_contains_removals (
   config                 : &SkgConfig,
   skgrepo_restriction    : &SkgrepoRestriction,
 ) -> Result<(), Box<dyn Error>> {
-  for (hider_pid, skgrepo, new_contains, forks_msv)
+  for (hider_pid, skgrepo, new_contains, follows_msv)
     in lowered . nodeSaveIntents_with_specified_contains () {
     if ! config . skgrepo_is_owned (&skgrepo) { continue; }
     let Some (hider_from_disk) =
@@ -86,7 +86,7 @@ pub(super) fn infer_hides_from_contains_removals (
     let inferred_hides : Vec<ID> =
       if removed . is_empty () { Vec::new () }
       else { members_hidden_by_the_removals (
-               &removed, &hider_from_disk, &hider_pid, &forks_msv,
+               &removed, &hider_from_disk, &hider_pid, &follows_msv,
                &new_contains_keys, lowered, graph, config,
                skgrepo_restriction ) };
     if inferred_hides . is_empty () && inferred_unhides . is_empty ()
@@ -98,7 +98,7 @@ pub(super) fn infer_hides_from_contains_removals (
 /// The children of the hider, by records the skgrepo restriction
 /// shows, that the save stops containing ('new_contains_keys', its
 /// contains resolved), but those the same save explicitly shows through
-/// a member as such of the hider's forks folder.
+/// a member as such of the hider's follows folder.
 fn children_the_save_removes (
   hider_from_disk           : &Graphnode,
   hider_pid                 : &ID,
@@ -117,7 +117,7 @@ fn children_the_save_removes (
         skgrepo_restriction, &member . relRepo ))
     . map ( |member| &member . member )
     . collect ();
-  let signal_visible : HashSet<ID> = // children the same save explicitly shows through a member as such of this forker's forks folder
+  let signal_visible : HashSet<ID> = // children the same save explicitly shows through a member as such of this follower's follows folder
     member_as_such_visibility . iter ()
     . filter ( |(pid, _)| pid == hider_pid )
     . flat_map ( |(_, signal)| signal . visible . iter () . map (key) )
@@ -150,7 +150,7 @@ fn hides_of_children_contained_again (
                       && ! disk_contains_keys . contains (&key (gnid)) )
     . collect () }
 
-/// The members of the hider's forks folder's members' content that
+/// The members of the hider's follows folder's members' content that
 /// 'removed' (children the save removes from the hider) stand for
 /// ('member_it_stands_for'), but those the save leaves the hider
 /// containing ('new_contains_keys', resolved), each where some partner
@@ -160,7 +160,7 @@ fn members_hidden_by_the_removals (
   removed             : &[ID],
   hider_from_disk     : &Graphnode,
   hider_pid           : &ID,
-  forks_msv           : &MSV<ID>,
+  follows_msv           : &MSV<ID>,
   new_contains_keys   : &HashSet<ID>,
   lowered             : &LoweredNodeIntents,
   graph               : &InRustGraph,
@@ -170,9 +170,9 @@ fn members_hidden_by_the_removals (
   let key : &dyn Fn (&ID) -> ID =
     &|gnid : &ID| -> ID { graph . pid_else_raw_id (gnid) };
   let partner_contents : Vec<(ID, Vec<ID>)> = // each partner's content, as written
-    forks_folder_members_with_their_content (
+    follows_folder_members_with_their_content (
       graph, skgrepo_restriction, hider_from_disk, hider_pid,
-      forks_msv );
+      follows_msv );
   let partner_content : HashSet<ID> =
     partner_contents . iter ()
     . flat_map ( |(_, content)| content . iter () . cloned () )
@@ -194,29 +194,29 @@ fn members_hidden_by_the_removals (
     . filter ( |member| would_show_under_a_partner (member) )
     . collect () }
 
-/// Each member of the hider's forks folder ('forks_folder_members_shown')
+/// Each member of the hider's follows folder ('follows_folder_members_shown')
 /// that the graph has, by its pid, with its content; both by the
-/// records the skgrepo restriction shows. The hider's forks are those
-/// the save leaves: 'forks_msv' when the save specifies them, else the
-/// hider's forks on disk.
-fn forks_folder_members_with_their_content (
+/// records the skgrepo restriction shows. The hider's followers are those
+/// the save leaves: 'follows_msv' when the save specifies them, else the
+/// hider's followers on disk.
+fn follows_folder_members_with_their_content (
   graph               : &InRustGraph,
   skgrepo_restriction : &SkgrepoRestriction,
   hider_from_disk     : &Graphnode,
   hider_pid           : &ID,
-  forks_msv           : &MSV<ID>,
+  follows_msv           : &MSV<ID>,
 ) -> Vec<(ID, Vec<ID>)> {
-  let forkees : Vec<ID> = match forks_msv {
-    // The post-save forks: unforking a node in
+  let followees : Vec<ID> = match follows_msv {
+    // The post-save follows: unfollowing a node in
     // the same save also stops hides being inferred from it.
-    MSV::Specified (forkees) => forkees . clone (),
+    MSV::Specified (followees) => followees . clone (),
     MSV::Unspecified =>
       members_with_visible_records (
-        hider_from_disk . forks . or_default (),
+        hider_from_disk . follows . or_default (),
         skgrepo_restriction ), };
   let mut contents : Vec<(ID, Vec<ID>)> = Vec::new ();
-  for partner in forks_folder_members_shown (
-    graph, skgrepo_restriction, hider_pid, &forkees )
+  for partner in follows_folder_members_shown (
+    graph, skgrepo_restriction, hider_pid, &followees )
   { if let Some (partner_from_disk) =
       graphnode_from_graph (graph, &partner)
     { contents . push ((

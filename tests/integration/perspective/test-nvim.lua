@@ -23,9 +23,9 @@ local function line_of_gnid (view, gnid)
 end
 
 ---The line number showing GNID in M's place (marked '(inPlaceOf M)')
----in VIEW, or nil. M, drawn editable in the forks folder of the
+---in VIEW, or nil. M, drawn editable in the follows folder of the
 ---mirror standing in its place, shows the other mirrors there too,
----as forkers of M.
+---as followers of M.
 local function line_in_ms_place (view, gnid)
   local needle = '(gnid ' .. gnid .. ')'
   for number, line in ipairs(vim.api.nvim_buf_get_lines(view, 0, -1, false)) do
@@ -75,7 +75,7 @@ T.check(buffer.perspective_mode_line(buf) == ':the perspective of main',
 
 -- Unsaved edits refuse the switch. The body line goes directly under
 -- U's headline: the end of the buffer is under foreign K, and an edit
--- there would fork K.
+-- there would follow K.
 local u_line = line_in_ms_place(buf, 'U')
 vim.api.nvim_buf_set_lines(buf, u_line, u_line, false,
                            { 'a body line for U' })
@@ -131,8 +131,8 @@ T.check(buffer.perspective_mode_line(buf) == '',
         'the statusline mark is gone')
 
 -- The root too: a view of M, which A (foreign's), U (main's) and B
--- (third's) each fork, shows M as its root from the root homes (M's
--- home is origin) and each fork from its skgrepo's perspective, in
+-- (third's) each follower, shows M as its root from the root homes (M's
+-- home is origin) and each follower from its skgrepo's perspective, in
 -- declaration order, re-pointed where the root stands, so the cursor
 -- stays on it; the buffer keeps its name.
 require('skg.single_root_content_view')

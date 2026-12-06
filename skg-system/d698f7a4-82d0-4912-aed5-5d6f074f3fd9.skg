@@ -26,9 +26,9 @@ body: |2-
   graphnode a save unhid leaves it; a hide the skgrepo restriction
   keeps out stays, unwarranted ('mark_claims' in
   'server/refresh/claims.rs'). In the hidden-by folder
-  (=hiddenByForkerFolder=) under a member that is no forker as
-  such, a forker a cut made a forkee, every member vanishes, so the
+  (=hiddenByFollowerFolder=) under a member that is no follower as
+  such, a follower a cut made a followee, every member vanishes, so the
   folder goes, as a fresh view would not draw it
-  ('is_hiddenByForkerFolder_under_no_forker_as_such').
+  ('is_hiddenByFollowerFolder_under_no_follower_as_such').
   The refresh keeps an unwarranted child where it stands; it never
   removes a child.

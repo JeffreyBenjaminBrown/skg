@@ -2,7 +2,7 @@ title: 'C-c l u : skg-show-folderOf-mirroredContent'
 pid: a9f5fe4f-1fd2-4504-8a29-a7fb2e8d0904
 body: |2-
   The mirroredContentFolder, "Its mirrors contain these.", after the
-  forksFolder, which it draws afresh, each mirror there write-protected
+  followsFolder, which it draws afresh, each mirror there write-protected
   and bare, and last among this node's folders, right before its
   content: first in it, when this node hides some of them, the folder
   of those it hides; next, when you keep some of them in another note of
@@ -12,11 +12,11 @@ body: |2-
   neither contains nor hides and that you keep in no other note, each
   once, write-protected, its home herald (⌂) naming its author where
   that is not this node's, in reverse priority order, the most urgent
-  author's last, next to this node's content ('docs/forks.org'). The save that asks
+  author's last, next to this node's content ('docs/follows.org'). The save that asks
   writes nothing; asked again where the folder stands, it leaves the
-  forksFolder as it is. The folder stays, empty or not, until you delete
+  followsFolder as it is. The folder stays, empty or not, until you delete
   its headline with everything under it; that save writes nothing, and
-  draws the forksFolder afresh, each mirror with what it shows under it
+  draws the followsFolder afresh, each mirror with what it shows under it
   again. C-c s e on a member draws it
   editable, its body and content under it; C-c i c C-c s e on the
   folder's headline marks every member, passing over the folder of
@@ -25,5 +25,5 @@ body: |2-
   integrated, this node containing it; and a member the folder lists
   itself deleted with everything under it (C-k C-k on its folded line)
   is hidden, this node hiding it, and the save says so. Every other
-  change in the three folders is refused, and nothing is written. See 'docs/forks.org',
+  change in the three folders is refused, and nothing is written. See 'docs/follows.org',
   "Mirrored content, in one folder".

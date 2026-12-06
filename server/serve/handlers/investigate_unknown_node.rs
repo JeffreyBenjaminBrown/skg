@@ -3,7 +3,7 @@
 //! doc's "Investigate unknown node"; the glossary's "unknown node,
 //! dangling ID").
 
-use crate::followed_text::title_of_note_under;
+use crate::echoed_text::title_of_note_under;
 use crate::git_ops::vanished::{
   investigate_vanished_gnids, vanished_node_report_as_org};
 use crate::serve::protocol::TcpToClient;

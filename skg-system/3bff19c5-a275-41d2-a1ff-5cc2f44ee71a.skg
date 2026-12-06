@@ -7,7 +7,7 @@ body: |2-
   =writeProtectedSubtreeView=) asks for more of the view
   (viewbranches) or changes which occurrence of a node is editable; the
   refresh fulfills it and drops it.
-  (=fork= is also written as a view request, but the save consumes
+  (=follow= is also written as a view request, but the save consumes
   it.) An *edit request* (=(editRequest ...)=: =delete=, =merge=, =flag=,
   =relRepo=, and in the diff view =restoreRel= on a removed membership
   and =restoreNode= on a ghost) asks the save to change the graph; a

@@ -1,0 +1,4 @@
+pid: B
+title: boring follow
+follows:
+  - E

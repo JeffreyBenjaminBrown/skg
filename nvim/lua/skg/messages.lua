@@ -69,9 +69,9 @@ end
 ---The Emacs chords that server messages name, each with the Neovim
 ---binding that plays it, from skg.keymaps.
 M.neovim_bindings_of_emacs_chords = {
-  -- the fork-confirmation buffer's own keys (save.confirmations.show_fork_confirmation)
-  ['C-c C-c'] = '<localleader>' .. keymaps.fork_confirmation_bindings.approve,
-  ['C-c C-k'] = '<localleader>' .. keymaps.fork_confirmation_bindings.decline,
+  -- the follow-confirmation buffer's own keys (save.confirmations.show_follow_confirmation)
+  ['C-c C-c'] = '<localleader>' .. keymaps.follow_confirmation_bindings.approve,
+  ['C-c C-k'] = '<localleader>' .. keymaps.follow_confirmation_bindings.decline,
 }
 for emacs_chord, command_name in pairs(command_names_of_emacs_chords) do
   M.neovim_bindings_of_emacs_chords[emacs_chord] =

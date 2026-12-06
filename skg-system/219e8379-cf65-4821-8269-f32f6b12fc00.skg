@@ -2,18 +2,18 @@ title: relation, relationship, member, membership, partner
 pid: 219e8379-cf65-4821-8269-f32f6b12fc00
 body: |2-
   As in TypeDB, a *relation* is a kind of relationship: =contains=,
-  =linksTo=, =forks=, =hides=. Each names its two roles:
-  container contains content, mentioner linksTo mentioned, forker forks
-  forkee, hider hides hidden. A forks B says two things: A shows
+  =linksTo=, =follows=, =hides=. Each names its two roles:
+  container contains content, mentioner linksTo mentioned, follower follows
+  followee, hider hides hidden. A followers B says two things: A shows
   B's content that A neither contains nor hides, nor the user keeps in
-  another note of theirs (see "forkee as such" and "integrated"), and A
+  another note of theirs (see "followee as such" and "integrated"), and A
   and B are mirrors (see "mirror"). =hides= means
-  "hides from its forks", from every member of its forks folder: the
+  "hides from its followers", from every member of its follows folder: the
   hider keeps the hidden node out of what it shows of every member its
-  forks folder shows, a note it forks, one forking it, or an indirect
+  follows folder shows, a note it follows, one following it, or an indirect
   member, that it does not hide
-  ('forks_folder_members_shown' in
-  'server/refresh/goal/forks_folder.rs'; see "the forks folder"). A member that contains the hidden node *explains* the hide:
+  ('follows_folder_members_shown' in
+  'server/refresh/goal/follows_folder.rs'; see "the follows folder"). A member that contains the hidden node *explains* the hide:
   the view draws it there, under that member, and a hide no member
   explains stands in the hidden-outside folder (see "compound partner
   folder"). The save's inference of hides from removals, the edits of
@@ -23,16 +23,16 @@ body: |2-
   'server/from_text/supplement_from_disk.rs') asks another question,
   of records rather than of a view: whose readers can see why the
   hider hides the node. So it counts a wider set, the *partners on
-  record*: every fork partner the graph has, either way, whatever the
-  skgrepo restriction, a forker the hider hides included, that
+  record*: every follow partner the graph has, either way, whatever the
+  skgrepo restriction, a follower the hider hides included, that
   contains the hidden node; the hide is no more public than the most
-  public such pair of records (the =forks= record and the =contains=
-  record). A forker the hider hides explains no hide, but is a partner
-  on record. A hide made by a gesture of the hider's forks folder or
+  public such pair of records (the =followers= record and the =contains=
+  record). A follower the hider hides explains no hide, but is a partner
+  on record. A hide made by a gesture of the hider's follows folder or
   mirrored-content folder counts the mirrors that showed the node (or
   the member it names) as partners on record too, whether or not the
-  hider forks them, each joined to the hider by the chain of =forks=
-  records that makes it a mirror: such a mirror's =forks= record is
+  hider follows them, each joined to the hider by the chain of =followers=
+  records that makes it a mirror: such a mirror's =followers= record is
   the most private record or owned home along that chain, the most
   public chain counting (see "mirrored-content gesture";
   'docs/sharing-model.org'). A *relationship* is one instance of a relation: this

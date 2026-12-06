@@ -13,7 +13,7 @@
 //! 'server/diff_view/buffer_rerender.rs'.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::title_and_body_of_note_under;
+use crate::echoed_text::title_and_body_of_note_under;
 use crate::org_to_text::viewforest_to_string;
 use crate::refresh::{Truth, refresh_content_viewforest};
 use crate::rerender_pass::RerenderPassContext;

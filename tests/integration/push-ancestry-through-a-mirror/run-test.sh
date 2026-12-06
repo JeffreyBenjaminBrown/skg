@@ -4,9 +4,9 @@
 # on, a mirror shown in place of its original
 # ('elisp/skg-push-ancestry.el'). R, in owned skgrepo "main", contains
 # P, in foreign skgrepo "theirs", which contains N, also in "theirs".
-# N2, in "main", forks N and contains C. The view of R is drawn from
+# N2, in "main", follows N and contains C. The view of R is drawn from
 # main's perspective, which shows N2 in N's place under P, though no
-# edge joins P to N2: P contains N, and N2 forks N. The ancestry of C
+# edge joins P to N2: P contains N, and N2 follows N. The ancestry of C
 # then runs R / P / N ~ N2 / C. Each client's test pushes it.
 
 set -e  # Exit on any error

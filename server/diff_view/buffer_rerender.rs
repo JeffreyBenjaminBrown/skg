@@ -19,7 +19,7 @@ use crate::diff_view::pruned_change_view::{
 use crate::diff_view::root_walk::RootWalkGraph;
 use crate::diff_view::change_viewnodes::mk_historical_viewnode;
 use crate::diff_view::processed_store::ProcessedStore;
-use crate::followed_text::title_and_body_of_note_under;
+use crate::echoed_text::title_and_body_of_note_under;
 use crate::org_to_text::viewforest_to_string;
 use crate::graph_straddle::build::current_graph_straddle_in_slot;
 use crate::graph_straddle::types::GraphStraddle;
@@ -347,10 +347,10 @@ pub fn ensure_editableOccurrences_exist (
 
 /// The viewforest's occurrences in content position
 /// ('in_content_position') that are roots, members or removed members
-/// there, in level order, and those a fork step of the root walk
-/// draws in a forks folder ('stands_where_a_fork_step_draws_it'). The
+/// there, in level order, and those a follow step of the root walk
+/// draws in a follows folder ('stands_where_a_follow_step_draws_it'). The
 /// walk passes through a ghost in content position, to its old
-/// content, the removed members under it, and through the forks
+/// content, the removed members under it, and through the follows
 /// folder of an occurrence, to such members.
 fn content_occurrences_in_level_order (
   viewforest : &ViewForest,
@@ -360,20 +360,20 @@ fn content_occurrences_in_level_order (
   let mut queue : VecDeque<NodeRef<Viewnode>> =
     viewforest . roots () . collect ();
   while let Some (node) = queue . pop_front () {
-    if matches! ( node . value () . kind, ViewnodeKind::Folder (Folder::Forks) )
+    if matches! ( node . value () . kind, ViewnodeKind::Folder (Folder::Follows) )
        && node . parent () . is_some_and (
             |parent| in_content_position (parent)
-                     || stands_where_a_fork_step_draws_it (parent, sets) ) {
+                     || stands_where_a_follow_step_draws_it (parent, sets) ) {
       queue . extend ( node . children ()
-                       . filter ( |member| stands_where_a_fork_step_draws_it (*member, sets) ));
+                       . filter ( |member| stands_where_a_follow_step_draws_it (*member, sets) ));
       continue; }
     if ! in_content_position (node)
-       && ! stands_where_a_fork_step_draws_it (node, sets) { continue; }
+       && ! stands_where_a_follow_step_draws_it (node, sets) { continue; }
     match &node . value () . kind {
       ViewnodeKind::Vognode (Vognode::Occurrence (t)) => {
         let is_root_or_member : bool =
           t . claimsMembership
-          || stands_where_a_fork_step_draws_it (node, sets)
+          || stands_where_a_follow_step_draws_it (node, sets)
           || node . parent () . is_some_and ( |parent| match parent . value () . kind {
                ViewnodeKind::BufferRoot => true,
                ViewnodeKind::Vognode (
@@ -389,11 +389,11 @@ fn content_occurrences_in_level_order (
     queue . extend ( node . children () ); }
   occurrences }
 
-/// Whether 'node' is an occurrence standing in the forks folder of an
-/// occurrence that a fork step of the root walk reaches from it
-/// ('PrunedChangeViewSets::fork_steps'): the refresh draws it
+/// Whether 'node' is an occurrence standing in the follows folder of an
+/// occurrence that a follow step of the root walk reaches from it
+/// ('PrunedChangeViewSets::follow_steps'): the refresh draws it
 /// editable there, its content under it.
-pub fn stands_where_a_fork_step_draws_it (
+pub fn stands_where_a_follow_step_draws_it (
   node : NodeRef<Viewnode>,
   sets : &PrunedChangeViewSets,
 ) -> bool {
@@ -401,7 +401,7 @@ pub fn stands_where_a_fork_step_draws_it (
     else { return false; };
   node . parent ()
     . filter ( |folder| matches! ( folder . value () . kind,
-                                   ViewnodeKind::Folder (Folder::Forks) ))
+                                   ViewnodeKind::Folder (Folder::Follows) ))
     . and_then ( |folder| folder . parent () )
     . and_then ( |described| described . value () . occurrence_gnid () . cloned () )
-    . is_some_and ( |described| sets . has_fork_step (member, &described) ) }
+    . is_some_and ( |described| sets . has_follow_step (member, &described) ) }

@@ -6,5 +6,5 @@ body: |2-
   any viewnode together with its descendants, which may be degenerate,
   its root having one viewchild or none.
 
-  None of this is related to forking a node (see "clone, and the fork
+  None of this is related to following a node (see "clone, and the follow
   operation").

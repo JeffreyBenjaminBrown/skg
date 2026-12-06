@@ -49,5 +49,5 @@ body: |2-
     - The requested node opens as itself: the view's perspective is the
       root homes, where the root's own home skgrepo decides, and there
       the node stands as itself. Its content substitutes as any
-      content does. See "Mirror substitution" below. Fork facts can be
+      content does. See "Mirror substitution" below. Follow facts can be
       inspected in the heralds (the K token).

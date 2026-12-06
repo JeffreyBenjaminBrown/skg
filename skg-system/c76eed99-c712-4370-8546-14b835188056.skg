@@ -72,11 +72,11 @@ body: |2-
   draws every leaf the node records: its node changes on its headline
   or under it, its relationships among its content or in a folder of
   its own file. A ghost is visited because a deleted node's ghost
-  draws no partner folders: a deleted forker's =forks= relationship stands
-  only on its ghost in the forks folder. They skip likewise a
-  write-protected occurrence standing directly in a forks folder that
-  is born only of '(forks out 2)': a forker, which records that fork
-  in its own file; they visit a forkee or a mutual there. A member made editable
+  draws no partner folders: a deleted follower's =followers= relationship stands
+  only on its ghost in the follows folder. They skip likewise a
+  write-protected occurrence standing directly in a follows folder that
+  is born only of '(follows out 2)': a follower, which records that follow
+  in its own file; they visit a followee or a mutual there. A member made editable
   inside such a folder (C-c s e) is not skipped, nor is anything under
   it, since its changes are then drawn there. Every redraw of an
   unrestricted buffer draws each changed note as an occurrence of its

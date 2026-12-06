@@ -1,0 +1,6 @@
+echoes:
+- title
+- body
+pid: C
+follows:
+- N

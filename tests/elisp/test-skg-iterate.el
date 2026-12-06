@@ -25,14 +25,14 @@
   (concat
    "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent\n"
    "** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a\n"
-   "** (skg (vnid f) forksFolder) forks\n"
+   "** (skg (vnid f) followsFolder) follows\n"
    "*** (skg (vnid m) node (gnid m) (skgRepos (nodeRepo r)) writeProtected) member\n"
    "** (skg (vnid b) node (gnid b) (skgRepos (nodeRepo r)) writeProtected) b\n"
    "body of b\n"
    "*** (skg (vnid g) node (gnid g) (skgRepos (nodeRepo r)) writeProtected) grandchild\n"
    "** (skg (vnid c) node (gnid c) (skgRepos (nodeRepo r)) writeProtected) c\n"
    "* (skg (vnid q) node (gnid q) (skgRepos (nodeRepo r))) other root\n")
-  "A parent whose children are three write-protected nodes and a forks
+  "A parent whose children are three write-protected nodes and a follows
 folder between them, then a second root.")
 
 (defvar test-skg-iterate--visits nil
@@ -116,7 +116,7 @@ C-c i n and C-c i p."
 
 (ert-deftest test-skg-iterate-set-editable-on-each-child ()
   "C-c i c C-c s e on the parent writes the editable-view request on
-each of its three node children, not on the forks folder, its member,
+each of its three node children, not on the follows folder, its member,
 the grandchild or the parent; says so; and leaves point on the parent."
   (test-skg-iterate--in-view test-skg-iterate--view
     (test-skg-iterate--type "C-c i c C-c s e")
@@ -166,7 +166,7 @@ member, as the save after it needs to make every member editable."
   (test-skg-iterate--in-view
       (concat
        "* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x\n"
-       "** (skg (vnid f) forksFolder) forks\n"
+       "** (skg (vnid f) followsFolder) follows\n"
        "*** (skg (vnid n) node (gnid n) (skgRepos (nodeRepo t)) writeProtected) N\n"
        "** (skg (vnid u) mirroredContentFolder) mirrored content\n"
        "*** (skg (vnid y) node (gnid y) (skgRepos (nodeRepo t)) writeProtected) y\n"
@@ -287,7 +287,7 @@ iteration refuses before reading a command."
     (should-error (skg-iterate-over-children) :type 'user-error)))
 
 (ert-deftest test-skg-iterate-a-folder-request-on-each-child-saves-nothing ()
-  "C-c i c C-c l f writes the forks-folder request on each node child
+  "C-c i c C-c l f writes the follows-folder request on each node child
 and sends no save: the view is left unsaved, for one save by the user."
   (test-skg-iterate--in-view test-skg-iterate--view
     (let ((saves 0))
@@ -296,14 +296,14 @@ and sends no save: the view is left unsaved, for one save by the user."
         (test-skg-iterate--type "C-c i c C-c l f"))
       (should (= saves 0)))
     (dolist (vnid '("a" "b" "c"))
-      (should (string-match-p "(viewRequests (folder forks))"
+      (should (string-match-p "(viewRequests (folder follows))"
                               (test-skg-iterate--line-of vnid))))
     (should (buffer-modified-p))
     (should (equal (car test-skg-iterate--messages)
-                   "Ran skg-show-folderOf-forks on 3 children"))))
+                   "Ran skg-show-folderOf-follows on 3 children"))))
 
 (ert-deftest test-skg-iterate-runs-outside-a-view ()
-  "In a buffer with view keys that is no view (the fork confirmation,
+  "In a buffer with view keys that is no view (the follow confirmation,
 whose source view is unsaved by construction), C-c i c runs, since no
 edit there asks."
   (test-skg-iterate--in-view test-skg-iterate--view

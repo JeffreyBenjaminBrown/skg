@@ -1,5 +1,5 @@
 pid: s
 title: s
-forks:
+follows:
 - s1
 - s3

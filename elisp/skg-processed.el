@@ -315,7 +315,7 @@ request names LETTER-OBJECTS and WALK-OBJECT, `newContent' or
 nodes only, whatever the buffer shows or write-protects, the letters
 naming both the headline's own objects and the kinds of leaf the walk
 marks; so the walk skips the rest of that node's subtree, but for each
-forks folder in it (`skg--recursive-reach-enters-mirror-p'), which the
+follows folder in it (`skg--recursive-reach-enters-mirror-p'), which the
 server's walk does not follow, and which it walks as it walks the
 subtree. The letters are sent whole there even where the headline
 lists fewer, since without them the walk would name every kind."

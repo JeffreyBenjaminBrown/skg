@@ -3,14 +3,14 @@
 //! differs from that of the occurrence above it
 //! ('set_skgrepo_at_boundary'); and, drawn beside that herald, the
 //! fields its node follows and whether their text is unreachable here
-//! ('set_followed_fields').
+//! ('set_echoed_fields').
 
 use super::set_viewStats_of_occurrence;
 use crate::attribution::{AttributedSkgrepo, attributed_skgrepo};
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::text_of_note_under;
+use crate::echoed_text::text_of_note_under;
 use crate::skgrepo_sets::SkgrepoRestriction;
-use crate::types::nodes::complete::FollowedFields;
+use crate::types::nodes::complete::EchoedFields;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{Viewnode, ViewnodeKind, Vognode};
@@ -31,40 +31,40 @@ pub(super) fn set_attribution (
   set_viewStats_of_occurrence (
     tree, treeid, |stats| stats . attribution = attributed ); }
 
-/// Sets the followed fields of the occurrence at treeid, from its
+/// Sets the echoed fields of the occurrence at treeid, from its
 /// node's, and whether the text of one of them is unreachable under
 /// 'restriction' ('text_of_note_under'). Nothing to read for a node
-/// that follows neither field.
-pub(super) fn set_followed_fields (
+/// that echoes neither field.
+pub(super) fn set_echoed_fields (
   tree        : &mut Tree<Viewnode>,
   treeid      : NodeId,
   node_pid    : &ID,
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
 ) {
-  let followed_fields : FollowedFields = graph . pid_of (node_pid)
+  let echoed_fields : EchoedFields = graph . pid_of (node_pid)
     . and_then ( |pid| graph . nodes . get (&pid) )
-    . map ( |node| node . followed_fields )
+    . map ( |node| node . echoed_fields )
     . unwrap_or_default ();
   let unreachable : bool =
-    ! followed_fields . is_none ()
+    ! echoed_fields . is_none ()
     && text_of_note_under (graph, node_pid, Some (restriction))
        . is_some_and ( |note| ( note . title . followed && note . title . unreachable )
                               || ( note . body . followed && note . body . unreachable ));
   set_viewStats_of_occurrence (
     tree, treeid, |stats| {
-      stats . followed_fields = followed_fields;
-      stats . followed_text_unreachable = unreachable; } ); }
+      stats . echoed_fields = echoed_fields;
+      stats . echoed_text_unreachable = unreachable; } ); }
 
 /// Whose voice a node's home skgrepo herald names: its home skgrepo,
-/// and, for an attributed fork, the skgrepo it was forked from. The
+/// and, for an attributed follower, the skgrepo it was followed from. The
 /// herald draws exactly this, "⌂:HOME" or "⌂:<HOME/ORIGINAL>".
 type HomeVoice = (SkgrepoName, Option<AttributedSkgrepo>);
 
 /// Sets repoBoundary on the occurrence at treeid: true where its home
 /// voice ('HomeVoice') differs from that of the nearest occurrence
 /// above it, or where none is above it (a root). So a child of
-/// "⌂:<a/b>" in 'a' shows "⌂:a", and an attributed fork under a note
+/// "⌂:<a/b>" in 'a' shows "⌂:a", and an attributed follower under a note
 /// of its own skgrepo shows its "⌂:<a/b>"; only a child that would say
 /// exactly what the node above it says says nothing. Where only one
 /// skgrepo is configured, only a boundary an attribution makes, on
@@ -136,17 +136,17 @@ mod home_voice_tests {
       . collect ();
     SkgConfig::dummyFromSkgrepos (skgrepos) }
 
-  /// A node of 'home', forked from a note of 'forked_from' if any.
+  /// A node of 'home', followed from a note of 'followed_from' if any.
   fn node (
     pid         : &str,
     home        : &str,
-    forked_from : Option<&str>,
+    followed_from : Option<&str>,
   ) -> Graphnode {
     let mut node : Graphnode = empty_graphnode ();
     node . pid = ID::new (pid);
     node . title = pid . to_string ();
     node . home_skgrepo = SkgrepoName::from (home);
-    node . attribution = forked_from . map ( |skgrepo| Attribution {
+    node . attribution = followed_from . map ( |skgrepo| Attribution {
       original : ID::new ("original"), skgrepo : SkgrepoName::from (skgrepo),
       remote_hash : None, commit : None, uncommitted : false } );
     node }

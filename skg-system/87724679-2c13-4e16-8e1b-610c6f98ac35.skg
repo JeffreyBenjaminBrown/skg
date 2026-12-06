@@ -6,15 +6,15 @@ body: |2-
   this occurrence.
 
   An ordinary relationship =K= says that the node participates in a
-  visible =forks= relationship.  A highlighted birth =K= says that a
-  =forks= relationship is why this particular viewnode is present beneath
+  visible =follows= relationship.  A highlighted birth =K= says that a
+  =followers= relationship is why this particular viewnode is present beneath
   its org parent.
 
-  Substituted viewnodes carry =forks=
+  Substituted viewnodes carry =follows=
   birth information: a mirror shown in =N='s place carries
-  =(forks out)= when it reaches =N= by forker steps only (it
-  forks a note that ... forks =N=), =(forks in)= when by
-  forkee steps only, =(forks out)= where both hold (mutual forks), and
-  none otherwise (a sibling fork, say).  A
+  =(follows out)= when it reaches =N= by follower steps only (it
+  follows a note that ... follows =N=), =(follows in)= when by
+  followee steps only, =(followers out)= where both hold (mutual followers), and
+  none otherwise (a sibling follow, say).  A
   node can have ordinary =K= facts without a highlighted birth =K= when
   its placement comes from some other relationship.

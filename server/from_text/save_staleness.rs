@@ -22,7 +22,7 @@
 //! from the graph only because the graph changed. Such an unedited
 //! stale graphnode is left out of the save before any validator judges
 //! its write ('without_unedited_stale_saves', called by the plan
-//! builder), with its home skgrepo move, and so is never forked or moved
+//! builder), with its home skgrepo move, and so is never followed or moved
 //! back, and never refuses the save; the save warns of it, and the
 //! redraw shows it as the graph has it. The baseline is read once,
 //! before the plan is built ('what_the_baseline_shows'), since the plan
@@ -33,7 +33,7 @@
 //! What the buffer writes is the nodeInstructions its text yields once
 //! the noop filter has dropped the ones identical to the graph and the
 //! unedited stale ones have been left out, plus the originals of
-//! its fork clones. So a graphnode the buffer shows unchanged, or as
+//! its follow clones. So a graphnode the buffer shows unchanged, or as
 //! the baseline has it, is never an edited stale graphnode. A
 //! nodeMerge is built from the graph at save time, and the writes a save derives from the current graph
 //! (delete propagation, strandeds resets, Hoist repairs, restore
@@ -47,7 +47,7 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::followed_text::{body_as_a_view_reads_it_back, title_of_note_under};
+use crate::echoed_text::{body_as_a_view_reads_it_back, title_of_note_under};
 use crate::from_text::buffer_to_viewnodes::add_missing_info::{
   IdResolution, WhatTheParseSupplied};
 use crate::from_text::buffer_to_viewnodes::uninterpreted::org_to_viewforest;
@@ -67,7 +67,7 @@ use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 use crate::types::nodes::rust::GraphnodeInRust;
 use crate::types::save::{
-  ForkSpec, NodeInstruction, SaveNode, SkgrepoMove,
+  Followspec, NodeInstruction, SaveNode, SkgrepoMove,
   UneditedStaleGraphnode};
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::{ViewnodeId, ViewnodeKind, Vognode};
@@ -84,10 +84,10 @@ pub fn stale_write_errors (
   baseline_writes  : &BTreeMap<ID, Graphnode>,
   viewforest       : &ViewForest,
   nodeInstructions : &[NodeInstruction],
-  fork_specs       : &[ForkSpec],
+  follow_specs       : &[Followspec],
 ) -> Vec<BufferValidationError> {
   if baseline_writes . is_empty () { return Vec::new (); }
-  buffer_written_pids (graph, nodeInstructions, fork_specs)
+  buffer_written_pids (graph, nodeInstructions, follow_specs)
     . into_iter ()
     . filter_map ( |pid| {
       let then : &Graphnode = baseline_writes . get (&pid) ?;
@@ -123,7 +123,7 @@ pub struct WhatTheBaselineShows {
 
 /// An occurrence as the baseline shows it: its title and home
 /// skgrepo, whether it is editable, and, if so, its body (what the
-/// followed-text step and the text claims call D, the text drawn);
+/// echoed-text step and the text claims call D, the text drawn);
 /// and its viewnode ID, which pairs it with the saved buffer's
 /// occurrence that keeps it
 /// ('error_for_occurrences_made_editable_by_their_lines').
@@ -137,7 +137,7 @@ pub struct OccurrenceInTheBaseline {
 }
 
 /// The baseline, parsed and extracted as the saved text is
-/// ('buffer_to_validated_saveplan_with_fork_skgrepos_in_graph'), minus
+/// ('buffer_to_validated_saveplan_with_follow_skgrepos_in_graph'), minus
 /// the validators, which judge edits, and a baseline has none. A
 /// baseline that cannot be parsed or extracted yields one error saying
 /// so, which refuses the save.
@@ -172,7 +172,7 @@ fn what_the_baseline_shows_else_why_not (
   let mirrored_content : MirroredContentFolders =
     mirrored_content_folders_in (graph, &viewforest);
   let (nonmerge_plan, _nodeMerge_pairs) : (NonmergeSavePlan, Vec<(ID, ID)>) =
-    // The baseline settles its followed fields against itself: each
+    // The baseline settles its echoed fields against itself: each
     // drawn text is its own D, so it stays followed.
     extract_nonmergeSavePlan_locally_in_graph (
       &viewforest, graph, config, skgrepo_restriction, is_diff_view,
@@ -226,7 +226,7 @@ fn occurrences_in_the_baseline (
 /// reads a graphnode back. Writing it would only undo what changed in
 /// the graph; left out, it stays as the graph has it. A Delete is an
 /// edit, and is kept. Each is named by its title as the buffer shows
-/// it; one that follows its title, by the title it reads as under the
+/// it; one that echoes its title, by the title it reads as under the
 /// save's 'restriction' ('text_of_note_under').
 pub fn without_unedited_stale_saves (
   graph            : &InRustGraph,
@@ -251,7 +251,7 @@ pub fn without_unedited_stale_saves (
       unedited . push ( UneditedStaleGraphnode {
         deleted_from_the_graph : graph_lacks (graph, &pid),
         title                  :
-          if ! node . followed_fields . title { node . title . clone () }
+          if ! node . echoed_fields . title { node . title . clone () }
           else { title_of_note_under (graph, &pid, Some (restriction))
                  . unwrap_or_else ( || node . title . clone () ) },
         pid, } );
@@ -305,7 +305,7 @@ fn as_a_view_reads_it_back (
     .. node } ) }
 
 /// 'node' with each member of its relationship lists ('contains',
-/// 'forks', 'hides') replaced by its pid,
+/// 'follows', 'hides') replaced by its pid,
 /// and every later member with the same pid dropped, keeping order. A
 /// nodeMerge of two members of one list leaves both IDs in the file,
 /// naming one graphnode, which a view draws once.
@@ -329,21 +329,21 @@ fn with_relationships_by_distinct_pid (
       MSV::Unspecified => MSV::Unspecified, }};
   Graphnode {
     contains      : by_distinct_pid     (node . contains),
-    forks         : msv_by_distinct_pid (node . forks),
+    follows         : msv_by_distinct_pid (node . follows),
     hides : msv_by_distinct_pid (node . hides),
     .. node } }
 
 /// The pids of the graphnodes the buffer writes or deletes: its
-/// nodeInstructions, and the originals of its fork clones.
+/// nodeInstructions, and the originals of its follow clones.
 /// (A BTreeSet, so the errors come in a stable order.)
 fn buffer_written_pids (
   graph            : &InRustGraph,
   nodeInstructions : &[NodeInstruction],
-  fork_specs       : &[ForkSpec],
+  follow_specs       : &[Followspec],
 ) -> BTreeSet<ID> {
   nodeInstructions . iter ()
     . map (NodeInstruction::gnid)
-    . chain ( fork_specs . iter () . map ( |fork_spec| &fork_spec . original_gnid ))
+    . chain ( follow_specs . iter () . map ( |follow_spec| &follow_spec . original_gnid ))
     . map ( |gnid| graph . pid_else_raw_id (gnid) )
     . collect () }
 
@@ -387,8 +387,8 @@ fn change_since_rendered (
       || ! changes . extra_ids_lost . is_empty () ),
     ( "flags", // the noop filter compares them in order
       then . flags != now . flags ),
-    ( "forks",
-      relationships_changed (&then . forks, &now . forks) ),
+    ( "follows",
+      relationships_changed (&then . follows, &now . follows) ),
     ( "hides",
       relationships_changed (&hides_less_the_gained_content (&then, &now), &now . hides) ), ] {
     if changed { aspects . push ( StaleAspect { name, detail : None } ); }}

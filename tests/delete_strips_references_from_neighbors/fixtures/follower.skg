@@ -1,0 +1,5 @@
+pid: follower
+title: follower
+follows:
+- victim
+- sibling

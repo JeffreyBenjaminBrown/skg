@@ -1,4 +1,4 @@
-;;; skg-request-views.el --- View requests: folders, editability, forks  -*- lexical-binding: t; -*-
+;;; skg-request-views.el --- View requests: folders, editability, follows  -*- lexical-binding: t; -*-
 ;;;
 ;;; Commentary:
 ;;;
@@ -8,14 +8,14 @@
 ;;; saves: each leaves the buffer modified, for the user's save. The
 ;;; folder commands ('skg--request-view') are
 ;;; 'skg-show-folderOf-aliases' (C-c l a), 'skg-show-folderOf-hides'
-;;; (C-c l h), 'skg-show-folderOf-forks' (C-c l f),
+;;; (C-c l h), 'skg-show-folderOf-follows' (C-c l f),
 ;;; 'skg-show-folderOf-flags' (C-c l p),
 ;;; 'skg-show-folderOf-containers' (C-c l c),
 ;;; 'skg-show-folderOf-mentioners' (C-c l m) and
 ;;; 'skg-show-folderOf-mirroredContent' (C-c l u). (folder RELNAME)
 ;;; builds both folders of the relation (one for containers,
-;;; mentioners and forks; aliases and flags are no relation and build
-;;; one; mirroredContent builds the forks folder, drawn afresh, its
+;;; mentioners and follows; aliases and flags are no relation and build
+;;; one; mirroredContent builds the follows folder, drawn afresh, its
 ;;; members write-protected, and right after it the mirrored-content
 ;;; folder). A containers folder carries, under each member, that
 ;;; member's containerward chain: its containers, theirs under them,
@@ -25,7 +25,7 @@
 ;;; 'skg-request-editable-view' (C-c s e, alias 'skg-set-editable'),
 ;;; 'skg-request-write-protected' (C-c s w) and
 ;;; 'skg-request-write-protected-recursive' (C-c s W), and the explicit
-;;; fork, 'skg-fork-node' (C-c m f, alias 'skg-fork').
+;;; follow, 'skg-follow-node' (C-c m f, alias 'skg-follow').
 ;;; Writing the atom is 'skg-metadata.el's
 ;;; ('skg-edit-metadata-at-point').
 ;;;
@@ -69,8 +69,8 @@ save to fulfill."
     "Ask for the aliases folder of the headline at point.")
   (skg-show-folderOf-hides (folder hides)
     "Ask for the hide folders (hiderFolder + hiddenFolder).")
-  (skg-show-folderOf-forks         (folder forks)
-    "Ask for the forksFolder: the notes this one forks, then those that fork it.")
+  (skg-show-folderOf-follows         (folder follows)
+    "Ask for the followsFolder: the notes this one followers, then those that follow it.")
   (skg-show-folderOf-flags flags
     "Ask for the write-protected flags folder of the node at point.")
   (skg-show-folderOf-containers    (folder containers)
@@ -80,7 +80,7 @@ under them, up to the roots.")
   (skg-show-folderOf-mentioners    (folder mentioners)
     "Ask for the write-protected mentionerFolder: the nodes that link to this one.")
   (skg-show-folderOf-mirroredContent (folder mirroredContent)
-    "Ask for the mirroredContentFolder, right after the forksFolder, which is
+    "Ask for the mirroredContentFolder, right after the followsFolder, which is
 drawn afresh, its members write-protected: what the node's mirrors
 contain that it neither contains nor hides and that you keep nowhere
 else, each node once. Last in it, when any, the folder of those the
@@ -155,16 +155,16 @@ affecting its parent."
     (skg-edit-metadata-at-point
      `(skg node (viewRequests writeProtectedSubtreeView)))))
 
-(defun skg-fork-node ()
-  "Fork the (owned) node at point: create a private clone that forks it.
-This is the explicit counterpart to the implicit foreign fork: it forks a
-node you already own, deepening a chain of forks (e.g. E forks D forks C
-forks N).
+(defun skg-follow-node ()
+  "Follow the (owned) node at point: create a private clone that follows it.
+This is the explicit counterpart to the implicit foreign follower: it follows a
+node you already own, deepening a chain of followers (e.g. E follows D follows C
+follows N).
 
 Refuses a headline that is no node's occurrence (a folder, say).
-Otherwise stamps (viewRequests fork) into the headline's own (skg node ...) --
+Otherwise stamps (viewRequests follow) into the headline's own (skg node ...) --
 targeting the headline's own id, never an (inPlaceOf N) fact it may
-carry. The next save answers with the usual fork-confirmation buffer;
+carry. The next save answers with the usual follow-confirmation buffer;
 Emacs prompts for the clone's repo (unless already specified), then
 approve with C-c C-c or decline with C-c C-k. The clone is the node as
 it was last saved: edits of the node that the same save carries go to
@@ -172,8 +172,8 @@ the node, not to its clone."
   (interactive)
   (save-excursion
     (org-back-to-heading t)
-    (skg--require-occurrence-at-point "be forked")
+    (skg--require-occurrence-at-point "be followed")
     (skg-edit-metadata-at-point
-     `(skg node (viewRequests fork)))))
+     `(skg node (viewRequests follow)))))
 
 (provide 'skg-request-views)

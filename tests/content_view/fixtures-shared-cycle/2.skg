@@ -4,6 +4,6 @@ extra_ids:
 title: title 2
 body: |-
   this one string could span pages
-forks:
+follows:
 - '4'
 - '5'

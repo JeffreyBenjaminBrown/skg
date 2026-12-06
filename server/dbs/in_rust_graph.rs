@@ -9,7 +9,7 @@
 //! - 'relation_accessors': the relations and their roles, and the
 //!   graph's relation queries, plain and gated by a skgrepo restriction.
 //! - 'mirrors': a note's mirrors, and which of them stands in its place.
-//! - 'fork_rules': what forking, containing and hiding may not do.
+//! - 'follow_rules': what following, containing and hiding may not do.
 //! - 'complete_validation': the whole-graph checks a new graph must pass.
 //! - 'internal_index_validation': recomputes the indexes to check them.
 //! - 'prepared_update': a save's checked graph, tied to its snapshot.
@@ -22,7 +22,7 @@ pub mod containerward_role_tree;
 pub mod query;
 pub mod stats;
 pub mod internal_index_validation;
-pub mod fork_rules;
+pub mod follow_rules;
 pub mod mirrors;
 pub(crate) mod prepared_update;
 pub mod relation_accessors;
@@ -61,8 +61,8 @@ pub struct InRustGraph {
   pub nodes            : im::HashMap<ID, GraphnodeInRust>,
   /// 'X → {pids of nodes whose contains includes X}'
   pub contained_by     : RecorderwardRelmap,
-  /// 'X → {pids of nodes whose forks includes X}'
-  pub forkers_of       : RecorderwardRelmap,
+  /// 'X → {pids of nodes whose followers includes X}'
+  pub followers_of       : RecorderwardRelmap,
   /// 'X → {pids of nodes whose hides includes X}'
   pub hiders_of        : RecorderwardRelmap,
   /// 'X → {pids of nodes whose linksTo includes X}'
@@ -83,7 +83,7 @@ impl InRustGraph {
     InRustGraph {
       nodes            : im::HashMap::new (),
       contained_by     : im::HashMap::new (),
-      forkers_of       : im::HashMap::new (),
+      followers_of       : im::HashMap::new (),
       hiders_of        : im::HashMap::new (),
       mentioners_of     : im::HashMap::new (),
       extra_id_to_pid  : im::HashMap::new (),
@@ -177,9 +177,9 @@ fn add_relationship_contributions (
   for second_member in members_of ( &node . contains ) {
     let key : ID = canonical_key (identity, &second_member);
     add_to_inverse_map (&mut graph . contained_by, &key, pid); }
-  for second_member in members_of ( node . forks . or_default () ) {
+  for second_member in members_of ( node . follows . or_default () ) {
     let key : ID = canonical_key (identity, &second_member);
-    add_to_inverse_map (&mut graph . forkers_of, &key, pid); }
+    add_to_inverse_map (&mut graph . followers_of, &key, pid); }
   for second_member in members_of ( node . hides . or_default () ) {
     let key : ID = canonical_key (identity, &second_member);
     add_to_inverse_map (&mut graph . hiders_of, &key, pid); }
@@ -202,9 +202,9 @@ fn remove_relationship_contributions (
   for second_member in members_of ( &node . contains ) {
     let key : ID = canonical_key (identity, &second_member);
     remove_from_inverse_map (&mut graph . contained_by, &key, pid); }
-  for second_member in members_of ( node . forks . or_default () ) {
+  for second_member in members_of ( node . follows . or_default () ) {
     let key : ID = canonical_key (identity, &second_member);
-    remove_from_inverse_map (&mut graph . forkers_of, &key, pid); }
+    remove_from_inverse_map (&mut graph . followers_of, &key, pid); }
   for second_member in members_of ( node . hides . or_default () ) {
     let key : ID = canonical_key (identity, &second_member);
     remove_from_inverse_map (&mut graph . hiders_of, &key, pid); }
@@ -219,7 +219,7 @@ pub(crate) fn inbound_recorders_at (
   let mut recorders : HashSet<ID> = HashSet::new ();
   for index in [
     &graph . contained_by,
-    &graph . forkers_of,
+    &graph . followers_of,
     &graph . hiders_of,
     &graph . mentioners_of,
   ] {

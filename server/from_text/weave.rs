@@ -24,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 /// The anchored weave, for order-meaningful lists ('contains',
-/// 'forks').  Invisible disk members cling to the visible
+/// 'follows').  Invisible disk members cling to the visible
 /// sibling they followed: each maximal run of invisible,
 /// non-positioned disk members attaches to the nearest preceding
 /// positioned disk member (or to START), and is emitted right after

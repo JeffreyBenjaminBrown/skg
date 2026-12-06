@@ -1,6 +1,6 @@
 pid: Hider
 title: Hider
-forks:
+follows:
 - HiderLeaf
 hides:
 - N

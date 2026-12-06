@@ -1,7 +1,7 @@
 * proposal: fetch full containerward ancestry for node
 
   We currently have code to compute a node's containerward ancestry
-  until the first nonlinearity: a root, fork or cycle.
+  until the first nonlinearity: a root, follow or cycle.
   That code was conservative, in the sense that I imagined
   a person's graph might be so full of cycles
   that the complete ancestry could be computationally intense.

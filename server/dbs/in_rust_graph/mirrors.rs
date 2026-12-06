@@ -23,7 +23,7 @@ use std::iter::once;
 pub struct Mirror {
   pub pid      : ID,
   pub home     : SkgrepoName,
-  /// The fewest fork relationships between it and N, in either
+  /// The fewest follow relationships between it and N, in either
   /// direction. N's own is 0.
   pub distance : usize,
 }
@@ -110,7 +110,7 @@ pub fn is_mirror_of (
 
 /// The mirrors of the note 'gnid' names, under 'restriction'
 /// (breadth-first, so each member's distance is its least). Where
-/// 'start_forkees' is given, they are the notes that note forks
+/// 'start_followees' is given, they are the notes that note follows
 /// (visible records, as a view drew them or a save leaves them)
 /// rather than those its list names; every other note's
 /// relationships are the graph's.
@@ -118,31 +118,31 @@ pub fn mirrors_of (
   graph         : &InRustGraph,
   restriction   : &SkgrepoRestriction,
   gnid          : &ID,
-  start_forkees : Option<&[ID]>,
+  start_followees : Option<&[ID]>,
 ) -> Mirrors {
   let start : ID = graph . pid_else_raw_id (gnid);
   let Some (start_home) : Option<SkgrepoName> =
     graph . nodes . get (&start) . map ( |node| node . home_skgrepo . clone () )
     else { return Mirrors::default (); };
-  let start_forkees : Option<HashSet<ID>> =
-    start_forkees . map ( |forkees| forkees . iter ()
-      . map ( |forkee| graph . pid_else_raw_id (forkee) )
-      . filter ( |forkee| graph . node_is_shown (forkee, restriction) )
+  let start_followees : Option<HashSet<ID>> =
+    start_followees . map ( |followees| followees . iter ()
+      . map ( |followee| graph . pid_else_raw_id (followee) )
+      . filter ( |followee| graph . node_is_shown (followee, restriction) )
       . collect () );
   let relationship_stands : &dyn Fn (&(ID, ID)) -> bool =
-    &|(forker, forkee) : &(ID, ID)| -> bool {
-      forker != &start
-      || start_forkees . as_ref () . is_none_or ( |forkees| forkees . contains (forkee) ) };
+    &|(follower, followee) : &(ID, ID)| -> bool {
+      follower != &start
+      || start_followees . as_ref () . is_none_or ( |followees| followees . contains (followee) ) };
   let mut mirrors : Mirrors = Mirrors {
     members : vec! [ Mirror { pid : start . clone (), home : start_home, distance : 0 } ] };
   let mut seen : HashSet<ID> = HashSet::from ([ start . clone () ]);
   let mut frontier : VecDeque<(ID, usize)> = VecDeque::from ([ ( start . clone (), 0 ) ]);
   while let Some ((pid, distance)) = frontier . pop_front () {
     let partners : Vec<ID> =
-      visible_fork_relationships_of (graph, restriction, &pid) . into_iter ()
-      . filter ( |(_partner, fork)| relationship_stands (fork) )
-      . map ( |(partner, _fork)| partner )
-      . chain ( start_forkees . iter () . flatten ()
+      visible_follow_relationships_of (graph, restriction, &pid) . into_iter ()
+      . filter ( |(_partner, follow)| relationship_stands (follow) )
+      . map ( |(partner, _follow)| partner )
+      . chain ( start_followees . iter () . flatten ()
                 . filter ( |_| pid == start )
                 . cloned () )
       . collect ();
@@ -156,32 +156,32 @@ pub fn mirrors_of (
       frontier . push_back (( partner, distance + 1 )); }}
   mirrors }
 
-/// The notes one fork relationship from 'pid', either way, that the
+/// The notes one follow relationship from 'pid', either way, that the
 /// skgrepo restriction shows, each with that relationship as
-/// '(forker, forkee)': the relationship's relRepo and the partner's
+/// '(follower, followee)': the relationship's relRepo and the partner's
 /// home skgrepo are both visible. A note's direct partners, as the
-/// walk of 'mirrors_of' follows them; the members of a note's forks
-/// folder are 'forks_folder_members_shown'
-/// ('server/refresh/goal/forks_folder.rs').
-fn visible_fork_relationships_of (
+/// walk of 'mirrors_of' follows them; the members of a note's follows
+/// folder are 'follows_folder_members_shown'
+/// ('server/refresh/goal/follows_folder.rs').
+fn visible_follow_relationships_of (
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
   pid         : &ID,
 ) -> Vec<(ID, (ID, ID))> {
-  let forkees : Vec<(ID, (ID, ID))> = graph . outbound_pids_for_relation_gated (
-    pid, NodeRelation::Forks, restriction ) . into_iter ()
-    . map ( |forkee| ( forkee . clone (), ( pid . clone (), forkee ) ))
+  let followees : Vec<(ID, (ID, ID))> = graph . outbound_pids_for_relation_gated (
+    pid, NodeRelation::Follows, restriction ) . into_iter ()
+    . map ( |followee| ( followee . clone (), ( pid . clone (), followee ) ))
     . collect ();
-  let forkers : Vec<(ID, (ID, ID))> = graph . inbound_pids_for_relation_gated (
-    pid, NodeRelation::Forks, restriction ) . into_iter ()
-    . map ( |forker| ( forker . clone (), ( forker, pid . clone () ) ))
+  let followers : Vec<(ID, (ID, ID))> = graph . inbound_pids_for_relation_gated (
+    pid, NodeRelation::Follows, restriction ) . into_iter ()
+    . map ( |follower| ( follower . clone (), ( follower, pid . clone () ) ))
     . collect ();
-  forkees . into_iter () . chain (forkers)
-    . filter ( |(partner, _fork)| graph . node_is_shown (partner, restriction) )
+  followees . into_iter () . chain (followers)
+    . filter ( |(partner, _follow)| graph . node_is_shown (partner, restriction) )
     . collect () }
 
 /// The mirrors of each of 'seeds', whatever any skgrepo restriction
-/// shows: every note joined to a seed by fork relationships, followed
+/// shows: every note joined to a seed by follow relationships, followed
 /// either way, the seeds included.
 pub fn mirror_pids_ignoring_restriction (
   graph : &InRustGraph,
@@ -190,17 +190,17 @@ pub fn mirror_pids_ignoring_restriction (
   let mut seen : HashSet<ID> = seeds . clone ();
   let mut pending : Vec<ID> = seeds . iter () . cloned () . collect ();
   while let Some (pid) = pending . pop () {
-    for partner in graph . outbound_pids_for_relation (&pid, NodeRelation::Forks) . into_iter ()
-      . chain ( graph . inbound_pids_for_relation (&pid, NodeRelation::Forks) )
+    for partner in graph . outbound_pids_for_relation (&pid, NodeRelation::Follows) . into_iter ()
+      . chain ( graph . inbound_pids_for_relation (&pid, NodeRelation::Follows) )
     { if seen . insert ( partner . clone () ) { pending . push (partner); }} }
   seen }
 
 /// Which side of 'original' the mirror 'shown' stands on, as the
 /// birth fact of a mirror shown in its place says: 'Side::Out' when
-/// 'shown' reaches 'original' forkeeward (it forks a note that ...
-/// forks 'original'), 'Side::In' when 'original' reaches 'shown'
-/// forkeeward, None otherwise (a sibling, say). Where both hold
-/// (mutual forks), 'Side::Out'.
+/// 'shown' reaches 'original' followeeward (it follows a note that ...
+/// follows 'original'), 'Side::In' when 'original' reaches 'shown'
+/// followeeward, None otherwise (a sibling, say). Where both hold
+/// (mutual followers), 'Side::Out'.
 pub fn side_of_mirror_shown (
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
@@ -209,15 +209,15 @@ pub fn side_of_mirror_shown (
 ) -> Option<Side> {
   let shown : ID = graph . pid_else_raw_id (shown);
   let original : ID = graph . pid_else_raw_id (original);
-  if reaches_forkeeward (graph, restriction, &shown, &original) {
+  if reaches_followeeward (graph, restriction, &shown, &original) {
     Some (Side::Out)
-  } else if reaches_forkeeward (graph, restriction, &original, &shown) {
+  } else if reaches_followeeward (graph, restriction, &original, &shown) {
     Some (Side::In)
   } else { None }}
 
-/// Whether 'to' is reached from 'from' forkeeward: by following
-/// visible 'forks' relationships from forker to forkee only.
-fn reaches_forkeeward (
+/// Whether 'to' is reached from 'from' followeeward: by following
+/// visible 'follows' relationships from follower to followee only.
+fn reaches_followeeward (
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
   from        : &ID,
@@ -226,11 +226,11 @@ fn reaches_forkeeward (
   let mut seen : HashSet<ID> = HashSet::from ([ from . clone () ]);
   let mut pending : Vec<ID> = vec! [ from . clone () ];
   while let Some (pid) = pending . pop () {
-    for forkee in graph . outbound_pids_for_relation_gated (
-      &pid, NodeRelation::Forks, restriction ) {
-      if ! graph . node_is_shown (&forkee, restriction) { continue; }
-      if &forkee == to { return true; }
-      if seen . insert ( forkee . clone () ) { pending . push (forkee); }} }
+    for followee in graph . outbound_pids_for_relation_gated (
+      &pid, NodeRelation::Follows, restriction ) {
+      if ! graph . node_is_shown (&followee, restriction) { continue; }
+      if &followee == to { return true; }
+      if seen . insert ( followee . clone () ) { pending . push (followee); }} }
   false }
 
 /// The skgrepo from whose perspective the top-level tree containing

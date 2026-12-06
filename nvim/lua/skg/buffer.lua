@@ -297,7 +297,7 @@ function M.all_skg_buffers ()
 end
 
 ---A view is a buffer with a view ID: a content view or search
----results, but not the fork-confirmation buffer.
+---results, but not the follow-confirmation buffer.
 ---@return integer[] views other than BUF with unsaved edits
 function M.unsaved_view_buffers (buf)
   local result = {}

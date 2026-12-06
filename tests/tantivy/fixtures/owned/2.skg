@@ -6,7 +6,7 @@ contains:
 - '1'
 - '2'
 - '3'
-forks:
+follows:
 - '11'
 - '12'
 - '13'

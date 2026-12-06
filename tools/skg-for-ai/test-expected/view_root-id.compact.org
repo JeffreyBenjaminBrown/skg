@@ -7,11 +7,11 @@
 # Headlines 13, node occurrences 9, distinct nodes 8, folders 4.
 # Skgrepos: fred (foreign) 4, main (owned) 5.
 # Foreign 4, write-protected 4, folded 2.
-# Contained elsewhere too 2, forked 2, forking 1.
+# Contained elsewhere too 2, followed 2, following 1.
 # Links 3, distinct targets 3, resolved 2, unresolved 1 (missing 1).
 # Server errors 0, warnings 0.
 * The fixture root ⟨0a 1C2 L2 ⌂:main⟩
-The root links to [[id:child-b-id][its second child]]⟦→ Second child, a forker ⌂:main⟧,
+The root links to [[id:child-b-id][its second child]]⟦→ Second child, a follower ⌂:main⟧,
 to [[id:fred-note-id][Fred's note]]⟦→ Fred's note ⌂:fred⟧ in the foreign repo,
 and to [[id:missing-id][a node nobody wrote]]⟦not held here⟧.
 ** ⟨0b ☮ These also contain it.⟩
@@ -19,11 +19,11 @@ and to [[id:missing-id][a node nobody wrote]]⟦not held here⟧.
 ** First child ⟨0d aC1⟩
 A body line that stays unnumbered.
 *** Contained twice ⟨0e 2aC⟩
-** Second child, a forker ⟨0f a/L K1 H2⟩
+** Second child, a follower ⟨0f a/L K1 H2⟩
 *** ⟨0g Its mirrors are these.⟩
 **** Fred's note ⟨0h C1 1/L bK ⌂:fred⟩
 ***** ⟨0i ☮ It contains these, but c hides them.⟩
 ****** A detail of Fred's ⟨0j ☮ b/C dH folded⟩
 ******* Fred's note ⟨0k ☮ Ca 1/L 1K ⟳⟩
-**** ⟨0l b hides these, but no fork partner shown contains them.⟩
+**** ⟨0l b hides these, but no follow partner shown contains them.⟩
 ***** An aside of Fred's ⟨0m ☮ cH ⌂:fred folded⟩

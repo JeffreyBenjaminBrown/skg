@@ -102,7 +102,7 @@ fn save (
       "", // the empty baseline: a hand-written buffer was drawn by no server
       &mut env,  &Ok (viewforest_id . clone ()),
       &mut f . views_state, &SkgrepoRestriction::unrestricted (&f . config),
-      &SaveApprovals { approved_forks   : true,
+      &SaveApprovals { approved_follows   : true,
                        strandeds_review : review . clone (),
                        .. SaveApprovals::default () },
       &[], None, Perspective::RootHomes )) ?;

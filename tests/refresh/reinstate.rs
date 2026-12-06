@@ -98,39 +98,39 @@ fn an_empty_write_protected_folder_goes_and_an_empty_editable_one_stays () {
   let input : String = formatdoc! ("
     * {} p
     ** (skg containerFolder)
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     ", occurrence_metadata ("p", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node p
-  forksFolder" ); }
+  followsFolder" ); }
 
 #[test]
-fn a_forkee_as_such_shows_what_its_forker_neither_hides_nor_contains () {
+fn a_followee_as_such_shows_what_its_follower_neither_hides_nor_contains () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]),
+    Graphnode { follows : msv_ids (&["e"]),
                 hides : msv_ids (&["h"]),
                 contains      : ids (&["i"]), .. node ("s") },
     Graphnode { contains : ids (&["h", "i", "k"]), .. node ("e") },
     node ("h"), node ("i"), node ("k"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e
       integratedElsewhereFolder
         node i wp noClaim folded
-      hiddenInForkPartnerFolder
+      hiddenInFollowPartnerFolder
         node h wp noClaim folded
           node e wp noClaim
       node k
   node i",
-    "an editable forkee as such also shows, first, the folder of what \
+    "an editable followee as such also shows, first, the folder of what \
      the user keeps elsewhere (i, which s contains), then the folder \
-     of what its forker hides in it" ); }
+     of what its follower hides in it" ); }
 
 #[test]
 fn a_folder_omits_the_members_whose_records_are_restricted () {
@@ -161,30 +161,30 @@ node p
   assert! ( ! run . text . contains ("hush"), "{}", run . text ); }
 
 #[test]
-fn the_hidden_in_forkee_folder_holds_what_the_forker_hides_of_the_forkees_content () {
+fn the_hidden_in_followee_folder_holds_what_the_follower_hides_of_the_followees_content () {
   let graph : InRustGraph = graph (&[
-    Graphnode { forks : msv_ids (&["e"]),
+    Graphnode { follows : msv_ids (&["e"]),
                 hides : msv_ids (&["h", "o"]), .. node ("s") },
     Graphnode { contains : ids (&["h", "k"]), .. node ("e") },
     node ("h"), node ("k"), node ("o"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg forksFolder)
+    ** (skg followsFolder)
     *** {} e
-    **** (skg hiddenInForkPartnerFolder)
+    **** (skg hiddenInFollowPartnerFolder)
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  forksFolder
+  followsFolder
     node e
-      hiddenInForkPartnerFolder
+      hiddenInFollowPartnerFolder
         node h wp noClaim
           node e wp noClaim
       node k
-    hiddenOutsideOfForkPartnersFolder
+    hiddenOutsideOfFollowPartnersFolder
       node o wp folded",
-    "h, a folder member, carries its chain; the forks folder holds, last, \
-     what s hides outside its fork partners" ); }
+    "h, a folder member, carries its chain; the follows folder holds, last, \
+     what s hides outside its follow partners" ); }
 
 #[test]
 fn a_buffer_of_many_kinds_is_a_fixpoint () {
@@ -195,8 +195,8 @@ fn a_buffer_of_many_kinds_is_a_fixpoint () {
                 .. node ("p") },
     Graphnode { contains : ids (&["c1", "c2"]), .. node ("c") },
     node ("c1"), node ("c2"), node ("n"),
-    Graphnode { forks : msv_ids (&["n"]), .. node ("o") },
-    Graphnode { forks : msv_ids (&["e"]),
+    Graphnode { follows : msv_ids (&["n"]), .. node ("o") },
+    Graphnode { follows : msv_ids (&["e"]),
                 hides : msv_ids (&["h", "away"]), .. node ("s") },
     Graphnode { contains : ids (&["h", "k", "c"]), .. node ("e") },
     node ("h"), node ("k"), node ("away"),
@@ -209,12 +209,12 @@ fn a_buffer_of_many_kinds_is_a_fixpoint () {
     ** {} c
     *** {} note
     ** {} s
-    *** (skg forksFolder)
+    *** (skg followsFolder)
     * {} c1
     ", occurrence_metadata ("p", "(viewRequests (folder containers) flags)"),
        occurrence_metadata ("c", "writeProtected"),
        occurrence_metadata ("q", "writeProtected"),
-       occurrence_metadata ("s", "(viewRequests (folder forks))"),
+       occurrence_metadata ("s", "(viewRequests (folder follows))"),
        occurrence_metadata ("c1", "(viewRequests writeProtectedSubtreeView)") );
   let run : Run = run_asserting_fixpoint_in ( &input, &graph, &unrestricted (), RefreshMode::ContentView, 3 );
   assert_eq! ( run . outline (), "\
@@ -228,12 +228,12 @@ node p
   node c wp
     node q wp noClaim ⊥
   node n
-    forksFolder
+    followsFolder
       node o wp noClaim
   unknown x
   node s
-    forksFolder
+    followsFolder
       node e wp
-      hiddenOutsideOfForkPartnersFolder
+      hiddenOutsideOfFollowPartnersFolder
         node away wp folded
 node c1 wp" ); }

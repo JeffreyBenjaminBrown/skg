@@ -1,0 +1,6 @@
+pid: hide-follower
+title: foreign hide follower
+follows:
+- hide-followee
+hides:
+- victim-alt

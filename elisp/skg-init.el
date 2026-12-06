@@ -32,7 +32,7 @@
 ;;; - 'skg-buffer.el': the view buffer: its mode, state, opening, closing.
 ;;; - 'skg-request-single-root-content-view.el': open a view of one node.
 ;;; - 'skg-view-new-empty.el': open a blank content view.
-;;; - 'skg-request-views.el': view requests: folders, editability, forks.
+;;; - 'skg-request-views.el': view requests: folders, editability, follows.
 ;;; - 'skg-request-perspective.el': cycle the perspective of a view.
 ;;; - 'skg-request-rerender-all-views.el': the rerender stream.
 ;;; - 'skg-view-ancestry.el': show the outline ancestry of a headline.
@@ -55,7 +55,7 @@
 ;;; - 'heralds-relationships.el': render the relationship heralds.
 ;;; - 'skg-request-herald-rules.el': fetch the herald rule table.
 ;;; - 'skg-request-describe-heralds.el': explain a headline's heralds.
-;;; - 'skg-fork-dedup.el': cover what a forks-folder member restates.
+;;; - 'skg-follow-dedup.el': cover what a follows-folder member restates.
 ;;; - 'skg-overlays.el': delete the overlays one feature drew.
 ;;;
 ;;; Editing nodes and their metadata:
@@ -65,7 +65,7 @@
 ;;; - 'skg-modify-graph.el': swap a branch and a link; biggest branch.
 ;;; - 'skg-request-relRepo-info.el': choose a relationship's relRepo.
 ;;; - 'skg-request-flag-state.el': stage a node's noSearchMatching flag.
-;;; - 'skg-request-fork-empty.el': fork a node, taking none of its content.
+;;; - 'skg-request-follow-empty.el': follow a node, taking none of its content.
 ;;; - 'skg-request-strip-body-whitespace.el': strip trailing body
 ;;;   whitespace.
 ;;; - 'skg-sexpr-edit.el': edit a headline's metadata as an org tree.

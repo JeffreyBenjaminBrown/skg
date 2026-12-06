@@ -5,15 +5,15 @@
 //! without an explicit approval for the affected PID. An unrestricted
 //! connection may release it, with a warning.
 //!
-//! A note that follows a field shows the text of the notes its fork
+//! A note that echoes a field shows the text of the notes its follower
 //! chain reads through ('text_of_note_under'), so releasing its text
 //! releases theirs: each candidate brings in those pids
-//! ('with_the_pids_they_read_through'), and a fork chain through an
+//! ('with_the_pids_they_read_through'), and a follow chain through an
 //! overPrivateText note is challenged, and excluded from a search, as
-//! that note is. A note that follows nothing brings in no pid.
+//! that note is. A note that echoes nothing brings in no pid.
 
 use crate::dbs::in_rust_graph::InRustGraph;
-use crate::followed_text::pids_a_note_reads_through;
+use crate::echoed_text::pids_a_note_reads_through;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::util::{
   sexp_to_client_string, string_atom_sexp, string_entry_sexp};
@@ -100,7 +100,7 @@ pub fn search_challenge_response () -> String {
 /// Decide whether a response involving 'candidate_pids' may cross the
 /// release boundary. IDs are canonicalized before checking overPrivateTextness so an
 /// extra ID cannot evade the telescope-coarse policy. Each candidate
-/// brings in the pids its fork chains read through under
+/// brings in the pids its follow chains read through under
 /// 'restriction' ('with_the_pids_they_read_through').
 pub fn decide (
   operation      : &str,
@@ -191,7 +191,7 @@ fn challenge_entries (
 }
 
 /// Entombstone the occurrences of overPrivateText nodes, and of notes
-/// whose fork chains read through one under 'restriction'
+/// whose follow chains read through one under 'restriction'
 /// ('with_the_pids_they_read_through'). Search exclusion uses this
 /// after the refresh draws the enrichment, so the partner folders it
 /// draws cannot broaden the choice made before the Tantivy query.
@@ -222,17 +222,17 @@ pub fn exclude_overPrivateText_nodes_from_viewforest (
 
 /// The overPrivateText nodes, by their pids, sorted, among the
 /// 'candidates' of an export read from files ('nodes'), and among the
-/// pids their fork chains read through under 'restriction'
+/// pids their follow chains read through under 'restriction'
 /// ('with_the_pids_they_read_through'), for the export's release
 /// check. The graph that reading needs is built from 'nodes' only when
-/// one of them follows a field.
+/// one of them echoes a field.
 pub fn overPrivateText_pids_an_export_releases (
   candidates  : &[ID],
   nodes       : &[Graphnode],
   restriction : &SkgrepoRestriction,
 ) -> Vec<ID> {
   let released : HashSet<ID> =
-    if nodes . iter () . any ( |node| ! node . followed_fields . is_none () ) {
+    if nodes . iter () . any ( |node| ! node . echoed_fields . is_none () ) {
       with_the_pids_they_read_through (
         candidates, &InRustGraph::from_graphnodes (nodes), restriction )
         . into_iter () . collect ()
@@ -245,9 +245,9 @@ pub fn overPrivateText_pids_an_export_releases (
   overPrivateText_pids . sort ();
   overPrivateText_pids }
 
-/// 'candidates', and after each, the pids its fork chains read through
+/// 'candidates', and after each, the pids its follow chains read through
 /// under 'restriction' ('pids_a_note_reads_through'): none for a note
-/// that follows no field.
+/// that echoes no field.
 pub fn with_the_pids_they_read_through (
   candidates  : &[ID],
   graph       : &InRustGraph,

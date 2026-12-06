@@ -1,4 +1,4 @@
 pid: sub
 title: sub
-forks:
+follows:
 - s2

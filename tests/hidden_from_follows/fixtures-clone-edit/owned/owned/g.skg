@@ -1,0 +1,6 @@
+pid: g
+title: g
+follows:
+- o
+hides:
+- c

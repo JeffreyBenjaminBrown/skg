@@ -1,5 +1,5 @@
 """The checks of 'test_skg_for_ai.py' that need no server: the
-perspective's names, the forks folder's claims, chains, what heralds
+perspective's names, the follows folder's claims, chains, what heralds
 mean, the save envelope, a commit's result text, the preview, no
 default port, 'python3 -I', link annotations, the title matching of
 retyped headlines, the report of a save's changes, the shared
@@ -68,28 +68,28 @@ def failures_of_perspective_names ():
   return failures
 
 # ============================================================
-# The forks folder's claims
+# The follows folder's claims
 # ============================================================
 
-def failures_of_forks_folder_claims ():
-  """In a forks folder a member claims exactly when the folder's
-  viewparent forks it. One claiming nothing is a pending detachment
-  only when the viewparent still forks it (a detached forkee or
-  mutual, whose '(rels (forks (in ...)))' names ancestor generation
-  2), not a forker the viewparent does not fork; and 'relRepo:NAME' is
-  refused on it, since such a forker records its fork in its own
+def failures_of_follows_folder_claims ():
+  """In a follows folder a member claims exactly when the folder's
+  viewparent follows it. One claiming nothing is a pending detachment
+  only when the viewparent still follows it (a detached followee or
+  mutual, whose '(rels (follows (in ...)))' names ancestor generation
+  2), not a follower the viewparent does not follow; and 'relRepo:NAME' is
+  refused on it, since such a follower records its follower in its own
   file, while a claiming member takes it."""
   full = ( "* (skg (vnid 0a) node (gnid n) (skgRepos (nodeRepo main))) n\n"
-           "** (skg (vnid 0b) forksFolder)\n"
+           "** (skg (vnid 0b) followsFolder)\n"
            "*** (skg (vnid 0c) node (gnid f) (skgRepos (nodeRepo main)) noClaim writeProtected "
-           "(view (rels (forks (out 1 (ancestors 2)))) (birth (forks out 2)))) f\n"
+           "(view (rels (follows (out 1 (ancestors 2)))) (birth (follows out 2)))) f\n"
            "*** (skg (vnid 0d) node (gnid e) (skgRepos (nodeRepo main)) noClaim writeProtected "
-           "(view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) e\n"
+           "(view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) e\n"
            "*** (skg (vnid 0e) node (gnid m) (skgRepos (nodeRepo main)) noClaim writeProtected "
-           "(view (rels (forks (in 1 (ancestors 2)) (out 1 (ancestors 2)))) "
-           "(birth (forks in 2) (forks out 2)))) m\n"
+           "(view (rels (follows (in 1 (ancestors 2)) (out 1 (ancestors 2)))) "
+           "(birth (follows in 2) (follows out 2)))) m\n"
            "*** (skg (vnid 0g) node (gnid k) (skgRepos (nodeRepo main)) writeProtected "
-           "(view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) k\n" )
+           "(view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) k\n" )
   compact = ( "* n ⟨0a⟩\n** ⟨0b⟩\n*** f ⟨0c relRepo:main⟩\n"
               "*** e ⟨0d⟩\n*** m ⟨0e⟩\n*** k ⟨0g relRepo:main⟩\n" )
   headline_of_handle = views . headlines_by_viewnode_id (
@@ -101,16 +101,16 @@ def failures_of_forks_folder_claims ():
   for handle, pending in [ ( "0c", False ), ( "0d", True ), ( "0e", True ) ]:
     if heralds . is_pending_detachment (
         metadata (handle), metadata ("0b"), metadata ("0a") ) != pending:
-      failures . append ( f"the forks folder's member {handle} should "
+      failures . append ( f"the follows folder's member {handle} should "
                           f"{'' if pending else 'not '}be a pending detachment" )
   refusal = outline_words . relRepo_problems (
     edited, 2, headline_of_handle, { "main" : True } )
   if not ( len (refusal) == 1 and "claims nothing" in refusal [0] ):
-    failures . append ( f"'relRepo:main' on a forker claiming nothing gave {refusal!r}" )
+    failures . append ( f"'relRepo:main' on a follower claiming nothing gave {refusal!r}" )
   allowed = outline_words . relRepo_problems (
     edited, 5, headline_of_handle, { "main" : True } )
   if allowed:
-    failures . append ( f"'relRepo:main' on a claiming forkee gave {allowed!r}" )
+    failures . append ( f"'relRepo:main' on a claiming followee gave {allowed!r}" )
   # The folder's label asks for nothing: of its handle's words, only
   # those typed after it do.
   for text, asked in [
@@ -125,20 +125,20 @@ def failures_of_forks_folder_claims ():
   return failures
 
 # ============================================================
-# The recursive words' reach through forks folders
+# The recursive words' reach through follows folders
 # ============================================================
 
 # Jeff's example, as 'test-skg-recursive-reach.el' has it: his x; its
-# forks folder; your x', which forks x and contains your y; y's forks
-# folder; his y', which forks y. x' copied x's child a, a
+# follows folder; your x', which follows x and contains your y; y's follows
+# folder; his y', which follows y. x' copied x's child a, a
 # write-protected repeat under it.
 RECURSIVE_REACH_VIEW = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine))) x
 ** (skg (vnid 0b) node (gnid a) (skgRepos (nodeRepo mine))) a
-** (skg (vnid 0c) forksFolder)
+** (skg (vnid 0c) followsFolder)
 *** (skg (vnid 0d) node (gnid x2) (skgRepos (nodeRepo yours)) noClaim) x'
 **** (skg (vnid 0e) node (gnid a) (skgRepos (nodeRepo mine)) writeProtected) a
 **** (skg (vnid 0f) node (gnid y) (skgRepos (nodeRepo yours))) y
-***** (skg (vnid 0g) forksFolder)
+***** (skg (vnid 0g) followsFolder)
 ****** (skg (vnid 0h) node (gnid y2) (skgRepos (nodeRepo mine)) noClaim) y'
 * (skg (vnid 0i) node (gnid other) (skgRepos (nodeRepo mine))) other
 """
@@ -150,7 +150,7 @@ def failures_of_recursive_reach ():
   """'delete subtree' and 'repo:NAME subtree' from x reach y', past
   x' and y, which they leave untouched; the delete skips the
   write-protected repeat of a; each notes that y' is reached through
-  a forks folder. A processed 'subtree' walks the forks folder under
+  a follows folder. A processed 'subtree' walks the follows folder under
   a new node handed to the server."""
   ownership = { "mine" : True, "private" : True, "yours" : False }
   headline_of_handle = views . headlines_by_viewnode_id (
@@ -159,11 +159,11 @@ def failures_of_recursive_reach ():
   for word, expected, note in [
       ( "delete", [ 1, 7 ],
         "'delete subtree' on ⟨0a⟩ deletes 3 notes; of them, 1 reached through "
-        "a forks folder (a mirror, or what stands under one); 2 foreign notes "
+        "a follows folder (a mirror, or what stands under one); 2 foreign notes "
         "passed through untouched." ),
       ( "repo:private", [ 1, 7 ],
         "'repo:private subtree' on ⟨0a⟩ moves 3 notes; of them, 1 reached "
-        "through a forks folder (a mirror, or what stands under one)." ) ]:
+        "through a follows folder (a mirror, or what stands under one)." ) ]:
     edited = edited_compact_view . parse_edited_compact_view (
       RECURSIVE_REACH_COMPACT . replace ("WORD", word) )
     check = outline_words . OutlineWordCheck ()
@@ -177,7 +177,7 @@ def failures_of_recursive_reach ():
   handed_view = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x
 ** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n
 *** (skg (vnid 0c) node (gnid n2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n2
-*** (skg (vnid 0d) forksFolder)
+*** (skg (vnid 0d) followsFolder)
 **** (skg (vnid 0e) node (gnid m) (skgRepos (nodeRepo mine)) noClaim (diff (node added) (rel added) (leaves 2 node rel))) m
 ***** (skg (vnid 0f) node (gnid m2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m2
 ****** (skg (vnid 0g) node (gnid m3) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m3
@@ -200,30 +200,30 @@ def failures_of_recursive_reach ():
 # Chains ('chain VIEW HANDLE')
 # ============================================================
 
-# Jeff's example: a contains b, whose forks folder holds c, which b
-# forks; a mentioner folder's member, born of its link though it also
+# Jeff's example: a contains b, whose follows folder holds c, which b
+# follows; a mentioner folder's member, born of its link though it also
 # contains the note; a mirror joined to its folder's note by no edge;
-# n2, shown in place of n, which b contains and n2 forks, with k under
-# it and n in its forks folder; and s, shown in place of t, which no
-# one fork joins it to.
+# n2, shown in place of n, which b contains and n2 follows, with k under
+# it and n in its follows folder; and s, shown in place of t, which no
+# one follower joins it to.
 CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ** (skg (vnid 0b) node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b
-*** (skg (vnid 0c) forksFolder)
-**** (skg (vnid 0d) node (gnid c) (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) c
-**** (skg (vnid 0e) node (gnid m) (view (rels (forks (in 1))))) m
+*** (skg (vnid 0c) followsFolder)
+**** (skg (vnid 0d) node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c
+**** (skg (vnid 0e) node (gnid m) (view (rels (follows (in 1))))) m
 *** (skg (vnid 0f) mentionerFolder)
 **** (skg (vnid 0g) node (gnid r) (view (rels (contains (out 1 (ancestors 2))) (linksTo (out 1 (ancestors 2)))) (birth (linksTo out 2)))) r
 ***** (skg (vnid 0h) node (gnid h) (view (rels (hides (out 1 (ancestors 1)))))) h
-*** (skg (vnid 0m) node (gnid n2) (inPlaceOf n) (view (rels (forks (out 1))) (birth (forks out)))) n's fork
+*** (skg (vnid 0m) node (gnid n2) (inPlaceOf n) (view (rels (follows (out 1))) (birth (follows out)))) n's follower
 **** (skg (vnid 0n) node (gnid k) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) k
-**** (skg (vnid 0p) forksFolder)
-***** (skg (vnid 0q) node (gnid n) (view (rels (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) n
-*** (skg (vnid 0o) node (gnid s) (inPlaceOf t) (view (rels (forks (out 1))))) s
+**** (skg (vnid 0p) followsFolder)
+***** (skg (vnid 0q) node (gnid n) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) n
+*** (skg (vnid 0o) node (gnid s) (inPlaceOf t) (view (rels (follows (out 1))))) s
 """
 
 def failures_of_chains ():
   """A chain joins each note to the one above it by the edge its
-  metadata records, folders skipped, shows a fork followed by content
+  metadata records, folders skipped, shows a follower followed by content
   by one side, and refuses a step no edge joins and a chain reaching a
   note twice; 'chain' prints it."""
   headlines = [ line for line in full_view . parse_full_view (CHAIN_VIEW)
@@ -243,9 +243,9 @@ def failures_of_chains ():
       ( "0h", "[[id:a][a]] / [[id:b][b]] <- [[id:r][r]] is hidden by [[id:h][h]]" ),
       ( "0e", "refused: No edge of the graph joins 'm' to 'b', the note above "
               "it in this view, so no chain runs through them." ),
-      ( "0n", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's fork]] ~/ [[id:k][k]]" ),
-      ( "0m", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's fork]] ~ "
-              "[[id:n2][n's fork]]" ),
+      ( "0n", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's follower]] ~/ [[id:k][k]]" ),
+      ( "0m", "[[id:a][a]] / [[id:b][b]] / [[id:n][n's follower]] ~ "
+              "[[id:n2][n's follower]]" ),
       ( "0q", "refused: No chain runs through this headline: it is not a "
               "line: it reaches n (\"n\") twice." ),
       ( "0o", "refused: No edge of the graph joins 's' to 'b', the note above "
@@ -265,7 +265,7 @@ def failures_of_chains ():
   return failures + failures_of_chain_display ()
 
 def failures_of_chain_display ():
-  """Which forks a chain's display shortens, as the clients'
+  """Which follows a chain's display shortens, as the clients'
   'skg--linkstack-chain-display' does ('test-skg-linkstack-chain-display-rules'
   in 'tests/elisp/test-skg-push-ancestry.el')."""
   failures = []
@@ -344,8 +344,8 @@ def failures_of_describe_requests ():
   failures = []
   for handle, expected in [
       ( "0d", '((request . "describe heralds") (metadata . "(skg (vnid 0d) '
-              'node (gnid c) (view (rels (forks (in 1 (ancestors 2)))) '
-              '(birth (forks in 2))))"))' ),
+              'node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) '
+              '(birth (follows in 2))))"))' ),
       ( "0i", '((request . "describe heralds") (metadata . "(skg (vnid 0i) '
               'node (gnid d) noClaim pendingDetachment)"))' ) ]:
     actual = headline_commands . describe_request_line (view, handle)

@@ -89,10 +89,10 @@ body: |2-
         Exclusion is applied inside the Tantivy query, before matching,
         and to what the enrichment draws, after it: the occurrences of
         overPrivateText nodes there become tombstones, and so do those
-        of notes whose fork chain reads through one ('docs/forks.org',
-        "A fork that has not changed its text"), and childless
+        of notes whose follow chain reads through one ('docs/follows.org',
+        "A follower that has not changed its text"), and childless
         tombstones are pruned. An include choice approves the text of
-        the hits and of the notes their fork chains read through. The
+        the hits and of the notes their follow chains read through. The
         choice
         is request-scoped. An unrestricted connection needs no choice
         and returns a warning if the results include overPrivateText
@@ -120,26 +120,26 @@ body: |2-
         write-protected occurrences (not special non-vognode kinds),
         best first (the default search: each of its searches' hits best
         first, the literal ones first; nothing marks where they end). Each shows its node's title; a note that follows its
-        title shows the title it reads through its fork chain. The
-        search index holds a note's kept text only, so a following fork
-        is found by the text it keeps, never by the text it follows: a
-        fork that keeps no field is found by no word, and stands in its
-        original's forks folder.
+        title shows the title it reads through its follow chain. The
+        search index holds a note's kept text only, so an echoing follower
+        is found by the text it keeps, never by the text it echoes: a
+        follower that keeps no field is found by no word, and stands in its
+        original's follows folder.
       - The search draws the enrichment by a refresh of a stub built
         from the hits ('build_search_viewforest', then
         'draw_search_buffer'), the same code every view is drawn
         with: each hit asks for its containers folder ('(folder
-        containers)'), and holds an empty forks folder when that
+        containers)'), and holds an empty follows folder when that
         folder's goal has members, and an empty alias folder when an
         alias of its node matched; the refresh
         fills the folders and draws each containers folder member's
         containerward chain.
       - Under each hit hang its containers folder, whose members carry
-        the containerward chain; and its forks folder, flat, as every
-        forks folder is: the visible nodes it forks, then those that
-        fork it, then its other mirrors (those it hides aside), each
+        the containerward chain; and its follows folder, flat, as every
+        follows folder is: the visible nodes it follows, then those that
+        follow it, then its other mirrors (those it hides aside), each
         member's chain in a containers folder under it, and no member
-        showing a forks folder of its own (see "View requests"). A
+        showing a follows folder of its own (see "View requests"). A
         folder with no member is not drawn. The
         members are write-protected. Everything under a hit is folded,
         so that the hit shows collapsed; but a hit found through an
@@ -153,12 +153,12 @@ body: |2-
         stands; several in one skgrepo tie, and the least pid
         stands. If it is owned, every other
         hit among them is suppressed at the top level
-        ('suppressed_result_gnids'), and reappears in the one forks
+        ('suppressed_result_gnids'), and reappears in the one follows
         folder of the hit standing, which lists every mirror of it, one
-        it forks or that forks it and one joined to it only through
-        other notes (a sibling fork, say) alike; one the standing hit
+        it follows or that follows it and one joined to it only through
+        other notes (a sibling follow, say) alike; one the standing hit
         hides stands in that folder's folder of what it hides outside
-        its fork partners. A foreign hit suppresses nothing.
+        its follow partners. A foreign hit suppresses nothing.
       - The search draws the enrichment under the same
         skgrepo restriction as it searches under. The containerward
         chain stops before restricted containers.

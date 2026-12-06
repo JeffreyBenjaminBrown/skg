@@ -3,5 +3,5 @@ title: byx
 contains:
 - bw1
 - bw2
-forks:
+follows:
 - bx

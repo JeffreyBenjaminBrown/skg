@@ -1,0 +1,6 @@
+pid: N
+title: N
+contains:
+- O
+follows:
+- G

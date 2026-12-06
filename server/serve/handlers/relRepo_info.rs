@@ -96,10 +96,10 @@ fn relation_from_client_string (
 ) -> Result<NodeRelation, String> {
   match s {
     "contains"          => Ok (NodeRelation::Contains),
-    "forks"             => Ok (NodeRelation::Forks),
+    "follows"             => Ok (NodeRelation::Follows),
     other => Err ( format! (
       "unsupported relation '{}': the explicit-relRepo path covers \
-       contains and forks", other )), }}
+       contains and follows", other )), }}
 
 #[cfg(test)]
 #[path = "../../../tests/unit/relRepo_info.rs"]

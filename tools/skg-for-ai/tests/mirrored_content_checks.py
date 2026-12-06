@@ -1,7 +1,7 @@
 """The checks of 'test_skg_for_ai.py' on the tenth scratch server,
 over the data of the mirrored-content integration test: 'forest
 mirroredContent', and what a save accepts and refuses in the two
-folders it draws ('docs/forks.org', "Mirrored content, in one
+folders it draws ('docs/follows.org', "Mirrored content, in one
 folder"), the folder of what you keep elsewhere among them: a member
 removed is hidden, the preview and the save printing the hide."""
 
@@ -15,14 +15,14 @@ from harness import (
 
 # ============================================================
 # The data of the mirrored-content integration test: x, in owned
-# skgrepo "main", forks N, contains a and hides w; p, in "main",
+# skgrepo "main", follows N, contains a and hides w; p, in "main",
 # contains v; N, in foreign skgrepo "theirs", contains a, y, w and v;
-# T, in "theirs", forks N and contains z; y has a body and a child yc.
-# So x's forks folder lists N and T, and its mirrored-content folder
+# T, in "theirs", follows N and contains z; y has a body and a child yc.
+# So x's follows folder lists N and T, and its mirrored-content folder
 # first the folder of what x hides, with w, then the folder of what you
 # keep elsewhere, with v (p keeps it; its containers folder names N and
 # p), then z and y, in reverse priority order: one author's mirrors in
-# the forks folder's order, each read bottom up, so N's y stands last,
+# the follows folder's order, each read bottom up, so N's y stands last,
 # next to a, x's content.
 # ============================================================
 
@@ -120,7 +120,7 @@ def require_refused (completed, error_text, context, files_before):
                   every_skg_file (context), files_before )
 
 def check_forest_draws_both_folders (context):
-  """'forest mirroredContent x' draws, after x's forks folder, whose
+  """'forest mirroredContent x' draws, after x's follows folder, whose
   members are write-protected and bare, the mirrored-content folder,
   last among x's folders: first in it the folder of what x hides, with
   w, then the folder of what you keep elsewhere, with v and its
@@ -161,7 +161,7 @@ def check_relRepo_on_a_member_refused (context):
 HIDES_Z = (
   "Hides 'z' from 'x', as content of 'T'. If you moved 'z' into another "
   "view rather than deleting it, unhide it: open a mirror holding it in "
-  "the forks folder of 'x' for editing, and move 'z' out of the folder of "
+  "the follows folder of 'x' for editing, and move 'z' out of the folder of "
   "what 'x' hides in that mirror." )
 
 def check_a_removed_member_hidden (context):

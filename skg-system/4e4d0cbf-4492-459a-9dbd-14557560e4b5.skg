@@ -7,7 +7,7 @@ body: |2-
   - Skg's data model and user experience
     - Trees and links: [[id:05cc4bcd-6819-4b6c-a811-00955220612e][Some simple but important definitions]]
     - [[id:28b3ff10-72e0-44cc-aa45-616702cbf24c][Links can point to any part of a document.]]
-    - [[id:1c6e493f-b9ff-49c2-8642-729de8b37e85]["Forks": Subscription and overriding in detail]]
+    - [[id:1c6e493f-b9ff-49c2-8642-729de8b37e85]["Follows": Subscription and overriding in detail]]
     - [[id:043c2947-bc98-4a70-ba80-44f12b4689d4][The data model]].
     - [[id:ab83219a-c1c5-4dc3-a0b5-96d2faecb587][The sharing model]].
   - [[id:9faccef0-1ce2-404c-b824-beeed2c1858b][What's available in Skg]]

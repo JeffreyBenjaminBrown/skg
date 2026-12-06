@@ -1,7 +1,7 @@
 //! What a save plans and then does. 'SavePlan' is a validated buffer's
 //! plan: one 'NodeInstruction' per node to write ('SaveNode') or delete
 //! ('DeleteNode'), plus the nodeMerges ('NodeMerge'), skgrepo moves
-//! ('SkgrepoMove') and forks ('ForkSpec') the buffer asks for. Also
+//! ('SkgrepoMove') and follows ('Followspec') the buffer asks for. Also
 //! stale graphnodes ('UneditedStaleGraphnode'). Building a plan is
 //! 'from_text.rs'; carrying it out is 'save.rs'; what a save that
 //! fails says is 'types/errors.rs'.
@@ -66,12 +66,12 @@ pub struct SavePlan {
   /// so that a nodeMerge carries the save's own edits to both graphnodes.
   pub nodeMerge_pairs        : Vec<(ID, ID)>,
   pub skgrepo_moves          : Vec<SkgrepoMove>,
-  /// Forks detected this save: editing a foreign node N is read as a
+  /// Follows detected this save: editing a foreign node N is read as a
   /// request to clone it. Held separate from 'node_instructions' because a
-  /// save carrying forks is gated on the user's confirmation -- the
-  /// clones are skgsave-committed only on approval (see ForkSpec, the save handler's
-  /// fork-confirmation stage). Empty for an ordinary save.
-  pub fork_specs         : Vec<ForkSpec>,
+  /// save carrying followers is gated on the user's confirmation -- the
+  /// clones are skgsave-committed only on approval (see Followspec, the save handler's
+  /// follow-confirmation stage). Empty for an ordinary save.
+  pub follow_specs         : Vec<Followspec>,
   /// Facts collected while interpreting the hidden-outside compound
   /// partner folder.  They are deliberately not warnings yet: the save
   /// handler turns them into user messages only after filesystem and
@@ -83,7 +83,7 @@ pub struct SavePlan {
   /// warns of each once the save succeeds.
   pub unedited_stale_graphnodes : Vec<UneditedStaleGraphnode>,
   /// What the plan hides and stops hiding, and each removal from a
-  /// forker that hides nothing, worded for the user
+  /// follower that hides nothing, worded for the user
   /// ('hide_report_lines' in 'server/from_text/hide_report.rs'). The
   /// save's answer carries them as '(hides ...)', and so does a
   /// preview's, which writes nothing.
@@ -96,24 +96,24 @@ pub struct SavePlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UneditedStaleGraphnode {
   pub pid                    : ID,
-  pub title                  : String, // as the buffer shows it; for a note that follows its title, what it reads as
+  pub title                  : String, // as the buffer shows it; for a note that echoes its title, what it reads as
   pub deleted_from_the_graph : bool, // else changed in it
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PostSkgsaveCommitNoticeCandidate {
-  HiddenOutsideAdded { forker : ID, member : ID },
+  HiddenOutsideAdded { follower : ID, member : ID },
 }
 
-/// One fork: the user made a foreign node N (write-protected, in a skgrepo
+/// One follower: the user made a foreign node N (write-protected, in a skgrepo
 /// they do not own) editable and edited it; that edit is read as a
 /// request to clone N. 'clone' is the new owned node C, built from the
 /// edited buffer node -- a fresh pid, an owned skgrepo, the edited
-/// title/body/contains, 'forks = [N]', no hides. N itself is left untouched on
+/// title/body/contains, 'follows = [N]', no hides. N itself is left untouched on
 /// disk (its foreign SaveNode is dropped). The 'original_*' fields name
-/// N, for the already-forked check and the confirmation buffer's display.
+/// N, for the already-followed check and the confirmation buffer's display.
 #[derive(Debug, Clone)]
-pub struct ForkSpec {
+pub struct Followspec {
   pub clone            : SaveNode,
   pub original_gnid   : ID,
   pub original_title   : String,

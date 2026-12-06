@@ -113,27 +113,27 @@ fn combineable_intents_always_combine () {
   let mut acc : CollectedFieldIntents =
     CollectedFieldIntents::new();
   acc . instructionMerge_fieldIntent (
-    &emitter (), ID::from ("forker"), delete_intent () ) . unwrap();
+    &emitter (), ID::from ("follower"), delete_intent () ) . unwrap();
   // Visibility and text claims coexist with anything, even delete,
   // and several may accumulate per ID.
-  for forkee in ["e1", "e2", "e1"] {
+  for followee in ["e1", "e2", "e1"] {
     acc . instructionMerge_fieldIntent (
-      &emitter (), ID::from ("forker"),
+      &emitter (), ID::from ("follower"),
       FieldIntent::MemberAsSuchVisibility (
         MemberAsSuchVisibility {
-          member     : ID::from (forkee),
-          role       : MemberAsSuch::Forkee,
+          member     : ID::from (followee),
+          role       : MemberAsSuch::Followee,
           visible    : vec![],
           in_integratedElsewhere_or_hiddenIn_folder : vec![] } )) . unwrap(); }
   acc . instructionMerge_fieldIntent (
-    &emitter (), ID::from ("forker"),
+    &emitter (), ID::from ("follower"),
     FieldIntent::MemberAsSuchTextClaim (
       MemberAsSuchTextClaim {
         title    : "t" . to_string(),
         body     : None,
         headline : emitter () } )) . unwrap();
   let entry : &FieldIntentsForOneId =
-    acc . by_pid . get (&ID::from ("forker")) . unwrap();
+    acc . by_pid . get (&ID::from ("follower")) . unwrap();
   assert_eq!( entry . member_as_such_visibility . len(), 3 );
   assert_eq!( entry . text_claims . len(), 1 ); }
 

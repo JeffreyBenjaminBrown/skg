@@ -11,7 +11,7 @@
 
 use crate::types::misc::{ID, MSV, RelPartner, SkgrepoName, members_msv};
 use crate::types::nodes::attribution::Attribution;
-use crate::types::nodes::complete::{Flag, FollowedFields, Graphnode};
+use crate::types::nodes::complete::{Flag, EchoedFields, Graphnode};
 use crate::types::links::links_from_node;
 use crate::skgrepo_sets::SkgrepoRestriction;
 
@@ -21,12 +21,12 @@ pub struct GraphnodeInRust {
   pub home_skgrepo                 : SkgrepoName,
   pub extra_ids                    : Vec<ID>,
   pub title                        : String,
-  pub followed_fields              : FollowedFields,
+  pub echoed_fields              : EchoedFields,
   pub overPrivateText_telescope               : bool,
   pub aliases                      : MSV<RelPartner<String>>,
   pub body                         : Option<String>,
   pub contains                     : Vec<RelPartner<ID>>,
-  pub forks                        : MSV<RelPartner<ID>>,
+  pub follows                        : MSV<RelPartner<ID>>,
   pub hides                        : MSV<RelPartner<ID>>,
   pub flags                        : Vec<Flag>,
   pub attribution                  : Option<Attribution>,
@@ -50,12 +50,12 @@ impl From<&Graphnode> for GraphnodeInRust {
       home_skgrepo                 : c . home_skgrepo . clone (),
       extra_ids                    : c . normalized_extra_ids (),
       title                        : c . title . clone (),
-      followed_fields              : c . followed_fields,
+      echoed_fields              : c . echoed_fields,
       overPrivateText_telescope               : c . overPrivateText_telescope,
       aliases                      : unspecified_if_empty (&c . aliases),
       body                         : c . body . clone (),
       contains                     : c . contains . clone (),
-      forks                        : unspecified_if_empty (&c . forks),
+      follows                        : unspecified_if_empty (&c . follows),
       hides                        : unspecified_if_empty (&c . hides),
       flags                        : c . flags . clone (),
       attribution                  : c . attribution . clone (),
@@ -73,12 +73,12 @@ impl From<&GraphnodeInRust> for Graphnode {
       home_skgrepo                 : rust . home_skgrepo . clone (),
       extra_ids                    : rust . extra_ids . clone (),
       title                        : rust . title . clone (),
-      followed_fields              : rust . followed_fields,
+      echoed_fields              : rust . echoed_fields,
       overPrivateText_telescope               : rust . overPrivateText_telescope,
       aliases                      : rust . aliases . clone (),
       body                         : rust . body . clone (),
       contains                     : rust . contains . clone (),
-      forks                        : rust . forks . clone (),
+      follows                        : rust . follows . clone (),
       hides                        : rust . hides . clone (),
       flags                        : rust . flags . clone (),
       attribution                  : rust . attribution . clone (),

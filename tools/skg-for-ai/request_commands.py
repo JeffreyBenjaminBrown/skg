@@ -67,7 +67,7 @@ def command_import (arguments):
 def command_delete_references (arguments):
   """Send "delete references to absent node" for an ID the graph lacks,
   as the clients' 'skg-delete-references-to-absent-node' ('C-c d a')
-  does: the server removes it from every owned 'contains', 'forks'
+  does: the server removes it from every owned 'contains', 'follows'
   and 'hides' list, and rerenders
   the views that showed one. Without '--yes' nothing is sent, since the
   server asks first only when titles or bodies link to the ID; when it
@@ -76,7 +76,7 @@ def command_delete_references (arguments):
   refuses while a view the daemon holds has unsaved edits."""
   if not arguments . yes:
     print ( f"Not sent. This removes every owned structured reference to the "
-            f"absent node {arguments . id} (in 'contains', 'forks' and "
+            f"absent node {arguments . id} (in 'contains', 'follows' and "
             "'hides' lists); run again with '--yes'." )
     return
   connection = connect_to_server (arguments . port)

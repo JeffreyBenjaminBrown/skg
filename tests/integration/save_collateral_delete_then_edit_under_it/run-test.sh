@@ -47,7 +47,7 @@ title: "11"
 pid: "11"
 aliases:
   - eleven
-forks:
+follows:
   - subee
 hides:
   - subee-1

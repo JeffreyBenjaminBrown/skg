@@ -10,11 +10,11 @@ body: |2-
   'docs/api-and-formats.org', "Content view"). It means something
   only where the save reads the claims of its viewparent's children:
   under an editable occurrence, and under an editable folder
-  (forks, hidden-outside, alias) of one
+  (follows, hidden-outside, alias) of one
   ('parent_reads_claims' in 'server/refresh/ancestry.rs'). In the
-  forks folder a claim says "the folder's viewparent forks it", so a
-  forker-only or an indirect member, drawn there by the refresh,
-  claims nothing (see "the forks folder").
+  follows folder a claim says "the folder's viewparent follows it", so a
+  follower-only or an indirect member, drawn there by the refresh,
+  claims nothing (see "the follows folder").
 
   Every other viewparent *reads no claims*. This is the one list of
   them, which the user docs cite: a write-protected occurrence; a
@@ -52,14 +52,14 @@ body: |2-
   skgrepo narrowing keeps out, a child a viewnode merge moved there. A child
   there that claims nothing is one the user marked =noClaim= to
   detach it: a *pending detachment*, herald "detach", which the next
-  save takes out of the list. In the forks folder a member claiming
+  save takes out of the list. In the follows folder a member claiming
   nothing is a pending detachment only where the folder's viewparent
-  still forks it on disk (its '(rels (forks (in ...)))' names ancestor
-  generation 2): a detached forkee or mutual, not a forker-only or an
+  still follows it on disk (its '(rels (follows (in ...)))' names ancestor
+  generation 2): a detached followee or mutual, not a follower-only or an
   indirect member.
   Every view the server draws gives each member there the claim the
   graph gives it, so only the user's own unsaved gesture makes one
-  ('docs/forks.org', "Claims in a redrawn view").
+  ('docs/follows.org', "Claims in a redrawn view").
   No wire says it; each client sees it and
   writes the atom =pendingDetachment= into the metadata it hands the
   herald rules ('docs/heralds.org', "What the server serves, and what

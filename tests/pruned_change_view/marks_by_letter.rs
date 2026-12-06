@@ -158,11 +158,11 @@ fn each_letter_each_way_on_a_removed_node (
     Ok (( )) }) }
 
 /// Each letter each way on a modified node: sub, which stopped
-/// forking s1 and forked s2, in s1's forks folder. There 'rel'
-/// is its 'forks' relationship to s1 and 'node' the one to s2, which no
-/// headline under it shows. In s2's forks folder sub stands editable,
-/// its own forks folder under it showing the relationship to s1, so
-/// its headline there names one leaf, 'rel', its fork of s2: the leaf
+/// following s1 and followed s2, in s1's follows folder. There 'rel'
+/// is its 'follows' relationship to s1 and 'node' the one to s2, which no
+/// headline under it shows. In s2's follows folder sub stands editable,
+/// its own follows folder under it showing the relationship to s1, so
+/// its headline there names one leaf, 'rel', its follower of s2: the leaf
 /// that 'node' names under s1.
 #[test]
 fn each_letter_each_way_on_a_modified_node (
@@ -234,9 +234,9 @@ fn marking_a_modified_node_leaves_its_childrens_containment (
     Ok (( )) }) }
 
 /// A changed folder is acted on through its members, each an ordinary
-/// headline: in sub's forks folder (sub standing in the forks folder
-/// of s2, which it forks now), s1 and s2 each name their
-/// 'forks' relationship by 'rel', and 'node' on either names nothing, since
+/// headline: in sub's follows folder (sub standing in the follows folder
+/// of s2, which it follows now), s1 and s2 each name their
+/// 'follows' relationship by 'rel', and 'node' on either names nothing, since
 /// neither node changed. 'node rel' marks the relationship; 'node'
 /// alone is dropped with a warning.
 #[test]

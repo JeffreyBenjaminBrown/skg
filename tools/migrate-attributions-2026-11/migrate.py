@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""One-time migration (November 2026): a fork's home section now
-records an 'attribution' saying which note it was forked from, and
-where that note lives. The server writes it at fork time; this tool
-backfills it for forks made before. README.org, beside this file,
+"""One-time migration (November 2026): a follower's home section now
+records an 'attribution' saying which note it was followed from, and
+where that note lives. The server writes it at follow time; this tool
+backfills it for follows made before. README.org, beside this file,
 says what it writes and why.
 
 Usage: migrate.py [--dry-run] CONFIG
@@ -27,10 +27,10 @@ from dataclasses import dataclass, field
 TITLE       = "title"
 PID         = "pid"
 EXTRA_IDS   = "extra_ids"
-FORKS       = "forks"
+FOLLOWS       = "follows"
 ATTRIBUTION = "attribution"
 
-COMMIT_MESSAGE = "Record fork attributions"
+COMMIT_MESSAGE = "Record follow attributions"
 
 TOP_LEVEL_KEY_LINE = re . compile (
   r"^([A-Za-z_][A-Za-z0-9_]*):(?=[ \t]|\r?\n|$)" )
@@ -49,7 +49,7 @@ YAML_SPECIALS = {
   ".inf", ".nan" }
 
 SKIP_NOT_LOADED  = "original not in any configured skgrepo"
-SKIP_SAME_HOME   = "original's home is the fork's own home skgrepo"
+SKIP_SAME_HOME   = "original's home is the follower's own home skgrepo"
 SKIP_NO_HOME     = "original has no single home section"
 SKIP_REASONS = ( SKIP_NOT_LOADED, SKIP_SAME_HOME, SKIP_NO_HOME )
 
@@ -123,7 +123,7 @@ def main (argv):
 
 def parse_arguments (argv):
   parser = argparse.ArgumentParser (
-    description = "Record an 'attribution' in each fork made before "
+    description = "Record an 'attribution' in each follower made before "
                   "the server recorded one." )
   parser . add_argument ( "--dry-run", action = "store_true",
                           help = "write nothing; report the same counts" )
@@ -193,7 +193,7 @@ each pid to the names of the skgrepos whose section of it carries
     try:
       extra_ids = list_of_text (f . path, f . text, EXTRA_IDS)
     except RefusedFile:
-      continue # only a fork's own list matters enough to refuse
+      continue # only a follower's own list matters enough to refuse
     for entry in extra_ids or []:
       if not entry [1]:
         pid_of_id . setdefault (entry [0], f . pid)
@@ -206,12 +206,12 @@ it gets none. Raises RefusedFile."""
   if ATTRIBUTION in f . keys:
     report . already_attributed += 1
     return None
-  forks = list_of_text (f . path, f . text, FORKS)
-  members = [ gnid for (gnid, is_anchor) in forks or []
+  follows = list_of_text (f . path, f . text, FOLLOWS)
+  members = [ gnid for (gnid, is_anchor) in follows or []
               if not is_anchor ]
   if not members:
     return None
-  if f . keys . count (TITLE) > 1 or f . keys . count (FORKS) > 1:
+  if f . keys . count (TITLE) > 1 or f . keys . count (FOLLOWS) > 1:
     raise RefusedFile ( f . path, "holds a key twice" )
   original = pid_of_id . get (members [0])
   if original is None:

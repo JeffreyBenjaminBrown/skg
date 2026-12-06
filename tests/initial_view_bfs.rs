@@ -25,8 +25,8 @@ fn all_tests
         test_bfs_limit_9_three_branches ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         test_bfs_limit_8_two_branches ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset ("tests/initial_view_bfs/fixtures-content-vs-forkees"),
-        test_budget_reaches_forkees_and_content_in_level_order ( &s . config, &mut s . tantivy ) . await);
+      reset_then_run_subtest! (s . reset ("tests/initial_view_bfs/fixtures-content-vs-followees"),
+        test_budget_reaches_followees_and_content_in_level_order ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
 
 async fn test_bfs_limit_across_multiple_trees (
@@ -194,15 +194,15 @@ async fn test_bfs_limit_8_two_branches (
 
       Ok (( )) }
 
-// §5.5: the forks folder itself is budget-neutral, but each forkee as
+// §5.5: the follows folder itself is budget-neutral, but each followee as
 // such drawn in it is an editable occurrence, which charges the budget
 // at its visit, in level order with content. Fixture: root r -> content
-// chain c1 -> c2, and r also forks s1, s2. With budget = 3: r, then, at
-// depth 2, c1 (the forks folder costs nothing), then, at depth 3, s1 (the
+// chain c1 -> c2, and r also follows s1, s2. With budget = 3: r, then, at
+// depth 2, c1 (the follows folder costs nothing), then, at depth 3, s1 (the
 // folder's first member, standing before c1's content) spend it; s2 and
-// c2 are drawn write-protected. s1, editable, shows no forks folder of
+// c2 are drawn write-protected. s1, editable, shows no follows folder of
 // its own: a member as such shows one only when asked.
-async fn test_budget_reaches_forkees_and_content_in_level_order (
+async fn test_budget_reaches_followees_and_content_in_level_order (
   config : &SkgConfig,
   _tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -214,16 +214,16 @@ async fn test_budget_reaches_forkees_and_content_in_level_order (
         multi_root_view ( &test_config, None, & focii
                         ) ?;
 
-      println!("content-vs-forkees (budget 3):\n{}", result);
+      println!("content-vs-followees (budget 3):\n{}", result);
 
-      let expected = indoc! {"* (skg node (gnid r) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (forks (out 2))))) r
-                              ** (skg forksFolder)
-                              *** (skg node (gnid s1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) s1
-                              *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (forks (in 1 (ancestors 2)))) (birth (forks in 2)))) s2
+      let expected = indoc! {"* (skg node (gnid r) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 2))))) r
+                              ** (skg followsFolder)
+                              *** (skg node (gnid s1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) s1
+                              *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) s2
                               ** (skg node (gnid c1) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (birth (contains in 1)))) c1
                               *** (skg node (gnid c2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) c2
                               "};
       assert_metadata_eq!(result, expected,
-                 "budget 3: r, c1 and s1, in level order; the forks folder itself costs nothing");
+                 "budget 3: r, c1 and s1, in level order; the follows folder itself costs nothing");
 
       Ok (( )) }

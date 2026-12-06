@@ -1,5 +1,5 @@
-#[path = "dbs/in_rust_graph/fork_rules.rs"]
-mod in_rust_graph_fork_rules;
+#[path = "dbs/in_rust_graph/follow_rules.rs"]
+mod in_rust_graph_follow_rules;
 
 #[path = "dbs/in_rust_graph/mirrors.rs"]
 mod in_rust_graph_mirrors;

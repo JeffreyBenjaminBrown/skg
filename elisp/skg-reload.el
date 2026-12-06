@@ -168,7 +168,7 @@ the old one open beside the one it makes on its next request."
      skg-request-single-root-content-view
      skg-request-repo-sets
      skg-request-perspective
-     skg-request-fork-empty
+     skg-request-follow-empty
      skg-request-extend-diff-view
      skg-request-stage-and-commit
      skg-request-strip-body-whitespace
@@ -192,7 +192,7 @@ the old one open beside the one it makes on its next request."
      skg-zippy-mode
      skg-iterate
      skg-view-ancestry
-     skg-fork-dedup
+     skg-follow-dedup
      skg-overlays
      heralds-relationships
      heralds-minor-mode )

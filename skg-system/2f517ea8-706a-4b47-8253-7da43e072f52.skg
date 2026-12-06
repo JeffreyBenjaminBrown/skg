@@ -21,7 +21,7 @@ body: |2-
   leaves every file as it was; the repair is then a hand edit of the
   =.skg= sections. Among the save's confirmations the Hoist
   confirmation comes after the delete-from and strandeds confirmations
-  and before the fork confirmation. Scripts and maintenance writers
+  and before the follow confirmation. Scripts and maintenance writers
   have no answer to give and refuse the save instead.
 
   Approving a Hoist publishes text on disk; it does not authorize

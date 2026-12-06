@@ -48,7 +48,7 @@ pub enum DeleteFrom {
 /// origin (which could be the recorder-collection pass or the save
 /// itself),
 /// remove every id in 'deleted_id_set' from the three
-/// outbound list fields (contains, forks, hides).
+/// outbound list fields (contains, follows, hides).
 ///
 /// 'deleted_id_set' includes both the primary pid of each delete
 /// and the extra_ids of that node from the in-Rust graph.
@@ -125,7 +125,7 @@ pub(crate) fn apply_delete_propagation_cleanup (
         if ! config . skgrepo_is_owned (&nc . home_skgrepo) { continue; }
         nc . contains . retain ( |record|
           ! stripped (record, &deleted_id_set) );
-        for list in [ &mut nc . forks,
+        for list in [ &mut nc . follows,
                       &mut nc . hides ] {
           if let MSV::Specified (records) = list {
             records . retain ( |record|
@@ -175,7 +175,7 @@ fn ids_of_deleted_graphnodes (
                            . flat_map ( |node| node . extra_ids . iter () . cloned () )) )
     . collect () }
 
-/// Every node that contains, forks or hides a deleted graphnode. The
+/// Every node that contains, follows or hides a deleted graphnode. The
 /// recorderward relmaps are keyed by primary pid (id_to_pid_if_found
 /// resolves extra_ids during index construction), so the primary pids
 /// of the deletes find every recorder. A deleted graphnode can be one.
@@ -185,7 +185,7 @@ fn recorders_of_deleted_graphnodes (
 ) -> HashSet<ID> {
   deleted_primary_pids . iter ()
     . flat_map ( |deleted| [ &graph_snap . contained_by,
-                             &graph_snap . forkers_of,
+                             &graph_snap . followers_of,
                              &graph_snap . hiders_of, ]
                  . into_iter ()
                  . filter_map ( move |inverse| inverse . get (deleted) )
@@ -198,6 +198,6 @@ fn records_of_graphnodeInRust (
   node : &GraphnodeInRust,
 ) -> Vec<&RelPartner<ID>> {
   node . contains . iter ()
-    . chain ( node . forks . or_default () . iter () )
+    . chain ( node . follows . or_default () . iter () )
     . chain ( node . hides . or_default () . iter () )
     . collect () }

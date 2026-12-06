@@ -10,8 +10,8 @@ body: |2-
   relations are the level-1 headlines, and each level-2 headline is a
   role the view-child would play in that relation toward its
   viewparent. Only two roles are settable from the child's
-  position -- =content= (ordinary content) and =forkee= (a
-  claiming forksFolder member); RET on any other role explains why its
+  position -- =content= (ordinary content) and =followee= (a
+  claiming followsFolder member); RET on any other role explains why its
   relationship cannot be set from there (write-protected folders belong
   to the other end; links carry no independent skgrepo; hide skgrepos
   are derived at save). RET picks a
@@ -29,7 +29,7 @@ body: |2-
   members: member occurrences, through the two
   editable folders. It sets an unknown viewnode or a restricted viewnode
   too, where it stands as such a member. It prunes below write-protected nodes and
-  forkees as such (their viewchildren's relationships are not
+  followees as such (their viewchildren's relationships are not
   collected at save), and prunes write-protected folders, ghosts and
   other non-vognodes entirely. It refuses, writing nothing, where a
   headline it would set holds a delete, merge or flag request ("Cannot

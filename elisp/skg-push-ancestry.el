@@ -14,7 +14,7 @@
 ;;; refuses a chain that reaches a note twice, which no paste takes
 ;;; ('skg--linkstack-require-chain').
 ;;; 'skg-paste-link' (C-c o l) then pastes the
-;;; tree as a chain of links joined by those edges, a fork shown by one
+;;; tree as a chain of links joined by those edges, a follower shown by one
 ;;; side where a content step follows ('skg--linkstack-chain-display'). The linkstack's
 ;;; trees, and pasting them, are 'skg-linkstack.el's
 ;;; ('skg--linkstack-tree'). The pushed tree records the graph when it
@@ -42,7 +42,7 @@ the graph edge its metadata records between them
 joined to it through N (`skg--ancestry-steps-through-the-original').
 Refuses, naming the two notes, when some note has no edge to the note
 above it, and, naming it, when the chain reaches a note twice, as an
-ancestry through a cycle or back to a note's own fork partner does
+ancestry through a cycle or back to a note's own follow partner does
 \(`skg--linkstack-tree-malformation'), since no paste would take it.
 Paste it with `skg-paste-link': links joined by those edges, as
 \"[[id:A][a]] / [[id:B][b]] ~ [[id:C][c]]\".
@@ -97,23 +97,23 @@ notes, when nothing joins them."
 (defun skg--ancestry-steps-through-the-original (note generation)
   "For NOTE (as `skg--ancestry-note-at-point' gives it) shown in place
 of a note N, the steps joining it to its viewparent through N:
-\(EDGE . PAIR), EDGE the fork joining NOTE to N, read from its birth
-fact (`(forks out)' where NOTE forks N, `(forks in)' where N forks
+\(EDGE . PAIR), EDGE the follower joining NOTE to N, read from its birth
+fact (`(follows out)' where NOTE follows N, `(follows in)' where N follows
 it), and PAIR (N . (contains in)), N joined to the viewparent, which
 contains it: only content stands in another's place
 \(docs/mirrors.org, \"Mirror substitution\"). N's title is not in the
 buffer, so N is labelled with NOTE's, the title shown where N stands.
 Nil when NOTE stands for itself, when the note above it, GENERATION
-levels up, is not its viewparent, or when no one fork joins NOTE to
+levels up, is not its viewparent, or when no one follower joins NOTE to
 N (a mirror reaching N only through other mirrors has no birth fact)."
   (let* (( sexp (nth 2 note) )
          ( original (car (skg-sexp-cdr-at-path sexp '(skg inPlaceOf))) )
-         ( fork-birth
-           (cl-find-if (lambda (fact) (and (eq (car fact) 'forks)
+         ( follow-birth
+           (cl-find-if (lambda (fact) (and (eq (car fact) 'follows)
                                            (null (nth 2 fact))))
                        (skg-sexp-cdr-at-path sexp '(skg view birth))) ))
-    (when (and original fork-birth (eql generation 1))
-      (cons (list 'forks (cadr fork-birth))
+    (when (and original follow-birth (eql generation 1))
+      (cons (list 'follows (cadr follow-birth))
             (cons (list (format "%s" original) (cadr note) nil)
                   '(contains in)))) ))
 
@@ -155,12 +155,12 @@ count, as ancestor generations do in metadata). Nil at the top."
 is SEXP to its ancestor GENERATION levels up, read from its
 `(view (birth ...) (rels ...))' (docs/api-and-formats.org, \"Stats
 metadata\"); nil if none does. SIDE is \\='in where the ancestor
-relates to the headline's note (it contains, forks, links to or hides
+relates to the headline's note (it contains, follows, links to or hides
 it) and \\='out where the note relates to the ancestor. A birth fact
 for that GENERATION, the relation that put the note there, chooses the
 relation; otherwise the first of `skg--ancestry-relations' whose
-`(rels ...)' sides name GENERATION among their ancestors. Only forks
-keeps both sides, a mutual fork; another relation holding both ways
+`(rels ...)' sides name GENERATION among their ancestors. Only followers
+keeps both sides, a mutual follower; another relation holding both ways
 keeps the side its birth fact names, else \\='in."
   (let* (( view (skg-sexp-cdr-at-path sexp '(skg view)) )
          ( born (cl-find-if (lambda (fact) (eql (nth 2 fact) generation))
@@ -175,7 +175,7 @@ keeps the side its birth fact names, else \\='in."
                           (and born (list (cadr born))))) ))
     (when sides
       (cons relation
-            (cond ((eq relation 'forks) sides)
+            (cond ((eq relation 'follows) sides)
                   (born (list (cadr born)))
                   (t (list (car sides))))) )))
 

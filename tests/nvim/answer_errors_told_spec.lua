@@ -99,11 +99,11 @@ describe('a handler that fails on the server answer says so', function ()
                 'rerender-view', 'a view was not redrawn')
   end)
 
-  it('fork-confirmation', function ()
+  it('follow-confirmation', function ()
     assert_told(told_by(function ()
-                  save_confirmations.fork_confirmation_handler(0, {}) end),
-                'fork-confirmation',
-                'nothing was saved, and the fork confirmation was not shown')
+                  save_confirmations.follow_confirmation_handler(0, {}) end),
+                'follow-confirmation',
+                'nothing was saved, and the follow confirmation was not shown')
   end)
 
   it('telescope-hoist-confirmation', function ()
