@@ -37,7 +37,7 @@ read from the minibuffer."
      #'skg--investigate-unknown-node-handler
      t)
     (skg-lp-reset)
-    (process-send-string
+    (skg-send-request-line
      tcp-proc
      (skg--investigate-unknown-node-request-string gnid))))
 

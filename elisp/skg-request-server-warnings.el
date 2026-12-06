@@ -35,7 +35,7 @@ caller's own request follows it at once."
    'server-warnings
    #'skg--server-warnings-handler
    t)
-  (process-send-string
+  (skg-send-request-line
    tcp-proc
    "((request . \"server warnings\"))\n"))
 

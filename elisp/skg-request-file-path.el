@@ -133,7 +133,7 @@ or nil (with a user message) if no valid parent metadata is found."
                       (id . ,gnid)
                       (repo . ,skgrepo)))
                    "\n") ))
-    (process-send-string tcp-proc request-sexp)))
+    (skg-send-request-line tcp-proc request-sexp)))
 
 (defun skg--magit-setup-from-response (payload)
   "Parse PAYLOAD, open magit-status on the response's file directory,

@@ -160,10 +160,13 @@ fn separate_illegal_telescope_sections (
 /// Compose each telescope (already grouped by pid; sections arrive in
 /// fold order because the caller iterated 'ordered_skgrepos').
 /// Anchors resolve through the extra-id map built from every
-/// section, so a nodeMerge cannot dangle an anchor. A telescope
-/// with no title in any section is a hard load error; every other
-/// compose complaint comes back as a violation for the caller to
-/// report.
+/// section, so a nodeMerge cannot dangle an anchor. Every compose
+/// complaint comes back as a violation for the caller to report. A
+/// telescope with no title in any section is left out of the graph,
+/// with a violation saying which files hold it: one such note once kept
+/// a whole graph from loading, and the UI cannot repair what never
+/// loads. Its files stay as they are; a note that names it finds
+/// nothing, as it would a deleted note.
 fn compose_grouped_sections (
   mut sections_by_pid : HashMap<ID, Vec<(SkgrepoName, GraphnodeOnDisk)>>,
   pid_order           : Vec<ID>,
@@ -182,15 +185,26 @@ fn compose_grouped_sections (
   let mut all_nodes : Vec<Graphnode> = Vec::new ();
   let mut all_violations : Vec<(ID, TelescopeViolation)> = Vec::new ();
   for pid in pid_order {
-    let telescope : Telescope = Telescope::try_new (
-      pid . clone (),
+    let sections : Vec<(SkgrepoName, GraphnodeOnDisk)> =
       sections_by_pid . remove (&pid)
-        . expect ("pid_order tracks sections_by_pid"),
-      config )
+        . expect ("pid_order tracks sections_by_pid");
+    let section_skgrepos : Vec<SkgrepoName> =
+      sections . iter () . map ( |(skgrepo, _)| skgrepo . clone () )
+        . collect ();
+    let telescope : Telescope = Telescope::try_new (
+      pid . clone (), sections, config )
       . map_err ( |e| io::Error::new (
         io::ErrorKind::InvalidData, e ) ) ?;
     let (node, warnings) : (Graphnode, Vec<CompositionWarning>) =
-      compose_telescope_collecting_warnings ( telescope, &resolve ) ?;
+      match compose_telescope_collecting_warnings ( telescope, &resolve ) {
+        Ok (composed) => composed,
+        Err (e) => {
+          all_violations . push ((
+            pid . clone (),
+            TelescopeViolation::LeftOut {
+              reason   : e . to_string (),
+              skgrepos : section_skgrepos, } ));
+          continue; }, };
     all_nodes . push (node);
     for w in warnings {
       all_violations . push (

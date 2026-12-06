@@ -45,7 +45,7 @@ true-content subtree.  This modifies metadata but does not save."
         buffer marker gnid recursive payload))
      t)
     (skg-lp-reset)
-    (process-send-string
+    (skg-send-request-line
      (skg-tcp-connect-to-rust)
      (concat
       (prin1-to-string

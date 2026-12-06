@@ -162,6 +162,8 @@ end
 function M.send_text_search_request (search_terms, axes,
                                      title_length_threshold,
                                      overPrivateText_choice)
+  -- A pasted query may span lines; a request may not.
+  search_terms = (search_terms:gsub('[\n\r]+', ' '))
   local request_form = {
     sexpr.pair(sexpr.symbol('request'), 'text search'),
     sexpr.pair(sexpr.symbol('terms'), search_terms) }
@@ -200,7 +202,7 @@ function M.send_text_search_request (search_terms, axes,
         search_terms, axes, title_length_threshold, choice)
     end, false)
   state.lp_reset()
-  client.send_string(request)
+  client.send_request_line(request)
 end
 
 ---Drop the one-shot 'search-results' handler, if it is still waiting,

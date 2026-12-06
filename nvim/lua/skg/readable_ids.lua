@@ -200,7 +200,7 @@ function M.request_titles (gnids, generation, buf, approved_pids)
     local request = sexpr.to_string(request_form) .. '\n'
     table.insert(M.pending_title_requests, { generation, buf, gnids })
     state.lp_pending_count = state.lp_pending_count + 1
-    client.send_string(request)
+    client.send_request_line(request)
   end)
   if not ok then
     vim.notify('skg-readable-ids: server not connected: '

@@ -114,7 +114,7 @@ privacy for every imported node.  No input file is changed."
      nil)
     (skg-lp-reset)
     (condition-case err
-        (process-send-string
+        (skg-send-request-line
          tcp-proc
          (concat (prin1-to-string
                   (cons '(request . "import md and org") fields)) "\n"))

@@ -66,7 +66,7 @@ callers that need the table should go through `skg-herald-rules-ensure'."
     ;; This request is sent immediately after `skg-connection-verify'
     ;; during `skg-client-init'; resetting the LP machine could drop a
     ;; partially received verify-connection response.
-    (process-send-string
+    (skg-send-request-line
      tcp-proc
      "((request . \"herald rules\"))\n")))
 

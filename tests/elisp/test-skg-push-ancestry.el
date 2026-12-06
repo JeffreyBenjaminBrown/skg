@@ -90,6 +90,15 @@ in its place, and pastes as r / p / n ~/ c. From n2 it ends at n2."
                    (concat "[[id:r][r]] / [[id:p][p]] / [[id:n][n's fork]]"
                            " ~ [[id:n2][n2]]")))))
 
+(ert-deftest test-skg-linkstack-paste-never-nests-a-link ()
+  "A title that links elsewhere is pasted with each of its links
+replaced by its label: Org cannot read a link inside another's label."
+  (let ((tree (skg--linkstack-tree
+               "m" "Markets can aim [[id:s][selfishness]] toward efficiency.")))
+    (should (equal (skg--linkstack-tree-text
+                    tree "Markets can aim [[id:s][selfishness]] toward efficiency.")
+                   "[[id:m][Markets can aim selfishness toward efficiency.]]"))))
+
 (ert-deftest test-skg-push-ancestry-refuses-a-chain-reaching-a-note-twice ()
   "An ancestry through a cycle reaches a note twice: it is no line, so
 the push is refused, naming the note, and pushes nothing."

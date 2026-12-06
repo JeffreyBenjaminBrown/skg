@@ -35,6 +35,6 @@ the derived caches are refreshed to match."
                           " (it should show nothing)."))))
      t)
     (skg-lp-reset)
-    (process-send-string tcp-proc request-sexp)))
+    (skg-send-request-line tcp-proc request-sexp)))
 
 (provide 'skg-request-strip-body-whitespace)

@@ -233,7 +233,7 @@ function M.request (buf, buffer_generation, tick, gnids)
   M.requests[request_id] = { buf = buf, buffer_generation = buffer_generation,
     tick = tick, epoch = M.epoch, ids = gnids }
   state.lp_pending_count = state.lp_pending_count + 1
-  local ok = pcall(client.send_string, request)
+  local ok = pcall(client.send_request_line, request)
   if not ok then
     M.requests[request_id] = nil
     state.lp_pending_count = math.max(0, state.lp_pending_count - 1)

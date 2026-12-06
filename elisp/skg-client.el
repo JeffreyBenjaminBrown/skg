@@ -117,6 +117,20 @@ other server, and saving one would write it into this server's graph."
            connected-port port))
         (skg-connection-end)))))
 
+(defun skg-send-request-line (tcp-proc line)
+  "Send LINE to TCP-PROC as one request: the request's printed sexp,
+with or without its final newline, which this adds when missing. The
+server reads one request per line, so a LINE that holds a newline
+before its end is refused, and nothing is sent: sent, it would reach
+the server as several broken requests, and a command waiting on their
+answer would wait until the connection ends. (A save's length-prefixed
+body is not a line; it goes by `process-send-string'.)"
+  (let ((request (string-remove-suffix "\n" line)))
+    (when (string-match-p "\n" request)
+      (error "skg: a request holding a newline was not sent: %s"
+             (truncate-string-to-width request 80 nil nil "...")))
+    (process-send-string tcp-proc (concat request "\n"))))
+
 (defun skg-tcp-connect-to-rust ()
   "Connect, persistently, to the Rust TCP server.
 Refuses before `skg-client-init' has given it a port."

@@ -42,7 +42,7 @@ Shows each owned repo by its name, the most private one with
           (message "skg-list-repo-sets: %S" err))))
      t)
     (skg-lp-reset)
-    (process-send-string
+    (skg-send-request-line
      tcp-proc
      (concat (prin1-to-string
               '((request . "list repo sets")))
@@ -61,7 +61,7 @@ Shows each owned repo by its name, the most private one with
           (message "skg-show-skgrepo-restriction: %S" err))))
      t)
     (skg-lp-reset)
-    (process-send-string
+    (skg-send-request-line
      tcp-proc
      (concat (prin1-to-string
               '((request . "skgrepo restriction")))

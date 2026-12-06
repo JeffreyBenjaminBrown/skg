@@ -486,7 +486,7 @@ buffer should be empty: the atoms' offsets count from its start."
                             `((request . "close view")
                               (view-id . ,view-id)))
                            "\n")))
-      (process-send-string tcp-proc request))))
+      (skg-send-request-line tcp-proc request))))
 
 (defun skg-send-close-view ()
   "Send a close-view message to the server for this buffer's view ID."

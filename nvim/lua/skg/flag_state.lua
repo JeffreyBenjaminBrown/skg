@@ -130,7 +130,7 @@ local function request (recursive)
           buf, mark, expected_gnid, recursive, response) end)
     end, true)
   state.lp_reset()
-  client.send_string(string.format(
+  client.send_request_line(string.format(
     '((request . "flag state") (id . %q) (flag . "noSearchMatching"))\n',
     expected_gnid))
 end

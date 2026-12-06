@@ -266,7 +266,7 @@ used only while the buffer's text is the scanned text."
         (puthash request-id entry skg-link-annotations--requests)
         (cl-incf skg-lp--pending-count)
         (condition-case nil
-            (process-send-string process request)
+            (skg-send-request-line process request)
           (error
            (remhash request-id skg-link-annotations--requests)
            (setq skg-lp--pending-count (max 0 (1- skg-lp--pending-count)))

@@ -57,12 +57,6 @@ pub fn import_org_roam_directory (
 ) -> Result<ImportStats, Box<dyn Error>> {
   let org_files : Vec<PathBuf> = org_files_in (org_dir);
   refuse_headlines_inside_blocks (&org_files)?; // before wiping anything
-  fs::create_dir_all (output_dir)?;
-  for entry in fs::read_dir (output_dir)? { // Wipe existing .skg files, so that none from a previous run stays.
-    let entry : fs::DirEntry = entry?;
-    let path : PathBuf = entry . path();
-    if path . extension() . map_or (false, |e| e == "skg") {
-      fs::remove_file (&path)?; }}
   let mut stats : ImportStats = ImportStats {
     files_read    : 0,
     nodes_written : 0,
@@ -93,6 +87,20 @@ pub fn import_org_roam_directory (
              Merging their content."); }
         else {
           node_map . insert (pid, node); }} }}
+  // Only now, with the input read, is the earlier import wiped: an
+  // input that yields no note (a wrong or empty folder, files without
+  // a file-level ID) changes nothing.
+  if node_map . is_empty () {
+    return Err ( format! (
+      "No org-roam note found in {} ({} .org file(s) read; a note needs a file-level ID). Nothing in {} was changed.",
+      org_dir . display (), stats . files_read, output_dir . display () )
+      . into () ); }
+  fs::create_dir_all (output_dir)?;
+  for entry in fs::read_dir (output_dir)? { // Wipe existing .skg files, so that none from a previous run stays.
+    let entry : fs::DirEntry = entry?;
+    let path : PathBuf = entry . path();
+    if path . extension() . map_or (false, |e| e == "skg") {
+      fs::remove_file (&path)?; }}
   let config : SkgConfig = one_skgrepo_config (skgrepo, output_dir);
   for (_pid, node) in &node_map {
     match write_graphnode_to_dir (node, output_dir, &config) {

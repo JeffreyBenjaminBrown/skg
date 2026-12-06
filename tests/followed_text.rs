@@ -185,14 +185,23 @@ fn a_home_that_holds_and_follows_keeps_its_title_and_warns () -> TestResult {
                FollowedFields { title : true, body : true } );
   Ok (( )) }
 
-/// A note with no title and no 'follows' still fails to load.
+/// A note with no title and no 'follows' cannot be composed, so it is
+/// left out of the graph with a warning naming its skgrepo; the rest of
+/// the graph loads. (It once failed the whole load.)
 #[test]
-fn a_note_with_no_title_and_no_follows_still_fails_to_load () -> TestResult {
+fn a_note_with_no_title_and_no_follows_is_left_out_with_a_warning () -> TestResult {
   let (_root, config) = copied_fixture ("tests/followed_text/titleless") ?;
-  let error : String =
-    read_all_skg_files_from_skgrepos_collecting_violations (&config)
-    . err () . expect ("a titleless note is a load error") . to_string ();
-  assert! ( error . contains ("has no title in any section"), "{}", error );
+  let (nodes, violations) : (Vec<Graphnode>, Vec<(ID, TelescopeViolation)>) =
+    read_all_skg_files_from_skgrepos_collecting_violations (&config) ?;
+  assert! ( nodes . iter () . all ( |node| node . pid != ID::from ("t") ) );
+  let left_out : Vec<&(ID, TelescopeViolation)> = violations . iter ()
+    . filter ( |(pid, v)| *pid == ID::from ("t")
+               && matches! (v, TelescopeViolation::LeftOut { .. }) )
+    . collect ();
+  assert_eq! ( left_out . len (), 1, "{:?}", violations );
+  let report : String = left_out [0] . 1 . to_string ();
+  assert! ( report . contains ("has no title in any section")
+            && report . contains ("left this note out"), "{}", report );
   Ok (( )) }
 
 /// The writer refuses, naming the pid and writing nothing, a followed

@@ -35,6 +35,6 @@ calls `(skg-tcp-connect-to-rust)`
                            "connected"))))
      t)
     (skg-lp-reset)
-    (process-send-string tcp-proc request-sexp)))
+    (skg-send-request-line tcp-proc request-sexp)))
 
 (provide 'skg-request-verify-connection)

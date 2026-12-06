@@ -59,7 +59,7 @@ function M.export_some_to_org (repo_set, output_dir, approved_pids)
     local approval = { sexpr.symbol('approved-overPrivateText-pids') }
     for _, pid in ipairs(approved_pids) do table.insert(approval, pid) end
     table.insert(request, approval) end
-  client.send_string(sexpr.to_string(request) .. '\n')
+  client.send_request_line(sexpr.to_string(request) .. '\n')
 end
 
 ---@param response any

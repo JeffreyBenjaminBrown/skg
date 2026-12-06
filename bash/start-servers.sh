@@ -89,6 +89,7 @@ preflight_check_config() {
   # it here, in red, turns that into an obvious fix.
   echo ""
   echo "Validating config: $CONFIG"
+  bash "$(dirname "${BASH_SOURCE[0]}")/trim-target.sh"  # keep target/ under 10 GB
   if ! cargo build -q $CARGO_PROFILE_FLAG --bin skg; then
     printf '\033[1;31m%s\033[0m\n' \
       "ERROR: skg failed to compile (see errors above). Servers not started."

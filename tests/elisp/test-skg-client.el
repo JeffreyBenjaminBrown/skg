@@ -102,3 +102,16 @@ binding PORT-VAR to that server's port."
                           :type 'user-error)
             (should (process-live-p skg-rust-tcp-proc)))
         (kill-buffer view)))))
+
+(ert-deftest test-skg-send-request-line-refuses-an-inner-newline ()
+  "A request holding a newline before its end is refused, nothing sent:
+the server reads one request per line. One without its final newline
+gets one."
+  (let ((sent nil))
+    (cl-letf (((symbol-function 'process-send-string)
+               (lambda (_proc text) (push text sent))))
+      (skg-send-request-line 'proc "((request . \"a\"))")
+      (skg-send-request-line 'proc "((request . \"b\"))\n")
+      (should-error (skg-send-request-line 'proc "((terms . \"x\ny\"))\n")))
+    (should (equal (nreverse sent)
+                   '("((request . \"a\"))\n" "((request . \"b\"))\n")))))

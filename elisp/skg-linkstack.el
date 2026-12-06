@@ -155,14 +155,18 @@ note; only the display shortens."
   "TREE as a paste inserts it: each note its display shows
 \(`skg--linkstack-chain-display') a link, joined by its edge's text
 \(`skg--linkstack-edge-text'), the root first, the leaf labelled
-LEAF-LABEL. A tree of one note is just its link."
+LEAF-LABEL. A tree of one note is just its link. A label holding links
+\(a title that links elsewhere) has each replaced by its own label
+\(`skg-replace-links-with-labels'), since Org cannot read a link nested
+in another's label."
   (let (( leaf (skg--linkstack-tree-leaf tree) ))
     (mapconcat
      (lambda (step)
        (let (( link (format "[[id:%s][%s]]"
                             (car (car step))
-                            (if (eq (car step) leaf)
-                                leaf-label (cadr (car step)))) )
+                            (skg-replace-links-with-labels
+                             (if (eq (car step) leaf)
+                                 leaf-label (cadr (car step))))) )
              ( joiner (cdr step) ))
          (if (and joiner (> (length joiner) 0))
              (concat joiner " " link)

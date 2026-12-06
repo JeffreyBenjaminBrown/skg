@@ -178,7 +178,9 @@ end
 ---TREE as a paste inserts it: each note its display shows
 ---(M.chain_display) a link, joined by its edge's text (M.edge_text),
 ---the root first, the leaf labelled LEAF_LABEL. A tree of one note is
----just its link.
+---just its link. A label holding links (a title that links elsewhere)
+---has each replaced by its own label (id_search.replace_links_with_labels),
+---since Org cannot read a link nested in another's label.
 ---@param tree table
 ---@param leaf_label string
 ---@return string
@@ -188,7 +190,8 @@ function M.tree_text (tree, leaf_label)
   for _, step in ipairs(M.chain_display(tree)) do
     local node, joiner = step[1], step[2]
     local link = string.format('[[id:%s][%s]]', node[1],
-                               node == leaf and leaf_label or node[2])
+      id_search.replace_links_with_labels(
+        node == leaf and leaf_label or node[2]))
     table.insert(pieces, (joiner and #joiner > 0)
                            and (joiner .. ' ' .. link) or link)
   end

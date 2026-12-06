@@ -272,6 +272,18 @@ mod imported_body_tests {
     assert_eq! (parsed . len (), 1);
     assert_eq! (parsed [0] . body . join ("\n"), body);
   }
+
+  #[test]
+  fn a_title_that_starts_with_skg_is_a_title () {
+    let (level, metadata, title) : HeadlineInfo =
+      headline_to_triple ("** (skgrepos are cool) title") . unwrap ();
+    assert_eq! (level, 2);
+    assert! (metadata . is_none ());
+    assert_eq! (title, "(skgrepos are cool) title");
+    assert! (opens_metadata ("(skg node)"));
+    assert! (opens_metadata ("(skg) bare"));
+    assert! (! opens_metadata ("(skgrepos)"));
+  }
 }
 
 /// Create a Viewnode from a ViewnodeLineCol.
@@ -327,6 +339,17 @@ fn linecol_to_viewnode(
   Ok ( ( level, viewnode, error_opt, warning_opt ) ) }
 
 /// Check if a line is a valid headline and extract level, metadata, and title.
+/// Whether 'text', a headline after its stars, opens with '(skg ...)'
+/// metadata: '(skg' then a space or the closing parenthesis, so that a
+/// title such as '(skgrepos are cool)' is a title. The clients test the
+/// same ('skg--metadata-opening-regexp', 'metadata_opening_pattern').
+pub fn opens_metadata (
+  text : &str,
+) -> bool {
+  text . strip_prefix ("(skg")
+    . is_some_and ( |rest| rest . starts_with (' ')
+                           || rest . starts_with (')') ) }
+
 /// Returns Ok(HeadlineInfo) if it's a valid headline with valid metadata.
 /// Returns Ok with None metadata if it's a valid headline without metadata.
 /// Returns Err with specific error message if metadata is invalid.
@@ -346,7 +369,7 @@ pub fn headline_to_triple (
     let remainder: &str = captures . get (2) . unwrap() . as_str() . trim();
 
     // Check if remainder starts with metadata
-    if remainder . starts_with ("(skg") {
+    if opens_metadata (remainder) {
       // Find the end of the s-expression
       if let Some (sexp_end) = find_sexp_end (remainder) {
         // Extract the s-expression substring

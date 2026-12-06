@@ -125,7 +125,7 @@ here are removed, the stream ends and the buffers unlock."
             (skg--register-rerender-overPrivateText-confirmation
              overPrivateText-retry response-type))
           (skg-lp-reset)
-          (process-send-string tcp-proc
+          (skg-send-request-line tcp-proc
                                (concat (prin1-to-string request) "\n")))
       (error
        (skg--unregister-response-handlers

@@ -32,7 +32,7 @@ successful rebuild every view without unsaved edits is rerendered."
      #'skg--rebuild-session-lifetime-stores-handler
      t)
     (skg-lp-reset)
-    (process-send-string tcp-proc request-sexp)))
+    (skg-send-request-line tcp-proc request-sexp)))
 
 (defun skg--rebuild-session-lifetime-stores-handler (_tcp-proc payload)
   "Report the rebuild's answer in PAYLOAD. After a successful one,

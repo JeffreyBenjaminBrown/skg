@@ -70,6 +70,13 @@ pub enum TelescopeViolation {
   /// title, ...). These were logged and dropped before; they
   /// belong in the report with the rest.
   Composition ( CompositionWarning ),
+  /// The note could not be composed at all (no section carries a
+  /// title), so it was left out of the graph: a note naming it finds
+  /// nothing. Its files, in 'skgrepos', are untouched.
+  LeftOut {
+    reason   : String,
+    skgrepos : Vec<SkgrepoName>,
+  },
 }
 
 /// What a report says of a node's illegal sections.
@@ -116,7 +123,13 @@ impl fmt::Display for TelescopeViolation {
       TelescopeViolation::IllegalEditToForeignNode { illegal } =>
         write! ( f, "{}", illegal_sections_message (illegal) ),
       TelescopeViolation::Composition (w) =>
-        write! ( f, "{}", w ), }}}
+        write! ( f, "{}", w ),
+      TelescopeViolation::LeftOut { reason, skgrepos } =>
+        write! ( f,
+          "{} Skg left this note out of the graph, and left its file(s) in skgrepo(s) [{}] untouched; a note that names it finds nothing there. Give it a title in one of those files, or delete them.",
+          reason,
+          skgrepos . iter () . map ( |name| format! ("'{}'", name) )
+            . collect::<Vec<String>> () . join (", ") ), }}}
 
 /// The one primitive both gates call: one node's telescope violations,
 /// judged against the whole graph (targets' homes) and the config

@@ -67,7 +67,7 @@ untouched."
      (lambda (_tcp-proc pids)
        (skg-export-some-to-org repo-set output-dir pids)))
     (skg-lp-reset)
-    (process-send-string
+    (skg-send-request-line
      tcp-proc
      (concat
       (prin1-to-string

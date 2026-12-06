@@ -88,7 +88,7 @@ function M.request_single_root_content_view_from_id (node_gnid,
         node_gnid, pids, view_id, stale_view_id_retry_p, reuse_occurrence)
     end)
   state.lp_reset()
-  client.send_string(
+  client.send_request_line(
     M.single_root_view_request_string(
       node_gnid, view_id, approved_pids, reuse_occurrence))
 end

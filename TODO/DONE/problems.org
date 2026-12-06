@@ -1,3 +1,64 @@
+* Requests holding a raw newline break the line-based protocol (2026-11-12; fixed 2026-12-06)
+  FIXED 2026-12-06 (Claude): every request line in both clients goes through one sender, 'skg-send-request-line' / client.send_request_line, which refuses an inner newline and sends nothing; a save's length-prefixed body alone goes by the raw sender. Text search turns a pasted query's line breaks into spaces. Tests 'test-skg-send-request-line-refuses-an-inner-newline' and its Neovim mirror.
+*** Only the streaming sender guards against it
+   The server reads one request per line ('server/serve.rs'), and the
+   'sexp' crate reads '\n' in a string as a backslash and an 'n', not a
+   newline.  A request whose printed form holds a newline reaches the
+   server as several broken requests, each answered with an Error; a
+   client waiting on a stream then stays "in progress" until
+   'skg-connection-end'.  That is how a multi-line commit message wedged
+   stage-and-commit.  Stage-and-commit now sends '(message-lines ...)',
+   and 'skg--send-streaming-request' refuses such a request before
+   sending it.  Senders that call 'process-send-string' directly, such
+   as text search, have no guard; a pasted multi-line search query would
+   hit the same failure.
+* Org-roam import clears its destination before validating input (2026-09-24; fixed 2026-12-06)
+  PARTLY FIXED 2026-12-06 (Claude): the input is read whole before the wipe, and an input that yields no note is refused with nothing changed (test 'an_input_with_no_note_refuses_the_import_and_wipes_nothing'). An input that yields some notes still replaces the earlier import whole, as an import into an empty folder means to; an import into a populated skgrepo is the mixed-format import's business.
+  'import_org_roam_directory' in [[file:../server/import_org_roam.rs][server/import_org_roam.rs]] removes
+  existing immediate '.skg' files before scanning the input. Traversal errors
+  are filtered out, and 'parse_org_file' returns no nodes for unreadable
+  files or files without a file-level ID. An unusable input can therefore
+  erase an earlier import without a corresponding parse error in the report.
+  Of all the input's problems, only a headline inside a block is refused
+  before the wipe ('refuse_headlines_inside_blocks').
+  This is also a barrier to reusing the entry point for import into a
+  populated configured skgrepo. Preflight input and stage replacement before
+  modifying existing files; make replacement an explicit operation.
+  See [[file:import-md-and-org/1_discussion.org][the mixed-format import discussion]]. No implementation changed here.
+* A titleless single-section node makes the whole server unbootable
+  FIXED 2026-12-06 (Claude): 'compose_grouped_sections' leaves such a note out of the graph and reports it in telescope-warnings.org (TelescopeViolation::LeftOut, naming its skgrepos); the rest loads. Test 'a_note_with_no_title_and_no_follows_is_left_out_with_a_warning'. The file-reload path already reported it per note.
+   After the empty file got a valid 'pid', init failed again, further
+   in, with "Telescope '...' has no home: no section carries a title."
+   (multiple_nodes.rs:133; checked 2026-11-22, still so: the message
+   now reads "Telescope '...' has no title in any section."
+   ('server/telescope/compose.rs':70), and 'compose_grouped_sections'
+   in 'multiple_nodes.rs' propagates it with '?'). One contentless node -- no title, body,
+   contains, or aliases, referenced only as the first child of
+   'doing' -- blocks the entire database from loading, and this failure
+   path writes NO report file at all (unlike the unreadable-file path),
+   just a bare ERROR line. The two failure modes for the same broken
+   file are reported inconsistently.
+   Note this shape is reachable in normal use: a crash between "create
+   node" and "write its title" leaves it behind, and a node whose only
+   section is titleless is otherwise legal on disk (its titled siblings
+   in owned/public are what make the pattern valid).
+   Suggested fix: degrade "no home" from a boot-blocking error to a
+   warning in telescope-warnings.org -- quarantine or synthesize a
+   placeholder for that one telescope and load the other 54,565 files.
+   Refusing to boot the whole graph over one empty node is
+   disproportionate, and it is precisely when you can least afford to
+   lose the tool (you cannot inspect or delete the offending node
+   through the UI, because the UI will not start).
+* The server reads a title that starts "(skg" as metadata (2026-10-31; fixed 2026-12-06)
+  FIXED 2026-12-06 (Claude): 'opens_metadata' in uninterpreted.rs, '(skg' then a space or ')', as the clients test; test 'a_title_that_starts_with_skg_is_a_title'.
+  (Filed under "Problems noticed while executing plan 10, slice 5".)
+  'headline_to_triple' ('server/from_text/buffer_to_viewnodes/
+  uninterpreted.rs') takes a headline whose text after the stars
+  starts with "(skg" for metadata, so '* (skgrepos are cool) title'
+  is parsed as metadata and refused. Slice 5 made both clients read
+  metadata only where "(skg" is followed by a space or ")"
+  ('skg--metadata-opening-regexp', 'metadata_opening_pattern'); the
+  server's parser was not in the slice's list. Traced, not run.
 * The warning of a fork the view will not show spoke of an edit after a fork by request (2026-11-28; fixed 2026-11-29)
   'forks_the_view_will_not_show' ('server/from_text/fork.rs') words
   every such fork as an edit: "Your edit of 'my child' forked it into

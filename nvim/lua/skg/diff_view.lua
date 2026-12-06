@@ -72,7 +72,7 @@ function M.request_diffView_buffers (index, opened)
         end) end
     end, true)
   state.lp_reset()
-  client.send_string(M.request_string(buffer_name, view_id))
+  client.send_request_line(M.request_string(buffer_name, view_id))
 end
 
 ---Open the diff view's BUFFER_NAME from RESPONSE under

@@ -322,4 +322,19 @@ describe('skg.client', function ()
       assert.is_nil(warnings_buffer())
     end)
   end)
+  it('send_request_line refuses an inner newline and adds a final one',
+     function ()
+    -- Mirrors test-skg-send-request-line-refuses-an-inner-newline.
+    local sent, original = {}, client.send_string
+    client.send_string = function (text) table.insert(sent, text) end
+    local ok = pcall(function ()
+      client.send_request_line('((request . "a"))')
+      client.send_request_line('((request . "b"))\n') end)
+    local refused = not pcall(client.send_request_line,
+                              '((terms . "x\ny"))\n')
+    client.send_string = original
+    assert.is_true(ok)
+    assert.is_true(refused)
+    assert.are.same({ '((request . "a"))\n', '((request . "b"))\n' }, sent)
+  end)
 end)

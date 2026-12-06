@@ -167,6 +167,7 @@ echo ""
 
 echo -n "Building... "
 T_BUILD=$SECONDS
+"$SCRIPT_DIR/trim-target.sh" "$PROJECT_ROOT/target"  # keep target/ under 10 GB
 if skg_low_priority cargo build --jobs "$BUILD_JOBS" --bin skg \
      >"$RESULTS_DIR/build.log" 2>&1; then
   ELAPSED_BUILD=$((SECONDS - T_BUILD))

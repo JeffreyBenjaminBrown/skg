@@ -313,15 +313,6 @@
   user keeps elsewhere anyway) and harmless (it stands in the
   hidden-in folder instead, and moving it out unhides it), but it is
   the one hide the save still writes for a child the user keeps.
-** The server reads a title that starts "(skg" as metadata (2026-10-31)
-  (Filed under "Problems noticed while executing plan 10, slice 5".)
-  'headline_to_triple' ('server/from_text/buffer_to_viewnodes/
-  uninterpreted.rs') takes a headline whose text after the stars
-  starts with "(skg" for metadata, so '* (skgrepos are cool) title'
-  is parsed as metadata and refused. Slice 5 made both clients read
-  metadata only where "(skg" is followed by a space or ")"
-  ('skg--metadata-opening-regexp', 'metadata_opening_pattern'); the
-  server's parser was not in the slice's list. Traced, not run.
 ** The acquired folder refuses what the API doc says it accepts (2026-10-31)
   (Filed under "Problems noticed while executing plan 10, slice 5".)
   'validate_acquired_folder' ('server/from_text/buffer_to_viewnodes/
@@ -674,29 +665,6 @@
    'path . display ()' before propagating; and either collect per-file
    errors instead of aborting the folder, or rename the count to say
    "repo" so it stops lying.
-*** A titleless single-section node makes the whole server unbootable
-   After the empty file got a valid 'pid', init failed again, further
-   in, with "Telescope '...' has no home: no section carries a title."
-   (multiple_nodes.rs:133; checked 2026-11-22, still so: the message
-   now reads "Telescope '...' has no title in any section."
-   ('server/telescope/compose.rs':70), and 'compose_grouped_sections'
-   in 'multiple_nodes.rs' propagates it with '?'). One contentless node -- no title, body,
-   contains, or aliases, referenced only as the first child of
-   'doing' -- blocks the entire database from loading, and this failure
-   path writes NO report file at all (unlike the unreadable-file path),
-   just a bare ERROR line. The two failure modes for the same broken
-   file are reported inconsistently.
-   Note this shape is reachable in normal use: a crash between "create
-   node" and "write its title" leaves it behind, and a node whose only
-   section is titleless is otherwise legal on disk (its titled siblings
-   in owned/public are what make the pattern valid).
-   Suggested fix: degrade "no home" from a boot-blocking error to a
-   warning in telescope-warnings.org -- quarantine or synthesize a
-   placeholder for that one telescope and load the other 54,565 files.
-   Refusing to boot the whole graph over one empty node is
-   disproportionate, and it is precisely when you can least afford to
-   lose the tool (you cannot inspect or delete the offending node
-   through the UI, because the UI will not start).
 ** Problems found while diagnosing a diff-mode render crash (2026-06-17)
   Trigger: in git diff mode, visiting a deciduous node aborted document
   generation with "Error generating document: find_source: no source for
@@ -759,18 +727,6 @@
   Markdown/Org importer, 'org_property' ('server/import_md_and_org/parse.rs'),
   uses 'line.get(..)' and does not. Merging the two into the safe one
   would fix it. Rare (it takes a malformed drawer line).
-** Org-roam import clears its destination before validating input (2026-09-24)
-  'import_org_roam_directory' in [[file:../server/import_org_roam.rs][server/import_org_roam.rs]] removes
-  existing immediate '.skg' files before scanning the input. Traversal errors
-  are filtered out, and 'parse_org_file' returns no nodes for unreadable
-  files or files without a file-level ID. An unusable input can therefore
-  erase an earlier import without a corresponding parse error in the report.
-  Of all the input's problems, only a headline inside a block is refused
-  before the wipe ('refuse_headlines_inside_blocks').
-  This is also a barrier to reusing the entry point for import into a
-  populated configured skgrepo. Preflight input and stage replacement before
-  modifying existing files; make replacement an explicit operation.
-  See [[file:import-md-and-org/1_discussion.org][the mixed-format import discussion]]. No implementation changed here.
 ** Problems found during the org-export feature (2026-06-13)
 *** a literal bracket in a title can break a deep link
    Anchors and labels are interpolated verbatim into
@@ -848,19 +804,6 @@
   slice 5 would turn into patches; and the outbound buffer snapshot
   (60-75 ms, twice per fork), whose atoms are merged by a metadata
   edit per headline in a temporary buffer.
-** Requests holding a raw newline break the line-based protocol (2026-11-12)
-*** Only the streaming sender guards against it
-   The server reads one request per line ('server/serve.rs'), and the
-   'sexp' crate reads '\n' in a string as a backslash and an 'n', not a
-   newline.  A request whose printed form holds a newline reaches the
-   server as several broken requests, each answered with an Error; a
-   client waiting on a stream then stays "in progress" until
-   'skg-connection-end'.  That is how a multi-line commit message wedged
-   stage-and-commit.  Stage-and-commit now sends '(message-lines ...)',
-   and 'skg--send-streaming-request' refuses such a request before
-   sending it.  Senders that call 'process-send-string' directly, such
-   as text search, have no guard; a pasted multi-line search query would
-   hit the same failure.
 ** A readiness mark leaves the other diff buffers' marks stale (2026-11-06)
   'skg-cycle-commit-ready' saves only the buffer it is in, and the
   server redraws only that buffer. The other diff buffers keep

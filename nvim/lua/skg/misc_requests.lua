@@ -33,7 +33,7 @@ function M.connection_verify ()
       vim.notify(message)
     end, true)
   state.lp_reset()
-  client.send_string('((request . "verify connection"))\n')
+  client.send_request_line('((request . "verify connection"))\n')
 end
 
 ---Reload the server's config, and rebuild the in-memory graph and
@@ -59,7 +59,7 @@ function M.rebuild_session_lifetime_stores ()
       vim.notify(content or 'Rebuild complete.')
     end, true)
   state.lp_reset()
-  client.send_string('((request . "rebuild session-lifetime stores"))\n')
+  client.send_request_line('((request . "rebuild session-lifetime stores"))\n')
 end
 
 ---Ring the bell of each UI that has one, as Emacs's 'ding' does. Before
@@ -94,7 +94,7 @@ function M.strip_trailing_whitespace_from_bodies ()
                  .. ' (it should show nothing).')
     end, true)
   state.lp_reset()
-  client.send_string('((request . "strip body whitespace"))\n')
+  client.send_request_line('((request . "strip body whitespace"))\n')
 end
 
 return M

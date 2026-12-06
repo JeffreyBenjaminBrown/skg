@@ -41,7 +41,7 @@ with heralds shown or hidden; it changes nothing and saves nothing."
          (run-at-time 0 nil #'skg--describe-show lines-or-error)))
      t)
     (skg-lp-reset)
-    (process-send-string (skg-tcp-connect-to-rust)
+    (skg-send-request-line (skg-tcp-connect-to-rust)
                          (concat (prin1-to-string request) "\n"))))
 
 (defun skg--describe-request-at-point ()

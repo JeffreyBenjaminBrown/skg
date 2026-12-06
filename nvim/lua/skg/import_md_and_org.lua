@@ -79,7 +79,7 @@ local function send (fields, input_directory, destination_skgrepo)
     if fields[name] ~= nil then
       table.insert(request, sexpr.pair(sexpr.symbol(name), fields[name])) end
   end
-  local ok, err = pcall(client.send_string, sexpr.to_string(request) .. '\n')
+  local ok, err = pcall(client.send_request_line, sexpr.to_string(request))
   if not ok then
     cleanup()
     error(err)

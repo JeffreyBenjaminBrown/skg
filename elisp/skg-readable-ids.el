@@ -168,7 +168,7 @@ BUFFER-GENERATION and BUF are captured for the response handler."
                         (list entry)))
           (setq skg-lp--pending-count
                 (1+ skg-lp--pending-count))
-          (process-send-string tcp-proc request-sexp)))
+          (skg-send-request-line tcp-proc request-sexp)))
     (error
      (message "skg-readable-ids: server not connected: %s"
               (error-message-string err)))))

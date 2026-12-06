@@ -132,6 +132,14 @@ describe('skg.push_ancestry', function ()
                      linkstack.tree_text(state.linkstack[1], 'n2'))
   end)
 
+  it('never pastes a link nested in a label', function ()
+    -- Mirrors test-skg-linkstack-paste-never-nests-a-link.
+    local title = 'Markets can aim [[id:s][selfishness]] toward efficiency.'
+    assert.are.equal(
+      '[[id:m][Markets can aim selfishness toward efficiency.]]',
+      linkstack.tree_text(linkstack.tree('m', title), title))
+  end)
+
   it('refuses a chain reaching a note twice, naming it', function ()
     state.linkstack = { { 'old', 'old' } }
     local refusal = refusal_of(function ()

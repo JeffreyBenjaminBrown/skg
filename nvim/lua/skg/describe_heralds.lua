@@ -60,7 +60,7 @@ function M.describe_at_point ()
       vim.schedule(function () M.show(M.lines_of_response(response)) end)
     end, true)
   state.lp_reset()
-  client.send_string(request)
+  client.send_request_line(request)
 end
 
 ---The sentences of RESPONSE, a parsed describe-heralds response, or

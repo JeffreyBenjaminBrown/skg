@@ -156,6 +156,24 @@ function M.send_string (text)
   tcp:write(text)
 end
 
+---Send LINE as one request: the request's printed sexp, with or
+---without its final newline, which this adds when missing. The server
+---reads one request per line, so a LINE that holds a newline before its
+---end is refused, and nothing is sent: sent, it would reach the server
+---as several broken requests, and a command waiting on their answer
+---would wait until the connection ends. (A save's length-prefixed body
+---is not a line; it goes by M.send_string.) Mirrors
+---skg-send-request-line.
+---@param line string
+function M.send_request_line (line)
+  local request = line:gsub('\n$', '')
+  if request:find('\n') then
+    error('skg: a request holding a newline was not sent: '
+          .. request:sub(1, 80))
+  end
+  M.send_string(request .. '\n')
+end
+
 ---Before connecting to PORT, end a live connection to another port.
 ---Refuse instead while any skg buffer is open: its views came from the
 ---other server, and saving one would write it into this server's graph.

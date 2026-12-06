@@ -145,7 +145,7 @@ reads the buffer widened."
       (skg-lp-reset)
 
       ;; Send the request line first
-      (process-send-string tcp-proc request-s-exp)
+      (skg-send-request-line tcp-proc request-s-exp)
 
       ;; Send the length-prefixed buffer contents
       (process-send-string tcp-proc header)

@@ -566,3 +566,21 @@ fn headline_inside_a_block_refuses_the_import_and_wipes_nothing () {
   assert! (error . contains ("bad.org:6: \"* inside\""), "{}", error);
   assert_eq! (std::fs::read_to_string (&existing) . unwrap(), "existing");
 }
+
+#[test]
+fn an_input_with_no_note_refuses_the_import_and_wipes_nothing () {
+  // A wrong or empty folder, or files without a file-level ID, once
+  // erased the earlier import and wrote nothing in its place.
+  let input : tempfile::TempDir = tempfile::tempdir() . unwrap();
+  let output : tempfile::TempDir = tempfile::tempdir() . unwrap();
+  std::fs::write ( input . path() . join ("no-id.org"),
+                   "#+title: No ID\nSome text.\n" ) . unwrap();
+  let existing : std::path::PathBuf = output . path() . join ("keep.skg");
+  std::fs::write (&existing, "existing") . unwrap();
+  let error : String = skg::import_org_roam::import_org_roam_directory (
+    input . path(), output . path(),
+    &skg::types::misc::SkgrepoName::from ("main") )
+    . err() . unwrap() . to_string();
+  assert! (error . starts_with ("No org-roam note found in"), "{}", error);
+  assert_eq! (std::fs::read_to_string (&existing) . unwrap(), "existing");
+}

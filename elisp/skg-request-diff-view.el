@@ -77,7 +77,7 @@ opened so far."
               (if (eq outcome 'opened) (1+ opened) opened)))))
        t)
       (skg-lp-reset)
-      (process-send-string
+      (skg-send-request-line
        tcp-proc (skg--diffView-request-string buffer view-id)))))
 
 (defun skg--handle-diffView-response (tcp-proc payload buffer view-id)

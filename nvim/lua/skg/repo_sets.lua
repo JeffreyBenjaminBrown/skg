@@ -51,7 +51,7 @@ function M.list_repo_sets ()
                      ', ')))
     end), true)
   state.lp_reset()
-  client.send_string('((request . "list repo sets"))\n')
+  client.send_request_line('((request . "list repo sets"))\n')
 end
 
 ---Ask the server for the skgrepo restriction.
@@ -62,7 +62,7 @@ function M.show_skgrepo_restriction ()
       vim.notify(M.skgrepo_restriction_message(response))
     end), true)
   state.lp_reset()
-  client.send_string('((request . "skgrepo restriction"))\n')
+  client.send_request_line('((request . "skgrepo restriction"))\n')
 end
 
 ---What to show for a skgrepo-restriction RESPONSE: a refusal carries

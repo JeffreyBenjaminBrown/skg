@@ -155,8 +155,11 @@ sent when non-nil; without it the server applies its default."
                                                    overPrivateText-choice)
   "Register handlers and send one text-search request."
   (let* ((tcp-proc (skg-tcp-connect-to-rust))
+         ;; A pasted query may span lines; a request may not.
          (clean-terms (if (stringp search-terms)
-                          (substring-no-properties search-terms)
+                          (replace-regexp-in-string
+                           "[\n\r]+" " "
+                           (substring-no-properties search-terms))
                         search-terms))
          (request-s-exp
           (concat (prin1-to-string
@@ -190,7 +193,7 @@ sent when non-nil; without it the server applies its default."
           clean-terms axes title-length-threshold choice)))
      nil)
     (skg-lp-reset)
-    (process-send-string tcp-proc request-s-exp)))
+    (skg-send-request-line tcp-proc request-s-exp)))
 
 (defun skg--forget-search-results-handler ()
   "Drop the one-shot `search-results' handler, if it is still waiting,

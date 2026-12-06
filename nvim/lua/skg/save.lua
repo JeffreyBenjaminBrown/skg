@@ -102,7 +102,7 @@ function M.send_save_buffer (save_buf, saved_view_id, approved_forks, fork_skgre
     approved_forks, fork_skgrepos, approved_hoist_pids,
     strandeds_review, delete_from)
   state.lp_reset()
-  client.send_string(request_line)
+  client.send_request_line(request_line)
   client.send_string(string.format('Content-Length: %d\r\n\r\n',
                                    #wire_content))
   client.send_string(wire_content)

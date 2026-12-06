@@ -93,7 +93,7 @@ and prompt from the reply."
            (skg--set-relRepo-from-info buffer marker payload))
          t)
         (skg-lp-reset)
-        (process-send-string
+        (skg-send-request-line
          (skg-tcp-connect-to-rust)
          (concat
           (prin1-to-string
