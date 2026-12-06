@@ -6,7 +6,9 @@ body: |2-
   Use 'skg-toggle-repo-overlay-on-links' (=C-c v L=) in Emacs or
   ':SkgToggleRepoOverlayOnLinks' (=<localleader>vL=) in Neovim.
   Suffixes start off and the toggle is local to the buffer. A resolved
-  target shows its skgrepo, for example =[⌂:pub]=. Extra IDs resolve to
+  target shows its skgrepo, for example =[⌂:pub]=, in the style
+  =foreignSkgrepo= (=low=) when the user does not own that skgrepo: the
+  server's answer then ends in =foreign=. Extra IDs resolve to
   their target's home skgrepo. =[⌂:restricted]=, =[⌂:…]= and
   =[⌂:lookup failed]= distinguish restricted, pending and lookup-failed
   targets, and reveal no skgrepo name. A dangling link gets no suffix.

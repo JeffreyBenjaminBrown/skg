@@ -3,19 +3,27 @@ pid: 4d8b8a84-785f-4763-984d-1b251af77623
 body: |2-
   The server serves two tables over the "herald rules" endpoint
   ('docs/api-and-formats.org', "Herald rules"): the rule table, and,
-  beside it, the skgrepo label table =(skgrepoLabels ("REPO" "LABEL")...)=,
-  each configured skgrepo's =abbreviation=, or else its name. No
+  beside it, the skgrepo label table =(skgrepoLabels ("REPO" "LABEL"
+  [foreign])...)=, each configured skgrepo's =abbreviation=, or else its
+  name, and =foreign= for one the user does not own. No
   rendered text rides in the metadata. Three heralds need what one
   headline's metadata cannot say, so each client supplies it, before
   the lens or in its place:
-  - =(repoBoundary LABEL)=: the client replaces the atom =repoBoundary=
-    in =(view ...)= with this form, LABEL looked up in the label table by
-    the headline's =nodeRepo= (the =nodeRepo= itself when the table
-    lacks it), and the rule renders it "⌂:LABEL". Where =(view ...)=
-    holds =(attribution NAME [unverified])=, LABEL is "<HOME/ORIGINAL>",
-    HOME that label and ORIGINAL NAME's, then "?" when unverified; the
-    attribution form itself renders nothing. A headline naming no
-    =nodeRepo= keeps the bare atom, which renders "⌂".
+  - =(repoBoundary (home LABEL))=: the client replaces the atom
+    =repoBoundary= in =(view ...)= with this form, LABEL looked up in
+    the label table by the headline's =nodeRepo= (the =nodeRepo= itself
+    when the table lacks it), and the rule renders it "⌂:LABEL". Where
+    =(view ...)= holds =(attribution NAME [unverified])=, the form is
+    =(repoBoundary (home "<LABEL") (original "/ORIG>"))=, ORIG NAME's
+    label, then "?" when unverified, and the rule renders
+    "⌂:<LABEL/ORIG>"; the attribution form itself renders nothing. A
+    part whose skgrepo the user does not own is =foreignHome= or
+    =foreignOriginal= in place of =home= or =original=, styled
+    =foreignSkgrepo=: the label table marks each such skgrepo,
+    =(skgrepoLabels ("REPO" "LABEL" [foreign])...)=. The rule is one
+    INTERC, so the parts make one token, each in its own style. A
+    headline naming no =nodeRepo= keeps the bare atom, which renders
+    "⌂".
   - =pendingDetachment=: the client adds this atom to a headline that
     carries =noClaim=, is warranted by the graph (no =noWarrant=, no
     =ghostWarrant=, no =(rel removed)=), and stands under an editable

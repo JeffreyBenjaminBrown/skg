@@ -12,6 +12,7 @@ body: |2-
   |                      | high        | =B= omitted body                                                              |
   |                      | medium      | =⟳= cycle                                                                     |
   | home skgrepo heralds | normal      | =⌂:LABEL=, and =⌂:<LABEL/ORIGINAL>= on an attributed fork                     |
+  |                      | low         | the same, for a skgrepo the user does not own: each part by its own skgrepo   |
   |                      | ugly        | =~NAME=, a relRepo more private than the default                              |
   | labels               | message     | folder labels, =alias=, =ID=, flag rows                                       |
   |                      | high        | the hiding note's ancestor letter in two folder labels; see below            |
@@ -23,4 +24,5 @@ body: |2-
   | titleless headlines  | message     | =Reference to unknown node.=, =restricted=, =something stood here=            |
   | illegal edits        | message     | =ILLEGAL EDIT TO FOREIGN NODE=                                                |
   | link annotations     | normal      | a resolved target's =[⌂:pub]=                                                 |
+  |                      | low         | =[⌂:LABEL]= for a target in a skgrepo the user does not own                   |
   |                      | ugly        | =[⌂:restricted]=, =[⌂:…]=, =[⌂:lookup failed]=, a dangling link's label           |

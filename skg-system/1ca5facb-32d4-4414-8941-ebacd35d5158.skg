@@ -86,7 +86,14 @@ body: |2-
   own skgrepo reads =⌂:<jeff/claude>=. Folders between them do not
   count: the node above is the nearest node occurrence. LABEL is the skgrepo's skgrepo label,
   its =abbreviation= in the config or else its name, from the label
-  table the server sends beside the herald rules. A pending move of the
+  table the server sends beside the herald rules. A skgrepo the user
+  does not own (=foreign= in the config) has its label in the style
+  =foreignSkgrepo=, which is =low=; one the user owns, =normal=. In
+  =⌂:<LABEL/ORIGINAL>= each part takes the style of its own skgrepo,
+  =⌂:<LABEL= by the home and =/ORIGINAL>= by the original, so a fork
+  of the user's of someone else's note reads half and half. A skgrepo
+  the label table lacks, as a recorded name no loaded skgrepo answers
+  to, counts as not the user's. A pending move of the
   node's home skgrepo (=C-c s s=; =:SkgSetRepo=) marks the headline
   =repoBoundary= too, so until the save it reads =⌂:NEW=, NEW the
   label of the skgrepo it moves to; the save draws the boundaries it

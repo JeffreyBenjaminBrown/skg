@@ -1,0 +1,8 @@
+title: 'C-c v c : skg-toggle-rainbow-headlines'
+pid: 6d9534a1-ffeb-438f-8742-62bd8b017be4
+body: |2-
+  Turns the rainbow of headline colors off in every view, or back on.
+  Off, each headline's stars and title are drawn in the view's default
+  face (white on black), whatever their level; the heralds, links and
+  TODO keywords keep their colors. On is the default; to start with it
+  off, set the option =skg-rainbow-headlines= to nil.
