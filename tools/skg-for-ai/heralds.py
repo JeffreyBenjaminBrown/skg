@@ -163,10 +163,12 @@ RELATIONSHIP_HERALDS_SENTINEL = "__RELS_SPANS__"
 class HeraldTables:
   """The two tables the server serves over 'herald rules': the rule
   table, parsed, and {REPO: LABEL}, each configured skgrepo's herald
-  label."""
-  def __init__ (self, rules, skgrepo_labels):
+  label; and FOREIGN_SKGREPOS, the skgrepos the label table marks
+  'foreign' (not the user's)."""
+  def __init__ (self, rules, skgrepo_labels, foreign_skgrepos = frozenset ()):
     self . rules = rules
     self . skgrepo_labels = skgrepo_labels
+    self . foreign_skgrepos = frozenset (foreign_skgrepos)
 
 def fetch_herald_tables (connection):
   """The connection's HeraldTables, fetched on its first use, so once
@@ -179,12 +181,14 @@ def fetch_herald_tables (connection):
 
 def herald_tables_of_response (response):
   """The HeraldTables of a 'herald rules' response: its
-  '(content "RULES")' and '(skgrepoLabels ("REPO" "LABEL")...)'."""
+  '(content "RULES")' and '(skgrepoLabels ("REPO" "LABEL" [foreign])...)'."""
   labels = metadata_form ( [ None ] + response, "skgrepoLabels" ) or [ None ]
   return HeraldTables (
     parse_sexp ( response_field (response, "content") ),
     { sexp_to_text ( entry [0] ) : sexp_to_text ( entry [1] )
-      for entry in labels [ 1 : ] } )
+      for entry in labels [ 1 : ] },
+    { sexp_to_text ( entry [0] ) for entry in labels [ 1 : ]
+      if any ( is_symbol_named (x, "foreign") for x in entry [ 2 : ] ) } )
 
 class HeraldContext:
   """What a headline's heralds need from the headlines around it.
@@ -207,7 +211,8 @@ def herald_text (metadata, herald_tables, context = HeraldContext (),
        and folder in FOLDER_HERALDS [ "changed_labels" ] ):
     return changed_folder_herald_text (folder, context . folder_change)
   lensed = metadata_with_repoBoundary_label (
-    metadata, herald_tables . skgrepo_labels )
+    metadata, herald_tables . skgrepo_labels,
+    herald_tables . foreign_skgrepos )
   if context . pending_detachment:
     lensed = lensed + [ Symbol ("pendingDetachment") ]
   relationship_text = " " . join (
@@ -223,27 +228,41 @@ def changed_folder_herald_text (folder, processed):
            + FOLDER_HERALDS [ "changed_labels" ] [folder]
            + ( "✓" if processed else "" ))
 
-def metadata_with_repoBoundary_label (metadata, skgrepo_labels):
+def metadata_with_repoBoundary_label (metadata, skgrepo_labels,
+                                      foreign_skgrepos = frozenset ()):
   """METADATA with the atom 'repoBoundary' in its '(view ...)'
-  replaced by '(repoBoundary LABEL)', LABEL the label SKGREPO_LABELS
-  gives its nodeRepo, or that nodeRepo when the table lacks it. On an
-  attributed fork, whose '(view ...)' holds '(attribution NAME
-  [unverified])', LABEL is "<HOME/ORIGINAL>": HOME that label,
-  ORIGINAL NAME's label, followed by "?" when unverified. A headline
-  naming no nodeRepo keeps the bare atom, which renders "⌂"."""
+  replaced by '(repoBoundary (HOME LABEL))': LABEL is the label
+  SKGREPO_LABELS gives its nodeRepo, or that nodeRepo when the table
+  lacks it, and HOME is 'home', or 'foreignHome' when the user does not
+  own that skgrepo (one of FOREIGN_SKGREPOS, or one a nonempty label
+  table lacks). On an attributed fork, whose '(view ...)' holds
+  '(attribution NAME [unverified])', it is '(repoBoundary (HOME
+  "<LABEL") (ORIGINAL "/ORIG>"))': ORIG is NAME's label, followed by
+  "?" when unverified, and ORIGINAL 'original' or 'foreignOriginal' by
+  NAME's owner. The rule renders "⌂:<LABEL/ORIG>". A headline naming
+  no nodeRepo keeps the bare atom, which renders "⌂". Mirrors
+  'heralds--with-repoBoundary-label' in 'elisp/heralds-minor-mode.el'."""
   repo = headline_node_repo (metadata)
   if repo is None:
     return metadata
+  def is_foreign (name):
+    return name in foreign_skgrepos or (
+      bool (skgrepo_labels) and name not in skgrepo_labels )
   label = skgrepo_labels . get (repo, repo)
+  home = Symbol ( "foreignHome" if is_foreign (repo) else "home" )
+  parts = [ [ home, label ] ]
   for part in metadata:
     if is_list_headed_by (part, "view"):
       for fact in part:
         if is_list_headed_by (fact, "attribution") and len (fact) > 1:
           original = str (fact [1])
           unverified = any ( is_symbol_named (x, "unverified") for x in fact [2:] )
-          label = ( "<" + label + "/" + skgrepo_labels . get (original, original)
-                    + ( "?" if unverified else "" ) + ">" )
-  return [ [ [ Symbol ("repoBoundary"), label ]
+          parts = [ [ home, "<" + label ],
+                    [ Symbol ( "foreignOriginal" if is_foreign (original)
+                               else "original" ),
+                      "/" + skgrepo_labels . get (original, original)
+                      + ( "?" if unverified else "" ) + ">" ] ]
+  return [ [ [ Symbol ("repoBoundary") ] + parts
              if is_symbol_named (fact, "repoBoundary") else fact
              for fact in part ]
            if is_list_headed_by (part, "view") else part

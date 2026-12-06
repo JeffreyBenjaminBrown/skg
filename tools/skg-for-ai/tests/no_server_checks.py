@@ -759,12 +759,9 @@ def failures_of_change_report_of_a_large_view ():
 # ============================================================
 
 def failures_of_shared_herald_cases ():
-  herald_tables = heralds . HeraldTables (
-    sexp . parse_sexp ( read_file (SHARED_HERALD_RULES) ),
-    { sexp . sexp_to_text ( entry [0] ) :
-        sexp . sexp_to_text ( entry [1] )
-      for entry in sexp . parse_sexp (
-        read_file (SHARED_SKGREPO_LABELS) ) [ 1 : ] } )
+  herald_tables = heralds . herald_tables_of_response (
+    [ [ sexp . Symbol ("content"), read_file (SHARED_HERALD_RULES) ],
+      sexp . parse_sexp ( read_file (SHARED_SKGREPO_LABELS) ) ] )
   failures = []
   cases = shared_herald_cases ()
   for name, metadata_text, text, context in cases:
