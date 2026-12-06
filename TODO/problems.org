@@ -774,6 +774,9 @@
   cannot type that fast, a keyboard macro can. I did not find what
   drops the answer ('skg-lp-reset' in the second request is my
   guess, not tried).
+  2026-12-06: requests no longer reset the reader (b5895540f), so if
+  that guess was right this is fixed; not yet tried with a keyboard
+  macro.
 ** The linkstack buffer signals on a last headline with no body and no final newline (2026-11-22)
   'skg-validate-linkstack-buffer' ('elisp/skg-linkstack.el') reads a
   headline's body from the start of the line after it
