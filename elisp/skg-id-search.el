@@ -322,13 +322,19 @@ buffer has unsaved edits, ask BEFORE the goto whether to close it, so
 that no view arrives while the question waits (it would open in
 another window); on no, the goto still runs and the buffer stays.
 When the goto went nowhere, the buffer stays, and the goto's own
-message says why. The commands whose names end in -and-close-this
+message says why. When it closed the buffer, the answer lands in the
+window the buffer was in (`skg--goto-window'), even if another window
+already shows the target: with the frame split, the goto changes one
+window, not both. The commands whose names end in -and-close-this
 use it."
   (let* (( buf (current-buffer) )
+         ( window (selected-window) )
          ( close (skg--may-close-buffer-p buf) ))
+    (setq skg--goto-window nil)
     (when (funcall goto-fn)
       (if close
-          (skg--kill-buffer-keeping-its-edits-if-refused buf)
+          (progn (skg--kill-buffer-keeping-its-edits-if-refused buf)
+                 (setq skg--goto-window window))
         (message "Kept %s: it has unsaved edits" (buffer-name buf))))))
 
 (defun skg--may-close-buffer-p (buf)

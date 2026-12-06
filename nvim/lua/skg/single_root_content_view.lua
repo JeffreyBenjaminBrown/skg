@@ -163,6 +163,8 @@ function M.finish_switch_to_content_view (switch_view_id, node_gnid,
       M.request_single_root_content_view_from_id(
         node_gnid, approved_pids, nil, true, reuse_occurrence) end
     return end
+  local goto_window = state.goto_window
+  state.goto_window = nil
   local headline_line = viewnode_id and line_of_viewnode_id(buf, viewnode_id)
   local is_current = buf == vim.api.nvim_get_current_buf()
   if is_current and headline_line
@@ -178,8 +180,13 @@ function M.finish_switch_to_content_view (switch_view_id, node_gnid,
     end
     return end
   if not is_current then
+    -- An -and-close-this goto lands where it was called, even when
+    -- another window shows BUF: with the screen split, it changes one.
     local window = vim.fn.bufwinid(buf)
-    if window ~= -1 then
+    if goto_window and vim.api.nvim_win_is_valid(goto_window) then
+      vim.api.nvim_set_current_win(goto_window)
+      vim.api.nvim_set_current_buf(buf)
+    elseif window ~= -1 then
       vim.api.nvim_set_current_win(window)
     else
       vim.api.nvim_set_current_buf(buf) end
@@ -222,6 +229,9 @@ function M.handle_content_view_sexp (payload_text, response, view_id,
                                         stale_view_id_retry_p,
                                         viewnode_id, reuse_occurrence) end)
       return end
+    -- A new view opens in the current window: a pending goto's
+    -- window is not needed.
+    state.goto_window = nil
     local content = payload.field(response, 'content')
     local content_text =
       (content ~= nil and not sexpr.is_list(content))

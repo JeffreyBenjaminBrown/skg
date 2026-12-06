@@ -555,10 +555,14 @@ end
 ---@param goto_fn fun(): boolean the goto to run before closing this buffer
 function M.goto_then_close (goto_fn)
   local buf = vim.api.nvim_get_current_buf()
+  local window = vim.api.nvim_get_current_win()
   local close = M.may_close_buffer(buf)
   if close == nil then return end
+  require('skg.state').goto_window = nil
   if goto_fn() then
-    if close then M.close_buffer(buf)
+    if close then
+      M.close_buffer(buf)
+      require('skg.state').goto_window = window
     else vim.notify('Kept ' .. M.buffer_name_for_messages(buf)
                     .. ': it has unsaved edits') end
   end

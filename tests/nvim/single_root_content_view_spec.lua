@@ -183,6 +183,34 @@ describe('skg.single_root_content_view responses', function ()
     vim.cmd('only')
   end)
 
+  it('lands an -and-close-this goto in the window it came from',
+     function ()
+    -- With the screen split, the goto changes one window: the answer
+    -- shows the view where the closed buffer was, though the other
+    -- window already shows it.
+    local existing = buffer.open_org_buffer_from_text(
+      '* already open', 'skg://already open', 'view_id-existing')
+    vim.cmd('split')
+    local other_window = vim.api.nvim_get_current_win()
+    local scratch = vim.api.nvim_create_buf(true, false)
+    vim.cmd('wincmd w')
+    local this_window = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(this_window, scratch)
+    assert.are.equal(existing, vim.api.nvim_win_get_buf(other_window))
+    require('skg.state').goto_window = this_window
+    serve_content(
+      '((response-type content-view)'
+      .. ' (switch-to-view "view_id-existing"))')
+    content_view.request_single_root_content_view_from_id('abc')
+    vim.wait(2000, function ()
+      return vim.api.nvim_win_get_buf(this_window) == existing end, 10)
+    assert.are.equal(this_window, vim.api.nvim_get_current_win())
+    assert.are.equal(existing, vim.api.nvim_win_get_buf(this_window))
+    assert.are.equal(existing, vim.api.nvim_win_get_buf(other_window))
+    assert.is_nil(require('skg.state').goto_window)
+    vim.cmd('only')
+  end)
+
   it('closes a missing view on the server and asks again, once',
      function ()
     -- Mirrors test-missing-switch-view-id-closes-and-retries-only-once.

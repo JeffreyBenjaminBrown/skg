@@ -26,6 +26,7 @@
 (require 'skg-length-prefix)
 (require 'skg-buffer)
 (require 'skg-messages) ; For message formatting/display helpers
+(require 'skg-state)
 
 (declare-function skg-goto-viewnode-id "skg-id-search")
 (declare-function skg--viewnode-id-headline-regex "skg-id-search")
@@ -114,8 +115,10 @@ REUSE-OCCURRENCE is what the request asked to reuse."
 VIEWNODE-ID: the occurrence the server chose for REUSE-OCCURRENCE.
 When point is on that headline already, say so and move nothing. When
 BUF has no such headline (an unsaved edit removed it), show BUF and
-say so."
-  (let* (( headline-start
+say so. BUF is shown in the window an -and-close-this goto came from
+(`skg--goto-window'), else as `pop-to-buffer' shows it."
+  (let* (( window (prog1 skg--goto-window (setq skg--goto-window nil)) )
+         ( headline-start
            (and viewnode-id
                 (with-current-buffer buf
                   (save-excursion
@@ -140,7 +143,10 @@ say so."
          (_ "Already viewing this node (it is a root of this view)"))))
      (t
       (unless (eq buf (current-buffer))
-        (pop-to-buffer buf))
+        (if (window-live-p window)
+            (progn (select-window window)
+                   (switch-to-buffer buf))
+          (pop-to-buffer buf)))
       (cond
        (headline-start (skg-goto-viewnode-id viewnode-id))
        (viewnode-id
@@ -179,7 +185,9 @@ retry."
              stale-view-id-retry-p
              (and viewnode-id (format "%s" viewnode-id))
              reuse-occurrence)
-          ;; Normal content view response.
+          ;; Normal content view response: it opens in the selected
+          ;; window, so a pending goto's window is not needed.
+          (setq skg--goto-window nil)
           (let* ((content-value (cadr (assoc 'content response)))
                  (errors-list (cadr (assoc 'errors response)))
                  (warnings-list (cadr (assoc 'warnings response)))

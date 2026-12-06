@@ -94,6 +94,14 @@ by `skg-register-response-handler' and the dispatcher."
   (setq skg-lp--buf        (unibyte-string)
         skg-lp--bytes-left nil))
 
+(defvar skg--goto-window nil
+  "The window a pending -and-close-this goto lands in, or nil.
+`skg--goto-then-close' sets it once its goto has sent a request and
+it has closed the buffer it was called from; the answer takes it
+(`skg--go-to-open-occurrence') or drops it (a new view opens in the
+selected window anyway). So with the frame split, the goto changes
+one window, the one it was called from, and not the other too.")
+
 (defvar skg-config-file-path nil
   "Absolute path of the config file the client was started with.
 Set by `skg-client-init' from its FILE argument, whatever that file

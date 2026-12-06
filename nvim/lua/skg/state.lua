@@ -70,6 +70,14 @@ do
   ---register_response_handler for one-shot handlers, decremented by
   ---the dispatcher after processing one.
   M.lp_pending_count = 0
+  ---The window a pending -and-close-this goto lands in, or nil.
+  ---'goto_then_close' sets it once its goto has sent a request and it
+  ---has closed the buffer it was called from; the answer takes it
+  ---('finish_switch_to_content_view') or drops it (a new view opens in
+  ---the current window anyway). So with the screen split, the goto
+  ---changes one window, the one it was called from, not the other too.
+  ---@type integer|nil
+  M.goto_window = nil
 end
 
 ---Reset the LP state machine to expect a fresh message. Called only
