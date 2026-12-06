@@ -44,7 +44,7 @@ fn collateral_partner_folder_update_and_warning_scoping
       let n_viewforest_id : ViewforestId = ViewforestId::ContentView ("collat-N" . into ());
       let s_viewforest_id : ViewforestId = ViewforestId::ContentView ("collat-S" . into ());
 
-      // Render N, explicitly request its follows folder, and save it
+      // Render N, explicitly request its followed-and-followers folder, and save it
       // under the view ID that will be updated collaterally.  followsFolder
       // is no longer part of the default presentation.
       let n_view : String =
@@ -115,7 +115,7 @@ fn collateral_partner_folder_update_and_warning_scoping
 /// contains T. A save of T's view that makes T follow N
 /// rerenders N's view collaterally, its refresh adding T to the folder,
 /// under which hangs T's chain, in a containers folder drawn folded (a
-/// member of a follows folder's chain stands in one): C, write-protected,
+/// member of a followed-and-followers folder's chain stands in one): C, write-protected,
 /// claiming nothing, folded.
 #[test]
 fn a_member_added_at_a_later_visit_gets_its_chain

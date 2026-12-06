@@ -33,20 +33,20 @@ async fn cleanup_test(
 fn test_follows_folder_appears_for_followers(
 ) -> Result<(), Box<dyn Error>> {
   block_on(async {
-    let test_name = "skg-test-follows-folder-by-default";
+    let test_name = "skg-test-followed-and-followers-folder-by-default";
     let config =
       setup_multi_skgrepo_test (test_name) . await?;
     let result : String =
       single_root_view_text ( &config, None, &ID("1" . to_string())
                       )?;
-    println!("follows folder test result:\n{}", result);
+    println!("followed-and-followers folder test result:\n{}", result);
 
-    // Nodes 11 and 12 follow something, so they get follows folder children.
-    // Each follows folder has followee children showing what the node follows,
+    // Nodes 11 and 12 follow something, so they get followed-and-followers folder children.
+    // Each followed-and-followers folder has followee children showing what the node follows,
     // each drawn editable, a foreign one too (its title and body edits
-    // are refused at save), with no follows folder of its own: a member as
+    // are refused at save), with no followed-and-followers folder of its own: a member as
     // such shows one only when asked.
-    // Nodes 13 and 14 follow nothing, so no follows folder.
+    // Nodes 13 and 14 follow nothing, so no followed-and-followers folder.
     // The 11/12 -> *-sees relationships run from owned "home" nodes to foreign
     // "away" nodes. Their default is the recorder's home: that is writable
     // and deliberately exposes the foreign ID/relationship there. Since
@@ -66,7 +66,7 @@ fn test_follows_folder_appears_for_followers(
       *** (skg node (gnid 141) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) 141
       "};
     assert_metadata_eq!(result, expected,
-      "Nodes that follow something should have follows folder children");
+      "Nodes that follow something should have followed-and-followers folder children");
     cleanup_test(
       test_name,
       &config . tantivy_folder,

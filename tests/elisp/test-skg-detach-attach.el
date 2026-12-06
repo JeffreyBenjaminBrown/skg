@@ -190,7 +190,7 @@ parent that reads no claims; the two no-ops; and the detachment."
 
 (provide 'test-skg-detach-attach)
 
-(ert-deftest test-skg-pending-detachment-in-a-follows-folder ()
+(ert-deftest test-skg-pending-detachment-in-a-followed-and-followers-folder ()
   "In a followsFolder a member claiming nothing is a pending detachment
 only when the folder's viewparent still follows it: a detached followee E
 or a detached mutual M, whose '(rels (follows (in ...)))' names

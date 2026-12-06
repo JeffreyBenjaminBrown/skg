@@ -29,7 +29,7 @@ the sent requests (newest first) and the handlers."
 
 (defmacro test--in-shelf-view (&rest body)
   "Run BODY in a clean view of a shelf of yours holding someone's
-note N, under a follows folder of nothing, point in N's body."
+note N, under a followed-and-followers folder of nothing, point in N's body."
   (declare (indent 0))
   `(with-temp-buffer
      (skg-content-view-mode)

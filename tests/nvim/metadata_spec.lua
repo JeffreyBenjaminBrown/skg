@@ -976,8 +976,8 @@ describe('skg.metadata relRepo gesture', function ()
     assert.is_truthy(err:find('hiderFolder'))
   end)
 
-  it("refuses a follows folder's member claiming nothing", function ()
-    -- Mirrors test-rel-in-a-follows-folder-needs-a-claim.
+  it("refuses a followed-and-followers folder's member claiming nothing", function ()
+    -- Mirrors test-rel-in-a-followed-and-followers-folder-needs-a-claim.
     buffer_with({
       '* (skg node (gnid recorder) (skgRepos (nodeRepo public))) recorder',
       '** (skg followsFolder)',

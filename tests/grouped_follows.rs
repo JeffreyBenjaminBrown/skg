@@ -3,7 +3,7 @@
 //! - following: follow, follow_attribution, follow_empty, follows_meet,
 //!   cuts_from_followers, hides_by_integration,
 //!   hides_apply_to_every_follow_partner;
-//! - follows folders and their members: follows_folder, flat_follows_folders,
+//! - followed-and-followers folders and their members: follows_folder, flat_follows_folders,
 //!   followees_drawn_editable, followers_drawn_editable,
 //!   followee_as_such_extension, followee_content_named_by_an_extra_id,
 //!   members_typed_into_a_follows_folder, follows_under_search_hits,

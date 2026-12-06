@@ -29,7 +29,7 @@ body: |2-
   occurrence of the acquirer, in place.
 
   The goal orders what it warrants where the graph records an order
-  (content, aliases, the hidden folder, and the follows folder's
+  (content, aliases, the hidden folder, and the followed-and-followers folder's
   followees, after which its follower-only members keep the order the view
   has); every other child stays right after the sibling it followed. So a
   buffer saves back to itself, and a view other than the one saved

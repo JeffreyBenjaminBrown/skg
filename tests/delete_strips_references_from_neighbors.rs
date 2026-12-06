@@ -242,7 +242,7 @@ async fn delete_in_foreign_followee_rerenders_as_unknown (
   let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
   let mut views_state : ViewsState = empty_views_state ();
   let response = save_ignoring_streamed_messages (
-    // A member of a follows folder ignores a delete request (a member
+    // A member of a followed-and-followers folder ignores a delete request (a member
     // as such saves only its title and body), so the victim is deleted
     // as a root of its own.
     indoc! {"

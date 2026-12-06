@@ -11,8 +11,8 @@ body: |2-
   links and alternate IDs for the same target do not count. =5L= has no
   resolved outgoing target. A self-link counts when visible.
 
-  On a member as such of a follows folder (a followee, a follower-only or an
-  indirect member shown in the note's follows folder), the contains
+  On a member as such of a followed-and-followers folder (a followee, a follower-only or an
+  indirect member shown in the note's followed-and-followers folder), the contains
   out-side counts the contents the note has neither directly included
   nor hidden, and the user keeps in no other owned note: what the
   member shows ('docs/glossary.org', "what a member shows"). In the

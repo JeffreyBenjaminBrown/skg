@@ -4,7 +4,7 @@ body: |2-
   A *role tree* is what a view shows of a node's partners in one role
   (see "relation, relationship, member, membership, partner"): for the
   content role, the node's content; for either role of 'follows', the
-  members of the node's follows folder that play that role; for every
+  members of the node's followed-and-followers folder that play that role; for every
   other role, the members of the node's partner folder of that role,
   each with its containerward chain. A role, unlike a relation, is directed, so a
   role tree goes one way.

@@ -1,7 +1,7 @@
--- What the recursive gestures reach through follows folders: the
+-- What the recursive gestures reach through followed-and-followers folders: the
 -- recursive delete, the recursive skgrepo move and the recursive
 -- processed marks reach the notes below the headline at point
--- content-ward, and follower-ward and followee-ward through the follows
+-- content-ward, and follower-ward and followee-ward through the followed-and-followers
 -- folders, whoever owns what stands between
 -- (metadata.recursive_reach_enters_mirror_p).
 -- Mirrors tests/elisp/test-skg-recursive-reach.el.
@@ -14,8 +14,8 @@ local save = require('skg.save')
 local set_repo = require('skg.set_repo')
 local sexpr = require('skg.sexpr.parse')
 
--- Jeff's example: his x; its follows folder; your x', which follows x and
--- contains your y; y's follows folder; his y', which follows y. Your x'
+-- Jeff's example: his x; its followed-and-followers folder; your x', which follows x and
+-- contains your y; y's followed-and-followers folder; his y', which follows y. Your x'
 -- copied x's child a, which x shows editable, so under x' it is a
 -- write-protected repeat.
 local example = {
@@ -84,9 +84,9 @@ local function moved (lines)
   return ids_where(lines, '(nodeRepo private)')
 end
 
-describe('the recursive reach through follows folders', function ()
+describe('the recursive reach through followed-and-followers folders', function ()
 
-  it('enters follows folders and editable mirrors', function ()
+  it('enters followed-and-followers folders and editable mirrors', function ()
     local folder = sexpr.read('(skg followsFolder)')
     local function enters (text, parent)
       return metadata.recursive_reach_enters_mirror_p(sexpr.read(text), parent)
@@ -103,7 +103,7 @@ describe('the recursive reach through follows folders', function ()
     local after, question, messages = run(example, metadata.delete_recursive, 'yes')
     assert.are.same({ 'x', 'a', 'y2' }, marked_for_deletion(after))
     assert.are.equal(
-      'Mark 3 notes for deletion? Of them, 1 reached through a follows folder (a mirror, or what stands under one). ',
+      'Mark 3 notes for deletion? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one). ',
       question)
     assert.is_true(vim.tbl_contains(messages,
       'Marked 3 notes for deletion; 2 foreign notes passed through untouched. This change will only be applied when you save the buffer.'))
@@ -125,7 +125,7 @@ describe('the recursive reach through follows folders', function ()
     local after, question, messages = run(lines, metadata.delete_recursive, 'yes')
     assert.are.same({ 'x', 'b', 'x3' }, marked_for_deletion(after))
     assert.are.equal(
-      'Mark 3 notes for deletion? Of them, 1 reached through a follows folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree. ',
+      'Mark 3 notes for deletion? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree. ',
       question)
     assert.is_true(vim.tbl_contains(messages,
       'Marked 3 notes for deletion. This change will only be applied when you save the buffer.'))
@@ -172,7 +172,7 @@ describe('the recursive reach through follows folders', function ()
       run(example, function () set_repo.set_repo(true) end, 'yes')
     assert.are.same({ 'x', 'a', 'y2' }, moved(after))
     assert.are.equal(
-      'Move 3 notes from mine to private? Of them, 1 reached through a follows folder (a mirror, or what stands under one). ',
+      'Move 3 notes from mine to private? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one). ',
       question)
     assert.is_true(vim.tbl_contains(messages,
       'Repo changed from mine to private on 3 nodes. Save to apply.'))
@@ -217,7 +217,7 @@ describe('the recursive reach through follows folders', function ()
     assert.is_truthy(after[6]:find('(editRequest (processed node))', 1, true))
   end)
 
-  it('a recursive mark walks the follows folders the server does not', function ()
+  it('a recursive mark walks the followed-and-followers folders the server does not', function ()
     local after = mark({
       '* (skg node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x',
       '** (skg node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n',

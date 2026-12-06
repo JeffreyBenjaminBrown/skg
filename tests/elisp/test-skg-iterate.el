@@ -32,7 +32,7 @@
    "*** (skg (vnid g) node (gnid g) (skgRepos (nodeRepo r)) writeProtected) grandchild\n"
    "** (skg (vnid c) node (gnid c) (skgRepos (nodeRepo r)) writeProtected) c\n"
    "* (skg (vnid q) node (gnid q) (skgRepos (nodeRepo r))) other root\n")
-  "A parent whose children are three write-protected nodes and a follows
+  "A parent whose children are three write-protected nodes and a followed-and-followers
 folder between them, then a second root.")
 
 (defvar test-skg-iterate--visits nil
@@ -116,7 +116,7 @@ C-c i n and C-c i p."
 
 (ert-deftest test-skg-iterate-set-editable-on-each-child ()
   "C-c i c C-c s e on the parent writes the editable-view request on
-each of its three node children, not on the follows folder, its member,
+each of its three node children, not on the followed-and-followers folder, its member,
 the grandchild or the parent; says so; and leaves point on the parent."
   (test-skg-iterate--in-view test-skg-iterate--view
     (test-skg-iterate--type "C-c i c C-c s e")
@@ -287,7 +287,7 @@ iteration refuses before reading a command."
     (should-error (skg-iterate-over-children) :type 'user-error)))
 
 (ert-deftest test-skg-iterate-a-folder-request-on-each-child-saves-nothing ()
-  "C-c i c C-c l f writes the follows-folder request on each node child
+  "C-c i c C-c l f writes the followed-and-followers-folder request on each node child
 and sends no save: the view is left unsaved, for one save by the user."
   (test-skg-iterate--in-view test-skg-iterate--view
     (let ((saves 0))

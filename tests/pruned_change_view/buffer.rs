@@ -315,10 +315,10 @@ fn a_removed_member_first_in_level_order_is_editable_with_its_changes (
 /// The 'follower_member' fixture (one skgrepo, main): s1
 /// follows s0; since HEAD, sub follows s1; c contains s1 and p contains
 /// sub. So the stub roots c and p show s1 and sub, and s1's changed
-/// follows folder holds, after s0, sub, its relationship added, with
+/// followed-and-followers folder holds, after s0, sub, its relationship added, with
 /// sub's containerward chain under it: p, write-protected, with no
 /// claim atom (under a write-protected parent nothing claims), and
-/// carrying no change facts. Likewise sub's changed follows folder holds
+/// carrying no change facts. Likewise sub's changed followed-and-followers folder holds
 /// s1, with c under it. The buffer saves back unchanged.
 #[test]
 fn a_member_of_a_changed_follows_folder_holds_its_chain (
@@ -412,7 +412,7 @@ fn a_removed_member_editable_before_a_save_stays_editable_after_it (
     assert_eq! ( editable . len (), 1, "{}", saved );
     Ok (( )) }) }
 
-/// s's follows folder shows s2, the followee it lost, where it
+/// s's followed-and-followers folder shows s2, the followee it lost, where it
 /// stood in s's list, not after the followees it kept.
 #[test]
 fn a_removed_followee_is_shown_where_it_stood (

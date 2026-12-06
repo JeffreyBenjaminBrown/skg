@@ -313,7 +313,7 @@ describe('skg.iterate', function ()
       iterate.iterate_over_children('SetEditable') end)
   end)
 
-  it('ic lf writes the follows-folder request on each node child and'
+  it('ic lf writes the followed-and-followers-folder request on each node child and'
      .. ' sends no save', function ()
     local save = require('skg.save')
     local saves = 0

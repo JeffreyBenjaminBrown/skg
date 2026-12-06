@@ -3,7 +3,7 @@ pid: 24344276-d1ce-4116-ba0b-18d9871c8cc3
 body: |2-
   Two notes R and T, both yours, follow one note N. N contains X1 to X4
   and hides Z; R contains X1, X2, X3; T contains X1, X3, Y, Z and hides
-  X2. Each view shows the others, through its flat follows folder:
+  X2. Each view shows the others, through its flat followed-and-followers folder:
 
   #+begin_example
   ,* R                    (editable)
@@ -43,7 +43,7 @@ body: |2-
   ,** X4
   #+end_example
 
-  Each member of a follows folder that is no repeat also carries its
+  Each member of a followed-and-followers folder that is no repeat also carries its
   containers folder, folded (here none, as nothing contains R, N or
   T).
 
@@ -51,7 +51,7 @@ body: |2-
   X4 in N's folder of what R hides in it. In N's view, cutting Y from T
   and pasting it into N's own content makes N follow T and contain Y,
   hiding nothing new. T is then a mutual (=bKb=), claiming, first in
-  N's follows folder, showing nothing (N contains or hides all of T's
+  N's followed-and-followers folder, showing nothing (N contains or hides all of T's
   content), Y joining its folder of what you keep elsewhere; R
   follows; Y stands in N's content. T's folder of what it
   hides of N's content (X2) goes with the change, since that folder is

@@ -90,7 +90,7 @@ node s wp
   followsFolder
     node e wp noClaim" ); }
 
-/// In a follows folder a member claims exactly when the folder's
+/// In a followed-and-followers folder a member claims exactly when the folder's
 /// viewparent follows it, whatever claim the buffer gave it: a view the
 /// refresh draws holds no gesture still to be saved
 /// ('claim_follows_folder_members_as_the_graph_does'). s follows h alone,
@@ -124,7 +124,7 @@ node s
     node f wp noClaim
     node g wp noClaim" ); }
 
-/// A follower its viewparent hides is no member of the follows folder: f,
+/// A follower its viewparent hides is no member of the followed-and-followers folder: f,
 /// drawn there claiming nothing before s hid it (in another view, say),
 /// vanishes, and stands in the folder of what s hides outside its follow
 /// partners, whence removing it unhides it.

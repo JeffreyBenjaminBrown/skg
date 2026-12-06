@@ -34,9 +34,9 @@ body: |2-
     order, which the warranted members take: the editable folders,
     =hiddenFolder=, and =integratedElsewhereFolder= (in the order of the
     member's own list). The mirrored-content folder and its two
-    subfolders take reverse priority order (see "author priority"). In the follows folder the followees take it, and its
+    subfolders take reverse priority order (see "author priority"). In the followed-and-followers folder the followees take it, and its
     follower-only and indirect members follow them in the graph's and the
-    config's order (see "the follows folder"); in the diff view's follows
+    config's order (see "the followed-and-followers folder"); in the diff view's followed-and-followers
     folder its follower-only members follow them in the order the view
     has ('Goal::ordered_then_unordered'). In every other folder the refresh
     moves no child: the inbound folders
@@ -52,7 +52,7 @@ body: |2-
     the diff view): every folder but the property folders, the two
     acquisition folders, =integratedElsewhereFolder=, the
     mirrored-content folder and its two subfolders, and outside the
-    diff view but the follows folder; the members of the follows folder, of
+    diff view but the followed-and-followers folder; the members of the followed-and-followers folder, of
     =integratedElsewhereFolder= and of =integratedMirroredContentFolder=
     carry their chain in a containers folder instead, and those of the
     mirrored-content folder and its hidden subfolder carry none.

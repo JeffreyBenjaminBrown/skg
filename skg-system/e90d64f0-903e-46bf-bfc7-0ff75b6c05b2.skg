@@ -15,7 +15,7 @@ body: |2-
   #+end_example
 
   In the above view, followee1 and followee2 are both "followees as
-  such": a member of a follows folder that claims (and,
+  such": a member of a followed-and-followers folder that claims (and,
   in the refresh, that the graph warrants). They are not just followees,
   but they are being shown /as/ followees. A followee as such shows its
   content less what the follower contains or hides and what the user
@@ -29,7 +29,7 @@ body: |2-
   node budget is spent (see "editability rule"). A foreign one is drawn
   editable too. A followee as such the buffer already shows
   write-protected stays so at a plain rerender; an editable-view request
-  on its follower (=C-c s e=) passes through the follows folder to it.
+  on its follower (=C-c s e=) passes through the followed-and-followers folder to it.
 
   Showing a node as a followee changes the way edits are interpreted. Its
   own list is never read there, since it shows its content in part. Its

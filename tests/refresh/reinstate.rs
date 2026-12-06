@@ -183,7 +183,7 @@ node s
       node k
     hiddenOutsideOfFollowPartnersFolder
       node o wp folded",
-    "h, a folder member, carries its chain; the follows folder holds, last, \
+    "h, a folder member, carries its chain; the followed-and-followers folder holds, last, \
      what s hides outside its follow partners" ); }
 
 #[test]

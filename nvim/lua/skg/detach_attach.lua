@@ -96,7 +96,7 @@ end
 ---@return boolean is METADATA_SEXP, under a parent with PARENT_SEXP
 ---whose own parent has GRANDPARENT_SEXP, a pending detachment: does it
 ---carry 'noClaim', does the graph warrant it, and is its parent
----editable? In a follows folder, where a follower the viewparent does not
+---editable? In a followed-and-followers folder, where a follower the viewparent does not
 ---follow claims nothing too, it must also be a note the viewparent still
 ---follows (M.followed_by_its_folders_viewparent_p): a detached followee or
 ---mutual.

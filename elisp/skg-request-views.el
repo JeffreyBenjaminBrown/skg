@@ -15,7 +15,7 @@
 ;;; 'skg-show-folderOf-mirroredContent' (C-c l u). (folder RELNAME)
 ;;; builds both folders of the relation (one for containers,
 ;;; mentioners and follows; aliases and flags are no relation and build
-;;; one; mirroredContent builds the follows folder, drawn afresh, its
+;;; one; mirroredContent builds the followed-and-followers folder, drawn afresh, its
 ;;; members write-protected, and right after it the mirrored-content
 ;;; folder). A containers folder carries, under each member, that
 ;;; member's containerward chain: its containers, theirs under them,

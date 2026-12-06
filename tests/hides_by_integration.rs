@@ -1,7 +1,7 @@
 // cargo nextest run --test grouped_follows -E 'test(hides_by_integration::)'
 //
 // Hides by integration ('docs/follows.org', "What you keep elsewhere"):
-// a member as such of a note's follows folder shows what neither the
+// a member as such of a note's followed-and-followers folder shows what neither the
 // note nor any owned note but the member contains, and the note does
 // not hide; what the user keeps elsewhere stands in the member's
 // folder of it ('integratedElsewhereFolder'), first, each member there
@@ -13,7 +13,7 @@
 // contains a, b, c and d. My M (public) followers x and contains d and z
 // (public, empty). My y (private) contains a, f2 and g2. F (theirs)
 // follows M and contains f1 and f2; G (theirs) follows x and contains g1
-// and g2. So M's follows folder holds x, its followee, F, a follower-only
+// and g2. So M's followed-and-followers folder holds x, its followee, F, a follower-only
 // member, and G, an indirect member; a, f2 and g2 are kept in y, and
 // d in M itself. y stands in no view of M, so that the containers
 // folder under each kept child is no repeat and shows y.
@@ -42,7 +42,7 @@
 // "Hides nothing:" line for each rule that can hold (the child, or
 // the original it mirrors, hidden already; one owned note or two
 // keeping it; the save showing it under x); the hides before those
-// lines; and a hide and an unhide of a node no member of the follows
+// lines; and a hide and an unhide of a node no member of the followed-and-followers
 // folder contains, which name no container. Some add to the fixture
 // first: dm (public), a mirror of d, which it follows; v and w
 // (theirs), which no one contains.
@@ -509,7 +509,7 @@ async fn a_member_standing_in_the_folder_names_its_new_keeper (
                "and that saved view is a fresh one too" );
   Ok (( )) }
 
-/// A view of x, foreign: M, a follower-only member of its follows folder,
+/// A view of x, foreign: M, a follower-only member of its followed-and-followers folder,
 /// contains d, which x contains too. That is x's own content, not
 /// something the user keeps elsewhere: M draws only z, and no folder
 /// of what the user keeps elsewhere. G and F, whose f2 and g2 y keeps,
@@ -627,7 +627,7 @@ async fn a_child_moved_from_the_note_to_stand_under_x_hides_nothing (
     vec! [ "Hides nothing: 'd' left 'M', but this save shows it under 'x'." ] );
   Ok (( )) }
 
-/// M hides v, which no member of its follows folder contains: v stands
+/// M hides v, which no member of its followed-and-followers folder contains: v stands
 /// in the folder of what M hides outside them, and cut from there it
 /// is unhidden, the line naming no container.
 async fn an_unhide_of_what_no_member_contains_names_no_container (
@@ -640,7 +640,7 @@ async fn an_unhide_of_what_no_member_contains_names_no_container (
     vec! [ "Stops hiding 'v' from 'M'." ] );
   Ok (( )) }
 
-/// M hides v; w, which no member of its follows folder contains, typed
+/// M hides v; w, which no member of its followed-and-followers folder contains, typed
 /// into the folder of what M hides outside them beside v, is hidden,
 /// the line naming no container.
 async fn a_hide_of_what_no_member_contains_names_no_container (

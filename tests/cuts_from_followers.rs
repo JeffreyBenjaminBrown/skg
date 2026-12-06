@@ -5,12 +5,12 @@
 // nothing; F,
 // foreign ("you"), follows N and contains y and z. E, owned, followers N
 // too, and contains e1; M, owned, already follows F (monogamy is gone,
-// so N may follow F as well), and so stands in N's follows folder, an
+// so N may follow F as well), and so stands in N's followed-and-followers folder, an
 // indirect member, after E and F. G, foreign, is followed by H, foreign,
 // which contains h. Each sub-test edits a view and saves it:
 // - in N's view, y cut from F and pasted under N.
 //   N comes to follow F, contains y and hides nothing; the redrawn view
-//   shows F first in N's follows folder, claiming, editable, showing z,
+//   shows F first in N's followed-and-followers folder, claiming, editable, showing z,
 //   then E, and y as N's content. Saved again unchanged, it writes
 //   nothing and draws itself again;
 // - the same cut without the paste: N follows F and hides y, which the
@@ -57,7 +57,7 @@ fn all_tests
 // Helpers
 //
 
-/// A fresh view of N, checked: its follows folder holds E then F, both
+/// A fresh view of N, checked: its followed-and-followers folder holds E then F, both
 /// followers as such (claiming nothing), editable, and F shows y and z;
 /// then M, which follows F, an indirect member.
 fn view_of_n_before_any_cut (
@@ -84,7 +84,7 @@ fn view_of_n_before_any_cut (
 /// from F and pasted under N. After the save N follows F (which M follows
 /// too: monogamy is gone), N contains y, and N hides nothing, since it
 /// contains what it cut. F's file is untouched. The redrawn view is
-/// that section's "after": F stands first in N's follows folder, a mutual,
+/// that section's "after": F stands first in N's followed-and-followers folder, a mutual,
 /// claiming, editable, showing z; then E, then M; and y as N's content. Saved
 /// again unchanged, it writes nothing and draws itself again.
 async fn a_child_cut_from_a_follower_and_pasted_makes_it_a_mutual (
@@ -172,7 +172,7 @@ async fn a_cut_under_a_foreign_note_is_refused (
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let refusal : String =
     refusal_of (&without_subtree_of (&view, "h"), "G", config, tantivy) . await ?;
-  assert! ( refusal . contains ("Cannot change what G ('G') shows of H ('H'), a member of its follows folder claiming nothing: G is foreign"),
+  assert! ( refusal . contains ("Cannot change what G ('G') shows of H ('H'), a member of its followed-and-followers folder claiming nothing: G is foreign"),
             "{}", refusal );
   assert_eq! ( skg_files (config) ?, before, "nothing is written" );
   Ok (( )) }

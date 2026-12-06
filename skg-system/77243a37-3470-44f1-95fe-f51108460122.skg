@@ -74,7 +74,7 @@ body: |2-
     write-protected and bare, what they showed standing in the new
     folder; where a =mirroredContentFolder= stands already, the
     =followsFolder= stays as it is. Among folders requested at once, the
-    follows folder stands after the containers, mentioners and aliases
+    followed-and-followers folder stands after the containers, mentioners and aliases
     folders and before the hiding folders, and the mirrored-content
     folder after all of them, right before the note's content, where
     each refresh keeps it. The diff view drops =mirroredContent= and draws nothing for

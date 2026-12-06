@@ -11,7 +11,7 @@ body: |2-
   ('ensure_editableOccurrences_exist'); a node shown only as a
   write-protected folder member counts as shown nowhere, since the
   extension makes no folder member editable, but for a member of a
-  follows folder that a follow step of the root walk draws there ("R and
+  followed-and-followers folder that a follow step of the root walk draws there ("R and
   U"), which the walk for content occurrences reaches through that
   folder, as it reaches the content under it. A folder member the user
   made editable with an editable-view request (C-c s e) is an editable

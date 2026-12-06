@@ -23,18 +23,18 @@ use crate::types::nodes::complete::Graphnode;
 /// restriction keeps out counts: the view could not show it, and the
 /// save keeps it. The members that
 /// showed y are read from the graph before the save, as the view drew
-/// them ('follows_folder_members_drawn'): each member of x's follows folder
+/// them ('follows_folder_members_drawn'): each member of x's followed-and-followers folder
 /// containing y, by the records the skgrepo restriction shows. (Where
 /// the view drew y novel, each of them showed it; where the graph
 /// changed since, it is whatever offers y now: a stale x is then
 /// refused, its write of the hide being an edit.) Where none contains
 /// it any more (a mirror dropped it since the draw), nothing is
 /// hidden: no mirror offers it, and the hide would only stand in the
-/// follows folder's folder of what x hides outside its mirrors. x follows
+/// followed-and-followers folder's folder of what x hides outside its mirrors. x follows
 /// no mirror for the hide, so those members count as partners on
 /// record where a new hide's relRepo is chosen, at the floor they give
 /// by what this view sees ('hide_floor_of_the_members_that_showed'):
-/// the hide stands where the follows folder's own cut from one of them
+/// the hide stands where the followed-and-followers folder's own cut from one of them
 /// would put it. The hide names y as the first such member's list
 /// names it.
 pub(super) fn apply_mirrored_content_gestures (

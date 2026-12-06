@@ -28,7 +28,7 @@
 //! reachable, the content origins stand as they were. A follow step
 //! goes only along a follows relationship of the worktree between two
 //! nodes of the worktree, so that the node it reaches draws the other
-//! as an occurrence in its follows folder.
+//! as an occurrence in its followed-and-followers folder.
 
 use crate::dbs::in_rust_graph::relation_accessors::RelationRole;
 use crate::graph_straddle::types::GraphStraddle;
@@ -41,7 +41,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 /// The part of a root walk beyond the climb: the nodes it passed, in
 /// order from the first follow step to the root, the root, and the follow
 /// steps it took, each '(from, to)': 'to' is drawn above 'from',
-/// which stands in its follows folder.
+/// which stands in its followed-and-followers folder.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WalkThroughMirrors {
   pub passed     : Vec<ID>,

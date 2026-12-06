@@ -20,7 +20,7 @@
 //   empties it;
 // - k2, moved out of F2's folder of what you keep elsewhere to stand
 //   under F2, writes nothing;
-// - F, moved out of N's follows folder into N's content (without its
+// - F, moved out of N's followed-and-followers folder into N's content (without its
 //   folder of what N hides in it, which the save refuses outside the
 //   folder), keeps k and j, and its new title; drawn whole there, a cut
 //   of j empties it of j;
@@ -165,7 +165,7 @@ fn shows (
   && content . iter () . zip (gnids)
      . all ( |(line, gnid)| line . contains (&format! ("(gnid {})", gnid)) ) }
 
-/// The member 'member' of 'note''s follows folder moved, with what
+/// The member 'member' of 'note''s followed-and-followers folder moved, with what
 /// stands under it but its set-aside folders, to be the last child of
 /// 'target'. Moved with those folders the save refuses it, writing
 /// nothing.
@@ -270,7 +270,7 @@ async fn a_member_moved_out_of_the_follows_folder_keeps_its_content (
                "a cut of drawn content is read" );
   Ok (( )) }
 
-/// F3, foreign, an editable member as such of N3's follows folder, moved
+/// F3, foreign, an editable member as such of N3's followed-and-followers folder, moved
 /// into N3's content, keeps its content, and so is not followed.
 async fn a_foreign_member_moved_out_follows_nothing (
   config  : &SkgConfig,
@@ -284,7 +284,7 @@ async fn a_foreign_member_moved_out_follows_nothing (
   assert_eq! ( contains_of (config, "N3") ?, ids (&["F3"]) );
   Ok (( )) }
 
-/// G, which follows N4, stands in N4's follows folder as a follower as
+/// G, which follows N4, stands in N4's followed-and-followers folder as a follower as
 /// such, claiming nothing, showing g2 (N4 contains g1). Moved under z,
 /// it keeps g1 and g2; claiming nothing, it joins no list there.
 async fn a_follower_moved_out_keeps_its_content (
@@ -298,7 +298,7 @@ async fn a_follower_moved_out_keeps_its_content (
   assert_eq! ( contains_of (config, "z") ?, Vec::<ID>::new () );
   Ok (( )) }
 
-/// A headline typed under F, moved out of the follows folder in the same
+/// A headline typed under F, moved out of the followed-and-followers folder in the same
 /// save, joins no list, since the save reads nothing under F: it warns
 /// of the orphan graphnode it creates. F keeps its content.
 async fn a_headline_typed_under_a_moved_member_joins_no_list (

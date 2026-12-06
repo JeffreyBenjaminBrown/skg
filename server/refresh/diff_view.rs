@@ -128,7 +128,7 @@ pub(crate) fn folder_goal (
       walk ),
     kind . goal_is_ordered () )) }
 
-/// The follows folder's members over the straddle: the partners the
+/// The followed-and-followers folder's members over the straddle: the partners the
 /// described node follows, in its list's order, then those following it
 /// that it follows in neither graph, after them in the order the view
 /// has them; a removed member that neither graph has is left out. A
@@ -350,8 +350,8 @@ pub(crate) fn change_is_gone (
 /// editable occurrence of a node in C, or of a root of the order-only
 /// buffer, its front change viewnodes, then its changed partner
 /// folders (and, for a node a follow step of the root walk reaches, in
-/// C or not, its follows folder, where that walk passes; but no follows
-/// folder for a member as such of a follows folder whose only follower
+/// C or not, its followed-and-followers folder, where that walk passes; but no followed-and-followers
+/// folder for a member as such of a followed-and-followers folder whose only follower
 /// change is with that folder's note, which its headline shows), then its
 /// changeset markers and its other changes, the
 /// last before its content; for an old text, its body diff

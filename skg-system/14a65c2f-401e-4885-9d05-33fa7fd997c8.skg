@@ -9,10 +9,10 @@ body: |2-
   every other mirror of this node that it does not hide (a follower of
   what it follows, say), each claiming nothing, nearest first, with no
   'b' flag; last, the folder of what this node hides outside its follow
-  partners, when it hides any: what no member of the follows folder,
+  partners, when it hides any: what no member of the followed-and-followers folder,
   followee, follower or other mirror, contains (a hide a member contains stands under
   that member instead, in its folder of what this node hides in it).
-  The folder is flat: no member shows a follows folder of its own unless
+  The folder is flat: no member shows a followed-and-followers folder of its own unless
   asked (this command, on the member). Typing a member in, or attaching a
   follower (<localleader>sa), makes this node follow it. Deleting a member
   it follows stops the follower; detaching a mutual stops only the follower;

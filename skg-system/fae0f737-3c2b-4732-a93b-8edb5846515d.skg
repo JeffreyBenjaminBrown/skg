@@ -83,7 +83,7 @@ body: |2-
   adds =(unintegrated COUNT (ancestors GEN...))=, including when both
   counts are zero; absence of that subform means the role does not
   apply. The numerator counts members not already directly contained
-  or hidden by the note whose follows folder holds the occurrence, nor
+  or hidden by the note whose followed-and-followers folder holds the occurrence, nor
   contained by another note the user owns: what the member shows. Subset counts cannot exceed their side's
   total. The ancestors counted are the viewparent, or, for a folder
   member, the vognodes of the folder's required ancestry. A child
@@ -118,7 +118,7 @@ body: |2-
   claiming nothing; in a write-protected folder, one the folder's
   relation does not warrant; under a write-protected occurrence, every
   child ('stands_as_member' in =server/refresh/viewnodestats.rs=). A
-  member of a follows folder stands in each role of 'follows' it plays
+  member of a followed-and-followers folder stands in each role of 'follows' it plays
   ('follows_folder_member_roles'): as a followee where it claims (where the
   folder reads no claims, where the graph says the folder's viewparent
   follows it), and as a follower where the graph's warrant and a visible
@@ -130,10 +130,10 @@ body: |2-
   | Birth                            | Facts                                                        |
   |----------------------------------+--------------------------------------------------------------|
   | ordinary content                 | =(contains in 1)=                                            |
-  | follows-folder followee (claiming)   | =(follows in 2)=                                               |
-  | follows-folder follower              | =(follows out 2)=                                              |
-  | follows-folder mutual              | =(followers in 2) (follows out 2)=                                 |
-  | follows-folder indirect member     | none                                                         |
+  | followed-and-followers-folder followee (claiming)   | =(follows in 2)=                                               |
+  | followed-and-followers-folder follower              | =(follows out 2)=                                              |
+  | followed-and-followers-folder mutual              | =(followers in 2) (follows out 2)=                                 |
+  | followed-and-followers-folder indirect member     | none                                                         |
   | hidden-folder member             | =(hides in 2)=                                |
   | hider-folder member              | =(hides out 2)=                               |
   | container-folder member          | =(contains out 2)=                            |
@@ -144,7 +144,7 @@ body: |2-
   | hidden-outside member            | =(hides in 3)=                                |
   | mirror shown (inPlaceOf)     | =(follows out)= or =(follows in)=                                |
   A member of an acquisition folder carries none: a nodeMerge is no
-  relation. In a follows folder the relationship heralds tell the sides
+  relation. In a followed-and-followers folder the relationship heralds tell the sides
   apart: a followee shows =bK= (its viewparent's viewparent, 'b', follows
   it), a follower =Kb=, a mutual =bKb=, an indirect member neither 'b'
   flag ('docs/heralds.org').
@@ -160,7 +160,7 @@ body: |2-
   raised above the relationship's default, is the =(relRepo NAME)= of
   the headline's =(skgRepos ...)= (the =contains= relationship to a
   content child, or the folder's relation for a partner folder member;
-  for a member of a follows folder, its viewparent's record of the follower
+  for a member of a followed-and-followers folder, its viewparent's record of the follower
   where it claims, else its own record of following the viewparent, on
   which a relRepo request is refused);
   ugly herald "~NAME", shown immediately before the ⌂. A relationship

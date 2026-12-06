@@ -194,7 +194,7 @@ fn folders_under_toDelete_or_writeProtected_recorders_emit_nothing () {
   assert!( collected . by_pid . get (&ID::from ("ghost")) . is_none(),
            "a write-protected vognode and its folders emit nothing" ); }
 
-/// An editable member of the follows folder claiming nothing (a follower
+/// An editable member of the followed-and-followers folder claiming nothing (a follower
 /// as such) shows its content in part, less what the recorder
 /// contains or hides: it saves its title and body when owned, never
 /// its contains, and the recorder gets the follower-visibility signal of

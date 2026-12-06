@@ -142,9 +142,9 @@ fn add_default_folders (
           Some (folder) },
         None => last_placed, }; }}}
 
-/// In a follows folder of a content view, the folder of what its
+/// In a followed-and-followers folder of a content view, the folder of what its
 /// viewparent hides outside its follow partners ('add_hidden_outside_folder'):
-/// so a follower that a save hid, which leaves the follows folder, stands
+/// so a follower that a save hid, which leaves the followed-and-followers folder, stands
 /// there, where removing it unhides it.
 fn add_hidden_outside_folder_to_follows_folder (
   tree   : &mut Tree<Viewnode>,
@@ -410,7 +410,7 @@ fn merge_requests (
 /// Each child's warrant: 'ByGraph' when the truth's part of the goal
 /// names it, 'ByHead' when only HEAD's does, 'No' otherwise; under a
 /// parent with no goal, whose position implies no relationship,
-/// 'ByGraph'. A child claiming an item no child may claim (a follows
+/// 'ByGraph'. A child claiming an item no child may claim (a followed-and-followers
 /// folder's follower-only or indirect member: 'GoalItem::claimable') is warranted
 /// 'No': its viewparent records no such relationship. None for a child
 /// that carries no warrant.
@@ -436,7 +436,7 @@ pub(crate) fn warrant_of_child (
 /// parent that reads no claims ('parent_reads_claims'), each child
 /// first claims nothing, as 'mark_claims' leaves it: the printer
 /// writes no 'noClaim' there, so a child read back from the text
-/// claims, and a follower-only or indirect member of a follows folder
+/// claims, and a follower-only or indirect member of a followed-and-followers folder
 /// under a write-protected occurrence would be unwarranted.
 fn set_warrants (
   tree   : &mut Tree<Viewnode>,
@@ -520,7 +520,7 @@ fn reorder (
 /// Folders whose place among their siblings no goal names, kept
 /// there: 'reorder' lets a child the goal does not name ride after the
 /// sibling it followed, so none would stay put by itself.
-/// - In a follows folder, its hidden-outside folder stands last.
+/// - In a followed-and-followers folder, its hidden-outside folder stands last.
 /// - In a mirrored-content folder, the folder of mirrored content its
 ///   note hides stands first, and the folder of mirrored content the
 ///   user keeps elsewhere right after it (first where the other does

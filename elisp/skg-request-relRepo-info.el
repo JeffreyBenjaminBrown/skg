@@ -180,7 +180,7 @@ be meaningless.")
 from this side, each mapped to its relation's wire name
 (NodeRelation::relation_name, server/dbs/in_rust_graph/
 relation_accessors.rs). The folder's viewparent owns the outbound
-relationship to each member that claims; a member of the follows
+relationship to each member that claims; a member of the followed-and-followers
 folder claiming nothing either follows the viewparent, recording that
 in its own file, or is a mirror of it only through others, recorded
 nowhere between them, so no relRepo is set on it from here.")
@@ -382,7 +382,7 @@ The walk starts at the node at point (inclusive: its own relationship to
 its view-parent counts when it matches) and recurses only on
 viewchildren that affect their viewparents: member
 occurrences and writable folders. It prunes below write-protected nodes
-and members as such of a follows folder (their viewchildren's
+and members as such of a followed-and-followers folder (their viewchildren's
 relationships are not collected at save), and prunes write-protected folders and other non-vognodes
 entirely.
 
@@ -484,7 +484,7 @@ subtree at point, the headline at point included, whose relationship
 to its view-parent is of KIND (`content' or `followee'; see
 `skg--relationship-kind-matches-p'). Recurses only
 where edits still affect the graph: it prunes below write-protected
-nodes and members as such of a follows folder, prunes noClaim
+nodes and members as such of a followed-and-followers folder, prunes noClaim
 nodes -- except the walk's root, which the
 user chose deliberately -- and prunes non-vognodes other than the
 writable followsFolder. Returns how many headlines it applied CHOICE to."
@@ -546,7 +546,7 @@ command, but does not edit anything."
 unknown viewnode or a restricted viewnode whose
 relationship to its view-parent is of KIND, writable-and-collected
 from this position: for `content', the view-parent must be an
-editable occurrence that is no member as such of a follows folder (a
+editable occurrence that is no member as such of a followed-and-followers folder (a
 write-protected parent's contains is not collected at save, nor is
 a followee or follower as such's, which shows its content in part, so a
 relRepo request under one would be inert); for `followee', the viewparent must be the writable

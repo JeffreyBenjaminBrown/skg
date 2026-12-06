@@ -9,7 +9,7 @@ body: |2-
   one that holds no mirror of N where C's is declared first). Children of N
   that the following edit deleted become C's
   =hides=, and thereafter any child removed from
-  an owned note's contains that some member its follows folder shows
+  an owned note's contains that some member its followed-and-followers folder shows
   still contains (a followee, a follower it does not hide, or an indirect
   member) is hidden likewise on save, so that it does not come back
   under that member, unless another note of yours keeps it then (see

@@ -6,7 +6,7 @@
 #+date: 2026-09-20
 ** The relationship
 If =R= follows =N=, =R= is the /follower/ and =N= is the /followee/.  The
-relationship is stored on =R= as an entry in its =followers= list, which
+relationship is stored on =R= as an entry in its =follows= list, which
 a '.skg' file writes under the key =follows=:
 
 #+begin_example
@@ -16,19 +16,19 @@ R.follows = [N]
 The stored value is a =RelPartner<ID>=.  Its =member= is =N= and its
 =relRepo= says which telescope section records the relationship.
 The relRepo is independent of either endpoint's home skgrepo: two
-public nodes can be connected by a =followers= relationship recorded only
+public nodes can be connected by a =follows= relationship recorded only
 in =private=.  The list is ordered, and a more private section places
 its members among a more public section's with anchors, as =contains=
 does ('docs/api-and-formats.org', "The .skg file format").
 
 =R= follows =N= says two things.  =R= shows =N='s content that =R=
 neither contains nor hides, nor keeps in another note of the user's:
-in =R='s follows folder, claiming, =N= is a followee as such
+in =R='s followed-and-followers folder, claiming, =N= is a followee as such
 ('docs/glossary.org', "followee as such"; 'docs/follows.org', "What you
 keep elsewhere").  And
 =R= and =N= are mirrors, so either may stand in the other's place
 (see "Mirror substitution").  So a follower shown, editable, in its
-original's place draws, by default, its follows folder with the
+original's place draws, by default, its followed-and-followers folder with the
 original in it, and
 two notes that follow one note can stand in each other's places.
 
@@ -58,16 +58,16 @@ particular, selecting a node in search results or a partner folder
 opens the selected node itself.
 
 The root's ordinary =K= relationship herald reports its visible
-=follows= facts, and its follows folder shows every mirror of it
+=follows= facts, and its followed-and-followers folder shows every mirror of it
 (=C-c l f=; drawn unasked on an editable occurrence with a follow
-partner that is no member of another follows folder).
+partner that is no member of another followed-and-followers folder).
 ** Partner folders in search results
 Search hits are raw, write-protected, non-content roots.  In the
-search enrichment, each result N gains, folded, its follows folder
+search enrichment, each result N gains, folded, its followed-and-followers folder
 (the nodes N follows, then the nodes that follow N, then its other
 mirrors), drawn only when it has a member.  The folder is flat, as
-every follows folder is ('docs/follows.org', "Every mirror, flat"): no
-member shows a follows folder of its own.  The members are
+every followed-and-followers folder is ('docs/follows.org', "Every mirror, flat"): no
+member shows a followed-and-followers folder of its own.  The members are
 write-protected.  Node visibility and the relationship's relRepo
 both gate them.
 
@@ -78,9 +78,9 @@ owned skgrepo (the most public), then the others in declaration
 order, so that among owned hits the most public stands.  Several in
 one skgrepo tie, and the least pid stands.  If the hit standing is
 owned, every other hit among them is suppressed at the top level,
-and reappears in the follows folder of the hit standing, which lists
+and reappears in the followed-and-followers folder of the hit standing, which lists
 every mirror of it, the indirect ones (related to it only through
-other mirrors) after its follow partners.  So every suppressed hit stands in the one follows
+other mirrors) after its follow partners.  So every suppressed hit stands in the one followed-and-followers
 folder of the hit that suppressed it (or, where that hit hides it,
 in that folder's folder of what it hides outside its follow
 partners).
@@ -92,7 +92,7 @@ A forest is what a folder request draws (the =C-c l= commands;
 skg-for-ai's 'forest KIND ID'): the partners of a note in one
 relation, each with its containerward chain. Wherever a forest walks
 containerward it passes through mirrors: the member, and each note of
-its chain, that has a follow partner holds its follows folder, which lists
+its chain, that has a follow partner holds its followed-and-followers folder, which lists
 its mirrors, each with its own containers, which pass through mirrors
 in turn ('docs/glossary.org', "foldering, the containerward chain,
 chain node"). So a containers forest says where a note sits in anyone's
@@ -102,7 +102,7 @@ version of it:
   * N
   ** These also contain it.
   *** C              (C contains N; C follows T)
-  **** (follows folder)
+  **** (followed-and-followers folder)
   ***** T            (theirs)
   ****** These also contain it.
   ******* TT         (TT contains T)
@@ -112,19 +112,19 @@ version of it:
 The chain stays raw: each note is itself, never a mirror shown in its
 place, and a set of mirrors is listed once per view, at the first of
 its notes the refresh reaches, so a cycle of containment and follows
-ends. The skgrepo restriction gates the follows folder as any: a mirror
+ends. The skgrepo restriction gates the followed-and-followers folder as any: a mirror
 it keeps out is not listed, or, where only its home is kept out and
 the record shows, is a restricted headline.
 
 The other traversals:
 - A content view's contentward tree passes through mirrors by
-  substitution ("Mirror substitution"), and an editable note's follows
+  substitution ("Mirror substitution"), and an editable note's followed-and-followers
   folder lists the rest.
 - The step of a partner folder itself names the note's own partners,
   not its mirrors': a link names one ID, and a hide one note in one
   followee's content. Its members' chains pass through mirrors as above.
-- The follows folder lists every mirror already, flat.
-- The diff view draws no follows folder in a chain, as it substitutes
+- The followed-and-followers folder lists every mirror already, flat.
+- The diff view draws no followed-and-followers folder in a chain, as it substitutes
   nothing: its chains place a change, and a mirror of an unchanged
   container would not help.
 - Org export follows the stored =contains=.
@@ -137,7 +137,7 @@ the original has it now, marked "≡" ('docs/follows.org', "A follower that
 has not changed its text").
 *** Mirrors
 A /follower/ of a note =N= is a note that follows =N=.  The /mirrors/
-of =N= are =N= and every note joined to it by a path of =followers=
+of =N= are =N= and every note joined to it by a path of =follows=
 relationships, followed in either direction, each relationship's
 relRepo and each note's home skgrepo shown by the skgrepo
 restriction.  So two followers of one note are mirrors of each other, a
@@ -192,7 +192,7 @@ throughout the tree, beneath notes homed elsewhere too.  So a view
 of your own note is drawn from your skgrepo, and one of someone
 else's from theirs.  A child the user follows in a view of a foreign
 note is shown there, after the save, as the mirror the root's home
-ranks first, usually the original (the save draws there the follows
+ranks first, usually the original (the save draws there the followed-and-followers
 folder of what is shown, which lists the clone, and warns of
 nothing: 'docs/follows.org',
 "Where the note goes on standing"); the clone is shown
@@ -217,7 +217,7 @@ it stands in its own home ('substitute_roots' in
 =server/refresh/substitution.rs=). A re-pointed root's
 folders are drawn afresh for the node it now shows, as a fresh view of
 it draws them ('redraw_folders'): its containers folder; where the root
-is editable, its follows folder where it has a follow partner;
+is editable, its followed-and-followers folder where it has a follow partner;
 and, where each other folder the old root held stood (mentioners,
 aliases, follows, ...), the folders of its relation for the new node,
 hidden in
@@ -227,7 +227,7 @@ into, whose emptiness would say the user asked for it. A
 write-protected root, such as a search hit, stays so and gains no
 content. An ID folder is not redrawn, since no request draws one. So
 from the follower's skgrepo's perspective a view of a foreign note the user followed
-shows the follower's follows folder, its original there counting what the user has
+shows the follower's followed-and-followers folder, its original there counting what the user has
 neither filed nor hidden. Since the view's root is now the follower,
 asking to view that follow on the same connection lands in this
 view, as following a link to any open root does.
@@ -257,7 +257,7 @@ substitute:
 When a node for which another mirror would stand is deliberately
 shown raw ('is_raw_where_another_mirror_would_stand': a root whose
 perspective would show another mirror, or a member of a folder but a
-member as such of a follows folder), its immediate content children are
+member as such of a followed-and-followers folder), its immediate content children are
 also shown raw.  Substitution resumes at
 the grandchildren.  This one-level rule makes the raw node show its own
 children rather than another mirror's interpretation of them.
@@ -307,7 +307,7 @@ this occurrence.
 
 An ordinary relationship =K= says that the node participates in a
 visible =follows= relationship.  A highlighted birth =K= says that a
-=followers= relationship is why this particular viewnode is present beneath
+=follows= relationship is why this particular viewnode is present beneath
 its org parent.
 
 Substituted viewnodes carry =follows=
@@ -331,14 +331,14 @@ add a more-private layer such as =D= over =C=.  Following a substituted
 viewnode follows the node shown on screen and therefore deepens the chain.
 Either gesture is refused on a note you already follow, naming your follower
 of it ('docs/follows.org', "Once followed: the follow operation's guard");
-a second owned follower made otherwise (by a nodeMerge, in a follows
+a second owned follower made otherwise (by a nodeMerge, in a followed-and-followers
 folder, or in a note's file) is saved.
 *** Direct editing and imported data
-The follows folder is editable: a member typed there makes its
+The followed-and-followers folder is editable: a member typed there makes its
 viewparent follow it, and a followee removed from it ends that =follows=
 relationship (a mutual removed from it is hidden too); a follower, or
 another mirror (an indirect member), removed from it is hidden by its
-viewparent (sharing-model.org, "The follows folder: what a note follows,
+viewparent (sharing-model.org, "The followed-and-followers folder: what a note follows,
 and what follows it").  Raw or imported =.skg= data can contain =follows= facts
 too.
 ** Merge behavior
@@ -378,7 +378,7 @@ The partner folders, the containerward chain, search grouping, =K=
 relationship counts, and automatic substitution all
 derive their topology from relRepo-gated relationship accessors.
 
-For mirror substitution, a =followers= relationship joins two mirrors
+For mirror substitution, a =follows= relationship joins two mirrors
 only when its relRepo and both notes' home skgrepos are unrestricted.
 A relationship outside the skgrepo restriction therefore cannot
 silently select a node which the corresponding folders and heralds
@@ -386,7 +386,7 @@ omit, and a restricted note in the middle of a path cuts it.
 *** Other relationships
 Initial construction of the default =followsFolder= also asks the
 relRepo-gated accessors, in both directions, whether the note has a
-follow partner ('has_a_follow_partner') before drawing the folder.  A private =followers= relationship between
+follow partner ('has_a_follow_partner') before drawing the folder.  A private =follows= relationship between
 two public nodes therefore creates neither a member nor an empty default
 folder in a public-only view.  An explicitly requested editable folder may
 still be created empty, as intended.
@@ -395,7 +395,7 @@ The other relationship-driven presentation paths do not have the same
 problem:
 
 - =contains= memberships are relRepo-gated before the refresh computes a
-  content goal, including what a member as such of a follows folder
+  content goal, including what a member as such of a followed-and-followers folder
   shows (its content less what the note contains or hides, and less
   what the user keeps elsewhere);
 - =hides= and the containment memberships used to

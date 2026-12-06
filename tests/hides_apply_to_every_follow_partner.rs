@@ -1,6 +1,6 @@
 // cargo nextest run --test grouped_follows -E 'test(hides_apply_to_every_follow_partner::)'
 //
-// A note's hides apply to every member its follows folder shows,
+// A note's hides apply to every member its followed-and-followers folder shows,
 // followees, followers and indirect members alike ('docs/glossary.org',
 // "hides"); a follower the note hides is none of them. This file tests
 // the follow partners, followees and followers; 'hides_by_integration.rs'

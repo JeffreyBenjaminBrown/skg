@@ -6,7 +6,7 @@
 --    appears until the buffer is saved;
 --  - the save -> a follow-confirmation buffer; APPROVE -> the
 --    clone is created (follows M) and, M standing as itself in the one
---    skgrepo that holds both, shown in M's follows folder on reopen;
+--    skgrepo that holds both, shown in M's followed-and-followers folder on reopen;
 --  - on a second node M2, follow_node and a save -> DECLINE strips the lingering
 --    (viewRequests follow) atom and commits nothing.
 
@@ -77,7 +77,7 @@ set_repo.change_repo_at_line(clone_line, 'owned')
 save_confirmations.approve_follow()
 
 -- 5. Reopen Q fresh: the clone, in M's skgrepo, where M stands as
---    itself, is shown in M's follows folder, following it.
+--    itself, is shown in M's followed-and-followers folder, following it.
 do
   local live_q_buf = T.view_buffer_showing('Q')
   if live_q_buf then
@@ -89,8 +89,8 @@ local shown = T.wait_for(function ()
   return buf and T.buffer_text(buf):find('(birth (follows out 2))', 1, true)
          and not T.buffer_text(buf):find('(inPlaceOf M)', 1, true)
 end, 10)
-T.check(shown, "the clone was not shown in M's follows folder on reopen")
-print("approve: M stands as itself, the clone in its follows folder")
+T.check(shown, "the clone was not shown in M's followed-and-followers folder on reopen")
+print("approve: M stands as itself, the clone in its followed-and-followers folder")
 
 -- 6. DECLINE on a second node M2 (in Q2): the lingering follow atom is
 --    stripped and nothing is committed.

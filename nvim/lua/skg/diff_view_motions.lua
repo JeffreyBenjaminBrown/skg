@@ -198,7 +198,7 @@ end
 
 ---@param metadata_sexp any
 ---@return boolean do METADATA_SEXP's birth facts name '(follows out 2)'
----and no '(follows in 2)': is it a member of a follows folder that follows
+---and no '(follows in 2)': is it a member of a followed-and-followers folder that follows
 ---the folder's viewparent, which does not follow it? Mirrors
 ---skg--born-only-following-its-folders-viewparent-p.
 function M.born_only_following_its_folders_viewparent_p (metadata_sexp)

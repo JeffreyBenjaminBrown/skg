@@ -5,7 +5,7 @@ body: |2-
   and you delete =X= from =C= (or move it out of your notes). Without more, =X=
   would immediately resurface under =C= as unintegrated followed
   content — you removed it, =N= still contains it. So the save records a
-  hide: =C= now =hides= =X=, and the follows folder
+  hide: =C= now =hides= =X=, and the followed-and-followers folder
   stays quiet about it. Putting =X= back among =C='s contents removes
   the hide again. (This is the same rule the following edit itself
   follows: children of =N= you deleted /while/ following are born hidden.
@@ -14,7 +14,7 @@ body: |2-
   hide: you keep it there, so =N= does not show it (see "What you keep
   elsewhere"), and the save says "Hides nothing: 'X' left 'C', but 'D'
   keeps it." Hides are symmetric: the same holds of a note that follows
-  yours. If =F= follows =C= and contains =X=, =C='s follows folder shows
+  yours. If =F= follows =C= and contains =X=, =C='s followed-and-followers folder shows
   =F= with what it adds to =C='s content, so removing =X= from =C=
   hides =X= there too ("Hides 'X' from 'C', as content of 'F'."), and
   =X= then stands under =F=, in its folder of what =C= hides in it,

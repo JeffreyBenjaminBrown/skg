@@ -5,7 +5,7 @@ body: |2-
   chain, it hangs the member's chain under it
   ('draw_containerward_chain' in
   'server/refresh/chain.rs'); when it draws a member of a content
-  view's follows folder that is no repeat, it puts a containers folder
+  view's followed-and-followers folder that is no repeat, it puts a containers folder
   under it instead, and registers the folder so that the members its
   own visit draws are drawn folded ('after_drawing' and
   'add_containers_folder_under_member' in
@@ -13,10 +13,10 @@ body: |2-
   Since the member was just drawn, the folder is its first child: an
   editable member's integrated-elsewhere folder, added at its visit,
   goes before it, then its hidden-in folder, then a follower's hidden-by
-  folder; a follows folder, where one is asked for (=C-c l f=), and its
+  folder; a followed-and-followers folder, where one is asked for (=C-c l f=), and its
   content go after it. A member that stood
   in the buffer before gets the same folder at its visit
-  ('add_containers_folder_to_a_standing_member'): in a follows folder,
+  ('add_containers_folder_to_a_standing_member'): in a followed-and-followers folder,
   when an editable-view request extends it (=C-c s e= on its note); in
   an integrated-elsewhere folder, whenever the folder would name a
   keeper, so that a member whose only keeper was a view-ancestor, given
@@ -27,13 +27,13 @@ body: |2-
   members folded, is drawn folded too, so that the folder stays
   collapsed ('stands_drawn_folded'). Outside the diff view the
   chain passes through mirrors: under the member and under each chain
-  node that is an occurrence, the refresh adds the follows folder, first,
+  node that is an occurrence, the refresh adds the followed-and-followers folder, first,
   as a folder request adds one ('add_folders'), where the note has a
   follow partner the skgrepo restriction shows and the view lists none
   of its mirrors yet ('list_mirrors_of_chain_occurrence' in
   'server/refresh/chain.rs'). The view's listed mirrors
   ('Walk::pids_whose_mirrors_are_listed') are those of every note
-  holding a follows folder when the walk begins, and of each note that
+  holding a followed-and-followers folder when the walk begins, and of each note that
   'add_folders' gives one, so that each set of mirrors is listed once,
   however many notes of it the walk meets, and a cycle of containment
   and follows ends. The refresh fills that folder as any: its members
@@ -49,7 +49,7 @@ body: |2-
   children are chain nodes (it is a write-protected member of such a
   folder, or itself a chain node), and 'stands_in_containerward_chain'
   whether a viewnode is one ('server/types/tree/forest.rs'). Both take
-  whether the view is the diff view, since a follows folder's member
+  whether the view is the diff view, since a followed-and-followers folder's member
   holds a chain there and nowhere else; the readers that serve only
   the diff view (its change tags, its processed and restore leaves,
   the parse's check of a restoreRel request) pass true. Its goal

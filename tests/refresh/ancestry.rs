@@ -79,9 +79,9 @@ fn a_body_diff_stands_only_under_an_old_text () {
   assert_eq! ( unsayable, vec! [ false, true ] ); }
 
 /// The deepest rows: the folder of what a follower hides in one
-/// followee needs that followee, the follows folder and the
+/// followee needs that followee, the followed-and-followers folder and the
 /// follower above it; the folder of what it hides outside its
-/// followees needs the follows folder and the follower. Where
+/// followees needs the followed-and-followers folder and the follower. Where
 /// the follower is a ghost, both are unsayable, though their
 /// viewparents are of the right kinds.
 #[test]
@@ -127,14 +127,14 @@ fn the_deep_rows_of_the_hidden_folders_reach_the_follower () {
     assert! ( is_unsayable ( &forest, folder (&forest, Folder::HiddenInFollowPartner) ),
               "its viewparent is an occurrence, but its follower is a ghost" );
     assert! ( is_unsayable ( &forest, folder (&forest, Folder::HiddenOutsideOfFollowPartners) ),
-              "its viewparent is a follows folder, but that folder's is a ghost" ); }}
+              "its viewparent is a followed-and-followers folder, but that folder's is a ghost" ); }}
 
 /// The two rows of the mirrored content: its folder under an
 /// occurrence, x; each of its two subfolders, of the mirrored content
 /// x hides and of what the user keeps elsewhere, under that folder,
 /// then x. Each describes x, and the hidden subfolder's hider is x, two
 /// generations up; the kept-elsewhere subfolder shows no hide and has
-/// no parties. Elsewhere, each is unsayable: a subfolder in a follows
+/// no parties. Elsewhere, each is unsayable: a subfolder in a followed-and-followers
 /// folder, the mirrored-content folder in another folder.
 #[test]
 fn the_rows_of_the_mirrored_content_folders () {
@@ -187,7 +187,7 @@ fn the_rows_of_the_mirrored_content_folders () {
 
 /// An occurrence has no row: wherever it stands it stays an
 /// occurrence, so it keeps standing for its node. Here its viewparents
-/// become tombstones (a hidden-outside folder not in a follows
+/// become tombstones (a hidden-outside folder not in a followed-and-followers
 /// folder, which is unsayable, and an old text, which describes
 /// nothing in a content view); it does not.
 #[test]

@@ -17,7 +17,7 @@ body: |2-
   appended after the standing ones, in ID order
   ('refresh_diffView_buffer_over_current_straddle'). That covers a new
   empty follower of the user's own note (C-c m e), which a redraw would
-  otherwise show only as a ☮ member of its original's follows folder: it
+  otherwise show only as a ☮ member of its original's followed-and-followers folder: it
   becomes editable there, where the root walk draws it ("R and U"). It
   covers too a change made in
   another view under a write-protected member or under an origin the

@@ -1,6 +1,6 @@
 // cargo nextest run --test grouped_follows -E 'test(follows_under_search_hits::)'
 //
-// The follows folder under search hits, and suppression in
+// The followed-and-followers folder under search hits, and suppression in
 // search results ('docs/mirrors.org', "Partner folders in search
 // results").
 //
@@ -70,12 +70,12 @@ fn all_tests () -> Result<(), Box<dyn Error>> {
 /// End-to-end: replay production's search (suppression, the hits as a
 /// stub, then the refresh of the stub, which draws the enrichment) and
 /// check the rendered buffer. The suppressed F is
-/// absent from the top level and reappears in U's follows folder,
+/// absent from the top level and reappears in U's followed-and-followers folder,
 /// since U follows it, carrying its heralds -- U, two levels up, follows
 /// it. The suppressed G, which F follows, two followers from U, stands in
 /// the same flat folder, after F, an indirect member: no 'b' flag and
-/// no birth fact. No follows folder is drawn under either: every
-/// suppressed hit stands in the one follows folder of the hit that
+/// no birth fact. No followed-and-followers folder is drawn under either: every
+/// suppressed hit stands in the one followed-and-followers folder of the hit that
 /// suppressed it.
 fn end_to_end_render_shows_a_suppressed_node_in_a_folder_with_heralds (
   graph  : &InRustGraph,
@@ -109,17 +109,17 @@ fn end_to_end_render_shows_a_suppressed_node_in_a_folder_with_heralds (
   assert_eq! ( level_of ("cooking the owned way"), 1,
     "U is the top-level result.\n{}", buffer );
   assert_eq! ( level_of ("folded followsFolder"), 2,
-    "U's follows folder hangs under it, folded.\n{}", buffer );
+    "U's followed-and-followers folder hangs under it, folded.\n{}", buffer );
   assert_eq! ( level_of ("cooking, followed once"), 3,
-    "F (suppressed) reappears in U's follows folder.\n{}", buffer );
+    "F (suppressed) reappears in U's followed-and-followers folder.\n{}", buffer );
   assert_eq! ( level_of ("cooking, the original"), 3,
-    "G (suppressed), which F follows, stands in U's follows folder too.\n{}", buffer );
+    "G (suppressed), which F follows, stands in U's followed-and-followers folder too.\n{}", buffer );
   let position_of = |needle : &str| -> Option<usize> {
     buffer . lines () . position ( |l| l . contains (needle) ) };
   assert! ( position_of ("cooking, followed once") < position_of ("cooking, the original"),
     "F, which U follows, precedes G, an indirect member.\n{}", buffer );
   assert_eq! ( buffer . matches ("followsFolder") . count (), 1,
-    "one follows folder, nothing nested.\n{}", buffer );
+    "one followed-and-followers folder, nothing nested.\n{}", buffer );
   let g_line : &str = buffer . lines ()
     . find ( |l| l . contains ("cooking, the original") ) . unwrap_or ("");
   assert! ( ! g_line . contains ("birth") && ! g_line . contains ("ancestors 2"),
@@ -203,9 +203,9 @@ fn among_owned_hits_the_more_public_stands (
   Ok (( )) }
 
 /// U follows F, which follows G, and nothing follows U.
-/// So under U hangs, folded, a follows folder whose write-protected
+/// So under U hangs, folded, a followed-and-followers folder whose write-protected
 /// members are F and then G, an indirect member. F holds nothing: no
-/// follows folder is drawn under it.
+/// followed-and-followers folder is drawn under it.
 fn a_hit_shows_the_nodes_it_follows_in_a_folder (
   graph       : &InRustGraph,
   config      : &SkgConfig,
@@ -225,11 +225,11 @@ fn a_hit_shows_the_nodes_it_follows_in_a_folder (
   let folders : Vec<NodeRef<Viewnode>> = u . children ()
     . filter ( |c| c . value () . kind . is_partner_folder () )
     . collect ();
-  assert_eq! ( folders . len (), 1, "only the follows folder" );
+  assert_eq! ( folders . len (), 1, "only the followed-and-followers folder" );
   assert! ( matches! ( &folders [0] . value () . kind,
                        ViewnodeKind::Folder (Folder::Follows) )
             && folders [0] . value () . foldAndFocus . folded,
-            "U's one folder is its follows folder, folded" );
+            "U's one folder is its followed-and-followers folder, folded" );
   let f : NodeRef<Viewnode> =
     find_child ( folders [0], "F" )
     . expect ("F (the node U follows) is in the folder");
@@ -244,7 +244,7 @@ fn a_hit_shows_the_nodes_it_follows_in_a_folder (
     graph, config, restriction ) }
 
 /// B follows E, and E follows nothing. So under E hangs,
-/// folded, a follows folder whose one member is B.
+/// folded, a followed-and-followers folder whose one member is B.
 fn a_hit_shows_the_nodes_that_follow_it_in_a_folder (
   graph       : &InRustGraph,
   config      : &SkgConfig,
@@ -264,19 +264,19 @@ fn a_hit_shows_the_nodes_that_follow_it_in_a_folder (
   let folders : Vec<NodeRef<Viewnode>> = e . children ()
     . filter ( |c| c . value () . kind . is_partner_folder () )
     . collect ();
-  assert_eq! ( folders . len (), 1, "only the follows folder" );
+  assert_eq! ( folders . len (), 1, "only the followed-and-followers folder" );
   assert! ( matches! ( &folders [0] . value () . kind,
                        ViewnodeKind::Folder (Folder::Follows) )
             && folders [0] . value () . foldAndFocus . folded,
-            "E's one folder is its follows folder, folded" );
+            "E's one folder is its followed-and-followers folder, folded" );
   assert! ( find_child ( folders [0], "B" ) . is_some (),
             "B (which follows E) is in the folder" );
   Ok (( )) }
 
 /// D follows "gone", which is on disk, in D's file, but not in
-/// the graph. The stub asks the follows folder's own goal, the one
+/// the graph. The stub asks the followed-and-followers folder's own goal, the one
 /// the refresh fills it from, whether the folder has members, so D's
-/// follows folder is drawn, holding the unknown that stands for
+/// followed-and-followers folder is drawn, holding the unknown that stands for
 /// "gone".
 fn a_hit_following_an_absent_node_shows_it_in_a_folder (
   graph       : &InRustGraph,
@@ -297,7 +297,7 @@ fn a_hit_following_an_absent_node_shows_it_in_a_folder (
   let folder : NodeRef<Viewnode> = d . children ()
     . find ( |c| matches! ( &c . value () . kind,
                             ViewnodeKind::Folder (Folder::Follows) ))
-    . expect ("D's follows folder is drawn");
+    . expect ("D's followed-and-followers folder is drawn");
   let members : Vec<NodeRef<Viewnode>> = folder . children () . collect ();
   assert_eq! ( members . len (), 1, "one member, for \"gone\"" );
   assert! ( matches! ( &members [0] . value () . kind,

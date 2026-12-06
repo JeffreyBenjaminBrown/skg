@@ -282,7 +282,7 @@ fn a_writeProtect_request_and_an_editable_request_move_editability_and_back (
     Ok (( )) }) }
 
 /// In the 'kinds' fixture the worktree removed sub's follower of s1, so
-/// the buffer shows s1's follows folder holding sub as a removed member
+/// the buffer shows s1's followed-and-followers folder holding sub as a removed member
 /// marked '(diff (rel removed))', claiming nothing (it never followed
 /// s1's side). Write-protected, s1 saves unchanged: the save does not
 /// check a write-protected occurrence's partner folders.

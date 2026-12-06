@@ -42,7 +42,7 @@ Abort leaves every file alone; manual repair requires making the same
 title/body-only edits in the =.skg= sections. Noninteractive and
 maintenance writers have no implicit Hoist answer and refuse. Every
 relationship (a =contains=
-membership, a =followers= relationship, a hide) carries its own
+membership, a =follows= relationship, a hide) carries its own
 relRepo: the skgrepo of the section that records it.
 
 Reading the node *composes* the sections, most public first, into one
@@ -91,7 +91,7 @@ have no rung on your ladder to compare, so each stays in the skgrepo
 its owner chose. Hides floor higher:
 a hide reveals that you hide something, so it must be at least as
 private as both endpoints and the most public explanation of it. An
-explanation is a =followers= relationship whose followee contains the hidden
+explanation is a =follows= relationship whose followee contains the hidden
 node, and stands at the more private of that relationship's relRepo
 and the relRepo of that contains relationship, so a public hide never
 names a private membership.

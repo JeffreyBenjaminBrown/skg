@@ -1,11 +1,11 @@
 title: Every mirror, flat
 pid: 10bd7840-5e74-4d0f-8915-58dc14fad6b7
 body: |2-
-  A note's follows folder lists every mirror of it, each once: what it
+  A note's followed-and-followers folder lists every mirror of it, each once: what it
   follows, what follows it, and the rest of the family, each note joined to
   it only through others (a follower of what it follows, say), an /indirect
-  member/ ('docs/glossary.org', "the follows folder"). Since following is
-  transitive in this sense, no member of the folder draws a follows
+  member/ ('docs/glossary.org', "the followed-and-followers folder"). Since following is
+  transitive in this sense, no member of the folder draws a followed-and-followers
   folder of its own, which would only restate the family: if =a= follows
   =b=, =b= stands in =a='s folder and =a= in =b='s, and neither again
   under the other. Asked for one (=C-c l f= on the member), a member

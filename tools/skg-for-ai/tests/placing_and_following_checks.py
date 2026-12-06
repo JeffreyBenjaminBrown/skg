@@ -1,6 +1,6 @@
 """The checks of 'test_skg_for_ai.py' on the third scratch server:
 placing existing nodes with '⟨node:ID⟩', 'editable', follows by an
-edit and by 'follow', 'stripAttribution', and a follows folder."""
+edit and by 'follow', 'stripAttribution', and a followed-and-followers folder."""
 
 import os
 import re
@@ -313,7 +313,7 @@ def check_explicit_follow (context):
   """'follow' on an owned node, as the clients' 'skg-follow-node' marks
   it: approved with '--yes', making a
   clone in 'main' that follows it. The original, in 'main' too, stands
-  as itself there, the follower in its follows folder; the save warns of
+  as itself there, the follower in its followed-and-followers folder; the save warns of
   nothing."""
   folder = fresh_root_view (context, "follow-explicit")
   shared = compact_line_starting (folder, "*** Contained twice ⟨0l ")
@@ -344,7 +344,7 @@ def check_explicit_follow (context):
 def check_following_and_hiding_by_placing (context):
   """First Fred's detail is taken out of the first child, so that of
   the owned notes only the second child keeps it. In the editable
-  follows folder 'forest follows' draws, a placed foreign node is followed;
+  followed-and-followers folder 'forest follows' draws, a placed foreign node is followed;
   it shows the detail in its folder of what the user keeps elsewhere,
   and the second child, which follows the same note and so stands in
   the folder too, an indirect member, shows it as its content, no

@@ -9,7 +9,7 @@
 #   first declared), and takes it.
 # - The follower F lands in "owned2": it follows N, has N's title and body,
 #   contains and hides nothing, and carries an attribution. The client
-#   then shows F's view, where N stands in F's follows folder with N1
+#   then shows F's view, where N stands in F's followed-and-followers folder with N1
 #   and N2 under it, and F has no other child.
 
 set -e

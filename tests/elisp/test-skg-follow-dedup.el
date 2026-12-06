@@ -1,6 +1,6 @@
-;;; test-skg-follow-dedup.el --- Covering what a follows-folder member restates -*- lexical-binding: t; -*-
+;;; test-skg-follow-dedup.el --- Covering what a followed-and-followers-folder member restates -*- lexical-binding: t; -*-
 
-;; 'elisp/skg-follow-dedup.el': overlays say what a follows-folder member
+;; 'elisp/skg-follow-dedup.el': overlays say what a followed-and-followers-folder member
 ;; restates of its note, its title, its body or both; the text stays as
 ;; it is.
 
@@ -27,7 +27,7 @@
    "*** (skg node (gnid M) (skgRepos (nodeRepo main)) contentInPart) More words\n"
    "** (skg node (gnid C) (skgRepos (nodeRepo main))) Same words\n"
    "A long body\nthat its followers restate.\n")
-  "F, whose follows folder holds G (its title and body), K (its title),
+  "F, whose followed-and-followers folder holds G (its title and body), K (its title),
 L (its body) and M (neither), and whose content C restates it outside
 the folder.")
 
@@ -97,8 +97,8 @@ evaluated with `position' bound, is non-nil, and nothing otherwise."
    "**** (skg node (gnid C) contentInPart) Its own title\n"
    "There might be several.\n"
    "* (skg node (gnid Y)) a reason in a view\n")
-  "A, whose follows folder holds B (its title and body), and X, whose
-follows folder, the last thing under X, holds C (its body).")
+  "A, whose followed-and-followers folder holds B (its title and body), and X, whose
+followed-and-followers folder, the last thing under X, holds C (its body).")
 
 (defconst test-skg-follow-dedup--drawn-lines
   '((A . "* (skg node (gnid A)) a move would record a hide")
@@ -170,7 +170,7 @@ its overlays drawn."
      ,@body))
 
 (ert-deftest test-skg-follow-dedup-a-folded-folder-keeps-its-own-line ()
-  "Fold a follows folder whose member restates its note's title and body:
+  "Fold a followed-and-followers folder whose member restates its note's title and body:
 the folder's line still ends, and the next headline is drawn on its own
 line. Unfolded, the member's line is followed by the next headline,
 with no blank line between. A member restating the body alone, and a
@@ -193,7 +193,7 @@ member folded itself, end their lines too, with Org's ellipsis."
                     '(A A-body F1... X X-body F2... Y))))))
 
 (ert-deftest test-skg-follow-dedup-a-hidden-body-keeps-lines-apart ()
-  "The body toggle (C-c v b), on the note above a follows folder, on each
+  "The body toggle (C-c v b), on the note above a followed-and-followers folder, on each
 kind of member, and on a note after the folder, hides that body alone,
 each headline on its own line, ending in Org's ellipsis where its body
 is folded."
@@ -211,7 +211,7 @@ is folded."
 (ert-deftest test-skg-follow-dedup-the-org-cycles-keep-lines-apart ()
   "C-u TAB cycles the view through OVERVIEW, CONTENTS (every headline,
 no body) and SHOW ALL; TAB cycles a headline through FOLDED, CHILDREN
-and SUBTREE: on the note above a follows folder, on the folder, and on a
+and SUBTREE: on the note above a followed-and-followers folder, on the folder, and on a
 note whose folder is the last thing under it. In each state each
 headline is on its own line, ending in Org's ellipsis where its body
 or children are folded."
@@ -415,7 +415,7 @@ and L then restate nothing, and K still restates F's title."
 
 (ert-deftest test-skg-follow-dedup-a-whole-view-inserted-at-once-is-covered ()
   "A redraw of the whole view inserts it in one edit, whose change hook
-reports its first and last lines. A follows folder far from both, here
+reports its first and last lines. A followed-and-followers folder far from both, here
 under a note that is not the view's root, is drawn too."
   (skg-test-install-herald-rules)
   (with-temp-buffer

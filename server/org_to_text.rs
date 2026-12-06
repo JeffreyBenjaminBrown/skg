@@ -104,7 +104,7 @@ fn render_view_roots_to_string <'a> (
 /// Renders an Viewnode as org-mode formatted text.
 /// Not recursive -- just stars, metadata, title, and maybe a body.
 /// Standing alone, it is read as standing where its claim is read,
-/// in no follows folder.
+/// in no followed-and-followers folder.
 /// ERRORS: If viewnode is a BufferRoot.
 pub fn viewnode_to_text (
   level    : usize,
@@ -115,7 +115,7 @@ pub fn viewnode_to_text (
 /// 'viewnode_to_text' for a viewnode whose viewparent reads its
 /// claim ('parent_reads_claims') when 'claims_are_read'. Elsewhere it
 /// carries no 'noClaim': no child there claims, whatever it carries.
-/// 'in_a_follows_folder': its viewparent is a follows folder.
+/// 'in_a_follows_folder': its viewparent is a followed-and-followers folder.
 fn viewnode_to_text_where_it_stands (
   level             : usize,
   viewnode          : &Viewnode,
@@ -158,7 +158,7 @@ fn viewnode_to_text_where_it_stands (
 /// every part standing at the top level, the derived facts gathered
 /// in '(view ...)' and '(diff ...)'.
 /// Standing alone, the viewnode is read as standing where its claim is
-/// read, in no follows folder.
+/// read, in no followed-and-followers folder.
 pub fn viewnode_to_string (
   viewnode : &Viewnode,
 ) -> Result < String, Box<dyn Error> > {
@@ -166,7 +166,7 @@ pub fn viewnode_to_string (
 
 /// 'viewnode_to_string' for a viewnode whose claim is read where it
 /// stands when 'claims_are_read'; otherwise it carries no 'noClaim'.
-/// 'in_a_follows_folder': its viewparent is a follows folder.
+/// 'in_a_follows_folder': its viewparent is a followed-and-followers folder.
 fn viewnode_to_string_where_it_stands (
   viewnode          : &Viewnode,
   claims_are_read   : bool,

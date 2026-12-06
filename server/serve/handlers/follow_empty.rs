@@ -135,7 +135,7 @@ fn refuse (
   stream_empty_rerender (stream); }
 
 /// Rerender the open views, but those excluded, that show the note
-/// followed or a mirror of it: its follows folder gains the follower, and
+/// followed or a mirror of it: its followed-and-followers folder gains the follower, and
 /// where the perspective ranks the follower first, the follower stands in its
 /// place.
 fn stream_rerender_views_showing_the_follow (

@@ -12,5 +12,5 @@ body: |2-
   viewnode follows the node shown on screen and therefore deepens the chain.
   Either gesture is refused on a note you already follow, naming your follower
   of it ('docs/follows.org', "Once followed: the follow operation's guard");
-  a second owned follower made otherwise (by a nodeMerge, in a follows
+  a second owned follower made otherwise (by a nodeMerge, in a followed-and-followers
   folder, or in a note's file) is saved.

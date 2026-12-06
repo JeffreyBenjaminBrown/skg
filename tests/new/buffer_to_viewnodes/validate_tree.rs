@@ -830,7 +830,7 @@ fn a_tombstone_does_not_collide_with_content () {
 
 #[test]
 fn duplicate_members_of_defining_folders_pass_validation () {
-  // Defining folders (follows folder; aliases were always exempt)
+  // Defining folders (followed-and-followers folder; aliases were always exempt)
   // silently deduplicate at emission instead of bouncing the save.
   let input : &str =
     indoc! {"
@@ -978,7 +978,7 @@ fn a_gnid_only_vognode_of_either_kind_stands_in_every_partner_folder_and_the_acq
         assert! ( result . is_ok (),
                   "{} in a {}: {:?}", kind, folder, result ); }}}}
 
-/// A relation folder, the follows folder and the two compound
+/// A relation folder, the followed-and-followers folder and the two compound
 /// hidden folders refuse a child of a kind they do not admit (here an
 /// alias folder) by naming the kinds they admit, and say nothing of
 /// 'noClaim', which no such child carries.

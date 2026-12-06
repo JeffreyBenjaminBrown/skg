@@ -1,6 +1,6 @@
 // cargo nextest run --test grouped_follows -E 'test(partner_folder_order::)'
 //
-// The order of a follows folder's members that its note does not follow
+// The order of a followed-and-followers folder's members that its note does not follow
 // is the graph's and the config's, not the user's ('docs/follows.org',
 // "Every mirror, flat"): the refresh puts them back in it after a save
 // that moved them, and the order survives a further unchanged save.
@@ -8,7 +8,7 @@
 // followed ('docs/diff-view.org', "What the refresh keeps").
 //
 // Fixture: r and t both follower n, in one skgrepo; u follows nothing. The
-// first test explicitly requests n's follows folder, whose member order
+// first test explicitly requests n's followed-and-followers folder, whose member order
 // is by pid (r, t), then swaps them in the buffer and saves. The
 // second also places a note in the folder, after t, then makes u follow
 // n from a view of u: n's view, rerendered collaterally, shows u in

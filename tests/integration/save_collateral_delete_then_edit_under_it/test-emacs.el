@@ -71,7 +71,7 @@ contains to [], overwriting subee.skg on disk."
     (goto-nth-headline-with-title "11" 1)
     (skg-edit-metadata-at-point
      '(skg node (viewRequests (folder aliases))))
-    ;; subee stands in 11's follows folder editable, as a followee as such
+    ;; subee stands in 11's followed-and-followers folder editable, as a followee as such
     ;; is drawn. The root appended below takes its editability (a node
     ;; has one editable occurrence in a buffer), so the folder's subee
     ;; becomes write-protected, without what it showed.

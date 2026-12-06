@@ -2,7 +2,7 @@
 -- (':SkgSetRepo', <localleader>ss) prompts for the new skgrepo of the
 -- node at point, and 'set_repo_recursive' (':SkgSetRepoRecursive', sS)
 -- also moves each member descendant that shared its old one, reached
--- content-ward and through the follows folders. Neither
+-- content-ward and through the followed-and-followers folders. Neither
 -- saves; each marks the moved headline a home skgrepo boundary, so its
 -- herald shows the pending move. On a headline without metadata,
 -- 'set_repo' writes a node's minimal metadata instead
@@ -34,9 +34,9 @@ end
 ---Prompt for and change the skgrepo of the node at point (S-arrows
 ---cycle owned skgrepos; typed names accepted). With RECURSIVE, also
 ---changes every true content descendant whose skgrepo matches, and
----those reached through the follows folders below them
+---those reached through the followed-and-followers folders below them
 ---(M.recursive_repo_move_targets), asking first where it would move a
----note reached through a follows folder or also shown outside the
+---note reached through a followed-and-followers folder or also shown outside the
 ---subtree. On
 ---a metadata-less headline, populates it minimally instead.
 ---Write-protected occurrences are not changed -- the save would
@@ -122,9 +122,9 @@ function M.change_repo_at_line_unless_write_protected (line_number,
 end
 
 ---Change OLD_SKGREPO to NEW_SKGREPO in this content subtree, through
----its follows folders too (M.recursive_repo_move_targets). Returns
+---its followed-and-followers folders too (M.recursive_repo_move_targets). Returns
 ---nothing when the user declines the question it asks first where it
----would move a note reached through a follows folder or also shown
+---would move a note reached through a followed-and-followers folder or also shown
 ---outside the subtree (metadata.recursive_reach_question).
 ---A write-protected occurrence is not edited -- the save would
 ---refuse its skgrepo edit -- and its ID is returned instead, for the
@@ -174,7 +174,7 @@ end
 ---{ line, gnid, through_mirror, write_protected }, in buffer order:
 ---that root, and every viewdescendant reached through member
 ---occurrences whose skgrepo is OLD_SKGREPO. It passes through each
----follows folder below a reached occurrence and each member of it
+---followed-and-followers folder below a reached occurrence and each member of it
 ---metadata.recursive_reach_enters_mirror_p admits, claiming or not,
 ---and moves such a member, as any reached occurrence, when its
 ---skgrepo is OLD_SKGREPO; a member it does not admit (a

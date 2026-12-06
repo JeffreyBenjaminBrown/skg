@@ -6,7 +6,7 @@ body: |2-
   skgrepo restriction ('text_of_note_under' in
   =server/echoed_text.rs=; =docs/follows.org=, "A follower that has not
   changed its text"). It is *unreachable* where that reading fails: the
-  follow chain ends (no record of the note's =followers= list is visible),
+  follow chain ends (no record of the note's =follows= list is visible),
   dangles (the first visible record names no note), loops, or reaches a
   note the skgrepo restriction keeps out. Unreachable echoed text
   reads as the unreachable-text placeholder for a title and as no body

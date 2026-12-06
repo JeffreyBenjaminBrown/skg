@@ -168,7 +168,7 @@ def relRepo_problems (edited, index, headline_of_handle, ownership):
   NAME is no owned skgrepo; the headline is a root; its parent is a
   folder whose relationships belong to the other end, a writable folder
   under a write-protected viewparent, a write-protected node, or
-  neither a node nor a writable folder; or it is a member of the follows
+  neither a node nor a writable folder; or it is a member of the followed-and-followers
   folder claiming nothing, which follows the folder's viewparent and
   records that in its own file. An alias sets its own relationship to
   its node."""
@@ -292,7 +292,7 @@ def recursive_reach_enters_mirror (metadata, parent_metadata):
   """Whether a recursive word ('delete subtree', 'repo:NAME subtree', a
   processed 'subtree' or 'outward') passes follower-ward or followee-ward
   into what stands below the headline with METADATA, whose viewparent
-  has PARENT_METADATA: a follows folder, and an editable occurrence
+  has PARENT_METADATA: a followed-and-followers folder, and an editable occurrence
   standing directly in one (a mirror of the folder's viewparent, which
   shows its content there) that is not a removed member (a follower only
   HEAD has). A write-protected member holds its containerward chain or
@@ -325,7 +325,7 @@ def headlines_between (edited, index, root):
   return pairs
 
 def reached_through_mirror (edited, index, root, headline_of_handle):
-  """Whether the headline at INDEX passes a follows folder below the one
+  """Whether the headline at INDEX passes a followed-and-followers folder below the one
   at ROOT: it is a mirror, or stands under one
   ('skg--reached-through-mirror-p')."""
   metadata_of = lambda at: outline_metadata (edited, at, headline_of_handle)
@@ -371,7 +371,7 @@ def recursive_reach_cases_text (parts):
   named = [ f"{count} {words}" for count, words in parts if count > 0 ]
   return "; " . join (named) if named else None
 
-THROUGH_MIRROR_WORDS = "reached through a follows folder (a mirror, or what stands under one)"
+THROUGH_MIRROR_WORDS = "reached through a followed-and-followers folder (a mirror, or what stands under one)"
 OUTSIDE_SUBTREE_WORDS = "also shown in this view outside this subtree"
 
 def delete_stops_above (edited, index, root, headline_of_handle):
@@ -392,12 +392,12 @@ def expand_delete_subtree (edited, root, headline_of_handle, ownership, check):
   """'delete subtree', the clients' 'skg-delete-recursive' ('C-u C-c
   <backspace>'): every node occurrence below of a note that is not
   foreign is deleted too, where the walk reaches it by going from a
-  note to what it contains or hides, and through the follows folders
+  note to what it contains or hides, and through the followed-and-followers folders
   ('delete_stops_above' says where it stops); a foreign one is passed
   through untouched, and a
   write-protected one whose note is deleted where it stands editable
   is skipped; the other headlines (folders, ghosts, unknown viewnodes)
-  are skipped. Where it reaches a note through a follows folder, or one
+  are skipped. Where it reaches a note through a followed-and-followers folder, or one
   shown outside the subtree, a note says how many, as the clients
   ask."""
   metadata_of = lambda at: handled_metadata (edited, at, headline_of_handle)
@@ -519,7 +519,7 @@ def processed_requests_of_gesture (edited, root, letter_objects, walk_object,
   'newOutward': every headline in the subtree that names some of them,
   but at a new node in content position the letters and WALK_OBJECT,
   which the server expands from the graph, whatever the buffer shows;
-  the rest of that node's subtree is skipped, but for each follows folder
+  the rest of that node's subtree is skipped, but for each followed-and-followers folder
   in it ('recursive_reach_enters_mirror'), which the server's walk does
   not follow, and which is walked as the subtree is."""
   metadata_of = lambda index: handled_metadata (edited, index, headline_of_handle)
@@ -622,13 +622,13 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
   """'repo:NAME subtree', the clients' 'skg-set-repo-recursive' ('C-c s
   S'): the node and every node below it reached through member
   occurrences whose home skgrepo is the node's move to NAME
-  ('skg--recursive-repo-move-targets'), and through each follows folder
+  ('skg--recursive-repo-move-targets'), and through each followed-and-followers folder
   below a reached occurrence and each member of it
   'recursive_reach_enters_mirror' admits, claiming or not; nothing is
-  reached below a write-protected member of a follows folder. A
+  reached below a write-protected member of a followed-and-followers folder. A
   write-protected occurrence is not moved (the save would refuse its
   edit) and is noted, unless the move reaches the node's editable
-  occurrence. Where it moves a note reached through a follows folder,
+  occurrence. Where it moves a note reached through a followed-and-followers folder,
   or one shown outside the subtree, a note says how many, as the
   clients ask."""
   root_metadata = headline_of_handle [ edited [root] . handle ] . metadata
@@ -689,7 +689,7 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
 def expand_relRepo_subtree (edited, root, word, headline_of_handle, check):
   """'relRepo:NAME subtree', the clients' 'skg-set-relRepo-recursive'
   ('C-c s R'), for the kind of relationship its headline names: on a
-  node its content relationships, on a follows folder the followers of its
+  node its content relationships, on a followed-and-followers folder the followers of its
   claiming members, the walk of
   'skg--relRepo-recursive-targets'. The headline itself takes it only
   when its own relationship is of that kind."""
@@ -702,12 +702,12 @@ def expand_relRepo_subtree (edited, root, word, headline_of_handle, check):
       f"Error: ⟨{edited [root] . handle}⟩ on line "
       f"{edited [root] . compact_line_number} of the compact view carries "
       f"'{word} subtree', which applies on a node (its content "
-      "relationships) or a follows folder." )
+      "relationships) or a followed-and-followers folder." )
     return
   def metadata_of (index):
     return outline_metadata (edited, index, headline_of_handle)
   def member_as_such (index):
-    # an occurrence member of a follows folder, claiming or not: its
+    # an occurrence member of a followed-and-followers folder, claiming or not: its
     # content is shown in part, and never collected as its list
     metadata = metadata_of (index)
     return ( metadata is not None and headline_kind (metadata) == "node"

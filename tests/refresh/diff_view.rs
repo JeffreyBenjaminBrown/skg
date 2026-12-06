@@ -234,9 +234,9 @@ node p
     bodyDiff" ); }
 
 /// What a content view adds unasked, the diff view does not: s's
-/// follows folder, though an editable-view request extends s, and
+/// followed-and-followers folder, though an editable-view request extends s, and
 /// the folder of what s hides in e, though e is an editable followee
-/// as such. (The content view's follows folders hold every mirror, u in
+/// as such. (The content view's followed-and-followers folders hold every mirror, u in
 /// s's and s in u's, each an indirect member: both follower e.)
 #[test]
 fn the_diff_view_adds_no_default_folders () {

@@ -155,7 +155,7 @@ pub fn view_ancestor_gnids (
 
 /// A compound folder's two parties, where they stand: the note whose
 /// hides it shows (the 'hider'), and, for the folders under a member
-/// as such of a follows folder, the note whose content holds what is
+/// as such of a followed-and-followers folder, the note whose content holds what is
 /// hidden (the 'container'). In
 ///   note > followsFolder > member > hiddenInFollowPartnerFolder
 /// (what the note hides of the member's content) the member is the
@@ -170,7 +170,7 @@ pub fn view_ancestor_gnids (
 /// The
 /// integrated-elsewhere folder, under a member as such, shows no hide,
 /// so it has no parties: its goal reads the member, its viewparent,
-/// and the note whose follows folder holds it ('note_of_member_as_such').
+/// and the note whose followed-and-followers folder holds it ('note_of_member_as_such').
 /// Nor has the folder of mirrored content the user keeps elsewhere:
 /// its goal reads the note two generations up ('described_node').
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

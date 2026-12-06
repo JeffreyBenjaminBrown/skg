@@ -42,7 +42,7 @@ pub enum NodeRelation {
   LinksTo,
   #[serde(alias = "Forks")] // its name until 2026-12, in processed marks written then
   Follows, // "follower follows followee": the follower shows the followee's content it neither contains nor hides, and the two are mirrors ('server/dbs/in_rust_graph/mirrors.rs').
-  Hides, // "hides from its followers": the hider keeps the hidden node out of what it shows of every member its follows folder shows ('follows_folder_members_shown').
+  Hides, // "hides from its followers": the hider keeps the hidden node out of what it shows of every member its followed-and-followers folder shows ('follows_folder_members_shown').
 }
 
 /// The ordinary relations of the update-relevant neighborhood

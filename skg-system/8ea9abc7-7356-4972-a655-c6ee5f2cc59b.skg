@@ -6,11 +6,11 @@ body: |2-
   request moves it, write-protecting the node's other occurrence; among
   the occurrences the refresh draws, the first of a node is editable
   when its parent's children are editable content, or it is a member
-  as such in a content view (a member of the follows folder of an
+  as such in a content view (a member of the followed-and-followers folder of an
   editable occurrence, a followee or follower as such), no other occurrence
   of the node is, and the budget allows at its visit
   ('drawn_occurrence_editability', 'consume_editableView_request'), and
-  a repeat is write-protected. But a member of a follows folder beside a
+  a repeat is write-protected. But a member of a followed-and-followers folder beside a
   mirrored-content folder is drawn write-protected, carrying no
   editable-view request, and an editable-view request on the note
   passes to none of that folder's members ('member_as_such_may_be_editable',
@@ -30,7 +30,7 @@ body: |2-
   the walk toward the roots.) Whether a drawn occurrence is one
   is judged where it is drawn, in level order, so an occurrence made
   editable later in the same refresh does not make an earlier-drawn one
-  a repeat. A repeat in the follows folder shows nothing, not even its
+  a repeat. A repeat in the followed-and-followers folder shows nothing, not even its
   containers folder.
   The diff view's deviations are in 'docs/diff-view.org', "Editability
   in the diff view".

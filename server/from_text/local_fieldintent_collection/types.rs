@@ -43,7 +43,7 @@ pub struct DefiningFolderRecorder {
   pub gnid              : ID,
   pub headline        : HeadlineName, // the recorder's occurrence, which emits the folder's fieldIntents
   pub is_editable     : bool, // True iff the recorder is an editable occurrence.
-  pub is_saveEligible : bool, // True iff the recorder is an editable occurrence, carries no Delete request, and is no member of a follows folder.
+  pub is_saveEligible : bool, // True iff the recorder is an editable occurrence, carries no Delete request, and is no member of a followed-and-followers folder.
 }
 
 /// A FieldIntent is what one visit can emit. Each emission
@@ -88,7 +88,7 @@ pub enum FieldIntent {
 }
 
 /// This is an unresolved signal: the buffer presents 'members' as
-/// every member of the follows folder of a save-eligible note, claiming
+/// every member of the followed-and-followers folder of a save-eligible note, claiming
 /// or not. A member of the folder the view drew, not among them, that
 /// would stand in it claiming nothing after the save, was deleted from
 /// the folder, and joins the note's hides
@@ -100,7 +100,7 @@ pub struct FollowsFolderMembers {
 }
 
 /// This is an unresolved signal: the buffer presents 'visible' as
-/// the visible content of 'member', a member as such of the follows
+/// the visible content of 'member', a member as such of the followed-and-followers
 /// folder of a note, in the role 'role'. Resolution into edits of
 /// the note needs disk and the note's own post-save contains, so it
 /// happens downstream of collection.
@@ -122,7 +122,7 @@ pub struct MemberAsSuchVisibility {
   pub in_integratedElsewhere_or_hiddenIn_folder : Vec<ID>, // what the buffer shows in the member's folder of what the user keeps elsewhere, or of what the note hides in it: set aside there, not cut
 }
 
-/// Which role in 'follows' a member as such of a note's follows folder
+/// Which role in 'follows' a member as such of a note's followed-and-followers folder
 /// plays there: a followee as such (it claims: the note follows it) or a
 /// follower as such (it claims nothing there: a follower-only or an
 /// indirect member).
@@ -137,13 +137,13 @@ impl MemberAsSuch {
     match self { MemberAsSuch::Followee => "followee",
                  MemberAsSuch::Follower => "member claiming nothing", } }
 
-  /// What a refusal calls a member in this role of the note's follows
+  /// What a refusal calls a member in this role of the note's followed-and-followers
   /// folder, after the member's name.
   pub(crate) fn as_named_beside_the_note (
     self,
   ) -> &'static str {
     match self { MemberAsSuch::Followee => "its followee",
-                 MemberAsSuch::Follower => "a member of its follows folder claiming nothing", } }}
+                 MemberAsSuch::Follower => "a member of its followed-and-followers folder claiming nothing", } }}
 
 /// The explicitly submitted visible-outside subset for one hider.
 /// Unlike direct relationship sets it carries no skgrepo request: hide
@@ -154,7 +154,7 @@ pub struct HiddenOutsideEdit {
 }
 
 /// This is a validation-only signal: the buffer claims this title
-/// and body for a foreign node shown as a member of a follows folder (a
+/// and body for a foreign node shown as a member of a followed-and-followers folder (a
 /// followee or follower as such). Downstream validation errors unless
 /// they match disk, because title/body edits of a foreign node in
 /// that position are forbidden.

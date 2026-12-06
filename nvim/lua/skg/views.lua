@@ -5,7 +5,7 @@
 -- folder commands ('request_view') are the 'show_folderOf_*'
 -- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lf',
 -- 'lp', 'lc', 'lm', 'lu'), each draw the folders of a relation, or the
--- aliases or flags folder, or the follows folder afresh with the
+-- aliases or flags folder, or the followed-and-followers folder afresh with the
 -- mirrored-content folder after it ('docs/COMMANDS.org', "C-c l"). The
 -- others are the editable-view and write-protect requests,
 -- 'request_editable_view' (':SkgSetEditable', '<localleader>se'),

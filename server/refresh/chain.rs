@@ -7,8 +7,8 @@
 //! more, as a leaf ('ContainerwardRoleTree::Repeated'). The chain
 //! passes through mirrors: the member and each chain node that
 //! occurs, where it has a follow partner and the view lists none of its
-//! mirrors yet, holds its follows folder, whose members carry their own
-//! containers in a containers folder, as every follows folder's do
+//! mirrors yet, holds its followed-and-followers folder, whose members carry their own
+//! containers in a containers folder, as every followed-and-followers folder's do
 //! ('list_mirrors_of_chain_occurrence'). Each chain
 //! node is what the ID rule makes of its gnid under its parent's chain
 //! goal ('chain_goal'), built as the refresh builds that kind, from the
@@ -44,7 +44,7 @@ use std::error::Error;
 /// Draw the chain under the occurrence at 'member': its containers'
 /// role trees, each prepended so that the first container comes
 /// first, and, where the member and each chain node have mirrors the
-/// view lists nowhere, their follows folders
+/// view lists nowhere, their followed-and-followers folders
 /// ('list_mirrors_of_chain_occurrence'). The role tree gives the chain
 /// its shape (the order, the depth, a node met before shown as a
 /// leaf); the chain goal of each chain node's parent says which of its
@@ -68,15 +68,15 @@ pub(crate) fn draw_containerward_chain (
   Ok (( )) }
 
 /// Under the occurrence at 'occurrence', of 'pid', a member carrying
-/// the containerward chain or a node of it, its follows folder, first
+/// the containerward chain or a node of it, its followed-and-followers folder, first
 /// among its children, as 'add_folders' adds any: where 'pid' has a
 /// follow partner the skgrepo restriction shows ('has_a_follow_partner')
-/// and no follows folder of the view lists its mirrors yet
+/// and no followed-and-followers folder of the view lists its mirrors yet
 /// ('Walk::pids_whose_mirrors_are_listed'), so that each class of
 /// mirrors is listed once, at the first of its notes the walk reaches.
 /// The refresh fills the folder, its members write-protected, each
 /// with its containers in a containers folder whose members carry
-/// their chains in turn. Not in the diff view, which draws no follows
+/// their chains in turn. Not in the diff view, which draws no followed-and-followers
 /// folder unasked.
 fn list_mirrors_of_chain_occurrence (
   tree       : &mut Tree<Viewnode>,
@@ -92,7 +92,7 @@ fn list_mirrors_of_chain_occurrence (
   add_folders (tree, occurrence, &[ Folder::Follows ], walk); }
 
 /// The pid of every mirror of every occurrence in 'tree' that holds a
-/// follows folder, under the walk's skgrepo restriction
+/// followed-and-followers folder, under the walk's skgrepo restriction
 /// ('Walk::pids_whose_mirrors_are_listed').
 pub(crate) fn mirrors_listed_in (
   tree : &Tree<Viewnode>,
@@ -133,7 +133,7 @@ fn containerward_role_tree (
 /// 'containers' that stands ('prepend_containerward_chain_node'), in
 /// reverse so that they keep their order; and under each that is an
 /// occurrence, its own containers and, where it lists mirrors no
-/// other follows folder lists, its follows folder.
+/// other followed-and-followers folder lists, its followed-and-followers folder.
 fn insert_containers (
   tree       : &mut Tree<Viewnode>,
   parent     : NodeId,

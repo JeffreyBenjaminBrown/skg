@@ -14,9 +14,9 @@
 #   - s follows a (a's followers change, on its followers' side);
 #   - y is retitled and its body mentions a (a's mentioners change).
 # So a, under m's ghost, shows its containers, mentioners and
-# follows folders. The first two each hold a write-protected member
+# followed-and-followers folders. The first two each hold a write-protected member
 # whose change is drawn where that member's node stands editable; in
-# the follows folder s itself stands editable, a follower of the user's own
+# the followed-and-followers folder s itself stands editable, a follower of the user's own
 # note being drawn under what it follows.
 #
 # The data is generated here, in data/, and removed afterward.

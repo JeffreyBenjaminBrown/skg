@@ -123,7 +123,7 @@ async fn folder_members_never_substitute (
         . filter ( |l| l . contains ("(gnid E)") )
         . collect ();
       assert! ( ! e_lines . is_empty (), // and under H, its chain, in the hidden-in folder
-        "E appears under the follows folder:\n{}", view );
+        "E appears under the followed-and-followers folder:\n{}", view );
       assert! ( e_lines . iter () . all (
                   |l| ! l . contains ("inPlaceOf") ),
         "it is not substituted:\n{}", view );

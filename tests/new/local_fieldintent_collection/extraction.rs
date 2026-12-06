@@ -514,7 +514,7 @@ fn followee_hiderel_intent_ignores_writeProtected_follower (
   // At-most-one-writer-per-ID: even though the followee
   // here is editable with visible content, its follower instance is
   // write-protected, so no hide/unhide edits are inferred for the follower
-  // -- those belong only to the follows folder under the editable
+  // -- those belong only to the followed-and-followers folder under the editable
   // instance of that follower.
   let input : &str =
     indoc! {"
@@ -1005,7 +1005,7 @@ async fn foreign_followee_as_such_title_edit_is_rejected (
           buffer_error,
           BufferValidationError::Other (msg)
             if msg . contains ("Cannot edit title/body")
-               && msg . contains ("a member of a follows folder")
+               && msg . contains ("a member of a followed-and-followers folder")
                && msg . contains ("e")),
         "expected foreign followee-as-such title edit rejection, got {:?}",
         buffer_error);

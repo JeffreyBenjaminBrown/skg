@@ -11,7 +11,7 @@ body: |2-
   list keeps =N=, the save asks to follow nothing, and the redrawn view
   shows in that place the mirror of =N= that perspective now ranks
   first: =N= again, unless another follower of it ranks before =N=. (Not in a followee's content in a
-  follows folder, the list of what a note of yours has not integrated:
+  followed-and-followers folder, the list of what a note of yours has not integrated:
   there the deletion hides =N= from your note, as below, unless another
   note of yours keeps it.)
 
@@ -30,7 +30,7 @@ body: |2-
   orphan graphnode); to delete it as well, mark it for deletion in the
   same save. The recursive delete (=C-u C-c <backspace>=) does it,
   passing untouched the foreign children =C= shares with =N=; it also
-  marks what the view draws of yours in =C='s follows folder and under
+  marks what the view draws of yours in =C='s followed-and-followers folder and under
   it, and asks first where it reaches a note so.
 
   Removing =C='s headline, without deleting it, is another gesture: it

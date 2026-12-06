@@ -1,4 +1,4 @@
--- Integration test: a member of a follows folder that restates its
+-- Integration test: a member of a followed-and-followers folder that restates its
 -- note, in Neovim. The Lua mirror of test-emacs.el in this directory,
 -- whose header describes the phases.
 
@@ -89,10 +89,10 @@ T.check(T.wait_for(function ()
 vim.api.nvim_win_set_cursor(0, { row_showing(p_buf, 'G') + 1, 0 })
 require('skg.views').show_folderOf_follows()
 require('skg.save').request_save_buffer()
-T.check(T.wait_for_response(20), 'the follows-folder request got a response')
-print("P's view with G's follows folder:\n" .. T.buffer_text(p_buf))
+T.check(T.wait_for_response(20), 'the followed-and-followers-folder request got a response')
+print("P's view with G's followed-and-followers folder:\n" .. T.buffer_text(p_buf))
 T.check(T.buffer_text(p_buf):find('followsFolder%)\n[^\n]*%(gnid F%)'),
-        'C-c l f drew a follows folder under G')
+        'C-c l f drew a followed-and-followers folder under G')
 T.check(T.wait_for(function ()
           return vim.deep_equal(covers(p_buf), { "<b's body unchanged>" }) end, 5),
         'after C-c l f, G is still covered: ' .. vim.inspect(covers(p_buf)))

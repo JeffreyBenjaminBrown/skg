@@ -24,7 +24,7 @@ body: |2-
   The clone follows the node, and the original
   keeps its own (owned) content. A root you follower is replaced, in that
   buffer, by the clone; wherever else a view goes on showing the
-  original, the save draws its follows folder there, which lists the
+  original, the save draws its followed-and-followers folder there, which lists the
   clone (=docs/follows.org=, "Where the note goes on standing"). If a note you own already follows
   the node, the save is rejected, naming that follow: edit it instead.
   This guard keeps a second follower from being made by accident; to make

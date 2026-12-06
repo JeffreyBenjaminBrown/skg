@@ -576,7 +576,7 @@ def is_pending_detachment (metadata, parent, grandparent):
   the graph (no 'noWarrant' or 'ghostWarrant', no '(rel removed)'),
   and stands under a parent that reads its children's claims: a node
   that is not write-protected, or a folder that is not write-protected
-  whose viewparent is such a node. In a follows folder, where a follower
+  whose viewparent is such a node. In a followed-and-followers folder, where a follower
   the viewparent does not follow claims nothing too, it must also be a
   note the viewparent still follows ('is_followed_by_its_folders_viewparent'):
   a detached followee or mutual ('skg--pending-detachment-p')."""

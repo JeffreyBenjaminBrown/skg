@@ -59,7 +59,7 @@ pub struct NodeSaveIntent {
   pub aliases           : MSV<(String, Option<SkgrepoName>)>,
   pub follows             : MSV<(ID, Option<SkgrepoName>)>,
   pub hides             : MSV<ID>,
-  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the floor of the mirrors that explain a new hide of it ('LoweredNodeIntents::add_explained_hide_floor'); empty but where a gesture of a follows folder or a mirrored-content folder hides
+  pub hide_floors       : HashMap<ID, SkgrepoName>, // by the hidden node's pid, the floor of the mirrors that explain a new hide of it ('LoweredNodeIntents::add_explained_hide_floor'); empty but where a gesture of a followed-and-followers folder or a mirrored-content folder hides
   pub flags              : Vec<Flag>,
   pub flag_request  : Option<(Flag, bool)>,
   pub attribution        : Option<Attribution>, // None from a buffer, which never shows it; the save supplements it from disk
@@ -87,7 +87,7 @@ pub struct RequestedRelRepos {
   pub follows             : HashMap<ID, SkgrepoName>,
   /// Not a request of the buffer's but the save's: by the hidden
   /// node's pid, the floor of the mirrors that explain a new hide that
-  /// a gesture of a follows folder or a mirrored-content folder writes
+  /// a gesture of a followed-and-followers folder or a mirrored-content folder writes
   /// ('NodeSaveIntent::hide_floors').
   pub hide_floors       : HashMap<ID, SkgrepoName>,
 }
@@ -308,9 +308,9 @@ pub struct LoweredNodeIntents {
 
 pub struct LoweringOutput {
   pub intents        : LoweredNodeIntents,
-  pub member_as_such_visibility : Vec<(ID, MemberAsSuchVisibility)>, // Each pair is (the note whose follows folder shows the member as such, signal); the list is in the note's first-emission order.
+  pub member_as_such_visibility : Vec<(ID, MemberAsSuchVisibility)>, // Each pair is (the note whose followed-and-followers folder shows the member as such, signal); the list is in the note's first-emission order.
   pub hidden_outside : Vec<(ID, HiddenOutsideEdit)>,
-  pub follows_folder_members : Vec<(ID, FollowsFolderMembers)>, // Each pair is (the note the follows folder describes, its members).
+  pub follows_folder_members : Vec<(ID, FollowsFolderMembers)>, // Each pair is (the note the followed-and-followers folder describes, its members).
 }
 
 /// This returns the (acquirer, acquiree) pair of every nodeMerge
@@ -543,7 +543,7 @@ impl LoweredNodeIntents {
           note_from_disk . hides . or_default () ),
     }}
 
-  /// This sets the contains of 'member', a member as such of a follows
+  /// This sets the contains of 'member', a member as such of a followed-and-followers
   /// folder, to 'contains', on its Save nodeIntent, made from its disk
   /// state where it has none. A Delete nodeIntent is left untouched.
   pub fn set_contains_of_member_as_such (
@@ -566,7 +566,7 @@ impl LoweredNodeIntents {
         self . order . push (member . pid . clone ());
         self . by_pid . insert (member . pid, intent); }, }}
 
-  /// This sets the contains of 'member', a member as such of a follows
+  /// This sets the contains of 'member', a member as such of a followed-and-followers
   /// folder that the graph lacks (the user typed it there), to
   /// 'contains', on its Save nodeIntent (an owned one emits one for
   /// its title and body). It has no list on disk, so what it shows is
@@ -642,7 +642,7 @@ impl LoweredNodeIntents {
   /// of 'hider' must stand, as 'apply_hiderel_delta_to_hider' leaves
   /// one), mirrors whose floor is 'floor' explain it, as a partner on
   /// record would ('hide_skgrepo' in 'supplement_from_disk.rs'). The
-  /// gestures of the follows folder and the mirrored-content folder call
+  /// gestures of the followed-and-followers folder and the mirrored-content folder call
   /// it ('resolve_visibility/chain_floor.rs'); of two floors for one
   /// hide, the more public stands, either explaining it.
   pub fn add_explained_hide_floor (

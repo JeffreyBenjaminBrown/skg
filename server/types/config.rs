@@ -459,7 +459,7 @@ impl SkgConfig {
 
   /// Where 'skgrepo' stands in declaration order
   /// ('skgrepos_in_declaration_order'): 0 for the first declared, and
-  /// after every declared one for a skgrepo the config lacks. A follows
+  /// after every declared one for a skgrepo the config lacks. A followed-and-followers
   /// folder orders the members it does not follow by it.
   pub fn declaration_rank (
     &self,

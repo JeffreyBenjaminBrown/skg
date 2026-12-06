@@ -15,6 +15,6 @@ body: |2-
   opens the selected node itself.
 
   The root's ordinary =K= relationship herald reports its visible
-  =follows= facts, and its follows folder shows every mirror of it
+  =follows= facts, and its followed-and-followers folder shows every mirror of it
   (=C-c l f=; drawn unasked on an editable occurrence with a follow
-  partner that is no member of another follows folder).
+  partner that is no member of another followed-and-followers folder).

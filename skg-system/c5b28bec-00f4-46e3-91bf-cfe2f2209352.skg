@@ -4,13 +4,13 @@ body: |2-
   A compound partner folder is a partner folder whose membership joins
   more than one relationship, as against the ordinary partner folders,
   which read one relation role. There are seven. Three join three
-  nodes -- a note N, a member S of N's follows folder and a hidden node
+  nodes -- a note N, a member S of N's followed-and-followers folder and a hidden node
   H -- by S's membership there (N follows S, S follows N, or S is a mirror
   of N through others), by a hide of H, and by a containment of H.
   The fourth, the *integrated-elsewhere folder*
   (=integratedElsewhereFolder=, label "☮ It contains these, and you
   keep them elsewhere."), stands under S where S is a member as such of
-  N's follows folder, first among S's folders, and holds S's content that
+  N's followed-and-followers folder, first among S's folders, and holds S's content that
   the user keeps elsewhere (an owned note but S contains it, N among
   them when the user owns N: see "integrated"), less N's hides, in the
   order of S's list.
@@ -20,7 +20,7 @@ body: |2-
   hides stands in the hidden-in folder only.
   The *hidden-in compound partner folder* (=hiddenInFollowPartnerFolder=,
   label "☮ It contains these, but c hides them.") stands under S inside
-  N's follows folder, where S is a member as such (a followee or follower as
+  N's followed-and-followers folder, where S is a member as such (a followee or follower as
   such), and holds N's hides that S contains, in the order of N's
   hides list. The label is the same in both positions: the viewparent
   S contains, and N, three generations up, hides. The *hidden-by
@@ -34,14 +34,14 @@ body: |2-
   N's content; one standing under a member that became a followee holds
   nothing and goes. The *hidden-outside
   compound partner folder* (=hiddenOutsideOfFollowPartnersFolder=, label
-  "b hides these, but no follow partner shown contains them.") stands last in N's follows folder and holds N's hides that no
-  member of N's follows folder contains, in the order of N's hides
-  list. The members are those its follows folder shows, followees,
+  "b hides these, but no follow partner shown contains them.") stands last in N's followed-and-followers folder and holds N's hides that no
+  member of N's followed-and-followers folder contains, in the order of N's hides
+  list. The members are those its followed-and-followers folder shows, followees,
   followers and indirect members alike ('follows_folder_members_shown'), so a
   hide is there exactly when no member of the same folder explains it:
   a hide of something only a follower or an indirect member contains
   stands in that member's hidden-in folder instead. A follower or an
-  indirect member N hides stands there, since the follows folder does
+  indirect member N hides stands there, since the followed-and-followers folder does
   not draw it (nor, so, count it as a member), and removing it there
   unhides it. The note whose hides a compound folder shows is its
   *hider* ('CompoundFolderParties::hider'), and, for the two folders
@@ -58,16 +58,16 @@ body: |2-
   the same partners ('apply_hiddenoutside_edits'), so a buffer that
   keeps that folder never hides again what a gesture under a follower
   as such unhid.
-  The last three stand beside N's follows folder and join each member S of
+  The last three stand beside N's followed-and-followers folder and join each member S of
   it to what S contains, by S's membership there, by a containment and,
   for the second, by a hide, for the third, by another containment, a
   note of the user's keeping it (see "mirrored content"). The
   *mirrored-content folder* (=mirroredContentFolder=, label "Its mirrors
-  contain these.") stands under N, after its follows folder and last
+  contain these.") stands under N, after its followed-and-followers folder and last
   among N's folders, and holds N's mirrored content; the *folder of
   mirrored content N hides* (=hiddenMirroredContentFolder=, label "b
   hides these, which its mirrors contain.") stands first in it, its
-  members folded, and holds N's hides that some member of N's follows
+  members folded, and holds N's hides that some member of N's followed-and-followers
   folder not drawn editable there contains, and no member drawn
   editable there contains, in reverse priority order (see "author
   priority"). Its hider
@@ -80,7 +80,7 @@ body: |2-
   reads either's membership. Next in the mirrored-content folder, the
   *folder of mirrored content the user keeps elsewhere*
   (=integratedMirroredContentFolder=, label "☮ Its mirrors contain
-  these, and you keep them elsewhere.") holds what members of N's follows
+  these, and you keep them elsewhere.") holds what members of N's followed-and-followers
   folder not drawn editable there contain that a note of the user's
   graph other than N and that member keeps. It shows no hide, and so
   has no parties: like the integrated-elsewhere folder, it describes N,

@@ -1,6 +1,6 @@
 // cargo nextest run --test grouped_follows -E 'test(members_typed_into_a_follows_folder::)'
 //
-// A note typed into a follows folder in a save ('docs/follows.org',
+// A note typed into a followed-and-followers folder in a save ('docs/follows.org',
 // "Typing a note into the folder"): the view drew nothing under it,
 // so nothing can be cut from it, and the save hides nothing for it,
 // whatever children are typed under it. A member the folder showed
@@ -45,7 +45,7 @@ const FIXTURES : &str = "tests/members_typed_into_a_follows_folder/fixtures";
 fn all_tests
   () -> Result<(), Box<dyn Error>> {
   run_with_shared_test_stores (
-    "skg-test-members-typed-into-a-follows-folder",
+    "skg-test-members-typed-into-a-followed-and-followers-folder",
     |s| Box::pin ( async move {
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_claiming_member_typed_with_some_children_hides_nothing (&s . config, &mut s . tantivy) . await);
@@ -79,7 +79,7 @@ fn all_tests
 // Helpers
 //
 
-/// N's view with 'typed' (one or more lines) typed into its follows
+/// N's view with 'typed' (one or more lines) typed into its followed-and-followers
 /// folder, after G; and, where 'cut_x', x cut from O.
 fn typed_into_the_folder (
   config  : &SkgConfig,

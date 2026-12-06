@@ -158,10 +158,10 @@ fn each_letter_each_way_on_a_removed_node (
     Ok (( )) }) }
 
 /// Each letter each way on a modified node: sub, which stopped
-/// following s1 and followed s2, in s1's follows folder. There 'rel'
+/// following s1 and followed s2, in s1's followed-and-followers folder. There 'rel'
 /// is its 'follows' relationship to s1 and 'node' the one to s2, which no
-/// headline under it shows. In s2's follows folder sub stands editable,
-/// its own follows folder under it showing the relationship to s1, so
+/// headline under it shows. In s2's followed-and-followers folder sub stands editable,
+/// its own followed-and-followers folder under it showing the relationship to s1, so
 /// its headline there names one leaf, 'rel', its follower of s2: the leaf
 /// that 'node' names under s1.
 #[test]
@@ -234,7 +234,7 @@ fn marking_a_modified_node_leaves_its_childrens_containment (
     Ok (( )) }) }
 
 /// A changed folder is acted on through its members, each an ordinary
-/// headline: in sub's follows folder (sub standing in the follows folder
+/// headline: in sub's followed-and-followers folder (sub standing in the followed-and-followers folder
 /// of s2, which it follows now), s1 and s2 each name their
 /// 'follows' relationship by 'rel', and 'node' on either names nothing, since
 /// neither node changed. 'node rel' marks the relationship; 'node'

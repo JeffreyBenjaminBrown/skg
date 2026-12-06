@@ -96,7 +96,7 @@ pub(super) fn set_herald_strings_in_viewnode (
     tree, treeid, |stats| stats . rel_heralds = rel_heralds ); }
 
 /// The generation, above a child of a member as such, of the note
-/// whose follows folder shows that member: the member is 1, the follows
+/// whose followed-and-followers folder shows that member: the member is 1, the followed-and-followers
 /// folder 2, the note 3 (as 'generation_above_a_member' counts above
 /// the member).
 const GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH : usize = 3;
@@ -128,7 +128,7 @@ fn flag_hidden_by_the_note_above_its_member_as_such (
         flags, graph, config, restriction, &note_pid,
         GENERATION_OF_THE_NOTE_ABOVE_A_CHILD_OF_A_MEMBER_AS_SUCH ); }}}
 
-/// For a member as such of a follows folder
+/// For a member as such of a followed-and-followers folder
 /// ('note_of_member_as_such'), how many nodes its content goal
 /// ('content_goal') draws as occurrences: nodes the skgrepo
 /// restriction shows, as the count of its contents is
@@ -290,7 +290,7 @@ fn flag_ancestor_relations (
 /// names, in the direction its role implies; for a content member, its
 /// viewparent's containment; for a child standing as no member
 /// ('stands_as_member'), none. Usually a singleton; a
-/// HiddenInFollowPartner member has two, and so has a mutual in a follows
+/// HiddenInFollowPartner member has two, and so has a mutual in a followed-and-followers
 /// folder, one per side it stands on ('follow_roles'). A mirror shown in
 /// another's place leads with its follow relation, on the side
 /// 'side_of_mirror_shown' gives.
@@ -323,7 +323,7 @@ fn birth_facts (
       facts . insert ( 0, BirthFact::new ( NodeRelation::Follows, side, None ) ); }}
   facts }
 
-/// A follows folder member's birth facts: '(follows in 2)' where it stands
+/// A followed-and-followers folder member's birth facts: '(follows in 2)' where it stands
 /// as a followee, '(follows out 2)' where it stands as a follower, both for
 /// a mutual ('FollowsFolderMemberRoles').
 fn birth_facts_of_follow_roles (
@@ -352,7 +352,7 @@ fn birth_facts_for_folder (
   folder_treeid : NodeId,
 ) -> Vec<BirthFact> {
   match folder {
-    // A follows folder's member's facts are those of its roles
+    // A followed-and-followers folder's member's facts are those of its roles
     // ('birth_facts'); one standing in neither has none.
     Folder::Follows => Vec::new (),
     Folder::Hider | Folder::Hidden

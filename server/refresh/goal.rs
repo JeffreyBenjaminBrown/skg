@@ -1,11 +1,11 @@
 //! The goal of a parent: what the truth says its children should
 //! contain. For an occurrence's content, its 'contains' list in file
-//! order (for a member as such of a follows folder, what it shows:
+//! order (for a member as such of a followed-and-followers folder, what it shows:
 //! 'what_the_member_shows'); for a node of the
 //! containerward chain under a folder's
 //! member, its containers; for a folder, its partners in the folder's
 //! relation (for the containers folder, those the view does not
-//! already show above the node; for the follows folder, every mirror
+//! already show above the node; for the followed-and-followers folder, every mirror
 //! of it: the notes it follows, then those following it that it neither
 //! follows nor hides, then its other mirrors that it does not hide), or
 //! the compound folders' derived lists (among them the member's
@@ -27,7 +27,7 @@
 //!
 //! 'partnerFolder_members_in_graph' serves the search's enrichment
 //! too. What the graph says the user keeps in their graph, and who
-//! stands in a follows folder and the compound folders beside it, are
+//! stands in a followed-and-followers folder and the compound folders beside it, are
 //! 'goal/users_graph.rs' and 'goal/follows_folder.rs'; the viewnode
 //! stats and the save's visibility inference read them too.
 
@@ -95,7 +95,7 @@ pub(crate) struct GoalItem {
   /// In the diff view, the partner the item is, over the straddle.
   pub partner : Option<Partner>,
   /// Whether a child standing for it may claim membership: false for
-  /// a member of a follows folder that the folder's viewparent does not
+  /// a member of a followed-and-followers folder that the folder's viewparent does not
   /// follow (a follower-only member, whose relationship the member
   /// records, or an indirect member, joined to the viewparent only
   /// through other mirrors). A child claiming
@@ -113,7 +113,7 @@ pub(crate) struct Goal {
   /// Where an ordered goal's order ends: the children standing for
   /// items from here on all follow those standing for earlier ones,
   /// and keep, among themselves, the order the view has. The length of
-  /// the items, but for the diff view's follows folder goal, whose
+  /// the items, but for the diff view's followed-and-followers folder goal, whose
   /// follower-only members no list orders ('Goal::ordered_then_unordered').
   unordered_from : usize,
 }
@@ -414,7 +414,7 @@ fn partnerFolder_goal (
   Some ( Goal::with_order ( gnid_items (members, &relRepos ),
                             kind . goal_is_ordered () )) }
 
-/// The goal of the follows folder describing 'described', over the
+/// The goal of the followed-and-followers folder describing 'described', over the
 /// straddle in the diff view, else in the graph: every mirror of it,
 /// each once ('docs/follows.org', "Every mirror, flat"). First the notes
 /// it follows, in its list's order, each claimable, with the relRepo of
@@ -466,7 +466,7 @@ fn follows_folder_goal (
 /// The members a folder of this kind under the viewparent should hold,
 /// from 'graph': its partners in the folder's relation whose records
 /// the skgrepo restriction shows, each extra ID resolved to its node's
-/// pid (an unresolved ID kept as it is). In graph order; for the follows
+/// pid (an unresolved ID kept as it is). In graph order; for the followed-and-followers
 /// folder, every member its goal holds ('follows_folder_goal'): its
 /// followees, its follower-only members, then its indirect members, the
 /// tails not in the goal's order. None if the kind has no relation

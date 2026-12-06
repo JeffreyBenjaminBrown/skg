@@ -6,9 +6,9 @@
 // headline loses 'inPlaceOf', becomes unwarranted (so, under an
 // editable parent, 'noClaim'), and the original is reinstated beside
 // it. A shown mirror that
-// follows the original draws the original in its follows folder, as any
+// follows the original draws the original in its followed-and-followers folder, as any
 // editable follower does; and an editable node that a note follows draws that
-// follower there, claiming nothing. A follows folder lists every mirror,
+// follower there, claiming nothing. A followed-and-followers folder lists every mirror,
 // and none of its members shows one of its own unasked.
 
 use super::*;
@@ -163,7 +163,7 @@ node p
 /// r, in 'theirs', contains e, in 'third', which contains c, in
 /// 'third'. c is followed by j, in 'theirs' (r's home), by d, in
 /// 'third' (e's home), and by u, in 'main'. Under r, only the
-/// perspective of r's home is followed, even beneath e. j's follows
+/// perspective of r's home is followed, even beneath e. j's followed-and-followers
 /// folder lists c, then u and d, indirect members, by the declaration
 /// order of their homes.
 #[test]
@@ -214,7 +214,7 @@ node r
 /// stands as itself (from 'private', the first skgrepo declared that
 /// holds a mirror of q is q's own), so its m is shown as a. m in r's
 /// content holds m's editability, so q's a, in m's place, shows m in
-/// its follows folder write-protected.
+/// its followed-and-followers folder write-protected.
 #[test]
 fn a_root_is_shown_raw_only_where_the_views_perspective_would_show_another () {
   let graph : InRustGraph = graph (&[

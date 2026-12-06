@@ -7,7 +7,7 @@ body: |2-
 
   An ordinary relationship =K= says that the node participates in a
   visible =follows= relationship.  A highlighted birth =K= says that a
-  =followers= relationship is why this particular viewnode is present beneath
+  =follows= relationship is why this particular viewnode is present beneath
   its org parent.
 
   Substituted viewnodes carry =follows=

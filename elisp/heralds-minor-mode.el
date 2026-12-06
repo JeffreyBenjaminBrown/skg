@@ -30,7 +30,7 @@
 ;;; 'pendingDetachment', and a changed folder its label in place of the
 ;;; lens's ('heralds--changed-folder-text'). Saying what each herald
 ;;; means is 'skg-request-describe-heralds.el's. Covering what a
-;;; follows-folder member restates is 'skg-follow-dedup.el's, which this
+;;; followed-and-followers-folder member restates is 'skg-follow-dedup.el's, which this
 ;;; file refreshes beside its own overlays. Rewriting only the changed
 ;;; headlines is 'skg-redraw-delta.el's, which re-heralds the lines
 ;;; itself. The metadata editor ('skg-sexpr-edit.el') borrows the rule
@@ -273,7 +273,7 @@ levels (a member's '(relRepoMove ...)' child counts)."
 
 (defun heralds-apply-to-buffer ()
   "Do `heralds-apply-to-line` to each line, and draw the overlays over
-what follows-folder members restate (`skg-follow-dedup-refresh-buffer')."
+what followed-and-followers-folder members restate (`skg-follow-dedup-refresh-buffer')."
   (save-excursion
     (goto-char (point-min))
     (while (< (point) (point-max))

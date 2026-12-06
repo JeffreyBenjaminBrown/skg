@@ -13,7 +13,7 @@ use skg::serve::handlers::save_buffer::response::SaveResponse;
 use std::error::Error;
 use skg::metadata_canon::without_viewnode_ids;
 
-/// The buffer with a follows folder holding 'members' under the
+/// The buffer with a followed-and-followers folder holding 'members' under the
 /// write-protected recorder in c2's content.
 fn with_follows_folder_under_recorder (
   buffer  : &str,

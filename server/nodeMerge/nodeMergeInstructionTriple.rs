@@ -238,7 +238,7 @@ fn combined_rel_partners<M : Clone, K : PartialEq> (
   out }
 
 /// The ids 'node' shows as unintegrated content of the members of
-/// its follows folder: contained by some member its follows folder shows
+/// its followed-and-followers folder: contained by some member its followed-and-followers folder shows
 /// ('follows_folder_members_shown': a node it follows, or one following it,
 /// or another mirror of it, that it does not hide), neither hidden by
 /// it nor among its own contents,

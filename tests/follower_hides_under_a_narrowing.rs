@@ -175,7 +175,7 @@ fn a_hide_of_what_the_followee_contains_restrictedly_stands_outside_and_its_edit
       Ok (( )) } ) }
 
 /// r follows e and b by records in its public file; b, homed in
-/// "private", followers r. Under "public" r's follows folder shows b as a
+/// "private", followers r. Under "public" r's followed-and-followers folder shows b as a
 /// restricted viewnode. Deleting that line changes no relationship to
 /// the note it stands for: r still follows b and hides nothing, b's file
 /// is unchanged, and the save's rerender draws the restricted viewnode
@@ -191,7 +191,7 @@ fn deleting_a_restricted_viewnode_from_the_follows_folder_changes_no_relationshi
       let files_before : BTreeMap<String, String> = skg_files (f) ?;
       let requested : String = follows_folder_requested (f, public) ?;
       assert! ( requested . lines () . any ( |line| is_restricted_line_of (line, "b") ),
-                "b stands in r's follows folder as a restricted viewnode:\n{}", requested );
+                "b stands in r's followed-and-followers folder as a restricted viewnode:\n{}", requested );
       let saved : String = save (f, &without_restricted_line (&requested, "b"), public) ?;
       assert_eq! ( skg_files (f) ?, files_before, "no file changed" );
       assert! ( saved . lines () . any ( |line| is_restricted_line_of (line, "b") ),
@@ -227,7 +227,7 @@ fn deleting_a_restricted_viewnode_from_the_hidden_outside_folder_unhides_nothing
 // The fixture and the operations
 //
 
-/// The view of r with its follows folder requested, as saved.
+/// The view of r with its followed-and-followers folder requested, as saved.
 fn follows_folder_requested (
   f      : &mut Fixture,
   public : &SkgrepoRestriction,
@@ -237,7 +237,7 @@ fn follows_folder_requested (
     line . replacen ( "(skg ", "(skg (viewRequests (folder follows)) ", 1 ));
   save (f, &requested, public) }
 
-/// The view of r with its follows folder requested and e made
+/// The view of r with its followed-and-followers folder requested and e made
 /// editable in it, as saved.
 fn e_editable_under_its_follower (
   f      : &mut Fixture,
@@ -320,7 +320,7 @@ fn without_restricted_line (
 
 /// 'view' with a new member, n, first in the hidden-outside folder;
 /// where 'view' has none (a view drawn when it would hold nothing has
-/// none), with that folder typed last in the follows folder, which
+/// none), with that folder typed last in the followed-and-followers folder, which
 /// 'view' ends in, holding n.
 fn with_member_n (
   view : &str,

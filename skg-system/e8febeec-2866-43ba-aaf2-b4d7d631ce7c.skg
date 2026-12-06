@@ -40,6 +40,6 @@ body: |2-
   a mirror in that skgrepo shows that mirror, standing where the root
   stood, with the cursor still on it if it was, and with its own
   folders, as a fresh view of it would draw them (its containers, its
-  follows folder and count, and any other folder you had opened there);
+  followed-and-followers folder and count, and any other folder you had opened there);
   from the root homes, the node you opened, as it is. The buffer keeps its name. In a search
   buffer, the hits are its roots. See =docs/mirrors.org=.

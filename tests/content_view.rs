@@ -120,10 +120,10 @@ async fn test_multi_root_view_with_shared_nodes (
       // write-protected). Node 3, a mirror of 2 (2 and 3 follow 4 and 5,
       // and 5 follows 3), stands as itself: all are in one skgrepo, where
       // a note stands as itself (rule 1 of 'docs/mirrors.org', "Which
-      // mirror stands"). Editable nodes with follows get follows folder
-      // children, and each follows folder has the note's follow partners
+      // mirror stands"). Editable nodes with follows get followed-and-followers folder
+      // children, and each followed-and-followers folder has the note's follow partners
       // as its children. Each member as such is drawn editable, with
-      // its own follows folder, until each node's editability is held,
+      // its own followed-and-followers folder, until each node's editability is held,
       // in level order: 3 under 1 holds 3's, and 4 and 5 under root 2
       // hold theirs, so 3's members 4 and 5 are write-protected, and
       // a repeat (2, 3 and 5 under 4; 3, 4 and 2 under 5) shows nothing
@@ -186,9 +186,9 @@ async fn test_multi_root_view_with_node_limit (
       // folder costs nothing). 2, 3, 4 and 5 are mirrors (2 and 3 follow
       // 4 and 5, 5 follows 3 and 4), all in 'main', where each stands as
       // itself (rule 1 of 'docs/mirrors.org', "Which mirror stands").
-      // 3 takes the last unit and is drawn editable, with its follows
+      // 3 takes the last unit and is drawn editable, with its followed-and-followers
       // folder; root 2 extends its body + default folders (folders are
-      // not budget-bound); the members as such of both follows folders
+      // not budget-bound); the members as such of both followed-and-followers folders
       // (4 and 5), and the indirect members (2 in 3's folder, 3 in
       // 2's), find the budget spent and stay write-protected.
       let expected = indoc! {

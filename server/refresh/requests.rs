@@ -18,7 +18,7 @@ use std::error::Error;
 /// request write-protects the occurrence (and, for the subtree form,
 /// its content subtree); a folder or flags request adds the folders,
 /// which their own visits fill from their goals, a
-/// '(folder mirroredContent)' request drawing the follows folder the
+/// '(folder mirroredContent)' request drawing the followed-and-followers folder the
 /// child holds afresh first ('redraw_follows_folder_for_mirrored_content').
 /// The diff view, which draws no mirrored-content folder, drops that
 /// request and draws nothing for it. An editable-view request stays
@@ -70,8 +70,8 @@ fn request_stays (
 
 /// Where the folders a request adds stand among those added at one
 /// visit, first first: the containers folder, the mentioners, the
-/// aliases, then the follows folder, the mirrored-content folder (which
-/// 'add_folders' puts right after the follows folder in any case) and
+/// aliases, then the followed-and-followers folder, the mirrored-content folder (which
+/// 'add_folders' puts right after the followed-and-followers folder in any case) and
 /// the hiding folders, the flags last. (A node's view requests are a
 /// set.)
 fn folder_request_rank (

@@ -167,7 +167,7 @@ would not let write the relationship."
        (should (string-match-p "write-protected" (cadr err)))
        (should (string-match-p "hiderFolder" (cadr err)))))))
 
-(ert-deftest test-rel-in-a-follows-folder-needs-a-claim ()
+(ert-deftest test-rel-in-a-followed-and-followers-folder-needs-a-claim ()
   "In a followsFolder, a member claiming nothing (a follower the viewparent
 does not follow, which records its follower in its own file) is refused; a
 claiming member is the viewparent's follower."

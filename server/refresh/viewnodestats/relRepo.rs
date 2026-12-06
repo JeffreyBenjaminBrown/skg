@@ -27,7 +27,7 @@ pub(super) fn set_relRepo (
   tree   : &mut Tree<Viewnode>,
   treeid : NodeId,
   stands_as_member_here : bool, // see 'stands_as_member'
-  follow_roles : Option<&FollowsFolderMemberRoles>, // in a follows folder: a followee's relRepo is its viewparent's record, a follower-only member's its own
+  follow_roles : Option<&FollowsFolderMemberRoles>, // in a followed-and-followers folder: a followee's relRepo is its viewparent's record, a follower-only member's its own
   graph  : &InRustGraph,
   relRepos : &mut RelRepoLookup,
   config : &SkgConfig,
@@ -69,7 +69,7 @@ pub(super) fn set_relRepo (
 /// ordinary content child, its viewparent's containing it; for a
 /// simple partner folder's member, the folder's relation, oriented by
 /// which side owns the outbound relationship
-/// ('RelationRole::is_first_role'), the role in a follows folder being
+/// ('RelationRole::is_first_role'), the role in a followed-and-followers folder being
 /// the one it stands in ('follow_roles'). None for any other viewnode,
 /// and for a member of a compound partner folder (IntegratedElsewhere,
 /// HiddenInFollowPartner, HiddenByFollower, HiddenOutsideOfFollowPartners:
@@ -97,12 +97,12 @@ fn relationship_member_stands_for (
         . and_then ( |p| p . value () . occurrence_gnid () . cloned () ) ?;
       Some ( if role . is_first_role () {
         // This position's own node owns the outbound relationship (e.g.
-        // a follower-only member of a follows folder, which itself follows
+        // a follower-only member of a followed-and-followers folder, which itself follows
         // the node the folder describes).
         (node_pid, role . relation, described_pid)
       } else {
         // The node the folder describes owns the outbound relationship
-        // (e.g. a claiming follows folder member, which it follows).
+        // (e.g. a claiming followed-and-followers folder member, which it follows).
         (described_pid, role . relation, node_pid)
       }) },
     ParentKind::Other => None, } }

@@ -2,7 +2,7 @@ title: The relationship
 pid: 2d1eac18-a218-43db-b090-e74683df693f
 body: |2-
   If =R= follows =N=, =R= is the /follower/ and =N= is the /followee/.  The
-  relationship is stored on =R= as an entry in its =followers= list, which
+  relationship is stored on =R= as an entry in its =follows= list, which
   a '.skg' file writes under the key =follows=:
 
   #+begin_example
@@ -12,19 +12,19 @@ body: |2-
   The stored value is a =RelPartner<ID>=.  Its =member= is =N= and its
   =relRepo= says which telescope section records the relationship.
   The relRepo is independent of either endpoint's home skgrepo: two
-  public nodes can be connected by a =followers= relationship recorded only
+  public nodes can be connected by a =follows= relationship recorded only
   in =private=.  The list is ordered, and a more private section places
   its members among a more public section's with anchors, as =contains=
   does ('docs/api-and-formats.org', "The .skg file format").
 
   =R= follows =N= says two things.  =R= shows =N='s content that =R=
   neither contains nor hides, nor keeps in another note of the user's:
-  in =R='s follows folder, claiming, =N= is a followee as such
+  in =R='s followed-and-followers folder, claiming, =N= is a followee as such
   ('docs/glossary.org', "followee as such"; 'docs/follows.org', "What you
   keep elsewhere").  And
   =R= and =N= are mirrors, so either may stand in the other's place
   (see "Mirror substitution").  So a follower shown, editable, in its
-  original's place draws, by default, its follows folder with the
+  original's place draws, by default, its followed-and-followers folder with the
   original in it, and
   two notes that follow one note can stand in each other's places.
 

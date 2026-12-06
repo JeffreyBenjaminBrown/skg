@@ -2,7 +2,7 @@ title: Mirrors
 pid: 865be0e9-8db8-4185-9340-695f5814149c
 body: |2-
   A /follower/ of a note =N= is a note that follows =N=.  The /mirrors/
-  of =N= are =N= and every note joined to it by a path of =followers=
+  of =N= are =N= and every note joined to it by a path of =follows=
   relationships, followed in either direction, each relationship's
   relRepo and each note's home skgrepo shown by the skgrepo
   restriction.  So two followers of one note are mirrors of each other, a

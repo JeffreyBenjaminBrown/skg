@@ -20,11 +20,11 @@
 //!
 //! An occurrence the refresh draws, where its parent is editable
 //! content, or as a member as such in a content view (a member of the
-//! follows folder of an editable occurrence: a followee as such, claiming,
+//! followed-and-followers folder of an editable occurrence: a followee as such, claiming,
 //! or a follower as such, claiming nothing), is drawn write-protected
 //! carrying an editable-view request, and so is a write-protected
 //! child that claims membership under an occurrence carrying one, or
-//! any write-protected member of its follows folder: the request passes
+//! any write-protected member of its followed-and-followers folder: the request passes
 //! on to what it extends ('extend_requested_content'). But a followers
 //! folder whose viewparent holds a mirrored-content folder draws its
 //! members write-protected, carrying no request, and passes none on:
@@ -285,7 +285,7 @@ pub(crate) fn drawn_occurrence_editability (
 
 /// Whether an occurrence of 'pid' in the folder at 'parent' may be
 /// editable as a member as such (a followee as such, claiming, or a
-/// follower as such, claiming nothing): the folder is a follows folder
+/// follower as such, claiming nothing): the folder is a followed-and-followers folder
 /// whose members' claims the save reads, since the note it describes
 /// is editable ('parent_reads_claims'), and that holds no
 /// mirrored-content folder beside it ('beside_a_mirrored_content_folder').
@@ -314,7 +314,7 @@ fn member_as_such_may_be_editable (
                                   . has_follow_step (pid, &described) ), } }
 
 /// Whether the folder at 'folder' has a mirrored-content folder among
-/// its siblings: the follows folder of a note whose mirrored content the
+/// its siblings: the followed-and-followers folder of a note whose mirrored content the
 /// view lists. Its members are drawn write-protected, so that the
 /// content each shows stands once, in that folder.
 fn beside_a_mirrored_content_folder (
@@ -414,11 +414,11 @@ pub(crate) fn consume_editableView_request (
 /// membership, and that a drawn occurrence's rule would let be
 /// editable ('drawn_occurrence_editability'), gets the request too,
 /// which its own visit consumes, and which extends its content in
-/// turn. It passes through the occurrence's follows folder to the
+/// turn. It passes through the occurrence's followed-and-followers folder to the
 /// members as such standing there, claiming or not: so a followee or
 /// follower drawn write-protected before (past the node budget, say)
 /// becomes editable when the user extends the note. Not through a
-/// follows folder beside a mirrored-content folder
+/// followed-and-followers folder beside a mirrored-content folder
 /// ('beside_a_mirrored_content_folder'), whose members stay
 /// write-protected. A rerender with no request leaves them as they are.
 pub(crate) fn extend_requested_content (

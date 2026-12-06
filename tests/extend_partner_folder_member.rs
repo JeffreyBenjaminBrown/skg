@@ -5,7 +5,7 @@
 // followsFolder, where the node has a follow partner.  The other relation
 // folders require explicit requests; after one of their members is
 // extended as editable, that member gets the same default followsFolder.
-// A member of a follows folder (a member as such) gets none: the folder
+// A member of a followed-and-followers folder (a member as such) gets none: the folder
 // it stands in lists every mirror already. A followee as such gets its
 // nonempty hiddenInFollowPartnerFolder.
 
@@ -113,7 +113,7 @@ fn add_editable_view_requests_to_folder_members (
   output . join ("\n") + "\n"
 }
 
-/// A following root of a fresh view is drawn with its follows folder: N
+/// A following root of a fresh view is drawn with its followed-and-followers folder: N
 /// follows Followee and SecondFollowee, claiming them, and Follower and S
 /// follow N, claiming nothing; then the notes each of those followers, the
 /// indirect members, claiming nothing, by pid; last, the folder of
@@ -204,7 +204,7 @@ fn initial_and_as_such_editable_nodes_get_only_the_default_folders
         let is_a_member_as_such : bool = folder == "followsFolder";
         assert_eq! ( subtree . contains ("followsFolder"), ! is_a_member_as_such,
           "editable partner folder member {} should get its nonempty \
-           followsFolder unless it is a member of a follows folder:\n{}", gnid, saved );
+           followsFolder unless it is a member of a followed-and-followers folder:\n{}", gnid, saved );
         for exotic in [ "hiderFolder", "hiddenFolder" ] {
           assert! ( ! subtree . contains (exotic),
             "editable partner folder member {} should not get {} by \

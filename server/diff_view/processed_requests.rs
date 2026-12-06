@@ -413,7 +413,7 @@ pub fn apply_processed_requests (
 /// The relationships by which a vognode is shown here, read from where
 /// it stands: under a vognode, its viewparent's content; under a
 /// partner folder, the relation of the folder, between it and the
-/// folder's viewparent; under a follows folder, both sides of 'follows'
+/// folder's viewparent; under a followed-and-followers folder, both sides of 'follows'
 /// (the viewparent following it, and it following the viewparent), so that
 /// the leaf of whichever side changed, or of both, is the member's.
 /// None for a node of the containerward chain

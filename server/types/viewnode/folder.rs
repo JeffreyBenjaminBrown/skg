@@ -2,9 +2,9 @@
 //! relationship of its viewparent ('Folder', with the per-kind rules
 //! the save, the refresh and the heralds consult), which relation's
 //! folders a view request builds ('FolderRelation'), and the roles a
-//! member of the follows folder may play ('FOLLOWS_FOLDER_MEMBER_ROLES').
+//! member of the followed-and-followers folder may play ('FOLLOWS_FOLDER_MEMBER_ROLES').
 //! The mirrored-content folder and its two subfolders are drawn
-//! beside the follows folder ('server/refresh/goal/mirrored_content.rs').
+//! beside the followed-and-followers folder ('server/refresh/goal/mirrored_content.rs').
 //! The viewnode that holds a folder is 'super'.
 
 use crate::dbs::in_rust_graph::relation_accessors::{
@@ -26,33 +26,33 @@ pub enum Folder {
   Hider, // Collects nodes that hide its parent. Write-protected (editable from the other side of the relationship).
   // This folder is not itself hidden. Its children represent the nodes hidden
   // by the node represented by its parent. The relationships are write-protected
-  // here, but editable within the parent's follows folder.
+  // here, but editable within the parent's followed-and-followers folder.
   Hidden,
-  /// Child of a member as such of a follows folder (a followee or follower
+  /// Child of a member as such of a followed-and-followers folder (a followee or follower
   /// as such). Collects the member's content that the user keeps
   /// elsewhere ('integrated_elsewhere'). Write-protected (the user
   /// keeps these in the notes that contain them). Stands first among
   /// the member's folders.
   IntegratedElsewhere,
-  HiddenInFollowPartner, // Child of a member as such of a follows folder (a followee or follower as such). Collects children of the member that the note whose follows folder holds it hides. Write-protected (but these relationships are editable by modifying the listed contents of the member as such).
-  HiddenByFollower, // Child of a follower as such. Collects what the follower hides of the content of the note whose follows folder holds it. Write-protected (the follower's hides are its owner's, edited in its own view).
-  HiddenOutsideOfFollowPartners, // Child of a follows folder. Collects things hidden by the follows folder's parent but absent from the content of every member the folder shows (its followees, and the followers and indirect members it does not hide), a follower it hides among them. This compound partner folder is editable as an exclusive visible-outside subset; its hide skgrepos remain derived. Shown after every member, under the same follows folder.
+  HiddenInFollowPartner, // Child of a member as such of a followed-and-followers folder (a followee or follower as such). Collects children of the member that the note whose followed-and-followers folder holds it hides. Write-protected (but these relationships are editable by modifying the listed contents of the member as such).
+  HiddenByFollower, // Child of a follower as such. Collects what the follower hides of the content of the note whose followed-and-followers folder holds it. Write-protected (the follower's hides are its owner's, edited in its own view).
+  HiddenOutsideOfFollowPartners, // Child of a followed-and-followers folder. Collects things hidden by the followed-and-followers folder's parent but absent from the content of every member the folder shows (its followees, and the followers and indirect members it does not hide), a follower it hides among them. This compound partner folder is editable as an exclusive visible-outside subset; its hide skgrepos remain derived. Shown after every member, under the same followed-and-followers folder.
   /// Child of an occurrence, last among its leading folders, after
-  /// its follows folder, so right before its content: the mirrored
+  /// its followed-and-followers folder, so right before its content: the mirrored
   /// content of its parent x ('docs/glossary.org', "mirrored
-  /// content"), what the members of x's follows folder show, each node
+  /// content"), what the members of x's followed-and-followers folder show, each node
   /// once, but what a member drawn editable there shows, which that
   /// member draws ('mirrored_content'), in reverse priority order
   /// ('in_reverse_priority_order'). Its members are drawn
   /// write-protected, raw, with no chain. Editable: its members claim.
   MirroredContent,
   /// Child of a mirrored-content folder, first in it: x's hides that
-  /// some member of x's follows folder not drawn editable contains and no
+  /// some member of x's followed-and-followers folder not drawn editable contains and no
   /// member drawn editable contains ('hidden_mirrored_content').
   /// Editable, as the hidden-outside folder is.
   HiddenMirroredContent,
   /// Child of a mirrored-content folder, right after the folder of
-  /// mirrored content its note x hides: what the members of x's follows
+  /// mirrored content its note x hides: what the members of x's followed-and-followers
   /// folder not drawn editable there contain that a note of the user's
   /// graph other than x and that member keeps, but what x contains or
   /// hides, what the folder lists among its novel members, and what a
@@ -86,9 +86,9 @@ pub enum Folder {
 pub enum FolderRelation {
   Aliases,
   Hides,
-  Follows, // the one follows folder, holding both sides of the relation
-  /// The follows folder and, right after it, the mirrored-content
-  /// folder, the follows folder's members then drawn write-protected
+  Follows, // the one followed-and-followers folder, holding both sides of the relation
+  /// The followed-and-followers folder and, right after it, the mirrored-content
+  /// folder, the followed-and-followers folder's members then drawn write-protected
   /// and bare ('docs/follows.org', "Mirrored content, in one folder").
   MirroredContent,
   // These two build one write-protected folder each: their other
@@ -125,7 +125,7 @@ impl FolderRelation {
       . copied () }
 }
 
-/// The roles a member of the follows folder may play, of which the note
+/// The roles a member of the followed-and-followers folder may play, of which the note
 /// the folder describes plays the other: followee (the note follows it,
 /// and so it claims) and follower (it follows the note). A mutual plays
 /// both.
@@ -151,7 +151,7 @@ impl Folder {
   /// a list in the viewparent's own file (for the folder of what a
   /// member as such contains that the user keeps elsewhere, the
   /// member's list; for the hidden-outside folder and the folder of
-  /// mirrored content the note hides, the note's hides; in the follows
+  /// mirrored content the note hides, the note's hides; in the followed-and-followers
   /// folder the followees lead, and its other members follow in the
   /// order 'follows_folder_goal' gives; in the mirrored-content folder
   /// and its subfolders, reverse priority order, read from the
@@ -185,7 +185,7 @@ impl Folder {
   /// folder ('mirrored_content_edits'). Every other folder (the
   /// folder of mirrored content the user keeps elsewhere among them)
   /// is write-protected: its members are edited from the other
-  /// side of the relationship, or derived. (In the follows folder only a
+  /// side of the relationship, or derived. (In the followed-and-followers folder only a
   /// claiming member is the note's record: a follower-only member, which
   /// records its own follower, and an indirect member, which records none
   /// with the note, claim nothing.)
@@ -217,7 +217,7 @@ impl Folder {
   /// are live nodes, partners in a role or members of a compound
   /// partner folder. The diff view's two acquisition folders, which
   /// record a nodeMerge, do not, nor do the property folders; nor,
-  /// outside the diff view ('in_the_diff_view'), does the follows
+  /// outside the diff view ('in_the_diff_view'), does the followed-and-followers
   /// folder, whose members carry the chain in a containers folder
   /// instead ('after_drawing' in 'server/refresh/reinstate.rs'), nor, in
   /// any view, does the folder of what a member as such contains that
@@ -310,7 +310,7 @@ impl Folder {
 
   /// The role its members play in the relation the folder shows, of
   /// which the node it describes plays the other; None for a folder that shows no
-  /// one relation, and for the follows folder, whose members play either
+  /// one relation, and for the followed-and-followers folder, whose members play either
   /// role of 'follows' or both: each reader of a member's role asks
   /// which roles the member plays there ('FOLLOWS_FOLDER_MEMBER_ROLES').
   pub fn relation_member_role (

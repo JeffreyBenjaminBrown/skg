@@ -71,7 +71,7 @@ fn all_tests
 // The sub-tests
 //
 
-/// E, owned, and F, foreign, each stand in N's follows folder editable,
+/// E, owned, and F, foreign, each stand in N's followed-and-followers folder editable,
 /// claiming, showing their content less what N hides (e1 and e2; f1),
 /// with the folder of what N hides in it first (H; G), folded.
 async fn a_fresh_view_draws_each_followee_editable (
@@ -85,7 +85,7 @@ async fn a_fresh_view_draws_each_followee_editable (
     assert! ( line . starts_with ("*** ")
               && ! line . contains ("writeProtected")
               && ! line . contains ("noClaim"),
-              "{} is drawn editable, claiming, in N's follows folder:\n{}", followee, view );
+              "{} is drawn editable, claiming, in N's followed-and-followers folder:\n{}", followee, view );
     let children : Vec<&str> = children_of (&view, followee);
     assert! ( children . first () . is_some_and (
                 |line| line . contains ("hiddenInFollowPartnerFolder") ),
@@ -128,7 +128,7 @@ async fn cutting_from_an_owned_followee_hides (
                ids (&["e1", "H", "e2"]), "E's own list is as it was" );
   Ok (( )) }
 
-/// E's title, edited in N's follows folder, is saved, and nothing else
+/// E's title, edited in N's followed-and-followers folder, is saved, and nothing else
 /// of E changes.
 async fn an_owned_followees_title_is_saved (
   config  : &SkgConfig,
@@ -146,7 +146,7 @@ async fn an_owned_followees_title_is_saved (
   assert! ( line_of (&saved, "E") . ends_with (" E, retitled"), "{}", saved );
   Ok (( )) }
 
-/// F's title, edited in N's follows folder, is refused: F is foreign.
+/// F's title, edited in N's followed-and-followers folder, is refused: F is foreign.
 async fn a_foreign_followees_title_is_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -274,7 +274,7 @@ async fn a_spent_budget_leaves_followees_write_protected (
 /// A buffer that draws E write-protected and bare, as a server drew it
 /// before followees as such were drawn editable, rerenders as it is: a
 /// plain rerender extends nothing standing. An editable-view request
-/// on N (C-c s e) extends E, through N's follows folder.
+/// on N (C-c s e) extends E, through N's followed-and-followers folder.
 async fn a_write_protected_followee_stays_until_its_follower_is_extended (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,

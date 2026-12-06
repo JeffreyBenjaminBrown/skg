@@ -55,7 +55,7 @@ body: |2-
   save. A member carries nothing, and so does a view root. The atom is
   meaningful only where the save reads the claims of the viewparent's
   children: under an editable occurrence, and under an editable folder
-  (follows, hidden-outside, alias) of one. In the follows folder a member
+  (follows, hidden-outside, alias) of one. In the followed-and-followers folder a member
   claims exactly when the folder's viewparent follows it: a follower-only
   or an indirect member, drawn there by the refresh, carries =noClaim=. Under any
   other viewparent ('docs/glossary.org', "claims membership", lists
@@ -84,13 +84,13 @@ body: |2-
   draws none of them unless the buffer holds it or asks for it with
   =(folder mirroredContent)= (see "View requests").
 
-  The atom =contentInPart= marks an editable member as such of a follows
+  The atom =contentInPart= marks an editable member as such of a followed-and-followers
   folder, which shows its node's content only in part
   ('docs/follows.org', "Moving a member out of the folder"). The server
-  writes it on every editable occurrence standing directly in a follows
+  writes it on every editable occurrence standing directly in a followed-and-followers
   folder, and on no other; it is a declared part, not a view fact, so
   it goes with the headline when the user moves it. Wherever such a
-  headline stands but in a follows folder, the save reads its title and
+  headline stands but in a followed-and-followers folder, the save reads its title and
   body and none of the headlines under it as its content: its content
   stays as the graph has it, and the redrawn view, which writes no
   =contentInPart= there, draws that content whole.
@@ -102,7 +102,7 @@ body: |2-
 
   A chain node -- a node of the containerward chain under a member of a
   partner folder (in a content view, under a member of a containers
-  folder that stands under a follows folder's member), a container of its
+  folder that stands under a followed-and-followers folder's member), a container of its
   viewparent (see "View requests" below) -- carries =writeProtected=, no =noClaim= (it stands under a
   write-protected occurrence, where nothing claims), and, being no
   member, no =(birth ...)= in its =(view ...)= (see "Stats metadata"

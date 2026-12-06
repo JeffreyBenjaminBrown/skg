@@ -112,7 +112,7 @@ M.commands = {
                           desc = 'Request the hide folders',
                           iterate = true },
   ShowFolderOfFollows = { module = 'skg.views', fn = 'show_folderOf_follows',
-                        desc = 'Request the follows folder',
+                        desc = 'Request the followed-and-followers folder',
                         iterate = true },
   ShowFolderOfContainers = { module = 'skg.views', fn = 'show_folderOf_containers',
                              desc = 'Request the container folder',
@@ -182,7 +182,7 @@ M.commands = {
                     desc = 'Toggle herald display of metadata', pass_buf = true },
   ToggleFollowDedupOverlay = {
     module = 'skg.follow_dedup', fn = 'toggle',
-    desc = "Toggle covering what follows-folder members restate", pass_buf = true },
+    desc = "Toggle covering what followed-and-followers-folder members restate", pass_buf = true },
   ToggleRainbowHeadlines = {
     module = 'skg.heralds', fn = 'toggle_rainbow_headlines',
     desc = 'Toggle the headline colors in every view' },

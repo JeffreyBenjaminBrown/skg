@@ -93,7 +93,7 @@ you own. =C=:
   view of a note in =N='s skgrepo: that is drawn from =N='s skgrepo,
   where =N= itself stands, so =N= stays there, unedited, until you
   switch the view to =C='s skgrepo's perspective, =C-c v p=, as the
-  save's warning says; the save draws =N='s follows folder there, which
+  save's warning says; the save draws =N='s followed-and-followers folder there, which
   lists =C=: "Where the note goes on standing", below; see
   [[./mirrors.org][mirrors.org]], "Mirror substitution");
 - *hides* any child of =N= that your following edit /deleted/, so what
@@ -123,7 +123,7 @@ does not make such a follower; a file lists =echoes= only where someone
 wrote it.
 *** What an echoing follower reads as
 An echoed field reads as the note's first followee reads it: the first
-member of its =followers= list whose record the skgrepo restriction shows.
+member of its =follows= list whose record the skgrepo restriction shows.
 That followee may echo the field too, and so on to the end of the follow
 chain: if =D= follows =C=, which follows =N=, =D= reads as =N= until
 =C= keeps the field, and from then on as =C=. The text is
@@ -137,7 +137,7 @@ unreachable body as no body. ('text_of_note_under' in
 
 A view draws an echoing follower with the text it reads as under the
 view's skgrepo restriction, wherever it stands: as content, as a root,
-in a follows folder, or as the mirror shown in another note's place. Its
+in a followed-and-followers folder, or as the mirror shown in another note's place. Its
 headline carries the view fact =(echoed title body)=, naming the
 fields it echoes, and the herald =≡= beside its home skgrepo herald;
 where the text is unreachable, =unreachable= too, and =≡?=, with the
@@ -177,7 +177,7 @@ than from the buffer (a note given a hide by an edit elsewhere in the
 view, say) keeps its fields as the graph has them. (The echoed-text
 step, 'settle_echoed_fields'.)
 
-A foreign echoing follower shown in a follows folder, whose text a save
+A foreign echoing follower shown in a followed-and-followers folder, whose text a save
 does not write, may show what was drawn or what it reads as: neither
 is an edit. Nor is a write-protected occurrence of an echoing follower
 that shows what it reads as.
@@ -230,10 +230,10 @@ skgrepo; a foreign note you edited in a view of another foreign note,
 drawn from that note's skgrepo. There the clone would be out of
 sight, though you surely want to see what you just made.
 
-So the save gives each view of the followed note its follows folder (the
+So the save gives each view of the followed note its followed-and-followers folder (the
 next section), which lists the clone. It does so in the saved buffer
 and in every other open buffer the save redraws, at each headline
-where the note stands as a root or as content and holds no follows
+where the note stands as a root or as content and holds no followed-and-followers
 folder yet; and likewise at a headline where another of the note's
 mirrors than the clone stands in its place.
 
@@ -244,14 +244,14 @@ of a folder, to a note of a containerward chain, or in the diff view.
 Only the save that makes the follower does this, by asking for the folder
 as =C-c l f= does; no later redraw adds one, and a buffer opened
 afresh shows what a fresh view shows.
-** Unintegrated content: the follows folder
+** Unintegrated content: the followed-and-followers folder
 Because =C= follows =N=, a generated *followsFolder* ("Its mirrors are
 these.") appears under =C= listing =N=, claiming, as a
 /followee as such/. The same folder lists, after
 the followees, the notes that follow =C=, and then =C='s other mirrors,
 each claiming nothing (deleting one hides it, attaching it makes =C=
 follow it: [[./sharing-model.org][sharing-model.org]], "The
-follows folder"; see "Every mirror, flat", below). A followee's content is exactly
+followed-and-followers folder"; see "Every mirror, flat", below). A followee's content is exactly
 what you have *not* yet integrated: a followee as such shows only the
 children its follower (=C=) neither hides nor already contains, and that
 no other note of yours contains (see "What you keep elsewhere",
@@ -319,7 +319,7 @@ other note of yours; it then leaves the followee's content for its
 folder of what you keep elsewhere. You can also hide individual
 children.
 *** A member that restates its note
-A member of the follows folder often says what its note says: a fresh
+A member of the followed-and-followers folder often says what its note says: a fresh
 clone's original, before you edit the clone, or a note followed to file
 a reply under. The clients say so, mostly in the member's title.
 Where its title and body both equal its note's, they draw
@@ -346,11 +346,11 @@ whose files have no overlays, marks such a member's handle 'title=b',
 'body=b' or both, and leaves a restated body out of its compact file
 ('tools/skg-for-ai/README.org', "Restated titles and bodies").
 *** Every mirror, flat
-A note's follows folder lists every mirror of it, each once: what it
+A note's followed-and-followers folder lists every mirror of it, each once: what it
 follows, what follows it, and the rest of the family, each note joined to
 it only through others (a follower of what it follows, say), an /indirect
-member/ ('docs/glossary.org', "the follows folder"). Since following is
-transitive in this sense, no member of the folder draws a follows
+member/ ('docs/glossary.org', "the followed-and-followers folder"). Since following is
+transitive in this sense, no member of the folder draws a followed-and-followers
 folder of its own, which would only restate the family: if =a= follows
 =b=, =b= stands in =a='s folder and =a= in =b='s, and neither again
 under the other. Asked for one (=C-c l f= on the member), a member
@@ -381,7 +381,7 @@ own hides of your note's content are not drawn under it: they apply
 to what it follows, not to your note.
 *** Mirrored content, in one folder
 What your note's mirrors show, taken together, can stand in one
-folder under the note, after its follows folder and last among its
+folder under the note, after its followed-and-followers folder and last among its
 folders, right before its own content: the /mirrored-content folder/,
 "Its mirrors contain these." ('docs/glossary.org', "mirrored
 content"). First in it, when your note hides some of them, stands the
@@ -390,7 +390,7 @@ its mirrors contain." Next, when you keep some of them elsewhere,
 stands the folder of the mirrored content you keep elsewhere, "☮ Its
 mirrors contain these, and you keep them elsewhere." (see below).
 Then it lists every other node the members of
-the follows folder show (see "What you keep elsewhere"), each once, its
+the followed-and-followers folder show (see "What you keep elsewhere"), each once, its
 home herald (⌂) naming its author where that is not your note's, in
 /reverse priority order/, most urgent last: so the folder's last
 line meets your note's first child, where your eye rests between what
@@ -399,10 +399,10 @@ author's (the owner of the mirror's home skgrepo; see "author
 priority" in the glossary: the first-declared of his skgrepos in your
 config sets it, a skgrepo declared earlier being more urgent, and
 yours, your first owned skgrepo's, comes before every other author's),
-then, among one author's mirrors, the follows folder's order, then a
+then, among one author's mirrors, the followed-and-followers folder's order, then a
 node's place in the mirror's list. So each mirror's list reads bottom
 up, and a node that several mirrors contain stands once, at its most
-urgent place. The two subfolders keep the same order. Beside it the follows folder lists the mirrors bare:
+urgent place. The two subfolders keep the same order. Beside it the followed-and-followers folder lists the mirrors bare:
 write-protected, with their counts and no content.
 
 A fresh view draws neither folder: you ask for it on your note, with
@@ -411,12 +411,12 @@ mirroredContent ID' in skg-for-ai, each of which writes the view
 request =(folder mirroredContent)= on it (skg-for-ai also saves; in an
 editor the save is yours); the metadata
 editor (=C-c v m=) offers the request too, among the folder requests.
-The save that carries the request writes nothing; it adds your note's follows folder
+The save that carries the request writes nothing; it adds your note's followed-and-followers folder
 where the note holds none, else draws it afresh, its members bare, and
 right after it the mirrored-content folder. Once drawn, the folder
 stays through every redraw, empty or not, until you delete its
 headline with everything under it. Asked for again where it stands,
-it leaves the follows folder as it is. It can be asked for on a note
+it leaves the followed-and-followers folder as it is. It can be asked for on a note
 drawn write-protected (a search hit, say), where a save refuses the
 same changes in it; the diff view draws neither folder, and drops the
 request.
@@ -463,7 +463,7 @@ write-protected (☮): its members are folded, each with a folded
 containers folder naming where you keep it, and nothing in it is
 saved: change it where you keep it. It is drawn when it holds
 something and goes when it holds nothing. =C-c s e= on a mirror in the
-follows folder draws what that mirror contains that you keep in its own
+followed-and-followers folder draws what that mirror contains that you keep in its own
 such folder, and the subfolder no longer lists it.
 
 A save reads nothing from the three folders but two gestures. First,
@@ -493,22 +493,22 @@ yours, keeps the member after the save; the save says so ("Hides
 nothing: ..."). The save's report names each hide, and adds how to
 undo it, since the save cannot tell a deletion from a member cut here
 and pasted into another view not yet saved: open a mirror holding it
-in the follows folder for editing (=C-c s e= there) and move it out of
+in the followed-and-followers folder for editing (=C-c s e= there) and move it out of
 the folder of what your note hides in that mirror. Deleting a member
 reads only under your note's editable occurrence, which the save
-writes: not one marked for deletion, nor one standing in a follows
+writes: not one marked for deletion, nor one standing in a followed-and-followers
 folder or showing its content in part. A restricted member deleted,
 or one whose note left the graph since the view was drawn, writes
 nothing, and is drawn again (the latter as an unknown node, where a
 mirror still names it). A member that is itself a mirror of your note
 (a follower of the note your note follows, which another mirror contains,
-say) is hidden like any other: it then leaves the follows folder and
+say) is hidden like any other: it then leaves the followed-and-followers folder and
 stands among what your note hides, and what only it contained leaves
 the folder; the save's report says so. A note your note follows, which
 another mirror contains, is hidden like any other too, beside the
-follower, as cutting it from that mirror in the follows folder does: it
-stays in the follows folder, and what it contains in the folder; to
-stop following it, delete it from the follows folder. Where the skgrepo
+follower, as cutting it from that mirror in the followed-and-followers folder does: it
+stays in the followed-and-followers folder, and what it contains in the folder; to
+stop following it, delete it from the followed-and-followers folder. Where the skgrepo
 restriction keeps out a record of your note's that hides the member
 already, or contains it, the deletion hides nothing, and the save
 says why.
@@ -520,7 +520,7 @@ stands deeper in the folder (under another member, made editable),
 deleting one's line alone where that leaves its body or its children
 to the line above, detaching a member, typing a headline there, editing a
 member or what stands under it, moving one anywhere but directly
-under your note (under a child of it, into the follows folder, into the
+under your note (under a child of it, into the followed-and-followers folder, into the
 folder of what your note hides), demoting one under another,
 outdenting one so that those after it fall under it, deleting a
 folder's headline alone so that its members fall into the headline
@@ -536,8 +536,8 @@ as in every save, a write-protected headline whose =writeProtected=
 mark was removed by hand: read from its line, it would save with no
 body and no content. Ask for it with =C-c s e= instead (the metadata
 editor, =C-c v m=, offers that request in place of the mark). The
-follows folder's own way of hiding stays: =C-c s e= on a mirror holding
-it, in the follows folder, and delete it there; from a mirror your note
+followed-and-followers folder's own way of hiding stays: =C-c s e= on a mirror holding
+it, in the followed-and-followers folder, and delete it there; from a mirror your note
 does not follow, that also makes your note follow it (see "Cutting from a
 follower"). Under a note you do not own, nothing hides a member, and
 where a note of yours follows that note, nothing there integrates one
@@ -547,7 +547,7 @@ an editable occurrence of it, in the same buffer or in the note's own
 view, and is hidden only by deleting it there. Each refusal gives the
 advice that works where it is shown.
 Deleting the folder's headline with everything under it dismisses
-the folder, and writes nothing; the save's redraw draws the follows
+the folder, and writes nothing; the save's redraw draws the followed-and-followers
 folder beside it afresh, each mirror with what it shows under it, as
 in a view that never held the folder.
 Reordering the members, folding them, and view requests on them
@@ -564,7 +564,7 @@ A child of a member as such is integrated when you keep it somewhere:
 when any note of your graph contains it, your graph being the notes
 of your owned skgrepos, as the skgrepo restriction shows them, the
 member itself excepted ('docs/glossary.org', "integrated"). The note
-whose follows folder shows the member is one of them when it is yours.
+whose followed-and-followers folder shows the member is one of them when it is yours.
 A member shows only what is not integrated and that note neither
 contains nor hides. So moving someone's child into a note of yours,
 or under one, needs no hide: skg sees that you keep it. In a view of
@@ -627,7 +627,7 @@ and the view still shows it set aside; the save reads it as the view
 shows it, hides nothing, and writes nothing of your note for it
 ('tests/members_as_such_and_stale_buffers.rs').
 
-The diff view keeps its follows folders as they were: a member there
+The diff view keeps its followed-and-followers folders as they were: a member there
 shows what you keep elsewhere among its content, and counts it among
 what it shows ('(unintegrated N)'), and no such folder is drawn. A buffer drawn before this rule shows such children under a
 member, claiming; the next refresh leaves them out, and a save of it
@@ -643,7 +643,7 @@ content; the count of unintegrated children falls by one. Your follower
 of it, if the edit made one, is drawn in its place there, since a
 view of your own note is drawn from its skgrepo, where your follower is
 homed. Read as mail, with the
-follows folder of your follower of someone's inbox note as the list of
+followed-and-followers folder of your follower of someone's inbox note as the list of
 messages you have not touched, a reply files the message it answers.
 
 This happens only where the save writes the follower's content: an
@@ -654,12 +654,12 @@ contains, hides, or holds a follower of. Where the follower is
 someone else's (you are reading another's follower of a note), nothing is
 filed, and if your edit followed something there, the view, drawn from
 that note's skgrepo, goes on drawing the mirror that skgrepo's list
-ranks first, usually the original, with your follower in the follows
+ranks first, usually the original, with your follower in the followed-and-followers
 folder under it ("Where the note goes on standing"); switching the
 view to your follower's skgrepo's perspective (=C-c v p=) shows the follower
 in that place.
 *** Adding a child under a member as such
-A member as such of the follows folder, followee or follower, shows its
+A member as such of the followed-and-followers folder, followee or follower, shows its
 content in part, so the save never reads what stands under it as its
 whole list. But a child you place under it that its list does not
 name -- a headline you type there, or a node you move there (cut from
@@ -679,7 +679,7 @@ graph has it, with a warning; and if the view edits the member, the
 save is refused ('server/from_text/save_staleness.rs').
 *** Typing a note into the folder
 Only what the view drew under a member can be cut from it. A note you
-type into the follows folder in a save (or move there from elsewhere)
+type into the followed-and-followers folder in a save (or move there from elsewhere)
 was not drawn there, so nothing was drawn under it: the save hides
 none of its content, whatever you type under it or leave out. Which
 members were drawn the save reads from the graph before the save, with
@@ -702,7 +702,7 @@ write-protected, and keeps its content as on disk, until you ask for
 its editable view there ('C-c s e'), which draws that content.
 
 A member as such is drawn editable, but shows its content only in
-part, so its headline carries =contentInPart=. Moved out of the follows
+part, so its headline carries =contentInPart=. Moved out of the followed-and-followers
 folder, into your note's content or anywhere else, it takes the atom
 with it: the save reads its title and body, and nothing under it as
 its content, which stays as on disk; the redrawn view draws that
@@ -712,7 +712,7 @@ the orphan. Its folders of what you keep elsewhere and of what your
 note hides in it belong under a member only, so a save that moves them
 out with it is refused ('tests/moved_headlines_whose_content_was_not_drawn.rs').
 *** Cutting from a follower
-A note that follows yours stands in your note's follows folder too, as a
+A note that follows yours stands in your note's followed-and-followers folder too, as a
 /follower as such/, claiming nothing, showing what it adds to your
 note: its content less what yours contains or hides, and less what
 another note of yours contains; so does an indirect member (see "Every mirror, flat"). Cutting a child
@@ -754,7 +754,7 @@ view").
 *** Followers of one note meet
 Two notes R and T, both yours, follow one note N. N contains X1 to X4
 and hides Z; R contains X1, X2, X3; T contains X1, X3, Y, Z and hides
-X2. Each view shows the others, through its flat follows folder:
+X2. Each view shows the others, through its flat followed-and-followers folder:
 
 #+begin_example
 ,* R                    (editable)
@@ -794,7 +794,7 @@ as such:
 ,** X4
 #+end_example
 
-Each member of a follows folder that is no repeat also carries its
+Each member of a followed-and-followers folder that is no repeat also carries its
 containers folder, folded (here none, as nothing contains R, N or
 T).
 
@@ -802,7 +802,7 @@ Cutting X4 from N in R's view hides X4 in R; the redrawn view shows
 X4 in N's folder of what R hides in it. In N's view, cutting Y from T
 and pasting it into N's own content makes N follow T and contain Y,
 hiding nothing new. T is then a mutual (=bKb=), claiming, first in
-N's follows folder, showing nothing (N contains or hides all of T's
+N's followed-and-followers folder, showing nothing (N contains or hides all of T's
 content), Y joining its folder of what you keep elsewhere; R
 follows; Y stands in N's content. T's folder of what it
 hides of N's content (X2) goes with the change, since that folder is
@@ -811,7 +811,7 @@ again unchanged, writes nothing ('tests/follows_meet.rs';
 'tests/integration/follows-meet/' drives the same scenario through each
 client).
 *** Claims in a redrawn view
-In a follows folder a member claims exactly when your note follows it;
+In a followed-and-followers folder a member claims exactly when your note follows it;
 taking its claim away (a detachment) and saving ends the follower. So
 every view the server draws gives each member the claim the graph
 gives it: after any save, in the view saved, in each other view the
@@ -834,13 +834,13 @@ content: =skg-follow-empty= (=C-c m e=, on the note's headline; in
 Neovim =<localleader>me=, =:SkgFollowEmpty=; in skg-for-ai
 =follow-empty ID --into REPO=). It makes a new note =F= in a skgrepo you
 own, which follows the note =N=, has =N='s title and body, and contains
-and hides nothing; then it shows =F=. So =N= stands in =F='s follows
+and hides nothing; then it shows =F=. So =N= stands in =F='s followed-and-followers
 folder, and all of =N='s content you keep nowhere stands under it, as
 unintegrated content, to take a child at a time as above: write in
 it, or move it out of the folder. =N= may be yours or someone else's.
 
 That is the state a new note reaches when you type =N= into its
-follows folder and save (see "Typing a note into the folder"), which
+followed-and-followers folder and save (see "Typing a note into the folder"), which
 hides none of =N='s content, and it records the attribution the follow
 operation records (see "Attribution"), which a save of a typed note
 does not. The clone the follow operation makes, by contrast, contains
@@ -862,7 +862,7 @@ Suppose the clone =C= and the original =N= both contain a child =X=,
 and you delete =X= from =C= (or move it out of your notes). Without more, =X=
 would immediately resurface under =C= as unintegrated followed
 content — you removed it, =N= still contains it. So the save records a
-hide: =C= now =hides= =X=, and the follows folder
+hide: =C= now =hides= =X=, and the followed-and-followers folder
 stays quiet about it. Putting =X= back among =C='s contents removes
 the hide again. (This is the same rule the following edit itself
 follows: children of =N= you deleted /while/ following are born hidden.
@@ -871,7 +871,7 @@ clones.) Moving =X= into another note of yours instead records no
 hide: you keep it there, so =N= does not show it (see "What you keep
 elsewhere"), and the save says "Hides nothing: 'X' left 'C', but 'D'
 keeps it." Hides are symmetric: the same holds of a note that follows
-yours. If =F= follows =C= and contains =X=, =C='s follows folder shows
+yours. If =F= follows =C= and contains =X=, =C='s followed-and-followers folder shows
 =F= with what it adds to =C='s content, so removing =X= from =C=
 hides =X= there too ("Hides 'X' from 'C', as content of 'F'."), and
 =X= then stands under =F=, in its folder of what =C= hides in it,
@@ -912,7 +912,7 @@ skg-for-ai) deletes =C= and leaves their note as they wrote it: its
 list keeps =N=, the save asks to follow nothing, and the redrawn view
 shows in that place the mirror of =N= that perspective now ranks
 first: =N= again, unless another follower of it ranks before =N=. (Not in a followee's content in a
-follows folder, the list of what a note of yours has not integrated:
+followed-and-followers folder, the list of what a note of yours has not integrated:
 there the deletion hides =N= from your note, as below, unless another
 note of yours keeps it.)
 
@@ -931,7 +931,7 @@ other note contains, such as your reply, is left in no list (an
 orphan graphnode); to delete it as well, mark it for deletion in the
 same save. The recursive delete (=C-u C-c <backspace>=) does it,
 passing untouched the foreign children =C= shares with =N=; it also
-marks what the view draws of yours in =C='s follows folder and under
+marks what the view draws of yours in =C='s followed-and-followers folder and under
 it, and asks first where it reaches a note so.
 
 Removing =C='s headline, without deleting it, is another gesture: it
@@ -958,7 +958,7 @@ only when the original's home skgrepo is not the clone's: a follower
 within one skgrepo has nothing to attribute. It records the note
 actually followed: following a follower records the follower, and its skgrepo,
 not the note that follow came from. It is a record, not a view of the
-=followers= relation, so it outlives the original's deletion, a nodeMerge
+=follows= relation, so it outlives the original's deletion, a nodeMerge
 that acquires it, and its skgrepo not being loaded. The fields
 ('docs/api-and-formats.org', "The .skg file format"):
 - the original's pid;

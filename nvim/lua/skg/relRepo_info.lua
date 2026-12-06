@@ -168,7 +168,7 @@ M.relRepo_unsupported_folder_atoms = {
 ---The partner folder atoms whose members' relationships are writable
 ---from this side, each with its relation's wire name. The folder's
 ---viewparent records the relationship to each member that claims; a
----member of the follows folder claiming nothing either follows the
+---member of the followed-and-followers folder claiming nothing either follows the
 ---viewparent, recording that in its own file, or is a mirror of it
 ---only through others, recorded nowhere between them, so no relRepo is
 ---set on it from here. Mirrors skg--writable-folder-relations.
@@ -584,7 +584,7 @@ end
 ---The lines of the relationships of KIND in the subtree at
 ---LINE_NUMBER, that headline included. Recurses only where edits still
 ---affect the graph: below an occurrence that claims membership and is
----neither write-protected nor a member as such of a follows folder, and below a
+---neither write-protected nor a member as such of a followed-and-followers folder, and below a
 ---writable folder; a noClaim occurrence, a write-protected folder and
 ---every other non-vognode are pruned with their subtrees. Mirrors
 ---skg--relRepo-recursive-targets.
@@ -631,7 +631,7 @@ end
 ---an unknown viewnode or a restricted viewnode, whose
 ---relationship to its view-parent is of KIND and is collected at save from this position?
 ---For 'content', the view-parent is an editable occurrence that is no
----member as such of a follows folder; for 'followee', it is the writable
+---member as such of a followed-and-followers folder; for 'followee', it is the writable
 ---followsFolder with an editable viewparent, and the headline claims (a
 ---member claiming nothing follows the viewparent, its record its own,
 ---or is a mirror of it only through others). Mirrors

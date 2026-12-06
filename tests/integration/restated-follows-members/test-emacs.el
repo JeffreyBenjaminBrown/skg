@@ -1,4 +1,4 @@
-;;; Integration test: a member of a follows folder that restates its
+;;; Integration test: a member of a followed-and-followers folder that restates its
 ;;; note, in Emacs (run-test.sh gives the data: F follows G, both titled
 ;;; "Same words", with one body; P contains F, then X).
 ;;; 1. F's view: G's title reads '<b unchanged>' and its body is
@@ -7,8 +7,8 @@
 ;;; 3. The real title, uncovered, edited to "G retitled", and the view
 ;;;    saved: G's file has the new title and its own body; redrawn, G's
 ;;;    title is shown, and its body reads '<b's body unchanged>'.
-;;; 4. P's view, where F's follows folder stands between P and X: G's
-;;;    body is covered. C-c l f on G, a member, draws G's own follows
+;;; 4. P's view, where F's followed-and-followers folder stands between P and X: G's
+;;;    body is covered. C-c l f on G, a member, draws G's own followed-and-followers
 ;;;    folder, F under it, which the save answers with the whole view:
 ;;;    G's body is still covered, though its folder is near neither
 ;;;    end of the view. (F there, a repeat, draws no body, and its
@@ -106,13 +106,13 @@ restates are hidden by a (when CONDITION . \"\") display spec."
       (skg-show-folderOf-follows)
       (skg-request-save-buffer)
       (unless (skg-test-wait-for-response 20)
-        (test-fail "the follows-folder request got no response"))
-      (message "P's view with G's follows folder:\n%s" (buffer-string))
+        (test-fail "the followed-and-followers-folder request got no response"))
+      (message "P's view with G's followed-and-followers folder:\n%s" (buffer-string))
       (let ((covers (restated-covers)))
         (unless (string-match-p "^\\*+ (skg (vnid [0-9a-z]+) followsFolder)\n.*(gnid F)"
                                 (buffer-substring-no-properties
                                  (point-min) (point-max)))
-          (test-fail "C-c l f drew no follows folder under G"))
+          (test-fail "C-c l f drew no followed-and-followers folder under G"))
         (unless (equal covers `((,restated-body . "<b's body unchanged>")))
           (test-fail "after C-c l f, G is not covered as expected: %S"
                      covers)))))

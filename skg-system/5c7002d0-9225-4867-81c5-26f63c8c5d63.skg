@@ -5,7 +5,7 @@ body: |2-
   membership changed since HEAD. It is written as its bare folder atom,
   holds the members of either graph, each tagged with the three kinds
   of change, and reads "its X changed (this file)" or "(other files)"
-  (see "in, out") -- the follows folder, which holds both sides, reads
+  (see "in, out") -- the followed-and-followers folder, which holds both sides, reads
   "its follows changed" -- with ✓ when every changed membership is processed: each
   client sees the change in the members and draws that label in place
   of the folder's own.

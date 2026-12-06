@@ -12,7 +12,7 @@
 //! content view ('server/update_buffer.rs') or a buffer of the diff
 //! view ('server/diff_view/buffer_rerender.rs'). After a save that
 //! follows, a content view that goes on showing a followed note without
-//! its clone draws the note's follows folder
+//! its clone draws the note's followed-and-followers folder
 //! ('ask_for_follows_folder_where_a_new_followee_stands').
 
 use crate::diff_view::buffer_rerender::refresh_diffView_buffer_over_current_straddle;
@@ -402,7 +402,7 @@ fn replace_saved_view_follow_roots (
 /// the note goes on standing"): an owned note followed on purpose
 /// stands as before, and so does a foreign one in a view drawn from
 /// its own skgrepo. So each such occurrence in the refreshed content
-/// view 'viewforest' that holds no follows folder is asked for one
+/// view 'viewforest' that holds no followed-and-followers folder is asked for one
 /// ('(folder follows)'), as the user would ask, which the view's next
 /// refresh draws, listing the clone. Only where the note stands as a
 /// root or as content ('in_content_position'), outside the
@@ -541,7 +541,7 @@ impl RerenderMode {
 /// in 'context' ('refresh_diffView_buffer_over_current_straddle',
 /// which says what extending the buffer adds). A content view that,
 /// refreshed, shows a note the pass's save followed without its clone
-/// is refreshed once more, to draw the follows folders it then asks for
+/// is refreshed once more, to draw the followed-and-followers folders it then asks for
 /// ('ask_for_follows_folder_where_a_new_followee_stands').
 pub fn refresh_view (
   viewforest         : &mut ViewForest,

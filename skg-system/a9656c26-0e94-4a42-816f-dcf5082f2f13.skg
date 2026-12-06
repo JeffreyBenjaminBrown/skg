@@ -10,7 +10,7 @@ body: |2-
   of your own note is drawn from your skgrepo, and one of someone
   else's from theirs.  A child the user follows in a view of a foreign
   note is shown there, after the save, as the mirror the root's home
-  ranks first, usually the original (the save draws there the follows
+  ranks first, usually the original (the save draws there the followed-and-followers
   folder of what is shown, which lists the clone, and warns of
   nothing: 'docs/follows.org',
   "Where the note goes on standing"); the clone is shown
@@ -35,7 +35,7 @@ body: |2-
   =server/refresh/substitution.rs=). A re-pointed root's
   folders are drawn afresh for the node it now shows, as a fresh view of
   it draws them ('redraw_folders'): its containers folder; where the root
-  is editable, its follows folder where it has a follow partner;
+  is editable, its followed-and-followers folder where it has a follow partner;
   and, where each other folder the old root held stood (mentioners,
   aliases, follows, ...), the folders of its relation for the new node,
   hidden in
@@ -45,7 +45,7 @@ body: |2-
   write-protected root, such as a search hit, stays so and gains no
   content. An ID folder is not redrawn, since no request draws one. So
   from the follower's skgrepo's perspective a view of a foreign note the user followed
-  shows the follower's follows folder, its original there counting what the user has
+  shows the follower's followed-and-followers folder, its original there counting what the user has
   neither filed nor hidden. Since the view's root is now the follower,
   asking to view that follow on the same connection lands in this
   view, as following a link to any open root does.
@@ -75,7 +75,7 @@ body: |2-
   When a node for which another mirror would stand is deliberately
   shown raw ('is_raw_where_another_mirror_would_stand': a root whose
   perspective would show another mirror, or a member of a folder but a
-  member as such of a follows folder), its immediate content children are
+  member as such of a followed-and-followers folder), its immediate content children are
   also shown raw.  Substitution resumes at
   the grandchildren.  This one-level rule makes the raw node show its own
   children rather than another mirror's interpretation of them.

@@ -22,7 +22,7 @@ use std::collections::HashSet;
 use std::error::Error;
 
 /// The follower-visibility step ('docs/follows.org', "Cutting from a
-/// follower"), for a follower F shown as such in the follows folder of a
+/// follower"), for a follower F shown as such in the followed-and-followers folder of a
 /// note N (it follows N, or it is an indirect member, or N followed it and
 /// the user detached it there). Where the folder showed F before the
 /// save ('follows_folder_members_drawn'), the view drew F's content as

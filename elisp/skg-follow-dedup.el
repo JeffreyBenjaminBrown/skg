@@ -1,8 +1,8 @@
-;;; skg-follow-dedup.el --- Cover what a follows-folder member restates  -*- lexical-binding: t; -*-
+;;; skg-follow-dedup.el --- Cover what a followed-and-followers-folder member restates  -*- lexical-binding: t; -*-
 ;;;
 ;;; Commentary:
 ;;;
-;;; A member of a follows folder often says what the folder's note says:
+;;; A member of a followed-and-followers folder often says what the folder's note says:
 ;;; its title, its body, or both, are the note's. Where so, overlays
 ;;; say it in the member's title, b being the note's ancestor letter
 ;;; as counted from the member (its grandparent, past the folder):
@@ -44,16 +44,16 @@
 (require 'skg-overlays)
 
 (defvar-local skg-follow-dedup-overlay t
-  "Non-nil: in this buffer, overlays say what a follows-folder member
+  "Non-nil: in this buffer, overlays say what a followed-and-followers-folder member
 restates of its note ('skg-follow-dedup.el').")
 
 (defconst skg-follow-dedup--note-letter "b"
-  "The ancestor letter of a follows-folder member's note: its
+  "The ancestor letter of a followed-and-followers-folder member's note: its
 grandparent, the folder its parent.")
 
 (defun skg-toggle-follow-dedup-overlay ()
   "Toggle `skg-follow-dedup-overlay' in this buffer, and with it the
-overlays that cover what a follows-folder member restates of its note."
+overlays that cover what a followed-and-followers-folder member restates of its note."
   (interactive)
   (setq skg-follow-dedup-overlay (not skg-follow-dedup-overlay))
   (skg-follow-dedup-refresh-buffer)
@@ -62,23 +62,23 @@ overlays that cover what a follows-folder member restates of its note."
 
 (defun skg-follow-dedup-refresh-buffer ()
   "Remove every restatement overlay, then, if `skg-follow-dedup-overlay',
-draw those of each follows folder."
+draw those of each followed-and-followers folder."
   (skg-follow-dedup--clear (point-min) (point-max))
   (when skg-follow-dedup-overlay
     (save-excursion
       (goto-char (point-min))
       (while (re-search-forward "^\\*+[ \t]+(skg[ )].*followsFolder" nil t)
         (beginning-of-line)
-        (when (skg-follow-dedup--follows-folder-at-point-p)
+        (when (skg-follow-dedup--followed-and-followers-folder-at-point-p)
           (skg-follow-dedup--draw-folder))
         (forward-line 1)))))
 
 (defun skg-follow-dedup-refresh-region (start end)
   "Redraw the restatement overlays an edit of the lines from START to
-END can change. Within one headline's lines, those are the follows
+END can change. Within one headline's lines, those are the followed-and-followers
 folders around that headline (`skg-follow-dedup-refresh-lines'). Lines
 holding more than one headline, which a paste or a redraw of the
-whole view inserts, can hold any part of any follows folder, so all of
+whole view inserts, can hold any part of any followed-and-followers folder, so all of
 them are redrawn (`skg-follow-dedup-refresh-buffer')."
   (when skg-follow-dedup-overlay
     (if (save-excursion
@@ -91,8 +91,8 @@ them are redrawn (`skg-follow-dedup-refresh-buffer')."
 
 (defun skg-follow-dedup-refresh-lines (positions)
   "Redraw the restatement overlays an edit at each of POSITIONS can
-change: those of the follows folder holding the headline it falls in,
-and of the follows folder under that headline, whose note it is."
+change: those of the followed-and-followers folder holding the headline it falls in,
+and of the followed-and-followers folder under that headline, whose note it is."
   (when skg-follow-dedup-overlay
     (let ((folders '()))
       (save-excursion
@@ -101,14 +101,14 @@ and of the follows folder under that headline, whose note it is."
           (when (or (skg--headline-level-on-line)
                     (re-search-backward "^\\*+[ \t]" nil t))
             (beginning-of-line)
-            (when (skg-follow-dedup--follows-folder-at-point-p)
+            (when (skg-follow-dedup--followed-and-followers-folder-at-point-p)
               (push (point) folders))
             (let ((parent (car (skg--ancestor-headline-starts-on-line 1))))
               (when (and parent
                          (save-excursion (goto-char parent)
-                                         (skg-follow-dedup--follows-folder-at-point-p)))
+                                         (skg-follow-dedup--followed-and-followers-folder-at-point-p)))
                 (push parent folders)))
-            (let ((child (skg-follow-dedup--follows-folder-child)))
+            (let ((child (skg-follow-dedup--followed-and-followers-folder-child)))
               (when child (push child folders)))))
         (dolist (folder (delete-dups folders))
           (goto-char folder)
@@ -118,21 +118,21 @@ and of the follows folder under that headline, whose note it is."
   "Delete the restatement overlays that overlap [START, END)."
   (skg-delete-overlays-tagged 'skg-follow-dedup start end))
 
-(defun skg-follow-dedup--follows-folder-at-point-p ()
-  "Non-nil when the headline on the line at point is a follows folder."
+(defun skg-follow-dedup--followed-and-followers-folder-at-point-p ()
+  "Non-nil when the headline on the line at point is a followed-and-followers folder."
   (eq (skg--folder-atom (skg--metadata-sexp-at-point-or-nil)) 'followsFolder))
 
-(defun skg-follow-dedup--follows-folder-child ()
-  "Where the follows folder among the children of the headline at point
+(defun skg-follow-dedup--followed-and-followers-folder-child ()
+  "Where the followed-and-followers folder among the children of the headline at point
 begins, or nil."
   (seq-find (lambda (child-start)
               (save-excursion
                 (goto-char child-start)
-                (skg-follow-dedup--follows-folder-at-point-p)))
+                (skg-follow-dedup--followed-and-followers-folder-at-point-p)))
             (skg--descendant-headline-starts-on-line 1)))
 
 (defun skg-follow-dedup--draw-folder ()
-  "Redraw the restatement overlays of the members of the follows folder
+  "Redraw the restatement overlays of the members of the followed-and-followers folder
 whose headline is on the line at point."
   (save-excursion
     (beginning-of-line)
@@ -239,7 +239,7 @@ nothing in place of the fold, and its ellipsis would be lost.")
 headline begins, to END, where the next headline begins, leaving one
 newline to end the headline's line. The newline left is the last one,
 before END, and the one hidden is the headline's own: a fold of the
-follows folder hides all of the folder but its last newline, which must
+followed-and-followers folder hides all of the folder but its last newline, which must
 therefore be shown, or the next headline would be drawn on the
 folder's line. Text typed at the end of the headline goes before the
 overlay, not into it. Where a fold of the member hides these lines

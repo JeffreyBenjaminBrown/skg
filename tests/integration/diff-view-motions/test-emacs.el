@@ -2,7 +2,7 @@
 ;;; run-test.sh for the data.
 ;;;
 ;;; Phase 1: Open the diff view; a's containers, mentioners and
-;;;          follows folders each hold a write-protected member
+;;;          followed-and-followers folders each hold a write-protected member
 ;;;          with change facts.
 ;;; Phase 2: C-c r n c visits every headline with change facts but
 ;;;          those three members, and C-c r n C visits them too. Each
@@ -136,14 +136,14 @@ viewparent. The skipped lines."
                                              (match-string 1 (line-text line))))
                                       skipped)
                               #'string<)))
-    ;; s, a follower of the user's own a, stands editable in a's follows
+    ;; s, a follower of the user's own a, stands editable in a's followed-and-followers
     ;; folder, where the root walk draws it: the plain motion visits it.
     (unless (equal skipped-gnids '("r2" "y"))
       (skg-test-fail "Expected r2 and y skipped, got %S in:\n%s"
                      skipped-gnids (buffer-string)))
     (unless (> (length visited) 3)
       (skg-test-fail "The plain motion visited too little: %S" visited))
-    (test-pass "C-c r n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's follows folder")))
+    (test-pass "C-c r n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's followed-and-followers folder")))
 
 (defun phase-3-an-editable-member ()
   (setq integration-test-phase "phase-3")

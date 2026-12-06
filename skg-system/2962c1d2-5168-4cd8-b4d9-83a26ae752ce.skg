@@ -2,7 +2,7 @@ title: Typing a note into the folder
 pid: 2962c1d2-5168-4cd8-b4d9-83a26ae752ce
 body: |2-
   Only what the view drew under a member can be cut from it. A note you
-  type into the follows folder in a save (or move there from elsewhere)
+  type into the followed-and-followers folder in a save (or move there from elsewhere)
   was not drawn there, so nothing was drawn under it: the save hides
   none of its content, whatever you type under it or leave out. Which
   members were drawn the save reads from the graph before the save, with

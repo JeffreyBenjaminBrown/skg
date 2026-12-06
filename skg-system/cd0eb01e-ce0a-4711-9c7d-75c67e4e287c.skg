@@ -4,12 +4,12 @@ body: |2-
   Recall that viewnodes and graphnodes are distinct.
   Some viewnodes correspond to individual graphnodes.
   Other viewnodes mediate a relationship between their parent and their children.
-  For instance, a 'follows folder' viewnode contains its parent's
+  For instance, a 'followed-and-followers folder' viewnode contains its parent's
   mirrors: the nodes its parent follows, those that follow it, and those
   joined to it only through other mirrors:
   #+begin_example
     * note
-    ** follows folder
+    ** followed-and-followers folder
     *** followee
     *** follower
   #+end_example
@@ -46,30 +46,30 @@ body: |2-
   3. One folder, 'Folder::Follows', holds every mirror of the note, each
      once: its *follow partners* (the nodes it follows, and the nodes that
      follow it), whichever roles each plays, and its indirect members: see
-     "the follows folder".
+     "the followed-and-followers folder".
 
   The seven compound partner folders (see "compound partner folder")
   each join several relationships -- following, containment and, for
   four of them, hiding:
-  - an *integratedElsewhereFolder*, under a member as such of a follows
+  - an *integratedElsewhereFolder*, under a member as such of a followed-and-followers
     folder, lists that member's contents which the user keeps elsewhere
     (see "integrated");
-  - a *hiddenInFollowPartnerFolder*, under a member as such of a follows
+  - a *hiddenInFollowPartnerFolder*, under a member as such of a followed-and-followers
     folder (a followee or follower as such), lists that member's contents
     which the note whose folder holds it hides;
   - a *hiddenByFollowerFolder*, under a follower as such, lists what
     that follower hides of the note's content;
-  - a *hiddenOutsideOfFollowPartnersFolder*, last in a follows folder, lists
+  - a *hiddenOutsideOfFollowPartnersFolder*, last in a followed-and-followers folder, lists
     the nodes its parent hides that no member the folder shows
     contains, a follower it hides among them;
-  - a *mirroredContentFolder*, under a note, after its follows folder and
+  - a *mirroredContentFolder*, under a note, after its followed-and-followers folder and
     last among its folders, lists the note's mirrored content (see
     "mirrored content");
   - a *hiddenMirroredContentFolder*, first in a mirrored-content folder,
-    lists the nodes the note hides that a member of its follows folder
+    lists the nodes the note hides that a member of its followed-and-followers folder
     drawn write-protected contains, and none drawn editable;
   - an *integratedMirroredContentFolder*, next in a mirrored-content
-    folder, lists what a member of its follows folder drawn write-protected
+    folder, lists what a member of its followed-and-followers folder drawn write-protected
     contains that the user keeps elsewhere than the note and that member
     (see "mirrored content").
 
@@ -102,7 +102,7 @@ body: |2-
   a member of any partner folder is extended as editable. In a content
   view each member as such under an editable occurrence -- a followee as
   such or a follower as such -- is drawn as content is (see "followee as
-  such" and "follower as such"), so it is extended, but it gets no follows
+  such" and "follower as such"), so it is extended, but it gets no followed-and-followers
   folder unasked: the folder it stands in lists every mirror already.
   A follows request on it (=C-c l f=, '(folder follows)') draws one there.
   An editable member as such gets, first, its nonempty
@@ -112,6 +112,6 @@ body: |2-
   editable follower as such that follows the note, after them, its nonempty
   =hiddenByFollowerFolder=, of what it hides of the note's content.
   The diff view draws no default folder. Under each member of a partner folder hangs its
-  containerward chain, under a member of the follows folder in a
+  containerward chain, under a member of the followed-and-followers folder in a
   containers folder of its own (see "foldering, the containerward
   chain, chain node").

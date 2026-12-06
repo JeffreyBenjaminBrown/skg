@@ -319,7 +319,7 @@ def parse_command_line (argv):
     "follow-empty",
     help = ( "make a new note in the owned skgrepo '--into' that follows ID, "
              "with its title and body, containing and hiding nothing, so "
-             "that ID's content stands under it in its follows folder; with "
+             "that ID's content stands under it in its followed-and-followers folder; with "
              "'--yes', write its view; without, print what it would do" ),
     parents = [ common_options ] )
   follow_empty_parser . add_argument ( "id", help = "the ID of the note to follow" )

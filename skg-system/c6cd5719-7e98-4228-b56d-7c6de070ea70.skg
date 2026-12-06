@@ -1,4 +1,4 @@
-title: 'Unintegrated content: the follows folder'
+title: 'Unintegrated content: the followed-and-followers folder'
 pid: c6cd5719-7e98-4228-b56d-7c6de070ea70
 body: |2-
   Because =C= follows =N=, a generated *followsFolder* ("Its mirrors are
@@ -7,7 +7,7 @@ body: |2-
   the followees, the notes that follow =C=, and then =C='s other mirrors,
   each claiming nothing (deleting one hides it, attaching it makes =C=
   follow it: [[id:ab83219a-c1c5-4dc3-a0b5-96d2faecb587][sharing-model.org]], "The
-  follows folder"; see "Every mirror, flat", below). A followee's content is exactly
+  followed-and-followers folder"; see "Every mirror, flat", below). A followee's content is exactly
   what you have *not* yet integrated: a followee as such shows only the
   children its follower (=C=) neither hides nor already contains, and that
   no other note of yours contains (see "What you keep elsewhere",

@@ -219,7 +219,7 @@ pub(crate) fn rekind_vognode (
 /// becomes a claim) and its relationship request; a restoreNode
 /// request it drops. Under what was a gnid-only vognode, every child
 /// claims again ('reset_the_claims_of_children'). A member of a
-/// content view's follows folder gets its containers folder, as a member
+/// content view's followed-and-followers folder gets its containers folder, as a member
 /// drawn there does.
 fn rekind_to_occurrence (
   tree   : &mut Tree<Viewnode>,
@@ -279,7 +279,7 @@ fn rekind_to_ghost (
 /// for 'gnid', where it stands, keeping its claim, its relRepo request
 /// (an edit request of another kind it drops) and its processed
 /// request. An occurrence that stood as a member of a content view's
-/// follows folder loses the folders it showed as a member
+/// followed-and-followers folder loses the folders it showed as a member
 /// ('stands_in_a_content_views_follows_folder'): a gnid-only vognode
 /// there shows nothing, and the occurrence, back, draws them anew
 /// ('rekind_to_occurrence'). Elsewhere its folders stay, as tombstones
@@ -313,7 +313,7 @@ fn rekind_to_gnid_only (
         Warrant::ByGraph ) } )); // the warrant rung sets it
   Ok (( )) }
 
-/// Whether the headline at 'treeid' stands in a follows folder of a
+/// Whether the headline at 'treeid' stands in a followed-and-followers folder of a
 /// content view, as a member.
 fn stands_in_a_content_views_follows_folder (
   tree   : &Tree<Viewnode>,

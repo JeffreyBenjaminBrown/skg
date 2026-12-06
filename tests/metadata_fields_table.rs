@@ -484,10 +484,10 @@ fn each_variant_takes_its_tables_parts_and_no_other () {
 /// printer writes them: an occurrence carrying every part prints each
 /// where the table puts it, and each kind's fields stand in that order.
 /// No occurrence carries both 'writeProtected' and 'contentInPart',
-/// which the printer writes on an editable one standing in a follows
+/// which the printer writes on an editable one standing in a followed-and-followers
 /// folder: so a write-protected occurrence carrying every other part,
 /// standing alone, prints each in order, and so does the same
-/// occurrence made editable, standing in an editable note's follows
+/// occurrence made editable, standing in an editable note's followed-and-followers
 /// folder.
 #[test]
 fn the_printer_writes_the_parts_in_the_tables_order () {

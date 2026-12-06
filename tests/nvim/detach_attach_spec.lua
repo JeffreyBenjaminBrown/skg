@@ -179,9 +179,9 @@ describe('skg.detach_attach detach and attach', function ()
     assert.are.equal('attach', keymaps.commands.Attach.fn)
   end)
 
-  it('in a follows folder, holds a member claiming nothing for a pending'
+  it('in a followed-and-followers folder, holds a member claiming nothing for a pending'
      .. ' detachment only where the viewparent still follows it', function ()
-    -- Mirrors test-skg-pending-detachment-in-a-follows-folder: a detached
+    -- Mirrors test-skg-pending-detachment-in-a-followed-and-followers-folder: a detached
     -- followee E or mutual M names ancestor generation 2 on the 'in' side
     -- of 'follows'; a follower F the viewparent does not follower does not.
     local sexpr = require('skg.sexpr.parse')

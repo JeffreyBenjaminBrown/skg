@@ -16,7 +16,7 @@
 #   - his example of a follower reached only through someone else's
 #     notes: alpha's xm is followed by gamma's xt, which contains
 #     gamma's yt; in the worktree alpha's new ym follows yt. The diff
-#     view draws ym under xm, through the two follows folders, and a
+#     view draws ym under xm, through the two followed-and-followers folders, and a
 #     recursive mark from xm reaches it.
 #
 # The client opens the diff view, marks m, n, n2 and n3 processed

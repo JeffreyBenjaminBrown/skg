@@ -5,7 +5,7 @@ body: |2-
   section lists that field under the key =echoes=
   (=docs/api-and-formats.org=, "The .skg file format"): it stores no
   text for that field, and its text is that of its *first followee*, the
-  first member of its =followers= list, which may itself echo the field,
+  first member of its =follows= list, which may itself echo the field,
   and so on along the *follow chain*. A field a note echoes is a
   *echoed field*; a note with at least one is a *echoing follower*.
   Title and body are each followed or kept by itself. A field a note

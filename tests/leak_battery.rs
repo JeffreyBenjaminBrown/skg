@@ -200,9 +200,9 @@ fn followsFolder_style_inbound_gates_a_privately_recorded_follow (
 fn default_followsFolder_requires_an_unrestricted_follows_relationship (
 ) -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-leak-battery-default-follows-folder",
+    "skg-test-leak-battery-default-followed-and-followers-folder",
     "tests/leak_battery/fixtures/skgconfig.toml",
-    "/tmp/tantivy-test-leak-battery-default-follows-folder",
+    "/tmp/tantivy-test-leak-battery-default-followed-and-followers-folder",
     |config, tantivy| Box::pin ( async move {
       let public : SkgrepoRestriction =
         SkgrepoRestriction::named (config, SkgrepoName::from ("public"))?;

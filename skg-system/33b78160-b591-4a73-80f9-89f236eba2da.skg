@@ -28,12 +28,12 @@ body: |2-
   the user typed since the last save: a new child claims and is not yet
   warranted, and a child the user marked =noClaim= to detach it is
   warranted and claims nothing (a *pending detachment*, herald
-  "detach"). The refresh sets no claim but a root's and a follows-folder
+  "detach"). The refresh sets no claim but a root's and a followed-and-followers-folder
   member's (below): the user's claims are the user's to make, and a
   claim the truth does not warrant the refresh does not mark but
   removes, with the child that made it.
 
-  In the follows folder a claim says "the folder's viewparent follows it".
+  In the followed-and-followers folder a claim says "the folder's viewparent follows it".
   A goal item there may refuse a claim (=GoalItem::claimable= false, a
   follower-only or an indirect member's), and one drawn for it claims nothing
   (=draw_item=). Before the warrants are set, in a content view, each

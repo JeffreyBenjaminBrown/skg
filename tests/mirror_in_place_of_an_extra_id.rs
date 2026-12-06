@@ -118,7 +118,7 @@ async fn a_containers_folder_omits_the_original_a_mirror_above_stands_for (
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = single_root_view_text (config, Some (tantivy), &ID::from ("P")) ?;
-  let w_line : &str = view . lines () // R's own child, after X's in R's follows folder
+  let w_line : &str = view . lines () // R's own child, after X's in R's followed-and-followers folder
     . filter ( |line| line . contains ("(gnid W)") ) . last () . unwrap ();
   let typed : String = format! ( "{}\n{} (skg containerFolder)\n",
                                  w_line, "*" . repeat ( depth (w_line) + 1 ));

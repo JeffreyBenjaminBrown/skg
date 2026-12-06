@@ -3,7 +3,7 @@
 -- run-test.sh for the data.
 --
 -- Phase 1: Open the diff view; a's containers, mentioners and
---          follows folders each hold a write-protected member
+--          followed-and-followers folders each hold a write-protected member
 --          with change facts.
 -- Phase 2: <localleader>rnc visits every headline with change facts
 --          but those three members, and <localleader>rnC visits them
@@ -130,7 +130,7 @@ do
   for _, line_number in ipairs(skipped) do
     table.insert(gnids, lines[line_number]:match('%(gnid ([^)]+)%)')) end
   table.sort(gnids)
-  -- s, a follower of the user's own a, stands editable in a's follows
+  -- s, a follower of the user's own a, stands editable in a's followed-and-followers
   -- folder, where the root walk draws it: the plain motion visits it.
   T.check(vim.deep_equal(gnids, { 'r2', 'y' }),
           'rnc skips r2 and y, got ' .. vim.inspect(gnids))

@@ -1,6 +1,6 @@
-//! Who stands in a follows folder, and what the compound folders beside
+//! Who stands in a followed-and-followers folder, and what the compound folders beside
 //! it hold, by the records the skgrepo restriction shows: the note
-//! whose follows folder holds a member as such
+//! whose followed-and-followers folder holds a member as such
 //! ('note_of_member_as_such', 'note_followed_by_follower_as_such'), the
 //! folder's members past the notes its note follows
 //! ('follower_only_members', 'indirect_members',
@@ -23,7 +23,7 @@ use ego_tree::{NodeId, NodeRef, Tree};
 use std::collections::HashSet;
 use std::iter::once;
 
-/// When the occurrence at 'treeid' is a member as such of a follows
+/// When the occurrence at 'treeid' is a member as such of a followed-and-followers
 /// folder (a member the folder's goal warrants: a followee as such,
 /// which claims, its viewparent following it, or a follower as such,
 /// which claims nothing: in a view the refresh draws, a follower-only
@@ -44,7 +44,7 @@ pub(crate) fn note_of_member_as_such (
   folder . parent () ? . value () . occurrence_gnid () . cloned () }
 
 /// When the occurrence at 'treeid' is a follower as such that follows the
-/// note whose follows folder holds it, by a record the skgrepo
+/// note whose followed-and-followers folder holds it, by a record the skgrepo
 /// restriction shows, that note: where the folder of what it hides of
 /// the note's content ('Folder::HiddenByFollower') may stand. An
 /// indirect member claims nothing too, but follows no such note, and
@@ -66,7 +66,7 @@ pub(crate) fn note_followed_by_follower_as_such (
     . iter () . any ( |followee| graph . pid_else_raw_id (followee) == note_pid )
     . then_some (note) }
 
-/// The follower-only members of the follows folder describing 'described':
+/// The follower-only members of the followed-and-followers folder describing 'described':
 /// the notes that follow it by records the skgrepo restriction shows,
 /// in graph order, less those it follows ('followees', as its list has
 /// them) and those it hides by such records. A follower it hides stands
@@ -89,8 +89,8 @@ pub(crate) fn follower_only_members (
     . filter ( |follower| ! left_out . contains (follower) )
     . collect () }
 
-/// The indirect members of the follows folder describing 'described'
-/// ('docs/glossary.org', "the follows folder"): its
+/// The indirect members of the followed-and-followers folder describing 'described'
+/// ('docs/glossary.org', "the followed-and-followers folder"): its
 /// mirrors under the skgrepo restriction, were the notes it follows
 /// those 'followees' names ('mirrors_of'), less itself,
 /// its follow partners (those 'followees' names and those following it) and
@@ -119,7 +119,7 @@ pub(crate) fn indirect_members (
     . filter ( |mirror| ! left_out . contains (&mirror . pid) )
     . collect () }
 
-/// The members of the follows folder of 'note', by the records the
+/// The members of the followed-and-followers folder of 'note', by the records the
 /// skgrepo restriction shows: the notes it follows ('followees', which
 /// the caller reads as the view drew them or as a save leaves them),
 /// each resolved to its pid, then its follower-only members
@@ -147,7 +147,7 @@ pub(crate) fn follows_folder_members_shown (
 
 /// Whether 'pid' has a follow partner, either way, by a record the
 /// skgrepo restriction shows: a note it follows, or one following it
-/// (hidden or not). Where it has, the follows folder is drawn unasked
+/// (hidden or not). Where it has, the followed-and-followers folder is drawn unasked
 /// ('add_default_folders').
 pub(crate) fn has_a_follow_partner (
   graph       : &InRustGraph,
@@ -162,7 +162,7 @@ pub(crate) fn has_a_follow_partner (
 /// What 'hider' hides in the content of 'container', by the records
 /// the skgrepo restriction shows, in the order of the hides list: the
 /// goal of the compound folder 'HiddenInFollowPartner' under a member
-/// as such (the member the container, the note whose follows folder
+/// as such (the member the container, the note whose followed-and-followers folder
 /// holds it the hider), and of the folder of what a follower as such
 /// hides of the note's content (the roles swapped).
 pub(crate) fn hidden_in_follow_partner (
@@ -186,7 +186,7 @@ pub(crate) fn hidden_in_follow_partner (
 /// What 'note' hides that none of its follow partners contains, by the
 /// records the skgrepo restriction shows: the goal of its compound
 /// folder 'HiddenOutsideOfFollowPartners', in the order of its hides
-/// list. Its follow partners are the members its follows folder shows,
+/// list. Its follow partners are the members its followed-and-followers folder shows,
 /// followees, followers and indirect members alike
 /// ('follows_folder_members_shown'): a hide one of
 /// them contains stands under that member instead, in its folder of

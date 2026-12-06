@@ -117,8 +117,8 @@ parent reads claims: one that another view's save removed from its
 parent's content, say. A member that one view's save added is drawn
 into every other view that shows its list, as a fresh view draws its
 members: editable where no other occurrence of its node is and the
-node budget allows, and then, unless it is a member of a follows
-folder, with its follows folder when it has a follow partner, either way, the skgrepo restriction shows. A headline
+node budget allows, and then, unless it is a member of a followed-and-followers
+folder, with its followed-and-followers folder when it has a follow partner, either way, the skgrepo restriction shows. A headline
 standing for a node the save deleted vanishes from every content
 view, with whatever stood under it; in the diff view it becomes the
 node's ghost.
@@ -183,7 +183,7 @@ saves nothing. The choice applies to that save alone.
 Same as skg-delete, but also marks every occurrence below the node at
 point of a note you own that it reaches by going from a note to what
 it contains, from a note to what it hides, and
-through each follows folder to the mirrors in it and what stands under
+through each followed-and-followers folder to the mirrors in it and what stands under
 them, whoever owns what stands between. It enters no containers
 folder, containerward chain, mentioners folder or hiders folder:
 those show what contains, links to or hides a note, and a delete of
@@ -195,12 +195,12 @@ write-protected occurrence of a note it marks where the note stands
 editable is skipped; any other write-protected occurrence is marked,
 and the save refuses it. Descendent headlines that are not
 occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
-are skipped. A note counts as reached through a follows folder where a
-follows folder, or an editable member of one that HEAD does not alone
+are skipped. A note counts as reached through a followed-and-followers folder where a
+followed-and-followers folder, or an editable member of one that HEAD does not alone
 record, stands between it and the node at point ('skg--recursive-reach-enters-mirror-p').
 
 Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
-or no) when among them are notes reached through a follows folder (a
+or no) when among them are notes reached through a followed-and-followers folder (a
 mirror, or what stands under one), or notes the buffer also shows
 outside the subtree, counting each; no answer marks nothing. Every
 note it marks stands below the node at point: "also shown outside
@@ -239,7 +239,7 @@ are bumped in the ranking via their prominence multiplier.
 The hits come best first, each a write-protected headline showing
 its node's title. Under each hang, folded, its containers folder,
 whose members carry their own containers up to the roots, and,
-when there are any, its follows folder, flat: the nodes it follows, those
+when there are any, its followed-and-followers folder, flat: the nodes it follows, those
 that follow it, then its other mirrors, each with its own containers
 folder. A hit found through an alias shows those
 folders collapsed and its alias folder open, holding all of the
@@ -788,7 +788,7 @@ The aliasFolder -- other text you could search for to find this node
 type an alias in and save.
 *** C-c l h : skg-show-folderOf-hides
 The hiderFolder and hiddenFolder -- both write-protected (☮). Hiding is edited from
-a member as such, the follows folder, or the folder of what a note hides
+a member as such, the followed-and-followers folder, or the folder of what a note hides
 outside its follow partners, never from these folders. On a node that neither
 hides nor is hidden, nothing appears.
 *** C-c l f : skg-show-folderOf-follows
@@ -800,10 +800,10 @@ this one and that it neither follows nor hides, each claiming nothing
 every other mirror of this node that it does not hide (a follower of
 what it follows, say), each claiming nothing, nearest first, with no
 'b' flag; last, the folder of what this node hides outside its follow
-partners, when it hides any: what no member of the follows folder,
+partners, when it hides any: what no member of the followed-and-followers folder,
 followee, follower or other mirror, contains (a hide a member contains stands under
 that member instead, in its folder of what this node hides in it).
-The folder is flat: no member shows a follows folder of its own unless
+The folder is flat: no member shows a followed-and-followers folder of its own unless
 asked (this command, on the member). Typing a member in, or attaching a
 follower (C-c s a), makes this node follow it. Deleting a member it follows
 stops the follower; detaching a mutual stops only the follower; deleting a
@@ -1034,13 +1034,13 @@ Like 'skg-set-repo', but it also
 changes the skgrepo of every content descendent of the node at point
 whose skgrepo matches the original skgrepo of the node at point.
 Only member descendents (those without the 'noClaim' atom) are
-traversed, and each follows folder below them: an editable member of
+traversed, and each followed-and-followers folder below them: an editable member of
 one, claiming or not, is traversed as a member is, so a note of yours
 standing only under someone else's note moves too (from your x,
 through their x' and y, to your y', your follower of y). A write-protected
-member of a follows folder is moved by the member rule alone, and
+member of a followed-and-followers folder is moved by the member rule alone, and
 nothing under it is traversed: it holds its containerward chain, or
-nothing. Before moving a note reached through a follows folder, or one
+nothing. Before moving a note reached through a followed-and-followers folder, or one
 the buffer also shows outside the subtree, it asks "Move N notes from
 OLD to NEW? Of them, ..." (yes or no), counting each; no answer moves
 nothing.
@@ -1254,7 +1254,7 @@ A clean buffer the server rerenders after reloading files changed on
 disk is extended the same way, with no key pressed, and so is a
 buffer after any redraw that would otherwise leave a changed note
 with no definitive occurrence in it (a new empty follower shown only in
-its original's follows folder, say): 'docs/diff-view.org', "A redraw
+its original's followed-and-followers folder, say): 'docs/diff-view.org', "A redraw
 holds every changed note definitively".
 *** C-c r c : skg-stage-and-commit
 C-c r c commits every node whose changes are all processed, except one
@@ -1317,7 +1317,7 @@ Moves point to the next headline with change facts after point: a headline whose
 metadata carries a '(leaves ...)' change fact, the server's count of the
 changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a folder
 labelled "... (other files)" (its other containers, mentioners or
-hiders changed), and one standing in the follows folder born only of
+hiders changed), and one standing in the followed-and-followers folder born only of
 following the viewparent ('(birth (follows out 2))'): that member records
 the relationship in its own file, and its change is drawn, and
 visited, where its node stands editable. C-c r n C visits those too.
@@ -1330,7 +1330,7 @@ diff view no headline names a change, so it finds none.
 Every redraw of an unrestricted buffer of the diff view draws each
 changed note as an occurrence of its own, never only as such a ☮
 member (a new empty follower, C-c m e, is at once editable in its
-original's follows folder), so it
+original's followed-and-followers folder), so it
 reaches every change. Under a skgrepo restriction a redraw does not
 extend, so a changed note can stand only as such a member; it skips
 it there too, and C-c r n U and its like reach it, as it does once
@@ -1442,11 +1442,11 @@ relationship to the headline above it), with b both. With two prefix
 arguments (C-u C-u), the server instead follows every relationship
 each new node records (contains, follows, hides).
 The walk in the buffer passes through every folder, and so through
-each follows folder to the mirrors in it and what stands under them,
+each followed-and-followers folder to the mirrors in it and what stands under them,
 whoever owns what stands between: from your x, a mark reaches your
 y', your follower of y, where y is someone else's note in their x', their
 follower of x, all drawn under x. Inside a subtree left to the server it
-still walks each follows folder, which the server's walk does not
+still walks each followed-and-followers folder, which the server's walk does not
 follow, as it walks the subtree.
 Every mark works on write-protected headlines too.
 No mark saves: each writes its request on the headline, which shows a
@@ -1528,7 +1528,7 @@ approve with =C-c C-c=, or decline with =C-c C-k=.
 The clone follows the node, and the original
 keeps its own (owned) content. A root you follower is replaced, in that
 buffer, by the clone; wherever else a view goes on showing the
-original, the save draws its follows folder there, which lists the
+original, the save draws its followed-and-followers folder there, which lists the
 clone (=docs/follows.org=, "Where the note goes on standing"). If a note you own already follows
 the node, the save is rejected, naming that follow: edit it instead.
 This guard keeps a second follower from being made by accident; to make
@@ -1539,9 +1539,9 @@ Follow the node at point (yours or someone else's) into a new note of
 yours that takes none of its content: the new note has the node's
 title and body, follows it, and contains and hides nothing. So all of
 the node's content that you keep nowhere stands under it in the new
-note's follows folder, as unintegrated content, to take one child at a
+note's followed-and-followers folder, as unintegrated content, to take one child at a
 time: write in a child there, or move it out of the folder. It is
-what typing the node into a new note's follows folder and saving makes,
+what typing the node into a new note's followed-and-followers folder and saving makes,
 with the attribution an ordinary follow records.
 
 It asks for the skgrepo as the follow confirmation does: "Repo for the
@@ -1658,10 +1658,10 @@ minibuffer shows its processed summary, as after a save (see C-c m).
 A changed note of yours is drawn under the root of yours it hangs
 from, even where it hangs from it only through someone else's notes:
 your follower of a note of theirs that their follower of your note contains,
-say, is drawn under your note, through its follows folder, their follower,
-their note and that note's follows folder, editable there, and is no
+say, is drawn under your note, through its followed-and-followers folder, their follower,
+their note and that note's followed-and-followers folder, editable there, and is no
 root of its own. So is a follower of your own note, which is drawn in the
-follows folder of the note it follows ('docs/diff-view.org', "R and U").
+followed-and-followers folder of the note it follows ('docs/diff-view.org', "R and U").
 
 Once the diff view's buffers are open, a switch of the
 skgrepo restriction ('skg-restrict-repo-set', C-c v l) rerenders them under
@@ -1679,7 +1679,7 @@ or leads to a change, is editable with its content, and any other new
 member is a write-protected member shown without its content. A save
 leaves no changed note of yours without a definitive occurrence in
 the buffer: where it would (a new empty follower shown only in its
-original's follows folder, a change made in another view under a
+original's followed-and-followers folder, a change made in another view under a
 write-protected member, a root you deleted, an occurrence you
 write-protected), it extends the buffer as C-c r u does, making
 editable where it stands what it can and appending the missing roots
@@ -1866,7 +1866,7 @@ The roots are replaced too: from a skgrepo's perspective, a root with
 a mirror in that skgrepo shows that mirror, standing where the root
 stood, with the cursor still on it if it was, and with its own
 folders, as a fresh view of it would draw them (its containers, its
-follows folder and count, and any other folder you had opened there);
+followed-and-followers folder and count, and any other folder you had opened there);
 from the root homes, the node you opened, as it is. The buffer keeps its name. In a search
 buffer, the hits are its roots. See =docs/mirrors.org=.
 *** C-c v r : skg-readable-ids-mode
@@ -1895,7 +1895,7 @@ View and maybe edit the set of links you've stored.
 (See "the linkstack" below.)
 *** C-c v u : skg-toggle-follow-dedup-overlay
 Toggles, in this buffer, the overlays that say what a member of a
-follows folder restates of its note: =<b unchanged>= over the title of
+followed-and-followers folder restates of its note: =<b unchanged>= over the title of
 a member whose title and body equal the note's, its body hidden;
 =<b with a different body>= over a title alone equal to the note's,
 or =<b, body not shown>= where the view omits either body;
@@ -1939,7 +1939,7 @@ occurrences under it, for deletion.
 The children are the direct child headlines that stand for a node:
 occurrences of a node, ghosts, unknown and restricted viewnodes. A
 folder among them is skipped, its members with it: on a node, C-c i c
-reaches the node's content; on a folder, a follows folder say, the
+reaches the node's content; on a folder, a followed-and-followers folder say, the
 folder's members. On the mirrored-content folder (C-c l u), C-c i c
 C-c s e marks every member, passing over the folders of those its note
 hides and of those you keep elsewhere, and one save makes them all editable. Aliases, flags and the diff view's change headlines
@@ -2041,7 +2041,7 @@ Its old name, skg-id-push, still works.
 Stores, in the linkstack, the chain of notes from the top of the
 view down to the node the cursor is on, and how each is joined in
 the graph to the one above it. Folder headlines are skipped; the
-follows folder's members, for instance, are joined to its note by a
+followed-and-followers folder's members, for instance, are joined to its note by a
 follower. Pushed from c in
 
 : * a
@@ -2100,7 +2100,7 @@ If some note is joined to the one above it by no edge of the graph
 say, or a mirror shown in place of a note it reaches only through
 other mirrors), nothing is pushed, and Emacs names the two notes.
 Nor is a chain pushed that reaches a note twice (through a cycle, or
-back to a mirror's original from the mirror's follows folder): no
+back to a mirror's original from the mirror's followed-and-followers folder): no
 paste takes it (see skg-paste-link), and Emacs names the note.
 The stack keeps what the graph was when you pushed; it does not
 follow later edits.

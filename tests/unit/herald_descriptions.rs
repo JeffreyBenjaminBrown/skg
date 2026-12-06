@@ -151,7 +151,7 @@ fn the_endpoint_answers_lines_or_an_error () {
       r#"((request . "describe heralds") (metadata . "(skg (vnid 7) node pendingDetachment)"))"#,
       &config ),
     "((response-type describe-heralds) (lines \"detach: the next save takes \
-     this headline out of its parent's list (in a follows folder, ends the \
+     this headline out of its parent's list (in a followed-and-followers folder, ends the \
      follower), leaving the note itself; attaching it again (C-c s a; \
      :SkgAttach) first cancels that.\"))" );
   assert! ( describe_heralds_response (

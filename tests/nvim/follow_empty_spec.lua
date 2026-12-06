@@ -15,7 +15,7 @@ local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
 
 ---A clean view of a shelf of yours holding someone's note N, under a
----follows folder of nothing, current, the cursor in N's body.
+---followed-and-followers folder of nothing, current, the cursor in N's body.
 local function shelf_view ()
   local buf = buffer.open_org_buffer_from_text(
     '* (skg node (gnid p) (skgRepos (nodeRepo mine))) my shelf\n'

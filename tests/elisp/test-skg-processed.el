@@ -575,7 +575,7 @@ contains a; in the worktree m is deleted, r2 contains a, s follows a,
 and y, retitled, mentions a. So a's containers (line 4), mentioners
 \(7) and follows (9) changed, each member write-protected, while each
 member's change is drawn where its node stands editable: r2's at 11
-and 12, y's at 20 and 22, s's at 15 and 17. In a's follows folder s,
+and 12, y's at 20 and 22, s's at 15 and 17. In a's followed-and-followers folder s,
 born only of following a, records that follow in its own file, so the
 plain motions skip it, as a member of a folder of other files.")
 
@@ -678,7 +678,7 @@ C-c r n c's and C-c r n C's. Returns the skipped lines."
 
 (ert-deftest test-skg-diffView-plain-motions-skip-members-of-other-files-folders ()
   "C-c r n c and C-c r p c skip the ☮ members of a's containers,
-mentioners and follows folders (s there following a alone); the capitals visit them."
+mentioners and followed-and-followers folders (s there following a alone); the capitals visit them."
   (let ((lines test-skg-processed--complete-diff-view))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-change 8)
@@ -713,7 +713,7 @@ are visited inside the folder."
   "Only a write-protected occurrence is skipped. A ghost in a folder of
 other files is visited: a deleted hider's hide stands only there. A
 restricted member is visited: its relationship's recorder cannot be
-drawn editable. A member of the follows folder that the viewparent
+drawn editable. A member of the followed-and-followers folder that the viewparent
 follows (no birth of following it alone) is visited. The ☮ member c, whose
 node stands editable on the last line, is skipped."
   (let ((lines
@@ -733,7 +733,7 @@ node stands editable on the last line, is skipped."
                     lines 1 #'skg-diffView-goto-next-change-anywhere 4)
                    '(3 5 6 8)))))
 
-;;; A new follower stands as a root, and its mention in its original's follows folder is skipped
+;;; A new follower stands as a root, and its mention in its original's followed-and-followers folder is skipped
 
 (defconst test-skg-processed--a-new-follow-and-its-mention
   '("* (skg (vnid 0a) node (gnid above) (skgRepos (nodeRepo claude-public))) above"
@@ -754,13 +754,13 @@ completed, under two headlines of ours, and below it the root that
 every redraw gives a changed note that would otherwise stand only as
 a mention. An empty follower (C-c m e) of the note on line 3 made the follower
 after the buffer opened. On line 9 it stands as a ☮ follower in its
-original's follows folder, a mention of a relationship its own file
+original's followed-and-followers folder, a mention of a relationship its own file
 records; on line 10 it stands as a root, its follower of the original on
 line 12 and its one child on line 13.")
 
 (ert-deftest test-skg-diffView-plain-motions-skip-a-new-follows-mention-and-visit-its-root ()
   "Jeff's report: C-c r n u, from above, passes the new follower's mention
-in its original's follows folder (line 9) and visits its root (line 10)
+in its original's followed-and-followers folder (line 9) and visits its root (line 10)
 and what it records there (lines 12 and 13); so does C-c r n c, and,
 backward, C-c r p u. The capitals visit the mention too."
   (let ((lines test-skg-processed--a-new-follow-and-its-mention))
@@ -852,7 +852,7 @@ only processed headline), old text, a half-processed headline, a home
 skgrepo move, other changes, a changeset marker, a ghost, a restricted
 member, a write-protected member claiming nothing with a relRepo move,
 an alias, the members of a containers, mentioners, hiders, hidden,
-mirrored content and follows folder, a change at level 1, and Jeff's
+mirrored content and followed-and-followers folder, a change at level 1, and Jeff's
 new follower, its child's change on the buffer's last line. Every changed
 note stands once as its own occurrence, editable, as every redraw
 leaves it. The ☮ members of folders of other files -- c1 (line 20),

@@ -1,12 +1,12 @@
-title: The follows folder
+title: The followed-and-followers folder
 pid: 73be3889-5c61-4a49-b482-6e6f550dbb19
 body: |2-
-  The follows folder ('Folder::Follows', =followsFolder=) under an occurrence
+  The followed-and-followers folder ('Folder::Follows', =followsFolder=) under an occurrence
   of a note N holds every mirror of N, each once, flat: N's follow
   partners (the notes N follows, or followees, and those that follow it),
   and its *indirect members*, the other mirrors
   of N, joined to it only through others; all by records the skgrepo
-  restriction shows. A *mutual* both followers N and is followed by it; a
+  restriction shows. A *mutual* both follows N and is followed by it; a
   *follower-only member* follows N and is not followed by it.
 contains:
 - ce448f90-6a74-4b0c-b595-b88240efc546

@@ -348,9 +348,9 @@ pub fn ensure_editableOccurrences_exist (
 /// The viewforest's occurrences in content position
 /// ('in_content_position') that are roots, members or removed members
 /// there, in level order, and those a follow step of the root walk
-/// draws in a follows folder ('stands_where_a_follow_step_draws_it'). The
+/// draws in a followed-and-followers folder ('stands_where_a_follow_step_draws_it'). The
 /// walk passes through a ghost in content position, to its old
-/// content, the removed members under it, and through the follows
+/// content, the removed members under it, and through the followed-and-followers
 /// folder of an occurrence, to such members.
 fn content_occurrences_in_level_order (
   viewforest : &ViewForest,
@@ -389,7 +389,7 @@ fn content_occurrences_in_level_order (
     queue . extend ( node . children () ); }
   occurrences }
 
-/// Whether 'node' is an occurrence standing in the follows folder of an
+/// Whether 'node' is an occurrence standing in the followed-and-followers folder of an
 /// occurrence that a follow step of the root walk reaches from it
 /// ('PrunedChangeViewSets::follow_steps'): the refresh draws it
 /// editable there, its content under it.

@@ -10,7 +10,7 @@
 (defun test--line-in-ms-place (gnid)
   "The start of the line showing GNID in M's place (marked
 '(inPlaceOf M)') in the current buffer, or nil. M, drawn editable in
-the follows folder of the mirror standing in its place, shows the other
+the followed-and-followers folder of the mirror standing in its place, shows the other
 mirrors there too, as followers of M."
   (save-excursion
     (goto-char (point-min))

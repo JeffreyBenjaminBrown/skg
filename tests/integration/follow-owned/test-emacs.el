@@ -4,7 +4,7 @@
 ;;;    appears until the buffer is saved;
 ;;;  - the save -> a follow-confirmation buffer; APPROVE -> the
 ;;;    clone is created (follows M) and, M standing as itself in the one
-;;;    skgrepo that holds both, shown in M's follows folder on reopen;
+;;;    skgrepo that holds both, shown in M's followed-and-followers folder on reopen;
 ;;;  - on a second node M2, skg-follow-node and a save -> DECLINE strips the lingering
 ;;;    (viewRequests follow) atom and commits nothing.
 
@@ -82,7 +82,7 @@ Fails the test if it is not found."
       (skg-approve-follow)))
 
   ;; 5. Reopen Q fresh: the clone, in M's skgrepo, where M stands as
-  ;;    itself, is shown in M's follows folder, following it.
+  ;;    itself, is shown in M's followed-and-followers folder, following it.
   (let ((q-buf (follow-test--buffer-showing "Q")))
     (when (buffer-live-p q-buf) (kill-buffer q-buf)))
   (skg-request-single-root-content-view-from-id "Q")
@@ -98,9 +98,9 @@ Fails the test if it is not found."
                 10)))
     (unless shown
       (let ((q-buf (follow-test--buffer-showing "Q")))
-        (skg-test-fail "the clone was not shown in M's follows folder on reopen:\n%s"
+        (skg-test-fail "the clone was not shown in M's followed-and-followers folder on reopen:\n%s"
                        (if q-buf (with-current-buffer q-buf (buffer-string)) "<no Q buffer>"))))
-    (message "✓ approve: M stands as itself, the clone in its follows folder"))
+    (message "✓ approve: M stands as itself, the clone in its followed-and-followers folder"))
 
   ;; 6. DECLINE on a second node M2 (in Q2): the lingering follow atom is
   ;;    stripped and nothing is committed.

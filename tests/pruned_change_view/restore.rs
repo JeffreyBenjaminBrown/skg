@@ -7,7 +7,7 @@
 // content and s drops its followee s2. Its "all changes" buffer holds
 // b with x as an editable removed member, d with c likewise, and under
 // x's container folder e as a '~-' container (b, above x, stands in no
-// folder); and s2 with s, in its follows folder, as a '~-'
+// folder); and s2 with s, in its followed-and-followers folder, as a '~-'
 // follower.
 //
 // In the 'restore' fixture g, deleted since HEAD, was contained by q
@@ -15,7 +15,7 @@
 // is deleted too, and r dropped gc from its content. Its buffer holds
 // q with g as a ghost (gc and gd under it), r with gc as
 // a removed member (g, historical, in gc's container folder), and t
-// with g in its follows folder.
+// with g in its followed-and-followers folder.
 
 use crate::pruned_change_view::common::{
   assert_lines_in_order, open_all_changes_buffer, save, saved_and_rerendered, with_fixture};
@@ -139,7 +139,7 @@ fn restoring_a_removed_container_from_a_folder () -> Result<(), Box<dyn Error>> 
     saved_and_rerendered (f, &response . saved_view) ?;
     Ok (( )) }) }
 
-/// A removed follow, from the follows folder of the followee, where the
+/// A removed follow, from the followed-and-followers folder of the followee, where the
 /// follower stands claiming nothing: it returns to its index at HEAD in
 /// the follower's list.
 #[test]
@@ -245,7 +245,7 @@ fn restore_requests_on_the_wrong_kind_stop_the_save () -> Result<(), Box<dyn Err
     Ok (( )) }) }
 
 /// In the 'follower_member' fixture, p hangs under sub, the added
-/// member of s1's changed follows folder, as sub's containerward
+/// member of s1's changed followed-and-followers folder, as sub's containerward
 /// chain. A restoreRel with '(rel removed)' typed beside it there is
 /// refused, as on a chain node under a containers folder's member.
 #[test]

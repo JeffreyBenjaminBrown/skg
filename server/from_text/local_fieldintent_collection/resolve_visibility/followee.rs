@@ -62,7 +62,7 @@ use std::collections::HashSet;
 use std::error::Error;
 
 /// The followee-visibility step (the module's header gives its policy),
-/// for each followee E shown as such in the follows folder of a follower R:
+/// for each followee E shown as such in the followed-and-followers folder of a follower R:
 /// what the view drew under E that the buffer no longer shows there
 /// is hidden in R, unless R or an owned note but E contains it after
 /// the save, and what R hides that the buffer shows claiming under E

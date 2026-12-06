@@ -10,5 +10,5 @@ body: |2-
   recursive flag gesture ('skg-set-flag-search-matching' with =C-u=,
   =C-u C-c s x=; =<localleader>sX= in Neovim) and the recursive
   skgrepo gesture ('skg-set-repo' with =C-u=, =C-u C-c s s=;
-  =<localleader>sS=), which also passes through the follows folders below
+  =<localleader>sS=), which also passes through the followed-and-followers folders below
   it, into each editable mirror and its true-content subtree.

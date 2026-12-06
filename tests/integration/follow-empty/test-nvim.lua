@@ -4,7 +4,7 @@
 -- the skgrepo, suggesting owned2, P's; take the suggestion. The follower F
 -- lands in owned2: it follows N, has N's title and body, contains and
 -- hides nothing, and is attributed. Neovim then shows F's view, where
--- N stands in F's follows folder with N1 and N2 under it, and F has no
+-- N stands in F's followed-and-followers folder with N1 and N2 under it, and F has no
 -- other child.
 
 local T = dofile('../test-nvim-lib.lua')
@@ -84,7 +84,7 @@ for _, absent in ipairs({ 'contains:', 'hides:' }) do
 end
 print('the follower follows N, with its title and body, containing and hiding nothing')
 
--- 5. Neovim shows the follower's view: N in its follows folder, N1 and N2
+-- 5. Neovim shows the follower's view: N in its followed-and-followers folder, N1 and N2
 --    under N, nothing else under the follower.
 local f_buf = T.wait_for(function () return buffer_rooted_at(follow_id) end, 10)
 T.check(f_buf, "the follower's view never appeared")
@@ -95,7 +95,7 @@ local n_at, n_level = line_of(f_buf, 'N')
 local folder_line = n_at and vim.api.nvim_buf_get_lines(
   f_buf, n_at - 2, n_at - 1, false)[1] or ''
 T.check(n_level == 3 and folder_line:find('^%*%* %(skg.*followsFolder') ~= nil,
-        "N should stand in the follower's follows folder:\n" .. text)
+        "N should stand in the follower's followed-and-followers folder:\n" .. text)
 local n1_at, n1_level = line_of(f_buf, 'N1')
 local n2_at, n2_level = line_of(f_buf, 'N2')
 T.check(n1_level == 4 and n2_level == 4 and n1_at > n_at and n2_at > n_at,
@@ -105,7 +105,7 @@ for _, line in ipairs(vim.api.nvim_buf_get_lines(f_buf, 0, -1, false)) do
   if line:find('^%*%* ') then level_two = level_two + 1 end
 end
 T.check(level_two == 1,
-        "the follower's one child should be its follows folder:\n" .. text)
-print("the follower's view shows N's children under N in its follows folder")
+        "the follower's one child should be its followed-and-followers folder:\n" .. text)
+print("the follower's view shows N's children under N in its followed-and-followers folder")
 
 T.pass('PASS: Empty-follow integration test successful!')

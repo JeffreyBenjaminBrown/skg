@@ -6,6 +6,6 @@ body: |2-
   that changed, an *out-folder*, is labelled "its ... changed (this
   file)", and one of in-relationships, an *in-folder*, "its ... changed
   (other files)" ('docs/diff-view.org', "the in-folders and
-  out-folders"). The follows folder is neither: its members play either
+  out-folders"). The followed-and-followers folder is neither: its members play either
   side, so its label, "its follows changed", carries no suffix. Changeset
   markers carry no suffix.

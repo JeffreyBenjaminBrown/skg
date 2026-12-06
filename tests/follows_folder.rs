@@ -1,8 +1,8 @@
 // cargo nextest run --test grouped_follows -E 'test(follows_folder::)'
 //
-// The one follows folder ('docs/glossary.org', "partner folder"): N's
+// The one followed-and-followers folder ('docs/glossary.org', "partner folder"): N's
 // follow partners, each once. N follows E and M; M and F follow N; N hides
-// H, which no partner contains; T relates to nothing. So N's follows
+// H, which no partner contains; T relates to nothing. So N's followed-and-followers
 // folder holds E (N follows it: =bK=, claiming), M (a mutual: =bKb=,
 // claiming), then F (it follows N: =Kb=, claiming nothing), and last the
 // folder of what N hides outside its follow partners, holding H. Each
@@ -15,7 +15,7 @@
 // - detaching M ends the follower only, and M stands as a follower,
 //   claiming nothing;
 // - deleting F hides it, likewise; removing it from the hidden-outside
-//   folder then unhides it, and it is drawn in the follows folder again;
+//   folder then unhides it, and it is drawn in the followed-and-followers folder again;
 // - attaching F makes N follow it, a mutual;
 // - a relRepo request on F, which claims nothing, is refused.
 
@@ -41,7 +41,7 @@ const FIXTURES : &str = "tests/follows_folder/fixtures";
 fn all_tests
   () -> Result<(), Box<dyn Error>> {
   run_with_shared_test_stores (
-    "skg-test-follows-folder",
+    "skg-test-followed-and-followers-folder",
     |s| Box::pin ( async move {
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_folder_holds_followees_mutuals_then_followers (&s . config, &mut s . tantivy) . await);
@@ -94,7 +94,7 @@ fn without_line_of (
     . map ( |line| format! ("{}\n", line) ) . collect () }
 
 /// The headline atoms (stars and the first words of the metadata) of
-/// each line of 'buf', to read the outline of N's follows folder: down
+/// each line of 'buf', to read the outline of N's followed-and-followers folder: down
 /// to its members and the members of its hidden-outside folder, not
 /// what a member as such shows under it.
 fn outline (
@@ -277,7 +277,7 @@ async fn a_relRepo_request_on_a_follower_is_refused (
       Some (SaveError::BufferValidationErrors { errors, .. }) =>
         format! ("{:?}", errors),
       _ => error . to_string (), }, };
-  assert! ( refusal . contains ("a member of a follows folder that claims nothing"),
+  assert! ( refusal . contains ("a member of a followed-and-followers folder that claims nothing"),
             "{}", refusal );
   assert_eq! ( follows_of (config, "N") ?, ids (&["E", "M"]) );
   Ok (( )) }

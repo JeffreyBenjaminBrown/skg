@@ -66,7 +66,7 @@ pub fn occurrence_child_counts_as_visible_content (
 
 /// This returns true iff the save reads the children of the editable
 /// occurrence 't', standing anywhere but as a member as such of a
-/// follows folder, as its whole content. Not when its line says that
+/// followed-and-followers folder, as its whole content. Not when its line says that
 /// the view drew it showing its content only in part
 /// ('Occurrence::shows_content_in_part'), as a member as such: it was
 /// moved from there, so the view never drew the rest of its content.

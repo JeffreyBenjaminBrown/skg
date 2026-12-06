@@ -11,7 +11,7 @@ body: |2-
   of it, if the edit made one, is drawn in its place there, since a
   view of your own note is drawn from its skgrepo, where your follower is
   homed. Read as mail, with the
-  follows folder of your follower of someone's inbox note as the list of
+  followed-and-followers folder of your follower of someone's inbox note as the list of
   messages you have not touched, a reply files the message it answers.
 
   This happens only where the save writes the follower's content: an
@@ -22,7 +22,7 @@ body: |2-
   someone else's (you are reading another's follower of a note), nothing is
   filed, and if your edit followed something there, the view, drawn from
   that note's skgrepo, goes on drawing the mirror that skgrepo's list
-  ranks first, usually the original, with your follower in the follows
+  ranks first, usually the original, with your follower in the followed-and-followers
   folder under it ("Where the note goes on standing"); switching the
   view to your follower's skgrepo's perspective (=C-c v p=) shows the follower
   in that place.

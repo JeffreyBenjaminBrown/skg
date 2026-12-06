@@ -19,7 +19,7 @@
 //!   folder, which names who contains a node), standing nowhere new
 //!   outside it. Read only under an occurrence of x whose content the
 //!   save writes: editable, x the user's, not marked for deletion, and
-//!   neither a member of a follows folder nor marked 'contentInPart'.
+//!   neither a member of a followed-and-followers folder nor marked 'contentInPart'.
 //!   Returned as a 'MemberDeleted', which visibility resolution turns
 //!   into a hide in x ('apply_mirrored_content_gestures'). A restricted
 //!   viewnode deleted, or a member whose note left the graph, is passed
@@ -52,7 +52,7 @@
 //! leaves its body or children to the line above changes that line, so
 //! it reads as no deletion. Each refusal says what can be
 //! done from the view it is shown in ('MirroredContentFolderName').
-//! A folder dismissed has the follows folder beside it drawn afresh at
+//! A folder dismissed has the followed-and-followers folder beside it drawn afresh at
 //! the save's redraw
 //! ('draw_afresh_the_follows_folders_beside_dismissed_folders'). What the baseline drew
 //! write-protected stays write-protected here as in every save
@@ -102,7 +102,7 @@ pub struct FolderUnderANote {
   pub note          : ID, // the pid of the occurrence the folder stands under, its viewparent x
   pub note_editable : bool, // whether that occurrence is editable
   pub note_deleted  : bool, // whether that occurrence carries a delete request
-  pub note_in_part  : bool, // whether that occurrence stands as a member of a follows folder or shows its content in part, so that the save does not write its content
+  pub note_in_part  : bool, // whether that occurrence stands as a member of a followed-and-followers folder or shows its content in part, so that the save does not write its content
   pub folder        : Subtree,
 }
 
@@ -220,7 +220,7 @@ pub fn mirrored_content_edits (
 
 /// Where the saved buffer dismissed a mirrored-content folder the
 /// baseline held (its headline deleted with everything under it), the
-/// follows folder beside it drawn afresh by the save's redraw, as a follows
+/// followed-and-followers folder beside it drawn afresh by the save's redraw, as a followed-and-followers
 /// folder is drawn where no mirrored-content folder stands: its members
 /// leave the saved view, so that its own visit draws each again, with
 /// what it shows under it (beside the folder they were drawn bare,
@@ -229,8 +229,8 @@ pub fn mirrored_content_edits (
 /// folder is paired with its note as the check pairs folders: a
 /// baseline's folder under an occurrence of the note, editable or not,
 /// that the buffer holds one fewer of. Each occurrence of that note,
-/// so drawn, holding a follows folder and no mirrored-content folder, has
-/// its follows folder drawn afresh: where the same note stood twice so,
+/// so drawn, holding a followed-and-followers folder and no mirrored-content folder, has
+/// its followed-and-followers folder drawn afresh: where the same note stood twice so,
 /// both are, which draws from the graph and writes nothing.
 pub fn draw_afresh_the_follows_folders_beside_dismissed_folders (
   viewforest : &mut ViewForest,

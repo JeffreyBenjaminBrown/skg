@@ -1,7 +1,7 @@
 title: Adding a child under a member as such
 pid: 5839a81b-1e4c-438c-ac47-1265f404ab5c
 body: |2-
-  A member as such of the follows folder, followee or follower, shows its
+  A member as such of the followed-and-followers folder, followee or follower, shows its
   content in part, so the save never reads what stands under it as its
   whole list. But a child you place under it that its list does not
   name -- a headline you type there, or a node you move there (cut from

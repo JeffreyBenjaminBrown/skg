@@ -1,7 +1,7 @@
 //! The folders the refresh adds to an occurrence: those a request
-//! names ('folders_of_relation', 'add_folders'), a follows folder drawn
+//! names ('folders_of_relation', 'add_folders'), a followed-and-followers folder drawn
 //! afresh beside a mirrored-content folder a request adds
-//! ('redraw_follows_folder_for_mirrored_content'), the follows folder's
+//! ('redraw_follows_folder_for_mirrored_content'), the followed-and-followers folder's
 //! hidden-outside folder ('add_hidden_outside_folder'), the
 //! mirrored-content folder's two subfolders, of the mirrored content
 //! its note hides and of what the user keeps elsewhere
@@ -29,7 +29,7 @@ use std::mem::discriminant;
 /// The folders a '(folder RELNAME)' request adds: both of the
 /// relation's, or the one whose other side the node shows without a
 /// folder (its content, its links); for '(folder mirroredContent)',
-/// the follows folder and the mirrored-content folder.
+/// the followed-and-followers folder and the mirrored-content folder.
 pub(super) fn folders_of_relation (
   relation : FolderRelation,
 ) -> Vec<Folder> {
@@ -43,11 +43,11 @@ pub(super) fn folders_of_relation (
     FolderRelation::Mentioners    => vec! [ Folder::Mentioner ], } }
 
 /// Add each of 'folders' the occurrence at 'treeid' lacks, ahead of
-/// its other children, in the order given, and to a follows folder its
-/// hidden-outside folder ('add_hidden_outside_folder'). A follows folder
+/// its other children, in the order given, and to a followed-and-followers folder its
+/// hidden-outside folder ('add_hidden_outside_folder'). A followed-and-followers folder
 /// lists the mirrors of the occurrence's node
 /// ('Walk::pids_whose_mirrors_are_listed'). A mirrored-content folder
-/// it adds stands right after the follows folder.
+/// it adds stands right after the followed-and-followers folder.
 pub(crate) fn add_folders (
   tree    : &mut Tree<Viewnode>,
   treeid  : NodeId,
@@ -83,13 +83,13 @@ pub(crate) fn add_folders (
 
 /// Before a '(folder mirroredContent)' request adds the
 /// mirrored-content folder under the occurrence at 'treeid', the
-/// follows folder it holds is drawn afresh: it vanishes, and an empty
+/// followed-and-followers folder it holds is drawn afresh: it vanishes, and an empty
 /// one stands in its place ('insert_empty_folder_before'), whose
 /// members, drawn at its own visit beside the new folder, are
 /// write-protected and bare, so that what they showed stands in the
 /// new folder instead. The save that carried the request has already
 /// saved what the old one showed. Where the occurrence holds a
-/// mirrored-content folder already, its follows folder stays as it is: a
+/// mirrored-content folder already, its followed-and-followers folder stays as it is: a
 /// member drawn editable there was made so by the user (C-c s e).
 pub(super) fn redraw_follows_folder_for_mirrored_content (
   tree   : &mut Tree<Viewnode>,
@@ -107,7 +107,7 @@ pub(super) fn redraw_follows_folder_for_mirrored_content (
 
 /// Insert, right before the folder at 'old', an empty folder of the
 /// kind of 'kind', for its own visit to fill, hidden in its parent if
-/// the old one was; to a follows folder, under an occurrence of 'pid',
+/// the old one was; to a followed-and-followers folder, under an occurrence of 'pid',
 /// its hidden-outside folder ('add_hidden_outside_folder').
 pub(super) fn insert_empty_folder_before (
   tree : &mut Tree<Viewnode>,
@@ -123,7 +123,7 @@ pub(super) fn insert_empty_folder_before (
     add_hidden_outside_folder (tree, new, pid, walk); }
   new }
 
-/// In the follows folder at 'follows_folder', of 'hider', the
+/// In the followed-and-followers folder at 'follows_folder', of 'hider', the
 /// compound folder of what it hides outside its follow partners, when it
 /// hides something there and the folder lacks one; new, its members
 /// are drawn folded ('Walk::folders_whose_drawn_members_are_folded').

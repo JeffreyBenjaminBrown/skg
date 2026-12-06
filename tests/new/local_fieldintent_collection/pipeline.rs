@@ -150,7 +150,7 @@ async fn pipeline_write_protected_folder_member_edits (
 ) -> Result<(), Box<dyn Error>> {
   // This tests the new recursion surface: editable members of
   // write-protected folders (and their subtrees) save their own edits.
-  // The intruder, claiming nothing in the follows folder, is a follower as
+  // The intruder, claiming nothing in the followed-and-followers folder, is a follower as
   // such the graph lacks: having no list on disk, it contains what it
   // shows.
       let input : &str =

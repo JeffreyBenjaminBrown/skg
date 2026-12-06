@@ -949,7 +949,7 @@ describe('skg.processed moving between headlines with change facts', function ()
   end)
 
   -- A new follower stands as a root, and its mention in its original's
-  -- follows folder is skipped. Mirrors tests/elisp/test-skg-processed.el;
+  -- followed-and-followers folder is skipped. Mirrors tests/elisp/test-skg-processed.el;
   -- see the docstrings of its two buffers below.
 
   local a_new_follow_and_its_mention = {
@@ -1054,7 +1054,7 @@ describe('skg.processed moving between headlines with change facts', function ()
     return found
   end
 
-  it("skips a new follower's mention in its original's follows folder and visits its root (Jeff's report)",
+  it("skips a new follower's mention in its original's followed-and-followers folder and visits its root (Jeff's report)",
      function ()
     local lines = a_new_follow_and_its_mention
     assert.are.same({ 10, 12, 13, 'No further unprocessed change' },
@@ -1209,7 +1209,7 @@ describe('skg.processed moving between headlines with change facts', function ()
   end)
 end)
 
-describe('a follows-folder member born only of following its viewparent', function ()
+describe('a followed-and-followers-folder member born only of following its viewparent', function ()
   it('names (follows out 2) and no (followers in 2) among its birth facts',
      function ()
     local function born_only (text)

@@ -1,4 +1,4 @@
-// View and save helpers for the tests of the follows folder's members
+// View and save helpers for the tests of the followed-and-followers folder's members
 // as such: each test saves a buffer as a view of one root, reads a
 // fresh view, and finds headlines by their gnid.
 // Declared in 'tests/grouped_follows.rs', 'tests/grouped_saves.rs' and
@@ -313,7 +313,7 @@ pub fn moved_after (
     &without_subtree_of (view, moved), sibling,
     &format! ( "{} {}", stars, moved_line . trim_start_matches ('*') . trim_start () )) }
 
-/// The gnids of the members of the first follows folder in 'buf', in
+/// The gnids of the members of the first followed-and-followers folder in 'buf', in
 /// order.
 pub fn first_follows_folders_members (
   buf : &str,
@@ -321,7 +321,7 @@ pub fn first_follows_folders_members (
   let lines : Vec<&str> = buf . lines () . collect ();
   let at : usize = lines . iter ()
     . position ( |line| line . contains ("followsFolder") )
-    . unwrap_or_else ( || panic! ( "no follows folder in:\n{}", buf ));
+    . unwrap_or_else ( || panic! ( "no followed-and-followers folder in:\n{}", buf ));
   lines [at + 1 ..] . iter ()
     . take_while ( |line| depth (line) > depth (lines [at]) )
     . filter ( |line| depth (line) == depth (lines [at]) + 1 )

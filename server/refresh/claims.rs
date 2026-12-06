@@ -1,7 +1,7 @@
 //! Claims, the fourth of the refresh's rungs ('visit.rs'): which
 //! children claim membership of their viewparent's list, and which
 //! vanish because the graph no longer relates them to it
-//! ('mark_claims'); in a content view's follows folder, and in the
+//! ('mark_claims'); in a content view's followed-and-followers folder, and in the
 //! mirrored-content folder and its hidden subfolder, the claim the
 //! graph gives each member ('claim_follows_folder_members_as_the_graph_does').
 
@@ -21,7 +21,7 @@ use crate::types::viewnode::folder::Folder;
 use ego_tree::{NodeId, NodeRef, Tree};
 use std::error::Error;
 
-/// In a content view's follows folder whose claims the save reads, each
+/// In a content view's followed-and-followers folder whose claims the save reads, each
 /// member the goal names takes the claim the graph gives it: a note
 /// the folder's viewparent follows claims, and a follower-only or an
 /// indirect member claims nothing ('GoalItem::claimable'). A refresh draws a view from
@@ -57,7 +57,7 @@ pub(super) fn claim_follows_folder_members_as_the_graph_does (
     tree . get_mut (child) . unwrap () . value () . set_claim (claimable); }}
 
 /// Whether the viewnode is a folder whose members the goal names take
-/// the claim the graph gives them at each refresh: the follows folder,
+/// the claim the graph gives them at each refresh: the followed-and-followers folder,
 /// the mirrored-content folder and the folder of mirrored content its
 /// note hides. Each is editable, and a member it draws stands for what
 /// the graph says, not for a gesture the user has yet to save.
@@ -73,7 +73,7 @@ fn claims_as_the_graph_does (
 /// folder, each child that claims and that the truth does not warrant
 /// (a ghost warrant included: the worktree lacks that relationship)
 /// vanishes ('vanish_if_unwarranted'); a child that claims nothing
-/// stays (in content, one the user detached; in a follows folder, the
+/// stays (in content, one the user detached; in a followed-and-followers folder, the
 /// goal's members already claim as the graph says,
 /// 'claim_follows_folder_members_as_the_graph_does'). Under any other parent
 /// no child claims; but an unwarranted child of a write-protected
@@ -82,7 +82,7 @@ fn claims_as_the_graph_does (
 /// graphnode a save unhid; under a folder that omits view-ancestors,
 /// one the view shows above the node the folder describes. A hide the
 /// skgrepo restriction keeps out stays, unwarranted, for a skgrepo
-/// widening to show again. In a follows folder, whether or not it reads
+/// widening to show again. In a followed-and-followers folder, whether or not it reads
 /// claims, an unwarranted member claiming nothing that its viewparent
 /// hides vanishes too ('is_hidden_by_the_follows_folders_viewparent');
 /// and in the mirrored-content folder and its hidden subfolder an
@@ -166,7 +166,7 @@ fn is_hiddenByFollowerFolder_under_no_follower_as_such (
   && folder . parent () . map_or (
        true, |member| note_followed_by_follower_as_such (tree, member . id (), walk) . is_none () ) }
 
-/// Whether 'child' stands in the follows folder at 'parent' for a note
+/// Whether 'child' stands in the followed-and-followers folder at 'parent' for a note
 /// the folder's viewparent hides, by a record the skgrepo restriction
 /// shows: a follower or an indirect member it hides is no member of the
 /// folder ('follower_only_members', 'indirect_members') but of the

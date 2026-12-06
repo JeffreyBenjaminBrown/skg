@@ -1,5 +1,5 @@
 //! The step of visibility resolution that hides in a note each member
-//! deleted from its follows folder ('resolve_follows_folder_removals').
+//! deleted from its followed-and-followers folder ('resolve_follows_folder_removals').
 
 use super::chain_floor::follow_chain_floor;
 use super::follows_folder_members_drawn;
@@ -16,7 +16,7 @@ use crate::types::nodes::complete::Graphnode;
 use std::collections::HashSet;
 use std::error::Error;
 
-/// A note N's follows folder shows each member N does not follow claiming
+/// A note N's followed-and-followers folder shows each member N does not follow claiming
 /// nothing (a follower-only or an indirect member) and each mutual
 /// claiming; N hides none of them. Deleting one from the folder hides
 /// it in N, so that it leaves the folder (where a member N hides is

@@ -10,11 +10,11 @@
 //! included), its hides as the plan leaves them against its hides on
 //! disk. That catches every source of a hide, and reports what the
 //! save will in fact write. Then each child that left an owned
-//! note with a member its follows folder shows (a note it follows, or a
+//! note with a member its followed-and-followers folder shows (a note it follows, or a
 //! follower or an indirect member it does not hide), and whose departure hid
 //! nothing, earns a "Hides nothing:" line naming the rule that held:
 //! among them, that an owned note keeps it after the save
-//! ('owned_notes_containing'), so that no member of the follows folder
+//! ('owned_notes_containing'), so that no member of the followed-and-followers folder
 //! shows it.
 //! .
 //! Only what the skgrepo restriction shows counts, as in the
@@ -26,7 +26,7 @@
 //! (gesture 1, 'apply_mirrored_content_gestures') adds to its line how
 //! to undo it, since the save cannot tell a deletion from a cut that
 //! was pasted into another view, and, where the member hidden is a
-//! mirror of the note, what becomes of it in the follows folder and what
+//! mirror of the note, what becomes of it in the followed-and-followers folder and what
 //! leaves the folder with it; and such a deletion that hid nothing,
 //! because an owned note keeps the member after the save, or because
 //! the note hides or contains it by a record the skgrepo restriction
@@ -134,7 +134,7 @@ pub fn hide_report_lines (
           . map ( |partner| visible_members (&partner . contains) )
           . unwrap_or_default () ))
       . collect ();
-    let containers_of = |member : &ID| -> String { // the follows folder's members whose content holds 'member', named
+    let containers_of = |member : &ID| -> String { // the followed-and-followers folder's members whose content holds 'member', named
       partner_contents . iter ()
         . filter ( |(_, content)| content . contains (member) )
         . map ( |(partner, _)| label (partner) )
@@ -144,7 +144,7 @@ pub fn hide_report_lines (
       if containers . is_empty () { String::new () }
       else { format! (", as content of {}", containers) } };
     let what_only_it_shows = |mirror : &ID| -> Vec<String> {
-      // What 'mirror', a member of the follows folder, contains that no
+      // What 'mirror', a member of the followed-and-followers folder, contains that no
       // other member does, and that the note neither contains nor
       // hides after the save: the folder's content that leaves with it.
       partner_contents . iter ()
@@ -159,14 +159,14 @@ pub fn hide_report_lines (
         . unwrap_or_default () };
     let what_a_mirror_hidden_does = |member : &ID| -> String {
       // Where the member hidden from the mirrored-content folder is a
-      // mirror of the note too: a followee stays in its follows folder, any
+      // mirror of the note too: a followee stays in its followed-and-followers folder, any
       // other leaves it, and what only it showed leaves with it.
       if followees . contains (member) {
-        format! ( " {} is a note {} follows: it stays in the follows folder of {}, and what it contains stays in the mirrored-content folder. To stop following it, delete it from the follows folder.",
+        format! ( " {} is a note {} follows: it stays in the followed-and-followers folder of {}, and what it contains stays in the mirrored-content folder. To stop following it, delete it from the followed-and-followers folder.",
                   label (member), label (&node . pid), label (&node . pid) )
       } else if partner_contents . iter () . any ( |(partner, _)| partner == member ) {
         let leaving : Vec<String> = what_only_it_shows (member);
-        format! ( " {} is a mirror of {}: it leaves the follows folder of {}{}.",
+        format! ( " {} is a mirror of {}: it leaves the followed-and-followers folder of {}{}.",
                   label (member), label (&node . pid), label (&node . pid),
                   if leaving . is_empty () { String::new () }
                   else { format! ( ", and with it {} {} the mirrored-content folder",
@@ -184,7 +184,7 @@ pub fn hide_report_lines (
     for member in &hidden {
       let undo : String =
         if deleted_from_the_folder (&node . pid, member) {
-          format! ( "{} If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the follows folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
+          format! ( "{} If you moved {} into another view rather than deleting it, unhide it: open a mirror holding it in the followed-and-followers folder of {} for editing, and move {} out of the folder of what {} hides in that mirror.",
                     what_a_mirror_hidden_does (member),
                     label (member), label (&node . pid), label (member), label (&node . pid) )
         } else { String::new () };
@@ -215,7 +215,7 @@ pub fn hide_report_lines (
                   &[ node . pid . clone () ], Some (&after_save) ))
         . unwrap_or_default ()
         . iter () . map ( |keeper| label (keeper) ) . collect ();
-      let placed_under : Vec<String> = // the follows folder's members this save places the child under
+      let placed_under : Vec<String> = // the followed-and-followers folder's members this save places the child under
         partner_contents . iter ()
         . filter ( |(partner, content_before)|
                    ! content_before . contains (child)

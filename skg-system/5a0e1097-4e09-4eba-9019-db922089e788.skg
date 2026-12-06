@@ -7,7 +7,7 @@ body: |2-
   within one skgrepo has nothing to attribute. It records the note
   actually followed: following a follower records the follower, and its skgrepo,
   not the note that follow came from. It is a record, not a view of the
-  =followers= relation, so it outlives the original's deletion, a nodeMerge
+  =follows= relation, so it outlives the original's deletion, a nodeMerge
   that acquires it, and its skgrepo not being loaded. The fields
   ('docs/api-and-formats.org', "The .skg file format"):
   - the original's pid;

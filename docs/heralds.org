@@ -133,8 +133,8 @@ to three distinct visible targets. Whitespace-only bodies, repeated
 links and alternate IDs for the same target do not count. =5L= has no
 resolved outgoing target. A self-link counts when visible.
 
-On a member as such of a follows folder (a followee, a follower-only or an
-indirect member shown in the note's follows folder), the contains
+On a member as such of a followed-and-followers folder (a followee, a follower-only or an
+indirect member shown in the note's followed-and-followers folder), the contains
 out-side counts the contents the note has neither directly included
 nor hidden, and the user keeps in no other owned note: what the
 member shows ('docs/glossary.org', "what a member shows"). In the
@@ -175,7 +175,7 @@ The letter of a relation that put this occurrence here is shown low;
 its counts keep their own styles. An occurrence can have more than one
 birth relation. A side whose only members are ancestors that the birth
 relation already accounts for has tier low: =aC= (the parent is the sole
-container) shows the 'a' low. In the follows folder, whose viewparent
+container) shows the 'a' low. In the followed-and-followers folder, whose viewparent
 is each member's grandparent 'b', the heralds tell the sides apart:
 a followee shows =bK= (b follows it), with any other followers counted
 before the letter (=2bK=: b and one more follow it), and the 'b' medium,
@@ -212,7 +212,7 @@ write-protected position: a node, a ghost, a folder, or a flag row.
 On a node, =B= rides the ☮ when the node's body exists but is
 omitted from the buffer. =⟳= marks a cycle.
 
-The follows folder reads =Its mirrors are these.=, with no ☮:
+The followed-and-followers folder reads =Its mirrors are these.=, with no ☮:
 it is editable. The labels of the four folders of what a note hides
 name the notes they relate by their ancestor letters (see [[*Ancestor flags and floors][Ancestor flags and floors]]),
 shown high (the style keys 'hiddenInFollowPartnerFolder_hider',
@@ -220,21 +220,21 @@ shown high (the style keys 'hiddenInFollowPartnerFolder_hider',
 'hiddenMirroredContentFolder_hider',
 'hiddenByFollowerFolder_hider' and
 'hiddenByFollowerFolder_container' in
-'shared/herald-styles.json'). Under a member as such of a follows
+'shared/herald-styles.json'). Under a member as such of a followed-and-followers
 folder, a followee or follower as such, the note whose folder holds it is
-the great-grandparent (the note, its follows folder, the member, the
+the great-grandparent (the note, its followed-and-followers folder, the member, the
 folder), and the label is the same in both positions, since the
 viewparent contains and the note hides: =☮ It contains these, but c
 hides them.= Under a follower as such that follows the note, the folder
 of what the follower, the viewparent, hides of the note's content reads
-=☮ a hides these, which c contains.= In the follows folder itself, the
+=☮ a hides these, which c contains.= In the followed-and-followers folder itself, the
 note is the grandparent: =b hides these, but no follow partner shown
-contains them.= (b's hides that no member of the follows folder,
+contains them.= (b's hides that no member of the followed-and-followers folder,
 followee, follower or indirect member, contains.) The mirrored-content
 folder reads =Its mirrors contain these.=, with no ☮; first in it,
 the folder of the mirrored content the note, its grandparent, hides
 reads =b hides these, which
-its mirrors contain.= (b's hides that a member of its follows folder
+its mirrors contain.= (b's hides that a member of its followed-and-followers folder
 drawn write-protected contains, and none drawn editable); next, the
 folder of the mirrored content the user keeps elsewhere names no
 ancestor: =☮ Its mirrors contain these, and you keep them
@@ -253,7 +253,7 @@ membership on save) has no glyph of its own. Under an editable parent
 a child the graph warrants and that claims nothing is one the user
 marked =noClaim= to detach it: it shows =detach= until the next save
 takes it out of its parent's list. The client sees that from the
-parent, since the child's own metadata cannot say it. In a follows
+parent, since the child's own metadata cannot say it. In a followed-and-followers
 folder a follower-only or an indirect member claims nothing too; there a pending
 detachment is only a member whose =(rels (follows (in ...)))= names
 ancestor generation 2, which its grandparent still follows. =detach= is
@@ -262,7 +262,7 @@ detaching writes only the =noClaim= atom, and the save reads that as
 it reads any claim. =C-c s t= ('skg-detach'; =:SkgDetach= in Neovim)
 makes one; nothing in a view the server draws is one, since every
 save consumes it. So =detach= means the next save removes that
-headline from its parent's list (in a follows folder, ends the follower),
+headline from its parent's list (in a followed-and-followers folder, ends the follower),
 leaving the node itself and the headline in the buffer, shown =⊥=.
 To keep it in the list, =C-c s a= ('skg-attach'; =:SkgAttach=)
 cancels the detachment before the save.
@@ -390,7 +390,7 @@ changeset markers =its content changed= and =some content relationships
 changed skgrepo=, and a node's other changes, each in words, joined by
 "; " (=its content was reordered; its attribution changed=). A folder shown because its
 membership changed reads =its X changed (this file)= or =(other files)=
-(the follows folder, of both sides, =its follows changed=), with =✓= when every changed membership is processed; the server writes the
+(the followed-and-followers folder, of both sides, =its follows changed=), with =✓= when every changed membership is processed; the server writes the
 folder as its bare atom, and the client sees the change in its
 members and draws that label, from 'folder_heralds' in
 'shared/herald-styles.json', in place of the folder's own. The

@@ -1,7 +1,7 @@
 -- PURPOSE: 'follow_empty' (':SkgFollowEmpty', '<localleader>me'): follow the
 -- node at the cursor into a new note of yours that has its title and
 -- body but contains and hides nothing, so that all of the node's
--- content stands under it in the new note's follows folder, to take one
+-- content stands under it in the new note's followed-and-followers folder, to take one
 -- child at a time; then open a view of the new note. The server makes
 -- the follower in one write and redraws the views that show the node. It
 -- first refuses, naming the owned skgrepos and the one the follow
@@ -128,7 +128,7 @@ end
 ---Follow the node of the headline at or above the cursor into a new
 ---note of yours with its title and body, containing and hiding
 ---nothing, so that all of the node's content stands under it in the
----new note's follows folder; then show the new note. Asks for the
+---new note's followed-and-followers folder; then show the new note. Asks for the
 ---skgrepo, as the follow confirmation does. Refuses while this buffer
 ---has unsaved edits, which the redraw would replace; other buffers
 ---with unsaved edits are left as they are.

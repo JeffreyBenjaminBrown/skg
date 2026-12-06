@@ -1,4 +1,4 @@
--- PURPOSE: Say what a follows-folder member restates of its note, in
+-- PURPOSE: Say what a followed-and-followers-folder member restates of its note, in
 -- the member's title, b being the note's ancestor letter as counted
 -- from the member (its grandparent, past the folder). Where the
 -- member's title and body both equal the note's, extmarks show
@@ -27,7 +27,7 @@ local sexpr = require('skg.sexpr.parse')
 
 M.namespace = vim.api.nvim_create_namespace('skg_follow_dedup')
 
----The ancestor letter of a follows-folder member's note: its
+---The ancestor letter of a followed-and-followers-folder member's note: its
 ---grandparent, the folder its parent.
 M.note_letter = 'b'
 
@@ -48,7 +48,7 @@ function M.toggle (buf)
 end
 
 ---@param line string
----@return boolean is LINE a follows folder's headline?
+---@return boolean is LINE a followed-and-followers folder's headline?
 local function follows_folder_p (line)
   if not (line:find('followsFolder', 1, true)
           and metadata.headline_level_on_line(line)) then
@@ -152,7 +152,7 @@ local function cover_member (buf, lines, index, member, note)
   end
 end
 
----Redraw the covers of the members of the follows folder LINES[FOLDER].
+---Redraw the covers of the members of the followed-and-followers folder LINES[FOLDER].
 local function draw_folder (buf, lines, folder)
   local note_index =
     metadata.ancestor_headline_indices_in_lines(lines, folder, 1)[1]
@@ -170,7 +170,7 @@ local function draw_folder (buf, lines, folder)
 end
 
 ---Remove every cover in BUF, then, when enabled, draw those of each
----follows folder.
+---followed-and-followers folder.
 ---@param buf integer
 ---@param lines string[]|nil BUF's lines
 function M.refresh_buffer (buf, lines)
@@ -183,10 +183,10 @@ function M.refresh_buffer (buf, lines)
 end
 
 ---Redraw the covers an edit of the 0-based rows FIRST..LAST of BUF can
----change. Within one headline's lines, those are the follows folders
+---change. Within one headline's lines, those are the followed-and-followers folders
 ---around that headline ('refresh_rows'). Rows holding more than one
 ---headline, which a paste or a redraw of the whole view writes, can
----hold any part of any follows folder, so all of them are redrawn
+---hold any part of any followed-and-followers folder, so all of them are redrawn
 ---('refresh_buffer').
 ---@param buf integer
 ---@param first integer
@@ -202,7 +202,7 @@ function M.refresh_region (buf, first, last, lines)
   M.refresh_rows(buf, { first }, lines)
 end
 
----The follows folder among the children of the headline LINES[INDEX].
+---The followed-and-followers folder among the children of the headline LINES[INDEX].
 local function follows_folder_child (lines, index)
   for _, child in ipairs(
         metadata.descendant_headline_indices_in_lines(lines, index, 1)) do
@@ -212,8 +212,8 @@ local function follows_folder_child (lines, index)
 end
 
 ---Redraw the covers an edit on each of ROWS (0-based) can change: those
----of the follows folder holding the headline the row falls in, and of
----the follows folder under that headline, whose note it is.
+---of the followed-and-followers folder holding the headline the row falls in, and of
+---the followed-and-followers folder under that headline, whose note it is.
 ---@param buf integer
 ---@param rows integer[]
 ---@param lines string[]|nil BUF's lines

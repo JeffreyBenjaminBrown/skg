@@ -7,8 +7,8 @@
 --          every unprocessed change.
 -- Phase 1b: His example: alpha's new ym follows gamma's yt, which
 --          gamma's xt contains, which follows alpha's xm. ym is drawn
---          under the root xm, through xm's follows folder, xt and yt's
---          follows folder, editable there and nowhere else, and
+--          under the root xm, through xm's followed-and-followers folder, xt and yt's
+--          followed-and-followers folder, editable there and nowhere else, and
 --          '<localleader>mbP' on xm marks it.
 -- Phase 2: Mark and unmark with each letter and each walk, and see
 --          what the server says is processed: 5 of 10 changed nodes
@@ -28,7 +28,7 @@
 --          and investigate the unknown node d.
 -- Phase 7: Follow t empty (<localleader>me) into beta from the "all
 --          changes" buffer. The follower's redraw, which would otherwise
---          show it only in t's follows folder, appends it as a root,
+--          show it only in t's followed-and-followers folder, appends it as a root,
 --          last and editable; <localleader>rnu, walked from the top,
 --          visits it there and skips its mention under t.
 
@@ -514,10 +514,10 @@ do
 end
 
 -- PHASE 7: follow t empty into beta from the "all changes" buffer: the
--- redraw appends no root; the new follower stands in t's follows folder,
+-- redraw appends no root; the new follower stands in t's followed-and-followers folder,
 -- editable, its only occurrence, and <localleader>rnu, walked from
 -- the top, visits it there.
-print('=== PHASE 7: An empty follower of a note of his stands in its follows folder ===')
+print('=== PHASE 7: An empty follower of a note of his stands in its followed-and-followers folder ===')
 vim.api.nvim_set_current_buf(all_changes)
 vim.api.nvim_win_set_cursor(0, { line_holding('(gnid t)'), 0 })
 ---@return integer|nil the line of the "all changes" buffer that names
@@ -554,7 +554,7 @@ do
   local follow_text = lines[follow_line]
   local follow_gnid = follow_text:match('%(gnid ([^)]+)%)')
   T.check(follow_text:find('^%*%*+ ') ~= nil,
-          "the new follower is no root, but a member of t's follows folder: " .. follow_text)
+          "the new follower is no root, but a member of t's followed-and-followers folder: " .. follow_text)
   T.check(not follow_text:find('writeProtected', 1, true),
           'the new follower is editable there: ' .. follow_text)
   local occurrences = 0
@@ -566,7 +566,7 @@ do
   local visited = check_the_walk_reaches_every_unprocessed_change(
     'the "all changes" buffer after an empty follower of t')
   T.check(vim.tbl_contains(visited, follow_line),
-          '<localleader>rnu visits the new follower in the follows folder:\n' .. T.buffer_text(all_changes))
+          '<localleader>rnu visits the new follower in the followed-and-followers folder:\n' .. T.buffer_text(all_changes))
 end
 
 print('')

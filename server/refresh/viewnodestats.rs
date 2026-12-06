@@ -9,7 +9,7 @@
 //! 'graphnodestats.rs'.
 //! This file walks the view and says what every part reads: whether
 //! an occurrence stands as a member of its viewparent (in which roles,
-//! in a follows folder), what kind of parent it has, and whether the
+//! in a followed-and-followers folder), what kind of parent it has, and whether the
 //! restriction shows a relationship's record; it sets 'cycle' and
 //! 'omittedBody'. The relationship heralds' facts are
 //! 'viewnodestats/relationship_heralds.rs', the relRepo
@@ -140,7 +140,7 @@ fn stands_as_member (
     ViewnodeKind::Folder (_) => t . viewStats . warrant == Warrant::ByGraph,
     _ => false, } }
 
-/// The roles ('FOLLOWS_FOLDER_MEMBER_ROLES') in which a member of a follows
+/// The roles ('FOLLOWS_FOLDER_MEMBER_ROLES') in which a member of a followed-and-followers
 /// folder stands as a member of it. As a followee: where the folder
 /// reads its members' claims, when it claims; elsewhere, when the
 /// graph's warrant and a record the skgrepo restriction shows say the
@@ -154,7 +154,7 @@ struct FollowsFolderMemberRoles {
 }
 
 /// The roles the occurrence at 'treeid' plays as a member of the
-/// follows folder it stands in; None for any other viewnode.
+/// followed-and-followers folder it stands in; None for any other viewnode.
 fn follows_folder_member_roles (
   tree        : &Tree<Viewnode>,
   treeid      : NodeId,

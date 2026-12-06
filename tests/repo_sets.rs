@@ -915,7 +915,7 @@ async fn restricted_save_preserves_invisible_follow_targets (
   // retention, and save preservation"): a node follows [ovr-visible,
   // ovr-inactive] where ovr-inactive's skgrepo, and the section of
   // ovr-owner that records it, are restricted. A restricted save of
-  // the node that draws no follows folder keeps both.
+  // the node that draws no followed-and-followers folder keeps both.
       let restriction : SkgrepoRestriction =
         SkgrepoRestriction::named (
           &config, SkgrepoName::from ("public") )?;

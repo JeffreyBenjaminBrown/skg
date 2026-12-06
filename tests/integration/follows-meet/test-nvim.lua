@@ -2,20 +2,20 @@
 -- ('docs/follows.org', "Followers of one note meet"; run-test.sh gives the
 -- data). The Lua mirror of test-emacs.el in this directory, through
 -- the user's own gestures ('dd', 'p', ':s', ':w'):
--- 1. R's view. R's follows folder is flat. N stands editable in it, its
+-- 1. R's view. R's followed-and-followers folder is flat. N stands editable in it, its
 --    herald bK (a followee), its first child its folder of what the user
 --    keeps elsewhere (X1 to X3, which R contains); T, which follows N,
 --    stands there too, an
 --    indirect member, editable, its herald with neither bK nor Kb,
 --    showing Y and Z, what R neither contains nor hides; no member
---    shows a follows folder; each containers folder's member (Shelf) is
+--    shows a followed-and-followers folder; each containers folder's member (Shelf) is
 --    folded.
 -- 2. X4, which N shows there, is deleted ('dd') and the view saved
 --    (':w'): X4 stands in N's folder of what R hides in it, right after
 --    N's folder of what the user keeps elsewhere.
 -- 3. N's view. Y is deleted from under T, put after N's last child
 --    ('p') and raised to N's content (':s'), and the view saved: T
---    stands first in N's follows folder, claiming, its herald bKb (a
+--    stands first in N's followed-and-followers folder, claiming, its herald bKb (a
 --    mutual); R follows; Y stands in N's content, and so in T's folder
 --    of what the user keeps elsewhere.
 
@@ -126,11 +126,11 @@ print("R's view:\n" .. T.buffer_text(r_buf))
 do
   local n_line = line_showing(r_buf, 'N')
   local herald = T.wait_for(function () return herald_at(r_buf, n_line) end, 5)
-  print("N's herald in R's follows folder: " .. tostring(herald))
+  print("N's herald in R's followed-and-followers folder: " .. tostring(herald))
   T.check(not line_at(r_buf, n_line):find('writeProtected', 1, true)
           and herald and herald:find('bK', 1, true)
           and not herald:find('Kb', 1, true),
-          "N stands editable in R's follows folder, a followee (bK)")
+          "N stands editable in R's followed-and-followers folder, a followee (bK)")
 end
 do
   local follows_folders = 0
@@ -140,17 +140,17 @@ do
     at = folder_line(r_buf, 'followsFolder', at + 1)
   end
   T.check(follows_folders == 1,
-          "R's view holds one follows folder; found " .. follows_folders)
+          "R's view holds one followed-and-followers folder; found " .. follows_folders)
 end
 do
   local t_line = line_showing(r_buf, 'T')
   local herald = herald_at(r_buf, t_line)
-  print("T's herald in R's follows folder: " .. tostring(herald))
+  print("T's herald in R's followed-and-followers folder: " .. tostring(herald))
   T.check(not line_at(r_buf, t_line):find('writeProtected', 1, true)
           and line_at(r_buf, t_line):find('noClaim', 1, true)
           and herald and not herald:find('Kb', 1, true)
           and not herald:find('bK', 1, true),
-          "T stands editable in R's follows folder, an indirect member (no b)")
+          "T stands editable in R's followed-and-followers folder, an indirect member (no b)")
   local y_line = line_showing(r_buf, 'Y')
   T.check(depth_at(r_buf, y_line) == depth_at(r_buf, t_line) + 1
           and not folds.line_invisible_p(y_line),
@@ -219,23 +219,23 @@ print("N's view after the save:\n" .. T.buffer_text(n_buf))
 do
   local follows_folder = folder_line(n_buf, 'followsFolder')
   T.check(follows_folder and depth_at(n_buf, follows_folder) == 2,
-          'N shows its follows folder')
+          'N shows its followed-and-followers folder')
   local first = follows_folder + 1
   local line = line_at(n_buf, first)
   local herald = T.wait_for(function () return herald_at(n_buf, first) end, 5)
-  print("T's herald, first in N's follows folder: " .. tostring(herald))
+  print("T's herald, first in N's followed-and-followers folder: " .. tostring(herald))
   T.check(line:find('(gnid T)', 1, true)
           and not line:find('noClaim', 1, true)
           and not line:find('writeProtected', 1, true)
           and herald and herald:find('bKb', 1, true),
-          "T stands first in N's follows folder, an editable mutual (bKb)")
+          "T stands first in N's followed-and-followers folder, an editable mutual (bKb)")
   local member_depth = depth_at(n_buf, first)
   local next_member = first + 1
   while depth_at(n_buf, next_member) > member_depth do
     next_member = next_member + 1 end
   T.check(depth_at(n_buf, next_member) == member_depth
           and line_at(n_buf, next_member):find('(gnid R)', 1, true),
-          "R follows T in N's follows folder")
+          "R follows T in N's followed-and-followers folder")
   T.check(depth_at(n_buf, line_showing(n_buf, 'Y')) == member_depth + 2,
           "Y stands first in T's folder of what the user keeps elsewhere")
   T.check(depth_at(n_buf, line_showing(n_buf, 'Y', 1)) == 2,

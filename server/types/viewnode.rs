@@ -282,10 +282,10 @@ pub struct Occurrence {
   pub in_place_of      : Option<ID>,
   /// True when its line says 'contentInPart': the view drew it
   /// editable showing its node's content only in part, as a member as
-  /// such of a follows folder ('what_the_member_shows' in
+  /// such of a followed-and-followers folder ('what_the_member_shows' in
   /// 'server/refresh/goal/users_graph.rs'). The printer writes the atom by
   /// position, wherever an editable occurrence stands directly in a
-  /// follows folder, so it travels with a headline moved out of the
+  /// followed-and-followers folder, so it travels with a headline moved out of the
   /// folder; read only by the save, which never reads what stands
   /// under such an occurrence as its whole list
   /// ('children_are_its_whole_content' in

@@ -28,6 +28,6 @@ body: |2-
   another ('add_default_folders'); a request for it is '(folder follows)'
   ('FolderRelation::Follows'), on a member as such too. A follower or an
   indirect member N hides is not drawn in it: it stands in the folder
-  of what N hides outside its follow partners, which the follows folder
+  of what N hides outside its follow partners, which the followed-and-followers folder
   holds last. A mirror reached only through a note N hides is still a
   member.

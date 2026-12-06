@@ -1,5 +1,5 @@
 """The checks of 'test_skg_for_ai.py' that need no server: the
-perspective's names, the follows folder's claims, chains, what heralds
+perspective's names, the followed-and-followers folder's claims, chains, what heralds
 mean, the save envelope, a commit's result text, the preview, no
 default port, 'python3 -I', link annotations, the title matching of
 retyped headlines, the report of a save's changes, the shared
@@ -68,11 +68,11 @@ def failures_of_perspective_names ():
   return failures
 
 # ============================================================
-# The follows folder's claims
+# The followed-and-followers folder's claims
 # ============================================================
 
 def failures_of_follows_folder_claims ():
-  """In a follows folder a member claims exactly when the folder's
+  """In a followed-and-followers folder a member claims exactly when the folder's
   viewparent follows it. One claiming nothing is a pending detachment
   only when the viewparent still follows it (a detached followee or
   mutual, whose '(rels (follows (in ...)))' names ancestor generation
@@ -101,7 +101,7 @@ def failures_of_follows_folder_claims ():
   for handle, pending in [ ( "0c", False ), ( "0d", True ), ( "0e", True ) ]:
     if heralds . is_pending_detachment (
         metadata (handle), metadata ("0b"), metadata ("0a") ) != pending:
-      failures . append ( f"the follows folder's member {handle} should "
+      failures . append ( f"the followed-and-followers folder's member {handle} should "
                           f"{'' if pending else 'not '}be a pending detachment" )
   refusal = outline_words . relRepo_problems (
     edited, 2, headline_of_handle, { "main" : True } )
@@ -125,11 +125,11 @@ def failures_of_follows_folder_claims ():
   return failures
 
 # ============================================================
-# The recursive words' reach through follows folders
+# The recursive words' reach through followed-and-followers folders
 # ============================================================
 
 # Jeff's example, as 'test-skg-recursive-reach.el' has it: his x; its
-# follows folder; your x', which follows x and contains your y; y's follows
+# followed-and-followers folder; your x', which follows x and contains your y; y's followed-and-followers
 # folder; his y', which follows y. x' copied x's child a, a
 # write-protected repeat under it.
 RECURSIVE_REACH_VIEW = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine))) x
@@ -150,7 +150,7 @@ def failures_of_recursive_reach ():
   """'delete subtree' and 'repo:NAME subtree' from x reach y', past
   x' and y, which they leave untouched; the delete skips the
   write-protected repeat of a; each notes that y' is reached through
-  a follows folder. A processed 'subtree' walks the follows folder under
+  a followed-and-followers folder. A processed 'subtree' walks the followed-and-followers folder under
   a new node handed to the server."""
   ownership = { "mine" : True, "private" : True, "yours" : False }
   headline_of_handle = views . headlines_by_viewnode_id (
@@ -159,11 +159,11 @@ def failures_of_recursive_reach ():
   for word, expected, note in [
       ( "delete", [ 1, 7 ],
         "'delete subtree' on ⟨0a⟩ deletes 3 notes; of them, 1 reached through "
-        "a follows folder (a mirror, or what stands under one); 2 foreign notes "
+        "a followed-and-followers folder (a mirror, or what stands under one); 2 foreign notes "
         "passed through untouched." ),
       ( "repo:private", [ 1, 7 ],
         "'repo:private subtree' on ⟨0a⟩ moves 3 notes; of them, 1 reached "
-        "through a follows folder (a mirror, or what stands under one)." ) ]:
+        "through a followed-and-followers folder (a mirror, or what stands under one)." ) ]:
     edited = edited_compact_view . parse_edited_compact_view (
       RECURSIVE_REACH_COMPACT . replace ("WORD", word) )
     check = outline_words . OutlineWordCheck ()
@@ -200,11 +200,11 @@ def failures_of_recursive_reach ():
 # Chains ('chain VIEW HANDLE')
 # ============================================================
 
-# Jeff's example: a contains b, whose follows folder holds c, which b
+# Jeff's example: a contains b, whose followed-and-followers folder holds c, which b
 # follows; a mentioner folder's member, born of its link though it also
 # contains the note; a mirror joined to its folder's note by no edge;
 # n2, shown in place of n, which b contains and n2 follows, with k under
-# it and n in its follows folder; and s, shown in place of t, which no
+# it and n in its followed-and-followers folder; and s, shown in place of t, which no
 # one follower joins it to.
 CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ** (skg (vnid 0b) node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b

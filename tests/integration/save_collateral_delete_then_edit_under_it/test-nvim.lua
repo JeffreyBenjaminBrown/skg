@@ -169,7 +169,7 @@ do
   metadata.edit_metadata_at_line(line_11,
     sexpr.read('(skg node (viewRequests (folder aliases)))'))
 end
--- subee stands in 11's follows folder editable, as a followee as such is
+-- subee stands in 11's followed-and-followers folder editable, as a followee as such is
 -- drawn. The root appended below takes its editability (a node has
 -- one editable occurrence in a buffer), so the folder's subee becomes
 -- write-protected, without what it showed.

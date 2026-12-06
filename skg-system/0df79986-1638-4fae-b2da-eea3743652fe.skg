@@ -1,7 +1,7 @@
-title: the follows folder, follow partner, follower-only member, mutual, indirect member
+title: the followed-and-followers folder, follow partner, follower-only member, mutual, indirect member
 pid: 0df79986-1638-4fae-b2da-eea3743652fe
 body: |2-
-  The *follows folder* ('Folder::Follows', atom =followsFolder=, label "Its
+  The *followed-and-followers folder* ('Folder::Follows', atom =followsFolder=, label "Its
   mirrors are these.") is the one partner folder of the relation
   'follows'. Under an occurrence of a note N it holds every
   mirror of N (see "mirror") but N, each once, by records the skgrepo
@@ -12,12 +12,12 @@ body: |2-
   members* are N's other mirrors, joined to N only through other
   mirrors (a follower of N's followee, say). A follow partner is direct: an
   indirect member is no follow partner of N, and the code says "members
-  of the follows folder" ('follows_folder_members_shown') where it means
+  of the followed-and-followers folder" ('follows_folder_members_shown') where it means
   both. In a
   content view a followee or mutual stands there as a followee as such, a
   follower-only or an indirect member as a follower as such (see "followee
-  as such" and "follower as such"). No member of a follows folder shows a
-  follows folder of its own unless asked (=C-c l f= on it).
+  as such" and "follower as such"). No member of a followed-and-followers folder shows a
+  followed-and-followers folder of its own unless asked (=C-c l f= on it).
 
   Its goal ('follows_folder_goal' in 'server/refresh/goal.rs') is N's
   followees in the order of N's 'follows' list (mutuals among them where
@@ -28,7 +28,7 @@ body: |2-
   hides. The order of the tails is the graph's and the config's: the
   refresh puts a member moved there back in it. A follower or an
   indirect member N hides stands in the hidden-outside folder instead,
-  which the follows folder holds last. A mirror reached only through a
+  which the followed-and-followers folder holds last. A mirror reached only through a
   note N hides is still a member: the hide leaves out that note alone.
 
   The folder is editable, and a member's claim there says "N follows
@@ -38,4 +38,4 @@ body: |2-
   followee shows =bK=, a follower-only member =Kb=, a mutual =bKb=, an
   indirect member neither 'b' flag, since it has no follow relationship
   with N. What deleting, detaching, attaching or cutting from a member
-  does is in 'docs/data-model_technical.org', "The follows folder".
+  does is in 'docs/data-model_technical.org', "The followed-and-followers folder".

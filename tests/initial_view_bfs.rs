@@ -194,13 +194,13 @@ async fn test_bfs_limit_8_two_branches (
 
       Ok (( )) }
 
-// §5.5: the follows folder itself is budget-neutral, but each followee as
+// §5.5: the followed-and-followers folder itself is budget-neutral, but each followee as
 // such drawn in it is an editable occurrence, which charges the budget
 // at its visit, in level order with content. Fixture: root r -> content
 // chain c1 -> c2, and r also follows s1, s2. With budget = 3: r, then, at
-// depth 2, c1 (the follows folder costs nothing), then, at depth 3, s1 (the
+// depth 2, c1 (the followed-and-followers folder costs nothing), then, at depth 3, s1 (the
 // folder's first member, standing before c1's content) spend it; s2 and
-// c2 are drawn write-protected. s1, editable, shows no follows folder of
+// c2 are drawn write-protected. s1, editable, shows no followed-and-followers folder of
 // its own: a member as such shows one only when asked.
 async fn test_budget_reaches_followees_and_content_in_level_order (
   config : &SkgConfig,
@@ -224,6 +224,6 @@ async fn test_budget_reaches_followees_and_content_in_level_order (
                               *** (skg node (gnid c2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) c2
                               "};
       assert_metadata_eq!(result, expected,
-                 "budget 3: r, c1 and s1, in level order; the follows folder itself costs nothing");
+                 "budget 3: r, c1 and s1, in level order; the followed-and-followers folder itself costs nothing");
 
       Ok (( )) }

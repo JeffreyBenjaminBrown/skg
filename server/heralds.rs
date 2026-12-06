@@ -520,7 +520,7 @@ pub fn herald_rule_table () -> HeraldRule {
             "hides these, which its mirrors contain.") ],
       // Under a member as such, what it contains that the user keeps
       // elsewhere (in an owned note but the member, the note whose
-      // follows folder holds the member among them when owned): names
+      // followed-and-followers folder holds the member among them when owned): names
       // no ancestor.
       write_protected_leaves (Folder::IntegratedElsewhere . repr_in_client (),
             "It contains these, and you keep them elsewhere."),

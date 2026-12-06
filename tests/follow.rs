@@ -248,7 +248,7 @@ fn subtree_of<'a> (
     . collect () }
 
 /// The reader's view of 'f', its follower of the sender's 't', with 't'
-/// drawn editable in the follows folder, as a fresh view draws a followee
+/// drawn editable in the followed-and-followers folder, as a fresh view draws a followee
 /// as such: the unread list. Returned as the saved view of an
 /// unchanged save of it.
 async fn reader_view_with_unread_list (
@@ -298,7 +298,7 @@ fn second_level (
 /// Mail between two skgrepos: the sender's note 't' holds messages
 /// 'm1' and 'm2'. The reader's 'f' follows 't' (and contains
 /// only 'maybe done'), so 't' stands in f's
-/// follows folder listing the messages f has neither filed nor
+/// followed-and-followers folder listing the messages f has neither filed nor
 /// hidden: the reader's unread list. The reader types a reply under
 /// 'm1' there, which follows 'm1', and saves, approving the follower.
 /// The redrawn view must show the reply, under the reader's clone of
@@ -475,7 +475,7 @@ async fn a_reply_deeper_in_an_unread_message_integrates_the_message (
 /// (declared before the third party's) above the third party's. Its reply under
 /// 'm1' follows 'm1' into its own skgrepo; the view goes on drawing the
 /// original, without the reply, and 'f' cannot be written, so nothing
-/// is filed. The save draws under 'm1' its follows folder, which lists
+/// is filed. The save draws under 'm1' its followed-and-followers folder, which lists
 /// the follower, the reply in it, and warns of nothing.
 async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_folder (
   config  : &SkgConfig,
@@ -503,7 +503,7 @@ async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_fold
                . map ( |line| line . contains ("followsFolder") )
                . eq ([ true, false ]),
     "the view is drawn from the perspective of reader: it draws m1 raw, \
-     its content its question only, after the follows folder:\n{}",
+     its content its question only, after the followed-and-followers folder:\n{}",
     response . saved_view );
   assert! ( m1_shown . get (2) . is_some_and ( |line|
               line . starts_with ("****** ")
@@ -511,10 +511,10 @@ async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_fold
             && m1_shown . get (3) . is_some_and ( |line|
               line . starts_with ("******* ")
               && line . ends_with (" a third party's reply") ),
-    "m1's follows folder lists the follower, the reply in it:\n{}",
+    "m1's followed-and-followers folder lists the follower, the reply in it:\n{}",
     response . saved_view );
   assert! ( response . warnings . is_empty (),
-    "the follows folder says where the reply went, so nothing warns: {:?}",
+    "the followed-and-followers folder says where the reply went, so nothing warns: {:?}",
     response . warnings );
   Ok (( )) }
 
@@ -630,7 +630,7 @@ async fn explicit_follow_round_trip_and_refollow_refusal (
       other ), }
   Ok (( )) }
 
-/// The lines of 'view' from the first follows folder to the end of its
+/// The lines of 'view' from the first followed-and-followers folder to the end of its
 /// subtree: the folder's own line, then every deeper line after it.
 fn first_follows_folder_with_its_members (
   view : &str,
@@ -646,10 +646,10 @@ fn first_follows_folder_with_its_members (
 
 /// ('docs/follows.org', "Where the note goes on standing"): the explicit
 /// follower of owned P re-roots the saved view at the clone, which the
-/// user therefore sees, and which gains no follows folder. Another open
+/// user therefore sees, and which gains no followed-and-followers folder. Another open
 /// view of P, which the save redraws as a collateral view, goes on
 /// showing P: the clone lands in P's own skgrepo, which shows P
-/// itself. P had no follow partner, so that view held no follows folder;
+/// itself. P had no follow partner, so that view held no followed-and-followers folder;
 /// after the save it holds one, listing the clone.
 async fn each_view_of_a_new_followee_gains_a_follows_folder (
   config  : &SkgConfig,
@@ -659,7 +659,7 @@ async fn each_view_of_a_new_followee_gains_a_follows_folder (
   let ( text, pids, p_view ) = single_root_view (
     config, Some (tantivy), &ID::from ("P") ) ?;
   assert! ( ! text . contains ("followsFolder"),
-    "before the follower P has no follow partner, so no follows folder:\n{}", text );
+    "before the follower P has no follow partner, so no followed-and-followers folder:\n{}", text );
   let saved_viewforest_id : ViewforestId =
     ViewforestId::ContentView ("saved-P" . to_string ());
   let collateral_viewforest_id : ViewforestId =
@@ -686,7 +686,7 @@ async fn each_view_of_a_new_followee_gains_a_follows_folder (
   assert! ( response . saved_view . lines () . next () . unwrap ()
               . contains (& format! ("(gnid {})", clone . pid . 0))
             && ! response . saved_view . contains ("followsFolder"),
-    "the saved view is re-rooted at the clone, and draws no follows folder:\n{}",
+    "the saved view is re-rooted at the clone, and draws no followed-and-followers folder:\n{}",
     response . saved_view );
   let collateral_text : String = viewforest_to_string (
     views_state . open_views . viewforest_id_to_view (&collateral_viewforest_id)
@@ -697,17 +697,17 @@ async fn each_view_of_a_new_followee_gains_a_follows_folder (
     "the other view goes on showing P itself:\n{}", collateral_text );
   let folder : Vec<&str> = first_follows_folder_with_its_members (&collateral_text);
   assert! ( folder . first () . is_some_and ( |line| line . starts_with ("** ") ),
-    "the other view's P holds a follows folder:\n{}", collateral_text );
+    "the other view's P holds a followed-and-followers folder:\n{}", collateral_text );
   assert! ( folder . iter () . any ( |line|
               line . starts_with ("*** ")
               && line . contains (& format! ("(gnid {})", clone . pid . 0)) ),
-    "its follows folder lists the clone {}:\n{}", clone . pid . 0, collateral_text );
+    "its followed-and-followers folder lists the clone {}:\n{}", clone . pid . 0, collateral_text );
   Ok (( )) }
 
 /// ('docs/follows.org', "Where the note goes on standing"): a view of
 /// foreign N is drawn from N's skgrepo, so its foreign child N1,
 /// followed by an edit, goes on standing there as itself, unedited. It
-/// had no follow partner, so no follows folder; the save draws one under
+/// had no follow partner, so no followed-and-followers folder; the save draws one under
 /// it, listing the clone, which holds the edit.
 async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
   config  : &SkgConfig,
@@ -742,12 +742,12 @@ async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
     "under N, N1 goes on standing as itself, unedited:\n{}", saved );
   assert! ( from_n1 . get (1) . is_some_and ( |line|
               line . starts_with ("*** ") && line . contains ("followsFolder") ),
-    "N1 holds a follows folder:\n{}", saved );
+    "N1 holds a followed-and-followers folder:\n{}", saved );
   assert! ( from_n1 . get (2) . is_some_and ( |line|
               line . starts_with ("**** ")
               && line . contains (& format! ("(gnid {})", clone . pid . 0))
               && line . ends_with ("N1-edited") ),
-    "its follows folder lists the clone, which holds the edit:\n{}", saved );
+    "its followed-and-followers folder lists the clone, which holds the edit:\n{}", saved );
   Ok (( )) }
 
 /// The explicit follower of an owned note that is no root: P's new child,
@@ -757,7 +757,7 @@ async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
 /// as it is; a request left there would make every later save of the
 /// buffer ask to follow the child again, which the follow operation's
 /// guard refuses ('FollowAlreadyExists'). The child, a new followee, holds
-/// its follows folder, which lists the clone.
+/// its followed-and-followers folder, which lists the clone.
 async fn the_save_that_follows_consumes_the_follow_request (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -795,7 +795,7 @@ async fn the_save_that_follows_consumes_the_follow_request (
                  line . starts_with ("*** ") && line . contains ("followsFolder") )
             && from_child . get (2) . is_some_and ( |line|
                  line . starts_with ("**** ") && line . ends_with (" owned child") ),
-    "the child goes on standing, and holds its follows folder, which lists the clone:\n{}",
+    "the child goes on standing, and holds its followed-and-followers folder, which lists the clone:\n{}",
     saved );
   let again = update_from_and_rerender_buffer_with_follow_approval_test (
     &mut stream, saved, config, tantivy, &graph,
@@ -1314,7 +1314,7 @@ async fn follow_round_trip (
 /// the follower. Editing P as well as following N makes the second P
 /// view collateral through the normal changed-PID path; no
 /// follow-specific invalidation or rendering path participates. Where
-/// the clone stands the user sees it, so no view gains a follows folder
+/// the clone stands the user sees it, so no view gains a followed-and-followers folder
 /// ('each_view_of_a_new_followee_gains_a_follows_folder' is the other case).
 async fn follow_collateral_rerender_substitutes_too (
   config  : &SkgConfig,
@@ -1340,7 +1340,7 @@ async fn follow_collateral_rerender_substitutes_too (
   assert! ( response . saved_view . contains ("(inPlaceOf N)"),
     "the saved view must substitute the clone:\n{}", response . saved_view );
   assert! ( ! response . saved_view . contains ("followsFolder"),
-    "the clone stands in N's place, so the save draws no follows folder:\n{}",
+    "the clone stands in N's place, so the save draws no followed-and-followers folder:\n{}",
     response . saved_view );
 
   let collateral = views_state . open_views
@@ -1351,6 +1351,6 @@ async fn follow_collateral_rerender_substitutes_too (
             && ! collateral_text . contains ("(gnid N)"),
     "the collateral view must substitute the clone:\n{}", collateral_text );
   assert! ( ! collateral_text . contains ("followsFolder"),
-    "there too the clone stands in N's place, so no follows folder is drawn:\n{}",
+    "there too the clone stands in N's place, so no followed-and-followers folder is drawn:\n{}",
     collateral_text );
   Ok (( )) }

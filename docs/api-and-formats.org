@@ -173,22 +173,22 @@ So far there are these endpoints:
       search index holds a note's kept text only, so an echoing follower
       is found by the text it keeps, never by the text it echoes: a
       follower that keeps no field is found by no word, and stands in its
-      original's follows folder.
+      original's followed-and-followers folder.
     - The search draws the enrichment by a refresh of a stub built
       from the hits ('build_search_viewforest', then
       'draw_search_buffer'), the same code every view is drawn
       with: each hit asks for its containers folder ('(folder
-      containers)'), and holds an empty follows folder when that
+      containers)'), and holds an empty followed-and-followers folder when that
       folder's goal has members, and an empty alias folder when an
       alias of its node matched; the refresh
       fills the folders and draws each containers folder member's
       containerward chain.
     - Under each hit hang its containers folder, whose members carry
-      the containerward chain; and its follows folder, flat, as every
-      follows folder is: the visible nodes it follows, then those that
+      the containerward chain; and its followed-and-followers folder, flat, as every
+      followed-and-followers folder is: the visible nodes it follows, then those that
       follow it, then its other mirrors (those it hides aside), each
       member's chain in a containers folder under it, and no member
-      showing a follows folder of its own (see "View requests"). A
+      showing a followed-and-followers folder of its own (see "View requests"). A
       folder with no member is not drawn. The
       members are write-protected. Everything under a hit is folded,
       so that the hit shows collapsed; but a hit found through an
@@ -202,7 +202,7 @@ So far there are these endpoints:
       stands; several in one skgrepo tie, and the least pid
       stands. If it is owned, every other
       hit among them is suppressed at the top level
-      ('suppressed_result_gnids'), and reappears in the one follows
+      ('suppressed_result_gnids'), and reappears in the one followed-and-followers
       folder of the hit standing, which lists every mirror of it, one
       it follows or that follows it and one joined to it only through
       other notes (a sibling follow, say) alike; one the standing hit
@@ -439,7 +439,7 @@ So far there are these endpoints:
        ('hide_report_lines' in 'server/from_text/hide_report.rs'):
        - =Hides 'M' from 'S', as content of 'E'.= for each member M
          the save adds to note S's =hides=, naming each member
-         E of S's follows folder (a note S follows, or a follower or an
+         E of S's followed-and-followers folder (a note S follows, or a follower or an
          indirect member S does not hide) whose content holds M (the clause is absent
          for a hide outside every such partner);
        - =Stops hiding 'M' from 'S', as content of 'E'.= for each it
@@ -452,23 +452,23 @@ So far there are these endpoints:
          note's own follower of it is), =it was hidden already= (or
          ='M', which it stands for, was hidden already=), ='S' still
          contains 'M', which it stands for=, =this save shows it
-         under 'E'= (an explicit gesture in the follows folder won), or
+         under 'E'= (an explicit gesture in the followed-and-followers folder won), or
          =this save places it under 'E'= (R moved under a member as
          such E, whose content it joins), or ='Y' keeps it= (or ='Y'
          keeps 'M', which it stands for=; several keepers =keep=):
          an owned note Y other than S contains it after the save, so
-         no member of the follows folder shows it ('docs/follows.org', "What you keep
+         no member of the followed-and-followers folder shows it ('docs/follows.org', "What you keep
          elsewhere").
        A hide that deleting a member of S's mirrored-content folder
        wrote ends, where M is a note S follows, with ='M' is a note 'S'
-       follows: it stays in the follows folder of 'S', and what it contains
+       follows: it stays in the followed-and-followers folder of 'S', and what it contains
        stays in the mirrored-content folder. To stop following it,
-       delete it from the follows folder.=, or, where M is another
-       mirror of S, with ='M' is a mirror of 'S': it leaves the follows
+       delete it from the followed-and-followers folder.=, or, where M is another
+       mirror of S, with ='M' is a mirror of 'S': it leaves the followed-and-followers
        folder of 'S', and with it 'C' leaves the mirrored-content
        folder.= (naming what only M showed, if anything); then =If
        you moved 'M' into another view rather than deleting it,
-       unhide it: open a mirror holding it in the follows folder of 'S'
+       unhide it: open a mirror holding it in the followed-and-followers folder of 'S'
        for editing, and move 'M' out of the folder of what 'S' hides
        in that mirror.= Such a deletion that hid nothing since an
        owned note Y keeps M after the save reads =Hides nothing: 'M'
@@ -485,7 +485,7 @@ So far there are these endpoints:
        deletes is named in no line. Only records the skgrepo
        restriction shows count. The hides are computed from the save's
        plan against the graph, so they are what the plan writes,
-       whatever gesture asked for them (a removal, a follows-folder
+       whatever gesture asked for them (a removal, a followed-and-followers-folder
        edit, a hidden folder's edit, a following edit); what merges,
        restore requests and delete propagation add after the plan is
        not reported. When the server withholds the save's rerender
@@ -1312,7 +1312,7 @@ keeps them as text ('TODO/problems.org').
     node shown only as a write-protected folder member counts as shown
     nowhere, since the extension makes no folder member editable (an
     editable-view request, C-c s e, can, and its node then counts as
-    shown there), but for a member of a follows folder that a follow step
+    shown there), but for a member of a followed-and-followers folder that a follow step
     of the root walk draws there, which the walk reaches through that
     folder ('docs/diff-view.org', "R and U"). The buffer
     then gains, as roots at the end in ID order, the origins of D it
@@ -1955,7 +1955,7 @@ preserved and displayed but does not alter the parent's membership on
 save. A member carries nothing, and so does a view root. The atom is
 meaningful only where the save reads the claims of the viewparent's
 children: under an editable occurrence, and under an editable folder
-(follows, hidden-outside, alias) of one. In the follows folder a member
+(follows, hidden-outside, alias) of one. In the followed-and-followers folder a member
 claims exactly when the folder's viewparent follows it: a follower-only
 or an indirect member, drawn there by the refresh, carries =noClaim=. Under any
 other viewparent ('docs/glossary.org', "claims membership", lists
@@ -1984,13 +1984,13 @@ write-protected, its content standing in that folder. The server
 draws none of them unless the buffer holds it or asks for it with
 =(folder mirroredContent)= (see "View requests").
 
-The atom =contentInPart= marks an editable member as such of a follows
+The atom =contentInPart= marks an editable member as such of a followed-and-followers
 folder, which shows its node's content only in part
 ('docs/follows.org', "Moving a member out of the folder"). The server
-writes it on every editable occurrence standing directly in a follows
+writes it on every editable occurrence standing directly in a followed-and-followers
 folder, and on no other; it is a declared part, not a view fact, so
 it goes with the headline when the user moves it. Wherever such a
-headline stands but in a follows folder, the save reads its title and
+headline stands but in a followed-and-followers folder, the save reads its title and
 body and none of the headlines under it as its content: its content
 stays as the graph has it, and the redrawn view, which writes no
 =contentInPart= there, draws that content whole.
@@ -2002,7 +2002,7 @@ it; the view regenerates it.
 
 A chain node -- a node of the containerward chain under a member of a
 partner folder (in a content view, under a member of a containers
-folder that stands under a follows folder's member), a container of its
+folder that stands under a followed-and-followers folder's member), a container of its
 viewparent (see "View requests" below) -- carries =writeProtected=, no =noClaim= (it stands under a
 write-protected occurrence, where nothing claims), and, being no
 member, no =(birth ...)= in its =(view ...)= (see "Stats metadata"
@@ -2082,7 +2082,7 @@ no folder unasked but where something changed.
   write-protected and bare, what they showed standing in the new
   folder; where a =mirroredContentFolder= stands already, the
   =followsFolder= stays as it is. Among folders requested at once, the
-  follows folder stands after the containers, mentioners and aliases
+  followed-and-followers folder stands after the containers, mentioners and aliases
   folders and before the hiding folders, and the mirrored-content
   folder after all of them, right before the note's content, where
   each refresh keeps it. The diff view drops =mirroredContent= and draws nothing for
@@ -2197,7 +2197,7 @@ one on a ghost:
   view-parent (or a writable folder's viewparent), so a write-protected headline
   may carry this request too; the save refuses it only when nothing editable
   writes that relationship, e.g. under a write-protected parent, and on
-  a member of a follows folder that claims nothing, whose follower of the
+  a member of a followed-and-followers folder that claims nothing, whose follower of the
   folder's viewparent its own file records.
   An alias and an unknown viewnode likewise show their relationship's relRepo
   in =(skgRepos (relRepo NAME))=, which the save does not read as a
@@ -2320,7 +2320,7 @@ member-as-such =contains= outgoing side (a followee or follower as such)
 adds =(unintegrated COUNT (ancestors GEN...))=, including when both
 counts are zero; absence of that subform means the role does not
 apply. The numerator counts members not already directly contained
-or hidden by the note whose follows folder holds the occurrence, nor
+or hidden by the note whose followed-and-followers folder holds the occurrence, nor
 contained by another note the user owns: what the member shows. Subset counts cannot exceed their side's
 total. The ancestors counted are the viewparent, or, for a folder
 member, the vognodes of the folder's required ancestry. A child
@@ -2355,7 +2355,7 @@ viewparent carries none: where the viewparent's claims are read, one
 claiming nothing; in a write-protected folder, one the folder's
 relation does not warrant; under a write-protected occurrence, every
 child ('stands_as_member' in =server/refresh/viewnodestats.rs=). A
-member of a follows folder stands in each role of 'follows' it plays
+member of a followed-and-followers folder stands in each role of 'follows' it plays
 ('follows_folder_member_roles'): as a followee where it claims (where the
 folder reads no claims, where the graph says the folder's viewparent
 follows it), and as a follower where the graph's warrant and a visible
@@ -2367,10 +2367,10 @@ through others) in neither, and carry none.
 | Birth                            | Facts                                                        |
 |----------------------------------+--------------------------------------------------------------|
 | ordinary content                 | =(contains in 1)=                                            |
-| follows-folder followee (claiming)   | =(follows in 2)=                                               |
-| follows-folder follower              | =(follows out 2)=                                              |
-| follows-folder mutual              | =(followers in 2) (follows out 2)=                                 |
-| follows-folder indirect member     | none                                                         |
+| followed-and-followers-folder followee (claiming)   | =(follows in 2)=                                               |
+| followed-and-followers-folder follower              | =(follows out 2)=                                              |
+| followed-and-followers-folder mutual              | =(followers in 2) (follows out 2)=                                 |
+| followed-and-followers-folder indirect member     | none                                                         |
 | hidden-folder member             | =(hides in 2)=                                |
 | hider-folder member              | =(hides out 2)=                               |
 | container-folder member          | =(contains out 2)=                            |
@@ -2381,7 +2381,7 @@ through others) in neither, and carry none.
 | hidden-outside member            | =(hides in 3)=                                |
 | mirror shown (inPlaceOf)     | =(follows out)= or =(follows in)=                                |
 A member of an acquisition folder carries none: a nodeMerge is no
-relation. In a follows folder the relationship heralds tell the sides
+relation. In a followed-and-followers folder the relationship heralds tell the sides
 apart: a followee shows =bK= (its viewparent's viewparent, 'b', follows
 it), a follower =Kb=, a mutual =bKb=, an indirect member neither 'b'
 flag ('docs/heralds.org').
@@ -2397,7 +2397,7 @@ facts. The skgrepo recording it, when its privacy was deliberately
 raised above the relationship's default, is the =(relRepo NAME)= of
 the headline's =(skgRepos ...)= (the =contains= relationship to a
 content child, or the folder's relation for a partner folder member;
-for a member of a follows folder, its viewparent's record of the follower
+for a member of a followed-and-followers folder, its viewparent's record of the follower
 where it claims, else its own record of following the viewparent, on
 which a relRepo request is refused);
 ugly herald "~NAME", shown immediately before the ⌂. A relationship
@@ -2481,7 +2481,7 @@ independent single-root request for F still opens raw F.
 
 Moreover, the immediate children of any node shown raw where another
 of its mirrors would stand -- a partner folder member other than a
-followee as such (a claiming member of a follows folder), or a view root
+followee as such (a claiming member of a followed-and-followers folder), or a view root
 the skgrepo restriction keeps its mirror shown from -- are also shown raw
 ('is_raw_where_another_mirror_would_stand'): the user is looking at
 the original, so its children are the original's, not the mirror's.
@@ -3252,7 +3252,7 @@ a change when some member of it carries a change of its relationship
 to the folder's viewparent: a =(rel ...)= part, or a =(relRepoMove
 ...)= under it. The clients compute that from the members, and label
 such a folder "its X changed (this file)" or "(other files)" (see the
-glossary's "in, out") -- the follows folder, whose members play either
+glossary's "in, out") -- the followed-and-followers folder, whose members play either
 side, "its follows changed" -- with ✓ when every changed membership is processed:
 a member's =(rel ...)= is processed when it carries =(processed ...)= naming
 =rel= if its =(leaves ...)= lists =rel=, and any =(processed ...)=
@@ -3322,11 +3322,11 @@ the members whose records are
 restricted, and a node's aliases whose records are restricted. A
 restricted viewnode keeps its member in the list while
 it claims, and deleting its line removes the record, as deleting an
-unknown viewnode's does, but in the follows folder: there deleting a
+unknown viewnode's does, but in the followed-and-followers folder: there deleting a
 restricted viewnode changes no relationship to the note it stands
 for, so the save keeps N's follower of it, hides nothing, and the
 rerender draws it again. The folder of what a note hides outside its
-follow partners (the members its follows folder shows, followees,
+follow partners (the members its followed-and-followers folder shows, followees,
 followers and indirect members) replaces the hides with a visible record, each of which
 it showed, as an occurrence or an unknown viewnode; a
 hide recorded in a restricted section is never replaced, and
@@ -3401,7 +3401,7 @@ principle as follows.
     request, is refused ("Cannot move a record out of a restricted
     repo ...").
   - A new hide's relRepo is at least as private as some partner on
-    record for it ('docs/glossary.org', "hides"): the =followers= record
+    record for it ('docs/glossary.org', "hides"): the =follows= record
     between the hider and a follow partner, either way (the hider's for
     a followee, the follower's for a follower), and that partner's contains
     record, the more private of the two, the most public such partner
@@ -3409,11 +3409,11 @@ principle as follows.
     on record is any follow partner the graph has, whatever the skgrepo
     restriction, a follower the hider hides included: the floor asks
     who can read the hide, not what a view draws. A hide a gesture
-    of a follows folder or a mirrored-content folder writes counts the
+    of a followed-and-followers folder or a mirrored-content folder writes counts the
     mirrors that showed the node (or the member it names) as such
     partners too, each at the most private record or owned home on
-    the most public chain of =followers= records joining it to the hider;
-    and the =followers= record a cut in the follows folder writes stands at
+    the most public chain of =follows= records joining it to the hider;
+    and the =follows= record a cut in the followed-and-followers folder writes stands at
     least as privately as that chain ('docs/sharing-model.org').
     Removals infer hides only from
     what the set shows: the note's visible followees, followers and

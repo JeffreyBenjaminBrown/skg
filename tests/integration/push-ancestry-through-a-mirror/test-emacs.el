@@ -1,7 +1,7 @@
 ;;; Integration test: pushing the ancestry of a headline under, or
 ;;; on, a mirror shown in place of its original ('skg-push-ancestry').
 ;;; See run-test.sh for the data. N2 stands in N's place under P, and
-;;; N, in N2's follows folder, below it. From C and N2 the push runs
+;;; N, in N2's followed-and-followers folder, below it. From C and N2 the push runs
 ;;; through N, which P contains and N2 follows, and the chain from C
 ;;; pastes with that follow shown by N alone, 'N ~/ C'. From that N it
 ;;; would reach N twice, which is no line: the push is refused.
@@ -48,7 +48,7 @@ tree's text, pasted, its leaf keeping its label."
             (skg-test-fail "the chain pushed from %s pastes as %s, not %s"
                            (car case) pasted (cadr case)))
           (message "✓ from %s: %s" (car case) pasted)))
-      (progn ;; From N, in N2's follows folder, the chain reaches N twice.
+      (progn ;; From N, in N2's followed-and-followers folder, the chain reaches N twice.
         (goto-char (point-max))
         (search-backward "(gnid N)")
         (let ((skg-linkstack nil))

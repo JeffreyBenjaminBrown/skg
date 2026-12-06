@@ -2,7 +2,7 @@ title: What an echoing follower reads as
 pid: 60dd5054-112f-4386-9dc0-479ee5da3050
 body: |2-
   An echoed field reads as the note's first followee reads it: the first
-  member of its =followers= list whose record the skgrepo restriction shows.
+  member of its =follows= list whose record the skgrepo restriction shows.
   That followee may echo the field too, and so on to the end of the follow
   chain: if =D= follows =C=, which follows =N=, =D= reads as =N= until
   =C= keeps the field, and from then on as =C=. The text is
@@ -16,7 +16,7 @@ body: |2-
 
   A view draws an echoing follower with the text it reads as under the
   view's skgrepo restriction, wherever it stands: as content, as a root,
-  in a follows folder, or as the mirror shown in another note's place. Its
+  in a followed-and-followers folder, or as the mirror shown in another note's place. Its
   headline carries the view fact =(echoed title body)=, naming the
   fields it echoes, and the herald =≡= beside its home skgrepo herald;
   where the text is unreachable, =unreachable= too, and =≡?=, with the

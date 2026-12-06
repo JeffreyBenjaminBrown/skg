@@ -5,7 +5,7 @@
 # - Emacs opens the owned container Q (whose content is the owned M),
 #   runs skg-follow-node on M, saves, and approves: a clone is created (it follows
 #   M). In the one skgrepo, holding both, M stands as itself, so when Q
-#   re-renders the clone stands in M's follows folder.
+#   re-renders the clone stands in M's followed-and-followers folder.
 # - Also checks that skg-follow-node itself saves nothing, and that
 #   declining a follower strips the lingering (viewRequests follow) atom and
 #   commits nothing.

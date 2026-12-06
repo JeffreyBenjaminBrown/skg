@@ -7,8 +7,8 @@
 // against it: de novo omission of unrequested write-protected folders,
 // and -- after explicit folder requests, per folder -- save after
 // reorder, insertion of a child claiming nothing, deletion of a member;
-// the same three for the follows folder's follower-only members, which
-// claim nothing and keep the graph's order; plus the follows folder's membership edits and the
+// the same three for the followed-and-followers folder's follower-only members, which
+// claim nothing and keep the graph's order; plus the followed-and-followers folder's membership edits and the
 // restricted-set omission.
 // Scenario failures accumulate: every mismatch is collected and the
 // test fails once at the end, so one broken folder does not mask the
@@ -337,8 +337,8 @@ async fn write_protected_delete (
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
-// The follows folder's follower-only members: roSub-a and roSub-b follow
-// roSub-owner, which follows nothing. Its follows folder, drawn unasked,
+// The followed-and-followers folder's follower-only members: roSub-a and roSub-b follow
+// roSub-owner, which follows nothing. Its followed-and-followers folder, drawn unasked,
 // holds them claiming nothing, each drawn editable (followers as such).
 // Reordering them does not last: the refresh puts them back in the
 // graph's and the config's order (here, by pid); a note placed there
@@ -409,7 +409,7 @@ async fn denovo_omits_unrequested_write_protected_folders (
   for atom in ["hiderFolder", "hiddenFolder", "mentionerFolder"] {
     fails . want_absent (s, &buf, &format! ("(skg {})", atom)); }
   // But a root shows its containers folder, with the containerward
-  // chain under its members, and its follows folder, holding the notes
+  // chain under its members, and its followed-and-followers folder, holding the notes
   // following it, claiming nothing.
   fails . want_contains (s, &buf, "** (skg containerFolder)");
   fails . want_contains (s, &buf, "** (skg followsFolder)");
@@ -466,7 +466,7 @@ fn relationship_matrix
 // the owner's folder is contained by chain-c, which chain-cc contains.
 // Under m hang chain-c and, under it, chain-cc, each
 // write-protected, claiming nothing, and the view saves back unchanged.
-// A member of the follows folder holds them in a containers folder,
+// A member of the followed-and-followers folder holds them in a containers folder,
 // chain-c folded.
 //////////////////////////////////////////////////////////////
 
@@ -748,7 +748,7 @@ async fn omission_scenarios (
 ) -> Result<(), Box<dyn Error>> {
   let restriction : SkgrepoRestriction =
     SkgrepoRestriction::named (config, SkgrepoName::from ("public")) ?;
-  { // the follows folder's followers, drawn unasked: the one whose record
+  { // the followed-and-followers folder's followers, drawn unasked: the one whose record
     // the restriction keeps out is omitted, the other shown
     let s : &str = "followsFolder/follower-omission";
     let (buf, _p, _t) : (String, Vec<ID>, Tree<Viewnode>) =

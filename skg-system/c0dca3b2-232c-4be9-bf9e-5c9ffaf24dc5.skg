@@ -16,7 +16,7 @@ body: |2-
   title/body-only edits in the =.skg= sections. Noninteractive and
   maintenance writers have no implicit Hoist answer and refuse. Every
   relationship (a =contains=
-  membership, a =followers= relationship, a hide) carries its own
+  membership, a =follows= relationship, a hide) carries its own
   relRepo: the skgrepo of the section that records it.
 
   Reading the node *composes* the sections, most public first, into one

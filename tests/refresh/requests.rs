@@ -270,7 +270,7 @@ node g
     node b" ); }
 
 /// The followee e is drawn editable, as a followee as such under an
-/// editable note is, and shows no follows folder of its own: a member as
+/// editable note is, and shows no followed-and-followers folder of its own: a member as
 /// such shows one only when asked ('a_follows_request_on_a_member_draws_its_follows_folder').
 #[test]
 fn a_follows_request_adds_the_follows_folder () {
@@ -287,7 +287,7 @@ node s
     hiddenOutsideOfFollowPartnersFolder
       node o wp folded" ); }
 
-/// A member as such asked for its follows folder ('(folder follows)',
+/// A member as such asked for its followed-and-followers folder ('(folder follows)',
 /// C-c l f there) draws one: e, which s and f follow, shows both in it,
 /// follower-only members in one skgrepo, so by pid (s write-protected,
 /// a repeat of the root); f is in s's folder too, an indirect member.
@@ -434,7 +434,7 @@ node c wp
         node top wp noClaim" ); }
 
 /// e, standing write-protected, stays so: only an editable-view
-/// request on s extends what its follows folder already holds.
+/// request on s extends what its followed-and-followers folder already holds.
 #[test]
 fn a_follows_request_completes_a_follows_folder_already_there () {
   let graph : InRustGraph = graph (&[
@@ -478,8 +478,8 @@ fn with_request_on (
   let at : String = format! ("(gnid {}) (skgRepos (nodeRepo main))", pid);
   text . replacen ( &at, &format! ("{} (viewRequests {})", at, request), 1 ) }
 
-/// '(folder mirroredContent)' on s, which holds no follows folder, adds
-/// its follows folder and, right after it, the mirrored-content folder:
+/// '(folder mirroredContent)' on s, which holds no followed-and-followers folder, adds
+/// its followed-and-followers folder and, right after it, the mirrored-content folder:
 /// e, beside it, write-protected and bare; in the folder, first its
 /// hidden subfolder, holding o, which e contains and s hides, then m,
 /// which e shows. The request is dropped.
@@ -499,7 +499,7 @@ node s
   node c" );
   assert! ( ! run . text . contains ("viewRequests"), "{}", run . text ); }
 
-/// Where s's follows folder stands, drawn as a fresh view draws it (e
+/// Where s's followed-and-followers folder stands, drawn as a fresh view draws it (e
 /// editable, showing m, with its folders of what the user keeps
 /// elsewhere and of what s hides in it), the request draws it afresh:
 /// e is write-protected and bare, and what it showed stands in the
@@ -532,7 +532,7 @@ node s
   assert_eq! ( c_line (&after . text), c_line (&before . text), "c is drawn as it was" ); }
 
 /// Where the mirrored-content folder stands already, the request
-/// leaves the follows folder as it is: e, which the user made editable
+/// leaves the followed-and-followers folder as it is: e, which the user made editable
 /// there, stays so, showing its content, and the folder lacks what e
 /// shows.
 #[test]
@@ -553,10 +553,10 @@ node s
 "), "{}", again . outline () );
   assert! ( ! again . outline () . contains ("node m wp"), "{}", again . outline () ); }
 
-/// Among the folders requested at once, the follows folder stands after
+/// Among the folders requested at once, the followed-and-followers folder stands after
 /// the containers folder and before the hiding folders, and the
 /// mirrored-content folder last among them all, right before s's
-/// content; and where a follows folder already stands after other
+/// content; and where a followed-and-followers folder already stands after other
 /// folders, the new folder stands right after it, not first.
 #[test]
 fn a_mirroredContent_request_places_the_folder_after_the_follows_folder () {
@@ -597,7 +597,7 @@ node s
   node c" ); }
 
 /// The diff view draws no mirrored-content folder: it drops the
-/// request, and draws for it no follows folder either.
+/// request, and draws for it no followed-and-followers folder either.
 #[test]
 fn in_the_diff_view_a_mirroredContent_request_draws_nothing () {
   let straddle : GraphStraddle = straddle (&s_follows_e_nodes (), &s_follows_e_nodes ());

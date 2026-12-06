@@ -1,5 +1,5 @@
 -- The Lua mirror of tests/elisp/test-skg-follow-dedup.el: extmarks say
--- what a follows-folder member restates of its note, its title, its body
+-- what a followed-and-followers-folder member restates of its note, its title, its body
 -- or both ('nvim/lua/skg/follow_dedup.lua'); the text stays as it is.
 
 local helpers = dofile(

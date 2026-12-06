@@ -30,7 +30,7 @@
 //! .
 //! DEFINITION: a vognode is *save-eligible* iff it is an occurrence,
 //! editable, lacks a Delete edit request, and is no member as such of
-//! a follows folder. (Its position may be anywhere else -- including as
+//! a followed-and-followers folder. (Its position may be anywhere else -- including as
 //! a member of a write-protected folder, where it is save-eligible for
 //! itself but invisible to the folder's recorder.) An editable member
 //! as such is not save-eligible, since it shows its content in part
@@ -41,7 +41,7 @@
 //! content ('resolve_visibility'). A foreign one's title and body are
 //! text claims, which must match the disk.
 //! .
-//! DEFINITION: a vognode is a *member as such* of a follows folder iff
+//! DEFINITION: a vognode is a *member as such* of a followed-and-followers folder iff
 //! it is an occurrence direct child of the folder. One that claims is
 //! *in followee-as-such position* (a followee as such): the note follows it.
 //! One claiming nothing is *in follower-as-such position* (a follower as
@@ -162,7 +162,7 @@ fn visit_occurrence (
   collected : &mut CollectedFieldIntents,
   owned     : IsOwned,
 ) -> Result<(), String> {
-  let member_as_such_of : Option<(&ID, bool)> = // the note whose follows folder holds it, and whether that note is editable
+  let member_as_such_of : Option<(&ID, bool)> = // the note whose followed-and-followers folder holds it, and whether that note is editable
     match context {
       LocalContext::MemberAsSuchPosition {
         note, note_is_editable } =>
@@ -200,7 +200,7 @@ fn visit_occurrence (
     if is_saveEligible { Some (t . gnid . clone()) } else { None },
     collected, owned) }
 
-/// What an editable member as such of a follows folder emits: its own
+/// What an editable member as such of a followed-and-followers folder emits: its own
 /// title and body (as a save if owned, else as a text claim), and, if
 /// the folder's note is editable, the member's visibility for the
 /// note's hides.
@@ -392,7 +392,7 @@ fn visit_aliasFolder (
   recurse_with_uniform_context (
     node_ref, &LocalContext::UnderWriteProtectedFolder, collected, owned) }
 
-/// The follows folder: its claiming members are the recorder's 'follows',
+/// The followed-and-followers folder: its claiming members are the recorder's 'follows',
 /// and the members it shows at all, claiming or not, the signal from
 /// which deleting a follower hides it ('FollowsFolderMembers'). A claiming
 /// member stands as a followee as such; one claiming nothing, as a
@@ -489,7 +489,7 @@ fn dedup_members_by_gnid (
       result . push ((gnid, skgrepo)); }}
   result }
 
-/// Every vognode the follows folder at 'node_ref' shows, claiming or not,
+/// Every vognode the followed-and-followers folder at 'node_ref' shows, claiming or not,
 /// but those marked for deletion: the members present in the saved
 /// buffer, against which a follower it no longer shows counts as deleted.
 fn follows_folder_members_shown (
@@ -592,7 +592,7 @@ fn content_members (
   contents }
 
 /// This returns the children that the buffer presents as visible
-/// content of one member as such of a follows folder. The list is not
+/// content of one member as such of a followed-and-followers folder. The list is not
 /// saved as the member's contains; it is the signal from which the
 /// note's hides and unhides, and the children placed under the
 /// member (typed there, or moved there), are inferred, downstream. It is not deduplicated.
@@ -614,7 +614,7 @@ fn visible_content_members (
   visible }
 
 /// The members the buffer shows in the folders of one member as such
-/// of a follows folder that set its content aside: what the user keeps
+/// of a followed-and-followers folder that set its content aside: what the user keeps
 /// elsewhere ('Folder::IntegratedElsewhere') and what the note hides
 /// in it ('Folder::HiddenInFollowPartner'). A child standing there was
 /// not cut from the member, even where the graph changed since the

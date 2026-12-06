@@ -74,11 +74,11 @@ body: |2-
   arguments (C-u C-u), the server instead follows every relationship
   each new node records (contains, follows, hides).
   The walk in the buffer passes through every folder, and so through
-  each follows folder to the mirrors in it and what stands under them,
+  each followed-and-followers folder to the mirrors in it and what stands under them,
   whoever owns what stands between: from your x, a mark reaches your
   y', your follower of y, where y is someone else's note in their x', their
   follower of x, all drawn under x. Inside a subtree left to the server it
-  still walks each follows folder, which the server's walk does not
+  still walks each followed-and-followers folder, which the server's walk does not
   follow, as it walks the subtree.
   Every mark works on write-protected headlines too.
   No mark saves: each writes its request on the headline, which shows a

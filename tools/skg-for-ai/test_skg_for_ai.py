@@ -82,7 +82,7 @@ In order, it:
   without '--yes', approved with it: the clone follows it, and records
   its attribution, which 'stripAttribution' removes), follows an owned node with 'follow' (refused beside
   another edit, then approved), and follows and hides by editing a
-  follows folder;
+  followed-and-followers folder;
 - on a fourth scratch server, writes the words of a handle:
   'detach' and 'attach', 'write-protect' (and 'subtree'),
   'noSearchMatching' and 'searchMatching' (and 'subtree', skipping

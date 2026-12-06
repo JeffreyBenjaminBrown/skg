@@ -161,14 +161,14 @@ it stands as its own root. Where nothing is reachable, the content
 origins stand ('server/diff_view/root_walk.rs').
 
 So a changed note of the user's that hangs from the user's notes only
-through someone else's is drawn under them, through the follows folders.
+through someone else's is drawn under them, through the followed-and-followers folders.
 Take x, the user's, followed by someone else's xf, which contains their
 y, which the user's new yf follows. yf has no container and follows y, so
 its walk steps to y, climbs to xf, and steps to x, the root; the
-buffer draws x, its follows folder, xf, y, y's follows folder and yf
+buffer draws x, its followed-and-followers folder, xf, y, y's followed-and-followers folder and yf
 (see "the in-folders and out-folders"). A follower of the user's own note
-is drawn the same way, in the follows folder of the note it follows: an
-empty follower (C-c m e) of the user's x stands in x's follows folder, and
+is drawn the same way, in the followed-and-followers folder of the note it follows: an
+empty follower (C-c m e) of the user's x stands in x's followed-and-followers folder, and
 is no root. A follower with nothing of the user's beyond its mirrors
 stays a root of its own.
 
@@ -317,16 +317,16 @@ relationship leaves of the content list.
 A changed set of containers, mentioners or
 hiders adds a write-protected folder labelled "its other containers changed
 (other files)" and so on; a changed set of hidden nodes adds the
-folder labelled "the nodes it hides changed (this file)". The follows
+folder labelled "the nodes it hides changed (this file)". The followed-and-followers
 folder holds both sides of 'follows', so it is neither an in-folder nor
 an out-folder: a change of a follower the node records, or of one
-recorded by a note that follows it, adds the one follows folder,
+recorded by a note that follows it, adds the one followed-and-followers folder,
 labelled "its follows changed". A node a follow step of the root walk
-reached ("R and U") holds its follows folder too, changed or not, so
+reached ("R and U") holds its followed-and-followers folder too, changed or not, so
 that the walk is drawn: the member the step came from stands there
 editable, a member as such, with what it adds to the note's content
 under it, the rest of the walk among that. A member as such whose
-only change of 'follows' is with the folder's note draws no follows folder
+only change of 'follows' is with the folder's note draws no followed-and-followers folder
 of its own for it, since its headline shows that change
 ('follows_changed_only_with'). The changed folders stand in the order
 containers, mentioners, follows, hiders, hidden ('PARTNER_FOLDERS' in
@@ -344,7 +344,7 @@ folders ("It contains these, but c hides them", "a hides these, which
 c contains" and "b hides these, but no follow partner shown contains them";
 the diff view draws none unasked) show no change and carry no '(rel ...)'. Under each
 write-protected member of a changed folder hangs its containerward chain directly, a
-follows folder's member's too (a content view puts that one in a
+followed-and-followers folder's member's too (a content view puts that one in a
 containers folder under the member), so that the user sees where the
 member sits: the member's
 containers as write-protected occurrences, theirs under them, up to
@@ -435,7 +435,7 @@ gnid the commit left an extra ID of its acquirer becomes an
 occurrence of the acquirer, in place.
 
 The goal orders what it warrants where the graph records an order
-(content, aliases, the hidden folder, and the follows folder's
+(content, aliases, the hidden folder, and the followed-and-followers folder's
 followees, after which its follower-only members keep the order the view
 has); every other child stays right after the sibling it followed. So a
 buffer saves back to itself, and a view other than the one saved
@@ -483,7 +483,7 @@ extension does. A removed member in content position is
 an occurrence like any other here: a node whose first drawn
 occurrence is a removed member (one its only container dropped, say,
 or one first reached through a container that dropped it) is
-editable there ("Removed members"). So is a member of the follows
+editable there ("Removed members"). So is a member of the followed-and-followers
 folder of a node that a follow step of the root walk reached from it
 ("R and U"), as a member as such: the diff view keeps every other
 folder member write-protected. An occurrence the buffer holds
@@ -517,7 +517,7 @@ editable where it first stands, and the roots the buffer lacks are
 appended after the standing ones, in ID order
 ('refresh_diffView_buffer_over_current_straddle'). That covers a new
 empty follower of the user's own note (C-c m e), which a redraw would
-otherwise show only as a ☮ member of its original's follows folder: it
+otherwise show only as a ☮ member of its original's followed-and-followers folder: it
 becomes editable there, where the root walk draws it ("R and U"). It
 covers too a change made in
 another view under a write-protected member or under an origin the
@@ -542,7 +542,7 @@ in level order, its children claiming as a buffer read back would
 ('ensure_editableOccurrences_exist'); a node shown only as a
 write-protected folder member counts as shown nowhere, since the
 extension makes no folder member editable, but for a member of a
-follows folder that a follow step of the root walk draws there ("R and
+followed-and-followers folder that a follow step of the root walk draws there ("R and
 U"), which the walk for content occurrences reaches through that
 folder, as it reaches the content under it. A folder member the user
 made editable with an editable-view request (C-c s e) is an editable
@@ -740,9 +740,9 @@ thus named by some headline without a walk; a reordering is its
 recorder's other changes, which its '(otherChanges ...)' headline
 names too.
 
-A member of a follows folder stands for either side of 'follows', or
+A member of a followed-and-followers folder stands for either side of 'follows', or
 both: its 'rel' names the side or sides that changed
-('relationships_to_viewparent' returns both under a follows folder, and
+('relationships_to_viewparent' returns both under a followed-and-followers folder, and
 only a changed one is a leaf). So a mutual whose two sides both
 changed carries '(leaves 2 rel)', and a processed mark on it marks
 both; it is processed only when both are.
@@ -836,9 +836,9 @@ every change its node has an editable occurrence, where the refresh
 draws every leaf the node records: its node changes on its headline
 or under it, its relationships among its content or in a folder of
 its own file. A ghost is visited because a deleted node's ghost
-draws no partner folders: a deleted follower's =followers= relationship stands
-only on its ghost in the follows folder. They skip likewise a
-write-protected occurrence standing directly in a follows folder that
+draws no partner folders: a deleted follower's =follows= relationship stands
+only on its ghost in the followed-and-followers folder. They skip likewise a
+write-protected occurrence standing directly in a followed-and-followers folder that
 is born only of '(follows out 2)': a follower, which records that follow
 in its own file; they visit a followee or a mutual there. A member made editable
 inside such a folder (C-c s e) is not skipped, nor is anything under
@@ -913,7 +913,7 @@ save both refuse it anywhere else, by where the headline stands, with
 "Only a removed membership can be restored". On a ghost it refuses with "This
 node is deleted; restore it first (skg-restore-deleted-node)". The save
 re-adds the relationship the headline stands for (the processed
-requests' 'relationships_to_viewparent' names it; under a follows
+requests' 'relationships_to_viewparent' names it; under a followed-and-followers
 folder, each side of 'follows' HEAD records), as HEAD recorded it:
 at its index in the recorder's list at HEAD, clamped, in the skgrepo
 that recorded it. A request whose headline stands for no relationship

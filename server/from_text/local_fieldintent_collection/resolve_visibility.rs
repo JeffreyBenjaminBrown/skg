@@ -7,7 +7,7 @@
 //! step ('contains_removals'), the children placed under a member as
 //! such ('placed_children'), the followee-visibility step ('followee',
 //! whose header gives its policy), the follower-visibility step
-//! ('follower'), the removals from a follows folder
+//! ('follower'), the removals from a followed-and-followers folder
 //! ('follows_folder_removals'), the edits of the hidden-outside
 //! folder ('hidden_outside'), and the hides the gestures of the
 //! mirrored-content folder write ('mirrored_content'), which its check
@@ -20,10 +20,10 @@
 //! buffer shows it by its pid. A hide is written, and an unhide found,
 //! as the list it comes from names the child.
 //! .
-//! A follower shown as such in a follows folder gives a visibility signal
+//! A follower shown as such in a followed-and-followers folder gives a visibility signal
 //! too, read by the follower-visibility step ('resolve_follower_visibility').
 //! .
-//! A follows folder adds one more signal ('FollowsFolderMembers'), read by
+//! A followed-and-followers folder adds one more signal ('FollowsFolderMembers'), read by
 //! 'resolve_follows_folder_removals'.
 //! .
 //! Resolution cannot run during collection, even in principle: it
@@ -69,10 +69,10 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::slice::from_ref;
 
-/// The 'member_as_such_visibility' pairs are (the note whose follows
+/// The 'member_as_such_visibility' pairs are (the note whose followed-and-followers
 /// folder shows the member, signal), as 'lower_collected_fieldIntents'
 /// extracted them from the map. 'is_diff_view' says whether the saved buffer is one
-/// of the diff view's, whose follows folders hold a note's direct follow
+/// of the diff view's, whose followed-and-followers folders hold a note's direct follow
 /// partners only ('resolve_follows_folder_removals').
 /// 'mirrored_content_gestures' are what the check of the
 /// mirrored-content folders named ('mirrored_content_edits').
@@ -123,7 +123,7 @@ pub fn resolve_visibility (
   Ok ((lowered, post_skgsave_commit_notice_candidates)) }
 
 /// The refusal of a save that cuts from, or shows again, the content
-/// of 'member', a member as such of the follows folder of 'note', which
+/// of 'member', a member as such of the followed-and-followers folder of 'note', which
 /// the user does not own: a cut there is for the note to hide what it
 /// cut (and, from a follower as such, to follow that follower), showing a
 /// child again is for it to stop hiding it, and only a note of one's
@@ -173,7 +173,7 @@ fn kept_elsewhere_before_save (
       graph, config, skgrepo_restriction, gnid, from_ref (member), None )
     . is_empty () }
 
-/// What a hider stops hiding of a member as such of its follows folder:
+/// What a hider stops hiding of a member as such of its followed-and-followers folder:
 /// each of 'hider_hides' the buffer shows claiming under the member
 /// ('visible', by pid) that is among 'member_contains'. As the hider's
 /// hides name them. The followee and follower steps share it.
@@ -190,10 +190,10 @@ fn unhides_shown_under_member (
                       && member_contains_keys . contains (&key (gnid)) )
     . cloned () . collect () }
 
-/// The members of the follows folder of 'note' as the view drew them,
+/// The members of the followed-and-followers folder of 'note' as the view drew them,
 /// each by its pid: by the graph before the save, with the note's
 /// followees by the records the skgrepo restriction shows
-/// ('follows_folder_members_shown'). A follows folder of the diff view
+/// ('follows_folder_members_shown'). A followed-and-followers folder of the diff view
 /// holds the note's direct follow partners only
 /// ('diff_view::follows_folder_goal'). The graph, not the buffer's
 /// baseline, which a save need not carry: a member absent from it was

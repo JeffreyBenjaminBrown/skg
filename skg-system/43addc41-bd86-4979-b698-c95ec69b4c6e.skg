@@ -12,9 +12,9 @@ body: |2-
   under an editable occurrence, and under an editable folder
   (follows, hidden-outside, alias) of one
   ('parent_reads_claims' in 'server/refresh/ancestry.rs'). In the
-  follows folder a claim says "the folder's viewparent follows it", so a
+  followed-and-followers folder a claim says "the folder's viewparent follows it", so a
   follower-only or an indirect member, drawn there by the refresh,
-  claims nothing (see "the follows folder").
+  claims nothing (see "the followed-and-followers folder").
 
   Every other viewparent *reads no claims*. This is the one list of
   them, which the user docs cite: a write-protected occurrence; a
@@ -52,7 +52,7 @@ body: |2-
   skgrepo narrowing keeps out, a child a viewnode merge moved there. A child
   there that claims nothing is one the user marked =noClaim= to
   detach it: a *pending detachment*, herald "detach", which the next
-  save takes out of the list. In the follows folder a member claiming
+  save takes out of the list. In the followed-and-followers folder a member claiming
   nothing is a pending detachment only where the folder's viewparent
   still follows it on disk (its '(rels (follows (in ...)))' names ancestor
   generation 2): a detached followee or mutual, not a follower-only or an

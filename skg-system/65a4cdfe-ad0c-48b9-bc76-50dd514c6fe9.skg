@@ -7,7 +7,7 @@ body: |2-
   to the folder's viewparent: a =(rel ...)= part, or a =(relRepoMove
   ...)= under it. The clients compute that from the members, and label
   such a folder "its X changed (this file)" or "(other files)" (see the
-  glossary's "in, out") -- the follows folder, whose members play either
+  glossary's "in, out") -- the followed-and-followers folder, whose members play either
   side, "its follows changed" -- with ✓ when every changed membership is processed:
   a member's =(rel ...)= is processed when it carries =(processed ...)= naming
   =rel= if its =(leaves ...)= lists =rel=, and any =(processed ...)=

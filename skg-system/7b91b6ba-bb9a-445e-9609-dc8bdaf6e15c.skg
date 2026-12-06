@@ -10,10 +10,10 @@ body: |2-
   foreign owner's that of the first-declared of his skgrepos; a lower
   rank is more urgent. The mirrored-content folder orders what a mirror
   M of x contains by the key (the author priority of M, M's place in
-  x's follows folder's order, the node's position in M's contains list),
+  x's followed-and-followers folder's order, the node's position in M's contains list),
   a node several mirrors contain taking its most urgent key, and lists
   it in *reverse priority order*, most urgent last
   ('in_reverse_priority_order' in
   'server/refresh/goal/mirrored_content.rs'): each mirror's list reads
-  bottom up, one author's mirrors stand together in the follows folder's
+  bottom up, one author's mirrors stand together in the followed-and-followers folder's
   order, and the most urgent author's come last, next to x's content.

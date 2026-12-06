@@ -49,7 +49,7 @@ pub struct PrunedChangeViewSets {
   pub d : BTreeSet<ID>,
   /// The follow steps the walks through mirrors took, each '(from,
   /// to)': 'to' is drawn above 'from', which stands, editable, in its
-  /// follows folder.
+  /// followed-and-followers folder.
   pub follow_steps : BTreeSet<(ID, ID)>,
 }
 
@@ -69,7 +69,7 @@ impl PrunedChangeViewSets {
     up }
 
   /// Whether a follow step reaches 'to' from 'from': the member 'from'
-  /// of the follows folder of 'to' is drawn editable.
+  /// of the followed-and-followers folder of 'to' is drawn editable.
   pub fn has_follow_step (
     &self,
     from : &ID,
@@ -77,7 +77,7 @@ impl PrunedChangeViewSets {
   ) -> bool {
     self . follow_steps . contains (&( from . clone (), to . clone () )) }
 
-  /// Whether a follow step reaches 'to': its follows folder is drawn.
+  /// Whether a follow step reaches 'to': its followed-and-followers folder is drawn.
   pub fn is_reached_by_a_follow_step (
     &self,
     to : &ID,

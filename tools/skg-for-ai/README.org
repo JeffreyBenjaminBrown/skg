@@ -60,7 +60,7 @@ three notes link to it, all substantive (3/L); its home skgrepo is
   '1/3C', three contain it, one of them foreign; '3C', none is, so
   your own notes show no slash; 'a/C', its only container, the parent,
   is foreign; 'a/2C', a note of yours contains it too. '1/H', a
-  foreign note hides it; '1H', one of yours. On a member of a follows
+  foreign note hides it; '1H', one of yours. On a member of a followed-and-followers
   folder, 'C2/8', two of eight contents are new to you (neither the
   folder's note nor another of yours holds or hides them); 'C1/', all.
 - '☮': write-protected here, whoever owns it (a teammate's note may
@@ -84,7 +84,7 @@ its body is left out of the compact file: read b's (see "Restated
 titles and bodies"). So a count before C beyond 'a' says
 the note is filed elsewhere too ('contains ID'), one before L who
 cites it ('links-here ID'), 'K' that it follows or is followed ('forest
-follows ID'), '1H' that a note hides it, so that its follows folder no
+follows ID'), '1H' that a note hides it, so that its followed-and-followers folder no
 longer shows it. That ID is the node's: the '(gnid ID)' on the line
 that 'grep "(vnid 4w)"' finds in the full view. "The heralds in the
 handle" explains the rarer heralds, and 'describe VIEW 4w' says in a
@@ -115,7 +115,7 @@ in a handle").
 To take someone's note one
 child at a time, 'follow-empty ID --into REPO --yes' makes a note of
 yours that follows it and contains nothing, and writes its view, where
-the note's children stand in the follows folder ("The empty follower").
+the note's children stand in the followed-and-followers folder ("The empty follower").
 
 Then save with the report: 'save DIR/view_ID.view.json' prints, line
 by line, what the save would do, and changes nothing. Read it. For
@@ -238,24 +238,24 @@ out.
 as the clients' 'C-c l' commands draw it ('docs/COMMANDS.org', "C-c
 l"), named 'forest-KIND_ID'. Under each member of a partner folder
 hangs its containerward chain: its containers, theirs, and so on up
-to the roots; under a member of the follows folder, in a containers
+to the roots; under a member of the followed-and-followers folder, in a containers
 folder of its own, folded (but the view-ancestors). The chain passes
 through mirrors: a member, or a note of its chain, that follows or is
-followed holds its follows folder first, each mirror there with its own
+followed holds its followed-and-followers folder first, each mirror there with its own
 containers, and so on, a set of mirrors listed once per view; so
 'forest containers' says where a note sits in anyone's version of it
-('docs/mirrors.org', "Forests through mirrors"). The follows folder
-is flat: no member of it shows a follows folder of its own unless one
+('docs/mirrors.org', "Forests through mirrors"). The followed-and-followers folder
+is flat: no member of it shows a followed-and-followers folder of its own unless one
 is asked for there. The kinds:
 | KIND            | Emacs   | what it draws                                                               |
 |-----------------+---------+-----------------------------------------------------------------------------|
 | containers      | C-c l c | the containers folder: what contains the node                               |
 | mentioners      | C-c l m | the mentioners folder: what links to it                                     |
-| follows           | C-c l f | the follows folder: every mirror, what it follows, what follows it, then the rest |
+| follows           | C-c l f | the followed-and-followers folder: every mirror, what it follows, what follows it, then the rest |
 | hides           | C-c l h | the hidden folder (what it hides from its followers) and the hiders folder      |
 | aliases         | C-c l a | the aliases folder                                                          |
 | flags           | C-c l p | the flags folder: its true flags                                            |
-| mirroredContent | C-c l u | the follows folder afresh, its mirrors bare, then the mirrored-content folder |
+| mirroredContent | C-c l u | the followed-and-followers folder afresh, its mirrors bare, then the mirrored-content folder |
 A write-protected folder (☮) is one whose membership cannot be
 changed from there; an empty one is left out, an empty editable one
 shown as a place to add members. A fresh content view already carries
@@ -440,7 +440,7 @@ between each note and the next, as the clients' 'skg-push-ancestry'
 is contained by, '~' follows or is followed by, '->' links to, '<-' is
 linked to by, 'hides', 'is hidden by'. So '[[id:A][a]] / [[id:B][b]] ~
 [[id:C][c]]' says a contains b, and c is a follow partner of b, in b's
-follows folder. The edge is the relation that put the note there (its
+followed-and-followers folder. The edge is the relation that put the note there (its
 '(birth ...)'), else the first of contains, follows, links to and hides
 whose '(rels ...)' names the note above among its ancestors. A
 mirror shown in place of a note N ('(inPlaceOf N)') is joined to the
@@ -452,11 +452,11 @@ shows by its near side alone, as a paste shows it: '[[id:P][p]] /
 [[id:N][n]] ~/ [[id:C][c]]' for p / n ~ n' / c, the link N's, and
 'M ~~/ O' for M ~ M' ~ M'' / O; a follower that ends the chain, or is
 followed by another edge, shows both sides. Where no edge joins a
-note to the one above (an indirect member of a follows folder, or a
+note to the one above (an indirect member of a followed-and-followers folder, or a
 mirror shown in place of a note it reaches only through other
 mirrors, say), it refuses, naming both; where the chain reaches a
 note twice (through a cycle, or back to a mirror's original from
-the mirror's follows folder), it refuses, naming that note, as the
+the mirror's followed-and-followers folder), it refuses, naming that note, as the
 clients' push does.
 It needs no server, and keeps
 no stack: write what it prints where the chain is wanted.
@@ -528,7 +528,7 @@ drew for it, which every save of the view sends beside the edited
 buffer ('docs/api-and-formats.org', "Save buffer").
 ** The compact view
 'BASE.compact.org' has every line of the full view, in the same order,
-but the body of a follows-folder member that restates its note's (see
+but the body of a followed-and-followers-folder member that restates its note's (see
 "Restated titles and bodies").
 A body line is copied unchanged, except that its links are annotated.
 A headline keeps its stars and its title; its '(skg ...)' metadata is
@@ -579,7 +579,7 @@ The relationship heralds are rendered as the clients render them;
 'docs/heralds.org', "Relationship heralds", explains them. In display
 order: 'C' contains, 'L' links to, 'K' follows (the K of follow; 'F' is
 the flags count), 'H' hides (the hider keeps the hidden node out of
-what it shows of the members of its follows folder). A count before a
+what it shows of the members of its followed-and-followers folder). A count before a
 letter counts the nodes on the relation's in-side ("two nodes contain
 this"), a count after it the out-side ("this contains three").
 Missing sides and empty relations are left out.
@@ -591,7 +591,7 @@ folder, then, 'a' is the folder and 'b' the node whose folder it is.
 Letters replace the count when ancestors make up the whole side, and
 follow it when they do not: '2aC' is two containers, the viewparent
 one of them; 'Kb', it follows the grandparent and nothing else; 'K2b',
-it follows the grandparent and one more. In a follows folder the
+it follows the grandparent and one more. In a followed-and-followers folder the
 grandparent is the note whose folder it is, so a followee shows 'bK', a
 note that follows it 'Kb', a mutual 'bKb', and an indirect member,
 joined to it only through other followers, neither 'b'.
@@ -601,7 +601,7 @@ counts the substantive mentioners: those with a nonblank body, a
 visible content, or links to more than one distinct visible target
 ('mentioner_is_substantive' in 'server/dbs/in_rust_graph/stats.rs').
 '1/5L', five nodes link here and one of them is substantive. After
-'C', on a member of a follows folder, the numerator counts what the
+'C', on a member of a followed-and-followers folder, the numerator counts what the
 member shows, its unintegrated content: its contents that the
 folder's note neither contains nor hides, and that no owned note but
 the member contains ('docs/glossary.org', "what a member shows"); in
@@ -666,7 +666,7 @@ files)' and so on, with '✓' when every such change is processed. In the
 skgrepo-changes buffer a moved node adds '-OLD +NEW', and 'Δ⌂=a' when
 its nearest moved ancestor (here the parent) moved the same way.
 *** Restated titles and bodies
-A member of a follows folder often says what the folder's note says.
+A member of a followed-and-followers folder often says what the folder's note says.
 Where its title equals the note's, its handle carries 'title=b'; where
 its nonblank body does, 'body=b', and the compact file leaves its body
 out: it is b's, the body under the headline two levels up ('b' is the
@@ -1257,7 +1257,7 @@ follows the original, which is unchanged. Then
 'follow' on an owned node is refused beside another edit, and alone is
 approved, making a clone that follows it. Last, a foreign
 node's detail is taken out of the first child, so that only the
-second child keeps it, and that node, placed in the follows folder
+second child keeps it, and that node, placed in the followed-and-followers folder
 'forest follows' draws, is followed: it shows the detail in its folder
 of what you keep elsewhere, and the second child, an indirect member,
 shows it as content; removed from under the second child, it is
@@ -1393,11 +1393,11 @@ On a ninth server over mail (fred's mailboxes 'box', holding
 'box', and writes nothing; without '--into' it names the choices and
 the suggestion; with both, the new note in 'mine' follows 'box', has its
 title and an attribution, contains and hides nothing, and the view it
-writes shows 'letter' and 'aside' under 'box' in the follows folder.
+writes shows 'letter' and 'aside' under 'box' in the followed-and-followers folder.
 
 On a tenth server, over the data of the mirrored-content
 integration test ('tests/integration/mirrored-content/data/'), it
-checks 'forest mirroredContent x': the view, x's follows folder with N
+checks 'forest mirroredContent x': the view, x's followed-and-followers folder with N
 and T bare, then the folder of what x hides, with w, then the folder
 of what you keep elsewhere, with v (which p keeps) and its containers
 folder, then z and y, y last, next to a;
@@ -1511,7 +1511,7 @@ headline's metadata as '(editRequest delete)', the request the clients'
 Only an editable node occurrence can carry it; the server refuses it
 elsewhere. 'delete subtree' deletes every node occurrence below it too
 of a note that is not foreign, through every folder and through the
-follows folders (see "Words in a handle").
+followed-and-followers folders (see "Words in a handle").
 ** Words in a handle
 Each word below is a gesture of the clients, written into the handle
 of the headline it acts on, '⟨0d aC1 write-protect⟩', and saved. The
@@ -1547,7 +1547,7 @@ keep an ID until it is written here.
 'relRepo:NAME' records the relationship of the headline to its parent
 in the owned skgrepo NAME, as 'skg-set-relRepo' ('C-c s r') does: a
 content child's membership of its parent, or a member's relationship
-to the viewparent of a writable partner folder (its follows folder,
+to the viewparent of a writable partner folder (its followed-and-followers folder,
 where the member claims: one claiming nothing follows the viewparent and
 records that in its own file, and is refused); on an alias, the
 alias's own. The server refuses
@@ -1560,10 +1560,10 @@ from then on.
 
 With 'subtree', as 'C-c s R', it sets every relationship of one kind
 in the subtree: written on a node, its content relationships, its
-own among them when its parent's list holds it; on a follows folder,
+own among them when its parent's list holds it; on a followed-and-followers folder,
 the 'follows' relationships of its claiming members. The walk is the
 clients': it does not go below a write-protected node or a member as
-such of a follows folder (a followee or a follower as such).
+such of a followed-and-followers folder (a followee or a follower as such).
 *** 'noSearchMatching' and 'searchMatching'
 'noSearchMatching' keeps the node from matching any search, by its
 title, aliases or body, as 'skg-set-flag-search-matching' ('C-c s x')
@@ -1581,12 +1581,12 @@ there. A write-protected occurrence is refused (the save would refuse
 its edit; write it on the editable occurrence), and so is the skgrepo
 the node is in already. With 'subtree', as 'C-c s S', the node and
 every node below it that was in the same skgrepo move, through member
-occurrences and through the follows folders below them, into each
+occurrences and through the followed-and-followers folders below them, into each
 editable mirror there and what stands under it (nothing below a
 write-protected mirror); a write-protected one is left, and a 'Not
 moved:' line names it, unless the move reaches the node's editable
 occurrence. A note says how many of the moved nodes it reached
-through a follows folder, and how many the view also shows outside the
+through a followed-and-followers folder, and how many the view also shows outside the
 subtree, as the clients ask before moving them.
 What a move leaves behind is the strandeds question (see "The
 server's answer"). On a new headline, '⟨new repo:NAME⟩' makes it in
@@ -1596,13 +1596,13 @@ NAME.
 as a prefix argument (C-u) does in the clients: 'delete subtree'
 deletes the node and every node occurrence it reaches below it
 ('skg-delete-recursive', C-u C-c <backspace>), going from a note to
-what it contains or hides, and through the follows folders to the
+what it contains or hides, and through the followed-and-followers folders to the
 mirrors and what stands under them; it enters no containers folder,
 containerward chain, mentioners folder or hiders folder, which show
 what contains, links to or hides a note. It passes a foreign note
 untouched and skips a write-protected
 repeat of a note it deletes where it stands editable; a note says how
-many it deletes, how many of them it reached through a follows folder,
+many it deletes, how many of them it reached through a followed-and-followers folder,
 how many the view also shows outside the subtree,
 and how many foreign notes it passed, as the clients ask before
 marking; 'processed both
@@ -1678,14 +1678,14 @@ Hides 'A detail of Fred's' from 'A second container, outside the view', as conte
 Hides nothing: 'Contained twice' left 'Second child, a follower', but it is no content of 'Fred's note', nor a mirror of any.
 #+end_example
 'Hides' and 'Stops hiding' name what the save adds to or takes from
-a note's hides, and the member of its follows folder (a note it follows,
+a note's hides, and the member of its followed-and-followers folder (a note it follows,
 or a follower or other mirror it does not hide) whose content holds it. 'Hides nothing:' is a child
 that left a note with such a member without hiding anything,
 and the rule that kept it from hiding: it is no content of those
 members and a mirror of none of it,
 or what it stands for was hidden already, or is still contained, or
-the same save shows it in the follows folder, or another node you own
-keeps it ("but 'Y' keeps it"), so that no member of the follows folder shows it. A removal from a note
+the same save shows it in the followed-and-followers folder, or another node you own
+keeps it ("but 'Y' keeps it"), so that no member of the followed-and-followers folder shows it. A removal from a note
 that follows nothing prints no line. A member removed from the
 mirrored-content folder of 'forest mirroredContent ID' is hidden in
 the node: its 'Hides' line ends saying how to undo it, should the
@@ -1796,7 +1796,7 @@ then placed write-protected, and the report says so: "Placed: ...,
 write-protected, since the view already holds an editable occurrence
 of it."
 
-'forest mirroredContent ID' draws, after the node's follows folder,
+'forest mirroredContent ID' draws, after the node's followed-and-followers folder,
 whose mirrors it shows write-protected and bare, and last among the
 node's folders, right before its content, the mirrored-content
 folder, "Its mirrors contain these.": first in it, when the node hides
@@ -1830,11 +1830,11 @@ it) is refused by the server, and nothing is written; 'relRepo:NAME'
 on a member is refused before the save, since the folders' membership
 is derived and no record of it exists to move. Removing the folder's line with
 every line under it dismisses the folder, writing nothing, and the
-redraw shows the follows folder afresh, each mirror with its content
+redraw shows the followed-and-followers folder afresh, each mirror with its content
 under it again.
 
 Placed in an editable folder of a 'forest' view, a node joins that
-folder's relation instead: in the follows folder ('forest follows ID')
+folder's relation instead: in the followed-and-followers folder ('forest follows ID')
 the folder's node follows it. Under a followee as such, the followed node
 in that folder, stand its unintegrated children: those the follower
 neither contains nor hides, and that you keep in no other node you
@@ -1869,7 +1869,7 @@ A follower ('docs/follows.org') makes an editable clone, in a skgrepo you
 own, of a node: the clone follows the original, so it stands in the
 original's place in your views, while the
 original's later content reaches you as unintegrated content in the
-clone's follows folder. It is how a teammate's node becomes yours
+clone's followed-and-followers folder. It is how a teammate's node becomes yours
 to edit, without changing theirs.
 *** Editing a foreign node follows it
 A node of a foreign skgrepo follows when you edit it: change its title
@@ -1882,7 +1882,7 @@ stops with an error, and says how to go on. Write 'editable' in its
 handle and save, which makes it the view's editable occurrence of the
 node, as the clients' 'C-c s e' does; then edit it and save again.
 Only an occurrence in content follows, a root of the view or a node's
-child: a member of a folder does not. A member as such of a follows
+child: a member of a folder does not. A member as such of a followed-and-followers
 folder, a followee or a follower as such, is drawn editable under an
 editable node, unless the view already shows its node editable (a
 repeat); its title and body save when you own it, and a foreign
@@ -1927,7 +1927,7 @@ default skgrepo. The answer to that save is the ordinary one, and its
 re-rendered view, written over the files, shows the clone in the
 original's place, marked 'Kĥ'. Where the view goes on showing the
 original instead (a view drawn from the original's skgrepo, say),
-the original's headline gains its follows
+the original's headline gains its followed-and-followers
 folder, 'Its mirrors are these.', which lists the clone; so does each
 other view the daemon holds that goes on showing it ('docs/follows.org',
 "Where the note goes on standing"). '--yes' approves only the followers the
@@ -1958,15 +1958,15 @@ edits go to the node, and the clone has none of them, as in the
 clients, whose follow command only writes the request. The confirmation and its
 approval are those of an implicit follower. A root followed this way is
 replaced in the view by its clone; anywhere else the original stands
-as before, and gains its follows folder, which lists the clone.
+as before, and gains its followed-and-followers folder, which lists the clone.
 ** The empty follower
 'follow-empty ID --into REPO' makes a new note in the owned skgrepo REPO
 that follows ID, with ID's title and body, and contains and hides
 nothing, as the clients' 'skg-follow-empty' does ('docs/follows.org', "The
 empty follower"). So all of ID's content that you keep nowhere stands
-under ID in the new note's follows folder, as unintegrated content, to
+under ID in the new note's followed-and-followers folder, as unintegrated content, to
 take one child at a time: edit or reply under a child there, or move
-it into your note ("Unintegrated content: the follows folder" there).
+it into your note ("Unintegrated content: the followed-and-followers folder" there).
 It records the attribution an ordinary follow records. Already following
 ID is no bar: it says so, and makes another.
 
@@ -1974,7 +1974,7 @@ Without '--yes' it asks the server what it would do, prints that, and
 writes nothing:
 
 : Not written. The empty follower would do this; run again with '--yes':
-: Makes an empty follower of 'the box' (box, of 'fred') in 'mine': a new note with its title and body, which contains nothing and hides nothing, so its content stands under it in the new note's follows folder.
+: Makes an empty follower of 'the box' (box, of 'fred') in 'mine': a new note with its title and body, which contains nothing and hides nothing, so its content stands under it in the new note's followed-and-followers folder.
 : Records, as a follower does, that it came from 'fred' (its attribution).
 
 With '--yes' it prints 'Server: made the empty follow ID.', the same
@@ -2121,7 +2121,7 @@ does: each headline that names some of what the letter names, but at
 a new node in content position the server walks the graph contentward
 from it, through new nodes only, whatever the view shows, and marks
 the letter's kinds of change there ('(processed node rel newContent)');
-the rest of that node's subtree is skipped, but for its follows folders,
+the rest of that node's subtree is skipped, but for its followed-and-followers folders,
 which the server's walk does not follow, and which are walked as the
 subtree is. 'outward' does the same
 with the walk along every relationship each new node records

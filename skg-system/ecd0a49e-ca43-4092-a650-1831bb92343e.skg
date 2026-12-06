@@ -4,7 +4,7 @@ body: |2-
   Stores, in the linkstack, the chain of notes from the top of the
   view down to the node the cursor is on, and how each is joined in
   the graph to the one above it. Folder headlines are skipped; the
-  follows folder's members, for instance, are joined to its note by a
+  followed-and-followers folder's members, for instance, are joined to its note by a
   follower. Pushed from c in
 
   : * a
@@ -63,7 +63,7 @@ body: |2-
   say, or a mirror shown in place of a note it reaches only through
   other mirrors), nothing is pushed, and Neovim names the two notes.
   Nor is a chain pushed that reaches a note twice (through a cycle, or
-  back to a mirror's original from the mirror's follows folder): no
+  back to a mirror's original from the mirror's followed-and-followers folder): no
   paste takes it (see PasteLink), and Neovim names the note.
   The stack keeps what the graph was when you pushed; it does not
   follow later edits.

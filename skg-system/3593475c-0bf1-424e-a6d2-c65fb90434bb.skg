@@ -10,7 +10,7 @@ body: |2-
   an occurrence like any other here: a node whose first drawn
   occurrence is a removed member (one its only container dropped, say,
   or one first reached through a container that dropped it) is
-  editable there ("Removed members"). So is a member of the follows
+  editable there ("Removed members"). So is a member of the followed-and-followers
   folder of a node that a follow step of the root walk reached from it
   ("R and U"), as a member as such: the diff view keeps every other
   folder member write-protected. An occurrence the buffer holds

@@ -18,18 +18,18 @@ use std::error::Error;
 
 /// Applies the submitted visible-outside subset after all ordinary hide
 /// inference.  Only the old *visible outside* hides are replaceable: hides
-/// whose records are restricted, and members inside a member of the follows folder, remain owned
+/// whose records are restricted, and members inside a member of the followed-and-followers folder, remain owned
 /// by the graph and survive an edit of this compound partner folder. A hide is
 /// visible, and so replaceable, when the skgrepo restriction holds its relRepo
 /// ('SkgrepoRestriction::record_is_visible'): the folder as drawn showed its
 /// member, as an occurrence or a gnid-only vognode, so the submitted
 /// folder is the whole set of hides with a visible record outside the
-/// follows folder's members, and a folder saved under a skgrepo restriction never unhides a
+/// followed-and-followers folder's members, and a folder saved under a skgrepo restriction never unhides a
 /// member it could not show. Nor does it unhide a member it showed as a
 /// restricted viewnode (its node kept out): deleting that line changes
 /// no relationship to the note it stands for. What counts as inside is what the folder's goal
 /// subtracts ('hidden_outside_of_follow_partners'): the content
-/// of each member the follows folder shows, followee, follower or indirect
+/// of each member the followed-and-followers folder shows, followee, follower or indirect
 /// ('follows_folder_members_shown'), by the records the skgrepo restriction
 /// shows. So a hide of something only a follower contains, which the
 /// view draws in that follower's folder of what the note hides in it,

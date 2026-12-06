@@ -11,7 +11,7 @@ body: |2-
   there after another view stopped keeping it, or unhid it, and the
   save reads that child as *set aside*, not cut. The member's own list
   never changes: a cut edits the note
-  whose follows folder holds the member. A cut from a followee hides the
+  whose followed-and-followers folder holds the member. A cut from a followee hides the
   child in the note unless the note, or a note of the user's graph but
   the member, contains it after the save (see "integrated" and "the
   followee-visibility step"): a note the save writes by its contains as

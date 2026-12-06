@@ -188,7 +188,7 @@ fn suppress_nodeMerges_of_restricted_nodes (
 /// headline typed under a parent that reads no claims
 /// ('parent_reads_claims': a write-protected occurrence, a ghost, a
 /// gnid-only vognode, a tombstone, a write-protected folder), or
-/// under an editable member as such moved out of its follows folder,
+/// under an editable member as such moved out of its followed-and-followers folder,
 /// whose children the save reads as no list
 /// ('children_are_its_whole_content'). The node
 /// is saved, and no list contains it. Under a tombstone, the headline
@@ -212,7 +212,7 @@ fn orphan_warnings (
 
 /// Whether the save creates a node from 'node', an editable occurrence
 /// without a delete request whose gnid the graph lacks, and its parent
-/// reads no claims. (A claiming child of a follows folder is a
+/// reads no claims. (A claiming child of a followed-and-followers folder is a
 /// followee as such, which the save does not create. A child typed under
 /// an editable member as such has a parent that reads claims: it
 /// joins the member's content, or the save is refused, as a node moved
