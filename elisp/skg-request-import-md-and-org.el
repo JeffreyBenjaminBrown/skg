@@ -112,7 +112,6 @@ privacy for every imported node.  No input file is changed."
          (when record-id
            (run-at-time 0 nil #'skg--import-rerender-clean-views))))
      nil)
-    (skg-lp-reset)
     (condition-case err
         (skg-send-request-line
          tcp-proc

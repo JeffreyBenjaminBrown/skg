@@ -50,7 +50,6 @@ function M.list_repo_sets ()
         table.concat(vim.tbl_map(config.skgrepo_restriction_label, sets),
                      ', ')))
     end), true)
-  state.lp_reset()
   client.send_request_line('((request . "list repo sets"))\n')
 end
 
@@ -61,7 +60,6 @@ function M.show_skgrepo_restriction ()
     function (_payload_text, response)
       vim.notify(M.skgrepo_restriction_message(response))
     end), true)
-  state.lp_reset()
   client.send_request_line('((request . "skgrepo restriction"))\n')
 end
 

@@ -84,6 +84,11 @@ decremented by the dispatcher after processing one."))
 
 (defun skg-lp-reset ()
   "Reset the LP state machine to expect a fresh message.
+Called only where the connection ends or starts over: the sentinel,
+and a server that answers it is still initializing. Never before a
+request: a reply to an earlier request may be half read, and a reset
+would drop it and read its rest as a header (TODO/DONE/problems.org,
+\"A request's 'skg-lp-reset' can drop another request's reply\").
 Does not reset `skg-lp--pending-count' — that is managed
 by `skg-register-response-handler' and the dispatcher."
   (setq skg-lp--buf        (unibyte-string)

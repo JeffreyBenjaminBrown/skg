@@ -158,11 +158,31 @@ describe('skg.client', function ()
     local reset_ran = false
     table.insert(state.connection_reset_hooks,
                  function () reset_ran = true end)
+    -- a reply cut off with the connection
+    state.lp_buffer = '((response-type . collat'
+    state.lp_bytes_left = 40
     server.close()
     vim.wait(2000, function () return reset_ran end, 10)
     assert.is_true(reset_ran)
     assert.are.same({}, state.response_handler_map)
     assert.is_nil(state.tcp)
+    assert.are.equal('', state.lp_buffer)
+    assert.is_nil(state.lp_bytes_left)
+  end)
+
+  it('resets the reader only where the connection ends or starts over',
+     function ()
+    -- A reset before a request dropped a reply half read
+    -- (TODO/DONE/problems.org, "A request's 'skg-lp-reset' can drop
+    -- another request's reply").
+    local dir = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':h:h:h')
+      .. '/nvim/lua/skg'
+    local callers = {}
+    for _, file in ipairs(vim.fn.globpath(dir, '**/*.lua', false, true)) do
+      for line in io.lines(file) do
+        if line:find('lp_reset()', 1, true) and not line:find('function M.lp_reset', 1, true) then
+          table.insert(callers, vim.fn.fnamemodify(file, ':t')) end end end
+    assert.are.same({ 'client.lua', 'client.lua' }, callers)
   end)
 
   it('ends the connection on request as a lost one ends', function ()

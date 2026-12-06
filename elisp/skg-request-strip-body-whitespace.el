@@ -34,7 +34,6 @@ the derived caches are refreshed to match."
                           " review with 'git diff --ignore-all-space'"
                           " (it should show nothing)."))))
      t)
-    (skg-lp-reset)
     (skg-send-request-line tcp-proc request-sexp)))
 
 (provide 'skg-request-strip-body-whitespace)

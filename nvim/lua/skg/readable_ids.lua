@@ -186,7 +186,6 @@ end
 function M.request_titles (gnids, generation, buf, approved_pids)
   local ok, err = pcall(function ()
     M.ensure_title_response_handler()
-    state.lp_reset()
     local ids_form = { sexpr.symbol('ids') }
     for _, gnid in ipairs(gnids) do table.insert(ids_form, gnid) end
     local request_form = {

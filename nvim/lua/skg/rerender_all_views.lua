@@ -151,7 +151,6 @@ function M.send_streaming_request (label, response_type, request,
     if overPrivateText_retry then
       M.register_rerender_overPrivateText_confirmation(overPrivateText_retry,
                                               response_type) end
-    state.lp_reset()
     client.send_request_line(request_line .. '\n')
   end)
   if not ok then

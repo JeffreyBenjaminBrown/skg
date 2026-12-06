@@ -152,7 +152,6 @@ BUFFER-GENERATION and BUF are captured for the response handler."
   (condition-case err
       (let ((entry (list buffer-generation buf gnids)))
         (skg-readable-ids--ensure-title-response-handler)
-        (skg-lp-reset)
         (let* ((tcp-proc (skg-tcp-connect-to-rust))
                (request-sexp
                 (concat

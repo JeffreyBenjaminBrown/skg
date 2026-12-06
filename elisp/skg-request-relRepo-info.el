@@ -92,7 +92,6 @@ and prompt from the reply."
          (lambda (_tcp-proc payload)
            (skg--set-relRepo-from-info buffer marker payload))
          t)
-        (skg-lp-reset)
         (skg-send-request-line
          (skg-tcp-connect-to-rust)
          (concat

@@ -142,7 +142,6 @@ reads the buffer widened."
       (skg--register-save-response-handlers
        save-buffer saved-view-id approved-follows follow-skgrepos
        approved-hoist-pids strandeds-review delete-from)
-      (skg-lp-reset)
 
       ;; Send the request line first
       (skg-send-request-line tcp-proc request-s-exp)

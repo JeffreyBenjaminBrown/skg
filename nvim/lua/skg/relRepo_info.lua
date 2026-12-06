@@ -81,7 +81,6 @@ function M.set_relRepo_at_line (line_number)
       require('skg.keymaps').call_showing_refusal(function ()
         M.set_relRepo_from_info(buf, mark, response) end)
     end, true)
-  state.lp_reset()
   client.send_request_line(sexpr.to_string({
     sexpr.pair(sexpr.symbol('request'), 'relRepo info'),
     sexpr.pair(sexpr.symbol('recorder'), relationship.recorder),

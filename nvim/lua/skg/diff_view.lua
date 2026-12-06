@@ -71,7 +71,6 @@ function M.request_diffView_buffers (index, opened)
                             outcome == 'opened' and opened + 1 or opened)
         end) end
     end, true)
-  state.lp_reset()
   client.send_request_line(M.request_string(buffer_name, view_id))
 end
 

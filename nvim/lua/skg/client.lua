@@ -147,6 +147,7 @@ function M.sentinel ()
   state.run_connection_reset_hooks()
   state.response_handler_map = {}
   state.lp_pending_count = 0
+  state.lp_reset() -- a reply cut off with the connection is not the next one's start
 end
 
 ---Send TEXT on the persistent connection, connecting first if needed.

@@ -783,16 +783,6 @@
   'args-out-of-range' instead of saying "headline 'b' must have exactly
   one body line", which Neovim's 'validate_linkstack_buffer' says.
   Nothing is lost: the stack is left as it was.
-** A request's 'skg-lp-reset' can drop another request's reply (2026-11-19)
-  Seen measuring saves: a link-status request sent while views were
-  being opened never got its reply handled, and stayed in
-  'skg-link-annotations--requests' (its buffer unpainted, and
-  'skg-lp--pending-count' one too high). Each view, search and save
-  request calls 'skg-lp-reset' before sending, which empties
-  'skg-lp--buf'; a reply already partly read into it is lost, and the
-  rest of it is then read as a header. Link-status requests go out
-  after every save and every redraw, so they are the replies most
-  often in flight.
 ** A save's remaining client cost, after the redraw fixes (2026-11-19)
   Measured in 'emacs -nw' (a real frame, -Q, compiled), saving a
   265 KB view of Jeff's data whose save redraws four other mostly

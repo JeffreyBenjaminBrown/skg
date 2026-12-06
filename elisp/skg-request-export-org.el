@@ -66,7 +66,6 @@ untouched."
      'export-to-org
      (lambda (_tcp-proc pids)
        (skg-export-some-to-org repo-set output-dir pids)))
-    (skg-lp-reset)
     (skg-send-request-line
      tcp-proc
      (concat

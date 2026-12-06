@@ -50,7 +50,6 @@ function M.export_some_to_org (repo_set, output_dir, approved_pids)
     'export-to-org',
     'This export includes text selected below home. Include it?',
     function (pids) M.export_some_to_org(repo_set, output_dir, pids) end)
-  state.lp_reset()
   local request = {
     sexpr.pair(sexpr.symbol('request'), 'export to org'),
     sexpr.pair(sexpr.symbol('repo-set'), repo_set),

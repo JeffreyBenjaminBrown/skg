@@ -72,9 +72,11 @@ do
   M.lp_pending_count = 0
 end
 
----Reset the LP state machine to expect a fresh message. Does not
----reset lp_pending_count -- that is managed by
----register_response_handler and the dispatcher.
+---Reset the LP state machine to expect a fresh message. Called only
+---where the connection ends or starts over (the sentinel; a server
+---still initializing), never before a request: a reply to an earlier
+---one may be half read. Does not reset lp_pending_count -- that is
+---managed by register_response_handler and the dispatcher.
 function M.lp_reset ()
   M.lp_buffer = ''
   M.lp_bytes_left = nil

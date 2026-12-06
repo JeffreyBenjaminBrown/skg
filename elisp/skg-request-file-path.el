@@ -125,7 +125,6 @@ or nil (with a user message) if no valid parent metadata is found."
   "Send a get-file-path request for ID and REPO, using HANDLER for the response."
   (skg-register-response-handler
    'get-file-path handler t)
-  (skg-lp-reset)
   (let* (( tcp-proc (skg-tcp-connect-to-rust) )
          ( request-sexp
            (concat (prin1-to-string

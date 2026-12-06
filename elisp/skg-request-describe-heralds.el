@@ -40,7 +40,6 @@ with heralds shown or hidden; it changes nothing and saves nothing."
        (let ((lines-or-error (skg--describe-lines-of-response payload)))
          (run-at-time 0 nil #'skg--describe-show lines-or-error)))
      t)
-    (skg-lp-reset)
     (skg-send-request-line (skg-tcp-connect-to-rust)
                          (concat (prin1-to-string request) "\n"))))
 

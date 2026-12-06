@@ -32,7 +32,6 @@ function M.connection_verify ()
                   or sexpr.atom_text(content) end
       vim.notify(message)
     end, true)
-  state.lp_reset()
   client.send_request_line('((request . "verify connection"))\n')
 end
 
@@ -58,7 +57,6 @@ function M.rebuild_session_lifetime_stores ()
       M.ring_bell() -- Rebuilds take long enough to walk away from.
       vim.notify(content or 'Rebuild complete.')
     end, true)
-  state.lp_reset()
   client.send_request_line('((request . "rebuild session-lifetime stores"))\n')
 end
 
@@ -93,7 +91,6 @@ function M.strip_trailing_whitespace_from_bodies ()
                  .. " review with 'git diff --ignore-all-space'"
                  .. ' (it should show nothing).')
     end, true)
-  state.lp_reset()
   client.send_request_line('((request . "strip body whitespace"))\n')
 end
 

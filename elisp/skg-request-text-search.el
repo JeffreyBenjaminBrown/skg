@@ -192,7 +192,6 @@ sent when non-nil; without it the server applies its default."
          (skg--request-text-search
           clean-terms axes title-length-threshold choice)))
      nil)
-    (skg-lp-reset)
     (skg-send-request-line tcp-proc request-s-exp)))
 
 (defun skg--forget-search-results-handler ()

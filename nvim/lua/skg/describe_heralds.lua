@@ -59,7 +59,6 @@ function M.describe_at_point ()
     function (_payload_text, response)
       vim.schedule(function () M.show(M.lines_of_response(response)) end)
     end, true)
-  state.lp_reset()
   client.send_request_line(request)
 end
 

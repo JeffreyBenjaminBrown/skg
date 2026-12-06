@@ -86,7 +86,6 @@ STALE-VIEW-ID-RETRY-P is an internal guard that prevents repeated recovery."
        (skg-request-single-root-content-view-from-id
         clean-gnid tcp-proc pids view-id
         stale-view-id-retry-p reuse-occurrence)))
-    (skg-lp-reset)
     (skg-send-request-line tcp-proc request-s-exp)) )
 
 (defun skg--finish-switchToContentView

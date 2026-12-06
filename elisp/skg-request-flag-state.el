@@ -44,7 +44,6 @@ true-content subtree.  This modifies metadata but does not save."
        (skg--set-flag-search-matching-from-state
         buffer marker gnid recursive payload))
      t)
-    (skg-lp-reset)
     (skg-send-request-line
      (skg-tcp-connect-to-rust)
      (concat

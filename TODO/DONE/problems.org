@@ -1,3 +1,18 @@
+* A request's 'skg-lp-reset' can drop another request's reply (2026-11-19), fixed 2026-12-06
+  Seen measuring saves: a link-status request sent while views were
+  being opened never got its reply handled, and stayed in
+  'skg-link-annotations--requests' (its buffer unpainted, and
+  'skg-lp--pending-count' one too high). Each view, search and save
+  request calls 'skg-lp-reset' before sending, which empties
+  'skg-lp--buf'; a reply already partly read into it is lost, and the
+  rest of it is then read as a header. Link-status requests go out
+  after every save and every redraw, so they are the replies most
+  often in flight.
+  Fixed: no request resets the reader any more; the connection's
+  sentinel does, in both clients, so a reply cut off with a dropped
+  connection is still not read as the next one's start. Tests guard
+  both ('test-skg-lp-reset-only-where-the-connection-ends-or-starts-over',
+  its Lua twin in 'tests/nvim/client_spec.lua').
 * Requests holding a raw newline break the line-based protocol (2026-11-12; fixed 2026-12-06)
   FIXED 2026-12-06 (Claude): every request line in both clients goes through one sender, 'skg-send-request-line' / client.send_request_line, which refuses an inner newline and sends nothing; a save's length-prefixed body alone goes by the raw sender. Text search turns a pasted query's line breaks into spaces. Tests 'test-skg-send-request-line-refuses-an-inner-newline' and its Neovim mirror.
 *** Only the streaming sender guards against it

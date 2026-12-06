@@ -212,13 +212,16 @@ and dispatches by type via `skg-response-handler-map'."
   "Clean up when the TCP connection closes.
 Unlocks all save-locked buffers and clears the handler map
 to prevent stale non-one-shot handlers (like collateral-view
-or rerender-view) from lingering after a server crash."
+or rerender-view) from lingering after a server crash, and empties
+the reader (`skg-lp-reset'): a reply cut off with the connection
+must not be read as the start of the next one's."
   (when (not (string-prefix-p "open" event))
     (skg--end-stream)
     (skg--unlock-all-save-locked)
     (skg-link-annotations-connection-reset)
     (setq skg-response-handler-map nil
-          skg-lp--pending-count     0)) )
+          skg-lp--pending-count     0)
+    (skg-lp-reset)) )
 
 (defun skg-connection-end ()
   "Manually close the connection to the Rust server."

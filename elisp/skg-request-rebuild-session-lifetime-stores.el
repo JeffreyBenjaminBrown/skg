@@ -31,7 +31,6 @@ successful rebuild every view without unsaved edits is rerendered."
      'rebuild-session-lifetime-stores
      #'skg--rebuild-session-lifetime-stores-handler
      t)
-    (skg-lp-reset)
     (skg-send-request-line tcp-proc request-sexp)))
 
 (defun skg--rebuild-session-lifetime-stores-handler (_tcp-proc payload)

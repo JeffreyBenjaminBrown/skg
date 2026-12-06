@@ -76,7 +76,6 @@ opened so far."
               tcp-proc (cdr buffers)
               (if (eq outcome 'opened) (1+ opened) opened)))))
        t)
-      (skg-lp-reset)
       (skg-send-request-line
        tcp-proc (skg--diffView-request-string buffer view-id)))))
 

@@ -83,7 +83,6 @@ describe('skg stream consumers', function ()
                       'rerender handlers',
                       'handler the-answer one-shot',
                       'handler other-answer one-shot',
-                      'reset',
                       'send ((request . "a request"))\n' },
                     calls)
   end)
@@ -116,7 +115,7 @@ describe('skg stream consumers', function ()
     for i, stub in ipairs(stubs) do stub[1][stub[2]] = originals[i] end
     assert(ok, err)
     assert.are.same({ 'handler the-answer', 'confirmation the-answer',
-                      'reset', 'send' },
+                      'send' },
                     calls)
   end)
 

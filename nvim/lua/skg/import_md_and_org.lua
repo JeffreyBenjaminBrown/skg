@@ -72,7 +72,6 @@ local function send (fields, input_directory, destination_skgrepo)
         vim.schedule(function () rerender.request_rerender_clean_views_after_import() end)
       end
     end, false)
-  state.lp_reset()
   local request = { sexpr.pair(sexpr.symbol('request'), 'import md and org') }
   for _, name in ipairs({ 'action', 'input-directory', 'destination-repo',
                          'host-root', 'approval-token' }) do

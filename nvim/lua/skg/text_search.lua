@@ -201,7 +201,6 @@ function M.send_text_search_request (search_terms, axes,
       M.request_text_search(
         search_terms, axes, title_length_threshold, choice)
     end, false)
-  state.lp_reset()
   client.send_request_line(request)
 end
 

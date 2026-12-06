@@ -36,7 +36,6 @@ function M.investigate_unknown_node (gnid)
       function (_payload_text, response)
         M.investigate_unknown_node_handler(response)
       end), true)
-  state.lp_reset()
   client.send_request_line(sexpr.to_string({
     sexpr.pair(sexpr.symbol('request'), 'investigate unknown node'),
     sexpr.pair(sexpr.symbol('id'), gnid) }) .. '\n')

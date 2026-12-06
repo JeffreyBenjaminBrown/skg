@@ -9,8 +9,8 @@
 
 (ert-deftest test-skg-send-streaming-request-sends-after-the-prologue ()
   "The request goes out last, after the stream begins, the buffers
-lock, and every handler is registered, one-shot, and the receiver
-reset."
+lock, and every handler is registered, one-shot. The receiver is
+not reset: a reply to an earlier request may be half read."
   (let ((calls nil))
     (cl-letf (((symbol-function 'skg-tcp-connect-to-rust) (lambda () 'fake-proc))
               ((symbol-function 'skg--begin-stream)
@@ -38,7 +38,6 @@ reset."
                        (wrap-rerender-done)
                        (handler the-answer t)
                        (handler other-answer t)
-                       (reset)
                        (send fake-proc
                              "((request . \"a request\") (id . \"x\"))\n"))))
       ;; Without RETRY-AFTER-EMPTY-STREAM, rerender-done is not wrapped.
@@ -48,7 +47,7 @@ reset."
       (should-not (assq 'wrap-rerender-done calls))
       (should (eq 'send (car (car calls))))
       ;; An over-private-text retry is registered after the answer
-      ;; handlers, before the reset, naming the answer to cancel.
+      ;; handlers, before the send, naming the answer to cancel.
       (setq calls nil)
       (cl-letf (((symbol-function
                   'skg--register-rerender-overPrivateText-confirmation)
@@ -62,7 +61,6 @@ reset."
                        (rerender-handlers)
                        (handler the-answer t)
                        (confirmation the-answer)
-                       (reset)
                        (send fake-proc
                              "((request . \"a request\"))\n")))))))
 

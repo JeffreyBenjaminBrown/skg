@@ -88,8 +88,9 @@ challenge accepted asks again with the PIDs it lists."
   "Send REQUEST, an alist, for a command whose answer a rerender
 stream follows. First begin the stream (LABEL names it in the error
 when another is in flight), lock every skg buffer, register the
-rerender stream's handlers and, one-shot, HANDLER for RESPONSE-TYPE,
-then reset the receiver.
+rerender stream's handlers and, one-shot, HANDLER for RESPONSE-TYPE.
+The receiver is not reset: a reply to an earlier request may be half
+read (`skg-lp-reset').
 RESPONSE-TYPE and HANDLER may be nil, for a command whose only
 answer is the rerender stream.
 OTHER-HANDLERS, an alist of (TYPE . HANDLER), are the command's other
@@ -124,7 +125,6 @@ here are removed, the stream ends and the buffers unlock."
           (when overPrivateText-retry
             (skg--register-rerender-overPrivateText-confirmation
              overPrivateText-retry response-type))
-          (skg-lp-reset)
           (skg-send-request-line tcp-proc
                                (concat (prin1-to-string request) "\n")))
       (error

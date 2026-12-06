@@ -129,7 +129,6 @@ local function request (recursive)
         M.set_flag_search_matching_from_state(
           buf, mark, expected_gnid, recursive, response) end)
     end, true)
-  state.lp_reset()
   client.send_request_line(string.format(
     '((request . "flag state") (id . %q) (flag . "noSearchMatching"))\n',
     expected_gnid))
