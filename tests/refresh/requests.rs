@@ -588,10 +588,10 @@ node s
     node m wp
   node c" ); }
 
-/// The diff view draws no mirrored-content folder: it drops the
-/// request, and draws for it no flock folder either.
+/// The diff view draws no mirrored-content folder: for the request it
+/// draws the flock folder alone, which lists s's mirror e.
 #[test]
-fn in_the_diff_view_a_mirroredContent_request_draws_nothing () {
+fn in_the_diff_view_a_mirroredContent_request_draws_the_flock_folder_alone () {
   let straddle : GraphStraddle = straddle (&s_follows_e_nodes (), &s_follows_e_nodes ());
   let processed_store : ProcessedStore = ProcessedStore::default ();
   let mode : RefreshMode = RefreshMode::DiffView {
@@ -604,6 +604,12 @@ fn in_the_diff_view_a_mirroredContent_request_draws_nothing () {
     &format! ( "* {} s\n",
                occurrence_metadata ("s", "(viewRequests (folder mirroredContent))") ),
     &straddle . after, &unrestricted (), mode, 100 );
-  assert_eq! ( requested . outline (), plain . outline () );
-  assert! ( ! requested . text . contains ("Folder"), "{}", requested . text );
+  assert! ( ! plain . text . contains ("Folder"), "{}", plain . text );
+  assert_eq! ( plain . outline (), "node s\n  node c wp" );
+  assert_eq! ( requested . outline (), "\
+node s
+  flockFolder
+    node e wp
+  node c wp" );
+  assert! ( ! requested . text . contains ("mirroredContentFolder"), "{}", requested . text );
   assert! ( ! requested . text . contains ("viewRequests"), "{}", requested . text ); }

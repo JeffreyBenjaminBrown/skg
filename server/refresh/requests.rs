@@ -20,8 +20,8 @@ use std::error::Error;
 /// which their own visits fill from their goals, a
 /// '(folder mirroredContent)' request drawing the flock folder the
 /// child holds afresh first ('redraw_flock_folder_for_mirrored_content').
-/// The diff view, which draws no mirrored-content folder, drops that
-/// request and draws nothing for it. An editable-view request stays
+/// The diff view, which draws no mirrored-content folder, draws the
+/// flock folder alone for it. An editable-view request stays
 /// for the child's own visit to consume
 /// ('consume_editableView_request').
 pub(super) fn fulfill_view_requests (
@@ -47,11 +47,11 @@ pub(super) fn fulfill_view_requests (
           write_protect_occurrence (tree, child, walk),
         ViewRequest::WriteProtectedSubtree =>
           write_protect_content_subtree (tree, child, walk),
-        ViewRequest::Folder (FolderRelation::MirroredContent)
-          if walk . is_diff_view () => {},
         ViewRequest::Folder (FolderRelation::MirroredContent) => {
           redraw_flock_folder_for_mirrored_content (tree, child, walk) ?;
-          folders . extend ( folders_of_relation (FolderRelation::MirroredContent) ); },
+          folders . extend ( folders_of_relation (
+            if walk . is_diff_view () { FolderRelation::Follows }
+            else { FolderRelation::MirroredContent } )); },
         ViewRequest::Folder (relation) =>
           folders . extend ( folders_of_relation (*relation) ),
         ViewRequest::Flags => folders . push (Folder::flags ()),
