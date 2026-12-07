@@ -572,7 +572,7 @@ fn the_occurrences_made_editable_include_a_member_under_a_ghost (
       t . write_protect (); }
     assert_eq! ( m_under_h_is_editable (&viewforest), Some (false) );
     ensure_editableOccurrences_exist (
-      &straddle, DiffViewBufferKind::AllChanges, &mut viewforest );
+      &straddle, DiffViewBufferKind::AllChanges, &ProcessedStore::default (), &mut viewforest );
     assert_eq! ( m_under_h_is_editable (&viewforest), Some (true) );
     Ok (( )) } ) }
 

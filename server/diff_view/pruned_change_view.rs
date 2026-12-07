@@ -38,7 +38,7 @@ use crate::types::views_state::DiffViewBufferKind;
 
 use ego_tree::{NodeId, NodeRef};
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// The sets that define a pruned change view. See the module comment.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -85,13 +85,18 @@ impl PrunedChangeViewSets {
     self . follow_steps . iter () . any ( |(_, reached)| reached == to ) }
 }
 
-/// The pruned change view sets of each buffer kind, each computed on
-/// first use. The graph straddle holds one
-/// ('GraphStraddle::prunedChangeView_cache'), so the sets are computed
-/// once per straddle and persist with it across requests.
+/// The pruned change view sets of each buffer kind. The graph
+/// straddle holds one ('GraphStraddle::prunedChangeView_cache'). The
+/// sets of a buffer over all its changes are computed on first use, and
+/// persist with the straddle across requests; those of an unprocessed
+/// buffer depend on the marks too, and are kept with the store's
+/// generation they were computed at ('ProcessedStore::generation'),
+/// until another is asked for.
 pub struct PrunedChangeViewCache {
   sets_by_buffer_kind :
-    HashMap<DiffViewBufferKind, OnceLock<PrunedChangeViewSets>>,
+    HashMap<DiffViewBufferKind, OnceLock<Arc<PrunedChangeViewSets>>>,
+  unprocessed_sets_by_buffer_kind :
+    Mutex<HashMap<DiffViewBufferKind, (u64, Arc<PrunedChangeViewSets>)>>,
 }
 
 impl Default for PrunedChangeViewCache {
@@ -101,7 +106,8 @@ impl Default for PrunedChangeViewCache {
       sets_by_buffer_kind :
         DiffViewBufferKind::EVERY . into_iter ()
         . map ( |diffView_buffer_kind| (diffView_buffer_kind, OnceLock::new ()) )
-        . collect () } }
+        . collect (),
+      unprocessed_sets_by_buffer_kind : Mutex::new (HashMap::new ()), } }
 }
 
 /// The sets of the pruned change view that a buffer of the diff view
@@ -110,25 +116,101 @@ impl Default for PrunedChangeViewCache {
 /// write-protected members without their content. A transformed view's
 /// C and U are all of C, so that each node it draws shows its changes
 /// and a changed node is editable where it is first drawn, and its R
-/// and D are empty: it keeps the roots it has. Computed once per
-/// straddle ('PrunedChangeViewCache').
+/// and D are empty: it keeps the roots it has. An unprocessed buffer's
+/// sets are those of its buffer of all changes over the part of that
+/// buffer's C with an unprocessed change ('unprocessed_changed_pids'),
+/// by the marks of 'store'. Cached ('PrunedChangeViewCache').
 pub fn prunedChangeView_sets_of_buffer (
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
-) -> &PrunedChangeViewSets {
-  straddle . prunedChangeView_cache . sets_by_buffer_kind [&diffView_buffer_kind]
-    . get_or_init ( || match diffView_buffer_kind {
+  store                : &ProcessedStore,
+) -> Arc<PrunedChangeViewSets> {
+  let cache : &PrunedChangeViewCache = &straddle . prunedChangeView_cache;
+  if diffView_buffer_kind . unprocessed_only () {
+    let mut held = cache . unprocessed_sets_by_buffer_kind . lock ()
+      . unwrap_or_else ( |poisoned| poisoned . into_inner () );
+    if let Some ((generation, sets)) = held . get (&diffView_buffer_kind) {
+      if *generation == store . generation () { return sets . clone (); }}
+    let sets : Arc<PrunedChangeViewSets> = Arc::new (
+      unprocessed_prunedChangeView_sets (straddle, diffView_buffer_kind, store) );
+    held . insert ( diffView_buffer_kind, (store . generation (), sets . clone ()) );
+    return sets; }
+  cache . sets_by_buffer_kind [&diffView_buffer_kind]
+    . get_or_init ( || Arc::new ( match diffView_buffer_kind {
       DiffViewBufferKind::AllChanges =>
         prunedChangeView_sets (straddle),
       DiffViewBufferKind::Merges =>
         prunedChangeView_sets_for_merges (straddle),
       DiffViewBufferKind::SkgrepoChanges =>
         prunedChangeView_sets_for_skgrepo_changes (straddle),
-      DiffViewBufferKind::OrderOnlyChanges =>
-        PrunedChangeViewSets::default (),
       DiffViewBufferKind::TransformedView => {
         let c : BTreeSet<ID> = straddle . changed_pids () . all ();
-        PrunedChangeViewSets { u : c . clone (), c, .. PrunedChangeViewSets::default () } }, } ) }
+        PrunedChangeViewSets { u : c . clone (), c, .. PrunedChangeViewSets::default () } },
+      _ => PrunedChangeViewSets::default (), } ))
+    . clone () }
+
+/// The sets of the unprocessed buffer 'diffView_buffer_kind', by the
+/// marks of 'store'. The merges buffer's keeps each merge one of whose
+/// two nodes has an unprocessed change; the skgrepo-changes buffer's,
+/// the recorders of an unprocessed skgrepo move; the order-only
+/// buffer's are empty, as its buffer of all changes' are.
+fn unprocessed_prunedChangeView_sets (
+  straddle             : &GraphStraddle,
+  diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
+) -> PrunedChangeViewSets {
+  let unprocessed : BTreeSet<ID> = unprocessed_changed_pids (straddle, store);
+  match diffView_buffer_kind . of_all_changes () {
+    DiffViewBufferKind::AllChanges =>
+      prunedChangeView_sets_over (straddle, unprocessed),
+    DiffViewBufferKind::Merges => {
+      let mut c : BTreeSet<ID> = BTreeSet::new ();
+      for acquiree in &straddle . changed_pids () . out_changed {
+        let Some (acquirer) : Option<ID> = straddle . acquirer_of (acquiree)
+          else { continue; };
+        if unprocessed . contains (acquiree) || unprocessed . contains (&acquirer) {
+          c . insert ( acquiree . clone () );
+          c . insert (acquirer); }}
+      prunedChangeView_sets_over (straddle, c) },
+    DiffViewBufferKind::SkgrepoChanges => {
+      let leaves : &ChangeLeaves = straddle . change_leaves ();
+      let c : BTreeSet<ID> = leaves . recorders ()
+        . filter ( |recorder| leaves . leaves_under (recorder) . iter ()
+          . any ( |leaf| leaf_is_a_skgrepo_change (&leaf . key)
+                         && ! store . is_processed (&leaf . key, leaf . fingerprint) ))
+        . cloned ()
+        . collect ();
+      prunedChangeView_sets_over (straddle, c) },
+    _ => PrunedChangeViewSets::default (), } }
+
+/// The changed nodes with an unprocessed change: C ('docs/diff-view.org',
+/// "C") read off the leaves 'store' does not mark at their fingerprints.
+/// Each recorder of such a leaf; the member of each such relationship
+/// leaf, the relationship being in one graph only; and each node a
+/// recorder mentions in one graph only, when such a leaf is its text or
+/// existence, with which its mentions change. Only nodes in either graph.
+pub fn unprocessed_changed_pids (
+  straddle : &GraphStraddle,
+  store    : &ProcessedStore,
+) -> BTreeSet<ID> {
+  let leaves : &ChangeLeaves = straddle . change_leaves ();
+  let mut c : BTreeSet<ID> = BTreeSet::new ();
+  for recorder in leaves . recorders () {
+    for leaf in leaves . leaves_under (recorder) {
+      if store . is_processed (&leaf . key, leaf . fingerprint) { continue; }
+      c . insert ( recorder . clone () );
+      match &leaf . key {
+        LeafKey::Relationship {
+          relationship, aspect : RelationshipAspect::Existence } =>
+          { c . insert ( relationship . member . clone () ); },
+        LeafKey::Node { aspect : NodeAspect::Text | NodeAspect::Existence, .. } =>
+          c . extend ( straddle . partners (recorder, RelationRole::MENTIONED)
+                       . into_iter ()
+                       . filter ( |partner| partner . existence . is_some () )
+                       . map ( |partner| partner . id ) ),
+        _ => {}, }}}
+  c . retain ( |pid| straddle . node_in_either_graph (pid) );
+  c }
 
 /// The sets of the pruned change view over all of C.
 pub fn prunedChangeView_sets (
@@ -257,7 +339,7 @@ pub fn set_diffView_facts_in_viewforest (
 ) {
   set_processed_facts_in_viewforest (
     viewforest, straddle . change_leaves (), store, graph );
-  if diffView_buffer_kind == DiffViewBufferKind::SkgrepoChanges {
+  if diffView_buffer_kind . of_all_changes () == DiffViewBufferKind::SkgrepoChanges {
     set_homeSkgrepoMove_facts_in_viewforest (viewforest, straddle ); }}
 
 /// On each occurrence whose home skgrepo moved: the move,

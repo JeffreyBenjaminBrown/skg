@@ -51,7 +51,7 @@ pub fn handle_diffView_request (
       let viewforest_id : ViewforestId = viewforest_id_from_request (request) ?;
       let buffer_name : String = value_from_request_sexp ("buffer", request) ?;
       let diffView_buffer_kind : DiffViewBufferKind = DiffViewBufferKind::from_wire_name (&buffer_name)
-        . filter ( |kind| DiffViewBufferKind::ALL . contains (kind) )
+        . filter ( |kind| kind . opens () )
         . ok_or_else ( || format! (
           "Unknown diff view buffer: {}", buffer_name )) ?;
       let straddle : Arc<GraphStraddle> = current_graph_straddle_in_slot (
@@ -107,10 +107,13 @@ pub fn diffView_buffer (
   store                : &ProcessedStore,
   diffView_buffer_kind : DiffViewBufferKind,
 ) -> Result<Option<RenderedDiffViewBuffer>, Box<dyn std::error::Error>> {
-  let roots : Vec<ID> = match diffView_buffer_kind {
+  let roots : Vec<ID> = match diffView_buffer_kind . of_all_changes () {
     DiffViewBufferKind::OrderOnlyChanges =>
-      straddle . order_only_pids () . iter () . cloned () . collect (),
-    _ => prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind)
+      straddle . order_only_pids () . iter ()
+      . filter ( |pid| ! diffView_buffer_kind . unprocessed_only ()
+                       || ! straddle . change_leaves () . node_is_processed (store, pid) )
+      . cloned () . collect (),
+    _ => prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind, store)
       . d . iter () . cloned () . collect (), };
   if roots . is_empty () { return Ok (None); }
   Ok ( Some ( diffView_buffer_viewforest (

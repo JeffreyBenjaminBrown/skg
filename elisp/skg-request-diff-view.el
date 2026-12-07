@@ -2,11 +2,13 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-diffView-open' (C-c v D) opens the diff view: every change in
+;;; 'skg-diffView-open' (C-c v D a) opens the diff view: every change in
 ;;; the owned skgrepos since their last git-commits, in up to four
 ;;; buffers ('docs/diff-view.org', "The four buffers";
 ;;; 'skg-diffView-buffers'), each named "diff-view: " followed by its
-;;; name. It sends one "diff view" request per buffer, in order
+;;; name. 'skg-diffView-open-unprocessed' (C-c v D u) opens their
+;;; unprocessed twins ('skg-diffView-unprocessed-buffers'), which span
+;;; only the changes not yet processed ("The unprocessed buffers"). It sends one "diff view" request per buffer, in order
 ;;; ('skg--request-diffView-buffers'), and opens each the server does
 ;;; not answer with '(empty . t)', showing its processed summary
 ;;; ('skg--handle-diffView-response'). Each is an ordinary registered
@@ -34,6 +36,11 @@
   '("all changes" "merges" "skgrepo changes" "order-only changes")
   "The buffers of the diff view, in the order they open.")
 
+(defconst skg-diffView-unprocessed-buffers
+  '("unprocessed changes" "unprocessed merges"
+    "unprocessed skgrepo changes" "unprocessed order-only changes")
+  "The unprocessed buffers of the diff view, in the order they open.")
+
 (defun skg--diffView-request-string (buffer view-id)
   "The request sexp string for the diff view's BUFFER."
   (concat (prin1-to-string
@@ -52,13 +59,26 @@ be empty are not opened."
    skg-diffView-buffers
    0))
 
-(defun skg--request-diffView-buffers (tcp-proc buffers opened)
+(defun skg-diffView-open-unprocessed (&optional tcp-proc)
+  "Open the diff view over the unprocessed changes only: each buffer
+spans just the changes not yet marked processed, in up to four
+buffers. Buffers that would be empty are not opened."
+  (interactive)
+  (skg--request-diffView-buffers
+   (or tcp-proc (skg-tcp-connect-to-rust))
+   skg-diffView-unprocessed-buffers
+   0
+   "Nothing is unprocessed: every change since the last commits is processed."))
+
+(defun skg--request-diffView-buffers (tcp-proc buffers opened &optional empty-message)
   "Request the first of BUFFERS over TCP-PROC. Its answer opens it,
 unless empty, and then requests the rest. OPENED counts the buffers
-opened so far."
+opened so far. When none opens, show EMPTY-MESSAGE, or else say the
+diff view is empty."
   (if (null buffers)
       (when (= opened 0)
-        (message "The diff view is empty: nothing changed since the last commits."))
+        (message "%s" (or empty-message
+                          "The diff view is empty: nothing changed since the last commits.")))
     (let ((buffer (car buffers))
           (view-id (org-id-uuid)))
       (skg-register-response-handler
@@ -74,7 +94,8 @@ opened so far."
              (run-at-time
               0 nil #'skg--request-diffView-buffers
               tcp-proc (cdr buffers)
-              (if (eq outcome 'opened) (1+ opened) opened)))))
+              (if (eq outcome 'opened) (1+ opened) opened)
+              empty-message))))
        t)
       (skg-send-request-line
        tcp-proc (skg--diffView-request-string buffer view-id)))))

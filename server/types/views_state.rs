@@ -131,19 +131,59 @@ pub enum DiffViewBufferKind {
   /// buffer of the diff view: it shows the changes of the nodes it
   /// draws, and keeps its own roots.
   TransformedView,
+  /// The four buffers again, each over the nodes of its C with an
+  /// unprocessed change ('docs/diff-view.org', "The unprocessed
+  /// buffers").
+  UnprocessedChanges,
+  UnprocessedMerges,
+  UnprocessedSkgrepoChanges,
+  UnprocessedOrderOnlyChanges,
 }
 
 impl DiffViewBufferKind {
-  /// The buffers a "diff view" request opens.
+  /// The buffers C-c v D a opens.
   pub const ALL : [DiffViewBufferKind; 4] = [
     DiffViewBufferKind::AllChanges, DiffViewBufferKind::Merges,
     DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges ];
 
-  /// Every kind, a transformed view's included.
-  pub const EVERY : [DiffViewBufferKind; 5] = [
+  /// The buffers C-c v D u opens.
+  pub const UNPROCESSED : [DiffViewBufferKind; 4] = [
+    DiffViewBufferKind::UnprocessedChanges, DiffViewBufferKind::UnprocessedMerges,
+    DiffViewBufferKind::UnprocessedSkgrepoChanges,
+    DiffViewBufferKind::UnprocessedOrderOnlyChanges ];
+
+  /// Every kind.
+  pub const EVERY : [DiffViewBufferKind; 9] = [
     DiffViewBufferKind::AllChanges, DiffViewBufferKind::Merges,
     DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges,
-    DiffViewBufferKind::TransformedView ];
+    DiffViewBufferKind::TransformedView,
+    DiffViewBufferKind::UnprocessedChanges, DiffViewBufferKind::UnprocessedMerges,
+    DiffViewBufferKind::UnprocessedSkgrepoChanges,
+    DiffViewBufferKind::UnprocessedOrderOnlyChanges ];
+
+  /// Whether a "diff view" request may open it.
+  pub fn opens (
+    self,
+  ) -> bool {
+    self != DiffViewBufferKind::TransformedView }
+
+  /// The buffer of all changes whose C an unprocessed buffer narrows;
+  /// itself for any other.
+  pub fn of_all_changes (
+    self,
+  ) -> DiffViewBufferKind {
+    match self {
+      DiffViewBufferKind::UnprocessedChanges          => DiffViewBufferKind::AllChanges,
+      DiffViewBufferKind::UnprocessedMerges           => DiffViewBufferKind::Merges,
+      DiffViewBufferKind::UnprocessedSkgrepoChanges   => DiffViewBufferKind::SkgrepoChanges,
+      DiffViewBufferKind::UnprocessedOrderOnlyChanges => DiffViewBufferKind::OrderOnlyChanges,
+      other => other, } }
+
+  /// Whether its C holds only the nodes with an unprocessed change.
+  pub fn unprocessed_only (
+    self,
+  ) -> bool {
+    self . of_all_changes () != self }
 
   /// Whether a redraw holds every changed note of its C
   /// ('docs/diff-view.org', "A redraw holds every changed note
@@ -164,7 +204,11 @@ impl DiffViewBufferKind {
       DiffViewBufferKind::Merges           => "merges",
       DiffViewBufferKind::SkgrepoChanges   => "skgrepo changes",
       DiffViewBufferKind::OrderOnlyChanges => "order-only changes",
-      DiffViewBufferKind::TransformedView  => "transformed view", } }
+      DiffViewBufferKind::TransformedView  => "transformed view",
+      DiffViewBufferKind::UnprocessedChanges          => "unprocessed changes",
+      DiffViewBufferKind::UnprocessedMerges           => "unprocessed merges",
+      DiffViewBufferKind::UnprocessedSkgrepoChanges   => "unprocessed skgrepo changes",
+      DiffViewBufferKind::UnprocessedOrderOnlyChanges => "unprocessed order-only changes", } }
 
   pub fn from_wire_name (
     name : &str,

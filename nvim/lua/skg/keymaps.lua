@@ -171,6 +171,8 @@ M.commands = {
                              desc = 'Turn the branch at point into a link (saves)' },
   DiffViewOpen = { module = 'skg.diff_view', fn = 'diffView_open',
                    desc = 'Open the diff view: every change since the last commits' },
+  DiffViewOpenUnprocessed = { module = 'skg.diff_view', fn = 'diffView_open_unprocessed',
+                   desc = 'Open the diff view over the unprocessed changes only' },
   DiffViewTransformView = { module = 'skg.extend_diff_view', fn = 'diffView_transform_view',
                    desc = 'Show this view as a diff: the changes since the last commits of the nodes it draws, keeping its roots' },
   ViewNewEmpty = { module = 'skg.view_new_empty', fn = 'view_new_empty',
@@ -537,7 +539,8 @@ M.content_view_bindings = {
   { 'vb', 'OrgBodyToggle' },             -- C-c v b
   { 'vr', 'ToggleRainbowHeadlines' },    -- C-c v r
   { 'vd', 'DiffViewTransformView' },     -- C-c v d
-  { 'vD', 'DiffViewOpen' },              -- C-c v D
+  { 'vDa', 'DiffViewOpen' },             -- C-c v D a
+  { 'vDu', 'DiffViewOpenUnprocessed' },  -- C-c v D u
   { 've', 'ViewNewEmpty' },              -- C-c v e
   { 'vh', 'HeraldsToggle' },             -- C-c v h
   { 'vl', 'RestrictRepoSet' },            -- C-c v l

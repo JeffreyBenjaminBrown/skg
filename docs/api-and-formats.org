@@ -1181,8 +1181,12 @@ keeps them as text ('TODO/problems.org').
 ** Diff view
   - Request: =((request . "diff view") (buffer . "BUFFER") (view-id . "VIEW_ID"))=,
     where BUFFER is ="all changes"=, ="merges"=, ="skgrepo changes"= or
-    ="order-only changes"=. The client sends one request per buffer, in
-    that order, each after the previous answer.
+    ="order-only changes"= (C-c v D a), or ="unprocessed changes"=,
+    ="unprocessed merges"=, ="unprocessed skgrepo changes"= or
+    ="unprocessed order-only changes"= (C-c v D u; see
+    =docs/diff-view.org=, "The unprocessed buffers"). The client sends
+    one request per buffer, in that order, each after the previous
+    answer.
   - Response: LP response-type "diff-view", one of:
     - =((content "ORG") (errors ()) (warnings ()) (processed-summary ...))=:
       the buffer, now registered under VIEW_ID as a buffer of the diff

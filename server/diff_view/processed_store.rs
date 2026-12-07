@@ -10,18 +10,46 @@ use crate::diff_view::change_leaves::{ChangeLeaves, LeafKey};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 /// See the module comment.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProcessedStore {
   #[serde(with = "marks_as_list")]
   pub marks : HashMap<LeafKey, u64>, // the fingerprint each mark approved
+  /// Changed by every change to 'marks', and distinct between stores
+  /// (a process-wide counter): what the sets of the unprocessed buffers
+  /// of the diff view are cached by ('prunedChangeView_sets_of_buffer').
+  /// Not saved.
+  #[serde(skip, default = "fresh_generation")]
+  generation : u64,
 }
 
+static NEXT_GENERATION : AtomicU64 = AtomicU64::new (1);
+
+fn fresh_generation () -> u64 {
+  NEXT_GENERATION . fetch_add (1, Ordering::Relaxed) }
+
+impl Default for ProcessedStore {
+  fn default () -> ProcessedStore {
+    ProcessedStore { marks : HashMap::new (), generation : fresh_generation () } }
+}
+
+/// Two stores are equal when they hold the same marks.
+impl PartialEq for ProcessedStore {
+  fn eq (&self, other : &ProcessedStore) -> bool {
+    self . marks == other . marks } }
+impl Eq for ProcessedStore {}
+
 impl ProcessedStore {
+  /// See the field's comment.
+  pub fn generation (
+    &self,
+  ) -> u64 {
+    self . generation }
   pub fn is_processed (
     &self,
     key         : &LeafKey,
@@ -34,12 +62,14 @@ impl ProcessedStore {
     key         : LeafKey,
     fingerprint : u64,
   ) {
+    self . generation = fresh_generation ();
     self . marks . insert (key, fingerprint); }
 
   pub fn unmark (
     &mut self,
     key : &LeafKey,
   ) {
+    self . generation = fresh_generation ();
     self . marks . remove (key); }
 
   /// Drop every mark whose leaf is not among 'leaves', as when the
@@ -48,6 +78,7 @@ impl ProcessedStore {
     &mut self,
     leaves : &ChangeLeaves,
   ) {
+    self . generation = fresh_generation ();
     self . marks . retain ( |key, _| leaves . leaf (key) . is_some () ); }
 
   /// The store saved in 'marks_file', or, when that file is absent

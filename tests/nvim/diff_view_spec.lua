@@ -61,6 +61,35 @@ describe('skg.diff_view', function ()
                       'skg://diff-view: skgrepo changes' }, opened)
   end)
 
+  it('opens the unprocessed buffers in order, and names its own buffers',
+     function ()
+    local requested = {}
+    server = helpers.connect_to_fake_server(function (line, respond)
+      local name = line:match('%(buffer %. "([^"]*)"%)')
+      if name then
+        table.insert(requested, name)
+        if name == 'unprocessed changes' then
+          respond(helpers.framed(
+            '((response-type diff-view) (content "* (skg node (gnid a)) a")'
+            .. ' (errors ()) (warnings ()))'))
+        else
+          respond(helpers.framed(
+            '((response-type diff-view) (empty . t)'
+            .. ' (errors ()) (warnings ()))')) end end
+    end)
+    diff_view.diffView_open_unprocessed()
+    vim.wait(3000, function () return #requested == 4 end, 10)
+    vim.wait(200, function () return false end, 10)
+    assert.are.same(diff_view.unprocessed_buffers, requested)
+    local found
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_get_name(buf)
+           == 'skg://diff-view: unprocessed changes' then found = buf end end
+    assert.is_not_nil(found)
+    assert.are.equal('unprocessed changes',
+                     vim.b[found].skg_diffView_buffer_kind)
+  end)
+
   it('ends the sequence at a refusal, showing it in its own buffer', function ()
     local requested = {}
     server = helpers.connect_to_fake_server(function (line, respond)

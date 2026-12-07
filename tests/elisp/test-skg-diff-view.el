@@ -8,10 +8,10 @@
 (require 'ert)
 (require 'skg-request-diff-view)
 
-(defun test-skg-diff-view--run (answers)
-  "Run `skg-diffView-open' against a fake server that answers each
-buffer's request from ANSWERS, an alist from buffer name to payload.
-Returns (REQUESTED-BUFFERS OPENED-BUFFER-NAMES)."
+(defun test-skg-diff-view--run (answers &optional opener)
+  "Run OPENER (`skg-diffView-open' by default) against a fake server
+that answers each buffer's request from ANSWERS, an alist from buffer
+name to payload. Returns (REQUESTED-BUFFERS OPENED-BUFFER-NAMES)."
   (let ((handler nil)
         (requested '())
         (opened '()))
@@ -39,7 +39,7 @@ Returns (REQUESTED-BUFFERS OPENED-BUFFER-NAMES)."
                    (should (cdr (assoc 'view-id request)))
                    (funcall handler :fake-proc
                             (cdr (assoc buffer answers)))))))
-      (skg-diffView-open))
+      (funcall (or opener #'skg-diffView-open)))
     (list (nreverse requested) (nreverse opened))))
 
 (defconst test-skg-diff-view--empty
@@ -60,6 +60,25 @@ Returns (REQUESTED-BUFFERS OPENED-BUFFER-NAMES)."
     (should (equal requested skg-diffView-buffers))
     (should (equal opened '("diff-view: all changes"
                             "diff-view: skgrepo changes")))))
+
+(ert-deftest test-skg-diff-view-unprocessed-opens-the-unprocessed-buffers ()
+  "C-c v D u requests the four unprocessed buffers, in order; when none
+opens, it says nothing is unprocessed."
+  (let ((shown nil))
+    (cl-letf (((symbol-function 'message)
+               (lambda (format-string &rest args)
+                 (setq shown (apply #'format format-string args)))))
+      (pcase-let ((`(,requested ,opened)
+                   (test-skg-diff-view--run
+                    (mapcar (lambda (name) (cons name test-skg-diff-view--empty))
+                            skg-diffView-unprocessed-buffers)
+                    #'skg-diffView-open-unprocessed)))
+        (should (equal requested
+                       '("unprocessed changes" "unprocessed merges"
+                         "unprocessed skgrepo changes"
+                         "unprocessed order-only changes")))
+        (should (null opened))))
+    (should (string-prefix-p "Nothing is unprocessed" shown))))
 
 (ert-deftest test-skg-diff-view-a-refusal-ends-the-sequence ()
   (pcase-let ((`(,requested ,opened)

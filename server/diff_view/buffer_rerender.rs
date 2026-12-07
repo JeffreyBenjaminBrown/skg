@@ -93,16 +93,16 @@ pub fn refresh_diffView_buffer_over_current_straddle (
       &mut context . graph_straddle, &runtime . config, runtime . graph . clone () )
     . map_err ( |e| format! (
       "Cannot rerender the diff view buffer: {}", e )) ?;
-  if extend {
-    extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, restriction, viewforest) ?; }
   let store : MutexGuard<ProcessedStore> = context . env . runtime . lock_processed_store ();
+  if extend {
+    extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, &store, restriction, viewforest) ?; }
   refresh_diffView_viewforest (
     runtime, &straddle, diffView_buffer_kind, &store, restriction,
     viewforest, viewnode_id_record ) ?;
   if ! extend && restriction . is_unrestricted ()
      && diffView_buffer_kind . holds_its_changes ()
-     && holds_a_changed_note_definitively_nowhere (&straddle, diffView_buffer_kind, viewforest) {
-    extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, restriction, viewforest) ?;
+     && holds_a_changed_note_definitively_nowhere (&straddle, diffView_buffer_kind, &store, viewforest) {
+    extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, &store, restriction, viewforest) ?;
     refresh_diffView_viewforest (
       runtime, &straddle, diffView_buffer_kind, &store, restriction,
       viewforest, viewnode_id_record ) ?; }
@@ -118,15 +118,16 @@ fn extend_diffView_buffer (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   restriction          : &SkgrepoRestriction,
   viewforest           : &mut ViewForest,
 ) -> Result<(), Box<dyn Error>> {
   let standing_roots : BTreeSet<ID> = root_gnids_of_buffer (viewforest);
-  ensure_editableOccurrences_exist (straddle, diffView_buffer_kind, viewforest);
+  ensure_editableOccurrences_exist (straddle, diffView_buffer_kind, store, viewforest);
   let new_roots : Vec<ID> = contentOrigins_missing_from_buffer (
-    straddle, diffView_buffer_kind, viewforest, &standing_roots );
+    straddle, diffView_buffer_kind, store, viewforest, &standing_roots );
   append_contentOrigins_to_buffer (
-    runtime, straddle, diffView_buffer_kind, restriction,
+    runtime, straddle, diffView_buffer_kind, store, restriction,
     viewforest, &new_roots ) }
 
 /// The changed notes of the buffer's C that the commit counts (those
@@ -136,10 +137,11 @@ fn extend_diffView_buffer (
 pub fn changed_notes_held_definitively_nowhere (
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   viewforest           : &ViewForest,
 ) -> Vec<ID> {
-  let sets : &PrunedChangeViewSets =
-    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind);
+  let sets : Arc<PrunedChangeViewSets> =
+    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind, store);
   let definitive : HashSet<ID> = nodes_editable_in_diffView (viewforest);
   let leaves = straddle . change_leaves ();
   sets . c . iter ()
@@ -154,10 +156,11 @@ pub fn changed_notes_held_definitively_nowhere (
 fn holds_a_changed_note_definitively_nowhere (
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   viewforest           : &ViewForest,
 ) -> bool {
   ! changed_notes_held_definitively_nowhere (
-      straddle, diffView_buffer_kind, viewforest ) . is_empty () }
+      straddle, diffView_buffer_kind, store, viewforest ) . is_empty () }
 
 /// A buffer of the diff view, rendered: its text, the pids to register
 /// it under, and its viewforest.
@@ -181,7 +184,7 @@ pub fn diffView_buffer_viewforest (
   let restriction : SkgrepoRestriction = // the diff view opens unrestricted
     SkgrepoRestriction::unrestricted (&runtime . config);
   let mut viewforest : ViewForest = stub_viewforest_of_roots (
-    runtime, straddle, diffView_buffer_kind, &restriction, roots) ?;
+    runtime, straddle, diffView_buffer_kind, store, &restriction, roots) ?;
   refresh_diffView_viewforest (
     runtime, straddle, diffView_buffer_kind, store, &restriction,
     &mut viewforest,
@@ -199,13 +202,14 @@ fn stub_viewforest_of_roots (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   restriction          : &SkgrepoRestriction,
   roots                : &[ID],
 ) -> Result<ViewForest, Box<dyn Error>> {
   let mut viewforest : ViewForest = ViewForest::new ();
   for root in roots {
     append_stub_root (
-      runtime, straddle, diffView_buffer_kind, restriction,
+      runtime, straddle, diffView_buffer_kind, store, restriction,
       &mut viewforest, root ) ?; }
   Ok (viewforest) }
 
@@ -223,6 +227,7 @@ fn append_stub_root (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   restriction          : &SkgrepoRestriction,
   viewforest           : &mut ViewForest,
   root                 : &ID,
@@ -238,7 +243,7 @@ fn append_stub_root (
       let mut stub : Viewnode = mk_editable_viewnode (
         node . pid . clone (), node . home_skgrepo . clone (), title, body );
       stub . foldAndFocus . bodyFolded =
-        ! prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind)
+        ! prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind, store)
           . c . contains (root);
       stub }, };
   let is_occurrence : bool = stub . is_occurrence ();
@@ -247,7 +252,7 @@ fn append_stub_root (
     . ok_or ("diffView_buffer_viewforest: no buffer root") ?
     . append (stub) . id ();
   if is_occurrence
-    && diffView_buffer_kind != DiffViewBufferKind::OrderOnlyChanges
+    && diffView_buffer_kind . of_all_changes () != DiffViewBufferKind::OrderOnlyChanges
     && union_containers (straddle, root) . len () > 1 {
     viewforest . as_internal_tree_mut () . get_mut (root_treeid)
       . ok_or ("diffView_buffer_viewforest: a stub root vanished") ?
@@ -264,11 +269,12 @@ fn append_stub_root (
 pub fn contentOrigins_missing_from_buffer (
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   viewforest           : &ViewForest,
   standing_roots       : &BTreeSet<ID>,
 ) -> Vec<ID> {
-  let sets : &PrunedChangeViewSets =
-    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind);
+  let sets : Arc<PrunedChangeViewSets> =
+    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind, store);
   let graph : RootWalkGraph = RootWalkGraph::new (straddle);
   let up_of = |gnid : &ID| -> Vec<ID> { sets . up_within_walks (&graph, gnid) };
   let editable : HashSet<ID> = nodes_editable_in_diffView (viewforest);
@@ -285,13 +291,14 @@ pub fn append_contentOrigins_to_buffer (
   runtime              : &RuntimeGeneration,
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   restriction          : &SkgrepoRestriction,
   viewforest           : &mut ViewForest,
   content_origins      : &[ID],
 ) -> Result<(), Box<dyn Error>> {
   for content_origin in content_origins {
     append_stub_root (
-      runtime, straddle, diffView_buffer_kind, restriction,
+      runtime, straddle, diffView_buffer_kind, store, restriction,
       viewforest, content_origin ) ?; }
   Ok (( )) }
 
@@ -322,14 +329,15 @@ pub fn root_gnids_of_buffer (
 pub fn ensure_editableOccurrences_exist (
   straddle             : &GraphStraddle,
   diffView_buffer_kind : DiffViewBufferKind,
+  store                : &ProcessedStore,
   viewforest           : &mut ViewForest,
 ) {
-  let sets : &PrunedChangeViewSets =
-    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind);
+  let sets : Arc<PrunedChangeViewSets> =
+    prunedChangeView_sets_of_buffer (straddle, diffView_buffer_kind, store);
   let u : &BTreeSet<ID> = &sets . u;
   let mut editable : HashSet<ID> = editable_gnids (viewforest);
   let occurrences : Vec<NodeId> =
-    content_occurrences_in_level_order (viewforest, sets);
+    content_occurrences_in_level_order (viewforest, &sets);
   for treeid in occurrences {
     if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &mut viewforest . get_mut (treeid) . unwrap () . value () . kind

@@ -4,6 +4,7 @@
 // contains del, which is deleted with its content delc), and a
 // in-changed-only change (ln now contains lo, which lp contains too).
 
+use skg::diff_view::processed_store::ProcessedStore;
 use crate::git_fixture::graph_straddle;
 use crate::pruned_change_view::common::{ids, with_fixture, with_fixture_and_foreign};
 
@@ -23,7 +24,8 @@ fn sets_fixture_sets (
   with_fixture ("sets", &["main"], |f| {
     let straddle : GraphStraddle = graph_straddle (f) ?;
     sets = Some ( prunedChangeView_sets_of_buffer (
-      &straddle, DiffViewBufferKind::AllChanges ) . clone () );
+      &straddle, DiffViewBufferKind::AllChanges, &ProcessedStore::default () )
+      . as_ref () . clone () );
     Ok (( )) }) ?;
   Ok ( sets . unwrap () ) }
 

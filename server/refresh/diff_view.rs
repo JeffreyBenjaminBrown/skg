@@ -58,6 +58,7 @@ use ego_tree::{NodeId, NodeMut, NodeRef, Tree};
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::mem::{Discriminant, discriminant};
+use std::sync::Arc;
 
 //
 // The goal's HEAD part
@@ -370,9 +371,9 @@ fn expected_change_viewnodes (
     ViewnodeKind::Vognode (Vognode::Occurrence (occurrence))
       if ! occurrence . is_writeProtected () => {
       let pid : &ID = &occurrence . gnid;
-      let in_c : bool = sets (walk) . is_some_and ( |sets| sets . c . contains (pid) );
+      let in_c : bool = shows_changes_of (walk) . is_some_and ( |sets| sets . c . contains (pid) );
       let shows_its_changes : bool = in_c
-        || ( buffer_kind == DiffViewBufferKind::OrderOnlyChanges
+        || ( buffer_kind . of_all_changes () == DiffViewBufferKind::OrderOnlyChanges
              && straddle . order_only_pids () . contains (pid) );
       let aspects : ChangedAspects =
         if shows_its_changes {
@@ -569,12 +570,27 @@ pub(crate) fn fold_body_of_drawn_occurrence (
 //
 
 /// The pruned change view's sets of the buffer, in the diff view.
-fn sets<'a> (
-  walk : &Walk<'a>,
-) -> Option<&'a PrunedChangeViewSets> {
-  let (straddle, buffer_kind) : (&GraphStraddle, DiffViewBufferKind) =
-    diff_view_of (walk) ?;
-  Some ( prunedChangeView_sets_of_buffer (straddle, buffer_kind) ) }
+/// The sets whose C says which nodes show their changes: the buffer's
+/// own, but for an unprocessed buffer, its buffer of all changes'. An
+/// unprocessed buffer spans only the unprocessed changes, but a change
+/// marked in it stays drawn, marked, so that it can be unmarked there
+/// ('docs/diff-view.org', "The unprocessed buffers").
+fn shows_changes_of (
+  walk : &Walk<'_>,
+) -> Option<Arc<PrunedChangeViewSets>> {
+  match walk . mode {
+    RefreshMode::DiffView { straddle, buffer_kind, processed_store } =>
+      Some ( prunedChangeView_sets_of_buffer (
+        straddle, buffer_kind . of_all_changes (), processed_store) ),
+    _ => None, } }
+
+fn sets (
+  walk : &Walk<'_>,
+) -> Option<Arc<PrunedChangeViewSets>> {
+  match walk . mode {
+    RefreshMode::DiffView { straddle, buffer_kind, processed_store } =>
+      Some ( prunedChangeView_sets_of_buffer (straddle, buffer_kind, processed_store) ),
+    _ => None, } }
 
 /// The straddle and the buffer, in the diff view.
 fn diff_view_of<'a> (

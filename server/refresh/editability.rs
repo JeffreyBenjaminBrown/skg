@@ -307,10 +307,10 @@ fn member_as_such_may_be_editable (
   && ! beside_a_mirrored_content_folder (tree, parent)
   && match walk . mode {
     RefreshMode::ContentView => true,
-    RefreshMode::DiffView { straddle, buffer_kind, .. } =>
+    RefreshMode::DiffView { straddle, buffer_kind, processed_store } =>
       tree . get (parent) . unwrap () . parent ()
       . and_then ( |described| described . value () . occurrence_gnid () . cloned () )
-      . is_some_and ( |described| prunedChangeView_sets_of_buffer (straddle, buffer_kind)
+      . is_some_and ( |described| prunedChangeView_sets_of_buffer (straddle, buffer_kind, processed_store)
                                   . has_follow_step (pid, &described) ), } }
 
 /// Whether the folder at 'folder' has a mirrored-content folder among
@@ -333,8 +333,8 @@ fn in_the_diffViews_u (
 ) -> bool {
   match walk . mode {
     RefreshMode::ContentView => false,
-    RefreshMode::DiffView { straddle, buffer_kind, .. } =>
-      prunedChangeView_sets_of_buffer (straddle, buffer_kind) . u
+    RefreshMode::DiffView { straddle, buffer_kind, processed_store } =>
+      prunedChangeView_sets_of_buffer (straddle, buffer_kind, processed_store) . u
         . contains (pid), } }
 
 /// How an occurrence the refresh draws stands: its editability, and

@@ -82,7 +82,8 @@ still the ordinary prefix."
     (should (eq (key-binding (kbd "C-c C-c")) #'org-ctrl-c-ctrl-c))
     (should (eq (key-binding (kbd "C-o")) #'skg-goto-most-focused))
     (should (eq (key-binding (kbd "v d")) #'skg-diffView-transform-view))
-    (should (eq (key-binding (kbd "v D")) #'skg-diffView-open))
+    (should (eq (key-binding (kbd "v D a")) #'skg-diffView-open))
+    (should (eq (key-binding (kbd "v D u")) #'skg-diffView-open-unprocessed))
     ;; A mark is typed in zippy as Jeff wrote it.
     (should (eq (key-binding (kbd "m n p")) #'skg-mark-node-processed))))
 

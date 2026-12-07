@@ -9,8 +9,11 @@ last commits -- how each worktree differs from HEAD -- with the
 context needed to understand each change, in buffers that are
 ordinary editable views. It lets the user review the changes, mark
 each one processed, and commit what is processed (M-x skg-stage-and-commit) or
-everything (M-x skg-stage-and-commit-everything). C-c v D
-('skg-diffView-open'; Neovim '<localleader>vD') opens it, and
+everything (M-x skg-stage-and-commit-everything). C-c v D a
+('skg-diffView-open'; Neovim '<localleader>vDa') opens it, C-c v D u
+('skg-diffView-open-unprocessed'; Neovim '<localleader>vDu') opens
+it over only the changes not yet processed ("The unprocessed
+buffers"), and
 C-c v d ('skg-diffView-transform-view'; Neovim '<localleader>vd')
 makes any one view a buffer of it ("A view transformed into the diff
 view").
@@ -28,7 +31,7 @@ graph"; this document says what its diff-view mode adds. The wire forms are the
 API doc's "Diff view", "Stage and commit", "Extend diff view" and
 "Metadata of the diff view" ('docs/api-and-formats.org'). The
 heralds are 'docs/heralds.org', "Diff heralds". The commands are
-both COMMANDS files, under C-c v D, C-c v d and C-c d, and the two restore
+both COMMANDS files, under C-c v D a, C-c v D u, C-c v d and C-c d, and the two restore
 requests under C-c s. The server's code is
 'server/diff_view/' (its 'mod.rs' lists the files), over the graph
 straddle of 'server/graph_straddle/'.
@@ -114,6 +117,36 @@ it first stands, and appends nothing.
 The client then names the buffer's kind ('skg-diffView-buffer-kind',
 'vim.b.skg_diffView_buffer_kind'), so that its saves say what it is
 to a server that does not hold it.
+* The unprocessed buffers
+C-c v D u ('skg-diffView-open-unprocessed'; Neovim '<localleader>vDu',
+':SkgDiffViewOpenUnprocessed') opens the four buffers again over only
+the changes not yet processed: "unprocessed changes", "unprocessed
+merges", "unprocessed skgrepo changes" and "unprocessed order-only
+changes" ('DiffViewBufferKind::UnprocessedChanges' and the rest),
+skipping any that would be empty. C-c v D a opens the four over every
+change.
+
+An unprocessed buffer's C is the part of its twin's C with an
+unprocessed change: a change-forest leaf no mark approves at its
+fingerprint ('unprocessed_changed_pids'). A node is in it when it
+records such a leaf; when it is the member of such a leaf of a
+relationship's existence; or when a recorder mentions it in one graph
+only, and such a leaf is the recorder's text or existence. The
+unprocessed merges buffer keeps each merge whose acquiree or acquirer
+is in it; the unprocessed skgrepo-changes buffer, the recorders of an
+unprocessed home-skgrepo or relRepo move; the unprocessed order-only
+buffer, the order-only nodes not wholly processed. R, U and D follow
+from that C as the all-changes buffer's follow from its own: the
+buffer is the minimal spanning forest of the unprocessed changes.
+
+Its sets follow the marks: every change to the marks changes the
+store's generation ('ProcessedStore::generation'), and the sets are
+recomputed at the next redraw. So a change marked in another buffer
+leaves no root behind it in a buffer opened later. A node shows its
+changes if it is in the twin's C, though, so a change marked in an
+unprocessed buffer stays drawn there, marked, and can be unmarked
+there; and a processed change of a node drawn there anyway shows,
+marked, as in the buffer of all changes.
 * The graph straddle
 The graph straddle ('GraphStraddle', 'server/graph_straddle/') holds
 the before-graph (each owned skgrepo read at HEAD, each foreign one at

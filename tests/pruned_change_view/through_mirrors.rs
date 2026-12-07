@@ -17,6 +17,7 @@
 //   (main) contains, one follow step away, and which r0 (main) follows,
 //   two away. Its root is S1.
 
+use skg::diff_view::processed_store::ProcessedStore;
 use crate::git_fixture::{Fixture, graph_straddle};
 use crate::pruned_change_view::common::{
   all_changes_view, assert_saves_back_unchanged, ids, open_all_changes_buffer,
@@ -53,7 +54,8 @@ fn through_mirrors_sets (
   with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
     let straddle : GraphStraddle = graph_straddle (f) ?;
     sets = Some ( prunedChangeView_sets_of_buffer (
-      &straddle, DiffViewBufferKind::AllChanges ) . clone () );
+      &straddle, DiffViewBufferKind::AllChanges, &ProcessedStore::default () )
+      . as_ref () . clone () );
     Ok (( )) }) ?;
   Ok ( sets . unwrap () ) }
 
@@ -226,12 +228,12 @@ fn assert_every_changed_note_stands_definitively_once (
     . viewforest_id_to_view (&all_changes_view ())
     . ok_or ("the all-changes buffer is registered") ?;
   let nowhere : Vec<ID> = changed_notes_held_definitively_nowhere (
-    &straddle, DiffViewBufferKind::AllChanges, viewforest );
+    &straddle, DiffViewBufferKind::AllChanges, &ProcessedStore::default (), viewforest );
   assert! ( nowhere . is_empty (), "{}: held definitively nowhere: {:?}\n{}",
             what, nowhere, viewforest_to_string (viewforest) ? );
   let text : String = viewforest_to_string (viewforest) ?;
-  let sets : &PrunedChangeViewSets =
-    prunedChangeView_sets_of_buffer (&straddle, DiffViewBufferKind::AllChanges);
+  let sets : std::sync::Arc<PrunedChangeViewSets> =
+    prunedChangeView_sets_of_buffer (&straddle, DiffViewBufferKind::AllChanges, &ProcessedStore::default ());
   for pid in &sets . c {
     let editable : usize = text . lines ()
       . filter ( |line| line . starts_with ('*')

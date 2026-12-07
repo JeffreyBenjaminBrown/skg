@@ -1,0 +1,11 @@
+title: '<localleader>vDu : :SkgDiffViewOpenUnprocessed'
+pid: 11a0322c-d3a6-40c9-bb6c-d48b35175e2e
+body: |2-
+  As <localleader>vDa, but over only the changes not yet marked
+  processed: it opens up to four buffers, "skg://diff-view: unprocessed
+  changes", "...: unprocessed merges", "...: unprocessed skgrepo
+  changes" and "...: unprocessed order-only changes", each the minimal
+  spanning forest of its unprocessed changes, skipping any that would
+  be empty ('docs/diff-view.org', "The unprocessed buffers"). A change
+  you mark there stays drawn, marked, until you close the buffer. When
+  none opens, it says nothing is unprocessed.

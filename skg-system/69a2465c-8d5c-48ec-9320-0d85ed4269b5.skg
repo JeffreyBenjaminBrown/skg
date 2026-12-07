@@ -6,8 +6,11 @@ body: |2-
   context needed to understand each change, in buffers that are
   ordinary editable views. It lets the user review the changes, mark
   each one processed, and commit what is processed (M-x skg-stage-and-commit) or
-  everything (M-x skg-stage-and-commit-everything). C-c v D
-  ('skg-diffView-open'; Neovim '<localleader>vD') opens it, and
+  everything (M-x skg-stage-and-commit-everything). C-c v D a
+  ('skg-diffView-open'; Neovim '<localleader>vDa') opens it, C-c v D u
+  ('skg-diffView-open-unprocessed'; Neovim '<localleader>vDu') opens
+  it over only the changes not yet processed ("The unprocessed
+  buffers"), and
   C-c v d ('skg-diffView-transform-view'; Neovim '<localleader>vd')
   makes any one view a buffer of it ("A view transformed into the diff
   view").
@@ -25,7 +28,7 @@ body: |2-
   API doc's "Diff view", "Stage and commit", "Extend diff view" and
   "Metadata of the diff view" ('docs/api-and-formats.org'). The
   heralds are 'docs/heralds.org', "Diff heralds". The commands are
-  both COMMANDS files, under C-c v D, C-c v d and C-c d, and the two restore
+  both COMMANDS files, under C-c v D a, C-c v D u, C-c v d and C-c d, and the two restore
   requests under C-c s. The server's code is
   'server/diff_view/' (its 'mod.rs' lists the files), over the graph
   straddle of 'server/graph_straddle/'.

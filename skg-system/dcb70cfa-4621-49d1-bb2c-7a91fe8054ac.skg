@@ -4,7 +4,7 @@ body: |2-
   If you use git to manage your data, this shows the current view as a
   diff: it becomes a buffer of the diff view, keeping its roots, and
   every node it draws shows its changes since the last commits, as in
-  the buffers C-c v D opens. It stays so until you close it. Changes
+  the buffers C-c v D a and C-c v D u open. It stays so until you close it. Changes
   elsewhere are not drawn into it. It refuses while the buffer has
   unsaved changes, in a buffer already of the diff view, in a search
   view, and unless the connection is unrestricted.

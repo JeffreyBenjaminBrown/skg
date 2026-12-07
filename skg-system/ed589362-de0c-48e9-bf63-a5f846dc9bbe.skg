@@ -1,7 +1,7 @@
 title: '<localleader>d : the diff view: extending, committing, moving between changes'
 pid: ed589362-de0c-48e9-bf63-a5f846dc9bbe
 body: |2-
-  These act on the buffers of the diff view (<localleader>vD, or <localleader>vd for one view). Marking
+  These act on the buffers of the diff view (<localleader>vDa or <localleader>vDu, or <localleader>vd for one view). Marking
   its changes processed is <localleader>m ("<localleader>m : processed
   marks, in the diff view").
 contains:

@@ -224,7 +224,8 @@ and hide INTERNAL from M-x completion."
   (progn;; view (buffer-level view state)
     (define-key map (kbd "C-c v b") #'skg-org-body-toggle)
     (define-key map (kbd "C-c v d") #'skg-diffView-transform-view) ;; this view, as a diff
-    (define-key map (kbd "C-c v D") #'skg-diffView-open)
+    (define-key map (kbd "C-c v D a") #'skg-diffView-open) ;; all changes
+    (define-key map (kbd "C-c v D u") #'skg-diffView-open-unprocessed) ;; the unprocessed only
     (define-key map (kbd "C-c v e") #'skg-view-new-empty)
     (define-key map (kbd "C-c v h") #'skg-view-heralds-mode)
     (define-key map (kbd "C-c v l") #'skg-restrict-repo-set)

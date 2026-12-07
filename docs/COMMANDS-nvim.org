@@ -1192,7 +1192,7 @@ and on any other headline that is not a removed membership with
 save. Save with =:w= afterward to apply it. A relationship whose other end is still deleted
 is not restored; the save says so.
 ** <localleader>d : the diff view: extending, committing, moving between changes
-These act on the buffers of the diff view (<localleader>vD, or <localleader>vd for one view). Marking
+These act on the buffers of the diff view (<localleader>vDa or <localleader>vDu, or <localleader>vd for one view). Marking
 its changes processed is <localleader>m ("<localleader>m : processed
 marks, in the diff view").
 *** <localleader>de : :SkgDiffViewExtend
@@ -1329,7 +1329,7 @@ Like <localleader>dpu, skipping nothing.
 *** <localleader>dpP : :SkgDiffViewGotoPreviousProcessedChangeAnywhere
 Like <localleader>dpp, skipping nothing.
 ** <localleader>m : processed marks, in the diff view
-In a buffer of the diff view (<localleader>vD, or <localleader>vd for one view), each change can
+In a buffer of the diff view (<localleader>vDa or <localleader>vDu, or <localleader>vd for one view), each change can
 be marked processed. A mark approves the change as it is now:
 editing the changed thing again makes the mark lapse. Marks live on
 the server, in a file beside its config
@@ -1561,9 +1561,9 @@ your configuration, after skg is set up.
 If you use git to manage your data, this shows the current view as a
 diff: it becomes a buffer of the diff view, keeping its roots, and
 every node it draws shows its changes since the last commits, as in
-the buffers <localleader>vD opens. It stays so until you close it.
+the buffers <localleader>vDa and <localleader>vDu open. It stays so until you close it.
 (Emacs: C-c v d.)
-*** <localleader>vD : :SkgDiffViewOpen
+*** <localleader>vDa : :SkgDiffViewOpen
 If you use git to manage your data,
 this opens the diff view: every change in the owned skgrepos
 since their last commits (how each worktree differs from HEAD), with
@@ -1643,6 +1643,15 @@ way. The order-only buffer lists the nodes whose only change is the
 order of some list, each with its other changes, which show the old
 order against the new and take the mark, then its content in the new
 order. The all-changes buffer shows them too.
+*** <localleader>vDu : :SkgDiffViewOpenUnprocessed
+As <localleader>vDa, but over only the changes not yet marked
+processed: it opens up to four buffers, "skg://diff-view: unprocessed
+changes", "...: unprocessed merges", "...: unprocessed skgrepo
+changes" and "...: unprocessed order-only changes", each the minimal
+spanning forest of its unprocessed changes, skipping any that would
+be empty ('docs/diff-view.org', "The unprocessed buffers"). A change
+you mark there stays drawn, marked, until you close the buffer. When
+none opens, it says nothing is unprocessed.
 *** <localleader>ve : :SkgViewNewEmpty
 Opens a blank Skg content view in which to create new nodes.
 **** why
@@ -1735,7 +1744,7 @@ headline that a skgrepo narrowing made a restricted viewnode (its
 containers folder, say) describe a node it shows nothing of, so they
 become tombstones, holding their members, and stay tombstones after
 the skgrepo widening. A buffer of the diff view follows the same
-rules (see <localleader>vD, ':SkgDiffViewOpen'). The switch reports none of this: it
+rules (see <localleader>vDa, ':SkgDiffViewOpen'). The switch reports none of this: it
 says only "Skgrepo restriction: " and the name of the
 skgrepo restriction.
 
@@ -2143,7 +2152,7 @@ the command finds in 'v:count'. Any other printable key that
 <localleader> does not take just says so ("Zippy: x is unbound here
 (z leaves zippy)"), and keys that begin none, "dw is undefined".
 Every other key works as usual: ':', the leader and <localleader>
-(so <localleader>vD still opens the diff view), Escape, the arrows and
+(so <localleader>vDa still opens the diff view), Escape, the arrows and
 the control keys, which move the cursor. Control keys bound under
 <localleader> are zippy keys too: <C-o> follows a link
 (<localleader><C-o>). Neovim's letter motions and operators are

@@ -1,8 +1,11 @@
--- PURPOSE: <localleader>vD (':SkgDiffViewOpen', 'diffView_open') opens
+-- PURPOSE: <localleader>vDa (':SkgDiffViewOpen', 'diffView_open') opens
 -- the diff view: every change in the owned skgrepos since their last
 -- git-commits, in up to four buffers ('docs/diff-view.org', "The four
 -- buffers"; 'M.buffers'), each named "skg://diff-view: " followed by
--- its name. It sends one "diff view" request per buffer, in order
+-- its name. <localleader>vDu (':SkgDiffViewOpenUnprocessed',
+-- 'diffView_open_unprocessed') opens their unprocessed twins
+-- ('M.unprocessed_buffers'), which span only the changes not yet
+-- processed ("The unprocessed buffers"). It sends one "diff view" request per buffer, in order
 -- ('request_diffView_buffers'), and opens each the server does not
 -- answer with '(empty . t)', showing its processed summary
 -- ('handle_diffView_response').
@@ -28,6 +31,11 @@ local M = {}
 M.buffers = { 'all changes', 'merges', 'skgrepo changes',
               'order-only changes' }
 
+---The unprocessed buffers of the diff view, in the order they open.
+M.unprocessed_buffers = { 'unprocessed changes', 'unprocessed merges',
+                          'unprocessed skgrepo changes',
+                          'unprocessed order-only changes' }
+
 ---The request sexp string for the diff view's BUFFER_NAME.
 ---@param buffer_name string
 ---@param view_id string
@@ -46,16 +54,29 @@ function M.diffView_open ()
   M.request_diffView_buffers(1, 0)
 end
 
----Request buffer number INDEX of M.buffers; its answer opens it,
----unless empty, and then requests the next. OPENED counts the
----buffers opened so far.
+---Open the diff view over the unprocessed changes only: each buffer
+---spans just the changes not yet marked processed, in up to four
+---buffers. Buffers that would be empty are not opened.
+function M.diffView_open_unprocessed ()
+  M.request_diffView_buffers(1, 0, M.unprocessed_buffers,
+    'Nothing is unprocessed: every change since the last commits is processed.')
+end
+
+---Request buffer number INDEX of NAMES (M.buffers by default); its
+---answer opens it, unless empty, and then requests the next. OPENED
+---counts the buffers opened so far. When none opens, show
+---EMPTY_MESSAGE, or else say the diff view is empty.
 ---@param index integer
 ---@param opened integer
-function M.request_diffView_buffers (index, opened)
-  local buffer_name = M.buffers[index]
+---@param names string[]|nil
+---@param empty_message string|nil
+function M.request_diffView_buffers (index, opened, names, empty_message)
+  names = names or M.buffers
+  local buffer_name = names[index]
   if not buffer_name then
     if opened == 0 then
-      vim.notify('The diff view is empty: nothing changed since the last commits.')
+      vim.notify(empty_message
+        or 'The diff view is empty: nothing changed since the last commits.')
     end
     return end
   local view_id = buffer.generate_uuid()
@@ -68,7 +89,8 @@ function M.request_diffView_buffers (index, opened)
       if outcome ~= 'failed' then
         vim.schedule(function ()
           M.request_diffView_buffers(index + 1,
-                            outcome == 'opened' and opened + 1 or opened)
+                            outcome == 'opened' and opened + 1 or opened,
+                            names, empty_message)
         end) end
     end, true)
   client.send_request_line(M.request_string(buffer_name, view_id))
