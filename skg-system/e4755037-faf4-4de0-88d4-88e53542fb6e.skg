@@ -2,7 +2,7 @@ title: 'C-c {n|p} : next and previous in buffer'
 pid: e4755037-faf4-4de0-88d4-88e53542fb6e
 body: |2-
   C-c n moves forward and C-c p back, each followed by what to move to:
-  'i' an ID; 'd' a change in a buffer of the diff view, then 'c' (any),
+  'i' an ID; 'c' a change in a buffer of the diff view, then 'c' (any),
   'u' (unprocessed) or 'p' (processed), or the capital to visit the ☮
   members of folders of other files' relationships too.
 contains:

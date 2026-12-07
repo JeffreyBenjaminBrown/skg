@@ -1,4 +1,4 @@
-title: '<localleader>pdU : :SkgDiffViewGotoPreviousUnprocessedChangeAnywhere'
+title: '<localleader>pcU : :SkgDiffViewGotoPreviousUnprocessedChangeAnywhere'
 pid: 80458811-8dec-49c8-8e53-8401715a5a7f
 body: |2-
-  Like <localleader>pdu, skipping nothing.
+  Like <localleader>pcu, skipping nothing.

@@ -2,7 +2,7 @@
 -- Lua mirror of test-emacs.el in this directory; see run-test.sh for
 -- the data.
 --
--- Phase 1: Open the diff view; its buffers open, and <localleader>ndu,
+-- Phase 1: Open the diff view; its buffers open, and <localleader>ncu,
 --          walked from the top of the "all changes" buffer, reaches
 --          every unprocessed change.
 -- Phase 1b: His example: alpha's new ym follows gamma's yt, which
@@ -29,7 +29,7 @@
 -- Phase 7: Follow t empty (<localleader>mf) into beta from the "all
 --          changes" buffer. The follower's redraw, which would otherwise
 --          show it only in t's flock folder, appends it as a root,
---          last and editable; <localleader>ndu, walked from the top,
+--          last and editable; <localleader>ncu, walked from the top,
 --          visits it there and skips its mention under t.
 
 local T = dofile('../test-nvim-lib.lua')
@@ -121,7 +121,7 @@ local function unprocessed_change_lines ()
   return found
 end
 
----@return integer[] the lines <localleader>ndu visits, run from the top
+---@return integer[] the lines <localleader>ncu visits, run from the top
 ---of the current buffer until it stops moving; the first line counts
 ---when it is an unprocessed change the walk would not skip
 local function lines_the_walk_visits ()
@@ -153,7 +153,7 @@ local function stands_editable (gnid)
   return false
 end
 
----Check that <localleader>ndu, walked from the top of the current
+---Check that <localleader>ncu, walked from the top of the current
 ---buffer, visits every unprocessed change but a ☮ member of a folder of
 ---other files whose node stands editable elsewhere in the buffer. WHAT
 ---names the buffer's state. Returns the lines visited.
@@ -166,12 +166,12 @@ local function check_the_walk_reaches_every_unprocessed_change (what)
       local sexp = metadata.metadata_sexp_at_line_or_nil(lnum)
       T.check(metadata.node_write_protected_p(sexp)
               and stands_editable(metadata.metadata_gnid(sexp)),
-              'in ' .. what .. ', <localleader>ndu skips line ' .. lnum
+              'in ' .. what .. ', <localleader>ncu skips line ' .. lnum
               .. ' only where its node stands editable:\n'
               .. T.buffer_text(vim.api.nvim_get_current_buf()))
     end
   end
-  T.check(true, 'in ' .. what .. ', <localleader>ndu visits every unprocessed change ('
+  T.check(true, 'in ' .. what .. ', <localleader>ncu visits every unprocessed change ('
           .. #visited .. ')')
   return visited
 end
@@ -515,7 +515,7 @@ end
 
 -- PHASE 7: follow t empty into beta from the "all changes" buffer: the
 -- redraw appends no root; the new follower stands in t's flock folder,
--- editable, its only occurrence, and <localleader>ndu, walked from
+-- editable, its only occurrence, and <localleader>ncu, walked from
 -- the top, visits it there.
 print('=== PHASE 7: An empty follower of a note of his stands in its flock folder ===')
 vim.api.nvim_set_current_buf(all_changes)
@@ -566,7 +566,7 @@ do
   local visited = check_the_walk_reaches_every_unprocessed_change(
     'the "all changes" buffer after an empty follower of t')
   T.check(vim.tbl_contains(visited, follow_line),
-          '<localleader>ndu visits the new follower in the flock folder:\n' .. T.buffer_text(all_changes))
+          '<localleader>ncu visits the new follower in the flock folder:\n' .. T.buffer_text(all_changes))
 end
 
 print('')

@@ -1,4 +1,4 @@
-title: 'C-c p d C : skg-diffView-goto-previous-change-anywhere'
+title: 'C-c p c C : skg-diffView-goto-previous-change-anywhere'
 pid: 702533ec-5393-4a8e-aca4-8963784ae2ca
 body: |2-
-  Like C-c p d c, skipping nothing.
+  Like C-c p c c, skipping nothing.

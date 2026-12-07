@@ -1,7 +1,7 @@
 ;;; Integration test: the diff view, end to end. See run-test.sh
 ;;; for the data.
 ;;;
-;;; Phase 1: Open the diff view; its buffers open, and C-c n d u,
+;;; Phase 1: Open the diff view; its buffers open, and C-c n c u,
 ;;;          walked from the top of the "all changes" buffer, reaches
 ;;;          every unprocessed change.
 ;;; Phase 1b: His example: alpha's new ym follows gamma's yt, which
@@ -28,7 +28,7 @@
 ;;; Phase 7: Follow t empty (C-c m f) into beta from the "all changes"
 ;;;          buffer. The follower's redraw, which would otherwise show it
 ;;;          only in t's flock folder, appends it as a root, last and
-;;;          editable; C-c n d u, walked from the top, visits it there
+;;;          editable; C-c n c u, walked from the top, visits it there
 ;;;          and skips its mention under t.
 
 (load-file "../../../elisp/skg-init.el")
@@ -149,7 +149,7 @@ not processed."
       (nreverse found))))
 
 (defun lines-the-walk-visits ()
-  "The lines C-c n d u visits, run from the top of the current buffer
+  "The lines C-c n c u visits, run from the top of the current buffer
 until it stops moving. The first line counts when it is an unprocessed
 change the walk would not skip."
   (save-excursion
@@ -180,7 +180,7 @@ are not write-protected."
       found)))
 
 (defun check-the-walk-reaches-every-unprocessed-change (what)
-  "Fail unless C-c n d u, walked from the top of the current buffer,
+  "Fail unless C-c n c u, walked from the top of the current buffer,
 visits every unprocessed change but a ☮ member of a folder of other
 files whose node stands editable elsewhere in the buffer. WHAT names
 the buffer's state. Returns the lines visited."
@@ -192,9 +192,9 @@ the buffer's state. Returns the lines visited."
         (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
           (unless (and (skg--node-write-protected-p sexp)
                        (editable-occurrence-lines (skg--metadata-gnid sexp)))
-            (skg-test-fail "In %s, C-c n d u skips line %d, an unprocessed change drawn editable nowhere:\n%s"
+            (skg-test-fail "In %s, C-c n c u skips line %d, an unprocessed change drawn editable nowhere:\n%s"
                            what line (buffer-string))))))
-    (test-pass "In %s, C-c n d u visits every unprocessed change (%d), skipping %S"
+    (test-pass "In %s, C-c n c u visits every unprocessed change (%d), skipping %S"
                what (length visited) skipped)
     visited))
 
@@ -520,7 +520,7 @@ last written, so a left-out file of unchanged size looks clean there."
       (unless (= (length (root-headline-positions)) roots-before)
         (skg-test-fail "The empty follower changed the roots:\n%s" (buffer-string)))
       (unless (memq follow-line visited)
-        (skg-test-fail "C-c n d u passed the new follower on line %d, visiting %S:\n%s"
+        (skg-test-fail "C-c n c u passed the new follower on line %d, visiting %S:\n%s"
                        follow-line visited (buffer-string)))
       (test-pass "The new follower stands in t's flock folder, editable, its only occurrence, visited there"))))
 

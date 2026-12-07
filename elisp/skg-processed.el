@@ -16,7 +16,7 @@
 ;;; user to save. The save consumes them, setting or clearing the
 ;;; marks, and answers with the buffer rerendered and the processed
 ;;; summary. Moving between the headlines
-;;; with change facts (C-c n d and C-c p d) is
+;;; with change facts (C-c n c and C-c p c) is
 ;;; 'skg-diff-view-motions.el's, which asks this file whether one is
 ;;; processed ('skg--processed-p').
 ;;;

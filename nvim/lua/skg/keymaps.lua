@@ -498,18 +498,18 @@ M.content_view_bindings = {
   { 'st', 'Detach' },                    -- C-c s t
   { 'sa', 'Attach' },                    -- C-c s a
   { 'de', 'DiffViewExtend' },            -- C-c d e
-  { 'ndc', 'DiffViewGotoNextChange' },            -- C-c n d c
-  { 'ndu', 'DiffViewGotoNextUnprocessedChange' },     -- C-c n d u
-  { 'ndp', 'DiffViewGotoNextProcessedChange' },       -- C-c n d p
-  { 'pdc', 'DiffViewGotoPreviousChange' },        -- C-c p d c
-  { 'pdu', 'DiffViewGotoPreviousUnprocessedChange' }, -- C-c p d u
-  { 'pdp', 'DiffViewGotoPreviousProcessedChange' },   -- C-c p d p
-  { 'ndC', 'DiffViewGotoNextChangeAnywhere' },            -- C-c n d C
-  { 'ndU', 'DiffViewGotoNextUnprocessedChangeAnywhere' }, -- C-c n d U
-  { 'ndP', 'DiffViewGotoNextProcessedChangeAnywhere' },   -- C-c n d P
-  { 'pdC', 'DiffViewGotoPreviousChangeAnywhere' },        -- C-c p d C
-  { 'pdU', 'DiffViewGotoPreviousUnprocessedChangeAnywhere' }, -- C-c p d U
-  { 'pdP', 'DiffViewGotoPreviousProcessedChangeAnywhere' },   -- C-c p d P
+  { 'ncc', 'DiffViewGotoNextChange' },            -- C-c n c c
+  { 'ncu', 'DiffViewGotoNextUnprocessedChange' },     -- C-c n c u
+  { 'ncp', 'DiffViewGotoNextProcessedChange' },       -- C-c n c p
+  { 'pcc', 'DiffViewGotoPreviousChange' },        -- C-c p c c
+  { 'pcu', 'DiffViewGotoPreviousUnprocessedChange' }, -- C-c p c u
+  { 'pcp', 'DiffViewGotoPreviousProcessedChange' },   -- C-c p c p
+  { 'ncC', 'DiffViewGotoNextChangeAnywhere' },            -- C-c n c C
+  { 'ncU', 'DiffViewGotoNextUnprocessedChangeAnywhere' }, -- C-c n c U
+  { 'ncP', 'DiffViewGotoNextProcessedChangeAnywhere' },   -- C-c n c P
+  { 'pcC', 'DiffViewGotoPreviousChangeAnywhere' },        -- C-c p c C
+  { 'pcU', 'DiffViewGotoPreviousUnprocessedChangeAnywhere' }, -- C-c p c U
+  { 'pcP', 'DiffViewGotoPreviousProcessedChangeAnywhere' },   -- C-c p c P
   { 'sx', 'RequestFlagSearchMatching' },
   { 'sX', 'RequestFlagSearchMatchingRecursive' },
   { 'mnp', 'MarkNodeProcessed' },                   -- C-c m n p

@@ -2090,7 +2090,7 @@ and consumes them as it does every edit request
 **** headline with change facts
 A headline whose metadata carries a '(leaves ...)' change fact. It
 is processed when its '(processed ...)' names every object its '(leaves ...)' lists,
-and otherwise unprocessed. The navigation commands (C-c n d c and its
+and otherwise unprocessed. The navigation commands (C-c n c c and its
 kin) move between headlines with change facts.
 **** tag
 To *tag* a headline of the diff view with its change is to give it

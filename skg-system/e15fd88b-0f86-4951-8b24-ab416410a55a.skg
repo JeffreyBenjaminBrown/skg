@@ -2,7 +2,7 @@ title: '<localleader>{n|p} : next and previous in buffer'
 pid: e15fd88b-0f86-4951-8b24-ab416410a55a
 body: |2-
   <localleader>n moves forward and <localleader>p back, each followed by
-  what to move to: 'i' an ID (also ]i and [i); 'd' a change in a buffer
+  what to move to: 'i' an ID (also ]i and [i); 'c' a change in a buffer
   of the diff view, then 'c' (any), 'u' (unprocessed) or 'p'
   (processed), or the capital to visit the ☮ members of folders of
   other files' relationships too.
