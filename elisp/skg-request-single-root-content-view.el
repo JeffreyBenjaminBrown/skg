@@ -62,8 +62,9 @@ that: with the symbol `most-focused' (`least-focused') an occurrence of
 NODE-ID anywhere in an open content view will do, and the server
 names the one fewest (most) levels below a root.
 APPROVED-PIDS and VIEW-ID preserve an overPrivateText-telescope approval retry.
-STALE-VIEW-ID-RETRY-P is an internal guard that prevents repeated recovery."
-  (interactive "sNode ID: ")
+STALE-VIEW-ID-RETRY-P is an internal guard that prevents repeated recovery.
+Not a command: C-c g i ('skg-goto-by-id') is the user's way to open a
+node by its ID."
   (let* ((tcp-proc (or tcp-proc (skg-tcp-connect-to-rust)))
          (view-id (or view-id (org-id-uuid)))
          (clean-gnid (if (stringp node-gnid)

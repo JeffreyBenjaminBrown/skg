@@ -1,6 +1,6 @@
-title: '<localleader>dpc : :SkgDiffViewGotoPreviousChange'
+title: '<localleader>pdc : :SkgDiffViewGotoPreviousChange'
 pid: 959f5ccd-5b94-43f3-a2b2-0fc70fe42f17
 body: |2-
-  Like <localleader>dnc, backward: moves the cursor to the previous
+  Like <localleader>ndc, backward: moves the cursor to the previous
   headline with change facts before it. Before the first one it says "No earlier
   change".

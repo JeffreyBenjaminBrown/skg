@@ -1,5 +1,5 @@
-title: '<localleader>dpp : :SkgDiffViewGotoPreviousProcessedChange'
+title: '<localleader>pdp : :SkgDiffViewGotoPreviousProcessedChange'
 pid: f3759912-5265-4bc4-ae7a-6788b0ba655e
 body: |2-
-  Like <localleader>dnp, backward. Before the first one it says "No
+  Like <localleader>ndp, backward. Before the first one it says "No
   earlier processed change".

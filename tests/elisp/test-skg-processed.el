@@ -534,12 +534,12 @@ buffer order and reports the end without wrapping."
                  '("No further change"))))
 
 (ert-deftest test-skg-diffView-goto-change-keybindings ()
-  (dolist (pair '(("C-c d n c" . skg-diffView-goto-next-change)
-                  ("C-c d n u" . skg-diffView-goto-next-unprocessed-change)
-                  ("C-c d n p" . skg-diffView-goto-next-processed-change)
-                  ("C-c d p c" . skg-diffView-goto-previous-change)
-                  ("C-c d p u" . skg-diffView-goto-previous-unprocessed-change)
-                  ("C-c d p p" . skg-diffView-goto-previous-processed-change)))
+  (dolist (pair '(("C-c n d c" . skg-diffView-goto-next-change)
+                  ("C-c n d u" . skg-diffView-goto-next-unprocessed-change)
+                  ("C-c n d p" . skg-diffView-goto-next-processed-change)
+                  ("C-c p d c" . skg-diffView-goto-previous-change)
+                  ("C-c p d u" . skg-diffView-goto-previous-unprocessed-change)
+                  ("C-c p d p" . skg-diffView-goto-previous-processed-change)))
     (should (eq (lookup-key skg-content-view-mode-map (kbd (car pair)))
                 (cdr pair)))))
 
@@ -625,14 +625,14 @@ ANYWHERE, a capital's, and otherwise a plain one's."
 (defun test-skg-processed--skipped-changes-are-drawn-editable-p
     (lines &optional visited all)
   "Check, on the diff view LINES, the property the plain motions
-promise: each headline with change facts that C-c d n c skips is a ☮
+promise: each headline with change facts that C-c n d c skips is a ☮
 member of a folder of other files' relationships, and its node stands
 editable elsewhere in the buffer, where the plain motion visits what
 it names: when it names 'node', a headline there or under it; when it
 names 'rel', a headline under it standing for the folder's viewparent,
 the relationship's other end. VISITED and ALL, when given, are the
 lines a plain motion visits and those its capital would, in place of
-C-c d n c's and C-c d n C's. Returns the skipped lines."
+C-c n d c's and C-c n d C's. Returns the skipped lines."
   (let* ((visited (or visited (test-skg-processed--visited-lines lines nil)))
          (skipped (seq-difference
                    (or all (test-skg-processed--visited-lines lines t))
@@ -677,7 +677,7 @@ C-c d n c's and C-c d n C's. Returns the skipped lines."
       skipped)))
 
 (ert-deftest test-skg-diffView-plain-motions-skip-members-of-other-files-folders ()
-  "C-c d n c and C-c d p c skip the ☮ members of a's containers,
+  "C-c n d c and C-c p d c skip the ☮ members of a's containers,
 mentioners and flock folders (s there following a alone); the capitals visit them."
   (let ((lines test-skg-processed--complete-diff-view))
     (should (equal (test-skg-processed--goto-changes
@@ -759,10 +759,10 @@ records; on line 10 it stands as a root, its follower of the original on
 line 12 and its one child on line 13.")
 
 (ert-deftest test-skg-diffView-plain-motions-skip-a-new-follows-mention-and-visit-its-root ()
-  "Jeff's report: C-c d n u, from above, passes the new follower's mention
+  "Jeff's report: C-c n d u, from above, passes the new follower's mention
 in its original's flock folder (line 9) and visits its root (line 10)
-and what it records there (lines 12 and 13); so does C-c d n c, and,
-backward, C-c d p u. The capitals visit the mention too."
+and what it records there (lines 12 and 13); so does C-c n d c, and,
+backward, C-c p d u. The capitals visit the mention too."
   (let ((lines test-skg-processed--a-new-follow-and-its-mention))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-unprocessed-change 4)
@@ -772,7 +772,7 @@ backward, C-c d p u. The capitals visit the mention too."
                    '(10 12 13 "No further change")))
     (should (equal (test-skg-processed--goto-changes
                     lines nil #'skg-diffView-goto-previous-unprocessed-change 4)
-                   '(13 12 10 "No earlier unprocessed change but ☮ ones in \"(other files)\" folders; C-c d p U visits them")))
+                   '(13 12 10 "No earlier unprocessed change but ☮ ones in \"(other files)\" folders; C-c p d U visits them")))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-unprocessed-change-anywhere 4)
                    '(9 10 12 13)))
@@ -790,11 +790,11 @@ backward, C-c d p u. The capitals visit the mention too."
 note can stand only as a ☮ mention: the first nine lines of Jeff's
 buffer, the new follower's root missing. The plain motions skip the
 mention whatever else the buffer holds, and say which capital visits
-it; C-c d n U and C-c d p U reach it."
+it; C-c n d U and C-c p d U reach it."
   (let ((lines (seq-take test-skg-processed--a-new-follow-and-its-mention 9)))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-unprocessed-change 1)
-                   '("No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c d n U visits them")))
+                   '("No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c n d U visits them")))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-unprocessed-change-anywhere 2)
                    '(9 "No further unprocessed change")))
@@ -894,11 +894,11 @@ moving."
       (nreverse found))))
 
 (ert-deftest test-skg-diffView-next-unprocessed-reaches-every-unprocessed-change ()
-  "Walked from the top of a buffer of the diff view to its end, C-c d n
+  "Walked from the top of a buffer of the diff view to its end, C-c n d
 u visits every headline with an unprocessed change, but a ☮ member of
 a folder of other files, a mention, whose node stands editable
 elsewhere, where it visits what that member names. So nothing that
-holds back a commit of the processed is out of its reach. C-c d p u,
+holds back a commit of the processed is out of its reach. C-c p d u,
 walked from the end, visits the same headlines."
   (let* ((lines test-skg-processed--every-kind-of-change-in-every-place)
          (unprocessed (test-skg-processed--unprocessed-change-lines lines))
@@ -942,17 +942,17 @@ its skipped members are left."
          (lines (append (nthcdr 9 complete) (seq-take complete 9))))
     (should (equal (test-skg-processed--goto-changes
                     lines 17 #'skg-diffView-goto-next-change 1)
-                   '("No further change but ☮ ones in \"(other files)\" folders; C-c d n C visits them")))
+                   '("No further change but ☮ ones in \"(other files)\" folders; C-c n d C visits them")))
     (should (equal (test-skg-processed--goto-changes
                     lines 17 #'skg-diffView-goto-next-unprocessed-change 1)
-                   '("No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c d n U visits them")))
+                   '("No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c n d U visits them")))
     (should (equal (test-skg-processed--goto-changes
                     lines 17 #'skg-diffView-goto-next-processed-change 1)
                    '("No further processed change")))
     (should (equal (test-skg-processed--goto-changes
                     (list (nth 9 complete) (nth 2 complete) (nth 3 complete)) nil
                     #'skg-diffView-goto-previous-change 1)
-                   '("No earlier change but ☮ ones in \"(other files)\" folders; C-c d p C visits them")))))
+                   '("No earlier change but ☮ ones in \"(other files)\" folders; C-c p d C visits them")))))
 
 (ert-deftest test-skg-diffView-no-change-message-in-every-variant ()
   "What a motion that finds nothing says, word for word, in each
@@ -965,12 +965,12 @@ direction, for each kind, with and without skipped changes its
              (previous nil nil "No earlier change")
              (previous unprocessed nil "No earlier unprocessed change")
              (previous processed nil "No earlier processed change")
-             (next nil t "No further change but ☮ ones in \"(other files)\" folders; C-c d n C visits them")
-             (next unprocessed t "No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c d n U visits them")
-             (next processed t "No further processed change but ☮ ones in \"(other files)\" folders; C-c d n P visits them")
-             (previous nil t "No earlier change but ☮ ones in \"(other files)\" folders; C-c d p C visits them")
-             (previous unprocessed t "No earlier unprocessed change but ☮ ones in \"(other files)\" folders; C-c d p U visits them")
-             (previous processed t "No earlier processed change but ☮ ones in \"(other files)\" folders; C-c d p P visits them")))
+             (next nil t "No further change but ☮ ones in \"(other files)\" folders; C-c n d C visits them")
+             (next unprocessed t "No further unprocessed change but ☮ ones in \"(other files)\" folders; C-c n d U visits them")
+             (next processed t "No further processed change but ☮ ones in \"(other files)\" folders; C-c n d P visits them")
+             (previous nil t "No earlier change but ☮ ones in \"(other files)\" folders; C-c p d C visits them")
+             (previous unprocessed t "No earlier unprocessed change but ☮ ones in \"(other files)\" folders; C-c p d U visits them")
+             (previous processed t "No earlier processed change but ☮ ones in \"(other files)\" folders; C-c p d P visits them")))
     (should (equal (skg--diffView-no-change-message
                     (nth 0 case) (nth 1 case) (nth 2 case))
                    (nth 3 case)))))
@@ -989,12 +989,12 @@ changed label says \"(other files)\"."
                          #'string<)))))
 
 (ert-deftest test-skg-diffView-capital-motion-keybindings ()
-  (dolist (pair '(("C-c d n C" . skg-diffView-goto-next-change-anywhere)
-                  ("C-c d n U" . skg-diffView-goto-next-unprocessed-change-anywhere)
-                  ("C-c d n P" . skg-diffView-goto-next-processed-change-anywhere)
-                  ("C-c d p C" . skg-diffView-goto-previous-change-anywhere)
-                  ("C-c d p U" . skg-diffView-goto-previous-unprocessed-change-anywhere)
-                  ("C-c d p P" . skg-diffView-goto-previous-processed-change-anywhere)))
+  (dolist (pair '(("C-c n d C" . skg-diffView-goto-next-change-anywhere)
+                  ("C-c n d U" . skg-diffView-goto-next-unprocessed-change-anywhere)
+                  ("C-c n d P" . skg-diffView-goto-next-processed-change-anywhere)
+                  ("C-c p d C" . skg-diffView-goto-previous-change-anywhere)
+                  ("C-c p d U" . skg-diffView-goto-previous-unprocessed-change-anywhere)
+                  ("C-c p d P" . skg-diffView-goto-previous-processed-change-anywhere)))
     (should (eq (lookup-key skg-content-view-mode-map (kbd (car pair)))
                 (cdr pair)))))
 

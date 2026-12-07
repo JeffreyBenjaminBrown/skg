@@ -15,7 +15,7 @@
 -- 'goto_by_id_and_close_this') each also closes the buffer left
 -- behind, once the goto has sent a request, asking before the goto if
 -- that buffer has unsaved edits ('goto_then_close').
--- <localleader>in / ]i and <localleader>ip / [i ('id_next',
+-- <localleader>ni / ]i and <localleader>pi / [i ('id_next',
 -- 'id_prev') hop between IDs; <localleader>gv ('goto_viewnode_id')
 -- moves to the headline a message names by its viewnode ID. Requesting
 -- the view is skg.single_root_content_view's; the linkstack is
@@ -506,6 +506,15 @@ function M.goto_by_id (gnid, as_root)
   content_view.request_single_root_content_view_from_id(
     gnid, nil, nil, nil, (not as_root) and 'most-focused' or nil)
   return true
+end
+
+---Open a view rooted at GNID, prompting when not given, even where an
+---open view shows it: only a view already rooted at it is reused.
+---Mirrors skg-goto-by-id-as-root.
+---@param gnid string|nil
+---@return boolean whether it sent a request
+function M.goto_by_id_as_root (gnid)
+  return M.goto_by_id(gnid, true)
 end
 
 ---Move the cursor to the headline carrying VIEWNODE_ID, prompting

@@ -1,0 +1,6 @@
+title: '<localleader>gI : :SkgGotoByIdAsRoot'
+pid: 89b9b5e4-a808-4dcc-9b82-845170eab6a1
+body: |2-
+  As <localleader>gi, but opens a view rooted at the node, even where an
+  open view already shows it: only a view rooted at it is reused. It is
+  to <localleader>gi as <localleader>gr is to <localleader>gg.

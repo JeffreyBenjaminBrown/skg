@@ -45,7 +45,7 @@ body: |2-
       diff view gets a new content view. The server searches the views
       as it last drew them, so the client may find that headline gone,
       where an unsaved edit removed it. The clients' gotos send the
-      field: see "C-c g : going to a node" in =docs/COMMANDS.org=.
+      field: see "C-c g : going to a node, (usually) across buffers" in =docs/COMMANDS.org=.
     - The requested node opens as itself: the view's perspective is the
       root homes, where the root's own home skgrepo decides, and there
       the node stands as itself. Its content substitutes as any

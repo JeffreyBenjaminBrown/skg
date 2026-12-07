@@ -745,20 +745,20 @@ describe('skg.processed moving between headlines with change facts', function ()
                    diff_view_motions.diffView_goto_next_change, 1))
   end)
 
-  it('binds the six commands under <localleader>dn and dp', function ()
+  it('binds the six commands under <localleader>nd and pd', function ()
     local keymaps = require('skg.keymaps')
     local by_lhs = {}
     for _, binding in ipairs(keymaps.content_view_bindings) do
       by_lhs[binding[1]] = binding[2] end
     local expected = {
-      dnc = { 'DiffViewGotoNextChange', 'diffView_goto_next_change' },
-      dnu = { 'DiffViewGotoNextUnprocessedChange',
+      ndc = { 'DiffViewGotoNextChange', 'diffView_goto_next_change' },
+      ndu = { 'DiffViewGotoNextUnprocessedChange',
               'diffView_goto_next_unprocessed_change' },
-      dnp = { 'DiffViewGotoNextProcessedChange', 'diffView_goto_next_processed_change' },
-      dpc = { 'DiffViewGotoPreviousChange', 'diffView_goto_previous_change' },
-      dpu = { 'DiffViewGotoPreviousUnprocessedChange',
+      ndp = { 'DiffViewGotoNextProcessedChange', 'diffView_goto_next_processed_change' },
+      pdc = { 'DiffViewGotoPreviousChange', 'diffView_goto_previous_change' },
+      pdu = { 'DiffViewGotoPreviousUnprocessedChange',
               'diffView_goto_previous_unprocessed_change' },
-      dpp = { 'DiffViewGotoPreviousProcessedChange',
+      pdp = { 'DiffViewGotoPreviousProcessedChange',
               'diffView_goto_previous_processed_change' } }
     for lhs, names in pairs(expected) do
       assert.are.equal(names[1], by_lhs[lhs], lhs)
@@ -832,7 +832,7 @@ describe('skg.processed moving between headlines with change facts', function ()
 
   ---Check, on the diff view LINES, the property the plain motions promise
   ---in a view extended to every change: each headline with change facts
-  ---that <localleader>dnc skips is a ☮ member of a folder of other files'
+  ---that <localleader>ndc skips is a ☮ member of a folder of other files'
   ---relationships, and its node stands editable elsewhere in the buffer,
   ---where the plain motion visits what it names: when it names 'node', a
   ---headline there or under it; when it names 'rel', a headline under it
@@ -936,13 +936,13 @@ describe('skg.processed moving between headlines with change facts', function ()
     local lines = { unpack(complete_diff_view, 10, 23) }
     vim.list_extend(lines, { unpack(complete_diff_view, 1, 9) })
     table.insert(lines, '')
-    assert.are.same({ 'No further change but ☮ ones in "(other files)" folders; <localleader>dnC visits them' },
+    assert.are.same({ 'No further change but ☮ ones in "(other files)" folders; <localleader>ndC visits them' },
       goto_changes(lines, 17, diff_view_motions.diffView_goto_next_change, 1))
-    assert.are.same({ 'No further unprocessed change but ☮ ones in "(other files)" folders; <localleader>dnU visits them' },
+    assert.are.same({ 'No further unprocessed change but ☮ ones in "(other files)" folders; <localleader>ndU visits them' },
       goto_changes(lines, 17, diff_view_motions.diffView_goto_next_unprocessed_change, 1))
     assert.are.same({ 'No further processed change' },
       goto_changes(lines, 17, diff_view_motions.diffView_goto_next_processed_change, 1))
-    assert.are.same({ 'No earlier change but ☮ ones in "(other files)" folders; <localleader>dpC visits them' },
+    assert.are.same({ 'No earlier change but ☮ ones in "(other files)" folders; <localleader>pdC visits them' },
       goto_changes({ complete_diff_view[10], complete_diff_view[3],
                      complete_diff_view[4], '' }, 4,
                    diff_view_motions.diffView_goto_previous_change, 1))
@@ -1062,7 +1062,7 @@ describe('skg.processed moving between headlines with change facts', function ()
     assert.are.same({ 10, 12, 13, 'No further change' },
       goto_changes(lines, 1, diff_view_motions.diffView_goto_next_change, 4))
     local with_an_empty_last_line = vim.list_extend({ unpack(lines) }, { '' })
-    assert.are.same({ 13, 12, 10, 'No earlier unprocessed change but ☮ ones in "(other files)" folders; <localleader>dpU visits them' },
+    assert.are.same({ 13, 12, 10, 'No earlier unprocessed change but ☮ ones in "(other files)" folders; <localleader>pdU visits them' },
       goto_changes(with_an_empty_last_line, 14,
                    diff_view_motions.diffView_goto_previous_unprocessed_change, 4))
     assert.are.same({ 9, 10, 12, 13 },
@@ -1080,7 +1080,7 @@ describe('skg.processed moving between headlines with change facts', function ()
     -- lines of Jeff's buffer, the new follower's root missing. Mirrors
     -- test-skg-diffView-under-a-restriction-a-mention-alone-is-reached-by-the-capitals.
     local lines = { unpack(a_new_follow_and_its_mention, 1, 9) }
-    assert.are.same({ 'No further unprocessed change but ☮ ones in "(other files)" folders; <localleader>dnU visits them' },
+    assert.are.same({ 'No further unprocessed change but ☮ ones in "(other files)" folders; <localleader>ndU visits them' },
       goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change, 1))
     assert.are.same({ 9, 'No further unprocessed change' },
       goto_changes(lines, 1, diff_view_motions.diffView_goto_next_unprocessed_change_anywhere, 2))
@@ -1116,7 +1116,7 @@ describe('skg.processed moving between headlines with change facts', function ()
 
   it('says what a motion that finds nothing says, in every variant', function ()
     -- Mirrors test-skg-diffView-no-change-message-in-every-variant.
-    local others = ' change but ☮ ones in "(other files)" folders; <localleader>d'
+    local others = ' change but ☮ ones in "(other files)" folders; <localleader>'
     for _, case in ipairs({
         { 'next', nil, false, 'No further change' },
         { 'next', 'unprocessed', false, 'No further unprocessed change' },
@@ -1124,12 +1124,12 @@ describe('skg.processed moving between headlines with change facts', function ()
         { 'previous', nil, false, 'No earlier change' },
         { 'previous', 'unprocessed', false, 'No earlier unprocessed change' },
         { 'previous', 'processed', false, 'No earlier processed change' },
-        { 'next', nil, true, 'No further' .. others .. 'nC visits them' },
-        { 'next', 'unprocessed', true, 'No further unprocessed' .. others .. 'nU visits them' },
-        { 'next', 'processed', true, 'No further processed' .. others .. 'nP visits them' },
-        { 'previous', nil, true, 'No earlier' .. others .. 'pC visits them' },
-        { 'previous', 'unprocessed', true, 'No earlier unprocessed' .. others .. 'pU visits them' },
-        { 'previous', 'processed', true, 'No earlier processed' .. others .. 'pP visits them' } }) do
+        { 'next', nil, true, 'No further' .. others .. 'ndC visits them' },
+        { 'next', 'unprocessed', true, 'No further unprocessed' .. others .. 'ndU visits them' },
+        { 'next', 'processed', true, 'No further processed' .. others .. 'ndP visits them' },
+        { 'previous', nil, true, 'No earlier' .. others .. 'pdC visits them' },
+        { 'previous', 'unprocessed', true, 'No earlier unprocessed' .. others .. 'pdU visits them' },
+        { 'previous', 'processed', true, 'No earlier processed' .. others .. 'pdP visits them' } }) do
       assert.are.equal(case[4], diff_view_motions.diffView_no_change_message(
         case[1], case[2], case[3]))
     end
@@ -1149,18 +1149,18 @@ describe('skg.processed moving between headlines with change facts', function ()
     assert.are.same(labelled, listed)
   end)
 
-  it('binds the six capitals under <localleader>dn and dp', function ()
+  it('binds the six capitals under <localleader>nd and pd', function ()
     local keymaps = require('skg.keymaps')
     local by_lhs = {}
     for _, binding in ipairs(keymaps.content_view_bindings) do
       by_lhs[binding[1]] = binding[2] end
     local expected = {
-      dnC = 'diffView_goto_next_change_anywhere',
-      dnU = 'diffView_goto_next_unprocessed_change_anywhere',
-      dnP = 'diffView_goto_next_processed_change_anywhere',
-      dpC = 'diffView_goto_previous_change_anywhere',
-      dpU = 'diffView_goto_previous_unprocessed_change_anywhere',
-      dpP = 'diffView_goto_previous_processed_change_anywhere' }
+      ndC = 'diffView_goto_next_change_anywhere',
+      ndU = 'diffView_goto_next_unprocessed_change_anywhere',
+      ndP = 'diffView_goto_next_processed_change_anywhere',
+      pdC = 'diffView_goto_previous_change_anywhere',
+      pdU = 'diffView_goto_previous_unprocessed_change_anywhere',
+      pdP = 'diffView_goto_previous_processed_change_anywhere' }
     for lhs, fn in pairs(expected) do
       local spec = keymaps.commands[by_lhs[lhs]]
       assert.is_not_nil(spec, lhs)

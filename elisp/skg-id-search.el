@@ -23,8 +23,8 @@
 ;;; (C-c g r) visit the node of the .skg file on the line, and
 ;;; 'skg-dired-goto-and-close-this' (C-c G RET) and
 ;;; 'skg-dired-goto-as-root-and-close-this' (C-c G r) also
-;;; kill the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c i n,
-;;; C-c i p) hop between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to
+;;; kill the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c n i,
+;;; C-c p i) hop between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to
 ;;; the headline a message names by its viewnode ID. Requesting the
 ;;; view is 'skg-request-single-root-content-view.el's
 ;;; ('skg-request-single-root-content-view-from-id').
@@ -284,6 +284,15 @@ A blank ID sends nothing. Return non-nil exactly when it sent a request."
     (skg-request-single-root-content-view-from-id
      gnid nil nil nil nil (unless as-root 'most-focused))
     t))
+
+(defun skg-goto-by-id-as-root (gnid)
+  "Open a view rooted at the node ID, prompting when called
+interactively, even where an open view shows it: only a view already
+rooted at it is reused. As `skg-goto-as-root' is to
+`skg-goto-most-focused', this is to `skg-goto-by-id'.
+A blank ID sends nothing. Return non-nil exactly when it sent a request."
+  (interactive "sNode ID: ")
+  (skg-goto-by-id gnid t))
 
 ;; Find a headline by its viewnode ID
 

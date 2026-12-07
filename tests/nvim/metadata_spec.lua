@@ -831,7 +831,7 @@ describe('skg.metadata commands', function ()
 end)
 
 describe('skg.metadata keybinding surface', function ()
-  it('binds the folder commands, and nothing under p', function ()
+  it('binds the folder commands, and only motions to previous things under p', function ()
     -- Mirrors test-skg-folder-keybindings.
     local keymaps = require('skg.keymaps')
     local by_lhs = {}
@@ -849,8 +849,10 @@ describe('skg.metadata keybinding surface', function ()
     assert.are.equal('ShowFolderOfContainers', by_lhs['lc'])
     assert.are.equal('ShowFolderOfMentioners', by_lhs['lm'])
     assert.is_nil(by_lhs['lu'])
-    for lhs, _ in pairs(by_lhs) do
-      assert.is_nil(lhs:match('^p'), lhs)
+    for lhs, name in pairs(by_lhs) do
+      if lhs:match('^p') then
+        assert.is_truthy(name == 'IdPrev' or name:match('^DiffViewGotoPrevious'),
+                         lhs) end
     end
     assert.are.equal('RequestMerge', by_lhs['sm'])
     assert.are.equal('RestoreDeletedNode', by_lhs['sn'])

@@ -194,7 +194,7 @@ describe("plugin/skg.lua's keys outside skg buffers", function ()
     local buf = helpers.buffer_with({ 'modified  a.skg' })
     vim.bo[buf].filetype = 'NeogitStatus'
     local bound = {}
-    for _, keys in ipairs({ 'gg', 'GG', 'gl', 'gr', 'Gr', 'in', 'ip' }) do
+    for _, keys in ipairs({ 'gg', 'GG', 'gl', 'gr', 'Gr', 'ni', 'pi' }) do
       local mapping = vim.fn.maparg(key .. keys, 'n', false, true)
       bound[keys] = mapping.buffer == 1 and mapping.desc or nil
     end
@@ -203,7 +203,7 @@ describe("plugin/skg.lua's keys outside skg buffers", function ()
                       gl = keymaps.commands.GotoLeastFocused.desc,
                       gr = keymaps.commands.GotoAsRoot.desc,
                       Gr = keymaps.commands.GotoAsRootAndCloseThis.desc,
-                      ['in'] = keymaps.commands.IdNext.desc,
-                      ip = keymaps.commands.IdPrev.desc }, bound)
+                      ['ni'] = keymaps.commands.IdNext.desc,
+                      pi = keymaps.commands.IdPrev.desc }, bound)
   end)
 end)

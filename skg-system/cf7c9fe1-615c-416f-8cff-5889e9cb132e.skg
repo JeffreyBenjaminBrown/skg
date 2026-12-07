@@ -1,4 +1,4 @@
-title: 'C-c i n : skg-id-next'
+title: 'C-c n i : skg-id-next'
 pid: cf7c9fe1-615c-416f-8cff-5889e9cb132e
 body: |2-
   Makes the cursor hop among two kinds of IDs:

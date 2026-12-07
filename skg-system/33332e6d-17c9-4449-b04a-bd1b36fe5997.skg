@@ -1,4 +1,4 @@
-title: 'C-c d n c : skg-diffView-goto-next-change'
+title: 'C-c n d c : skg-diffView-goto-next-change'
 pid: 33332e6d-17c9-4449-b04a-bd1b36fe5997
 body: |2-
   Moves point to the next headline with change facts after point: a headline whose
@@ -8,11 +8,11 @@ body: |2-
   hiders changed), and one standing in the flock folder born only of
   following the viewparent ('(birth (follows out 2))'): that member records
   the relationship in its own file, and its change is drawn, and
-  visited, where its node stands editable. C-c d n C visits those too.
+  visited, where its node stands editable. C-c n d C visits those too.
   Point lands at the start of the headline's line.
   It does not wrap: past the last one it says "No further
   change" and leaves point, or, when only skipped ones are left, "No
-  further change but ☮ ones in "(other files)" folders; C-c d n C visits
+  further change but ☮ ones in "(other files)" folders; C-c n d C visits
   them". It works in any skg buffer; outside the
   diff view no headline names a change, so it finds none.
   Every redraw of an unrestricted buffer of the diff view draws each
@@ -21,5 +21,5 @@ body: |2-
   original's flock folder), so it
   reaches every change. Under a skgrepo restriction a redraw does not
   extend, so a changed note can stand only as such a member; it skips
-  it there too, and C-c d n U and its like reach it, as it does once
+  it there too, and C-c n d U and its like reach it, as it does once
   the restriction is lifted (C-c v l).

@@ -880,3 +880,17 @@ can hand a file to an outside program): a .pdf, and a link with a
               (kill-buffer buf))))
       (delete-directory dir t))
     (should (equal opened (list txt pdf)))))
+
+(ert-deftest test-skg-goto-by-id-as-root-opens-a-root-view ()
+  "C-c g I asks for no occurrence to reuse: it opens the node as a
+root, where C-c g i asks for the most focused occurrence."
+  (let (calls)
+    (cl-letf (((symbol-function 'skg-request-single-root-content-view-from-id)
+               (lambda (gnid &rest args) (push (cons gnid (nth 4 args)) calls)))
+              ((symbol-function 'message) #'ignore))
+      (should (skg-goto-by-id-as-root "abc"))
+      (should (skg-goto-by-id "abc"))
+      (should-not (skg-goto-by-id-as-root "  ")))
+    (should (equal (nreverse calls) '(("abc" . nil) ("abc" . most-focused))))
+    (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c g I"))
+                'skg-goto-by-id-as-root))))

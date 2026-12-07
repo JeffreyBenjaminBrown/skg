@@ -96,7 +96,7 @@ describe('skg.iterate', function ()
       bound[binding[1]] = binding[2] end
     assert.are.equal('IterateOverChildren', bound.ic)
     assert.are.equal('IterateOverSiblings', bound['is'])
-    assert.are.equal('IdNext', bound['in'])
+    assert.are.equal('IdNext', bound['ni'])
   end)
 
   it("marks the commands it runs by 'iterate', true or absent", function ()

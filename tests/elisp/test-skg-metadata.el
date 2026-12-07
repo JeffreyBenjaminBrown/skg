@@ -137,8 +137,9 @@ and leave the headline's own metadata alone."
               'skg-request-merge)))
 
 (ert-deftest test-skg-folder-keybindings ()
-  "A sample of the C-c l (folders) bindings. No C-c p prefix is bound:
-the folder commands are the way to show a node's partners."
+  "A sample of the C-c l (folders) bindings. C-c p is \"previous\",
+holding no folder command: the folder commands are the way to show a
+node's partners."
   (dolist (pair '(("C-c l a" . skg-show-folderOf-aliases)
                   ("C-c l f" . skg-show-foldersOf-flock)
                   ("C-c l c" . skg-show-folderOf-containers)
@@ -148,7 +149,9 @@ the folder commands are the way to show a node's partners."
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l u")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l o")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l s")))
-  (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p"))))
+  (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p a")))
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c p i"))
+              'skg-id-prev)))
 
 (ert-deftest test-skg-folder-change-processed ()
   "A folder is changed when a member carries a change of its

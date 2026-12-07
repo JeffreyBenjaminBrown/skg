@@ -6,11 +6,11 @@ body: |2-
   anywhere.
   - In every buffer: <localleader>ff, fi and fl (search),
     <localleader>hd (go to where the docs define a term),
-    <localleader>gi (go to a typed ID) and <localleader>vl (switch the
+    <localleader>gi and <localleader>gI (go to a typed ID, or open it as a root) and <localleader>vl (switch the
     skgrepo restriction), as global keys, which another plugin's keys
     in a buffer can shadow.
   - In neogit's buffers: <localleader>gg, gl, gr, GG and Gr (go to
-    the node whose ID is at point), and <localleader>in and ip (move
+    the node whose ID is at point), and <localleader>ni and ip (move
     among IDs). Neogit's buffers cannot be written to, so the linkstack
     keys are absent.
   - In netrw's and oil's directory listings: <localleader>gg
@@ -21,15 +21,15 @@ body: |2-
     and <localleader>Gr (':SkgDiredGotoAsRootAndCloseThis') likewise,
     going as ':SkgGotoAsRoot' does.
   - In a buffer reading a .skg file: <localleader>gg, gl, gr, GG and
-    Gr, ]i and [i (also <localleader>in and
-    <localleader>ip), the linkstack's paste and pop keys
+    Gr, ]i and [i (also <localleader>ni and
+    <localleader>pi), the linkstack's paste and pop keys
     (<localleader>oi, ol, on, Oi, Ol, On), and <localleader>z. The
     keys of every buffer, above, are in this buffer's own table too, so
     that zippy reaches them: 'fd', 'gi'.
   - In a read-only report (an unknown graphnode's investigation, the import
     result): <localleader>ff, fi and fd, <localleader><C-o> and the
     <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,
-    <localleader>in and ip, the linkstack keys (<localleader>u, U, oi,
+    <localleader>ni and ip, the linkstack keys (<localleader>u, U, oi,
     ol, on, Oi, Ol, On), and <localleader>z.
   - In a command-line prompt: <C-x>i, <C-x>l, <C-x>I and <C-x>L (see
     "the linkstack").

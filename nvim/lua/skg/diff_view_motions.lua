@@ -20,7 +20,7 @@
 -- capital last letter) visit every headline with change facts. Only the
 -- headline and its parent are read: in a diff view extended to every
 -- change, the plain commands reach each change at least once.
--- A capital last letter ('dnC') also visits the ☮ members of
+-- A capital last letter ('ndC') also visits the ☮ members of
 -- "(other files)" folders, which the plain motions skip.
 
 local change_facts = require('skg.change_facts')
@@ -118,8 +118,8 @@ function M.diffView_no_change_message (direction, processed, others_exist)
   local last_letter = processed == 'processed' and 'P'
                       or processed == 'unprocessed' and 'U' or 'C'
   return 'No ' .. kind
-         .. ' change but ☮ ones in "(other files)" folders; <localleader>d'
-         .. (direction == 'next' and 'n' or 'p') .. last_letter
+         .. ' change but ☮ ones in "(other files)" folders; <localleader>'
+         .. (direction == 'next' and 'n' or 'p') .. 'd' .. last_letter
          .. ' visits them'
 end
 

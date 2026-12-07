@@ -1,0 +1,8 @@
+title: 'C-c g I   : skg-goto-by-id-as-root'
+pid: 1fa72bd0-2bfd-47d6-ae3e-e3af104fadfa
+body: |2-
+  As C-c g i, but opens a view rooted at the node, even where an open
+  view already shows it: only a view rooted at it is reused. It is to
+  C-c g i as C-c g r is to C-c g RET.
+
+  Bound globally, as C-c g i is.

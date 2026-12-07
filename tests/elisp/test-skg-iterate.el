@@ -101,12 +101,12 @@ Afterwards unbind C-c ~ and kill the view."
 
 (ert-deftest test-skg-iterate-keys-are-bound-in-views ()
   "C-c i c and C-c i s run the two iterations in a content view, beside
-C-c i n and C-c i p."
+C-c n i and C-c p i."
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c i c"))
               #'skg-iterate-over-children))
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c i s"))
               #'skg-iterate-over-siblings))
-  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c i n"))
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c n i"))
               #'skg-id-next)))
 
 (ert-deftest test-skg-iterate-every-listed-command-is-defined ()

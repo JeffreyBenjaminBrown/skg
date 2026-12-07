@@ -79,6 +79,8 @@ M.commands = {
                         desc = 'Jump to the biggest sibling/child branch' },
   GotoById = { module = 'skg.id_search', fn = 'goto_by_id',
                desc = 'Open a view of a literal UUID' },
+  GotoByIdAsRoot = { module = 'skg.id_search', fn = 'goto_by_id_as_root',
+                     desc = 'Open a view rooted at a literal UUID' },
   GotoByIdAndCloseThis = { module = 'skg.id_search', fn = 'goto_by_id_and_close_this',
                            desc = 'Goto by id, closing the buffer left behind' },
   DiredGoto = { module = 'skg.dired_goto', fn = 'dired_goto',
@@ -90,10 +92,6 @@ M.commands = {
   DiredGotoAsRootAndCloseThis = {
     module = 'skg.dired_goto', fn = 'dired_goto_as_root_and_close_this',
     desc = 'Dired goto as root, closing the listing left behind' },
-  RequestSingleRootContentViewFromId = {
-    module = 'skg.single_root_content_view',
-    fn = 'request_single_root_content_view_from_typed_id',
-    desc = 'Ask for a node ID and open a view of it' },
   GotoViewnodeId = { module = 'skg.id_search', fn = 'goto_viewnode_id',
                      desc = 'Jump to the headline a message names by its viewnode ID' },
   GotoInGit = { module = 'skg.goto_git', fn = 'goto_in_git',
@@ -474,6 +472,7 @@ M.content_view_bindings = {
   { 'Gr', 'GotoAsRootAndCloseThis' },    -- C-c G r
   { 'gb', 'GotoBiggestBranch' },         -- C-c g b
   { 'gi', 'GotoById' },                  -- C-c g i
+  { 'gI', 'GotoByIdAsRoot' },            -- C-c g I
   { 'Gi', 'GotoByIdAndCloseThis' },      -- C-c G i
   { 'gm', 'GotoInGit' },                 -- C-c g m
   { 'Gm', 'GotoInGitAndCloseThis' },     -- C-c G m
@@ -499,18 +498,18 @@ M.content_view_bindings = {
   { 'st', 'Detach' },                    -- C-c s t
   { 'sa', 'Attach' },                    -- C-c s a
   { 'de', 'DiffViewExtend' },            -- C-c d e
-  { 'dnc', 'DiffViewGotoNextChange' },            -- C-c d n c
-  { 'dnu', 'DiffViewGotoNextUnprocessedChange' },     -- C-c d n u
-  { 'dnp', 'DiffViewGotoNextProcessedChange' },       -- C-c d n p
-  { 'dpc', 'DiffViewGotoPreviousChange' },        -- C-c d p c
-  { 'dpu', 'DiffViewGotoPreviousUnprocessedChange' }, -- C-c d p u
-  { 'dpp', 'DiffViewGotoPreviousProcessedChange' },   -- C-c d p p
-  { 'dnC', 'DiffViewGotoNextChangeAnywhere' },            -- C-c d n C
-  { 'dnU', 'DiffViewGotoNextUnprocessedChangeAnywhere' }, -- C-c d n U
-  { 'dnP', 'DiffViewGotoNextProcessedChangeAnywhere' },   -- C-c d n P
-  { 'dpC', 'DiffViewGotoPreviousChangeAnywhere' },        -- C-c d p C
-  { 'dpU', 'DiffViewGotoPreviousUnprocessedChangeAnywhere' }, -- C-c d p U
-  { 'dpP', 'DiffViewGotoPreviousProcessedChangeAnywhere' },   -- C-c d p P
+  { 'ndc', 'DiffViewGotoNextChange' },            -- C-c n d c
+  { 'ndu', 'DiffViewGotoNextUnprocessedChange' },     -- C-c n d u
+  { 'ndp', 'DiffViewGotoNextProcessedChange' },       -- C-c n d p
+  { 'pdc', 'DiffViewGotoPreviousChange' },        -- C-c p d c
+  { 'pdu', 'DiffViewGotoPreviousUnprocessedChange' }, -- C-c p d u
+  { 'pdp', 'DiffViewGotoPreviousProcessedChange' },   -- C-c p d p
+  { 'ndC', 'DiffViewGotoNextChangeAnywhere' },            -- C-c n d C
+  { 'ndU', 'DiffViewGotoNextUnprocessedChangeAnywhere' }, -- C-c n d U
+  { 'ndP', 'DiffViewGotoNextProcessedChangeAnywhere' },   -- C-c n d P
+  { 'pdC', 'DiffViewGotoPreviousChangeAnywhere' },        -- C-c p d C
+  { 'pdU', 'DiffViewGotoPreviousUnprocessedChangeAnywhere' }, -- C-c p d U
+  { 'pdP', 'DiffViewGotoPreviousProcessedChangeAnywhere' },   -- C-c p d P
   { 'sx', 'RequestFlagSearchMatching' },
   { 'sX', 'RequestFlagSearchMatchingRecursive' },
   { 'mnp', 'MarkNodeProcessed' },                   -- C-c m n p
@@ -563,8 +562,8 @@ M.content_view_bindings = {
   { 'hp', 'DescribeAtPoint' },           -- C-c h p
   { 'ic', 'IterateOverChildren' },       -- C-c i c
   { 'is', 'IterateOverSiblings' },       -- C-c i s
-  { 'in', 'IdNext' },                    -- C-c i n
-  { 'ip', 'IdPrev' },                    -- C-c i p
+  { 'ni', 'IdNext' },                    -- C-c n i
+  { 'pi', 'IdPrev' },                    -- C-c p i
   { 'u', 'PushId' },                     -- C-c u
   { 'U', 'PushAncestry' },               -- C-c U
   { 'oi', 'PasteId' },                   -- C-c o i
@@ -582,16 +581,16 @@ M.content_view_bindings = {
 M.follow_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
----The six keys of 'M.global_bindings' are here too, so that zippy,
+---The seven keys of 'M.global_bindings' are here too, so that zippy,
 ---which reads this table and not the global one, reaches them.
 M.file_bindings = {
   { 'ff', 'Search' }, { 'fi', 'SearchInteractive' },
   { 'fl', 'SearchMakeLink' }, { 'hd', 'Define' },
-  { 'gi', 'GotoById' }, { 'vl', 'RestrictRepoSet' },
+  { 'gi', 'GotoById' }, { 'gI', 'GotoByIdAsRoot' }, { 'vl', 'RestrictRepoSet' },
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
   { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
-  { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
+  { 'ni', 'IdNext' }, { 'pi', 'IdPrev' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
   { 'z', 'ZippyMode' },
@@ -605,12 +604,12 @@ M.report_bindings = {
   { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
   { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
-  { 'gi', 'GotoById' }, { 'Gi', 'GotoByIdAndCloseThis' },
+  { 'gi', 'GotoById' }, { 'gI', 'GotoByIdAsRoot' }, { 'Gi', 'GotoByIdAndCloseThis' },
   { 'gm', 'GotoInGit' }, { 'Gm', 'GotoInGitAndCloseThis' },
   { 'gM', 'GotoInGitParent' }, { 'GM', 'GotoInGitParentAndCloseThis' },
   { 've', 'ViewNewEmpty' }, { 'vl', 'RestrictRepoSet' },
   { 'vs', 'ViewLinkstack' },
-  { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
+  { 'ni', 'IdNext' }, { 'pi', 'IdPrev' },
   { 'u', 'PushId' }, { 'U', 'PushAncestry' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
@@ -632,6 +631,7 @@ M.global_bindings = {
   { 'fl', 'SearchMakeLink' },     -- C-c f l
   { 'hd', 'Define' },             -- C-c h d
   { 'gi', 'GotoById' },           -- C-c g i
+  { 'gI', 'GotoByIdAsRoot' },     -- C-c g I
   { 'vl', 'RestrictRepoSet' },    -- C-c v l
 }
 
@@ -642,7 +642,7 @@ M.neogit_bindings = {
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
   { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
-  { 'in', 'IdNext' }, { 'ip', 'IdPrev' },
+  { 'ni', 'IdNext' }, { 'pi', 'IdPrev' },
 }
 
 ---The keys of netrw's and oil's directory listings (bound by

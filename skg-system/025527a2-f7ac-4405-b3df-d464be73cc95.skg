@@ -1,4 +1,4 @@
-title: '<localleader>dnP : :SkgDiffViewGotoNextProcessedChangeAnywhere'
+title: '<localleader>ndP : :SkgDiffViewGotoNextProcessedChangeAnywhere'
 pid: 025527a2-f7ac-4405-b3df-d464be73cc95
 body: |2-
-  Like <localleader>dnp, skipping nothing.
+  Like <localleader>ndp, skipping nothing.

@@ -6,7 +6,7 @@
 ;;; buffer visiting a .skg file ('skg-file-minor-mode--maybe-enable'),
 ;;; lets the user act on the IDs in the raw file (bare UUIDs, UUID.skg
 ;;; filenames): visit one ('skg-goto-most-focused', C-c g RET), hop between them
-;;; ('skg-id-next', C-c i n), and paste or pop the linkstack (C-c o,
+;;; ('skg-id-next', C-c n i), and paste or pop the linkstack (C-c o,
 ;;; C-c O). What those commands do is 'skg-id-search.el's and
 ;;; 'skg-linkstack.el's. The map binds the global skg keys too (search,
 ;;; 'skg-define', go to a typed ID, the skgrepo restriction), which

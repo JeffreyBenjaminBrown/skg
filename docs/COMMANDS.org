@@ -585,7 +585,7 @@ more in the help buffer '*skg describe*'. The server writes the
 sentences ("Describe heralds" in 'docs/api-and-formats.org'), which
 Neovim's ':SkgDescribeAtPoint' and skg-for-ai's 'describe' show too.
 It changes nothing and saves nothing.
-** C-c g : going to a node
+** C-c g : going to a node, (usually) across buffers
 *** C-c g RET : skg-goto-most-focused
 Also bound to =C-c C-o=, in place of org's =org-open-at-point=,
 which cannot follow skg links.
@@ -645,10 +645,6 @@ diff view does not count), with point on that root. When it is a
 root of none, a new view of it opens, however many views show it
 elsewhere. This is the command that opens a view of the node at
 point.
-*** M-x skg-request-single-root-content-view-from-id
-Prompts for a node ID and goes to that node as skg-goto-as-root
-does from an ID at point. It has no key; skg-goto-as-root and
-skg-goto-by-id are usually more convenient.
 *** C-c G RET : skg-goto-most-focused-and-close-this
 Like skg-goto-most-focused, but also closes the buffer it was called from:
 only once the goto has found something to visit. If that buffer has
@@ -685,6 +681,12 @@ This requires a literal v4 UUID string, like
 It can be useful going from git to skg.
 
 Bound globally, so it works from any buffer, of any type.
+*** C-c g I   : skg-goto-by-id-as-root
+As C-c g i, but opens a view rooted at the node, even where an open
+view already shows it: only a view rooted at it is reused. It is to
+C-c g i as C-c g r is to C-c g RET.
+
+Bound globally, as C-c g i is.
 *** C-c G i   : skg-goto-by-id-and-close-this
 *** C-c g m   : skg-goto-in-magit
 Opens a magit view of the changes to the file containing the
@@ -1260,7 +1262,7 @@ moved to the new default.
 
 The command only edits metadata in the current buffer.
 Save the view afterward to apply the changes.
-** C-c d : the diff view: extending, committing, moving between changes
+** C-c d : the diff view: extending and committing
 *** preamble
 These act on the buffers of the diff view (C-c v D followed by A, a, U or u, or C-c v d for one view). Marking its
 changes processed is C-c m ("C-c m : processed marks, in the diff
@@ -1335,61 +1337,6 @@ commit, so nothing waits. If some changed node is not processed, it
 first shows the processed summary and proceeds only if you type the
 word "yes"; any other answer, or C-g, leaves everything as it was and
 says "Not committed; your message is kept in *skg commit message*".
-*** C-c d n c : skg-diffView-goto-next-change
-Moves point to the next headline with change facts after point: a headline whose
-metadata carries a '(leaves ...)' change fact, the server's count of the
-changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a folder
-labelled "... (other files)" (its other containers, mentioners or
-hiders changed), and one standing in the flock folder born only of
-following the viewparent ('(birth (follows out 2))'): that member records
-the relationship in its own file, and its change is drawn, and
-visited, where its node stands editable. C-c d n C visits those too.
-Point lands at the start of the headline's line.
-It does not wrap: past the last one it says "No further
-change" and leaves point, or, when only skipped ones are left, "No
-further change but ☮ ones in "(other files)" folders; C-c d n C visits
-them". It works in any skg buffer; outside the
-diff view no headline names a change, so it finds none.
-Every redraw of an unrestricted buffer of the diff view draws each
-changed note as an occurrence of its own, never only as such a ☮
-member (a new empty follower, C-c m f, is at once editable in its
-original's flock folder), so it
-reaches every change. Under a skgrepo restriction a redraw does not
-extend, so a changed note can stand only as such a member; it skips
-it there too, and C-c d n U and its like reach it, as it does once
-the restriction is lifted (C-c v l).
-*** C-c d n u : skg-diffView-goto-next-unprocessed-change
-The same, visiting only headlines with change facts that are not
-processed: a headline counts as processed when every change it names
-is marked. Past the last one it
-says "No further unprocessed change".
-*** C-c d n p : skg-diffView-goto-next-processed-change
-The same, visiting only processed headlines with change facts. Past the last one it
-says "No further processed change".
-*** C-c d p c : skg-diffView-goto-previous-change
-Like C-c d n c, backward: moves point to the previous headline with change facts
-before point. Before the first one it says "No earlier change".
-*** C-c d p u : skg-diffView-goto-previous-unprocessed-change
-Like C-c d n u, backward. Before the first one it says "No earlier
-unprocessed change".
-*** C-c d p p : skg-diffView-goto-previous-processed-change
-Like C-c d n p, backward. Before the first one it says "No earlier
-processed change".
-*** C-c d n C : skg-diffView-goto-next-change-anywhere
-Like C-c d n c, visiting the headlines it skips too: every headline
-with change facts. Each of the six motions has such a twin, its last
-letter capital, ending in '-anywhere'; at the end each says what its
-plain twin says, naming no other key.
-*** C-c d n U : skg-diffView-goto-next-unprocessed-change-anywhere
-Like C-c d n u, skipping nothing.
-*** C-c d n P : skg-diffView-goto-next-processed-change-anywhere
-Like C-c d n p, skipping nothing.
-*** C-c d p C : skg-diffView-goto-previous-change-anywhere
-Like C-c d p c, skipping nothing.
-*** C-c d p U : skg-diffView-goto-previous-unprocessed-change-anywhere
-Like C-c d p u, skipping nothing.
-*** C-c d p P : skg-diffView-goto-previous-processed-change-anywhere
-Like C-c d p p, skipping nothing.
 ** C-c m : processed marks, in the diff view
 *** preamble
 In a buffer of the diff view (C-c v D followed by A, a, U or u, or C-c v d for one view), each change can be
@@ -2013,7 +1960,7 @@ read the command and before any run, wherever a run's edit would
 pause to ask: in a view without unsaved edits. No run ever asks. In
 a buffer with view keys that is no view (the follow confirmation), no
 edit asks, so it runs.
-** C-c {i|u|o} : IDs, links and the linkstack
+** C-c {u|o} : IDs, links and the linkstack
 *** some background
 **** IDs are mostly invisible, but good to know about.
 Every node has an ID,
@@ -2031,14 +1978,6 @@ and you can 'pop' something off of the top of the stack.
 But you can also jump to a view of your entire stack,
 using (copying, pasting, deleting) it
 without any restrictions on order.
-*** C-c i n : skg-id-next
-Makes the cursor hop among two kinds of IDs:
-The ID associated with a node in the view,
-and the ID associated with a link in a node's title.
-Every node has an ID,
-but a title can include multiple or no links.
-*** C-c i p : skg-id-prev
-See skg-id-next, above.
 *** the linkstack
 C-c u or C-c U for push, C-c o _ for paste, C-c O _ for pop.
 The stack is a list of trees, the most recently pushed first: a
@@ -2187,6 +2126,74 @@ paste would take it, and a paste refuses (see skg-paste-link). A
 narrowed stack buffer (C-x n s) is read whole when saved. Opening it
 again (C-c v s) while it holds unsaved edits asks before discarding
 them.
+** C-c {n|p} : next and previous
+C-c n moves forward and C-c p back, each followed by what to move to:
+'i' an ID; 'd' a change in a buffer of the diff view, then 'c' (any),
+'u' (unprocessed) or 'p' (processed), or the capital to visit the ☮
+members of folders of other files' relationships too.
+*** C-c n i : skg-id-next
+Makes the cursor hop among two kinds of IDs:
+The ID associated with a node in the view,
+and the ID associated with a link in a node's title.
+Every node has an ID,
+but a title can include multiple or no links.
+*** C-c p i : skg-id-prev
+See skg-id-next, above.
+*** C-c n d c : skg-diffView-goto-next-change
+Moves point to the next headline with change facts after point: a headline whose
+metadata carries a '(leaves ...)' change fact, the server's count of the
+changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a folder
+labelled "... (other files)" (its other containers, mentioners or
+hiders changed), and one standing in the flock folder born only of
+following the viewparent ('(birth (follows out 2))'): that member records
+the relationship in its own file, and its change is drawn, and
+visited, where its node stands editable. C-c n d C visits those too.
+Point lands at the start of the headline's line.
+It does not wrap: past the last one it says "No further
+change" and leaves point, or, when only skipped ones are left, "No
+further change but ☮ ones in "(other files)" folders; C-c n d C visits
+them". It works in any skg buffer; outside the
+diff view no headline names a change, so it finds none.
+Every redraw of an unrestricted buffer of the diff view draws each
+changed note as an occurrence of its own, never only as such a ☮
+member (a new empty follower, C-c m f, is at once editable in its
+original's flock folder), so it
+reaches every change. Under a skgrepo restriction a redraw does not
+extend, so a changed note can stand only as such a member; it skips
+it there too, and C-c n d U and its like reach it, as it does once
+the restriction is lifted (C-c v l).
+*** C-c n d u : skg-diffView-goto-next-unprocessed-change
+The same, visiting only headlines with change facts that are not
+processed: a headline counts as processed when every change it names
+is marked. Past the last one it
+says "No further unprocessed change".
+*** C-c n d p : skg-diffView-goto-next-processed-change
+The same, visiting only processed headlines with change facts. Past the last one it
+says "No further processed change".
+*** C-c p d c : skg-diffView-goto-previous-change
+Like C-c n d c, backward: moves point to the previous headline with change facts
+before point. Before the first one it says "No earlier change".
+*** C-c p d u : skg-diffView-goto-previous-unprocessed-change
+Like C-c n d u, backward. Before the first one it says "No earlier
+unprocessed change".
+*** C-c p d p : skg-diffView-goto-previous-processed-change
+Like C-c n d p, backward. Before the first one it says "No earlier
+processed change".
+*** C-c n d C : skg-diffView-goto-next-change-anywhere
+Like C-c n d c, visiting the headlines it skips too: every headline
+with change facts. Each of the six motions has such a twin, its last
+letter capital, ending in '-anywhere'; at the end each says what its
+plain twin says, naming no other key.
+*** C-c n d U : skg-diffView-goto-next-unprocessed-change-anywhere
+Like C-c n d u, skipping nothing.
+*** C-c n d P : skg-diffView-goto-next-processed-change-anywhere
+Like C-c n d p, skipping nothing.
+*** C-c p d C : skg-diffView-goto-previous-change-anywhere
+Like C-c p d c, skipping nothing.
+*** C-c p d U : skg-diffView-goto-previous-unprocessed-change-anywhere
+Like C-c p d u, skipping nothing.
+*** C-c p d P : skg-diffView-goto-previous-processed-change-anywhere
+Like C-c p d p, skipping nothing.
 ** C-c z : skg-zippy-mode, typing without C-c
 In zippy mode, typing a key sequence K runs what C-c K runs, and
 typing inserts no text: 'r r' cycles the processed mark, 'v d' opens the
@@ -2214,10 +2221,10 @@ follows a link (C-c C-o), and <backspace> marks a node for deletion
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere:
 - Anywhere, in any buffer: C-c f RET, C-c f i and C-c f l (search),
-  C-c h d (go to where the docs define a term), C-c g i (go to a
-  typed ID) and C-c v l (switch the skgrepo restriction).
+  C-c h d (go to where the docs define a term), C-c g i and C-c g I (go to a
+  typed ID, or open it as a root) and C-c v l (switch the skgrepo restriction).
 - In magit: C-c g RET, C-c g l, C-c g r, C-c G RET and C-c G r (go
-  to the node whose ID is at point), and C-c i n and C-c i p (move
+  to the node whose ID is at point), and C-c n i and C-c p i (move
   among IDs). Magit buffers
   cannot be written to, so the linkstack keys are absent.
 - In dired: C-c g RET (go to the node whose .skg file is on the
@@ -2227,15 +2234,15 @@ part of the graph. A few work elsewhere:
 - In the minibuffer and in M-x shell: C-c o i, C-c o l, C-c O i and
   C-c O l (paste or pop an ID or a link from the linkstack).
 - In a buffer visiting a .skg file (skg-file-minor-mode, on by
-  itself): C-c g RET, C-c g l, C-c g r, C-c G RET, C-c G r, C-c i n,
-  C-c i p, the linkstack's
+  itself): C-c g RET, C-c g l, C-c g r, C-c G RET, C-c G r, C-c n i,
+  C-c p i, the linkstack's
   paste and pop keys (C-c o i, C-c o l, C-c o n, C-c O i, C-c O l,
   C-c O n), and C-c z. The keys of any buffer, above, are bound here
   again, so that zippy reaches them: 'f d', 'g i'.
 - In a read-only report (an unknown graphnode's investigation, the import
   result; skg-report-mode): search (C-c f RET, C-c f i), C-c C-o and
   the C-c g / C-c G keys but C-c g b and C-c g v, C-c v e, C-c v l,
-  C-c v s, C-c i n, C-c i p, and the linkstack keys (C-c u, C-c o i,
+  C-c v s, C-c n i, C-c p i, and the linkstack keys (C-c u, C-c o i,
   C-c o l, C-c o n, C-c O i, C-c O l, C-c O n).
 - In the metadata editor (C-c v m): C-c C-c applies the edit, and
   S-left / S-right cycle a field's value.

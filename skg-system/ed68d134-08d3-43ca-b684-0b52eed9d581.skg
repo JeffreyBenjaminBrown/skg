@@ -1,14 +1,14 @@
-title: 'C-c g : going to a node'
+title: 'C-c g : going to a node, (usually) across buffers'
 pid: ed68d134-08d3-43ca-b684-0b52eed9d581
 contains:
 - 5e5cc614-ad12-4f55-921a-e9d14284aa97
 - af6e5b5d-e1a8-4966-9c5a-364b8e5ef8b9
 - 69f09c05-583c-4009-be4d-d11779deabb5
-- f41e3c7d-5a9c-4dcb-81d5-7b31afedf94c
 - 38c0d883-9324-4cf9-8117-86216d6d591b
 - abdb29f9-7f9b-4c3d-8e75-0036f666d947
 - c1c6033c-7e96-4980-8b82-f420b651d2eb
 - 8b311429-3e66-4a8f-bbd1-447533be78ac
+- 1fa72bd0-2bfd-47d6-ae3e-e3af104fadfa
 - ea113d86-9c5c-42ac-b558-c2d489bb244d
 - a253bf35-dd73-45d4-b437-7d4473c20577
 - 227a9dcd-b95b-4913-8dc8-fed72115fb2c

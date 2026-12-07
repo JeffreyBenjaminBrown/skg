@@ -1,4 +1,4 @@
-title: 'C-c d p U : skg-diffView-goto-previous-unprocessed-change-anywhere'
+title: 'C-c p d U : skg-diffView-goto-previous-unprocessed-change-anywhere'
 pid: 4059369a-813d-4173-914e-6ac5d118c248
 body: |2-
-  Like C-c d p u, skipping nothing.
+  Like C-c p d u, skipping nothing.
