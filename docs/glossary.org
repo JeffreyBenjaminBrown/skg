@@ -1918,8 +1918,9 @@ the deduplicated content origins. *C*, the changed nodes, is the set of changed
 graphnodes, in two halves: a node is changed *out* when its own file
 records a change (it is new or deleted, or its text, aliases, extra
 IDs, flags, home skgrepo or own relationships changed), and *in* when
-its recorders' files do (its set of containers, mentioners,
-followers or hiders changed). A node can be both. A
+its recorders' files do (its set of containers, followers or
+hiders changed; a changed set of mentioners puts no node in C, since
+the mentioner that changed is there). A node can be both. A
 relRepo move puts only the recorder in C, and a change of order alone
 puts nothing in it. *R*, the content origins, is the set of content
 origins reached from C by walking containerward through the union of

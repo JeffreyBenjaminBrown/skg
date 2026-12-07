@@ -8,12 +8,17 @@ body: |2-
     alias, extra ID, flag or home skgrepo, an added or removed member of
     its contains, follows or hides list, a
     moved relRepo of one, or its other changes (a reordered list, say);
-  - in-changed: the nodes whose set of containers, mentioners,
-    followers or hiders changed: every member of a
-    relationship leaf whose relationship exists in one graph only, and
-    every node a recorder mentions in one graph only (a mention is no
-    leaf: it changes with its mentioner's text, the mentioner's leaf),
-    when that node exists in either graph.
+  - in-changed: the nodes whose set of containers, followers or
+    hiders changed: every member of a relationship leaf whose
+    relationship exists in one graph only, when that node exists in
+    either graph.
+  A node whose set of mentioners changed is not in C for that. A
+  mention is no leaf: it changes with its mentioner's text, the
+  mentioner's leaf, and the mentioner is in C. Were the mentioned node
+  in C too, the diff view would root a buffer at it, showing again,
+  write-protected in its mentioner folder, a change it draws editable
+  where the mentioner stands. Where the mentioned node is drawn anyway,
+  its mentioner folder still shows the change.
   A relRepo move puts only the recorder in C, and so does a change of
   order: it is the recorder's other changes, and no member's set of
   containers changed.

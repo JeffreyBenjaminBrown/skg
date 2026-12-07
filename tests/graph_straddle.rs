@@ -263,10 +263,20 @@ fn a_nodeMerge_since_head_puts_the_acquirers_container_in_c () {
   assert_eq! ( straddle . changed_pids () . in_changed,  ids (&["a", "b"]) ); }
 
 #[test]
-fn a_newly_mentioned_node_is_in_changed () {
-  // M's title gains a link to T. A mention is no leaf, but T's set of
-  // mentioners changed.
+fn a_newly_mentioned_node_is_not_in_changed () {
+  // M's title gains a link to T. A mention is no leaf: T's set of
+  // mentioners changed, but T records nothing, and M, which changed,
+  // is in C. So the diff view roots no buffer at T.
   let (_f, straddle) : (Fixture, GraphStraddle) =
     one_skgrepo_straddle ("mention");
   assert_eq! ( straddle . changed_pids () . out_changed, ids (&["M"]) );
-  assert_eq! ( straddle . changed_pids () . in_changed,  ids (&["T"]) ); }
+  assert_eq! ( straddle . changed_pids () . in_changed,  ids (&[]) );
+  assert! ( straddle . change_leaves () . mentioner_sets_changed ()
+            . contains (&id ("T")) );
+  for kind in [ skg::types::views_state::DiffViewBufferKind::AllChanges,
+                skg::types::views_state::DiffViewBufferKind::UnprocessedChanges ] {
+    let sets = skg::diff_view::pruned_change_view::prunedChangeView_sets_of_buffer (
+      &straddle, kind,
+      &skg::diff_view::processed_store::ProcessedStore::default () );
+    assert! ( ! sets . c . contains (&id ("T")) && ! sets . d . contains (&id ("T")),
+              "{:?}: {:?}", kind, sets ); }}

@@ -185,10 +185,8 @@ fn unprocessed_prunedChangeView_sets (
 
 /// The changed nodes with an unprocessed change: C ('docs/diff-view.org',
 /// "C") read off the leaves 'store' does not mark at their fingerprints.
-/// Each recorder of such a leaf; the member of each such relationship
-/// leaf, the relationship being in one graph only; and each node a
-/// recorder mentions in one graph only, when such a leaf is its text or
-/// existence, with which its mentions change. Only nodes in either graph.
+/// Each recorder of such a leaf, and the member of each such leaf of a
+/// relationship's existence. Only nodes in either graph.
 pub fn unprocessed_changed_pids (
   straddle : &GraphStraddle,
   store    : &ProcessedStore,
@@ -203,11 +201,6 @@ pub fn unprocessed_changed_pids (
         LeafKey::Relationship {
           relationship, aspect : RelationshipAspect::Existence } =>
           { c . insert ( relationship . member . clone () ); },
-        LeafKey::Node { aspect : NodeAspect::Text | NodeAspect::Existence, .. } =>
-          c . extend ( straddle . partners (recorder, RelationRole::MENTIONED)
-                       . into_iter ()
-                       . filter ( |partner| partner . existence . is_some () )
-                       . map ( |partner| partner . id ) ),
         _ => {}, }}}
   c . retain ( |pid| straddle . node_in_either_graph (pid) );
   c }

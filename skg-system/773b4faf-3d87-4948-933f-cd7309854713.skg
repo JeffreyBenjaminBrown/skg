@@ -12,9 +12,8 @@ body: |2-
   An unprocessed buffer's C is the part of its twin's C with an
   unprocessed change: a change-forest leaf no mark approves at its
   fingerprint ('unprocessed_changed_pids'). A node is in it when it
-  records such a leaf; when it is the member of such a leaf of a
-  relationship's existence; or when a recorder mentions it in one graph
-  only, and such a leaf is the recorder's text or existence. The
+  records such a leaf, or is the member of such a leaf of a
+  relationship's existence. The
   unprocessed merges buffer keeps each merge whose acquiree or acquirer
   is in it; the unprocessed skgrepo-changes buffer, the recorders of an
   unprocessed home-skgrepo or relRepo move; the unprocessed order-only

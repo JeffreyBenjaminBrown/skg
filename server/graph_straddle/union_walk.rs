@@ -166,8 +166,10 @@ impl GraphStraddle {
   /// C, split into its out-changed and in-changed halves, read off the
   /// change leaves: the out-half is their recorders; the in-half is
   /// the members of the relationship leaves whose relationship exists
-  /// in one graph only, and the nodes whose set of mentioners changed,
-  /// each when it is a node of either graph. Computed once per straddle.
+  /// in one graph only, each when it is a node of either graph. A node
+  /// whose set of mentioners changed is not in C for that: it records
+  /// no leaf of it, and the mentioner that changed is in C itself.
+  /// Computed once per straddle.
   pub fn changed_pids (
     &self,
   ) -> &ChangedPids {
@@ -182,7 +184,6 @@ impl GraphStraddle {
       leaves . recorders () . cloned () . collect ();
     let in_changed : BTreeSet<ID> =
       leaves . members_of_relationships_in_one_graph ()
-      . chain ( leaves . mentioner_sets_changed () )
       . filter ( |member| self . node_in_either_graph (member) )
       . cloned ()
       . collect ();
