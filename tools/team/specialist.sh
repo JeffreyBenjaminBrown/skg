@@ -73,6 +73,8 @@ write_config() { # NAME PORT
     echo "port = $port"
     echo "timing_log = false"
     echo "beep_when_server_becomes_available = false"
+    # Until every skgrepo it reads is migrated (tools/migrate-follows-2026-12).
+    echo "keys_before_december_2026 = true # the .skg keys of before 2026-12, until every skgrepo read is migrated (tools/migrate-follows-2026-12)"
     echo
     printf '[[repos]]\nname = "jeff-public"\npath = "../../../jeff/public"\nforeign = true\n\n'
     printf '[[repos]]\nname = "claude-public"\npath = "../../public"\nforeign = true\n\n'
