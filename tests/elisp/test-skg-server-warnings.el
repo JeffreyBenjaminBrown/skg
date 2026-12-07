@@ -15,7 +15,8 @@
     (kill-buffer skg-server-warnings-buffer-name)))
 
 (ert-deftest test-skg-a-new-connection-asks-for-the-server-warnings ()
-  "The request goes out once, when the connection is made."
+  "The request goes out once, when the connection is made, and the
+herald rule table's after it."
   (let* ((server (make-network-process
                   :name "test-skg-warnings-server" :server t
                   :host "127.0.0.1" :service t))
@@ -29,8 +30,11 @@
                    (lambda (_proc text) (push text sent))))
           (skg-tcp-connect-to-rust)
           (skg-tcp-connect-to-rust) ; already connected: sends nothing
-          (should (equal sent '("((request . \"server warnings\"))\n")))
-          (should (assoc 'server-warnings skg-response-handler-map)))
+          (should (equal (reverse sent)
+                         '("((request . \"server warnings\"))\n"
+                           "((request . \"herald rules\"))\n")))
+          (should (assoc 'server-warnings skg-response-handler-map))
+          (should (assoc 'herald-rules skg-response-handler-map)))
       (when (process-live-p skg-rust-tcp-proc)
         (delete-process skg-rust-tcp-proc))
       (delete-process server))))

@@ -67,6 +67,12 @@ function M.connect ()
   end)
   -- Once per connection, before any view is requested.
   require('skg.server_warnings').request_server_warnings(tcp)
+  -- Likewise the herald rule table: the server now answering may be
+  -- another build than the one whose table is cached (a restart, or a
+  -- reconnect after a reload), and a client drawing with an older
+  -- server's table shows raw forms, such as "⌂:(home LABEL)". Its
+  -- reply comes before that of any view this connection asks for.
+  require('skg.herald_rules').request_herald_rules()
   require('skg.repo_files_reloaded').register()
   local annotations = package.loaded['skg.link_annotations']
   if annotations then annotations.connection_changed() end

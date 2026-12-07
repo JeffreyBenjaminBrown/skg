@@ -539,3 +539,68 @@ the buffer included, and of no line it did not touch."
       (goto-char (point-min))
       (insert "plain\n")
       (should (equal (funcall heralded-lines) '(2 3 5))))))
+
+(defun test-heralds--rules-reply (labels)
+  "A herald-rules reply carrying the fixture rule table and LABELS, a
+'(skgrepoLabels ...)' form, as the server sends it."
+  (prin1-to-string
+   `((response-type herald-rules)
+     (content ,(prin1-to-string heralds--transform-rules))
+     ,labels)))
+
+(ert-deftest test-heralds-a-reply-that-changes-the-tables-redraws-open-buffers ()
+  "Each new connection asks for the rule table: a restarted server may
+be another build, and a client drawing with an older server's table
+shows raw forms (\"⌂:(home public)\"). The reply redraws the open
+buffers' heralds when it changes a table, and not otherwise."
+  (let* ((rules heralds--transform-rules)
+         (reply-a (test-heralds--rules-reply '(skgrepoLabels ("pub" "public"))))
+         (reply-b (test-heralds--rules-reply '(skgrepoLabels ("pub" "PUB"))))
+         (heralds--transform-rules nil)
+         (heralds--skgrepo-labels nil)
+         (heralds--foreign-skgrepos nil)
+         (skg-response-handler-map nil)
+         (skg-lp--pending-count 0)
+         (redraws 0))
+    (cl-letf (((symbol-function 'skg-tcp-connect-to-rust) (lambda () 'fake))
+              ((symbol-function 'skg-send-request-line) #'ignore)
+              ((symbol-function 'skg--redraw-heralds-everywhere)
+               (lambda () (setq redraws (1+ redraws)))))
+      (dolist (reply (list reply-a reply-a reply-b))
+        (skg-request-herald-rules)
+        (funcall (cadr (assoc 'herald-rules skg-response-handler-map))
+                 nil reply))
+      (should (equal heralds--transform-rules rules))
+      (should (equal heralds--skgrepo-labels '(("pub" . "PUB"))))
+      (should (= redraws 2)))))
+
+(ert-deftest test-heralds-redrawing-everywhere-uses-the-new-labels ()
+  (let ((heralds--skgrepo-labels '(("pub" . "public")))
+        (heralds--foreign-skgrepos nil))
+    (with-temp-buffer
+      (insert "* (skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary)) x\n")
+      (heralds-minor-mode 1)
+      (let ((shown (lambda ()
+                     (mapconcat (lambda (ov)
+                                  (substring-no-properties
+                                   (or (overlay-get ov 'display) "")))
+                                (overlays-in (point-min) (point-max)) " "))))
+        (should (string-match-p "⌂:public" (funcall shown)))
+        (setq heralds--skgrepo-labels '(("pub" . "PUB")))
+        (skg--redraw-heralds-everywhere)
+        (should (string-match-p "⌂:PUB" (funcall shown)))
+        (should-not (string-match-p "⌂:public" (funcall shown)))))))
+
+(ert-deftest test-heralds-a-fetch-sends-nothing-while-another-awaits-its-reply ()
+  "A second request would replace the first's one-shot handler, leaving
+one reply with none; so while one awaits its reply, a fetch sends nothing."
+  (let ((skg-response-handler-map nil)
+        (skg-lp--pending-count 0)
+        (sent 0))
+    (cl-letf (((symbol-function 'skg-tcp-connect-to-rust) (lambda () 'fake))
+              ((symbol-function 'skg-send-request-line)
+               (lambda (&rest _) (setq sent (1+ sent)))))
+      (skg-request-herald-rules)
+      (skg-request-herald-rules)
+      (should (= sent 1))
+      (should (= skg-lp--pending-count 1)))))

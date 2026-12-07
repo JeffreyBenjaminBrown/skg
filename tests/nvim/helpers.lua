@@ -35,6 +35,29 @@ function M.framed (payload)
                        #payload, payload)
 end
 
+---The text of the file at PATH_IN_REPO, relative to the repository
+---root, without its trailing newline.
+---@param path_in_repo string
+---@return string
+local function fixture_text (path_in_repo)
+  local handle = assert(io.open(
+    _G.skg_test_repo_root() .. '/' .. path_in_repo, 'r'))
+  local text = handle:read('*a')
+  handle:close()
+  return (text:gsub('\n$', ''))
+end
+
+---The framed answer to a "herald rules" request: the pinned fixture
+---tables, those 'install_fixture_herald_rules' installs.
+---@return string
+function M.framed_fixture_herald_rules ()
+  local rules = fixture_text('tests/shared/herald-rules.sexp')
+    :gsub('\\', '\\\\'):gsub('"', '\\"')
+  return M.framed('((response-type herald-rules) (content "' .. rules .. '") '
+                  .. fixture_text('tests/shared/herald-skgrepo-labels.sexp')
+                  .. ')')
+end
+
 ---The framed answer to a "server warnings" request listing WARNINGS.
 ---@param warnings string[]
 ---@return string
@@ -52,11 +75,16 @@ end
 ---bytes back. The "server warnings" request every new connection
 ---sends is answered here, with SERVER_WARNINGS (default none), and
 ---not passed to ON_REQUEST -- unless SERVER_WARNINGS is false, which
----passes it on like any other line. Returns {port, close}.
+---passes it on like any other line. So is the first "herald rules"
+---request of each connection, which every new connection sends,
+---answered with the pinned fixture tables
+---('framed_fixture_herald_rules') -- unless HERALD_RULES is false.
+---Returns {port, close}.
 ---@param on_request fun(line: string, respond: fun(text: string))
 ---@param server_warnings string[]|false|nil
+---@param herald_rules false|nil
 ---@return table
-function M.fake_server (on_request, server_warnings)
+function M.fake_server (on_request, server_warnings, herald_rules)
   local server = vim.uv.new_tcp()
   server:bind('127.0.0.1', 0)
   local connections = {}
@@ -65,6 +93,7 @@ function M.fake_server (on_request, server_warnings)
     server:accept(connection)
     table.insert(connections, connection)
     local pending = ''
+    local rules_asked = false
     connection:read_start(function (err, chunk)
       if err or chunk == nil then return end
       pending = pending .. chunk
@@ -75,6 +104,10 @@ function M.fake_server (on_request, server_warnings)
         if line == '((request . "server warnings"))'
            and server_warnings ~= false then
           connection:write(M.framed_server_warnings(server_warnings or {}))
+        elseif line == '((request . "herald rules"))'
+               and herald_rules ~= false and not rules_asked then
+          rules_asked = true
+          connection:write(M.framed_fixture_herald_rules())
         else
           on_request(line, function (text) connection:write(text) end) end
       end
@@ -93,11 +126,13 @@ function M.fake_server (on_request, server_warnings)
 end
 
 ---Point the client at a fake server; returns it. Callers own closing
----it and calling M.reset_client_state after.
+---it and calling M.reset_client_state after. HERALD_RULES as for
+---M.fake_server.
 ---@param on_request fun(line: string, respond: fun(text: string))
+---@param herald_rules false|nil
 ---@return table
-function M.connect_to_fake_server (on_request)
-  local server = M.fake_server(on_request)
+function M.connect_to_fake_server (on_request, herald_rules)
+  local server = M.fake_server(on_request, nil, herald_rules)
   require('skg.client').port = server.port
   return server
 end

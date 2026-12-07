@@ -56,7 +56,7 @@ describe('skg.init', function ()
           '((response-type herald-rules) (content "' .. rules_text .. '")'
           .. ' (skgrepoLabels ("main" "m")))'))
       end
-    end)
+    end, nil, false) -- this spec answers the connect-time fetch itself
   end
 
   it('waits for the herald rule table, replacing the old one, and says'

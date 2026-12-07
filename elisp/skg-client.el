@@ -161,6 +161,12 @@ Refuses before `skg-client-init' has given it a port."
      skg-rust-tcp-proc
      #'skg--tcp-sentinel)
     (skg-request-server-warnings skg-rust-tcp-proc) ; once per connection, before any view request
+    ;; Likewise the herald rule table: the server now answering may be
+    ;; another build than the one whose table is cached (a restart, or
+    ;; a reconnect after `skg-reload'), and a client drawing with an
+    ;; older server's table shows raw forms, such as "⌂:(home LABEL)".
+    ;; Its reply comes before that of any view this connection asks for.
+    (skg-request-herald-rules)
     (skg-link-annotations-invalidate-all) )
   skg-rust-tcp-proc)
 

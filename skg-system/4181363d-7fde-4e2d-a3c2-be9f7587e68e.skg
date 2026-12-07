@@ -19,8 +19,12 @@ body: |2-
       colors and placement. Both clients render the semantic =(rels ...)=,
       =(props ...)= and =(birth ...)= facts of =(view ...)= themselves,
       including fractions and per-character styles.
-      Each client fetches both at connection setup and re-fetches on
-      reconnect and after a rebuild of the session-lifetime stores.
+      Each client fetches both on every new connection, since a
+      restarted server may be another build, whose table an older
+      client's cached one would misdraw (as "⌂:(home LABEL)"), and after
+      a rebuild of the session-lifetime stores; when a reply changes
+      either table, the heralds of every open view are redrawn. A fetch
+      sends nothing while an earlier one awaits its reply.
       If the fetch fails, its herald display disables after bounded retries;
       there is no client-side fallback table. The user-facing legend is
       [[id:ef1f3f60-2e51-4584-8e5d-7dd6f6214cd2][heralds.org]].

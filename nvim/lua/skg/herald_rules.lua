@@ -2,10 +2,12 @@
 -- read, from the server, and the skgrepo label table it serves beside
 -- it. The table lives only in Rust (server/heralds.rs); the client
 -- caches it here for the session ('get_rules'), and the labels with
--- it ('get_skgrepo_labels'). 'init' (':SkgInit') clears the table
--- and calls 'ensure_rules' each time it runs, so it waits for the
--- current server's table; a reconnect skg.client makes for a later
--- request fetches nothing and keeps the caches. skg.heralds calls
+-- it ('get_skgrepo_labels'). Each new connection sends the request
+-- (skg.client.connect), so a restarted or rebuilt server's table
+-- replaces the cached one, and the heralds of open buffers are redrawn
+-- when it differs ('redraw_heralds_everywhere'). 'init' (':SkgInit')
+-- also clears the table and calls 'ensure_rules', so it waits for the
+-- current server's table. skg.heralds calls
 -- 'ensure_rules' to self-heal a missing table when heralds are turned
 -- on; a rebuild of the session-lifetime stores re-fetches with
 -- 'request_herald_rules'. Drawing the heralds is skg.heralds's. The
@@ -118,18 +120,29 @@ end
 
 ---Send a rule-table request and install the reply, the rule table
 ---and then the skgrepo label table, asynchronously. A malformed reply
----installs what precedes the fault and says why. This is
----the low-level fetch; callers that need the table should go through
----ensure_rules.
+---installs what precedes the fault and says why. When the tables
+---differ from those cached, the heralds of every open buffer are
+---redrawn with them ('redraw_heralds_everywhere'). This is the
+---low-level fetch, sent on each new connection; callers that need the
+---table should go through ensure_rules.
 function M.request_herald_rules ()
   client.connect() -- First, so that a failed connect registers nothing.
+  -- A request already waiting for its reply asks enough: that reply
+  -- installs the table. A second would replace the first's one-shot
+  -- handler, leaving one reply with none. (A new connection sends one
+  -- itself; a lost connection clears every handler.)
+  if state.response_handler_map['herald-rules'] then return end
   state.register_response_handler('herald-rules',
     function (_payload, response)
       local ok, err = pcall(function ()
         local content =
           require('skg.payload').field(response, 'content')
+        local before = { M.rules, M.skgrepo_labels, M.foreign_skgrepos }
         M.install_rules(sexpr.read(content))
         M.install_skgrepo_labels(response_form(response, 'skgrepoLabels'))
+        if not vim.deep_equal(before, { M.rules, M.skgrepo_labels,
+                                        M.foreign_skgrepos }) then
+          M.redraw_heralds_everywhere() end
       end)
       if not ok then
         vim.notify('Heralds: could not parse the rule table from the'
@@ -141,6 +154,16 @@ function M.request_herald_rules ()
   -- resetting the LP machine could drop a partially received
   -- verify-connection response.
   client.send_request_line('((request . "herald rules"))\n')
+end
+
+---Redraw the heralds of every loaded buffer that shows them, with the
+---rule and label tables now installed.
+function M.redraw_heralds_everywhere ()
+  local heralds = require('skg.heralds')
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) and heralds.enabled_p(buf) then
+      heralds.apply_to_buffer(buf) end
+  end
 end
 
 ---Return the herald rule table, fetching it from the server if
