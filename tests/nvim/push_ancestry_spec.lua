@@ -10,12 +10,12 @@ local state = require('skg.state')
 
 local buffer_text = helpers.buffer_text
 
----Jeff's example: a contains b, whose followed-and-followers folder holds c, which b
+---Jeff's example: a contains b, whose flock folder holds c, which b
 ---follows; c contains d.
 local example_buffer = {
   '* (skg node (gnid a)) a',
   '** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b',
-  '*** (skg followsFolder)',
+  '*** (skg flockFolder)',
   '**** (skg node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c',
   '***** (skg node (gnid d) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) d' }
 
@@ -82,7 +82,7 @@ describe('skg.push_ancestry', function ()
           { force = true })
   end)
 
-  it("pushes Jeff's example from c: a / b ~ c, the followed-and-followers folder skipped",
+  it("pushes Jeff's example from c: a / b ~ c, the flock folder skipped",
      function ()
     state.linkstack = { { 'old', 'old' } }
     push_from(example_buffer, 'gnid c')
@@ -99,7 +99,7 @@ describe('skg.push_ancestry', function ()
     state.linkstack = {}
     local refusal = refusal_of(function ()
       push_from({ '* (skg node (gnid a)) a',
-                  '** (skg followsFolder)',
+                  '** (skg flockFolder)',
                   '*** (skg node (gnid m) (view (rels (follows (in 1))))) m' },
                 'gnid m') end)
     assert.are.equal('Cannot push this ancestry: no edge of the graph joins'
@@ -164,7 +164,7 @@ describe('skg.push_ancestry', function ()
     state.linkstack = {}
     assert.are.equal('No ID in metadata on this headline',
                      refusal_of(function ()
-                       push_from(example_buffer, 'followsFolder') end))
+                       push_from(example_buffer, 'flockFolder') end))
     assert.are.same({}, state.linkstack)
   end)
 

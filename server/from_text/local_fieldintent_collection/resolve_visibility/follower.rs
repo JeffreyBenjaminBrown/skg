@@ -3,7 +3,7 @@
 
 use super::chain_floor::follow_chain_floor;
 use super::{
-  follows_folder_members_drawn, kept_elsewhere_before_save,
+  flock_folder_members_drawn, kept_elsewhere_before_save,
   members_with_visible_records, owned_notes_containing_after_save,
   refusal_to_change_what_a_foreign_note_hides,
   unhides_shown_under_member};
@@ -22,10 +22,10 @@ use std::collections::HashSet;
 use std::error::Error;
 
 /// The follower-visibility step ('docs/follows.org', "Cutting from a
-/// follower"), for a follower F shown as such in the followed-and-followers folder of a
+/// follower"), for a follower F shown as such in the flock folder of a
 /// note N (it follows N, or it is an indirect member, or N followed it and
 /// the user detached it there). Where the folder showed F before the
-/// save ('follows_folder_members_drawn'), the view drew F's content as
+/// save ('flock_folder_members_drawn'), the view drew F's content as
 /// 'what_the_member_shows' ('server/refresh/goal/users_graph.rs') gives it, by
 /// the records the skgrepo restriction shows (the graph before the
 /// save). Where it did not, F was typed into the folder in this save,
@@ -79,7 +79,7 @@ pub(super) fn resolve_follower_visibility<'a> (
       members_with_visible_records (
         note_from_disk . hides . or_default (), skgrepo_restriction );
     let shown_before : bool = // false for a member typed into the folder in this save
-      follows_folder_members_drawn (
+      flock_folder_members_drawn (
         graph, skgrepo_restriction, &note_from_disk, is_diff_view )
       . contains (&follower_from_disk . pid);
     let drawn_before : Vec<ID> = // what the view drew under the follower

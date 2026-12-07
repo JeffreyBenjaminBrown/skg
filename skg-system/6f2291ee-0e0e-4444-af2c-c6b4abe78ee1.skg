@@ -5,7 +5,7 @@ body: |2-
   note that follows N (see "clone, and the follow operation" for the
   gesture that makes one, which is always "the follow operation", never
   bare "a follower"). A note's *followers*, as in "its followers", are the members
-  of its followed-and-followers folder ("the followed-and-followers folder"): its follow partners, either
+  of its flock folder ("the flock folder"): its follow partners, either
   way, the notes it follows and the notes that follow it, and its indirect
   members. So "its followers" is wider than "the followers of it"; where only
   one direction is meant, say "its followees" or "its followers", or "what

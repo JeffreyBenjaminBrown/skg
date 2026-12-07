@@ -6,13 +6,13 @@ body: |2-
   Neovim =<localleader>mf=, =:SkgFollowEmpty=; in skg-for-ai
   =follow-empty ID --into REPO=). It makes a new note =F= in a skgrepo you
   own, which follows the note =N=, has =N='s title and body, and contains
-  and hides nothing; then it shows =F=. So =N= stands in =F='s followed-and-followers
+  and hides nothing; then it shows =F=. So =N= stands in =F='s flock
   folder, and all of =N='s content you keep nowhere stands under it, as
   unintegrated content, to take a child at a time as above: write in
   it, or move it out of the folder. =N= may be yours or someone else's.
 
   That is the state a new note reaches when you type =N= into its
-  followed-and-followers folder and save (see "Typing a note into the folder"), which
+  flock folder and save (see "Typing a note into the folder"), which
   hides none of =N='s content, and it records the attribution the follow
   operation records (see "Attribution"), which a save of a typed note
   does not. The clone the follow operation makes, by contrast, contains

@@ -2,7 +2,7 @@
 ;;; run-test.sh for the data.
 ;;;
 ;;; Phase 1: Open the diff view; a's containers, mentioners and
-;;;          followed-and-followers folders each hold a write-protected member
+;;;          flock folders each hold a write-protected member
 ;;;          with change facts.
 ;;; Phase 2: C-c d n c visits every headline with change facts but
 ;;;          those three members, and C-c d n C visits them too. Each
@@ -115,11 +115,11 @@ viewparent. The skipped lines."
              (let ((buf (all-changes-buffer)))
                (and buf
                     (with-current-buffer buf
-                      (string-match-p "followsFolder" (buffer-string)))
+                      (string-match-p "flockFolder" (buffer-string)))
                     (skg-test-wait-for-response 1)))))
     (skg-test-fail "Timeout waiting for the \"all changes\" buffer"))
   (set-buffer (all-changes-buffer))
-  (dolist (folder '("containerFolder" "mentionerFolder" "followsFolder"))
+  (dolist (folder '("containerFolder" "mentionerFolder" "flockFolder"))
     (unless (string-match-p folder (buffer-string))
       (skg-test-fail "The buffer lacks a %s:\n%s" folder (buffer-string))))
   (test-pass "The diff view shows a's three folders of other files"))
@@ -136,14 +136,14 @@ viewparent. The skipped lines."
                                              (match-string 1 (line-text line))))
                                       skipped)
                               #'string<)))
-    ;; s, a follower of the user's own a, stands editable in a's followed-and-followers
+    ;; s, a follower of the user's own a, stands editable in a's flock
     ;; folder, where the root walk draws it: the plain motion visits it.
     (unless (equal skipped-gnids '("r2" "y"))
       (skg-test-fail "Expected r2 and y skipped, got %S in:\n%s"
                      skipped-gnids (buffer-string)))
     (unless (> (length visited) 3)
       (skg-test-fail "The plain motion visited too little: %S" visited))
-    (test-pass "C-c d n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's followed-and-followers folder")))
+    (test-pass "C-c d n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's flock folder")))
 
 (defun phase-3-an-editable-member ()
   (setq integration-test-phase "phase-3")
@@ -165,7 +165,7 @@ viewparent. The skipped lines."
                            (let ((old-text (save-excursion
                                              (re-search-forward "(oldText" nil t)))
                                  (next-folder (save-excursion
-                                                (re-search-forward "followsFolder" nil t))))
+                                                (re-search-forward "flockFolder" nil t))))
                              (and old-text next-folder
                                   (< old-text next-folder))))))))
            20)

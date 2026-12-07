@@ -29,7 +29,7 @@ body: |2-
     view-parent (or a writable folder's viewparent), so a write-protected headline
     may carry this request too; the save refuses it only when nothing editable
     writes that relationship, e.g. under a write-protected parent, and on
-    a member of a followed-and-followers folder that claims nothing, whose follower of the
+    a member of a flock folder that claims nothing, whose follower of the
     folder's viewparent its own file records.
     An alias and an unknown viewnode likewise show their relationship's relRepo
     in =(skgRepos (relRepo NAME))=, which the save does not read as a

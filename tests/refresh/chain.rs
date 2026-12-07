@@ -1,6 +1,6 @@
 // The containerward chain ('server/refresh/chain.rs'): each chain node
 // is what the ID rule makes of its gnid under its parent's chain goal,
-// built as the refresh builds that kind. Under a member of a followed-and-followers
+// built as the refresh builds that kind. Under a member of a flock
 // folder a content view draws it in a containers folder, folded, and
 // under a repeat nothing; the diff view hangs it directly.
 
@@ -106,18 +106,18 @@ fn n_and_its_follow_partners () -> InRustGraph {
     node ("e"),
     Graphnode { follows : msv_ids (&["n"]), .. node ("f") }, ]) }
 
-/// In a content view a member of the followed-and-followers folder carries its chain
+/// In a content view a member of the flock folder carries its chain
 /// in a containers folder, drawn folded, which leaves out the
 /// member's view-ancestors: under e, the followee (drawn editable), and
 /// under f, a follower claiming nothing (editable too), the folder
 /// holds q (folded, with its own
 /// chain), not p, which stands above them. Nothing of the chain
 /// stands directly under either member, and neither, a member as
-/// such, shows a followed-and-followers folder unasked. (p is write-protected, so
+/// such, shows a flock folder unasked. (p is write-protected, so
 /// its content does not draw e or f, whose occurrences there would
 /// hold their nodes' editability.)
 #[test]
-fn a_follows_folder_member_carries_its_chain_in_a_folded_containers_folder () {
+fn a_flock_folder_member_carries_its_chain_in_a_folded_containers_folder () {
   let input : String = formatdoc! ("
     * {} p
     ** {} n
@@ -127,7 +127,7 @@ fn a_follows_folder_member_carries_its_chain_in_a_folded_containers_folder () {
   assert_eq! ( run . outline (), "\
 node p wp
   node n noClaim
-    followsFolder
+    flockFolder
       node e
         containerFolder
           node q wp noClaim folded
@@ -138,13 +138,13 @@ node p wp
             node top wp noClaim" ); }
 
 /// A repeat (an occurrence of a node another occurrence holds the
-/// editability of) in the followed-and-followers folder shows nothing, not even its
+/// editability of) in the flock folder shows nothing, not even its
 /// containers folder: e, a root of the view too. g, which n also
 /// follows, is no repeat: it is drawn editable, and shows its
-/// containers folder (and no followed-and-followers folder: a member as such shows one
+/// containers folder (and no flock folder: a member as such shows one
 /// only when asked).
 #[test]
-fn a_repeat_in_the_follows_folder_shows_nothing () {
+fn a_repeat_in_the_flock_folder_shows_nothing () {
   let graph : InRustGraph = graph (&[
     Graphnode { contains : ids (&["e", "g"]), .. node ("q") },
     Graphnode { follows : msv_ids (&["e", "g"]), .. node ("n") },
@@ -156,19 +156,19 @@ fn a_repeat_in_the_follows_folder_shows_nothing () {
        occurrence_metadata ("e", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node n
-  followsFolder
+  flockFolder
     node e wp
     node g
       containerFolder
         node q wp noClaim folded
 node e" ); }
 
-/// The diff view hangs the chain directly under a member of the followed-and-followers
+/// The diff view hangs the chain directly under a member of the flock
 /// folder, as under every partner folder's member, and draws it
 /// write-protected; a content view puts it in a containers folder, and
-/// draws a followee as such editable, with no followed-and-followers folder of its own.
+/// draws a followee as such editable, with no flock folder of its own.
 #[test]
-fn the_diff_view_hangs_a_follows_folder_members_chain_directly () {
+fn the_diff_view_hangs_a_flock_folder_members_chain_directly () {
   let graph_nodes : Vec<Graphnode> = vec! [
     Graphnode { contains : ids (&["e"]), .. node ("q") },
     Graphnode { follows : msv_ids (&["e"]), .. node ("s") },
@@ -177,7 +177,7 @@ fn the_diff_view_hangs_a_follows_folder_members_chain_directly () {
   let processed_store : ProcessedStore = ProcessedStore::default ();
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     ", occurrence_metadata ("s", "") );
   assert_eq! ( run_asserting_fixpoint_in (
     &input, &straddle . after, &unrestricted (),
@@ -186,12 +186,12 @@ fn the_diff_view_hangs_a_follows_folder_members_chain_directly () {
                             processed_store : &processed_store },
     100 ) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e wp
       node q wp noClaim" );
   assert_eq! ( run_asserting_fixpoint (&input, &graph (&graph_nodes)) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e
       containerFolder
         node q wp noClaim folded",
@@ -214,11 +214,11 @@ fn nodes_of_n_whose_container_has_mirrors () -> Vec<Graphnode> {
     Graphnode { contains : ids (&["u"]), .. node_in ("theirs", "uu") }, ] }
 
 /// The chain passes through mirrors: c, n's container, holds its
-/// followed-and-followers folder, first, before its own containers; there t and u,
+/// flock folder, first, before its own containers; there t and u,
 /// write-protected, each carry their containers in a containers
-/// folder, as every followed-and-followers folder's members do.
+/// folder, as every flock folder's members do.
 #[test]
-fn a_chain_node_with_mirrors_holds_its_follows_folder () {
+fn a_chain_node_with_mirrors_holds_its_flock_folder () {
   let input : String = formatdoc! ("
     * {} n
     ** (skg containerFolder)
@@ -228,7 +228,7 @@ fn a_chain_node_with_mirrors_holds_its_follows_folder () {
 node n wp
   containerFolder
     node c wp noClaim
-      followsFolder
+      flockFolder
         node t wp noClaim
           containerFolder
             node tt wp noClaim folded
@@ -237,13 +237,13 @@ node n wp
             node uu wp noClaim folded
       node top wp noClaim" ); }
 
-/// A class of mirrors is listed once in a view. With c's followed-and-followers folder
+/// A class of mirrors is listed once in a view. With c's flock folder
 /// already in the buffer (a root's, here), c in n's chain holds none.
 #[test]
 fn a_class_listed_elsewhere_in_the_view_is_not_listed_again () {
   let input : String = formatdoc! ("
     * {} c
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     * {} n
     ** (skg containerFolder)
     ", occurrence_metadata ("c", "writeProtected"),
@@ -275,20 +275,20 @@ fn a_cycle_through_mirrors_ends () {
 node m wp
   containerFolder
     node a wp noClaim
-      followsFolder
+      flockFolder
         node a2 wp noClaim
       node b wp noClaim
-        followsFolder
+        flockFolder
           node b2 wp noClaim
             containerFolder
               node a2 wp noClaim folded" ); }
 
 /// A mirror the skgrepo restriction keeps out is not drawn, nor is a
-/// followed-and-followers folder for it: c's follower p is private, and records its follower
+/// flock folder for it: c's follower p is private, and records its follower
 /// in 'private'. (A visible record of a restricted follower would draw it
 /// as a restricted headline, titleless, as the chain draws any.)
 #[test]
-fn a_restricted_mirror_makes_no_follows_folder_in_the_chain () {
+fn a_restricted_mirror_makes_no_flock_folder_in_the_chain () {
   let graph : InRustGraph = graph (&[
     node ("n"),
     Graphnode { contains : ids (&["n"]), .. node ("c") },
@@ -312,14 +312,14 @@ node n wp
 node n wp
   containerFolder
     node c wp noClaim
-      followsFolder
+      flockFolder
         node p wp noClaim
           containerFolder
             node pc wp noClaim folded",
     "unrestricted, the private follower is listed" ); }
 
 /// The diff view's chain does not pass through mirrors: c, n's
-/// container, holds no followed-and-followers folder there.
+/// container, holds no flock folder there.
 #[test]
 fn the_diff_views_chain_lists_no_mirrors () {
   let graph_nodes : Vec<Graphnode> = nodes_of_n_whose_container_has_mirrors ();

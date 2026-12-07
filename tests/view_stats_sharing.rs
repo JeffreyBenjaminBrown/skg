@@ -9,7 +9,7 @@
 // - following its viewparent: a node shown under a vognode it follows
 //   shows a follows-out relation to generation 1.
 // One fixture serves both: R follows E and F (each under R's
-// followsFolder, born of the follower); R contains P,
+// flockFolder, born of the follower); R contains P,
 // P contains C, and C follows P (so C as content of P carries that
 // relation, and C as a view root does not). Each stat round-trips through a
 // save (the viewStats parser errors on unknown atoms, so this also
@@ -56,7 +56,7 @@ fn e_lines_by_enclosing_folder (
   let mut current_folder : &'static str = "";
   let mut result : Vec<(&'static str, &str)> = Vec::new ();
   for line in buf . lines () {
-    if without_viewnode_ids (line) . contains ("followsFolder)") { current_folder = "followsFolder"; }
+    if without_viewnode_ids (line) . contains ("flockFolder)") { current_folder = "flockFolder"; }
     else if line . contains ("(gnid E)") {
       result . push ((current_folder, line)); }}
   result }
@@ -68,14 +68,14 @@ fn assert_sharing_stats_in_view_of_R (
   let e_lines : Vec<(&'static str, &str)> =
     e_lines_by_enclosing_folder (buf);
   assert_eq! ( e_lines . len (), 1,
-    "{}: E should appear under the followsFolder:\n{}", label, buf );
+    "{}: E should appear under the flockFolder:\n{}", label, buf );
   // In the semantic wire the parent-relative stat is the relationship
   // to E's grandparent R (generation 2): R follows E. Under a folder,
   // the folder relation is E's birth, and the relation carries
   // (ancestors 2). F, which R follows too, shows the same.
   for (folder, line) in &e_lines {
     match *folder {
-      "followsFolder" => {
+      "flockFolder" => {
         assert! ( line . contains ("(birth (follows in 2))"),
           "{}: E-as-followee is born of the follower:\n{}", label, buf );
         assert! ( line . contains ("(follows (in 1 (ancestors 2)))"),

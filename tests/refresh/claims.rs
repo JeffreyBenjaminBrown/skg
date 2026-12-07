@@ -63,7 +63,7 @@ fn in_an_editable_folder_an_unwarranted_member_vanishes () {
     node ("e"), node ("z"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     *** {} z
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", "writeProtected"),
@@ -71,7 +71,7 @@ fn in_an_editable_folder_an_unwarranted_member_vanishes () {
   let run : Run = run_asserting_fixpoint (&input, &graph);
   assert_eq! ( run . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e wp" ); }
 
 #[test]
@@ -81,19 +81,19 @@ fn in_an_editable_folder_of_a_write_protected_node_no_member_claims () {
     node ("e"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     ", occurrence_metadata ("s", "writeProtected"),
        occurrence_metadata ("e", "writeProtected") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s wp
-  followsFolder
+  flockFolder
     node e wp noClaim" ); }
 
-/// In a followed-and-followers folder a member claims exactly when the folder's
+/// In a flock folder a member claims exactly when the folder's
 /// viewparent follows it, whatever claim the buffer gave it: a view the
 /// refresh draws holds no gesture still to be saved
-/// ('claim_follows_folder_members_as_the_graph_does'). s follows h alone,
+/// ('claim_flock_folder_members_as_the_graph_does'). s follows h alone,
 /// and f and g follow s. e, claiming, as in a collateral view drawn
 /// before s stopped following it, vanishes; f, claiming, as drawn before
 /// s stopped following it, claims nothing where it stands, so that the
@@ -101,14 +101,14 @@ node s wp
 /// nothing, stays so; h, drawn claiming nothing before s came to follow
 /// it (in another view, say), claims, and leads, among the followees.
 #[test]
-fn in_a_follows_folder_a_member_claims_only_what_its_viewparent_follows () {
+fn in_a_flock_folder_a_member_claims_only_what_its_viewparent_follows () {
   let graph : InRustGraph = graph (&[
     Graphnode { follows : msv_ids (&["h"]), .. node ("s") }, node ("e"), node ("h"),
     Graphnode { follows : msv_ids (&["s"]), .. node ("f") },
     Graphnode { follows : msv_ids (&["s"]), .. node ("g") }, ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     *** {} f
     *** {} g
@@ -119,28 +119,28 @@ fn in_a_follows_folder_a_member_claims_only_what_its_viewparent_follows () {
        occurrence_metadata ("h", "writeProtected noClaim") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node h wp
     node f wp noClaim
     node g wp noClaim" ); }
 
-/// A follower its viewparent hides is no member of the followed-and-followers folder: f,
+/// A follower its viewparent hides is no member of the flock folder: f,
 /// drawn there claiming nothing before s hid it (in another view, say),
 /// vanishes, and stands in the folder of what s hides outside its follow
 /// partners, whence removing it unhides it.
 #[test]
-fn in_a_follows_folder_a_follower_its_viewparent_hides_vanishes () {
+fn in_a_flock_folder_a_follower_its_viewparent_hides_vanishes () {
   let graph : InRustGraph = graph (&[
     Graphnode { hides : msv_ids (&["f"]), .. node ("s") },
     Graphnode { follows : msv_ids (&["s"]), .. node ("f") }, ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} f
     ", occurrence_metadata ("s", ""),
        occurrence_metadata ("f", "writeProtected noClaim") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     hiddenOutsideOfFollowPartnersFolder
       node f wp folded" ); }

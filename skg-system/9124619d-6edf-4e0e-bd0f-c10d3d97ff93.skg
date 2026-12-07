@@ -8,10 +8,10 @@ body: |2-
   note's skgrepo. There the clone would be out of
   sight, though you surely want to see what you just made.
 
-  So the save gives each view of the followed note its followed-and-followers folder (the
+  So the save gives each view of the followed note its flock folder (the
   next section), which lists the clone. It does so in the saved buffer
   and in every other open buffer the save redraws, at each headline
-  where the note stands as a root or as content and holds no followed-and-followers
+  where the note stands as a root or as content and holds no flock
   folder yet; and likewise at a headline where another of the note's
   mirrors than the clone stands in its place.
 

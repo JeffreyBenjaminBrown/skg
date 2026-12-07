@@ -1,6 +1,6 @@
-;;; test-skg-follow-dedup.el --- Covering what a followed-and-followers-folder member restates -*- lexical-binding: t; -*-
+;;; test-skg-follow-dedup.el --- Covering what a flock-folder member restates -*- lexical-binding: t; -*-
 
-;; 'elisp/skg-follow-dedup.el': overlays say what a followed-and-followers-folder member
+;; 'elisp/skg-follow-dedup.el': overlays say what a flock-folder member
 ;; restates of its note, its title, its body or both; the text stays as
 ;; it is.
 
@@ -17,7 +17,7 @@
   (concat
    "* (skg node (gnid F) (skgRepos (nodeRepo main))) Same words\n"
    "A long body\nthat its followers restate.\n"
-   "** (skg followsFolder)\n"
+   "** (skg flockFolder)\n"
    "*** (skg node (gnid G) (skgRepos (nodeRepo main)) contentInPart) Same words\n"
    "A long body\nthat its followers restate.\n\n"
    "*** (skg node (gnid K) (skgRepos (nodeRepo theirs)) contentInPart) Same words\n"
@@ -27,7 +27,7 @@
    "*** (skg node (gnid M) (skgRepos (nodeRepo main)) contentInPart) More words\n"
    "** (skg node (gnid C) (skgRepos (nodeRepo main))) Same words\n"
    "A long body\nthat its followers restate.\n")
-  "F, whose followed-and-followers folder holds G (its title and body), K (its title),
+  "F, whose flock folder holds G (its title and body), K (its title),
 L (its body) and M (neither), and whose content C restates it outside
 the folder.")
 
@@ -88,26 +88,26 @@ evaluated with `position' bound, is non-nil, and nothing otherwise."
   (concat
    "* (skg node (gnid A)) a move would record a hide\n"
    "Up to now it has recorded none.\n"
-   "** (skg followsFolder) Its mirrors are these.\n"
+   "** (skg flockFolder) Its mirrors are these.\n"
    "*** (skg node (gnid B) contentInPart) a move would record a hide\n"
    "Up to now it has recorded none.\n"
    "** (skg node (gnid X)) There might be multiple justifications.\n"
    "There might be several.\n"
-   "*** (skg followsFolder) Its mirrors are these.\n"
+   "*** (skg flockFolder) Its mirrors are these.\n"
    "**** (skg node (gnid C) contentInPart) Its own title\n"
    "There might be several.\n"
    "* (skg node (gnid Y)) a reason in a view\n")
-  "A, whose followed-and-followers folder holds B (its title and body), and X, whose
-followed-and-followers folder, the last thing under X, holds C (its body).")
+  "A, whose flock folder holds B (its title and body), and X, whose
+flock folder, the last thing under X, holds C (its body).")
 
 (defconst test-skg-follow-dedup--drawn-lines
   '((A . "* (skg node (gnid A)) a move would record a hide")
     (A-body . "Up to now it has recorded none.")
-    (F1 . "** (skg followsFolder) Its mirrors are these.")
+    (F1 . "** (skg flockFolder) Its mirrors are these.")
     (B . "*** (skg node (gnid B) contentInPart) <b unchanged>")
     (X . "** (skg node (gnid X)) There might be multiple justifications.")
     (X-body . "There might be several.")
-    (F2 . "*** (skg followsFolder) Its mirrors are these.")
+    (F2 . "*** (skg flockFolder) Its mirrors are these.")
     (C . "**** (skg node (gnid C) contentInPart) Its own title")
     (C-body . "<b's body unchanged>")
     (Y . "* (skg node (gnid Y)) a reason in a view"))
@@ -170,7 +170,7 @@ its overlays drawn."
      ,@body))
 
 (ert-deftest test-skg-follow-dedup-a-folded-folder-keeps-its-own-line ()
-  "Fold a followed-and-followers folder whose member restates its note's title and body:
+  "Fold a flock folder whose member restates its note's title and body:
 the folder's line still ends, and the next headline is drawn on its own
 line. Unfolded, the member's line is followed by the next headline,
 with no blank line between. A member restating the body alone, and a
@@ -186,14 +186,14 @@ member folded itself, end their lines too, with Org's ellipsis."
                    (test-skg-follow-dedup--drawn
                     '(A A-body F1 B... X X-body F2 C... Y))))
     (goto-char (point-min))
-    (while (search-forward "(skg followsFolder)" nil t)
+    (while (search-forward "(skg flockFolder)" nil t)
       (org-fold-hide-subtree))
     (should (equal (test-skg-follow-dedup--drawn-now)
                    (test-skg-follow-dedup--drawn
                     '(A A-body F1... X X-body F2... Y))))))
 
 (ert-deftest test-skg-follow-dedup-a-hidden-body-keeps-lines-apart ()
-  "The body toggle (C-c v b), on the note above a followed-and-followers folder, on each
+  "The body toggle (C-c v b), on the note above a flock folder, on each
 kind of member, and on a note after the folder, hides that body alone,
 each headline on its own line, ending in Org's ellipsis where its body
 is folded."
@@ -211,7 +211,7 @@ is folded."
 (ert-deftest test-skg-follow-dedup-the-org-cycles-keep-lines-apart ()
   "C-u TAB cycles the view through OVERVIEW, CONTENTS (every headline,
 no body) and SHOW ALL; TAB cycles a headline through FOLDED, CHILDREN
-and SUBTREE: on the note above a followed-and-followers folder, on the folder, and on a
+and SUBTREE: on the note above a flock folder, on the folder, and on a
 note whose folder is the last thing under it. In each state each
 headline is on its own line, ending in Org's ellipsis where its body
 or children are folded."
@@ -226,7 +226,7 @@ or children are folded."
                      (A... Y)
                      (A A-body F1... X... Y)
                      ,all)
-                    ("followsFolder) Its"
+                    ("flockFolder) Its"
                      (A A-body F1... X X-body F2 C C-body Y)
                      (A A-body F1 B... X X-body F2 C C-body Y)
                      ,all)
@@ -280,7 +280,7 @@ none: the overlay, not a fold, hides its body, as its title says."
                    (concat
                     "* (skg node (gnid F) (skgRepos (nodeRepo main))) Same words\n"
                     "A long body\nthat its followers restate.\n"
-                    "** (skg followsFolder)\n"
+                    "** (skg flockFolder)\n"
                     "*** (skg node (gnid G) (skgRepos (nodeRepo main)) contentInPart) <b unchanged>...\n"
                     "*** (skg node (gnid K) (skgRepos (nodeRepo theirs)) contentInPart) <b with a different body>...\n"
                     "*** (skg node (gnid L) (skgRepos (nodeRepo main)) contentInPart) Other words...\n"
@@ -293,7 +293,7 @@ none: the overlay, not a fold, hides its body, as its title says."
 line, \"<b, body not shown>\", in Org's ellipsis."
   (test-skg-follow-dedup--in-buffer
       (concat "* (skg node (gnid F)) Same words\n"
-              "** (skg followsFolder)\n"
+              "** (skg flockFolder)\n"
               "*** (skg node (gnid G) writeProtected (view omittedBody)) Same words\n"
               "**** (skg node (gnid D)) G's child\n"
               "* (skg node (gnid Y)) Next\n")
@@ -302,7 +302,7 @@ line, \"<b, body not shown>\", in Org's ellipsis."
     (org-fold-hide-subtree)
     (should (equal (test-skg-follow-dedup--drawn-now)
                    (concat "* (skg node (gnid F)) Same words\n"
-                           "** (skg followsFolder)\n"
+                           "** (skg flockFolder)\n"
                            "*** (skg node (gnid G) writeProtected (view omittedBody)) <b, body not shown>...\n"
                            "* (skg node (gnid Y)) Next")))))
 
@@ -313,7 +313,7 @@ own line."
   (test-skg-follow-dedup--in-buffer
       (concat "* (skg node (gnid A)) Same words\n"
               "A body.\n"
-              "** (skg followsFolder)\n"
+              "** (skg flockFolder)\n"
               "*** (skg node (gnid B)) Same words\n"
               "A body.\n"
               "**** (skg node (gnid D)) B's child\n"
@@ -324,7 +324,7 @@ own line."
     (should (equal (test-skg-follow-dedup--drawn-now)
                    (concat "* (skg node (gnid A)) Same words\n"
                            "A body.\n"
-                           "** (skg followsFolder)\n"
+                           "** (skg flockFolder)\n"
                            "*** (skg node (gnid B)) <b unchanged>...\n"
                            "** (skg node (gnid X)) Next")))))
 
@@ -356,7 +356,7 @@ in tests/nvim/follow_dedup_spec.lua."
   (test-skg-follow-dedup--in-buffer
       (concat "* (skg node (gnid F)) Same words\n"
               "A long body\n"
-              "** (skg followsFolder)\n"
+              "** (skg flockFolder)\n"
               "*** (skg node (gnid G)) Same words   \n"
               "A long body  \n")
     (should (equal (test-skg-follow-dedup--covers)
@@ -367,7 +367,7 @@ in tests/nvim/follow_dedup_spec.lua."
 member is unchanged, and nothing is hidden."
   (test-skg-follow-dedup--in-buffer
       (concat "* (skg node (gnid F)) Same words\n"
-              "** (skg followsFolder)\n"
+              "** (skg flockFolder)\n"
               "*** (skg node (gnid G)) Same words\n")
     (should (equal (test-skg-follow-dedup--covers)
                    '(("Same words" . "<b unchanged>"))))))
@@ -379,7 +379,7 @@ the note's, and its body not shown, though the note has no body
 either."
   (test-skg-follow-dedup--in-buffer
       (concat "* (skg node (gnid F)) Same words\n"
-              "** (skg followsFolder)\n"
+              "** (skg flockFolder)\n"
               "*** (skg node (gnid G) writeProtected (view omittedBody)) Same words\n")
     (should (equal (test-skg-follow-dedup--covers)
                    '(("Same words" . "<b, body not shown>"))))))
@@ -415,7 +415,7 @@ and L then restate nothing, and K still restates F's title."
 
 (ert-deftest test-skg-follow-dedup-a-whole-view-inserted-at-once-is-covered ()
   "A redraw of the whole view inserts it in one edit, whose change hook
-reports its first and last lines. A followed-and-followers folder far from both, here
+reports its first and last lines. A flock folder far from both, here
 under a note that is not the view's root, is drawn too."
   (skg-test-install-herald-rules)
   (with-temp-buffer

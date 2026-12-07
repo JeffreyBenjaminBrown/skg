@@ -1,7 +1,7 @@
 title: Its goal and its claims
 pid: ce448f90-6a74-4b0c-b595-b88240efc546
 body: |2-
-  Its goal (=follows_folder_goal= in =server/refresh/goal.rs=) is N's
+  Its goal (=flock_folder_goal= in =server/refresh/goal.rs=) is N's
   followees in the order of N's 'follows' list, each claimable, with the
   relRepo of each unknown or restricted one; then its follower-only
   members (=follower_only_members=): the notes that follow N, less those N
@@ -19,7 +19,7 @@ body: |2-
   (another view's save removed the follower) vanishes, unwarranted, unless
   it still follows N: then it stays where it stands, claiming nothing, as
   the refresh gives each member the goal names the graph's claim
-  (=claim_follows_folder_members_as_the_graph_does=). So in a view the
+  (=claim_flock_folder_members_as_the_graph_does=). So in a view the
   server draws no member is a pending detachment; one is only where the
   user removes a followee's claim before saving.
 
@@ -28,6 +28,6 @@ body: |2-
   another ('add_default_folders'); a request for it is '(folder follows)'
   ('FolderRelation::Follows'), on a member as such too. A follower or an
   indirect member N hides is not drawn in it: it stands in the folder
-  of what N hides outside its follow partners, which the followed-and-followers folder
+  of what N hides outside its follow partners, which the flock folder
   holds last. A mirror reached only through a note N hides is still a
   member.

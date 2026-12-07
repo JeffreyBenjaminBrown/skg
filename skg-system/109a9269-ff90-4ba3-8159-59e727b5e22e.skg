@@ -22,9 +22,9 @@ body: |2-
   recorder's other changes, which its '(otherChanges ...)' headline
   names too.
 
-  A member of a followed-and-followers folder stands for either side of 'follows', or
+  A member of a flock folder stands for either side of 'follows', or
   both: its 'rel' names the side or sides that changed
-  ('relationships_to_viewparent' returns both under a followed-and-followers folder, and
+  ('relationships_to_viewparent' returns both under a flock folder, and
   only a changed one is a leaf). So a mutual whose two sides both
   changed carries '(leaves 2 rel)', and a processed mark on it marks
   both; it is processed only when both are.

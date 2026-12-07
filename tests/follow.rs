@@ -6,7 +6,7 @@
 // contains, and follows N; N itself is untouched.
 //
 // Installs the explicit graph handle (mirror substitution and
-// followsFolder content read it), so it belongs among the
+// flockFolder content read it), so it belongs among the
 // grouped_follows installers.
 
 use crate::view_and_save_helpers::node_from_disk;
@@ -172,7 +172,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (two_owned),
         clone_skgrepo_inferred_from_a_moved_writeProtected_ancestor ( &s . config ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder ( &s . config, &mut s . tantivy ) . await);
+        a_followed_note_the_saved_view_goes_on_showing_gains_a_flock_folder ( &s . config, &mut s . tantivy ) . await);
       let mail : &str = "tests/follow/fixtures-mail";
       reset_then_run_subtest! (s . reset (mail),
         a_reply_under_an_unread_message_integrates_it ( &s . config, &mut s . tantivy ) . await);
@@ -183,7 +183,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (mail),
         a_headline_typed_under_the_foreign_followee_itself_is_refused ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset ("tests/follow/fixtures-mail-third-party"),
-        a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_folder ( &s . config, &mut s . tantivy ) . await);
+        a_third_partys_reply_in_anothers_unread_list_stands_in_the_flock_folder ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
 
 /// The buffer with a headline 'title' typed as the first child of the
@@ -223,7 +223,7 @@ fn subtree_of<'a> (
     . collect () }
 
 /// The reader's view of 'f', its follower of the sender's 't', with 't'
-/// drawn editable in the followed-and-followers folder, as a fresh view draws a followee
+/// drawn editable in the flock folder, as a fresh view draws a followee
 /// as such: the unread list. Returned as the saved view of an
 /// unchanged save of it.
 async fn reader_view_with_unread_list (
@@ -273,7 +273,7 @@ fn second_level (
 /// Mail between two skgrepos: the sender's note 't' holds messages
 /// 'm1' and 'm2'. The reader's 'f' follows 't' (and contains
 /// only 'maybe done'), so 't' stands in f's
-/// followed-and-followers folder listing the messages f has neither filed nor
+/// flock folder listing the messages f has neither filed nor
 /// hidden: the reader's unread list. The reader types a reply under
 /// 'm1' there, which follows 'm1', and saves, approving the follower.
 /// The redrawn view must show the reply, under the reader's clone of
@@ -450,9 +450,9 @@ async fn a_reply_deeper_in_an_unread_message_integrates_the_message (
 /// (declared before the third party's) above the third party's. Its reply under
 /// 'm1' follows 'm1' into its own skgrepo; the view goes on drawing the
 /// original, without the reply, and 'f' cannot be written, so nothing
-/// is filed. The save draws under 'm1' its followed-and-followers folder, which lists
+/// is filed. The save draws under 'm1' its flock folder, which lists
 /// the follower, the reply in it, and warns of nothing.
-async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_folder (
+async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_flock_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -475,10 +475,10 @@ async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_fold
   assert! ( m1_shown . first () . is_some_and ( |line|
               line . contains ("(gnid m1)") && ! line . contains ("inPlaceOf") )
             && m1_shown . iter () . filter ( |line| line . starts_with ("***** ") )
-               . map ( |line| line . contains ("followsFolder") )
+               . map ( |line| line . contains ("flockFolder") )
                . eq ([ true, false ]),
     "the view is drawn from the perspective of reader: it draws m1 raw, \
-     its content its question only, after the followed-and-followers folder:\n{}",
+     its content its question only, after the flock folder:\n{}",
     response . saved_view );
   assert! ( m1_shown . get (2) . is_some_and ( |line|
               line . starts_with ("****** ")
@@ -486,19 +486,19 @@ async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_fold
             && m1_shown . get (3) . is_some_and ( |line|
               line . starts_with ("******* ")
               && line . ends_with (" a third party's reply") ),
-    "m1's followed-and-followers folder lists the follower, the reply in it:\n{}",
+    "m1's flock folder lists the follower, the reply in it:\n{}",
     response . saved_view );
   assert! ( response . warnings . is_empty (),
-    "the followed-and-followers folder says where the reply went, so nothing warns: {:?}",
+    "the flock folder says where the reply went, so nothing warns: {:?}",
     response . warnings );
   Ok (( )) }
 
 /// ('docs/follows.org', "Where the note goes on standing"): a view of
 /// foreign N is drawn from N's skgrepo, so its foreign child N1,
 /// followed by an edit, goes on standing there as itself, unedited. It
-/// had no follow partner, so no followed-and-followers folder; the save draws one under
+/// had no follow partner, so no flock folder; the save draws one under
 /// it, listing the clone, which holds the edit.
-async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
+async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_flock_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -509,7 +509,7 @@ async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
     . find ( |line| line . starts_with ("** ") && line . contains ("(gnid N1)") )
     . ok_or_else ( || format! ("N1 is shown under N:\n{}", text) ) ?;
   assert! ( ! n1_line . contains ("writeProtected")
-            && ! text . contains ("followsFolder"), "{}", text );
+            && ! text . contains ("flockFolder"), "{}", text );
   let buffer : String = text . replacen (
     n1_line, & format! ("{}-edited", n1_line), 1 );
   let mut views_state : ViewsState = empty_views_state ();
@@ -530,13 +530,13 @@ async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
               line . ends_with (") N1") && ! line . contains ("inPlaceOf") ),
     "under N, N1 goes on standing as itself, unedited:\n{}", saved );
   assert! ( from_n1 . get (1) . is_some_and ( |line|
-              line . starts_with ("*** ") && line . contains ("followsFolder") ),
-    "N1 holds a followed-and-followers folder:\n{}", saved );
+              line . starts_with ("*** ") && line . contains ("flockFolder") ),
+    "N1 holds a flock folder:\n{}", saved );
   assert! ( from_n1 . get (2) . is_some_and ( |line|
               line . starts_with ("**** ")
               && line . contains (& format! ("(gnid {})", clone . pid . 0))
               && line . ends_with ("N1-edited") ),
-    "its followed-and-followers folder lists the clone, which holds the edit:\n{}", saved );
+    "its flock folder lists the clone, which holds the edit:\n{}", saved );
   Ok (( )) }
 
 /// Under a restricted skgrepo-set, the clone-repo default must prefer an
@@ -1000,7 +1000,7 @@ async fn follow_fixture_files (
   Ok (( )) }
 
 /// Round-trip: after the follower, reopening P shows the clone in N's
-/// place, carrying (inPlaceOf N), with the default followsFolder
+/// place, carrying (inPlaceOf N), with the default flockFolder
 /// listing N. The load-bearing property:
 /// P's stored
 /// 'contains' is not rewritten to the clone -- it still lists N, so the
@@ -1032,8 +1032,8 @@ async fn follow_round_trip (
     p_view );
   assert! ( p_view . contains (& format! ("(gnid {})", clone_gnid . 0)),
     "the shown substitute must be the clone {}:\n{}", clone_gnid . 0, p_view );
-  assert! ( p_view . contains ("followsFolder"),
-    "the clone (a follower of N) shows a followsFolder:\n{}", p_view );
+  assert! ( p_view . contains ("flockFolder"),
+    "the clone (a follower of N) shows a flockFolder:\n{}", p_view );
 
   // The load-bearing round-trip: P's stored contains was not rewritten
   // to the clone; it still lists N (the fact collected N, not C).
@@ -1048,8 +1048,8 @@ async fn follow_round_trip (
 /// the follower. Editing P as well as following N makes the second P
 /// view collateral through the normal changed-PID path; no
 /// follow-specific invalidation or rendering path participates. Where
-/// the clone stands the user sees it, so no view gains a followed-and-followers folder
-/// ('each_view_of_a_new_followee_gains_a_follows_folder' is the other case).
+/// the clone stands the user sees it, so no view gains a flock folder
+/// ('each_view_of_a_new_followee_gains_a_flock_folder' is the other case).
 async fn follow_collateral_rerender_substitutes_too (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1073,8 +1073,8 @@ async fn follow_collateral_rerender_substitutes_too (
     &Ok (saved_viewforest_id), &mut views_state ) . await ?;
   assert! ( response . saved_view . contains ("(inPlaceOf N)"),
     "the saved view must substitute the clone:\n{}", response . saved_view );
-  assert! ( ! response . saved_view . contains ("followsFolder"),
-    "the clone stands in N's place, so the save draws no followed-and-followers folder:\n{}",
+  assert! ( ! response . saved_view . contains ("flockFolder"),
+    "the clone stands in N's place, so the save draws no flock folder:\n{}",
     response . saved_view );
 
   let collateral = views_state . open_views
@@ -1084,7 +1084,7 @@ async fn follow_collateral_rerender_substitutes_too (
   assert! ( collateral_text . contains ("(inPlaceOf N)")
             && ! collateral_text . contains ("(gnid N)"),
     "the collateral view must substitute the clone:\n{}", collateral_text );
-  assert! ( ! collateral_text . contains ("followsFolder"),
-    "there too the clone stands in N's place, so no followed-and-followers folder is drawn:\n{}",
+  assert! ( ! collateral_text . contains ("flockFolder"),
+    "there too the clone stands in N's place, so no flock folder is drawn:\n{}",
     collateral_text );
   Ok (( )) }

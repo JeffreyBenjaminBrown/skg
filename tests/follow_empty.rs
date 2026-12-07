@@ -3,7 +3,7 @@
 // The empty follower ('docs/follows.org', "The empty follower"), through its
 // request's handler: one request makes a new note that follows a note,
 // with its title and body, containing and hiding nothing, so that the
-// original's content stands under it in the new note's followed-and-followers folder.
+// original's content stands under it in the new note's flock folder.
 //
 // Fixture: the user owns 'mine' and 'mine-private'; 'theirs' is
 // foreign. Their n ("their note", a body) contains c1 and c2; the
@@ -133,7 +133,7 @@ fn line_of (
 /// F of n goes into 'mine' with n's title and body, following n,
 /// containing and hiding nothing, attributed to 'theirs'; the view of
 /// p, which shows n, is redrawn, the unrelated one is not; and a view
-/// of F shows n in its followed-and-followers folder with c1 and c2 under it.
+/// of F shows n in its flock folder with c1 and c2 under it.
 fn an_empty_follow_previews_then_follows_a_foreign_note_taking_nothing (
   config  : &SkgConfig,
   tantivy : &TantivyIndex,
@@ -167,16 +167,16 @@ fn an_empty_follow_previews_then_follows_a_foreign_note_taking_nothing (
   let (view, _pids, _tree) = single_root_view (config, Some (tantivy), &follow . pid) ?;
   let (n_at, n_stars) : (usize, usize) = line_of (&view, "n")
     . unwrap_or_else ( || panic! ("the view of the follower shows n:\n{}", view) );
-  assert_eq! ( n_stars, 3, "n stands in the follower's followed-and-followers folder:\n{}", view );
-  assert! ( view . lines () . nth (n_at - 1) . unwrap () . contains ("followsFolder"),
-            "n's headline follows the followed-and-followers folder's:\n{}", view );
+  assert_eq! ( n_stars, 3, "n stands in the follower's flock folder:\n{}", view );
+  assert! ( view . lines () . nth (n_at - 1) . unwrap () . contains ("flockFolder"),
+            "n's headline follows the flock folder's:\n{}", view );
   for child in [ "c1", "c2" ] {
     let (at, stars) : (usize, usize) = line_of (&view, child)
       . unwrap_or_else ( || panic! ("the view shows {}:\n{}", child, view) );
     assert! ( at > n_at && stars == 4,
               "{} stands under n, unintegrated:\n{}", child, view ); }
   assert_eq! ( view . lines () . filter ( |line| line . starts_with ("** ") ) . count (), 1,
-               "the follower's one child is its followed-and-followers folder:\n{}", view );
+               "the follower's one child is its flock folder:\n{}", view );
   Ok (( )) }
 
 /// Unnamed, the skgrepo is asked for, nothing written: the choices

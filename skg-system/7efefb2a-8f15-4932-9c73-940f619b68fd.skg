@@ -55,7 +55,7 @@ body: |2-
   save. A member carries nothing, and so does a view root. The atom is
   meaningful only where the save reads the claims of the viewparent's
   children: under an editable occurrence, and under an editable folder
-  (follows, hidden-outside, alias) of one. In the followed-and-followers folder a member
+  (follows, hidden-outside, alias) of one. In the flock folder a member
   claims exactly when the folder's viewparent follows it: a follower-only
   or an indirect member, drawn there by the refresh, carries =noClaim=. Under any
   other viewparent ('docs/glossary.org', "claims membership", lists
@@ -67,7 +67,7 @@ body: |2-
   content and, first in it, the folder of the mirrored content the note
   hides, then the folder of the mirrored content the user keeps
   elsewhere ('docs/glossary.org', "mirrored content"). The first stands
-  under an occurrence, after its =followsFolder= and last among its
+  under an occurrence, after its =flockFolder= and last among its
   folders, which the refresh puts back there; the other two only in the
   first, which the refresh puts back first and second. A save of a buffer that
   puts any of them elsewhere, or two of one kind in one place, is refused.
@@ -79,18 +79,18 @@ body: |2-
   where the folder does not. No save reads the membership of any of
   the three, and a save refuses every change in them but a member of
   the first moved directly under the note (see "Save buffer"). Beside a
-  =mirroredContentFolder= every member of the =followsFolder= is drawn
+  =mirroredContentFolder= every member of the =flockFolder= is drawn
   write-protected, its content standing in that folder. The server
   draws none of them unless the buffer holds it or asks for it with
   =(folder mirroredContent)= (see "View requests").
 
-  The atom =contentInPart= marks an editable member as such of a followed-and-followers
+  The atom =contentInPart= marks an editable member as such of a flock
   folder, which shows its node's content only in part
   ('docs/follows.org', "Moving a member out of the folder"). The server
-  writes it on every editable occurrence standing directly in a followed-and-followers
+  writes it on every editable occurrence standing directly in a flock
   folder, and on no other; it is a declared part, not a view fact, so
   it goes with the headline when the user moves it. Wherever such a
-  headline stands but in a followed-and-followers folder, the save reads its title and
+  headline stands but in a flock folder, the save reads its title and
   body and none of the headlines under it as its content: its content
   stays as the graph has it, and the redrawn view, which writes no
   =contentInPart= there, draws that content whole.
@@ -102,7 +102,7 @@ body: |2-
 
   A chain node -- a node of the containerward chain under a member of a
   partner folder (in a content view, under a member of a containers
-  folder that stands under a followed-and-followers folder's member), a container of its
+  folder that stands under a flock folder's member), a container of its
   viewparent (see "View requests" below) -- carries =writeProtected=, no =noClaim= (it stands under a
   write-protected occurrence, where nothing claims), and, being no
   member, no =(birth ...)= in its =(view ...)= (see "Stats metadata"

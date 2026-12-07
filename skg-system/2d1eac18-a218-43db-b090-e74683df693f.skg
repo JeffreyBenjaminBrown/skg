@@ -19,12 +19,12 @@ body: |2-
 
   =R= follows =N= says two things.  =R= shows =N='s content that =R=
   neither contains nor hides, nor keeps in another note of the user's:
-  in =R='s followed-and-followers folder, claiming, =N= is a followee as such
+  in =R='s flock folder, claiming, =N= is a followee as such
   ('docs/glossary.org', "followee as such"; 'docs/follows.org', "What you
   keep elsewhere").  And
   =R= and =N= are mirrors, so either may stand in the other's place
   (see "Mirror substitution").  So a follower shown, editable, in its
-  original's place draws, by default, its followed-and-followers folder with the
+  original's place draws, by default, its flock folder with the
   original in it, and
   two notes that follow one note can stand in each other's places.
 

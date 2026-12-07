@@ -1,5 +1,5 @@
 //! The contains-removal step of visibility resolution: a child an
-//! owned note stops containing that a member of its followed-and-followers folder
+//! owned note stops containing that a member of its flock folder
 //! contains is hidden in the note, and one it contains again is
 //! unhidden ('infer_hides_from_contains_removals'). For each note
 //! whose contains the save writes, three sets: the children it removes
@@ -12,7 +12,7 @@ use super::{
   owned_notes_containing_after_save};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::refresh::goal::follows_folder::follows_folder_members_shown;
+use crate::refresh::goal::flock_folder::flock_folder_members_shown;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::local_fieldintent_collection::types::MemberAsSuchVisibility;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -24,9 +24,9 @@ use std::collections::HashSet;
 use std::error::Error;
 
 /// Deleting (or moving away) a child of an owned note F, where
-/// that child is disk-content of a member of F's followed-and-followers folder (a node
+/// that child is disk-content of a member of F's flock folder (a node
 /// F follows, a follower of F that F does not hide, or an indirect member:
-/// 'follows_folder_members_shown'), hides the child from F's followed-and-followers
+/// 'flock_folder_members_shown'), hides the child from F's flock
 /// folder -- otherwise the child would reappear under that member as
 /// unintegrated content the user just dismissed (docs/sharing-model.org:
 /// branches deleted from a clone become hides). Symmetrically,
@@ -45,7 +45,7 @@ use std::error::Error;
 ///   where the skgrepo restriction keeps out its node), so its absence
 ///   is a removal.
 /// - A child the same save explicitly shows through a member as such
-///   of F's followed-and-followers folder (a followee or follower as such) is not hidden
+///   of F's flock folder (a followee or follower as such) is not hidden
 ///   here: the explicit gesture wins. This runs before the signal
 ///   loops, so signal deltas also land last.
 /// - A node with no disk entry removes nothing (a follow clone's
@@ -98,7 +98,7 @@ pub(super) fn infer_hides_from_contains_removals (
 /// The children of the hider, by records the skgrepo restriction
 /// shows, that the save stops containing ('new_contains_keys', its
 /// contains resolved), but those the same save explicitly shows through
-/// a member as such of the hider's followed-and-followers folder.
+/// a member as such of the hider's flock folder.
 fn children_the_save_removes (
   hider_from_disk           : &Graphnode,
   hider_pid                 : &ID,
@@ -117,7 +117,7 @@ fn children_the_save_removes (
         skgrepo_restriction, &member . relRepo ))
     . map ( |member| &member . member )
     . collect ();
-  let signal_visible : HashSet<ID> = // children the same save explicitly shows through a member as such of this follower's followed-and-followers folder
+  let signal_visible : HashSet<ID> = // children the same save explicitly shows through a member as such of this follower's flock folder
     member_as_such_visibility . iter ()
     . filter ( |(pid, _)| pid == hider_pid )
     . flat_map ( |(_, signal)| signal . visible . iter () . map (key) )
@@ -150,7 +150,7 @@ fn hides_of_children_contained_again (
                       && ! disk_contains_keys . contains (&key (gnid)) )
     . collect () }
 
-/// The members of the hider's followed-and-followers folder's members' content that
+/// The members of the hider's flock folder's members' content that
 /// 'removed' (children the save removes from the hider) stand for
 /// ('member_it_stands_for'), but those the save leaves the hider
 /// containing ('new_contains_keys', resolved), each where some partner
@@ -170,7 +170,7 @@ fn members_hidden_by_the_removals (
   let key : &dyn Fn (&ID) -> ID =
     &|gnid : &ID| -> ID { graph . pid_else_raw_id (gnid) };
   let partner_contents : Vec<(ID, Vec<ID>)> = // each partner's content, as written
-    follows_folder_members_with_their_content (
+    flock_folder_members_with_their_content (
       graph, skgrepo_restriction, hider_from_disk, hider_pid,
       follows_msv );
   let partner_content : HashSet<ID> =
@@ -194,12 +194,12 @@ fn members_hidden_by_the_removals (
     . filter ( |member| would_show_under_a_partner (member) )
     . collect () }
 
-/// Each member of the hider's followed-and-followers folder ('follows_folder_members_shown')
+/// Each member of the hider's flock folder ('flock_folder_members_shown')
 /// that the graph has, by its pid, with its content; both by the
 /// records the skgrepo restriction shows. The hider's followers are those
 /// the save leaves: 'follows_msv' when the save specifies them, else the
 /// hider's followers on disk.
-fn follows_folder_members_with_their_content (
+fn flock_folder_members_with_their_content (
   graph               : &InRustGraph,
   skgrepo_restriction : &SkgrepoRestriction,
   hider_from_disk     : &Graphnode,
@@ -215,7 +215,7 @@ fn follows_folder_members_with_their_content (
         hider_from_disk . follows . or_default (),
         skgrepo_restriction ), };
   let mut contents : Vec<(ID, Vec<ID>)> = Vec::new ();
-  for partner in follows_folder_members_shown (
+  for partner in flock_folder_members_shown (
     graph, skgrepo_restriction, hider_pid, &followees )
   { if let Some (partner_from_disk) =
       graphnode_from_graph (graph, &partner)

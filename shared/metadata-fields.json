@@ -77,7 +77,7 @@
       "fields": [] },
     { "kind": "folder",
       "atoms": [ "aliasFolder", "idFolder", "flagsFolder",
-                 "followsFolder",
+                 "flockFolder",
                  "hiderFolder", "hiddenFolder",
                  "integratedElsewhereFolder",
                  "hiddenInFollowPartnerFolder",

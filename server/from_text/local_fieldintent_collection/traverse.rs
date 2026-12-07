@@ -22,7 +22,7 @@
 //!   'claiming_children_have_distinct_gnids', and write-protected-folder
 //!   members have distinct IDs per
 //!   'partnerFolder_children_have_distinct_gnids'. The defining folders
-//!   (aliasFolder, followsFolder) may contain
+//!   (aliasFolder, flockFolder) may contain
 //!   duplicates; emission dedups them silently.
 //! Collection performs no ancestry re-verification. On shapes that
 //! validation precludes, it stays total, emitting nothing rather
@@ -30,7 +30,7 @@
 //! .
 //! DEFINITION: a vognode is *save-eligible* iff it is an occurrence,
 //! editable, lacks a Delete edit request, and is no member as such of
-//! a followed-and-followers folder. (Its position may be anywhere else -- including as
+//! a flock folder. (Its position may be anywhere else -- including as
 //! a member of a write-protected folder, where it is save-eligible for
 //! itself but invisible to the folder's recorder.) An editable member
 //! as such is not save-eligible, since it shows its content in part
@@ -41,7 +41,7 @@
 //! content ('resolve_visibility'). A foreign one's title and body are
 //! text claims, which must match the disk.
 //! .
-//! DEFINITION: a vognode is a *member as such* of a followed-and-followers folder iff
+//! DEFINITION: a vognode is a *member as such* of a flock folder iff
 //! it is an occurrence direct child of the folder. One that claims is
 //! *in followee-as-such position* (a followee as such): the note follows it.
 //! One claiming nothing is *in follower-as-such position* (a follower as
@@ -57,7 +57,7 @@ use crate::from_text::local_fieldintent_collection::predicates::{
   member_counts_for_partnerFolder };
 use crate::from_text::local_fieldintent_collection::types::{
   CollectedFieldIntents, DefiningFolderRecorder, LocalContext, FieldIntent,
-  FollowsFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchTextClaim,
+  FlockFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchTextClaim,
   MemberAsSuchVisibility };
 use crate::types::errors::HeadlineName;
 use crate::types::misc::{ID, SkgrepoName};
@@ -101,7 +101,7 @@ fn visit (
         Some ( DefiningFolderRecorder {
           // Carrying the identity of the ghost or gnid-only vognode
           // (write-protected, not save-eligible) keeps a
-          // followsFolder found under a ghost meaningful: its
+          // flockFolder found under a ghost meaningful: its
           // children stay members as such, so their contents are
           // never read as whole lists, and a foreign one's title
           // edits bounce via text claims.
@@ -130,7 +130,7 @@ fn visit (
     // whose membership it does not read, and the catch-all folder arm
     // the write-protected ones.
     ViewnodeKind::Folder (Folder::Follows) =>
-      visit_follows_folder (node_ref, context, collected, owned),
+      visit_flock_folder (node_ref, context, collected, owned),
     ViewnodeKind::Folder (Folder::HiddenOutsideOfFollowPartners) =>
       visit_hiddenOutside_folder (node_ref, context, collected, owned),
     ViewnodeKind::Folder (Folder::MirroredContent | Folder::HiddenMirroredContent) =>
@@ -162,7 +162,7 @@ fn visit_occurrence (
   collected : &mut CollectedFieldIntents,
   owned     : IsOwned,
 ) -> Result<(), String> {
-  let member_as_such_of : Option<(&ID, bool)> = // the note whose followed-and-followers folder holds it, and whether that note is editable
+  let member_as_such_of : Option<(&ID, bool)> = // the note whose flock folder holds it, and whether that note is editable
     match context {
       LocalContext::MemberAsSuchPosition {
         note, note_is_editable } =>
@@ -200,7 +200,7 @@ fn visit_occurrence (
     if is_saveEligible { Some (t . gnid . clone()) } else { None },
     collected, owned) }
 
-/// What an editable member as such of a followed-and-followers folder emits: its own
+/// What an editable member as such of a flock folder emits: its own
 /// title and body (as a save if owned, else as a text claim), and, if
 /// the folder's note is editable, the member's visibility for the
 /// note's hides.
@@ -234,10 +234,10 @@ fn emit_member_as_such_fieldIntents (
           headline : headline . clone () } )) ?; }
   if note_is_editable {
     // The at-most-one-writer-per-ID guard: only the
-    // followsFolder under the editable instance of a
+    // flockFolder under the editable instance of a
     // note may write its hide edits. The same note
     // can recur write-protected elsewhere with its own
-    // followsFolder; without this guard those could emit
+    // flockFolder; without this guard those could emit
     // contradictory hide edits for one ID.
     let visible : Vec<ID> = visible_content_members (node_ref);
     let in_integratedElsewhere_or_hiddenIn_folder : Vec<ID> =
@@ -253,7 +253,7 @@ fn emit_member_as_such_fieldIntents (
           visible, in_integratedElsewhere_or_hiddenIn_folder } )) ?; }
   // Delete, NodeMerge and flag edit requests here are ignored
   // (the module doc's "save-eligible"). Deleting it from the
-  // folder is read from the folder ('FollowsFolderMembers').
+  // folder is read from the folder ('FlockFolderMembers').
   Ok (( )) }
 
 /// What any other editable occurrence emits: a delete, or else its
@@ -392,12 +392,12 @@ fn visit_aliasFolder (
   recurse_with_uniform_context (
     node_ref, &LocalContext::UnderWriteProtectedFolder, collected, owned) }
 
-/// The followed-and-followers folder: its claiming members are the recorder's 'follows',
+/// The flock folder: its claiming members are the recorder's 'follows',
 /// and the members it shows at all, claiming or not, the signal from
-/// which deleting a follower hides it ('FollowsFolderMembers'). A claiming
+/// which deleting a follower hides it ('FlockFolderMembers'). A claiming
 /// member stands as a followee as such; one claiming nothing, as a
 /// follower as such.
-fn visit_follows_folder (
+fn visit_flock_folder (
   node_ref  : NodeRef<Viewnode>,
   context   : &LocalContext,
   collected : &mut CollectedFieldIntents,
@@ -414,8 +414,8 @@ fn visit_follows_folder (
         collected . instructionMerge_fieldIntent (
           &recorder . headline,
           recorder . gnid . clone(),
-          FieldIntent::FollowsFolderMembers ( FollowsFolderMembers {
-            members : follows_folder_members_shown (node_ref) } )) ?; }
+          FieldIntent::FlockFolderMembers ( FlockFolderMembers {
+            members : flock_folder_members_shown (node_ref) } )) ?; }
       for child in node_ref . children() {
         let child_context : LocalContext =
           match &child . value() . kind {
@@ -489,10 +489,10 @@ fn dedup_members_by_gnid (
       result . push ((gnid, skgrepo)); }}
   result }
 
-/// Every vognode the followed-and-followers folder at 'node_ref' shows, claiming or not,
+/// Every vognode the flock folder at 'node_ref' shows, claiming or not,
 /// but those marked for deletion: the members present in the saved
 /// buffer, against which a follower it no longer shows counts as deleted.
-fn follows_folder_members_shown (
+fn flock_folder_members_shown (
   node_ref : NodeRef<Viewnode>,
 ) -> Vec<ID> {
   node_ref . children ()
@@ -504,7 +504,7 @@ fn follows_folder_members_shown (
       _ => None, } )
     . collect () }
 
-/// This returns the members of a followsFolder: its occurrence
+/// This returns the members of a flockFolder: its occurrence
 /// children that pass the partner
 /// folder membership predicate, and its claiming gnid-only vognodes
 /// and ghosts ('claiming_gnid_only_or_ghost_member'),
@@ -592,7 +592,7 @@ fn content_members (
   contents }
 
 /// This returns the children that the buffer presents as visible
-/// content of one member as such of a followed-and-followers folder. The list is not
+/// content of one member as such of a flock folder. The list is not
 /// saved as the member's contains; it is the signal from which the
 /// note's hides and unhides, and the children placed under the
 /// member (typed there, or moved there), are inferred, downstream. It is not deduplicated.
@@ -614,7 +614,7 @@ fn visible_content_members (
   visible }
 
 /// The members the buffer shows in the folders of one member as such
-/// of a followed-and-followers folder that set its content aside: what the user keeps
+/// of a flock folder that set its content aside: what the user keeps
 /// elsewhere ('Folder::IntegratedElsewhere') and what the note hides
 /// in it ('Folder::HiddenInFollowPartner'). A child standing there was
 /// not cut from the member, even where the graph changed since the

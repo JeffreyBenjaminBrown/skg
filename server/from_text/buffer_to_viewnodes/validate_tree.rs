@@ -123,8 +123,8 @@ pub fn find_buffer_errors_for_saving_in_graph (
 /// structure violation: the mirrored-content folder's headline deleted
 /// alone leaves each, first under that headline, in the folder above
 /// (or directly under the note). Its headline is named by the clients'
-/// label, since it has no title. (A followed-and-followers folder it falls into does not
-/// name it again, 'validate_follows_folder'.)
+/// label, since it has no title. (A flock folder it falls into does not
+/// name it again, 'validate_flock_folder'.)
 fn subfolder_outside_its_folder_error (
   node : NodeRef<Viewnode>,
 ) -> Option<BufferValidationError> {
@@ -346,10 +346,10 @@ fn writeProtected_relRepo_request_errors (
     let ViewnodeKind::Vognode (Vognode::Occurrence (t)) =
       &node_ref . value () . kind else { continue; };
     if RelationshipEditRequest::relRepo_of (&t . relationshipEditRequest) . is_some ()
-       && is_follows_folder_member_claiming_nothing (node_ref, t)
+       && is_flock_folder_member_claiming_nothing (node_ref, t)
     { errors . push ( BufferValidationError::Other ( with_org_subheadlines (
         &format! (
-          "relRepo request on {}, a member of a followed-and-followers folder that claims nothing:\n- Its view-parent's note does not follow it: either it follows that note, and records so in its own file, or it is a mirror of that note only through others.\n- Set that relationship's skgrepo where it is recorded, or attach the member first to make the view-parent's note follow it.\n",
+          "relRepo request on {}, a member of a flock folder that claims nothing:\n- Its view-parent's note does not follow it: either it follows that note, and records so in its own file, or it is a mirror of that note only through others.\n- Set that relationship's skgrepo where it is recorded, or attach the member first to make the view-parent's note follow it.\n",
           t . gnid . 0 ),
         &[ node_ref . value () . headline_name () ] )));
       continue; }
@@ -359,15 +359,15 @@ fn writeProtected_relRepo_request_errors (
     { let headline : HeadlineName = node_ref . value () . headline_name ();
       errors . push ( BufferValidationError::Other ( with_org_subheadlines (
         &format! (
-          "relRepo request on write-protected node {} that no editable node collects:\n- Its view-parent is write-protected (or marked for deletion, or shown as a member of a followed-and-followers folder), or it is not a member of that view-parent.\n- Make the relRepo request from a view where the view-parent is editable.\n",
+          "relRepo request on write-protected node {} that no editable node collects:\n- Its view-parent is write-protected (or marked for deletion, or shown as a member of a flock folder), or it is not a member of that view-parent.\n- Make the relRepo request from a view where the view-parent is editable.\n",
           t . gnid . 0 ),
         &[ headline ] ))); }} }
 
-/// Whether the occurrence is a member of a followed-and-followers folder that claims
+/// Whether the occurrence is a member of a flock folder that claims
 /// nothing: one its view-parent's note does not follow (a follower-only
 /// or an indirect member, or a detached one), whose relRepo the save
 /// never reads.
-fn is_follows_folder_member_claiming_nothing (
+fn is_flock_folder_member_claiming_nothing (
   node_ref : NodeRef<Viewnode>,
   t        : &Occurrence,
 ) -> bool {
@@ -400,7 +400,7 @@ fn relRepo_request_is_collected (
 /// As the save-eligibility of
 /// 'from_text/local_fieldintent_collection/traverse.rs', at the
 /// tree validation stage: an editable occurrence, not marked for
-/// deletion, and no member as such of a followed-and-followers folder (a followee as
+/// deletion, and no member as such of a flock folder (a followee as
 /// such, claiming, or a follower as such, claiming nothing), whose
 /// content is shown in part.
 #[allow(non_snake_case)]

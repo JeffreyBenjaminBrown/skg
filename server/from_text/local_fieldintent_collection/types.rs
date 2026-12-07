@@ -22,12 +22,12 @@ pub enum LocalContext {
   TopLevel, // The node is a child of the BufferRoot.
   UnderVognode { // The node's parent is an occurrence, a ghost, an unknown, or a tombstone.
     parent_if_editable : Option<ID>, }, // This is Some iff the parent is save-eligible.
-  UnderDefiningFolder ( // The node is inside an aliasFolder or a followsFolder.
+  UnderDefiningFolder ( // The node is inside an aliasFolder or a flockFolder.
     DefiningFolderRecorder ),
-  MemberAsSuchPosition { // The node is a direct child of a followsFolder, but its hidden-outside folder: a member as such, if an occurrence. Its claim says which ('MemberAsSuch').
+  MemberAsSuchPosition { // The node is a direct child of a flockFolder, but its hidden-outside folder: a member as such, if an occurrence. Its claim says which ('MemberAsSuch').
     note                     : ID,
     note_is_editable         : bool, },
-  HiddenOutsidePosition { // The one derived-but-editable compound partner folder under a followsFolder.
+  HiddenOutsidePosition { // The one derived-but-editable compound partner folder under a flockFolder.
     hider            : ID,
     is_saveEligible  : bool, },
   UnderWriteProtectedFolder, // The node is inside a write-protected partner folder, an idFolder, or a property member.
@@ -35,7 +35,7 @@ pub enum LocalContext {
 
 /// A DefiningFolderRecorder is what a defining folder knows about its recorder
 /// (the folder's parent). The id and editability are carried even
-/// when the recorder is not save-eligible, because a followsFolder's
+/// when the recorder is not save-eligible, because a flockFolder's
 /// children need them for text claims, which outlive the visibility
 /// guard.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,7 +43,7 @@ pub struct DefiningFolderRecorder {
   pub gnid              : ID,
   pub headline        : HeadlineName, // the recorder's occurrence, which emits the folder's fieldIntents
   pub is_editable     : bool, // True iff the recorder is an editable occurrence.
-  pub is_saveEligible : bool, // True iff the recorder is an editable occurrence, carries no Delete request, and is no member of a followed-and-followers folder.
+  pub is_saveEligible : bool, // True iff the recorder is an editable occurrence, carries no Delete request, and is no member of a flock folder.
 }
 
 /// A FieldIntent is what one visit can emit. Each emission
@@ -84,23 +84,23 @@ pub enum FieldIntent {
   MemberAsSuchVisibility (MemberAsSuchVisibility),
   HiddenOutsideEdit  (HiddenOutsideEdit),
   MemberAsSuchTextClaim (MemberAsSuchTextClaim),
-  FollowsFolderMembers (FollowsFolderMembers),
+  FlockFolderMembers (FlockFolderMembers),
 }
 
 /// This is an unresolved signal: the buffer presents 'members' as
-/// every member of the followed-and-followers folder of a save-eligible note, claiming
+/// every member of the flock folder of a save-eligible note, claiming
 /// or not. A member of the folder the view drew, not among them, that
 /// would stand in it claiming nothing after the save, was deleted from
 /// the folder, and joins the note's hides
-/// ('resolve_follows_folder_removals'): a follower-only or an indirect
+/// ('resolve_flock_folder_removals'): a follower-only or an indirect
 /// member, or a mutual, whose follower the same save ends.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FollowsFolderMembers {
+pub struct FlockFolderMembers {
   pub members : Vec<ID>,
 }
 
 /// This is an unresolved signal: the buffer presents 'visible' as
-/// the visible content of 'member', a member as such of the followed-and-followers
+/// the visible content of 'member', a member as such of the flock
 /// folder of a note, in the role 'role'. Resolution into edits of
 /// the note needs disk and the note's own post-save contains, so it
 /// happens downstream of collection.
@@ -122,7 +122,7 @@ pub struct MemberAsSuchVisibility {
   pub in_integratedElsewhere_or_hiddenIn_folder : Vec<ID>, // what the buffer shows in the member's folder of what the user keeps elsewhere, or of what the note hides in it: set aside there, not cut
 }
 
-/// Which role in 'follows' a member as such of a note's followed-and-followers folder
+/// Which role in 'follows' a member as such of a note's flock folder
 /// plays there: a followee as such (it claims: the note follows it) or a
 /// follower as such (it claims nothing there: a follower-only or an
 /// indirect member).
@@ -137,13 +137,13 @@ impl MemberAsSuch {
     match self { MemberAsSuch::Followee => "followee",
                  MemberAsSuch::Follower => "member claiming nothing", } }
 
-  /// What a refusal calls a member in this role of the note's followed-and-followers
+  /// What a refusal calls a member in this role of the note's flock
   /// folder, after the member's name.
   pub(crate) fn as_named_beside_the_note (
     self,
   ) -> &'static str {
     match self { MemberAsSuch::Followee => "its followee",
-                 MemberAsSuch::Follower => "a member of its followed-and-followers folder claiming nothing", } }}
+                 MemberAsSuch::Follower => "a member of its flock folder claiming nothing", } }}
 
 /// The explicitly submitted visible-outside subset for one hider.
 /// Unlike direct relationship sets it carries no skgrepo request: hide
@@ -154,7 +154,7 @@ pub struct HiddenOutsideEdit {
 }
 
 /// This is a validation-only signal: the buffer claims this title
-/// and body for a foreign node shown as a member of a followed-and-followers folder (a
+/// and body for a foreign node shown as a member of a flock folder (a
 /// followee or follower as such). Downstream validation errors unless
 /// they match disk, because title/body edits of a foreign node in
 /// that position are forbidden.
@@ -184,7 +184,7 @@ pub struct FieldIntentsForOneId {
   pub strip_attribution : bool,
   pub member_as_such_visibility : Vec<MemberAsSuchVisibility>, // This slot is combineable.
   pub hidden_outside : Vec<HiddenOutsideEdit>,     // This slot is combineable.
-  pub follows_folder_members : Vec<FollowsFolderMembers>, // This slot is combineable.
+  pub flock_folder_members : Vec<FlockFolderMembers>, // This slot is combineable.
   pub text_claims    : Vec<MemberAsSuchTextClaim>,   // This slot is combineable, and is consumed only by validation.
 }
 
@@ -247,7 +247,7 @@ impl CollectedFieldIntents {
                     FieldIntent::MemberAsSuchVisibility (_)
                     | FieldIntent::HiddenOutsideEdit (_)
                     | FieldIntent::MemberAsSuchTextClaim (_)
-                    | FieldIntent::FollowsFolderMembers (_) )
+                    | FieldIntent::FlockFolderMembers (_) )
     { let emitters : &mut Vec<HeadlineName> =
         self . exclusive_emitters . entry (target . clone ())
         . or_default ();
@@ -272,8 +272,8 @@ impl CollectedFieldIntents {
       FieldIntent::MemberAsSuchTextClaim (c) => {
         entry . text_claims . push (c);
         Ok (( )) },
-      FieldIntent::FollowsFolderMembers (members) => {
-        entry . follows_folder_members . push (members);
+      FieldIntent::FlockFolderMembers (members) => {
+        entry . flock_folder_members . push (members);
         Ok (( )) },
       FieldIntent::Delete { skgrepo } => {
         if entry . some_nondelete_exclusive_slot_is_filled() {
@@ -336,7 +336,7 @@ impl CollectedFieldIntents {
             | FieldIntent::MemberAsSuchVisibility (_)
             | FieldIntent::HiddenOutsideEdit (_)
             | FieldIntent::MemberAsSuchTextClaim (_)
-            | FieldIntent::FollowsFolderMembers (_) =>
+            | FieldIntent::FlockFolderMembers (_) =>
             unreachable! ("handled by the outer match"), }}}}
 }
 

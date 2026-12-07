@@ -4,7 +4,7 @@
 //! ('validate_no_overlapping_followee_hiderel_conflicts').
 
 use super::{
-  follows_folder_members_drawn, kept_elsewhere_before_save,
+  flock_folder_members_drawn, kept_elsewhere_before_save,
   members_with_visible_records, signals_of_role};
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
@@ -32,7 +32,7 @@ use std::error::Error;
 /// follower as such under the same note says only "show it", of each
 /// child of its own it shows: a child absent there is no hide. So
 /// does a followee typed into the folder in this save, under which the
-/// view drew nothing ('follows_folder_members_drawn').
+/// view drew nothing ('flock_folder_members_drawn').
 /// Children are compared by pid, whichever ID a list names them by.
 pub(super) fn validate_no_overlapping_followee_hiderel_conflicts (
   member_as_such_visibility : &[(ID, MemberAsSuchVisibility)],
@@ -72,7 +72,7 @@ pub(super) fn validate_no_overlapping_followee_hiderel_conflicts (
     let shown_before : bool =
       match graphnode_from_graph (graph, follower) {
         Some (follower_from_disk) =>
-          follows_folder_members_drawn (
+          flock_folder_members_drawn (
             graph, skgrepo_restriction, &follower_from_disk, is_diff_view )
           . contains (&followee_from_disk . pid),
         None => false, };

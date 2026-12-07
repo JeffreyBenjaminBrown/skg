@@ -1,5 +1,5 @@
 """The checks of 'test_skg_for_ai.py' that need no server: the
-perspective's names, the followed-and-followers folder's claims, chains, what heralds
+perspective's names, the flock folder's claims, chains, what heralds
 mean, the save envelope, a commit's result text, the preview, no
 default port, 'python3 -I', link annotations, the title matching of
 retyped headlines, the report of a save's changes, the shared
@@ -68,11 +68,11 @@ def failures_of_perspective_names ():
   return failures
 
 # ============================================================
-# The followed-and-followers folder's claims
+# The flock folder's claims
 # ============================================================
 
-def failures_of_follows_folder_claims ():
-  """In a followed-and-followers folder a member claims exactly when the folder's
+def failures_of_flock_folder_claims ():
+  """In a flock folder a member claims exactly when the folder's
   viewparent follows it. One claiming nothing is a pending detachment
   only when the viewparent still follows it (a detached followee or
   mutual, whose '(rels (follows (in ...)))' names ancestor generation
@@ -80,7 +80,7 @@ def failures_of_follows_folder_claims ():
   refused on it, since such a follower records its follower in its own
   file, while a claiming member takes it."""
   full = ( "* (skg (vnid 0a) node (gnid n) (skgRepos (nodeRepo main))) n\n"
-           "** (skg (vnid 0b) followsFolder)\n"
+           "** (skg (vnid 0b) flockFolder)\n"
            "*** (skg (vnid 0c) node (gnid f) (skgRepos (nodeRepo main)) noClaim writeProtected "
            "(view (rels (follows (out 1 (ancestors 2)))) (birth (follows out 2)))) f\n"
            "*** (skg (vnid 0d) node (gnid e) (skgRepos (nodeRepo main)) noClaim writeProtected "
@@ -101,7 +101,7 @@ def failures_of_follows_folder_claims ():
   for handle, pending in [ ( "0c", False ), ( "0d", True ), ( "0e", True ) ]:
     if heralds . is_pending_detachment (
         metadata (handle), metadata ("0b"), metadata ("0a") ) != pending:
-      failures . append ( f"the followed-and-followers folder's member {handle} should "
+      failures . append ( f"the flock folder's member {handle} should "
                           f"{'' if pending else 'not '}be a pending detachment" )
   refusal = outline_words . relRepo_problems (
     edited, 2, headline_of_handle, { "main" : True } )
@@ -125,20 +125,20 @@ def failures_of_follows_folder_claims ():
   return failures
 
 # ============================================================
-# The recursive words' reach through followed-and-followers folders
+# The recursive words' reach through flock folders
 # ============================================================
 
 # Jeff's example, as 'test-skg-recursive-reach.el' has it: his x; its
-# followed-and-followers folder; your x', which follows x and contains your y; y's followed-and-followers
+# flock folder; your x', which follows x and contains your y; y's flock
 # folder; his y', which follows y. x' copied x's child a, a
 # write-protected repeat under it.
 RECURSIVE_REACH_VIEW = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine))) x
 ** (skg (vnid 0b) node (gnid a) (skgRepos (nodeRepo mine))) a
-** (skg (vnid 0c) followsFolder)
+** (skg (vnid 0c) flockFolder)
 *** (skg (vnid 0d) node (gnid x2) (skgRepos (nodeRepo yours)) noClaim) x'
 **** (skg (vnid 0e) node (gnid a) (skgRepos (nodeRepo mine)) writeProtected) a
 **** (skg (vnid 0f) node (gnid y) (skgRepos (nodeRepo yours))) y
-***** (skg (vnid 0g) followsFolder)
+***** (skg (vnid 0g) flockFolder)
 ****** (skg (vnid 0h) node (gnid y2) (skgRepos (nodeRepo mine)) noClaim) y'
 * (skg (vnid 0i) node (gnid other) (skgRepos (nodeRepo mine))) other
 """
@@ -150,7 +150,7 @@ def failures_of_recursive_reach ():
   """'delete subtree' and 'repo:NAME subtree' from x reach y', past
   x' and y, which they leave untouched; the delete skips the
   write-protected repeat of a; each notes that y' is reached through
-  a followed-and-followers folder. A processed 'subtree' walks the followed-and-followers folder under
+  a flock folder. A processed 'subtree' walks the flock folder under
   a new node handed to the server."""
   ownership = { "mine" : True, "private" : True, "yours" : False }
   headline_of_handle = views . headlines_by_viewnode_id (
@@ -159,11 +159,11 @@ def failures_of_recursive_reach ():
   for word, expected, note in [
       ( "delete", [ 1, 7 ],
         "'delete subtree' on ⟨0a⟩ deletes 3 notes; of them, 1 reached through "
-        "a followed-and-followers folder (a mirror, or what stands under one); 2 foreign notes "
+        "a flock folder (a mirror, or what stands under one); 2 foreign notes "
         "passed through untouched." ),
       ( "repo:private", [ 1, 7 ],
         "'repo:private subtree' on ⟨0a⟩ moves 3 notes; of them, 1 reached "
-        "through a followed-and-followers folder (a mirror, or what stands under one)." ) ]:
+        "through a flock folder (a mirror, or what stands under one)." ) ]:
     edited = edited_compact_view . parse_edited_compact_view (
       RECURSIVE_REACH_COMPACT . replace ("WORD", word) )
     check = outline_words . OutlineWordCheck ()
@@ -177,7 +177,7 @@ def failures_of_recursive_reach ():
   handed_view = """* (skg (vnid 0a) node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x
 ** (skg (vnid 0b) node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n
 *** (skg (vnid 0c) node (gnid n2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n2
-*** (skg (vnid 0d) followsFolder)
+*** (skg (vnid 0d) flockFolder)
 **** (skg (vnid 0e) node (gnid m) (skgRepos (nodeRepo mine)) noClaim (diff (node added) (rel added) (leaves 2 node rel))) m
 ***** (skg (vnid 0f) node (gnid m2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m2
 ****** (skg (vnid 0g) node (gnid m3) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m3
@@ -200,15 +200,15 @@ def failures_of_recursive_reach ():
 # Chains ('chain VIEW HANDLE')
 # ============================================================
 
-# Jeff's example: a contains b, whose followed-and-followers folder holds c, which b
+# Jeff's example: a contains b, whose flock folder holds c, which b
 # follows; a mentioner folder's member, born of its link though it also
 # contains the note; a mirror joined to its folder's note by no edge;
 # n2, shown in place of n, which b contains and n2 follows, with k under
-# it and n in its followed-and-followers folder; and s, shown in place of t, which no
+# it and n in its flock folder; and s, shown in place of t, which no
 # one follower joins it to.
 CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ** (skg (vnid 0b) node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b
-*** (skg (vnid 0c) followsFolder)
+*** (skg (vnid 0c) flockFolder)
 **** (skg (vnid 0d) node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c
 **** (skg (vnid 0e) node (gnid m) (view (rels (follows (in 1))))) m
 *** (skg (vnid 0f) mentionerFolder)
@@ -216,7 +216,7 @@ CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 ***** (skg (vnid 0h) node (gnid h) (view (rels (hides (out 1 (ancestors 1)))))) h
 *** (skg (vnid 0m) node (gnid n2) (inPlaceOf n) (view (rels (follows (out 1))) (birth (follows out)))) n's follower
 **** (skg (vnid 0n) node (gnid k) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) k
-**** (skg (vnid 0p) followsFolder)
+**** (skg (vnid 0p) flockFolder)
 ***** (skg (vnid 0q) node (gnid n) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) n
 *** (skg (vnid 0o) node (gnid s) (inPlaceOf t) (view (rels (follows (out 1))))) s
 """

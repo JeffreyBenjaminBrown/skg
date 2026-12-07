@@ -64,7 +64,7 @@ body: |2-
 
   Moreover, the immediate children of any node shown raw where another
   of its mirrors would stand -- a partner folder member other than a
-  followee as such (a claiming member of a followed-and-followers folder), or a view root
+  followee as such (a claiming member of a flock folder), or a view root
   the skgrepo restriction keeps its mirror shown from -- are also shown raw
   ('is_raw_where_another_mirror_would_stand'): the user is looking at
   the original, so its children are the original's, not the mirror's.

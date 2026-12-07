@@ -4,16 +4,16 @@ body: |2-
   A changed set of containers, mentioners or
   hiders adds a write-protected folder labelled "its other containers changed
   (other files)" and so on; a changed set of hidden nodes adds the
-  folder labelled "the nodes it hides changed (this file)". The followed-and-followers
+  folder labelled "the nodes it hides changed (this file)". The flock
   folder holds both sides of 'follows', so it is neither an in-folder nor
   an out-folder: a change of a follower the node records, or of one
-  recorded by a note that follows it, adds the one followed-and-followers folder,
+  recorded by a note that follows it, adds the one flock folder,
   labelled "its follows changed". A node a follow step of the root walk
-  reached ("R and U") holds its followed-and-followers folder too, changed or not, so
+  reached ("R and U") holds its flock folder too, changed or not, so
   that the walk is drawn: the member the step came from stands there
   editable, a member as such, with what it adds to the note's content
   under it, the rest of the walk among that. A member as such whose
-  only change of 'follows' is with the folder's note draws no followed-and-followers folder
+  only change of 'follows' is with the folder's note draws no flock folder
   of its own for it, since its headline shows that change
   ('follows_changed_only_with'). The changed folders stand in the order
   containers, mentioners, follows, hiders, hidden ('PARTNER_FOLDERS' in
@@ -31,7 +31,7 @@ body: |2-
   c contains" and "b hides these, but no follow partner shown contains them";
   the diff view draws none unasked) show no change and carry no '(rel ...)'. Under each
   write-protected member of a changed folder hangs its containerward chain directly, a
-  followed-and-followers folder's member's too (a content view puts that one in a
+  flock folder's member's too (a content view puts that one in a
   containers folder under the member), so that the user sees where the
   member sits: the member's
   containers as write-protected occurrences, theirs under them, up to

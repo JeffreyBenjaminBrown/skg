@@ -4,7 +4,7 @@
 //!   editable_view_cascade_and_budget;
 //! - viewnode IDs: viewnode_ids;
 //! - the containerward chain: containerward_chain;
-//! - follows in a view: hidden_from_follows, follows_folder_empty_persists,
+//! - follows in a view: hidden_from_follows, flock_folder_empty_persists,
 //!   followee_heralds.
 
 #[path = "shared/git_fixture_helpers.rs"]
@@ -26,8 +26,8 @@ mod hidden_from_follows;
 #[path = "initial_view_bfs.rs"]
 mod initial_view_bfs;
 
-#[path = "follows_folder_empty_persists.rs"]
-mod follows_folder_empty_persists;
+#[path = "flock_folder_empty_persists.rs"]
+mod flock_folder_empty_persists;
 
 #[path = "followee_heralds.rs"]
 mod followee_heralds;

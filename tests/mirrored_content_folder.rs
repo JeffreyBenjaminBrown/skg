@@ -3,7 +3,7 @@
 // The mirrored-content folder ('docs/glossary.org', "mirrored
 // content") and its two subfolders, of the mirrored content its note
 // hides and of what the user keeps elsewhere, as the refresh draws them where a buffer holds the folder under a note x,
-// and the followed-and-followers folder beside them. Most buffers here are written with
+// and the flock folder beside them. Most buffers here are written with
 // its atom under x, then refreshed through the content-view path, as
 // a save's rerender refreshes it ('refreshed'); the last sub-tests ask
 // for the folder as a client does, with '(folder mirroredContent)'
@@ -24,7 +24,7 @@
 // - p (private) contains v.
 // - x2 (main) follows N and contains nothing.
 // - a (theirs); z, w and v (other).
-// x's followed-and-followers folder is N (its followee), then x2 and T (indirect, two
+// x's flock folder is N (its followee), then x2 and T (indirect, two
 // follows away, 'main' before 'other'), then U (three away). Its
 // mirrored content is y, z, y2 and F: a is x's own, and v the user
 // keeps in p, so v stands in the folder of what the user keeps
@@ -74,10 +74,10 @@ pub const MIRRORED : &str = "(skg mirroredContentFolder)";
 pub const HIDDEN_MIRRORED : &str = "(skg hiddenMirroredContentFolder)";
 pub const KEPT_ELSEWHERE : &str = "(skg integratedMirroredContentFolder)";
 
-/// x, its followed-and-followers folder bare, and the mirrored-content folder after it.
+/// x, its flock folder bare, and the mirrored-content folder after it.
 pub const X_WITH_THE_FOLDER : &str = "\
 * (skg node (gnid x) (skgRepos (nodeRepo main))) x
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ";
 
@@ -90,7 +90,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_folder_lists_the_mirrored_content_once_each (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        the_follows_folder_beside_it_draws_its_members_bare (&s . config, &mut s . tantivy) . await);
+        the_flock_folder_beside_it_draws_its_members_bare (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_member_made_editable_takes_its_content_from_the_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -124,9 +124,9 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FOLLOWS_MEET_FIXTURES),
         owned_mirrors_show_their_content_in_the_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        the_request_draws_the_follows_folder_afresh_beside_the_folder (&s . config, &mut s . tantivy) . await);
+        the_request_draws_the_flock_folder_afresh_beside_the_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        the_request_where_x_holds_no_follows_folder_adds_both (&s . config, &mut s . tantivy) . await);
+        the_request_where_x_holds_no_flock_folder_adds_both (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_request_on_a_search_hit_draws_both_folders_there (&s . config, &mut s . tantivy) . await);
       Ok (( )) } )) }
@@ -217,12 +217,12 @@ pub fn member_line<'a> (
     . unwrap_or_else ( || panic! ( "{} stands in no {}:\n{}", gnid, folder_atom, view )) }
 
 /// The '(unintegrated N)' count of the member 'gnid' of the first
-/// followed-and-followers folder in 'view'.
+/// flock folder in 'view'.
 fn unintegrated_count (
   view : &str,
   gnid : &str,
 ) -> String {
-  let line : &str = member_line (view, "(skg followsFolder)", gnid);
+  let line : &str = member_line (view, "(skg flockFolder)", gnid);
   line . split ("(unintegrated ") . nth (1)
     . map ( |rest| rest . split (')') . next () . unwrap () . to_string () )
     . unwrap_or_else ( || panic! ( "{} counts no unintegrated content:\n{}", gnid, view )) }
@@ -285,12 +285,12 @@ async fn the_folder_lists_the_mirrored_content_once_each (
   is_a_fixpoint_with_its_baseline (&view, "x", config, tantivy) . await ?;
   Ok (( )) }
 
-/// Beside the folder, x's followed-and-followers folder lists N, x2, T and U, each
+/// Beside the folder, x's flock folder lists N, x2, T and U, each
 /// write-protected, with no content, no folder of what the user keeps
 /// elsewhere and no folder of what x hides in it; each counts the
 /// unintegrated content it would show, as in a fresh view, which draws
 /// no mirrored-content folder.
-async fn the_follows_folder_beside_it_draws_its_members_bare (
+async fn the_flock_folder_beside_it_draws_its_members_bare (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -298,7 +298,7 @@ async fn the_follows_folder_beside_it_draws_its_members_bare (
   assert! ( ! fresh . contains ("mirroredContentFolder"),
             "a fresh view draws no mirrored-content folder:\n{}", fresh );
   let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
-  assert_eq! ( members_of (&view, "(skg followsFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  assert_eq! ( members_of (&view, "(skg flockFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
   for member in ["N", "x2", "T", "U"] {
     assert! ( line_of (&view, member) . contains ("writeProtected")
               && ! line_of (&view, member) . contains ("viewRequests"),
@@ -447,7 +447,7 @@ async fn what_the_kept_elsewhere_subfolder_leaves_to_the_others (
   is_a_fixpoint_with_its_baseline (&view, "x", config, tantivy) . await ?;
   Ok (( )) }
 
-/// C-c s e on U, in the followed-and-followers folder beside the folder: U is drawn
+/// C-c s e on U, in the flock folder beside the folder: U is drawn
 /// editable, with its content, and v, which it contains and p keeps,
 /// in its own folder of what the user keeps elsewhere; the
 /// mirrored-content folder's subfolder of it goes, so nothing stands
@@ -459,7 +459,7 @@ async fn a_member_made_editable_takes_what_it_keeps_from_the_subfolder (
   let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
   let u_editable : String = refreshed (
     config, &with_view_request (&view, "U", "editableView") ) ?;
-  assert! ( ! member_line (&u_editable, "(skg followsFolder)", "U") . contains ("writeProtected"),
+  assert! ( ! member_line (&u_editable, "(skg flockFolder)", "U") . contains ("writeProtected"),
             "U is editable:\n{}", u_editable );
   assert_eq! ( members_of (&u_editable, "(skg integratedElsewhereFolder)"), vec! ["v"],
                "v stands in U's folder of what the user keeps elsewhere:\n{}", u_editable );
@@ -470,10 +470,10 @@ async fn a_member_made_editable_takes_what_it_keeps_from_the_subfolder (
   Ok (( )) }
 
 /// Two authors with two mirrors each: T2 ('other') follows N too, and
-/// contains q1 and z. x's followed-and-followers folder is N, x2, T, T2, U, so the
+/// contains q1 and z. x's flock folder is N, x2, T, T2, U, so the
 /// owner of 'other' has T and T2, and the owner of 'theirs' N and U,
-/// whose author is more urgent though U stands last in the followed-and-followers
-/// folder. Each author's members keep the followed-and-followers folder's order, each
+/// whose author is more urgent though U stands last in the flock
+/// folder. Each author's members keep the flock folder's order, each
 /// member's list read bottom up: 'other' first, q1 (T2's; T's y and z
 /// stand at more urgent places), then 'theirs', U's F, y2, z, then N's
 /// y. z, which T, T2 and U all contain, stands once, at U's place, its
@@ -486,7 +486,7 @@ async fn two_authors_with_two_mirrors_each_order_the_folder (
   fs::write ( other . join ("q1.skg"), "pid: q1\ntitle: q1\n" ) ?;
   fs::write ( other . join ("T2.skg"), "pid: T2\ntitle: T2\ncontains:\n- q1\n- z\nfollows:\n- N\n" ) ?;
   let view : String = refreshed (config, X_WITH_THE_FOLDER) ?;
-  assert_eq! ( members_of (&view, "(skg followsFolder)"), vec! ["N", "x2", "T", "T2", "U"], "{}", view );
+  assert_eq! ( members_of (&view, "(skg flockFolder)"), vec! ["N", "x2", "T", "T2", "U"], "{}", view );
   assert_eq! ( members_of (&view, MIRRORED), vec! ["q1", "F", "y2", "z", "y"], "{}", view );
   assert_eq! ( view . matches ("(gnid z)") . count (), 1, "z stands once:\n{}", view );
   is_a_fixpoint_with_its_baseline (&view, "x", config, tantivy) . await ?;
@@ -504,14 +504,14 @@ async fn the_folder_stays_last_among_xs_folders (
   fs::write ( main . join ("c.skg"), "pid: c\ntitle: c\ncontains:\n- x\n" ) ?;
   let view : String = refreshed (config, "\
 * (skg node (gnid x) (skgRepos (nodeRepo main))) x
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ** (skg containerFolder)
 ") ?;
   let children : Vec<&str> = view . lines ()
     . filter ( |line| line . starts_with ("** ") ) . collect ();
   assert! ( children . len () == 4
-            && children [0] . contains ("(skg followsFolder)")
+            && children [0] . contains ("(skg flockFolder)")
             && children [1] . contains ("(skg containerFolder)")
             && children [2] . contains (MIRRORED)
             && children [3] . contains ("(gnid a)"),
@@ -547,7 +547,7 @@ async fn members_claim_as_the_graph_says (
   Ok (( )) }
 
 /// C-c s e on x, which is editable already, extends its content, but
-/// passes through no followed-and-followers folder beside a mirrored-content folder:
+/// passes through no flock folder beside a mirrored-content folder:
 /// every member stays write-protected and bare.
 async fn an_editable_view_of_x_extends_no_mirror (
   config  : &SkgConfig,
@@ -563,7 +563,7 @@ async fn an_editable_view_of_x_extends_no_mirror (
   Ok (( )) }
 
 /// C-c s e on y, in the folder, draws it editable, its body and its
-/// content (yc) drawn, and the followed-and-followers folder of its own that any note
+/// content (yc) drawn, and the flock folder of its own that any note
 /// with a follow partner draws when made editable; the folder keeps its
 /// order.
 async fn a_member_made_editable_draws_its_body_and_content (
@@ -629,12 +629,12 @@ async fn the_folder_stays_empty_and_the_hidden_subfolder_goes (
 ) -> Result<(), Box<dyn Error>> {
   let buffer : &str = "\
 * (skg node (gnid G) (skgRepos (nodeRepo private))) G
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 *** (skg hiddenMirroredContentFolder)
 ";
   let view : String = refreshed (config, buffer) ?;
-  assert_eq! ( members_of (&view, "(skg followsFolder)"), vec! ["F"], "{}", view );
+  assert_eq! ( members_of (&view, "(skg flockFolder)"), vec! ["F"], "{}", view );
   assert! ( view . lines () . last () . is_some_and ( |line| line . contains (MIRRORED) ),
             "the folder stays, empty, last:\n{}", view );
   assert! ( ! view . contains ("hiddenMirroredContentFolder"),
@@ -643,7 +643,7 @@ async fn the_folder_stays_empty_and_the_hidden_subfolder_goes (
   Ok (( )) }
 
 /// Switched to the perspective of 'other', the root x stands as T, its
-/// mirror there, and its folders are drawn afresh for T: its followed-and-followers
+/// mirror there, and its folders are drawn afresh for T: its flock
 /// folder (N, which T follows; U, which follows T; then x and x2), and its
 /// mirrored-content folder, which T's mirrors fill: F and y2 (from U,
 /// whose author is 'theirs') and, last, a (from x, an owned mirror, the
@@ -664,11 +664,11 @@ async fn a_perspective_switch_redraws_the_folder_for_the_new_note (
   let root : &str = as_t . lines () . next () . unwrap ();
   assert! ( root . contains ("(gnid T)") && root . contains ("(inPlaceOf x)"),
             "the root stands as T:\n{}", as_t );
-  assert_eq! ( members_of (&as_t, "(skg followsFolder)"), vec! ["N", "U", "x", "x2"], "{}", as_t );
+  assert_eq! ( members_of (&as_t, "(skg flockFolder)"), vec! ["N", "U", "x", "x2"], "{}", as_t );
   assert_eq! ( members_of (&as_t, MIRRORED), vec! ["F", "y2", "a"], "{}", as_t );
   let g_view : String = refreshed (config, "\
 * (skg node (gnid G) (skgRepos (nodeRepo private))) G
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ") ?;
   let as_f : String = refreshed_from (config, &g_view, &unrestricted, other) ?;
@@ -683,7 +683,7 @@ async fn a_perspective_switch_redraws_the_folder_for_the_new_note (
   fs::write ( private . join ("p.skg"), "pid: p\ntitle: p\ncontains:\n- v\n- k\n" ) ?;
   let g_view : String = refreshed (config, "\
 * (skg node (gnid G) (skgRepos (nodeRepo private))) G
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ") ?;
   let as_f : String = refreshed_from (config, &g_view, &unrestricted, Perspective::Skgrepo (SkgrepoName::from ("other"))) ?;
@@ -693,8 +693,8 @@ async fn a_perspective_switch_redraws_the_folder_for_the_new_note (
   Ok (( )) }
 
 /// The save refuses a buffer that puts either folder where it cannot
-/// stand: the mirrored-content folder in the followed-and-followers folder, or twice
-/// under x; the hidden subfolder directly under x, or in the followed-and-followers
+/// stand: the mirrored-content folder in the flock folder, or twice
+/// under x; the hidden subfolder directly under x, or in the flock
 /// folder. Nothing is written.
 async fn a_misplaced_folder_is_refused (
   config  : &SkgConfig,
@@ -702,13 +702,13 @@ async fn a_misplaced_folder_is_refused (
 ) -> Result<(), Box<dyn Error>> {
   let before : BTreeMap<String, String> = skg_files (config) ?;
   for (buffer, expected) in [
-    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg followsFolder)\n*** (skg mirroredContentFolder)\n",
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg flockFolder)\n*** (skg mirroredContentFolder)\n",
       "MirroredContentFolder must have an Occurrence parent" ),
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg mirroredContentFolder)\n** (skg mirroredContentFolder)\n",
       "MirroredContentFolder must be unique among its siblings" ),
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg hiddenMirroredContentFolder)\n",
       "no longer stands in the mirrored-content folder" ),
-    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg followsFolder)\n*** (skg hiddenMirroredContentFolder)\n",
+    ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg flockFolder)\n*** (skg hiddenMirroredContentFolder)\n",
       "no longer stands in the mirrored-content folder" ),
     ( "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n** (skg mirroredContentFolder)\n*** (skg hiddenMirroredContentFolder)\n*** (skg hiddenMirroredContentFolder)\n",
       "HiddenMirroredContentFolder must be unique among its siblings" ), ]
@@ -719,7 +719,7 @@ async fn a_misplaced_folder_is_refused (
   Ok (( )) }
 
 /// In the follows-meet fixture ('tests/follows_meet.rs'), R follows N; its
-/// followed-and-followers folder is N, then K, T and FF (indirect, 'main' before
+/// flock folder is N, then K, T and FF (indirect, 'main' before
 /// 'theirs'). Every mirror but FF is owned, and each is the one owned
 /// note containing what it alone contains, so its folder holds, in
 /// reverse priority order, f1 (from FF, the foreign author's, least
@@ -731,23 +731,23 @@ async fn owned_mirrors_show_their_content_in_the_folder (
 ) -> Result<(), Box<dyn Error>> {
   let view : String = refreshed (config, "\
 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ") ?;
-  assert_eq! ( members_of (&view, "(skg followsFolder)"), vec! ["N", "K", "T", "FF"], "{}", view );
+  assert_eq! ( members_of (&view, "(skg flockFolder)"), vec! ["N", "K", "T", "FF"], "{}", view );
   assert_eq! ( members_of (&view, MIRRORED), vec! ["f1", "Z", "Y", "k1", "X4"], "{}", view );
   assert! ( ! view . contains ("hiddenMirroredContentFolder"), "{}", view );
   is_a_fixpoint_with_its_baseline (&view, "R", config, tantivy) . await ?;
   Ok (( )) }
 
 /// The request on x in a view drawn as a fresh view draws it, x's
-/// followed-and-followers folder showing N editable, with y under it: after the save,
-/// which writes nothing, the followed-and-followers folder stands drawn afresh, N, x2,
+/// flock folder showing N editable, with y under it: after the save,
+/// which writes nothing, the flock folder stands drawn afresh, N, x2,
 /// T and U write-protected and bare, and right after it the
 /// mirrored-content folder holds what they show, F, y2, z and y, with
 /// w in its hidden subfolder; x's content stays. Saved again unchanged,
 /// the view writes nothing.
-async fn the_request_draws_the_follows_folder_afresh_beside_the_folder (
+async fn the_request_draws_the_flock_folder_afresh_beside_the_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -763,9 +763,9 @@ async fn the_request_draws_the_follows_folder_afresh_beside_the_folder (
             "{:?}", response . errors );
   assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
   let view : String = without_viewnode_ids (&response . saved_view);
-  assert_eq! ( members_of (&view, "(skg followsFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  assert_eq! ( members_of (&view, "(skg flockFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
   for member in ["N", "x2", "T", "U"] {
-    assert! ( member_line (&view, "(skg followsFolder)", member) . contains ("writeProtected")
+    assert! ( member_line (&view, "(skg flockFolder)", member) . contains ("writeProtected")
               && under (&view, member) . is_empty (),
               "{} is write-protected and bare:\n{}", member, view ); }
   assert_eq! ( members_of (&view, MIRRORED), vec! ["F", "y2", "z", "y"], "{}", view );
@@ -773,9 +773,9 @@ async fn the_request_draws_the_follows_folder_afresh_beside_the_folder (
   let folders_under_x : Vec<&str> = children_of (&view, "x") . into_iter ()
     . filter ( |line| line . contains ("Folder)") ) . collect ();
   let follows_at : usize = folders_under_x . iter ()
-    . position ( |line| line . contains ("(skg followsFolder)") ) . unwrap ();
+    . position ( |line| line . contains ("(skg flockFolder)") ) . unwrap ();
   assert! ( folders_under_x [follows_at + 1] . contains (MIRRORED),
-            "the folder stands right after the followed-and-followers folder:\n{}", view );
+            "the folder stands right after the flock folder:\n{}", view );
   assert_eq! ( content_of (&view, "x") . iter () . filter_map ( |line| gnid_of (line) )
                  . collect::<Vec<String>> (),
                vec! ["a"], "x's content stays:\n{}", view );
@@ -783,42 +783,42 @@ async fn the_request_draws_the_follows_folder_afresh_beside_the_folder (
   is_a_fixpoint_with_its_baseline (&response . saved_view, "x", config, tantivy) . await ?;
   Ok (( )) }
 
-/// Where x holds no followed-and-followers folder (here the user dismissed it, deleting
+/// Where x holds no flock folder (here the user dismissed it, deleting
 /// its headline with everything under it, which writes nothing), the
 /// request adds it, then the folder right after it, drawn as above.
-async fn the_request_where_x_holds_no_follows_folder_adds_both (
+async fn the_request_where_x_holds_no_flock_folder_adds_both (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let fresh : String = view_of (config, tantivy, "x") ?;
-  let follows_folder : String = std::iter::once ( line_containing (&fresh, "(skg followsFolder)") )
-    . chain ( lines_under (&fresh, "(skg followsFolder)") )
+  let flock_folder : String = std::iter::once ( line_containing (&fresh, "(skg flockFolder)") )
+    . chain ( lines_under (&fresh, "(skg flockFolder)") )
     . map ( |line| format! ("{}\n", line) ) . collect ();
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let dismissed : SaveResponse = save_with_baseline (
-    &fresh . replacen (&follows_folder, "", 1), &fresh, "x", config, tantivy ) . await ?;
+    &fresh . replacen (&flock_folder, "", 1), &fresh, "x", config, tantivy ) . await ?;
   assert! ( dismissed . errors . is_empty (), "{:?}", dismissed . errors );
-  assert_eq! ( skg_files (config) ?, before, "dismissing the followed-and-followers folder writes nothing" );
-  assert! ( ! dismissed . saved_view . contains ("followsFolder"),
-            "x holds no followed-and-followers folder:\n{}", dismissed . saved_view );
+  assert_eq! ( skg_files (config) ?, before, "dismissing the flock folder writes nothing" );
+  assert! ( ! dismissed . saved_view . contains ("flockFolder"),
+            "x holds no flock folder:\n{}", dismissed . saved_view );
   let requested : SaveResponse = save_with_baseline (
     &with_view_request (&dismissed . saved_view, "x", "(folder mirroredContent)"),
     &dismissed . saved_view, "x", config, tantivy ) . await ?;
   assert! ( requested . errors . is_empty (), "{:?}", requested . errors );
   assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
   let view : String = without_viewnode_ids (&requested . saved_view);
-  assert_eq! ( members_of (&view, "(skg followsFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  assert_eq! ( members_of (&view, "(skg flockFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
   assert_eq! ( members_of (&view, MIRRORED), vec! ["F", "y2", "z", "y"], "{}", view );
   assert_eq! ( members_of (&view, HIDDEN_MIRRORED), vec! ["w"], "{}", view );
-  assert! ( children_of (&view, "x") [0] . contains ("(skg followsFolder)")
+  assert! ( children_of (&view, "x") [0] . contains ("(skg flockFolder)")
             && children_of (&view, "x") [1] . contains (MIRRORED),
-            "the followed-and-followers folder first, the folder right after it:\n{}", view );
+            "the flock folder first, the folder right after it:\n{}", view );
   is_a_fixpoint_with_its_baseline (&requested . saved_view, "x", config, tantivy) . await ?;
   Ok (( )) }
 
 /// The search buffer for a search that finds x by its title, as the
 /// server draws it ('draw_search_buffer'): x a write-protected root,
-/// its followed-and-followers folder drawn under it.
+/// its flock folder drawn under it.
 fn search_buffer_finding_x (
   config : &SkgConfig,
 ) -> Result<String, Box<dyn Error>> {
@@ -849,7 +849,7 @@ async fn save_search_buffer (
     &mut empty_views_state (), true, false ) . await }
 
 /// The request on a search hit, a write-protected occurrence of x,
-/// draws both folders there: its followed-and-followers folder afresh (hidden in x, as
+/// draws both folders there: its flock folder afresh (hidden in x, as
 /// the search drew the old one), N, x2, T and U write-protected and
 /// bare, and the mirrored-content folder, holding
 /// F, y2, z and y, with w in its hidden subfolder. Nothing is written.
@@ -861,8 +861,8 @@ async fn the_request_on_a_search_hit_draws_both_folders_there (
 ) -> Result<(), Box<dyn Error>> {
   let search : String = search_buffer_finding_x (config) ?;
   assert! ( line_of (&search, "x") . contains ("writeProtected")
-            && search . contains ("followsFolder") && ! search . contains ("mirroredContentFolder"),
-            "x is a write-protected hit, with its followed-and-followers folder:\n{}", search );
+            && search . contains ("flockFolder") && ! search . contains ("mirroredContentFolder"),
+            "x is a write-protected hit, with its flock folder:\n{}", search );
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let requested : SaveResponse = save_search_buffer (
     &with_view_request (&search, "x", "(folder mirroredContent)"), &search,
@@ -871,9 +871,9 @@ async fn the_request_on_a_search_hit_draws_both_folders_there (
   assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
   let view : String = without_viewnode_ids (&requested . saved_view);
   assert! ( line_of (&view, "x") . contains ("writeProtected"), "x stays a hit:\n{}", view );
-  assert_eq! ( members_of (&view, " followsFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
+  assert_eq! ( members_of (&view, " flockFolder)"), vec! ["N", "x2", "T", "U"], "{}", view );
   for member in ["N", "x2", "T", "U"] {
-    assert! ( member_line (&view, " followsFolder)", member) . contains ("writeProtected")
+    assert! ( member_line (&view, " flockFolder)", member) . contains ("writeProtected")
               && under (&view, member) . is_empty (),
               "{} is write-protected and bare:\n{}", member, view ); }
   assert_eq! ( members_of (&view, MIRRORED), vec! ["F", "y2", "z", "y"], "{}", view );

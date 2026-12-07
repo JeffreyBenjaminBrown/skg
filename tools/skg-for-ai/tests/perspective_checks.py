@@ -83,7 +83,7 @@ def r_tree (folder):
   """The headlines of the view of R in FOLDER, and the summary's line
   naming its perspective, if it has one. A headline three or more
   levels deep loses its viewnode ID: those under R's child stand in
-  the followed-and-followers folder of the mirror shown there, drawn afresh, with new
+  the flock folder of the mirror shown there, drawn afresh, with new
   viewnode IDs, whenever a switch re-points that child."""
   return "" . join ( without_deep_vnid (line) + "\n"
                      for line in read_compact (folder, "view_R") . split ("\n")

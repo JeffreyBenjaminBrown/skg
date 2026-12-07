@@ -2,7 +2,7 @@ title: '<localleader>vu : :SkgToggleFollowDedupOverlay'
 pid: ec8850b4-690e-48a7-be8a-4350d5f314b9
 body: |2-
   Toggles, in this buffer, the extmarks that say what a member of a
-  followed-and-followers folder restates of its note, as C-c v u does in Emacs:
+  flock folder restates of its note, as C-c v u does in Emacs:
   =<b unchanged>= over the title of a member whose title and body equal
   the note's, its body's lines concealed; =<b with a different body>=
   over a title alone equal to the note's, or =<b, body not shown>=

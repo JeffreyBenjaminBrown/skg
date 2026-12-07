@@ -4,7 +4,7 @@
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::refresh::goal::follows_folder::follows_folder_members_shown;
+use crate::refresh::goal::flock_folder::flock_folder_members_shown;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::local_fieldintent_collection::types::HiddenOutsideEdit;
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -18,19 +18,19 @@ use std::error::Error;
 
 /// Applies the submitted visible-outside subset after all ordinary hide
 /// inference.  Only the old *visible outside* hides are replaceable: hides
-/// whose records are restricted, and members inside a member of the followed-and-followers folder, remain owned
+/// whose records are restricted, and members inside a member of the flock folder, remain owned
 /// by the graph and survive an edit of this compound partner folder. A hide is
 /// visible, and so replaceable, when the skgrepo restriction holds its relRepo
 /// ('SkgrepoRestriction::record_is_visible'): the folder as drawn showed its
 /// member, as an occurrence or a gnid-only vognode, so the submitted
 /// folder is the whole set of hides with a visible record outside the
-/// followed-and-followers folder's members, and a folder saved under a skgrepo restriction never unhides a
+/// flock folder's members, and a folder saved under a skgrepo restriction never unhides a
 /// member it could not show. Nor does it unhide a member it showed as a
 /// restricted viewnode (its node kept out): deleting that line changes
 /// no relationship to the note it stands for. What counts as inside is what the folder's goal
 /// subtracts ('hidden_outside_of_follow_partners'): the content
-/// of each member the followed-and-followers folder shows, followee, follower or indirect
-/// ('follows_folder_members_shown'), by the records the skgrepo restriction
+/// of each member the flock folder shows, followee, follower or indirect
+/// ('flock_folder_members_shown'), by the records the skgrepo restriction
 /// shows. So a hide of something only a follower contains, which the
 /// view draws in that follower's folder of what the note hides in it,
 /// is not replaced here: a save that moves it out of that folder
@@ -61,7 +61,7 @@ pub(super) fn apply_hiddenoutside_edits (
       &|member : &RelPartner<ID>| -> bool {
       SkgrepoRestriction::record_is_visible (
         skgrepo_restriction, &member . relRepo ) };
-    let partner_gnids : Vec<ID> = follows_folder_members_shown (
+    let partner_gnids : Vec<ID> = flock_folder_members_shown (
       graph, skgrepo_restriction, &hider_from_disk . pid,
       &lowered . note_follows_after_save (&hider_from_disk) );
     let mut inside : HashSet<ID> = HashSet::new ();

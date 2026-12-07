@@ -15,7 +15,7 @@ body: |2-
   acquire inconsistent treatment in different layers:
   - =is_editable=: the save reads the folder's membership, so a member
     typed or removed there edits the graph. These are
-    =followsFolder= (whose claiming members are the note's 'follows'; its
+    =flockFolder= (whose claiming members are the note's 'follows'; its
     follower-only and indirect members claim nothing, and deleting one
     hides it),
     =aliasFolder= and =hiddenOutsideOfFollowPartnersFolder= (whose
@@ -34,9 +34,9 @@ body: |2-
     order, which the warranted members take: the editable folders,
     =hiddenFolder=, and =integratedElsewhereFolder= (in the order of the
     member's own list). The mirrored-content folder and its two
-    subfolders take reverse priority order (see "author priority"). In the followed-and-followers folder the followees take it, and its
+    subfolders take reverse priority order (see "author priority"). In the flock folder the followees take it, and its
     follower-only and indirect members follow them in the graph's and the
-    config's order (see "the followed-and-followers folder"); in the diff view's followed-and-followers
+    config's order (see "the flock folder"); in the diff view's flock
     folder its follower-only members follow them in the order the view
     has ('Goal::ordered_then_unordered'). In every other folder the refresh
     moves no child: the inbound folders
@@ -52,7 +52,7 @@ body: |2-
     the diff view): every folder but the property folders, the two
     acquisition folders, =integratedElsewhereFolder=, the
     mirrored-content folder and its two subfolders, and outside the
-    diff view but the followed-and-followers folder; the members of the followed-and-followers folder, of
+    diff view but the flock folder; the members of the flock folder, of
     =integratedElsewhereFolder= and of =integratedMirroredContentFolder=
     carry their chain in a containers folder instead, and those of the
     mirrored-content folder and its hidden subfolder carry none.

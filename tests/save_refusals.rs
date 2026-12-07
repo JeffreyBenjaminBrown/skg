@@ -38,13 +38,13 @@ fn fixture (
 /// Two folder headlines with text, which the parse discards, warning
 /// of each.
 const FOLDERS_WITH_TEXT : &str =
-  "** (skg aliasFolder) one\n** (skg followsFolder) two\n";
+  "** (skg aliasFolder) one\n** (skg flockFolder) two\n";
 
 /// The warnings of 'FOLDERS_WITH_TEXT', as the answer prints them.
 const FOLDER_WARNINGS : &str = r#"("Headline text on a aliasFolder is not saved; discarded: \"one\"
 *** one
 - not yet saved
-" "Headline text on a followsFolder is not saved; discarded: \"two\"
+" "Headline text on a flockFolder is not saved; discarded: \"two\"
 *** two
 - not yet saved
 ")"#;

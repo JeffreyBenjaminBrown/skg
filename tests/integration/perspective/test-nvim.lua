@@ -23,7 +23,7 @@ local function line_of_gnid (view, gnid)
 end
 
 ---The line number showing GNID in M's place (marked '(inPlaceOf M)')
----in VIEW, or nil. M, drawn editable in the followed-and-followers folder of the
+---in VIEW, or nil. M, drawn editable in the flock folder of the
 ---mirror standing in its place, shows the other mirrors there too,
 ---as followers of M.
 local function line_in_ms_place (view, gnid)

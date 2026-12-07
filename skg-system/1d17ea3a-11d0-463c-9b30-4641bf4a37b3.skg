@@ -4,7 +4,7 @@ body: |2-
   Same as Delete, but also marks every occurrence below the node at
   point of a note you own that it reaches by going from a note to what
   it contains, from a note to what it hides, and
-  through each followed-and-followers folder to the mirrors in it and what stands under
+  through each flock folder to the mirrors in it and what stands under
   them, whoever owns what stands between. It enters no containers
   folder, containerward chain, mentioners folder or hiders folder:
   those show what contains, links to or hides a note, and a delete of
@@ -16,12 +16,12 @@ body: |2-
   editable is skipped; any other write-protected occurrence is marked,
   and the save refuses it. Descendent headlines that are not
   occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
-  are skipped. A note counts as reached through a followed-and-followers folder where a
-  followed-and-followers folder, or an editable member of one that HEAD does not alone
+  are skipped. A note counts as reached through a flock folder where a
+  flock folder, or an editable member of one that HEAD does not alone
   record, stands between it and the node at point ('recursive_reach_enters_mirror_p' in 'nvim/lua/skg/metadata.lua').
 
   Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
-  or no) when among them are notes reached through a followed-and-followers folder (a
+  or no) when among them are notes reached through a flock folder (a
   mirror, or what stands under one), or notes the buffer also shows
   outside the subtree, counting each; no answer marks nothing. Every
   note it marks stands below the node at point: "also shown outside

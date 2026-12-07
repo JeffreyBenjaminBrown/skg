@@ -33,7 +33,7 @@ use crate::dbs::in_rust_graph::{
   in_rust_graph_coherent_with_nodeInstructions_in, new_handle };
 use crate::dbs::node_lookup::graphnode_from_graph;
 use crate::echoed_text::title_of_note_under;
-use crate::from_text::mirrored_content_edits::draw_afresh_the_follows_folders_beside_dismissed_folders;
+use crate::from_text::mirrored_content_edits::draw_afresh_the_flock_folders_beside_dismissed_folders;
 use crate::from_text
   ::buffer_to_validated_saveplan_with_follow_skgrepos_in_graph;
 use crate::from_text::strandeds::{
@@ -570,7 +570,7 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
       consume_processed_requests (
         &viewforest, env, &swapped_in, &mut views_state . graph_straddle );
     let mut viewforest : ViewForest = viewforest;
-    draw_afresh_the_follows_folders_beside_dismissed_folders (
+    draw_afresh_the_flock_folders_beside_dismissed_folders (
       &mut viewforest, &runtime . graph, &baseline . mirrored_content ) ?;
     let mut response : SaveResponse =
       update_views_after_save (

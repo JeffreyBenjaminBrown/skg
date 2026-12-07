@@ -7,8 +7,8 @@
 //! step ('contains_removals'), the children placed under a member as
 //! such ('placed_children'), the followee-visibility step ('followee',
 //! whose header gives its policy), the follower-visibility step
-//! ('follower'), the removals from a followed-and-followers folder
-//! ('follows_folder_removals'), the edits of the hidden-outside
+//! ('follower'), the removals from a flock folder
+//! ('flock_folder_removals'), the edits of the hidden-outside
 //! folder ('hidden_outside'), and the hides the gestures of the
 //! mirrored-content folder write ('mirrored_content'), which its check
 //! named against the baseline before extraction. This file keeps the helpers several
@@ -20,11 +20,11 @@
 //! buffer shows it by its pid. A hide is written, and an unhide found,
 //! as the list it comes from names the child.
 //! .
-//! A follower shown as such in a followed-and-followers folder gives a visibility signal
+//! A follower shown as such in a flock folder gives a visibility signal
 //! too, read by the follower-visibility step ('resolve_follower_visibility').
 //! .
-//! A followed-and-followers folder adds one more signal ('FollowsFolderMembers'), read by
-//! 'resolve_follows_folder_removals'.
+//! A flock folder adds one more signal ('FlockFolderMembers'), read by
+//! 'resolve_flock_folder_removals'.
 //! .
 //! Resolution cannot run during collection, even in principle: it
 //! needs the graph (the followee's contains, the follower's hides)
@@ -36,7 +36,7 @@ mod conflicts;
 mod contains_removals;
 mod followee;
 mod follower;
-mod follows_folder_removals;
+mod flock_folder_removals;
 mod hidden_outside;
 mod mirrored_content;
 mod placed_children;
@@ -45,20 +45,20 @@ use conflicts::validate_no_overlapping_followee_hiderel_conflicts;
 use contains_removals::infer_hides_from_contains_removals;
 use followee::resolve_followee_visibility;
 use follower::resolve_follower_visibility;
-use follows_folder_removals::resolve_follows_folder_removals;
+use flock_folder_removals::resolve_flock_folder_removals;
 use hidden_outside::apply_hiddenoutside_edits;
 use mirrored_content::apply_mirrored_content_gestures;
 use placed_children::add_children_placed_under_members_as_such;
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::mirrors::{Mirrors, mirrors_of};
-use crate::refresh::goal::follows_folder::{
-  follows_folder_members_shown, follower_only_members};
+use crate::refresh::goal::flock_folder::{
+  flock_folder_members_shown, follower_only_members};
 use crate::refresh::goal::users_graph::owned_notes_containing;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
 use crate::from_text::mirrored_content_edits::MirroredContentGestures;
 use crate::from_text::local_fieldintent_collection::types::{
-  FollowsFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
+  FlockFolderMembers, HiddenOutsideEdit, MemberAsSuch, MemberAsSuchVisibility };
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, RelPartner, SkgrepoName};
@@ -69,18 +69,18 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::slice::from_ref;
 
-/// The 'member_as_such_visibility' pairs are (the note whose followed-and-followers
+/// The 'member_as_such_visibility' pairs are (the note whose flock
 /// folder shows the member, signal), as 'lower_collected_fieldIntents'
 /// extracted them from the map. 'is_diff_view' says whether the saved buffer is one
-/// of the diff view's, whose followed-and-followers folders hold a note's direct follow
-/// partners only ('resolve_follows_folder_removals').
+/// of the diff view's, whose flock folders hold a note's direct follow
+/// partners only ('resolve_flock_folder_removals').
 /// 'mirrored_content_gestures' are what the check of the
 /// mirrored-content folders named ('mirrored_content_edits').
 pub fn resolve_visibility (
   mut lowered : LoweredNodeIntents,
   member_as_such_visibility : &[(ID, MemberAsSuchVisibility)],
   hidden_outside : &[(ID, HiddenOutsideEdit)],
-  follows_folder_members : &[(ID, FollowsFolderMembers)],
+  flock_folder_members : &[(ID, FlockFolderMembers)],
   mirrored_content_gestures : &MirroredContentGestures,
   graph       : &InRustGraph,
   config      : &SkgConfig,
@@ -109,8 +109,8 @@ pub fn resolve_visibility (
     &mut lowered,
     signals_of_role ( member_as_such_visibility, MemberAsSuch::Follower ),
     graph, config, skgrepo_restriction, is_diff_view ) ?;
-  resolve_follows_folder_removals (
-    &mut lowered, follows_folder_members, graph, config,
+  resolve_flock_folder_removals (
+    &mut lowered, flock_folder_members, graph, config,
     skgrepo_restriction, is_diff_view ) ?;
   let post_skgsave_commit_notice_candidates = apply_hiddenoutside_edits (
     &mut lowered, hidden_outside, graph, config,
@@ -123,7 +123,7 @@ pub fn resolve_visibility (
   Ok ((lowered, post_skgsave_commit_notice_candidates)) }
 
 /// The refusal of a save that cuts from, or shows again, the content
-/// of 'member', a member as such of the followed-and-followers folder of 'note', which
+/// of 'member', a member as such of the flock folder of 'note', which
 /// the user does not own: a cut there is for the note to hide what it
 /// cut (and, from a follower as such, to follow that follower), showing a
 /// child again is for it to stop hiding it, and only a note of one's
@@ -173,7 +173,7 @@ fn kept_elsewhere_before_save (
       graph, config, skgrepo_restriction, gnid, from_ref (member), None )
     . is_empty () }
 
-/// What a hider stops hiding of a member as such of its followed-and-followers folder:
+/// What a hider stops hiding of a member as such of its flock folder:
 /// each of 'hider_hides' the buffer shows claiming under the member
 /// ('visible', by pid) that is among 'member_contains'. As the hider's
 /// hides name them. The followee and follower steps share it.
@@ -190,15 +190,15 @@ fn unhides_shown_under_member (
                       && member_contains_keys . contains (&key (gnid)) )
     . cloned () . collect () }
 
-/// The members of the followed-and-followers folder of 'note' as the view drew them,
+/// The members of the flock folder of 'note' as the view drew them,
 /// each by its pid: by the graph before the save, with the note's
 /// followees by the records the skgrepo restriction shows
-/// ('follows_folder_members_shown'). A followed-and-followers folder of the diff view
+/// ('flock_folder_members_shown'). A flock folder of the diff view
 /// holds the note's direct follow partners only
-/// ('diff_view::follows_folder_goal'). The graph, not the buffer's
+/// ('diff_view::flock_folder_goal'). The graph, not the buffer's
 /// baseline, which a save need not carry: a member absent from it was
 /// typed into the folder in this save.
-fn follows_folder_members_drawn (
+fn flock_folder_members_drawn (
   graph               : &InRustGraph,
   skgrepo_restriction : &SkgrepoRestriction,
   note_from_disk      : &Graphnode,
@@ -212,7 +212,7 @@ fn follows_folder_members_drawn (
         graph, skgrepo_restriction, &note_from_disk . pid, &followees ))
       . collect ()
   } else {
-    follows_folder_members_shown (
+    flock_folder_members_shown (
       graph, skgrepo_restriction, &note_from_disk . pid, &followees )
       . into_iter () . collect () }}
 

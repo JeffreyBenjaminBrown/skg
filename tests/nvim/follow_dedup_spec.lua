@@ -1,5 +1,5 @@
 -- The Lua mirror of tests/elisp/test-skg-follow-dedup.el: extmarks say
--- what a followed-and-followers-folder member restates of its note, its title, its body
+-- what a flock-folder member restates of its note, its title, its body
 -- or both ('nvim/lua/skg/follow_dedup.lua'); the text stays as it is.
 
 local helpers = dofile(
@@ -11,7 +11,7 @@ local text_lines = {
   '* (skg node (gnid F) (skgRepos (nodeRepo main))) Same words',
   'A long body',
   'that its followers restate.',
-  '** (skg followsFolder)',
+  '** (skg flockFolder)',
   '*** (skg node (gnid G) (skgRepos (nodeRepo main)) contentInPart) Same words',
   'A long body',
   'that its followers restate.',
@@ -70,7 +70,7 @@ describe('skg.follow_dedup', function ()
     local other = helpers.buffer_with({
       '* (skg node (gnid F)) Same words',
       'A long body',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid G)) Same words   ',
       'A long body  ' })
     follow_dedup.refresh_buffer(other)
@@ -81,7 +81,7 @@ describe('skg.follow_dedup', function ()
   it('counts two empty bodies equal', function ()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
       '* (skg node (gnid F)) Same words',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid G)) Same words' })
     follow_dedup.refresh_buffer(buf)
     assert.are.same({ { 2, '<b unchanged>' } }, covers(buf))
@@ -90,7 +90,7 @@ describe('skg.follow_dedup', function ()
   it('counts a body the view omits equal to none', function ()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
       '* (skg node (gnid F)) Same words',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid G) writeProtected (view omittedBody)) Same words' })
     follow_dedup.refresh_buffer(buf)
     assert.are.same({ { 2, '<b, body not shown>' } }, covers(buf))
@@ -100,7 +100,7 @@ describe('skg.follow_dedup', function ()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
       '* (skg node (gnid F)) F',
       'b1', 'b2',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid G)) G',
       'b1', 'b2',
       '** (skg node (gnid H)) H' })
@@ -130,7 +130,7 @@ describe('skg.follow_dedup', function ()
     -- Mirrors test-skg-follow-dedup-a-folded-member-whose-body-is-not-shown-shows-an-ellipsis.
     local placeholder = folded_placeholder({
       '* (skg node (gnid F)) Same words',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid G) writeProtected (view omittedBody)) Same words',
       "**** (skg node (gnid D)) G's child",
       '* (skg node (gnid Y)) Next' }, 3)
@@ -142,7 +142,7 @@ describe('skg.follow_dedup', function ()
     local placeholder = folded_placeholder({
       '* (skg node (gnid A)) Same words',
       'A body.',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid B)) Same words',
       'A body.',
       "**** (skg node (gnid D)) B's child",

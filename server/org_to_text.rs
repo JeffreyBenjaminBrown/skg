@@ -82,12 +82,12 @@ fn render_view_roots_to_string <'a> (
     let claims_are_read : bool = // under any other parent no child claims
       node_ref . parent () . is_some_and ( |parent|
         parent_reads_claims ( node_ref . tree (), parent . id () ));
-    let in_a_follows_folder : bool =
+    let in_a_flock_folder : bool =
       node_ref . parent () . is_some_and ( |parent| matches! (
         parent . value () . kind, ViewnodeKind::Folder (Folder::Follows) ));
     let mut out : String =
       viewnode_to_text_where_it_stands (
-        level, node_ref . value (), claims_are_read, in_a_follows_folder )?;
+        level, node_ref . value (), claims_are_read, in_a_flock_folder )?;
     for child in node_ref . children () {
       out . push_str (
         & render_node_subtree_to_org (
@@ -104,7 +104,7 @@ fn render_view_roots_to_string <'a> (
 /// Renders an Viewnode as org-mode formatted text.
 /// Not recursive -- just stars, metadata, title, and maybe a body.
 /// Standing alone, it is read as standing where its claim is read,
-/// in no followed-and-followers folder.
+/// in no flock folder.
 /// ERRORS: If viewnode is a BufferRoot.
 pub fn viewnode_to_text (
   level    : usize,
@@ -115,16 +115,16 @@ pub fn viewnode_to_text (
 /// 'viewnode_to_text' for a viewnode whose viewparent reads its
 /// claim ('parent_reads_claims') when 'claims_are_read'. Elsewhere it
 /// carries no 'noClaim': no child there claims, whatever it carries.
-/// 'in_a_follows_folder': its viewparent is a followed-and-followers folder.
+/// 'in_a_flock_folder': its viewparent is a flock folder.
 fn viewnode_to_text_where_it_stands (
   level             : usize,
   viewnode          : &Viewnode,
   claims_are_read   : bool,
-  in_a_follows_folder : bool,
+  in_a_flock_folder : bool,
 ) -> Result < String, Box<dyn Error> > {
   let metadata_str : String =
     viewnode_to_string_where_it_stands (
-      viewnode, claims_are_read, in_a_follows_folder )?;
+      viewnode, claims_are_read, in_a_flock_folder )?;
   let title : &str = viewnode . title ();
   let body : Option < &String > = viewnode . body ();
   if metadata_str . is_empty () && title . is_empty () {
@@ -158,7 +158,7 @@ fn viewnode_to_text_where_it_stands (
 /// every part standing at the top level, the derived facts gathered
 /// in '(view ...)' and '(diff ...)'.
 /// Standing alone, the viewnode is read as standing where its claim is
-/// read, in no followed-and-followers folder.
+/// read, in no flock folder.
 pub fn viewnode_to_string (
   viewnode : &Viewnode,
 ) -> Result < String, Box<dyn Error> > {
@@ -166,15 +166,15 @@ pub fn viewnode_to_string (
 
 /// 'viewnode_to_string' for a viewnode whose claim is read where it
 /// stands when 'claims_are_read'; otherwise it carries no 'noClaim'.
-/// 'in_a_follows_folder': its viewparent is a followed-and-followers folder.
+/// 'in_a_flock_folder': its viewparent is a flock folder.
 fn viewnode_to_string_where_it_stands (
   viewnode          : &Viewnode,
   claims_are_read   : bool,
-  in_a_follows_folder : bool,
+  in_a_flock_folder : bool,
 ) -> Result < String, Box<dyn Error> > {
   let parts_but_the_viewnode_id : String =
     viewnode_to_string_without_viewnode_id (
-      viewnode, claims_are_read, in_a_follows_folder ) ?;
+      viewnode, claims_are_read, in_a_flock_folder ) ?;
   Ok ( match &viewnode . viewnode_id {
     None      => parts_but_the_viewnode_id,
     Some (viewnode_id) => format! ("(vnid {}) {}", viewnode_id, parts_but_the_viewnode_id), } ) }
@@ -182,7 +182,7 @@ fn viewnode_to_string_where_it_stands (
 fn viewnode_to_string_without_viewnode_id (
   viewnode          : &Viewnode,
   claims_are_read   : bool,
-  in_a_follows_folder : bool,
+  in_a_flock_folder : bool,
 ) -> Result < String, Box<dyn Error> > {
   let change_facts : &ChangeFacts = &viewnode . change_facts;
   let request : &Option<ProcessedRequest> = &viewnode . processed_request;
@@ -204,7 +204,7 @@ fn viewnode_to_string_without_viewnode_id (
     ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =>
       Ok ( occurrence_metadata_to_string (
         viewnode . foldAndFocus, occurrence, claims_are_read,
-        in_a_follows_folder, change_facts, request )),
+        in_a_flock_folder, change_facts, request )),
     ViewnodeKind::Vognode (Vognode::GnidOnly (gnid_only)) =>
       Ok ( gnid_only_vognode_metadata_to_string (
         viewnode . foldAndFocus, gnid_only,
@@ -419,14 +419,14 @@ fn occurrence_metadata_to_string (
   foldAndFocus    : FoldAndFocus,
   occurrence : & Occurrence,
   claims_are_read     : bool,
-  in_a_follows_folder   : bool,
+  in_a_flock_folder   : bool,
   change_facts        : & ChangeFacts,
   request             : & Option<ProcessedRequest>,
 ) -> String {
   fn node_parts (
     occurrence : & Occurrence,
     claims_are_read     : bool,
-    in_a_follows_folder   : bool,
+    in_a_flock_folder   : bool,
     change_facts : & ChangeFacts,
     request   : & Option<ProcessedRequest>,
   ) -> Vec < String > {
@@ -502,7 +502,7 @@ fn occurrence_metadata_to_string (
       // cannot be edited (see Editability in types/viewnode.rs). The metadata
       // sexp uses only this short form on both emission and parsing.
       parts . push ( "writeProtected" . to_string () ); }
-    if in_a_follows_folder && ! occurrence . is_writeProtected () {
+    if in_a_flock_folder && ! occurrence . is_writeProtected () {
       // An editable member as such shows its content in part
       // ('Occurrence::shows_content_in_part'); the atom goes with
       // the headline wherever it is moved.
@@ -519,7 +519,7 @@ fn occurrence_metadata_to_string (
     parts }
   let mut parts : Vec < String > = foldAndFocus_atoms (foldAndFocus);
   parts . extend ( node_parts (
-    occurrence, claims_are_read, in_a_follows_folder, change_facts, request ));
+    occurrence, claims_are_read, in_a_flock_folder, change_facts, request ));
   parts . join (" ") }
 
 /// Render metadata for a ghost:

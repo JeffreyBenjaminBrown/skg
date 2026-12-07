@@ -1,6 +1,6 @@
 //! This file defines text-claim validation, which is async because
 //! it consults disk. A 'MemberAsSuchTextClaim' is the title/body
-//! that an editable foreign member as such of a followed-and-followers folder (a
+//! that an editable foreign member as such of a flock folder (a
 //! followee or follower as such) displayed in the buffer (an owned one
 //! saves them instead); since title/body edits of a foreign node in
 //! that position are forbidden, each claim must match the node's disk
@@ -44,7 +44,7 @@ pub fn validate_text_claims (
     for claim in &entry . text_claims {
       if ! claim_matches (claim, &from_disk, drawn, graph, restriction)
       { return Err (Box::new (BufferValidationError::Other (
-          format!( "Cannot edit title/body for node {} ({}), a foreign node shown as a member of a followed-and-followers folder. View the node as itself to edit title/body (an edit there starts the follow operation).",
+          format!( "Cannot edit title/body for node {} ({}), a foreign node shown as a member of a flock folder. View the node as itself to edit title/body (an edit there starts the follow operation).",
                     pid, claim . headline )) )); }}}
   Ok (( )) }
 

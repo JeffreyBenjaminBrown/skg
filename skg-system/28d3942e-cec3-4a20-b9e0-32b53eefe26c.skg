@@ -1,13 +1,13 @@
 title: Claims in a redrawn view
 pid: 28d3942e-cec3-4a20-b9e0-32b53eefe26c
 body: |2-
-  In a followed-and-followers folder a member claims exactly when your note follows it;
+  In a flock folder a member claims exactly when your note follows it;
   taking its claim away (a detachment) and saving ends the follower. So
   every view the server draws gives each member the claim the graph
   gives it: after any save, in the view saved, in each other view the
   save redraws, and in any view another client saves, a member your
   note now follows claims, and a follower-only member claims nothing
-  ('claim_follows_folder_members_as_the_graph_does' in
+  ('claim_flock_folder_members_as_the_graph_does' in
   'server/refresh/claims.rs'). A view the server redraws holds no
   gesture of yours still to be saved: it is one the server drew, or
   one whose gestures the save just carried out. Without this, a view

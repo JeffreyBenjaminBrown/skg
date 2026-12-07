@@ -251,7 +251,7 @@ pub enum MirroredContentEdit {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NoteUnwritten {
   MarkedForDeletion, // its line carries a delete request
-  ContentNotSaved, // it stands as a member of a followed-and-followers folder, or shows its content in part ('contentInPart')
+  ContentNotSaved, // it stands as a member of a flock folder, or shows its content in part ('contentInPart')
 }
 
 /// Why a note moved out of the mirrored-content folder directly under
@@ -486,7 +486,7 @@ impl MirroredContentEdit {
                   title, folder, folder . note ),
       MirroredContentEdit::MemberLeft {
         title, folder, unwritten : Some (NoteUnwritten::ContentNotSaved), .. } =>
-        format! ( "'{}' left {}. This occurrence of '{}' stands as a member of a followed-and-followers folder, or shows its content only in part, so the save writes nothing of what it hides. {} To dismiss the folder, delete its headline with everything under it.",
+        format! ( "'{}' left {}. This occurrence of '{}' stands as a member of a flock folder, or shows its content only in part, so the save writes nothing of what it hides. {} To dismiss the folder, delete its headline with everything under it.",
                   title, folder, folder . note, folder . hide_in_the_view_of_the_note (title) ),
       MirroredContentEdit::MemberLeft { title, folder, may_move, .. } =>
         format! ( "'{}' left {}. {}",

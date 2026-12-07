@@ -6,25 +6,25 @@ body: |2-
   render the relation's folder viewnodes into the view, populated from
   the graph. Each builds both folders of its relation (but containers and
   mentioners build one, as do aliases and flags, which are no relation,
-  and C-c l f draws the followsFolder afresh and the mirroredContentFolder
+  and C-c l f draws the flockFolder afresh and the mirroredContentFolder
   after it).
   Under each member of a partner folder hangs its containerward chain,
-  under a member of the followsFolder in a folded containers folder of its
+  under a member of the flockFolder in a folded containers folder of its
   own (see C-c l c). The write-protected folder ☮
   marks a folder you cannot change from here. None of these commands
   saves: each leaves its request on the headline, with a herald to show
   it, and the next save (C-x C-s) draws the folders. So several may be
   asked for, on one headline or on many, before one save.
-  Without such a request, an editable node shows only its followsFolder,
+  Without such a request, an editable node shows only its flockFolder,
   where it has a follow partner, either way, unless it is itself a member
-  of a followsFolder, which lists every mirror already (plus, on an
-  editable member of a followsFolder, the nonempty
+  of a flockFolder, which lists every mirror already (plus, on an
+  editable member of a flockFolder, the nonempty
   integratedElsewhereFolder and hiddenInFollowPartnerFolder, and on an
   editable follower of the folder's node the nonempty
   hiddenByFollowerFolder); the heralds advertise other
-  nonempty relations. C-c l f on a member of a followsFolder draws its own.
+  nonempty relations. C-c l f on a member of a flockFolder draws its own.
 
-  In a content view, each node a followsFolder holds that the node follows
+  In a content view, each node a flockFolder holds that the node follows
   (a followee as such, =bK= or =bKb=) is drawn editable, as content is,
   unless it is editable elsewhere in the buffer or the node budget is
   spent: it shows its content less what the node contains or hides,
@@ -42,7 +42,7 @@ body: |2-
   content, after the child it follows, when you own it, and is refused
   under a foreign one.
 
-  Each node a followsFolder holds that the node does not follow (a follower
+  Each node a flockFolder holds that the node does not follow (a follower
   as such, claiming nothing: one that follows the node, =Kb=, or an
   indirect member, a mirror of the node joined to it only through
   others, with no 'b' flag) is drawn the same way: editable unless a

@@ -532,7 +532,7 @@ describe('skg.view_ancestry and view_new_empty', function ()
     local heralds = require('skg.heralds')
     local buf = buffer_with(table.concat({
       '* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) (view repoBoundary)) a',
-      '** (skg followsFolder) Its mirrors are these.',
+      '** (skg flockFolder) Its mirrors are these.',
       '*** (skg (vnid 03) node (gnid c) writeProtected) c',
       '**** plain d' }, '\n'))
     vim.bo[buf].filetype = 'org'
@@ -545,7 +545,7 @@ describe('skg.view_ancestry and view_new_empty', function ()
     assert.is_false(vim.bo[ancestry_buf].modified)
     assert.are.equal(table.concat({
       '* (skg (vnid 01) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view repoBoundary)) a',
-      '** (skg followsFolder) Its mirrors are these.',
+      '** (skg flockFolder) Its mirrors are these.',
       '*** (skg (vnid 03) node (gnid c) writeProtected) c',
       '**** plain d' }, '\n'), buffer_text())
     -- A view's keys, among them the one that toggles its faces' rainbow.

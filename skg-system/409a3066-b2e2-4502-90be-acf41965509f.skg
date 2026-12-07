@@ -7,7 +7,7 @@ body: |2-
   want to layer a /private/ version =D= on top of — make an empty
   follower of it (=C-c m f=, =skg-follow-empty=; in Neovim
   =<localleader>mf=; see [[id:24ebfcb9-f2d4-4d96-8afd-15c6396b10da][The empty follower]]). =D= has =C='s title and body,
-  and =C='s content stands under =C= in =D='s followed-and-followers
+  and =C='s content stands under =C= in =D='s flock
   folder, to take one child at a time. The suggested skgrepo is your
   first-declared owned skgrepo (the first =[[repos]]= you own in
   =skgconfig.toml=) the skgrepo restriction shows.

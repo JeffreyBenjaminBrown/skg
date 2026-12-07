@@ -45,7 +45,7 @@ fn ordinary_editable_emissions () {
       ** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
       ** (skg aliasFolder) aliases
       *** (skg alias) nickname
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid s) (skgRepos (nodeRepo main)) writeProtected) s
       * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
       * (skg node (gnid acquirer) (skgRepos (nodeRepo main)) (editRequest (merge acquiree))) acquirer
@@ -86,7 +86,7 @@ fn writeProtected_members_relRepo_requests_reach_their_editable_recorder () {
     collected_from_org ( indoc! {"
       * (skg node (gnid root) (skgRepos (nodeRepo main))) root
       ** (skg node (gnid c) (skgRepos (nodeRepo main)) writeProtected (editRequest (relRepo private))) c
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid s) (skgRepos (nodeRepo main)) writeProtected (editRequest (relRepo private))) s
       "} );
   let root : &FieldIntentsForOneId = entry (&collected, "root");
@@ -101,7 +101,7 @@ fn followee_as_such_emits_claim_and_visibility () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
       * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo main))) e
       Followee body
       **** (skg node (gnid visible) (skgRepos (nodeRepo main))) visible
@@ -138,7 +138,7 @@ fn foreign_followee_as_such_emits_a_text_claim () {
   let collected : CollectedFieldIntents =
     collected_from_org_owning_main ( indoc! {"
       * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo theirs))) e
       Followee body
       **** (skg node (gnid visible) (skgRepos (nodeRepo theirs))) visible
@@ -167,7 +167,7 @@ fn aliasfolder_under_followee_as_such_emits_nothing () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
       * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo main))) e
       **** (skg aliasFolder) aliases
       ***** (skg alias) sneaky alias
@@ -181,7 +181,7 @@ fn folders_under_toDelete_or_writeProtected_recorders_emit_nothing () {
       * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
       ** (skg aliasFolder) aliases
       *** (skg alias) dead alias
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid s) (skgRepos (nodeRepo main)) writeProtected) s
       * (skg node (gnid ghost) (skgRepos (nodeRepo main)) writeProtected) ghost
       ** (skg aliasFolder) aliases
@@ -194,7 +194,7 @@ fn folders_under_toDelete_or_writeProtected_recorders_emit_nothing () {
   assert!( collected . by_pid . get (&ID::from ("ghost")) . is_none(),
            "a write-protected vognode and its folders emit nothing" ); }
 
-/// An editable member of the followed-and-followers folder claiming nothing (a follower
+/// An editable member of the flock folder claiming nothing (a follower
 /// as such) shows its content in part, less what the recorder
 /// contains or hides: it saves its title and body when owned, never
 /// its contains, and the recorder gets the follower-visibility signal of
@@ -204,7 +204,7 @@ fn follower_as_such_emits_its_text_and_visibility_but_no_contains () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
       * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid follower) (skgRepos (nodeRepo main)) noClaim) follower
       Follower body
       **** (skg node (gnid follower-child) (skgRepos (nodeRepo main))) follower child
@@ -237,7 +237,7 @@ fn foreign_follower_as_such_emits_a_text_claim () {
   let collected : CollectedFieldIntents =
     collected_from_org_owning_main ( indoc! {"
       * (skg node (gnid recorder) (skgRepos (nodeRepo main)) writeProtected) recorder
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid follower) (skgRepos (nodeRepo theirs)) noClaim) follower
       **** (skg node (gnid follower-child) (skgRepos (nodeRepo theirs))) follower child
       "} );
@@ -316,7 +316,7 @@ fn writeProtected_followee_as_such_emits_nothing () {
   let collected : CollectedFieldIntents =
     collected_from_org ( indoc! {"
       * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected) e
       **** (skg node (gnid under) (skgRepos (nodeRepo main)) writeProtected) under
       "} );
@@ -328,7 +328,7 @@ fn editable_followee_under_writeProtected_follower_claims_without_visibility () 
   let collected : CollectedFieldIntents =
     collected_from_org_owning_main ( indoc! {"
       * (skg node (gnid follower) (skgRepos (nodeRepo main)) writeProtected) follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid e) (skgRepos (nodeRepo theirs))) e
       **** (skg node (gnid visible) (skgRepos (nodeRepo theirs))) visible
       "} );
@@ -347,7 +347,7 @@ fn present_but_empty_folders_differ_from_absent_folders () {
     collected_from_org ( indoc! {"
       * (skg node (gnid explicit) (skgRepos (nodeRepo main))) explicit
       ** (skg aliasFolder) aliases
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       * (skg node (gnid silent) (skgRepos (nodeRepo main))) silent
       "} );
   { let explicit : &FieldIntentsForOneId = entry (&collected, "explicit");
@@ -368,7 +368,7 @@ fn duplicate_defining_folder_members_dedup_preserving_order () {
       *** (skg alias) echo
       *** (skg alias) other
       *** (skg alias) echo
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
       *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected) s2
       *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1

@@ -108,7 +108,7 @@ describe('skg.redraw_whole_view whole redraw', function ()
       'Body text.',
       '* (skg folded (key value)) folded last',
       '* (skg folded (k v) other) folded middle',
-      '** (skg folded followsFolder)',
+      '** (skg folded flockFolder)',
       '** (skg (vnid f) focused mirroredContentFolder)',
       '** (skg bodyFolded node) body folded',
       '* (skg other) no folded' }, '\n'))
@@ -118,7 +118,7 @@ describe('skg.redraw_whole_view whole redraw', function ()
       'Body text.',
       '* (skg (key value)) folded last',
       '* (skg (k v) other) folded middle',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '** (skg (vnid f) mirroredContentFolder)',
       '** (skg node) body folded',
       '* (skg other) no folded' },

@@ -1,6 +1,6 @@
 """'follow-empty': follows a note into a new note of yours with its title
 and body, containing and hiding nothing, so that the note's content
-stands under it in the new note's followed-and-followers folder, and writes the new
+stands under it in the new note's flock folder, and writes the new
 note's view; printing first what it would do."""
 
 from sexp import sexp_to_text

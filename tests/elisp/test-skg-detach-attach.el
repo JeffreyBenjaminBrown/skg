@@ -95,7 +95,7 @@ it gives it the node's atom and 'noClaim'."
 (ert-deftest test-skg-detach-and-attach-under-an-editable-folder ()
   "An editable partner folder under an editable node reads claims."
   (let ((text (concat test-skg-detach-attach--editable-parent
-                      "** (skg followsFolder)\n"
+                      "** (skg flockFolder)\n"
                       "*** (skg node (gnid s) (skgRepos (nodeRepo r))) s\n")))
     (should (string-match-p
              "^\\*\\*\\* (skg node (gnid s) (skgRepos (nodeRepo r)) noClaim) s$"
@@ -190,13 +190,13 @@ parent that reads no claims; the two no-ops; and the detachment."
 
 (provide 'test-skg-detach-attach)
 
-(ert-deftest test-skg-pending-detachment-in-a-followed-and-followers-folder ()
-  "In a followsFolder a member claiming nothing is a pending detachment
+(ert-deftest test-skg-pending-detachment-in-a-flock-folder ()
+  "In a flockFolder a member claiming nothing is a pending detachment
 only when the folder's viewparent still follows it: a detached followee E
 or a detached mutual M, whose '(rels (follows (in ...)))' names
 ancestor generation 2; not a follower F the viewparent does not follow,
 which the server draws claiming nothing."
-  (let ((parent '(skg followsFolder))
+  (let ((parent '(skg flockFolder))
         (grandparent '(skg node (gnid n) (skgRepos (nodeRepo r)))))
     (should (skg--pending-detachment-p
              '(skg node (gnid e) noClaim writeProtected

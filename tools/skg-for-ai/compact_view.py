@@ -146,7 +146,7 @@ def fetch_repo_ownership (connection):
 
 def compact_tree_lines (parsed_view, link_statuses, herald_tables):
   """The compact view's lines of PARSED_VIEW: each line of it, but
-  the body of a followed-and-followers-folder member that restates its note's
+  the body of a flock-folder member that restates its note's
   ('restatements')."""
   return [ text for _view_line, text
            in compact_tree_lines_by_view_line (
@@ -234,14 +234,14 @@ def compact_line (view_line, link_statuses, herald_tables, context,
   return ( view_line . stars + " " + title +
            ( " " if title else "" ) + handle )
 
-# The word a handle carries for each field a followed-and-followers-folder member
+# The word a handle carries for each field a flock-folder member
 # restates of its note, b, the folder's viewparent: its title, its
 # body ('restatements').
 RESTATED_WORDS = { "title" : "title=b", "body" : "body=b" }
 
 def restatements (parsed_view):
   """({LINE NUMBER: FIELDS}, OMITTED): for each headline of PARSED_VIEW
-  that is a node standing in a followed-and-followers folder whose title, or nonblank
+  that is a node standing in a flock folder whose title, or nonblank
   body, equals that of the folder's viewparent node (its note), the
   fields it restates, 'title' and 'body'; and the line numbers of the
   bodies it restates, which the compact view leaves out. The clients
@@ -266,7 +266,7 @@ def restatements (parsed_view):
     def has_atom (line, atom):
       return line . metadata is not None and metadata_has_atom (line . metadata, atom)
     if ( note is None
-         or not has_atom ( headlines [folder] [0], "followsFolder" )
+         or not has_atom ( headlines [folder] [0], "flockFolder" )
          or not has_atom ( view_line, "node" )
          or not has_atom ( headlines [note] [0], "node" )):
       continue

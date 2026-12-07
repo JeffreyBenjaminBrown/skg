@@ -842,7 +842,7 @@ unchanged."
                ("* (skg alias) an alias"
                 ("editRequest" . ("none (default)" "relRepo")))
                ("* (skg tombstone)")
-               ("* (skg followsFolder)")
+               ("* (skg flockFolder)")
                ("* (skg (flag noSearchMatching)) no search matching")))
       (test-skg--with-metadata-editor-on
        (car case)

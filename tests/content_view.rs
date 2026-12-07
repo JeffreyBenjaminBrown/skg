@@ -120,10 +120,10 @@ async fn test_multi_root_view_with_shared_nodes (
       // write-protected). Node 3, a mirror of 2 (2 and 3 follow 4 and 5,
       // and 5 follows 3), stands as itself: all are in one skgrepo, where
       // a note stands as itself (rule 1 of 'docs/mirrors.org', "Which
-      // mirror stands"). Editable nodes with follows get followed-and-followers folder
-      // children, and each followed-and-followers folder has the note's follow partners
+      // mirror stands"). Editable nodes with follows get flock folder
+      // children, and each flock folder has the note's follow partners
       // as its children. Each member as such is drawn editable, with
-      // its own followed-and-followers folder, until each node's editability is held,
+      // its own flock folder, until each node's editability is held,
       // in level order: 3 under 1 holds 3's, and 4 and 5 under root 2
       // hold theirs, so 3's members 4 and 5 are write-protected, and
       // a repeat (2, 3 and 5 under 4; 3, 4 and 2 under 5) shows nothing
@@ -139,7 +139,7 @@ async fn test_multi_root_view_with_shared_nodes (
          ** (skg node (gnid 2) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (in 1 (ancestors 1))) (linksTo (in 1 (substantive 1))) (follows (out 2))) (props (extraIds 1)) (birth (contains in 1)))) title 2
          ** (skg node (gnid 3) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1))) (linksTo (in 1 (substantive 1))) (follows (in 1) (out 2))) (props (extraIds 1)) (birth (contains in 1)))) title 3
          this one string could span pages
-         *** (skg followsFolder)
+         *** (skg flockFolder)
          **** (skg node (gnid 4) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 0 (unintegrated 0))) (follows (in 3 (ancestors 2))) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2)))) This is a [[id:shgulasdghu][test]] of a second kind.
          **** (skg node (gnid 5) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1)) (out 3 (ancestors 2))) (follows (in 2 (ancestors 2)) (out 2 (ancestors 2))) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2) (follows out 2)))) this title includes a [[id:22][textlink to another file]]
          **** (skg node (gnid 2) (skgRepos (nodeRepo main)) noClaim writeProtected (view omittedBody (rels (contains (in 1) (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1))) (follows (out 2))) (props (extraIds 1)))) title 2
@@ -147,7 +147,7 @@ async fn test_multi_root_view_with_shared_nodes (
          this one string could span pages
          ** (skg containerFolder)
          *** (skg node (gnid 1) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 2 (ancestors 2))) (hides (out 2))) (birth (contains out 2)))) title 1
-         ** (skg followsFolder)
+         ** (skg flockFolder)
          *** (skg node (gnid 4) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 3 (ancestors 2))) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2)))) This is a [[id:shgulasdghu][test]] of a second kind.
          this one string could span pages
          *** (skg node (gnid 5) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1)) (out 3 (ancestors 2))) (follows (in 2 (ancestors 2)) (out 2)) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2)))) this title includes a [[id:22][textlink to another file]]
@@ -186,9 +186,9 @@ async fn test_multi_root_view_with_node_limit (
       // folder costs nothing). 2, 3, 4 and 5 are mirrors (2 and 3 follow
       // 4 and 5, 5 follows 3 and 4), all in 'main', where each stands as
       // itself (rule 1 of 'docs/mirrors.org', "Which mirror stands").
-      // 3 takes the last unit and is drawn editable, with its followed-and-followers
+      // 3 takes the last unit and is drawn editable, with its flock
       // folder; root 2 extends its body + default folders (folders are
-      // not budget-bound); the members as such of both followed-and-followers folders
+      // not budget-bound); the members as such of both flock folders
       // (4 and 5), and the indirect members (2 in 3's folder, 3 in
       // 2's), find the budget spent and stay write-protected.
       let expected = indoc! {
@@ -198,7 +198,7 @@ async fn test_multi_root_view_with_node_limit (
          ** (skg node (gnid 2) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (in 1 (ancestors 1))) (linksTo (in 1 (substantive 1))) (follows (out 2))) (props (extraIds 1)) (birth (contains in 1)))) title 2
          ** (skg node (gnid 3) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1))) (linksTo (in 1 (substantive 1))) (follows (in 1) (out 2))) (props (extraIds 1)) (birth (contains in 1)))) title 3
          this one string could span pages
-         *** (skg followsFolder)
+         *** (skg flockFolder)
          **** (skg node (gnid 4) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 0 (unintegrated 0))) (follows (in 3 (ancestors 2))) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2)))) This is a [[id:shgulasdghu][test]] of a second kind.
          **** (skg node (gnid 5) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1)) (out 3 (ancestors 2))) (follows (in 2 (ancestors 2)) (out 2 (ancestors 2))) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2) (follows out 2)))) this title includes a [[id:22][textlink to another file]]
          **** (skg node (gnid 2) (skgRepos (nodeRepo main)) noClaim writeProtected (view omittedBody (rels (contains (in 1) (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1))) (follows (out 2))) (props (extraIds 1)))) title 2
@@ -206,7 +206,7 @@ async fn test_multi_root_view_with_node_limit (
          this one string could span pages
          ** (skg containerFolder)
          *** (skg node (gnid 1) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 2 (ancestors 2))) (hides (out 2))) (birth (contains out 2)))) title 1
-         ** (skg followsFolder)
+         ** (skg flockFolder)
          *** (skg node (gnid 4) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 0 (unintegrated 0))) (follows (in 3 (ancestors 2))) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2)))) This is a [[id:shgulasdghu][test]] of a second kind.
          *** (skg node (gnid 5) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (contains (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1)) (out 3 (ancestors 2))) (follows (in 2 (ancestors 2)) (out 2)) (hides (in 1))) (props (extraIds 1)) (birth (follows in 2)))) this title includes a [[id:22][textlink to another file]]
          *** (skg node (gnid 3) (skgRepos (nodeRepo main)) noClaim writeProtected (view omittedBody (rels (contains (in 1) (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1))) (follows (in 1) (out 2))) (props (extraIds 1)))) title 3

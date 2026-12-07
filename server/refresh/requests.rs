@@ -5,7 +5,7 @@
 
 use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::folders::{
-  add_folders, folders_of_relation, redraw_follows_folder_for_mirrored_content};
+  add_folders, folders_of_relation, redraw_flock_folder_for_mirrored_content};
 use crate::refresh::visit::children_of;
 use crate::refresh::Walk;
 use crate::types::viewnode::{ViewRequest, Viewnode, ViewnodeKind, Vognode};
@@ -18,8 +18,8 @@ use std::error::Error;
 /// request write-protects the occurrence (and, for the subtree form,
 /// its content subtree); a folder or flags request adds the folders,
 /// which their own visits fill from their goals, a
-/// '(folder mirroredContent)' request drawing the followed-and-followers folder the
-/// child holds afresh first ('redraw_follows_folder_for_mirrored_content').
+/// '(folder mirroredContent)' request drawing the flock folder the
+/// child holds afresh first ('redraw_flock_folder_for_mirrored_content').
 /// The diff view, which draws no mirrored-content folder, drops that
 /// request and draws nothing for it. An editable-view request stays
 /// for the child's own visit to consume
@@ -50,7 +50,7 @@ pub(super) fn fulfill_view_requests (
         ViewRequest::Folder (FolderRelation::MirroredContent)
           if walk . is_diff_view () => {},
         ViewRequest::Folder (FolderRelation::MirroredContent) => {
-          redraw_follows_folder_for_mirrored_content (tree, child, walk) ?;
+          redraw_flock_folder_for_mirrored_content (tree, child, walk) ?;
           folders . extend ( folders_of_relation (FolderRelation::MirroredContent) ); },
         ViewRequest::Folder (relation) =>
           folders . extend ( folders_of_relation (*relation) ),
@@ -69,8 +69,8 @@ fn request_stays (
 
 /// Where the folders a request adds stand among those added at one
 /// visit, first first: the containers folder, the mentioners, the
-/// aliases, then the followed-and-followers folder, the mirrored-content folder (which
-/// 'add_folders' puts right after the followed-and-followers folder in any case) and
+/// aliases, then the flock folder, the mirrored-content folder (which
+/// 'add_folders' puts right after the flock folder in any case) and
 /// the hiding folders, the flags last. (A node's view requests are a
 /// set.)
 fn folder_request_rank (

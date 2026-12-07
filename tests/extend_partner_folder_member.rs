@@ -2,10 +2,10 @@
 //
 // Default folders on ordinary editable nodes and on editable
 // partner folder members.  The initial presentation contains only a
-// followsFolder, where the node has a follow partner.  The other relation
+// flockFolder, where the node has a follow partner.  The other relation
 // folders require explicit requests; after one of their members is
-// extended as editable, that member gets the same default followsFolder.
-// A member of a followed-and-followers folder (a member as such) gets none: the folder
+// extended as editable, that member gets the same default flockFolder.
+// A member of a flock folder (a member as such) gets none: the folder
 // it stands in lists every mirror already. A followee as such gets its
 // nonempty hiddenInFollowPartnerFolder.
 
@@ -56,7 +56,7 @@ fn subtree_for_node_in_folder (
             .unwrap_or (false)
     { matches . push (i); }
     if let Some (folder) = [
-      "followsFolder",
+      "flockFolder",
       "hiderFolder", "hiddenFolder",
       "hiddenInFollowPartnerFolder", "hiddenOutsideOfFollowPartnersFolder",
     ] . into_iter () . find ( |folder| line . contains (folder) )
@@ -105,7 +105,7 @@ fn add_editable_view_requests_to_folder_members (
         " writeProtected (viewRequests editableView) " ) ); }
     else { output . push (line . to_string ()); }
     if let Some (folder) = [
-      "followsFolder",
+      "flockFolder",
       "hiderFolder", "hiddenFolder",
       "hiddenInFollowPartnerFolder", "hiddenOutsideOfFollowPartnersFolder",
     ] . into_iter () . find ( |folder| line . contains (folder) )
@@ -113,14 +113,14 @@ fn add_editable_view_requests_to_folder_members (
   output . join ("\n") + "\n"
 }
 
-/// A following root of a fresh view is drawn with its followed-and-followers folder: N
+/// A following root of a fresh view is drawn with its flock folder: N
 /// follows Followee and SecondFollowee, claiming them, and Follower and S
 /// follow N, claiming nothing; then the notes each of those followers, the
 /// indirect members, claiming nothing, by pid; last, the folder of
 /// what it hides outside them, whose members are drawn folded: N
 /// hides Hidden, which no member contains.
 #[test]
-fn a_following_root_is_drawn_with_its_follows_folder
+fn a_following_root_is_drawn_with_its_flock_folder
   () -> Result<(), Box<dyn Error>> {
   run_with_test_stores (
     "skg-test-extend-partner-folder-member-following-root",
@@ -139,7 +139,7 @@ fn a_following_root_is_drawn_with_its_follows_folder
         . collect ();
       assert_eq! ( outline [.. 12], [
         "* (skg node (gnid N)",
-        "** (skg followsFolder)",
+        "** (skg flockFolder)",
         "*** (skg node (gnid Followee)",
         "*** (skg node (gnid SecondFollowee)",
         "*** (skg node (gnid Follower)",
@@ -168,8 +168,8 @@ fn initial_and_as_such_editable_nodes_get_only_the_default_folders
         multi_root_view (
           config, Some (tantivy), &[ID::from ("N")] )
  ?;
-      assert! ( n_view . contains ("followsFolder"),
-        "N's nonempty followsFolder should be shown initially:\n{}",
+      assert! ( n_view . contains ("flockFolder"),
+        "N's nonempty flockFolder should be shown initially:\n{}",
         n_view );
       for exotic in [ "hiderFolder", "hiddenFolder" ] {
         assert! ( ! n_view . contains (exotic),
@@ -183,14 +183,14 @@ fn initial_and_as_such_editable_nodes_get_only_the_default_folders
       let with_folders : String =
         save (&requested_folders, config, tantivy, &graph)
         . await ? . saved_view;
-      for folder in [ "followsFolder",
+      for folder in [ "flockFolder",
                       "hiderFolder", "hiddenFolder" ] {
         assert! ( with_folders . contains (folder),
           "the explicit requests should show {}:\n{}", folder, with_folders ); }
 
       let members : [(&str, &str); 4] = [
-        ("Followee", "followsFolder"),
-        ("S", "followsFolder"),
+        ("Followee", "flockFolder"),
+        ("S", "flockFolder"),
         ("Hidden", "hiddenFolder"),
         ("Hider", "hiderFolder") ];
       let extended_request : String =
@@ -201,22 +201,22 @@ fn initial_and_as_such_editable_nodes_get_only_the_default_folders
       for (gnid, folder) in members {
         let subtree : String =
           subtree_for_node_in_folder (&saved, gnid, folder);
-        let is_a_member_as_such : bool = folder == "followsFolder";
-        assert_eq! ( subtree . contains ("followsFolder"), ! is_a_member_as_such,
+        let is_a_member_as_such : bool = folder == "flockFolder";
+        assert_eq! ( subtree . contains ("flockFolder"), ! is_a_member_as_such,
           "editable partner folder member {} should get its nonempty \
-           followsFolder unless it is a member of a followed-and-followers folder:\n{}", gnid, saved );
+           flockFolder unless it is a member of a flock folder:\n{}", gnid, saved );
         for exotic in [ "hiderFolder", "hiddenFolder" ] {
           assert! ( ! subtree . contains (exotic),
             "editable partner folder member {} should not get {} by \
              default:\n{}", gnid, exotic, saved ); }}
       let followee_subtree : String =
         subtree_for_node_in_folder (
-          &saved, "Followee", "followsFolder");
+          &saved, "Followee", "flockFolder");
       assert! ( followee_subtree . contains ("hiddenInFollowPartnerFolder"),
         "an editable followee-as-such should also show its nonempty \
          hidden-here folder:\n{}", saved );
       let follower_subtree : String =
-        subtree_for_node_in_folder (&saved, "S", "followsFolder");
+        subtree_for_node_in_folder (&saved, "S", "flockFolder");
       assert! ( follower_subtree . contains ("(gnid C)")
                 && follower_subtree . contains ("content of S"),
         "S's own content should appear on extension:\n{}", saved );
@@ -224,5 +224,5 @@ fn initial_and_as_such_editable_nodes_get_only_the_default_folders
                 && ! follower_subtree . contains (
                   "hiddenOutsideOfFollowPartnersFolder"),
         "a note's hides apply to its followees as such, not to a \
-         follower-only member of its followsFolder:\n{}", saved );
+         follower-only member of its flockFolder:\n{}", saved );
       Ok (( )) } )) }

@@ -89,13 +89,13 @@ fn all_tests
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_hide_tied_to_x_only_by_a_private_follow_stands_privately (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_stand_privately (&s . config, &mut s . tantivy) . await);
+        the_flock_folders_own_gestures_tied_to_x_only_by_a_private_follow_stand_privately (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_restricted_view_hides_where_the_follows_folder_would (&s . config, &mut s . tantivy) . await);
+        a_restricted_view_hides_where_the_flock_folder_would (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_deletion_hidden_already_out_of_sight_says_so (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        deleting_xs_own_followee_hides_it_as_the_follows_folder_does (&s . config, &mut s . tantivy) . await);
+        deleting_xs_own_followee_hides_it_as_the_flock_folder_does (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         a_hidden_mirror_of_x_is_reported_as_one (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -129,7 +129,7 @@ async fn saves_reporting (
 fn how_to_undo (
   y : &str,
 ) -> String {
-  format! ( " If you moved '{}' into another view rather than deleting it, unhide it: open a mirror holding it in the followed-and-followers folder of 'x' for editing, and move '{}' out of the folder of what 'x' hides in that mirror.",
+  format! ( " If you moved '{}' into another view rather than deleting it, unhide it: open a mirror holding it in the flock folder of 'x' for editing, and move '{}' out of the folder of what 'x' hides in that mirror.",
             y, y ) }
 
 /// x's hides on disk, each with its relRepo.
@@ -214,7 +214,7 @@ async fn a_member_deleted_is_hidden (
 
 /// Two members deleted in one save: both hidden, in the folder's
 /// order. A deletion with an edit of x's body: both written, in x's
-/// one file. A deletion with T deleted from x's followed-and-followers folder (where T
+/// one file. A deletion with T deleted from x's flock folder (where T
 /// stands bare): x hides T, as that folder's own gesture does, and z,
 /// nothing more, the folder's members read from the graph before the
 /// save (D14). The folder's last member, y, deleted with a retitled
@@ -290,7 +290,7 @@ async fn a_member_an_owned_note_keeps_after_the_save_is_not_hidden (
   Ok (( )) }
 
 /// D15. P, in 'private', follows N and contains q (in 'theirs'), which
-/// nothing else names: x's followed-and-followers folder shows P, an indirect member,
+/// nothing else names: x's flock folder shows P, an indirect member,
 /// and the folder shows q. q deleted: x hides q by a record in
 /// 'private' (a section of x there), where P's home and its record of
 /// following N, which join P to x, stand, not in 'main', where 'hide_skgrepo' alone would put it (no
@@ -304,7 +304,7 @@ async fn the_hide_stands_as_privately_as_the_mirrors_that_showed_it (
   write_node (config, "theirs", "q", "pid: q\ntitle: q\n") ?;
   write_node (config, "private", "P", "pid: P\ntitle: P\ncontains:\n- q\nfollows:\n- N\n") ?;
   let view : String = x_view (config) ?;
-  assert! ( members_of (&view, " followsFolder)") . contains (&"P" . to_string ())
+  assert! ( members_of (&view, " flockFolder)") . contains (&"P" . to_string ())
             && members_of (&view, MIRRORED) . contains (&"q" . to_string ()),
             "P is a mirror of x, q in the folder:\n{}", view );
   let (_, hides) = saves_reporting ( &without_subtree (&view, &g ("q")), &view, "x",
@@ -335,9 +335,9 @@ async fn the_hide_stands_as_privately_as_the_mirrors_that_showed_it (
   Ok (( )) }
 
 /// L5. N contains x2, itself a mirror of x (it follows N): x2 stands in
-/// the followed-and-followers folder and among the novel members. Deleted from the
-/// novel members, x hides x2, as cutting x2 from N in the followed-and-followers folder
-/// does, and the report says x2 leaves the followed-and-followers folder, x2b with it. At the redraw x2 is no member of the followed-and-followers folder any more,
+/// the flock folder and among the novel members. Deleted from the
+/// novel members, x hides x2, as cutting x2 from N in the flock folder
+/// does, and the report says x2 leaves the flock folder, x2b with it. At the redraw x2 is no member of the flock folder any more,
 /// and stands among what x hides; what only x2 contains (x2b, in the
 /// test's copy) has left the folder.
 async fn a_member_that_is_a_mirror_of_x_deleted_is_hidden (
@@ -348,7 +348,7 @@ async fn a_member_that_is_a_mirror_of_x_deleted_is_hidden (
   write_node (config, "main", "x2", "pid: x2\ntitle: x2\ncontains:\n- x2b\nfollows:\n- N\n") ?;
   write_node (config, "theirs", "x2b", "pid: x2b\ntitle: x2b\n") ?;
   let view : String = x_view (config) ?;
-  assert! ( members_of (&view, " followsFolder)") . contains (&"x2" . to_string ())
+  assert! ( members_of (&view, " flockFolder)") . contains (&"x2" . to_string ())
             && members_of (&view, MIRRORED) . contains (&"x2" . to_string ())
             && members_of (&view, MIRRORED) . contains (&"x2b" . to_string ()),
             "x2 stands in both folders, x2b among the novel members:\n{}", view );
@@ -356,10 +356,10 @@ async fn a_member_that_is_a_mirror_of_x_deleted_is_hidden (
     &without_subtree (&view, member_line (&view, MIRRORED, "x2")), &view, "x",
     config, tantivy, &["main/x.skg"] ) . await ?;
   assert_eq! ( hides_of (config, "x") ?, ids (&["w", "x2"]) );
-  assert_eq! ( hides, vec! [ format! ("Hides 'x2' from 'x', as content of 'N'. 'x2' is a mirror of 'x': it leaves the followed-and-followers folder of 'x', and with it 'x2b' leaves the mirrored-content folder.{}",
+  assert_eq! ( hides, vec! [ format! ("Hides 'x2' from 'x', as content of 'N'. 'x2' is a mirror of 'x': it leaves the flock folder of 'x', and with it 'x2b' leaves the mirrored-content folder.{}",
                                       how_to_undo ("x2")) ] );
-  assert! ( ! members_of (&saved, " followsFolder)") . contains (&"x2" . to_string ()),
-            "x2 is no member of the followed-and-followers folder:\n{}", saved );
+  assert! ( ! members_of (&saved, " flockFolder)") . contains (&"x2" . to_string ()),
+            "x2 is no member of the flock folder:\n{}", saved );
   assert! ( ! members_of (&saved, MIRRORED) . contains (&"x2b" . to_string ())
             && ! members_of (&saved, MIRRORED) . contains (&"x2" . to_string ()),
             "what only x2 contains left the folder:\n{}", saved );
@@ -373,7 +373,7 @@ async fn a_member_that_is_a_mirror_of_x_deleted_is_hidden (
 /// Under N's own view (N foreign, followed by x): z deleted is refused,
 /// sending the user to x. Under T (foreign, followed by no note of the
 /// user's): nothing can hide it. The folder under a write-protected x
-/// (a search hit's, or here in N's followed-and-followers folder): with no editable x in
+/// (a search hit's, or here in N's flock folder): with no editable x in
 /// the buffer, sent to x's view; with one, sent to it. Under an x
 /// carrying a delete request (C-c s d): nothing is hidden from it.
 async fn deletions_under_an_x_whose_content_is_not_saved_are_refused (
@@ -382,14 +382,14 @@ async fn deletions_under_an_x_whose_content_is_not_saved_are_refused (
 ) -> Result<(), Box<dyn Error>> {
   let n_view : String = refreshed (config, "\
 * (skg node (gnid N) (skgRepos (nodeRepo theirs))) N
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ") ?;
   refused ( &without_subtree (&n_view, &g ("z")), &n_view, "N", config, tantivy,
             &[ "'z' left the mirrored-content folder of 'N'. 'N' is not yours, and your note 'x' follows it, so nothing here can integrate 'z' or hide it: open 'x' and do it there. To dismiss the folder, delete its headline with everything under it." ] ) . await ?;
   let t_view : String = refreshed (config, "\
 * (skg node (gnid T) (skgRepos (nodeRepo other))) T
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg mirroredContentFolder)
 ") ?;
   refused ( &without_subtree (&t_view, &g ("y2")), &t_view, "T", config, tantivy,
@@ -453,7 +453,7 @@ async fn a_deletion_that_moves_another_headline_is_refused (
 /// line deleted alone leaves its body to the line above. Where that is
 /// y2, write-protected, the check of write-protected occurrences
 /// refuses it first; where every member is editable, the end of y2's
-/// subtree is y in y2's followed-and-followers folder, write-protected there (y being
+/// subtree is y in y2's flock folder, write-protected there (y being
 /// editable as a member), and the same check refuses it. Either way z
 /// is not hidden and nothing is written. With z write-protected, drawn without its body, its
 /// line deleted alone is the gesture alone.
@@ -489,7 +489,7 @@ async fn an_editable_members_line_deleted_alone_gives_its_body_away_and_is_refus
 /// under y, so it is not hidden, and the refusal says how to hide it.
 /// That advice followed: the folder dismissed and asked for again, its
 /// members bare, yc deleted: hidden. The same where y2, made editable,
-/// draws y in its own followed-and-followers folder above, and y is deleted from the
+/// draws y in its own flock folder above, and y is deleted from the
 /// novel members: refused, y not hidden. A novel member also listed in
 /// the containers folder of what the user keeps elsewhere (y contains
 /// v there, in the test's copy) is deleted all the same: that folder
@@ -522,7 +522,7 @@ async fn a_member_still_standing_deeper_is_not_deleted (
     &with_view_request (&view, "y2", "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
   assert! ( lines_under (&y2_editable, member_line (&y2_editable, MIRRORED, "y2")) . iter ()
               . any ( |line| line . contains (&g ("y")) ),
-            "y stands under y2, in its followed-and-followers folder:\n{}", y2_editable );
+            "y stands under y2, in its flock folder:\n{}", y2_editable );
   refused ( &without_subtree (&y2_editable, member_line (&y2_editable, MIRRORED, "y")),
             &y2_editable, "x", config, tantivy,
             &[ "'y' left the members of the mirrored-content folder of 'x' but still stands under 'y2' there" ] ) . await ?;
@@ -715,7 +715,7 @@ async fn a_member_cut_here_and_pasted_into_another_view (
   Ok (( )) }
 
 /// The hide report's advice, followed: after y's deletion hid it, C-c
-/// s e on N in x's followed-and-followers folder draws N editable with what x hides in
+/// s e on N in x's flock folder draws N editable with what x hides in
 /// it, y among them; y moved out of that folder, under N: x stops
 /// hiding y.
 async fn the_hide_report_says_how_to_undo_it_and_that_works (
@@ -728,9 +728,9 @@ async fn the_hide_report_says_how_to_undo_it_and_that_works (
     config, tantivy, &["main/x.skg"] ) . await ?;
   assert_eq! ( hides_of (config, "x") ?, ids (&["w", "y"]) );
   let n_editable : String = saves_writing (
-    &with_view_request_on_line (&saved, member_line (&saved, " followsFolder)", "N"), "editableView"),
+    &with_view_request_on_line (&saved, member_line (&saved, " flockFolder)", "N"), "editableView"),
     &saved, "x", config, tantivy, &[] ) . await ?;
-  let n_line : String = member_line (&n_editable, " followsFolder)", "N") . to_string ();
+  let n_line : String = member_line (&n_editable, " flockFolder)", "N") . to_string ();
   let hidden_in_n : String = lines_under (&n_editable, &n_line) . into_iter ()
     . find ( |line| line . contains ("hiddenInFollowPartnerFolder") )
     . unwrap_or_else ( || panic! ( "N draws what x hides in it:\n{}", n_editable )) . to_string ();
@@ -820,7 +820,7 @@ async fn attacks (
   let view : String = x_view (config) ?;
   refused ( &moved_under (&view, member_line (&view, MIRRORED, "z"), &g ("a")), &view, "x", config, tantivy,
             &[ "'z' came from the mirrored-content folder of 'x' and now stands under 'a'" ] ) . await ?;
-  // x twice: its folder under a write-protected x (in N's followed-and-followers
+  // x twice: its folder under a write-protected x (in N's flock
   // folder) and under the editable root x. y deleted from the editable
   // x's folder only: hidden, the other folder unchanged.
   let both : String = the_folder_under_a_write_protected_x (config, tantivy) . await ?;
@@ -836,7 +836,7 @@ async fn attacks (
   assert! ( saved . matches ("hiddenMirroredContentFolder") . count () == 2, "{}", saved );
   // A restricted view, 'private' kept out: p is out of sight, so v,
   // which p keeps, stands novel. Deleted: x hides v, by a record in
-  // 'main', as the followed-and-followers folder's own rule does under a restriction;
+  // 'main', as the flock folder's own rule does under a restriction;
   // unrestricted, v then stands among what x hides.
   restore (config, &originals) ?;
   let main : SkgrepoRestriction = SkgrepoRestriction::named (config, SkgrepoName::from ("main")) ?;
@@ -887,7 +887,7 @@ async fn a_hide_tied_to_x_only_by_a_private_follow_stands_privately (
   write_node (config, "other", "J", "pid: J\ntitle: J\ncontains:\n- q\nfollows:\n- K\n") ?;
   write_node (config, "other", "q", "pid: q\ntitle: q\n") ?;
   let view : String = x_view (config) ?;
-  assert! ( members_of (&view, " followsFolder)") . contains (&"J" . to_string ())
+  assert! ( members_of (&view, " flockFolder)") . contains (&"J" . to_string ())
             && members_of (&view, MIRRORED) . contains (&"q" . to_string ()), "{}", view );
   let response : SaveResponse = save_with_baseline (
     &without_subtree (&view, member_line (&view, MIRRORED, "q")), &view, "x", config, tantivy ) . await ?;
@@ -899,15 +899,15 @@ async fn a_hide_tied_to_x_only_by_a_private_follow_stands_privately (
             "main/x.skg names q:\n{}", skg_files (config) ? . get ("main/x.skg") . unwrap () );
   Ok (( )) }
 
-/// H1, the followed-and-followers folder's own gestures, on H1's graph (J tied to x
+/// H1, the flock folder's own gestures, on H1's graph (J tied to x
 /// only by x's follower of K in 'private'). q cut from under J in the
-/// followed-and-followers folder (C-c s e on J, q's line deleted there): x follows J and
+/// flock folder (C-c s e on J, q's line deleted there): x follows J and
 /// hides q, both by records in 'private'; 'main/x.skg' names neither.
-/// J deleted from the followed-and-followers folder: x hides J in 'private' (in 'main'
+/// J deleted from the flock folder: x hides J in 'private' (in 'main'
 /// where N, x's followee by its record there, contains J too). And where
 /// J follows N instead (x's follower of N standing in 'main'), the same cut
 /// writes both in 'main', as it always has.
-async fn the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_stand_privately (
+async fn the_flock_folders_own_gestures_tied_to_x_only_by_a_private_follow_stand_privately (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -921,8 +921,8 @@ async fn the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_sta
   privately_tied (config, "K") ?;
   let view : String = x_view (config) ?;
   let j_editable : String = saves_writing (
-    &with_view_request_on_line (&view, member_line (&view, " followsFolder)", "J"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
-  let q_under_j : String = lines_under (&j_editable, member_line (&j_editable, " followsFolder)", "J")) . into_iter ()
+    &with_view_request_on_line (&view, member_line (&view, " flockFolder)", "J"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let q_under_j : String = lines_under (&j_editable, member_line (&j_editable, " flockFolder)", "J")) . into_iter ()
     . find ( |line| line . contains (&g ("q")) ) . unwrap () . to_string ();
   saves_writing ( &without_subtree (&j_editable, &q_under_j), &j_editable, "x", config, tantivy,
                   &["main/x.skg", "private/x.skg"] ) . await ?;
@@ -934,7 +934,7 @@ async fn the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_sta
   restore (config, &originals) ?;
   privately_tied (config, "K") ?;
   let view : String = x_view (config) ?;
-  saves_writing ( &without_subtree (&view, member_line (&view, " followsFolder)", "J")), &view, "x",
+  saves_writing ( &without_subtree (&view, member_line (&view, " flockFolder)", "J")), &view, "x",
                   config, tantivy, &["main/x.skg", "private/x.skg"] ) . await ?;
   assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("J"), SkgrepoName::from ("private") )),
             "{:?}", hide_records_of_x (config) ? );
@@ -946,7 +946,7 @@ async fn the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_sta
   privately_tied (config, "K") ?;
   write_node (config, "theirs", "N", "pid: N\ntitle: N\ncontains:\n- a\n- y\n- J\n") ?;
   let view : String = x_view (config) ?;
-  saves_writing ( &without_subtree (&view, member_line (&view, " followsFolder)", "J")), &view, "x",
+  saves_writing ( &without_subtree (&view, member_line (&view, " flockFolder)", "J")), &view, "x",
                   config, tantivy, &["main/x.skg"] ) . await ?;
   assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("J"), SkgrepoName::from ("main") )),
             "{:?}", hide_records_of_x (config) ? );
@@ -954,8 +954,8 @@ async fn the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_sta
   privately_tied (config, "N") ?;
   let view : String = x_view (config) ?;
   let j_editable : String = saves_writing (
-    &with_view_request_on_line (&view, member_line (&view, " followsFolder)", "J"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
-  let q_under_j : String = lines_under (&j_editable, member_line (&j_editable, " followsFolder)", "J")) . into_iter ()
+    &with_view_request_on_line (&view, member_line (&view, " flockFolder)", "J"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+  let q_under_j : String = lines_under (&j_editable, member_line (&j_editable, " flockFolder)", "J")) . into_iter ()
     . find ( |line| line . contains (&g ("q")) ) . unwrap () . to_string ();
   saves_writing ( &without_subtree (&j_editable, &q_under_j), &j_editable, "x", config, tantivy,
                   &["main/x.skg"] ) . await ?;
@@ -968,12 +968,12 @@ async fn the_follows_folders_own_gestures_tied_to_x_only_by_a_private_follow_sta
 /// M1. M, the user's, in 'private', follows x and contains z, which T and
 /// U (foreign, reached through x's public follower of N) show too. In a
 /// view restricted to 'main', M is out of sight and z stands novel,
-/// shown by T and U alone. Deleting z hides it in 'main', as the followed-and-followers
+/// shown by T and U alone. Deleting z hides it in 'main', as the flock
 /// folder's own way does in the same view (C-c s e on T, z cut: x follows
 /// T and hides z in 'main'): T and U explain the hide as M does, and
 /// the most public explanation stands, so the unseen M does not take
 /// the hide out of the view's sight.
-async fn a_restricted_view_hides_where_the_follows_folder_would (
+async fn a_restricted_view_hides_where_the_flock_folder_would (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -989,15 +989,15 @@ async fn a_restricted_view_hides_where_the_follows_folder_would (
   assert_eq! ( files_changed (&before, &skg_files (config) ?), vec! ["main/x.skg"] );
   assert! ( hide_records_of_x (config) ? . contains (&( ID::from ("z"), SkgrepoName::from ("main") )),
             "{:?}", hide_records_of_x (config) ? );
-  // The followed-and-followers folder's own cut, in the same restricted view: C-c s e on
+  // The flock folder's own cut, in the same restricted view: C-c s e on
   // T, z cut from under it: x follows T and hides z, in 'main' too.
   restore (config, &originals) ?;
   write_node (config, "private", "M", "pid: M\ntitle: M\ncontains:\n- z\nfollows:\n- x\n") ?;
   let view : String = refreshed_from (config, X_WITH_THE_FOLDER, &main, Perspective::RootHomes) ?;
   let response : SaveResponse = save_under (
-    &with_view_request_on_line (&view, member_line (&view, " followsFolder)", "T"), "editableView"), &view, config, tantivy, &main ) . await ?;
+    &with_view_request_on_line (&view, member_line (&view, " flockFolder)", "T"), "editableView"), &view, config, tantivy, &main ) . await ?;
   let t_editable : String = response . saved_view;
-  let z_under_t : String = lines_under (&t_editable, member_line (&t_editable, " followsFolder)", "T")) . into_iter ()
+  let z_under_t : String = lines_under (&t_editable, member_line (&t_editable, " flockFolder)", "T")) . into_iter ()
     . find ( |line| line . contains (&g ("z")) ) . unwrap () . to_string ();
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let response : SaveResponse = save_under (
@@ -1033,11 +1033,11 @@ async fn a_deletion_hidden_already_out_of_sight_says_so (
 
 /// L2. U (an indirect member) contains N, which x follows: N stands
 /// among the novel members. Deleted there, x hides N, beside its follower
-/// of N, as the followed-and-followers folder's own cut of N from U does (C-c s e on U,
-/// N's line deleted under it, where x stands in N's place): N, a note x follows, stays in the followed-and-followers
+/// of N, as the flock folder's own cut of N from U does (C-c s e on U,
+/// N's line deleted under it, where x stands in N's place): N, a note x follows, stays in the flock
 /// folder, and what it contains in the mirrored-content folder. The
 /// report says so, and how to stop following it.
-async fn deleting_xs_own_followee_hides_it_as_the_follows_folder_does (
+async fn deleting_xs_own_followee_hides_it_as_the_flock_folder_does (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -1051,9 +1051,9 @@ async fn deleting_xs_own_followee_hides_it_as_the_follows_folder_does (
   assert_eq! ( hides_of (config, "x") ?, ids (&["w", "N"]) );
   assert! ( follows_of (config, "x") ? . contains (&ID::from ("N")), "x still follows N" );
   assert_eq! ( hides, vec! [ format! (
-    "Hides 'N' from 'x', as content of 'U'. 'N' is a note 'x' follows: it stays in the followed-and-followers folder of 'x', and what it contains stays in the mirrored-content folder. To stop following it, delete it from the followed-and-followers folder.{}",
+    "Hides 'N' from 'x', as content of 'U'. 'N' is a note 'x' follows: it stays in the flock folder of 'x', and what it contains stays in the mirrored-content folder. To stop following it, delete it from the flock folder.{}",
     how_to_undo ("N") ) ] );
-  assert! ( members_of (&saved, " followsFolder)") . contains (&"N" . to_string ())
+  assert! ( members_of (&saved, " flockFolder)") . contains (&"N" . to_string ())
             && members_of (&saved, MIRRORED) . contains (&"y" . to_string ())
             && hidden_in (&saved) . contains (&"N" . to_string ()), "{}", saved );
   let by_the_gesture : BTreeMap<String, String> = skg_files (config) ?;
@@ -1061,23 +1061,23 @@ async fn deleting_xs_own_followee_hides_it_as_the_follows_folder_does (
   write_node (config, "theirs", "U", "pid: U\ntitle: U\ncontains:\n- z\n- v\n- y2\n- F\n- N\nfollows:\n- T\n") ?;
   let view : String = x_view (config) ?;
   let u_editable : String = saves_writing (
-    &with_view_request_on_line (&view, member_line (&view, " followsFolder)", "U"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
+    &with_view_request_on_line (&view, member_line (&view, " flockFolder)", "U"), "editableView"), &view, "x", config, tantivy, &[] ) . await ?;
   let n_under_u : String = // drawn as x, a mirror of N, in N's place
-    lines_under (&u_editable, member_line (&u_editable, " followsFolder)", "U")) . into_iter ()
+    lines_under (&u_editable, member_line (&u_editable, " flockFolder)", "U")) . into_iter ()
     . find ( |line| line . contains ("(inPlaceOf N)") ) . unwrap () . to_string ();
   saves_writing ( &without_subtree (&u_editable, &n_under_u), &u_editable, "x", config, tantivy,
                   &["main/x.skg"] ) . await ?;
   assert_eq! ( hides_of (config, "x") ?, ids (&["w", "N"]) );
   assert! ( follows_of (config, "x") ? . contains (&ID::from ("N")) && follows_of (config, "x") ? . contains (&ID::from ("U")),
-            "the followed-and-followers folder's cut follows U too, and keeps the follower of N" );
-  assert! ( members_of (&x_view (config) ?, " followsFolder)") . contains (&"N" . to_string ()) );
+            "the flock folder's cut follows U too, and keeps the follower of N" );
+  assert! ( members_of (&x_view (config) ?, " flockFolder)") . contains (&"N" . to_string ()) );
   assert_eq! ( by_the_gesture . get ("main/x.skg") . map ( |text| text . contains ("- N") ), Some (true) );
   Ok (( )) }
 
 /// L3 (L5). x2, a follower of N, which N contains, deleted from the novel
-/// members: the save hides x2, which takes x2 out of the followed-and-followers folder
+/// members: the save hides x2, which takes x2 out of the flock folder
 /// and everything only x2 contains (x2b) out of the folder; the report
-/// says that x2 is a mirror of x and leaves the followed-and-followers folder.
+/// says that x2 is a mirror of x and leaves the flock folder.
 async fn a_hidden_mirror_of_x_is_reported_as_one (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1090,7 +1090,7 @@ async fn a_hidden_mirror_of_x_is_reported_as_one (
     &without_subtree (&view, member_line (&view, MIRRORED, "x2")), &view, "x", config, tantivy ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
   assert! ( response . hides . iter () . any ( |line| line . contains ("'x2'") && line . contains ("mirror of 'x'") ),
-            "the report does not say x2 is a mirror of x, now gone from its followed-and-followers folder: {:?}", response . hides );
+            "the report does not say x2 is a mirror of x, now gone from its flock folder: {:?}", response . hides );
   Ok (( )) }
 
 /// L4. x contains y by a record in 'private'; restricted to 'main',

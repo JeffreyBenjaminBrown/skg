@@ -1,16 +1,16 @@
 // cargo nextest run --test grouped_saves -E 'test(members_as_such_and_stale_buffers::)'
 //
-// Members as such of a followed-and-followers folder ('docs/glossary.org', "member as
+// Members as such of a flock folder ('docs/glossary.org', "member as
 // such") in views saved with their baselines, as a client saves
 // them, so that the stale-buffer check
 // ('server/from_text/save_staleness.rs') judges each save:
-// - An indirect member ('docs/glossary.org', "the followed-and-followers folder")
-//   stands in the note's flat followed-and-followers folder, editable,
+// - An indirect member ('docs/glossary.org', "the flock folder")
+//   stands in the note's flat flock folder, editable,
 //   claiming nothing: a fresh view saves unchanged with no warning,
 //   edits of a direct member save, and a cut from the indirect member
 //   makes the note follow it and hide what was cut.
 // - Every view the server draws after a save gives each member of a
-//   followed-and-followers folder the claim the graph gives it ('docs/follows.org',
+//   flock folder the claim the graph gives it ('docs/follows.org',
 //   "Claims in a redrawn view"): one the note now follows claims, in a
 //   stale view another client saves and in a collateral view, so
 //   that view can then edit the note.
@@ -83,11 +83,11 @@ fn retitled (
   let metadata_end : usize = line . rfind (") ") . unwrap () + 2;
   buf . replacen ( line, &format! ("{}{}", &line [.. metadata_end], title), 1 ) }
 
-/// The first line showing 'gnid' as a member of a followed-and-followers folder of
+/// The first line showing 'gnid' as a member of a flock folder of
 /// the view's root (at depth 3), and the lines under it: a member may
 /// stand deeper first, in a containers folder under what another
 /// member keeps.
-fn follows_folder_member<'a> (
+fn flock_folder_member<'a> (
   buf  : &'a str,
   gnid : &str,
 ) -> (&'a str, Vec<&'a str>) {
@@ -129,18 +129,18 @@ fn a_view_with_an_indirect_member_saves_unchanged
   // follows, an indirect member, editable, claiming nothing, showing u2
   // (V contains and hides nothing), and u1, which W, owned, contains
   // too, in its folder of what the user keeps elsewhere (as W shows
-  // u1, which U keeps); W shows no followed-and-followers folder.
+  // u1, which U keeps); W shows no flock folder.
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let v : String = open_view (&mut f, &mut connection, "V", "V");
-  let (u_line, under_u) : (&str, Vec<&str>) = follows_folder_member (&v, "U");
+  let (u_line, under_u) : (&str, Vec<&str>) = flock_folder_member (&v, "U");
   assert! ( ! u_line . contains ("writeProtected")
             && u_line . contains ("noClaim")
             && under_u . iter () . any ( |line| line . starts_with ("**** ")
                                                 && line . contains ("(gnid u2)") )
             && under_u . iter () . any ( |line| line . contains ("integratedElsewhereFolder") ),
-            "U stands editable in V's followed-and-followers folder, claiming nothing, showing u2:\n{}", v );
-  assert_eq! ( v . matches ("followsFolder") . count (), 1, "{}", v );
+            "U stands editable in V's flock folder, claiming nothing, showing u2:\n{}", v );
+  assert_eq! ( v . matches ("flockFolder") . count (), 1, "{}", v );
   saves_unchanged_writing_nothing (&mut f, &mut connection, "V", &v);
   Ok (()) }
 
@@ -161,7 +161,7 @@ fn an_owned_member_as_such_is_retitled
 #[test]
 fn a_cut_from_an_indirect_member_makes_the_note_follow_it_and_hide_the_cut
   () -> Result<(), Box<dyn Error>> {
-  // u2 cut from U, an indirect member of V's followed-and-followers folder: V follows U
+  // u2 cut from U, an indirect member of V's flock folder: V follows U
   // now, after W, and hides u2; W and U are untouched. The redrawn
   // view shows U claiming, u2 in its folder of what V hides in it.
   let mut f : Fixture = fixture () ?;
@@ -179,7 +179,7 @@ fn a_cut_from_an_indirect_member_makes_the_note_follow_it_and_hide_the_cut
   assert_eq! ( file_text (&f, "main", "W"), w_before, "W is untouched" );
   assert_eq! ( file_text (&f, "main", "U"), u_before, "U is untouched" );
   let redrawn : String = saved_view (&result);
-  let (u_line, under_u) : (&str, Vec<&str>) = follows_folder_member (&redrawn, "U");
+  let (u_line, under_u) : (&str, Vec<&str>) = flock_folder_member (&redrawn, "U");
   assert! ( ! u_line . contains ("noClaim")
             && under_u . iter () . any ( |line|
                  line . contains ("hiddenInFollowPartnerFolder") ),
@@ -422,10 +422,10 @@ fn a_stale_buffer_does_not_hide_again_what_another_view_unhid
 #[test]
 fn a_member_extended_on_request_gets_its_containers_folder
   () -> Result<(), Box<dyn Error>> {
-  // A's view, with E standing write-protected and bare in A's followed-and-followers
+  // A's view, with E standing write-protected and bare in A's flock
   // folder (as an older server drew it), rerenders so. With an
   // editable-view request on A (C-c s e), E is extended: editable,
-  // with its content, its followed-and-followers folder, and its containers folder
+  // with its content, its flock folder, and its containers folder
   // holding Shelf, folded, as in a fresh view of A.
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();

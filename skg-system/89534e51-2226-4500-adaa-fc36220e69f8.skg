@@ -9,7 +9,7 @@ body: |2-
   each with its roles under it, each role explained. <CR> on a role
   picks it; q leaves. Only two roles are settable from the child's
   position -- =content= (ordinary content) and =followee= (a claiming
-  followsFolder member); <CR> on any other role says why its relationship
+  flockFolder member); <CR> on any other role says why its relationship
   cannot be set from there, and leaves the menu open.
 
   It then prompts for a skgrepo over every skgrepo, plus the

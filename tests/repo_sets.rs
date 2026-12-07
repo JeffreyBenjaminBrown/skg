@@ -77,7 +77,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         tombstones_under_folders_save_without_error ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        tombstone_in_follows_folder_does_not_contribute_to_follows ( &s . config, &mut s . tantivy ) . await);
+        tombstone_in_flock_folder_does_not_contribute_to_follows ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         weave_preserves_omitted_restricted_content_members ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
@@ -795,7 +795,7 @@ async fn tombstones_under_folders_save_without_error (
   // members stood; saving it must not error.
       let buffer = indoc! {"
         * (skg node (gnid root) (skgRepos (nodeRepo public))) root
-        ** (skg followsFolder)
+        ** (skg flockFolder)
         *** (skg tombstone)
         ** (skg node (gnid active-b) (skgRepos (nodeRepo public)) writeProtected) active-b
       "};
@@ -810,7 +810,7 @@ async fn tombstones_under_folders_save_without_error (
         result . err () . map ( |e| format! ("{:?}", e)) );
       Ok (( )) }
 
-async fn tombstone_in_follows_folder_does_not_contribute_to_follows (
+async fn tombstone_in_flock_folder_does_not_contribute_to_follows (
   config : &SkgConfig,
   _tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -818,11 +818,11 @@ async fn tombstone_in_follows_folder_does_not_contribute_to_follows (
   // no contains relationship_axes: 'follows' is
   // order-meaningful, but the disk merge (weave) owns invisible
   // followees, so a tombstone where one stood must not feed the
-  // recorder's followsFolder. (root has no followers on disk, so the
+  // recorder's flockFolder. (root has no followers on disk, so the
   // unrestricted member is the only one written.)
       let buffer = indoc! {"
         * (skg node (gnid root) (skgRepos (nodeRepo public))) root
-        ** (skg followsFolder)
+        ** (skg flockFolder)
         *** (skg tombstone)
         *** (skg node (gnid active-b) (skgRepos (nodeRepo public)) writeProtected) active-b
       "};
@@ -915,7 +915,7 @@ async fn restricted_save_preserves_invisible_follow_targets (
   // retention, and save preservation"): a node follows [ovr-visible,
   // ovr-inactive] where ovr-inactive's skgrepo, and the section of
   // ovr-owner that records it, are restricted. A restricted save of
-  // the node that draws no followed-and-followers folder keeps both.
+  // the node that draws no flock folder keeps both.
       let restriction : SkgrepoRestriction =
         SkgrepoRestriction::named (
           &config, SkgrepoName::from ("public") )?;

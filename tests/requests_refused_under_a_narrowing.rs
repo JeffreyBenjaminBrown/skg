@@ -116,10 +116,10 @@ fn refused_after (
 #[test]
 fn the_refusals_read_in_full_with_their_warnings (
 ) -> Result<(), Box<dyn Error>> {
-  let folders_with_text : &str = "** (skg aliasFolder) one\n** (skg followsFolder) two\n";
+  let folders_with_text : &str = "** (skg aliasFolder) one\n** (skg flockFolder) two\n";
   let warnings : Vec<String> = vec! [
     "Headline text on a aliasFolder is not saved; discarded: \"one\"\n*** one\n- not yet saved\n" . to_string (),
-    "Headline text on a followsFolder is not saved; discarded: \"two\"\n*** two\n- not yet saved\n" . to_string () ];
+    "Headline text on a flockFolder is not saved; discarded: \"two\"\n*** two\n- not yet saved\n" . to_string () ];
   let refusal = |what : &str| -> String { format! (
     "NOTHING WAS SAVED\n\nValidation errors found in buffer.\n\n** Error 1\n{} requires no skgrepo restriction; the skgrepo restriction is public. Switch it to private, the most private skgrepo, with foreign repos shown, first.\n\n",
     what ) };

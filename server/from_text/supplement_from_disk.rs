@@ -240,7 +240,7 @@ fn preserve_invisible_members (
     SkgrepoRestriction::member_record_is_visible (
       restriction, &disk_node . contains, gnid ) };
   let follows_visible : &dyn Fn (&ID) -> bool = &|gnid : &ID| -> bool {
-    // A followed-and-followers-folder member whose node the restriction keeps out
+    // A flock-folder member whose node the restriction keeps out
     // stood as a restricted viewnode, and deleting one changes no
     // relationship to the note it stands for, so it is kept as if
     // unseen.
@@ -378,7 +378,7 @@ fn has_restricted_sections (
 ///   inference that a private follower exists. Hides carry no
 ///   explicit-repo path: the folder that displays them is write-protected
 ///   (the set-relRepo gesture refuses there). A new hide that a gesture
-///   of a followed-and-followers folder or a mirrored-content folder writes counts the
+///   of a flock folder or a mirrored-content folder writes counts the
 ///   mirrors that showed the node as partners too ('hide_floors',
 ///   'hide_skgrepo''s 'explained'), whether or not x follows them.
 #[cfg(test)]
@@ -531,7 +531,7 @@ fn apply_sticky_relRepos_in_graph_with_prospective_homes (
         let unclamped : SkgrepoName = match sticky {
           Some (skgrepo) => skgrepo,
           None => {
-            // A hide a gesture of a followed-and-followers folder or a mirrored-content
+            // A hide a gesture of a flock folder or a mirrored-content
             // folder writes may be explained by mirrors that are no
             // partners on record: the floor they give
             // ('resolve_visibility/chain_floor.rs') counts as one more.
@@ -600,7 +600,7 @@ fn apply_sticky_relRepos_to_aliases (
 /// such pair of records is visible; with none found, the endpoint
 /// rule alone applies (junk-tolerant; the validators report residue).
 /// This is wider than the partners that explain a hide in a view
-/// ('follows_folder_members_shown'): the floor asks who can read the hide's
+/// ('flock_folder_members_shown'): the floor asks who can read the hide's
 /// record, not what a view draws, so it counts every record the graph
 /// has, whatever the skgrepo restriction, and a follower the hider hides
 /// too, whose records a reader of the hide sees all the same.

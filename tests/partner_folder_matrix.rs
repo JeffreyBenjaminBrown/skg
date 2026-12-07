@@ -7,8 +7,8 @@
 // against it: de novo omission of unrequested write-protected folders,
 // and -- after explicit folder requests, per folder -- save after
 // reorder, insertion of a child claiming nothing, deletion of a member;
-// the same three for the followed-and-followers folder's follower-only members, which
-// claim nothing and keep the graph's order; plus the followed-and-followers folder's membership edits and the
+// the same three for the flock folder's follower-only members, which
+// claim nothing and keep the graph's order; plus the flock folder's membership edits and the
 // restricted-set omission.
 // Scenario failures accumulate: every mismatch is collected and the
 // test fails once at the end, so one broken folder does not mask the
@@ -202,7 +202,7 @@ fn intruder_with_child (
 //////////////////////////////////////////////////////////////
 
 struct FolderSpec {
-  atom     : &'static str, // e.g. "followsFolder"
+  atom     : &'static str, // e.g. "flockFolder"
   relation : &'static str,
   recorder : &'static str,
   member_a : &'static str, // sorts before member_b
@@ -337,8 +337,8 @@ async fn write_protected_delete (
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
-// The followed-and-followers folder's follower-only members: roSub-a and roSub-b follow
-// roSub-owner, which follows nothing. Its followed-and-followers folder, drawn unasked,
+// The flock folder's follower-only members: roSub-a and roSub-b follow
+// roSub-owner, which follows nothing. Its flock folder, drawn unasked,
 // holds them claiming nothing, each drawn editable (followers as such).
 // Reordering them does not last: the refresh puts them back in the
 // graph's and the config's order (here, by pid); a note placed there
@@ -357,15 +357,15 @@ async fn follower_only_members (
   for member in [ "roSub-a", "roSub-b" ] {
     let line : &str = line_containing (&buf, &format! ("(gnid {})", member));
     if ! line . contains ("noClaim") {
-      fails . record ("followsFolder/follower-only", format! (
+      fails . record ("flockFolder/follower-only", format! (
         "a follower-only member must claim nothing: {}", line )); }}
-  { let s : &str = "followsFolder/follower-only/reorder";
+  { let s : &str = "flockFolder/follower-only/reorder";
     let swapped : String = swap_subtrees (&buf, "(gnid roSub-a)", "(gnid roSub-b)");
     let resp : SaveResponse = save (&swapped, config, tantivy, graph) . await ?;
     if ! resp . errors . is_empty () {
       fails . record (s, format! ("save reported errors: {:?}", resp . errors)); }
     fails . want_before (s, &resp . saved_view, "(gnid roSub-a)", "(gnid roSub-b)"); }
-  { let s : &str = "followsFolder/follower-only/insert";
+  { let s : &str = "flockFolder/follower-only/insert";
     let b_line : String = line_containing (&buf, "(gnid roSub-b)") . to_string ();
     let b_tree : String = subtree_of (&buf, "(gnid roSub-b)");
     let (intruder_line, child_line) : (String, String) =
@@ -381,7 +381,7 @@ async fn follower_only_members (
     if ! ( intruder_after . contains ("noWarrant") && intruder_after . contains ("noClaim") ) {
       fails . record (s, format! (
         "the intruder must stay unwarranted, claiming nothing: {}", intruder_after )); } }
-  { let s : &str = "followsFolder/follower-only/delete";
+  { let s : &str = "flockFolder/follower-only/delete";
     let edited : String = without_subtree_of (&buf, "(gnid roSub-a)");
     let resp : SaveResponse = save (&edited, config, tantivy, graph) . await ?;
     if ! resp . errors . is_empty () {
@@ -409,10 +409,10 @@ async fn denovo_omits_unrequested_write_protected_folders (
   for atom in ["hiderFolder", "hiddenFolder", "mentionerFolder"] {
     fails . want_absent (s, &buf, &format! ("(skg {})", atom)); }
   // But a root shows its containers folder, with the containerward
-  // chain under its members, and its followed-and-followers folder, holding the notes
+  // chain under its members, and its flock folder, holding the notes
   // following it, claiming nothing.
   fails . want_contains (s, &buf, "** (skg containerFolder)");
-  fails . want_contains (s, &buf, "** (skg followsFolder)");
+  fails . want_contains (s, &buf, "** (skg flockFolder)");
   if ! line_containing (&buf, "(gnid dn-sub-a)") . contains ("noClaim") {
     fails . record (s, format! ("a follower must claim nothing:\n{}", buf )); }
   Ok (( )) }
@@ -445,7 +445,7 @@ fn relationship_matrix
       }
       follower_only_members (
         &mut fails, config, tantivy, &graph ) . await ?;
-      editable_followsFolder (&mut fails, config) . await ?;
+      editable_flockFolder (&mut fails, config) . await ?;
       hiddenFolder_delete_does_not_unhide (
         &mut fails, config, tantivy, &graph ) . await ?;
       omission_scenarios (&mut fails, config) . await ?;
@@ -466,7 +466,7 @@ fn relationship_matrix
 // the owner's folder is contained by chain-c, which chain-cc contains.
 // Under m hang chain-c and, under it, chain-cc, each
 // write-protected, claiming nothing, and the view saves back unchanged.
-// A member of the followed-and-followers folder holds them in a containers folder,
+// A member of the flock folder holds them in a containers folder,
 // chain-c folded.
 //////////////////////////////////////////////////////////////
 
@@ -479,10 +479,10 @@ struct ChainFolderSpec {
 }
 
 const CHAIN_FOLDERS : [ChainFolderSpec; 6] = [
-  ChainFolderSpec { atom : "followsFolder", owner : "chSubr-owner",
+  ChainFolderSpec { atom : "flockFolder", owner : "chSubr-owner",
                     member : "chSubr-m", relation : None,
                     in_a_containers_folder : true },
-  ChainFolderSpec { atom : "followsFolder", owner : "chSube-owner",
+  ChainFolderSpec { atom : "flockFolder", owner : "chSube-owner",
                     member : "chSube-m", relation : None,
                     in_a_containers_folder : true },
   ChainFolderSpec { atom : "hiderFolder", owner : "chHider-owner",
@@ -612,14 +612,14 @@ async fn folder_request_scenarios (
         fails . record (s, format! (
           "expected a refusal, got the view:\n{}", resp . saved_view )),
       Ok (_) | Err (_) => {}, } }
-  { // (folder follows) on wSub-owner: followsFolder populated (a,b,c).
+  { // (folder follows) on wSub-owner: flockFolder populated (a,b,c).
     let s : &str = "folder-request/follows-populated";
     let resp : SaveResponse = save (
       &request_buf ("wSub-owner", "follows"),
       config, tantivy, graph) . await ?;
     if ! resp . errors . is_empty () {
       fails . record (s, format! ("save errors: {:?}", resp . errors)); }
-    fails . want_contains (s, &resp . saved_view, "(skg followsFolder)");
+    fails . want_contains (s, &resp . saved_view, "(skg flockFolder)");
     fails . want_contains (s, &resp . saved_view, "(gnid wSub-a)"); }
   { // (folder hides) on wSub-owner, which neither hides nor is hidden:
     // both sides write-protected and empty, so nothing appears.
@@ -634,7 +634,7 @@ async fn folder_request_scenarios (
   Ok (( )) }
 
 //////////////////////////////////////////////////////////////
-// The editable followsFolder: the membership
+// The editable flockFolder: the membership
 // edits land on disk. Checked through buffer_to_validated_saveplan,
 // which builds (but does not write) the plan, so we read the
 // would-be Graphnode for the recorder.
@@ -658,14 +658,14 @@ fn folder_member_stars ( buf : &str, any_member_fragment : &str ) -> usize {
   line_containing (buf, any_member_fragment)
     . chars () . take_while ( |c| *c == '*' ) . count () }
 
-async fn editable_followsFolder (
+async fn editable_flockFolder (
   fails : &mut Fails,
   config : &SkgConfig,
 ) -> Result<(), Box<dyn Error>> {
   let buf : String = render ("wSub-owner", config) . await ?;
   let stars : usize = folder_member_stars (&buf, "(gnid wSub-a)");
   { // reorder: [a,b,c] -> swap a,c -> [c,b,a]
-    let s : &str = "followsFolder/reorder";
+    let s : &str = "flockFolder/reorder";
     let reordered : String =
       swap_lines (&buf, "(gnid wSub-a)", "(gnid wSub-c)");
     let nodes : Vec<NodeInstruction> =
@@ -677,7 +677,7 @@ async fn editable_followsFolder (
           "reordered follows wrong: {:?}", n . follows)); },
       None => fails . record (s, "no SaveNode for wSub-owner" . into ()), } }
   { // delete one: remove b -> [a,c]
-    let s : &str = "followsFolder/delete";
+    let s : &str = "flockFolder/delete";
     let edited : String = without_subtree_of (&buf, "(gnid wSub-b)");
     let nodes  : Vec<NodeInstruction> =
       saveplan_nodes (&edited, config, &SkgrepoRestriction::unrestricted (config)) . await ?;
@@ -688,7 +688,7 @@ async fn editable_followsFolder (
           "after delete, follows wrong: {:?}", n . follows)); },
       None => fails . record (s, "no SaveNode for wSub-owner" . into ()), } }
   { // insert a member: add d -> [a,b,c,d]
-    let s : &str = "followsFolder/insert";
+    let s : &str = "flockFolder/insert";
     let c_line : String =
       line_containing (&buf, "(gnid wSub-c)") . to_string ();
     let edited : String = buf . replace (
@@ -748,20 +748,20 @@ async fn omission_scenarios (
 ) -> Result<(), Box<dyn Error>> {
   let restriction : SkgrepoRestriction =
     SkgrepoRestriction::named (config, SkgrepoName::from ("public")) ?;
-  { // the followed-and-followers folder's followers, drawn unasked: the one whose record
+  { // the flock folder's followers, drawn unasked: the one whose record
     // the restriction keeps out is omitted, the other shown
-    let s : &str = "followsFolder/follower-omission";
+    let s : &str = "flockFolder/follower-omission";
     let (buf, _p, _t) : (String, Vec<ID>, Tree<Viewnode>) =
       multi_root_view_with_skgrepo_set (
         config, None, &[ID::from ("omSub-owner")], &restriction ) ?;
     fails . want_contains (s, &buf, "(gnid omSub-active)");
     fails . want_absent (s, &buf, "omSub-inactive"); }
-  { // editable followsFolder: omWsub-inactive, private, recorded in
+  { // editable flockFolder: omWsub-inactive, private, recorded in
     // the owner's public section, stands as a Restricted vognode;
     // omWsub-unseen, recorded in its private section, is omitted from
     // the render, and the restricted save weaves it back into
     // follows.
-    let s : &str = "followsFolder/omission";
+    let s : &str = "flockFolder/omission";
     let (buf, _p, _t) : (String, Vec<ID>, Tree<Viewnode>) =
       multi_root_view_with_skgrepo_set (
         config, None, &[ID::from ("omWsub-owner")], &restriction ) ?;
@@ -836,7 +836,7 @@ fn buffer_save_refuses_a_self_follow
         graph_handle_from_config (config) ?;
       let buffer : &str = indoc! {"
         * (skg node (gnid mono-r2) (skgRepos (nodeRepo public))) mono-r2
-        ** (skg followsFolder)
+        ** (skg flockFolder)
         *** (skg node (gnid mono-r2) (skgRepos (nodeRepo public)) writeProtected) mono-r2
       "};
       let result : Result<SaveResponse, Box<dyn Error>> =

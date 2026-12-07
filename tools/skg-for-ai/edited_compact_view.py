@@ -451,10 +451,10 @@ CLAIM_KINDS = ( "node", "ghost", "unknown", "restricted", "alias", "id" )
 # The writable partner folders, each with the kind of relationship
 # 'relRepo:NAME subtree' sets from it ('skg--writable-folder-relations'
 # in 'elisp/skg-request-relRepo-info.el'). The folder's viewparent records the
-# relationship to each member that claims; a member of the followed-and-followers folder
+# relationship to each member that claims; a member of the flock folder
 # claiming nothing either follows the viewparent, recording that in its
 # own file, or is a mirror of it only through others.
-WRITABLE_FOLDER_RELATIONSHIP_KINDS = { "followsFolder" : "followee" }
+WRITABLE_FOLDER_RELATIONSHIP_KINDS = { "flockFolder" : "followee" }
 
 def request_token_problems (headline, view_line):
   """Why HEADLINE's request tokens make no one '(editRequest ...)'

@@ -96,7 +96,7 @@ end
 ---@return boolean is METADATA_SEXP, under a parent with PARENT_SEXP
 ---whose own parent has GRANDPARENT_SEXP, a pending detachment: does it
 ---carry 'noClaim', does the graph warrant it, and is its parent
----editable? In a followed-and-followers folder, where a follower the viewparent does not
+---editable? In a flock folder, where a follower the viewparent does not
 ---follow claims nothing too, it must also be a note the viewparent still
 ---follows (M.followed_by_its_folders_viewparent_p): a detached followee or
 ---mutual.
@@ -106,7 +106,7 @@ function M.pending_detachment_p (metadata_sexp, parent_sexp,
          and not metadata.claims_membership_p(metadata_sexp)
          and M.warranted_by_the_graph_p(metadata_sexp)
          and M.reads_claims_p(parent_sexp, grandparent_sexp)
-         and (metadata.folder_atom(parent_sexp) ~= 'followsFolder'
+         and (metadata.folder_atom(parent_sexp) ~= 'flockFolder'
               or M.followed_by_its_folders_viewparent_p(metadata_sexp))
 end
 

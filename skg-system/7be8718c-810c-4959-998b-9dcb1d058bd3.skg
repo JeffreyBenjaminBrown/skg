@@ -2,7 +2,7 @@ title: 'C-c v u : skg-toggle-follow-dedup-overlay'
 pid: 7be8718c-810c-4959-998b-9dcb1d058bd3
 body: |2-
   Toggles, in this buffer, the overlays that say what a member of a
-  followed-and-followers folder restates of its note: =<b unchanged>= over the title of
+  flock folder restates of its note: =<b unchanged>= over the title of
   a member whose title and body equal the note's, its body hidden;
   =<b with a different body>= over a title alone equal to the note's,
   or =<b, body not shown>= where the view omits either body;

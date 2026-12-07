@@ -3,10 +3,10 @@
 //! - following: follow, follow_attribution, follow_empty, follows_meet,
 //!   cuts_from_followers, hides_by_integration,
 //!   hides_apply_to_every_follow_partner;
-//! - followed-and-followers folders and their members: follows_folder, flat_follows_folders,
+//! - flock folders and their members: flock_folder, flat_flock_folders,
 //!   followees_drawn_editable, followers_drawn_editable,
 //!   followee_as_such_extension, followee_content_named_by_an_extra_id,
-//!   members_typed_into_a_follows_folder, follows_under_search_hits,
+//!   members_typed_into_a_flock_folder, follows_under_search_hits,
 //!   mirrored_content_folder, mirrored_content_saves,
 //!   mirrored_content_deletions;
 //! - mirrors: mirror_substitution, mirror_in_place_of_an_extra_id;
@@ -64,8 +64,8 @@ mod collateral_skgrepo_move;
 #[path = "extend_partner_folder_member.rs"]
 mod extend_partner_folder_member;
 
-#[path = "follows_folder.rs"]
-mod follows_folder;
+#[path = "flock_folder.rs"]
+mod flock_folder;
 
 #[path = "mirrored_content_folder.rs"]
 mod mirrored_content_folder;
@@ -76,8 +76,8 @@ mod mirrored_content_saves;
 #[path = "mirrored_content_deletions.rs"]
 mod mirrored_content_deletions;
 
-#[path = "flat_follows_folders.rs"]
-mod flat_follows_folders;
+#[path = "flat_flock_folders.rs"]
+mod flat_flock_folders;
 
 #[path = "hides_by_integration.rs"]
 mod hides_by_integration;
@@ -92,8 +92,8 @@ mod cuts_from_followers;
 mod follows_meet;
 #[path = "followee_content_named_by_an_extra_id.rs"]
 mod followee_content_named_by_an_extra_id;
-#[path = "members_typed_into_a_follows_folder.rs"]
-mod members_typed_into_a_follows_folder;
+#[path = "members_typed_into_a_flock_folder.rs"]
+mod members_typed_into_a_flock_folder;
 #[path = "moved_headlines_whose_content_was_not_drawn.rs"]
 mod moved_headlines_whose_content_was_not_drawn;
 

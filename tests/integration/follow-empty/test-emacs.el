@@ -3,7 +3,7 @@
 ;;; skg-follow-empty, which asks for the skgrepo, suggesting owned2, P's;
 ;;; take the suggestion. The follower F lands in owned2: it follows N, has
 ;;; N's title and body, contains and hides nothing, and is attributed.
-;;; Emacs then shows F's view, where N stands in F's followed-and-followers folder with
+;;; Emacs then shows F's view, where N stands in F's flock folder with
 ;;; N1 and N2 under it, and F has no other child.
 
 (load-file "../../../elisp/skg-init.el")
@@ -86,7 +86,7 @@
         (skg-test-fail "the follower's file has %S:\n%s" absent content)))
     (message "✓ the follower follows N, with its title and body, containing and hiding nothing")
 
-    ;; 5. Emacs shows the follower's view: N in its followed-and-followers folder, N1 and N2
+    ;; 5. Emacs shows the follower's view: N in its flock folder, N1 and N2
     ;;    under N, nothing else under the follower.
     (let ((f-buf (skg-test-wait-for
                   (lambda () (follow-empty-test--buffer-rooted-at follow-id)) 10)))
@@ -103,15 +103,15 @@
                        (save-excursion
                          (goto-char (point-min))
                          (forward-line (- (car n) 2))
-                         (looking-at "^\\*\\* (skg.*followsFolder")))
-            (skg-test-fail "N should stand in the follower's followed-and-followers folder:\n%s" text))
+                         (looking-at "^\\*\\* (skg.*flockFolder")))
+            (skg-test-fail "N should stand in the follower's flock folder:\n%s" text))
           (unless (and n1 n2 (= (cdr n1) 4) (= (cdr n2) 4)
                        (> (car n1) (car n) ) (> (car n2) (car n)))
             (skg-test-fail "N1 and N2 should stand under N:\n%s" text))
           (unless (= 1 (how-many "^\\*\\* " (point-min) (point-max)))
-            (skg-test-fail "the follower's one child should be its followed-and-followers folder:\n%s"
+            (skg-test-fail "the follower's one child should be its flock folder:\n%s"
                            text))))
-      (message "✓ the follower's view shows N's children under N in its followed-and-followers folder")))
+      (message "✓ the follower's view shows N's children under N in its flock folder")))
 
   (message "PASS: Empty-follow integration test successful!")
   (kill-emacs 0))

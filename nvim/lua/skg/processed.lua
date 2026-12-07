@@ -317,7 +317,7 @@ end
 ---the server expands from the graph, through new nodes only, whatever
 ---the buffer shows or write-protects, the letters naming both the
 ---headline's own objects and the kinds of leaf the walk marks; so the
----walk skips the rest of that node's subtree, but for each followed-and-followers
+---walk skips the rest of that node's subtree, but for each flock
 ---folder in it (metadata.recursive_reach_enters_mirror_p), which the
 ---server's walk does not follow, and which it walks as it walks the
 ---subtree. The letters are sent whole there even where the headline

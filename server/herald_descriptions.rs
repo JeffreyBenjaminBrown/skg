@@ -183,7 +183,7 @@ fn sentences_for_path (
       "request:~{0}: a pending request: the next save stores its \
        relationship to the headline above it in the skgrepo '{0}'.", first )),
     "pendingDetachment" => one ( "detach: the next save takes this headline \
-      out of its parent's list (in a followed-and-followers folder, ends the follower), leaving the \
+      out of its parent's list (in a flock folder, ends the follower), leaving the \
       note itself; attaching it again (C-c s a; :SkgAttach) first cancels \
       that." . to_string () ),
     "alias" => one ( "alias: an alias of the note two levels up: another \
@@ -280,34 +280,34 @@ pub fn folder_sentence (
     Folder::Hider =>
       "☮ These hide it from their followers.: the notes that hide the note above \
        from their followers: each keeps it out of what it shows of the members of \
-       its own followed-and-followers folder. Write-protected here; a hide is edited in the \
+       its own flock folder. Write-protected here; a hide is edited in the \
        hider's view.",
     Folder::Hidden =>
       "☮ It hides these from its followers.: the notes the note above hides from \
        its followers: it keeps them out of what it shows of every member of its \
-       followed-and-followers folder. Write-protected here; edit those hides in its followers \
+       flock folder. Write-protected here; edit those hides in its followers \
        folder.",
     Folder::IntegratedElsewhere =>
-      "☮ It contains these, and you keep them elsewhere.: what the followed-and-followers-folder \
+      "☮ It contains these, and you keep them elsewhere.: what the flock-folder \
        member above contains that you already keep in another note of yours, \
        so the member does not show it as new.",
     Folder::HiddenInFollowPartner =>
-      "☮ It contains these, but c hides them.: what the followed-and-followers-folder member \
-       above contains that c, the note whose followed-and-followers folder holds it (three \
+      "☮ It contains these, but c hides them.: what the flock-folder member \
+       above contains that c, the note whose flock folder holds it (three \
        levels up), hides.",
     Folder::HiddenByFollower =>
       "☮ a hides these, which c contains.: what a, the follower above, hides of \
-       the content of c, the note whose followed-and-followers folder holds it (three levels \
+       the content of c, the note whose flock folder holds it (three levels \
        up). Write-protected: a's hides are edited in a's own view.",
     Folder::HiddenOutsideOfFollowPartners =>
       "b hides these, but no follow partner shown contains them.: what b, the \
-       note whose followed-and-followers folder this stands in, hides that no member of that \
+       note whose flock folder this stands in, hides that no member of that \
        folder contains. Editable: removing a headline from here unhides it.",
     Folder::MirroredContent =>
       "Its mirrors contain these.: the mirrored content of the note above: \
        first, when it hides some, the folder of what it hides; next, when you \
        keep some elsewhere, the folder of what you keep elsewhere; then what \
-       the members of its followed-and-followers folder show, each node once, in reverse priority \
+       the members of its flock folder show, each node once, in reverse priority \
        order (the most urgent author's last, each member's list read bottom \
        up, so the last line meets the note's own content), but what a member \
        drawn editable there shows, which it draws itself. Each is drawn \
@@ -315,12 +315,12 @@ pub fn folder_sentence (
        note's.",
     Folder::HiddenMirroredContent =>
       "b hides these, which its mirrors contain.: what b, the note two levels \
-       up, hides that a member of its followed-and-followers folder not drawn editable there \
+       up, hides that a member of its flock folder not drawn editable there \
        contains, and no member drawn editable contains, in reverse priority \
        order; first in the mirrored-content folder.",
     Folder::IntegratedMirroredContent =>
       "☮ Its mirrors contain these, and you keep them elsewhere.: what the \
-       members of the followed-and-followers folder of the note two levels up contain that a \
+       members of the flock folder of the note two levels up contain that a \
        note of yours other than that note keeps, in reverse priority order, \
        each with a containers folder naming where you keep it; second in the \
        mirrored-content folder, after the folder of what the note hides. \

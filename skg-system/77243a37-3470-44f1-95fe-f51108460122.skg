@@ -10,14 +10,14 @@ body: |2-
 
   In a content view, an occurrence that an editable-view request
   extends -- a fresh view's roots, and the editable content the request
-  draws or shows under them -- shows its =followsFolder= where it has a
+  draws or shows under them -- shows its =flockFolder= where it has a
   follow partner, either way, but no other top-level relation folder,
   unasked. This applies both to ordinary positions and to nodes
   extended as members of relation folders, but for a member as such of
-  a =followsFolder=, which shows one only when asked ='(folder follows)'=:
+  a =flockFolder=, which shows one only when asked ='(folder follows)'=:
   the folder it stands in lists every mirror of its note already
   (=docs/follows.org=, "Every mirror, flat"). Each followee as such (a
-  claiming member of the =followsFolder= of an editable occurrence) is
+  claiming member of the =flockFolder= of an editable occurrence) is
   drawn as content is: editable, carrying an editable-view request its
   own visit consumes, unless another occurrence holds its node's
   editability or the node budget is spent; a foreign one too. One the
@@ -27,7 +27,7 @@ body: |2-
   foreign one's must match the disk), and a child placed under it that
   its list does not name (typed there, or moved from elsewhere) joins
   its content when the user owns it (the save is refused under a
-  foreign one). Each follower as such (a member of that =followsFolder=
+  foreign one). Each follower as such (a member of that =flockFolder=
   claiming nothing; in a view the server draws, a note that follows the
   occurrence's note and is not followed by it, or an indirect member, a
   mirror of the note joined to it only through others, after them) is
@@ -55,7 +55,7 @@ body: |2-
   two folders is no cut, though the graph changed since the buffer was
   drawn;
   =hiddenOutsideOfFollowPartnersFolder=, when nonempty, stands last in
-  every =followsFolder= of a content view; emptied by a save, it goes
+  every =flockFolder= of a content view; emptied by a save, it goes
   from the redrawn view, as from a fresh one. Use a
   folder request for the other relation folders; their potential
   contents remain advertised by the node's heralds. The diff view draws
@@ -64,23 +64,23 @@ body: |2-
   - =(folder RELNAME)= — build the folders of the relation, populated from the
     graph. RELNAME is =aliases=,
     =hides= (the hider and hidden folders), =follows= (the one
-    =followsFolder=, both sides of the relation), =mirroredContent=
-    (the =followsFolder= and, after it, the =mirroredContentFolder=, the
+    =flockFolder=, both sides of the relation), =mirroredContent=
+    (the =flockFolder= and, after it, the =mirroredContentFolder=, the
     note's mirrored content, last among the note's folders), =containers=
     or =mentioners=. Fulfilling =mirroredContent= where the occurrence
-    holds a =followsFolder= but no =mirroredContentFolder= draws the
-    =followsFolder= afresh: the old one vanishes and an empty one in its
+    holds a =flockFolder= but no =mirroredContentFolder= draws the
+    =flockFolder= afresh: the old one vanishes and an empty one in its
     place is filled at its own visit, its members then drawn
     write-protected and bare, what they showed standing in the new
     folder; where a =mirroredContentFolder= stands already, the
-    =followsFolder= stays as it is. Among folders requested at once, the
-    followed-and-followers folder stands after the containers, mentioners and aliases
+    =flockFolder= stays as it is. Among folders requested at once, the
+    flock folder stands after the containers, mentioners and aliases
     folders and before the hiding folders, and the mirrored-content
     folder after all of them, right before the note's content, where
     each refresh keeps it. The diff view drops =mirroredContent= and draws nothing for
     it; the =mirroredContentFolder= stays when empty, as the user asked
     for it.
-    The editable folder (=followsFolder= / =aliasFolder=)
+    The editable folder (=flockFolder= / =aliasFolder=)
     appears even when empty (its editable "add here" surface); an empty
     write-protected folder is pruned. =containers= and =mentioners= each
     build one write-protected folder (=containerFolder=,
@@ -96,10 +96,10 @@ body: |2-
     =max_roleTree_depth=; a container met again on the way is drawn once
     more as a leaf. Outside the diff view the chain passes through
     mirrors: the member and each chain node that is an occurrence with
-    a follow partner the skgrepo restriction shows hold a =followsFolder=,
+    a follow partner the skgrepo restriction shows hold a =flockFolder=,
     as their first child, listing their mirrors write-protected, each
     with a folded =containerFolder= whose members carry their chains in
-    turn; but not a note whose mirrors a =followsFolder= elsewhere in the
+    turn; but not a note whose mirrors a =flockFolder= elsewhere in the
     view lists already (one in the buffer when the refresh began, or
     one it drew before), so that each set of mirrors is listed once and
     a cycle of containment and follows ends. The member's partners in the folder's own role are
@@ -111,7 +111,7 @@ body: |2-
     extends a chain; a =(folder containers)= request on a chain node
     draws a containers folder under it. A fresh content view puts the
     =containers= request on each root. Emitted by the =C-c l= commands.
-    A member of a =followsFolder= is the exception outside the diff view:
+    A member of a =flockFolder= is the exception outside the diff view:
     no chain hangs directly under it. Where the refresh draws one that
     is no repeat (an occurrence of a node another occurrence holds the
     editability of), it draws a =containerFolder= under it, as its

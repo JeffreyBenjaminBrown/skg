@@ -36,7 +36,7 @@ def predicted_follows (edited, original, headline_of_handle, ownership,
   nothing; making it editable first ('editable', then a save) is the
   gesture, as 'docs/follows.org' says. Only an occurrence in content
   position (a root, or a node's child) follows: a member of a folder
-  does not, and a foreign member as such of a followed-and-followers folder (a followee
+  does not, and a foreign member as such of a flock folder (a followee
   or follower as such), whose content is shown in part, takes no edit
   of its title or body."""
   follows = PredictedFollows ()

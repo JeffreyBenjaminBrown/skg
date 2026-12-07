@@ -1,9 +1,9 @@
-;;; test-skg-recursive-reach.el --- What the recursive gestures reach through followed-and-followers folders.  -*- lexical-binding: t; -*-
+;;; test-skg-recursive-reach.el --- What the recursive gestures reach through flock folders.  -*- lexical-binding: t; -*-
 ;;;
 ;;; The recursive delete (C-u C-c <backspace>), the recursive home
 ;;; skgrepo move (C-c s S) and the recursive processed marks (C-u C-c
 ;;; m ...) reach the notes below the headline at point content-ward,
-;;; and follower-ward and followee-ward through the followed-and-followers folders,
+;;; and follower-ward and followee-ward through the flock folders,
 ;;; whoever owns what stands between
 ;;; ('skg--recursive-reach-enters-mirror-p'). Its Neovim twin is
 ;;; tests/nvim/recursive_reach_spec.lua.
@@ -17,18 +17,18 @@
 (require 'skg-request-repo)
 (require 'skg-processed)
 
-;; Jeff's example: his x; its followed-and-followers folder; your x', which follows x and
-;; contains your y; y's followed-and-followers folder; his y', which follows y. Your x'
+;; Jeff's example: his x; its flock folder; your x', which follows x and
+;; contains your y; y's flock folder; his y', which follows y. Your x'
 ;; copied x's child a, which x shows editable, so under x' it is a
 ;; write-protected repeat.
 (defconst test-skg-recursive-reach--example
   '("* (skg node (gnid x) (skgRepos (nodeRepo mine))) x"
     "** (skg node (gnid a) (skgRepos (nodeRepo mine))) a"
-    "** (skg followsFolder)"
+    "** (skg flockFolder)"
     "*** (skg node (gnid x2) (skgRepos (nodeRepo yours)) noClaim) x'"
     "**** (skg node (gnid a) (skgRepos (nodeRepo mine)) writeProtected) a"
     "**** (skg node (gnid y) (skgRepos (nodeRepo yours))) y"
-    "***** (skg followsFolder)"
+    "***** (skg flockFolder)"
     "****** (skg node (gnid y2) (skgRepos (nodeRepo mine)) noClaim) y'"
     "* (skg node (gnid other) (skgRepos (nodeRepo mine))) other"))
 
@@ -81,11 +81,11 @@ QUESTION is what COMMAND asked yes-or-no, answered ANSWER ('yes or
 
 ;;; The predicate
 
-(ert-deftest test-skg-recursive-reach-enters-followed-and-followers-folders-and-editable-mirrors ()
-  "A followed-and-followers folder, and an editable occurrence directly in one that is
+(ert-deftest test-skg-recursive-reach-enters-flock-folders-and-editable-mirrors ()
+  "A flock folder, and an editable occurrence directly in one that is
 no removed member; not a write-protected member, nor one HEAD alone
 records, nor an occurrence elsewhere."
-  (let ((folder '(skg followsFolder)))
+  (let ((folder '(skg flockFolder)))
     (should (skg--recursive-reach-enters-mirror-p folder nil))
     (should (skg--recursive-reach-enters-mirror-p
              '(skg node (gnid m) noClaim) folder))
@@ -104,7 +104,7 @@ records, nor an occurrence elsewhere."
   "From x, the delete marks x, a and y', passing through x' and y
 untouched; the write-protected repeat of a under x' is skipped, since
 a is marked where it stands editable. It asks first, naming y',
-reached through a followed-and-followers folder; declined, it marks nothing."
+reached through a flock folder; declined, it marks nothing."
   (pcase-let ((`(,lines ,question ,messages)
                (test-skg-recursive-reach--run
                 test-skg-recursive-reach--example
@@ -112,7 +112,7 @@ reached through a followed-and-followers folder; declined, it marks nothing."
     (should (equal (test-skg-recursive-reach--marked-for-deletion lines)
                    '("x" "a" "y2")))
     (should (equal question
-                   "Mark 3 notes for deletion? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one). "))
+                   "Mark 3 notes for deletion? Of them, 1 reached through a flock folder (a mirror, or what stands under one). "))
     (should (member "Marked 3 notes for deletion; 2 foreign notes passed through untouched. This change will only be applied when you save the buffer."
                     messages)))
   (pcase-let ((`(,lines ,_question ,messages)
@@ -123,14 +123,14 @@ reached through a followed-and-followers folder; declined, it marks nothing."
     (should (member "Nothing marked for deletion." messages))))
 
 (ert-deftest test-skg-delete-recursive-names-each-unexpected-case ()
-  "The question counts the notes reached through a followed-and-followers folder and
+  "The question counts the notes reached through a flock folder and
 those also shown outside the subtree. A note in a containers folder is
 not reached, so it is neither marked nor counted."
   (let ((lines '("* (skg node (gnid x) (skgRepos (nodeRepo mine))) x"
                  "** (skg node (gnid b) (skgRepos (nodeRepo mine))) b"
                  "*** (skg containerFolder)"
                  "**** (skg node (gnid c) (skgRepos (nodeRepo mine)) writeProtected noClaim) c"
-                 "** (skg followsFolder)"
+                 "** (skg flockFolder)"
                  "*** (skg node (gnid x3) (skgRepos (nodeRepo mine)) noClaim) x3"
                  "* (skg node (gnid b) (skgRepos (nodeRepo mine)) writeProtected) b elsewhere")))
     (pcase-let ((`(,after ,question ,messages)
@@ -139,7 +139,7 @@ not reached, so it is neither marked nor counted."
       (should (equal (test-skg-recursive-reach--marked-for-deletion after)
                      '("x" "b" "x3")))
       (should (equal question
-                     "Mark 3 notes for deletion? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree. "))
+                     "Mark 3 notes for deletion? Of them, 1 reached through a flock folder (a mirror, or what stands under one); 1 also shown in this buffer outside this subtree. "))
       (should (member "Marked 3 notes for deletion. This change will only be applied when you save the buffer."
                       messages)))))
 
@@ -194,7 +194,7 @@ contains of his is marked."
 
 (ert-deftest test-skg-request-repo-recursive-reaches-his-mirror-through-yours ()
   "From x, the move takes x, a and y' to the new repo, through x' and
-y, after asking, since y' is reached through a followed-and-followers folder; the
+y, after asking, since y' is reached through a flock folder; the
 write-protected repeat of a is not edited, and raises no warning."
   (pcase-let ((`(,lines ,question ,messages)
                (test-skg-recursive-reach--run
@@ -202,7 +202,7 @@ write-protected repeat of a is not edited, and raises no warning."
                 (lambda () (skg-request-repo t)) 'yes)))
     (should (equal (test-skg-recursive-reach--moved lines) '("x" "a" "y2")))
     (should (equal question
-                   "Move 3 notes from mine to private? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one). "))
+                   "Move 3 notes from mine to private? Of them, 1 reached through a flock folder (a mirror, or what stands under one). "))
     (should (member "Repo changed from mine to private on 3 nodes. Save to apply."
                     messages)))
   (pcase-let ((`(,lines ,_question ,messages)
@@ -213,13 +213,13 @@ write-protected repeat of a is not edited, and raises no warning."
     (should (member "Nothing moved." messages))))
 
 (ert-deftest test-skg-request-repo-recursive-passes-no-write-protected-mirror ()
-  "A write-protected member of a followed-and-followers folder holds its containerward
+  "A write-protected member of a flock folder holds its containerward
 chain: the move warns of the member, by its own rule, and reaches
 nothing under it."
   (pcase-let ((`(,lines ,question ,messages)
                (test-skg-recursive-reach--run
                 '("* (skg node (gnid x) (skgRepos (nodeRepo mine))) x"
-                  "** (skg followsFolder)"
+                  "** (skg flockFolder)"
                   "*** (skg node (gnid z) (skgRepos (nodeRepo mine)) writeProtected) z"
                   "**** (skg node (gnid c) (skgRepos (nodeRepo mine)) writeProtected) c")
                 (lambda () (skg-request-repo t)))))
@@ -239,24 +239,24 @@ nothing under it."
   "From x, the recursive mark reaches y', past x' and y."
   (let ((after (test-skg-recursive-reach--mark
                 '("* (skg node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x"
-                  "** (skg followsFolder)"
+                  "** (skg flockFolder)"
                   "*** (skg node (gnid x2) (skgRepos (nodeRepo yours)) noClaim) x'"
                   "**** (skg node (gnid y) (skgRepos (nodeRepo yours))) y"
-                  "***** (skg followsFolder)"
+                  "***** (skg flockFolder)"
                   "****** (skg node (gnid y2) (skgRepos (nodeRepo mine)) noClaim (diff (properties changed) (leaves 1 node))) y'"))))
     (should (string-match-p "(editRequest (processed node))" (nth 0 after)))
     (should (string-match-p "(editRequest (processed node))" (nth 5 after)))))
 
-(ert-deftest test-skg-mark-processed-recursively-walks-followed-and-followers-folders-the-server-does-not ()
+(ert-deftest test-skg-mark-processed-recursively-walks-flock-folders-the-server-does-not ()
   "Under a new node handed to the server, the walk skips its content,
-which the server marks, but walks its followed-and-followers folder, which the
+which the server marks, but walks its flock folder, which the
 server's walk does not follow: there it marks his new follower m, and
 hands m's new content to the server in turn."
   (let ((after (test-skg-recursive-reach--mark
                 '("* (skg node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x"
                   "** (skg node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n"
                   "*** (skg node (gnid n2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n2"
-                  "*** (skg followsFolder)"
+                  "*** (skg flockFolder)"
                   "**** (skg node (gnid m) (skgRepos (nodeRepo mine)) noClaim (diff (node added) (rel added) (leaves 2 node rel))) m"
                   "***** (skg node (gnid m2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m2"
                   "****** (skg node (gnid m3) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m3"))))

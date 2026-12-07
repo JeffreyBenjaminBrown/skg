@@ -9,10 +9,10 @@
   (concat
    "* (skg node (gnid a)) a\n"
    "** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) b\n"
-   "*** (skg followsFolder)\n"
+   "*** (skg flockFolder)\n"
    "**** (skg node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c\n"
    "***** (skg node (gnid d) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) d\n")
-  "Jeff's example: a contains b, whose followed-and-followers folder holds c, which b
+  "Jeff's example: a contains b, whose flock folder holds c, which b
 follows; c contains d.")
 
 (defconst test-skg-push-ancestry-tree
@@ -28,7 +28,7 @@ follows; c contains d.")
     (skg-push-ancestry)))
 
 (ert-deftest test-skg-push-ancestry-of-jeffs-example ()
-  "Pushing from c pushes a / b ~ c, the followed-and-followers folder skipped."
+  "Pushing from c pushes a / b ~ c, the flock folder skipped."
   (let (( skg-linkstack '(("old" "old")) ))
     (test-skg-push-ancestry--from test-skg-push-ancestry-buffer "gnid c")
     (should (equal skg-linkstack
@@ -46,7 +46,7 @@ refuses the push, naming both notes, and pushes nothing."
     (let (( err (should-error
                  (test-skg-push-ancestry--from
                   (concat "* (skg node (gnid a)) a\n"
-                          "** (skg followsFolder)\n"
+                          "** (skg flockFolder)\n"
                           "*** (skg node (gnid m) (view (rels (follows (in 1))))) m\n")
                   "gnid m")
                  :type 'user-error) ))
@@ -128,7 +128,7 @@ to p: the push is refused, naming both."
 (ert-deftest test-skg-push-ancestry-refuses-a-folder ()
   (let (( skg-linkstack nil ))
     (should-error (test-skg-push-ancestry--from test-skg-push-ancestry-buffer
-                                                "followsFolder")
+                                                "flockFolder")
                   :type 'user-error)
     (should (null skg-linkstack))))
 

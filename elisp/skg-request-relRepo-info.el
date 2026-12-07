@@ -174,12 +174,12 @@ the relationship belongs to the other end, so setting its repo here would
 be meaningless.")
 
 (defconst skg--writable-folder-relations
-  '((followsFolder . "follows"))
+  '((flockFolder . "follows"))
   "The partner folder atoms whose members' relationships are writable
 from this side, each mapped to its relation's wire name
 (NodeRelation::relation_name, server/dbs/in_rust_graph/
 relation_accessors.rs). The folder's viewparent owns the outbound
-relationship to each member that claims; a member of the followed-and-followers
+relationship to each member that claims; a member of the flock
 folder claiming nothing either follows the viewparent, recording that
 in its own file, or is a mirror of it only through others, recorded
 nowhere between them, so no relRepo is set on it from here.")
@@ -326,9 +326,9 @@ next save will do with the relationship."
     ("mentioned" nil
      "Links are inferred from body text; they carry no false relRepo, so there is nothing to set.")
     ("follower" nil
-     "A member of the view-parent's followsFolder that claims nothing: either it follows the view-parent, and the follows relationship belongs to the member (the follower), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here.")
+     "A member of the view-parent's flockFolder that claims nothing: either it follows the view-parent, and the follows relationship belongs to the member (the follower), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here.")
     ("followee" followee
-     "A member of the view-parent's followsFolder that claims: the view-parent follows it. Sets the repo of each follows relationship from the view-parent.")
+     "A member of the view-parent's flockFolder that claims: the view-parent follows it. Sets the repo of each follows relationship from the view-parent.")
     ("hider" nil
      "Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiderFolder is write-protected.")
     ("hidden" nil
@@ -368,7 +368,7 @@ First presents an org-menu of the schema's five node-node relations
 RET, the role the view-children should play toward their
 view-parents. Only two roles are settable from the child's
 position: `content' (ordinary content) and `followee' (a
-claiming followsFolder member); RET on any other role explains why it
+claiming flockFolder member); RET on any other role explains why it
 cannot be set from there.
 
 Then prompts for a repo over the whole ladder, plus the
@@ -381,7 +381,7 @@ The walk starts at the node at point (inclusive: its own relationship to
 its view-parent counts when it matches) and recurses only on
 viewchildren that affect their viewparents: member
 occurrences and writable folders. It prunes below write-protected nodes
-and members as such of a followed-and-followers folder (their viewchildren's
+and members as such of a flock folder (their viewchildren's
 relationships are not collected at save), and prunes write-protected folders and other non-vognodes
 entirely.
 
@@ -483,10 +483,10 @@ subtree at point, the headline at point included, whose relationship
 to its view-parent is of KIND (`content' or `followee'; see
 `skg--relationship-kind-matches-p'). Recurses only
 where edits still affect the graph: it prunes below write-protected
-nodes and members as such of a followed-and-followers folder, prunes noClaim
+nodes and members as such of a flock folder, prunes noClaim
 nodes -- except the walk's root, which the
 user chose deliberately -- and prunes non-vognodes other than the
-writable followsFolder. Returns how many headlines it applied CHOICE to."
+writable flockFolder. Returns how many headlines it applied CHOICE to."
   (let ((targets (skg--relRepo-recursive-targets kind)))
     ;; Do not let a late conflict leave earlier targets edited.  This
     ;; preflight is deliberately before the first metadata rewrite.
@@ -545,11 +545,11 @@ command, but does not edit anything."
 unknown viewnode or a restricted viewnode whose
 relationship to its view-parent is of KIND, writable-and-collected
 from this position: for `content', the view-parent must be an
-editable occurrence that is no member as such of a followed-and-followers folder (a
+editable occurrence that is no member as such of a flock folder (a
 write-protected parent's contains is not collected at save, nor is
 a followee or follower as such's, which shows its content in part, so a
 relRepo request under one would be inert); for `followee', the viewparent must be the writable
-followsFolder with an editable viewparent, and the headline must claim
+flockFolder with an editable viewparent, and the headline must claim
 \(a member claiming nothing follows the viewparent, its record its own,
 or is a mirror of it only through others)."
   (let ((meta (skg--metadata-sexp-at-point-or-nil)))
@@ -565,7 +565,7 @@ or is a mirror of it only through others)."
                          (not (skg--node-write-protected-p parent-sexp))
                          (not (skg--member-as-such-at-point-p))))
                    ((skg--non-vognode-atom-present-p parent-sexp
-                                                  'followsFolder)
+                                                  'flockFolder)
                     (and (eq kind 'followee)
                          (skg--folder-viewparent-editable-p)))
                    (t nil))))))))
@@ -581,7 +581,7 @@ not writable relationships."
 
 (defun skg--member-as-such-at-point-p ()
   "Non-nil iff the headline at point is a member as such of a
-followsFolder: an occurrence member of one, a followee as such if it
+flockFolder: an occurrence member of one, a followee as such if it
 claims, a follower as such if it claims nothing. Either shows its
 content in part, less what the folder's viewparent contains or hides
 and what the user keeps in another owned node."
@@ -591,7 +591,7 @@ and what the user keeps in another owned node."
            (and (org-up-heading-safe)
                 (skg--non-vognode-atom-present-p
                  (skg--metadata-sexp-at-point-or-nil)
-                 'followsFolder))))))
+                 'flockFolder))))))
 
 (defun skg--folder-viewparent-editable-p ()
   "Non-nil iff the folder headline at point has an editable occurrence

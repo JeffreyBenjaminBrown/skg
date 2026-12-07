@@ -2,7 +2,7 @@ title: the follower-visibility step
 pid: fc21b6fe-023f-43f9-900a-9eb94405e102
 body: |2-
   The *follower-visibility step* is the step of the save that, for a
-  follower as such F shown editable in the followed-and-followers folder of a note N,
+  follower as such F shown editable in the flock folder of a note N,
   reads what the buffer shows of F's content
   ('resolve_follower_visibility' in
   'server/from_text/local_fieldintent_collection/resolve_visibility/follower.rs'):
@@ -16,8 +16,8 @@ body: |2-
   user's, is not hidden). The view the save redraws
   gives F's headline its claim, so that it stands among the followees,
   not as a pending detachment: every view the refresh draws gives each
-  member of a followed-and-followers folder the claim the graph gives it
-  ('claim_follows_folder_members_as_the_graph_does' in
+  member of a flock folder the claim the graph gives it
+  ('claim_flock_folder_members_as_the_graph_does' in
   'server/refresh/claims.rs'; 'docs/follows.org', "Claims in a redrawn
   view"). Where the same save
   removes the claim of a mutual (a detachment), a cut from it only
@@ -29,7 +29,7 @@ body: |2-
   content and N's hides and content by the records the skgrepo
   restriction shows, as the view drew them: F shows its content less
   what N contains or hides and what the user keeps elsewhere, by the
-  graph before the save, where the followed-and-followers folder showed F before the
+  graph before the save, where the flock folder showed F before the
   save. An F typed into the folder in the save had nothing drawn under
   it, so nothing is cut from it: N neither follows it nor hides anything
   for it ('docs/follows.org', "Typing a note into the folder"). A follower

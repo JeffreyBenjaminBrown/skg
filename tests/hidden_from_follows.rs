@@ -3,7 +3,7 @@
 // Tests for hiddenOutsideOfFollowPartnersFolder, hiddenInFollowPartnerFolder, and the hides relation.
 // These test that:
 // 1. Initial view draws each followee as such editable, with its
-//    hiddenInFollowPartnerFolder when nonempty, and the followed-and-followers folder's
+//    hiddenInFollowPartnerFolder when nonempty, and the flock folder's
 //    hiddenOutsideOfFollowPartnersFolder
 // 2. Cuts, pastes and hidden-folder edits under them save as hides
 
@@ -395,7 +395,7 @@ async fn test_readding_followee_content_to_follower_contains_unhides (
 /// nothing. Placing r in f and saving,
 /// then removing it and saving, is the gesture that dismisses any
 /// other child of j. But owned g, which follows j too, contains r
-/// itself: g is an indirect member of f's followed-and-followers folder, and every
+/// itself: g is an indirect member of f's flock folder, and every
 /// member explains a hide alike, so r would show again under g. The
 /// removal hides r, the member of g's content it is, rather than m,
 /// the member of j's content r stands for (as removing r from g does,
@@ -522,7 +522,7 @@ async fn test_a_preview_and_a_save_say_what_they_hide (
 /// A child leaving a follower that follows something, whose
 /// departure hides nothing, earns a line naming the rule that held:
 /// y, which j does not contain (nor g or h, which follow j too, the
-/// indirect members of f's followed-and-followers folder) and which follows nothing,
+/// indirect members of f's flock folder) and which follows nothing,
 /// placed in f and removed; and r, removed from g in the save that puts m, the
 /// member r stands for, in its place.
 async fn test_a_save_says_why_a_removal_hides_nothing (
@@ -559,7 +559,7 @@ async fn test_a_save_says_why_a_removal_hides_nothing (
     Ok (( )) }
 
 /// Owned g follows o and hides c; owned f follows o too, so it is an
-/// indirect member of g's followed-and-followers folder, and contains c, as o does.
+/// indirect member of g's flock folder, and contains c, as o does.
 /// Placing c in g unhides it, and the line names both members that
 /// contain it, joined by "and".
 async fn test_an_unhide_names_every_member_containing_what_it_unhides (
@@ -734,7 +734,7 @@ async fn test_moving_foreign_followee_content_to_follower_does_not_hide (
       "Expected e1 to remain ordinary content of r:\n{}",
       rerendered );
     // Regression ('docs/follows.org', "Unintegrated content: the
-    // followsFolder"): e1, now contained by the
+    // flockFolder"): e1, now contained by the
     // follower r, must not also re-appear as unintegrated followee-as-such
     // content. Before the contains-subtraction fix it showed twice -- once as
     // r's integrated content (above) and once under the followee-as-such.
@@ -829,7 +829,7 @@ async fn test_a_node_placed_under_a_foreign_followee_is_refused (
 
 /// A node the graph has, placed under r, an owned followee as such
 /// (here a member the same save makes a followee: a claims it in its
-/// followed-and-followers folder), joins r's content, after the sibling it follows,
+/// flock folder), joins r's content, after the sibling it follows,
 /// as a headline typed there does ('docs/follows.org', "Adding a child
 /// under a member as such"); a hides nothing for it.
 async fn test_a_node_placed_under_an_owned_followee_joins_it (
@@ -843,7 +843,7 @@ async fn test_a_node_placed_under_an_owned_followee_joins_it (
     let edited : String =
       indoc! {"
               * (skg node (gnid a) (skgRepos (nodeRepo owned))) a
-              ** (skg followsFolder)
+              ** (skg flockFolder)
               *** (skg node (gnid r) (skgRepos (nodeRepo owned))) r
               **** (skg node (gnid r2) (skgRepos (nodeRepo owned)) writeProtected) r2
               **** (skg node (gnid e11) (skgRepos (nodeRepo foreign)) writeProtected) e11
@@ -881,7 +881,7 @@ async fn test_a_node_placed_under_an_owned_followee_joins_it (
 ///
 /// Tests two views:
 /// - Initial view from R: followees as such drawn editable, neither
-///   showing a followed-and-followers folder of its own (a member as such shows one
+///   showing a flock folder of its own (a member as such shows one
 ///   only when asked)
 /// - The view after a save that asks to extend each followee: the same, since each is editable already
 ///
@@ -899,7 +899,7 @@ async fn test_followee_and_compound_partner_folders (
 
     let expected_view = indoc! {
       "* (skg node (gnid R) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 2)) (hides (out 3))))) R
-       ** (skg followsFolder)
+       ** (skg flockFolder)
        *** (skg node (gnid E1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 2 (unintegrated 1))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-1
        **** (skg hiddenInFollowPartnerFolder)
        ***** (skg folded node (gnid hidden-in-E1) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 2))) (hides (in 1 (ancestors 4)))) (birth (contains in 2) (hides in 4)))) hidden-in-E1
@@ -928,7 +928,7 @@ async fn test_followee_and_compound_partner_folders (
 
     // Under each member of a hiddenInFollowPartnerFolder hangs its
     // containerward chain: here the followee, a cycle in the view. Each
-    // editable followee as such shows its own followed-and-followers folder, R following it
+    // editable followee as such shows its own flock folder, R following it
     // and claiming nothing there.
     assert_metadata_eq!(extended, expected_view,
       "View with extended followees: hiddenInFollowPartnerFolder shown before content; hiddenOutsideOfFollowPartnersFolder at end");
@@ -955,7 +955,7 @@ async fn test_hidden_within_but_none_without (
 
     let expected_view = indoc! {
       "* (skg node (gnid R) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 1)) (hides (out 1))))) R
-       ** (skg followsFolder)
+       ** (skg flockFolder)
        *** (skg node (gnid E1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 3 (unintegrated 2))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-1
        **** (skg hiddenInFollowPartnerFolder)
        ***** (skg folded node (gnid H) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 2))) (hides (in 1 (ancestors 4)))) (birth (contains in 2) (hides in 4)))) H
@@ -978,7 +978,7 @@ async fn test_hidden_within_but_none_without (
 
     // hiddenInFollowPartnerFolder precedes content regardless of .skg order.
     // E1.skg has [E11, H, E12] but view shows hiddenInFollowPartnerFolder (with H) before E11 and E12;
-    // after it, E1's followed-and-followers folder, R following it.
+    // after it, E1's flock folder, R following it.
     assert_metadata_eq!(extended, expected_view,
       "View with extended followees: hiddenInFollowPartnerFolder with H before E11 and E12");
 
@@ -1154,7 +1154,7 @@ async fn test_hidden_without_but_none_within (
     println!("Initial view from R:\n{}", initial_view);
     let expected_view = indoc! {
       "* (skg node (gnid R) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 2)) (hides (out 1))))) R
-       ** (skg followsFolder)
+       ** (skg flockFolder)
        *** (skg node (gnid E1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 2 (unintegrated 2))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-1
        **** (skg node (gnid E11) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
        **** (skg node (gnid E12) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (birth (contains in 1)))) E12
@@ -1176,7 +1176,7 @@ async fn test_hidden_without_but_none_within (
     println!("View from R after an unchanged save:\n{}",
              with_followees_extended);
     assert_metadata_eq!(with_followees_extended, expected_view,
-      "View with extended followees: H still in hiddenOutsideOfFollowPartnersFolder (at end); E1 extended with E11, E12; E2 extended, its content empty; each shows its followed-and-followers folder, R following it");
+      "View with extended followees: H still in hiddenOutsideOfFollowPartnersFolder (at end); E1 extended with E11, E12; E2 extended, its content empty; each shows its flock folder, R following it");
 
     Ok (( )) }
 
@@ -1268,7 +1268,7 @@ async fn test_overlapping_hidden_within (
     println!("Initial view from R:\n{}", initial_view);
     let expected_view = indoc! {
       "* (skg node (gnid R) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 2)) (hides (out 1))))) R
-       ** (skg followsFolder)
+       ** (skg flockFolder)
        *** (skg node (gnid E1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 1 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-1
        **** (skg hiddenInFollowPartnerFolder)
        ***** (skg folded node (gnid H) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2 (ancestors 2))) (hides (in 1 (ancestors 4)))) (birth (contains in 2) (hides in 4)))) H
@@ -1293,5 +1293,5 @@ async fn test_overlapping_hidden_within (
       response . saved_view };
     println!("View from R after an unchanged save:\n{}", extended);
     assert_metadata_eq!(extended, expected_view,
-      "View with extended followees: H appears in hiddenInFollowPartnerFolder under both E1 and E2, each showing its followed-and-followers folder");
+      "View with extended followees: H appears in hiddenInFollowPartnerFolder under both E1 and E2, each showing its flock folder");
     Ok (( )) }

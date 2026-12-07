@@ -121,8 +121,8 @@ parent reads claims: one that another view's save removed from its
 parent's content, say. A member that one view's save added is drawn
 into every other view that shows its list, as a fresh view draws its
 members: editable where no other occurrence of its node is and the
-node budget allows, and then, unless it is a member of a followed-and-followers
-folder, with its followed-and-followers folder when it has a follow partner, either way, the skgrepo restriction shows. A headline
+node budget allows, and then, unless it is a member of a flock
+folder, with its flock folder when it has a follow partner, either way, the skgrepo restriction shows. A headline
 standing for a node the save deleted vanishes from every content
 view, with whatever stood under it; in the diff view it becomes the
 node's ghost.
@@ -183,7 +183,7 @@ saves nothing. The choice applies to that save alone.
 Same as Delete, but also marks every occurrence below the node at
 point of a note you own that it reaches by going from a note to what
 it contains, from a note to what it hides, and
-through each followed-and-followers folder to the mirrors in it and what stands under
+through each flock folder to the mirrors in it and what stands under
 them, whoever owns what stands between. It enters no containers
 folder, containerward chain, mentioners folder or hiders folder:
 those show what contains, links to or hides a note, and a delete of
@@ -195,12 +195,12 @@ write-protected occurrence of a note it marks where the note stands
 editable is skipped; any other write-protected occurrence is marked,
 and the save refuses it. Descendent headlines that are not
 occurrences (ghosts, unknown viewnodes, aliasFolder, idFolder, etc.)
-are skipped. A note counts as reached through a followed-and-followers folder where a
-followed-and-followers folder, or an editable member of one that HEAD does not alone
+are skipped. A note counts as reached through a flock folder where a
+flock folder, or an editable member of one that HEAD does not alone
 record, stands between it and the node at point ('recursive_reach_enters_mirror_p' in 'nvim/lua/skg/metadata.lua').
 
 Before marking, it asks "Mark N notes for deletion? Of them, ..." (yes
-or no) when among them are notes reached through a followed-and-followers folder (a
+or no) when among them are notes reached through a flock folder (a
 mirror, or what stands under one), or notes the buffer also shows
 outside the subtree, counting each; no answer marks nothing. Every
 note it marks stands below the node at point: "also shown outside
@@ -365,7 +365,7 @@ without a prompt and the result carries a warning.
 The hits come best first, each a write-protected headline showing
 its node's title. Under each hang, folded, its containers folder,
 whose members carry their own containers up to the roots, and,
-when there are any, its followed-and-followers folder, flat: the nodes it follows, those
+when there are any, its flock folder, flat: the nodes it follows, those
 that follow it, then its other mirrors, each with its own containers
 folder. A hit found through an alias shows those
 folders collapsed and its alias folder open, holding all of the
@@ -730,25 +730,25 @@ metadata of the node at point that, on save, causes the server to
 render the relation's folder viewnodes into the view, populated from
 the graph. Each builds both folders of its relation (but containers and
 mentioners build one, as do aliases and flags, which are no relation,
-and <localleader>lf draws the followsFolder afresh and the
+and <localleader>lf draws the flockFolder afresh and the
 mirroredContentFolder after it).
 Under each member of a partner folder hangs its containerward chain,
-under a member of the followsFolder in a folded containers folder of its
+under a member of the flockFolder in a folded containers folder of its
 own (see <localleader>lc). The write-protected folder ☮
 marks a folder you cannot change from here. None of these commands
 saves: each leaves its request on the headline, with a herald to show
 it, and the next save (':w') draws the folders. So several may be
 asked for, on one headline or on many, before one save.
-Without such a request, an editable node shows only its followsFolder,
+Without such a request, an editable node shows only its flockFolder,
 where it has a follow partner, either way, unless it is itself a member
-of a followsFolder, which lists every mirror already (plus, on an
-editable member of a followsFolder, the nonempty
+of a flockFolder, which lists every mirror already (plus, on an
+editable member of a flockFolder, the nonempty
 integratedElsewhereFolder and hiddenInFollowPartnerFolder, and on an
 editable follower of the folder's node the nonempty
 hiddenByFollowerFolder); the heralds advertise other
-nonempty relations. <localleader>lf on a member of a followsFolder draws its own.
+nonempty relations. <localleader>lf on a member of a flockFolder draws its own.
 
-In a content view, each node a followsFolder holds that the node follows
+In a content view, each node a flockFolder holds that the node follows
 (a followee as such, =bK= or =bKb=) is drawn editable, as content is,
 unless it is editable elsewhere in the buffer or the node budget is
 spent: it shows its content less what the node contains or hides,
@@ -766,7 +766,7 @@ typed under it, or a node moved there from elsewhere, joins its
 content, after the child it follows, when you own it, and is refused
 under a foreign one.
 
-Each node a followsFolder holds that the node does not follow (a follower
+Each node a flockFolder holds that the node does not follow (a follower
 as such, claiming nothing: one that follows the node, =Kb=, or an
 indirect member, a mirror of the node joined to it only through
 others, with no 'b' flag) is drawn the same way: editable unless a
@@ -795,17 +795,17 @@ The aliasFolder -- other text you could search for to find this node
 type an alias in and save.
 *** <localleader>lh : :SkgShowFolderOfHides
 The hiderFolder and hiddenFolder -- both write-protected (☮). Hiding is edited from
-a member as such, the followed-and-followers folder, or the folder of what a note hides
+a member as such, the flock folder, or the folder of what a note hides
 outside its follow partners, never from these folders. On a node that neither
 hides nor is hidden, nothing appears.
 *** <localleader>lf : :SkgShowFoldersOfFlock
 The node's flock: the notes that follow it and those it follows,
-directly or through others. Two folders: the followsFolder, drawn
+directly or through others. Two folders: the flockFolder, drawn
 afresh and shown even when empty, and right after it the
 mirroredContentFolder, "Its mirrors contain these.", last among this
 node's folders, right before its content.
 
-The followsFolder lists first the nodes this node follows, in its
+The flockFolder lists first the nodes this node follows, in its
 list's order, each claiming membership (=bK=; a mutual, which also
 follows this node, =bKb=); then the nodes that follow this one and
 that it neither follows nor hides, each claiming nothing (=Kb=), by
@@ -814,7 +814,7 @@ mirror of this node that it does not hide (a follower of what it
 follows, say), each claiming nothing, nearest first, with no 'b'
 flag; last, the folder of what this node hides outside its follow
 partners, when it hides any: what no member of the
-followed-and-followers folder, followee, follower or other mirror,
+flock folder, followee, follower or other mirror,
 contains (a hide a member contains stands under that member instead,
 in its folder of what this node hides in it). Each member is drawn
 write-protected and bare, since what it shows stands in the
@@ -866,15 +866,15 @@ containerward chain: the member's containers, write-protected and
 claiming nothing, theirs under them, up to the roots or
 'max_roleTree_depth', a container met again on the way shown once
 more as a leaf. The chain passes through mirrors: the member, and
-each node of its chain, that has a follow partner holds its followsFolder,
+each node of its chain, that has a follow partner holds its flockFolder,
 first, listing its mirrors write-protected, each with its own
 containers in a folded containerFolder, whose members carry their
 chains in turn; so the folder answers where the note sits in anyone's
-version of it. A note whose mirrors a followsFolder elsewhere in the
+version of it. A note whose mirrors a flockFolder elsewhere in the
 view lists already holds none, so each set of mirrors is listed once.
 The diff view draws none. A request on a chain node draws that node's own
 containers folder. A fresh content view shows its root's containers
-folder this way. Under a member of a followsFolder the chain stands in a
+folder this way. Under a member of a flockFolder the chain stands in a
 containerFolder instead, drawn folded (only its headline shows; open
 it to see the member's containers, but those the view shows above
 it), so that a follow partner's containers do not look like its
@@ -954,7 +954,7 @@ makes those children its content again.
 Called on a node that is already editable,
 it extends the node's content editable,
 up to 'initial_node_limit' extensions,
-and the members as such in its followsFolder too
+and the members as such in its flockFolder too
 (one an earlier server drew write-protected, say).
 A buffer may carry only one such request per node.
 It does not save; the request takes effect at the next save.
@@ -1044,13 +1044,13 @@ Like 'RequestRepo', but it also
 changes the skgrepo of every content descendent of the node at point
 whose skgrepo matches the original skgrepo of the node at point.
 Only member descendents (those without the 'noClaim' atom) are
-traversed, and each followed-and-followers folder below them: an editable member of
+traversed, and each flock folder below them: an editable member of
 one, claiming or not, is traversed as a member is, so a note of yours
 standing only under someone else's note moves too (from your x,
 through their x' and y, to your y', your follower of y). A write-protected
-member of a followed-and-followers folder is moved by the member rule alone, and
+member of a flock folder is moved by the member rule alone, and
 nothing under it is traversed: it holds its containerward chain, or
-nothing. Before moving a note reached through a followed-and-followers folder, or one
+nothing. Before moving a note reached through a flock folder, or one
 the buffer also shows outside the subtree, it asks "Move N notes from
 OLD to NEW? Of them, ..." (yes or no), counting each; no answer moves
 nothing.
@@ -1122,7 +1122,7 @@ play toward their viewparents: the schema's four node-node relations,
 each with its roles under it, each role explained. <CR> on a role
 picks it; q leaves. Only two roles are settable from the child's
 position -- =content= (ordinary content) and =followee= (a claiming
-followsFolder member); <CR> on any other role says why its relationship
+flockFolder member); <CR> on any other role says why its relationship
 cannot be set from there, and leaves the menu open.
 
 It then prompts for a skgrepo over every skgrepo, plus the
@@ -1207,7 +1207,7 @@ changes. A clean buffer the server rerenders after reloading files
 changed on disk is extended the same way, with no key pressed, and so
 is a buffer after any redraw that would otherwise leave a changed note
 with no definitive occurrence in it (a new empty follower shown only in
-its original's followed-and-followers folder, say): 'docs/diff-view.org', "A redraw
+its original's flock folder, say): 'docs/diff-view.org', "A redraw
 holds every changed note definitively".
 (Emacs: C-c d e.)
 *** :SkgStageAndCommit
@@ -1277,7 +1277,7 @@ Moves the cursor to the next headline with change facts after it: a headline
 whose metadata carries a '(leaves ...)' change fact, the server's count of
 the changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a
 folder labelled "... (other files)" (its other containers, mentioners
-or hiders changed), and one standing in the followed-and-followers folder born only of
+or hiders changed), and one standing in the flock folder born only of
 following the viewparent ('(birth (follows out 2))'): that member records
 the relationship in its own file, and its change is drawn, and visited,
 where its node stands editable. <localleader>dnC visits those too.
@@ -1290,7 +1290,7 @@ outside the diff view no headline names a change, so it finds none.
 Every redraw of an unrestricted buffer of the diff view draws each
 changed note as an occurrence of its own, never only as such a ☮
 member (a new empty follower, <localleader>mf, is at once editable in its
-original's followed-and-followers folder), so
+original's flock folder), so
 it reaches every change. Under a skgrepo restriction a redraw does not
 extend, so a changed note can stand only as such a member; it skips
 it there too, and <localleader>dnU and its like reach it, as it does
@@ -1406,11 +1406,11 @@ relationship to the headline above it), with b both. A capital 'M'
 ('Mnp', 'Mbu') is Emacs's C-u C-u: the server instead follows every
 relationship each new node records (contains, follows, hides).
 The walk in the buffer passes through every folder, and so through
-each followed-and-followers folder to the mirrors in it and what stands under them,
+each flock folder to the mirrors in it and what stands under them,
 whoever owns what stands between: from your x, a mark reaches your
 y', your follower of y, where y is someone else's note in their x', their
 follower of x, all drawn under x. Inside a subtree left to the server it
-still walks each followed-and-followers folder, which the server's walk does not
+still walks each flock folder, which the server's walk does not
 follow, as it walks the subtree.
 Every mark works on write-protected headlines too.
 No mark saves: each writes its request on the headline, which shows a
@@ -1499,9 +1499,9 @@ Follow the node at point (yours or someone else's) into a new note of
 yours that takes none of its content: the new note has the node's
 title and body, follows it, and contains and hides nothing. So all of
 the node's content that you keep nowhere stands under it in the new
-note's followed-and-followers folder, as unintegrated content, to take one child at a
+note's flock folder, as unintegrated content, to take one child at a
 time: write in a child there, or move it out of the folder. It is
-what typing the node into a new note's followed-and-followers folder and saving makes,
+what typing the node into a new note's flock folder and saving makes,
 with the attribution an ordinary follow records. (Emacs: C-c m f.)
 
 It asks for the skgrepo on the command line: "Repo for the clone
@@ -1568,10 +1568,10 @@ processed summary, as after a save (see <localleader>m).
 A changed note of yours is drawn under the root of yours it hangs
 from, even where it hangs from it only through someone else's notes:
 your follower of a note of theirs that their follower of your note contains,
-say, is drawn under your note, through its followed-and-followers folder, their follower,
-their note and that note's followed-and-followers folder, editable there, and is no
+say, is drawn under your note, through its flock folder, their follower,
+their note and that note's flock folder, editable there, and is no
 root of its own. So is a follower of your own note, which is drawn in the
-followed-and-followers folder of the note it follows ('docs/diff-view.org', "R and U").
+flock folder of the note it follows ('docs/diff-view.org', "R and U").
 
 Once the diff view's buffers are open, a switch of the
 skgrepo restriction (':SkgRestrictRepoSet', <localleader>vl)
@@ -1591,7 +1591,7 @@ any other new member is a write-protected member shown without its
 content. A save
 leaves no changed note of yours without a definitive occurrence in
 the buffer: where it would (a new empty follower shown only in its
-original's followed-and-followers folder, a change made in another view under a
+original's flock folder, a change made in another view under a
 write-protected member, a root you deleted, an occurrence you
 write-protected), it extends the buffer as <localleader>de does,
 making editable where it stands what it can and appending the missing
@@ -1830,7 +1830,7 @@ The roots are replaced too: from a skgrepo's perspective, a root with
 a mirror in that skgrepo shows that mirror, standing where the root
 stood, with the cursor still on it if it was, and with its own
 folders, as a fresh view of it would draw them (its containers, its
-followed-and-followers folder and count, and any other folder you had opened there);
+flock folder and count, and any other folder you had opened there);
 from the root homes, the node you opened, as it is. The buffer keeps its name. In a search
 buffer, the hits are its roots. See =docs/mirrors.org=.
 
@@ -1875,7 +1875,7 @@ View and maybe edit the set of links you've stored.
 (See "the linkstack" below.)
 *** <localleader>vu : :SkgToggleFollowDedupOverlay
 Toggles, in this buffer, the extmarks that say what a member of a
-followed-and-followers folder restates of its note, as C-c v u does in Emacs:
+flock folder restates of its note, as C-c v u does in Emacs:
 =<b unchanged>= over the title of a member whose title and body equal
 the note's, its body's lines concealed; =<b with a different body>=
 over a title alone equal to the note's, or =<b, body not shown>=
@@ -1972,7 +1972,7 @@ a link to the node the cursor is on.
 Stores, in the linkstack, the chain of notes from the top of the
 view down to the node the cursor is on, and how each is joined in
 the graph to the one above it. Folder headlines are skipped; the
-followed-and-followers folder's members, for instance, are joined to its note by a
+flock folder's members, for instance, are joined to its note by a
 follower. Pushed from c in
 
 : * a
@@ -2031,7 +2031,7 @@ If some note is joined to the one above it by no edge of the graph
 say, or a mirror shown in place of a note it reaches only through
 other mirrors), nothing is pushed, and Neovim names the two notes.
 Nor is a chain pushed that reaches a note twice (through a cycle, or
-back to a mirror's original from the mirror's followed-and-followers folder): no
+back to a mirror's original from the mirror's flock folder): no
 paste takes it (see PasteLink), and Neovim names the note.
 The stack keeps what the graph was when you pushed; it does not
 follow later edits.

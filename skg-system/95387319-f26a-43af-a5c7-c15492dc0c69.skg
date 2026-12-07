@@ -1,7 +1,7 @@
 title: integrated, the user's graph, kept elsewhere
 pid: 95387319-f26a-43af-a5c7-c15492dc0c69
 body: |2-
-  A child of a member as such S of a note N's followed-and-followers folder is
+  A child of a member as such S of a note N's flock folder is
   *integrated* -- the user *keeps it elsewhere*; the two say one thing
   -- when a note of the *user's graph* but S contains it. The user's
   graph is every note homed in an owned skgrepo, as the skgrepo
@@ -23,7 +23,7 @@ body: |2-
 
   A follower as such is drawn as a followee as such is: in a content view,
   under an editable N, editable unless it is a repeat or the budget is
-  spent, with the default folders of a member as such (no followed-and-followers folder
+  spent, with the default folders of a member as such (no flock folder
   unasked), and an editable-view request on
   N passes to one standing write-protected. Under it stand the folder
   of what N hides in it and, where it follows N, the folder of what it

@@ -1,4 +1,4 @@
-;;; Integration test: a member of a followed-and-followers folder that restates its
+;;; Integration test: a member of a flock folder that restates its
 ;;; note, in Emacs (run-test.sh gives the data: F follows G, both titled
 ;;; "Same words", with one body; P contains F, then X).
 ;;; 1. F's view: G's title reads '<b unchanged>' and its body is
@@ -7,8 +7,8 @@
 ;;; 3. The real title, uncovered, edited to "G retitled", and the view
 ;;;    saved: G's file has the new title and its own body; redrawn, G's
 ;;;    title is shown, and its body reads '<b's body unchanged>'.
-;;; 4. P's view, where F's followed-and-followers folder stands between P and X: G's
-;;;    body is covered. C-c l f on G, a member, draws G's own followed-and-followers
+;;; 4. P's view, where F's flock folder stands between P and X: G's
+;;;    body is covered. C-c l f on G, a member, draws G's own flock
 ;;;    folder, F under it, which the save answers with the whole view:
 ;;;    G's body is still covered, though its folder is near neither
 ;;;    end of the view. (F there, a repeat, draws no body, and its
@@ -103,19 +103,19 @@ restates are hidden by a (when CONDITION . \"\") display spec."
         (unless (equal covers `((,restated-body . "<b's body unchanged>")))
           (test-fail "in P's view, G is not covered as expected: %S" covers)))
       (restated-goto-line-showing "G")
-      ;; The followed-and-followers folder alone, its members editable:
+      ;; The flock folder alone, its members editable:
       ;; no command asks for it now (C-c l f, the flock's, adds the
       ;; mirrored-content folder and write-protects the members).
       (skg--request-view '(folder follows))
       (skg-request-save-buffer)
       (unless (skg-test-wait-for-response 20)
-        (test-fail "the followed-and-followers-folder request got no response"))
-      (message "P's view with G's followed-and-followers folder:\n%s" (buffer-string))
+        (test-fail "the flock-folder request got no response"))
+      (message "P's view with G's flock folder:\n%s" (buffer-string))
       (let ((covers (restated-covers)))
-        (unless (string-match-p "^\\*+ (skg (vnid [0-9a-z]+) followsFolder)\n.*(gnid F)"
+        (unless (string-match-p "^\\*+ (skg (vnid [0-9a-z]+) flockFolder)\n.*(gnid F)"
                                 (buffer-substring-no-properties
                                  (point-min) (point-max)))
-          (test-fail "(folder follows) drew no followed-and-followers folder under G"))
+          (test-fail "(folder follows) drew no flock folder under G"))
         (unless (equal covers `((,restated-body . "<b's body unchanged>")))
           (test-fail "after C-c l f, G is not covered as expected: %S"
                      covers)))))

@@ -1,9 +1,9 @@
 //! The empty follower ('docs/follows.org', "The empty follower"): a new note F,
 //! in a skgrepo the user owns, that follows a note N, has N's title and
 //! body, and contains and hides nothing. So all of N's content that
-//! the user keeps nowhere stands under N in F's followed-and-followers folder, as
+//! the user keeps nowhere stands under N in F's flock folder, as
 //! unintegrated content, to take one at a time. It is the state a
-//! new note reaches when N is typed into its followed-and-followers folder and saved
+//! new note reaches when N is typed into its flock folder and saved
 //! ('docs/follows.org', "Typing a note into the folder"), with the
 //! attribution the follow operation records ('docs/follows.org',
 //! "Attribution"), which no save of a typed note writes. This module
@@ -164,7 +164,7 @@ fn lines_of_follow_empty (
   let mut lines : Vec<String> = vec! [ format! (
     "Makes an empty follower of '{}' ({}, of '{}') in '{}': a new note with its \
      title and body, which contains nothing and hides nothing, so its \
-     content stands under it in the new note's followed-and-followers folder.",
+     content stands under it in the new note's flock folder.",
     original . title, original . pid, original . home_skgrepo,
     follow . home_skgrepo ) ];
   lines . push ( match &follow . attribution {

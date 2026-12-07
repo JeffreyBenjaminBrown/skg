@@ -5,7 +5,7 @@ body: |2-
   metadata carries a '(leaves ...)' change fact, the server's count of the
   changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a folder
   labelled "... (other files)" (its other containers, mentioners or
-  hiders changed), and one standing in the followed-and-followers folder born only of
+  hiders changed), and one standing in the flock folder born only of
   following the viewparent ('(birth (follows out 2))'): that member records
   the relationship in its own file, and its change is drawn, and
   visited, where its node stands editable. C-c d n C visits those too.
@@ -18,7 +18,7 @@ body: |2-
   Every redraw of an unrestricted buffer of the diff view draws each
   changed note as an occurrence of its own, never only as such a ☮
   member (a new empty follower, C-c m f, is at once editable in its
-  original's followed-and-followers folder), so it
+  original's flock folder), so it
   reaches every change. Under a skgrepo restriction a redraw does not
   extend, so a changed note can stand only as such a member; it skips
   it there too, and C-c d n U and its like reach it, as it does once

@@ -25,14 +25,14 @@
   (concat
    "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent\n"
    "** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a\n"
-   "** (skg (vnid f) followsFolder) follows\n"
+   "** (skg (vnid f) flockFolder) follows\n"
    "*** (skg (vnid m) node (gnid m) (skgRepos (nodeRepo r)) writeProtected) member\n"
    "** (skg (vnid b) node (gnid b) (skgRepos (nodeRepo r)) writeProtected) b\n"
    "body of b\n"
    "*** (skg (vnid g) node (gnid g) (skgRepos (nodeRepo r)) writeProtected) grandchild\n"
    "** (skg (vnid c) node (gnid c) (skgRepos (nodeRepo r)) writeProtected) c\n"
    "* (skg (vnid q) node (gnid q) (skgRepos (nodeRepo r))) other root\n")
-  "A parent whose children are three write-protected nodes and a followed-and-followers
+  "A parent whose children are three write-protected nodes and a flock
 folder between them, then a second root.")
 
 (defvar test-skg-iterate--visits nil
@@ -116,7 +116,7 @@ C-c i n and C-c i p."
 
 (ert-deftest test-skg-iterate-request-editable-on-each-child ()
   "C-c i c C-c s e on the parent writes the editable-view request on
-each of its three node children, not on the followed-and-followers folder, its member,
+each of its three node children, not on the flock folder, its member,
 the grandchild or the parent; says so; and leaves point on the parent."
   (test-skg-iterate--in-view test-skg-iterate--view
     (test-skg-iterate--type "C-c i c C-c s e")
@@ -166,7 +166,7 @@ member, as the save after it needs to make every member editable."
   (test-skg-iterate--in-view
       (concat
        "* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x\n"
-       "** (skg (vnid f) followsFolder) follows\n"
+       "** (skg (vnid f) flockFolder) follows\n"
        "*** (skg (vnid n) node (gnid n) (skgRepos (nodeRepo t)) writeProtected) N\n"
        "** (skg (vnid u) mirroredContentFolder) mirrored content\n"
        "*** (skg (vnid y) node (gnid y) (skgRepos (nodeRepo t)) writeProtected) y\n"

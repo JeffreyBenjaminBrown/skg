@@ -28,7 +28,7 @@ use std::hash::Hash;
 
 /// The folders of a node's partners, in the order the diff view draws
 /// them: those of its recorders (its in-set changed when one was added
-/// or removed); the followed-and-followers folder, of both sides; then those of the
+/// or removed); the flock folder, of both sides; then those of the
 /// relationships it records (changed when one was added, removed or
 /// moved to another skgrepo).
 const PARTNER_FOLDERS : [Folder; 5] = [
@@ -134,7 +134,7 @@ pub(crate) fn model_of_front_change_viewnodes (
 /// in the order the diff view draws them ('PARTNER_FOLDERS'): a folder
 /// of its recorders changed when one was added or removed; one of the
 /// relationships it records, when one was added, removed or moved to
-/// another skgrepo; the followed-and-followers folder, which holds both sides of
+/// another skgrepo; the flock folder, which holds both sides of
 /// 'follows', when either did. A folder that omits view-ancestors
 /// ('Folder::omits_view_ancestors') changed only if a recorder not
 /// among 'view_ancestors' did, since only such a one stands in it.
@@ -154,7 +154,7 @@ pub(crate) fn changed_partner_folder_kinds (
                      && view_ancestors . contains (recorder) ))) };
   PARTNER_FOLDERS . into_iter ()
     . filter ( |kind| match kind . relation_member_role () {
-      None => // the followed-and-followers folder, of both sides
+      None => // the flock folder, of both sides
         records_changed (NodeRelation::Follows)
         || recorders_changed (kind, NodeRelation::Follows),
       Some (role) if role . opposite_role () . is_first_role () =>
@@ -165,9 +165,9 @@ pub(crate) fn changed_partner_folder_kinds (
     . collect () }
 
 /// Whether every change of a 'follows' relationship between 'pid' and
-/// another node is one with 'partner': a member as such of the followed-and-followers
+/// another node is one with 'partner': a member as such of the flock
 /// folder of 'partner' shows that change on its own headline, so it
-/// draws no followed-and-followers folder of its own for it.
+/// draws no flock folder of its own for it.
 pub(crate) fn follows_changed_only_with (
   leaves  : &ChangeLeaves,
   pid     : &ID,
@@ -185,11 +185,11 @@ pub(crate) fn follows_changed_only_with (
               . filter_map ( |leaf| is_follows (&leaf . key) . map ( |(recorder, _)| recorder ) ))
     . all ( |other| other == *partner ) }
 
-/// 'kinds', in the order 'PARTNER_FOLDERS' gives, with the followed-and-followers
+/// 'kinds', in the order 'PARTNER_FOLDERS' gives, with the flock
 /// folder among them when 'with_follows' says: a node a follow step of
-/// the root walk reaches shows its followed-and-followers folder, changed or not, since
+/// the root walk reaches shows its flock folder, changed or not, since
 /// the walk passes through it ('PrunedChangeViewSets::follow_steps').
-pub(crate) fn with_the_follows_folder_if (
+pub(crate) fn with_the_flock_folder_if (
   kinds      : Vec<Folder>,
   with_follows : bool,
 ) -> Vec<Folder> {

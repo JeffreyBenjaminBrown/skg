@@ -15,7 +15,7 @@ body: |2-
   On a node, =B= rides the ☮ when the node's body exists but is
   omitted from the buffer. =⟳= marks a cycle.
 
-  The followed-and-followers folder reads =Its mirrors are these.=, with no ☮:
+  The flock folder reads =Its mirrors are these.=, with no ☮:
   it is editable. The labels of the four folders of what a note hides
   name the notes they relate by their ancestor letters (see [[id:b1ab14b7-2371-4ccf-a0dd-9c441b052aeb][Ancestor flags and floors]]),
   shown high (the style keys 'hiddenInFollowPartnerFolder_hider',
@@ -23,21 +23,21 @@ body: |2-
   'hiddenMirroredContentFolder_hider',
   'hiddenByFollowerFolder_hider' and
   'hiddenByFollowerFolder_container' in
-  'shared/herald-styles.json'). Under a member as such of a followed-and-followers
+  'shared/herald-styles.json'). Under a member as such of a flock
   folder, a followee or follower as such, the note whose folder holds it is
-  the great-grandparent (the note, its followed-and-followers folder, the member, the
+  the great-grandparent (the note, its flock folder, the member, the
   folder), and the label is the same in both positions, since the
   viewparent contains and the note hides: =☮ It contains these, but c
   hides them.= Under a follower as such that follows the note, the folder
   of what the follower, the viewparent, hides of the note's content reads
-  =☮ a hides these, which c contains.= In the followed-and-followers folder itself, the
+  =☮ a hides these, which c contains.= In the flock folder itself, the
   note is the grandparent: =b hides these, but no follow partner shown
-  contains them.= (b's hides that no member of the followed-and-followers folder,
+  contains them.= (b's hides that no member of the flock folder,
   followee, follower or indirect member, contains.) The mirrored-content
   folder reads =Its mirrors contain these.=, with no ☮; first in it,
   the folder of the mirrored content the note, its grandparent, hides
   reads =b hides these, which
-  its mirrors contain.= (b's hides that a member of its followed-and-followers folder
+  its mirrors contain.= (b's hides that a member of its flock folder
   drawn write-protected contains, and none drawn editable); next, the
   folder of the mirrored content the user keeps elsewhere names no
   ancestor: =☮ Its mirrors contain these, and you keep them
@@ -56,7 +56,7 @@ body: |2-
   a child the graph warrants and that claims nothing is one the user
   marked =noClaim= to detach it: it shows =detach= until the next save
   takes it out of its parent's list. The client sees that from the
-  parent, since the child's own metadata cannot say it. In a followed-and-followers
+  parent, since the child's own metadata cannot say it. In a flock
   folder a follower-only or an indirect member claims nothing too; there a pending
   detachment is only a member whose =(rels (follows (in ...)))= names
   ancestor generation 2, which its grandparent still follows. =detach= is
@@ -65,7 +65,7 @@ body: |2-
   it reads any claim. =C-c s t= ('skg-detach'; =:SkgDetach= in Neovim)
   makes one; nothing in a view the server draws is one, since every
   save consumes it. So =detach= means the next save removes that
-  headline from its parent's list (in a followed-and-followers folder, ends the follower),
+  headline from its parent's list (in a flock folder, ends the follower),
   leaving the node itself and the headline in the buffer, shown =⊥=.
   To keep it in the list, =C-c s a= ('skg-attach'; =:SkgAttach=)
   cancels the detachment before the save.

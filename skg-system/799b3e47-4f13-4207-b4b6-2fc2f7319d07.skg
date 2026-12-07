@@ -4,7 +4,7 @@ body: |2-
   The hits come best first, each a write-protected headline showing
   its node's title. Under each hang, folded, its containers folder,
   whose members carry their own containers up to the roots, and,
-  when there are any, its followed-and-followers folder, flat: the nodes it follows, those
+  when there are any, its flock folder, flat: the nodes it follows, those
   that follow it, then its other mirrors, each with its own containers
   folder. A hit found through an alias shows those
   folders collapsed and its alias folder open, holding all of the

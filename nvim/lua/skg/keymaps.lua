@@ -122,7 +122,7 @@ M.commands = {
                              iterate = true },
   ShowFoldersOfFlock = { module = 'skg.views',
                                   fn = 'show_foldersOf_flock',
-                                  desc = "Request the flock's folders: followed-and-followers, then mirrored content",
+                                  desc = "Request the flock's folders: flock, then mirrored content",
                                   iterate = true },
   RequestEditable = { module = 'skg.views', fn = 'request_editable_view',
                     desc = 'Make this the editable view of its node',
@@ -177,7 +177,7 @@ M.commands = {
                     desc = 'Toggle herald display of metadata', pass_buf = true },
   ToggleFollowDedupOverlay = {
     module = 'skg.follow_dedup', fn = 'toggle',
-    desc = "Toggle covering what followed-and-followers-folder members restate", pass_buf = true },
+    desc = "Toggle covering what flock-folder members restate", pass_buf = true },
   ToggleRainbowHeadlines = {
     module = 'skg.heralds', fn = 'toggle_rainbow_headlines',
     desc = 'Toggle the headline colors in every view' },

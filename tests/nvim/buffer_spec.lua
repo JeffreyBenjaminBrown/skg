@@ -110,11 +110,11 @@ describe('skg.buffer lifecycle and registry', function ()
     -- As a whole redraw does (test-whole-redraw-strips-fold-atoms).
     local buf = buffer.open_org_buffer_from_text(table.concat({
       '* (skg node (gnid a)) a',
-      '** (skg folded followsFolder)',
+      '** (skg folded flockFolder)',
       '** (skg focused mirroredContentFolder)' }, '\n'),
       'skg://untitled', 'view_id-untitled')
     assert.are.same({ '* (skg node (gnid a)) a',
-                      '** (skg followsFolder)',
+                      '** (skg flockFolder)',
                       '** (skg mirroredContentFolder)' },
                     vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     assert.are.equal(3, vim.api.nvim_win_get_cursor(0)[1])

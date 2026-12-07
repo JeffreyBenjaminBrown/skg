@@ -94,7 +94,7 @@ reads no claims."
   "Non-nil when METADATA-SEXP, under a parent with PARENT-SEXP whose own
 parent has GRANDPARENT-SEXP, is a pending detachment: it carries
 'noClaim', the graph warrants it, and its parent is editable. In a
-followed-and-followers folder, where a follower the viewparent does not follow claims
+flock folder, where a follower the viewparent does not follow claims
 nothing too, it must also be a note the viewparent still follows
 \(`skg--followed-by-its-folders-viewparent-p'): a detached followee or
 mutual."
@@ -102,7 +102,7 @@ mutual."
        (memq 'noClaim (cdr metadata-sexp))
        (skg--warranted-by-the-graph-p metadata-sexp)
        (skg--reads-claims-p parent-sexp grandparent-sexp)
-       (or (not (eq (skg--folder-atom parent-sexp) 'followsFolder))
+       (or (not (eq (skg--folder-atom parent-sexp) 'flockFolder))
            (skg--followed-by-its-folders-viewparent-p metadata-sexp))))
 
 (defun skg--followed-by-its-folders-viewparent-p (metadata-sexp)

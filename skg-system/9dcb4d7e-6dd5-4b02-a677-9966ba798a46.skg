@@ -5,11 +5,11 @@ body: |2-
   indirect member (a follower as such) -- shows its content less what N
   contains or hides and less what a note the user owns, but the
   member, contains (=owned_notes_containing=), and, drawn editable, its
-  own folders but a followed-and-followers folder, the folders of what the user keeps
+  own folders but a flock folder, the folders of what the user keeps
   elsewhere, of what N hides in it and, under a follower of N, of what it
   hides of N's content among them.
   The birth facts follow the roles in which the member stands
-  (=follows_folder_member_roles= in =server/refresh/viewnodestats.rs=):
+  (=flock_folder_member_roles= in =server/refresh/viewnodestats.rs=):
   =(follows in 2)= where it claims (where the folder reads no claims,
   where the graph says N follows it), =(follows out 2)= where the graph's
   warrant and a visible record say it follows N; a mutual carries both,
@@ -18,6 +18,6 @@ body: |2-
   record of the follower where it claims, else its own record of following
   N; an indirect member has none. A relRepo request
   on a member claiming nothing is refused at validation
-  (=is_follows_folder_member_claiming_nothing= in
+  (=is_flock_folder_member_claiming_nothing= in
   =server/from_text/buffer_to_viewnodes/validate_tree.rs=): its record
   is in its own file, or it has none with N.

@@ -10,7 +10,7 @@
 #   w, and p, which contains v. Foreign skgrepo "theirs" holds N, which
 #   contains a, y, w and v; T, which follows N and contains z; y, with a
 #   body and a child yc.
-# - The client opens x and asks for the folder: the followed-and-followers folder lists
+# - The client opens x and asks for the folder: the flock folder lists
 #   N and T write-protected, bare; the mirrored-content folder lists
 #   first the folder of what x hides, with w, then the folder of what
 #   you keep elsewhere, with v (p keeps it), then z and y,
@@ -20,7 +20,7 @@
 #   editable, y's body and yc drawn, the hidden subfolder unchanged.
 # - y moved directly under x, then a save: x contains y.
 # - The folder's headline deleted with everything under it, then a
-#   save: the folder is dismissed, and the followed-and-followers folder beside it is
+#   save: the folder is dismissed, and the flock folder beside it is
 #   drawn afresh, N and T editable, z under T. C-c l f again draws the
 #   folder again, z in it.
 # - z's line deleted, then a save: x hides z, the save's report saying

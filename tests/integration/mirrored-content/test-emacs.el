@@ -103,7 +103,7 @@ its stars and a space.")
   (skg-mirrored-content-test--wait-for-saves)
   (message "After C-c l f:\n%s" (buffer-string))
   (skg-mirrored-content-test--require (not (buffer-modified-p)) "the view is not saved")
-  (skg-mirrored-content-test--require-line 2 "(skg (vnid [a-z0-9]+) followsFolder)$")
+  (skg-mirrored-content-test--require-line 2 "(skg (vnid [a-z0-9]+) flockFolder)$")
   (skg-mirrored-content-test--require-line 2 skg-mirrored-content-test--folder-pattern)
   (dolist (title '("N" "T" "y" "z"))
     (skg-mirrored-content-test--require
@@ -270,7 +270,7 @@ its stars and a space.")
     (skg-mirrored-content-test--require
      (cl-some (lambda (text)
                 (string-match-p
-                 (regexp-quote "Hides 'z' from 'x', as content of 'T'. If you moved 'z' into another view rather than deleting it, unhide it: open a mirror holding it in the followed-and-followers folder of 'x' for editing, and move 'z' out of the folder of what 'x' hides in that mirror.")
+                 (regexp-quote "Hides 'z' from 'x', as content of 'T'. If you moved 'z' into another view rather than deleting it, unhide it: open a mirror holding it in the flock folder of 'x' for editing, and move 'z' out of the folder of what 'x' hides in that mirror.")
                  text))
               said)
      (format "the save did not report the hide; it said:\n%s"
@@ -302,7 +302,7 @@ its stars and a space.")
     (skg-mirrored-content-test--require
      (equal x-before (skg-mirrored-content-test--x-file))
      "x.skg changed"))
-  (message "✓ PASS: C-c l f drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the followed-and-followers folder afresh; a member deleted was hidden, the save saying so; a deletion of what you keep elsewhere was refused, writing nothing")
+  (message "✓ PASS: C-c l f drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the flock folder afresh; a member deleted was hidden, the save saying so; a deletion of what you keep elsewhere was refused, writing nothing")
   (kill-emacs 0))
 
 (progn

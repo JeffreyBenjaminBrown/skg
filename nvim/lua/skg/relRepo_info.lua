@@ -167,12 +167,12 @@ M.relRepo_unsupported_folder_atoms = {
 ---The partner folder atoms whose members' relationships are writable
 ---from this side, each with its relation's wire name. The folder's
 ---viewparent records the relationship to each member that claims; a
----member of the followed-and-followers folder claiming nothing either follows the
+---member of the flock folder claiming nothing either follows the
 ---viewparent, recording that in its own file, or is a mirror of it
 ---only through others, recorded nowhere between them, so no relRepo is
 ---set on it from here. Mirrors skg--writable-folder-relations.
 M.writable_folder_relations = {
-  { atom = 'followsFolder', relation = 'follows' } }
+  { atom = 'flockFolder', relation = 'follows' } }
 
 ---The menu entry that removes the pending '(editRequest (relRepo
 ---...))' request instead of setting one. For a relationship already on
@@ -392,9 +392,9 @@ M.relationship_role_menu_prose = {
   mentioned = { kind = false, description =
     'Links are inferred from body text; they carry no false relRepo, so there is nothing to set.' },
   follower = { kind = false, description =
-    "A member of the view-parent's followsFolder that claims nothing: either it follows the view-parent, and the follows relationship belongs to the member (the follower), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here." },
+    "A member of the view-parent's flockFolder that claims nothing: either it follows the view-parent, and the follows relationship belongs to the member (the follower), recorded in its own file, or it is a mirror of the view-parent only through others. Refused from here." },
   followee = { kind = 'followee', description =
-    "A member of the view-parent's followsFolder that claims: the view-parent follows it. Sets the repo of each follows relationship from the view-parent." },
+    "A member of the view-parent's flockFolder that claims: the view-parent follows it. Sets the repo of each follows relationship from the view-parent." },
   hider = { kind = false, description =
     'Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiderFolder is write-protected.' },
   hidden = { kind = false, description =
@@ -583,7 +583,7 @@ end
 ---The lines of the relationships of KIND in the subtree at
 ---LINE_NUMBER, that headline included. Recurses only where edits still
 ---affect the graph: below an occurrence that claims membership and is
----neither write-protected nor a member as such of a followed-and-followers folder, and below a
+---neither write-protected nor a member as such of a flock folder, and below a
 ---writable folder; a noClaim occurrence, a write-protected folder and
 ---every other non-vognode are pruned with their subtrees. Mirrors
 ---skg--relRepo-recursive-targets.
@@ -630,8 +630,8 @@ end
 ---an unknown viewnode or a restricted viewnode, whose
 ---relationship to its view-parent is of KIND and is collected at save from this position?
 ---For 'content', the view-parent is an editable occurrence that is no
----member as such of a followed-and-followers folder; for 'followee', it is the writable
----followsFolder with an editable viewparent, and the headline claims (a
+---member as such of a flock folder; for 'followee', it is the writable
+---flockFolder with an editable viewparent, and the headline claims (a
 ---member claiming nothing follows the viewparent, its record its own,
 ---or is a mirror of it only through others). Mirrors
 ---skg--relationship-kind-matches-p.
@@ -650,7 +650,7 @@ function M.relationship_kind_matches_p (line_number, kind)
     return kind == 'content'
            and not metadata.node_write_protected_p(parent_sexp)
            and not M.member_as_such_at_line_p(parent) end
-  if M.non_vognode_atom_present_p(parent_sexp, 'followsFolder') then
+  if M.non_vognode_atom_present_p(parent_sexp, 'flockFolder') then
     return kind == 'followee' and M.folder_viewparent_editable_p(parent) end
   return false
 end
@@ -669,7 +669,7 @@ function M.relRepo_prune_below_p (line_number, metadata_sexp)
 end
 
 ---@param line_number integer
----@return boolean is the headline a member as such of a followsFolder:
+---@return boolean is the headline a member as such of a flockFolder:
 ---an occurrence member of one, a followee as such if it claims, a follower
 ---as such if it claims nothing? Either shows its content in part.
 ---Mirrors skg--member-as-such-at-point-p.
@@ -679,7 +679,7 @@ function M.member_as_such_at_line_p (line_number)
     return false end
   local parent = metadata.parent_line(line_number)
   return parent ~= nil and M.non_vognode_atom_present_p(
-    metadata.metadata_sexp_at_line_or_nil(parent), 'followsFolder')
+    metadata.metadata_sexp_at_line_or_nil(parent), 'flockFolder')
 end
 
 ---@param line_number integer

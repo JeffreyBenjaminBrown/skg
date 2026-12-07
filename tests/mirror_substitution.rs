@@ -123,7 +123,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (foreign_root),
         a_switch_of_perspective_re_points_a_substituted_content_child ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset ("tests/mirror_substitution/fixtures-re-pointed-child"),
-        a_re_pointed_content_child_draws_its_follows_folder_afresh ( &s . config, &mut s . tantivy ));
+        a_re_pointed_content_child_draws_its_flock_folder_afresh ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset ("tests/mirror_substitution/fixtures-third-author"),
         the_first_declared_mirror_stands_where_the_perspectives_skgrepo_holds_none ( &s . config, &mut s . tantivy ));
       reset_then_run_subtest! (s . reset (foreign_root),
@@ -153,7 +153,7 @@ fn all_tests
       reset_then_run_subtest! (s . reset (foreign_root),
         a_held_view_echoes_whatever_its_save_names ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
-        a_followed_root_another_perspective_shows_holds_its_follows_folder ( &s . config, &mut s . tantivy ) . await);
+        a_followed_root_another_perspective_shows_holds_its_flock_folder ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (foreign_root),
         the_tamper_check_accepts_a_mirror_whatever_perspective_the_save_names ( &s . config ));
       reset_then_run_subtest! (s . reset (foreign_root),
@@ -247,10 +247,10 @@ async fn save_roundtrips_to_original_and_is_a_fixpoint (
 /// In its own skgrepo a note stands as itself, however many of its
 /// followers are there (rule 1 of 'docs/mirrors.org', "Which mirror
 /// stands"): a view of P, drawn from "main", shows N, R only in its
-/// followed-and-followers folder. M, in N's skgrepo, comes to follow N beside R (saved
+/// flock folder. M, in N's skgrepo, comes to follow N beside R (saved
 /// through the save's graph update); N's three mirrors tie there, and
 /// N still stands as itself, and M, whose mirrors are the same three,
-/// as itself. R and M stand in N's followed-and-followers folder, followers claiming
+/// as itself. R and M stand in N's flock folder, followers claiming
 /// nothing; R stands in M's too, an indirect member, born of nothing.
 async fn a_second_owned_follow_saves_and_the_original_stands (
   config  : &SkgConfig,
@@ -261,7 +261,7 @@ async fn a_second_owned_follow_saves_and_the_original_stands (
   assert! ( marked_lines (&before, "N") . is_empty ()
             && before . lines () . filter ( |l| l . contains ("(gnid R)") )
                . all ( |l| l . contains ("(birth (follows out 2))") ),
-            "before the save, N stands as itself, R only in its followed-and-followers folder:\n{}", before );
+            "before the save, N stands as itself, R only in its flock folder:\n{}", before );
   save_added_follows (
     &ID::from ("M"), &[ ID::from ("N") ], config, tantivy ) . await ?;
   assert! ( read_fixture_file (config, "M") . contains ("- N"),
@@ -278,13 +278,13 @@ async fn a_second_owned_follow_saves_and_the_original_stands (
             && r_lines . len () == 2
             && r_lines [0] . contains ("(birth (follows out 2))")
             && ! r_lines [1] . contains ("birth"),
-            "N and M are shown as themselves, R only as a follower in N's followed-and-followers folder and an indirect member in M's:\n{}", after );
+            "N and M are shown as themselves, R only as a follower in N's flock folder and an indirect member in M's:\n{}", after );
   Ok (( )) }
 
 /// N comes to follow R, which follows N: an owned mutual pair, in
 /// one skgrepo (saved as above). N stands as itself there (rule 1 of
 /// 'docs/mirrors.org', "Which mirror stands"); R
-/// is drawn in N's followed-and-followers folder, a mutual, born of both sides.
+/// is drawn in N's flock folder, a mutual, born of both sides.
 async fn an_owned_mutual_pair_saves_and_the_original_stands (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -300,7 +300,7 @@ async fn an_owned_mutual_pair_saves_and_the_original_stands (
             "N is shown as itself:\n{}", after );
   assert! ( line_of_gnid (&after, "R")
             . is_some_and ( |l| l . contains ("(birth (follows in 2) (follows out 2))") ),
-            "R is shown only as N's mutual, in its followed-and-followers folder:\n{}", after );
+            "R is shown only as N's mutual, in its flock folder:\n{}", after );
   Ok (( )) }
 
 async fn extraction_honors_inPlaceOf (
@@ -407,7 +407,7 @@ async fn extraction_honors_inPlaceOf (
         // the original, so no spurious hide of N is inferred.
         let buffer = indoc! {"
           * (skg node (gnid S) (skgRepos (nodeRepo main))) S
-          ** (skg followsFolder)
+          ** (skg flockFolder)
           *** (skg node (gnid E) (skgRepos (nodeRepo main))) E
           **** (skg node (gnid R) (skgRepos (nodeRepo main)) writeProtected (inPlaceOf N)) R
         "};
@@ -426,7 +426,7 @@ async fn extraction_honors_inPlaceOf (
         // filed in S.
         let buffer = indoc! {"
           * (skg node (gnid S) (skgRepos (nodeRepo main))) S
-          ** (skg followsFolder)
+          ** (skg flockFolder)
           *** (skg node (gnid E) (skgRepos (nodeRepo main))) E
           **** (skg node (gnid R) (skgRepos (nodeRepo main)) (inPlaceOf N) (editRequest delete)) R
         "};
@@ -651,7 +651,7 @@ fn line_of_gnid<'a> (
 
 /// As 'line_of_gnid', passing over a line that claims nothing: a
 /// follower of a followee as such, which that followee, drawn editable, shows
-/// in its own followed-and-followers folder.
+/// in its own flock folder.
 fn claiming_line_of_gnid<'a> (
   view : &'a str,
   gnid : &str,
@@ -756,7 +756,7 @@ async fn under_a_foreign_root_a_followed_child_is_shown_as_the_original (
   let edited : String = view . replace (
     k_line, &k_line . replace (") K", ") K-edited") );
   { // The save plan warns of nothing: the follower will stand in the
-    // followed-and-followers folder under the original, which says where the edit went.
+    // flock folder under the original, which says where the edit went.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
     let (_, _, warnings) = buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
@@ -774,7 +774,7 @@ async fn under_a_foreign_root_a_followed_child_is_shown_as_the_original (
     . filter ( |line| line . contains (&format! ("(gnid {})", clone . pid . 0)) )
     . collect ();
   assert! ( clone_lines . iter () . all ( |line| line . contains ("(birth (follows out 2))") ),
-    "under R, the user's clone of K is shown only in K's followed-and-followers folder, as its follower:\n{}", saved );
+    "under R, the user's clone of K is shown only in K's flock folder, as its follower:\n{}", saved );
   assert! ( line_of_gnid (&saved, "A")
             . is_some_and ( |l| l . contains ("(inPlaceOf M)") ),
     "under R, A still stands for M:\n{}", saved );
@@ -813,7 +813,7 @@ async fn a_followed_foreign_root_follows_its_clones_home (
   let edited : String = view . replacen (
     r_line, &r_line . replace (") R", ") R-edited"), 1 );
   { // A follower of a root warns of nothing, whether the view would show
-    // the clone at the root or in the original's followed-and-followers folder.
+    // the clone at the root or in the original's flock folder.
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &read_all_skg_files_from_skgrepos (config) ? );
     let warnings_from = |perspective : Perspective|
@@ -838,7 +838,7 @@ async fn a_followed_foreign_root_follows_its_clones_home (
               . filter ( |line| line . contains ("(gnid A)") )
               . all ( |line| line . contains ("noClaim") ),
     "under the clone of R, A is not shown in M's place, only as a follower \
-     of M in M's followed-and-followers folder, M being drawn editable as U's followee:\n{}",
+     of M in M's flock folder, M being drawn editable as U's followee:\n{}",
     saved );
   Ok (( )) }
 
@@ -987,24 +987,24 @@ fn a_switch_of_perspective_re_points_a_substituted_content_child (
 /// folders afresh, for the note it now shows, since those it held
 /// describe the note it showed before. P, the user's, contains N,
 /// alice's; bob's F follows N, and the user's U follows F. A view of P
-/// shows U in N's place, its followed-and-followers folder holding F, which U follows,
+/// shows U in N's place, its flock folder holding F, which U follows,
 /// then N, an indirect member. From alice's perspective N stands raw,
-/// its followed-and-followers folder holding F, which follows it, then U, an indirect
-/// member; from bob's, F stands in N's place, its followed-and-followers folder
+/// its flock folder holding F, which follows it, then U, an indirect
+/// member; from bob's, F stands in N's place, its flock folder
 /// holding N, which it follows, and U, which follows it. No folder holds
 /// the note it describes or an unwarranted member, and U's followee F
 /// claims (drawn claiming nothing, a client would read it as a pending
 /// detachment). Back at the root homes', the view is drawn as the
 /// fresh view drew it, and a second round of switches draws the same
 /// views again.
-fn a_re_pointed_content_child_draws_its_follows_folder_afresh (
+fn a_re_pointed_content_child_draws_its_flock_folder_afresh (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let (mut views_state, env, view) : (ViewsState, SkgEnv, String) =
     connection_holding_a_view_of (config, tantivy, "P", &[ ID::from ("P") ]) ?;
-  assert_eq! ( follows_folder_members_under (&view, "U"), vec! [ "F", "N" ],
-    "a fresh view of P shows U in N's place, its followed-and-followers folder holding F, then N:\n{}", view );
+  assert_eq! ( flock_folder_members_under (&view, "U"), vec! [ "F", "N" ],
+    "a fresh view of P shows U in N's place, its flock folder holding F, then N:\n{}", view );
   for _round in 0 .. 2 {
     for (perspective, shown, members) in [
       ( skgrepo ("alice"),       "N", vec! [ "F", "U" ] ),
@@ -1015,8 +1015,8 @@ fn a_re_pointed_content_child_draws_its_follows_folder_afresh (
         &switch_request ("P", perspective . clone ()),
         &mut views_state, &env, config, handle_set_perspective_request ))
         . ok_or_else ( || format! ("the switch to {:?} rerenders the view", perspective) ) ?;
-      assert_eq! ( follows_folder_members_under (&switched, shown), members,
-        "from {:?}, {}'s followed-and-followers folder holds its own mirrors:\n{}",
+      assert_eq! ( flock_folder_members_under (&switched, shown), members,
+        "from {:?}, {}'s flock folder holds its own mirrors:\n{}",
         perspective, shown, switched );
       assert! ( ! switched . contains ("noWarrant"),
         "from {:?}, no member is unwarranted:\n{}", perspective, switched );
@@ -1028,9 +1028,9 @@ fn a_re_pointed_content_child_draws_its_follows_folder_afresh (
     "U's followee F claims, so is no pending detachment:\n{}", view );
   Ok (( )) }
 
-/// The gnids of the members of the followed-and-followers folder right under the
+/// The gnids of the members of the flock folder right under the
 /// occurrence of 'gnid' in 'view', in order.
-fn follows_folder_members_under (
+fn flock_folder_members_under (
   view : &str,
   gnid : &str,
 ) -> Vec<String> {
@@ -1038,14 +1038,14 @@ fn follows_folder_members_under (
   let fact : String = format! ("(gnid {})", gnid);
   let Some (at) : Option<usize> =
     lines . iter () . position ( |line| line . contains (&fact)
-                                        && ! line . contains ("followsFolder") )
+                                        && ! line . contains ("flockFolder") )
     else { return Vec::new (); };
   let depth : usize = headline_depth (lines [at]);
   let folder : Option<usize> =
     lines . iter () . enumerate () . skip (at + 1)
     . take_while ( |(_, line)| headline_depth (line) > depth )
     . find ( |(_, line)| headline_depth (line) == depth + 1
-                         && line . contains ("followsFolder") )
+                         && line . contains ("flockFolder") )
     . map ( |(index, _)| index );
   let Some (folder) : Option<usize> = folder else { return Vec::new (); };
   lines . iter () . skip (folder + 1)
@@ -1400,7 +1400,7 @@ fn a_replaced_root_shows_its_own_containers (
             && users_container_folder [0] . contains ("(gnid W)")
             && ! users . contains ("noWarrant"),
     "from main's, U's folder lists W, which contains U, and nothing of M's \
-     (M's containers show only under M, in U's followed-and-followers folder, since U \
+     (M's containers show only under M, in U's flock folder, since U \
      follows M):\n{}", users );
   assert_eq! ( without_vnids ( users . lines () . skip (1) ),
                without_vnids ( fresh_view_of_u . lines () . skip (1) ),
@@ -1410,17 +1410,17 @@ fn a_replaced_root_shows_its_own_containers (
             && ! foreigns . lines () . any ( |l| l . starts_with ("** ")
                                                 && l . contains ("containerFolder") ),
     "from foreign's, A, which nothing contains, has no containers folder \
-     (M, in its followed-and-followers folder, has its own):\n{}", foreigns );
+     (M, in its flock folder, has its own):\n{}", foreigns );
   let back : String = switch ("root homes") ?;
   assert_eq! ( without_vnids ( back . lines () ), without_vnids ( view . lines () ),
     "back at the root homes, M's folder is drawn again as the fresh view drew it" );
   Ok (( )) }
 
 /// A replaced root's default folders are the replacement's: a view
-/// of foreign L shows its followed-and-followers folder holding J, which follows it,
+/// of foreign L shows its flock folder holding J, which follows it,
 /// claiming nothing. From main's perspective the root is J, the
 /// user's follower of L, and it is drawn as a fresh view of J draws it:
-/// its containers folder, and its followed-and-followers folder holding L, claiming,
+/// its containers folder, and its flock folder holding L, claiming,
 /// counting the one child of L that J neither contains nor hides. Back
 /// at the root homes, L is drawn again as the fresh view drew it.
 fn a_replaced_root_shows_its_own_default_folders (
@@ -1433,7 +1433,7 @@ fn a_replaced_root_shows_its_own_default_folders (
     connection_holding_a_view_of (config, tantivy, "J", &[ ID::from ("J") ]) ?;
   assert! ( line_of_gnid (&view, "J") . is_some_and (
               |line| line . contains ("noClaim") && line . contains ("(birth (follows out 2))") ),
-    "a fresh view of L shows J in its followed-and-followers folder, claiming nothing:\n{}", view );
+    "a fresh view of L shows J in its flock folder, claiming nothing:\n{}", view );
   let mut switch = |named : &str| -> Result<String, Box<dyn Error>> {
     let messages : Vec<String> = messages_answering (
       &switch_request_naming ("L", named),
@@ -1441,11 +1441,11 @@ fn a_replaced_root_shows_its_own_default_folders (
     assert! ( refusal_of (&messages) . is_none (), "{:?}", messages );
     Ok ( rerendered_text (&messages) . ok_or ("the switch rerenders") ? ) };
   let users : String = switch ("skgrepo main") ?;
-  assert! ( users . contains ("followsFolder")
+  assert! ( users . contains ("flockFolder")
             && line_of_gnid (&users, "L") . is_some_and (
                  |line| line . contains ("(unintegrated 1)") )
             && ! users . contains ("noWarrant"),
-    "from main's, J shows its followed-and-followers folder, L in it with its count:\n{}", users );
+    "from main's, J shows its flock folder, L in it with its count:\n{}", users );
   assert_eq! ( without_vnids ( users . lines () . skip (1) ),
                without_vnids ( fresh_view_of_j . lines () . skip (1) ),
     "J's folders are drawn as a fresh view of J draws them" );
@@ -1510,7 +1510,7 @@ async fn a_replaced_root_redraws_the_folders_it_was_asked_for (
 /// folders. Switched to main's perspective, the hit for foreign L
 /// ("missive") shows J, the user's follower, still write-protected, with
 /// what a search hit for J ("answer") shows: its containers folder and
-/// its followed-and-followers folder, folded, and no content, which only an
+/// its flock folder, folded, and no content, which only an
 /// editable root draws. Back at the root homes, the hit shows L's
 /// folders again.
 fn a_replaced_search_hit_stays_a_hit (
@@ -1567,7 +1567,7 @@ fn without_vnids<'a> (
 /// In a view of foreign R drawn from main's perspective, editing
 /// R's child K follows it, and the save's rerender shows the clone, with
 /// the edit, in K's place, as '(inPlaceOf K)', K standing only in
-/// the clone's followed-and-followers folder (the folder K's occurrence carried, now
+/// the clone's flock folder (the folder K's occurrence carried, now
 /// the clone's); U still stands in M's place. The connection keeps the
 /// choice the save named.
 async fn a_save_following_a_skgrepos_perspective_shows_a_new_follow_in_place (
@@ -1601,7 +1601,7 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_follow_in_place (
     "the clone, edited, stands in K's place:\n{}", saved );
   assert! ( saved . lines () . filter ( |line| line . contains ("(gnid K)") )
             . all ( |line| line . contains ("(birth (follows in 2))") ),
-            "K stands only in the clone's followed-and-followers folder:\n{}", saved );
+            "K stands only in the clone's flock folder:\n{}", saved );
   assert! ( line_of_gnid (saved, "U") . is_some_and ( |l| l . contains ("(inPlaceOf M)") ),
     "U still stands in M's place:\n{}", saved );
   assert_eq! ( views_state . open_views . perspective_of_view (
@@ -1612,15 +1612,15 @@ async fn a_save_following_a_skgrepos_perspective_shows_a_new_follow_in_place (
 /// A save that names foreign's perspective and edits the root R follows
 /// it; the view is re-rooted at the clone, in whose place that
 /// perspective shows R itself. The save warns of nothing, and R's
-/// followed-and-followers folder is drawn, listing the clone.
-async fn a_followed_root_another_perspective_shows_holds_its_follows_folder (
+/// flock folder is drawn, listing the clone.
+async fn a_followed_root_another_perspective_shows_holds_its_flock_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let (mut views_state, mut env, view) : (ViewsState, SkgEnv, String) =
     connection_holding_a_view_of (config, tantivy, "R", &[ ID::from ("R") ]) ?;
   let r_line : &str = view . lines () . next () . unwrap ();
-  assert! ( r_line . contains ("(gnid R)") && ! view . contains ("followsFolder)\n*** (skg (vnid"),
+  assert! ( r_line . contains ("(gnid R)") && ! view . contains ("flockFolder)\n*** (skg (vnid"),
             "{}", view );
   let edited : String = view . replacen (
     r_line, &r_line . replace (") R", ") R-edited"), 1 );
@@ -1634,7 +1634,7 @@ async fn a_followed_root_another_perspective_shows_holds_its_follows_folder (
       &[], None,
       skgrepo ("foreign") ) . await ?;
   assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  assert! ( response . warnings . is_empty (), // the followed-and-followers folder below says where the edit went
+  assert! ( response . warnings . is_empty (), // the flock folder below says where the edit went
     "{:?}", response . warnings );
   let clone : Graphnode = owned_follow_on_disk (config, "R") ?;
   let saved : &str = &response . saved_view;
@@ -1642,14 +1642,14 @@ async fn a_followed_root_another_perspective_shows_holds_its_follows_folder (
   assert! ( lines [0] . contains ("(gnid R)") && lines [0] . ends_with (") R"),
     "R itself stands at the root, unedited:\n{}", saved );
   let folder : usize = lines . iter ()
-    . position ( |line| line . starts_with ("** ") && line . contains ("followsFolder") )
-    . ok_or_else ( || format! ("R holds a followed-and-followers folder:\n{}", saved) ) ?;
+    . position ( |line| line . starts_with ("** ") && line . contains ("flockFolder") )
+    . ok_or_else ( || format! ("R holds a flock folder:\n{}", saved) ) ?;
   assert! ( lines [folder + 1 ..] . iter ()
               . take_while ( |line| line . starts_with ("***") )
               . any ( |line| line . starts_with ("*** ")
                              && line . contains (& format! ("(gnid {})", clone . pid . 0))
                              && line . ends_with (") R-edited") ),
-    "R's followed-and-followers folder lists the clone, which holds the edit:\n{}", saved );
+    "R's flock folder lists the clone, which holds the edit:\n{}", saved );
   Ok (( )) }
 
 /// Under foreign R, U, main's, and A, foreign's, each carrying

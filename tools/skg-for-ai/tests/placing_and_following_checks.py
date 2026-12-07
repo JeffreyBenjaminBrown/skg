@@ -1,6 +1,6 @@
 """The checks of 'test_skg_for_ai.py' on the third scratch server:
 placing existing nodes with '⟨node:ID⟩', 'editable', follows by an
-edit, 'stripAttribution', and a followed-and-followers folder."""
+edit, 'stripAttribution', and a flock folder."""
 
 import os
 import re
@@ -311,7 +311,7 @@ def check_stripping_an_attribution (context):
 def check_following_and_hiding_by_placing (context):
   """First Fred's detail is taken out of the first child, so that of
   the owned notes only the second child keeps it. In the editable
-  followed-and-followers folder 'forest follows' draws, a placed foreign node is followed;
+  flock folder 'forest follows' draws, a placed foreign node is followed;
   it shows the detail in its folder of what the user keeps elsewhere,
   and the second child, which follows the same note and so stands in
   the folder too, an indirect member, shows it as its content, no

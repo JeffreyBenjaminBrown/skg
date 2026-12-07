@@ -8,12 +8,12 @@ body: |2-
   B's content that A neither contains nor hides, nor the user keeps in
   another note of theirs (see "followee as such" and "integrated"), and A
   and B are mirrors (see "mirror"). =hides= means
-  "hides from its followers", from every member of its followed-and-followers folder: the
+  "hides from its followers", from every member of its flock folder: the
   hider keeps the hidden node out of what it shows of every member its
-  followed-and-followers folder shows, a note it follows, one following it, or an indirect
+  flock folder shows, a note it follows, one following it, or an indirect
   member, that it does not hide
-  ('follows_folder_members_shown' in
-  'server/refresh/goal/follows_folder.rs'; see "the followed-and-followers folder"). A member that contains the hidden node *explains* the hide:
+  ('flock_folder_members_shown' in
+  'server/refresh/goal/flock_folder.rs'; see "the flock folder"). A member that contains the hidden node *explains* the hide:
   the view draws it there, under that member, and a hide no member
   explains stands in the hidden-outside folder (see "compound partner
   folder"). The save's inference of hides from removals, the edits of
@@ -28,7 +28,7 @@ body: |2-
   contains the hidden node; the hide is no more public than the most
   public such pair of records (the =follows= record and the =contains=
   record). A follower the hider hides explains no hide, but is a partner
-  on record. A hide made by a gesture of the hider's followed-and-followers folder or
+  on record. A hide made by a gesture of the hider's flock folder or
   mirrored-content folder counts the mirrors that showed the node (or
   the member it names) as partners on record too, whether or not the
   hider follows them, each joined to the hider by the chain of =follows=

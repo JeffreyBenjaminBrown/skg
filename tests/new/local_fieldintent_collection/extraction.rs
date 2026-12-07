@@ -83,7 +83,7 @@ fn unknown_members_write_their_editable_relationship_recorders_only () {
   let input = indoc! {"
     * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
     ** (skg unknown (gnid content-unknown))
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** (skg unknown (gnid followee-unknown))
     *** (skg hiddenOutsideOfFollowPartnersFolder)
     **** (skg unknown (gnid hiddenoutside-unknown))
@@ -357,7 +357,7 @@ fn extraction_collects_followees_without_hidden_branches (
   let input: &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg hiddenInFollowPartnerFolder)
             ***** (skg node (gnid hidden-in) (skgRepos (nodeRepo main))) hidden in child
@@ -396,7 +396,7 @@ fn write_protected_folder_members_save_themselves_but_not_their_recorder (
   let input: &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid follower) (skgRepos (nodeRepo main)) noClaim) follower
             ** (skg hiderFolder)
             *** (skg node (gnid hider) (skgRepos (nodeRepo main))) hider
@@ -425,7 +425,7 @@ fn followee_hiderel_intent_collects_visible_content (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             **** (skg node (gnid b) (skgRepos (nodeRepo main))) b
@@ -447,7 +447,7 @@ fn followee_hiderel_intents_preserve_followee_tree_order (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid first) (skgRepos (nodeRepo main))) first
             **** (skg node (gnid first-child) (skgRepos (nodeRepo main))) first child
             *** (skg node (gnid second) (skgRepos (nodeRepo main))) second
@@ -478,7 +478,7 @@ fn followee_hiderel_intent_uses_only_children (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid child) (skgRepos (nodeRepo main))) child
             ***** (skg node (gnid grandchild) (skgRepos (nodeRepo main))) grandchild
@@ -500,7 +500,7 @@ fn followee_hiderel_intent_ignores_writeProtected_followee (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) followee
             "};
 
@@ -514,12 +514,12 @@ fn followee_hiderel_intent_ignores_writeProtected_follower (
   // At-most-one-writer-per-ID: even though the followee
   // here is editable with visible content, its follower instance is
   // write-protected, so no hide/unhide edits are inferred for the follower
-  // -- those belong only to the followed-and-followers folder under the editable
+  // -- those belong only to the flock folder under the editable
   // instance of that follower.
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView)) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             "};
@@ -534,7 +534,7 @@ fn followee_hiderel_intent_excludes_non_content_delete_and_ghost_children (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg node (gnid keep) (skgRepos (nodeRepo main))) keep
             **** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
@@ -560,7 +560,7 @@ fn followee_hiderel_intent_ignores_hidden_folder_contents (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             **** (skg integratedElsewhereFolder)
             ***** (skg node (gnid kept) (skgRepos (nodeRepo main))) kept elsewhere child
@@ -595,7 +595,7 @@ fn intent_layer_preserves_mixed_naive_instruction_shape (
             *** (skg alias) root alias
             ** (skg node (gnid child) (skgRepos (nodeRepo main))) child
             Child body
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
             Doomed body
@@ -636,7 +636,7 @@ fn split_extraction_passes_preserve_mixed_instruction_shape (
             ** (skg node (gnid content) (skgRepos (nodeRepo main))) content
             ** (skg aliasFolder) aliases
             *** (skg alias) root alias
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid followee) (skgRepos (nodeRepo main))) followee
             * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
             Doomed body
@@ -713,7 +713,7 @@ async fn followee_as_such_child_list_removal_does_not_save_followee (
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
@@ -732,7 +732,7 @@ async fn followee_as_such_child_removal_is_not_foreign_contains_edit (
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
@@ -775,7 +775,7 @@ async fn followee_as_such_child_list_removal_infers_follower_hide (
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
@@ -798,7 +798,7 @@ async fn moving_followee_as_such_child_to_follower_does_not_hide (
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 ** (skg node (gnid e1) (skgRepos (nodeRepo foreign)) writeProtected) e1
@@ -821,7 +821,7 @@ async fn followee_as_such_visible_child_removes_follower_hide (
       let input : &str =
         indoc! {"
                 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid E1) (skgRepos (nodeRepo main))) followee-1
                 **** (skg node (gnid E11) (skgRepos (nodeRepo main))) E11
                 **** (skg node (gnid H) (skgRepos (nodeRepo main))) H
@@ -846,7 +846,7 @@ async fn followee_as_such_unhide_preserves_unrelated_hides (
       let input : &str =
         indoc! {"
                 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid E1) (skgRepos (nodeRepo main))) followee-1
                 **** (skg node (gnid hidden-in-E1) (skgRepos (nodeRepo main))) hidden-in-E1
                 **** (skg node (gnid E11) (skgRepos (nodeRepo main))) E11
@@ -873,7 +873,7 @@ async fn overlapping_followee_hiderel_conflict_rejects_save (
       let input : &str =
         indoc! {"
                 * (skg node (gnid R) (skgRepos (nodeRepo main))) R
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid E1) (skgRepos (nodeRepo theirs))) E1
                 **** (skg node (gnid shared) (skgRepos (nodeRepo theirs))) shared
                 *** (skg node (gnid E2) (skgRepos (nodeRepo theirs))) E2
@@ -917,7 +917,7 @@ async fn ordinary_same_gnid_occurrence_keeps_contains_edit_when_also_as_followee
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 * (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
@@ -966,7 +966,7 @@ async fn recursive_descendant_under_as_followee_keeps_own_contains_edit (
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
@@ -988,7 +988,7 @@ async fn foreign_followee_as_such_title_edit_is_rejected (
       let input : &str =
         indoc! {"
                 * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) changed title
                 **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
                 "};
@@ -1005,7 +1005,7 @@ async fn foreign_followee_as_such_title_edit_is_rejected (
           buffer_error,
           BufferValidationError::Other (msg)
             if msg . contains ("Cannot edit title/body")
-               && msg . contains ("a member of a followed-and-followers folder")
+               && msg . contains ("a member of a flock folder")
                && msg . contains ("e")),
         "expected foreign followee-as-such title edit rejection, got {:?}",
         buffer_error);
@@ -1020,7 +1020,7 @@ async fn owned_as_followee_title_edit_is_saved (
       let input : &str =
         indoc! {"
                 * (skg node (gnid a) (skgRepos (nodeRepo owned))) a
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid r) (skgRepos (nodeRepo owned))) changed title
                 **** (skg node (gnid r1) (skgRepos (nodeRepo owned))) r1
                 **** (skg node (gnid r2) (skgRepos (nodeRepo owned))) r2
@@ -1043,7 +1043,7 @@ async fn owned_as_followee_body_edit_is_saved (
       let input : &str =
         indoc! {"
                 * (skg node (gnid a) (skgRepos (nodeRepo owned))) a
-                ** (skg followsFolder)
+                ** (skg flockFolder)
                 *** (skg node (gnid r) (skgRepos (nodeRepo owned))) r
                 a body typed under r as such
                 **** (skg node (gnid r1) (skgRepos (nodeRepo owned))) r1
@@ -1210,7 +1210,7 @@ fn toDelete_member_is_excluded_from_followees (
   let input : &str =
     indoc! {"
             * (skg node (gnid follower) (skgRepos (nodeRepo main))) follower
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid keep) (skgRepos (nodeRepo main))) keep
             *** (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
         "};
@@ -1232,7 +1232,7 @@ fn duplicate_members_of_defining_folders_are_silently_deduplicated (
             *** (skg alias) echo
             *** (skg alias) other
             *** (skg alias) echo
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
             *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected) s2
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
@@ -1251,20 +1251,20 @@ fn duplicate_members_of_defining_folders_are_silently_deduplicated (
 
 // The next three tests pin the editable-folder membership semantics that
 // the relationship matrix asks for at the cheapest seam:
-// followsFolder order and one-member removal persist to
+// flockFolder order and one-member removal persist to
 // follows; and the write-protected hiddenFolder never writes the
 // recorder's hides.
 
 #[test]
 fn reordering_followees_reorders_follows (
 ) {
-  // A followsFolder is writable: its member order is the recorder's
+  // A flockFolder is writable: its member order is the recorder's
   // follows order. Members [c, a, b] (a reorder of [a, b, c])
   // emit follows = [c, a, b].
   let input : &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid c) (skgRepos (nodeRepo main))) c
             *** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             *** (skg node (gnid b) (skgRepos (nodeRepo main))) b
@@ -1284,7 +1284,7 @@ fn removing_one_followee_keeps_the_rest (
   let input : &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid a) (skgRepos (nodeRepo main))) a
             *** (skg node (gnid c) (skgRepos (nodeRepo main))) c
         "};

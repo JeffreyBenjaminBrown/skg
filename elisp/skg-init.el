@@ -55,7 +55,7 @@
 ;;; - 'heralds-relationships.el': render the relationship heralds.
 ;;; - 'skg-request-herald-rules.el': fetch the herald rule table.
 ;;; - 'skg-request-describe-heralds.el': explain a headline's heralds.
-;;; - 'skg-follow-dedup.el': cover what a followed-and-followers-folder member restates.
+;;; - 'skg-follow-dedup.el': cover what a flock-folder member restates.
 ;;; - 'skg-overlays.el': delete the overlays one feature drew.
 ;;;
 ;;; Editing nodes and their metadata:

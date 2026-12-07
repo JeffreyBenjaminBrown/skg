@@ -160,9 +160,9 @@ pub fn mirrors_of (
 /// skgrepo restriction shows, each with that relationship as
 /// '(follower, followee)': the relationship's relRepo and the partner's
 /// home skgrepo are both visible. A note's direct partners, as the
-/// walk of 'mirrors_of' follows them; the members of a note's followed-and-followers
-/// folder are 'follows_folder_members_shown'
-/// ('server/refresh/goal/follows_folder.rs').
+/// walk of 'mirrors_of' follows them; the members of a note's flock
+/// folder are 'flock_folder_members_shown'
+/// ('server/refresh/goal/flock_folder.rs').
 fn visible_follow_relationships_of (
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,

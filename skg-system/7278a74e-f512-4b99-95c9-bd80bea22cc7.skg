@@ -15,7 +15,7 @@ body: |2-
   view, say) keeps its fields as the graph has them. (The echoed-text
   step, 'settle_echoed_fields'.)
 
-  A foreign echoing follower shown in a followed-and-followers folder, whose text a save
+  A foreign echoing follower shown in a flock folder, whose text a save
   does not write, may show what was drawn or what it reads as: neither
   is an edit. Nor is a write-protected occurrence of an echoing follower
   that shows what it reads as.

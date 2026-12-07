@@ -112,7 +112,7 @@ space after its metadata."
 Body text.
 * (skg folded (key value)) folded last
 * (skg folded (k v) other) folded middle
-** (skg folded followsFolder)
+** (skg folded flockFolder)
 ** (skg bodyFolded node) body folded
 * (skg other) no folded")
     (should (equal (buffer-substring-no-properties (point-min)
@@ -122,7 +122,7 @@ Body text.
 Body text.
 * (skg (key value)) folded last
 * (skg (k v) other) folded middle
-** (skg followsFolder)
+** (skg flockFolder)
 ** (skg node) body folded
 * (skg other) no folded"))))
 

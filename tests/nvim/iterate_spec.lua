@@ -16,7 +16,7 @@ local metadata = require('skg.metadata')
 local view_lines = {
   '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
   '** (skg (vnid a) node (gnid a) (skgRepos (nodeRepo r)) writeProtected) a',
-  '** (skg (vnid f) followsFolder) follows',
+  '** (skg (vnid f) flockFolder) follows',
   '*** (skg (vnid m) node (gnid m) (skgRepos (nodeRepo r)) writeProtected) member',
   '** (skg (vnid b) node (gnid b) (skgRepos (nodeRepo r)) writeProtected) b',
   'body of b',
@@ -174,7 +174,7 @@ describe('skg.iterate', function ()
     vim.api.nvim_buf_delete(vim.api.nvim_get_current_buf(), { force = true })
     local buf = helpers.buffer_with({
       '* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x',
-      '** (skg (vnid f) followsFolder) follows',
+      '** (skg (vnid f) flockFolder) follows',
       '*** (skg (vnid n) node (gnid n) (skgRepos (nodeRepo t)) writeProtected) N',
       '** (skg (vnid u) mirroredContentFolder) mirrored content',
       '*** (skg (vnid y) node (gnid y) (skgRepos (nodeRepo t)) writeProtected) y',
@@ -313,7 +313,7 @@ describe('skg.iterate', function ()
       iterate.iterate_over_children('RequestEditable') end)
   end)
 
-  it('ic lf writes the followed-and-followers-folder request on each node child and'
+  it('ic lf writes the flock-folder request on each node child and'
      .. ' sends no save', function ()
     local save = require('skg.save')
     local saves = 0

@@ -1,11 +1,11 @@
 //! The goal of a parent: what the truth says its children should
 //! contain. For an occurrence's content, its 'contains' list in file
-//! order (for a member as such of a followed-and-followers folder, what it shows:
+//! order (for a member as such of a flock folder, what it shows:
 //! 'what_the_member_shows'); for a node of the
 //! containerward chain under a folder's
 //! member, its containers; for a folder, its partners in the folder's
 //! relation (for the containers folder, those the view does not
-//! already show above the node; for the followed-and-followers folder, every mirror
+//! already show above the node; for the flock folder, every mirror
 //! of it: the notes it follows, then those following it that it neither
 //! follows nor hides, then its other mirrors that it does not hide), or
 //! the compound folders' derived lists (among them the member's
@@ -27,11 +27,11 @@
 //!
 //! 'partnerFolder_members_in_graph' serves the search's enrichment
 //! too. What the graph says the user keeps in their graph, and who
-//! stands in a followed-and-followers folder and the compound folders beside it, are
-//! 'goal/users_graph.rs' and 'goal/follows_folder.rs'; the viewnode
+//! stands in a flock folder and the compound folders beside it, are
+//! 'goal/users_graph.rs' and 'goal/flock_folder.rs'; the viewnode
 //! stats and the save's visibility inference read them too.
 
-pub(crate) mod follows_folder;
+pub(crate) mod flock_folder;
 pub(crate) mod mirrored_content;
 pub(crate) mod users_graph;
 
@@ -45,8 +45,8 @@ use crate::refresh::ancestry::{
   view_ancestor_gnids};
 use crate::refresh::diff_view;
 use crate::refresh::extent::is_chain_parent;
-use crate::refresh::goal::follows_folder::{
-  follower_only_members, follows_folder_members_shown, hidden_in_follow_partner,
+use crate::refresh::goal::flock_folder::{
+  follower_only_members, flock_folder_members_shown, hidden_in_follow_partner,
   hidden_outside_of_follow_partners, indirect_members,
   note_followed_by_follower_as_such, note_of_member_as_such};
 use crate::refresh::goal::mirrored_content::{
@@ -95,7 +95,7 @@ pub(crate) struct GoalItem {
   /// In the diff view, the partner the item is, over the straddle.
   pub partner : Option<Partner>,
   /// Whether a child standing for it may claim membership: false for
-  /// a member of a followed-and-followers folder that the folder's viewparent does not
+  /// a member of a flock folder that the folder's viewparent does not
   /// follow (a follower-only member, whose relationship the member
   /// records, or an indirect member, joined to the viewparent only
   /// through other mirrors). A child claiming
@@ -113,7 +113,7 @@ pub(crate) struct Goal {
   /// Where an ordered goal's order ends: the children standing for
   /// items from here on all follow those standing for earlier ones,
   /// and keep, among themselves, the order the view has. The length of
-  /// the items, but for the diff view's followed-and-followers folder goal, whose
+  /// the items, but for the diff view's flock folder goal, whose
   /// follower-only members no list orders ('Goal::ordered_then_unordered').
   unordered_from : usize,
 }
@@ -374,7 +374,7 @@ fn folder_goal (
           &occurrence_pid_of (parties . hider) ?, walk ),
         &HashMap::new ()))) },
     Folder::Follows =>
-      Some ( follows_folder_goal (&described_pid () ?, walk) ),
+      Some ( flock_folder_goal (&described_pid () ?, walk) ),
     Folder::MirroredContent =>
       mirrored_content_goal (tree, folder, walk),
     Folder::HiddenMirroredContent =>
@@ -414,7 +414,7 @@ fn partnerFolder_goal (
   Some ( Goal::with_order ( gnid_items (members, &relRepos ),
                             kind . goal_is_ordered () )) }
 
-/// The goal of the followed-and-followers folder describing 'described', over the
+/// The goal of the flock folder describing 'described', over the
 /// straddle in the diff view, else in the graph: every mirror of it,
 /// each once ('docs/follows.org', "Every mirror, flat"). First the notes
 /// it follows, in its list's order, each claimable, with the relRepo of
@@ -424,11 +424,11 @@ fn partnerFolder_goal (
 /// nearest first, then by the declaration order of their homes, then
 /// pid. None but the followees is claimable. The whole is ordered: the
 /// tails' order is the graph's and the config's, not the user's.
-fn follows_folder_goal (
+fn flock_folder_goal (
   described : &ID,
   walk      : &Walk,
 ) -> Goal {
-  if let Some (goal) = diff_view::follows_folder_goal (described, walk) {
+  if let Some (goal) = diff_view::flock_folder_goal (described, walk) {
     return goal; }
   let graph : &InRustGraph = walk . truth . graph;
   let config : &SkgConfig = walk . truth . config;
@@ -466,8 +466,8 @@ fn follows_folder_goal (
 /// The members a folder of this kind under the viewparent should hold,
 /// from 'graph': its partners in the folder's relation whose records
 /// the skgrepo restriction shows, each extra ID resolved to its node's
-/// pid (an unresolved ID kept as it is). In graph order; for the followed-and-followers
-/// folder, every member its goal holds ('follows_folder_goal'): its
+/// pid (an unresolved ID kept as it is). In graph order; for the flock
+/// folder, every member its goal holds ('flock_folder_goal'): its
 /// followees, its follower-only members, then its indirect members, the
 /// tails not in the goal's order. None if the kind has no relation
 /// member role. The goal of such a folder in a content view
@@ -485,7 +485,7 @@ pub(crate) fn partnerFolder_members_in_graph (
       . into_iter ()
       . map ( |member| member . member . into_id () )
       . collect ();
-    return Some ( follows_folder_members_shown (
+    return Some ( flock_folder_members_shown (
       graph, skgrepo_restriction, viewparent_pid, &followees )); }
   let member_role : RelationRole = kind . relation_member_role () ?;
   let recorder_role : RelationRole =
@@ -494,7 +494,7 @@ pub(crate) fn partnerFolder_members_in_graph (
     if recorder_role . is_first_role () { // the folder shows a list in the recorder's file
       // Preserve an unresolved ID through this outbound surface. The
       // canonical-pid accessor below is right for the inverse folders,
-      // but would erase an unknown from the writable followsFolder.
+      // but would erase an unknown from the writable flockFolder.
       graph . outbound_member_keys_for_relation_gated (
         viewparent_pid, member_role . relation, skgrepo_restriction )
         . into_iter ()

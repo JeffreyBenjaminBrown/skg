@@ -698,7 +698,7 @@ describe('skg.metadata commands', function ()
       { '* (skg alias) an alias',
         { editRequest = { 'none (default)', 'relRepo' } } },
       { '* (skg tombstone)', {} },
-      { '* (skg followsFolder)', {} },
+      { '* (skg flockFolder)', {} },
       { '* (skg (flag noSearchMatching)) no search matching', {} } }) do
       with_metadata_editor_on(case[1], function (source)
         for field, values in pairs(case[2]) do
@@ -928,7 +928,7 @@ describe('skg.metadata relRepo gesture', function ()
   it("classifies a writable folder's member", function ()
     buffer_with({
       '* (skg node (gnid anchor) (skgRepos (nodeRepo public))) anchor',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid seen) (skgRepos (nodeRepo public)) writeProtected) seen' })
     assert.are.same({ recorder = 'anchor', member = 'seen',
                       relation = 'follows' }, relRepo_info.rel_at_line(3))
@@ -943,7 +943,7 @@ describe('skg.metadata relRepo gesture', function ()
           .. " folder's viewparent is editable" },
         { '* (skg aliasFolder) not a node',
           "Could not find the folder's viewparent" } }) do
-      buffer_with({ case[1], '** (skg followsFolder)',
+      buffer_with({ case[1], '** (skg flockFolder)',
         '*** (skg node (gnid seen) (skgRepos (nodeRepo public))) seen' })
       local ok, refusal = pcall(relRepo_info.rel_at_line, 3)
       assert.is_false(ok)
@@ -976,11 +976,11 @@ describe('skg.metadata relRepo gesture', function ()
     assert.is_truthy(err:find('hiderFolder'))
   end)
 
-  it("refuses a followed-and-followers folder's member claiming nothing", function ()
-    -- Mirrors test-rel-in-a-followed-and-followers-folder-needs-a-claim.
+  it("refuses a flock folder's member claiming nothing", function ()
+    -- Mirrors test-rel-in-a-flock-folder-needs-a-claim.
     buffer_with({
       '* (skg node (gnid recorder) (skgRepos (nodeRepo public))) recorder',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid follower) (skgRepos (nodeRepo public)) noClaim) follower',
       '*** (skg node (gnid followee) (skgRepos (nodeRepo public))) followee' })
     assert.is_truthy(refusal(relRepo_info.rel_at_line, 3):find('claims nothing', 1, true))
@@ -1128,7 +1128,7 @@ describe('skg.metadata relRepo gesture', function ()
     '*** (skg node (gnid d) (skgRepos (nodeRepo public))) d',
     '** (skg node (gnid e) (skgRepos (nodeRepo public)) writeProtected) e',
     '*** (skg node (gnid f) (skgRepos (nodeRepo public))) f',
-    '** (skg followsFolder)',
+    '** (skg flockFolder)',
     '*** (skg node (gnid g) (skgRepos (nodeRepo public))) g',
     '**** (skg node (gnid h) (skgRepos (nodeRepo public))) h',
     '** (skg aliasFolder) aliases' }
@@ -1176,7 +1176,7 @@ describe('skg.metadata relRepo gesture', function ()
      function ()
     local tree = {
       '* (skg node (gnid anchor) (skgRepos (nodeRepo public)) writeProtected) anchor',
-      '** (skg followsFolder)',
+      '** (skg flockFolder)',
       '*** (skg node (gnid g) (skgRepos (nodeRepo public))) g' }
     buffer_with(tree)
     assert.are.equal(0, relRepo_info.request_relRepo_recursive_walk(

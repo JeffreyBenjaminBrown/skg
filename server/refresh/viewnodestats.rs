@@ -9,7 +9,7 @@
 //! 'graphnodestats.rs'.
 //! This file walks the view and says what every part reads: whether
 //! an occurrence stands as a member of its viewparent (in which roles,
-//! in a followed-and-followers folder), what kind of parent it has, and whether the
+//! in a flock folder), what kind of parent it has, and whether the
 //! restriction shows a relationship's record; it sets 'cycle' and
 //! 'omittedBody'. The relationship heralds' facts are
 //! 'viewnodestats/relationship_heralds.rs', the relRepo
@@ -90,8 +90,8 @@ fn set_viewnodestats_recursive (
       set_attribution (tree, treeid, &node_pid, pass . graph, pass . config);
       set_skgrepo_at_boundary (tree, treeid, pass . multi_skgrepo);
       set_echoed_fields (tree, treeid, &node_pid, pass . graph, pass . restriction);
-      let follow_roles : Option<FollowsFolderMemberRoles> =
-        follows_folder_member_roles (
+      let follow_roles : Option<FlockFolderMemberRoles> =
+        flock_folder_member_roles (
           tree, treeid, pass . graph, pass . restriction, pass . relRepos );
       let stands_as_member_here : bool = match &follow_roles {
         Some (roles) => roles . as_followee || roles . as_follower,
@@ -140,7 +140,7 @@ fn stands_as_member (
     ViewnodeKind::Folder (_) => t . viewStats . warrant == Warrant::ByGraph,
     _ => false, } }
 
-/// The roles ('FOLLOWS_FOLDER_MEMBER_ROLES') in which a member of a followed-and-followers
+/// The roles ('FOLLOWS_FOLDER_MEMBER_ROLES') in which a member of a flock
 /// folder stands as a member of it. As a followee: where the folder
 /// reads its members' claims, when it claims; elsewhere, when the
 /// graph's warrant and a record the skgrepo restriction shows say the
@@ -148,20 +148,20 @@ fn stands_as_member (
 /// say that it follows the viewparent, whatever it claims. A followee the
 /// user detached, and an indirect member, stand in neither: no birth
 /// fact and no relRepo.
-struct FollowsFolderMemberRoles {
+struct FlockFolderMemberRoles {
   as_followee : bool,
   as_follower : bool,
 }
 
 /// The roles the occurrence at 'treeid' plays as a member of the
-/// followed-and-followers folder it stands in; None for any other viewnode.
-fn follows_folder_member_roles (
+/// flock folder it stands in; None for any other viewnode.
+fn flock_folder_member_roles (
   tree        : &Tree<Viewnode>,
   treeid      : NodeId,
   graph       : &InRustGraph,
   restriction : &SkgrepoRestriction,
   relRepos    : &mut RelRepoLookup,
-) -> Option<FollowsFolderMemberRoles> {
+) -> Option<FlockFolderMemberRoles> {
   let node : NodeRef<Viewnode> = tree . get (treeid) ?;
   let ViewnodeKind::Vognode (Vognode::Occurrence (t)) = &node . value () . kind
     else { return None; };
@@ -176,7 +176,7 @@ fn follows_folder_member_roles (
       graph, restriction, relRepos, &t . gnid, &note, role ) };
   let note_follows_it : bool = note_plays (RelationRole::FOLLOWER);
   let it_follows_note : bool = note_plays (RelationRole::FOLLOWEE);
-  Some ( FollowsFolderMemberRoles {
+  Some ( FlockFolderMemberRoles {
     as_followee : if parent_reads_claims (tree, folder . id ()) { t . claimsMembership }
                 else { note_follows_it },
     as_follower : it_follows_note, } ) }

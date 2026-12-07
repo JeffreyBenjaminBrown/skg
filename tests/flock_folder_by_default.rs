@@ -1,4 +1,4 @@
-// cargo nextest run --test grouped_unit -E 'test(follows_folder_by_default::)'
+// cargo nextest run --test grouped_unit -E 'test(flock_folder_by_default::)'
 
 use indoc::indoc;
 use skg::assert_metadata_eq;
@@ -11,7 +11,7 @@ use skg::types::misc::ID;
 use futures::executor::block_on;
 use std::error::Error;
 
-const CONFIG_PATH: &str = "tests/follows_folder_by_default/fixtures/skgconfig.toml";
+const CONFIG_PATH: &str = "tests/flock_folder_by_default/fixtures/skgconfig.toml";
 
 /// Helper to set up multi-repo test environment
 async fn setup_multi_skgrepo_test(
@@ -30,23 +30,23 @@ async fn cleanup_test(
 }
 
 #[test]
-fn test_follows_folder_appears_for_followers(
+fn test_flock_folder_appears_for_followers(
 ) -> Result<(), Box<dyn Error>> {
   block_on(async {
-    let test_name = "skg-test-followed-and-followers-folder-by-default";
+    let test_name = "skg-test-flock-folder-by-default";
     let config =
       setup_multi_skgrepo_test (test_name) . await?;
     let result : String =
       single_root_view_text ( &config, None, &ID("1" . to_string())
                       )?;
-    println!("followed-and-followers folder test result:\n{}", result);
+    println!("flock folder test result:\n{}", result);
 
-    // Nodes 11 and 12 follow something, so they get followed-and-followers folder children.
-    // Each followed-and-followers folder has followee children showing what the node follows,
+    // Nodes 11 and 12 follow something, so they get flock folder children.
+    // Each flock folder has followee children showing what the node follows,
     // each drawn editable, a foreign one too (its title and body edits
-    // are refused at save), with no followed-and-followers folder of its own: a member as
+    // are refused at save), with no flock folder of its own: a member as
     // such shows one only when asked.
-    // Nodes 13 and 14 follow nothing, so no followed-and-followers folder.
+    // Nodes 13 and 14 follow nothing, so no flock folder.
     // The 11/12 -> *-sees relationships run from owned "home" nodes to foreign
     // "away" nodes. Their default is the recorder's home: that is writable
     // and deliberately exposes the foreign ID/relationship there. Since
@@ -55,18 +55,18 @@ fn test_follows_folder_appears_for_followers(
     let expected = indoc! {
       "* (skg node (gnid 1) (skgRepos (nodeRepo home)) (view (rels (contains (out 4))) repoBoundary)) 1
       ** (skg node (gnid 11) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1)) (out 1)) (follows (out 1))) (birth (contains in 1)))) 11
-      *** (skg followsFolder)
+      *** (skg flockFolder)
       **** (skg node (gnid 11-sees) (skgRepos (nodeRepo away)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) 11-sees
       *** (skg node (gnid 111) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) 111
       ** (skg node (gnid 12) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1))) (follows (out 1))) (birth (contains in 1)))) 12
-      *** (skg followsFolder)
+      *** (skg flockFolder)
       **** (skg node (gnid 12-sees) (skgRepos (nodeRepo away)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) 12-sees
       ** (skg node (gnid 13) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) 13
       ** (skg node (gnid 14) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (birth (contains in 1)))) 14
       *** (skg node (gnid 141) (skgRepos (nodeRepo home)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) 141
       "};
     assert_metadata_eq!(result, expected,
-      "Nodes that follow something should have followed-and-followers folder children");
+      "Nodes that follow something should have flock folder children");
     cleanup_test(
       test_name,
       &config . tantivy_folder,

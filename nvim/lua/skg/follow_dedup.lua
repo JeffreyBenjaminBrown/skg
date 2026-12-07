@@ -1,4 +1,4 @@
--- PURPOSE: Say what a followed-and-followers-folder member restates of its note, in
+-- PURPOSE: Say what a flock-folder member restates of its note, in
 -- the member's title, b being the note's ancestor letter as counted
 -- from the member (its grandparent, past the folder). Where the
 -- member's title and body both equal the note's, extmarks show
@@ -27,7 +27,7 @@ local sexpr = require('skg.sexpr.parse')
 
 M.namespace = vim.api.nvim_create_namespace('skg_follow_dedup')
 
----The ancestor letter of a followed-and-followers-folder member's note: its
+---The ancestor letter of a flock-folder member's note: its
 ---grandparent, the folder its parent.
 M.note_letter = 'b'
 
@@ -48,13 +48,13 @@ function M.toggle (buf)
 end
 
 ---@param line string
----@return boolean is LINE a followed-and-followers folder's headline?
-local function follows_folder_p (line)
-  if not (line:find('followsFolder', 1, true)
+---@return boolean is LINE a flock folder's headline?
+local function flock_folder_p (line)
+  if not (line:find('flockFolder', 1, true)
           and metadata.headline_level_on_line(line)) then
     return false end
   return metadata.folder_atom(metadata.metadata_on_line(line))
-         == 'followsFolder'
+         == 'flockFolder'
 end
 
 ---For the node headline LINES[INDEX]: its title, from the first
@@ -152,7 +152,7 @@ local function cover_member (buf, lines, index, member, note)
   end
 end
 
----Redraw the covers of the members of the followed-and-followers folder LINES[FOLDER].
+---Redraw the covers of the members of the flock folder LINES[FOLDER].
 local function draw_folder (buf, lines, folder)
   local note_index =
     metadata.ancestor_headline_indices_in_lines(lines, folder, 1)[1]
@@ -170,7 +170,7 @@ local function draw_folder (buf, lines, folder)
 end
 
 ---Remove every cover in BUF, then, when enabled, draw those of each
----followed-and-followers folder.
+---flock folder.
 ---@param buf integer
 ---@param lines string[]|nil BUF's lines
 function M.refresh_buffer (buf, lines)
@@ -178,15 +178,15 @@ function M.refresh_buffer (buf, lines)
   if not M.enabled_p(buf) then return end
   lines = lines or vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   for index, line in ipairs(lines) do
-    if follows_folder_p(line) then draw_folder(buf, lines, index) end
+    if flock_folder_p(line) then draw_folder(buf, lines, index) end
   end
 end
 
 ---Redraw the covers an edit of the 0-based rows FIRST..LAST of BUF can
----change. Within one headline's lines, those are the followed-and-followers folders
+---change. Within one headline's lines, those are the flock folders
 ---around that headline ('refresh_rows'). Rows holding more than one
 ---headline, which a paste or a redraw of the whole view writes, can
----hold any part of any followed-and-followers folder, so all of them are redrawn
+---hold any part of any flock folder, so all of them are redrawn
 ---('refresh_buffer').
 ---@param buf integer
 ---@param first integer
@@ -202,18 +202,18 @@ function M.refresh_region (buf, first, last, lines)
   M.refresh_rows(buf, { first }, lines)
 end
 
----The followed-and-followers folder among the children of the headline LINES[INDEX].
-local function follows_folder_child (lines, index)
+---The flock folder among the children of the headline LINES[INDEX].
+local function flock_folder_child (lines, index)
   for _, child in ipairs(
         metadata.descendant_headline_indices_in_lines(lines, index, 1)) do
-    if follows_folder_p(lines[child]) then return child end
+    if flock_folder_p(lines[child]) then return child end
   end
   return nil
 end
 
 ---Redraw the covers an edit on each of ROWS (0-based) can change: those
----of the followed-and-followers folder holding the headline the row falls in, and of
----the followed-and-followers folder under that headline, whose note it is.
+---of the flock folder holding the headline the row falls in, and of
+---the flock folder under that headline, whose note it is.
 ---@param buf integer
 ---@param rows integer[]
 ---@param lines string[]|nil BUF's lines
@@ -226,12 +226,12 @@ function M.refresh_rows (buf, rows, lines)
     while index >= 1 and not metadata.headline_level_on_line(lines[index]) do
       index = index - 1 end
     if index >= 1 then
-      if follows_folder_p(lines[index]) then folders[index] = true end
+      if flock_folder_p(lines[index]) then folders[index] = true end
       local parent =
         metadata.ancestor_headline_indices_in_lines(lines, index, 1)[1]
-      if parent and follows_folder_p(lines[parent]) then
+      if parent and flock_folder_p(lines[parent]) then
         folders[parent] = true end
-      local child = follows_folder_child(lines, index)
+      local child = flock_folder_child(lines, index)
       if child then folders[child] = true end
     end
   end

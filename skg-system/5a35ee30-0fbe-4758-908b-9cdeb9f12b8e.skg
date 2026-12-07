@@ -1,22 +1,22 @@
 title: '"follower as such", member as such, what a member shows'
 pid: 5a35ee30-0fbe-4758-908b-9cdeb9f12b8e
 body: |2-
-  A *follower as such* is an occurrence member of the followed-and-followers folder of a
+  A *follower as such* is an occurrence member of the flock folder of a
   note N that claims nothing there. The term is defined by the claim,
   since the claim is all the save can read of a member (it reads the
   buffer alone): in a view the server draws, every member claims as the
   graph says ('docs/follows.org', "Claims in a redrawn view"), so a follower
   as such there is a follower-only member, a note that follows N and that N
   does not follow, or an indirect member, a mirror of N joined to it only
-  through others (see "the followed-and-followers folder"); the messages call either "a
+  through others (see "the flock folder"); the messages call either "a
   member claiming nothing". The term is named for the commoner case:
   an indirect member need follow nothing of N's (where A followers B and B
-  follows C, C is an indirect member of A's followed-and-followers folder), and is a
+  follows C, C is an indirect member of A's flock folder), and is a
   follower as such all the same. In a buffer the user has edited, it may also be a
   followee the user detached (a pending detachment), until the save ends
   that follow. (A mutual claims, so it stands as a followee as such.) A
   *member as such* is either a followee as such or a follower as such: an
-  occurrence member of a followed-and-followers folder. The refresh also asks that it be
+  occurrence member of a flock folder. The refresh also asks that it be
   warranted ('note_of_member_as_such'); the save reads its position and
   claim alone, as it cannot know a warrant.
   *What a member shows* of its content, its *unintegrated content*, is

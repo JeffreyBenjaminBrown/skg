@@ -109,7 +109,7 @@ fn a_save_under_a_restriction_keeps_the_members_its_restricted_vognodes_stand_fo
 /// public file, and hp (private) in its private section, which also
 /// records that r contains hc (private). A view of r drawn under "private" (no restriction)
 /// and switched to "public" shows Restricted vognodes, not empty
-/// folders: hs in the followed-and-followers folder, hh beside
+/// folders: hs in the flock folder, hh beside
 /// hv in the folder of what r hides outside its follow partners; and h in
 /// r's content. Of hp and hc, whose records are restricted, it shows
 /// nothing. Saved with an edit, it keeps every hide and every member.
@@ -315,17 +315,17 @@ fn a_tightened_restriction_re_kinds_an_occurrence_of_a_restricted_node_in_place 
       Ok (( )) } ) }
 
 /// The exact buffers of a view of r switched to "public" and back to
-/// "private" (no restriction): narrowed, hs is a Restricted vognode in the followed-and-followers
+/// "private" (no restriction): narrowed, hs is a Restricted vognode in the flock
 /// folder, and h's occurrence a Restricted vognode holding s1;
 /// widened, each is an occurrence again, where it stood (hs, a followee
-/// as such, draws no followed-and-followers folder of its own). And of a view
+/// as such, draws no flock folder of its own). And of a view
 /// rooted at h, which is private: narrowed, its root is a Restricted
 /// vognode, showing "restricted" and h's gnid and nothing of h;
 /// widened, it is h's editable occurrence again, where it stood, with
 /// s1 claiming under it. Its containers folder, which may stand under
 /// an occurrence alone, became a tombstone at the skgrepo narrowing,
 /// as under any occurrence re-kinded to a Restricted vognode, and
-/// keeps r, with the followed-and-followers folder that lists r's follower hs, since the
+/// keeps r, with the flock folder that lists r's follower hs, since the
 /// containerward chain passes through mirrors: narrowed, hs there is a
 /// Restricted vognode too. The widened view of h, tombstone and all,
 /// saved back unrestricted, changes no file.
@@ -359,7 +359,7 @@ fn a_switch_and_its_reverse_draw_these_buffers (
       Ok (( )) } ) }
 
 /// As above, where r also hides hh, private, from what it follows:
-/// narrowed, the followed-and-followers folder holds hs, and the hidden-outside
+/// narrowed, the flock folder holds hs, and the hidden-outside
 /// folder in it hh, each as a Restricted vognode; widened, each is an
 /// occurrence again.
 #[test]
@@ -376,10 +376,10 @@ fn a_switch_draws_restricted_vognodes_in_the_folders (
       let narrowed : String = switch (f, &mut restriction, "public") ?;
       let widened : String = switch (f, &mut restriction, "private") ?;
       assert! ( opened . contains ("hiddenOutsideOfFollowPartnersFolder"),
-                "unrestricted r's followed-and-followers folder holds hs and hh:\n{}", opened );
+                "unrestricted r's flock folder holds hs and hh:\n{}", opened );
       assert_eq! ( narrowed, "\
 * (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 2))) repoBoundary)) r
-** (skg (vnid 0b) followsFolder)
+** (skg (vnid 0b) flockFolder)
 *** (skg (vnid 0c) restricted (gnid hs))
 *** (skg (vnid 0d) hiddenOutsideOfFollowPartnersFolder)
 **** (skg (vnid 0e) folded restricted (gnid hh))
@@ -390,7 +390,7 @@ fn a_switch_draws_restricted_vognodes_in_the_folders (
 " );
       assert_eq! ( widened, "\
 * (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 3)) (follows (out 1)) (hides (out 1))) repoBoundary)) r
-** (skg (vnid 0b) followsFolder)
+** (skg (vnid 0b) flockFolder)
 *** (skg (vnid 0c) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 *** (skg (vnid 0d) hiddenOutsideOfFollowPartnersFolder)
 **** (skg (vnid 0e) folded node (gnid hh) (skgRepos (nodeRepo private)) writeProtected (view (rels (hides (in 1 (ancestors 3)))) (birth (hides in 3)) repoBoundary)) hh secret
@@ -403,7 +403,7 @@ fn a_switch_draws_restricted_vognodes_in_the_folders (
 
 const SWITCHED_TO_PUBLIC : &str = "\
 * (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 2))) repoBoundary)) r
-** (skg (vnid 0b) followsFolder)
+** (skg (vnid 0b) flockFolder)
 *** (skg (vnid 0c) restricted (gnid hs))
 ** (skg (vnid 0d) node (gnid a) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) a
 ** (skg (vnid 0e) restricted (gnid h))
@@ -413,7 +413,7 @@ const SWITCHED_TO_PUBLIC : &str = "\
 
 const SWITCHED_BACK_TO_ALL : &str = "\
 * (skg (vnid 0a) node (gnid r) (skgRepos (nodeRepo public)) (view (rels (contains (out 3)) (follows (out 1))) repoBoundary)) r
-** (skg (vnid 0b) followsFolder)
+** (skg (vnid 0b) flockFolder)
 *** (skg (vnid 0c) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 ** (skg (vnid 0d) node (gnid a) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) a
 ** (skg (vnid 0e) node (gnid h) (skgRepos (nodeRepo private) (relRepo public)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (props (aliases 1)) (birth (contains in 1)) repoBoundary)) h secret
@@ -425,7 +425,7 @@ const VIEW_OF_H_UNDER_ALL : &str = "\
 * (skg (vnid 0a) node (gnid h) (skgRepos (nodeRepo private)) (view (rels (contains (in 1) (out 1))) (props (aliases 1)) repoBoundary)) h secret
 ** (skg (vnid 0b) containerFolder)
 *** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public) (relRepo public)) writeProtected (view (rels (contains (out 3 (ancestors 2))) (follows (out 1))) (birth (contains out 2)) repoBoundary)) r
-**** (skg (vnid 0d) followsFolder)
+**** (skg (vnid 0d) flockFolder)
 ***** (skg (vnid 0e) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 ** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)) repoBoundary)) s1
 ";
@@ -434,7 +434,7 @@ const VIEW_OF_H_SWITCHED_TO_PUBLIC : &str = "\
 * (skg (vnid 0a) restricted (gnid h))
 ** (skg (vnid 0b) tombstone)
 *** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public)) writeProtected (view (rels (contains (out 2))) noWarrant repoBoundary)) r
-**** (skg (vnid 0d) followsFolder)
+**** (skg (vnid 0d) flockFolder)
 ***** (skg (vnid 0e) restricted (gnid hs))
 ** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view repoBoundary)) s1
 ";
@@ -443,7 +443,7 @@ const VIEW_OF_H_SWITCHED_BACK_TO_ALL : &str = "\
 * (skg (vnid 0a) node (gnid h) (skgRepos (nodeRepo private)) (view (rels (contains (in 1) (out 1))) (props (aliases 1)) repoBoundary)) h secret
 ** (skg (vnid 0b) tombstone)
 *** (skg (vnid 0c) node (gnid r) (skgRepos (nodeRepo public)) writeProtected (view (rels (contains (out 3)) (follows (out 1))) noWarrant repoBoundary)) r
-**** (skg (vnid 0d) followsFolder)
+**** (skg (vnid 0d) flockFolder)
 ***** (skg (vnid 0e) node (gnid hs) (skgRepos (nodeRepo private) (relRepo public)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)) repoBoundary)) hs secret
 ** (skg (vnid 0f) node (gnid s1) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)) repoBoundary)) s1
 ";
@@ -584,7 +584,7 @@ fn a_save_under_the_narrowing_then_a_widening_keep_rs_private_record (
 
 /// r's private section records that r follows s and o and hides s1
 /// from what it follows, each a public graphnode. The view of r asks for its hides
-/// folders; the followed-and-followers folder is drawn by default.
+/// folders; the flock folder is drawn by default.
 #[test]
 fn a_narrowing_and_a_widening_keep_rs_private_follow_and_hide_records (
 ) -> Result<(), Box<dyn Error>> {
@@ -677,7 +677,7 @@ fn round_trip_keeps_the_private_record (
       let opened : String = open (f) ?;
       let files_before : BTreeMap<String, String> = skg_files (f) ?;
       let narrowed : String = switch_skgrepo_set (f, &mut restriction, "public", view) ? . 0;
-      // pc, a member of r; s, of its followed-and-followers folder. (The hidden
+      // pc, a member of r; s, of its flock folder. (The hidden
       // folder, write-protected, reads no claims: its member s1 stays,
       // unwarranted, with its chain.)
       for member in [ "** (skg node (gnid pc)", "*** (skg node (gnid s)" ] {

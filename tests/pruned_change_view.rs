@@ -42,8 +42,8 @@ mod restore;
 mod one_child_per_key;
 #[path = "pruned_change_view/commit_processed.rs"]
 mod commit_processed;
-#[path = "pruned_change_view/follows_folder.rs"]
-mod follows_folder;
+#[path = "pruned_change_view/flock_folder.rs"]
+mod flock_folder;
 #[path = "pruned_change_view/through_mirrors.rs"]
 mod through_mirrors;
 #[path = "pruned_change_view/opening_time.rs"]

@@ -1,4 +1,4 @@
--- Integration test: a member of a followed-and-followers folder that restates its
+-- Integration test: a member of a flock folder that restates its
 -- note, in Neovim. The Lua mirror of test-emacs.el in this directory,
 -- whose header describes the phases.
 
@@ -87,13 +87,13 @@ T.check(T.wait_for(function ()
           return vim.deep_equal(covers(p_buf), { "<b's body unchanged>" }) end, 5),
         "in P's view G's body is covered: " .. vim.inspect(covers(p_buf)))
 vim.api.nvim_win_set_cursor(0, { row_showing(p_buf, 'G') + 1, 0 })
--- The followed-and-followers folder alone; no command asks for it now.
+-- The flock folder alone; no command asks for it now.
 require('skg.views').request_view('(folder follows)')
 require('skg.save').request_save_buffer()
-T.check(T.wait_for_response(20), 'the followed-and-followers-folder request got a response')
-print("P's view with G's followed-and-followers folder:\n" .. T.buffer_text(p_buf))
-T.check(T.buffer_text(p_buf):find('followsFolder%)\n[^\n]*%(gnid F%)'),
-        'C-c l f drew a followed-and-followers folder under G')
+T.check(T.wait_for_response(20), 'the flock-folder request got a response')
+print("P's view with G's flock folder:\n" .. T.buffer_text(p_buf))
+T.check(T.buffer_text(p_buf):find('flockFolder%)\n[^\n]*%(gnid F%)'),
+        'C-c l f drew a flock folder under G')
 T.check(T.wait_for(function ()
           return vim.deep_equal(covers(p_buf), { "<b's body unchanged>" }) end, 5),
         'after C-c l f, G is still covered: ' .. vim.inspect(covers(p_buf)))

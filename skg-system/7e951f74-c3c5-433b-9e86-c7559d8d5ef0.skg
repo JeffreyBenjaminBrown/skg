@@ -15,10 +15,10 @@ body: |2-
   A changed note of yours is drawn under the root of yours it hangs
   from, even where it hangs from it only through someone else's notes:
   your follower of a note of theirs that their follower of your note contains,
-  say, is drawn under your note, through its followed-and-followers folder, their follower,
-  their note and that note's followed-and-followers folder, editable there, and is no
+  say, is drawn under your note, through its flock folder, their follower,
+  their note and that note's flock folder, editable there, and is no
   root of its own. So is a follower of your own note, which is drawn in the
-  followed-and-followers folder of the note it follows ('docs/diff-view.org', "R and U").
+  flock folder of the note it follows ('docs/diff-view.org', "R and U").
 
   Once the diff view's buffers are open, a switch of the
   skgrepo restriction ('skg-restrict-repo-set', C-c v l) rerenders them under
@@ -36,7 +36,7 @@ body: |2-
   member is a write-protected member shown without its content. A save
   leaves no changed note of yours without a definitive occurrence in
   the buffer: where it would (a new empty follower shown only in its
-  original's followed-and-followers folder, a change made in another view under a
+  original's flock folder, a change made in another view under a
   write-protected member, a root you deleted, an occurrence you
   write-protected), it extends the buffer as C-c d e does, making
   editable where it stands what it can and appending the missing roots

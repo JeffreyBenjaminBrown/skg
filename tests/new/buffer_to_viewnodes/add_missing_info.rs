@@ -202,7 +202,7 @@ async fn test_child_of_writeProtected_occurrence_inherits_its_gnid_skgrepo (
 
 /// Regression: a followee
 /// pasted from the link stack arrives as a bare id under a
-/// 'followsFolder' non-vognode, with no skgrepo.
+/// 'flockFolder' non-vognode, with no skgrepo.
 /// 'skgrepo_of_nearest_occurrence_ancestor'
 /// would give it the recorder's skgrepo; the parse must resolve the
 /// node's own from the graph by id instead.
@@ -218,7 +218,7 @@ async fn test_repoless_folder_member_gets_graph_skgrepo (
   let input : &str =
     indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid root) writeProtected) followee reference
         "};
   let viewforest : ViewForest =

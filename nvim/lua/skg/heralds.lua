@@ -20,7 +20,7 @@
 -- 'pendingDetachment' ('sexp_for_lens'), and a changed folder its
 -- label in place of the lens's ('changed_folder_chunks').
 -- Saying what each herald means is skg.describe_heralds's. Covering
--- what a followed-and-followers-folder member restates is skg.follow_dedup's, which this
+-- what a flock-folder member restates is skg.follow_dedup's, which this
 -- module refreshes beside its own. Rewriting only the changed
 -- headlines is skg.redraw_delta's, which edits inside
 -- 'call_without_watching' and re-heralds the lines itself.

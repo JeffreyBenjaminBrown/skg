@@ -12,15 +12,15 @@ body: |2-
   claiming nothing, theirs under them, up to the roots or
   'max_roleTree_depth', a container met again on the way shown once
   more as a leaf. The chain passes through mirrors: the member, and
-  each node of its chain, that has a follow partner holds its followsFolder,
+  each node of its chain, that has a follow partner holds its flockFolder,
   first, listing its mirrors write-protected, each with its own
   containers in a folded containerFolder, whose members carry their
   chains in turn; so the folder answers where the note sits in anyone's
-  version of it. A note whose mirrors a followsFolder elsewhere in the
+  version of it. A note whose mirrors a flockFolder elsewhere in the
   view lists already holds none, so each set of mirrors is listed once.
   The diff view draws none. A request on a chain node draws that node's own
   containers folder. A fresh content view shows its root's containers
-  folder this way. Under a member of a followsFolder the chain stands in a
+  folder this way. Under a member of a flockFolder the chain stands in a
   containerFolder instead, drawn folded (only its headline shows; open
   it to see the member's containers, but those the view shows above
   it), so that a follow partner's containers do not look like its

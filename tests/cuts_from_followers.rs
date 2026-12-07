@@ -5,12 +5,12 @@
 // nothing; F,
 // foreign ("you"), follows N and contains y and z. E, owned, followers N
 // too, and contains e1; M, owned, already follows F (monogamy is gone,
-// so N may follow F as well), and so stands in N's followed-and-followers folder, an
+// so N may follow F as well), and so stands in N's flock folder, an
 // indirect member, after E and F. G, foreign, is followed by H, foreign,
 // which contains h. Each sub-test edits a view and saves it:
 // - in N's view, y cut from F and pasted under N.
 //   N comes to follow F, contains y and hides nothing; the redrawn view
-//   shows F first in N's followed-and-followers folder, claiming, editable, showing z,
+//   shows F first in N's flock folder, claiming, editable, showing z,
 //   then E, and y as N's content. Saved again unchanged, it writes
 //   nothing and draws itself again;
 // - the same cut without the paste: N follows F and hides y, which the
@@ -25,7 +25,7 @@ use std::error::Error;
 use std::collections::BTreeMap;
 
 use crate::view_and_save_helpers::{
-  content_of, first_follows_folders_members, ids, line_of, node, refusal_of,
+  content_of, first_flock_folders_members, ids, line_of, node, refusal_of,
   save_cleanly, skg_files, under, view_of, without_subtree_of};
 use skg::reset_then_run_subtest;
 use skg::test_utils::run_with_shared_test_stores;
@@ -57,7 +57,7 @@ fn all_tests
 // Helpers
 //
 
-/// A fresh view of N, checked: its followed-and-followers folder holds E then F, both
+/// A fresh view of N, checked: its flock folder holds E then F, both
 /// followers as such (claiming nothing), editable, and F shows y and z;
 /// then M, which follows F, an indirect member.
 fn view_of_n_before_any_cut (
@@ -65,7 +65,7 @@ fn view_of_n_before_any_cut (
   tantivy : &TantivyIndex,
 ) -> Result<String, Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "N") ?;
-  assert_eq! ( first_follows_folders_members (&view), vec! ["E", "F", "M"], "{}", view );
+  assert_eq! ( first_flock_folders_members (&view), vec! ["E", "F", "M"], "{}", view );
   let f_line : &str = line_of (&view, "F");
   assert! ( f_line . contains ("noClaim") && ! f_line . contains ("writeProtected"),
             "F is a follower as such, editable:\n{}", view );
@@ -84,7 +84,7 @@ fn view_of_n_before_any_cut (
 /// from F and pasted under N. After the save N follows F (which M follows
 /// too: monogamy is gone), N contains y, and N hides nothing, since it
 /// contains what it cut. F's file is untouched. The redrawn view is
-/// that section's "after": F stands first in N's followed-and-followers folder, a mutual,
+/// that section's "after": F stands first in N's flock folder, a mutual,
 /// claiming, editable, showing z; then E, then M; and y as N's content. Saved
 /// again unchanged, it writes nothing and draws itself again.
 async fn a_child_cut_from_a_follower_and_pasted_makes_it_a_mutual (
@@ -112,7 +112,7 @@ async fn a_child_cut_from_a_follower_and_pasted_makes_it_a_mutual (
                "F's file is untouched" );
   assert_eq! ( members_of ( node (config, "M") ? . follows . or_default () ), ids (&["F"]),
                "M still follows F" );
-  assert_eq! ( first_follows_folders_members (&saved), vec! ["F", "E", "M"],
+  assert_eq! ( first_flock_folders_members (&saved), vec! ["F", "E", "M"],
                "F, now a followee, leads:\n{}", saved );
   let f_line : &str = line_of (&saved, "F");
   assert! ( ! f_line . contains ("noClaim") && ! f_line . contains ("writeProtected"),
@@ -172,7 +172,7 @@ async fn a_cut_under_a_foreign_note_is_refused (
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let refusal : String =
     refusal_of (&without_subtree_of (&view, "h"), "G", config, tantivy) . await ?;
-  assert! ( refusal . contains ("Cannot change what G ('G') shows of H ('H'), a member of its followed-and-followers folder claiming nothing: G is foreign"),
+  assert! ( refusal . contains ("Cannot change what G ('G') shows of H ('H'), a member of its flock folder claiming nothing: G is foreign"),
             "{}", refusal );
   assert_eq! ( skg_files (config) ?, before, "nothing is written" );
   Ok (( )) }

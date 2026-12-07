@@ -214,12 +214,12 @@ followee, hider hides hidden. A followers B says two things: A shows
 B's content that A neither contains nor hides, nor the user keeps in
 another note of theirs (see "followee as such" and "integrated"), and A
 and B are mirrors (see "mirror"). =hides= means
-"hides from its followers", from every member of its followed-and-followers folder: the
+"hides from its followers", from every member of its flock folder: the
 hider keeps the hidden node out of what it shows of every member its
-followed-and-followers folder shows, a note it follows, one following it, or an indirect
+flock folder shows, a note it follows, one following it, or an indirect
 member, that it does not hide
-('follows_folder_members_shown' in
-'server/refresh/goal/follows_folder.rs'; see "the followed-and-followers folder"). A member that contains the hidden node *explains* the hide:
+('flock_folder_members_shown' in
+'server/refresh/goal/flock_folder.rs'; see "the flock folder"). A member that contains the hidden node *explains* the hide:
 the view draws it there, under that member, and a hide no member
 explains stands in the hidden-outside folder (see "compound partner
 folder"). The save's inference of hides from removals, the edits of
@@ -234,7 +234,7 @@ skgrepo restriction, a follower the hider hides included, that
 contains the hidden node; the hide is no more public than the most
 public such pair of records (the =follows= record and the =contains=
 record). A follower the hider hides explains no hide, but is a partner
-on record. A hide made by a gesture of the hider's followed-and-followers folder or
+on record. A hide made by a gesture of the hider's flock folder or
 mirrored-content folder counts the mirrors that showed the node (or
 the member it names) as partners on record too, whether or not the
 hider follows them, each joined to the hider by the chain of =follows=
@@ -268,9 +268,9 @@ only where the save reads the claims of its viewparent's children:
 under an editable occurrence, and under an editable folder
 (follows, hidden-outside, alias) of one
 ('parent_reads_claims' in 'server/refresh/ancestry.rs'). In the
-followed-and-followers folder a claim says "the folder's viewparent follows it", so a
+flock folder a claim says "the folder's viewparent follows it", so a
 follower-only or an indirect member, drawn there by the refresh,
-claims nothing (see "the followed-and-followers folder").
+claims nothing (see "the flock folder").
 
 Every other viewparent *reads no claims*. This is the one list of
 them, which the user docs cite: a write-protected occurrence; a
@@ -308,7 +308,7 @@ save in another view removed, one whose record alone a
 skgrepo narrowing keeps out, a child a viewnode merge moved there. A child
 there that claims nothing is one the user marked =noClaim= to
 detach it: a *pending detachment*, herald "detach", which the next
-save takes out of the list. In the followed-and-followers folder a member claiming
+save takes out of the list. In the flock folder a member claiming
 nothing is a pending detachment only where the folder's viewparent
 still follows it on disk (its '(rels (follows (in ...)))' names ancestor
 generation 2): a detached followee or mutual, not a follower-only or an
@@ -391,18 +391,18 @@ it, with everything under them. The recursive gestures walk it: the
 recursive flag gesture ('skg-request-flag-search-matching' with =C-u=,
 =C-u C-c s x=; =<localleader>sX= in Neovim) and the recursive
 skgrepo gesture ('skg-request-repo' with =C-u=, =C-u C-c s s=;
-=<localleader>sS=), which also passes through the followed-and-followers folders below
+=<localleader>sS=), which also passes through the flock folders below
 it, into each editable mirror and its true-content subtree.
 *** partner folder
 Recall that viewnodes and graphnodes are distinct.
 Some viewnodes correspond to individual graphnodes.
 Other viewnodes mediate a relationship between their parent and their children.
-For instance, a 'followed-and-followers folder' viewnode contains its parent's
+For instance, a 'flock folder' viewnode contains its parent's
 mirrors: the nodes its parent follows, those that follow it, and those
 joined to it only through other mirrors:
 #+begin_example
   * note
-  ** followed-and-followers folder
+  ** flock folder
   *** followee
   *** follower
 #+end_example
@@ -429,7 +429,7 @@ recorders that record its parent; for following, one folder lists both:
 |---------------+----------------------------+-------------------------|
 | containment   | not implemented[1]         | containerFolder         |
 | link          | not implemented[2]         | mentionerFolder         |
-| following       | followsFolder[3]             | followsFolder[3]          |
+| following       | flockFolder[3]             | flockFolder[3]          |
 | hiding        | hiddenFolder               | hiderFolder             |
 
 1. A contentFolder would be silly: a node's contents are already its
@@ -439,30 +439,30 @@ recorders that record its parent; for following, one folder lists both:
 3. One folder, 'Folder::Follows', holds every mirror of the note, each
    once: its *follow partners* (the nodes it follows, and the nodes that
    follow it), whichever roles each plays, and its indirect members: see
-   "the followed-and-followers folder".
+   "the flock folder".
 
 The seven compound partner folders (see "compound partner folder")
 each join several relationships -- following, containment and, for
 four of them, hiding:
-- an *integratedElsewhereFolder*, under a member as such of a followed-and-followers
+- an *integratedElsewhereFolder*, under a member as such of a flock
   folder, lists that member's contents which the user keeps elsewhere
   (see "integrated");
-- a *hiddenInFollowPartnerFolder*, under a member as such of a followed-and-followers
+- a *hiddenInFollowPartnerFolder*, under a member as such of a flock
   folder (a followee or follower as such), lists that member's contents
   which the note whose folder holds it hides;
 - a *hiddenByFollowerFolder*, under a follower as such, lists what
   that follower hides of the note's content;
-- a *hiddenOutsideOfFollowPartnersFolder*, last in a followed-and-followers folder, lists
+- a *hiddenOutsideOfFollowPartnersFolder*, last in a flock folder, lists
   the nodes its parent hides that no member the folder shows
   contains, a follower it hides among them;
-- a *mirroredContentFolder*, under a note, after its followed-and-followers folder and
+- a *mirroredContentFolder*, under a note, after its flock folder and
   last among its folders, lists the note's mirrored content (see
   "mirrored content");
 - a *hiddenMirroredContentFolder*, first in a mirrored-content folder,
-  lists the nodes the note hides that a member of its followed-and-followers folder
+  lists the nodes the note hides that a member of its flock folder
   drawn write-protected contains, and none drawn editable;
 - an *integratedMirroredContentFolder*, next in a mirrored-content
-  folder, lists what a member of its followed-and-followers folder drawn write-protected
+  folder, lists what a member of its flock folder drawn write-protected
   contains that the user keeps elsewhere than the note and that member
   (see "mirrored content").
 
@@ -484,7 +484,7 @@ same sense ☮ (=writeProtected=) carries on a node.
 *Default presentation is intentionally narrow.* An occurrence that an
 editable-view request extends -- a fresh content view's roots, and
 the editable content the request draws under them -- gets its
-=followsFolder= automatically where it has a follow partner, either way,
+=flockFolder= automatically where it has a follow partner, either way,
 by a record the skgrepo restriction shows ('add_default_folders' and
 'has_a_follow_partner' in 'server/refresh/'), and a fresh content view a
 =containerFolder= on each root that has containers, which the view's
@@ -495,7 +495,7 @@ herald counts say they would be nonempty. The same rule applies when
 a member of any partner folder is extended as editable. In a content
 view each member as such under an editable occurrence -- a followee as
 such or a follower as such -- is drawn as content is (see "followee as
-such" and "follower as such"), so it is extended, but it gets no followed-and-followers
+such" and "follower as such"), so it is extended, but it gets no flock
 folder unasked: the folder it stands in lists every mirror already.
 A follows request on it (=C-c l f=, '(folder follows)') draws one there.
 An editable member as such gets, first, its nonempty
@@ -505,11 +505,16 @@ partner folder specific to how the note sees that member; and an
 editable follower as such that follows the note, after them, its nonempty
 =hiddenByFollowerFolder=, of what it hides of the note's content.
 The diff view draws no default folder. Under each member of a partner folder hangs its
-containerward chain, under a member of the followed-and-followers folder in a
+containerward chain, under a member of the flock folder in a
 containers folder of its own (see "foldering, the containerward
 chain, chain node").
-*** the followed-and-followers folder, follow partner, follower-only member, mutual, indirect member
-The *followed-and-followers folder* ('Folder::Follows', atom =followsFolder=, label "Its
+*** the flock, the flock folder, follow partner, follower-only member, mutual, indirect member
+A note's *flock* is what following and being followed reach from it,
+recursively: the notes it follows and those that follow it, the notes
+those follow and those that follow them, and so on -- its mirrors (see
+"mirror").
+
+The *flock folder* ('Folder::Follows', atom =flockFolder=, label "Its
 mirrors are these.") is the one partner folder of the relation
 'follows'. Under an occurrence of a note N it holds every
 mirror of N (see "mirror") but N, each once, by records the skgrepo
@@ -520,14 +525,14 @@ indirect members. A *mutual* followers N and is followed by it; a
 members* are N's other mirrors, joined to N only through other
 mirrors (a follower of N's followee, say). A follow partner is direct: an
 indirect member is no follow partner of N, and the code says "members
-of the followed-and-followers folder" ('follows_folder_members_shown') where it means
+of the flock folder" ('flock_folder_members_shown') where it means
 both. In a
 content view a followee or mutual stands there as a followee as such, a
 follower-only or an indirect member as a follower as such (see "followee
-as such" and "follower as such"). No member of a followed-and-followers folder shows a
-followed-and-followers folder of its own unless asked (=C-c l f= on it).
+as such" and "follower as such"). No member of a flock folder shows a
+flock folder of its own unless asked (=C-c l f= on it).
 
-Its goal ('follows_folder_goal' in 'server/refresh/goal.rs') is N's
+Its goal ('flock_folder_goal' in 'server/refresh/goal.rs') is N's
 followees in the order of N's 'follows' list (mutuals among them where
 the list puts them), then its follower-only members, by the
 declaration order of their home skgrepos, then pid, then its
@@ -536,7 +541,7 @@ declaration order of their homes, then pid; each tail less what N
 hides. The order of the tails is the graph's and the config's: the
 refresh puts a member moved there back in it. A follower or an
 indirect member N hides stands in the hidden-outside folder instead,
-which the followed-and-followers folder holds last. A mirror reached only through a
+which the flock folder holds last. A mirror reached only through a
 note N hides is still a member: the hide leaves out that note alone.
 
 The folder is editable, and a member's claim there says "N follows
@@ -546,18 +551,18 @@ claiming members as N's 'follows'. The heralds tell the sides apart: a
 followee shows =bK=, a follower-only member =Kb=, a mutual =bKb=, an
 indirect member neither 'b' flag, since it has no follow relationship
 with N. What deleting, detaching, attaching or cutting from a member
-does is in 'docs/data-model_technical.org', "The followed-and-followers folder".
+does is in 'docs/data-model_technical.org', "The flock folder".
 *** compound partner folder
 A compound partner folder is a partner folder whose membership joins
 more than one relationship, as against the ordinary partner folders,
 which read one relation role. There are seven. Three join three
-nodes -- a note N, a member S of N's followed-and-followers folder and a hidden node
+nodes -- a note N, a member S of N's flock folder and a hidden node
 H -- by S's membership there (N follows S, S follows N, or S is a mirror
 of N through others), by a hide of H, and by a containment of H.
 The fourth, the *integrated-elsewhere folder*
 (=integratedElsewhereFolder=, label "☮ It contains these, and you
 keep them elsewhere."), stands under S where S is a member as such of
-N's followed-and-followers folder, first among S's folders, and holds S's content that
+N's flock folder, first among S's folders, and holds S's content that
 the user keeps elsewhere (an owned note but S contains it, N among
 them when the user owns N: see "integrated"), less N's hides, in the
 order of S's list.
@@ -567,7 +572,7 @@ containers but S's view-ancestors), and no chain directly. A child N
 hides stands in the hidden-in folder only.
 The *hidden-in compound partner folder* (=hiddenInFollowPartnerFolder=,
 label "☮ It contains these, but c hides them.") stands under S inside
-N's followed-and-followers folder, where S is a member as such (a followee or follower as
+N's flock folder, where S is a member as such (a followee or follower as
 such), and holds N's hides that S contains, in the order of N's
 hides list. The label is the same in both positions: the viewparent
 S contains, and N, three generations up, hides. The *hidden-by
@@ -581,14 +586,14 @@ drawn, nor under an indirect member, whose hides do not apply to
 N's content; one standing under a member that became a followee holds
 nothing and goes. The *hidden-outside
 compound partner folder* (=hiddenOutsideOfFollowPartnersFolder=, label
-"b hides these, but no follow partner shown contains them.") stands last in N's followed-and-followers folder and holds N's hides that no
-member of N's followed-and-followers folder contains, in the order of N's hides
-list. The members are those its followed-and-followers folder shows, followees,
-followers and indirect members alike ('follows_folder_members_shown'), so a
+"b hides these, but no follow partner shown contains them.") stands last in N's flock folder and holds N's hides that no
+member of N's flock folder contains, in the order of N's hides
+list. The members are those its flock folder shows, followees,
+followers and indirect members alike ('flock_folder_members_shown'), so a
 hide is there exactly when no member of the same folder explains it:
 a hide of something only a follower or an indirect member contains
 stands in that member's hidden-in folder instead. A follower or an
-indirect member N hides stands there, since the followed-and-followers folder does
+indirect member N hides stands there, since the flock folder does
 not draw it (nor, so, count it as a member), and removing it there
 unhides it. The note whose hides a compound folder shows is its
 *hider* ('CompoundFolderParties::hider'), and, for the two folders
@@ -605,16 +610,16 @@ neither. The save reads the hidden-outside folder's edits against
 the same partners ('apply_hiddenoutside_edits'), so a buffer that
 keeps that folder never hides again what a gesture under a follower
 as such unhid.
-The last three stand beside N's followed-and-followers folder and join each member S of
+The last three stand beside N's flock folder and join each member S of
 it to what S contains, by S's membership there, by a containment and,
 for the second, by a hide, for the third, by another containment, a
 note of the user's keeping it (see "mirrored content"). The
 *mirrored-content folder* (=mirroredContentFolder=, label "Its mirrors
-contain these.") stands under N, after its followed-and-followers folder and last
+contain these.") stands under N, after its flock folder and last
 among N's folders, and holds N's mirrored content; the *folder of
 mirrored content N hides* (=hiddenMirroredContentFolder=, label "b
 hides these, which its mirrors contain.") stands first in it, its
-members folded, and holds N's hides that some member of N's followed-and-followers
+members folded, and holds N's hides that some member of N's flock
 folder not drawn editable there contains, and no member drawn
 editable there contains, in reverse priority order (see "author
 priority"). Its hider
@@ -627,7 +632,7 @@ folder, where no member does. Neither folder carries ☮, but no save
 reads either's membership. Next in the mirrored-content folder, the
 *folder of mirrored content the user keeps elsewhere*
 (=integratedMirroredContentFolder=, label "☮ Its mirrors contain
-these, and you keep them elsewhere.") holds what members of N's followed-and-followers
+these, and you keep them elsewhere.") holds what members of N's flock
 folder not drawn editable there contain that a note of the user's
 graph other than N and that member keeps. It shows no hide, and so
 has no parties: like the integrated-elsewhere folder, it describes N,
@@ -677,17 +682,17 @@ In Skg some nodes follow others: the follower follows the followee.
 (See [[./data-model_technical.org][the technical data model]].)
 A node that plays the followee role can be viewed as an ordinary node,
 or /as/ a followee. In the latter case it appears
-underneath the relevant follower, claiming, in its 'followsFolder':
+underneath the relevant follower, claiming, in its 'flockFolder':
 #+begin_example
   * follower
-  ** followsFolder
+  ** flockFolder
   *** followee1
   *** followee2
   ...
 #+end_example
 
 In the above view, followee1 and followee2 are both "followees as
-such": a member of a followed-and-followers folder that claims (and,
+such": a member of a flock folder that claims (and,
 in the refresh, that the graph warrants). They are not just followees,
 but they are being shown /as/ followees. A followee as such shows its
 content less what the follower contains or hides and what the user
@@ -701,7 +706,7 @@ editable unless another occurrence holds its node's editability or the
 node budget is spent (see "editability rule"). A foreign one is drawn
 editable too. A followee as such the buffer already shows
 write-protected stays so at a plain rerender; an editable-view request
-on its follower (=C-c s e=) passes through the followed-and-followers folder to it.
+on its follower (=C-c s e=) passes through the flock folder to it.
 
 Showing a node as a followee changes the way edits are interpreted. Its
 own list is never read there, since it shows its content in part. Its
@@ -721,22 +726,22 @@ folder claiming nothing -- a follower-only or an indirect member, or a
 followee the user detached -- is no followee as such but a follower as
 such.
 *** "follower as such", member as such, what a member shows
-A *follower as such* is an occurrence member of the followed-and-followers folder of a
+A *follower as such* is an occurrence member of the flock folder of a
 note N that claims nothing there. The term is defined by the claim,
 since the claim is all the save can read of a member (it reads the
 buffer alone): in a view the server draws, every member claims as the
 graph says ('docs/follows.org', "Claims in a redrawn view"), so a follower
 as such there is a follower-only member, a note that follows N and that N
 does not follow, or an indirect member, a mirror of N joined to it only
-through others (see "the followed-and-followers folder"); the messages call either "a
+through others (see "the flock folder"); the messages call either "a
 member claiming nothing". The term is named for the commoner case:
 an indirect member need follow nothing of N's (where A followers B and B
-follows C, C is an indirect member of A's followed-and-followers folder), and is a
+follows C, C is an indirect member of A's flock folder), and is a
 follower as such all the same. In a buffer the user has edited, it may also be a
 followee the user detached (a pending detachment), until the save ends
 that follow. (A mutual claims, so it stands as a followee as such.) A
 *member as such* is either a followee as such or a follower as such: an
-occurrence member of a followed-and-followers folder. The refresh also asks that it be
+occurrence member of a flock folder. The refresh also asks that it be
 warranted ('note_of_member_as_such'); the save reads its position and
 claim alone, as it cannot know a warrant.
 *What a member shows* of its content, its *unintegrated content*, is
@@ -753,7 +758,7 @@ nothing but its folders. In the diff view, which draws no
 integrated-elsewhere folder, a member shows its content less what N
 contains or hides alone, and its '(unintegrated COUNT)' counts that.
 *** integrated, the user's graph, kept elsewhere
-A child of a member as such S of a note N's followed-and-followers folder is
+A child of a member as such S of a note N's flock folder is
 *integrated* -- the user *keeps it elsewhere*; the two say one thing
 -- when a note of the *user's graph* but S contains it. The user's
 graph is every note homed in an owned skgrepo, as the skgrepo
@@ -775,7 +780,7 @@ redundant is kept, and stands in the hidden-in folder
 
 A follower as such is drawn as a followee as such is: in a content view,
 under an editable N, editable unless it is a repeat or the budget is
-spent, with the default folders of a member as such (no followed-and-followers folder
+spent, with the default folders of a member as such (no flock folder
 unasked), and an editable-view request on
 N passes to one standing write-protected. Under it stand the folder
 of what N hides in it and, where it follows N, the folder of what it
@@ -791,21 +796,21 @@ signal (see "the follower-visibility step"): cutting a child from it
 makes N follow it, so that it stands as a followee as such (a mutual,
 where it follows N).
 *** mirrored content, the mirrored-content folder, the folder of mirrored content a note hides
-The *mirrored content* of a note x is what the members of x's followed-and-followers
+The *mirrored content* of a note x is what the members of x's flock
 folder show, taken together, each node once (see "what a member
 shows"): what x's mirrors contain, at any follower distance, that x
 neither contains nor hides and that the user keeps in no other note.
 A node an owned mirror contains is mirrored content where that mirror
 is the one owned note containing it, as the mirror's own row in the
-followed-and-followers folder shows it; a node another owned note keeps is integrated
+flock folder shows it; a node another owned note keeps is integrated
 (see "integrated"), and is not.
 
 The *mirrored-content folder* ('Folder::MirroredContent', atom
 =mirroredContentFolder=, label "Its mirrors contain these.") stands
-under an occurrence of x, after x's followed-and-followers folder and last among x's
+under an occurrence of x, after x's flock folder and last among x's
 folders, right before x's content, and lists x's mirrored content
 ('mirrored_content_goal' in 'server/refresh/goal/mirrored_content.rs'),
-less what a member drawn editable in x's followed-and-followers folder shows, which
+less what a member drawn editable in x's flock folder shows, which
 that member draws itself, in reverse priority order (see "author
 priority"), most urgent last, so that its last line meets x's first
 child. Its members are drawn raw (no mirror in their place),
@@ -814,10 +819,10 @@ folder; a member's home skgrepo herald (⌂) names its author where that
 differs from x's. A member moved within the folder is put back in its
 place. The server draws the folder where the view request =(folder
 mirroredContent)= on x asks for it ('docs/follows.org', "Mirrored
-content, in one folder"), adding x's followed-and-followers folder or drawing it
+content, in one folder"), adding x's flock folder or drawing it
 afresh beside it, and redraws it wherever a buffer holds it, empty or
 not; a fresh view draws none. Beside it,
-x's followed-and-followers folder draws each member write-protected, carrying no
+x's flock folder draws each member write-protected, carrying no
 editable-view request, and an editable-view request on x passes to
 none of them (see "editability rule"): each shows its headline and
 heralds, its content standing in the mirrored-content folder. =C-c s
@@ -828,7 +833,7 @@ the folder again, its old children staying under it, unread.
 The *folder of mirrored content x hides* ('Folder::HiddenMirroredContent',
 atom =hiddenMirroredContentFolder=, label "b hides these, which its
 mirrors contain.") stands first in the mirrored-content folder when
-nonempty, and holds x's hides that some member of x's followed-and-followers folder
+nonempty, and holds x's hides that some member of x's flock folder
 drawn write-protected contains and no member drawn editable contains
 (see "compound partner folder"), in reverse priority order too. Its members are drawn folded, born of
 x's hide, three generations up.
@@ -839,7 +844,7 @@ The *folder of mirrored content the user keeps elsewhere*
 these, and you keep them elsewhere.") stands in the mirrored-content
 folder when nonempty, right after the folder of mirrored content x
 hides (first where that does not stand), and holds what the members
-of x's followed-and-followers folder drawn write-protected contain that a note of the
+of x's flock folder drawn write-protected contain that a note of the
 user's graph other than x and that member keeps (see "integrated"),
 less what x contains, which stands just below as x's content, what x
 hides, which stands in the folder of mirrored content x hides, what
@@ -865,7 +870,7 @@ against the view's baseline ('docs/follows.org', "Mirrored content, in
 one folder"). A save of a buffer that puts any of them
 where it cannot stand is refused. The diff view draws none of them.
 
-The folder is not "flat" (the flat followed-and-followers folder is the followed-and-followers folder),
+The folder is not "flat" (the flat flock folder is the flock folder),
 and its write-protected members are not "pruned" (see "tombstone").
 **** novel member
 A *novel member* is a member standing directly in the
@@ -883,12 +888,12 @@ him, so the user's is that of his first-declared owned skgrepo, and a
 foreign owner's that of the first-declared of his skgrepos; a lower
 rank is more urgent. The mirrored-content folder orders what a mirror
 M of x contains by the key (the author priority of M, M's place in
-x's followed-and-followers folder's order, the node's position in M's contains list),
+x's flock folder's order, the node's position in M's contains list),
 a node several mirrors contain taking its most urgent key, and lists
 it in *reverse priority order*, most urgent last
 ('in_reverse_priority_order' in
 'server/refresh/goal/mirrored_content.rs'): each mirror's list reads
-bottom up, one author's mirrors stand together in the followed-and-followers folder's
+bottom up, one author's mirrors stand together in the flock folder's
 order, and the most urgent author's come last, next to x's content.
 **** mirrored-content gesture
 A *mirrored-content gesture* is a change in the mirrored-content
@@ -905,7 +910,7 @@ content the save writes, which x then hides
 keeps it after the save. The save's traversal reads none of them.
 *** the follower-visibility step
 The *follower-visibility step* is the step of the save that, for a
-follower as such F shown editable in the followed-and-followers folder of a note N,
+follower as such F shown editable in the flock folder of a note N,
 reads what the buffer shows of F's content
 ('resolve_follower_visibility' in
 'server/from_text/local_fieldintent_collection/resolve_visibility/follower.rs'):
@@ -919,8 +924,8 @@ after the save (one pasted into N's content, or into any note of the
 user's, is not hidden). The view the save redraws
 gives F's headline its claim, so that it stands among the followees,
 not as a pending detachment: every view the refresh draws gives each
-member of a followed-and-followers folder the claim the graph gives it
-('claim_follows_folder_members_as_the_graph_does' in
+member of a flock folder the claim the graph gives it
+('claim_flock_folder_members_as_the_graph_does' in
 'server/refresh/claims.rs'; 'docs/follows.org', "Claims in a redrawn
 view"). Where the same save
 removes the claim of a mutual (a detachment), a cut from it only
@@ -932,7 +937,7 @@ would make N follow F while N contains F is refused. The step reads F's
 content and N's hides and content by the records the skgrepo
 restriction shows, as the view drew them: F shows its content less
 what N contains or hides and what the user keeps elsewhere, by the
-graph before the save, where the followed-and-followers folder showed F before the
+graph before the save, where the flock folder showed F before the
 save. An F typed into the folder in the save had nothing drawn under
 it, so nothing is cut from it: N neither follows it nor hides anything
 for it ('docs/follows.org', "Typing a note into the folder"). A follower
@@ -949,7 +954,7 @@ or of what the note hides in it: a stale buffer may still show a child
 there after another view stopped keeping it, or unhid it, and the
 save reads that child as *set aside*, not cut. The member's own list
 never changes: a cut edits the note
-whose followed-and-followers folder holds the member. A cut from a followee hides the
+whose flock folder holds the member. A cut from a followee hides the
 child in the note unless the note, or a note of the user's graph but
 the member, contains it after the save (see "integrated" and "the
 followee-visibility step"): a note the save writes by its contains as
@@ -986,7 +991,7 @@ naming the follower ('refusal_to_change_what_a_foreign_note_hides').
 A *role tree* is what a view shows of a node's partners in one role
 (see "relation, relationship, member, membership, partner"): for the
 content role, the node's content; for either role of 'follows', the
-members of the node's followed-and-followers folder that play that role; for every
+members of the node's flock folder that play that role; for every
 other role, the members of the node's partner folder of that role,
 each with its containerward chain. A role, unlike a relation, is directed, so a
 role tree goes one way.
@@ -1003,7 +1008,7 @@ and its siblings, the =C-c l= commands) draws one; a fresh content
 view draws a containers folder on each root; the search enrichment
 (what a text search draws under each hit, in the one message that
 answers it) draws a containers folder under each hit, its
-followed-and-followers folder when it has follow partners, and its
+flock folder when it has follow partners, and its
 alias folder when an alias of its node matched.
 
 The *containerward chain* is the one tree that goes on below a
@@ -1015,12 +1020,12 @@ and so on to the roots, or to the config's 'max_roleTree_depth'. A
 container met again on the way is drawn once more, as a leaf. The
 nodes of a chain are *chain nodes*. The chain passes through
 mirrors: outside the diff view, the member and each chain node that
-has a follow partner hold its followed-and-followers folder, first among their
+has a follow partner hold its flock folder, first among their
 children, listing its mirrors, write-protected, each with its
-containers in a containers folder, as below; but not where a followed-and-followers
+containers in a containers folder, as below; but not where a flock
 folder elsewhere in the view lists that note's mirrors already, so
 that each set of mirrors is listed once, and a cycle through follows
-ends. A member of the followed-and-followers folder is
+ends. A member of the flock folder is
 the exception, outside the diff view: its chain is itself foldered.
 Under it the refresh draws a containers folder, drawn folded (only
 its headline shows), which leaves out the member's view-ancestors,
@@ -1120,7 +1125,7 @@ occurrence of its node. Its buffer is the *search buffer*, a synonym
 the docs and the code use for the search view. The *enrichment* (the search enrichment) is
 what the search draws under each hit, with the refresh every view is
 drawn with: its containers folder, whose members carry the
-containerward chain; its followed-and-followers folder, when it has follow partners;
+containerward chain; its flock folder, when it has follow partners;
 and, for a hit found through an alias, its alias
 folder, the one folder not folded. Under a skgrepo restriction that
 excludes overPrivateText telescopes, what the enrichment would draw
@@ -1308,7 +1313,7 @@ A *follower*, bare, is a note that follows another: a *follower of* N is a
 note that follows N (see "clone, and the follow operation" for the
 gesture that makes one, which is always "the follow operation", never
 bare "a follower"). A note's *followers*, as in "its followers", are the members
-of its followed-and-followers folder ("the followed-and-followers folder"): its follow partners, either
+of its flock folder ("the flock folder"): its follow partners, either
 way, the notes it follows and the notes that follow it, and its indirect
 members. So "its followers" is wider than "the followers of it"; where only
 one direction is meant, say "its followees" or "its followers", or "what
@@ -1664,7 +1669,7 @@ wherever N would appear, from the perspective of C's skgrepo, or of
 one that holds no mirror of N where C's is declared first). Children of N
 that the following edit deleted become C's
 =hides=, and thereafter any child removed from
-an owned note's contains that some member its followed-and-followers folder shows
+an owned note's contains that some member its flock folder shows
 still contains (a followee, a follower it does not hide, or an indirect
 member) is hidden likewise on save, so that it does not come back
 under that member, unless another note of yours keeps it then (see
@@ -2003,7 +2008,7 @@ A partner, alias, ID or flags folder the diff view shows because its
 membership changed since HEAD. It is written as its bare folder atom,
 holds the members of either graph, each tagged with the three kinds
 of change, and reads "its X changed (this file)" or "(other files)"
-(see "in, out") -- the followed-and-followers folder, which holds both sides, reads
+(see "in, out") -- the flock folder, which holds both sides, reads
 "its follows changed" -- with ✓ when every changed membership is processed: each
 client sees the change in the members and draws that label in place
 of the folder's own.
@@ -2108,7 +2113,7 @@ it) and *in* to its member. In the diff view, a folder of out-relationships
 that changed, an *out-folder*, is labelled "its ... changed (this
 file)", and one of in-relationships, an *in-folder*, "its ... changed
 (other files)" ('docs/diff-view.org', "the in-folders and
-out-folders"). The followed-and-followers folder is neither: its members play either
+out-folders"). The flock folder is neither: its members play either
 side, so its label, "its follows changed", carries no suffix. Changeset
 markers carry no suffix.
 ** Terms of the implementation
@@ -2191,7 +2196,7 @@ refresh, the save and the heralds consult, so a new kind cannot
 acquire inconsistent treatment in different layers:
 - =is_editable=: the save reads the folder's membership, so a member
   typed or removed there edits the graph. These are
-  =followsFolder= (whose claiming members are the note's 'follows'; its
+  =flockFolder= (whose claiming members are the note's 'follows'; its
   follower-only and indirect members claim nothing, and deleting one
   hides it),
   =aliasFolder= and =hiddenOutsideOfFollowPartnersFolder= (whose
@@ -2210,9 +2215,9 @@ acquire inconsistent treatment in different layers:
   order, which the warranted members take: the editable folders,
   =hiddenFolder=, and =integratedElsewhereFolder= (in the order of the
   member's own list). The mirrored-content folder and its two
-  subfolders take reverse priority order (see "author priority"). In the followed-and-followers folder the followees take it, and its
+  subfolders take reverse priority order (see "author priority"). In the flock folder the followees take it, and its
   follower-only and indirect members follow them in the graph's and the
-  config's order (see "the followed-and-followers folder"); in the diff view's followed-and-followers
+  config's order (see "the flock folder"); in the diff view's flock
   folder its follower-only members follow them in the order the view
   has ('Goal::ordered_then_unordered'). In every other folder the refresh
   moves no child: the inbound folders
@@ -2228,7 +2233,7 @@ acquire inconsistent treatment in different layers:
   the diff view): every folder but the property folders, the two
   acquisition folders, =integratedElsewhereFolder=, the
   mirrored-content folder and its two subfolders, and outside the
-  diff view but the followed-and-followers folder; the members of the followed-and-followers folder, of
+  diff view but the flock folder; the members of the flock folder, of
   =integratedElsewhereFolder= and of =integratedMirroredContentFolder=
   carry their chain in a containers folder instead, and those of the
   mirrored-content folder and its hidden subfolder carry none.
@@ -2250,7 +2255,7 @@ When the refresh draws a member of a folder whose members carry the
 chain, it hangs the member's chain under it
 ('draw_containerward_chain' in
 'server/refresh/chain.rs'); when it draws a member of a content
-view's followed-and-followers folder that is no repeat, it puts a containers folder
+view's flock folder that is no repeat, it puts a containers folder
 under it instead, and registers the folder so that the members its
 own visit draws are drawn folded ('after_drawing' and
 'add_containers_folder_under_member' in
@@ -2258,10 +2263,10 @@ own visit draws are drawn folded ('after_drawing' and
 Since the member was just drawn, the folder is its first child: an
 editable member's integrated-elsewhere folder, added at its visit,
 goes before it, then its hidden-in folder, then a follower's hidden-by
-folder; a followed-and-followers folder, where one is asked for (=C-c l f=), and its
+folder; a flock folder, where one is asked for (=C-c l f=), and its
 content go after it. A member that stood
 in the buffer before gets the same folder at its visit
-('add_containers_folder_to_a_standing_member'): in a followed-and-followers folder,
+('add_containers_folder_to_a_standing_member'): in a flock folder,
 when an editable-view request extends it (=C-c s e= on its note); in
 an integrated-elsewhere folder, whenever the folder would name a
 keeper, so that a member whose only keeper was a view-ancestor, given
@@ -2272,13 +2277,13 @@ a compound folder or a containers folder that already stood, all its
 members folded, is drawn folded too, so that the folder stays
 collapsed ('stands_drawn_folded'). Outside the diff view the
 chain passes through mirrors: under the member and under each chain
-node that is an occurrence, the refresh adds the followed-and-followers folder, first,
+node that is an occurrence, the refresh adds the flock folder, first,
 as a folder request adds one ('add_folders'), where the note has a
 follow partner the skgrepo restriction shows and the view lists none
 of its mirrors yet ('list_mirrors_of_chain_occurrence' in
 'server/refresh/chain.rs'). The view's listed mirrors
 ('Walk::pids_whose_mirrors_are_listed') are those of every note
-holding a followed-and-followers folder when the walk begins, and of each note that
+holding a flock folder when the walk begins, and of each note that
 'add_folders' gives one, so that each set of mirrors is listed once,
 however many notes of it the walk meets, and a cycle of containment
 and follows ends. The refresh fills that folder as any: its members
@@ -2294,7 +2299,7 @@ one. A chain node is known by where it stands:
 children are chain nodes (it is a write-protected member of such a
 folder, or itself a chain node), and 'stands_in_containerward_chain'
 whether a viewnode is one ('server/types/tree/forest.rs'). Both take
-whether the view is the diff view, since a followed-and-followers folder's member
+whether the view is the diff view, since a flock folder's member
 holds a chain there and nowhere else; the readers that serve only
 the diff view (its change tags, its processed and restore leaves,
 the parse's check of a restoreRel request) pass true. Its goal
@@ -2450,11 +2455,11 @@ buffer. One the buffer holds keeps its editability; an editable-view
 request moves it, write-protecting the node's other occurrence; among
 the occurrences the refresh draws, the first of a node is editable
 when its parent's children are editable content, or it is a member
-as such in a content view (a member of the followed-and-followers folder of an
+as such in a content view (a member of the flock folder of an
 editable occurrence, a followee or follower as such), no other occurrence
 of the node is, and the budget allows at its visit
 ('drawn_occurrence_editability', 'consume_editableView_request'), and
-a repeat is write-protected. But a member of a followed-and-followers folder beside a
+a repeat is write-protected. But a member of a flock folder beside a
 mirrored-content folder is drawn write-protected, carrying no
 editable-view request, and an editable-view request on the note
 passes to none of that folder's members ('member_as_such_may_be_editable',
@@ -2474,7 +2479,7 @@ chain's 'ContainerwardRoleTree::Repeated', a container met again on
 the walk toward the roots.) Whether a drawn occurrence is one
 is judged where it is drawn, in level order, so an occurrence made
 editable later in the same refresh does not make an earlier-drawn one
-a repeat. A repeat in the followed-and-followers folder shows nothing, not even its
+a repeat. A repeat in the flock folder shows nothing, not even its
 containers folder.
 The diff view's deviations are in 'docs/diff-view.org', "Editability
 in the diff view".
@@ -2669,7 +2674,7 @@ into a more public telescope section. Hoist /moves/ text to home.
 *** hiderel = "hides" relationship
 A relationship of the relation =hides=, which a '.skg' file
 records under the key 'hides': the hider keeps the hidden node out of
-what it shows of every member of its followed-and-followers folder (see "relation, relationship,
+what it shows of every member of its flock folder (see "relation, relationship,
 member, membership, partner"). See [[./data-model_technical.org][the technical data model]] for the hiding
 relationship.
 *** kv-pair = key-value pair

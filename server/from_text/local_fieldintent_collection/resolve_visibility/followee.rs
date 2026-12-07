@@ -9,7 +9,7 @@
 //!   then N is intended to be visible through this follower,
 //!   so it is removed from the hides of follower R.
 //! - If N is graph-content of E that the view drew under E (the
-//!   folder showed E before the save, 'follows_folder_members_drawn'; R
+//!   folder showed E before the save, 'flock_folder_members_drawn'; R
 //!   neither hid nor contained it, nor did the user keep it in an
 //!   owned note but E, before the save, by the graph:
 //!   'docs/glossary.org', "what a member shows"; nor does the buffer
@@ -44,7 +44,7 @@
 //! explains.
 
 use super::{
-  follows_folder_members_drawn, kept_elsewhere_before_save,
+  flock_folder_members_drawn, kept_elsewhere_before_save,
   members_with_visible_records, owned_notes_containing_after_save,
   refusal_to_change_what_a_foreign_note_hides,
   unhides_shown_under_member};
@@ -62,7 +62,7 @@ use std::collections::HashSet;
 use std::error::Error;
 
 /// The followee-visibility step (the module's header gives its policy),
-/// for each followee E shown as such in the followed-and-followers folder of a follower R:
+/// for each followee E shown as such in the flock folder of a follower R:
 /// what the view drew under E that the buffer no longer shows there
 /// is hidden in R, unless R or an owned note but E contains it after
 /// the save, and what R hides that the buffer shows claiming under E
@@ -100,7 +100,7 @@ pub(super) fn resolve_followee_visibility<'a> (
         follower_from_disk . hides . or_default (),
         skgrepo_restriction );
     let shown_before : bool = // false for a member typed into the folder in this save
-      follows_folder_members_drawn (
+      flock_folder_members_drawn (
         graph, skgrepo_restriction, &follower_from_disk, is_diff_view )
       . contains (&key (&signal . member));
     let drawn_before : Vec<ID> = // what the view drew under the followee

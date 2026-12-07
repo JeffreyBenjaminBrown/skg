@@ -158,7 +158,7 @@ fn inbound_containerward_data_hides_N_at_public (
       Ok (( )) } )) }
 
 #[test]
-fn followsFolder_style_inbound_gates_a_privately_recorded_follow (
+fn flockFolder_style_inbound_gates_a_privately_recorded_follow (
 ) -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
     "skg-test-leak-battery-follower",
@@ -174,7 +174,7 @@ fn followsFolder_style_inbound_gates_a_privately_recorded_follow (
       let graph : InRustGraph =
         InRustGraph::from_graphnodes (&nodes);
 
-      // C's followsFolder goal list: 'other_member_pids_gated' at
+      // C's flockFolder goal list: 'other_member_pids_gated' at
       // the FOLLOWEE role (C's own role -- who follows C).
       // S's 'follows' relationship is recorded only in S's private section, so
       // it must not appear at "public" even though S itself is a
@@ -185,7 +185,7 @@ fn followsFolder_style_inbound_gates_a_privately_recorded_follow (
       assert! (
         ! followers_public . contains (&ID::from ("S")),
         "S's privately-recorded 'follows' relationship to C must not surface \
-         in C's followsFolder goal list at public: {:?}",
+         in C's flockFolder goal list at public: {:?}",
         followers_public );
       let followers_all : Vec<ID> =
         graph . other_member_pids_gated (
@@ -197,12 +197,12 @@ fn followsFolder_style_inbound_gates_a_privately_recorded_follow (
       Ok (( )) } )) }
 
 #[test]
-fn default_followsFolder_requires_an_unrestricted_follows_relationship (
+fn default_flockFolder_requires_an_unrestricted_follows_relationship (
 ) -> Result<(), Box<dyn Error>> {
   run_with_skgrepo_set_test_db (
-    "skg-test-leak-battery-default-followed-and-followers-folder",
+    "skg-test-leak-battery-default-flock-folder",
     "tests/leak_battery/fixtures/skgconfig.toml",
-    "/tmp/tantivy-test-leak-battery-default-followed-and-followers-folder",
+    "/tmp/tantivy-test-leak-battery-default-flock-folder",
     |config, tantivy| Box::pin ( async move {
       let public : SkgrepoRestriction =
         SkgrepoRestriction::named (config, SkgrepoName::from ("public"))?;
@@ -217,16 +217,16 @@ fn default_followsFolder_requires_an_unrestricted_follows_relationship (
           config, Some (tantivy),
           &[ ID::from ("S") ], &public ) ?;
       assert! (
-        ! at_public . contains ("followsFolder"),
+        ! at_public . contains ("flockFolder"),
         "a restricted 'follows' relationship must not leave an empty default \
-         followsFolder behind:\n{}", at_public );
+         flockFolder behind:\n{}", at_public );
 
       let (at_all, _pids, _tree) : (String, Vec<ID>, Tree<Viewnode>) =
         multi_root_view_with_skgrepo_set (
           config, Some (tantivy),
           &[ ID::from ("S") ], &all ) ?;
       assert! (
-        at_all . contains ("followsFolder"),
+        at_all . contains ("flockFolder"),
         "the unrestricted 'follows' relationship must create the default folder unrestricted:\n{}",
         at_all );
       assert! (

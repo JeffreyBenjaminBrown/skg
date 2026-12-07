@@ -7,7 +7,7 @@
 //
 // Fixture: p contains a; a contains b and c; c follows d. The
 // view of a shows p in a's containers folder, b and c as members, and
-// c's followed-and-followers folder holding d.
+// c's flock folder holding d.
 
 
 use skg::skgrepo_sets::SkgrepoRestriction;

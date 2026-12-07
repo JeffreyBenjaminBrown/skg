@@ -1,7 +1,7 @@
-title: The followed-and-followers folder
+title: The flock folder
 pid: 73be3889-5c61-4a49-b482-6e6f550dbb19
 body: |2-
-  The followed-and-followers folder ('Folder::Follows', =followsFolder=) under an occurrence
+  The flock folder ('Folder::Follows', =flockFolder=) under an occurrence
   of a note N holds every mirror of N, each once, flat: N's follow
   partners (the notes N follows, or followees, and those that follow it),
   and its *indirect members*, the other mirrors

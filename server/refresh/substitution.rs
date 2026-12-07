@@ -10,7 +10,7 @@ use crate::dbs::in_rust_graph::mirrors::{
 use crate::refresh::editability::write_protect_occurrence;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
-use crate::refresh::goal::follows_folder::{has_a_follow_partner, note_of_member_as_such};
+use crate::refresh::goal::flock_folder::{has_a_follow_partner, note_of_member_as_such};
 use crate::refresh::goal::mirrored_content::mirrored_content_folder_would_hold_anything;
 use crate::refresh::id_rule::point_occurrence_at;
 use crate::refresh::Walk;
@@ -203,7 +203,7 @@ fn redraw_folders (
 /// view-ancestors, or no folder where nothing does); and, if the root
 /// was editable, to be extended as an editable root is, which at its
 /// own visit adds its default folders ('add_default_folders'): the
-/// followed-and-followers folder, where it has a follow partner. A write-protected root,
+/// flock folder, where it has a follow partner. A write-protected root,
 /// such as a search hit, asks for no more than it had. So a root that
 /// was write-protected only because another occurrence held the node
 /// it was re-pointed to ('point_occurrence_at') stays so when switched
@@ -225,7 +225,7 @@ fn ask_for_what_a_fresh_root_asks (
 /// where a folder of the kind of 'folder' stood: those a request for
 /// its relation draws, both sides of a partner relation ('(folder
 /// hides)' draws the hider and hidden folders; '(folder
-/// follows)' the one followed-and-followers folder; a mirrored-content folder, the followed-and-followers
+/// follows)' the one flock folder; a mirrored-content folder, the flock
 /// folder and itself, as a request for it would draw them). None for
 /// the folders drawn inside others or only in the diff view, for the
 /// illegal-edit folder, which each visit draws, and for the ID folder,
@@ -251,10 +251,10 @@ fn kinds_redrawing (
 /// Whether a folder of the kind of 'folder' under an occurrence of
 /// 'pid' would hold anything: the node's aliases, or its partners in
 /// the folder's relation, as the skgrepo restriction shows them (for
-/// the followed-and-followers folder, any follow partner, as 'add_default_folders' asks,
+/// the flock folder, any follow partner, as 'add_default_folders' asks,
 /// a hidden follower standing in its hidden-outside folder; for the
 /// mirrored-content folder, anything its folder or either subfolder
-/// would list, the followed-and-followers folder beside it drawn afresh, so with no
+/// would list, the flock folder beside it drawn afresh, so with no
 /// member editable: novel mirrored content, what the user keeps
 /// elsewhere, or what the note hides).
 fn has_members (
@@ -293,7 +293,7 @@ fn show_mirror (
 /// unless a sibling already stands for it. A child that vanishes does
 /// so first, so that what it held is free for the original to take:
 /// the original's editability, say, held by a followee as such drawn
-/// editable in the child's followed-and-followers folder.
+/// editable in the child's flock folder.
 fn stop_substituting (
   tree     : &mut Tree<Viewnode>,
   parent   : NodeId,
@@ -351,7 +351,7 @@ fn reinstate_original_after (
 /// Whether the occurrence at 'treeid' is shown raw where, from the
 /// perspective of 'skgrepo', another of its mirrors would stand in its
 /// place: at a root, or as a member of a folder that is no member as
-/// such of a followed-and-followers folder ('note_of_member_as_such'), as a member of
+/// such of a flock folder ('note_of_member_as_such'), as a member of
 /// every other folder is.
 fn is_raw_where_another_mirror_would_stand (
   tree    : &Tree<Viewnode>,

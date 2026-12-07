@@ -6,8 +6,8 @@
 ;;;          every unprocessed change.
 ;;; Phase 1b: His example: alpha's new ym follows gamma's yt, which
 ;;;          gamma's xt contains, which follows alpha's xm. ym is drawn
-;;;          under the root xm, through xm's followed-and-followers folder, xt and yt's
-;;;          followed-and-followers folder, editable there and nowhere else, and
+;;;          under the root xm, through xm's flock folder, xt and yt's
+;;;          flock folder, editable there and nowhere else, and
 ;;;          'C-u C-c m b p' on xm marks it.
 ;;; Phase 2: Mark and unmark with each letter and each prefix, and
 ;;;          see what the server says is processed: 5 of 10 changed
@@ -27,7 +27,7 @@
 ;;;          and investigate the unknown node d.
 ;;; Phase 7: Follow t empty (C-c m f) into beta from the "all changes"
 ;;;          buffer. The follower's redraw, which would otherwise show it
-;;;          only in t's followed-and-followers folder, appends it as a root, last and
+;;;          only in t's flock folder, appends it as a root, last and
 ;;;          editable; C-c d n u, walked from the top, visits it there
 ;;;          and skips its mention under t.
 
@@ -116,19 +116,19 @@
       (beginning-of-line)
       (let ((end (save-excursion (org-end-of-subtree t t) (point))))
         (while (< (point) end)
-          (when (looking-at "^\\(\\*+\\) (skg [^\n]*?\\(followsFolder\\|(gnid [a-z0-9]+)\\)")
+          (when (looking-at "^\\(\\*+\\) (skg [^\n]*?\\(flockFolder\\|(gnid [a-z0-9]+)\\)")
             (push (format "%d %s" (length (match-string 1)) (match-string 2)) outline))
           (forward-line 1))))
     (unless (equal (nreverse outline)
-                   '("1 (gnid xm)" "2 followsFolder" "3 (gnid xt)" "4 (gnid yt)"
-                     "5 followsFolder" "6 (gnid ym)"))
+                   '("1 (gnid xm)" "2 flockFolder" "3 (gnid xt)" "4 (gnid yt)"
+                     "5 flockFolder" "6 (gnid ym)"))
       (skg-test-fail "xm's tree is not his example:\n%s" (buffer-string))))
   (unless (equal (length (editable-occurrence-lines "ym")) 1)
     (skg-test-fail "ym is not editable exactly once:\n%s" (buffer-string)))
   (when (save-excursion (goto-char (point-min))
                         (re-search-forward "^\\* (skg [^\n]*(gnid ym)" nil t))
     (skg-test-fail "ym is a root of its own:\n%s" (buffer-string)))
-  (test-pass "ym is drawn under xm, through the followed-and-followers folders, editable once")
+  (test-pass "ym is drawn under xm, through the flock folders, editable once")
   (mark-at "^\\* (skg [^\n]*(gnid xm)" #'skg-mark-both-processed '(4))
   (expect-processed "^\\*+ (skg [^\n]*(gnid ym)" "(processed node rel))"
                     "C-u C-c m b p on xm marks ym, reached through xt and yt"))
@@ -484,7 +484,7 @@ last written, so a left-out file of unchanged size looks clean there."
     (when (re-search-forward "^\\*+ (skg [^\n]*(node added)" nil t)
       (line-number-at-pos))))
 
-(defun phase-7-an-empty-follower-of-a-note-of-his-stands-in-its-followed-and-followers-folder ()
+(defun phase-7-an-empty-follower-of-a-note-of-his-stands-in-its-flock-folder ()
   (setq integration-test-phase "phase-7")
   (switch-to-buffer (all-changes-buffer))
   (goto-char (point-min))
@@ -512,9 +512,9 @@ last written, so a left-out file of unchanged size looks clean there."
            (visited (check-the-walk-reaches-every-unprocessed-change
                      "the \"all changes\" buffer after an empty follower of t")))
       (unless (string-match-p "\\`\\*\\*+ " follow-text)
-        (skg-test-fail "The new follower is a root, not a member of t's followed-and-followers folder: %s" follow-text))
+        (skg-test-fail "The new follower is a root, not a member of t's flock folder: %s" follow-text))
       (when (string-match-p "writeProtected" follow-text)
-        (skg-test-fail "The new follower is write-protected in t's followed-and-followers folder: %s" follow-text))
+        (skg-test-fail "The new follower is write-protected in t's flock folder: %s" follow-text))
       (unless (= occurrences 1)
         (skg-test-fail "The new follower is drawn %d times, not once:\n%s" occurrences (buffer-string)))
       (unless (= (length (root-headline-positions)) roots-before)
@@ -522,7 +522,7 @@ last written, so a left-out file of unchanged size looks clean there."
       (unless (memq follow-line visited)
         (skg-test-fail "C-c d n u passed the new follower on line %d, visiting %S:\n%s"
                        follow-line visited (buffer-string)))
-      (test-pass "The new follower stands in t's followed-and-followers folder, editable, its only occurrence, visited there"))))
+      (test-pass "The new follower stands in t's flock folder, editable, its only occurrence, visited there"))))
 
 (defun run-all-tests ()
   (message "=== SKG Diff View Integration Test ===")
@@ -533,7 +533,7 @@ last written, so a left-out file of unchanged size looks clean there."
   (phase-4-mark-everything-but-t)
   (phase-5-commit-everything)
   (phase-6-investigate-the-deleted-node)
-  (phase-7-an-empty-follower-of-a-note-of-his-stands-in-its-followed-and-followers-folder)
+  (phase-7-an-empty-follower-of-a-note-of-his-stands-in-its-flock-folder)
   (message "")
   (test-pass "All diff-view tests passed!")
   (kill-emacs 0))

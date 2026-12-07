@@ -180,13 +180,13 @@ of its line; otherwise nil."
   "Non-nil when the headline at point, with METADATA-SEXP, is a
 write-protected occurrence (☮, not a ghost) and its parent is a folder
 of other files: one listed by 'other_files', in 'folder_heralds' of
-'shared/herald-styles.json'; or a followsFolder, where the occurrence is
+'shared/herald-styles.json'; or a flockFolder, where the occurrence is
 born only of following the folder's viewparent
 \(`skg--born-only-following-its-folders-viewparent-p'), which it records
 in its own file. Its changes are drawn at its own node's editable
 occurrence, so the plain motions skip it. A ghost is visited: a
 deleted follower's follower, say, is drawn nowhere else. So is a followee or a
-mutual in a followsFolder: the viewparent records that follow."
+mutual in a flockFolder: the viewparent records that follow."
   (and (skg--node-write-protected-p metadata-sexp)
        (save-excursion
          (and (org-up-heading-safe)
@@ -196,13 +196,13 @@ mutual in a followsFolder: the viewparent records that follow."
                 (and folder
                      (or (member (symbol-name folder)
                                  (skg-shared-folder-heralds 'other_files))
-                         (and (eq folder 'followsFolder)
+                         (and (eq folder 'flockFolder)
                               (skg--born-only-following-its-folders-viewparent-p
                                metadata-sexp)))))))))
 
 (defun skg--born-only-following-its-folders-viewparent-p (metadata-sexp)
   "Non-nil when METADATA-SEXP's birth facts name '(follows out 2)' and no
-'(follows in 2)': a member of a followsFolder that follows the folder's
+'(follows in 2)': a member of a flockFolder that follows the folder's
 viewparent, which does not follow it."
   (let ((birth (skg-sexp-cdr-at-path metadata-sexp '(skg view birth))))
     (and (member '(follows out 2) birth)

@@ -1,13 +1,13 @@
 //! The step of visibility resolution that hides in a note each member
-//! deleted from its followed-and-followers folder ('resolve_follows_folder_removals').
+//! deleted from its flock folder ('resolve_flock_folder_removals').
 
 use super::chain_floor::follow_chain_floor;
-use super::follows_folder_members_drawn;
+use super::flock_folder_members_drawn;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::refresh::goal::follows_folder::follows_folder_members_shown;
+use crate::refresh::goal::flock_folder::flock_folder_members_shown;
 use crate::from_text::local_fieldintent_collection::lower::LoweredNodeIntents;
-use crate::from_text::local_fieldintent_collection::types::FollowsFolderMembers;
+use crate::from_text::local_fieldintent_collection::types::FlockFolderMembers;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
@@ -16,13 +16,13 @@ use crate::types::nodes::complete::Graphnode;
 use std::collections::HashSet;
 use std::error::Error;
 
-/// A note N's followed-and-followers folder shows each member N does not follow claiming
+/// A note N's flock folder shows each member N does not follow claiming
 /// nothing (a follower-only or an indirect member) and each mutual
 /// claiming; N hides none of them. Deleting one from the folder hides
 /// it in N, so that it leaves the folder (where a member N hides is
 /// not drawn) for the folder of what N hides outside its follow
 /// partners, whence removing it unhides it. So each member of the
-/// folder as the view drew it ('follows_folder_members_drawn') that
+/// folder as the view drew it ('flock_folder_members_drawn') that
 /// would stand in it claiming nothing
 /// after the save (with N's followees as the save leaves them: a deleted
 /// mutual's follower the same save ends), that the folder no longer
@@ -40,9 +40,9 @@ use std::error::Error;
 /// through a private record is not named in a more public one. This
 /// runs before the edits of the
 /// hidden-outside folder, which may unhide it again.
-pub(super) fn resolve_follows_folder_removals (
+pub(super) fn resolve_flock_folder_removals (
   lowered             : &mut LoweredNodeIntents,
-  signals             : &[(ID, FollowsFolderMembers)],
+  signals             : &[(ID, FlockFolderMembers)],
   graph               : &InRustGraph,
   config              : &SkgConfig,
   skgrepo_restriction : &SkgrepoRestriction,
@@ -64,10 +64,10 @@ pub(super) fn resolve_follows_folder_removals (
       lowered . note_hides_after_resolution (&note_from_disk) . iter ()
       . map (key) . collect ();
     let drawn : HashSet<ID> =
-      follows_folder_members_drawn (
+      flock_folder_members_drawn (
         graph, skgrepo_restriction, &note_from_disk, is_diff_view );
     let deleted : Vec<ID> =
-      follows_folder_members_shown (
+      flock_folder_members_shown (
         graph, skgrepo_restriction, &note_from_disk . pid,
         &lowered . note_follows_after_save (&note_from_disk) )
       . into_iter ()

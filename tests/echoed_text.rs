@@ -706,7 +706,7 @@ fn editing_a_echoed_title_makes_it_kept () -> TestResult {
 /// A stale view: n's title changed after the view of k was drawn. A
 /// child added under f in that view saves; f stays following and
 /// nothing is refused as stale, as the server drew it and as drawn with
-/// the placeholder (where n, shown in f's followed-and-followers folder with its old
+/// the placeholder (where n, shown in f's flock folder with its old
 /// title, is left as the graph has it).
 #[test]
 fn a_stale_view_of_a_echoing_follow_saves_and_keeps_it_echoing () -> TestResult {
@@ -729,7 +729,7 @@ fn a_stale_view_of_a_echoing_follow_saves_and_keeps_it_echoing () -> TestResult 
   Ok (( )) }
 
 /// The foreign echoing follower r, drawn as a follower as such in o's
-/// followed-and-followers folder, whose original o changed after the view was drawn: the
+/// flock folder, whose original o changed after the view was drawn: the
 /// save of that view is not refused by the text claims, which accept
 /// what was drawn, as the server drew it and as drawn with the
 /// placeholder.
@@ -778,7 +778,7 @@ fn under_a_restriction_keeping_out_the_original_the_placeholder_stays_echoed () 
   assert! ( errors_of (&result) . contains ("reserved"), "{}", result );
   Ok (( )) }
 
-/// The echoing follower f pasted into m's followed-and-followers folder by its extra ID
+/// The echoing follower f pasted into m's flock folder by its extra ID
 /// f2, with a child placed under it, saved through the save handler:
 /// the save succeeds, and f's file gains the child and holds no title,
 /// as the server drew it and as drawn with the placeholder. (The
@@ -876,7 +876,7 @@ const VIEW_FIXTURES : &str = "tests/echoed_text/views/fixtures";
 /// A copy of the views fixture, its search index holding every note,
 /// drawing at most 'initial_node_limit' editable occurrences in a new
 /// view: past that, a note is drawn write-protected, without the
-/// folders an editable occurrence shows (its followed-and-followers folder among them).
+/// folders an editable occurrence shows (its flock folder among them).
 fn views_fixture (
   name               : &str,
   initial_node_limit : usize,
@@ -1010,7 +1010,7 @@ fn a_view_reads_through_the_next_visible_followee_where_the_first_record_is_kept
 
 /// fs follows s, whose title sits below its home (overPrivateText).
 /// Under a restriction that shows s's home: a view of kfs, which draws
-/// fs write-protected (so neither its followed-and-followers folder nor s), is
+/// fs write-protected (so neither its flock folder nor s), is
 /// challenged, the challenge naming s, and is drawn, showing s's title
 /// on fs, once s is approved; so is a view of fs itself.
 #[test]
@@ -1133,7 +1133,7 @@ fn titles_by_ids_read_a_echoed_title_through_the_follow_chain () -> TestResult {
 /// A pull (a file another writer changed, reloaded by the repo
 /// watcher) retitles n. The open view rooted at the echoing follower f,
 /// and the open view of k, which draws f write-protected and so shows
-/// neither its followed-and-followers folder nor n, are named for a rerender, and the
+/// neither its flock folder nor n, are named for a rerender, and the
 /// rerender shows n's new title on f; the open view of ko, which draws
 /// the ordinary follow o likewise, is not.
 #[test]

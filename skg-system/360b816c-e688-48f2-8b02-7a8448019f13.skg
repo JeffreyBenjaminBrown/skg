@@ -11,7 +11,7 @@ body: |2-
   role the view-child would play in that relation toward its
   viewparent. Only two roles are settable from the child's
   position -- =content= (ordinary content) and =followee= (a
-  claiming followsFolder member); RET on any other role explains why its
+  claiming flockFolder member); RET on any other role explains why its
   relationship cannot be set from there (write-protected folders belong
   to the other end; links carry no independent skgrepo; hide skgrepos
   are derived at save). RET picks a

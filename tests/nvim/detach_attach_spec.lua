@@ -75,7 +75,7 @@ describe('skg.detach_attach detach and attach', function ()
 
   it('detaches under an editable folder', function ()
     buffer_with(editable_parent
-      .. '\n** (skg followsFolder)'
+      .. '\n** (skg flockFolder)'
       .. '\n*** (skg node (gnid s) (skgRepos (nodeRepo r))) s', 3)
     detach_attach.detach()
     assert.are.equal(
@@ -179,13 +179,13 @@ describe('skg.detach_attach detach and attach', function ()
     assert.are.equal('attach', keymaps.commands.Attach.fn)
   end)
 
-  it('in a followed-and-followers folder, holds a member claiming nothing for a pending'
+  it('in a flock folder, holds a member claiming nothing for a pending'
      .. ' detachment only where the viewparent still follows it', function ()
-    -- Mirrors test-skg-pending-detachment-in-a-followed-and-followers-folder: a detached
+    -- Mirrors test-skg-pending-detachment-in-a-flock-folder: a detached
     -- followee E or mutual M names ancestor generation 2 on the 'in' side
     -- of 'follows'; a follower F the viewparent does not follower does not.
     local sexpr = require('skg.sexpr.parse')
-    local parent = sexpr.read('(skg followsFolder)')
+    local parent = sexpr.read('(skg flockFolder)')
     local grandparent = sexpr.read('(skg node (gnid n) (skgRepos (nodeRepo r)))')
     local function pending (text)
       return detach_attach.pending_detachment_p(sexpr.read(text), parent, grandparent)

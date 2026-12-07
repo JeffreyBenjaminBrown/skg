@@ -4,7 +4,7 @@
 //! ('is_a_foreign_note'), which of its notes contain a node, as
 //! the graph has them or as a save leaves them
 //! ('owned_notes_containing', 'ContainsAfterSave'), what a member as
-//! such of a followed-and-followers folder shows of its content
+//! such of a flock folder shows of its content
 //! ('what_the_member_shows'), and what it contains that the user keeps
 //! elsewhere ('integrated_elsewhere').
 
@@ -22,7 +22,7 @@ use std::slice::from_ref;
 /// 'contents', the content of 'member', less what 'note' hides or
 /// contains and, where 'kept_elsewhere_counts', less what an owned
 /// note but 'member' contains ('owned_notes_containing'), as the truth
-/// has it: what a member as such of the note's followed-and-followers folder shows of
+/// has it: what a member as such of the note's flock folder shows of
 /// its content ('docs/glossary.org', "what a member shows"),
 /// whichever role the member plays there. All of 'contents' when
 /// there is no note. The restricted members among them are drawn as
@@ -160,7 +160,7 @@ fn shown_note_is_owned (
   graph . get (pid) . map (
     |node| config . skgrepo_is_owned (&node . home_skgrepo) ) }
 
-/// What 'member', a member as such of the followed-and-followers folder of 'note',
+/// What 'member', a member as such of the flock folder of 'note',
 /// contains that the user keeps elsewhere: the goal of its folder
 /// 'Folder::IntegratedElsewhere'. Its content by the records the
 /// skgrepo restriction shows that an owned note but 'member' contains

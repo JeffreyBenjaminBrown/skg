@@ -1,16 +1,16 @@
-// The followed-and-followers folder in the diff view: one changed folder for a change
+// The flock folder in the diff view: one changed folder for a change
 // of either side of 'follows', each member's change leaves keyed by the
 // side or sides that changed ('docs/diff-view.org').
 //
-// The 'follows_folder' fixture (one skgrepo, main): at HEAD n follows e.
+// The 'flock_folder' fixture (one skgrepo, main): at HEAD n follows e.
 // Since HEAD, n follows m and k too, and f and m follow n. So n's changed
-// followed-and-followers folder holds e, unchanged, then m, a mutual whose two sides
+// flock folder holds e, unchanged, then m, a mutual whose two sides
 // were both added, and k, each claiming, then f, which follows n,
 // claiming nothing. None of the five has a container, so n, a follower,
 // is drawn under what it follows: the root walk takes it to e, the
 // followee with the least ID that itself follows nothing
-// ('server/diff_view/root_walk.rs'), and n stands in e's followed-and-followers folder,
-// its own followed-and-followers folder under it.
+// ('server/diff_view/root_walk.rs'), and n stands in e's flock folder,
+// its own flock folder under it.
 
 use skg::metadata_canon::without_viewnode_ids;
 use crate::pruned_change_view::common::{
@@ -34,7 +34,7 @@ fn follow_leaf (
       member   : ID::from (member), },
     aspect : RelationshipAspect::Existence } }
 
-/// Where n stands editable in the buffer: in e's followed-and-followers folder.
+/// Where n stands editable in the buffer: in e's flock folder.
 const N_UNDER_E : &str = "*** (skg node (gnid n)";
 
 /// The index, among the buffer's lines, of n's editable occurrence.
@@ -43,13 +43,13 @@ fn line_of_n (
 ) -> usize {
   let lines : Vec<&str> = buffer . lines () . collect ();
   assert! ( lines . first () . is_some_and ( |line| line . starts_with ("* (skg bodyFolded node (gnid e)") )
-            && lines . get (1) == Some (&"** (skg followsFolder)"),
-            "e is the first root, its followed-and-followers folder under it:\n{}", buffer );
+            && lines . get (1) == Some (&"** (skg flockFolder)"),
+            "e is the first root, its flock folder under it:\n{}", buffer );
   lines . iter ()
     . position ( |line| line . starts_with (N_UNDER_E) && ! line . contains ("writeProtected") )
-    . unwrap_or_else ( || panic! ("n stands editable in e's followed-and-followers folder:\n{}", buffer) ) }
+    . unwrap_or_else ( || panic! ("n stands editable in e's flock folder:\n{}", buffer) ) }
 
-/// The line of the buffer under n's followed-and-followers folder that shows 'member'.
+/// The line of the buffer under n's flock folder that shows 'member'.
 fn member_line_under_n (
   buffer : &str,
   member : &str,
@@ -63,7 +63,7 @@ fn member_line_under_n (
 #[test]
 fn a_change_of_either_side_shows_in_the_one_folder (
 ) -> Result<(), Box<dyn Error>> {
-  with_fixture ("follows_folder", &["main"], |f| {
+  with_fixture ("flock_folder", &["main"], |f| {
     let buffer : String = without_viewnode_ids (&all_changes_buffer (f) ? . unwrap ());
     let lines : Vec<&str> = buffer . lines () . collect ();
     let n : usize = line_of_n (&buffer);
@@ -72,7 +72,7 @@ fn a_change_of_either_side_shows_in_the_one_folder (
       . map ( |line| line . split (" (skgRepos") . next () . unwrap () . to_string () )
       . collect ();
     assert_eq! ( under_n, [
-      "**** (skg followsFolder)",
+      "**** (skg flockFolder)",
       "***** (skg node (gnid e)",
       "***** (skg node (gnid m)",
       "***** (skg node (gnid k)",
@@ -94,7 +94,7 @@ fn a_change_of_either_side_shows_in_the_one_folder (
 #[test]
 fn a_mutual_is_processed_when_both_sides_are (
 ) -> Result<(), Box<dyn Error>> {
-  with_fixture ("follows_folder", &["main"], |f| {
+  with_fixture ("flock_folder", &["main"], |f| {
     let one_side : String = without_viewnode_ids (
       &all_changes_buffer_with_marks (f, &[ follow_leaf ("n", "m") ]) ? . unwrap ());
     assert! ( ! member_line_under_n (&one_side, "m") . contains ("(processed"),

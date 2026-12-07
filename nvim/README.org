@@ -84,7 +84,7 @@ names the module and function).
 - herald_rules.lua -- fetch and cache the server's herald rules and skgrepo labels
 - describe_heralds.lua -- '<localleader>hp': what this headline's heralds mean
 - link_annotations.lua -- broken links; '<localleader>vL' skgrepo suffixes
-- follow_dedup.lua -- '<localleader>vu': cover what followed-and-followers-folder members repeat
+- follow_dedup.lua -- '<localleader>vu': cover what flock-folder members repeat
 - readable_ids.lua -- titles after UUIDs in .skg files and git buffers
 - folds.lua -- view folds, '<localleader>vb', folds kept across saves
 - focus.lua -- keep the cursor's headline across a save

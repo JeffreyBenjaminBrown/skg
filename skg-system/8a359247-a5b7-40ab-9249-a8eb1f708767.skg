@@ -22,7 +22,7 @@ body: |2-
   ,* mysticism                         (yours)
   ,** common objects with mystical associations
   ,*** eggy mysticism      «Kĥ» (shown in place of Egg Man's "mystical")
-  ,**** followsFolder
+  ,**** flockFolder
   ,***** mystical          (the followee as such; no content so far)
   ,****** ☮ It contains these, and you keep them elsewhere.
   ,******* Which came first, the chicken or the egg?   (folded)
@@ -44,7 +44,7 @@ body: |2-
 
   #+begin_example
   ,*** eggy mysticism      «Kĥ»
-  ,**** followsFolder
+  ,**** flockFolder
   ,***** mystical
   ,****** ☮ It contains these, and you keep them elsewhere.
   ,******* Which came first, the chicken or the egg?   (folded)

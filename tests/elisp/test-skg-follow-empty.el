@@ -29,13 +29,13 @@ the sent requests (newest first) and the handlers."
 
 (defmacro test--in-shelf-view (&rest body)
   "Run BODY in a clean view of a shelf of yours holding someone's
-note N, under a followed-and-followers folder of nothing, point in N's body."
+note N, under a flock folder of nothing, point in N's body."
   (declare (indent 0))
   `(with-temp-buffer
      (skg-content-view-mode)
      (setq-local skg-view-id "shelf")
      (insert "* (skg node (gnid p) (skgRepos (nodeRepo mine))) my shelf\n"
-             "** (skg followsFolder)\n"
+             "** (skg flockFolder)\n"
              "*** (skg node (gnid n) (skgRepos (nodeRepo theirs))) their note\n"
              "Its body.\n")
      (set-buffer-modified-p nil)

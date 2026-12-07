@@ -1,20 +1,20 @@
 ;;; Integration test: followers of one note meet, in Emacs
 ;;; ('docs/follows.org', "Followers of one note meet"; run-test.sh gives the
 ;;; data). The user's own gestures, and what the user then sees:
-;;; 1. R's view. R's followed-and-followers folder is flat. N stands editable in it,
+;;; 1. R's view. R's flock folder is flat. N stands editable in it,
 ;;;    its herald bK (a followee), its first child its folder of what
 ;;;    the user keeps elsewhere (X1 to X3, which R contains); T, which
 ;;;    follows N, stands there too,
 ;;;    an indirect member, editable, its herald with neither bK nor Kb,
 ;;;    showing Y and Z, what R neither contains nor hides; no member
-;;;    shows a followed-and-followers folder; each containers folder's member (Shelf)
+;;;    shows a flock folder; each containers folder's member (Shelf)
 ;;;    is folded.
 ;;; 2. X4, which N shows there, is cut (org-cut-subtree) and the view
 ;;;    saved: X4 stands in N's folder of what R hides in it, right
 ;;;    after N's folder of what the user keeps elsewhere.
 ;;; 3. N's view. Y is cut from T and pasted into N's own content
 ;;;    (org-paste-subtree), and the view saved: T stands first in N's
-;;;    followed-and-followers folder, claiming, its herald bKb (a mutual); R follows;
+;;;    flock folder, claiming, its herald bKb (a mutual); R follows;
 ;;;    Y stands in N's content, and so in T's folder of what the user
 ;;;    keeps elsewhere.
 
@@ -95,28 +95,28 @@ and acts on the atoms only when a save redraws the buffer."
     (message "R's view:\n%s" (buffer-substring-no-properties (point-min) (point-max)))
     (follows-meet-goto-line-showing "N")
     (let ((line (follows-meet-line)) (herald (follows-meet-herald)))
-      (message "N's herald in R's followed-and-followers folder: %s" herald)
+      (message "N's herald in R's flock folder: %s" herald)
       (when (or (string-match-p "writeProtected" line)
                 (not herald)
                 (not (string-match-p "bK" herald))
                 (string-match-p "Kb" herald))
-        (test-fail "N should stand editable in R's followed-and-followers folder, a followee (bK); herald %S"
+        (test-fail "N should stand editable in R's flock folder, a followee (bK); herald %S"
                    herald)))
     (goto-char (point-min))
-    (let ((followed-and-followers-folders 0))
-      (while (re-search-forward "^\\*+ (skg .*followsFolder" nil t)
-        (setq followed-and-followers-folders (1+ followed-and-followers-folders)))
-      (unless (= followed-and-followers-folders 1)
-        (test-fail "R's view should hold one followed-and-followers folder; found %d" followed-and-followers-folders)))
+    (let ((flock-folders 0))
+      (while (re-search-forward "^\\*+ (skg .*flockFolder" nil t)
+        (setq flock-folders (1+ flock-folders)))
+      (unless (= flock-folders 1)
+        (test-fail "R's view should hold one flock folder; found %d" flock-folders)))
     (follows-meet-goto-line-showing "T")
     (let ((t-depth (follows-meet-depth)) (herald (follows-meet-herald)))
-      (message "T's herald in R's followed-and-followers folder: %s" herald)
+      (message "T's herald in R's flock folder: %s" herald)
       (when (or (string-match-p "writeProtected" (follows-meet-line))
                 (not (string-match-p "noClaim" (follows-meet-line)))
                 (not herald)
                 (string-match-p "Kb" herald)
                 (string-match-p "bK" herald))
-        (test-fail "T should stand editable in R's followed-and-followers folder, an indirect member (no b); herald %S"
+        (test-fail "T should stand editable in R's flock folder, an indirect member (no b); herald %S"
                    herald))
       (follows-meet-goto-line-showing "Y")
       (unless (and (= (follows-meet-depth) (1+ t-depth))
@@ -188,24 +188,24 @@ and acts on the atoms only when a save redraws the buffer."
     (message "N's view after the save:\n%s"
              (buffer-substring-no-properties (point-min) (point-max)))
     (goto-char (point-min))
-    (unless (re-search-forward "^\\*\\* (skg .*followsFolder" nil t)
-      (test-fail "N should show its followed-and-followers folder"))
+    (unless (re-search-forward "^\\*\\* (skg .*flockFolder" nil t)
+      (test-fail "N should show its flock folder"))
     (forward-line 1)
     (let ((line (follows-meet-line)) (herald (follows-meet-herald)))
-      (message "T's herald, first in N's followed-and-followers folder: %s" herald)
+      (message "T's herald, first in N's flock folder: %s" herald)
       (unless (and (string-match-p "(gnid T)" line)
                    (not (string-match-p "noClaim" line))
                    (not (string-match-p "writeProtected" line))
                    herald
                    (string-match-p "bKb" herald))
-        (test-fail "T should stand first in N's followed-and-followers folder, an editable mutual (bKb); herald %S"
+        (test-fail "T should stand first in N's flock folder, an editable mutual (bKb); herald %S"
                    herald)))
     (let ((member-depth (follows-meet-depth)))
       (forward-line 1)
       (while (> (follows-meet-depth) member-depth) (forward-line 1))
       (unless (and (= (follows-meet-depth) member-depth)
                    (string-match-p "(gnid R)" (follows-meet-line)))
-        (test-fail "R should follow T in N's followed-and-followers folder")))
+        (test-fail "R should follow T in N's flock folder")))
     (follows-meet-goto-line-showing "Y")
     (unless (= (follows-meet-depth) 5)
       (test-fail "Y should stand first in T's folder of what the user keeps elsewhere"))

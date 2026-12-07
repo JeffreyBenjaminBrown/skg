@@ -1,21 +1,21 @@
 title: mirrored content, the mirrored-content folder, the folder of mirrored content a note hides
 pid: 29ba04a1-19b8-49f0-8345-c70dd716af8d
 body: |2-
-  The *mirrored content* of a note x is what the members of x's followed-and-followers
+  The *mirrored content* of a note x is what the members of x's flock
   folder show, taken together, each node once (see "what a member
   shows"): what x's mirrors contain, at any follower distance, that x
   neither contains nor hides and that the user keeps in no other note.
   A node an owned mirror contains is mirrored content where that mirror
   is the one owned note containing it, as the mirror's own row in the
-  followed-and-followers folder shows it; a node another owned note keeps is integrated
+  flock folder shows it; a node another owned note keeps is integrated
   (see "integrated"), and is not.
 
   The *mirrored-content folder* ('Folder::MirroredContent', atom
   =mirroredContentFolder=, label "Its mirrors contain these.") stands
-  under an occurrence of x, after x's followed-and-followers folder and last among x's
+  under an occurrence of x, after x's flock folder and last among x's
   folders, right before x's content, and lists x's mirrored content
   ('mirrored_content_goal' in 'server/refresh/goal/mirrored_content.rs'),
-  less what a member drawn editable in x's followed-and-followers folder shows, which
+  less what a member drawn editable in x's flock folder shows, which
   that member draws itself, in reverse priority order (see "author
   priority"), most urgent last, so that its last line meets x's first
   child. Its members are drawn raw (no mirror in their place),
@@ -24,10 +24,10 @@ body: |2-
   differs from x's. A member moved within the folder is put back in its
   place. The server draws the folder where the view request =(folder
   mirroredContent)= on x asks for it ('docs/follows.org', "Mirrored
-  content, in one folder"), adding x's followed-and-followers folder or drawing it
+  content, in one folder"), adding x's flock folder or drawing it
   afresh beside it, and redraws it wherever a buffer holds it, empty or
   not; a fresh view draws none. Beside it,
-  x's followed-and-followers folder draws each member write-protected, carrying no
+  x's flock folder draws each member write-protected, carrying no
   editable-view request, and an editable-view request on x passes to
   none of them (see "editability rule"): each shows its headline and
   heralds, its content standing in the mirrored-content folder. =C-c s
@@ -38,7 +38,7 @@ body: |2-
   The *folder of mirrored content x hides* ('Folder::HiddenMirroredContent',
   atom =hiddenMirroredContentFolder=, label "b hides these, which its
   mirrors contain.") stands first in the mirrored-content folder when
-  nonempty, and holds x's hides that some member of x's followed-and-followers folder
+  nonempty, and holds x's hides that some member of x's flock folder
   drawn write-protected contains and no member drawn editable contains
   (see "compound partner folder"), in reverse priority order too. Its members are drawn folded, born of
   x's hide, three generations up.
@@ -49,7 +49,7 @@ body: |2-
   these, and you keep them elsewhere.") stands in the mirrored-content
   folder when nonempty, right after the folder of mirrored content x
   hides (first where that does not stand), and holds what the members
-  of x's followed-and-followers folder drawn write-protected contain that a note of the
+  of x's flock folder drawn write-protected contain that a note of the
   user's graph other than x and that member keeps (see "integrated"),
   less what x contains, which stands just below as x's content, what x
   hides, which stands in the folder of mirrored content x hides, what
@@ -75,7 +75,7 @@ body: |2-
   one folder"). A save of a buffer that puts any of them
   where it cannot stand is refused. The diff view draws none of them.
 
-  The folder is not "flat" (the flat followed-and-followers folder is the followed-and-followers folder),
+  The folder is not "flat" (the flat flock folder is the flock folder),
   and its write-protected members are not "pruned" (see "tombstone").
 contains:
 - 8c4b4e90-318a-44c6-8540-8e015e16feee

@@ -1,4 +1,4 @@
-//! Where a record that a gesture of a note's followed-and-followers folder or
+//! Where a record that a gesture of a note's flock folder or
 //! mirrored-content folder writes may stand: no more publicly than the
 //! records that joined the note to the mirror whose content the gesture
 //! acted on ('follow_chain_floor'), and, for a hide, than those that
@@ -79,7 +79,7 @@ pub(super) fn follow_chain_floor (
   None }
 
 /// The floor of a hide of 'y' by 'x' that the mirrors 'members' explain,
-/// each a member of x's followed-and-followers folder containing 'y': for each, the more
+/// each a member of x's flock folder containing 'y': for each, the more
 /// private of its chain's floor ('follow_chain_floor'; where none joins
 /// it, the more private of x's home and its own) and of each of its
 /// records containing 'y' that the skgrepo restriction shows (a foreign

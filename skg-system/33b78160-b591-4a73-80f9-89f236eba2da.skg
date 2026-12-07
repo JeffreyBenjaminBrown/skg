@@ -28,18 +28,18 @@ body: |2-
   the user typed since the last save: a new child claims and is not yet
   warranted, and a child the user marked =noClaim= to detach it is
   warranted and claims nothing (a *pending detachment*, herald
-  "detach"). The refresh sets no claim but a root's and a followed-and-followers-folder
+  "detach"). The refresh sets no claim but a root's and a flock-folder
   member's (below): the user's claims are the user's to make, and a
   claim the truth does not warrant the refresh does not mark but
   removes, with the child that made it.
 
-  In the followed-and-followers folder a claim says "the folder's viewparent follows it".
+  In the flock folder a claim says "the folder's viewparent follows it".
   A goal item there may refuse a claim (=GoalItem::claimable= false, a
   follower-only or an indirect member's), and one drawn for it claims nothing
   (=draw_item=). Before the warrants are set, in a content view, each
   member the folder's goal names takes the claim the graph gives it,
   whatever the buffer gave it
-  (=claim_follows_folder_members_as_the_graph_does=): a refresh draws a
+  (=claim_flock_folder_members_as_the_graph_does=): a refresh draws a
   buffer that holds no gesture still to be saved, being one the server
   drew or one whose save just consumed its gestures, so a member there
   claiming nothing that the note now follows (another view made the

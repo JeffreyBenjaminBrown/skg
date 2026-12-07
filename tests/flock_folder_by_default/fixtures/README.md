@@ -1,4 +1,4 @@
-# Test fixtures for the followed-and-followers folder drawn by default.
+# Test fixtures for the flock folder drawn by default.
 
 Two repos: 'home' (owned) and 'away' (foreign).
 
@@ -20,10 +20,10 @@ Structure:
 Expected content view from node 1:
   * 1
   ** 11
-  *** followed-and-followers folder    <-- because 11 follows something
+  *** flock folder    <-- because 11 follows something
   *** 111
   ** 12
-  *** followed-and-followers folder    <-- because 12 follows something
-  ** 13               <-- no followed-and-followers folder (it follows nothing)
-  ** 14               <-- no followed-and-followers folder (it follows nothing)
+  *** flock folder    <-- because 12 follows something
+  ** 13               <-- no flock folder (it follows nothing)
+  ** 14               <-- no flock folder (it follows nothing)
   *** 141

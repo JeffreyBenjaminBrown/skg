@@ -5,9 +5,9 @@ body: |2-
   yours that takes none of its content: the new note has the node's
   title and body, follows it, and contains and hides nothing. So all of
   the node's content that you keep nowhere stands under it in the new
-  note's followed-and-followers folder, as unintegrated content, to take one child at a
+  note's flock folder, as unintegrated content, to take one child at a
   time: write in a child there, or move it out of the folder. It is
-  what typing the node into a new note's followed-and-followers folder and saving makes,
+  what typing the node into a new note's flock folder and saving makes,
   with the attribution an ordinary follow records. (Emacs: C-c m f.)
 
   It asks for the skgrepo on the command line: "Repo for the clone

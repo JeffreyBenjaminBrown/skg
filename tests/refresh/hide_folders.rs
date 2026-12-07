@@ -2,7 +2,7 @@
 // follows e and hides h. A hide is inside when a followee
 // contains the hidden graphnode, and outside otherwise; under e shown
 // editable as s's followee, the folder 'hiddenInFollowPartnerFolder'
-// shows the inside hides, and beside e, in s's followed-and-followers folder,
+// shows the inside hides, and beside e, in s's flock folder,
 // 'hiddenOutsideOfFollowPartnersFolder' shows the outside ones. Both
 // folders, and e's content, are read by the records the skgrepo
 // restriction shows: s's hide of h, and e's containment of h, each
@@ -50,7 +50,7 @@ fn s_e_h (
     Graphnode { contains : e_contains, .. node ("e") },
     node ("c"), node ("h") ]) }
 
-/// Where h stands in a view of s whose followed-and-followers folder the user
+/// Where h stands in a view of s whose flock folder the user
 /// requested, e editable in it, refreshed under no skgrepo restriction
 /// and under 'main' alone: the viewparent of each of h's headlines, as
 /// the outline describes it ("hiddenOutsideOfFollowPartnersFolder",
@@ -60,7 +60,7 @@ fn where_h_stands (
 ) -> ( Vec<String>, Vec<String> ) {
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     ", occurrence_metadata ("s", "(viewRequests (folder follows))"),
        occurrence_metadata ("e", "") );

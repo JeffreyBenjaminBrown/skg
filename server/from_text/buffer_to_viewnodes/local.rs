@@ -75,7 +75,7 @@ pub fn validate_local_structure (
           | Folder::Mentioner))
         => validate_relation_folder(tree, treeid, role),
       ViewnodeKind::Folder (Folder::Follows) =>
-          validate_follows_folder(tree, treeid),
+          validate_flock_folder(tree, treeid),
       ViewnodeKind::Folder (Folder::ID) =>
           validate_idFolder(tree, treeid),
       ViewnodeKind::PropertyMember (PropertyMember::ID { .. }) =>
@@ -216,7 +216,7 @@ fn validate_flags_folder (
 
 /// Read the error messages to see what this validates. 'kind' is one
 /// of the three compound folders standing under a member as such of a
-/// followed-and-followers folder: the integrated-elsewhere, hidden-in and hidden-by
+/// flock folder: the integrated-elsewhere, hidden-in and hidden-by
 /// folders.
 fn validate_folder_under_a_member_as_such (
   tree    : &Tree<Viewnode>,
@@ -232,7 +232,7 @@ fn validate_folder_under_a_member_as_such (
     tree, treeid, -1, false,
     |node| node . is_occurrence ())
     { errors . push( format! (
-        "{} must have an Occurrence parent (a member of a followed-and-followers folder)", label )); }
+        "{} must have an Occurrence parent (a member of a flock folder)", label )); }
   if !generation_includes_only(
     tree, treeid, 1, true,
     tombstone_or (|node| node . is_occurrence ()
@@ -261,7 +261,7 @@ fn validate_hiddenOutsideOfFollowPartners_folder (
                     ViewnodeKind::Folder (
                       Folder::Follows)))
     { errors . push(
-        "HiddenOutsideOfFollowPartnersFolder must have a FollowsFolder parent."
+        "HiddenOutsideOfFollowPartnersFolder must have a FlockFolder parent."
         . to_string()); }
   if !generation_includes_only(
     tree, treeid, 1, true,
@@ -354,7 +354,7 @@ fn validate_mirroredContent_subfolder (
         "{} must not have duplicate Occurrence children.", label )); }
   errors }
 
-fn validate_follows_folder (
+fn validate_flock_folder (
   tree    : &Tree<Viewnode>,
   treeid  : NodeId,
 ) -> Vec<String> {
@@ -362,7 +362,7 @@ fn validate_follows_folder (
   if !generation_exists_and_includes(
     tree, treeid, -1, false,
     |node| node . is_occurrence ())
-    { errors . push("FollowsFolder must have an Occurrence parent." . to_string()); }
+    { errors . push("FlockFolder must have an Occurrence parent." . to_string()); }
   if !generation_includes_only(
     tree, treeid, 1, true,
     tombstone_or (|node| node . is_occurrence ()
@@ -375,8 +375,8 @@ fn validate_follows_folder (
                           // ('subfolder_outside_its_folder_error').
                           | Folder::HiddenMirroredContent
                           | Folder::IntegratedMirroredContent ) )))
-    { errors . push( "FollowsFolder's children must include only Occurrences, tombstones, ghosts, restricted viewnodes, unknown viewnodes, or HiddenOutsideOfFollowPartnersFolder." . to_string()); }
-  // There is no duplicate-member check here: the followed-and-followers folder is a
+    { errors . push( "FlockFolder's children must include only Occurrences, tombstones, ghosts, restricted viewnodes, unknown viewnodes, or HiddenOutsideOfFollowPartnersFolder." . to_string()); }
+  // There is no duplicate-member check here: the flock folder is a
   // defining folder, and duplicate members of defining folders are
   // silently deduplicated at emission rather than bouncing the save.
   errors }
@@ -667,7 +667,7 @@ fn validate_vognode_identity_and_structure (
   if !id_present {
     errors . push( format!("{} must have an ID.", label) ); }
   let is_member_as_such : bool =
-    // A member of a followed-and-followers folder is the one vognode position that
+    // A member of a flock folder is the one vognode position that
     // legitimately carries an integratedElsewhereFolder, a
     // hiddenInFollowPartnerFolder or a hiddenByFollowerFolder (the
     // refresh puts them under a followee or follower as such); rendering
@@ -680,7 +680,7 @@ fn validate_vognode_identity_and_structure (
   if !generation_includes_only(
     tree, treeid, 1, true,
     |node| !cannot_be_child_of_vognode (node, is_member_as_such))
-    { errors . push( format!("{} has a child whose structure belongs elsewhere: BufferRoot, Alias, ID, IntegratedElsewhereFolder, HiddenInFollowPartnerFolder or HiddenByFollowerFolder (outside a followed-and-followers folder's member), or HiddenOutsideOfFollowPartnersFolder.", label) ); }
+    { errors . push( format!("{} has a child whose structure belongs elsewhere: BufferRoot, Alias, ID, IntegratedElsewhereFolder, HiddenInFollowPartnerFolder or HiddenByFollowerFolder (outside a flock folder's member), or HiddenOutsideOfFollowPartnersFolder.", label) ); }
   if !claiming_children_have_distinct_gnids(tree, treeid) {
     errors . push( format!("Two claiming children of this {} stand for one node; only one may claim.", label . to_lowercase ()) ); }
   errors }

@@ -108,13 +108,13 @@ node p
     node d wp noClaim" );
   assert_eq! ( run . text . matches ("noWarrant") . count (), 1, "{}", run . text ); }
 
-/// A followed-and-followers folder under a write-protected note, as under a search hit,
+/// A flock folder under a write-protected note, as under a search hit,
 /// reads no claims, so the printer writes no 'noClaim' there. Read
 /// back, its follower-only member f and its indirect member g claim;
 /// they stay warranted, and the refresh of the refresh's output gives
 /// it back. n follows e; f follows n; g follows e.
 #[test]
-fn a_follows_folder_under_a_write_protected_note_keeps_its_members_warranted () {
+fn a_flock_folder_under_a_write_protected_note_keeps_its_members_warranted () {
   let graph : InRustGraph = graph (&[
     Graphnode { follows : msv_ids (&["e"]), .. node ("n") },
     node ("e"),
@@ -122,11 +122,11 @@ fn a_follows_folder_under_a_write_protected_note_keeps_its_members_warranted () 
     Graphnode { follows : msv_ids (&["e"]), .. node ("g") }, ]);
   let input : String = formatdoc! ("
     * {} n
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     ", occurrence_metadata ("n", "writeProtected") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node n wp
-  followsFolder
+  flockFolder
     node e wp noClaim
     node f wp noClaim
     node g wp noClaim" ); }

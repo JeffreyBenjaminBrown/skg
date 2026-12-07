@@ -12,7 +12,7 @@
 use crate::types::viewnode::{NodeEditRequest, Occurrence};
 
 /// This returns true iff the given occurrence counts as a
-/// member of the writable partner folder (a followsFolder) that is
+/// member of the writable partner folder (a flockFolder) that is
 /// its parent. To count, it must be a member
 /// and not marked for deletion.
 pub fn member_counts_for_partnerFolder (
@@ -66,7 +66,7 @@ pub fn occurrence_child_counts_as_visible_content (
 
 /// This returns true iff the save reads the children of the editable
 /// occurrence 't', standing anywhere but as a member as such of a
-/// followed-and-followers folder, as its whole content. Not when its line says that
+/// flock folder, as its whole content. Not when its line says that
 /// the view drew it showing its content only in part
 /// ('Occurrence::shows_content_in_part'), as a member as such: it was
 /// moved from there, so the view never drew the rest of its content.

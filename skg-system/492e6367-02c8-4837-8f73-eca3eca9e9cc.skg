@@ -15,7 +15,7 @@ body: |2-
   The children are the direct child headlines that stand for a node:
   occurrences of a node, ghosts, unknown and restricted viewnodes. A
   folder among them is skipped, its members with it: on a node, C-c i c
-  reaches the node's content; on a folder, a followed-and-followers folder say, the
+  reaches the node's content; on a folder, a flock folder say, the
   folder's members. On the mirrored-content folder (C-c l f), C-c i c
   C-c s e marks every member, passing over the folders of those its note
   hides and of those you keep elsewhere, and one save makes them all editable. Aliases, flags and the diff view's change headlines

@@ -4,7 +4,7 @@ body: |2-
   A parent's *goal* is what the truth says its children should be
   (=goal_of_parent= in =server/refresh/goal.rs=): for an occurrence's
   content, its =contains= list in file order (for a member as such of
-  a followed-and-followers folder, less what the note whose folder holds it hides or
+  a flock folder, less what the note whose folder holds it hides or
   already contains, and less what another note the user owns contains:
   'docs/follows.org', "What you keep elsewhere"); for a node
   of the containerward chain, its containers; for a folder, its
@@ -19,11 +19,11 @@ body: |2-
   raw ID when nothing answers to it, or a property value. The goal is
   ordered where the viewparent's own file records the order (content,
   aliases, and the followers, hidden and hidden-outside folders:
-  =Folder::goal_is_ordered=), and unordered elsewhere. The followed-and-followers
+  =Folder::goal_is_ordered=), and unordered elsewhere. The flock
   folder's goal is ordered throughout: its followees lead, in the order
   of the note's 'follows' list, and its follower-only and indirect members
-  follow them all, in the graph's and the config's order ("The followed-and-followers
-  folder" below). In the diff view's followed-and-followers folder, which holds the
+  follow them all, in the graph's and the config's order ("The flock
+  folder" below). In the diff view's flock folder, which holds the
   direct follow partners only, the follower-only members follow the
   followees in the order the view has them
   (=Goal::ordered_then_unordered=). In the diff view the goal is the union
@@ -67,13 +67,13 @@ body: |2-
   explains. The inference of hides from a removal
   (=infer_hides_from_contains_removals=) reads the same way: the
   note's visible followees, followers and indirect members (the members its
-  followed-and-followers folder shows, =follows_folder_members_shown=), their content by visible
+  flock folder shows, =flock_folder_members_shown=), their content by visible
   records, and its visible hides. A child removed from the note that
   such a member still contains is hidden, a follower's content as a
   followee's, so that it does not come back under that member, unless
   the note, or another owned note but that member, contains it after
   the save. So does the hiding of a follower deleted from a
-  followed-and-followers folder (=resolve_follows_folder_removals=): only a follower whose
+  flock folder (=resolve_flock_folder_removals=): only a follower whose
   record the skgrepo restriction shows was drawn, so only such a one
   is hidden for its absence.
 

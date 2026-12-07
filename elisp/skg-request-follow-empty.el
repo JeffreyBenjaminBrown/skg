@@ -5,7 +5,7 @@
 ;;; 'skg-follow-empty' (C-c m f): follow the node at point into a new note
 ;;; of yours that has its title and body but contains and hides
 ;;; nothing, so that all of the node's content stands under it in the
-;;; new note's followed-and-followers folder, to take one child at a time; then open a
+;;; new note's flock folder, to take one child at a time; then open a
 ;;; view of the new note. The server makes the follower in one write and
 ;;; redraws the views that show the node. It first refuses, naming the
 ;;; owned skgrepos and the one the follow operation would suggest;
@@ -31,7 +31,7 @@
 (defun skg-follow-empty ()
   "Follow the node at point into a new note of yours with its title and
 body, containing and hiding nothing, so that all of the node's content
-stands under it in the new note's followed-and-followers folder; then show the new
+stands under it in the new note's flock folder; then show the new
 note. Asks for the skgrepo, as the follow confirmation does. Refuses
 while this buffer has unsaved edits, which the redraw would replace;
 other buffers with unsaved edits are left as they are."

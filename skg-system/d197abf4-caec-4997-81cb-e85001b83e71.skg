@@ -34,14 +34,14 @@ body: |2-
   origins stand ('server/diff_view/root_walk.rs').
 
   So a changed note of the user's that hangs from the user's notes only
-  through someone else's is drawn under them, through the followed-and-followers folders.
+  through someone else's is drawn under them, through the flock folders.
   Take x, the user's, followed by someone else's xf, which contains their
   y, which the user's new yf follows. yf has no container and follows y, so
   its walk steps to y, climbs to xf, and steps to x, the root; the
-  buffer draws x, its followed-and-followers folder, xf, y, y's followed-and-followers folder and yf
+  buffer draws x, its flock folder, xf, y, y's flock folder and yf
   (see "the in-folders and out-folders"). A follower of the user's own note
-  is drawn the same way, in the followed-and-followers folder of the note it follows: an
-  empty follower (C-c m f) of the user's x stands in x's followed-and-followers folder, and
+  is drawn the same way, in the flock folder of the note it follows: an
+  empty follower (C-c m f) of the user's x stands in x's flock folder, and
   is no root. A follower with nothing of the user's beyond its mirrors
   stays a root of its own.
 

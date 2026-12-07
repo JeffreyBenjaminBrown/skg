@@ -98,11 +98,11 @@ fn an_empty_write_protected_folder_goes_and_an_empty_editable_one_stays () {
   let input : String = formatdoc! ("
     * {} p
     ** (skg containerFolder)
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     ", occurrence_metadata ("p", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node p
-  followsFolder" ); }
+  flockFolder" ); }
 
 #[test]
 fn a_followee_as_such_shows_what_its_follower_neither_hides_nor_contains () {
@@ -114,12 +114,12 @@ fn a_followee_as_such_shows_what_its_follower_neither_hides_nor_contains () {
     node ("h"), node ("i"), node ("k"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e
       integratedElsewhereFolder
         node i wp noClaim folded
@@ -169,13 +169,13 @@ fn the_hidden_in_followee_folder_holds_what_the_follower_hides_of_the_followees_
     node ("h"), node ("k"), node ("o"), ]);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     **** (skg hiddenInFollowPartnerFolder)
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", "") );
   assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e
       hiddenInFollowPartnerFolder
         node h wp noClaim
@@ -183,7 +183,7 @@ node s
       node k
     hiddenOutsideOfFollowPartnersFolder
       node o wp folded",
-    "h, a folder member, carries its chain; the followed-and-followers folder holds, last, \
+    "h, a folder member, carries its chain; the flock folder holds, last, \
      what s hides outside its follow partners" ); }
 
 #[test]
@@ -209,7 +209,7 @@ fn a_buffer_of_many_kinds_is_a_fixpoint () {
     ** {} c
     *** {} note
     ** {} s
-    *** (skg followsFolder)
+    *** (skg flockFolder)
     * {} c1
     ", occurrence_metadata ("p", "(viewRequests (folder containers) flags)"),
        occurrence_metadata ("c", "writeProtected"),
@@ -228,11 +228,11 @@ node p
   node c wp
     node q wp noClaim ⊥
   node n
-    followsFolder
+    flockFolder
       node o wp noClaim
   unknown x
   node s
-    followsFolder
+    flockFolder
       node e wp
       hiddenOutsideOfFollowPartnersFolder
         node away wp folded

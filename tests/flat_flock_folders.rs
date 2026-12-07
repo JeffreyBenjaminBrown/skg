@@ -1,10 +1,10 @@
-// cargo nextest run --test grouped_follows -E 'test(flat_follows_folders::)'
+// cargo nextest run --test grouped_follows -E 'test(flat_flock_folders::)'
 //
-// Flat followed-and-followers folders ('docs/follows.org', "Every mirror, flat"): a note's
-// followed-and-followers folder lists every mirror of it, each once, its follow
+// Flat flock folders ('docs/follows.org', "Every mirror, flat"): a note's
+// flock folder lists every mirror of it, each once, its follow
 // partners first, then its indirect members ('docs/glossary.org',
-// "the followed-and-followers folder"), which claim nothing; no member
-// shows a followed-and-followers folder unless asked.
+// "the flock folder"), which claim nothing; no member
+// shows a flock folder unless asked.
 // The fixture: "main" (owned) is declared before "theirs" (foreign).
 // A, in main, contains a1, follows B and hides d2. B, in main, contains
 // b1 and follows C, in theirs, which contains c1. D, in main, follows B,
@@ -24,7 +24,7 @@ use std::error::Error;
 use std::collections::BTreeMap;
 
 use crate::view_and_save_helpers::{
-  content_of, first_follows_folders_members, ids, is_a_fixpoint, line_of, node,
+  content_of, first_flock_folders_members, ids, is_a_fixpoint, line_of, node,
   save_cleanly, skg_files, under, view_of, without_subtree_of};
 use skg::reset_then_run_subtest;
 use skg::test_utils::run_with_shared_test_stores;
@@ -32,20 +32,20 @@ use skg::types::config::SkgConfig;
 use skg::types::misc::{TantivyIndex, members_of};
 use skg::types::nodes::complete::Graphnode;
 
-const FIXTURES : &str = "tests/flat_follows_folders/fixtures";
+const FIXTURES : &str = "tests/flat_flock_folders/fixtures";
 
 #[test]
 fn all_tests
   () -> Result<(), Box<dyn Error>> {
   run_with_shared_test_stores (
-    "skg-test-flat-followed-and-followers-folders",
+    "skg-test-flat-flock-folders",
     |s| Box::pin ( async move {
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_follows_folder_takes_the_graphs_and_the_configs_order (&s . config, &mut s . tantivy) . await);
+        a_flock_folder_takes_the_graphs_and_the_configs_order (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_follows_folder_is_flat_and_saves_unchanged (&s . config, &mut s . tantivy) . await);
+        a_flock_folder_is_flat_and_saves_unchanged (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
-        a_follows_request_on_a_member_draws_its_follows_folder (&s . config, &mut s . tantivy) . await);
+        a_follows_request_on_a_member_draws_its_flock_folder (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
         deleting_an_indirect_member_hides_it (&s . config, &mut s . tantivy) . await);
       reset_then_run_subtest! (s . reset (FIXTURES),
@@ -69,16 +69,16 @@ fn is_drawn_as_an_indirect_member (
 // The sub-tests
 //
 
-/// B's followed-and-followers folder holds C, which B follows, claiming; then A, D and
+/// B's flock folder holds C, which B follows, claiming; then A, D and
 /// AA, which follow B, claiming nothing, by the declaration order of
 /// their homes ("main", then "theirs"), then pid; no indirect member,
 /// since every mirror of B is a follow partner of it.
-async fn a_follows_folder_takes_the_graphs_and_the_configs_order (
+async fn a_flock_folder_takes_the_graphs_and_the_configs_order (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "B") ?;
-  assert_eq! ( first_follows_folders_members (&view), vec! ["C", "A", "D", "AA"],
+  assert_eq! ( first_flock_folders_members (&view), vec! ["C", "A", "D", "AA"],
                "{}", view );
   assert! ( ! line_of (&view, "C") . contains ("noClaim"), "{}", view );
   for follower in ["A", "D", "AA"] {
@@ -88,26 +88,26 @@ async fn a_follows_folder_takes_the_graphs_and_the_configs_order (
   is_a_fixpoint (&view, "B", config, tantivy) . await ?;
   Ok (( )) }
 
-/// A's followed-and-followers folder holds B, which A followers ('(birth (follows in 2))',
+/// A's flock folder holds B, which A followers ('(birth (follows in 2))',
 /// herald bK), then D, AA and C, the indirect members, nearest first
 /// (all two followers away), then by the declaration order of their homes
 /// (D, in "main", before AA and C, in "theirs"), then pid. Each
 /// indirect member claims nothing, is born of nothing and shows no
-/// follow toward A. The view holds that one followed-and-followers folder alone. D, drawn
+/// follow toward A. The view holds that one flock folder alone. D, drawn
 /// editable, shows d1, and d2, which A hides, in its folder of what A
 /// hides in it; so d2 is no member of the folder of what A hides
 /// outside its follow partners, which is not drawn. D hides a1, which A
 /// contains, but its folder of what it hides of A's content is not
 /// drawn: D does not follow A. Saved unchanged, the view writes nothing.
-async fn a_follows_folder_is_flat_and_saves_unchanged (
+async fn a_flock_folder_is_flat_and_saves_unchanged (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "A") ?;
-  assert_eq! ( first_follows_folders_members (&view), vec! ["B", "D", "AA", "C"],
+  assert_eq! ( first_flock_folders_members (&view), vec! ["B", "D", "AA", "C"],
                "{}", view );
-  assert_eq! ( view . matches ("followsFolder") . count (), 1,
-               "one followed-and-followers folder, nothing nested:\n{}", view );
+  assert_eq! ( view . matches ("flockFolder") . count (), 1,
+               "one flock folder, nothing nested:\n{}", view );
   let b_line : &str = line_of (&view, "B");
   assert! ( ! b_line . contains ("noClaim") && b_line . contains ("(birth (follows in 2))")
             && b_line . contains ("(follows (in 3 (ancestors 2))"),
@@ -131,11 +131,11 @@ async fn a_follows_folder_is_flat_and_saves_unchanged (
   is_a_fixpoint (&view, "A", config, tantivy) . await ?;
   Ok (( )) }
 
-/// In A's view, B asked for its followed-and-followers folder ('(folder follows)', as
+/// In A's view, B asked for its flock folder ('(folder follows)', as
 /// C-c l f there asks) draws it: C, which B follows, then A, D and AA,
 /// its followers. The save writes nothing, and the redrawn view keeps
 /// the folder.
-async fn a_follows_request_on_a_member_draws_its_follows_folder (
+async fn a_follows_request_on_a_member_draws_its_flock_folder (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
@@ -146,15 +146,15 @@ async fn a_follows_request_on_a_member_draws_its_follows_folder (
   let before : BTreeMap<String, String> = skg_files (config) ?;
   let saved : String = save_cleanly (&asked, "A", config, tantivy) . await ?;
   assert_eq! ( skg_files (config) ?, before, "the request writes nothing" );
-  assert_eq! ( saved . matches ("followsFolder") . count (), 2,
-               "B shows its followed-and-followers folder:\n{}", saved );
-  let b_folder : Vec<String> = first_follows_folders_members (
+  assert_eq! ( saved . matches ("flockFolder") . count (), 2,
+               "B shows its flock folder:\n{}", saved );
+  let b_folder : Vec<String> = first_flock_folders_members (
     &under (&saved, "B") . join ("\n") );
   assert_eq! ( b_folder, vec! ["C", "A", "D", "AA"], "{}", saved );
   is_a_fixpoint (&saved, "A", config, tantivy) . await ?;
   Ok (( )) }
 
-/// In A's view, D deleted from the followed-and-followers folder: A hides D, which
+/// In A's view, D deleted from the flock folder: A hides D, which
 /// leaves the folder for the folder of what A hides outside its follow
 /// partners; d2, which only D contained among the members, joins it
 /// there. D's file is untouched. Saved unchanged, the redrawn view
@@ -173,7 +173,7 @@ async fn deleting_an_indirect_member_hides_it (
   assert_eq! ( members_of ( a . follows . or_default () ), ids (&["B"]),
                "A followers B alone" );
   assert_eq! ( skg_files (config) ? ["main/D.skg"], d_before, "D's file is untouched" );
-  assert_eq! ( first_follows_folders_members (&saved), vec! ["B", "AA", "C"],
+  assert_eq! ( first_flock_folders_members (&saved), vec! ["B", "AA", "C"],
                "D leaves the folder:\n{}", saved );
   let at : usize = saved . lines ()
     . position ( |line| line . contains ("hiddenOutsideOfFollowPartnersFolder") )

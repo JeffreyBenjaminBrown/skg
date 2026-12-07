@@ -171,12 +171,12 @@ end
 ---Is the headline at LINE_NUMBER, with METADATA_SEXP, a write-protected
 ---occurrence (☮, not a ghost), its parent a folder
 ---'shared/herald-styles.json' lists in 'folder_heralds.other_files', or
----a followsFolder where it is born only of following the folder's
+---a flockFolder where it is born only of following the folder's
 ---viewparent (M.born_only_following_its_folders_viewparent_p),
 ---which it records in its own file? Its changes are drawn at its node's
 ---own editable occurrence, so the plain motions skip it there. A ghost
 ---is visited: a deleted follower's follower, say, is drawn nowhere else. So
----is a followee or a mutual in a followsFolder: the viewparent records
+---is a followee or a mutual in a flockFolder: the viewparent records
 ---that follow. Mirrors skg--diffView-change-of-other-files-p.
 ---@param line_number integer
 ---@param metadata_sexp any
@@ -191,14 +191,14 @@ function M.diffView_change_of_other_files_p (line_number, metadata_sexp)
   return folder ~= nil
          and (vim.tbl_contains(
                 shared.herald_styles.folder_heralds.other_files, folder)
-              or (folder == 'followsFolder'
+              or (folder == 'flockFolder'
                   and M.born_only_following_its_folders_viewparent_p(
                         metadata_sexp)))
 end
 
 ---@param metadata_sexp any
 ---@return boolean do METADATA_SEXP's birth facts name '(follows out 2)'
----and no '(follows in 2)': is it a member of a followed-and-followers folder that follows
+---and no '(follows in 2)': is it a member of a flock folder that follows
 ---the folder's viewparent, which does not follow it? Mirrors
 ---skg--born-only-following-its-folders-viewparent-p.
 function M.born_only_following_its_folders_viewparent_p (metadata_sexp)

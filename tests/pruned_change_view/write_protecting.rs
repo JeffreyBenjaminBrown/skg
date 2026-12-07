@@ -282,7 +282,7 @@ fn a_writeProtect_request_and_an_editable_request_move_editability_and_back (
     Ok (( )) }) }
 
 /// In the 'kinds' fixture the worktree removed sub's follower of s1, so
-/// the buffer shows s1's followed-and-followers folder holding sub as a removed member
+/// the buffer shows s1's flock folder holding sub as a removed member
 /// marked '(diff (rel removed))', claiming nothing (it never followed
 /// s1's side). Write-protected, s1 saves unchanged: the save does not
 /// check a write-protected occurrence's partner folders.
@@ -301,7 +301,7 @@ fn a_writeProtected_occurrence_showing_a_removed_partner_saves_unchanged (
       . skip_while ( |line| ! without_viewnode_ids (line) . starts_with ("* (skg node (gnid s1) ") )
       . take (3) . collect ();
     assert! ( s1_and_folder [0] . contains ("writeProtected")
-              && s1_and_folder [1] == "** (skg followsFolder)"
+              && s1_and_folder [1] == "** (skg flockFolder)"
               && without_viewnode_ids (s1_and_folder [2]) . starts_with ("*** (skg node (gnid sub) ")
               && s1_and_folder [2] . ends_with ("(diff (rel removed) (properties changed) (leaves 2 node rel))) sub"),
               "s1 must be write-protected, showing sub as a removed member:\n{}",

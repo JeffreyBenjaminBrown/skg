@@ -6,7 +6,7 @@
 -- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lp',
 -- 'lc', 'lm'), each draw the folders of a relation, or the aliases or
 -- flags folder, and 'show_foldersOf_flock' (':SkgShowFoldersOfFlock',
--- 'lf') the followed-and-followers folder afresh with the
+-- 'lf') the flock folder afresh with the
 -- mirrored-content folder after it ('docs/COMMANDS.org', "C-c l"). The
 -- others are the editable-view and write-protect requests,
 -- 'request_editable_view' (':SkgRequestEditable', '<localleader>se'),

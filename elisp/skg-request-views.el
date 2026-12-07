@@ -15,7 +15,7 @@
 ;;; builds both folders of the relation (one for containers and
 ;;; mentioners; aliases and flags are no relation and build one; the
 ;;; flock's request, (folder mirroredContent), builds the
-;;; followed-and-followers folder, drawn afresh, its members
+;;; flock folder, drawn afresh, its members
 ;;; write-protected, and right after it the mirrored-content folder). A containers folder carries, under each member, that
 ;;; member's containerward chain: its containers, theirs under them,
 ;;; up to the roots. See docs/COMMANDS.org, "C-c l".
@@ -76,7 +76,7 @@ under them, up to the roots.")
   (skg-show-folderOf-mentioners    (folder mentioners)
     "Ask for the write-protected mentionerFolder: the nodes that link to this one.")
   (skg-show-foldersOf-flock (folder mirroredContent)
-    "Ask for the node's flock: the followsFolder, drawn afresh even when
+    "Ask for the node's flock: the flockFolder, drawn afresh even when
 empty, its members write-protected, and right after it the
 mirroredContentFolder, what the node's mirrors contain that it neither
 contains nor hides and that you keep nowhere else, each node once.

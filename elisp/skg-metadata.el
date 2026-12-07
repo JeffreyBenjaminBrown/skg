@@ -116,22 +116,22 @@ Does not save; call `skg-request-save-buffer' afterward."
 
 ;; A recursive gesture (C-u C-c <backspace>, C-c s S, C-u C-c m ...)
 ;; reaches the headlines below the one at point content-ward, and
-;; follower-ward and followee-ward through the followed-and-followers folders, whoever owns
+;; follower-ward and followee-ward through the flock folders, whoever owns
 ;; what stands between; each also passes through the folders it always
-;; passed through. Where it passes through a followed-and-followers folder,
+;; passed through. Where it passes through a flock folder,
 ;; `skg--recursive-reach-enters-mirror-p' alone says.
 
 (defun skg--recursive-reach-enters-mirror-p (metadata-sexp parent-sexp)
   "Non-nil where a recursive gesture passes follower-ward or followee-ward
 into what stands below the headline with METADATA-SEXP, whose
-viewparent's metadata is PARENT-SEXP: a followed-and-followers folder, and an editable
+viewparent's metadata is PARENT-SEXP: a flock folder, and an editable
 occurrence standing directly in one (a mirror of the folder's
 viewparent, which shows its content there) that is not a removed
-member (a follower only HEAD has). A write-protected member of a followed-and-followers
+member (a follower only HEAD has). A write-protected member of a flock
 folder holds its containerward chain or nothing, so no gesture passes
 below it, though each may act on it by its own rule."
-  (or (eq (skg--folder-atom metadata-sexp) 'followsFolder)
-      (and (eq (skg--folder-atom parent-sexp) 'followsFolder)
+  (or (eq (skg--folder-atom metadata-sexp) 'flockFolder)
+      (and (eq (skg--folder-atom parent-sexp) 'flockFolder)
            (skg--occurrence-sexp-p metadata-sexp)
            (not (skg--node-write-protected-p metadata-sexp))
            (not (skg--relationship-removed-p metadata-sexp)))))
@@ -163,7 +163,7 @@ FN must not edit the buffer. Restores point."
 (defun skg--reached-through-mirror-p (above)
   "Non-nil when a headline whose ABOVE (from
 `skg--walk-subtree-with-ancestors': the metadata of the headlines above
-it, nearest first, the gesture's own headline last) passes a followed-and-followers
+it, nearest first, the gesture's own headline last) passes a flock
 folder below the gesture's headline: it is a mirror, or stands under
 one."
   (let ((found nil))
@@ -235,9 +235,9 @@ COUNT above zero; else nil."
               ". "))))
 
 (defconst skg--recursive-reach-through-mirror-words
-  "reached through a followed-and-followers folder (a mirror, or what stands under one)"
+  "reached through a flock folder (a mirror, or what stands under one)"
   "How a recursive gesture's question names the notes it reaches
-through a followed-and-followers folder.")
+through a flock folder.")
 
 (defconst skg--recursive-reach-outside-subtree-words
   "also shown in this buffer outside this subtree"
@@ -247,7 +247,7 @@ the buffer also shows outside the subtree.")
 (defun skg-delete-recursive ()
   "Mark the headline at point for deletion, and every occurrence below it
 of a note you own that the walk reaches by going from a note to what it
-contains, from a note to what it hides, and through each followed-and-followers folder
+contains, from a note to what it hides, and through each flock folder
 to the mirrors and what stands under them
 \(`skg--recursive-reach-enters-mirror-p'). It enters no containers
 folder, containerward chain, mentioners folder or hiders folder
@@ -258,7 +258,7 @@ passed through untouched, and a write-protected one whose node the walk
 marks at an editable occurrence is skipped, the delete standing there.
 Other headlines (ghosts, unknown viewnodes, aliasFolder, idFolder,
 etc.) are skipped. Before marking, asks yes or no when among the notes
-are some a careful user might not expect: reached through a followed-and-followers
+are some a careful user might not expect: reached through a flock
 folder, or also shown in the buffer outside the subtree. Does not
 save; call `skg-request-save-buffer' afterward."
   (interactive)

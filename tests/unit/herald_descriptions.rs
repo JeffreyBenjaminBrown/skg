@@ -48,9 +48,9 @@ fn a_herald_without_a_sentence_says_so () {
                vec! [ "No description yet for view/somethingNew." . to_string () ] ); }
 
 #[test]
-fn a_follows_folder_says_what_its_members_are () {
+fn a_flock_folder_says_what_its_members_are () {
   let lines : Vec<String> = describe_heralds (
-    "(skg (vnid 3) followsFolder)", None, &config_with_skgrepos () ) . unwrap ();
+    "(skg (vnid 3) flockFolder)", None, &config_with_skgrepos () ) . unwrap ();
   assert_eq! ( lines . len (), 1 );
   assert! ( lines [0] . starts_with (
     "Its mirrors are these.: its mirrors: the notes this one followers or is \
@@ -58,7 +58,7 @@ fn a_follows_folder_says_what_its_members_are () {
   assert! ( lines [0] . contains ("'bK'") && lines [0] . contains ("'Kb'") ); }
 
 #[test]
-fn a_followee_in_a_follows_folder () {
+fn a_followee_in_a_flock_folder () {
   let lines : Vec<String> = describe_heralds (
     "(skg (vnid 4) node (gnid g4) (skgRepos (nodeRepo theirs)) \
           (view (rels (contains (in 1) (out 8 (unintegrated 2))) \
@@ -151,7 +151,7 @@ fn the_endpoint_answers_lines_or_an_error () {
       r#"((request . "describe heralds") (metadata . "(skg (vnid 7) node pendingDetachment)"))"#,
       &config ),
     "((response-type describe-heralds) (lines \"detach: the next save takes \
-     this headline out of its parent's list (in a followed-and-followers folder, ends the \
+     this headline out of its parent's list (in a flock folder, ends the \
      follower), leaving the note itself; attaching it again (C-c s a; \
      :SkgAttach) first cancels that.\"))" );
   assert! ( describe_heralds_response (

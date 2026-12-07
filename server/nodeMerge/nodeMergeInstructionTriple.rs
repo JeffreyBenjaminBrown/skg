@@ -9,7 +9,7 @@ use crate::dbs::node_lookup::{graphnode_by_gnid, graphnode_from_graph};
 use crate::from_text::local_fieldintent_collection::lower::nodeMerge_pairs;
 use crate::from_text::local_fieldintent_collection::traverse::collect_instructions_locally;
 use crate::from_text::local_fieldintent_collection::types::CollectedFieldIntents;
-use crate::refresh::goal::follows_folder::follows_folder_members_shown;
+use crate::refresh::goal::flock_folder::flock_folder_members_shown;
 use crate::refresh::goal::users_graph::owned_notes_containing;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::save::{NodeMerge, SaveNode, DeleteNode};
@@ -86,10 +86,10 @@ fn nodeMerge_from_acquirer_and_acquiree (
     // so these ids are dropped from the combined
     // hides below.
     let mut shown : HashSet<ID> =
-      gnids_shown_through_follows_folder_members (
+      gnids_shown_through_flock_folder_members (
         &acquirer_before_nodeMerge, graph, config ) ?;
     shown . extend (
-      gnids_shown_through_follows_folder_members (
+      gnids_shown_through_flock_folder_members (
         &acquiree_before_nodeMerge, graph, config ) ? );
     shown };
   let updated_acquirer : Graphnode =
@@ -238,8 +238,8 @@ fn combined_rel_partners<M : Clone, K : PartialEq> (
   out }
 
 /// The ids 'node' shows as unintegrated content of the members of
-/// its followed-and-followers folder: contained by some member its followed-and-followers folder shows
-/// ('follows_folder_members_shown': a node it follows, or one following it,
+/// its flock folder: contained by some member its flock folder shows
+/// ('flock_folder_members_shown': a node it follows, or one following it,
 /// or another mirror of it, that it does not hide), neither hidden by
 /// it nor among its own contents,
 /// and contained by no owned note but that member
@@ -247,7 +247,7 @@ fn combined_rel_partners<M : Clone, K : PartialEq> (
 /// shows"). Every record counts, since a nodeMerge is built from the
 /// graph, not from what a view drew. A partner with no disk entry
 /// contributes nothing. Each is its pid, as the lists are compared.
-fn gnids_shown_through_follows_folder_members (
+fn gnids_shown_through_flock_folder_members (
   node   : &Graphnode,
   graph  : &InRustGraph,
   config : &SkgConfig,
@@ -259,7 +259,7 @@ fn gnids_shown_through_follows_folder_members (
   let contains : HashSet<ID> =
     members_of ( & node . contains ) . iter () . map (key) . collect ();
   let unrestricted : SkgrepoRestriction = SkgrepoRestriction::unrestricted (config);
-  for partner_gnid in follows_folder_members_shown (
+  for partner_gnid in flock_folder_members_shown (
     graph, &unrestricted, &node . pid,
     &members_of ( node . follows . or_default () ))
   { let Some (partner) = graphnode_from_graph (graph, &partner_gnid)
@@ -387,6 +387,6 @@ mod flag_tests {
     let graph : InRustGraph = InRustGraph::from_graphnodes (
       &[ a . clone (), f, g, owned ("x"), owned ("y"), owned ("z") ] );
     assert_eq! (
-      gnids_shown_through_follows_folder_members (&a, &graph, &config ()) . unwrap (),
+      gnids_shown_through_flock_folder_members (&a, &graph, &config ()) . unwrap (),
       HashSet::from ([ ID::from ("y") ]) ); }
 }

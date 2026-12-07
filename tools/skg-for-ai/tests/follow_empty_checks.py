@@ -55,7 +55,7 @@ def failures_of_follow_empty (scratch, data_root):
   do and writes nothing; without '--into' it names the choices and the
   suggestion; with both it makes a note in REPO that follows ID with its
   title, containing and hiding nothing, and writes its view, which
-  shows ID's content under ID in the followed-and-followers folder. The reader's
+  shows ID's content under ID in the flock folder. The reader's
   'boxfollow' already follows 'box': that is said, and allowed."""
   context = { "scratch" : scratch, "data_root" : data_root,
               "main_repo" : os . path . join (data_root, "me", "mine") }
@@ -69,7 +69,7 @@ def check_follow_empty (context):
   lines = [
     "Makes an empty follower of 'the box' (box, of 'fred') in 'mine': a new "
     "note with its title and body, which contains nothing and hides "
-    "nothing, so its content stands under it in the new note's followed-and-followers folder.",
+    "nothing, so its content stands under it in the new note's flock folder.",
     "Records, as a follower does, that it came from 'fred' (its attribution).",
     "You already follow it, in 'my box' (boxfollow); this is another follower of it." ]
   files_before = skg_files (context)
@@ -108,7 +108,7 @@ def check_follow_empty (context):
   box_at = next ( ( index for index, line in enumerate (compact)
                     if line . startswith ("*** the box") ), None )
   if box_at is None:
-    raise CaseFailure ( "the view lacks the box in the followed-and-followers folder:\n" +
+    raise CaseFailure ( "the view lacks the box in the flock folder:\n" +
                         "\n" . join (compact) )
   under_box = []
   for line in compact [ box_at + 1 : ]:

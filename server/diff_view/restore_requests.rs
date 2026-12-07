@@ -85,7 +85,7 @@ pub fn add_restore_instructions (
         "A restoreRel request was dropped: its headline stands for no relationship to its viewparent.",
         &[ headline ] ));
       continue; }
-    // A followed-and-followers folder's member stands for either side of 'follows':
+    // A flock folder's member stands for either side of 'follows':
     // each side HEAD records is restored.
     let at_head : Vec<RelationshipKey> = keys . iter ()
       . filter ( |key| relationship_at_head (before, key) . is_some () )
@@ -211,7 +211,7 @@ fn relationship_at_head (
 
 /// The relationships each restoreRel request in 'viewforest' stands
 /// for (none when its headline stands for none, as under an
-/// acquisition folder; both sides of 'follows' under a followed-and-followers folder),
+/// acquisition folder; both sides of 'follows' under a flock folder),
 /// with its headline, which a warning names.
 fn restoreRel_requests (
   viewforest : &ViewForest,

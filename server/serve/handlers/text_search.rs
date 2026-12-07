@@ -524,8 +524,8 @@ fn filter_match_groups_to_unrestricted_skgrepos (
 /// made of the hits ('build_search_viewforest'), the same code every
 /// view is drawn with. Each hit (a root standing for one of
 /// 'search_results') is a write-protected occurrence asking for its
-/// containers folder, and holds its followed-and-followers folder (every mirror of it,
-/// flat, as every followed-and-followers folder is: so each hit suppressed in its
+/// containers folder, and holds its flock folder (every mirror of it,
+/// flat, as every flock folder is: so each hit suppressed in its
 /// favor stands there) when that folder would have members
 /// ('stub_root_of_hit'), and, when it was found through an alias,
 /// its alias folder; the refresh fills the folders, each member of the
@@ -569,7 +569,7 @@ pub fn draw_search_buffer (
 
 /// Make the hit at 'hit' a root of the search's stub: a
 /// write-protected occurrence asking for its containers folder,
-/// holding, after any alias folder it has, its followed-and-followers folder, only
+/// holding, after any alias folder it has, its flock folder, only
 /// when the folder's own goal, the one the refresh fills it from, has
 /// members.
 fn stub_root_of_hit (
@@ -756,7 +756,7 @@ fn search_match_of_document (
 /// suppressed. So among owned hits the most public stands. A foreign hit
 /// never suppresses -- so a pure-foreign mutual pair shows both, and a
 /// "boring" foreign follower does not hide the node it follows. A suppressed
-/// hit reappears in its suppressor's followed-and-followers folder, which holds every
+/// hit reappears in its suppressor's flock folder, which holds every
 /// mirror (the API doc's "Text search").
 /// Only search hits ('matches_by_gnid' keys) are ever suppressed. An
 /// owned hit that matched the query but ranks past the

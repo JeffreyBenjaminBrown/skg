@@ -50,11 +50,11 @@ body: |2-
   restricted, and a node's aliases whose records are restricted. A
   restricted viewnode keeps its member in the list while
   it claims, and deleting its line removes the record, as deleting an
-  unknown viewnode's does, but in the followed-and-followers folder: there deleting a
+  unknown viewnode's does, but in the flock folder: there deleting a
   restricted viewnode changes no relationship to the note it stands
   for, so the save keeps N's follower of it, hides nothing, and the
   rerender draws it again. The folder of what a note hides outside its
-  follow partners (the members its followed-and-followers folder shows, followees,
+  follow partners (the members its flock folder shows, followees,
   followers and indirect members) replaces the hides with a visible record, each of which
   it showed, as an occurrence or an unknown viewnode; a
   hide recorded in a restricted section is never replaced, and
@@ -137,11 +137,11 @@ body: |2-
       on record is any follow partner the graph has, whatever the skgrepo
       restriction, a follower the hider hides included: the floor asks
       who can read the hide, not what a view draws. A hide a gesture
-      of a followed-and-followers folder or a mirrored-content folder writes counts the
+      of a flock folder or a mirrored-content folder writes counts the
       mirrors that showed the node (or the member it names) as such
       partners too, each at the most private record or owned home on
       the most public chain of =follows= records joining it to the hider;
-      and the =follows= record a cut in the followed-and-followers folder writes stands at
+      and the =follows= record a cut in the flock folder writes stands at
       least as privately as that chain ('docs/sharing-model.org').
       Removals infer hides only from
       what the set shows: the note's visible followees, followers and

@@ -308,18 +308,18 @@ with its subtree, and the next save makes every claim warranted. They differ onl
 the user typed since the last save: a new child claims and is not yet
 warranted, and a child the user marked =noClaim= to detach it is
 warranted and claims nothing (a *pending detachment*, herald
-"detach"). The refresh sets no claim but a root's and a followed-and-followers-folder
+"detach"). The refresh sets no claim but a root's and a flock-folder
 member's (below): the user's claims are the user's to make, and a
 claim the truth does not warrant the refresh does not mark but
 removes, with the child that made it.
 
-In the followed-and-followers folder a claim says "the folder's viewparent follows it".
+In the flock folder a claim says "the folder's viewparent follows it".
 A goal item there may refuse a claim (=GoalItem::claimable= false, a
 follower-only or an indirect member's), and one drawn for it claims nothing
 (=draw_item=). Before the warrants are set, in a content view, each
 member the folder's goal names takes the claim the graph gives it,
 whatever the buffer gave it
-(=claim_follows_folder_members_as_the_graph_does=): a refresh draws a
+(=claim_flock_folder_members_as_the_graph_does=): a refresh draws a
 buffer that holds no gesture still to be saved, being one the server
 drew or one whose save just consumed its gestures, so a member there
 claiming nothing that the note now follows (another view made the
@@ -332,7 +332,7 @@ nor ends a follower another view made.
 A parent's *goal* is what the truth says its children should be
 (=goal_of_parent= in =server/refresh/goal.rs=): for an occurrence's
 content, its =contains= list in file order (for a member as such of
-a followed-and-followers folder, less what the note whose folder holds it hides or
+a flock folder, less what the note whose folder holds it hides or
 already contains, and less what another note the user owns contains:
 'docs/follows.org', "What you keep elsewhere"); for a node
 of the containerward chain, its containers; for a folder, its
@@ -347,11 +347,11 @@ Each item names a gnid, by the pid its list entry resolves to or the
 raw ID when nothing answers to it, or a property value. The goal is
 ordered where the viewparent's own file records the order (content,
 aliases, and the followers, hidden and hidden-outside folders:
-=Folder::goal_is_ordered=), and unordered elsewhere. The followed-and-followers
+=Folder::goal_is_ordered=), and unordered elsewhere. The flock
 folder's goal is ordered throughout: its followees lead, in the order
 of the note's 'follows' list, and its follower-only and indirect members
-follow them all, in the graph's and the config's order ("The followed-and-followers
-folder" below). In the diff view's followed-and-followers folder, which holds the
+follow them all, in the graph's and the config's order ("The flock
+folder" below). In the diff view's flock folder, which holds the
 direct follow partners only, the follower-only members follow the
 followees in the order the view has them
 (=Goal::ordered_then_unordered=). In the diff view the goal is the union
@@ -395,13 +395,13 @@ no hide is written of a member that only a restricted record
 explains. The inference of hides from a removal
 (=infer_hides_from_contains_removals=) reads the same way: the
 note's visible followees, followers and indirect members (the members its
-followed-and-followers folder shows, =follows_folder_members_shown=), their content by visible
+flock folder shows, =flock_folder_members_shown=), their content by visible
 records, and its visible hides. A child removed from the note that
 such a member still contains is hidden, a follower's content as a
 followee's, so that it does not come back under that member, unless
 the note, or another owned note but that member, contains it after
 the save. So does the hiding of a follower deleted from a
-followed-and-followers folder (=resolve_follows_folder_removals=): only a follower whose
+flock folder (=resolve_flock_folder_removals=): only a follower whose
 record the skgrepo restriction shows was drawn, so only such a one
 is hidden for its absence.
 
@@ -476,19 +476,19 @@ text calls them the ladder):
    of the item, and a member of a folder whose members carry the
    containerward chain gets its chain, in a content view through
    mirrors: the member and each chain node with a follow partner whose
-   mirrors no followed-and-followers folder of the view lists yet gets a followed-and-followers folder
+   mirrors no flock folder of the view lists yet gets a flock folder
    ('list_mirrors_of_chain_occurrence'); in a content view a member of
-   the followed-and-followers folder gets, unless it is a repeat, a containers folder
+   the flock folder gets, unless it is a repeat, a containers folder
    instead, whose members are drawn folded and carry their chains
    ('after_drawing');
 6. reorder: where the goal is ordered, the children it names take its
    order, and every other child rides right after the sibling it
    followed; where it is not, nothing moves, and a drawn item follows
    the last child the goal names (as does a drawn follower-only member
-   of a followed-and-followers folder in the diff view, all of which share the
+   of a flock folder in the diff view, all of which share the
    position after the last followee: =Goal::keeps_the_views_order=);
    then the subfolders no goal names are kept in place
-   (=keep_subfolders_in_place=): a followed-and-followers folder's hidden-outside folder
+   (=keep_subfolders_in_place=): a flock folder's hidden-outside folder
    last in it, a mirrored-content folder's folder of what its note
    hides first in it, and an occurrence's mirrored-content folder last
    among the folders that lead its children;
@@ -496,7 +496,7 @@ text calls them the ladder):
    member is shown as the mirror shown for it, with =(inPlaceOf
    N)=, except where P is itself shown raw where another mirror would
    stand (a root whose perspective would show another mirror, or a
-   member of a folder that is no member as such of a followed-and-followers folder, a
+   member of a folder that is no member as such of a flock folder, a
    followee or follower as such);
    when the original itself becomes the mirror shown, the
    carrier loses the part and the original is reinstated beside it
@@ -517,23 +517,23 @@ membership or it is the flags folder, which stays visible when empty
 A content view draws some folders unasked (=add_default_folders=): an
 occurrence that an editable-view request extends, a fresh view's
 roots and every occurrence the refresh draws editable among them,
-shows its followed-and-followers folder when it has a follow partner, either way, by a
+shows its flock folder when it has a follow partner, either way, by a
 record the skgrepo restriction shows (=has_a_follow_partner=), unless
-it is a member as such of a followed-and-followers folder ('note_of_member_as_such'),
+it is a member as such of a flock folder ('note_of_member_as_such'),
 which shows one only when asked ('(folder follows)'): the folder it
-stands in lists every mirror already. A followed-and-followers folder already
+stands in lists every mirror already. A flock folder already
 standing under a member stays, as the refresh keeps what a buffer
 holds. A save that follows asks for one more
-(=ask_for_follows_folder_where_a_new_followee_stands= in
+(=ask_for_flock_folder_where_a_new_followee_stands= in
 =server/rerender_pass.rs=; 'docs/follows.org', "Where the note goes on
 standing"): once it has refreshed a content view it redraws, the
 saved one or a collateral one, each occurrence there that shows a
 note the save followed, or another of its mirrors than the clone in
 its place, standing as a root or as content outside the
-containerward chain and holding no followed-and-followers folder, is given a
+containerward chain and holding no flock folder, is given a
 '(folder follows)' request, and the view is refreshed once more, which
 fulfills it. The refresh itself learns nothing of the save: the
-request stands in the buffer, as one the user made. An editable member as such of a followed-and-followers folder (a followee or
+request stands in the buffer, as one the user made. An editable member as such of a flock folder (a followee or
 follower as such) shows, first, the folder of what it contains that the
 user keeps elsewhere ('Folder::IntegratedElsewhere',
 'integrated_elsewhere'), then the folder of what the note whose
@@ -552,7 +552,7 @@ itself such an occurrence: it is drawn editable, as content is (see
 the note contains or hides and what the user keeps elsewhere
 ('note_of_member_as_such'). The folder of what the user keeps
 elsewhere is write-protected; each member drawn into it carries a
-folded containers folder, as a member of a followed-and-followers folder does, and
+folded containers folder, as a member of a flock folder does, and
 an unwarranted member of it vanishes, the folder being derived each
 time from where the user keeps it ('leaves_its_write_protected_folder').
 The diff view draws none of these folders, and there a member shows
@@ -561,24 +561,24 @@ Restricted vognode (a skgrepo narrowing keeps its node out) loses the
 folders it showed, and draws them anew once it is an occurrence again
 ('rekind_to_gnid_only', 'rekind_to_occurrence' in
 'server/refresh/id_rule.rs'); elsewhere an occurrence re-kinded so
-keeps its folders, as tombstones. And every followed-and-followers folder of a
+keeps its folders, as tombstones. And every flock folder of a
 content view holds, last, the folder of what its viewparent hides
 outside its follow partners, when it hides something there
-(=add_hidden_outside_folder_to_follows_folder=), so that a follower a
+(=add_hidden_outside_folder_to_flock_folder=), so that a follower a
 save hid stands there.
 *** The ancestry table
 =required_ancestry= (=server/refresh/ancestry.rs=) gives each kind of
 descriptor the ancestors it may stand under, nearest first: a folder
 under an occurrence (the acquired-by folder under a ghost; the
-hidden-outside folder in a followed-and-followers folder; the integrated-elsewhere,
-hidden-in and hidden-by folders under a member of a followed-and-followers folder); a
+hidden-outside folder in a flock folder; the integrated-elsewhere,
+hidden-in and hidden-by folders under a member of a flock folder); a
 property member in its
 property folder; a change viewnode under an occurrence or a ghost,
 and a body diff under an old text. A descriptor whose ancestors are
 not those is unsayable. A vognode has no row: an occurrence is never
 unsayable.
-*** The followed-and-followers folder
-The followed-and-followers folder ('Folder::Follows', =followsFolder=) under an occurrence
+*** The flock folder
+The flock folder ('Folder::Follows', =flockFolder=) under an occurrence
 of a note N holds every mirror of N, each once, flat: N's follow
 partners (the notes N follows, or followees, and those that follow it),
 and its *indirect members*, the other mirrors
@@ -586,7 +586,7 @@ of N, joined to it only through others; all by records the skgrepo
 restriction shows. A *mutual* both follows N and is followed by it; a
 *follower-only member* follows N and is not followed by it.
 **** Its goal and its claims
-Its goal (=follows_folder_goal= in =server/refresh/goal.rs=) is N's
+Its goal (=flock_folder_goal= in =server/refresh/goal.rs=) is N's
 followees in the order of N's 'follows' list, each claimable, with the
 relRepo of each unknown or restricted one; then its follower-only
 members (=follower_only_members=): the notes that follow N, less those N
@@ -604,7 +604,7 @@ or an indirect member claims nothing. A member claiming what N no longer follows
 (another view's save removed the follower) vanishes, unwarranted, unless
 it still follows N: then it stays where it stands, claiming nothing, as
 the refresh gives each member the goal names the graph's claim
-(=claim_follows_folder_members_as_the_graph_does=). So in a view the
+(=claim_flock_folder_members_as_the_graph_does=). So in a view the
 server draws no member is a pending detachment; one is only where the
 user removes a followee's claim before saving.
 
@@ -613,7 +613,7 @@ where N has a follow partner either way and N is no member as such of
 another ('add_default_folders'); a request for it is '(folder follows)'
 ('FolderRelation::Follows'), on a member as such too. A follower or an
 indirect member N hides is not drawn in it: it stands in the folder
-of what N hides outside its follow partners, which the followed-and-followers folder
+of what N hides outside its follow partners, which the flock folder
 holds last. A mirror reached only through a note N hides is still a
 member.
 **** What each member shows
@@ -621,11 +621,11 @@ A member as such -- a followee as such, or a follower-only or an
 indirect member (a follower as such) -- shows its content less what N
 contains or hides and less what a note the user owns, but the
 member, contains (=owned_notes_containing=), and, drawn editable, its
-own folders but a followed-and-followers folder, the folders of what the user keeps
+own folders but a flock folder, the folders of what the user keeps
 elsewhere, of what N hides in it and, under a follower of N, of what it
 hides of N's content among them.
 The birth facts follow the roles in which the member stands
-(=follows_folder_member_roles= in =server/refresh/viewnodestats.rs=):
+(=flock_folder_member_roles= in =server/refresh/viewnodestats.rs=):
 =(follows in 2)= where it claims (where the folder reads no claims,
 where the graph says N follows it), =(follows out 2)= where the graph's
 warrant and a visible record say it follows N; a mutual carries both,
@@ -634,25 +634,25 @@ member's heralds show no 'b' flag toward N). Its relRepo fact is N's
 record of the follower where it claims, else its own record of following
 N; an indirect member has none. A relRepo request
 on a member claiming nothing is refused at validation
-(=is_follows_folder_member_claiming_nothing= in
+(=is_flock_folder_member_claiming_nothing= in
 =server/from_text/buffer_to_viewnodes/validate_tree.rs=): its record
 is in its own file, or it has none with N.
 **** What a save reads there
-The save's traversal (=visit_follows_folder= in
+The save's traversal (=visit_flock_folder= in
 =server/from_text/local_fieldintent_collection/traverse.rs=) reads
 the folder's claiming members as N's 'follows', and visits a claiming
 member as a followee as such and one claiming nothing as a follower as
 such; neither is save-eligible, so neither's partial content is ever
 read as its whole list. It also emits a signal,
-=FieldIntent::FollowsFolderMembers=, listing every vognode the folder
+=FieldIntent::FlockFolderMembers=, listing every vognode the folder
 shows, claiming or not, but those marked for deletion. Visibility
 resolution then hides in N each member of the folder as the view
-drew it ('follows_folder_members_shown' with N's followees on disk; in the diff
-view, whose followed-and-followers folders hold direct partners only, N's followees and
+drew it ('flock_folder_members_shown' with N's followees on disk; in the diff
+view, whose flock folders hold direct partners only, N's followees and
 follower-only members) that would stand in it claiming nothing after
 the save (with N's followees as the save leaves them), that the folder
 no longer shows, and that N does not hide already
-(=resolve_follows_folder_removals= in =resolve_visibility/follows_folder_removals.rs=), before
+(=resolve_flock_folder_removals= in =resolve_visibility/flock_folder_removals.rs=), before
 the edits of the hidden-outside folder, which run last. So a followee
 whose deletion ends N's follower of it is hidden only where another
 mirror still joins it to N, and an indirect member only that followee
@@ -660,8 +660,8 @@ joined to N is not hidden. So:
 - typing a member there, claiming, makes N follow it;
 - deleting a followee ends N's follower of it;
 - deleting a follower-only or an indirect member hides it in N, and
-  it leaves the followed-and-followers folder for the hidden-outside folder; removing
-  it there unhides it, and it is drawn in the followed-and-followers folder again;
+  it leaves the flock folder for the hidden-outside folder; removing
+  it there unhides it, and it is drawn in the flock folder again;
 - deleting a mutual ends N's follower of it and hides it;
 - detaching a mutual ends N's follower of it only: it stands as a
   follower, claiming nothing;
@@ -693,17 +693,17 @@ joined to N is not hidden. So:
   save (the
   follower-visibility step, 'resolve_follower_visibility'); the view
   the save redraws gives F's headline its claim, as every refresh
-  gives each member of a followed-and-followers folder the claim the graph gives it
-  ('claim_follows_folder_members_as_the_graph_does'); under a
+  gives each member of a flock folder the claim the graph gives it
+  ('claim_flock_folder_members_as_the_graph_does'); under a
   foreign N such a save is refused, as under E; a cut from a mutual
   whose claim the same save removes only hides;
 - deleting a restricted viewnode (a member whose node the skgrepo
-  restriction keeps out), from the followed-and-followers folder or the hidden-outside
+  restriction keeps out), from the flock folder or the hidden-outside
   folder, changes no relationship to the note it stands for: the
   save leaves the followers and hides involving it as they are, and the
   rerender draws it again ('preserve_invisible_members' in
   'supplement_from_disk.rs', and the two steps above).
-The hidden-outside folder holds N's hides that no member the followed-and-followers
+The hidden-outside folder holds N's hides that no member the flock
 folder shows contains, followee, follower or indirect
 ('hidden_outside_of_follow_partners'); its edits are read against the
 same members ('apply_hiddenoutside_edits'), so a hide of what only a
@@ -732,7 +732,7 @@ the second as 'MirroredContentGestures', which extraction carries to
 the last step of visibility resolution,
 'apply_mirrored_content_gestures'
 ('resolve_visibility/mirrored_content.rs'): N hides the member
-unless N or a note of the user's graph but the members of N's followed-and-followers
+unless N or a note of the user's graph but the members of N's flock
 folder containing it (by the graph before the save) contains it after
 the save, or N hides or contains it already by a record the skgrepo
 restriction keeps out; those members count as partners on record
@@ -759,8 +759,8 @@ Every other change there is refused:
   folder, after an outline edit, is refused by the structural check,
   'subfolder_outside_its_folder_error'); a subfolder is paired with
   the baseline's of its kind; the
-  save's redraw draws the followed-and-followers folder beside a dismissed folder
-  afresh ('draw_afresh_the_follows_folders_beside_dismissed_folders',
+  save's redraw draws the flock folder beside a dismissed folder
+  afresh ('draw_afresh_the_flock_folders_beside_dismissed_folders',
   which takes its members out of the saved view for the refresh to
   draw anew);
 - a node the baseline showed directly in either folder may stand
@@ -792,13 +792,13 @@ already shows, for a write-protected occurrence's content and for the
 containerward chain. An occurrence the refresh draws where its
 parent's children are editable content is drawn write-protected,
 carrying an editable-view request, and so is a member as such it
-draws in a content view (a member of the followed-and-followers folder of an editable
+draws in a content view (a member of the flock folder of an editable
 occurrence, a followee or follower as such, 'drawn_occurrence_editability'
 in 'server/refresh/editability.rs'); so is a write-protected child
 that claims membership under an occurrence carrying one, or any
-write-protected member of that occurrence's followed-and-followers folder: the request
+write-protected member of that occurrence's flock folder: the request
 passes on to the content it extends, showing or drawing, and to the
-members as such its followed-and-followers folder holds. A plain rerender, which
+members as such its flock folder holds. A plain rerender, which
 carries no request, leaves a member as such standing write-protected
 as it is. At the
 occurrence's own visit the request is consumed: the occurrence

@@ -234,9 +234,9 @@ node p
     bodyDiff" ); }
 
 /// What a content view adds unasked, the diff view does not: s's
-/// followed-and-followers folder, though an editable-view request extends s, and
+/// flock folder, though an editable-view request extends s, and
 /// the folder of what s hides in e, though e is an editable followee
-/// as such. (The content view's followed-and-followers folders hold every mirror, u in
+/// as such. (The content view's flock folders hold every mirror, u in
 /// s's and s in u's, each an indirect member: both follower e.)
 #[test]
 fn the_diff_view_adds_no_default_folders () {
@@ -249,26 +249,26 @@ fn the_diff_view_adds_no_default_folders () {
   let straddle : GraphStraddle = straddle (&graph_nodes, &graph_nodes);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     * {} u
     ", occurrence_metadata ("s", ""), occurrence_metadata ("e", ""),
        occurrence_metadata ("u", "(viewRequests editableView)") );
   assert_eq! ( diff_run_asserting_fixpoint (&input, &straddle) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e
 node u" );
   assert_eq! ( run_asserting_fixpoint (&input, &graph (&graph_nodes)) . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e
       hiddenInFollowPartnerFolder
         node h wp noClaim folded
           node e wp noClaim
     node u wp noClaim
 node u
-  followsFolder
+  flockFolder
     node e wp
     node s wp noClaim",
     "a content view adds both" ); }
@@ -288,13 +288,13 @@ fn in_the_diff_view_a_member_counts_what_it_draws_kept_elsewhere_included () {
   let straddle : GraphStraddle = straddle (&graph_nodes, &graph_nodes);
   let input : String = formatdoc! ("
     * {} s
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** {} e
     ", occurrence_metadata ("s", ""), occurrence_metadata_in ("theirs", "e") );
   let in_the_diff_view : Run = diff_run_asserting_fixpoint (&input, &straddle);
   assert_eq! ( in_the_diff_view . outline (), "\
 node s
-  followsFolder
+  flockFolder
     node e
       node a wp
       node b wp" );

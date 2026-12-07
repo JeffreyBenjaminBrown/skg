@@ -24,7 +24,7 @@ save:
   2 node "11"
   3 aliasFolder
   4 alias "eleven"
-  3 followsFolder
+  3 flockFolder
   4 node "subee"
   4 hiddenOutsideOfFollowPartnersFolder
   5 node "also-hidden"

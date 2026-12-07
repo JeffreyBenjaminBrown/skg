@@ -12,7 +12,7 @@
 //! - search and Tantivy: tantivy, serve_text_search_test, prominence,
 //!   titles_by_gnids;
 //! - drawing: render_util, herald_tokens, graphnodestats_hiding,
-//!   follows_folder_by_default;
+//!   flock_folder_by_default;
 //! - git: git_ops, investigate_unknown_node;
 //! - the helpers themselves: test_utils.
 //! The other binaries: 'grouped_views.rs', 'grouped_follows.rs',
@@ -86,8 +86,8 @@ mod server_warnings;
 #[path = "subcommand_usage.rs"]
 mod subcommand_usage;
 
-#[path = "follows_folder_by_default.rs"]
-mod follows_folder_by_default;
+#[path = "flock_folder_by_default.rs"]
+mod flock_folder_by_default;
 
 #[path = "tantivy.rs"]
 mod tantivy;

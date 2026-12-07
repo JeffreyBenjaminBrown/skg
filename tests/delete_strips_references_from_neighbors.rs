@@ -242,12 +242,12 @@ async fn delete_in_foreign_followee_rerenders_as_unknown (
   let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
   let mut views_state : ViewsState = empty_views_state ();
   let response = save_ignoring_streamed_messages (
-    // A member of a followed-and-followers folder ignores a delete request (a member
+    // A member of a flock folder ignores a delete request (a member
     // as such saves only its title and body), so the victim is deleted
     // as a root of its own.
     indoc! {"
       * (skg node (gnid follower) (skgRepos (nodeRepo foreign))) foreign follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid victim) (skgRepos (nodeRepo owned)) noClaim writeProtected) victim
       * (skg node (gnid victim) (skgRepos (nodeRepo owned)) (editRequest delete)) victim
     "}, config, tantivy, &graph,
@@ -272,7 +272,7 @@ async fn delete_in_foreign_hiddenoutside_rerenders_as_unknown (
   let response = save_from_a_new_connection (
     indoc! {"
       * (skg node (gnid hide-follower) (skgRepos (nodeRepo foreign))) foreign hide follower
-      ** (skg followsFolder)
+      ** (skg flockFolder)
       *** (skg node (gnid hide-followee) (skgRepos (nodeRepo foreign))) foreign hide followee
       *** (skg hiddenOutsideOfFollowPartnersFolder)
       **** (skg node (gnid victim) (skgRepos (nodeRepo owned)) (editRequest delete)) victim

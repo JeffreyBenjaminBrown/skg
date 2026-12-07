@@ -4,7 +4,7 @@
 // follows E, R hides H, E contains G and H.
 // Extended with X following G, so substitution below the
 // followee as such is observable: E, drawn editable under the
-// followsFolder, applies R's hides (no H) and the general
+// flockFolder, applies R's hides (no H) and the general
 // substitution rule (G is shown as X, marked). The folder member
 // itself (E) is shown raw: folders never substitute. R and X are in
 // skgrepo "main", E, G and H in "base", so that a view of R, drawn
@@ -58,8 +58,8 @@ fn lines_by_enclosing_folder (
       line ));
     if depth > 0 {
       let line_without_viewnode_id : String = without_viewnode_ids (line);
-      if line_without_viewnode_id . contains ("(skg followsFolder)")
-        { stack . push ((depth, "followsFolder")); }
+      if line_without_viewnode_id . contains ("(skg flockFolder)")
+        { stack . push ((depth, "flockFolder")); }
       else if line_without_viewnode_id . contains ("(skg hiddenInFollowPartnerFolder)")
         { stack . push ((depth, "hiddenInFollowPartnerFolder")); }}}
   result }
@@ -89,13 +89,13 @@ async fn followee_as_such_extension_hides_and_substitutes (
       let tagged : Vec<(&str, &str)> =
         lines_by_enclosing_folder (&view);
       assert! ( tagged . iter () . any ( |(c, l)|
-                  *c == "followsFolder"
+                  *c == "flockFolder"
                   && l . contains ("(inPlaceOf G)")
                   && l . contains ("(gnid X)") ),
         "the general rule applies below a followee-as-such: \
          G is shown as X, marked:\n{}", view );
       assert! ( ! tagged . iter () . any ( |(c, l)|
-                  *c == "followsFolder"
+                  *c == "flockFolder"
                   && l . contains ("(gnid H)") ),
         "R's hides apply to the followee-as-such extension; H \
          appears only under the hiddenInFollowPartnerFolder:\n{}", view );
@@ -116,14 +116,14 @@ async fn folder_members_never_substitute (
           config, Some (tantivy),
           &[ ID::from ("R") ] ) ?;
       // R follows E, yet the folder copy of E is shown raw: the
-      // followsFolder shows the graph fact "R follows E";
+      // flockFolder shows the graph fact "R follows E";
       // substituting inside it would obscure the fact displayed.
       let e_lines : Vec<&str> =
         view . lines ()
         . filter ( |l| l . contains ("(gnid E)") )
         . collect ();
       assert! ( ! e_lines . is_empty (), // and under H, its chain, in the hidden-in folder
-        "E appears under the followed-and-followers folder:\n{}", view );
+        "E appears under the flock folder:\n{}", view );
       assert! ( e_lines . iter () . all (
                   |l| ! l . contains ("inPlaceOf") ),
         "it is not substituted:\n{}", view );

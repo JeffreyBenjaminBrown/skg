@@ -27,7 +27,7 @@ use crate::diff_view::change_viewnodes::{
 use crate::diff_view::changes::{
   ChangedAspects, changed_partner_folder_kinds,
   follows_changed_only_with, model_of_front_change_viewnodes, union_with_existence,
-  with_the_follows_folder_if};
+  with_the_flock_folder_if};
 use crate::diff_view::pruned_change_view::{
   PrunedChangeViewSets, prunedChangeView_sets_of_buffer};
 use crate::graph_straddle::types::{GraphStraddle, Partner};
@@ -37,7 +37,7 @@ use crate::refresh::ancestry::{described_node, view_ancestor_gnids};
 use crate::refresh::extent::is_chain_parent;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child};
-use crate::refresh::goal::follows_folder::note_of_member_as_such;
+use crate::refresh::goal::flock_folder::note_of_member_as_such;
 use crate::refresh::id_rule::entombstone;
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::refresh::visit::children_of;
@@ -128,7 +128,7 @@ pub(crate) fn folder_goal (
       walk ),
     kind . goal_is_ordered () )) }
 
-/// The followed-and-followers folder's members over the straddle: the partners the
+/// The flock folder's members over the straddle: the partners the
 /// described node follows, in its list's order, then those following it
 /// that it follows in neither graph, after them in the order the view
 /// has them; a removed member that neither graph has is left out. A
@@ -136,7 +136,7 @@ pub(crate) fn folder_goal (
 /// warranted by the truth if the worktree holds either side, its
 /// relationship change the followee side's, else the follow side's, so
 /// that a change of either side shows on it.
-pub(crate) fn follows_folder_goal (
+pub(crate) fn flock_folder_goal (
   described : &ID,
   walk      : &Walk,
 ) -> Option<Goal> {
@@ -350,8 +350,8 @@ pub(crate) fn change_is_gone (
 /// editable occurrence of a node in C, or of a root of the order-only
 /// buffer, its front change viewnodes, then its changed partner
 /// folders (and, for a node a follow step of the root walk reaches, in
-/// C or not, its followed-and-followers folder, where that walk passes; but no followed-and-followers
-/// folder for a member as such of a followed-and-followers folder whose only follower
+/// C or not, its flock folder, where that walk passes; but no flock
+/// folder for a member as such of a flock folder whose only follower
 /// change is with that folder's note, which its headline shows), then its
 /// changeset markers and its other changes, the
 /// last before its content; for an old text, its body diff
@@ -396,7 +396,7 @@ fn expected_change_viewnodes (
                   . collect () }
         else { Vec::new () };
       let partner_folders : Vec<Viewnode> =
-        with_the_follows_folder_if (
+        with_the_flock_folder_if (
           changed_partner_folders,
           sets (walk) . is_some_and ( |sets| sets . is_reached_by_a_follow_step (pid) ))
         . into_iter ()

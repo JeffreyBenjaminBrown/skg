@@ -80,12 +80,12 @@ skg-config-file-path is set and `skg--repo-names' works."
                       :relation "contains"))))))
 
 (ert-deftest test-rel-writable-folder-member ()
-  "A followsFolder member's relationship: recorder = the folder's
+  "A flockFolder member's relationship: recorder = the folder's
 viewparent, relation = the folder's relation."
   (test--with-skg-content-view
    (concat
     "* (skg node (gnid anchor) (skgRepos (nodeRepo public))) anchor\n"
-    "** (skg followsFolder)\n"
+    "** (skg flockFolder)\n"
     "*** (skg node (gnid seen) (skgRepos (nodeRepo public)) writeProtected) seen\n")
    test--config-public-private-trusted
    (lambda ()
@@ -106,7 +106,7 @@ with none, is refused in words that name the folder's viewparent."
               "Could not find the folder's viewparent")))
     (test--with-skg-content-view
      (concat (car case)
-             "** (skg followsFolder)\n"
+             "** (skg flockFolder)\n"
              "*** (skg node (gnid seen) (skgRepos (nodeRepo public))) seen\n")
      test--config-public-private-trusted
      (lambda ()
@@ -167,14 +167,14 @@ would not let write the relationship."
        (should (string-match-p "write-protected" (cadr err)))
        (should (string-match-p "hiderFolder" (cadr err)))))))
 
-(ert-deftest test-rel-in-a-followed-and-followers-folder-needs-a-claim ()
-  "In a followsFolder, a member claiming nothing (a follower the viewparent
+(ert-deftest test-rel-in-a-flock-folder-needs-a-claim ()
+  "In a flockFolder, a member claiming nothing (a follower the viewparent
 does not follow, which records its follower in its own file) is refused; a
 claiming member is the viewparent's follower."
   (test--with-skg-content-view
    (concat
     "* (skg node (gnid recorder) (skgRepos (nodeRepo public))) recorder\n"
-    "** (skg followsFolder)\n"
+    "** (skg flockFolder)\n"
     "*** (skg node (gnid follower) (skgRepos (nodeRepo public)) noClaim) follower\n"
     "*** (skg node (gnid followee) (skgRepos (nodeRepo public))) followee\n")
    test--config-public-private-trusted
@@ -560,14 +560,14 @@ choices, so the prompt pre-fills with the default instead."
    "*** (skg node (gnid d) (skgRepos (nodeRepo public))) d\n"
    "** (skg node (gnid e) (skgRepos (nodeRepo public)) writeProtected) e\n"
    "*** (skg node (gnid f) (skgRepos (nodeRepo public))) f\n"
-   "** (skg followsFolder)\n"
+   "** (skg flockFolder)\n"
    "*** (skg node (gnid g) (skgRepos (nodeRepo public))) g\n"
    "**** (skg node (gnid h) (skgRepos (nodeRepo public))) h\n"
    "** (skg aliasFolder) aliases\n")
   "A view-root tree exercising the walk's qualification and pruning:
 true content (a, b), an false branch (c, d), an
 write-protected-but-true member (e) over content (f), a
-followsFolder member (g) over followee-as-such content (h), and an
+flockFolder member (g) over followee-as-such content (h), and an
 aliasFolder.")
 
 (defun test--line-of-id (gnid)
@@ -599,7 +599,7 @@ followee-as-such member are pruned, and folder members are untouched."
                                      (test--line-of-id gnid))))))))
 
 (ert-deftest test-recursive-walk-followee ()
-  "Kind `followee' hits only the claiming followsFolder members, leaving content
+  "Kind `followee' hits only the claiming flockFolder members, leaving content
 children and followee-as-such content untouched."
   (test--with-skg-content-view
    test--recursive-content-tree
@@ -658,7 +658,7 @@ folder's viewparent (pruned below the write-protected node) or at the
 folder itself (refused by `skg--folder-viewparent-editable-p')."
   (let ((tree (concat
                "* (skg node (gnid anchor) (skgRepos (nodeRepo public)) writeProtected) anchor\n"
-               "** (skg followsFolder)\n"
+               "** (skg flockFolder)\n"
                "*** (skg node (gnid g) (skgRepos (nodeRepo public))) g\n")))
     (test--with-skg-content-view
      tree test--config-public-private-trusted
@@ -672,7 +672,7 @@ folder itself (refused by `skg--folder-viewparent-editable-p')."
      tree test--config-public-private-trusted
      (lambda ()
        (goto-char (point-min))
-       (search-forward "followsFolder")
+       (search-forward "flockFolder")
        (beginning-of-line)
        (should (= 0 (skg--request-relRepo-recursive-walk
                      'followee "trusted")))

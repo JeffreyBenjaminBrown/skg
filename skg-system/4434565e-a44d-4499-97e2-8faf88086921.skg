@@ -127,7 +127,7 @@ body: |2-
   Partner folders are represented in Rust as
   =ViewnodeKind::Folder (Folder)=, but their external metadata
   remains the established bare non-vognode atom:
-  =followsFolder=,
+  =flockFolder=,
   =hiderFolder=, =hiddenFolder=, =integratedElsewhereFolder=,
   =hiddenInFollowPartnerFolder=, =hiddenByFollowerFolder=,
   =hiddenOutsideOfFollowPartnersFolder=, =mirroredContentFolder=,

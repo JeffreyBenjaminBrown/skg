@@ -470,17 +470,17 @@ pub fn herald_rule_table () -> HeraldRule {
           crule_styled_as ("editRequest_relRepo", "relRepo", vec! [
             any (vec! [ s ("request:~"), RuleChild::It ]) ]) ]) ]) ],
       // The write-protected folders carry ☮ ("cannot be changed
-      // from here"); the editable folders (followsFolder,
+      // from here"); the editable folders (flockFolder,
       // hiddenOutsideOfFollowPartnersFolder, mirroredContentFolder,
       // hiddenMirroredContentFolder, aliasFolder) do not.
       // The compound folders name the notes whose hides they show by
       // their ancestor letters (docs/heralds.org, "Ancestor flags and
       // floors"), styled apart from the words around them. The hider
-      // stands three generations up in note > followsFolder > member >
+      // stands three generations up in note > flockFolder > member >
       // hiddenInFollowPartnerFolder, so 'c', and two up in note >
-      // followsFolder > hiddenOutsideOfFollowPartnersFolder and in note >
+      // flockFolder > hiddenOutsideOfFollowPartnersFolder and in note >
       // mirroredContentFolder > hiddenMirroredContentFolder, so 'b'; in
-      // note > followsFolder > follower > hiddenByFollowerFolder the
+      // note > flockFolder > follower > hiddenByFollowerFolder the
       // hider is the follower, 'a', and the note containing what it
       // hides is 'c' (see 'CompoundFolderParties').
       vec! [
@@ -519,7 +519,7 @@ pub fn herald_rule_table () -> HeraldRule {
             "hides these, which its mirrors contain.") ],
       // Under a member as such, what it contains that the user keeps
       // elsewhere (in an owned note but the member, the note whose
-      // followed-and-followers folder holds the member among them when owned): names
+      // flock folder holds the member among them when owned): names
       // no ancestor.
       write_protected_leaves (Folder::IntegratedElsewhere . repr_in_client (),
             "It contains these, and you keep them elsewhere."),

@@ -6,7 +6,7 @@
 // N, owned, contains X1 to X4, follows K and hides Z. R and T, owned,
 // follow N: R contains X1, X2, X3; T contains X1, X3, Y, Z and hides X2.
 // K contains k1. FF, foreign, followers N and contains X1 and f1. So in
-// N's followed-and-followers folder T shows Y (what it adds), with Z in its folder of
+// N's flock folder T shows Y (what it adds), with Z in its folder of
 // what N hides in it, and X2 in its folder of what it hides of N's
 // content; R shows nothing; FF shows f1. Each sub-test edits a view
 // and saves it:
@@ -16,11 +16,11 @@
 //   (in "main") and FF (in "theirs", declared after it), each
 //   editable, claiming nothing, showing what it adds;
 // - under T, the folder of what N hides in it (Z) comes first, then
-//   the folder of what T hides of N's content (X2), and no followed-and-followers
+//   the folder of what T hides of N's content (X2), and no flock
 //   folder; K, a followee, has no such folder;
-// - in R's own view, R's followed-and-followers folder is flat: N, its followee, then
+// - in R's own view, R's flock folder is flat: N, its followee, then
 //   the other mirrors of N, indirect members claiming nothing, and no
-//   followed-and-followers folder under any of them;
+//   flock folder under any of them;
 // - the fresh view of N, saved unchanged, writes nothing and draws
 //   itself again;
 // - T's title, edited there, is saved; FF's is refused;
@@ -44,7 +44,7 @@ use crate::git_fixture::{
   Fixture, OwnedSkgrepos, open_content_view, switch_skgrepo_set, with_git_fixture,
   write_unchanged_skgrepos};
 use crate::view_and_save_helpers::{
-  children_of, content_of, depth, first_follows_folders_members, ids, line_of, moved_after, node, refusal_of,
+  children_of, content_of, depth, first_flock_folders_members, ids, line_of, moved_after, node, refusal_of,
   save_cleanly, skg_files, under, view_of, with_line_after_subtree_of};
 use skg::metadata_canon::without_viewnode_ids;
 use skg::skgrepo_sets::SkgrepoRestriction;
@@ -60,7 +60,7 @@ const FIXTURES : &str = "tests/followers_drawn_editable/fixtures";
 /// editable, showing Y, what it adds to N's content.
 const N_WITH_T_EDITABLE : &str = indoc! {"
   * (skg node (gnid N) (skgRepos (nodeRepo main))) N
-  ** (skg followsFolder)
+  ** (skg flockFolder)
   *** (skg node (gnid K) (skgRepos (nodeRepo main)) writeProtected) K
   *** (skg node (gnid FF) (skgRepos (nodeRepo theirs)) noClaim writeProtected) FF
   *** (skg node (gnid R) (skgRepos (nodeRepo main)) noClaim writeProtected) R
@@ -122,7 +122,7 @@ async fn an_unchanged_save_of_an_editable_follower_writes_nothing (
   assert_eq! ( skg_files (config) ?, before, "an unchanged save writes nothing" );
   Ok (( )) }
 
-/// N's followed-and-followers folder holds K, its followee, claiming, then its followers
+/// N's flock folder holds K, its followee, claiming, then its followers
 /// R, T and FF, claiming nothing, by the declaration order of their
 /// homes, then pid; each is drawn editable. Each follower
 /// shows what it adds to N's content: FF f1, R nothing, T Y.
@@ -132,7 +132,7 @@ async fn a_fresh_view_draws_followers_after_followees_editable (
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "N") ?;
   let members : Vec<&str> = children_of (&view, "N") . into_iter ()
-    . filter ( |line| line . contains ("followsFolder") ) . collect ();
+    . filter ( |line| line . contains ("flockFolder") ) . collect ();
   assert_eq! ( members . len (), 1, "{}", view );
   let order : Vec<String> = view . lines ()
     . filter ( |line| line . starts_with ("*** (skg node ") )
@@ -146,7 +146,7 @@ async fn a_fresh_view_draws_followers_after_followees_editable (
                            ("R", vec! []), ("T", vec! ["Y"]) ] {
     let line : &str = line_of (&view, member);
     assert! ( line . starts_with ("*** ") && ! line . contains ("writeProtected"),
-              "{} is drawn editable in N's followed-and-followers folder:\n{}", member, view );
+              "{} is drawn editable in N's flock folder:\n{}", member, view );
     if member != "K" {
       assert! ( line . contains ("noClaim"), "{} claims nothing:\n{}", member, view ); }
     let content : Vec<&str> = content_of (&view, member);
@@ -161,7 +161,7 @@ async fn a_fresh_view_draws_followers_after_followees_editable (
 /// which N contains) comes first, then the folder of what N hides in
 /// it (Z), then the folder of what T hides of N's content (X2), then
 /// its content (Y),
-/// and no followed-and-followers folder (a member as such shows one only when asked);
+/// and no flock folder (a member as such shows one only when asked);
 /// each folder's members are folded. K, a
 /// followee, has neither folder. The second folder's label names T as
 /// 'a' and N as 'c' (its heralds, pinned with the clients').
@@ -175,7 +175,7 @@ async fn a_followers_folders_stand_in_order (
     . map ( |line| if line . contains ("integratedElsewhereFolder") { "integrated" }
                    else if line . contains ("hiddenInFollowPartnerFolder") { "hiddenIn" }
                    else if line . contains ("hiddenByFollowerFolder") { "hiddenBy" }
-                   else if line . contains ("followsFolder") { "follows" }
+                   else if line . contains ("flockFolder") { "follows" }
                    else if line . contains ("(gnid Y)") { "Y" }
                    else { "other" } )
     . collect ();
@@ -194,11 +194,11 @@ async fn a_followers_folders_stand_in_order (
             "K has neither folder:\n{}", view );
   Ok (( )) }
 
-/// In R's own view, R's followed-and-followers folder is flat: N, which R follows,
+/// In R's own view, R's flock folder is flat: N, which R follows,
 /// editable and claiming; then K, T and FF, the other mirrors of N,
 /// each an indirect member (two followers from R), claiming nothing, by
 /// the declaration order of their homes, then pid, with no birth
-/// fact. R stands nowhere in it, and no member shows a followed-and-followers folder.
+/// fact. R stands nowhere in it, and no member shows a flock folder.
 /// T, editable, shows what R neither contains nor hides of its
 /// content: Y and Z.
 async fn a_followers_own_view_lists_every_mirror_flat (
@@ -206,10 +206,10 @@ async fn a_followers_own_view_lists_every_mirror_flat (
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "R") ?;
-  assert_eq! ( first_follows_folders_members (&view), vec! ["N", "K", "T", "FF"],
+  assert_eq! ( first_flock_folders_members (&view), vec! ["N", "K", "T", "FF"],
                "{}", view );
-  assert_eq! ( view . matches ("followsFolder") . count (), 1,
-               "one followed-and-followers folder, nothing nested:\n{}", view );
+  assert_eq! ( view . matches ("flockFolder") . count (), 1,
+               "one flock folder, nothing nested:\n{}", view );
   assert! ( ! line_of (&view, "N") . contains ("writeProtected")
             && ! line_of (&view, "N") . contains ("noClaim"), "{}", view );
   for indirect in ["K", "T", "FF"] {
@@ -240,7 +240,7 @@ async fn an_unchanged_fresh_view_writes_nothing (
                ids (&["X1", "X3", "Y", "Z"]) );
   Ok (( )) }
 
-/// T's title, edited in N's followed-and-followers folder, is saved, and nothing else
+/// T's title, edited in N's flock folder, is saved, and nothing else
 /// of T changes.
 async fn an_owned_followers_title_is_saved (
   config  : &SkgConfig,
@@ -260,7 +260,7 @@ async fn an_owned_followers_title_is_saved (
             "{}", saved );
   Ok (( )) }
 
-/// FF's title, edited in N's followed-and-followers folder, is refused: FF is foreign.
+/// FF's title, edited in N's flock folder, is refused: FF is foreign.
 async fn a_foreign_followers_title_is_refused (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -402,14 +402,14 @@ async fn a_hide_moved_out_under_a_follower_is_unhidden (
 /// A buffer that draws T write-protected and bare, as a server drew it
 /// before followers as such were drawn editable, rerenders as it is: a
 /// plain rerender extends nothing standing. An editable-view request
-/// on N (C-c s e) extends T, through N's followed-and-followers folder.
+/// on N (C-c s e) extends T, through N's flock folder.
 async fn a_write_protected_follower_stays_until_its_note_is_extended (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let old : String = indoc! {"
     * (skg node (gnid N) (skgRepos (nodeRepo main))) N
-    ** (skg followsFolder)
+    ** (skg flockFolder)
     *** (skg node (gnid K) (skgRepos (nodeRepo main)) writeProtected) K
     *** (skg node (gnid FF) (skgRepos (nodeRepo theirs)) noClaim writeProtected) FF
     *** (skg node (gnid R) (skgRepos (nodeRepo main)) noClaim writeProtected) R

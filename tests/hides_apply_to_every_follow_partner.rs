@@ -1,10 +1,10 @@
 // cargo nextest run --test grouped_follows -E 'test(hides_apply_to_every_follow_partner::)'
 //
-// A note's hides apply to every member its followed-and-followers folder shows,
+// A note's hides apply to every member its flock folder shows,
 // followees, followers and indirect members alike ('docs/glossary.org',
 // "hides"); a follower the note hides is none of them. This file tests
 // the follow partners, followees and followers; 'hides_by_integration.rs'
-// and 'flat_follows_folders.rs' take in indirect members. The fixture: N,
+// and 'flat_flock_folders.rs' take in indirect members. The fixture: N,
 // owned, contains X1 and X2, follows E and hides W and H2. E, its
 // followee, contains e1; F, its follower, contains X1, W and f1. G stands
 // alone. So W, which only F contains, has a reason: it stands in F's

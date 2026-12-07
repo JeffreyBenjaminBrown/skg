@@ -194,13 +194,13 @@ async fn test_bfs_limit_8_two_branches (
 
       Ok (( )) }
 
-// §5.5: the followed-and-followers folder itself is budget-neutral, but each followee as
+// §5.5: the flock folder itself is budget-neutral, but each followee as
 // such drawn in it is an editable occurrence, which charges the budget
 // at its visit, in level order with content. Fixture: root r -> content
 // chain c1 -> c2, and r also follows s1, s2. With budget = 3: r, then, at
-// depth 2, c1 (the followed-and-followers folder costs nothing), then, at depth 3, s1 (the
+// depth 2, c1 (the flock folder costs nothing), then, at depth 3, s1 (the
 // folder's first member, standing before c1's content) spend it; s2 and
-// c2 are drawn write-protected. s1, editable, shows no followed-and-followers folder of
+// c2 are drawn write-protected. s1, editable, shows no flock folder of
 // its own: a member as such shows one only when asked.
 async fn test_budget_reaches_followees_and_content_in_level_order (
   config : &SkgConfig,
@@ -217,13 +217,13 @@ async fn test_budget_reaches_followees_and_content_in_level_order (
       println!("content-vs-followees (budget 3):\n{}", result);
 
       let expected = indoc! {"* (skg node (gnid r) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 2))))) r
-                              ** (skg followsFolder)
+                              ** (skg flockFolder)
                               *** (skg node (gnid s1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) s1
                               *** (skg node (gnid s2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) s2
                               ** (skg node (gnid c1) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (birth (contains in 1)))) c1
                               *** (skg node (gnid c2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) c2
                               "};
       assert_metadata_eq!(result, expected,
-                 "budget 3: r, c1 and s1, in level order; the followed-and-followers folder itself costs nothing");
+                 "budget 3: r, c1 and s1, in level order; the flock folder itself costs nothing");
 
       Ok (( )) }

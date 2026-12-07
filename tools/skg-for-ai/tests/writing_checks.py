@@ -42,7 +42,7 @@ def failures_of_writing (scratch, data_root):
   return []
 
 def check_restated_member (context):
-  """A member of a followed-and-followers folder whose body equals its note's carries
+  """A member of a flock folder whose body equals its note's carries
   'body=b' in its handle, and the compact view leaves its body out
   (README, "Restated titles and bodies"). Saved so, nothing changes;
   text written under it is its new body, and its note's stays."""

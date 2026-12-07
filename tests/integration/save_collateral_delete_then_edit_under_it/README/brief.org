@@ -15,7 +15,7 @@ root, subee, appended by hand:
   ** 11
   *** (aliasFolder)
   **** (alias) eleven
-  *** (followsFolder)
+  *** (flockFolder)
   **** subee
   **** (hiddenOutsideOfFollowPartnersFolder)
   ***** also-hidden

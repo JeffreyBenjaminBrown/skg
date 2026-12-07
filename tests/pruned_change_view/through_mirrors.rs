@@ -3,7 +3,7 @@
 // 'main' owned, 'foreign' not.
 // - His example: x (main) is followed by xf (foreign), which contains y
 //   (foreign), which yf (main, new) followers. yf is drawn under x,
-//   through the two followed-and-followers folders.
+//   through the two flock folders.
 // - The same with xf contained by w2 (foreign): x2's follower xf2 sits in
 //   w2, and yf2 (retitled) follows y2, which xf2 contains. Its root is
 //   x2, not w2.
@@ -150,16 +150,16 @@ fn tree_of (
     . collect () }
 
 #[test]
-fn the_buffer_draws_his_example_through_the_follows_folders (
+fn the_buffer_draws_his_example_through_the_flock_folders (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
     let buffer : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
     assert_eq! ( tree_of (&buffer, "x"), [
       "* (skg node (gnid x)",
-      "** (skg followsFolder)",
+      "** (skg flockFolder)",
       "*** (skg node (gnid xf)",
       "**** (skg node (gnid y)",
-      "***** (skg followsFolder)",
+      "***** (skg flockFolder)",
       "****** (skg node (gnid yf)" ], "{}", buffer );
     for editable in [ "xf", "y", "yf" ] {
       let line : &str = buffer . lines ()
@@ -244,10 +244,10 @@ fn assert_every_changed_note_stands_definitively_once (
 /// An empty follower of his own x, made from the buffer (C-c m f), follows a
 /// note of his and has no container. Like a follower of someone else's
 /// note, it is drawn under what it follows: the redraw appends no root,
-/// and the follower stands in x's followed-and-followers folder, editable, its only
+/// and the follower stands in x's flock folder, editable, its only
 /// occurrence.
 #[test]
-fn an_empty_follow_of_his_own_note_made_from_the_buffer_stands_in_its_follows_folder (
+fn an_empty_follow_of_his_own_note_made_from_the_buffer_stands_in_its_flock_folder (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture_and_foreign ("through_mirrors", &["main"], &["foreign"], |f| {
     let opened : String = without_viewnode_ids (&open_all_changes_buffer (f) ?);
@@ -264,13 +264,13 @@ fn an_empty_follow_of_his_own_note_made_from_the_buffer_stands_in_its_follows_fo
       . skip (1)
       . take_while ( |line| ! line . starts_with ("* ") )
       . collect ();
-    assert_eq! ( under_x . first (), Some (&"** (skg followsFolder)"), "{}", shown );
+    assert_eq! ( under_x . first (), Some (&"** (skg flockFolder)"), "{}", shown );
     let follows : Vec<&str> = under_x . iter () . copied ()
       . filter ( |line| line . starts_with ("*** (skg node (gnid ")
                         && line . contains ("(node added)") )
       . collect ();
     assert! ( follows . len () == 1 && ! follows [0] . contains ("writeProtected"),
-              "the new follower stands in x's followed-and-followers folder, editable:\n{}", shown );
+              "the new follower stands in x's flock folder, editable:\n{}", shown );
     let follow_id : &str = follows [0] . split (" node (gnid ") . nth (1) . unwrap ()
       . split (')') . next () . unwrap ();
     assert_eq! ( shown . lines ()
@@ -285,7 +285,7 @@ fn an_empty_follow_of_his_own_note_made_from_the_buffer_stands_in_its_follows_fo
 /// container, and all three are retitled. Each one's walk would send
 /// it to another, round the ring; the root is the ring's member with
 /// the least ID, ra, which stands as its own root. rb is drawn in
-/// ra's followed-and-followers folder and rc in rb's, each editable once, and neither
+/// ra's flock folder and rc in rb's, each editable once, and neither
 /// is a root.
 #[test]
 fn a_ring_of_his_own_follows_hangs_under_its_member_with_the_least_id (
@@ -296,8 +296,8 @@ fn a_ring_of_his_own_follows_hangs_under_its_member_with_the_least_id (
       . filter ( |line| line . starts_with ("* ") ) . collect ();
     assert! ( roots . len () == 1 && roots [0] . starts_with ("* (skg node (gnid ra) "),
               "ra is the one root:\n{}", buffer );
-    for (prefix, what) in [ ("*** (skg node (gnid rb) ", "rb, in ra's followed-and-followers folder"),
-                            ("***** (skg node (gnid rc) ", "rc, in rb's followed-and-followers folder") ] {
+    for (prefix, what) in [ ("*** (skg node (gnid rb) ", "rb, in ra's flock folder"),
+                            ("***** (skg node (gnid rc) ", "rc, in rb's flock folder") ] {
       assert_eq! ( buffer . lines ()
                      . filter ( |line| line . starts_with (prefix)
                                        && ! line . contains ("writeProtected") )

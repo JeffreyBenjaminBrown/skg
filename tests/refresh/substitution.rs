@@ -6,9 +6,9 @@
 // headline loses 'inPlaceOf', becomes unwarranted (so, under an
 // editable parent, 'noClaim'), and the original is reinstated beside
 // it. A shown mirror that
-// follows the original draws the original in its followed-and-followers folder, as any
+// follows the original draws the original in its flock folder, as any
 // editable follower does; and an editable node that a note follows draws that
-// follower there, claiming nothing. A followed-and-followers folder lists every mirror,
+// follower there, claiming nothing. A flock folder lists every mirror,
 // and none of its members shows one of its own unasked.
 
 use super::*;
@@ -27,7 +27,7 @@ fn a_drawn_member_is_shown_as_its_mirror () {
     &format! ("* {} p\n", occurrence_metadata ("p", "")), &followed () ) . outline (), "\
 node p
   node o (inPlaceOf n)
-    followsFolder
+    flockFolder
       node n" ); }
 
 #[test]
@@ -96,7 +96,7 @@ fn the_content_of_a_followed_node_shown_raw_is_shown_raw () {
     &main_only (), Perspective::Skgrepo ( SkgrepoName::from ("private") )) . outline (), "\
 node r
   node n
-    followsFolder
+    flockFolder
       node o noClaim" ); }
 
 // A mirror shown in place of an editable occurrence of the node
@@ -141,7 +141,7 @@ fn under_a_foreign_root_the_follow_in_its_home_is_shown_and_not_the_users () {
     &m_followed_in_theirs_and_in_main () ) . outline (), "\
 node r
   node a (inPlaceOf m)
-    followsFolder
+    flockFolder
       node m
         containerFolder
           node p wp noClaim folded
@@ -154,7 +154,7 @@ fn under_an_owned_root_the_users_follow_is_shown () {
     &m_followed_in_theirs_and_in_main () ) . outline (), "\
 node p
   node u (inPlaceOf m)
-    followsFolder
+    flockFolder
       node m
         containerFolder
           node r wp noClaim folded
@@ -163,7 +163,7 @@ node p
 /// r, in 'theirs', contains e, in 'third', which contains c, in
 /// 'third'. c is followed by j, in 'theirs' (r's home), by d, in
 /// 'third' (e's home), and by u, in 'main'. Under r, only the
-/// perspective of r's home is followed, even beneath e. j's followed-and-followers
+/// perspective of r's home is followed, even beneath e. j's flock
 /// folder lists c, then u and d, indirect members, by the declaration
 /// order of their homes.
 #[test]
@@ -181,7 +181,7 @@ fn under_a_foreign_root_its_homes_perspective_holds_beneath_a_node_homed_elsewhe
 node r
   node e
     node j (inPlaceOf c)
-      followsFolder
+      flockFolder
         node c
         node u noClaim
         node d noClaim" ); }
@@ -201,7 +201,7 @@ fn under_a_foreign_root_a_chain_stops_before_the_users_follow () {
     &graph ) . outline (), "\
 node r
   node a (inPlaceOf m)
-    followsFolder
+    flockFolder
       node m
       node u noClaim" ); }
 
@@ -214,7 +214,7 @@ node r
 /// stands as itself (from 'private', the first skgrepo declared that
 /// holds a mirror of q is q's own), so its m is shown as a. m in r's
 /// content holds m's editability, so q's a, in m's place, shows m in
-/// its followed-and-followers folder write-protected.
+/// its flock folder write-protected.
 #[test]
 fn a_root_is_shown_raw_only_where_the_views_perspective_would_show_another () {
   let graph : InRustGraph = graph (&[
@@ -232,9 +232,9 @@ fn a_root_is_shown_raw_only_where_the_views_perspective_would_show_another () {
     . outline (), "\
 node r
   node m
-    followsFolder
+    flockFolder
       node a wp noClaim
 node q
   node a (inPlaceOf m)
-    followsFolder
+    flockFolder
       node m wp" ); }

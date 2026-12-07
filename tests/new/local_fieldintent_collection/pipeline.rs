@@ -76,11 +76,11 @@ async fn pipeline_basic_mixed_tree (
             ** (skg node (gnid child) (skgRepos (nodeRepo main))) child
             *** (skg node (gnid grandchild) (skgRepos (nodeRepo main))) grandchild
             ** (skg node (gnid independent) (skgRepos (nodeRepo main)) noClaim) independent
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid s1) (skgRepos (nodeRepo main)) writeProtected) s1
             * (skg node (gnid explicit) (skgRepos (nodeRepo main))) explicit
             ** (skg aliasFolder) aliases
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             * (skg node (gnid doomed) (skgRepos (nodeRepo main)) (editRequest delete)) doomed
             "};
       let (plan, nodeMerge_acquisitions)
@@ -124,7 +124,7 @@ async fn pipeline_followee_hiderels (
       let input : &str =
         indoc! {"
             * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) followee-e
             **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
             "};
@@ -150,13 +150,13 @@ async fn pipeline_write_protected_folder_member_edits (
 ) -> Result<(), Box<dyn Error>> {
   // This tests the new recursion surface: editable members of
   // write-protected folders (and their subtrees) save their own edits.
-  // The intruder, claiming nothing in the followed-and-followers folder, is a follower as
+  // The intruder, claiming nothing in the flock folder, is a follower as
   // such the graph lacks: having no list on disk, it contains what it
   // shows.
       let input : &str =
         indoc! {"
             * (skg node (gnid recorder) (skgRepos (nodeRepo main))) recorder
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid intruder) (skgRepos (nodeRepo main)) noClaim) intruder
             **** (skg node (gnid intruder-child) (skgRepos (nodeRepo main))) intruder child
             ** (skg hiddenFolder)
@@ -263,7 +263,7 @@ async fn pipeline_rejects_text_claim_mismatch (
       let input : &str =
         indoc! {"
             * (skg node (gnid r) (skgRepos (nodeRepo owned))) r
-            ** (skg followsFolder)
+            ** (skg flockFolder)
             *** (skg node (gnid e) (skgRepos (nodeRepo foreign))) changed title
             **** (skg node (gnid e2) (skgRepos (nodeRepo foreign))) e2
             "};

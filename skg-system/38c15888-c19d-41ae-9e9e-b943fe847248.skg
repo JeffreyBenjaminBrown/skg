@@ -1,21 +1,21 @@
 title: What a save reads there
 pid: 38c15888-c19d-41ae-9e9e-b943fe847248
 body: |2-
-  The save's traversal (=visit_follows_folder= in
+  The save's traversal (=visit_flock_folder= in
   =server/from_text/local_fieldintent_collection/traverse.rs=) reads
   the folder's claiming members as N's 'follows', and visits a claiming
   member as a followee as such and one claiming nothing as a follower as
   such; neither is save-eligible, so neither's partial content is ever
   read as its whole list. It also emits a signal,
-  =FieldIntent::FollowsFolderMembers=, listing every vognode the folder
+  =FieldIntent::FlockFolderMembers=, listing every vognode the folder
   shows, claiming or not, but those marked for deletion. Visibility
   resolution then hides in N each member of the folder as the view
-  drew it ('follows_folder_members_shown' with N's followees on disk; in the diff
-  view, whose followed-and-followers folders hold direct partners only, N's followees and
+  drew it ('flock_folder_members_shown' with N's followees on disk; in the diff
+  view, whose flock folders hold direct partners only, N's followees and
   follower-only members) that would stand in it claiming nothing after
   the save (with N's followees as the save leaves them), that the folder
   no longer shows, and that N does not hide already
-  (=resolve_follows_folder_removals= in =resolve_visibility/follows_folder_removals.rs=), before
+  (=resolve_flock_folder_removals= in =resolve_visibility/flock_folder_removals.rs=), before
   the edits of the hidden-outside folder, which run last. So a followee
   whose deletion ends N's follower of it is hidden only where another
   mirror still joins it to N, and an indirect member only that followee
@@ -23,8 +23,8 @@ body: |2-
   - typing a member there, claiming, makes N follow it;
   - deleting a followee ends N's follower of it;
   - deleting a follower-only or an indirect member hides it in N, and
-    it leaves the followed-and-followers folder for the hidden-outside folder; removing
-    it there unhides it, and it is drawn in the followed-and-followers folder again;
+    it leaves the flock folder for the hidden-outside folder; removing
+    it there unhides it, and it is drawn in the flock folder again;
   - deleting a mutual ends N's follower of it and hides it;
   - detaching a mutual ends N's follower of it only: it stands as a
     follower, claiming nothing;
@@ -56,17 +56,17 @@ body: |2-
     save (the
     follower-visibility step, 'resolve_follower_visibility'); the view
     the save redraws gives F's headline its claim, as every refresh
-    gives each member of a followed-and-followers folder the claim the graph gives it
-    ('claim_follows_folder_members_as_the_graph_does'); under a
+    gives each member of a flock folder the claim the graph gives it
+    ('claim_flock_folder_members_as_the_graph_does'); under a
     foreign N such a save is refused, as under E; a cut from a mutual
     whose claim the same save removes only hides;
   - deleting a restricted viewnode (a member whose node the skgrepo
-    restriction keeps out), from the followed-and-followers folder or the hidden-outside
+    restriction keeps out), from the flock folder or the hidden-outside
     folder, changes no relationship to the note it stands for: the
     save leaves the followers and hides involving it as they are, and the
     rerender draws it again ('preserve_invisible_members' in
     'supplement_from_disk.rs', and the two steps above).
-  The hidden-outside folder holds N's hides that no member the followed-and-followers
+  The hidden-outside folder holds N's hides that no member the flock
   folder shows contains, followee, follower or indirect
   ('hidden_outside_of_follow_partners'); its edits are read against the
   same members ('apply_hiddenoutside_edits'), so a hide of what only a
@@ -95,7 +95,7 @@ body: |2-
   the last step of visibility resolution,
   'apply_mirrored_content_gestures'
   ('resolve_visibility/mirrored_content.rs'): N hides the member
-  unless N or a note of the user's graph but the members of N's followed-and-followers
+  unless N or a note of the user's graph but the members of N's flock
   folder containing it (by the graph before the save) contains it after
   the save, or N hides or contains it already by a record the skgrepo
   restriction keeps out; those members count as partners on record
@@ -122,8 +122,8 @@ body: |2-
     folder, after an outline edit, is refused by the structural check,
     'subfolder_outside_its_folder_error'); a subfolder is paired with
     the baseline's of its kind; the
-    save's redraw draws the followed-and-followers folder beside a dismissed folder
-    afresh ('draw_afresh_the_follows_folders_beside_dismissed_folders',
+    save's redraw draws the flock folder beside a dismissed folder
+    afresh ('draw_afresh_the_flock_folders_beside_dismissed_folders',
     which takes its members out of the saved view for the refresh to
     draw anew);
   - a node the baseline showed directly in either folder may stand

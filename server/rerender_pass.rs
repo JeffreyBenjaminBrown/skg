@@ -12,8 +12,8 @@
 //! content view ('server/update_buffer.rs') or a buffer of the diff
 //! view ('server/diff_view/buffer_rerender.rs'). After a save that
 //! follows, a content view that goes on showing a followed note without
-//! its clone draws the note's followed-and-followers folder
-//! ('ask_for_follows_folder_where_a_new_followee_stands').
+//! its clone draws the note's flock folder
+//! ('ask_for_flock_folder_where_a_new_followee_stands').
 
 use crate::diff_view::buffer_rerender::refresh_diffView_buffer_over_current_straddle;
 use crate::diff_view::processed_summary::{BufferProcessedSummary, buffer_processed_summary_for};
@@ -67,7 +67,7 @@ pub struct RerenderPassContext<'a> {
   /// refresh.
   pub diffView_buffer_rerender  : DiffViewBufferRerender,
   /// The followers the pass's save made, the pid of each followed note with
-  /// its clone's: what 'ask_for_follows_folder_where_a_new_followee_stands'
+  /// its clone's: what 'ask_for_flock_folder_where_a_new_followee_stands'
   /// reads. Empty in a pass that follows no following save.
   pub clone_of_each_new_followee  : HashMap<ID, ID>,
 }
@@ -400,7 +400,7 @@ fn replace_saved_view_follow_roots (
 /// the note goes on standing"): an owned note followed on purpose
 /// stands as before, and so does a foreign one in a view drawn from
 /// its own skgrepo. So each such occurrence in the refreshed content
-/// view 'viewforest' that holds no followed-and-followers folder is asked for one
+/// view 'viewforest' that holds no flock folder is asked for one
 /// ('(folder follows)'), as the user would ask, which the view's next
 /// refresh draws, listing the clone. Only where the note stands as a
 /// root or as content ('in_content_position'), outside the
@@ -409,7 +409,7 @@ fn replace_saved_view_follow_roots (
 /// ('server/refresh/chain.rs'). 'clone_of_each_new_followee' is the
 /// save's followers ('RerenderPassContext'). Returns whether it asked
 /// anywhere.
-fn ask_for_follows_folder_where_a_new_followee_stands (
+fn ask_for_flock_folder_where_a_new_followee_stands (
   viewforest               : &mut ViewForest,
   clone_of_each_new_followee : &HashMap<ID, ID>,
   graph                    : &InRustGraph, // after the save
@@ -539,8 +539,8 @@ impl RerenderMode {
 /// in 'context' ('refresh_diffView_buffer_over_current_straddle',
 /// which says what extending the buffer adds). A content view that,
 /// refreshed, shows a note the pass's save followed without its clone
-/// is refreshed once more, to draw the followed-and-followers folders it then asks for
-/// ('ask_for_follows_folder_where_a_new_followee_stands').
+/// is refreshed once more, to draw the flock folders it then asks for
+/// ('ask_for_flock_folder_where_a_new_followee_stands').
 pub fn refresh_view (
   viewforest         : &mut ViewForest,
   viewnode_id_record : &mut ViewnodeIdRecord, // the view's, which assigns the viewnode IDs its new viewnodes get
@@ -554,7 +554,7 @@ pub fn refresh_view (
     RerenderMode::ContentView { perspective } => {
       refresh_content_view (
         viewforest, viewnode_id_record, context, perspective . clone () ) ?;
-      if ask_for_follows_folder_where_a_new_followee_stands (
+      if ask_for_flock_folder_where_a_new_followee_stands (
            viewforest, &context . clone_of_each_new_followee,
            &context . runtime . graph )
       { refresh_content_view (

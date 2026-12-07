@@ -553,13 +553,13 @@ buffer order and reports the end without wrapping."
     "**** (skg (vnid 0e) node (gnid x) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 1 (ancestors 2)))) (birth (contains out 2)))) x"
     "*** (skg (vnid 0f) mentionerFolder)"
     "**** (skg (vnid 0g) node (gnid y) (skgRepos (nodeRepo main)) writeProtected (view omittedBody (rels (linksTo (out 1 (ancestors 2)))) (birth (linksTo out 2))) (diff (rel added) (properties changed) (leaves 1 node))) y2"
-    "*** (skg (vnid 0h) followsFolder)"
+    "*** (skg (vnid 0h) flockFolder)"
     "**** (skg (vnid 0i) node (gnid s) (skgRepos (nodeRepo main)) writeProtected (view (rels (follows (out 1 (ancestors 2)))) (birth (follows out 2))) (diff (rel added) (leaves 1 rel))) s"
     "* (skg (vnid 0j) node (gnid r2) (skgRepos (nodeRepo main)) (view (rels (contains (out 1))))) r2"
     "** (skg (vnid 0k) (changesetMarker content) (diff (leaves 1 rel)))"
     "** (skg (vnid 0l) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2 (ancestors 1))) (linksTo (in 1 (substantive 1))) (follows (in 1))) (birth (contains in 1))) (diff (rel added) (leaves 1 rel))) a"
     "* (skg (vnid 0m) node (gnid s) (skgRepos (nodeRepo main)) (view (rels (follows (out 1))))) s"
-    "** (skg (vnid 0n) followsFolder)"
+    "** (skg (vnid 0n) flockFolder)"
     "*** (skg (vnid 0o) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2) (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1))) (follows (in 1 (ancestors 2)))) (birth (follows in 2))) (diff (rel added) (leaves 1 rel))) a"
     "**** (skg (vnid 0p) ghost (gnid m) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed))) m"
     "***** (skg (vnid 0q) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2)) (linksTo (in 1 (substantive 1))) (follows (in 1))) ghostWarrant cycle) (diff (rel removed) (leaves 1 rel))) a"
@@ -575,7 +575,7 @@ contains a; in the worktree m is deleted, r2 contains a, s follows a,
 and y, retitled, mentions a. So a's containers (line 4), mentioners
 \(7) and follows (9) changed, each member write-protected, while each
 member's change is drawn where its node stands editable: r2's at 11
-and 12, y's at 20 and 22, s's at 15 and 17. In a's followed-and-followers folder s,
+and 12, y's at 20 and 22, s's at 15 and 17. In a's flock folder s,
 born only of following a, records that follow in its own file, so the
 plain motions skip it, as a member of a folder of other files.")
 
@@ -591,13 +591,13 @@ plain motions skip it, as a member of a folder of other files.")
     "***** (skg (vnid 0w) (oldText titleAndBody) (diff (leaves 1))) y"
     "****** (skg (vnid 0x) bodyDiff)"
     "+see [[id:a][a]]"
-    "*** (skg (vnid 0h) followsFolder)"
+    "*** (skg (vnid 0h) flockFolder)"
     "**** (skg (vnid 0i) node (gnid s) (skgRepos (nodeRepo main)) writeProtected (view (rels (follows (out 1 (ancestors 2)))) (birth (follows out 2))) (diff (rel added) (leaves 1 rel))) s"
     "* (skg (vnid 0j) node (gnid r2) (skgRepos (nodeRepo main)) (view (rels (contains (out 1))))) r2"
     "** (skg (vnid 0k) (changesetMarker content) (diff (leaves 1 rel)))"
     "** (skg (vnid 0l) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2 (ancestors 1))) (linksTo (in 1 (substantive 1))) (follows (in 1))) (birth (contains in 1))) (diff (rel added) (leaves 1 rel))) a"
     "* (skg (vnid 0m) node (gnid s) (skgRepos (nodeRepo main)) (view (rels (follows (out 1))))) s"
-    "** (skg (vnid 0n) followsFolder)"
+    "** (skg (vnid 0n) flockFolder)"
     "*** (skg (vnid 0o) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2) (out 0 (unintegrated 0))) (linksTo (in 1 (substantive 1))) (follows (in 1 (ancestors 2)))) (birth (follows in 2))) (diff (rel added) (leaves 1 rel))) a"
     "**** (skg (vnid 0p) ghost (gnid m) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed))) m"
     "***** (skg (vnid 0q) node (gnid a) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 2)) (linksTo (in 1 (substantive 1))) (follows (in 1))) ghostWarrant cycle) (diff (rel removed) (leaves 1 rel))) a"
@@ -678,7 +678,7 @@ C-c d n c's and C-c d n C's. Returns the skipped lines."
 
 (ert-deftest test-skg-diffView-plain-motions-skip-members-of-other-files-folders ()
   "C-c d n c and C-c d p c skip the ☮ members of a's containers,
-mentioners and followed-and-followers folders (s there following a alone); the capitals visit them."
+mentioners and flock folders (s there following a alone); the capitals visit them."
   (let ((lines test-skg-processed--complete-diff-view))
     (should (equal (test-skg-processed--goto-changes
                     lines 1 #'skg-diffView-goto-next-change 8)
@@ -713,7 +713,7 @@ are visited inside the folder."
   "Only a write-protected occurrence is skipped. A ghost in a folder of
 other files is visited: a deleted hider's hide stands only there. A
 restricted member is visited: its relationship's recorder cannot be
-drawn editable. A member of the followed-and-followers folder that the viewparent
+drawn editable. A member of the flock folder that the viewparent
 follows (no birth of following it alone) is visited. The ☮ member c, whose
 node stands editable on the last line, is skipped."
   (let ((lines
@@ -723,7 +723,7 @@ node stands editable on the last line, is skipped."
            "** (skg containerFolder)"
            "*** (skg restricted (gnid h) (diff (rel added) (leaves 1 rel)))"
            "*** (skg node (gnid c) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) c"
-           "** (skg followsFolder)"
+           "** (skg flockFolder)"
            "*** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) e"
            "* (skg node (gnid c) (skgRepos (nodeRepo main))) c")))
     (should (equal (test-skg-processed--goto-changes
@@ -733,7 +733,7 @@ node stands editable on the last line, is skipped."
                     lines 1 #'skg-diffView-goto-next-change-anywhere 4)
                    '(3 5 6 8)))))
 
-;;; A new follower stands as a root, and its mention in its original's followed-and-followers folder is skipped
+;;; A new follower stands as a root, and its mention in its original's flock folder is skipped
 
 (defconst test-skg-processed--a-new-follow-and-its-mention
   '("* (skg (vnid 0a) node (gnid above) (skgRepos (nodeRepo claude-public))) above"
@@ -743,10 +743,10 @@ node stands editable on the last line, is skipped."
     "nobody asked for."
     "Both were mended in 410b865d3, with tests. A final review with real"
     "clients was running when this was written."
-    "**** (skg (vnid 0x) followsFolder)"
+    "**** (skg (vnid 0x) flockFolder)"
     "***** (skg (vnid 0y) node (gnid c6078cd2-b0d7-4e83-9cbd-a0b01946d5c7) (skgRepos (nodeRepo decid)) noClaim writeProtected (view omittedBody (rels (contains (out 1 (unintegrated 1))) (follows (out 1 (ancestors 2)))) (birth (follows out 2)) (attribution claude-public) repoBoundary) (diff (node added) (rel added) (leaves 3 node rel))) two faults found, and mended"
     "* (skg (vnid 0z) node (gnid c6078cd2-b0d7-4e83-9cbd-a0b01946d5c7) (skgRepos (nodeRepo decid)) (view (rels (contains (out 1)) (follows (out 1))) (attribution claude-public) repoBoundary) (diff (node added) (leaves 1 node))) two faults found, and mended"
-    "** (skg (vnid 10) followsFolder)"
+    "** (skg (vnid 10) flockFolder)"
     "*** (skg (vnid 11) node (gnid 74e19c28-e328-48b1-9041-faaf2e0a37a7) (skgRepos (nodeRepo claude-public)) writeProtected (view omittedBody (rels (contains (in 1) (out 1)) (follows (in 1 (ancestors 2)))) (birth (follows in 2))) (diff (rel added) (leaves 1 rel))) two faults found, and mended"
     "** (skg (vnid 12) node (gnid kid) (skgRepos (nodeRepo claude-public)) writeProtected (view (rels (contains (in 2 (ancestors 1)))) (birth (contains in 1))) (diff (rel added) (leaves 1 rel))) its one child")
   "The end of a buffer of the diff view that Jeff reported, its body
@@ -754,13 +754,13 @@ completed, under two headlines of ours, and below it the root that
 every redraw gives a changed note that would otherwise stand only as
 a mention. An empty follower (C-c m f) of the note on line 3 made the follower
 after the buffer opened. On line 9 it stands as a ☮ follower in its
-original's followed-and-followers folder, a mention of a relationship its own file
+original's flock folder, a mention of a relationship its own file
 records; on line 10 it stands as a root, its follower of the original on
 line 12 and its one child on line 13.")
 
 (ert-deftest test-skg-diffView-plain-motions-skip-a-new-follows-mention-and-visit-its-root ()
   "Jeff's report: C-c d n u, from above, passes the new follower's mention
-in its original's followed-and-followers folder (line 9) and visits its root (line 10)
+in its original's flock folder (line 9) and visits its root (line 10)
 and what it records there (lines 12 and 13); so does C-c d n c, and,
 backward, C-c d p u. The capitals visit the mention too."
   (let ((lines test-skg-processed--a-new-follow-and-its-mention))
@@ -833,13 +833,13 @@ it; C-c d n U and C-c d p U reach it."
      "*** (skg (vnid 0q) node (gnid hid) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) hid, newly hidden"
      "** (skg (vnid 0r) mirroredContentFolder)"
      "*** (skg (vnid 0s) node (gnid mir) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) mir, new content of a mirror"
-     "** (skg (vnid 0t) followsFolder)"
+     "** (skg (vnid 0t) flockFolder)"
      "*** (skg (vnid 0u) node (gnid f1) (skgRepos (nodeRepo dec)) noClaim writeProtected (view (birth (follows out 2))) (diff (rel added) (leaves 1 rel))) f1, a follower editable on line 35"
      "*** (skg (vnid 0v) node (gnid kee) (skgRepos (nodeRepo main)) writeProtected (view (birth (follows in 2))) (diff (rel added) (leaves 1 rel))) kee, a followee"
      "* (skg (vnid 0w) node (gnid c1) (skgRepos (nodeRepo main)) (view (rels (contains (out 1))))) c1"
      "** (skg (vnid 0x) node (gnid top) (skgRepos (nodeRepo main)) writeProtected (diff (rel added) (leaves 1 rel))) top"
      "* (skg (vnid 0y) node (gnid f1) (skgRepos (nodeRepo dec)) (view (rels (follows (out 1))))) f1"
-     "** (skg (vnid 0z) followsFolder)"
+     "** (skg (vnid 0z) flockFolder)"
      "*** (skg (vnid 10) node (gnid top) (skgRepos (nodeRepo main)) writeProtected (view (birth (follows in 2))) (diff (rel added) (leaves 1 rel))) top"
      "* (skg (vnid 11) node (gnid x) (skgRepos (nodeRepo main)) (diff (properties changed) (leaves 1 node))) x, at level 1"
      "* (skg (vnid 20) node (gnid c2) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)))) (diff (node added) (leaves 1 node))) c2"
@@ -852,7 +852,7 @@ only processed headline), old text, a half-processed headline, a home
 skgrepo move, other changes, a changeset marker, a ghost, a restricted
 member, a write-protected member claiming nothing with a relRepo move,
 an alias, the members of a containers, mentioners, hiders, hidden,
-mirrored content and followed-and-followers folder, a change at level 1, and Jeff's
+mirrored content and flock folder, a change at level 1, and Jeff's
 new follower, its child's change on the buffer's last line. Every changed
 note stands once as its own occurrence, editable, as every redraw
 leaves it. The ☮ members of folders of other files -- c1 (line 20),

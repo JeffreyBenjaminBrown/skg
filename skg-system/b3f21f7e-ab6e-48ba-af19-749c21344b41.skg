@@ -124,22 +124,22 @@ body: |2-
         search index holds a note's kept text only, so an echoing follower
         is found by the text it keeps, never by the text it echoes: a
         follower that keeps no field is found by no word, and stands in its
-        original's followed-and-followers folder.
+        original's flock folder.
       - The search draws the enrichment by a refresh of a stub built
         from the hits ('build_search_viewforest', then
         'draw_search_buffer'), the same code every view is drawn
         with: each hit asks for its containers folder ('(folder
-        containers)'), and holds an empty followed-and-followers folder when that
+        containers)'), and holds an empty flock folder when that
         folder's goal has members, and an empty alias folder when an
         alias of its node matched; the refresh
         fills the folders and draws each containers folder member's
         containerward chain.
       - Under each hit hang its containers folder, whose members carry
-        the containerward chain; and its followed-and-followers folder, flat, as every
-        followed-and-followers folder is: the visible nodes it follows, then those that
+        the containerward chain; and its flock folder, flat, as every
+        flock folder is: the visible nodes it follows, then those that
         follow it, then its other mirrors (those it hides aside), each
         member's chain in a containers folder under it, and no member
-        showing a followed-and-followers folder of its own (see "View requests"). A
+        showing a flock folder of its own (see "View requests"). A
         folder with no member is not drawn. The
         members are write-protected. Everything under a hit is folded,
         so that the hit shows collapsed; but a hit found through an
@@ -153,7 +153,7 @@ body: |2-
         stands; several in one skgrepo tie, and the least pid
         stands. If it is owned, every other
         hit among them is suppressed at the top level
-        ('suppressed_result_gnids'), and reappears in the one followed-and-followers
+        ('suppressed_result_gnids'), and reappears in the one flock
         folder of the hit standing, which lists every mirror of it, one
         it follows or that follows it and one joined to it only through
         other notes (a sibling follow, say) alike; one the standing hit

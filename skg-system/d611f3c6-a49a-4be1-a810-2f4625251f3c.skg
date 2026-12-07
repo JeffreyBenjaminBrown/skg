@@ -5,7 +5,7 @@ body: |2-
   its counts keep their own styles. An occurrence can have more than one
   birth relation. A side whose only members are ancestors that the birth
   relation already accounts for has tier low: =aC= (the parent is the sole
-  container) shows the 'a' low. In the followed-and-followers folder, whose viewparent
+  container) shows the 'a' low. In the flock folder, whose viewparent
   is each member's grandparent 'b', the heralds tell the sides apart:
   a followee shows =bK= (b follows it), with any other followers counted
   before the letter (=2bK=: b and one more follow it), and the 'b' medium,

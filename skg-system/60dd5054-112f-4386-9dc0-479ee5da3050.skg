@@ -16,7 +16,7 @@ body: |2-
 
   A view draws an echoing follower with the text it reads as under the
   view's skgrepo restriction, wherever it stands: as content, as a root,
-  in a followed-and-followers folder, or as the mirror shown in another note's place. Its
+  in a flock folder, or as the mirror shown in another note's place. Its
   headline carries the view fact =(echoed title body)=, naming the
   fields it echoes, and the herald =≡= beside its home skgrepo herald;
   where the text is unreachable, =unreachable= too, and =≡?=, with the

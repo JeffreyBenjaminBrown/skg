@@ -73,8 +73,8 @@ body: |2-
   or under it, its relationships among its content or in a folder of
   its own file. A ghost is visited because a deleted node's ghost
   draws no partner folders: a deleted follower's =follows= relationship stands
-  only on its ghost in the followed-and-followers folder. They skip likewise a
-  write-protected occurrence standing directly in a followed-and-followers folder that
+  only on its ghost in the flock folder. They skip likewise a
+  write-protected occurrence standing directly in a flock folder that
   is born only of '(follows out 2)': a follower, which records that follow
   in its own file; they visit a followee or a mutual there. A member made editable
   inside such a folder (C-c s e) is not skipped, nor is anything under

@@ -2,12 +2,12 @@ title: '<localleader>lf : :SkgShowFoldersOfFlock'
 pid: 44fa23bd-a248-488a-b9f5-94d0e5f4eea6
 body: |2-
   The node's flock: the notes that follow it and those it follows,
-  directly or through others. Two folders: the followsFolder, drawn
+  directly or through others. Two folders: the flockFolder, drawn
   afresh and shown even when empty, and right after it the
   mirroredContentFolder, "Its mirrors contain these.", last among this
   node's folders, right before its content.
 
-  The followsFolder lists first the nodes this node follows, in its
+  The flockFolder lists first the nodes this node follows, in its
   list's order, each claiming membership (=bK=; a mutual, which also
   follows this node, =bKb=); then the nodes that follow this one and
   that it neither follows nor hides, each claiming nothing (=Kb=), by
@@ -16,7 +16,7 @@ body: |2-
   follows, say), each claiming nothing, nearest first, with no 'b'
   flag; last, the folder of what this node hides outside its follow
   partners, when it hides any: what no member of the
-  followed-and-followers folder, followee, follower or other mirror,
+  flock folder, followee, follower or other mirror,
   contains (a hide a member contains stands under that member instead,
   in its folder of what this node hides in it). Each member is drawn
   write-protected and bare, since what it shows stands in the

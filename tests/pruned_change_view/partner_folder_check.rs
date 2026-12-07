@@ -13,9 +13,9 @@ use skg::serve::handlers::save_buffer::response::SaveResponse;
 use std::error::Error;
 use skg::metadata_canon::without_viewnode_ids;
 
-/// The buffer with a followed-and-followers folder holding 'members' under the
+/// The buffer with a flock folder holding 'members' under the
 /// write-protected recorder in c2's content.
-fn with_follows_folder_under_recorder (
+fn with_flock_folder_under_recorder (
   buffer  : &str,
   members : &[&str],
 ) -> String {
@@ -26,7 +26,7 @@ fn with_follows_folder_under_recorder (
     . unwrap_or_else ( || panic! (
       "recorder is shown write-protected under c2:\n{}", buffer ));
   buffer . replacen ( recorder_under_c2, &format! (
-    "{}\n*** (skg followsFolder)\n{}", recorder_under_c2,
+    "{}\n*** (skg flockFolder)\n{}", recorder_under_c2,
     members . iter () . map ( |member| format! ("**** {}", member) )
     . collect::<Vec<String>> () . join ("\n") ), 1 ) }
 
@@ -38,7 +38,7 @@ fn a_member_shown_by_an_extra_id_and_an_unknown_member_pass (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("partner_ids", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
-    let response : SaveResponse = save ( f, &with_follows_folder_under_recorder (
+    let response : SaveResponse = save ( f, &with_flock_folder_under_recorder (
       &buffer, &[ "(skg node (gnid x2) (skgRepos (nodeRepo main)) writeProtected) x",
                   "(skg unknown (gnid ghost))" ] )) ?;
     assert! ( response . errors . is_empty (), "{:?}", response . errors );
@@ -53,7 +53,7 @@ fn a_dangling_removed_member_is_not_counted (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("partner_ids", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
-    let response : SaveResponse = save ( f, &with_follows_folder_under_recorder (
+    let response : SaveResponse = save ( f, &with_flock_folder_under_recorder (
       &buffer, &[ "(skg node (gnid x2) (skgRepos (nodeRepo main)) writeProtected) x",
                   "(skg unknown (gnid ghost))",
                   "(skg unknown (gnid gone) noClaim (diff (rel removed)))" ] )) ?;
@@ -68,7 +68,7 @@ fn an_unknown_member_with_another_raw_id_saves (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("partner_ids", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
-    let response : SaveResponse = save ( f, &with_follows_folder_under_recorder (
+    let response : SaveResponse = save ( f, &with_flock_folder_under_recorder (
       &buffer, &[ "(skg node (gnid x2) (skgRepos (nodeRepo main)) writeProtected) x",
                   "(skg unknown (gnid other_ghost))" ] )) ?;
     assert! ( response . errors . is_empty (), "{:?}", response . errors );

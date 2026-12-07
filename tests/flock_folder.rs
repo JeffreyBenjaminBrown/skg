@@ -1,8 +1,8 @@
-// cargo nextest run --test grouped_follows -E 'test(follows_folder::)'
+// cargo nextest run --test grouped_follows -E 'test(flock_folder::)'
 //
-// The one followed-and-followers folder ('docs/glossary.org', "partner folder"): N's
+// The one flock folder ('docs/glossary.org', "partner folder"): N's
 // follow partners, each once. N follows E and M; M and F follow N; N hides
-// H, which no partner contains; T relates to nothing. So N's followed-and-followers
+// H, which no partner contains; T relates to nothing. So N's flock
 // folder holds E (N follows it: =bK=, claiming), M (a mutual: =bKb=,
 // claiming), then F (it follows N: =Kb=, claiming nothing), and last the
 // folder of what N hides outside its follow partners, holding H. Each
@@ -15,7 +15,7 @@
 // - detaching M ends the follower only, and M stands as a follower,
 //   claiming nothing;
 // - deleting F hides it, likewise; removing it from the hidden-outside
-//   folder then unhides it, and it is drawn in the followed-and-followers folder again;
+//   folder then unhides it, and it is drawn in the flock folder again;
 // - attaching F makes N follow it, a mutual;
 // - a relRepo request on F, which claims nothing, is refused.
 
@@ -35,13 +35,13 @@ use skg::types::config::SkgConfig;
 use skg::types::misc::TantivyIndex;
 use skg::types::views_state::ViewforestId;
 
-const FIXTURES : &str = "tests/follows_folder/fixtures";
+const FIXTURES : &str = "tests/flock_folder/fixtures";
 
 #[test]
 fn all_tests
   () -> Result<(), Box<dyn Error>> {
   run_with_shared_test_stores (
-    "skg-test-followed-and-followers-folder",
+    "skg-test-flock-folder",
     |s| Box::pin ( async move {
       reset_then_run_subtest! (s . reset (FIXTURES),
         the_folder_holds_followees_mutuals_then_followers (&s . config, &mut s . tantivy) . await);
@@ -94,7 +94,7 @@ fn without_line_of (
     . map ( |line| format! ("{}\n", line) ) . collect () }
 
 /// The headline atoms (stars and the first words of the metadata) of
-/// each line of 'buf', to read the outline of N's followed-and-followers folder: down
+/// each line of 'buf', to read the outline of N's flock folder: down
 /// to its members and the members of its hidden-outside folder, not
 /// what a member as such shows under it.
 fn outline (
@@ -123,7 +123,7 @@ async fn the_folder_holds_followees_mutuals_then_followers (
   let view : String = view_of (config, tantivy, "N") ?;
   assert_eq! ( outline (&view), [
     "* (skg node (gnid N)",
-    "** (skg followsFolder)",
+    "** (skg flockFolder)",
     "*** (skg node (gnid E)",
     "*** (skg node (gnid M)",
     "*** (skg node (gnid F)",
@@ -195,7 +195,7 @@ async fn deleting_a_mutual_ends_the_follow_and_hides_it (
   assert_eq! ( hides_of (config, "N") ?, ids (&["H", "M"]) );
   assert_eq! ( outline (&without_viewnode_ids (&response . saved_view)), [
     "* (skg node (gnid N)",
-    "** (skg followsFolder)",
+    "** (skg flockFolder)",
     "*** (skg node (gnid E)",
     "*** (skg node (gnid F)",
     "*** (skg hiddenOutsideOfFollowPartnersFolder)",
@@ -231,7 +231,7 @@ async fn deleting_a_follower_hides_it_until_the_hide_is_removed (
   let hidden_view : String = without_viewnode_ids (&hidden . saved_view);
   assert_eq! ( outline (&hidden_view), [
     "* (skg node (gnid N)",
-    "** (skg followsFolder)",
+    "** (skg flockFolder)",
     "*** (skg node (gnid E)",
     "*** (skg node (gnid M)",
     "*** (skg hiddenOutsideOfFollowPartnersFolder)",
@@ -277,7 +277,7 @@ async fn a_relRepo_request_on_a_follower_is_refused (
       Some (SaveError::BufferValidationErrors { errors, .. }) =>
         format! ("{:?}", errors),
       _ => error . to_string (), }, };
-  assert! ( refusal . contains ("a member of a followed-and-followers folder that claims nothing"),
+  assert! ( refusal . contains ("a member of a flock folder that claims nothing"),
             "{}", refusal );
   assert_eq! ( follows_of (config, "N") ?, ids (&["E", "M"]) );
   Ok (( )) }

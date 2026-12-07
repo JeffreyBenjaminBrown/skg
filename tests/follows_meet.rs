@@ -7,13 +7,13 @@
 // N, owned, contains X1 to X4 and hides Z; R and T, owned, follower N;
 // R contains X1, X2, X3; T contains X1, X3, Y, Z and hides X2. Beside
 // the doc's picture, N follows K (which contains k1), and FF, foreign,
-// follows N and contains X1 and f1; they stand in N's followed-and-followers folder too.
-// - R's view: R's followed-and-followers folder is flat. N stands editable in it, a
+// follows N and contains X1 and f1; they stand in N's flock folder too.
+// - R's view: R's flock folder is flat. N stands editable in it, a
 //   followee (its birth '(follows in 2)', herald bK), showing X4, what R
 //   neither contains nor hides; then K, T and FF, the other mirrors
 //   of N, indirect members, claiming nothing, born of nothing; T
 //   editable, showing Y and Z, what R neither contains nor hides. No
-//   member shows a followed-and-followers folder. Saved unchanged, it writes nothing
+//   member shows a flock folder. Saved unchanged, it writes nothing
 //   and draws itself again.
 // - Cutting X4 from N there hides X4 in R, and nothing else changes;
 //   the redrawn view shows X4 in N's folder of what R hides in it.
@@ -57,17 +57,17 @@ fn all_tests
 // Helpers
 //
 
-/// The gnids of the members of the followed-and-followers folder standing directly
+/// The gnids of the members of the flock folder standing directly
 /// under the first line showing 'gnid', in order.
-fn follows_folder_members_of (
+fn flock_folder_members_of (
   buf  : &str,
   gnid : &str,
 ) -> Vec<String> {
   let note_depth : usize = depth (line_of (buf, gnid));
   let below : Vec<&str> = under (buf, gnid);
   let at : usize = below . iter ()
-    . position ( |line| depth (line) == note_depth + 1 && line . contains ("followsFolder") )
-    . unwrap_or_else ( || panic! ( "{} has no followed-and-followers folder in:\n{}", gnid, buf ));
+    . position ( |line| depth (line) == note_depth + 1 && line . contains ("flockFolder") )
+    . unwrap_or_else ( || panic! ( "{} has no flock folder in:\n{}", gnid, buf ));
   below [at + 1 ..] . iter ()
     . take_while ( |line| depth (line) > note_depth + 1 )
     . filter ( |line| depth (line) == note_depth + 2 )
@@ -96,7 +96,7 @@ fn folder_members_under<'a> (
 // The sub-tests
 //
 
-/// R's view. R, the root, is editable. Its followed-and-followers folder is flat: N,
+/// R's view. R, the root, is editable. Its flock folder is flat: N,
 /// editable, a followee ('(birth (follows in 2))', herald bK), showing X4
 /// alone (N's content less what R contains); then K, T and FF, the
 /// other mirrors of N, each two followers from R, an indirect member
@@ -104,7 +104,7 @@ fn folder_members_under<'a> (
 /// declaration order of their homes, then pid. T, editable, shows Y
 /// and Z, what R neither contains nor hides, and neither folder of
 /// hides: those are N's hides and T's hides of N's content, which do
-/// not apply to R. No member shows a followed-and-followers folder. Saved unchanged,
+/// not apply to R. No member shows a flock folder. Saved unchanged,
 /// the view writes nothing and draws itself again.
 async fn rs_view_shows_n_and_its_follows (
   config  : &SkgConfig,
@@ -112,14 +112,14 @@ async fn rs_view_shows_n_and_its_follows (
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "R") ?;
   assert! ( ! line_of (&view, "R") . contains ("writeProtected"), "{}", view );
-  assert_eq! ( follows_folder_members_of (&view, "R"), vec! ["N", "K", "T", "FF"],
+  assert_eq! ( flock_folder_members_of (&view, "R"), vec! ["N", "K", "T", "FF"],
                "{}", view );
-  assert_eq! ( view . matches ("followsFolder") . count (), 1,
-               "one followed-and-followers folder, nothing nested:\n{}", view );
+  assert_eq! ( view . matches ("flockFolder") . count (), 1,
+               "one flock folder, nothing nested:\n{}", view );
   let n_line : &str = line_of (&view, "N");
   assert! ( ! n_line . contains ("writeProtected") && ! n_line . contains ("noClaim")
             && n_line . contains ("(birth (follows in 2))"),
-            "N stands in R's followed-and-followers folder, an editable followee:\n{}", view );
+            "N stands in R's flock folder, an editable followee:\n{}", view );
   let n_content : Vec<&str> = content_of (&view, "N");
   assert! ( n_content . len () == 1 && n_content [0] . contains ("(gnid X4)")
             && ! n_content [0] . contains ("writeProtected"),
@@ -127,7 +127,7 @@ async fn rs_view_shows_n_and_its_follows (
   let t_line : &str = line_of (&view, "T");
   assert! ( ! t_line . contains ("writeProtected") && t_line . contains ("noClaim")
             && ! t_line . contains ("birth") && ! t_line . contains ("ancestors 2"),
-            "T stands in R's followed-and-followers folder, an editable indirect member:\n{}", view );
+            "T stands in R's flock folder, an editable indirect member:\n{}", view );
   let t_content : Vec<&str> = content_of (&view, "T");
   assert! ( t_content . len () == 2 && t_content [0] . contains ("(gnid Y)")
             && t_content [1] . contains ("(gnid Z)"),
@@ -172,7 +172,7 @@ async fn cutting_x4_from_n_in_rs_view_hides_it_in_r (
 /// In N's view, Y cut from T (a follower as such) and pasted into N's
 /// own content, after X4. N comes to follow T, after K, and contains Y;
 /// it hides Z alone, as before, since it contains what it cut. T's
-/// file is untouched. The redrawn view shows N's followed-and-followers folder holding
+/// file is untouched. The redrawn view shows N's flock folder holding
 /// K and T, its followees, then R and FF, its followers; T a mutual
 /// (births '(follows in 2)' and '(follows out 2)', herald bKb), claiming,
 /// editable, showing nothing, with Z in its folder of what N hides in
@@ -185,7 +185,7 @@ async fn moving_y_from_t_into_n_makes_n_follow_t (
   tantivy : &mut TantivyIndex,
 ) -> Result<(), Box<dyn Error>> {
   let view : String = view_of (config, tantivy, "N") ?;
-  assert_eq! ( follows_folder_members_of (&view, "N"), vec! ["K", "R", "T", "FF"],
+  assert_eq! ( flock_folder_members_of (&view, "N"), vec! ["K", "R", "T", "FF"],
                "{}", view );
   assert! ( content_of (&view, "R") . is_empty (), "R adds nothing:\n{}", view );
   assert! ( ! folder_members_under (&view, "T", "hiddenByFollowerFolder") . is_empty (),
@@ -205,7 +205,7 @@ async fn moving_y_from_t_into_n_makes_n_follow_t (
   assert_eq! ( members_of (n . hides . or_default ()), ids (&["Z"]),
                "N hides nothing new" );
   assert_eq! ( skg_files (config) ? ["main/T.skg"], t_before, "T's file is untouched" );
-  assert_eq! ( follows_folder_members_of (&saved, "N"), vec! ["K", "T", "R", "FF"],
+  assert_eq! ( flock_folder_members_of (&saved, "N"), vec! ["K", "T", "R", "FF"],
                "T stands among the followees:\n{}", saved );
   let t_line : &str = line_of (&saved, "T");
   assert! ( ! t_line . contains ("noClaim") && ! t_line . contains ("writeProtected")
@@ -226,7 +226,7 @@ async fn moving_y_from_t_into_n_makes_n_follow_t (
   assert_eq! ( saved, view_of (config, tantivy, "N") ?,
                "the redrawn view is the fresh view of N" );
   is_a_fixpoint (&saved, "N", config, tantivy) . await ?;
-  { // R's view now shows T, N's mutual, in R's flat followed-and-followers folder, an
+  { // R's view now shows T, N's mutual, in R's flat flock folder, an
     // indirect member, showing what R neither contains nor hides of
     // its content. Nothing under T was cut: saved unchanged, it writes
     // nothing.

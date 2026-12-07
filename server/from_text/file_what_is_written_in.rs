@@ -1,6 +1,6 @@
 //! A reply typed in the unread list files the message it answers.
 //!
-//! An owned follower F draws, in its followed-and-followers folder, each
+//! An owned follower F draws, in its flock folder, each
 //! followee S as such: S's members that F neither contains nor
 //! hides, and that no other owned note keeps
 //! ('what_the_member_shows' in 'server/refresh/goal/users_graph.rs').
@@ -90,7 +90,7 @@ pub fn file_followee_members_written_in (
   Ok (( )) }
 
 /// Each member A of the content of a followee S as such, in the
-/// followed-and-followers folder of an occurrence F whose contains the save writes
+/// flock folder of an occurrence F whose contains the save writes
 /// ('saves_its_contains'), such that S's contains names A and an
 /// editable occurrence at A or in its content, at any depth, is of a
 /// node in 'written'. A child of S that S's list does not name is no
@@ -153,7 +153,7 @@ fn is_written_in (
 
 /// Whether the save writes the contains of the occurrence at 'node':
 /// it is editable, of a node in a skgrepo the user owns, not marked
-/// for deletion, and not itself a member as such of a followed-and-followers folder (a
+/// for deletion, and not itself a member as such of a flock folder (a
 /// followee or follower as such), whose content is shown in part.
 fn saves_its_contains (
   node       : NodeRef<Viewnode>,

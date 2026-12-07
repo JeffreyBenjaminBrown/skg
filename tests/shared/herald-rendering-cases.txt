@@ -238,7 +238,7 @@
 ---- text: ☮ These hide it from their followers.
 ---- styles: crucial*1 -*1 message*35
 ==== folders: a writable folder
-(skg followsFolder)
+(skg flockFolder)
 ---- text: Its mirrors are these.
 ---- styles: message*22
 ==== folders: what a followee or follower as such contains that the user keeps elsewhere
@@ -448,7 +448,7 @@
 ---- text: its aliases changed (this file)
 ---- styles: message*31
 ==== diff view: the node's follows changed, of either side
-(skg followsFolder)
+(skg flockFolder)
 ---- context: folderChange unprocessed
 ---- text: its follows changed
 ---- styles: message*19

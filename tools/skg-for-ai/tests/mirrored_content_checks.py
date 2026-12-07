@@ -18,11 +18,11 @@ from harness import (
 # skgrepo "main", follows N, contains a and hides w; p, in "main",
 # contains v; N, in foreign skgrepo "theirs", contains a, y, w and v;
 # T, in "theirs", follows N and contains z; y has a body and a child yc.
-# So x's followed-and-followers folder lists N and T, and its mirrored-content folder
+# So x's flock folder lists N and T, and its mirrored-content folder
 # first the folder of what x hides, with w, then the folder of what you
 # keep elsewhere, with v (p keeps it; its containers folder names N and
 # p), then z and y, in reverse priority order: one author's mirrors in
-# the followed-and-followers folder's order, each read bottom up, so N's y stands last,
+# the flock folder's order, each read bottom up, so N's y stands last,
 # next to a, x's content.
 # ============================================================
 
@@ -120,7 +120,7 @@ def require_refused (completed, error_text, context, files_before):
                   every_skg_file (context), files_before )
 
 def check_forest_draws_both_folders (context):
-  """'forest mirroredContent x' draws, after x's followed-and-followers folder, whose
+  """'forest mirroredContent x' draws, after x's flock folder, whose
   members are write-protected and bare, the mirrored-content folder,
   last among x's folders: first in it the folder of what x hides, with
   w, then the folder of what you keep elsewhere, with v and its
@@ -161,7 +161,7 @@ def check_relRepo_on_a_member_refused (context):
 HIDES_Z = (
   "Hides 'z' from 'x', as content of 'T'. If you moved 'z' into another "
   "view rather than deleting it, unhide it: open a mirror holding it in "
-  "the followed-and-followers folder of 'x' for editing, and move 'z' out of the folder of "
+  "the flock folder of 'x' for editing, and move 'z' out of the folder of "
   "what 'x' hides in that mirror." )
 
 def check_a_removed_member_hidden (context):

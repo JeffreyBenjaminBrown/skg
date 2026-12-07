@@ -81,7 +81,7 @@ In order, it:
   follows a placed foreign node by adding a child to it (declined
   without '--yes', approved with it: the clone follows it, and records
   its attribution, which 'stripAttribution' removes), and follows and hides by editing a
-  followed-and-followers folder;
+  flock folder;
 - on a fourth scratch server, writes the words of a handle:
   'detach' and 'attach', 'write-protect' (and 'subtree'),
   'noSearchMatching' and 'searchMatching' (and 'subtree', skipping
@@ -162,7 +162,7 @@ from no_server_checks import (
   failures_of_change_report_of_a_large_view,
   failures_of_clean_files_memory, failures_of_command_owner,
   failures_of_commit_result_text,
-  failures_of_describe_requests, failures_of_follows_folder_claims,
+  failures_of_describe_requests, failures_of_flock_folder_claims,
   failures_of_isolated_run, failures_of_link_annotation_round_trip,
   failures_of_left_out_containers,
   failures_of_link_annotations, failures_of_linkstack_files,
@@ -258,7 +258,7 @@ def failures_of_checks_needing_no_server ():
            + failures_of_link_annotation_round_trip ()
            + failures_of_link_annotations ()
            + failures_of_shared_herald_cases ()
-           + failures_of_follows_folder_claims ()
+           + failures_of_flock_folder_claims ()
            + failures_of_chains ()
            + failures_of_linkstack_files ()
            + failures_of_describe_requests ()
