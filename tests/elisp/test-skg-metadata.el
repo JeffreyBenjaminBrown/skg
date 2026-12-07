@@ -151,7 +151,7 @@ node's partners."
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l s")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p a")))
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c p i"))
-              'skg-id-prev)))
+              'skg-prev-id)))
 
 (ert-deftest test-skg-folder-change-processed ()
   "A folder is changed when a member carries a change of its

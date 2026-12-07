@@ -203,7 +203,7 @@ describe("plugin/skg.lua's keys outside skg buffers", function ()
                       gl = keymaps.commands.GotoLeastFocused.desc,
                       gr = keymaps.commands.GotoAsRoot.desc,
                       Gr = keymaps.commands.GotoAsRootAndCloseThis.desc,
-                      ['ni'] = keymaps.commands.IdNext.desc,
-                      pi = keymaps.commands.IdPrev.desc }, bound)
+                      ['ni'] = keymaps.commands.NextId.desc,
+                      pi = keymaps.commands.PrevId.desc }, bound)
   end)
 end)

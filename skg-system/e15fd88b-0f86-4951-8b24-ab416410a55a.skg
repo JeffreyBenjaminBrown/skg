@@ -1,4 +1,4 @@
-title: '<localleader>{n|p} : next and previous'
+title: '<localleader>{n|p} : next and previous in buffer'
 pid: e15fd88b-0f86-4951-8b24-ab416410a55a
 body: |2-
   <localleader>n moves forward and <localleader>p back, each followed by

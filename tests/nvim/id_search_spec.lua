@@ -25,45 +25,45 @@ describe('skg.id_search navigation', function ()
           vim.api.nvim_get_current_buf(), { force = true })
   end)
 
-  it('id_next hops metadata, link, metadata, then stays', function ()
+  it('next_id hops metadata, link, metadata, then stays', function ()
     buffer_with(navigation_text)
-    id_search.id_next()
+    id_search.next_id()
     assert.are.same({ 2, 2 }, cursor())  -- line 2's (skg
-    id_search.id_next()
+    id_search.next_id()
     assert.are.same({ 2, 30 }, cursor()) -- line 2's [[id:2...
-    id_search.id_next()
+    id_search.next_id()
     assert.are.same({ 3, 2 }, cursor())  -- line 3's (skg
-    id_search.id_next()
+    id_search.next_id()
     assert.are.same({ 3, 2 }, cursor())  -- nowhere further
   end)
 
-  it('id_prev hops backward and then stays', function ()
+  it('prev_id hops backward and then stays', function ()
     buffer_with(navigation_text)
     vim.api.nvim_win_set_cursor(0, { 5, 0 })
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 3, 2 }, cursor())
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 2, 30 }, cursor())
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 2, 2 }, cursor())
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 2, 2 }, cursor())
   end)
 
   -- Emacs's backward search, from before point, finds a link only if
   -- it ends there.
-  it('id_prev from inside a link, or just after it, goes to the ID'
+  it('prev_id from inside a link, or just after it, goes to the ID'
      .. ' before it', function ()
     buffer_with(navigation_text)
     vim.api.nvim_win_set_cursor(0, { 2, 35 }) -- inside [[id:2]...
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 2, 2 }, cursor())
     buffer_with({ '[[id:a][A]] mid [[id:b][B]] end' })
     vim.api.nvim_win_set_cursor(0, { 1, 27 }) -- just after the B link
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 1, 0 }, cursor())
     vim.api.nvim_win_set_cursor(0, { 1, 28 }) -- a space after it
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 1, 16 }, cursor())
   end)
 
@@ -119,11 +119,11 @@ describe('skg.id_search navigation', function ()
       0, { 1, line:find('[[id:other][', 1, true) + 11 })
     assert.are.equal('other', id_search.id_at_point().id)
     vim.api.nvim_win_set_cursor(0, { 1, 2 })
-    id_search.id_next()
+    id_search.next_id()
     assert.are.same({ 1, line:find('[[id:mentioned]', 1, true) - 1 },
                     vim.api.nvim_win_get_cursor(0))
     vim.api.nvim_win_set_cursor(0, { 1, #line - 1 })
-    id_search.id_prev()
+    id_search.prev_id()
     assert.are.same({ 1, line:find('[[id:mentioned]', 1, true) - 1 },
                     vim.api.nvim_win_get_cursor(0))
   end)

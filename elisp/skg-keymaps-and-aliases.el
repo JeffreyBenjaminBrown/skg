@@ -71,8 +71,8 @@ and hide INTERNAL from M-x completion."
   (define-key magit-mode-map (kbd "C-c g l")   #'skg-goto-least-focused)
   (define-key magit-mode-map (kbd "C-c g r")   #'skg-goto-as-root)
   (define-key magit-mode-map (kbd "C-c G r")   #'skg-goto-as-root-and-close-this)
-  (define-key magit-mode-map (kbd "C-c n i")   #'skg-id-next)
-  (define-key magit-mode-map (kbd "C-c p i")   #'skg-id-prev))
+  (define-key magit-mode-map (kbd "C-c n i")   #'skg-next-id)
+  (define-key magit-mode-map (kbd "C-c p i")   #'skg-prev-id))
 
 (with-eval-after-load 'dired ;; Dired
   ;; Only the goto keys, as in magit: the linkstack keys need a title,
@@ -121,8 +121,8 @@ and hide INTERNAL from M-x completion."
   (define-key map (kbd "C-c g l")   #'skg-goto-least-focused)
   (define-key map (kbd "C-c g r")   #'skg-goto-as-root)
   (define-key map (kbd "C-c G r")   #'skg-goto-as-root-and-close-this)
-  (define-key map (kbd "C-c n i")   #'skg-id-next)
-  (define-key map (kbd "C-c p i")   #'skg-id-prev)
+  (define-key map (kbd "C-c n i")   #'skg-next-id)
+  (define-key map (kbd "C-c p i")   #'skg-prev-id)
   (define-key map (kbd "C-c o i")   #'skg-paste-id)
   (define-key map (kbd "C-c o l")   #'skg-paste-link)
   (define-key map (kbd "C-c o n")   #'skg-paste-node)
@@ -250,8 +250,8 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c i c") #'skg-iterate-over-children)
     (define-key map (kbd "C-c i s") #'skg-iterate-over-siblings))
   (progn;; id navigation (moving among IDs in the current buffer)
-    (define-key map (kbd "C-c n i") #'skg-id-next)
-    (define-key map (kbd "C-c p i") #'skg-id-prev))
+    (define-key map (kbd "C-c n i") #'skg-next-id)
+    (define-key map (kbd "C-c p i") #'skg-prev-id))
   (progn;; linkstack operations (push and pop, u and o)
     (define-key map (kbd "C-c u") #'skg-push-id)
     (define-key map (kbd "C-c U") #'skg-push-ancestry)
@@ -302,8 +302,8 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v l") #'skg-restrict-repo-set)
     (define-key map (kbd "C-c v s") #'skg-view-linkstack))
   (progn;; id navigation
-    (define-key map (kbd "C-c n i") #'skg-id-next)
-    (define-key map (kbd "C-c p i") #'skg-id-prev))
+    (define-key map (kbd "C-c n i") #'skg-next-id)
+    (define-key map (kbd "C-c p i") #'skg-prev-id))
   (progn;; linkstack operations
     (define-key map (kbd "C-c u")   #'skg-push-id)
     (define-key map (kbd "C-c U")   #'skg-push-ancestry)

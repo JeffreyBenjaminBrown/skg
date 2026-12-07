@@ -851,7 +851,7 @@ describe('skg.metadata keybinding surface', function ()
     assert.is_nil(by_lhs['lu'])
     for lhs, name in pairs(by_lhs) do
       if lhs:match('^p') then
-        assert.is_truthy(name == 'IdPrev' or name:match('^DiffViewGotoPrevious'),
+        assert.is_truthy(name == 'PrevId' or name:match('^DiffViewGotoPrevious'),
                          lhs) end
     end
     assert.are.equal('RequestMerge', by_lhs['sm'])

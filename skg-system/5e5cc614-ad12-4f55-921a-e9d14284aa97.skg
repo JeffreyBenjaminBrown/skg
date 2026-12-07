@@ -46,5 +46,5 @@ body: |2-
 
   If you're not sure whether the cursor is on something visitable
   (a link or a node's metadata),
-  use skg-id-next and skg-id-prev
+  use skg-next-id and skg-prev-id
   to identify where those are.

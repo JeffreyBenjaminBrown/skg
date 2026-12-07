@@ -1,4 +1,4 @@
-title: 'C-c {n|p} : next and previous'
+title: 'C-c {n|p} : next and previous in buffer'
 pid: e4755037-faf4-4de0-88d4-88e53542fb6e
 body: |2-
   C-c n moves forward and C-c p back, each followed by what to move to:

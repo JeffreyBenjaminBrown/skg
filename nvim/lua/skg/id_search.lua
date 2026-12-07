@@ -15,8 +15,8 @@
 -- 'goto_by_id_and_close_this') each also closes the buffer left
 -- behind, once the goto has sent a request, asking before the goto if
 -- that buffer has unsaved edits ('goto_then_close').
--- <localleader>ni / ]i and <localleader>pi / [i ('id_next',
--- 'id_prev') hop between IDs; <localleader>gv ('goto_viewnode_id')
+-- <localleader>ni / ]i and <localleader>pi / [i ('next_id',
+-- 'prev_id') hop between IDs; <localleader>gv ('goto_viewnode_id')
 -- moves to the headline a message names by its viewnode ID. Requesting
 -- the view is skg.single_root_content_view's; the linkstack is
 -- skg.linkstack's. The Lua port of elisp/skg-id-search.el.
@@ -267,14 +267,14 @@ function M.nearest_id ()
   if result then return result end
   local saved = vim.api.nvim_win_get_cursor(0)
   local line = saved[1]
-  M.id_next()
+  M.next_id()
   local after = vim.api.nvim_win_get_cursor(0)
   if (after[1] ~= saved[1] or after[2] ~= saved[2])
      and after[1] == line then
     result = M.id_at_point() end
   vim.api.nvim_win_set_cursor(0, saved)
   if not result then
-    M.id_prev()
+    M.prev_id()
     if vim.api.nvim_win_get_cursor(0)[1] == line then
       result = M.id_at_point() end
     vim.api.nvim_win_set_cursor(0, saved)
@@ -287,7 +287,7 @@ end
 ---Move point to the next ID occurrence: the opening paren of
 ---id-bearing (skg ...) metadata, or the opening bracket of an
 ---[[id:...]] link, whichever comes first.
-function M.id_next ()
+function M.next_id ()
   local cursor = vim.api.nvim_win_get_cursor(0)
   local last = vim.api.nvim_buf_line_count(0)
   local candidates = {}
@@ -317,7 +317,7 @@ end
 ---ends before the cursor's character, as Emacs's backward search from
 ---before point finds it: from inside a link, or just after it, the
 ---cursor goes to the ID before that link.
-function M.id_prev ()
+function M.prev_id ()
   local cursor = vim.api.nvim_win_get_cursor(0)
   local candidates = {}
   do -- the previous link

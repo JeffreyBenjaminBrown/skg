@@ -107,7 +107,7 @@ C-c n i and C-c p i."
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c i s"))
               #'skg-iterate-over-siblings))
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c n i"))
-              #'skg-id-next)))
+              #'skg-next-id)))
 
 (ert-deftest test-skg-iterate-every-listed-command-is-defined ()
   "Each command `skg-iterate--commands' lists is defined."

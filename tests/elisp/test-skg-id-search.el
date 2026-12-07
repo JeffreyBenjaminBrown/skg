@@ -11,7 +11,7 @@
           "* (skg node (gnid 1)) 1 has a [[id:2][link to 2]]\n"
           "* (skg node (gnid 2)) 2\n"
           "* no id\n")
-  "Test buffer for skg-id-next and skg-id-prev tests.")
+  "Test buffer for skg-next-id and skg-prev-id tests.")
 
 (defconst test-skg-id-navigation-line2-paren
   (with-temp-buffer
@@ -40,34 +40,34 @@
     (1- (point)))
   "Position of first paren on line 3 of test-skg-id-navigation-buffer.")
 
-(ert-deftest test-skg-id-next ()
+(ert-deftest test-skg-next-id ()
   "Test forward navigation between ID occurrences."
   (with-temp-buffer
     (insert test-skg-id-navigation-buffer)
     (goto-char (point-min))
-    (skg-id-next)
+    (skg-next-id)
     (should (equal (point) test-skg-id-navigation-line2-paren))
-    (skg-id-next)
+    (skg-next-id)
     (should (equal (point) test-skg-id-navigation-line2-bracket))
-    (skg-id-next)
+    (skg-next-id)
     (should (equal (point) test-skg-id-navigation-line3-paren))
     (let (( pos-before (point) ))
-      (skg-id-next)
+      (skg-next-id)
       (should (equal (point) pos-before)) )))
 
-(ert-deftest test-skg-id-prev ()
+(ert-deftest test-skg-prev-id ()
   "Test backward navigation between ID occurrences."
   (with-temp-buffer
     (insert test-skg-id-navigation-buffer)
     (goto-char (point-max))
-    (skg-id-prev)
+    (skg-prev-id)
     (should (equal (point) test-skg-id-navigation-line3-paren))
-    (skg-id-prev)
+    (skg-prev-id)
     (should (equal (point) test-skg-id-navigation-line2-bracket))
-    (skg-id-prev)
+    (skg-prev-id)
     (should (equal (point) test-skg-id-navigation-line2-paren))
     (let (( pos-before (point) ))
-      (skg-id-prev)
+      (skg-prev-id)
       (should (equal (point) pos-before)) )))
 
 (ert-deftest test-skg-push-id ()
@@ -469,7 +469,7 @@ in body text does not count."
   "A label may hold a single \"]\", as in a link to a note titled
 \"[Claude] a title\". With point in such a label, the goto visits the
 link's target, not the headline's own node; the label is read whole;
-and `skg-id-next' and `skg-id-prev' stop at the link."
+and `skg-next-id' and `skg-prev-id' stop at the link."
   (let (( asked nil ))
     (cl-letf (( (symbol-function 'skg-request-single-root-content-view-from-id)
                 (lambda (gnid &rest _) (push gnid asked)) )
@@ -487,12 +487,12 @@ and `skg-id-next' and `skg-id-prev' stop at the link."
         (should (equal (skg--point-in-link-p) '("other" . "o")))
         (goto-char (point-min))
         (search-forward "(skg")
-        (skg-id-next)
+        (skg-next-id)
         (should (looking-at-p "\\[\\[id:mentioned\\]"))
         ;; A backward search finds no link that reaches point, so from
         ;; the line's end, where the second link ends, it finds the first.
         (end-of-line)
-        (skg-id-prev)
+        (skg-prev-id)
         (should (looking-at-p "\\[\\[id:mentioned\\]"))))
     (should (equal asked '("mentioned")))))
 

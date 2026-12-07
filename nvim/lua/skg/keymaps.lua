@@ -219,9 +219,9 @@ M.commands = {
   IterateOverSiblings = { module = 'skg.iterate', fn = 'iterate_over_siblings',
                           desc = 'Run the next command, or the one named, at each sibling',
                           takes_command_name = true },
-  IdNext = { module = 'skg.id_search', fn = 'id_next',
+  NextId = { module = 'skg.id_search', fn = 'next_id',
              desc = 'Hop to the next id (metadata or inline link)' },
-  IdPrev = { module = 'skg.id_search', fn = 'id_prev',
+  PrevId = { module = 'skg.id_search', fn = 'prev_id',
              desc = 'Hop to the previous id' },
   PushId = { module = 'skg.linkstack', fn = 'push_id',
              desc = 'Push a link to the node at point onto the linkstack' },
@@ -562,8 +562,8 @@ M.content_view_bindings = {
   { 'hp', 'DescribeAtPoint' },           -- C-c h p
   { 'ic', 'IterateOverChildren' },       -- C-c i c
   { 'is', 'IterateOverSiblings' },       -- C-c i s
-  { 'ni', 'IdNext' },                    -- C-c n i
-  { 'pi', 'IdPrev' },                    -- C-c p i
+  { 'ni', 'NextId' },                    -- C-c n i
+  { 'pi', 'PrevId' },                    -- C-c p i
   { 'u', 'PushId' },                     -- C-c u
   { 'U', 'PushAncestry' },               -- C-c U
   { 'oi', 'PasteId' },                   -- C-c o i
@@ -590,7 +590,7 @@ M.file_bindings = {
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
   { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
-  { 'ni', 'IdNext' }, { 'pi', 'IdPrev' },
+  { 'ni', 'NextId' }, { 'pi', 'PrevId' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
   { 'z', 'ZippyMode' },
@@ -609,7 +609,7 @@ M.report_bindings = {
   { 'gM', 'GotoInGitParent' }, { 'GM', 'GotoInGitParentAndCloseThis' },
   { 've', 'ViewNewEmpty' }, { 'vl', 'RestrictRepoSet' },
   { 'vs', 'ViewLinkstack' },
-  { 'ni', 'IdNext' }, { 'pi', 'IdPrev' },
+  { 'ni', 'NextId' }, { 'pi', 'PrevId' },
   { 'u', 'PushId' }, { 'U', 'PushAncestry' },
   { 'oi', 'PasteId' }, { 'ol', 'PasteLink' }, { 'on', 'PasteNode' },
   { 'Oi', 'PopId' }, { 'Ol', 'PopLink' }, { 'On', 'PopNode' },
@@ -642,7 +642,7 @@ M.neogit_bindings = {
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
   { 'gr', 'GotoAsRoot' }, { 'Gr', 'GotoAsRootAndCloseThis' },
-  { 'ni', 'IdNext' }, { 'pi', 'IdPrev' },
+  { 'ni', 'NextId' }, { 'pi', 'PrevId' },
 }
 
 ---The keys of netrw's and oil's directory listings (bound by
@@ -694,10 +694,10 @@ end
 function M.attach_content_view (buf)
   M.attach_bindings(buf, 'content_view_bindings')
   M.wrap_org_open_at_point()
-  vim.keymap.set('n', ']i', function () M.invoke('IdNext') end,
-                 { buffer = buf, desc = M.commands.IdNext.desc })
-  vim.keymap.set('n', '[i', function () M.invoke('IdPrev') end,
-                 { buffer = buf, desc = M.commands.IdPrev.desc })
+  vim.keymap.set('n', ']i', function () M.invoke('NextId') end,
+                 { buffer = buf, desc = M.commands.NextId.desc })
+  vim.keymap.set('n', '[i', function () M.invoke('PrevId') end,
+                 { buffer = buf, desc = M.commands.PrevId.desc })
   vim.keymap.set('n', '^', function () M.invoke('BeginningOfLine') end,
                  { buffer = buf,
                    desc = M.commands.BeginningOfLine.desc })
@@ -725,10 +725,10 @@ end
 function M.attach_file_buffer (buf)
   vim.b[buf].skg_file_buffer = true -- for skg.mode_line
   M.attach_bindings(buf, 'file_bindings')
-  vim.keymap.set('n', ']i', function () M.invoke('IdNext') end,
-                 { buffer = buf, desc = M.commands.IdNext.desc })
-  vim.keymap.set('n', '[i', function () M.invoke('IdPrev') end,
-                 { buffer = buf, desc = M.commands.IdPrev.desc })
+  vim.keymap.set('n', ']i', function () M.invoke('NextId') end,
+                 { buffer = buf, desc = M.commands.NextId.desc })
+  vim.keymap.set('n', '[i', function () M.invoke('PrevId') end,
+                 { buffer = buf, desc = M.commands.PrevId.desc })
 end
 
 ---Attach the report subset to BUF, and make nvim-orgmode's

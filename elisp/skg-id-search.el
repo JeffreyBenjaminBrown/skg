@@ -23,7 +23,7 @@
 ;;; (C-c g r) visit the node of the .skg file on the line, and
 ;;; 'skg-dired-goto-and-close-this' (C-c G RET) and
 ;;; 'skg-dired-goto-as-root-and-close-this' (C-c G r) also
-;;; kill the dired buffer. 'skg-id-next' and 'skg-id-prev' (C-c n i,
+;;; kill the dired buffer. 'skg-next-id' and 'skg-prev-id' (C-c n i,
 ;;; C-c p i) hop between IDs; 'skg-goto-viewnode-id' (C-c g v) moves to
 ;;; the headline a message names by its viewnode ID. Requesting the
 ;;; view is 'skg-request-single-root-content-view.el's
@@ -133,13 +133,13 @@ else the nearest one before it. Point is always restored."
         (let (( start-pos (point) )
               ( current-line (line-number-at-pos) ))
           (save-excursion ;; Is there an ID after point on this line?
-            (skg-id-next)
+            (skg-next-id)
             (when (and (/= (point) start-pos)
                        (= (line-number-at-pos) current-line))
               (setq result (skg--id-at-point)) ))
           (unless result
             (save-excursion ;; There's definitely an ID before point.
-              (skg-id-prev)
+              (skg-prev-id)
               (when (= (line-number-at-pos) current-line)
                 (setq result (skg--id-at-point)) )) )) )
       result )))
@@ -428,7 +428,7 @@ the goto request has been issued (see `skg--goto-then-close')."
   (interactive)
   (skg--goto-then-close #'skg-dired-goto-as-root))
 
-(defun skg-id-next ()
+(defun skg-next-id ()
   "Move point to the next ID occurrence.
 An ID can appear in metadata like (skg node (gnid X) ...),
   in which case point moves to the opening paren of (skg ...),
@@ -453,7 +453,7 @@ or in a link like [[id:X][label]],
       (when candidates
         (goto-char (apply #'min candidates)) )) ))
 
-(defun skg-id-prev ()
+(defun skg-prev-id ()
   "Move point to the previous ID occurrence.
 An ID can appear in metadata like (skg node (gnid X) ...),
   in which case point moves to the opening paren of (skg ...),

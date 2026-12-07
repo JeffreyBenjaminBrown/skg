@@ -632,7 +632,7 @@ visible in its heralds (the K token).
 
 If you're not sure whether the cursor is on something visitable
 (a link or a node's metadata),
-use skg-id-next and skg-id-prev
+use skg-next-id and skg-prev-id
 to identify where those are.
 *** C-c g l   : skg-goto-least-focused
 Like skg-goto-most-focused, but goes to where an open content view
@@ -2126,19 +2126,19 @@ paste would take it, and a paste refuses (see skg-paste-link). A
 narrowed stack buffer (C-x n s) is read whole when saved. Opening it
 again (C-c v s) while it holds unsaved edits asks before discarding
 them.
-** C-c {n|p} : next and previous
+** C-c {n|p} : next and previous in buffer
 C-c n moves forward and C-c p back, each followed by what to move to:
 'i' an ID; 'd' a change in a buffer of the diff view, then 'c' (any),
 'u' (unprocessed) or 'p' (processed), or the capital to visit the ☮
 members of folders of other files' relationships too.
-*** C-c n i : skg-id-next
+*** C-c n i : skg-next-id
 Makes the cursor hop among two kinds of IDs:
 The ID associated with a node in the view,
 and the ID associated with a link in a node's title.
 Every node has an ID,
 but a title can include multiple or no links.
-*** C-c p i : skg-id-prev
-See skg-id-next, above.
+*** C-c p i : skg-prev-id
+See skg-next-id, above.
 *** C-c n d c : skg-diffView-goto-next-change
 Moves point to the next headline with change facts after point: a headline whose
 metadata carries a '(leaves ...)' change fact, the server's count of the

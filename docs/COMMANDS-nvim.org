@@ -608,7 +608,7 @@ visible in its heralds (the K token).
 
 If you're not sure whether the cursor is on something visitable
 (a link or a node's metadata),
-use IdNext and IdPrev (the ]i / [i motions, or <localleader>ni /
+use NextId and PrevId (the ]i / [i motions, or <localleader>ni /
 <localleader>pi)
 to identify where those are.
 
@@ -2072,20 +2072,20 @@ take it, and a paste refuses (see PasteLink). Neovim has no
 narrowing: a save reads the whole stack, whatever is folded. Opening
 it again (<localleader>vs) while it holds unsaved edits asks before
 discarding them.
-** <localleader>{n|p} : next and previous
+** <localleader>{n|p} : next and previous in buffer
 <localleader>n moves forward and <localleader>p back, each followed by
 what to move to: 'i' an ID (also ]i and [i); 'd' a change in a buffer
 of the diff view, then 'c' (any), 'u' (unprocessed) or 'p'
 (processed), or the capital to visit the ☮ members of folders of
 other files' relationships too.
-*** ]i (also <localleader>ni) : :SkgIdNext
+*** ]i (also <localleader>ni) : :SkgNextId
 Makes the cursor hop among two kinds of IDs:
 The ID associated with a node in the view,
 and the ID associated with a link in a node's title.
 Every node has an ID,
 but a title can include multiple or no links.
-*** [i (also <localleader>pi) : :SkgIdPrev
-See IdNext, above.
+*** [i (also <localleader>pi) : :SkgPrevId
+See NextId, above.
 *** <localleader>ndc : :SkgDiffViewGotoNextChange
 Moves the cursor to the next headline with change facts after it: a headline
 whose metadata carries a '(leaves ...)' change fact, the server's count of
