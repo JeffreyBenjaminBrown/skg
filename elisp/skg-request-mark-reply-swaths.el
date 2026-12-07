@@ -6,7 +6,8 @@
 ;;; and marks processed, at once, the swath of every reply from the
 ;;; first to the second ('docs/diff-view.org', "Marking reply swaths"):
 ;;; each new note homed in the first that follows a note homed in the
-;;; second, with every new node in its content, recursively. Then
+;;; second, with the new content homed in the first, recursively,
+;;; leaving out content homed elsewhere and all beneath it. Then
 ;;; M-x skg-stage-and-commit commits them. Unlike the gestures of
 ;;; 'skg-processed.el', it writes no request into a buffer: the server
 ;;; marks them in its store, and rerenders the open buffers of the diff
@@ -25,8 +26,9 @@
 
 (defun skg-mark-reply-swaths-processed (follower-skgrepo followee-skgrepo)
   "Mark processed every new note homed in FOLLOWER-SKGREPO that follows
-a note homed in FOLLOWEE-SKGREPO, with every new node in its content,
-recursively: every change each of them records. Then M-x
+a note homed in FOLLOWEE-SKGREPO, with every new node homed in
+FOLLOWER-SKGREPO in its content, recursively: every change each of them
+records. Content homed elsewhere is left out, with all beneath it. Then M-x
 skg-stage-and-commit commits them. Refuses while a view has unsaved
 edits, since the open buffers of the diff view are rerendered."
   (interactive

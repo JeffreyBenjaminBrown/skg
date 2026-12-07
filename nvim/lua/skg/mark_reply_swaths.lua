@@ -3,7 +3,8 @@
 -- processed, at once, the swath of every reply from the first to the
 -- second ('docs/diff-view.org', "Marking reply swaths"): each new note
 -- homed in the first that follows a note homed in the second, with
--- every new node in its content, recursively. Then :SkgStageAndCommit
+-- the new content homed in the first, recursively, leaving out content
+-- homed elsewhere and all beneath it. Then :SkgStageAndCommit
 -- commits them. Unlike skg.processed's gestures, it writes no request
 -- into a buffer: the server marks them in its store, and rerenders the
 -- open buffers of the diff view. The Lua port of

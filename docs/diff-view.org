@@ -858,9 +858,11 @@ nothing but its capital would, it says so and names the capital's key.
 ** Marking reply swaths
 A reply is a new note, homed in one skgrepo, that follows a note
 homed in another, as a note written in answer to someone else's
-does. Its swath is the reply and every new node reached from it
-through new content, recursively: the nodes 'newContent' would
-reach from it ("Processed requests and gestures"). New means what it
+does. Its swath is the reply and every new node homed where the
+reply is that is reached from it through new content, recursively:
+the nodes 'newContent' would reach from it ("Processed requests and
+gestures"), except that the walk goes through no node homed
+elsewhere. New means what it
 means everywhere in the diff view: in the worktree and not at HEAD.
 
 C-c m s ('skg-mark-reply-swaths-processed'; Neovim <localleader>ms,
@@ -875,8 +877,12 @@ diff view. The answer counts the replies, the nodes of their swaths
 and the changes newly marked, and gives the processed summary.
 
 It is for notes that are safe to commit without review, such as
-replies to another person's notes. The content need not be homed
-where the reply is. A change another node records about a node of a
+replies to another person's notes. Content homed elsewhere, often
+more private, is left out, and so is everything under it. A node of
+a swath that contains such a new node records that 'contains', which
+is marked; the commit of the processed then holds it back (it waits)
+until the left-out node goes in, since HEAD would otherwise name a
+node it lacks. A change another node records about a node of a
 swath, such as an old container's 'contains', is not marked; nor is
 anything the reply follows. Nothing unmarks a swath at once; the
 gestures do, one headline or subtree at a time.

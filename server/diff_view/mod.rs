@@ -20,7 +20,7 @@
 //! - 'processed_requests.rs': where the store meets a viewforest;
 //! - 'named_leaf_set.rs': what a processed request names;
 //! - 'reply_swaths.rs': the new notes of one skgrepo that follow
-//!   notes of another, with their new content, which one request marks
+//!   notes of another, with their new content homed there too, which one request marks
 //!   processed;
 //! - 'restore_requests.rs': what a save writes for the two restore
 //!   requests.

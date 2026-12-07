@@ -303,7 +303,7 @@ M.commands = {
     fn = 'diffView_extend',
     desc = 'Extend this diff-view buffer to the changes it does not show, appending roots as needed' },
   MarkReplySwathsProcessed = { module = 'skg.mark_reply_swaths', fn = 'mark_reply_swaths_processed',
-    desc = 'Mark processed every new note homed in one skgrepo that follows a note homed in another, with its new content, recursively' },
+    desc = 'Mark processed every new note homed in one skgrepo that follows a note homed in another, with its new content homed there too, recursively' },
   StageAndCommit = { module = 'skg.stage_and_commit', fn = 'stage_and_commit',
                      desc = 'Commit every node whose changes are all processed, except one that needs a node whose changes are not' },
   StageAndCommitEverything = { module = 'skg.stage_and_commit', fn = 'stage_and_commit_everything',

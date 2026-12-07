@@ -5,7 +5,8 @@ body: |2-
       Marks processed every leaf recorded by the nodes of the reply
       swaths from the first skgrepo to the second: each new node homed
       in the first that follows a node homed in the second, and every
-      new node reached from it through new content. See
+      new node homed in the first reached from it through such nodes'
+      content. See
       =docs/diff-view.org=, "Marking reply swaths".
     - Response: LP response-type "mark-reply-swaths", then a rerender
       stream (rerender-lock, rerender-view*, rerender-done). The

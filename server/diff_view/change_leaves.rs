@@ -266,6 +266,16 @@ impl ChangeLeaves {
     pid  : &ID,
     walk : NewNodeWalk,
   ) -> Vec<ID> {
+    self . new_nodes_reached_from_through (pid, walk, &|_| true) }
+
+  /// As 'new_nodes_reached_from', but the walk reaches only the members
+  /// 'admits' admits, and so goes on through no other.
+  pub fn new_nodes_reached_from_through (
+    &self,
+    pid    : &ID,
+    walk   : NewNodeWalk,
+    admits : &dyn Fn (&ID) -> bool,
+  ) -> Vec<ID> {
     let mut reached : HashSet<ID> = HashSet::from ([ pid . clone () ]);
     let mut queue : VecDeque<ID> = VecDeque::from ([ pid . clone () ]);
     let mut new_nodes : Vec<ID> = Vec::new ();
@@ -279,6 +289,7 @@ impl ChangeLeaves {
           if walk . follows (*relation)
             && recorder == &current
             && self . new_pids . contains (member)
+            && admits (member)
             && reached . insert ( member . clone () ) {
             queue . push_back ( member . clone () ); }} }}
     new_nodes }

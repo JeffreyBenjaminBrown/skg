@@ -1007,3 +1007,43 @@ fn marking_reply_swaths_without_replies_warns_and_a_bad_skgrepo_is_refused () ->
       assert_eq! ( mark_reply_swaths (f, env, "theirs", "public") . unwrap_err (),
                    "theirs is not yours, so nothing in it is new." );
       Ok (( )) }) }
+
+/// A swath keeps to the replies' skgrepo: public's new reply r
+/// contains the new c, which contains public's new d and private's new
+/// q, which contains public's new z. r, c and d are marked; q is not,
+/// nor is z, reached only through q. c records its 'contains' of q,
+/// marked, so the commit of the processed holds c back until q goes
+/// in, and r, which contains c, with it; d goes in.
+#[test]
+fn a_reply_swath_keeps_to_the_replies_skgrepo () -> TestResult {
+  let skgrepos : &[(&str, &str)] =
+    &[ ("public", "public"), ("private", "private"), ("theirs", "theirs") ];
+  let t : String = yaml ("t", "their note", &[]);
+  with_scratch ( skgrepos, &[
+    ("theirs",  "t", Some (&t), Some (&t)),
+    ("public",  "r", None, Some (&yaml_following ("r", "a reply", &["c"], &["t"]))),
+    ("public",  "c", None, Some (&yaml ("c", "in the reply", &["d", "q"]))),
+    ("public",  "d", None, Some (&yaml ("d", "public, deeper", &[]))),
+    ("private", "q", None, Some (&yaml ("q", "private, deeper", &["z"]))),
+    ("public",  "z", None, Some (&yaml ("z", "public, under private", &[]))), ],
+    |f, env| {
+      let marked : MarkedReplySwaths =
+        mark_reply_swaths (f, env, "public", "theirs") ?;
+      assert_eq! ( (marked . replies, marked . nodes), (1, 3) );
+      let straddle : GraphStraddle = graph_straddle (f) ?;
+      let leaves_of = |pids : &[&str]| -> HashSet<LeafKey> {
+        pids . iter ()
+          . flat_map ( |pid| straddle . change_leaves () . leaves_under ( &ID::from (*pid) ))
+          . map ( |leaf| leaf . key . clone () )
+          . collect () };
+      assert_eq! ( marked_keys (env), leaves_of (&[ "r", "c", "d" ]) );
+      assert! ( marked_keys (env) . is_disjoint ( &leaves_of (&[ "q", "z" ]) ));
+      let answer : StageAndCommitAnswer = commit_processed (f, env);
+      let report : &CommitReport = report (&answer);
+      assert_eq! ( report . committed_nodes, 1 );
+      assert_eq! ( head_files (f, "public") ? . keys () . collect::<Vec<_>> (),
+                   vec! [ "d.skg" ] );
+      let waiting : Vec<String> = waiting_of (report) . into_iter ()
+        . map ( |(pid, _, _)| pid ) . collect ();
+      assert_eq! ( waiting, vec! [ "c", "r" ] );
+      Ok (( )) }) }

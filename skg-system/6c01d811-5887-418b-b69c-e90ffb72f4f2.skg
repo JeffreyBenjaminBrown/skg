@@ -3,4 +3,4 @@ pid: 6c01d811-5887-418b-b69c-e90ffb72f4f2
 body: |2-
   Asks for two skgrepos, and marks processed, at once, every new note
   homed in the first that follows a note homed in the second, with
-  every new node in its content, recursively. (Emacs: C-c m s.)
+  the new content homed in the first, recursively. (Emacs: C-c m s.)
