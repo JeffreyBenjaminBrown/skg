@@ -28,7 +28,7 @@
 -- nothing, as C-g quits. Keys none of these take work as usual: the
 -- control keys and the arrows (Neovim's motions among them, as Emacs's
 -- are), ':', Neovim's M-x, and the leader and local leader, Neovim's C-c
--- and C-x, so '<localleader>vDa' still opens the diff view. Control keys
+-- and C-x, so '<localleader>vDA' still opens the diff view. Control keys
 -- of the table are zippy keys too: Ctrl-O runs what '<localleader><C-o>'
 -- runs.
 --

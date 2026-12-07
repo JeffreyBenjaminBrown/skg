@@ -1,7 +1,7 @@
-title: 'C-c v D u : skg-diffView-open-unprocessed'
+title: 'C-c v D U : skg-diffView-open-unprocessed'
 pid: 19a30d2f-c1f4-4e68-ae9a-3961781f94d0
 body: |2-
-  As C-c v D a, but over only the changes not yet marked processed: it
+  As C-c v D A, but over only the changes not yet marked processed: it
   opens up to four buffers, "diff-view: unprocessed changes",
   "diff-view: unprocessed merges", "diff-view: unprocessed skgrepo
   changes" and "diff-view: unprocessed order-only changes", each the

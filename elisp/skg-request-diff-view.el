@@ -2,13 +2,16 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-diffView-open' (C-c v D a) opens the diff view: every change in
+;;; 'skg-diffView-open' (C-c v D A) opens the diff view: every change in
 ;;; the owned skgrepos since their last git-commits, in up to four
 ;;; buffers ('docs/diff-view.org', "The four buffers";
 ;;; 'skg-diffView-buffers'), each named "diff-view: " followed by its
-;;; name. 'skg-diffView-open-unprocessed' (C-c v D u) opens their
+;;; name. 'skg-diffView-open-unprocessed' (C-c v D U) opens their
 ;;; unprocessed twins ('skg-diffView-unprocessed-buffers'), which span
-;;; only the changes not yet processed ("The unprocessed buffers"). It sends one "diff view" request per buffer, in order
+;;; only the changes not yet processed ("The unprocessed buffers").
+;;; C-c v D a and C-c v D u ('skg-diffView-open-owning-side',
+;;; 'skg-diffView-open-unprocessed-owning-side') do the same over the
+;;; owning side of each change alone ("The owning-side buffers"). It sends one "diff view" request per buffer, in order
 ;;; ('skg--request-diffView-buffers'), and opens each the server does
 ;;; not answer with '(empty . t)', showing its processed summary
 ;;; ('skg--handle-diffView-response'). Each is an ordinary registered
@@ -41,6 +44,16 @@
     "unprocessed skgrepo changes" "unprocessed order-only changes")
   "The unprocessed buffers of the diff view, in the order they open.")
 
+(defconst skg-diffView-owning-side-buffers
+  '("owning-side changes" "merges" "skgrepo changes" "order-only changes")
+  "The buffers of the diff view over the owning side of each change.")
+
+(defconst skg-diffView-unprocessed-owning-side-buffers
+  '("unprocessed owning-side changes" "unprocessed merges"
+    "unprocessed skgrepo changes" "unprocessed order-only changes")
+  "The unprocessed buffers of the diff view over the owning side of
+each change.")
+
 (defun skg--diffView-request-string (buffer view-id)
   "The request sexp string for the diff view's BUFFER."
   (concat (prin1-to-string
@@ -67,6 +80,27 @@ buffers. Buffers that would be empty are not opened."
   (skg--request-diffView-buffers
    (or tcp-proc (skg-tcp-connect-to-rust))
    skg-diffView-unprocessed-buffers
+   0
+   "Nothing is unprocessed: every change since the last commits is processed."))
+
+(defun skg-diffView-open-owning-side (&optional tcp-proc)
+  "As `skg-diffView-open', but the changed nodes are only those whose
+own files record a change: the other side of a changed relationship
+(a member, a followee) is drawn where it stands, but is not itself
+counted as changed."
+  (interactive)
+  (skg--request-diffView-buffers
+   (or tcp-proc (skg-tcp-connect-to-rust))
+   skg-diffView-owning-side-buffers
+   0))
+
+(defun skg-diffView-open-unprocessed-owning-side (&optional tcp-proc)
+  "As `skg-diffView-open-unprocessed', over the owning side of each
+change alone, as `skg-diffView-open-owning-side'."
+  (interactive)
+  (skg--request-diffView-buffers
+   (or tcp-proc (skg-tcp-connect-to-rust))
+   skg-diffView-unprocessed-owning-side-buffers
    0
    "Nothing is unprocessed: every change since the last commits is processed."))
 

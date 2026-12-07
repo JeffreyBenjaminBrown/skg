@@ -1,12 +1,12 @@
 title: 'The unprocessed buffers'
 pid: 773b4faf-3d87-4948-933f-cd7309854713
 body: |2-
-  C-c v D u ('skg-diffView-open-unprocessed'; Neovim '<localleader>vDu',
+  C-c v D U ('skg-diffView-open-unprocessed'; Neovim '<localleader>vDU',
   ':SkgDiffViewOpenUnprocessed') opens the four buffers again over only
   the changes not yet processed: "unprocessed changes", "unprocessed
   merges", "unprocessed skgrepo changes" and "unprocessed order-only
   changes" ('DiffViewBufferKind::UnprocessedChanges' and the rest),
-  skipping any that would be empty. C-c v D a opens the four over every
+  skipping any that would be empty. C-c v D A opens the four over every
   change.
 
   An unprocessed buffer's C is the part of its twin's C with an

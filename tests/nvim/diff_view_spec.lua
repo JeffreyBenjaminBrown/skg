@@ -90,6 +90,31 @@ describe('skg.diff_view', function ()
                      vim.b[found].skg_diffView_buffer_kind)
   end)
 
+  it('opens the owning-side buffers, the all-changes one first', function ()
+    for _, case in ipairs({
+        { diff_view.diffView_open_owning_side, diff_view.owning_side_buffers,
+          'owning-side changes' },
+        { diff_view.diffView_open_unprocessed_owning_side,
+          diff_view.unprocessed_owning_side_buffers,
+          'unprocessed owning-side changes' } }) do
+      local requested = {}
+      server = helpers.connect_to_fake_server(function (line, respond)
+        local name = line:match('%(buffer %. "([^"]*)"%)')
+        if name then
+          table.insert(requested, name)
+          respond(helpers.framed(
+            '((response-type diff-view) (empty . t)'
+            .. ' (errors ()) (warnings ()))')) end
+      end)
+      case[1]()
+      vim.wait(3000, function () return #requested == 4 end, 10)
+      assert.are.same(case[2], requested)
+      assert.are.equal(case[3], requested[1])
+      server.close() server = nil
+      helpers.reset_client_state()
+    end
+  end)
+
   it('ends the sequence at a refusal, showing it in its own buffer', function ()
     local requested = {}
     server = helpers.connect_to_fake_server(function (line, respond)

@@ -1,0 +1,5 @@
+title: 'C-c v D u : skg-diffView-open-unprocessed-owning-side'
+pid: ffd944c9-ca26-4cfa-965d-20ba5cb2f3bf
+body: |2-
+  As C-c v D U, over the owning side of each change alone, as C-c v D
+  a: its first buffer is "diff-view: unprocessed owning-side changes".

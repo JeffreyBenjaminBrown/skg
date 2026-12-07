@@ -1,0 +1,9 @@
+title: '<localleader>vDa : :SkgDiffViewOpenOwningSide'
+pid: 8dd9090d-d4c7-414a-b924-f4a1ae152346
+body: |2-
+  As <localleader>vDA, but its first buffer, "skg://diff-view:
+  owning-side changes", counts as changed only the nodes whose own files
+  record a change: the other side of a changed relationship (a member, a
+  followee) is drawn where the change puts it, write-protected and
+  without its content, but roots nothing ('docs/diff-view.org', "The
+  owning-side buffers"). The other three buffers are <localleader>vDA's.

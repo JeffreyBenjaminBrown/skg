@@ -68,7 +68,7 @@ made a buffer of the diff view.")
 (defun skg-diffView-transform-view ()
   "Make this view a buffer of the diff view: it keeps its roots, and
 shows the changes since the last commits of the nodes it draws, as the
-buffers C-c v D a and C-c v D u open do. Refuses while the buffer has unsaved changes,
+buffers C-c v D opens do. Refuses while the buffer has unsaved changes,
 and in a buffer of the diff view."
   (interactive)
   (unless skg-view-id

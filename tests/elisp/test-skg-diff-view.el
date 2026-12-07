@@ -80,6 +80,24 @@ opens, it says nothing is unprocessed."
         (should (null opened))))
     (should (string-prefix-p "Nothing is unprocessed" shown))))
 
+(ert-deftest test-skg-diff-view-owning-side-opens-the-owning-side-buffers ()
+  "C-c v D a and C-c v D u request the owning-side all-changes buffer
+first, then the other three."
+  (dolist (case `((skg-diffView-open-owning-side
+                   ("owning-side changes" "merges" "skgrepo changes"
+                    "order-only changes"))
+                  (skg-diffView-open-unprocessed-owning-side
+                   ("unprocessed owning-side changes" "unprocessed merges"
+                    "unprocessed skgrepo changes"
+                    "unprocessed order-only changes"))))
+    (cl-letf (((symbol-function 'message) #'ignore))
+      (pcase-let ((`(,requested ,_opened)
+                   (test-skg-diff-view--run
+                    (mapcar (lambda (name) (cons name test-skg-diff-view--empty))
+                            (cadr case))
+                    (car case))))
+        (should (equal requested (cadr case)))))))
+
 (ert-deftest test-skg-diff-view-a-refusal-ends-the-sequence ()
   (pcase-let ((`(,requested ,opened)
                (test-skg-diff-view--run

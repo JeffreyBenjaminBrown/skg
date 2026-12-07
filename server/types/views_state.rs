@@ -138,28 +138,49 @@ pub enum DiffViewBufferKind {
   UnprocessedMerges,
   UnprocessedSkgrepoChanges,
   UnprocessedOrderOnlyChanges,
+  /// The all-changes buffer, and its unprocessed twin, over the owning
+  /// side of each change alone: C holds only the nodes whose own files
+  /// record a change ('docs/diff-view.org', "The owning-side
+  /// buffers"). The other three buffers' C holds no other nodes, so
+  /// they need no such twin.
+  OwningSideChanges,
+  UnprocessedOwningSideChanges,
 }
 
 impl DiffViewBufferKind {
-  /// The buffers C-c v D a opens.
+  /// The buffers C-c v D A opens.
   pub const ALL : [DiffViewBufferKind; 4] = [
     DiffViewBufferKind::AllChanges, DiffViewBufferKind::Merges,
     DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges ];
 
-  /// The buffers C-c v D u opens.
+  /// The buffers C-c v D a opens.
+  pub const OWNING_SIDE : [DiffViewBufferKind; 4] = [
+    DiffViewBufferKind::OwningSideChanges, DiffViewBufferKind::Merges,
+    DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges ];
+
+  /// The buffers C-c v D U opens.
   pub const UNPROCESSED : [DiffViewBufferKind; 4] = [
     DiffViewBufferKind::UnprocessedChanges, DiffViewBufferKind::UnprocessedMerges,
     DiffViewBufferKind::UnprocessedSkgrepoChanges,
     DiffViewBufferKind::UnprocessedOrderOnlyChanges ];
 
+  /// The buffers C-c v D u opens.
+  pub const UNPROCESSED_OWNING_SIDE : [DiffViewBufferKind; 4] = [
+    DiffViewBufferKind::UnprocessedOwningSideChanges,
+    DiffViewBufferKind::UnprocessedMerges,
+    DiffViewBufferKind::UnprocessedSkgrepoChanges,
+    DiffViewBufferKind::UnprocessedOrderOnlyChanges ];
+
   /// Every kind.
-  pub const EVERY : [DiffViewBufferKind; 9] = [
+  pub const EVERY : [DiffViewBufferKind; 11] = [
     DiffViewBufferKind::AllChanges, DiffViewBufferKind::Merges,
     DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges,
     DiffViewBufferKind::TransformedView,
     DiffViewBufferKind::UnprocessedChanges, DiffViewBufferKind::UnprocessedMerges,
     DiffViewBufferKind::UnprocessedSkgrepoChanges,
-    DiffViewBufferKind::UnprocessedOrderOnlyChanges ];
+    DiffViewBufferKind::UnprocessedOrderOnlyChanges,
+    DiffViewBufferKind::OwningSideChanges,
+    DiffViewBufferKind::UnprocessedOwningSideChanges ];
 
   /// Whether a "diff view" request may open it.
   pub fn opens (
@@ -177,7 +198,14 @@ impl DiffViewBufferKind {
       DiffViewBufferKind::UnprocessedMerges           => DiffViewBufferKind::Merges,
       DiffViewBufferKind::UnprocessedSkgrepoChanges   => DiffViewBufferKind::SkgrepoChanges,
       DiffViewBufferKind::UnprocessedOrderOnlyChanges => DiffViewBufferKind::OrderOnlyChanges,
+      DiffViewBufferKind::UnprocessedOwningSideChanges => DiffViewBufferKind::OwningSideChanges,
       other => other, } }
+
+  /// Whether its C holds only the owning side of each change.
+  pub fn owning_side_only (
+    self,
+  ) -> bool {
+    self . of_all_changes () == DiffViewBufferKind::OwningSideChanges }
 
   /// Whether its C holds only the nodes with an unprocessed change.
   pub fn unprocessed_only (
@@ -208,7 +236,9 @@ impl DiffViewBufferKind {
       DiffViewBufferKind::UnprocessedChanges          => "unprocessed changes",
       DiffViewBufferKind::UnprocessedMerges           => "unprocessed merges",
       DiffViewBufferKind::UnprocessedSkgrepoChanges   => "unprocessed skgrepo changes",
-      DiffViewBufferKind::UnprocessedOrderOnlyChanges => "unprocessed order-only changes", } }
+      DiffViewBufferKind::UnprocessedOrderOnlyChanges => "unprocessed order-only changes",
+      DiffViewBufferKind::OwningSideChanges            => "owning-side changes",
+      DiffViewBufferKind::UnprocessedOwningSideChanges => "unprocessed owning-side changes", } }
 
   pub fn from_wire_name (
     name : &str,

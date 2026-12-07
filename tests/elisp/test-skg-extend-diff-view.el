@@ -76,7 +76,7 @@ buffer's kind, which its saves then send; on a refusal it names none."
     (set-buffer-modified-p nil)
     (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v d"))
                 #'skg-diffView-transform-view))
-    (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v D a"))
+    (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v D A"))
                 #'skg-diffView-open))
     (test--extend-diff-view-run
      (lambda (sent handlers)

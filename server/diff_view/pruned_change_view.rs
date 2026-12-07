@@ -139,6 +139,9 @@ pub fn prunedChangeView_sets_of_buffer (
     . get_or_init ( || Arc::new ( match diffView_buffer_kind {
       DiffViewBufferKind::AllChanges =>
         prunedChangeView_sets (straddle),
+      DiffViewBufferKind::OwningSideChanges =>
+        prunedChangeView_sets_over (
+          straddle, straddle . changed_pids () . out_changed . clone () ),
       DiffViewBufferKind::Merges =>
         prunedChangeView_sets_for_merges (straddle),
       DiffViewBufferKind::SkgrepoChanges =>
@@ -163,6 +166,9 @@ fn unprocessed_prunedChangeView_sets (
   match diffView_buffer_kind . of_all_changes () {
     DiffViewBufferKind::AllChanges =>
       prunedChangeView_sets_over (straddle, unprocessed),
+    DiffViewBufferKind::OwningSideChanges =>
+      prunedChangeView_sets_over (
+        straddle, unprocessed_recorders (straddle, store) ),
     DiffViewBufferKind::Merges => {
       let mut c : BTreeSet<ID> = BTreeSet::new ();
       for acquiree in &straddle . changed_pids () . out_changed {
@@ -185,8 +191,9 @@ fn unprocessed_prunedChangeView_sets (
 
 /// The changed nodes with an unprocessed change: C ('docs/diff-view.org',
 /// "C") read off the leaves 'store' does not mark at their fingerprints.
-/// Each recorder of such a leaf, and the member of each such leaf of a
-/// relationship's existence. Only nodes in either graph.
+/// Each recorder of such a leaf ('unprocessed_recorders'), and the
+/// member of each such leaf of a relationship's existence. Only nodes
+/// in either graph.
 pub fn unprocessed_changed_pids (
   straddle : &GraphStraddle,
   store    : &ProcessedStore,
@@ -204,6 +211,18 @@ pub fn unprocessed_changed_pids (
         _ => {}, }}}
   c . retain ( |pid| straddle . node_in_either_graph (pid) );
   c }
+
+/// The owning side of the unprocessed changes: each node recording a
+/// change-forest leaf that 'store' does not mark at its fingerprint.
+pub fn unprocessed_recorders (
+  straddle : &GraphStraddle,
+  store    : &ProcessedStore,
+) -> BTreeSet<ID> {
+  let leaves : &ChangeLeaves = straddle . change_leaves ();
+  leaves . recorders ()
+    . filter ( |recorder| ! leaves . node_is_processed (store, recorder) )
+    . cloned ()
+    . collect () }
 
 /// The sets of the pruned change view over all of C.
 pub fn prunedChangeView_sets (

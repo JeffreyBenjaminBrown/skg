@@ -1,0 +1,9 @@
+title: 'C-c v D a : skg-diffView-open-owning-side'
+pid: 9ff986df-4fa0-4f34-830d-c066510c3fc8
+body: |2-
+  As C-c v D A, but its first buffer, "diff-view: owning-side changes",
+  counts as changed only the nodes whose own files record a change: the
+  other side of a changed relationship (a member, a followee) is drawn
+  where the change puts it, write-protected and without its content,
+  but roots nothing ('docs/diff-view.org', "The owning-side buffers").
+  The other three buffers are C-c v D A's.

@@ -9,11 +9,12 @@ last commits -- how each worktree differs from HEAD -- with the
 context needed to understand each change, in buffers that are
 ordinary editable views. It lets the user review the changes, mark
 each one processed, and commit what is processed (M-x skg-stage-and-commit) or
-everything (M-x skg-stage-and-commit-everything). C-c v D a
-('skg-diffView-open'; Neovim '<localleader>vDa') opens it, C-c v D u
-('skg-diffView-open-unprocessed'; Neovim '<localleader>vDu') opens
+everything (M-x skg-stage-and-commit-everything). C-c v D A
+('skg-diffView-open'; Neovim '<localleader>vDA') opens it, C-c v D U
+('skg-diffView-open-unprocessed'; Neovim '<localleader>vDU') opens
 it over only the changes not yet processed ("The unprocessed
-buffers"), and
+buffers"), C-c v D a and C-c v D u open those two over the owning
+side of each change alone ("The owning-side buffers"), and
 C-c v d ('skg-diffView-transform-view'; Neovim '<localleader>vd')
 makes any one view a buffer of it ("A view transformed into the diff
 view").
@@ -31,7 +32,7 @@ graph"; this document says what its diff-view mode adds. The wire forms are the
 API doc's "Diff view", "Stage and commit", "Extend diff view" and
 "Metadata of the diff view" ('docs/api-and-formats.org'). The
 heralds are 'docs/heralds.org', "Diff heralds". The commands are
-both COMMANDS files, under C-c v D a, C-c v D u, C-c v d and C-c d, and the two restore
+both COMMANDS files, under C-c v D A, a, U and u, C-c v d and C-c d, and the two restore
 requests under C-c s. The server's code is
 'server/diff_view/' (its 'mod.rs' lists the files), over the graph
 straddle of 'server/graph_straddle/'.
@@ -118,12 +119,12 @@ The client then names the buffer's kind ('skg-diffView-buffer-kind',
 'vim.b.skg_diffView_buffer_kind'), so that its saves say what it is
 to a server that does not hold it.
 * The unprocessed buffers
-C-c v D u ('skg-diffView-open-unprocessed'; Neovim '<localleader>vDu',
+C-c v D U ('skg-diffView-open-unprocessed'; Neovim '<localleader>vDU',
 ':SkgDiffViewOpenUnprocessed') opens the four buffers again over only
 the changes not yet processed: "unprocessed changes", "unprocessed
 merges", "unprocessed skgrepo changes" and "unprocessed order-only
 changes" ('DiffViewBufferKind::UnprocessedChanges' and the rest),
-skipping any that would be empty. C-c v D a opens the four over every
+skipping any that would be empty. C-c v D A opens the four over every
 change.
 
 An unprocessed buffer's C is the part of its twin's C with an
@@ -146,6 +147,28 @@ changes if it is in the twin's C, though, so a change marked in an
 unprocessed buffer stays drawn there, marked, and can be unmarked
 there; and a processed change of a node drawn there anyway shows,
 marked, as in the buffer of all changes.
+* The owning-side buffers
+A changed relationship has two sides: the node whose file records it
+(the container of a contains, the follower of a follows, the hider of
+a hides), and the member. C holds both ("C"). C-c v D a
+('skg-diffView-open-owning-side'; Neovim '<localleader>vDa') and C-c v
+D u ('skg-diffView-open-unprocessed-owning-side'; '<localleader>vDu')
+open the diff view with an all-changes buffer whose C holds the owning
+side alone: "owning-side changes" and "unprocessed owning-side
+changes" ('DiffViewBufferKind::OwningSideChanges' and its unprocessed
+twin), followed by the other three buffers of C-c v D A or C-c v D U,
+whose C holds no member side to drop.
+
+A member that changed only as a member is drawn there anyway, under
+the node that records the change, but as a write-protected member
+without its content, and it roots nothing: a note that gained a
+container stands only under the new one. So the forest is smaller, at
+a price C-c v D A does not pay. A note whose only container dropped it
+stands only as that container's removed member, and its content is not
+shown. A member drawn elsewhere does not show, in its own folders, the
+change its partner records (a followee's flock folder, its other
+containers). And a removed partner cannot be restored from the
+member's side.
 * The graph straddle
 The graph straddle ('GraphStraddle', 'server/graph_straddle/') holds
 the before-graph (each owned skgrepo read at HEAD, each foreign one at

@@ -1,7 +1,7 @@
 title: '<localleader>m : processed marks, in the diff view'
 pid: 3b40f04d-598d-4902-b419-d43e1182cf4c
 body: |2-
-  In a buffer of the diff view (<localleader>vDa or <localleader>vDu, or <localleader>vd for one view), each change can
+  In a buffer of the diff view (<localleader>vD followed by A, a, U or u, or <localleader>vd for one view), each change can
   be marked processed. A mark approves the change as it is now:
   editing the changed thing again makes the mark lapse. Marks live on
   the server, in a file beside its config

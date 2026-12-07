@@ -136,3 +136,37 @@ fn a_change_marked_in_the_unprocessed_buffer_stays_drawn () -> TestResult {
     assert_ne! ( unmarked_line, marked_line, "{}", after );
     assert! ( marked_line . contains ("processed"), "{}", after );
     Ok (( )) }) }
+
+/// The owning-side buffers ('docs/diff-view.org', "The owning-side
+/// buffers"), over the "kinds" fixture: ct dropped k1, its only
+/// container. Over both sides, k1 is in C, so it is editable as ct's
+/// removed member, with its content. Over the owning side, only ct is:
+/// k1 stands write-protected under it, without its content. With
+/// nothing marked, each unprocessed twin is its buffer of all changes.
+#[test]
+fn the_owning_side_buffer_leaves_the_member_side_out_of_c () -> TestResult {
+  with_fixture ( "kinds", &["public", "private"], |f| {
+    let straddle : GraphStraddle = graph_straddle (f) ?;
+    let none : ProcessedStore = ProcessedStore::default ();
+    let k1_line = |buffer : &str| -> String {
+      buffer . lines () . find ( |line| line . contains ("(gnid k1)") )
+        . expect (buffer) . to_string () };
+    let both : String =
+      buffer_text (f, &none, DiffViewBufferKind::AllChanges) ? . unwrap ();
+    let owning : String =
+      buffer_text (f, &none, DiffViewBufferKind::OwningSideChanges) ? . unwrap ();
+    assert! ( ! k1_line (&both) . contains ("writeProtected"), "{}", both );
+    assert! ( k1_line (&owning) . contains ("writeProtected"), "{}", owning );
+    assert! ( both . contains ("(gnid k1c)") && ! owning . contains ("(gnid k1c)"),
+              "{}", owning );
+    let sets = |kind| skg::diff_view::pruned_change_view::prunedChangeView_sets_of_buffer (
+      &straddle, kind, &none );
+    assert! ( sets (DiffViewBufferKind::AllChanges) . c . contains (&ID::from ("k1")) );
+    assert! ( ! sets (DiffViewBufferKind::OwningSideChanges) . c . contains (&ID::from ("k1")) );
+    assert_eq! ( sets (DiffViewBufferKind::OwningSideChanges) . c,
+                 straddle . changed_pids () . out_changed );
+    assert_eq! ( buffer_text (f, &none, DiffViewBufferKind::UnprocessedOwningSideChanges) ?,
+                 Some (owning) );
+    assert_eq! ( buffer_text (f, &none, DiffViewBufferKind::UnprocessedChanges) ?,
+                 Some (both) );
+    Ok (( )) }) }

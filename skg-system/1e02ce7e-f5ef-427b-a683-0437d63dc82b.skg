@@ -1,0 +1,24 @@
+title: 'The owning-side buffers'
+pid: 1e02ce7e-f5ef-427b-a683-0437d63dc82b
+body: |2-
+  A changed relationship has two sides: the node whose file records it
+  (the container of a contains, the follower of a follows, the hider of
+  a hides), and the member. C holds both ("C"). C-c v D a
+  ('skg-diffView-open-owning-side'; Neovim '<localleader>vDa') and C-c v
+  D u ('skg-diffView-open-unprocessed-owning-side'; '<localleader>vDu')
+  open the diff view with an all-changes buffer whose C holds the owning
+  side alone: "owning-side changes" and "unprocessed owning-side
+  changes" ('DiffViewBufferKind::OwningSideChanges' and its unprocessed
+  twin), followed by the other three buffers of C-c v D A or C-c v D U,
+  whose C holds no member side to drop.
+
+  A member that changed only as a member is drawn there anyway, under
+  the node that records the change, but as a write-protected member
+  without its content, and it roots nothing: a note that gained a
+  container stands only under the new one. So the forest is smaller, at
+  a price C-c v D A does not pay. A note whose only container dropped it
+  stands only as that container's removed member, and its content is not
+  shown. A member drawn elsewhere does not show, in its own folders, the
+  change its partner records (a followee's flock folder, its other
+  containers). And a removed partner cannot be restored from the
+  member's side.

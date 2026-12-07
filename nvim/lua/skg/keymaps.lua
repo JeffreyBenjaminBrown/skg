@@ -173,6 +173,11 @@ M.commands = {
                    desc = 'Open the diff view: every change since the last commits' },
   DiffViewOpenUnprocessed = { module = 'skg.diff_view', fn = 'diffView_open_unprocessed',
                    desc = 'Open the diff view over the unprocessed changes only' },
+  DiffViewOpenOwningSide = { module = 'skg.diff_view', fn = 'diffView_open_owning_side',
+                   desc = 'Open the diff view over the owning side of each change' },
+  DiffViewOpenUnprocessedOwningSide = { module = 'skg.diff_view',
+                   fn = 'diffView_open_unprocessed_owning_side',
+                   desc = 'Open the diff view over the owning side of each unprocessed change' },
   DiffViewTransformView = { module = 'skg.extend_diff_view', fn = 'diffView_transform_view',
                    desc = 'Show this view as a diff: the changes since the last commits of the nodes it draws, keeping its roots' },
   ViewNewEmpty = { module = 'skg.view_new_empty', fn = 'view_new_empty',
@@ -539,8 +544,10 @@ M.content_view_bindings = {
   { 'vb', 'OrgBodyToggle' },             -- C-c v b
   { 'vr', 'ToggleRainbowHeadlines' },    -- C-c v r
   { 'vd', 'DiffViewTransformView' },     -- C-c v d
-  { 'vDa', 'DiffViewOpen' },             -- C-c v D a
-  { 'vDu', 'DiffViewOpenUnprocessed' },  -- C-c v D u
+  { 'vDA', 'DiffViewOpen' },             -- C-c v D A
+  { 'vDa', 'DiffViewOpenOwningSide' },   -- C-c v D a
+  { 'vDU', 'DiffViewOpenUnprocessed' },  -- C-c v D U
+  { 'vDu', 'DiffViewOpenUnprocessedOwningSide' }, -- C-c v D u
   { 've', 'ViewNewEmpty' },              -- C-c v e
   { 'vh', 'HeraldsToggle' },             -- C-c v h
   { 'vl', 'RestrictRepoSet' },            -- C-c v l

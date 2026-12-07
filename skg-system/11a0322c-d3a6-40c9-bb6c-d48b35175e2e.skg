@@ -1,7 +1,7 @@
-title: '<localleader>vDu : :SkgDiffViewOpenUnprocessed'
+title: '<localleader>vDU : :SkgDiffViewOpenUnprocessed'
 pid: 11a0322c-d3a6-40c9-bb6c-d48b35175e2e
 body: |2-
-  As <localleader>vDa, but over only the changes not yet marked
+  As <localleader>vDA, but over only the changes not yet marked
   processed: it opens up to four buffers, "skg://diff-view: unprocessed
   changes", "...: unprocessed merges", "...: unprocessed skgrepo
   changes" and "...: unprocessed order-only changes", each the minimal

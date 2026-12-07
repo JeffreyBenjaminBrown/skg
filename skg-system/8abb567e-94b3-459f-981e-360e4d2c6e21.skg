@@ -26,7 +26,7 @@ body: |2-
   <localleader> does not take just says so ("Zippy: x is unbound here
   (z leaves zippy)"), and keys that begin none, "dw is undefined".
   Every other key works as usual: ':', the leader and <localleader>
-  (so <localleader>vDa still opens the diff view), Escape, the arrows and
+  (so <localleader>vDA still opens the diff view), Escape, the arrows and
   the control keys, which move the cursor. Control keys bound under
   <localleader> are zippy keys too: <C-o> follows a link
   (<localleader><C-o>). Neovim's letter motions and operators are

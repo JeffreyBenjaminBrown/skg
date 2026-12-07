@@ -1,2 +1,2 @@
-title: '[[id:6d6b101e-6d78-4901-9de1-e9c533873992][diff-view.org]] for the diff view (C-c v D a, or C-c v D u for the unprocessed changes only): its buffers, how they are drawn over the graph straddle, processed marks, and stage-and-commit.'
+title: '[[id:6d6b101e-6d78-4901-9de1-e9c533873992][diff-view.org]] for the diff view (C-c v D A, a, U or u): its buffers, how they are drawn over the graph straddle, processed marks, and stage-and-commit.'
 pid: 94ddb569-a7fb-46ff-b804-5d0d02e569a2

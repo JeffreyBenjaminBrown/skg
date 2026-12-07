@@ -1,11 +1,14 @@
--- PURPOSE: <localleader>vDa (':SkgDiffViewOpen', 'diffView_open') opens
+-- PURPOSE: <localleader>vDA (':SkgDiffViewOpen', 'diffView_open') opens
 -- the diff view: every change in the owned skgrepos since their last
 -- git-commits, in up to four buffers ('docs/diff-view.org', "The four
 -- buffers"; 'M.buffers'), each named "skg://diff-view: " followed by
--- its name. <localleader>vDu (':SkgDiffViewOpenUnprocessed',
+-- its name. <localleader>vDU (':SkgDiffViewOpenUnprocessed',
 -- 'diffView_open_unprocessed') opens their unprocessed twins
 -- ('M.unprocessed_buffers'), which span only the changes not yet
--- processed ("The unprocessed buffers"). It sends one "diff view" request per buffer, in order
+-- processed ("The unprocessed buffers"). <localleader>vDa and
+-- <localleader>vDu ('diffView_open_owning_side',
+-- 'diffView_open_unprocessed_owning_side') do the same over the owning
+-- side of each change alone ("The owning-side buffers"). It sends one "diff view" request per buffer, in order
 -- ('request_diffView_buffers'), and opens each the server does not
 -- answer with '(empty . t)', showing its processed summary
 -- ('handle_diffView_response').
@@ -36,6 +39,15 @@ M.unprocessed_buffers = { 'unprocessed changes', 'unprocessed merges',
                           'unprocessed skgrepo changes',
                           'unprocessed order-only changes' }
 
+---The buffers of the diff view over the owning side of each change.
+M.owning_side_buffers = { 'owning-side changes', 'merges',
+                          'skgrepo changes', 'order-only changes' }
+
+---The unprocessed buffers over the owning side of each change.
+M.unprocessed_owning_side_buffers = {
+  'unprocessed owning-side changes', 'unprocessed merges',
+  'unprocessed skgrepo changes', 'unprocessed order-only changes' }
+
 ---The request sexp string for the diff view's BUFFER_NAME.
 ---@param buffer_name string
 ---@param view_id string
@@ -59,6 +71,21 @@ end
 ---buffers. Buffers that would be empty are not opened.
 function M.diffView_open_unprocessed ()
   M.request_diffView_buffers(1, 0, M.unprocessed_buffers,
+    'Nothing is unprocessed: every change since the last commits is processed.')
+end
+
+---As diffView_open, but the changed nodes are only those whose own
+---files record a change: the other side of a changed relationship (a
+---member, a followee) is drawn where it stands, but is not itself
+---counted as changed.
+function M.diffView_open_owning_side ()
+  M.request_diffView_buffers(1, 0, M.owning_side_buffers)
+end
+
+---As diffView_open_unprocessed, over the owning side of each change
+---alone, as diffView_open_owning_side.
+function M.diffView_open_unprocessed_owning_side ()
+  M.request_diffView_buffers(1, 0, M.unprocessed_owning_side_buffers,
     'Nothing is unprocessed: every change since the last commits is processed.')
 end
 

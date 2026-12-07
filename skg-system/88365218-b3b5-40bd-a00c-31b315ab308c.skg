@@ -1,0 +1,6 @@
+title: '<localleader>vDu : :SkgDiffViewOpenUnprocessedOwningSide'
+pid: 88365218-b3b5-40bd-a00c-31b315ab308c
+body: |2-
+  As <localleader>vDU, over the owning side of each change alone, as
+  <localleader>vDa: its first buffer is "skg://diff-view: unprocessed
+  owning-side changes".

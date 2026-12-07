@@ -67,7 +67,7 @@ body: |2-
   describe a node it shows nothing of, so they become tombstones,
   holding their members, and stay tombstones after the
   skgrepo widening. A buffer of the diff view follows the same rules
-  (see C-c v D a, 'skg-diffView-open'). The switch reports none of this: it says only
+  (see C-c v D A, 'skg-diffView-open'). The switch reports none of this: it says only
   "Skgrepo restriction: " and the name of the skgrepo restriction.
 
   The re-render redraws each open buffer from the view the server last

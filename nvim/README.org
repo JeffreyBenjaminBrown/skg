@@ -114,7 +114,7 @@ names the module and function).
 - repo_files_reloaded.lua -- '.skg' files changed on disk: notify, rerender views
 - recovery.lua -- ':SkgShowUnsavedChanges': archive a dirty view to a file
 *** The diff view
-- diff_view.lua -- '<localleader>vDa' / '<localleader>vDu': open the diff view's buffers, over all changes / the unprocessed only
+- diff_view.lua -- '<localleader>vDA' / 'vDa' / 'vDU' / 'vDu': open the diff view's buffers, over all changes / their owning side / the unprocessed / their owning side
 - extend_diff_view.lua -- '<localleader>de': extend a diff-view buffer to every change
 - change_facts.lua -- what a headline's '(diff ...)' says changed, and whether processed
 - processed.lua -- mark changes processed

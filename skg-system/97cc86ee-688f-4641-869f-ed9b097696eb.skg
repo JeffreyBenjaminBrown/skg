@@ -1,7 +1,7 @@
 title: preamble
 pid: 97cc86ee-688f-4641-869f-ed9b097696eb
 body: |2-
-  In a buffer of the diff view (C-c v D a or C-c v D u, or C-c v d for one view), each change can be
+  In a buffer of the diff view (C-c v D followed by A, a, U or u, or C-c v d for one view), each change can be
   marked processed. A mark approves the change as it is now: editing
   the changed thing again makes the mark lapse. Marks live on the
   server, in a file beside its config ('<data_root>/processed-marks-CONFIGSTEM.json',
