@@ -7,8 +7,8 @@ use skg::skgrepo_sets::SkgrepoRestriction;
 use skg::metadata_canon::without_viewnode_ids;
 use crate::git_fixture::{Fixture, edit_line, skg_files};
 use crate::pruned_change_view::common::{
-  insert_after_line_starting, open_all_changes_buffer, save, viewforest_id_of,
-  with_fixture, without_subtree_starting};
+  insert_after_line_starting, open_all_changes_buffer, open_buffer, save,
+  viewforest_id_of, with_fixture, without_subtree_starting};
 use crate::git_fixture_helpers::{read_graphnode, without_lines_containing};
 
 use skg::org_to_text::viewforest_to_string;
@@ -190,6 +190,41 @@ fn a_collateral_buffer_shows_the_new_change_and_keeps_the_old (
               "txt's old text must stay:\n{}", collateral );
     assert! ( without_viewnode_ids (&collateral) . contains ("(diff (rel removed) (leaves 1 rel))) k1"),
               "the removed member k1 must stay:\n{}", collateral );
+    Ok (( )) }) }
+
+/// A save that only marks a change processed changes no graphnode, yet
+/// every other buffer of the diff view shows the mark: each is
+/// rerendered as a collateral view. (Jeff's report: marking in one view
+/// left the diff view's markers stale until it was rerendered.)
+#[test]
+fn a_mark_alone_rerenders_the_other_buffers_of_the_diff_view (
+) -> Result<(), Box<dyn Error>> {
+  with_fixture ("kinds", &["public", "private"], |f| {
+    let buffer : String = open_all_changes_buffer (f) ?;
+    let owning : String = open_buffer (f, DiffViewBufferKind::OwningSideChanges) ?
+      . expect ("the owning-side buffer is not empty");
+    let old_text = |text : &str| -> String {
+      text . lines () . find ( |line| line . contains ("(oldText titleAndBody)")
+                                      && line . ends_with (" txt") )
+        . expect (text) . to_string () };
+    assert! ( ! old_text (&owning) . contains ("processed"), "{}", owning );
+    let line : String = old_text (&buffer);
+    let marked : String = buffer . replacen (
+      &line, &line . replacen ("(diff", "(editRequest (processed)) (diff", 1), 1 );
+    let (response, streamed) : (SaveResponse, Vec<String>) = block_on (
+      save_and_read_streamed_messages (
+        &marked, &f . config, &f . tantivy, &f . graph,
+        &Ok (viewforest_id_of (DiffViewBufferKind::AllChanges)),
+        &mut f . views_state )) ?;
+    assert! ( response . errors . is_empty (), "{:?}", response . errors );
+    let collateral : String = streamed . into_iter ()
+      . find ( |message| message . contains ("collateral-view")
+               && message . contains (
+                 &viewforest_id_of (DiffViewBufferKind::OwningSideChanges)
+                 . repr_in_client () ))
+      . and_then ( |message| extract_string_field_from_sexp (&message, "content") )
+      . expect ("the owning-side buffer is rerendered as a collateral view");
+    assert! ( old_text (&collateral) . contains ("processed"), "{}", collateral );
     Ok (( )) }) }
 
 /// Register a content view of 'root' under 'viewforest_id'; return its text.

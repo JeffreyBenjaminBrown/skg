@@ -524,12 +524,17 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   // With one person per server this does not bite; if two people ever
   // share a server, the save path, not the watcher, should re-render
   // the other connections' views.
-  let collateral_viewforest_ids : Vec<ViewforestId> = viewforest_id_from_request_result . as_ref ()
+  let mut collateral_viewforest_ids : Vec<ViewforestId> = viewforest_id_from_request_result . as_ref ()
     .map (|saved_viewforest_id| affected_gnids . collateral_viewforest_ids (
       saved_viewforest_id, other_views, views_state,
       prepared_save . graph_before_save (),
       prepared_save . final_candidate ()))
     .unwrap_or_default ();
+  if viewforest_has_processed_requests (&viewforest) {
+    if let Ok (saved_viewforest_id) = viewforest_id_from_request_result . as_ref () {
+      add_diffView_buffers_the_marks_change (
+        &mut collateral_viewforest_ids, saved_viewforest_id,
+        other_views, views_state ); }}
   send_relaxed_lock_and_log_collateral_views (
     stream, &collateral_viewforest_ids, other_views );
   let writes_nothing : bool = prepared_save . writes_nothing ();
@@ -694,6 +699,25 @@ fn error_unless_unrestricted_for_restore_and_processed_requests (
   if viewforest_has_processed_requests (viewforest) {
     unrestricted ("A processed request") ?; }
   Ok (( )) }
+
+/// A save that sets or clears processed marks changes what every buffer
+/// of the diff view shows, though it may change no graphnode: add each
+/// open one, but the saved view and those the client holds unsaved
+/// edits in, to the collateral views, in the order they are kept.
+fn add_diffView_buffers_the_marks_change (
+  collateral_viewforest_ids : &mut Vec<ViewforestId>,
+  saved_viewforest_id       : &ViewforestId,
+  other_views               : &[ClientViewSnapshot],
+  views_state               : &ViewsState,
+) {
+  for (viewforest_id, state) in &views_state . open_views . views {
+    if state . diffView_buffer . is_some ()
+       && viewforest_id != saved_viewforest_id
+       && ! other_views . iter () . any ( |view| view . dirty
+                                          && &view . viewforest_id == viewforest_id )
+       && ! collateral_viewforest_ids . contains (viewforest_id) {
+      collateral_viewforest_ids . push ( viewforest_id . clone () ); }}
+  collateral_viewforest_ids . sort_by_key (ViewforestId::repr_in_client); }
 
 /// The restore requests become more graph edits, written from the
 /// before-graph of the graph straddle; built only when needed.
