@@ -1,4 +1,4 @@
-title: 'C-c m e : skg-follow-empty'
+title: 'C-c m f : skg-follow-empty'
 pid: 94931edc-ddec-4ca4-b2f0-21af8f79e713
 body: |2-
   Follow the node at point (yours or someone else's) into a new note of
@@ -19,7 +19,7 @@ body: |2-
   the follower in one write, the echo area says what it made, the views
   that show the node are redrawn, and then a view of the new note opens.
 
-  Already following the node is no bar, unlike C-c m f: it says so, and
+  Already following the node is no bar, unlike M-x skg-follow-node: it says so, and
   makes another follower. Refuses while the buffer has unsaved edits, which
   the redraw would replace; other buffers with unsaved edits are not
   redrawn. See =docs/follows.org=, "The empty follower".

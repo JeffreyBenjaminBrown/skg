@@ -3,12 +3,12 @@
 ;;; Commentary:
 ;;;
 ;;; Choose the skgrepo that records the relationship at point (its
-;;; relRepo). 'skg-set-relRepo' (C-c s r) asks the server's 'relRepo
+;;; relRepo). 'skg-request-relRepo' (C-c s r) asks the server's 'relRepo
 ;;; info' endpoint ('docs/api-and-formats.org', "relRepo info") for the
 ;;; relationship's default and current relRepo (an alias's it reads
 ;;; from the buffer), then prompts over the skgrepos at least as
 ;;; private as the default, writing '(editRequest (relRepo REPO))' on
-;;; the headline. 'skg-set-relRepo-recursive' (C-c s R, or C-u C-c s
+;;; the headline. 'skg-request-relRepo-recursive' (C-c s R, or C-u C-c s
 ;;; r) asks for a relationship kind and a skgrepo and writes that
 ;;; request on each relationship of the kind in the subtree. Neither
 ;;; saves. Below them stand the helpers both drive;
@@ -26,11 +26,11 @@
 (require 'skg-metadata)
 (require 'skg-shared)
 
-(defun skg-set-relRepo (&optional recursive)
+(defun skg-request-relRepo (&optional recursive)
   "Set the relRepo of the relationship or alias at point.
 
 With a prefix argument RECURSIVE, instead run
-`skg-set-relRepo-recursive', which prompts for a
+`skg-request-relRepo-recursive', which prompts for a
 relationship kind and a repo and applies the repo throughout the
 subtree at point.
 
@@ -62,11 +62,11 @@ save time, so a stale or hand-typed repo more public than the
 relationship's default is still rejected there."
   (interactive "P")
   (if recursive
-      (skg-set-relRepo-recursive)
-    (skg--set-relRepo-at-point)))
+      (skg-request-relRepo-recursive)
+    (skg--request-relRepo-at-point)))
 
-(defun skg--set-relRepo-at-point ()
-  "The single-relationship path of `skg-set-relRepo': classify
+(defun skg--request-relRepo-at-point ()
+  "The single-relationship path of `skg-request-relRepo': classify
 the relationship at point, ask the server for its (default, current) repos,
 and prompt from the reply."
   (let ((buffer (current-buffer))
@@ -79,7 +79,7 @@ and prompt from the reply."
                    (user-error "Alias has no owning node headline"))
                  (skg--current-node-repo)))
               (current (skg--relRepo-current-value)))
-          (skg--set-relRepo-from-info
+          (skg--request-relRepo-from-info
            buffer marker
            (format "((response-type relRepo-info) (default %S)%s)"
                    default
@@ -90,7 +90,7 @@ and prompt from the reply."
         (skg-register-response-handler
          'relRepo-info
          (lambda (_tcp-proc payload)
-           (skg--set-relRepo-from-info buffer marker payload))
+           (skg--request-relRepo-from-info buffer marker payload))
          t)
         (skg-send-request-line
          (skg-tcp-connect-to-rust)
@@ -102,8 +102,8 @@ and prompt from the reply."
              (relation . ,(plist-get relationship :relation))))
           "\n"))))))
 
-(defun skg--set-relRepo-from-info (buffer marker payload)
-  "Handle the relRepo-info response for `skg-set-relRepo'.
+(defun skg--request-relRepo-from-info (buffer marker payload)
+  "Handle the relRepo-info response for `skg-request-relRepo'.
 Parses PAYLOAD, then prompts and applies the choice at MARKER in
 BUFFER. The prompt runs from a zero-delay timer so the minibuffer
 opens outside the network process filter."
@@ -169,7 +169,7 @@ hiddenMirroredContentFolder and of integratedMirroredContentFolder
 is derived from the mirrors' contents, the node's hides and where
 the user keeps what they contain: no record of it exists for a
 relRepo to move.
-`skg-set-relRepo' refuses on a member of one of these:
+`skg-request-relRepo' refuses on a member of one of these:
 the relationship belongs to the other end, so setting its repo here would
 be meaningless.")
 
@@ -274,7 +274,7 @@ an ID missing."
          (and metadata (memq 'alias (cdr metadata))))))
 
 (defun skg--relRepo-choices (ladder default)
-  "The repo-name menu for `skg-set-relRepo': the tail
+  "The repo-name menu for `skg-request-relRepo': the tail
 of LADDER (the configured repos, most public first) starting at
 DEFAULT -- exactly the repos the save's default floor can accept.
 When DEFAULT is nil or na from LADDER, the whole LADDER (the
@@ -335,7 +335,7 @@ next save will do with the relationship."
      "Hide repos are derived at save, floored at the most public follows relationship explaining them; the hiddenFolder is write-protected."))
   "For each relation role in 'shared/relations.json',
 (ROLE-NAME KIND-OR-NIL DESCRIPTION), as the relationship-kind menu of
-`skg-set-relRepo-recursive' shows it. ROLE-NAME is the role the
+`skg-request-relRepo-recursive' shows it. ROLE-NAME is the role the
 VIEW-CHILD would play toward its view-parent. KIND-OR-NIL is the
 symbol the walk dispatches on (`content' or `followee') for the two
 roles whose relationship is writable from the child's buffer
@@ -343,7 +343,7 @@ position, and nil for the rest; DESCRIPTION then
 explains why the relationship cannot be set from that position.")
 
 (defun skg--relationship-kind-menu-tree ()
-  "The relationship-kind menu for `skg-set-relRepo-recursive': one
+  "The relationship-kind menu for `skg-request-relRepo-recursive': one
 entry (RELATION-NAME ROLE...) per relation in 'shared/relations.json',
 each ROLE an entry of `skg--relationship-role-menu-prose'."
   (mapcar
@@ -359,7 +359,7 @@ each ROLE an entry of `skg--relationship-role-menu-prose'."
   "The continuation `skg--select-relationship-kind' stores in its
 menu buffer, called with the chosen kind symbol.")
 
-(defun skg-set-relRepo-recursive ()
+(defun skg-request-relRepo-recursive ()
   "Set the relRepo of every matching relationship in the
 subtree at point.
 
@@ -373,7 +373,7 @@ cannot be set from there.
 
 Then prompts for a repo over the whole ladder, plus the
 no-override choice that instead removes existing `(relRepo ...)'
-atoms. Unlike `skg-set-relRepo', no per-relationship default is
+atoms. Unlike `skg-request-relRepo', no per-relationship default is
 fetched: the subtree's relationships have different defaults, so the save's
 floor check (see 'apply_sticky_relRepos_in_graph') is what validates each one.
 
@@ -406,7 +406,7 @@ not save. Call `skg-request-save-buffer' afterward."
                            (format "Repo for every '%s' relationship in the subtree (S-left/right cycle; the save validates each relationship's floor): "
                                    kind)
                            choices nil t nil nil nil nil choices))
-                  (count (skg--set-relRepo-recursive-walk
+                  (count (skg--request-relRepo-recursive-walk
                           kind choice)))
              (message "%s"
                       (if (equal choice
@@ -476,7 +476,7 @@ explains the refusal; q aborts."
         (kill-buffer))
       (funcall continuation kind)))))
 
-(defun skg--set-relRepo-recursive-walk (kind choice)
+(defun skg--request-relRepo-recursive-walk (kind choice)
   "Apply CHOICE (a repo name, or
 `skg--relRepo-no-override') to every headline in the
 subtree at point, the headline at point included, whose relationship

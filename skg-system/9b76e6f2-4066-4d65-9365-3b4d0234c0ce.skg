@@ -1,5 +1,5 @@
-title: '<localleader>mhp : :SkgMarkHomeSkgrepoMoveProcessed'
+title: '<localleader>mmp : :SkgMarkHomeSkgrepoMoveProcessed'
 pid: 9b76e6f2-4066-4d65-9365-3b4d0234c0ce
 body: |2-
   Marks processed the home-skgrepo move of the node at point (or the
-  move at point), at the next save. (Emacs: C-c m h p.)
+  move at point), at the next save. (Emacs: C-c m m p.)

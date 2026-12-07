@@ -295,7 +295,7 @@ def rebuilt_headline_line (headline, headline_of_handle):
     None if headline . handle is None
     else headline_of_handle [ headline . handle ] . metadata_text )
   if metadata_text is None and headline . repo_words ():
-    # a new headline given its home skgrepo, as 'skg-set-repo' gives
+    # a new headline given its home skgrepo, as 'skg-request-repo' gives
     # a headline without metadata ('skg--populate-minimal-node-metadata')
     metadata_text = "(skg node (skgRepos (nodeRepo " + word_parameter (
       headline . repo_words () [0] ) + ")))"

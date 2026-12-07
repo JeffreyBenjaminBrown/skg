@@ -10,7 +10,7 @@ local T = dofile('../test-nvim-lib.lua')
 T.arm_timeout(40)
 
 local content_view = require('skg.single_root_content_view')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
 
@@ -66,7 +66,7 @@ T.check(confirmation_text:find('Suggested repo for the clone'
 -- rotate its skgrepo -- what <localleader>ss does interactively.
 local clone_line = T.goto_line_starting_with('* (skg',
   'could not find the clone-to-be headline')
-set_repo.change_repo_at_line(clone_line, 'owned2')
+request_repo.change_repo_at_line(clone_line, 'owned2')
 T.check(T.buffer_text(confirm_buf):find('(skgRepos (nodeRepo owned2))', 1, true),
         'rotation did not set repo owned2')
 print("rotated the clone's repo to owned2")

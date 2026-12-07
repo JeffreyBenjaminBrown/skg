@@ -1,4 +1,4 @@
-title: 'C-c r u : skg-diffView-extend'
+title: 'C-c d e : skg-diffView-extend'
 pid: b0768650-f82a-414f-b41a-88551acaa1ac
 body: |2-
   Extends the buffer of the diff view to every change not editable in it.

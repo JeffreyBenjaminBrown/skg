@@ -1,4 +1,4 @@
--- Integration test for the mirrored-content folder ('<localleader>lu'),
+-- Integration test for the mirrored-content folder ('<localleader>lf'),
 -- nvim client. The Lua mirror of test-emacs.el in this directory;
 -- run-test.sh describes the data and the steps.
 
@@ -84,12 +84,12 @@ print('The view:\n' .. T.buffer_text(buf))
 T.check(line_matching(buf, 2, FOLDER) == nil,
         'a fresh view draws no mirrored-content folder')
 
--- <localleader>lu on x
+-- <localleader>lf on x
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
-vim.api.nvim_feedkeys(leader .. 'lu', 'x', false)
+vim.api.nvim_feedkeys(leader .. 'lf', 'x', false)
 require('skg.save').request_save_buffer()
 wait_for_saves()
-print('After <localleader>lu:\n' .. T.buffer_text(buf))
+print('After <localleader>lf:\n' .. T.buffer_text(buf))
 T.check(not vim.bo[buf].modified, 'the view is saved')
 require_line(buf, 2, '%(skg %(vnid [%l%d]+%) followsFolder%)$')
 require_line(buf, 2, FOLDER)
@@ -120,8 +120,8 @@ T.check(node_line(buf, 2, 'a').number == node_line(buf, 3, 'y').number + 1,
 local hidden_before = hidden.text
 vim.api.nvim_win_set_cursor(0, { require_line(buf, 2, FOLDER).number, 0 })
 vim.api.nvim_feedkeys(leader .. 'ic' .. leader .. 'se', 'x', false)
-T.check(notified[#notified] == 'Ran SetEditable on 2 children',
-        'it said it ran SetEditable on 2 children (it said: '
+T.check(notified[#notified] == 'Ran RequestEditable on 2 children',
+        'it said it ran RequestEditable on 2 children (it said: '
         .. tostring(notified[#notified]) .. ')')
 for _, title in ipairs({ 'y', 'z' }) do
   T.check(node_line(buf, 3, title).text:find('(viewRequests editableView)', 1, true),
@@ -193,12 +193,12 @@ for _, title in ipairs({ 'N', 'T' }) do
 T.check(node_line(buf, 4, 'z').number == node_line(buf, 3, 'T').number + 1,
         'z, T\'s content, stands under T')
 
--- <localleader>lu on x again: the folder lists z again
+-- <localleader>lf on x again: the folder lists z again
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
-vim.api.nvim_feedkeys(leader .. 'lu', 'x', false)
+vim.api.nvim_feedkeys(leader .. 'lf', 'x', false)
 require('skg.save').request_save_buffer()
 wait_for_saves()
-print('After <localleader>lu:\n' .. T.buffer_text(buf))
+print('After <localleader>lf:\n' .. T.buffer_text(buf))
 require_line(buf, 2, FOLDER)
 T.check(node_line(buf, 3, 'z').text:find('writeProtected', 1, true),
         'the folder lists z, write-protected')
@@ -259,7 +259,7 @@ T.check(errors:find("'v' left the folder of the mirrored content of 'x' you keep
                     1, true) ~= nil,
         'the errors name v')
 T.check(x_file() == x_before, 'x.skg is as it was')
-T.pass('PASS: <localleader>lu drew the folders; <localleader>ic<localleader>se'
+T.pass('PASS: <localleader>lf drew the folders; <localleader>ic<localleader>se'
        .. ' and a save made every member editable; a member moved under x was'
        .. ' integrated; the folder dismissed drew the followed-and-followers folder afresh;'
        .. ' a member deleted was hidden, the save saying so; a deletion of'

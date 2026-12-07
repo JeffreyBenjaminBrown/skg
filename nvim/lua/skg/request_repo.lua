@@ -1,17 +1,17 @@
--- PURPOSE: Move a node to another skgrepo, its home: 'set_repo'
--- (':SkgSetRepo', <localleader>ss) prompts for the new skgrepo of the
--- node at point, and 'set_repo_recursive' (':SkgSetRepoRecursive', sS)
+-- PURPOSE: Move a node to another skgrepo, its home: 'request_repo'
+-- (':SkgRequestRepo', <localleader>ss) prompts for the new skgrepo of the
+-- node at point, and 'request_repo_recursive' (':SkgRequestRepoRecursive', sS)
 -- also moves each member descendant that shared its old one, reached
 -- content-ward and through the followed-and-followers folders. Neither
 -- saves; each marks the moved headline a home skgrepo boundary, so its
 -- herald shows the pending move. On a headline without metadata,
--- 'set_repo' writes a node's minimal metadata instead
+-- 'request_repo' writes a node's minimal metadata instead
 -- ('populate_minimal_node_metadata', which skg.sexpr_edit also uses).
 -- 'change_repo_at_line' is the one edit every move makes (the save's
 -- follow confirmation uses it too). The prompts are skg.picker's;
 -- reading and editing the metadata is skg.metadata's; the relRepo
 -- gestures are skg.relRepo_info's. The Lua port of
--- elisp/skg-set-repo.el.
+-- elisp/skg-request-repo.el.
 
 local metadata = require('skg.metadata')
 local picker = require('skg.picker')
@@ -43,7 +43,7 @@ end
 ---refuse their skgrepo edits -- and produce a loud warning, with the
 ---full ID list in :messages. Does not save.
 ---@param recursive boolean|nil
-function M.set_repo (recursive)
+function M.request_repo (recursive)
   if metadata.headline_metadata_empty_p() then
     M.populate_minimal_node_metadata()
     return end
@@ -64,12 +64,12 @@ function M.set_repo (recursive)
   M.change_repo_and_report(current_skgrepo, new_skgrepo, recursive)
 end
 
----M.set_repo with RECURSIVE: ':SkgSetRepoRecursive'.
-function M.set_repo_recursive ()
-  M.set_repo(true)
+---M.request_repo with RECURSIVE: ':SkgRequestRepoRecursive'.
+function M.request_repo_recursive ()
+  M.request_repo(true)
 end
 
----The body of set_repo once a real move is requested: retarget the
+---The body of request_repo once a real move is requested: retarget the
 ---skgrepos (skipping write-protected occurrences) and report --
 ---loudly, when write-protected occurrences were skipped: one
 ---message per skipped ID, then the summary. A recursive move the user
@@ -91,7 +91,7 @@ function M.change_repo_and_report (old_skgrepo, new_skgrepo, recursive)
     return end
   for _, gnid in ipairs(writeProtected_gnids) do
     vim.notify(
-      'SkgSetRepo: write-protected occurrence not changed '
+      'SkgRequestRepo: write-protected occurrence not changed '
         .. '(the save would refuse its edit): ' .. gnid) end
   local summary = string.format(
     'Repo changed from %s to %s on %d node%s. Save to apply.',

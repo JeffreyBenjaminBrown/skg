@@ -3,8 +3,8 @@
 -- edit, each asking the next save to do something, none saving:
 -- 'delete' (':SkgDelete', <localleader>dd), 'delete_recursive'
 -- (':SkgDeleteRecursive', dR), 'strip_attribution'
--- (':SkgStripAttribution') and 'set_merge_request'
--- (':SkgSetMergeRequest', sm). Also
+-- (':SkgStripAttribution') and 'request_merge'
+-- (':SkgRequestMerge', sm). Also
 -- 'view_without_metadata' (':SkgViewWithoutMetadata', vw: the
 -- selection, metadata stripped, in a new buffer), 'beginning_of_line'
 -- ('^': line start or title start) and 'todo_cycle' ('cit', 'ciT').
@@ -20,12 +20,12 @@
 --
 -- Elsewhere: detaching and attaching (':SkgDetach', ':SkgAttach') and
 -- the pending detachment the heralds draw are skg.detach_attach's;
--- moving a node to another skgrepo (':SkgSetRepo',
--- ':SkgSetRepoRecursive') is skg.set_repo's; reading the '(diff ...)'
+-- moving a node to another skgrepo (':SkgRequestRepo',
+-- ':SkgRequestRepoRecursive') is skg.request_repo's; reading the '(diff ...)'
 -- change facts is skg.change_facts'; the diff view's restore requests
 -- (':SkgRestoreDeletedNode', ':SkgRestoreRemovedMembership') are
--- skg.restore_requests'; the relRepo gestures (':SkgSetRelRepo',
--- ':SkgSetRelRepoRecursive') are skg.relRepo_info's. Marking a change
+-- skg.restore_requests'; the relRepo gestures (':SkgRequestRelRepo',
+-- ':SkgRequestRelRepoRecursive') are skg.relRepo_info's. Marking a change
 -- processed is skg.processed's; editing the metadata as an org tree
 -- (':SkgViewMetadata') is skg.sexpr_edit's; drawing it as heralds is
 -- skg.heralds'; the s-expression reader is skg.sexpr.parse.
@@ -772,7 +772,7 @@ function M.strip_attribution ()
   vim.notify('The attribution goes when you save the buffer.')
 end
 
--- A recursive gesture (delete_recursive, set_repo_recursive, the
+-- A recursive gesture (delete_recursive, request_repo_recursive, the
 -- recursive processed marks) reaches the headlines below the one at
 -- point content-ward, and follower-ward and followee-ward through the
 -- followed-and-followers folders, whoever owns what stands between; each also passes
@@ -1082,7 +1082,7 @@ end
 ---an [[id:ID][label]] link), prompting when not given. Run from the
 ---acquirer. Does not save.
 ---@param acquiree_id_or_link string|nil
-function M.set_merge_request (acquiree_id_or_link)
+function M.request_merge (acquiree_id_or_link)
   local cancelled = '\0skg: cancelled'
   local answer = acquiree_id_or_link
                  or vim.fn.input({ prompt = 'Acquiree ID or link: ',

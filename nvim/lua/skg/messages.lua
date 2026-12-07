@@ -24,12 +24,12 @@ end
 ---The Emacs chords of content views that server messages name, each
 ---with the name in skg.keymaps of the command it runs.
 local command_names_of_emacs_chords = {
-  ['C-c s e'] = 'SetEditable',
+  ['C-c s e'] = 'RequestEditable',
   ['C-c s w'] = 'RequestWriteProtected',
-  ['C-c s s'] = 'SetRepo',
-  ['C-c s r'] = 'SetRelRepo',
+  ['C-c s s'] = 'RequestRepo',
+  ['C-c s r'] = 'RequestRelRepo',
   ['C-c g r'] = 'GotoAsRoot',
-  ['C-c l u'] = 'ShowFolderOfMirroredContent',
+  ['C-c l f'] = 'ShowFoldersOfFlock',
   ['C-c g v'] = 'GotoViewnodeId',
   ['C-c v p'] = 'CyclePerspective',
 }
@@ -39,8 +39,8 @@ local command_names_of_emacs_chords = {
 ---'docs/nvim-client-deviations.org', "The two clients' names match".
 local emacs_commands_messages_name = {
   'skg-restore-deleted-node', 'skg-restore-removed-membership',
-  'skg-investigate-unknown-node', 'skg-set-relRepo',
-  'skg-set-flag-search-matching',
+  'skg-investigate-unknown-node', 'skg-request-relRepo',
+  'skg-request-flag-search-matching',
 }
 
 ---The content-view binding of the command COMMAND_NAME names in
@@ -55,7 +55,7 @@ local function content_view_binding_of (command_name)
 end
 
 ---The name in skg.keymaps of the Neovim twin of EMACS_COMMAND: without
----its 'skg-', each word capitalized ('skg-set-relRepo' is 'SetRelRepo').
+---its 'skg-', each word capitalized ('skg-request-relRepo' is 'RequestRelRepo').
 ---@param emacs_command string
 ---@return string
 local function command_name_of_emacs_command (emacs_command)

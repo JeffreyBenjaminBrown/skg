@@ -1,11 +1,11 @@
 -- PURPOSE: Choose the skgrepo that records the relationship at point
--- (its relRepo). 'set_relRepo' (':SkgSetRelRepo', <localleader>sr)
+-- (its relRepo). 'request_relRepo' (':SkgRequestRelRepo', <localleader>sr)
 -- asks the server's 'relRepo info' endpoint
 -- ('docs/api-and-formats.org', "relRepo info") for the relationship's
 -- default and current relRepo, then prompts over the skgrepos at
 -- least as private as the default, writing
 -- '(editRequest (relRepo REPO))' on the headline.
--- 'set_relRepo_recursive' (':SkgSetRelRepoRecursive', sR) asks for a
+-- 'request_relRepo_recursive' (':SkgRequestRelRepoRecursive', sR) asks for a
 -- relationship kind and a skgrepo and writes that request on each
 -- relationship of the kind in the subtree. Neither saves. Below them
 -- stand the helpers both drive. Writing the request into the
@@ -28,7 +28,7 @@ local M = {}
 local namespace = vim.api.nvim_create_namespace('skg-relRepo-request')
 
 ---Set the relRepo of the relationship or alias at point. With
----RECURSIVE, run M.set_relRepo_recursive instead, which asks
+---RECURSIVE, run M.request_relRepo_recursive instead, which asks
 ---for a relationship kind and a repo and applies the repo throughout
 ---the subtree at point.
 ---
@@ -46,20 +46,20 @@ local namespace = vim.api.nvim_create_namespace('skg-relRepo-request')
 ---no-override choice removes that request, so that on save the
 ---relationship keeps its saved repo (sticky). Refuses on a
 ---write-protected folder's member and on a root headline. Edits only
----the buffer. Mirrors skg-set-relRepo.
+---the buffer. Mirrors skg-request-relRepo.
 ---@param recursive boolean|nil
-function M.set_relRepo (recursive)
-  if recursive then return M.set_relRepo_recursive() end
-  M.set_relRepo_at_line(metadata.current_line_number())
+function M.request_relRepo (recursive)
+  if recursive then return M.request_relRepo_recursive() end
+  M.request_relRepo_at_line(metadata.current_line_number())
 end
 
----The single-relationship path of M.set_relRepo: classify the
+---The single-relationship path of M.request_relRepo: classify the
 ---relationship at LINE_NUMBER, ask the server for its default and
 ---current repos, and prompt from the reply. An alias's default is its
 ---owning node's home, read from the buffer with no request. Mirrors
 ---skg--set-relRepo-at-point.
 ---@param line_number integer
-function M.set_relRepo_at_line (line_number)
+function M.request_relRepo_at_line (line_number)
   local buf = vim.api.nvim_get_current_buf()
   if M.alias_headline_p(line_number) then
     local folder = metadata.parent_line(line_number)
@@ -70,7 +70,7 @@ function M.set_relRepo_at_line (line_number)
     if not default then error('Node has no repo', 0) end
     local current = M.relRepo_current_value(line_number)
     local mark = metadata.set_headline_extmark(buf, namespace, line_number)
-    M.set_relRepo_from_info(buf, mark, sexpr.read(string.format(
+    M.request_relRepo_from_info(buf, mark, sexpr.read(string.format(
       '((response-type relRepo-info) (default %q)%s)', default,
       current and string.format(' (current %q)', current) or '')))
     return end
@@ -79,7 +79,7 @@ function M.set_relRepo_at_line (line_number)
   state.register_response_handler('relRepo-info',
     function (_payload_text, response)
       require('skg.keymaps').call_showing_refusal(function ()
-        M.set_relRepo_from_info(buf, mark, response) end)
+        M.request_relRepo_from_info(buf, mark, response) end)
     end, true)
   client.send_request_line(sexpr.to_string({
     sexpr.pair(sexpr.symbol('request'), 'relRepo info'),
@@ -89,14 +89,14 @@ function M.set_relRepo_at_line (line_number)
     .. '\n')
 end
 
----Handle RESPONSE, the parsed relRepo-info reply, for M.set_relRepo:
+---Handle RESPONSE, the parsed relRepo-info reply, for M.request_relRepo:
 ---prompt and apply the choice at the headline MARK (an extmark) holds
 ---in BUF. An error reply offers every repo, the save validating.
----Mirrors skg--set-relRepo-from-info.
+---Mirrors skg--request-relRepo-from-info.
 ---@param buf integer
 ---@param mark integer
 ---@param response any
-function M.set_relRepo_from_info (buf, mark, response)
+function M.request_relRepo_from_info (buf, mark, response)
   local err = payload.field_text(response, 'error')
   local default = payload.field_text(response, 'default')
   local current = payload.field_text(response, 'current')
@@ -141,9 +141,9 @@ function M.set_relRepo_from_info (buf, mark, response)
 end
 
 -- ── the relRepo gesture ────────────────────────────────────────────
--- The helpers of 'relRepo_info.set_relRepo' (Emacs 'skg-set-relRepo',
--- C-c s r) and the recursive gesture 'set_relRepo_recursive' (Emacs
--- 'skg-set-relRepo-recursive', C-c s R). Each reads the headline at a
+-- The helpers of 'relRepo_info.request_relRepo' (Emacs 'skg-request-relRepo',
+-- C-c s r) and the recursive gesture 'request_relRepo_recursive' (Emacs
+-- 'skg-request-relRepo-recursive', C-c s R). Each reads the headline at a
 -- line where its Emacs twin reads the headline at point.
 
 ---The partner folder atoms where an explicit relRepo request is
@@ -376,7 +376,7 @@ function M.apply_relRepo_choice (line_number, choice)
 end
 
 ---For each relation role in 'shared/relations.json', as the
----relationship-kind menu of M.set_relRepo_recursive shows it: the role
+---relationship-kind menu of M.request_relRepo_recursive shows it: the role
 ---the view-child would play toward its view-parent; the kind the walk
 ---dispatches on ('content' or 'followee') for the two roles whose
 ---relationship is writable from the child's position, else
@@ -433,9 +433,9 @@ local relRepo_namespace =
 ---requests instead. No per-relationship default is fetched: the
 ---subtree's relationships have different defaults, so the save's
 ---floor check validates each one. The walk is
----M.set_relRepo_recursive_walk. Does not save. Mirrors
----skg-set-relRepo-recursive.
-function M.set_relRepo_recursive ()
+---M.request_relRepo_recursive_walk. Does not save. Mirrors
+---skg-request-relRepo-recursive.
+function M.request_relRepo_recursive ()
   if not metadata.at_headline_p() then error('Not on a headline', 0) end
   local buf = vim.api.nvim_get_current_buf()
   local mark = metadata.set_headline_extmark(
@@ -455,7 +455,7 @@ function M.set_relRepo_recursive ()
           .. " cycle; the save validates each relationship's floor): ",
         kind), choices, { require_match = true, cycle_values = choices })
       if not choice then return end
-      local count = M.set_relRepo_recursive_walk(position[1] + 1, kind,
+      local count = M.request_relRepo_recursive_walk(position[1] + 1, kind,
                                                  choice)
       local plural = count == 1 and '' or 's'
       if choice == M.relRepo_no_override then
@@ -562,12 +562,12 @@ end
 ---relationship to its view-parent is of KIND
 ---(M.relationship_kind_matches_p), as M.relRepo_recursive_targets finds
 ---them. Errors before any write when a target holds a delete or a
----nodeMerge request. Mirrors skg--set-relRepo-recursive-walk.
+---nodeMerge request. Mirrors skg--request-relRepo-recursive-walk.
 ---@param line_number integer
 ---@param kind string
 ---@param choice string
 ---@return integer the number of relationships set
-function M.set_relRepo_recursive_walk (line_number, kind, choice)
+function M.request_relRepo_recursive_walk (line_number, kind, choice)
   local targets = M.relRepo_recursive_targets(line_number, kind)
   -- Do not let a late conflict leave earlier targets edited.
   for _, target in ipairs(targets) do

@@ -44,20 +44,20 @@ OUTWARD_TOKEN = "outward"
 WALK_OBJECT_OF_TOKEN = { "subtree" : "newContent", "outward" : "newOutward" }
 # The handle words that ask for the edit requests with a parameter,
 # each a prefix and its parameter: 'merge:ID', the clients'
-# 'skg-set-merge-request' ('C-c s m'), whose node acquires ID by a
-# nodeMerge; 'relRepo:NAME', their 'skg-set-relRepo' ('C-c s r'), the
+# 'skg-request-merge' ('C-c s m'), whose node acquires ID by a
+# nodeMerge; 'relRepo:NAME', their 'skg-request-relRepo' ('C-c s r'), the
 # skgrepo NAME recording the headline's relationship to its parent.
 MERGE_WORD_PREFIX = "merge:"
 RELREPO_WORD_PREFIX = "relRepo:"
 # The handle words that ask for the flag request, the clients'
-# 'skg-set-flag-search-matching' ('C-c s x'), each with the flag's
+# 'skg-request-flag-search-matching' ('C-c s x'), each with the flag's
 # desired value.
 SEARCH_MATCHING_TOKENS = { "noSearchMatching" : "true",
                            "searchMatching"   : "false" }
 # The handle tokens that ask for view requests, each with the request
 # the rebuild writes into the headline's '(viewRequests ...)':
-# 'editable' the clients' 'skg-set-editable' ('C-c s e'), 'follow' their
-# 'skg-follow-node' ('C-c m f'), 'write-protect' their
+# 'editable' the clients' 'skg-request-editable' ('C-c s e'), 'follow' their
+# 'skg-follow-node', 'write-protect' their
 # 'skg-request-write-protected' ('C-c s w'; with 'subtree', 'C-c s W'
 # and its request 'writeProtectedSubtreeView').
 VIEW_REQUEST_TOKENS = [ ( "editable", "editableView" ), ( "follow", "follow" ),
@@ -69,7 +69,7 @@ WRITE_PROTECT_SUBTREE_REQUEST = "writeProtectedSubtreeView"
 # 'skg-attach' ('C-c s a') does.
 CLAIM_TOKENS = [ "detach", "attach" ]
 # 'repo:NAME' moves the node to the owned skgrepo NAME, as the clients'
-# 'skg-set-repo' ('C-c s s') does.
+# 'skg-request-repo' ('C-c s s') does.
 REPO_WORD_PREFIX = "repo:"
 # 'subtree' asks for the subtree form of the other words of its handle,
 # as a prefix argument (C-u) does in the clients: 'delete', 'processed',

@@ -104,8 +104,8 @@ describe('skg.iterate', function ()
       local runs = keymaps.commands[name].iterate
       assert.is_true(runs == nil or runs == true, name)
     end
-    assert.is_true(keymaps.commands.SetEditable.iterate)
-    assert.is_true(keymaps.commands.ShowFolderOfFollows.iterate)
+    assert.is_true(keymaps.commands.RequestEditable.iterate)
+    assert.is_true(keymaps.commands.ShowFoldersOfFlock.iterate)
   end)
 
   it('defines each command it runs', function ()
@@ -124,7 +124,7 @@ describe('skg.iterate', function ()
       assert.is_true(requests_editable(vnid), vnid) end
     for _, vnid in ipairs({ 'p', 'f', 'm', 'g', 'q' }) do
       assert.is_false(requests_editable(vnid), vnid) end
-    assert.are.equal('Ran SetEditable on 3 children', notified[#notified])
+    assert.are.equal('Ran RequestEditable on 3 children', notified[#notified])
     assert.are.equal('p', vnid_at_cursor())
   end)
 
@@ -136,7 +136,7 @@ describe('skg.iterate', function ()
       vim.api.nvim_feedkeys('icse', 'mx', false)
       for _, vnid in ipairs({ 'a', 'b', 'c' }) do
         assert.is_true(requests_editable(vnid), vnid) end
-      assert.are.equal('Ran SetEditable on 3 children', notified[#notified])
+      assert.are.equal('Ran RequestEditable on 3 children', notified[#notified])
     end)
     zippy.set(false)
     assert(succeeded, err)
@@ -158,19 +158,19 @@ describe('skg.iterate', function ()
     assert.is_true(requests_editable('p'))
     assert.is_true(requests_editable('q'))
     assert.is_false(requests_editable('a'))
-    assert.are.equal('Ran SetEditable on 2 siblings', notified[#notified])
+    assert.are.equal('Ran RequestEditable on 2 siblings', notified[#notified])
   end)
 
   it("a folder's children are its members", function ()
     goto_vnid('f')
     type_keys('ic' .. leader .. 'se')
     assert.is_true(requests_editable('m'))
-    assert.are.equal('Ran SetEditable on 1 child', notified[#notified])
+    assert.are.equal('Ran RequestEditable on 1 child', notified[#notified])
   end)
 
   it('ic se on the mirrored-content folder marks each member, passing'
      .. ' over the folder of those the note hides', function ()
-    -- Mirrors test-skg-iterate-set-editable-on-the-mirrored-content-folder.
+    -- Mirrors test-skg-iterate-request-editable-on-the-mirrored-content-folder.
     vim.api.nvim_buf_delete(vim.api.nvim_get_current_buf(), { force = true })
     local buf = helpers.buffer_with({
       '* (skg (vnid x) node (gnid x) (skgRepos (nodeRepo r))) x',
@@ -190,7 +190,7 @@ describe('skg.iterate', function ()
       assert.is_true(requests_editable(vnid), vnid) end
     for _, vnid in ipairs({ 'x', 'n', 'u', 'h', 'w', 'a' }) do
       assert.is_false(requests_editable(vnid), vnid) end
-    assert.are.equal('Ran SetEditable on 2 children', notified[#notified])
+    assert.are.equal('Ran RequestEditable on 2 children', notified[#notified])
     assert.are.equal('u', vnid_at_cursor())
   end)
 
@@ -301,7 +301,7 @@ describe('skg.iterate', function ()
     vim.api.nvim_buf_set_lines(0, -1, -1, false,
       { '** (skg node (gnid z) writeProtected) pasted' })
     goto_vnid('q')
-    local ok, err = pcall(iterate.iterate_over_children, 'SetEditable')
+    local ok, err = pcall(iterate.iterate_over_children, 'RequestEditable')
     assert.is_false(ok)
     assert.is_truthy(tostring(err):match(
       'Save first: 1 of the 1 children have no viewnode ID yet'))
@@ -310,7 +310,7 @@ describe('skg.iterate', function ()
   it('refuses a headline without children', function ()
     goto_vnid('c')
     assert.has_error(function ()
-      iterate.iterate_over_children('SetEditable') end)
+      iterate.iterate_over_children('RequestEditable') end)
   end)
 
   it('ic lf writes the followed-and-followers-folder request on each node child and'
@@ -319,15 +319,15 @@ describe('skg.iterate', function ()
     local saves = 0
     local original_save = save.request_save_buffer
     save.request_save_buffer = function () saves = saves + 1 end
-    local ok, err = pcall(iterate.iterate_over_children, 'ShowFolderOfFollows')
+    local ok, err = pcall(iterate.iterate_over_children, 'ShowFoldersOfFlock')
     save.request_save_buffer = original_save
     assert(ok, err)
     assert.are.equal(0, saves)
     for _, vnid in ipairs({ 'a', 'b', 'c' }) do
-      assert.is_truthy(line_of(vnid):find('(viewRequests (folder follows))',
+      assert.is_truthy(line_of(vnid):find('(viewRequests (folder mirroredContent))',
                                           1, true), vnid) end
     assert.is_true(vim.bo.modified)
-    assert.are.equal('Ran ShowFolderOfFollows on 3 children',
+    assert.are.equal('Ran ShowFoldersOfFlock on 3 children',
                      notified[#notified])
   end)
 
@@ -337,7 +337,7 @@ describe('skg.iterate', function ()
     local other = vim.api.nvim_create_buf(true, false)
     vim.b[other].skg_view_id = 'other'
     vim.api.nvim_buf_set_lines(other, 0, -1, false, { 'edited' })
-    local ok, err = pcall(iterate.iterate_over_children, 'SetEditable')
+    local ok, err = pcall(iterate.iterate_over_children, 'RequestEditable')
     vim.api.nvim_buf_delete(other, { force = true })
     assert.is_false(ok)
     assert.is_truthy(tostring(err):match('Another skg view has unsaved edits'))
@@ -349,7 +349,7 @@ describe('skg.iterate', function ()
     local other = vim.api.nvim_create_buf(true, false)
     vim.b[other].skg_view_id = 'other'
     vim.api.nvim_buf_set_lines(other, 0, -1, false, { 'edited' })
-    iterate.iterate_over_children('SetEditable')
+    iterate.iterate_over_children('RequestEditable')
     vim.api.nvim_buf_delete(other, { force = true })
     for _, vnid in ipairs({ 'a', 'b', 'c' }) do
       assert.is_true(requests_editable(vnid), vnid) end
@@ -372,11 +372,11 @@ describe('skg.iterate', function ()
 
     it('ic se skips what se refuses by hand, and counts it', function ()
       local others = { line_of('u'), line_of('h'), line_of('r') }
-      iterate.iterate_over_children('SetEditable')
+      iterate.iterate_over_children('RequestEditable')
       assert.is_true(requests_editable('a'))
       assert.is_false(requests_editable('a2'))
       assert.are.same(others, { line_of('u'), line_of('h'), line_of('r') })
-      assert.are.equal('Ran SetEditable on 1 of 5 children; skipped 3 that'
+      assert.are.equal('Ran RequestEditable on 1 of 5 children; skipped 3 that'
                        .. ' cannot be made editable, 1 whose node already'
                        .. ' requests an editable view here',
                        notified[#notified])
@@ -449,7 +449,7 @@ describe('skg.iterate', function ()
     local other = vim.api.nvim_create_buf(true, false)
     vim.b[other].skg_view_id = 'other'
     vim.api.nvim_buf_set_lines(other, 0, -1, false, { 'edited' })
-    iterate.iterate_over_children('SetEditable')
+    iterate.iterate_over_children('RequestEditable')
     vim.api.nvim_buf_delete(other, { force = true })
     for _, vnid in ipairs({ 'a', 'b', 'c' }) do
       assert.is_true(requests_editable(vnid), vnid) end
@@ -458,6 +458,6 @@ describe('skg.iterate', function ()
   it('refuses while a stream runs', function ()
     lock.stream_in_progress = 'save'
     assert.has_error(function ()
-      iterate.iterate_over_children('SetEditable') end)
+      iterate.iterate_over_children('RequestEditable') end)
   end)
 end)

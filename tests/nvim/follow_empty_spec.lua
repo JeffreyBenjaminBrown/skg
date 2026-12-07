@@ -140,10 +140,10 @@ describe('skg.follow_empty', function ()
     assert.are.equal('f1', opened)
   end)
 
-  it('is on <localleader>me, the twin of C-c m e', function ()
+  it('is on <localleader>mf, the twin of C-c m f', function ()
     local found = false
     for _, binding in ipairs(keymaps.content_view_bindings) do
-      if binding[1] == 'me' and binding[2] == 'FollowEmpty' then found = true end end
+      if binding[1] == 'mf' and binding[2] == 'FollowEmpty' then found = true end end
     assert.is_true(found)
     assert.are.equal('follow_empty', keymaps.commands.FollowEmpty.fn)
   end)

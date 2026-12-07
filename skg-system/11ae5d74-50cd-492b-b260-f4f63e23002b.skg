@@ -1,0 +1,8 @@
+title: 'C-c h : help'
+pid: 11ae5d74-50cd-492b-b260-f4f63e23002b
+body: |2-
+  Help with skg itself: where the docs define a term (C-c h d), and
+  what the headline at point is and what its heralds mean (C-c h p).
+contains:
+- 124b3255-0b99-4089-84cc-08248ae12fff
+- 9f585e04-4c8f-456c-b8a6-a1c9c8c0e610

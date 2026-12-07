@@ -92,7 +92,7 @@ restates are hidden by a (when CONDITION . \"\") display spec."
       (let ((covers (restated-covers)))
         (unless (equal covers `((,restated-body . "<b's body unchanged>")))
           (test-fail "after the save, G is not covered as expected: %S" covers)))))
-  (message "=== PHASE 4: P's view, C-c l f on G ===")
+  (message "=== PHASE 4: P's view, (folder follows) on G ===")
   (skg-request-single-root-content-view-from-id "P")
   (let ((buffer (skg-test-wait-for-buffer "*Parent*" 15)))
     (unless buffer (test-fail "no buffer for P"))
@@ -103,7 +103,10 @@ restates are hidden by a (when CONDITION . \"\") display spec."
         (unless (equal covers `((,restated-body . "<b's body unchanged>")))
           (test-fail "in P's view, G is not covered as expected: %S" covers)))
       (restated-goto-line-showing "G")
-      (skg-show-folderOf-follows)
+      ;; The followed-and-followers folder alone, its members editable:
+      ;; no command asks for it now (C-c l f, the flock's, adds the
+      ;; mirrored-content folder and write-protects the members).
+      (skg--request-view '(folder follows))
       (skg-request-save-buffer)
       (unless (skg-test-wait-for-response 20)
         (test-fail "the followed-and-followers-folder request got no response"))
@@ -112,7 +115,7 @@ restates are hidden by a (when CONDITION . \"\") display spec."
         (unless (string-match-p "^\\*+ (skg (vnid [0-9a-z]+) followsFolder)\n.*(gnid F)"
                                 (buffer-substring-no-properties
                                  (point-min) (point-max)))
-          (test-fail "C-c l f drew no followed-and-followers folder under G"))
+          (test-fail "(folder follows) drew no followed-and-followers folder under G"))
         (unless (equal covers `((,restated-body . "<b's body unchanged>")))
           (test-fail "after C-c l f, G is not covered as expected: %S"
                      covers)))))

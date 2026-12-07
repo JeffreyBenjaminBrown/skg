@@ -61,7 +61,7 @@ pub struct DefiningFolderRecorder {
 /// 'SetContains' / 'SetFollows' pair each
 /// member with an Option<RepoName>: Some when the position's
 /// headline carried an explicit '(editRequest (relRepo NAME))'
-/// request (the 'skg-set-relRepo' gesture), None meaning
+/// request (the 'skg-request-relRepo' gesture), None meaning
 /// "derive" (the usual
 /// sticky-else-default rule). 'server/from_text/supplement_from_disk.rs'
 /// validates the explicit skgrepos against each relationship's default floor

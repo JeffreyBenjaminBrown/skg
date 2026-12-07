@@ -398,14 +398,14 @@ async fn deletions_under_an_x_whose_content_is_not_saved_are_refused (
   let with_an_editable_x : String = the_folder_under_a_write_protected_x (config, tantivy) . await ?;
   refused ( &without_subtree (&with_an_editable_x, &g ("y")), &with_an_editable_x, "N", config, tantivy,
             &[ "'y' left the mirrored-content folder of 'x'.",
-               "To hide 'y', delete it from the mirrored-content folder under the editable occurrence of 'x' in this buffer (if it has none, ask for one there with C-c l u)." ] ) . await ?;
+               "To hide 'y', delete it from the mirrored-content folder under the editable occurrence of 'x' in this buffer (if it has none, ask for one there with C-c l f)." ] ) . await ?;
   let x_root : &str = with_an_editable_x . lines ()
     . find ( |line| line . starts_with ("* ") && line . contains (&g ("x")) ) . unwrap ();
   let only_protected : String = saves_writing (
     &with_view_request_on_line (&with_an_editable_x, x_root, "writeProtectedView"),
     &with_an_editable_x, "N", config, tantivy, &[] ) . await ?;
   refused ( &without_subtree (&only_protected, &g ("y")), &only_protected, "N", config, tantivy,
-            &[ "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g r on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
+            &[ "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g r on it, then C-c l f; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
   let view : String = x_view (config) ?;
   let x_line : &str = view . lines () . next () . unwrap ();
   let x_deleted : String = view . replacen (
@@ -507,7 +507,7 @@ async fn a_member_still_standing_deeper_is_not_deleted (
   let deleted : String = y_editable . lines () . filter ( |line| *line != direct_yc )
     . map ( |line| format! ("{}\n", line) ) . collect ();
   refused ( &deleted, &y_editable, "x", config, tantivy,
-            &[ "'yc' left the members of the mirrored-content folder of 'x' but still stands under 'y' there, so it was not hidden: deleting a member hides it only where it then stands nowhere in the folder. To hide it, undo; then delete the mirrored-content folder's headline with everything under it, save, ask for the folder again (C-c l u; in skg-for-ai, 'forest mirroredContent'), which draws every member write-protected with nothing under it, and delete 'yc' there." ] ) . await ?;
+            &[ "'yc' left the members of the mirrored-content folder of 'x' but still stands under 'y' there, so it was not hidden: deleting a member hides it only where it then stands nowhere in the folder. To hide it, undo; then delete the mirrored-content folder's headline with everything under it, save, ask for the folder again (C-c l f; in skg-for-ai, 'forest mirroredContent'), which draws every member write-protected with nothing under it, and delete 'yc' there." ] ) . await ?;
   let dismissed : String = saves_writing (
     &without_subtree (&y_editable, MIRRORED), &y_editable, "x", config, tantivy, &[] ) . await ?;
   let asked_again : String = saves_writing (

@@ -6,7 +6,7 @@ body: |2-
   render the relation's folder viewnodes into the view, populated from
   the graph. Each builds both folders of its relation (but containers and
   mentioners build one, as do aliases and flags, which are no relation,
-  and <localleader>lu draws the followsFolder afresh and the
+  and <localleader>lf draws the followsFolder afresh and the
   mirroredContentFolder after it).
   Under each member of a partner folder hangs its containerward chain,
   under a member of the followsFolder in a folded containers folder of its
@@ -68,8 +68,7 @@ body: |2-
 contains:
 - e0249db7-c217-4dc3-8983-937e1e6936f9
 - 19feb9d0-cf7e-4612-ac5c-42293e0e5d39
-- 14a65c2f-401e-4885-9d05-33fa7fd997c8
+- 44fa23bd-a248-488a-b9f5-94d0e5f4eea6
 - ea5aeead-3c37-4cea-895d-d3cb160150ff
 - f258d99a-bf3c-4ef0-8130-87ef66bc88cc
 - 7ae1b2dd-9cb1-46ff-8616-ad8a171ee111
-- 44fa23bd-a248-488a-b9f5-94d0e5f4eea6

@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-describe-at-point' (C-c v ?) -- say in plain sentences what
+;;; 'skg-describe-at-point' (C-c h p) -- say in plain sentences what
 ;;; the headline at point is, when it is a folder, and what each of its
 ;;; heralds means, with this headline's own numbers and letters read
 ;;; out: in the echo area when they fit in two lines, else in the

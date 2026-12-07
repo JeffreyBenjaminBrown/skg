@@ -1,4 +1,4 @@
-title: 'C-c s e : skg-set-editable'
+title: 'C-c s e : skg-request-editable'
 pid: 83cdb6df-e54e-4a71-89cd-c6a246de86fd
 body: |2-
   If you want to see the editable view of that node

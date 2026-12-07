@@ -2,7 +2,7 @@
 -- ('docs/diff-view.org', "Processed requests and gestures"). A gesture
 -- is <localleader>m, then 'n' (the node), 'r' (its relationship to its
 -- viewparent) or 'b' (both), then 'p' (processed) or 'u'
--- (unprocessed); <localleader>mh then 'p' or 'u' marks a home-skgrepo
+-- (unprocessed); <localleader>mm then 'p' or 'u' marks a home-skgrepo
 -- move. Each writes processed requests, '(processed OBJECTS)' or
 -- '(unprocessed OBJECTS)', into the '(editRequest ...)' of headline
 -- metadata, and leaves the buffer for the user to save; the save
@@ -27,7 +27,7 @@
 -- no prefix argument, so each recursive form is its own command: a
 -- capital last letter for contentward ('mnP'), a capital 'M' for
 -- outward ('Mnp'); on a home-skgrepo move, a capital last letter
--- ('mhP') marks every move like it in the subtree.
+-- ('mmP') marks every move like it in the subtree.
 
 local change_facts = require('skg.change_facts')
 local metadata = require('skg.metadata')
@@ -491,8 +491,8 @@ function M.processed_summary_from_response (response)
 end
 
 ---The line shown after a save of a buffer of the diff view. It counts
----nodes, the unit <localleader>rc commits; 'waiting' of the processed
----would wait. "Commit ready" means <localleader>rc would commit every
+---nodes, the unit :SkgStageAndCommit commits; 'waiting' of the processed
+---would wait. "Commit ready" means :SkgStageAndCommit would commit every
 ---changed node. A count SUMMARY lacks, or a missing SUMMARY, counts 0.
 ---@param summary table|nil as processed_summary_from_response gives it
 ---@return string
@@ -515,7 +515,7 @@ function M.processed_summary_message (summary)
                                       waiting == 1 and 'waits' or 'wait')) end
   if not_editable > 0 then
     table.insert(parts, string.format(
-      ', %d changes are not editable in this view; <localleader>ru extends the diff view to them',
+      ', %d changes are not editable in this view; <localleader>de extends the diff view to them',
       not_editable)) end
   if foreign > 0 then
     table.insert(parts, string.format(

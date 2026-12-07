@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-delete-references-to-absent-node' (C-c d a) removes the owned
+;;; 'skg-delete-references-to-absent-node' removes the owned
 ;;; structured references to the unknown viewnode at point: the
 ;;; explicit cleanup of one unknown's raw relationship ID. It refuses
 ;;; while a view has unsaved edits. The server first answers with a

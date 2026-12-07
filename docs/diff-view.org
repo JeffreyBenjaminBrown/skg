@@ -8,8 +8,8 @@ The diff view shows every change in the owned skgrepos since their
 last commits -- how each worktree differs from HEAD -- with the
 context needed to understand each change, in buffers that are
 ordinary editable views. It lets the user review the changes, mark
-each one processed, and commit what is processed (C-c r c) or
-everything (C-c r C). C-c v d
+each one processed, and commit what is processed (M-x skg-stage-and-commit) or
+everything (M-x skg-stage-and-commit-everything). C-c v d
 ('skg-diffView-open'; Neovim '<localleader>vd') opens it.
 
 The vocabulary (graph straddle, the three kinds of change, C, R, U,
@@ -25,7 +25,7 @@ graph"; this document says what its diff-view mode adds. The wire forms are the
 API doc's "Diff view", "Stage and commit", "Extend diff view" and
 "Metadata of the diff view" ('docs/api-and-formats.org'). The
 heralds are 'docs/heralds.org', "Diff heralds". The commands are
-both COMMANDS files, under C-c v d and C-c r, and the two restore
+both COMMANDS files, under C-c v d and C-c d, and the two restore
 requests under C-c s. The server's code is
 'server/diff_view/' (its 'mod.rs' lists the files), over the graph
 straddle of 'server/graph_straddle/'.
@@ -168,7 +168,7 @@ its walk steps to y, climbs to xf, and steps to x, the root; the
 buffer draws x, its followed-and-followers folder, xf, y, y's followed-and-followers folder and yf
 (see "the in-folders and out-folders"). A follower of the user's own note
 is drawn the same way, in the followed-and-followers folder of the note it follows: an
-empty follower (C-c m e) of the user's x stands in x's followed-and-followers folder, and
+empty follower (C-c m f) of the user's x stands in x's followed-and-followers folder, and
 is no root. A follower with nothing of the user's beyond its mirrors
 stays a root of its own.
 
@@ -512,11 +512,11 @@ occurrence or its ghost where content stands
 ('changed_notes_held_definitively_nowhere'). A redraw (a save of the
 buffer or of another view, an empty follower, a commit, any rerender)
 that would leave one held definitively nowhere extends the buffer as
-C-c r u does (below), and refreshes it again: each node of U is made
+C-c d e does (below), and refreshes it again: each node of U is made
 editable where it first stands, and the roots the buffer lacks are
 appended after the standing ones, in ID order
 ('refresh_diffView_buffer_over_current_straddle'). That covers a new
-empty follower of the user's own note (C-c m e), which a redraw would
+empty follower of the user's own note (C-c m f), which a redraw would
 otherwise show only as a ☮ member of its original's followed-and-followers folder: it
 becomes editable there, where the root walk draws it ("R and U"). It
 covers too a change made in
@@ -526,13 +526,13 @@ occurrence of a changed note the user write-protected: the next
 redraw brings each back, so the user cannot drop, or write-protect
 away, the only definitive occurrence of a changed note. Where nothing
 is held definitively nowhere, a redraw makes no occurrence editable
-and appends no root. Under a skgrepo restriction, where C-c r u is
+and appends no root. Under a skgrepo restriction, where C-c d e is
 refused, a redraw does not extend, and the processed summary counts
 such a change as not editable in this view. The test
 'every_changed_note_stands_definitively_once_after_every_redraw' in
 'tests/pruned_change_view/through_mirrors.rs' pins the invariant.
 ** Extending the diff view
-C-c r u ('skg-diffView-extend'; Neovim '<localleader>ru',
+C-c d e ('skg-diffView-extend'; Neovim '<localleader>de',
 ':SkgDiffViewExtend'), on a buffer with no unsaved changes, sends
 "extend diff view", which extends the buffer to the changes it does
 not show. The server brings the straddle up to
@@ -565,7 +565,7 @@ When the server reloads '.skg' files that changed on disk (another
 writer's save, a 'git pull'), its "repo-files-reloaded" message names
 every open buffer of the diff view, and the client asks for the
 rerender of each that holds no unsaved edits. That rerender extends
-the buffer as C-c r u would, so a change made elsewhere appears in it
+the buffer as C-c d e would, so a change made elsewhere appears in it
 even where the buffer did not show its node. The server marks each
 buffer the message names ('DiffViewBuffer::extend_at_next_rerender_all')
 and the next "rerender all views" that includes the buffer extends it
@@ -573,7 +573,7 @@ and clears the mark; any other rerender is a refresh alone. A buffer
 with unsaved edits is not rerendered, so it keeps its edits and is not
 extended; its save is refused if it would write a node the reload
 changed (COMMANDS.org, "Save buffer"). Under a skgrepo restriction,
-where C-c r u is refused, no buffer is marked.
+where C-c d e is refused, no buffer is marked.
 ** What counts as editable here
 A buffer makes a node's changes editable when it holds an editable
 occurrence of the node, wherever that sits, or the node's ghost in
@@ -805,7 +805,7 @@ each records, the letters naming the node's own objects and filtering
 what the walk marks. The letters go there whole, even where the
 headline lists fewer, since a walk without a letter names every kind.
 
-C-c m h p and C-c m h u ('skg-mark-homeSkgrepo-move-processed',
+C-c m m p and C-c m m u ('skg-mark-homeSkgrepo-move-processed',
 '-unprocessed') act on the home skgrepo move of the node at point, and
 with a prefix argument on every descendant whose home skgrepo moved
 between the same two skgrepos. Every gesture works on write-protected
@@ -818,10 +818,10 @@ always asks, since the client cannot count what the server will
 reach.
 
 Six commands move point between headlines with change facts, the
-headlines whose metadata carries a '(leaves ...)' change fact: C-c r n c
-('skg-diffView-goto-next-change') to the next, C-c r n u to the next
-unprocessed one and C-c r n p to the next processed one, and C-c r p c, C-c r
-p u and C-c r p p to the previous ones. A headline with change facts is processed
+headlines whose metadata carries a '(leaves ...)' change fact: C-c d n c
+('skg-diffView-goto-next-change') to the next, C-c d n u to the next
+unprocessed one and C-c d n p to the next processed one, and C-c d p c, C-c d
+p u and C-c d p p to the previous ones. A headline with change facts is processed
 when its '(processed ...)' names every object its '(leaves ...)' lists.
 They do not wrap: at the end they say "No further change" (or "No
 earlier change", with "unprocessed" or "processed" for the filtered forms).
@@ -853,14 +853,14 @@ too, by what it is, and the capitals reach it, as the plain motions
 do once the restriction is lifted. Under a skipped
 member they still visit its relRepo move, a change of the member's
 file seen from the other side. The same six keys with a capital last
-letter (C-c r n C, ...) skip nothing. When a plain motion finds
+letter (C-c d n C, ...) skip nothing. When a plain motion finds
 nothing but its capital would, it says so and names the capital's key.
 ** The processed summary
 The answer to each "diff view" request for a nonempty buffer, to each
-save of a buffer of the diff view, and to C-c r u carries the
+save of a buffer of the diff view, and to C-c d e carries the
 processed summary, as does the answer to a commit of everything that
 asks first. When a buffer of the diff view opens, after every save of
-one, after C-c r u, and before such a commit, the client shows it.
+one, after C-c d e, and before such a commit, the client shows it.
 It counts nodes, the unit a commit takes ("Stage and commit"): the
 changed nodes, those processed, those whose only change is the order
 of some list (the order-only buffer's), and the processed nodes
@@ -872,7 +872,7 @@ the foreign skgrepos (the stems of their changed '.skg' files, each
 once), and the changes not editable in this view: the leaves whose
 recorder the buffer does not make editable (see "What counts as
 editable here"), with the command that extends the buffer to them.
-The diff view's answer, a save and C-c r u compute it alike
+The diff view's answer, a save and C-c d e compute it alike
 ('buffer_processed_summary_for' over 'buffer_processed_summary', both
 in 'server/diff_view/processed_summary.rs').
 The waiting count costs no Git and no check: it is the commit's rule
@@ -934,18 +934,18 @@ claiming it. A change that no longer differs from HEAD leaves the
 change view; what the buffer still holds of it is kept as "What the
 refresh keeps" describes.
 * Stage and commit
-C-c r c ('skg-stage-and-commit') opens a buffer for the message, and
+M-x skg-stage-and-commit opens a buffer for the message, and
 C-c C-c there sends "stage and commit". The request commits the
 changed nodes of the owned skgrepos, never the foreign ones: with
 '(processed-only . t)' the processed ones, less those that must wait,
 and asking nothing; without it every changed node, by the same
 commit, asking first when some is not processed. The rule a user
-holds: "C-c r c commits every node whose changes are all processed,
+holds: "M-x skg-stage-and-commit commits every node whose changes are all processed,
 except one that needs a node whose changes are not", a reorder among
 those changes ("Other changes to a node's file"); and a node one of
 whose files is not what skg writes is not processed ("Changes no mark
-covers"). C-c r c sends
-'(processed-only . t)'; C-c r C (Neovim '<localleader>rC', the AI
+covers"). M-x skg-stage-and-commit sends
+'(processed-only . t)'; M-x skg-stage-and-commit-everything (Neovim ':SkgStageAndCommitEverything', the AI
 reader's 'commit --all') sends the request without it. The decisions
 behind it, and the alternatives rejected, are in Vic's plan "commit
 only the processed nodes, each whole" (node
@@ -1089,7 +1089,7 @@ the server's.
 * Investigating an unknown graphnode
 An unknown viewnode stands for an unknown graphnode: an ID nothing
 in the graph answers to.
-C-c t r ('skg-investigate-unknown-node') asks the server what git
+C-c t u ('skg-investigate-unknown-node') asks the server what git
 history knows of that unknown graphnode: when it was last present, the commit it vanished
 at, its title and relations then, and what referred to it (the API
 doc's "Investigate unknown node").

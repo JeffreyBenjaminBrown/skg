@@ -1,7 +1,7 @@
 title: 'PITFALL: Don''t make something ''editable'' by directly editing its metadata.'
 pid: 60968f3e-21a1-4de2-8efc-b9525644167d
 body: |2-
-  Instead, use skg-set-editable, below.
+  Instead, use skg-request-editable, below.
   A write-protected occurrence shows none of the node's content,
   and the save reads an editable occurrence's body and children
   as the node's whole body and content.
@@ -11,7 +11,7 @@ body: |2-
   read from its line alone, it would erase an owned node's body and content,
   or follow a foreign node empty.
   The refusal names every such headline at once.
-  skg-set-editable keeps the mark until the save's redraw
+  skg-request-editable keeps the mark until the save's redraw
   shows the occurrence editable, with its content;
   the metadata editor (C-c v m) offers that request in place of the mark.
   An undo past a save or a redraw brings back text the view no longer

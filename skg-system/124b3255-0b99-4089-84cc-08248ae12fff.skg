@@ -1,4 +1,4 @@
-title: 'C-c f d   : skg-define'
+title: 'C-c h d   : skg-define'
 pid: 124b3255-0b99-4089-84cc-08248ae12fff
 body: |2-
   Goes to where the docs define a term. It asks for a term,

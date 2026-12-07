@@ -14,7 +14,7 @@
 ;;; to the buffer's text; an occurrence's title is
 ;;; shown read-only. On a headline without metadata it first asks for
 ;;; a skgrepo. Advice on 'org-insert-heading-respect-content'
-;;; ('skg-sexp-edit--after-insert-headline') runs 'skg-set-repo' on a
+;;; ('skg-sexp-edit--after-insert-headline') runs 'skg-request-repo' on a
 ;;; new headline that cannot inherit a skgrepo
 ;;; ('skg--headline-can-inherit-skgrepo-p'). Which fields a kind has,
 ;;; and filling in and stripping their defaults, are
@@ -29,7 +29,7 @@
 (require 'skg-lens)
 (require 'skg-metadata)
 (require 'skg-overlays)
-(require 'skg-set-repo)
+(require 'skg-request-repo)
 (require 'skg-sexpr-org-bijection)
 (require 'skg-metadata-fields)
 (require 'skg-shared)
@@ -313,14 +313,14 @@ ones the user never populates -- key and all."
 repo if it cannot inherit one.
 Only acts in skg-content-view-mode buffers, and only when
 `skg--headline-can-inherit-skgrepo-p' says no.  Routes through
-`skg-set-repo', which on a metadata-less headline prompts for an owned
+`skg-request-repo', which on a metadata-less headline prompts for an owned
 repo and writes minimal node metadata -- the quick path, no edit
 buffer.  (The full metadata view is reserved for an explicit
 `skg-view-metadata'/C-c v m.)"
   (when (and (derived-mode-p 'skg-content-view-mode)
              (org-at-heading-p)
              (not (skg--headline-can-inherit-skgrepo-p)))
-    (skg-set-repo)))
+    (skg-request-repo)))
 
 (defun skg--headline-can-inherit-skgrepo-p ()
   "Whether the save can give the headline at point a skgrepo by

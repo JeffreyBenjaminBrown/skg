@@ -185,7 +185,7 @@ that shows what it reads as.
 Editing a foreign node follows it implicitly. To follow a node you *already
 own* — for example a public clone =C= you made above, which you now want
 to layer a /private/ version =D= on top of — there is an explicit
-command, *=skg-follow-node=* (=C-c m f=, alias =skg-follow=).
+command, *=skg-follow-node=* (=M-x skg-follow-node=, alias =skg-follow=).
 
 Put point on the node's headline and run it. It marks the node, and
 saves nothing. The clone is built from the node's saved state: where
@@ -225,7 +225,7 @@ already-followed node.
 A clone is shown in its original's place only from a perspective that
 ranks it first ([[./mirrors.org][mirrors.org]], "Mirror substitution"). Elsewhere the
 original goes on standing after the save that followed it: a note you
-own and followed with =C-c m f=, in a view drawn from the note's own
+own and followed with =M-x skg-follow-node=, in a view drawn from the note's own
 skgrepo; a foreign note you edited in a view of another foreign note,
 drawn from that note's skgrepo. There the clone would be out of
 sight, though you surely want to see what you just made.
@@ -242,7 +242,7 @@ in the original's place, or as the root of the saved buffer, which a
 follower of a root re-roots at the clone. Nor does it add one to a member
 of a folder, to a note of a containerward chain, or in the diff view.
 Only the save that makes the follower does this, by asking for the folder
-as =C-c l f= does; no later redraw adds one, and a buffer opened
+itself, as a (folder follows) request would; no later redraw adds one, and a buffer opened
 afresh shows what a fresh view shows.
 ** Unintegrated content: the followed-and-followers folder
 Because =C= follows =N=, a generated *followsFolder* ("Its mirrors are
@@ -406,7 +406,7 @@ urgent place. The two subfolders keep the same order. Beside it the followed-and
 write-protected, with their counts and no content.
 
 A fresh view draws neither folder: you ask for it on your note, with
-=C-c l u= in Emacs, =<localleader>lu= in Neovim, or 'forest
+=C-c l f= in Emacs, =<localleader>lf= in Neovim, or 'forest
 mirroredContent ID' in skg-for-ai, each of which writes the view
 request =(folder mirroredContent)= on it (skg-for-ai also saves; in an
 editor the save is yours); the metadata
@@ -830,8 +830,8 @@ yourself: undoing past a save and saving the old text again, where
 the follower claimed nothing, ends the follower, as any detachment does.
 ** The empty follower
 To take someone's note one child at a time, follow it without its
-content: =skg-follow-empty= (=C-c m e=, on the note's headline; in
-Neovim =<localleader>me=, =:SkgFollowEmpty=; in skg-for-ai
+content: =skg-follow-empty= (=C-c m f=, on the note's headline; in
+Neovim =<localleader>mf=, =:SkgFollowEmpty=; in skg-for-ai
 =follow-empty ID --into REPO=). It makes a new note =F= in a skgrepo you
 own, which follows the note =N=, has =N='s title and body, and contains
 and hides nothing; then it shows =F=. So =N= stands in =F='s followed-and-followers

@@ -20,9 +20,9 @@
 #     recursive mark from xm reaches it.
 #
 # The client opens the diff view, marks m, n, n2 and n3 processed
-# through the gestures, and commits the processed (C-c r c): those
+# through the gestures, and commits the processed (M-x skg-stage-and-commit): those
 # four go in, and r keeps its mark on n. It marks everything, sees
-# "Commit ready", unmarks t, commits everything (C-c r C, typing
+# "Commit ready", unmarks t, commits everything (M-x skg-stage-and-commit-everything, typing
 # "yes"), and sees the buffers keep their roots, which show no change
 # any more. Then r's file is made to contain d again,
 # by hand; the client opens a view of r, where d is an unknown node,

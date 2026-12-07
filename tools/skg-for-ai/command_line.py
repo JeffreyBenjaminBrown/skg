@@ -373,7 +373,7 @@ def parse_command_line (argv):
     "describe",
     help = ( "print what the headline HANDLE in VIEW is, when it is a "
              "folder, and what each of its heralds means, one sentence a "
-             "line, most informative first, as the clients' 'C-c v ?' "
+             "line, most informative first, as the clients' 'C-c h p' "
              "shows them; it asks the server the view's sidecar names" ),
     parents = [ port_option ] )
   describe_parser . add_argument (

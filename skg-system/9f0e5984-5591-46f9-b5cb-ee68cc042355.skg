@@ -1,7 +1,7 @@
-title: 'C-c r c : skg-stage-and-commit'
+title: 'M-x skg-stage-and-commit'
 pid: 9f0e5984-5591-46f9-b5cb-ee68cc042355
 body: |2-
-  C-c r c commits every node whose changes are all processed, except one
+  M-x skg-stage-and-commit commits every node whose changes are all processed, except one
   that needs a node whose changes are not. A node's changes are its own
   (its text, aliases, extra IDs, flags, home skgrepo, its existence) and
   those of its lists, so a child's ~ is its container's change. A node
@@ -14,16 +14,16 @@ body: |2-
 
   A node one of whose files, at HEAD or now, is not what skg writes for
   it (another field order, say, which only a hand edit makes) is not
-  processed, so C-c r c leaves it out, however many of its marks are
+  processed, so M-x skg-stage-and-commit leaves it out, however many of its marks are
   set: its file may have changed in a way the diff view does not show,
-  and no mark covers. Such a node goes in only with C-c r C, or with
+  and no mark covers. Such a node goes in only with M-x skg-stage-and-commit-everything, or with
   Git.
 
   It opens the buffer "*skg commit message*", in which you write the
   commit message, as in magit. There C-c C-c commits with that message,
   and C-c C-k cancels and kills the buffer; either one restores its
   window. The header line says which commit C-c C-c makes: the buffer
-  remembers whether C-c r c or C-c r C opened it last. The message is
+  remembers whether M-x skg-stage-and-commit or M-x skg-stage-and-commit-everything opened it last. The message is
   sent as written, less its trailing whitespace; a blank one is
   refused. Nothing is asked. The line shown afterward says what went in
   and what is left, and names each processed node that waits and what
@@ -32,16 +32,16 @@ body: |2-
   'Plans for spring' names 'Seed order', which is new and does not go
   in." It names each node left because it changed in a way no mark
   covers, and how: "...; 1 of them changed in a way no mark covers,
-  which C-c r C or Git can commit: 'Spring' (its file changed in a way
+  which M-x skg-stage-and-commit-everything or Git can commit: 'Spring' (its file changed in a way
   the diff view does not show (formatting, say))." When nothing is processed it says
-  "Nothing is processed, so nothing was committed; C-c r C commits
+  "Nothing is processed, so nothing was committed; M-x skg-stage-and-commit-everything commits
   everything."
 
   After C-c C-c the buffer keeps the message until it is moot: once
   something is committed, or nothing had changed and nothing failed,
   the buffer is killed. When nothing is committed otherwise (nothing
   processed, everything processed waiting, a "yes" declined, a
-  refusal, an error), the message stays there, and C-c r c or C-c r C
+  refusal, an error), the message stays there, and M-x skg-stage-and-commit or M-x skg-stage-and-commit-everything
   reopens it. What was staged in git by hand never goes in, and stays
   staged: a commit is HEAD's tree plus the committed nodes' files. Every
   open view must be saved or reverted first. Afterward the open buffers

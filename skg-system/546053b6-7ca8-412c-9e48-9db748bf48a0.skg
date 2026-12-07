@@ -1,4 +1,4 @@
-title: '<localleader>fd : :SkgDefine'
+title: '<localleader>hd : :SkgDefine'
 pid: 546053b6-7ca8-412c-9e48-9db748bf48a0
 body: |2-
   Goes to where the docs define a term. It asks for a term,

@@ -92,19 +92,19 @@ module was not unloaded and therefore `require' declined to load it again."
               "../../elisp/skg-reload.el"
               test-skg-close-all--this-dir))
   (let ((old-definition
-         (and (fboundp 'skg-set-flag-search-matching)
-              (symbol-function 'skg-set-flag-search-matching))))
+         (and (fboundp 'skg-request-flag-search-matching)
+              (symbol-function 'skg-request-flag-search-matching))))
     (unwind-protect
         (progn
-          (fmakunbound 'skg-set-flag-search-matching)
-          (should-not (commandp 'skg-set-flag-search-matching))
+          (fmakunbound 'skg-request-flag-search-matching)
+          (should-not (commandp 'skg-request-flag-search-matching))
           (skg-reload)
-          (should (commandp 'skg-set-flag-search-matching))
+          (should (commandp 'skg-request-flag-search-matching))
           (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c s x"))
-                      #'skg-set-flag-search-matching)))
-      (unless (fboundp 'skg-set-flag-search-matching)
+                      #'skg-request-flag-search-matching)))
+      (unless (fboundp 'skg-request-flag-search-matching)
         (when old-definition
-          (fset 'skg-set-flag-search-matching old-definition))))))
+          (fset 'skg-request-flag-search-matching old-definition))))))
 
 (ert-deftest test-skg-close-all-spares-org-buffer-with-skg-heading ()
   "A real file the user is editing must survive `skg-close-all-skg-buffers',

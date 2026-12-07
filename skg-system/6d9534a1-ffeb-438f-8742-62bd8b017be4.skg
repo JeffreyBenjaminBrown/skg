@@ -1,4 +1,4 @@
-title: 'C-c v c : skg-toggle-rainbow-headlines'
+title: 'C-c v r : skg-toggle-rainbow-headlines'
 pid: 6d9534a1-ffeb-438f-8742-62bd8b017be4
 body: |2-
   Turns the rainbow of headline colors off in every view, or back on.

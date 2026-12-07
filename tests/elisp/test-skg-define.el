@@ -142,20 +142,20 @@ by its text, and opens only the folds around it, not every fold."
       (kill-buffer buf))))
 
 (ert-deftest test-skg-define-keyed-in-zippy-mode ()
-  "C-c f d is bound in content views, reports and buffers visiting a
+  "C-c h d is bound in content views, reports and buffers visiting a
 .skg file too, so zippy mode, which reads only those maps, reaches it
 as \"f d\"."
   (require 'skg-keymaps-and-aliases)
-  (should (eq (lookup-key skg-file-minor-mode-map (kbd "C-c f d"))
+  (should (eq (lookup-key skg-file-minor-mode-map (kbd "C-c h d"))
               'skg-define))
-  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c f d"))
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c h d"))
               'skg-define))
-  (should (eq (lookup-key skg-report-mode-map (kbd "C-c f d"))
+  (should (eq (lookup-key skg-report-mode-map (kbd "C-c h d"))
               'skg-define)))
 
 (ert-deftest test-skg-define-keybinding ()
-  "C-c f d is bound globally to skg-define."
+  "C-c h d is bound globally to skg-define."
   (require 'skg-keymaps-and-aliases)
-  (should (eq (lookup-key global-map (kbd "C-c f d")) 'skg-define)))
+  (should (eq (lookup-key global-map (kbd "C-c h d")) 'skg-define)))
 
 (provide 'test-skg-define)

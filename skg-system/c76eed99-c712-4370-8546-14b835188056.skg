@@ -41,7 +41,7 @@ body: |2-
   what the walk marks. The letters go there whole, even where the
   headline lists fewer, since a walk without a letter names every kind.
 
-  C-c m h p and C-c m h u ('skg-mark-homeSkgrepo-move-processed',
+  C-c m m p and C-c m m u ('skg-mark-homeSkgrepo-move-processed',
   '-unprocessed') act on the home skgrepo move of the node at point, and
   with a prefix argument on every descendant whose home skgrepo moved
   between the same two skgrepos. Every gesture works on write-protected
@@ -54,10 +54,10 @@ body: |2-
   reach.
 
   Six commands move point between headlines with change facts, the
-  headlines whose metadata carries a '(leaves ...)' change fact: C-c r n c
-  ('skg-diffView-goto-next-change') to the next, C-c r n u to the next
-  unprocessed one and C-c r n p to the next processed one, and C-c r p c, C-c r
-  p u and C-c r p p to the previous ones. A headline with change facts is processed
+  headlines whose metadata carries a '(leaves ...)' change fact: C-c d n c
+  ('skg-diffView-goto-next-change') to the next, C-c d n u to the next
+  unprocessed one and C-c d n p to the next processed one, and C-c d p c, C-c d
+  p u and C-c d p p to the previous ones. A headline with change facts is processed
   when its '(processed ...)' names every object its '(leaves ...)' lists.
   They do not wrap: at the end they say "No further change" (or "No
   earlier change", with "unprocessed" or "processed" for the filtered forms).
@@ -89,5 +89,5 @@ body: |2-
   do once the restriction is lifted. Under a skipped
   member they still visit its relRepo move, a change of the member's
   file seen from the other side. The same six keys with a capital last
-  letter (C-c r n C, ...) skip nothing. When a plain motion finds
+  letter (C-c d n C, ...) skip nothing. When a plain motion finds
   nothing but its capital would, it says so and names the capital's key.

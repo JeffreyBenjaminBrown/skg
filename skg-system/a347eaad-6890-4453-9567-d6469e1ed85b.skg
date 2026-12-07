@@ -1,7 +1,7 @@
-title: '<localleader>rc : :SkgStageAndCommit'
+title: ':SkgStageAndCommit'
 pid: a347eaad-6890-4453-9567-d6469e1ed85b
 body: |2-
-  <localleader>rc commits every node whose changes are all processed,
+  :SkgStageAndCommit commits every node whose changes are all processed,
   except one that needs a node whose changes are not. A node's changes
   are its own (its text, aliases, extra IDs, flags, home skgrepo, its
   existence) and those of its lists, so a child's ~ is its container's
@@ -14,10 +14,10 @@ body: |2-
 
   A node one of whose files, at HEAD or now, is not what skg writes for
   it (another field order, say, which only a hand edit makes) is not
-  processed, so <localleader>rc leaves it out, however many of its
+  processed, so :SkgStageAndCommit leaves it out, however many of its
   marks are set: its file may have changed in a way the diff view does
   not show, and no mark covers. Such a node goes in only with
-  <localleader>rC, or with Git.
+  :SkgStageAndCommitEverything, or with Git.
 
   It opens the buffer 'skg://skg commit message', in which you write
   the commit message, as in magit, and moves the cursor there (to a
@@ -27,7 +27,7 @@ body: |2-
   cancels and deletes the buffer; either one gives back its window,
   closing it if it was opened for the buffer. ':w' commits nothing: the
   buffer is no file's. The winbar says which commit '<localleader>cc'
-  makes: the buffer remembers whether <localleader>rc or <localleader>rC
+  makes: the buffer remembers whether :SkgStageAndCommit or :SkgStageAndCommitEverything
   opened it last. The message is sent as written, less its
   trailing whitespace; a blank one is refused. Nothing is asked. The
   notification afterward says what went in and what is left, and names
@@ -36,21 +36,21 @@ body: |2-
   left; 1 of them is processed but waits: 'Plans for spring' names 'Seed
   order', which is new and does not go in." It names each node left
   because it changed in a way no mark covers, and how: "...; 1 of them
-  changed in a way no mark covers, which <localleader>rC or Git can
+  changed in a way no mark covers, which :SkgStageAndCommitEverything or Git can
   commit: 'Spring' (its file changed in a way the diff view does not
   show (formatting, say))." When nothing is processed it says "Nothing is processed,
-  so nothing was committed; <localleader>rC commits everything."
+  so nothing was committed; :SkgStageAndCommitEverything commits everything."
 
   After sending, the buffer keeps the message until it is moot: once
   something is committed, or nothing had changed and nothing failed,
   the buffer is deleted. When nothing is committed otherwise (nothing
   processed, everything processed waiting, a "yes" declined, a refusal,
-  an error), the message stays there, and <localleader>rc or
-  <localleader>rC reopens it. What was staged in git by hand never goes
+  an error), the message stays there, and :SkgStageAndCommit or
+  :SkgStageAndCommitEverything reopens it. What was staged in git by hand never goes
   in, and stays staged: a commit is HEAD's tree plus the committed
   nodes' files. Every open view must be saved or reverted first.
   Afterward the open buffers of the diff view are rerendered: each
   keeps its roots, its folding and what it made editable, and what was
   committed no longer shows as a change. The commit lapses the marks of
   everything it committed; every other mark stays.
-  (Emacs: C-c r c.)
+  (Emacs: M-x skg-stage-and-commit.)

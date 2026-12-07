@@ -25,7 +25,7 @@ buffers alone."
     (should-not (assq 'default face-remapping-alist))))
 
 (ert-deftest test-skg-view-faces-rainbow-headlines-toggle ()
-  "C-c v c turns the headline colors off in every open view, the stars
+  "C-c v r turns the headline colors off in every open view, the stars
 and title then in the default view face, and back on; the herald faces
 are not view faces, so they keep their colors."
   (let ((skg-rainbow-headlines t))

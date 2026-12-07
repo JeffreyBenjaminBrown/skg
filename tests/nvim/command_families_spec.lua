@@ -576,7 +576,7 @@ describe('skg.view_ancestry and view_new_empty', function ()
       '*** (skg (vnid 03) node (gnid c) writeProtected) c',
       '**** plain d' }, '\n'), buffer_text())
     -- A view's keys, among them the one that toggles its faces' rainbow.
-    local mapped = vim.fn.maparg('<LocalLeader>vc', 'n', false, true)
+    local mapped = vim.fn.maparg('<LocalLeader>vr', 'n', false, true)
     assert.are.equal(1, mapped.buffer)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)

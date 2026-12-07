@@ -1,7 +1,7 @@
 ;;; Integration test: the diff view, end to end. See run-test.sh
 ;;; for the data.
 ;;;
-;;; Phase 1: Open the diff view; its buffers open, and C-c r n u,
+;;; Phase 1: Open the diff view; its buffers open, and C-c d n u,
 ;;;          walked from the top of the "all changes" buffer, reaches
 ;;;          every unprocessed change.
 ;;; Phase 1b: His example: alpha's new ym follows gamma's yt, which
@@ -12,23 +12,23 @@
 ;;; Phase 2: Mark and unmark with each letter and each prefix, and
 ;;;          see what the server says is processed: 5 of 10 changed
 ;;;          nodes (m, n, n2, n3 and ym).
-;;; Phase 3: Commit the processed (C-c r c): those 5 go in, in alpha
+;;; Phase 3: Commit the processed (M-x skg-stage-and-commit): those 5 go in, in alpha
 ;;;          and beta; the other 5 are left, and r keeps its mark on
 ;;;          its new child n.
 ;;; Phase 4: Mark every change processed, through 'C-u C-c m b p' on
 ;;;          each root of the "all changes" buffer, and see "Commit
 ;;;          ready"; then unmark t, so that not everything is.
-;;; Phase 5: Commit everything (C-c r C), typing "yes" when asked;
+;;; Phase 5: Commit everything (M-x skg-stage-and-commit-everything), typing "yes" when asked;
 ;;;          alpha is committed, the foreign skgrepo is not, and the
 ;;;          buffers keep their roots, which show no change any more.
 ;;; Phase 6: With d referenced again by hand, rebuild, which
 ;;;          rerenders every view; open a view of r beside the
 ;;;          buffers of the diff view, one of which r is a root of,
 ;;;          and investigate the unknown node d.
-;;; Phase 7: Follow t empty (C-c m e) into beta from the "all changes"
+;;; Phase 7: Follow t empty (C-c m f) into beta from the "all changes"
 ;;;          buffer. The follower's redraw, which would otherwise show it
 ;;;          only in t's followed-and-followers folder, appends it as a root, last and
-;;;          editable; C-c r n u, walked from the top, visits it there
+;;;          editable; C-c d n u, walked from the top, visits it there
 ;;;          and skips its mention under t.
 
 (load-file "../../../elisp/skg-init.el")
@@ -149,7 +149,7 @@ not processed."
       (nreverse found))))
 
 (defun lines-the-walk-visits ()
-  "The lines C-c r n u visits, run from the top of the current buffer
+  "The lines C-c d n u visits, run from the top of the current buffer
 until it stops moving. The first line counts when it is an unprocessed
 change the walk would not skip."
   (save-excursion
@@ -180,7 +180,7 @@ are not write-protected."
       found)))
 
 (defun check-the-walk-reaches-every-unprocessed-change (what)
-  "Fail unless C-c r n u, walked from the top of the current buffer,
+  "Fail unless C-c d n u, walked from the top of the current buffer,
 visits every unprocessed change but a ☮ member of a folder of other
 files whose node stands editable elsewhere in the buffer. WHAT names
 the buffer's state. Returns the lines visited."
@@ -192,9 +192,9 @@ the buffer's state. Returns the lines visited."
         (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
           (unless (and (skg--node-write-protected-p sexp)
                        (editable-occurrence-lines (skg--metadata-gnid sexp)))
-            (skg-test-fail "In %s, C-c r n u skips line %d, an unprocessed change drawn editable nowhere:\n%s"
+            (skg-test-fail "In %s, C-c d n u skips line %d, an unprocessed change drawn editable nowhere:\n%s"
                            what line (buffer-string))))))
-    (test-pass "In %s, C-c r n u visits every unprocessed change (%d), skipping %S"
+    (test-pass "In %s, C-c d n u visits every unprocessed change (%d), skipping %S"
                what (length visited) skipped)
     visited))
 
@@ -264,7 +264,7 @@ or, when that is nil, carries no '(processed ...)'."
   ;; m's home skgrepo move.
   (mark-at "(gnid m)" #'skg-mark-homeSkgrepo-move-processed)
   (expect-processed "(homeSkgrepoMove (old alpha) (new beta))" "(processed)"
-                    "C-c m h p on m")
+                    "C-c m m p on m")
   ;; r's membership of n, one of r's two changes (it also lost d).
   (mark-at "^\\*\\* .*(gnid n)" #'skg-mark-rel-processed)
   (expect-processed "^\\*\\* .*(gnid n)" "(processed node rel))" "C-c m r p on r's n")
@@ -520,7 +520,7 @@ last written, so a left-out file of unchanged size looks clean there."
       (unless (= (length (root-headline-positions)) roots-before)
         (skg-test-fail "The empty follower changed the roots:\n%s" (buffer-string)))
       (unless (memq follow-line visited)
-        (skg-test-fail "C-c r n u passed the new follower on line %d, visiting %S:\n%s"
+        (skg-test-fail "C-c d n u passed the new follower on line %d, visiting %S:\n%s"
                        follow-line visited (buffer-string)))
       (test-pass "The new follower stands in t's followed-and-followers folder, editable, its only occurrence, visited there"))))
 

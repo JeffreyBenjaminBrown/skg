@@ -10,7 +10,7 @@ body: |2-
   edit the list. A *dangling partner* is a member of a list whose ID is
   dangling; in the diff view, one the worktree lost is an unknown
   viewnode carrying '(rel removed)'. The command
-  'skg-investigate-unknown-node' (=C-c t r=; =<localleader>tr= in
+  'skg-investigate-unknown-node' (=C-c t u=; =<localleader>tu= in
   Neovim) says what git history knows of an unknown graphnode, and
-  'skg-delete-references-to-absent-node' (=C-c d a=; =<localleader>da=)
+  'skg-delete-references-to-absent-node' (=:SkgDeleteReferencesToAbsentNode=)
   removes the references to it.

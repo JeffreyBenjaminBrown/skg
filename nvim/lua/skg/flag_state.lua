@@ -1,10 +1,10 @@
 -- PURPOSE: Stage whether the node at point may match text searches,
 -- its user-mutable noSearchMatching flag. <localleader>sx
--- (':SkgSetFlagSearchMatching', 'set_flag_search_matching') asks the
+-- (':SkgRequestFlagSearchMatching', 'request_flag_search_matching') asks the
 -- server for the flag's value (a "flag state" request), offers
 -- "search matching" or "no search matching", and writes the choice
 -- as the headline's edit request, replacing a pending relRepo request
--- there. <localleader>sX ('set_flag_search_matching_recursive') does
+-- there. <localleader>sX ('request_flag_search_matching_recursive') does
 -- the same to the occurrences below it reached through ones that
 -- claim membership of their viewparents, skipping one that is
 -- foreign, write-protected, unsaved or holds an edit request. The
@@ -126,7 +126,7 @@ local function request (recursive)
   state.register_response_handler('flag-state',
     function (_payload_text, response)
       require('skg.keymaps').call_showing_refusal(function ()
-        M.set_flag_search_matching_from_state(
+        M.request_flag_search_matching_from_state(
           buf, mark, expected_gnid, recursive, response) end)
     end, true)
   client.send_request_line(string.format(
@@ -145,7 +145,7 @@ end
 ---@param expected_gnid string
 ---@param recursive boolean
 ---@param response any
-function M.set_flag_search_matching_from_state (buf, mark, expected_gnid,
+function M.request_flag_search_matching_from_state (buf, mark, expected_gnid,
                                                 recursive, response)
   if not vim.api.nvim_buf_is_valid(buf) then
     error('skg: buffer vanished before the search-matching prompt', 0) end
@@ -182,8 +182,8 @@ function M.set_flag_search_matching_from_state (buf, mark, expected_gnid,
   end)
 end
 
-function M.set_flag_search_matching () request(false) end
-function M.set_flag_search_matching_recursive () request(true) end
+function M.request_flag_search_matching () request(false) end
+function M.request_flag_search_matching_recursive () request(true) end
 
 M._apply = apply
 M._request = request

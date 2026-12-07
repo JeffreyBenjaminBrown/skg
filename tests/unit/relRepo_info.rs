@@ -1,7 +1,7 @@
 //! Unit tests for the `relRepo info` endpoint's core
 //! ('relRepo_info'; 'docs/api-and-formats.org', "relRepo info"): one
 //! relationship's (default, current) relRepos, as served to the
-//! client's 'skg-set-relRepo' menu.
+//! client's 'skg-request-relRepo' menu.
 
 use super::{relRepo_info, relation_from_client_string};
 use crate::dbs::in_rust_graph::InRustGraph;

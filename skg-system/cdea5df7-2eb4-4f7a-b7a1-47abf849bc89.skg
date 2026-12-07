@@ -1,4 +1,4 @@
-title: 'C-c s s : skg-set-repo'
+title: 'C-c s s : skg-request-repo'
 pid: cdea5df7-2eb4-4f7a-b7a1-47abf849bc89
 body: |2-
   Changes the skgrepo of the node at point.
@@ -9,7 +9,7 @@ body: |2-
   configured skgrepo name as a headline,
   with that skgrepo's path as the headline body.
   With a prefix argument (=C-u C-c s s=) it instead runs
-  'skg-set-repo-recursive', described next.
+  'skg-request-repo-recursive', described next.
 
   The command only edits the node's metadata in the current buffer.
   Until the save, the headline's herald shows the move,

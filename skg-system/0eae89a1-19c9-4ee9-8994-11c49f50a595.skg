@@ -1,5 +1,5 @@
-title: '<localleader>mhU : :SkgMarkHomeSkgrepoMoveUnprocessedRecursive'
+title: '<localleader>mmU : :SkgMarkHomeSkgrepoMoveUnprocessedRecursive'
 pid: 0eae89a1-19c9-4ee9-8994-11c49f50a595
 body: |2-
-  As <localleader>mhP, but unmarks. <localleader>Mhu does the same.
-  (Emacs: C-u C-c m h u, or C-u C-u C-c m h u.)
+  As <localleader>mmP, but unmarks. <localleader>Mmu does the same.
+  (Emacs: C-u C-c m m u, or C-u C-u C-c m m u.)

@@ -145,7 +145,7 @@ def owned_skgrepos_text (ownership):
 def repo_problems (headline, view_line, ownership):
   """Why the 'repo:NAME' of HEADLINE's own handle cannot move its node:
   NAME is no owned skgrepo, the occurrence is write-protected (the
-  save would refuse its edit, as 'skg-set-repo' warns), or the node is
+  save would refuse its edit, as 'skg-request-repo' warns), or the node is
   there already. One a 'subtree' left out of the move is no error."""
   words = [ word for word in headline . repo_words () if word in headline . tokens ]
   if not words:
@@ -221,7 +221,7 @@ def relRepo_problems (edited, index, headline_of_handle, ownership):
 
 def search_matching_problems (headline, view_line, ownership):
   """Why a flag word of HEADLINE's own handle cannot stand there, as
-  'skg-set-flag-search-matching' refuses: a write-protected
+  'skg-request-flag-search-matching' refuses: a write-protected
   occurrence, or a node of a foreign skgrepo."""
   words = [ word for word in headline . edit_request_words ()
             if word in SEARCH_MATCHING_TOKENS and word in headline . tokens ]
@@ -457,7 +457,7 @@ def resolve_processed_words (edited, root, headline_of_handle, check):
   The letter word ('node', 'rel', 'both') names objects; 'subtree'
   ('C-u') and 'outward' ('C-u C-u') walk the subtree
   ('processed_requests_of_gesture'). On a home skgrepo move, 'subtree'
-  or 'outward' is the clients' 'C-u C-c m h': every move between the
+  or 'outward' is the clients' 'C-u C-c m m': every move between the
   same two skgrepos in the moved node's subtree. A gesture that names
   nothing is an error in CHECK, as the clients refuse it."""
   headline = edited [root]
@@ -619,7 +619,7 @@ def folder_is_changed (edited, folder, headline_of_handle):
                for member, children in members if member is not None )
 
 def expand_repo_subtree (edited, root, word, headline_of_handle, check):
-  """'repo:NAME subtree', the clients' 'skg-set-repo-recursive' ('C-c s
+  """'repo:NAME subtree', the clients' 'skg-request-repo-recursive' ('C-c s
   S'): the node and every node below it reached through member
   occurrences whose home skgrepo is the node's move to NAME
   ('skg--recursive-repo-move-targets'), and through each followed-and-followers folder
@@ -687,7 +687,7 @@ def expand_repo_subtree (edited, root, word, headline_of_handle, check):
         f"'{word} subtree' on ⟨{edited [root] . handle}⟩ leaves it." )
 
 def expand_relRepo_subtree (edited, root, word, headline_of_handle, check):
-  """'relRepo:NAME subtree', the clients' 'skg-set-relRepo-recursive'
+  """'relRepo:NAME subtree', the clients' 'skg-request-relRepo-recursive'
   ('C-c s R'), for the kind of relationship its headline names: on a
   node its content relationships, on a followed-and-followers folder the followers of its
   claiming members, the walk of

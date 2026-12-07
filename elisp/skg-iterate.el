@@ -15,7 +15,7 @@
 ;;;   among the direct children (or the siblings), in buffer order;
 ;;;   folders, aliases and change viewnodes are skipped, not looked
 ;;;   through. On a folder's headline the targets are its members:
-;;;   C-c i c C-c s e on the mirrored-content folder (C-c l u) marks
+;;;   C-c i c C-c s e on the mirrored-content folder (C-c l f) marks
 ;;;   each member, passing over the folder of those the note hides.
 ;;; - Each target is named by its viewnode ID, found before the first
 ;;;   run and looked for again before each, so that a run that changes
@@ -56,16 +56,15 @@
      skg-attach
      skg-restore-deleted-node
      skg-restore-removed-membership
-     skg-set-repo
-     skg-set-repo-recursive
+     skg-request-repo
+     skg-request-repo-recursive
      skg-org-body-toggle
      skg-show-folderOf-aliases
      skg-show-folderOf-hides
-     skg-show-folderOf-follows
      skg-show-folderOf-flags
      skg-show-folderOf-containers
      skg-show-folderOf-mentioners
-     skg-show-folderOf-mirroredContent
+     skg-show-foldersOf-flock
      skg-mark-node-processed
      skg-mark-node-unprocessed
      skg-mark-rel-processed
@@ -78,7 +77,7 @@
 the headline at point alone, and leaves the current buffer current.
 Any other command is refused: one that acts on the whole buffer, opens
 or kills a buffer, or asks the server. A command bound under an alias
-\(skg-set-editable) is listed by the name the alias stands for.")
+\(skg-request-editable) is listed by the name the alias stands for.")
 
 (defun skg-iterate-over-children (&optional prefix-argument)
   "Read a key sequence, and run its command once at each child of the

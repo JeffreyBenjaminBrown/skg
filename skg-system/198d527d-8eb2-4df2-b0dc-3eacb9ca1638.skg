@@ -1,4 +1,4 @@
-title: '<localleader>vc : :SkgToggleRainbowHeadlines'
+title: '<localleader>vr : :SkgToggleRainbowHeadlines'
 pid: 198d527d-8eb2-4df2-b0dc-3eacb9ca1638
 body: |2-
   Turns the rainbow of headline colors off in every view, or back on.

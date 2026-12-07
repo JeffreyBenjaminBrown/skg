@@ -12,11 +12,11 @@ body: |2-
   ('changed_notes_held_definitively_nowhere'). A redraw (a save of the
   buffer or of another view, an empty follower, a commit, any rerender)
   that would leave one held definitively nowhere extends the buffer as
-  C-c r u does (below), and refreshes it again: each node of U is made
+  C-c d e does (below), and refreshes it again: each node of U is made
   editable where it first stands, and the roots the buffer lacks are
   appended after the standing ones, in ID order
   ('refresh_diffView_buffer_over_current_straddle'). That covers a new
-  empty follower of the user's own note (C-c m e), which a redraw would
+  empty follower of the user's own note (C-c m f), which a redraw would
   otherwise show only as a ☮ member of its original's followed-and-followers folder: it
   becomes editable there, where the root walk draws it ("R and U"). It
   covers too a change made in
@@ -26,7 +26,7 @@ body: |2-
   redraw brings each back, so the user cannot drop, or write-protect
   away, the only definitive occurrence of a changed note. Where nothing
   is held definitively nowhere, a redraw makes no occurrence editable
-  and appends no root. Under a skgrepo restriction, where C-c r u is
+  and appends no root. Under a skgrepo restriction, where C-c d e is
   refused, a redraw does not extend, and the processed summary counts
   such a change as not editable in this view. The test
   'every_changed_note_stands_definitively_once_after_every_redraw' in

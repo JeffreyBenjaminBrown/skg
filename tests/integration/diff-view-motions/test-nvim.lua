@@ -5,8 +5,8 @@
 -- Phase 1: Open the diff view; a's containers, mentioners and
 --          followed-and-followers folders each hold a write-protected member
 --          with change facts.
--- Phase 2: <localleader>rnc visits every headline with change facts
---          but those three members, and <localleader>rnC visits them
+-- Phase 2: <localleader>dnc visits every headline with change facts
+--          but those three members, and <localleader>dnC visits them
 --          too. Each member's node stands editable elsewhere, with a
 --          change the plain motion visits there (Jeff's requirement).
 -- Phase 3: <localleader>se on y inside the mentioners folder and save:

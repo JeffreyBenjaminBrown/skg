@@ -169,7 +169,7 @@ describe('the skgrepo prompt after inserting a headline', function ()
     config.config_file_path = file
     vim.fn.input = function () error('asked for a skgrepo') end
     local ok, result = pcall(
-      require('skg.set_repo').populate_minimal_node_metadata)
+      require('skg.request_repo').populate_minimal_node_metadata)
     config.config_file_path = real_path
     vim.fn.input = real_input
     os.remove(file)

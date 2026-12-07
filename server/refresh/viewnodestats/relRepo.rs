@@ -1,4 +1,4 @@
-//! The relRepo of an occurrence ('set_relRepo'): the skgrepo of the
+//! The relRepo of an occurrence ('request_relRepo'): the skgrepo of the
 //! relationship it stands for as a member of its viewparent
 //! ('relationship_member_stands_for'), drawn where that differs from
 //! the relationship's default.
@@ -23,7 +23,7 @@ use ego_tree::{Tree, NodeId};
 /// relationship; no recorded relationship; a relationship recorded in
 /// a foreign skgrepo; unresolvable homes; or the skgrepo equalling the
 /// default.
-pub(super) fn set_relRepo (
+pub(super) fn request_relRepo (
   tree   : &mut Tree<Viewnode>,
   treeid : NodeId,
   stands_as_member_here : bool, // see 'stands_as_member'
@@ -160,7 +160,7 @@ mod relationship_default_tests {
         ID::new ("member"), SkgrepoName::from ("foreign"),
         "member" . to_string (), None ) ) . id ();
 
-    set_relRepo (
+    request_relRepo (
       &mut tree, member_treeid, true, None, &graph,
       &mut RelRepoLookup::over (&graph), &config );
     let ViewnodeKind::Vognode (Vognode::Occurrence (rendered_member)) =
@@ -222,7 +222,7 @@ mod relationship_default_tests {
                      &SkgrepoName::from ("ed"), &SkgrepoName::from (home) ),
                    SkgrepoName::from ("ed"),
                    "the default differs from the relRepo, so only the foreign rule suppresses the herald" );
-      set_relRepo (
+      request_relRepo (
         &mut tree, member_treeid, true, None, &graph,
         &mut RelRepoLookup::over (&graph), &config );
       let ViewnodeKind::Vognode (Vognode::Occurrence (rendered_member)) =

@@ -193,7 +193,7 @@ fn the_walk_through_mirrors_changes_no_set_but_r_u_and_d (
   Ok (( )) }
 
 /// Send the empty follower of 'original' into 'skgrepo' from the "all
-/// changes" buffer, as C-c m e does; return what the handler sent.
+/// changes" buffer, as C-c m f does; return what the handler sent.
 fn follow_empty_from_the_buffer (
   f        : &mut Fixture,
   original : &str,
@@ -241,7 +241,7 @@ fn assert_every_changed_note_stands_definitively_once (
     assert! ( editable <= 1, "{}: {} is drawn editable {} times:\n{}", what, pid, editable, text ); }
   Ok (( )) }
 
-/// An empty follower of his own x, made from the buffer (C-c m e), follows a
+/// An empty follower of his own x, made from the buffer (C-c m f), follows a
 /// note of his and has no container. Like a follower of someone else's
 /// note, it is drawn under what it follows: the redraw appends no root,
 /// and the follower stands in x's followed-and-followers folder, editable, its only

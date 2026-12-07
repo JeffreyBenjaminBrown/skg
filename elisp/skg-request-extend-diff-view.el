@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-diffView-extend' (C-c r u) extends the current buffer of the
+;;; 'skg-diffView-extend' (C-c d e) extends the current buffer of the
 ;;; diff view to the changes it does not make editable
 ;;; ('docs/diff-view.org', "Extending the diff view"). A save never
 ;;; makes an occurrence editable or appends a root on its own; this

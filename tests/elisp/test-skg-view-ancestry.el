@@ -63,8 +63,8 @@ naming no node, are left as they were."
                            "**** plain d\n")))
     (should (equal skg-clean-baseline
                    (buffer-substring-no-properties (point-min) (point-max))))
-    ;; A view's keys, among them C-c v c, which its faces follow.
-    (should (eq (key-binding (kbd "C-c v c")) #'skg-toggle-rainbow-headlines))))
+    ;; A view's keys, among them C-c v r, which its faces follow.
+    (should (eq (key-binding (kbd "C-c v r")) #'skg-toggle-rainbow-headlines))))
 
 (defun test-skg-view-ancestry--name-from (headline)
   "The name of the view `skg-view-ancestry' opens from the second

@@ -255,7 +255,7 @@ is asked for there. The kinds:
 | hides           | C-c l h | the hidden folder (what it hides from its followers) and the hiders folder      |
 | aliases         | C-c l a | the aliases folder                                                          |
 | flags           | C-c l p | the flags folder: its true flags                                            |
-| mirroredContent | C-c l u | the followed-and-followers folder afresh, its mirrors bare, then the mirrored-content folder |
+| mirroredContent | C-c l f | the followed-and-followers folder afresh, its mirrors bare, then the mirrored-content folder |
 A write-protected folder (☮) is one whose membership cannot be
 changed from there; an empty one is left out, an empty editable one
 shown as a place to add members. A fresh content view already carries
@@ -299,7 +299,7 @@ committing".
 'save SIDECAR' saves an edited compact view; see "Writing".
 
 'extend SIDECAR' extends a buffer of the diff view to the changes it
-does not make editable, as the clients' 'C-c r u' does, and writes
+does not make editable, as the clients' 'C-c d e' does, and writes
 the buffer again; see "Reviewing and committing".
 
 'perspective SIDECAR' shows a view from the next perspective,
@@ -385,7 +385,7 @@ applying. It prints the responses as 'raw' does.
 the node ID, which the graph must lack: ID leaves every 'contains',
 'follows' and 'hides' list of the owned
 skgrepos that names it, as the clients'
-'skg-delete-references-to-absent-node' ('C-c d a', on an unknown
+'skg-delete-references-to-absent-node' (on an unknown
 viewnode) does; links in titles and bodies stay. Without '--yes' it
 sends nothing. With it, when titles or bodies link to ID, the server
 first shows what it would remove and the links it leaves, and the tool
@@ -396,7 +396,7 @@ holds has unsaved edits; the daemon rewrites the views that showed a
 removed reference.
 
 'follow-empty ID --into REPO' makes an empty follower of ID, as the Emacs
-command 'skg-follow-empty' ('C-c m e') does, and writes its view; see
+command 'skg-follow-empty' ('C-c m f') does, and writes its view; see
 "The empty follower" under "Writing".
 
 'restrict' prints the connection's skgrepo restriction and the rungs
@@ -466,7 +466,7 @@ HANDLE in VIEW is, when it is a folder, and what each of its heralds
 means, the most informative first, with its own counts, ancestor
 letters and skgrepos read out: '2/5L: 5 notes link to this one; 2 of
 them are substantive (...)'. These are the sentences the clients'
-'skg-describe-at-point' ('C-c v ?') shows; the server the view's
+'skg-describe-at-point' ('C-c h p') shows; the server the view's
 sidecar names writes them ('docs/api-and-formats.org', "Describe
 heralds"), from the headline's metadata in the full view.
 
@@ -1537,7 +1537,7 @@ occurrence of its content subtree becomes write-protected too.
 writes a file.
 *** 'merge:ID'
 'merge:ID' on a node makes it acquire the node ID by a nodeMerge
-('docs/merging.org'), as 'skg-set-merge-request' ('C-c s m') does:
+('docs/merging.org'), as 'skg-request-merge' ('C-c s m') does:
 the two become one node, this one, with the relationships of both, and
 ID becomes one of its extra IDs. The report names the acquiree by the
 title the server gives it, and refuses an ID the graph lacks. The
@@ -1545,7 +1545,7 @@ linkstack ('linkstack push ID', see "Running it") is one place to
 keep an ID until it is written here.
 *** 'relRepo:NAME'
 'relRepo:NAME' records the relationship of the headline to its parent
-in the owned skgrepo NAME, as 'skg-set-relRepo' ('C-c s r') does: a
+in the owned skgrepo NAME, as 'skg-request-relRepo' ('C-c s r') does: a
 content child's membership of its parent, or a member's relationship
 to the viewparent of a writable partner folder (its followed-and-followers folder,
 where the member claims: one claiming nothing follows the viewparent and
@@ -1566,7 +1566,7 @@ clients': it does not go below a write-protected node or a member as
 such of a followed-and-followers folder (a followee or a follower as such).
 *** 'noSearchMatching' and 'searchMatching'
 'noSearchMatching' keeps the node from matching any search, by its
-title, aliases or body, as 'skg-set-flag-search-matching' ('C-c s x')
+title, aliases or body, as 'skg-request-flag-search-matching' ('C-c s x')
 sets the flag; 'searchMatching' clears it. The node can still be
 viewed by its ID, and still shows as context under other hits. Only
 an editable occurrence of an owned node takes either. With 'subtree'
@@ -1575,7 +1575,7 @@ word, but a node shown twice, a write-protected occurrence, one with
 another edit request, and a foreign node, which a 'Skipped:' line
 names.
 *** 'repo:NAME'
-'repo:NAME' moves the node to the owned skgrepo NAME, as 'skg-set-repo'
+'repo:NAME' moves the node to the owned skgrepo NAME, as 'skg-request-repo'
 ('C-c s s') does: its home section, title and body included, goes
 there. A write-protected occurrence is refused (the save would refuse
 its edit; write it on the editable occurrence), and so is the skgrepo
@@ -1950,7 +1950,7 @@ handle removes the record, as the clients' 'skg-strip-attribution'
 does.
 *** Following a node you own
 'follow' in the handle of a node you own followers it, as the clients'
-'skg-follow-node' ('C-c m f') does: '⟨0d aC1 follow⟩'. Its clone
+'skg-follow-node' does: '⟨0d aC1 follow⟩'. Its clone
 follows it, and the original keeps its own
 content; a chain of followers deepens this way. The clone is the node
 as it was last saved: where the same save edits the node too, the
@@ -2127,7 +2127,7 @@ subtree is. 'outward' does the same
 with the walk along every relationship each new node records
 ('newOutward'), as C-u C-u does. On a home skgrepo move ('⌂ -OLD
 +NEW'), 'processed node subtree' instead marks every move between the
-same two skgrepos in the moved node's subtree, as 'C-u C-c m h p' does.
+same two skgrepos in the moved node's subtree, as 'C-u C-c m m p' does.
 
 A save that unmarks more than one change prints the question a client
 asks first, and '--yes' answers it. The server applies the requests
@@ -2157,7 +2157,7 @@ since (by another view's save, or by this save itself) be left not
 editable in the buffer the save writes; the processed summary then
 says "N changes are not editable in this buffer".
 
-'extend SIDECAR' extends the buffer to them, as the clients' 'C-c r u'
+'extend SIDECAR' extends the buffer to them, as the clients' 'C-c d e'
 does: the server makes each changed node editable at its first
 occurrence in the buffer (drawing its body and content), and appends
 as roots the origins of changes the buffer shows nowhere. It refuses
@@ -2261,7 +2261,7 @@ round and its answer reads as it is.
 | C-c <backspace>            | skg-delete                                       | 'delete' in the handle                                                                                                                                        |
 |                            | its delete-from question                         | 'save --delete-from visible' or 'all'; '--yes' alone cancels                                                                                                  |
 | C-u C-c <backspace>        | skg-delete-recursive                             | 'delete subtree' in the handle                                                                                                                                |
-| C-c d a                    | skg-delete-references-to-absent-node             | 'delete-references ID --yes', its confirmation approved by '--leave-links'                                                                                    |
+| M-x skg-delete-references-to-absent-node                    | skg-delete-references-to-absent-node             | 'delete-references ID --yes', its confirmation approved by '--leave-links'                                                                                    |
 | C-c f RET                  | skg-search                                       | 'search TERMS --default'                                                                                                                                      |
 | C-c f i                    | skg-search-interactive                           | 'search TERMS' with '--regex', '--body', '--operators', '--title-length-threshold N'                                                                          |
 | C-c f l                    | skg-search-make-link                             | 'search', then type '[[id:ID][label]]', the ID from the full view                                                                                             |
@@ -2272,26 +2272,26 @@ round and its answer reads as it is.
 | C-c g b                    | skg-goto-biggest-branch                          | Emacs-only by nature                                                                                                                                          |
 | C-c g m, M; C-c G m, M     | skg-goto-in-magit, ...-parent                    | Emacs-only by nature (magit); git reads the node's file directly                                                                                              |
 | C-c g v                    | skg-goto-viewnode-id                             | needs nothing: the handle is the viewnode ID; 'grep' finds it                                                                                                 |
-| C-c t r                    | skg-investigate-unknown-node                     | 'raw' only: "investigate unknown node"                                                                                                                        |
+| C-c t u                    | skg-investigate-unknown-node                     | 'raw' only: "investigate unknown node"                                                                                                                        |
 | C-c l a, h, f, p, c, m, u  | skg-show-folderOf-*                              | 'forest KIND ID'; 'contains ID', 'links-here ID'; in its editable folders '⟨node:ID⟩' follows, and a removal under a member as such hides     |
-| C-c s e                    | skg-set-editable                                 | 'editable' in the handle                                                                                                                                      |
+| C-c s e                    | skg-request-editable                                 | 'editable' in the handle                                                                                                                                      |
 | C-c s w, C-c s W           | skg-request-write-protected(-recursive)          | 'write-protect', 'write-protect subtree' in the handle                                                                                                        |
 | C-c s t                    | skg-detach                                       | 'detach' in the handle; removing the headline also takes it out of its parent                                                                                 |
 | C-c s a                    | skg-attach                                       | 'attach' in the handle                                                                                                                                        |
-| C-c s s, C-c s S           | skg-set-repo(-recursive)                         | 'repo:NAME', 'repo:NAME subtree' in the handle, '⟨new repo:NAME⟩'; 'save --strandeds reset' or 'keep'                                                         |
-| C-c s x                    | skg-set-flag-search-matching                     | 'noSearchMatching' or 'searchMatching' in the handle, with 'subtree' for C-u                                                                                  |
-| C-c s m                    | skg-set-merge-request                            | 'merge:ID' in the acquirer's handle                                                                                                                           |
+| C-c s s, C-c s S           | skg-request-repo(-recursive)                         | 'repo:NAME', 'repo:NAME subtree' in the handle, '⟨new repo:NAME⟩'; 'save --strandeds reset' or 'keep'                                                         |
+| C-c s x                    | skg-request-flag-search-matching                     | 'noSearchMatching' or 'searchMatching' in the handle, with 'subtree' for C-u                                                                                  |
+| C-c s m                    | skg-request-merge                            | 'merge:ID' in the acquirer's handle                                                                                                                           |
 | C-c s n                    | skg-restore-deleted-node                         | 'restoreNode' in the handle                                                                                                                                   |
 | C-c s l                    | skg-restore-removed-membership                   | 'restoreRel' in the handle                                                                                                                                    |
-| C-c s r, C-c s R           | skg-set-relRepo(-recursive)                      | 'relRepo:NAME', 'relRepo:NAME subtree' in the handle                                                                                                          |
+| C-c s r, C-c s R           | skg-request-relRepo(-recursive)                      | 'relRepo:NAME', 'relRepo:NAME subtree' in the handle                                                                                                          |
 | C-c m n/r/b p/u            | skg-mark-{node,rel,both}-{processed,unprocessed} | 'processed' or 'unprocessed', with 'node', 'rel' or 'both', in the handle; with 'subtree' for C-u, 'outward' for C-u C-u                                      |
-| C-c m h p/u                | skg-mark-homeSkgrepo-move-(un)processed          | 'processed node' or 'unprocessed node' on the move's headline; with 'subtree', every like move (C-u)                                                          |
-| C-c r u                    | skg-diffView-extend                              | 'extend SIDECAR'                                                                                                                                              |
-| C-c r c                    | skg-stage-and-commit                             | 'commit MESSAGE'                                                                                                                                              |
-| C-c r C                    | skg-stage-and-commit-everything                  | 'commit MESSAGE --all'                                                                                                                                        |
-| C-c r n/p c,u,p,C,U,P      | skg-diffView-goto-next/previous-*                | Emacs-only by nature; the change facts are in the handles                                                                                                     |
+| C-c m m p/u                | skg-mark-homeSkgrepo-move-(un)processed          | 'processed node' or 'unprocessed node' on the move's headline; with 'subtree', every like move (C-u)                                                          |
+| C-c d e                    | skg-diffView-extend                              | 'extend SIDECAR'                                                                                                                                              |
+| M-x skg-stage-and-commit                    | skg-stage-and-commit                             | 'commit MESSAGE'                                                                                                                                              |
+| M-x skg-stage-and-commit-everything                    | skg-stage-and-commit-everything                  | 'commit MESSAGE --all'                                                                                                                                        |
+| C-c d n/p c,u,p,C,U,P      | skg-diffView-goto-next/previous-*                | Emacs-only by nature; the change facts are in the handles                                                                                                     |
 | C-c m c                    | skg-replace-link-with-content                    | remove the leaf, write '⟨node:ID⟩' in its place                                                                                                               |
-| C-c m f                    | skg-follow-node                                    | 'follow' in the handle (see "Following")                                                                                                                          |
+| M-x skg-follow-node                    | skg-follow-node                                    | 'follow' in the handle (see "Following")                                                                                                                          |
 | C-c m l                    | skg-replace-content-with-link                    | remove the branch, type a headline titled '[[id:ID][title]]'                                                                                                  |
 | C-c v b                    | skg-org-body-toggle                              | Emacs-only by nature                                                                                                                                          |
 | C-c v m                    | skg-view-metadata                                | Emacs-only by nature: the full view shows the metadata; its requests are handle words                                                                         |
@@ -2303,12 +2303,12 @@ round and its answer reads as it is.
 | C-c v L                    | skg-toggle-repo-overlay-on-links                 | needs nothing: every link annotation carries '⌂:LABEL'                                                                                                        |
 | C-c v l                    | skg-restrict-repo-set                            | 'restrict NAME', '--foreign shown' or 'hidden', through a daemon; '--show-overPrivateText'                                                                    |
 | M-x                        | skg-list-repo-sets, skg-show-skgrepo-restriction | 'restrict' with no argument                                                                                                                                   |
-| C-c v r, C-c v R           | skg-readable-ids-mode, -refresh                  | Emacs-only by nature                                                                                                                                          |
+| C-c v i, C-c v I           | skg-readable-ids-mode, -refresh                  | Emacs-only by nature                                                                                                                                          |
 | C-c u, C-c v s             | skg-push-id, skg-view-linkstack                  | 'linkstack push ID-OR-LINK', 'linkstack show'; the stack is a file in '--out-dir'                                                                             |
 | C-c U                      | skg-push-ancestry                                | 'chain VIEW HANDLE' prints the chain a paste would insert; the tool's stack keeps none                                                                        |
 | C-c o i, O i; C-c o l, O l | skg-paste-id, skg-pop-id, -link                  | 'linkstack paste id' or 'link', 'linkstack pop id' or 'link' print what to write                                                                              |
 | C-c o n, C-c O n           | skg-paste-node, skg-pop-node                     | 'linkstack paste node', 'linkstack pop node' print 'LABEL ⟨node:ID⟩'                                                                                          |
-| C-c v ?                    | skg-describe-at-point                            | 'describe VIEW HANDLE'                                                                                                                                        |
+| C-c h p                    | skg-describe-at-point                            | 'describe VIEW HANDLE'                                                                                                                                        |
 | C-c v w                    | skg-view-without-metadata                        | needs nothing: the compact view, but for its handles                                                                                                          |
 | C-c i c, C-c i s           | skg-iterate-over-children, -siblings             | needs nothing: write the word ('editable', say) in each child's handle, then save once                                                                        |
 | C-c i n, C-c i p           | skg-id-next, skg-id-prev                         | Emacs-only by nature                                                                                                                                          |

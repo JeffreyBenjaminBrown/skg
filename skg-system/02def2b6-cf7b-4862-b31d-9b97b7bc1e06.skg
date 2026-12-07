@@ -1,4 +1,4 @@
-title: '<localleader>ru : :SkgDiffViewExtend'
+title: '<localleader>de : :SkgDiffViewExtend'
 pid: 02def2b6-cf7b-4862-b31d-9b97b7bc1e06
 body: |2-
   Extends the buffer of the diff view to every change not editable in it.
@@ -14,4 +14,4 @@ body: |2-
   with no definitive occurrence in it (a new empty follower shown only in
   its original's followed-and-followers folder, say): 'docs/diff-view.org', "A redraw
   holds every changed note definitively".
-  (Emacs: C-c r u.)
+  (Emacs: C-c d e.)

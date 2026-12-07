@@ -4,9 +4,9 @@
 ;;;
 ;;; Git-commit the changed nodes of the owned skgrepos, with one
 ;;; message ('docs/diff-view.org', "Stage and commit"):
-;;; 'skg-stage-and-commit' (C-c r c) commits every node whose changes
+;;; 'skg-stage-and-commit' commits every node whose changes
 ;;; are all processed, except one that needs a node whose changes are
-;;; not; 'skg-stage-and-commit-everything' (C-c r C) commits every
+;;; not; 'skg-stage-and-commit-everything' commits every
 ;;; changed node. Each refuses while a view has unsaved edits, then
 ;;; opens the commit-message buffer
 ;;; ('skg--stage-and-commit-open-message-buffer'), as in magit:
@@ -58,7 +58,7 @@ changed node (`skg-stage-and-commit-everything').")
 \\[skg-commit-message-cancel] cancels.")
 
 (defun skg-stage-and-commit ()
-  "C-c r c commits every node whose changes are all processed, except
+  "M-x skg-stage-and-commit commits every node whose changes are all processed, except
 one that needs a node whose changes are not. The message is written
 in the buffer `skg--commit-message-buffer-name' (see
 `skg-commit-message-mode'), where a message left by an earlier attempt
@@ -260,7 +260,7 @@ covers, how."
                      commits ", ")))
            ((or errors-line waiting unmarkable) "Nothing was committed.")
            ((= left 0) "Nothing has changed, so nothing was committed.")
-           (t "Nothing is processed, so nothing was committed; C-c r C commits everything."))
+           (t "Nothing is processed, so nothing was committed; M-x skg-stage-and-commit-everything commits everything."))
      (if (and (> left 0) (or commits waiting unmarkable))
          (concat " "
                  (skg--count-phrase left "changed node")
@@ -275,7 +275,7 @@ covers, how."
                                         waiting "; "))
                    "")
                  (if unmarkable
-                     (format "; %d of them changed in %s no mark covers, which C-c r C or Git can commit: %s"
+                     (format "; %d of them changed in %s no mark covers, which M-x skg-stage-and-commit-everything or Git can commit: %s"
                              (length unmarkable)
                              (if (= 1 (length unmarkable)) "a way" "ways")
                              (mapconcat #'skg--stage-and-commit-unmarkable-clause

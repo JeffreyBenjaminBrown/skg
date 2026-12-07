@@ -1,6 +1,6 @@
-title: '<localleader>mhP : :SkgMarkHomeSkgrepoMoveProcessedRecursive'
+title: '<localleader>mmP : :SkgMarkHomeSkgrepoMoveProcessedRecursive'
 pid: 772b75b3-9735-4159-912f-548d033347f4
 body: |2-
   Also marks every descendant whose home skgrepo moved between the same
-  two skgrepos. <localleader>Mhp does the same. (Emacs: C-u C-c m h p,
-  or C-u C-u C-c m h p.)
+  two skgrepos. <localleader>Mmp does the same. (Emacs: C-u C-c m m p,
+  or C-u C-u C-c m m p.)

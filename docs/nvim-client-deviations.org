@@ -45,8 +45,8 @@ splits a concern over several files that each hold one command
 
 A message has the same words in both clients, and names Neovim's
 keys, its ':Skg*' commands and ':messages' where Emacs's names a
-chord, an 'M-x' command and '*Messages*' ("SkgSetRepo: ... See
-:messages" for "skg-set-repo: ... See *Messages*").
+chord, an 'M-x' command and '*Messages*' ("SkgRequestRepo: ... See
+:messages" for "skg-request-repo: ... See *Messages*").
 
 A refusal shows as one line in both clients. Emacs signals it as a
 'user-error'; Neovim raises it as a Lua 'error ()', and every key and
@@ -70,9 +70,9 @@ begins "Error running timer:" and quotes with curly apostrophes.
 - Neovim has no prefix argument, so each recursive form that Emacs
   runs with 'C-u' is a command of its own, with its own key: delete's
   is ':SkgDeleteRecursive' on '<localleader>dR', the flag command's
-  ':SkgSetFlagSearchMatchingRecursive' on '<localleader>sX', and the
+  ':SkgRequestFlagSearchMatchingRecursive' on '<localleader>sX', and the
   processed gestures' take a capital last letter ('<localleader>mnP'
-  for 'C-u C-c m n p', '<localleader>mhU' for 'C-u C-c m h u'), and
+  for 'C-u C-c m n p', '<localleader>mmU' for 'C-u C-c m m u'), and
   those Emacs runs with 'C-u C-u' a capital 'M' ('<localleader>Mnp').
 - Extra vim-idiomatic surfaces beyond the Emacs set: ']i' / '[i' as
   id-next/prev motions; '^' plays the C-a title toggle; '<Tab>'
@@ -209,8 +209,8 @@ begins "Error running timer:" and quotes with curly apostrophes.
   follow-confirmation buffer's C-c C-c and C-c C-k, which are
   '<localleader>cc' and '<localleader>ck' there; and the commands
   skg-restore-deleted-node, skg-restore-removed-membership,
-  skg-investigate-unknown-node, skg-set-relRepo and
-  skg-set-flag-search-matching, which become their ':Skg*' twins.
+  skg-investigate-unknown-node, skg-request-relRepo and
+  skg-request-flag-search-matching, which become their ':Skg*' twins.
   Any other Emacs name a message carries stays as it is.
 - The marks of Emacs's mode line are not shown by default: its mode
   names ("SKG", "SKG:the perspective of tracy" in a view shown from a
@@ -268,7 +268,7 @@ begins "Error running timer:" and quotes with curly apostrophes.
 - 'search-interactive''s 'h' option opens docs/COMMANDS-nvim.org,
   Neovim's twin of the COMMANDS.org Emacs opens (falling back to
   COMMANDS.org).
-- Define (<localleader>fd) offers the terms of COMMANDS.org, as
+- Define (<localleader>hd) offers the terms of COMMANDS.org, as
   Emacs's does, and those of COMMANDS-nvim.org too: server messages
   name Emacs's keys, and a Neovim user may look either up.
 - The prompts are command-line prompts, and <Esc> plays C-g: it

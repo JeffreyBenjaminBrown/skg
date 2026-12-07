@@ -10,7 +10,7 @@
 (require 'skg-metadata)
 (require 'skg-change-facts)
 (require 'skg-restore-requests)
-(require 'skg-set-repo)
+(require 'skg-request-repo)
 (require 'skg-request-views)
 (require 'skg-id-search)
 (require 'skg-linkstack)
@@ -131,27 +131,27 @@ and leave the headline's own metadata alone."
       (when (buffer-live-p source-buffer)
         (kill-buffer source-buffer)))))
 
-(ert-deftest test-skg-set-merge-request-keybinding ()
-  "Test C-c s m is bound to skg-set-merge-request."
+(ert-deftest test-skg-request-merge-keybinding ()
+  "Test C-c s m is bound to skg-request-merge."
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c s m"))
-              'skg-set-merge-request)))
+              'skg-request-merge)))
 
 (ert-deftest test-skg-folder-keybindings ()
   "A sample of the C-c l (folders) bindings. No C-c p prefix is bound:
 the folder commands are the way to show a node's partners."
   (dolist (pair '(("C-c l a" . skg-show-folderOf-aliases)
-                  ("C-c l f" . skg-show-folderOf-follows)
+                  ("C-c l f" . skg-show-foldersOf-flock)
                   ("C-c l c" . skg-show-folderOf-containers)
-                  ("C-c l m" . skg-show-folderOf-mentioners)
-                  ("C-c l u" . skg-show-folderOf-mirroredContent)))
+                  ("C-c l m" . skg-show-folderOf-mentioners)))
     (should (eq (lookup-key skg-content-view-mode-map (kbd (car pair)))
                 (cdr pair))))
+  (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l u")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l o")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l s")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p"))))
 
 (ert-deftest test-skg-follow-refuses-a-folder ()
-  "C-c m f on a folder refuses, as on any headline that is no node's
+  "M-x skg-follow-node on a folder refuses, as on any headline that is no node's
 occurrence: it writes no follow request and does not save."
   (with-temp-buffer
     (org-mode)
@@ -206,8 +206,8 @@ change is. The cases the server pinned when it computed this."
                                    (diff (leaves 1))))))
                 'unprocessed))))
 
-(ert-deftest test-skg-set-repo ()
-  "Test skg-set-repo replaces the node repo field, and marks the
+(ert-deftest test-skg-request-repo ()
+  "Test skg-request-repo replaces the node repo field, and marks the
 headline '(view repoBoundary)', so that its herald shows the pending
 move until the save recomputes the boundary."
   (with-temp-buffer
@@ -218,7 +218,7 @@ move until the save recomputes the boundary."
                (lambda (current-skgrepo)
                  (should (equal current-skgrepo "public"))
                  "private")))
-      (skg-set-repo))
+      (skg-request-repo))
     (let ((result (test-skg--extract-metadata-sexp)))
       (should (skg-sexp-subtree-p
                result
@@ -239,8 +239,8 @@ skgrepo, never the edit's ENSURE."
     (should (equal (buffer-string)
                    "* (skg node (gnid a) (skgRepos (nodeRepo pub)) (view repoBoundary)) a"))))
 
-(ert-deftest test-skg-set-repo-keeps-one-repo-boundary ()
-  "Test skg-set-repo on a node already at a home skgrepo boundary keeps
+(ert-deftest test-skg-request-repo-keeps-one-repo-boundary ()
+  "Test skg-request-repo on a node already at a home skgrepo boundary keeps
 its one '(view repoBoundary)', its herald naming the new skgrepo."
   (with-temp-buffer
     (org-mode)
@@ -250,7 +250,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
     (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
                (lambda (_current-skgrepo)
                  "private")))
-      (skg-set-repo))
+      (skg-request-repo))
     (let* ((metadata-start (save-excursion
                              (goto-char (point-min))
                              (search-forward "(skg")
@@ -266,26 +266,26 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                       (overlay-get display-overlay 'display))
                      "⌂:private")))))
 
-(ert-deftest test-skg-set-merge-request-with-bare-id ()
-  "Test skg-set-merge-request adds a merge editRequest."
+(ert-deftest test-skg-request-merge-with-bare-id ()
+  "Test skg-request-merge adds a merge editRequest."
   (with-temp-buffer
     (org-mode)
     (insert "* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title")
     (goto-char (point-min))
-    (skg-set-merge-request "acquiree")
+    (skg-request-merge "acquiree")
     (let ((result (test-skg--extract-metadata-sexp)))
       (should (skg-sexp-subtree-p
                result
                '(skg node (gnid acquirer) (skgRepos (nodeRepo public))
                      (editRequest (merge acquiree))))))))
 
-(ert-deftest test-skg-set-merge-request-with-link-replaces-editrequest ()
-  "Test skg-set-merge-request accepts org links and replaces old editRequests."
+(ert-deftest test-skg-request-merge-with-link-replaces-editrequest ()
+  "Test skg-request-merge accepts org links and replaces old editRequests."
   (with-temp-buffer
     (org-mode)
     (insert "* (skg node (gnid acquirer) (skgRepos (nodeRepo public)) (editRequest delete)) title")
     (goto-char (point-min))
-    (skg-set-merge-request "[[id:acquiree][Acquiree title]]")
+    (skg-request-merge "[[id:acquiree][Acquiree title]]")
     (let ((result (test-skg--extract-metadata-sexp)))
       (should (skg-sexp-subtree-p
                result
@@ -341,7 +341,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                      "[[id:acquiree][Acquiree title]]"))
       (should (null skg-linkstack)))))
 
-(ert-deftest test-skg-set-repo-recursive-prunes-noClaim-children ()
+(ert-deftest test-skg-request-repo-recursive-prunes-noClaim-children ()
   "Test recursive repo change follows only container org relationships."
   (with-temp-buffer
     (org-mode)
@@ -361,7 +361,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                (lambda (current-skgrepo)
                  (should (equal current-skgrepo "public"))
                  "private")))
-      (skg-set-repo-recursive))
+      (skg-request-repo-recursive))
     (dolist (gnid '("root"
                   "content-child"
                   "content-grandchild"
@@ -743,7 +743,7 @@ the request."
 '(editRequest ...)' and keep the processed request pending there."
   (should (equal (test-skg--metadata-after
                   "* (skg node (gnid a) (skgRepos (nodeRepo main)) (editRequest delete (processed node)) (diff (node added) (leaves 1 node))) a"
-                  (lambda () (skg-set-merge-request "b")))
+                  (lambda () (skg-request-merge "b")))
                  '(skg node (gnid a) (skgRepos (nodeRepo main))
                        (editRequest (merge b) (processed node))
                        (diff (node added) (leaves 1 node)))))

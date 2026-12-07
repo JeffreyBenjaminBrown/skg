@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-investigate-unknown-node' (C-c t r) asks the server what an
+;;; 'skg-investigate-unknown-node' (C-c t u) asks the server what an
 ;;; unknown node is ('docs/diff-view.org', "Investigating an unknown
 ;;; graphnode"): the node its ID resolves to, if any, or else what the
 ;;; git history of every skgrepo says it used to be. It takes the ID

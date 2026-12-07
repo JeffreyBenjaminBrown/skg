@@ -70,19 +70,19 @@ names the module and function).
 - dired_goto.lua -- in netrw or oil, open the node of the .skg file on the line
 - text_search.lua -- '<localleader>ff'/'fi': text search and its results buffer
 - search_make_link.lua -- '<localleader>fl': search, pick a result, insert a link
-- define.lua -- '<localleader>fd': go to where the docs define a term
+- define.lua -- '<localleader>hd': go to where the docs define a term
 - linkstack.lua -- push, paste and pop links and chains; edit the linkstack
 - push_ancestry.lua -- '<localleader>U': push point's view-ancestry as a chain
 - view_new_empty.lua -- '<localleader>ve': open a blank view for new nodes
 - view_ancestry.lua -- '<localleader>va': a buffer of point's outline ancestry
 - goto_git.lua -- jump from a node to its file in neogit
-- investigate_unknown_node.lua -- '<localleader>tr': what was this unknown node?
+- investigate_unknown_node.lua -- '<localleader>tu': what was this unknown node?
 *** The view buffer and what it draws
 - buffer.lua -- the view buffer: opening, setup, baseline, closing
 - heralds.lua -- the colored tokens drawn in place of metadata; '<localleader>vh'
 - heralds_relationships.lua -- render the relationship heralds and property counts
 - herald_rules.lua -- fetch and cache the server's herald rules and skgrepo labels
-- describe_heralds.lua -- '<localleader>v?': what this headline's heralds mean
+- describe_heralds.lua -- '<localleader>hp': what this headline's heralds mean
 - link_annotations.lua -- broken links; '<localleader>vL' skgrepo suffixes
 - follow_dedup.lua -- '<localleader>vu': cover what followed-and-followers-folder members repeat
 - readable_ids.lua -- titles after UUIDs in .skg files and git buffers
@@ -93,14 +93,14 @@ names the module and function).
 - mode_line.lua -- the marks Emacs's mode line shows, for a statusline
 *** Editing a view's metadata and structure
 - metadata.lua -- read and edit a headline's metadata; delete, merge
-- set_repo.lua -- '<localleader>ss'/'sS': move a node (and its subtree) to another skgrepo
+- request_repo.lua -- '<localleader>ss'/'sS': move a node (and its subtree) to another skgrepo
 - detach_attach.lua -- '<localleader>st'/'sa': take a headline out of its parent's list, or put it back
 - relRepo_info.lua -- '<localleader>sr'/'sR': the skgrepo that records a relationship
-- views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests, 'mf' follow
+- views.lua -- '<localleader>l*' folders, 'se'/'sw'/'sW' view requests
 - iterate.lua -- '<localleader>ic'/'is': run the next command at each child or sibling
 - modify_graph.lua -- branch to link, link to branch, biggest branch
 - flag_state.lua -- '<localleader>sx': stage whether a node matches searches
-- delete_references_to_absent_node.lua -- '<localleader>da': drop references to an unknown node
+- delete_references_to_absent_node.lua -- ':SkgDeleteReferencesToAbsentNode': drop references to an unknown node
 - sexpr_edit.lua -- '<localleader>vm': edit a headline's metadata as an org tree
 - sexpr_edit/sexpr_cycling.lua -- S-left/S-right cycle a field in the metadata editor
 *** Saving and redrawing
@@ -115,12 +115,12 @@ names the module and function).
 - recovery.lua -- ':SkgShowUnsavedChanges': archive a dirty view to a file
 *** The diff view
 - diff_view.lua -- '<localleader>vd': open the diff view's buffers
-- extend_diff_view.lua -- '<localleader>ru': extend a diff-view buffer to every change
+- extend_diff_view.lua -- '<localleader>de': extend a diff-view buffer to every change
 - change_facts.lua -- what a headline's '(diff ...)' says changed, and whether processed
 - processed.lua -- mark changes processed
 - diff_view_motions.lua -- '<localleader>rn'/'rp': jump between changes
 - restore_requests.lua -- ask the next save to restore what a change removed
-- stage_and_commit.lua -- '<localleader>rc'/'rC': git-commit changed nodes
+- stage_and_commit.lua -- ':SkgStageAndCommit'/':SkgStageAndCommitEverything': git-commit changed nodes
 *** Import and export
 - import_md_and_org.lua -- import Markdown/Org files into an owned skgrepo
 - export_org.lua -- export skg data to plain .org files

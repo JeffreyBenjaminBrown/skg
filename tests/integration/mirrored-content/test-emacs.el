@@ -1,4 +1,4 @@
-;;; Integration test for the mirrored-content folder (C-c l u), Emacs client.  -*- lexical-binding: t; -*-
+;;; Integration test for the mirrored-content folder (C-c l f), Emacs client.  -*- lexical-binding: t; -*-
 ;;; See run-test.sh for the data and the steps.
 
 (load-file "../../../elisp/skg-init.el")
@@ -96,12 +96,12 @@ its stars and a space.")
    (not (skg-mirrored-content-test--line 2 skg-mirrored-content-test--folder-pattern))
    "a fresh view draws the mirrored-content folder")
 
-  (setq integration-test-phase "C-c l u on x")
+  (setq integration-test-phase "C-c l f on x")
   (goto-char (point-min))
-  (execute-kbd-macro (kbd "C-c l u"))
+  (execute-kbd-macro (kbd "C-c l f"))
   (skg-request-save-buffer)
   (skg-mirrored-content-test--wait-for-saves)
-  (message "After C-c l u:\n%s" (buffer-string))
+  (message "After C-c l f:\n%s" (buffer-string))
   (skg-mirrored-content-test--require (not (buffer-modified-p)) "the view is not saved")
   (skg-mirrored-content-test--require-line 2 "(skg (vnid [a-z0-9]+) followsFolder)$")
   (skg-mirrored-content-test--require-line 2 skg-mirrored-content-test--folder-pattern)
@@ -154,7 +154,7 @@ its stars and a space.")
                   (apply real-message format-string args))))
       (execute-kbd-macro (kbd "C-c i c C-c s e")))
     (skg-mirrored-content-test--require
-     (equal shown "Ran skg-set-editable on 2 children")
+     (equal shown "Ran skg-request-editable on 2 children")
      (format "it said: %s" shown))
     (dolist (title '("y" "z"))
       (skg-mirrored-content-test--require
@@ -234,12 +234,12 @@ its stars and a space.")
                       (line-beginning-position) (line-end-position))))
    "z, T's content, is not drawn under T")
 
-  (setq integration-test-phase "C-c l u on x again")
+  (setq integration-test-phase "C-c l f on x again")
   (goto-char (point-min))
-  (execute-kbd-macro (kbd "C-c l u"))
+  (execute-kbd-macro (kbd "C-c l f"))
   (skg-request-save-buffer)
   (skg-mirrored-content-test--wait-for-saves)
-  (message "After C-c l u:\n%s" (buffer-string))
+  (message "After C-c l f:\n%s" (buffer-string))
   (skg-mirrored-content-test--require-line 2 skg-mirrored-content-test--folder-pattern)
   (skg-mirrored-content-test--require
    (string-match-p "writeProtected" (skg-mirrored-content-test--node-line 3 "z"))
@@ -302,7 +302,7 @@ its stars and a space.")
     (skg-mirrored-content-test--require
      (equal x-before (skg-mirrored-content-test--x-file))
      "x.skg changed"))
-  (message "✓ PASS: C-c l u drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the followed-and-followers folder afresh; a member deleted was hidden, the save saying so; a deletion of what you keep elsewhere was refused, writing nothing")
+  (message "✓ PASS: C-c l f drew the folders; C-c i c C-c s e and a save made every member editable; a member moved under x was integrated; the folder dismissed drew the followed-and-followers folder afresh; a member deleted was hidden, the save saying so; a deletion of what you keep elsewhere was refused, writing nothing")
   (kill-emacs 0))
 
 (progn

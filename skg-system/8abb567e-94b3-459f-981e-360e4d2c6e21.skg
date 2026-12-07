@@ -3,7 +3,7 @@ pid: 8abb567e-94b3-459f-981e-360e4d2c6e21
 body: |2-
   In zippy, typing a key sequence K runs what <localleader>K runs, and
   typing edits nothing: 'mnp' marks the node processed, 'vd' opens the
-  diff view, 'icse' runs SetEditable at each child. 'z' leaves zippy
+  diff view, 'icse' runs RequestEditable at each child. 'z' leaves zippy
   (':SkgZippyExit').
 
   The mode is global: <localleader>z turns it on in every skg buffer at

@@ -176,7 +176,7 @@ describe("plugin/skg.lua's keys outside skg buffers", function ()
   it('binds search, define, goto by ID and the restriction switch in'
      .. ' every buffer, as Emacs binds them globally', function ()
     helpers.buffer_with({ 'any text' })
-    for _, keys in ipairs({ 'ff', 'fi', 'fl', 'fd', 'gi', 'vl' }) do
+    for _, keys in ipairs({ 'ff', 'fi', 'fl', 'hd', 'gi', 'vl' }) do
       local mapping = vim.fn.maparg(key .. keys, 'n', false, true)
       assert.are.equal(0, mapping.buffer, keys)
       assert.is_truthy(mapping.callback, keys)
@@ -185,7 +185,7 @@ describe("plugin/skg.lua's keys outside skg buffers", function ()
     package.loaded['skg.test_global'] = {
       define = function () defined = defined + 1 end }
     keymaps.commands.Define.module = 'skg.test_global'
-    vim.api.nvim_feedkeys(key .. 'fd', 'x', false)
+    vim.api.nvim_feedkeys(key .. 'hd', 'x', false)
     assert.are.equal(1, defined)
   end)
 

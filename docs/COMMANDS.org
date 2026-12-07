@@ -71,7 +71,7 @@ echo area, naming each skgrepo and how many of its files it reloaded
 ("skg: reloaded 2 files from repo first"), and rerenders every open view
 showing a changed node that holds no unsaved edits. A buffer of the
 diff view so rerendered is also extended to the changes it did not
-show, as C-c r u would extend it. When something
+show, as C-c d e would extend it. When something
 could not be reloaded (a file it could not read, say), the whole
 notice goes instead to the server-warnings buffer
 (=*SKG Server Warnings*=), under "Repo changes", which is shown. A view with unsaved edits keeps them, and its save
@@ -213,7 +213,7 @@ are write-protected there.
 
 Prefix-arg variant of skg-delete; callable directly via M-x
 as skg-delete-recursive.
-*** C-c d a : skg-delete-references-to-absent-node
+*** M-x skg-delete-references-to-absent-node
 On an unknown viewnode, removes that exact raw ID from every owned
 structured relationship in every retained telescope.  It never edits
 foreign telescopes or text links.  If owned title/body text links point at
@@ -223,7 +223,7 @@ bound to the scanned relationships and text links: if they change before
 confirmation, Skg refuses the stale approval and requires a rescan.  Before
 running, save or revert every open skg view.  Afterward, Skg refreshes only
 views which show a changed recorder or the exact absent raw ID.  The
-warning ends by naming skg-investigate-unknown-node (C-c t r), which
+warning ends by naming skg-investigate-unknown-node (C-c t u), which
 shows what git history knows of the ID.
 Under a skgrepo restriction it refuses ("Deleting the references to an
 absent ID requires no skgrepo restriction"), since it rewrites every
@@ -556,7 +556,10 @@ buffer you started in, at the position you were at; and a
 The label is the result's title with any inline links inside
 it reduced to their labels (so the new link's label is plain
 text, never another link inside a link).
-*** C-c f d   : skg-define
+** C-c h : help
+Help with skg itself: where the docs define a term (C-c h d), and
+what the headline at point is and what its heralds mean (C-c h p).
+*** C-c h d   : skg-define
 Goes to where the docs define a term. It asks for a term,
 completing over every term the docs define: each name in a headline
 of =docs/glossary.org=, each term set in bold there, and each key
@@ -569,6 +572,19 @@ equal to it, or else every term containing it. One match is
 visited, several are offered again, and none is said.
 
 Bound globally, since a term is met in any buffer.
+*** C-c h p : skg-describe-at-point
+Says in plain sentences what the headline at point is, when it is a
+folder (what that kind of folder holds, and how its members relate to
+the note above it), then what each herald it shows means, one
+sentence each, the most informative first, with this headline's own
+numbers and letters read out: for =2/5L=, "5 notes link to this one;
+2 of them are substantive (they have a body, content, or link to
+other notes too)". It works from the headline or its body, with
+heralds shown or hidden. Two lines or fewer show in the echo area,
+more in the help buffer '*skg describe*'. The server writes the
+sentences ("Describe heralds" in 'docs/api-and-formats.org'), which
+Neovim's ':SkgDescribeAtPoint' and skg-for-ai's 'describe' show too.
+It changes nothing and saves nothing.
 ** C-c g : going to a node
 *** C-c g RET : skg-goto-most-focused
 Also bound to =C-c C-o=, in place of org's =org-open-at-point=,
@@ -702,7 +718,7 @@ still share a name are numbered, as Emacs numbers buffers:
 ** C-c t : git operations
 *** C-c (g|G) (m|M) : skg-goto-in-magit-*
 These four commands are described elsewhere in this document.
-*** C-c t r         : skg-investigate-unknown-node
+*** C-c t u         : skg-investigate-unknown-node
 Says what git history knows of an unknown graphnode: one that an ID
 in some list names and no graphnode answers to, which a view shows as
 an unknown viewnode, heralded "Reference to unknown node.". On an
@@ -723,7 +739,7 @@ metadata of the node at point that, on save, causes the server to
 render the relation's folder viewnodes into the view, populated from
 the graph. Each builds both folders of its relation (but containers and
 mentioners build one, as do aliases and flags, which are no relation,
-and C-c l u draws the followsFolder afresh and the mirroredContentFolder
+and C-c l f draws the followsFolder afresh and the mirroredContentFolder
 after it).
 Under each member of a partner folder hangs its containerward chain,
 under a member of the followsFolder in a folded containers folder of its
@@ -791,26 +807,60 @@ The hiderFolder and hiddenFolder -- both write-protected (☮). Hiding is edited
 a member as such, the followed-and-followers folder, or the folder of what a note hides
 outside its follow partners, never from these folders. On a node that neither
 hides nor is hidden, nothing appears.
-*** C-c l f : skg-show-folderOf-follows
-The followsFolder, editable and shown even when empty: first the nodes
-this node follows, in its list's order, each claiming membership (=bK=;
-a mutual, which also follows this node, =bKb=); then the nodes that follow
-this one and that it neither follows nor hides, each claiming nothing
-(=Kb=), by the order of their home skgrepos in your config; then
-every other mirror of this node that it does not hide (a follower of
-what it follows, say), each claiming nothing, nearest first, with no
-'b' flag; last, the folder of what this node hides outside its follow
-partners, when it hides any: what no member of the followed-and-followers folder,
-followee, follower or other mirror, contains (a hide a member contains stands under
-that member instead, in its folder of what this node hides in it).
-The folder is flat: no member shows a followed-and-followers folder of its own unless
-asked (this command, on the member). Typing a member in, or attaching a
-follower (C-c s a), makes this node follow it. Deleting a member it follows
-stops the follower; detaching a mutual stops only the follower; deleting a
-mutual, a follower or another mirror also hides it, so that it moves to the
-hidden-outside folder, whence deleting it unhides it. Deleting a
-"restricted" member (one the skgrepo restriction keeps out), in
-either folder, changes nothing, and it is drawn again.
+*** C-c l f : skg-show-foldersOf-flock
+The node's flock: the notes that follow it and those it follows,
+directly or through others. Two folders: the followsFolder, drawn
+afresh and shown even when empty, and right after it the
+mirroredContentFolder, "Its mirrors contain these.", last among this
+node's folders, right before its content.
+
+The followsFolder lists first the nodes this node follows, in its
+list's order, each claiming membership (=bK=; a mutual, which also
+follows this node, =bKb=); then the nodes that follow this one and
+that it neither follows nor hides, each claiming nothing (=Kb=), by
+the order of their home skgrepos in your config; then every other
+mirror of this node that it does not hide (a follower of what it
+follows, say), each claiming nothing, nearest first, with no 'b'
+flag; last, the folder of what this node hides outside its follow
+partners, when it hides any: what no member of the
+followed-and-followers folder, followee, follower or other mirror,
+contains (a hide a member contains stands under that member instead,
+in its folder of what this node hides in it). Each member is drawn
+write-protected and bare, since what it shows stands in the
+mirroredContentFolder instead; C-c s e on one draws it editable. The
+folder is flat: no member shows a flock of its own unless asked
+(this command, on the member). Typing a member in, or attaching a
+follower (C-c s a), makes this node follow it. Deleting a member it
+follows stops the follower; detaching a mutual stops only the
+follower; deleting a mutual, a follower or another mirror also hides
+it, so that it moves to the hidden-outside folder, whence deleting it
+unhides it. Deleting a "restricted" member (one the skgrepo
+restriction keeps out), in either folder, changes nothing, and it is
+drawn again.
+
+The mirroredContentFolder holds, when this node hides some of them, the folder
+of those it hides; next, when you keep some of them in another note of
+yours, the folder of those you keep elsewhere, write-protected (☮),
+each with a folded containers folder naming where you keep it; then
+every node this node's mirrors show that it
+neither contains nor hides and that you keep in no other note, each
+once, write-protected, its home herald (⌂) naming its author where
+that is not this node's, in reverse priority order, the most urgent
+author's last, next to this node's content ('docs/follows.org'). The save that asks
+writes nothing; asked again where the folder stands, it leaves the
+followsFolder as it is. The folder stays, empty or not, until you delete
+its headline with everything under it; that save writes nothing, and
+draws the followsFolder afresh, each mirror with what it shows under it
+again. C-c s e on a member draws it
+editable, its body and content under it; C-c i c C-c s e on the
+folder's headline marks every member, passing over the folder of
+those this node hides, and one save makes them all editable. A save
+reads two gestures there: a member moved directly under this node is
+integrated, this node containing it; and a member the folder lists
+itself deleted with everything under it (C-k C-k on its folded line)
+is hidden, this node hiding it, and the save says so. Every other
+change in the three folders is refused, and nothing is written. See 'docs/follows.org',
+"Mirrored content, in one folder".
 *** C-c l p : skg-show-folderOf-flags
 Shows the write-protected =flagsFolder=. It lists only true node-file
 flags as titleless viewnodes whose heralds carry their labels, in canonical
@@ -852,34 +902,7 @@ redraw it.
 The mentionerFolder -- the nodes that link to this one. Write-protected
 (☮): a link lives in the linking node's text. On a node nothing links to,
 nothing appears.
-*** C-c l u : skg-show-folderOf-mirroredContent
-The mirroredContentFolder, "Its mirrors contain these.", after the
-followsFolder, which it draws afresh, each mirror there write-protected
-and bare, and last among this node's folders, right before its
-content: first in it, when this node hides some of them, the folder
-of those it hides; next, when you keep some of them in another note of
-yours, the folder of those you keep elsewhere, write-protected (☮),
-each with a folded containers folder naming where you keep it; then
-every node this node's mirrors show that it
-neither contains nor hides and that you keep in no other note, each
-once, write-protected, its home herald (⌂) naming its author where
-that is not this node's, in reverse priority order, the most urgent
-author's last, next to this node's content ('docs/follows.org'). The save that asks
-writes nothing; asked again where the folder stands, it leaves the
-followsFolder as it is. The folder stays, empty or not, until you delete
-its headline with everything under it; that save writes nothing, and
-draws the followsFolder afresh, each mirror with what it shows under it
-again. C-c s e on a member draws it
-editable, its body and content under it; C-c i c C-c s e on the
-folder's headline marks every member, passing over the folder of
-those this node hides, and one save makes them all editable. A save
-reads two gestures there: a member moved directly under this node is
-integrated, this node containing it; and a member the folder lists
-itself deleted with everything under it (C-k C-k on its folded line)
-is hidden, this node hiding it, and the save says so. Every other
-change in the three folders is refused, and nothing is written. See 'docs/follows.org',
-"Mirrored content, in one folder".
-** C-c s : setting node properties
+** C-c s : node properties, requested for the next save
 *** first some vocab: 'editable' and 'write-protected'
 A view of a node can be editable or write-protected.
 Typically the first place in the buffer that depicts a node
@@ -909,7 +932,7 @@ The way out is to make the edit at the node's editable occurrence
 instead, or to undo it, make this occurrence editable
 (C-c s e on it), save, and edit it then.
 *** PITFALL: Don't make something 'editable' by directly editing its metadata.
-Instead, use skg-set-editable, below.
+Instead, use skg-request-editable, below.
 A write-protected occurrence shows none of the node's content,
 and the save reads an editable occurrence's body and children
 as the node's whole body and content.
@@ -919,7 +942,7 @@ write-protected stands editable in the buffer
 read from its line alone, it would erase an owned node's body and content,
 or follow a foreign node empty.
 The refusal names every such headline at once.
-skg-set-editable keeps the mark until the save's redraw
+skg-request-editable keeps the mark until the save's redraw
 shows the occurrence editable, with its content;
 the metadata editor (C-c v m) offers that request in place of the mark.
 An undo past a save or a redraw brings back text the view no longer
@@ -934,7 +957,7 @@ Making a node write-protected is likewise a request
 (skg-request-write-protected, below), which the server performs:
 the children of the write-protected occurrence then claim nothing,
 since a write-protected occurrence has no content.
-*** C-c s e : skg-set-editable
+*** C-c s e : skg-request-editable
 If you want to see the editable view of that node
 from a place where it is currently shown in a write-protected form,
 call this function. It will make the current editable view
@@ -999,7 +1022,7 @@ It refuses where C-c s t does, with the same messages, and on a
 headline that claims membership already it says so and changes
 nothing. It does not save. The metadata editor (C-c v m) offers
 'noClaim' as well.
-*** C-c s s : skg-set-repo
+*** C-c s s : skg-request-repo
 Changes the skgrepo of the node at point.
 The prompt starts with the current skgrepo as editable minibuffer text.
 You can type the new skgrepo name directly,
@@ -1008,7 +1031,7 @@ Press C-? from the prompt to open an org buffer listing every
 configured skgrepo name as a headline,
 with that skgrepo's path as the headline body.
 With a prefix argument (=C-u C-c s s=) it instead runs
-'skg-set-repo-recursive', described next.
+'skg-request-repo-recursive', described next.
 
 The command only edits the node's metadata in the current buffer.
 Until the save, the headline's herald shows the move,
@@ -1029,8 +1052,8 @@ skgrepos, it saves nothing yet: it lists them in
 =*SKG Stranded Relationships*= and asks whether to reset all of
 them to their new defaults, none, or each in turn; then it saves with
 that answer, or not at all if you quit.
-*** C-c s S : skg-set-repo-recursive
-Like 'skg-set-repo', but it also
+*** C-c s S : skg-request-repo-recursive
+Like 'skg-request-repo', but it also
 changes the skgrepo of every content descendent of the node at point
 whose skgrepo matches the original skgrepo of the node at point.
 Only member descendents (those without the 'noClaim' atom) are
@@ -1047,7 +1070,7 @@ nothing.
 The write-protected warning and the save's handling of relationships
 described under =C-c s s= apply here too, across the whole subtree.
 Also reachable as =C-u C-c s s=.
-*** C-c s x : skg-set-flag-search-matching
+*** C-c s x : skg-request-flag-search-matching
 Prompts between =search matching= and =no search matching=, with shift-arrow
 cycling, and stages an idempotent request on the saved occurrence at point.
 It refuses foreign and write-protected nodes and a node that already
@@ -1064,7 +1087,7 @@ Non-vognodes, children carrying =noClaim=, ghosts, unknown viewnodes
 and restricted viewnodes are pruned, with what stands under them. Repeated PIDs are changed once; ineligible descendants
 are skipped and reported in =*Messages*=, and the message counts the
 pending relRepo requests it replaced.
-*** C-c s m : skg-set-merge-request
+*** C-c s m : skg-request-merge
 (See [[./merging.org][the docs on merging]] for why would you merge two nodes,
 and what it means to do that.)
 
@@ -1100,7 +1123,7 @@ and on any other headline that is not a removed membership with
 "Only a removed membership can be restored", at once. It does not
 save. Save the view afterward to apply it. A relationship whose other end is still deleted
 is not restored; the save says so.
-*** C-c s r : skg-set-relRepo
+*** C-c s r : skg-request-relRepo
 Sets the relRepo of the relationship instance the headline at
 point represents -- =contains= for a content child, the folder's
 relation for a member of an editable partner folder, or the alias membership
@@ -1159,7 +1182,7 @@ headline, which represents no relationship.
 The command only edits the node's metadata in the current buffer.
 Save the view afterward to apply the change.
 
-Note that the name 'skg-set-relRepo' is somewhat misleading.
+Note that the name 'skg-request-relRepo' is somewhat misleading.
 Normally, by 'relationship' we mean
 'a relationship between two nodes in the graph'.
 But for this command we need to broaden the definition to
@@ -1167,7 +1190,7 @@ But for this command we need to broaden the definition to
 (which might be an alias) to what its parent represents (a node in the graph)'.
 
 With a prefix argument (=C-u C-c s r=) it instead runs
-'skg-set-relRepo-recursive', described next.
+'skg-request-relRepo-recursive', described next.
 **** what C-c s r refuses
 It writes nothing, and says why, where the headline at point
 represents no relationship it can set.
@@ -1193,8 +1216,8 @@ a write-protected occurrence.
 "Cannot request a relRepo where a delete, merge or flag request is
 pending": the headline already holds one of those, which takes the
 edit request's one slot.
-*** C-c s R : skg-set-relRepo-recursive
-Like 'skg-set-relRepo', but applied throughout the
+*** C-c s R : skg-request-relRepo-recursive
+Like 'skg-request-relRepo', but applied throughout the
 subtree at point (the node at point's own relationship to its viewparent
 included). Also reachable as =C-u C-c s r=.
 
@@ -1230,19 +1253,19 @@ request a relRepo where a delete, merge or flag request is
 pending").
 
 This is the gesture for republicizing a subtree's
-relationships after 'skg-set-repo-recursive' moved its nodes to a more
+relationships after 'skg-request-repo-recursive' moved its nodes to a more
 public skgrepo: the sticky rule keeps each relationship at its old, more
 private skgrepo, so the contains relationships stay behind until explicitly
 moved to the new default.
 
 The command only edits metadata in the current buffer.
 Save the view afterward to apply the changes.
-** C-c r : the diff view: extending, committing, moving between changes
+** C-c d : the diff view: extending, committing, moving between changes
 *** preamble
 These act on the buffers of the diff view (C-c v d). Marking its
 changes processed is C-c m ("C-c m : processed marks, in the diff
 view").
-*** C-c r u : skg-diffView-extend
+*** C-c d e : skg-diffView-extend
 Extends the buffer of the diff view to every change not editable in it.
 Each changed node with no editable occurrence becomes editable where
 the buffer first shows it, in content or else in a partner folder,
@@ -1256,8 +1279,8 @@ buffer after any redraw that would otherwise leave a changed note
 with no definitive occurrence in it (a new empty follower shown only in
 its original's followed-and-followers folder, say): 'docs/diff-view.org', "A redraw
 holds every changed note definitively".
-*** C-c r c : skg-stage-and-commit
-C-c r c commits every node whose changes are all processed, except one
+*** M-x skg-stage-and-commit
+M-x skg-stage-and-commit commits every node whose changes are all processed, except one
 that needs a node whose changes are not. A node's changes are its own
 (its text, aliases, extra IDs, flags, home skgrepo, its existence) and
 those of its lists, so a child's ~ is its container's change. A node
@@ -1270,16 +1293,16 @@ of a merge whose other parts do not all go in.
 
 A node one of whose files, at HEAD or now, is not what skg writes for
 it (another field order, say, which only a hand edit makes) is not
-processed, so C-c r c leaves it out, however many of its marks are
+processed, so M-x skg-stage-and-commit leaves it out, however many of its marks are
 set: its file may have changed in a way the diff view does not show,
-and no mark covers. Such a node goes in only with C-c r C, or with
+and no mark covers. Such a node goes in only with M-x skg-stage-and-commit-everything, or with
 Git.
 
 It opens the buffer "*skg commit message*", in which you write the
 commit message, as in magit. There C-c C-c commits with that message,
 and C-c C-k cancels and kills the buffer; either one restores its
 window. The header line says which commit C-c C-c makes: the buffer
-remembers whether C-c r c or C-c r C opened it last. The message is
+remembers whether M-x skg-stage-and-commit or M-x skg-stage-and-commit-everything opened it last. The message is
 sent as written, less its trailing whitespace; a blank one is
 refused. Nothing is asked. The line shown afterward says what went in
 and what is left, and names each processed node that waits and what
@@ -1288,16 +1311,16 @@ it waits for: "Committed 2 nodes, in public (9c1e40d), private
 'Plans for spring' names 'Seed order', which is new and does not go
 in." It names each node left because it changed in a way no mark
 covers, and how: "...; 1 of them changed in a way no mark covers,
-which C-c r C or Git can commit: 'Spring' (its file changed in a way
+which M-x skg-stage-and-commit-everything or Git can commit: 'Spring' (its file changed in a way
 the diff view does not show (formatting, say))." When nothing is processed it says
-"Nothing is processed, so nothing was committed; C-c r C commits
+"Nothing is processed, so nothing was committed; M-x skg-stage-and-commit-everything commits
 everything."
 
 After C-c C-c the buffer keeps the message until it is moot: once
 something is committed, or nothing had changed and nothing failed,
 the buffer is killed. When nothing is committed otherwise (nothing
 processed, everything processed waiting, a "yes" declined, a
-refusal, an error), the message stays there, and C-c r c or C-c r C
+refusal, an error), the message stays there, and M-x skg-stage-and-commit or M-x skg-stage-and-commit-everything
 reopens it. What was staged in git by hand never goes in, and stays
 staged: a commit is HEAD's tree plus the committed nodes' files. Every
 open view must be saved or reverted first. Afterward the open buffers
@@ -1305,14 +1328,14 @@ of the diff view are rerendered: each keeps its roots, its folding and
 what it made editable, and what was committed no longer shows as a
 change. The commit lapses the marks of everything it committed; every
 other mark stays.
-*** C-c r C : skg-stage-and-commit-everything
+*** M-x skg-stage-and-commit-everything
 Commits every changed node of the owned skgrepos, processed or not,
-with a message written in the same buffer as C-c r c's, by the same
+with a message written in the same buffer as M-x skg-stage-and-commit's, by the same
 commit, so nothing waits. If some changed node is not processed, it
 first shows the processed summary and proceeds only if you type the
 word "yes"; any other answer, or C-g, leaves everything as it was and
 says "Not committed; your message is kept in *skg commit message*".
-*** C-c r n c : skg-diffView-goto-next-change
+*** C-c d n c : skg-diffView-goto-next-change
 Moves point to the next headline with change facts after point: a headline whose
 metadata carries a '(leaves ...)' change fact, the server's count of the
 changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a folder
@@ -1320,53 +1343,53 @@ labelled "... (other files)" (its other containers, mentioners or
 hiders changed), and one standing in the followed-and-followers folder born only of
 following the viewparent ('(birth (follows out 2))'): that member records
 the relationship in its own file, and its change is drawn, and
-visited, where its node stands editable. C-c r n C visits those too.
+visited, where its node stands editable. C-c d n C visits those too.
 Point lands at the start of the headline's line.
 It does not wrap: past the last one it says "No further
 change" and leaves point, or, when only skipped ones are left, "No
-further change but ☮ ones in "(other files)" folders; C-c r n C visits
+further change but ☮ ones in "(other files)" folders; C-c d n C visits
 them". It works in any skg buffer; outside the
 diff view no headline names a change, so it finds none.
 Every redraw of an unrestricted buffer of the diff view draws each
 changed note as an occurrence of its own, never only as such a ☮
-member (a new empty follower, C-c m e, is at once editable in its
+member (a new empty follower, C-c m f, is at once editable in its
 original's followed-and-followers folder), so it
 reaches every change. Under a skgrepo restriction a redraw does not
 extend, so a changed note can stand only as such a member; it skips
-it there too, and C-c r n U and its like reach it, as it does once
+it there too, and C-c d n U and its like reach it, as it does once
 the restriction is lifted (C-c v l).
-*** C-c r n u : skg-diffView-goto-next-unprocessed-change
+*** C-c d n u : skg-diffView-goto-next-unprocessed-change
 The same, visiting only headlines with change facts that are not
 processed: a headline counts as processed when every change it names
 is marked. Past the last one it
 says "No further unprocessed change".
-*** C-c r n p : skg-diffView-goto-next-processed-change
+*** C-c d n p : skg-diffView-goto-next-processed-change
 The same, visiting only processed headlines with change facts. Past the last one it
 says "No further processed change".
-*** C-c r p c : skg-diffView-goto-previous-change
-Like C-c r n c, backward: moves point to the previous headline with change facts
+*** C-c d p c : skg-diffView-goto-previous-change
+Like C-c d n c, backward: moves point to the previous headline with change facts
 before point. Before the first one it says "No earlier change".
-*** C-c r p u : skg-diffView-goto-previous-unprocessed-change
-Like C-c r n u, backward. Before the first one it says "No earlier
+*** C-c d p u : skg-diffView-goto-previous-unprocessed-change
+Like C-c d n u, backward. Before the first one it says "No earlier
 unprocessed change".
-*** C-c r p p : skg-diffView-goto-previous-processed-change
-Like C-c r n p, backward. Before the first one it says "No earlier
+*** C-c d p p : skg-diffView-goto-previous-processed-change
+Like C-c d n p, backward. Before the first one it says "No earlier
 processed change".
-*** C-c r n C : skg-diffView-goto-next-change-anywhere
-Like C-c r n c, visiting the headlines it skips too: every headline
+*** C-c d n C : skg-diffView-goto-next-change-anywhere
+Like C-c d n c, visiting the headlines it skips too: every headline
 with change facts. Each of the six motions has such a twin, its last
 letter capital, ending in '-anywhere'; at the end each says what its
 plain twin says, naming no other key.
-*** C-c r n U : skg-diffView-goto-next-unprocessed-change-anywhere
-Like C-c r n u, skipping nothing.
-*** C-c r n P : skg-diffView-goto-next-processed-change-anywhere
-Like C-c r n p, skipping nothing.
-*** C-c r p C : skg-diffView-goto-previous-change-anywhere
-Like C-c r p c, skipping nothing.
-*** C-c r p U : skg-diffView-goto-previous-unprocessed-change-anywhere
-Like C-c r p u, skipping nothing.
-*** C-c r p P : skg-diffView-goto-previous-processed-change-anywhere
-Like C-c r p p, skipping nothing.
+*** C-c d n U : skg-diffView-goto-next-unprocessed-change-anywhere
+Like C-c d n u, skipping nothing.
+*** C-c d n P : skg-diffView-goto-next-processed-change-anywhere
+Like C-c d n p, skipping nothing.
+*** C-c d p C : skg-diffView-goto-previous-change-anywhere
+Like C-c d p c, skipping nothing.
+*** C-c d p U : skg-diffView-goto-previous-unprocessed-change-anywhere
+Like C-c d p u, skipping nothing.
+*** C-c d p P : skg-diffView-goto-previous-processed-change-anywhere
+Like C-c d p p, skipping nothing.
 ** C-c m : processed marks, in the diff view
 *** preamble
 In a buffer of the diff view (C-c v d), each change can be
@@ -1394,14 +1417,14 @@ order (or attribution, or section) it was made on: change it the same
 way again and the mark lapses.
 
 After every save of one of the diff view's buffers, the
-minibuffer shows the processed summary, in nodes, the unit C-c r c
+minibuffer shows the processed summary, in nodes, the unit M-x skg-stage-and-commit
 commits: "12 of 14 changed nodes are processed (1 of them waits)", or
 "Commit ready. All 14 of 14 changed nodes are processed." "Commit
-ready" means C-c r c would commit every changed node. A changed node
+ready" means M-x skg-stage-and-commit would commit every changed node. A changed node
 counts as processed when every change it records is marked, its other
 changes among them; a
-processed node waits when C-c r c would hold it back (see C-c r c). The summary adds how many changes are not editable in this view
-(C-c r u extends the diff view to them) and how many nodes changed in
+processed node waits when M-x skg-stage-and-commit would hold it back (see M-x skg-stage-and-commit). The summary adds how many changes are not editable in this view
+(C-c d e extends the diff view to them) and how many nodes changed in
 foreign skgrepos.
 
 A gesture that would unmark more than one change (a recursive one, one
@@ -1476,13 +1499,13 @@ existing node drawn there keeps its own changes unmarked until marked
 where it stands.
 *** C-c m b u : skg-mark-both-unprocessed
 As C-c m b p, but unmarks.
-*** C-c m h p : skg-mark-homeSkgrepo-move-processed
+*** C-c m m p : skg-mark-homeSkgrepo-move-processed
 Marks processed the home-skgrepo move of the node at point (or the
-move at point), at the next save. With a prefix argument (C-u C-c m h p), it
+move at point), at the next save. With a prefix argument (C-u C-c m m p), it
 does the same to every descendant whose home skgrepo moved between the
 same two skgrepos.
-*** C-c m h u : skg-mark-homeSkgrepo-move-unprocessed
-As C-c m h p, but unmarks.
+*** C-c m m u : skg-mark-homeSkgrepo-move-unprocessed
+As C-c m m p, but unmarks.
 ** C-c m : other graph modifications
 *** C-c m c : skg-replace-link-with-content
 Replace the leaf at point with a content relationship to the
@@ -1504,7 +1527,7 @@ write-protected occurrence for the link target. The parent is
 editable, so saving records the dest as content of the
 parent; the replacement child is write-protected, so its own text is
 not rewritten from the link label.
-*** C-c m f : skg-follow-node
+*** M-x skg-follow-node
 Follow the node at point that you already own: create a private
 clone that follows it. This is the explicit counterpart to the
 implicit follower (which is triggered by editing a /foreign/ node);
@@ -1532,9 +1555,9 @@ original, the save draws its followed-and-followers folder there, which lists th
 clone (=docs/follows.org=, "Where the note goes on standing"). If a note you own already follows
 the node, the save is rejected, naming that follow: edit it instead.
 This guard keeps a second follower from being made by accident; to make
-another follower of the node on purpose, use =C-c m e= (=skg-follow-empty=),
+another follower of the node on purpose, use =C-c m f= (=skg-follow-empty=),
 which the guard does not stop. See =docs/follows.org=.
-*** C-c m e : skg-follow-empty
+*** C-c m f : skg-follow-empty
 Follow the node at point (yours or someone else's) into a new note of
 yours that takes none of its content: the new note has the node's
 title and body, follows it, and contains and hides nothing. So all of
@@ -1553,7 +1576,7 @@ confirmation follows: the command is the approval. The server makes
 the follower in one write, the echo area says what it made, the views
 that show the node are redrawn, and then a view of the new note opens.
 
-Already following the node is no bar, unlike C-c m f: it says so, and
+Already following the node is no bar, unlike M-x skg-follow-node: it says so, and
 makes another follower. Refuses while the buffer has unsaved edits, which
 the redraw would replace; other buffers with unsaved edits are not
 redrawn. See =docs/follows.org=, "The empty follower".
@@ -1591,7 +1614,7 @@ shows its body and immediate children, but leaves each child's entry
 folded. Works from the headline or from inside its body; called from
 the body, point moves to the start of the headline. A bodyless
 headline is left alone unless its children need to be revealed.
-*** C-c v c : skg-toggle-rainbow-headlines
+*** C-c v r : skg-toggle-rainbow-headlines
 Turns the rainbow of headline colors off in every view, or back on.
 Off, each headline's stars and title are drawn in the view's default
 face (white on black), whatever their level; the heralds, links and
@@ -1681,7 +1704,7 @@ leaves no changed note of yours without a definitive occurrence in
 the buffer: where it would (a new empty follower shown only in its
 original's followed-and-followers folder, a change made in another view under a
 write-protected member, a root you deleted, an occurrence you
-write-protected), it extends the buffer as C-c r u does, making
+write-protected), it extends the buffer as C-c d e does, making
 editable where it stands what it can and appending the missing roots
 last. Otherwise a save makes nothing editable that the buffer
 already shows, and appends no root. Under a skgrepo restriction it
@@ -1706,7 +1729,7 @@ holds back a node that needs one that does not go in, and before
 committing anything checks that the commit would read back as a
 valid graph differing from the worktree by exactly the changes left
 out; otherwise nothing is committed. Review with the processed marks (C-c m),
-and commit what you have processed with C-c r c.
+and commit what you have processed with M-x skg-stage-and-commit.
 The merges buffer shows each nodeMerge since HEAD: the acquiree and
 its acquirer, in context. The acquiree's text preserver appears as a
 new member of the acquirer's content. The skgrepo
@@ -1869,7 +1892,7 @@ folders, as a fresh view of it would draw them (its containers, its
 followed-and-followers folder and count, and any other folder you had opened there);
 from the root homes, the node you opened, as it is. The buffer keeps its name. In a search
 buffer, the hits are its roots. See =docs/mirrors.org=.
-*** C-c v r : skg-readable-ids-mode
+*** C-c v i : skg-readable-ids-mode
 This changes how node IDs are displayed.
 The ID itself is a kind of special random gibberish called UUID v4.
 When skg-readable-ids-mode is on,
@@ -1882,9 +1905,9 @@ to find titles for deleted files.)
 The ID-to-title map is cached for the whole Emacs session, so a
 magit refresh (e.g. after every staging event) re-requests nothing
 it has already seen; a refresh whose IDs are all cached costs no
-server round-trip at all. See =C-c v R= for when it goes stale.
-*** C-c v R : skg-readable-ids-refresh
-Empties the session's ID-to-title cache (see =C-c v r=) and
+server round-trip at all. See =C-c v I= for when it goes stale.
+*** C-c v I : skg-readable-ids-refresh
+Empties the session's ID-to-title cache (see =C-c v i=) and
 re-annotates the current buffer. Use it after anything that changes
 what titles the server would answer with: a node retitled, or a
 skgrepo widening (IDs restricted under the old skgrepo restriction
@@ -1910,19 +1933,6 @@ but with the '(skg ...)' metadata stripped from every headline.
 If no region is active, it does nothing.
 This is useful for copying a read-only projection of some data
 into another application.
-*** C-c v ? : skg-describe-at-point
-Says in plain sentences what the headline at point is, when it is a
-folder (what that kind of folder holds, and how its members relate to
-the note above it), then what each herald it shows means, one
-sentence each, the most informative first, with this headline's own
-numbers and letters read out: for =2/5L=, "5 notes link to this one;
-2 of them are substantive (they have a body, content, or link to
-other notes too)". It works from the headline or its body, with
-heralds shown or hidden. Two lines or fewer show in the echo area,
-more in the help buffer '*skg describe*'. The server writes the
-sentences ("Describe heralds" in 'docs/api-and-formats.org'), which
-Neovim's ':SkgDescribeAtPoint' and skg-for-ai's 'describe' show too.
-It changes nothing and saves nothing.
 ** C-c i c, C-c i s : run a command at each child or sibling
 *** C-c i c : skg-iterate-over-children
 C-c i c, then the keys of another command, runs that command once at
@@ -1940,7 +1950,7 @@ The children are the direct child headlines that stand for a node:
 occurrences of a node, ghosts, unknown and restricted viewnodes. A
 folder among them is skipped, its members with it: on a node, C-c i c
 reaches the node's content; on a folder, a followed-and-followers folder say, the
-folder's members. On the mirrored-content folder (C-c l u), C-c i c
+folder's members. On the mirrored-content folder (C-c l f), C-c i c
 C-c s e marks every member, passing over the folders of those its note
 hides and of those you keep elsewhere, and one save makes them all editable. Aliases, flags and the diff view's change headlines
 are skipped too. So is a child where the command, typed there by
@@ -1951,12 +1961,12 @@ request, C-c <backspace>, C-c s s or skg-strip-attribution, which
 take only a node's occurrence; a second occurrence of a node that
 already requests an editable view here, for C-c s e; a node with no
 change to mark, for a processed mark. Such children are counted:
-"Ran skg-set-editable on 4 of 7 children; skipped 3 that cannot be
+"Ran skg-request-editable on 4 of 7 children; skipped 3 that cannot be
 made editable".
 
 The runs go in buffer order, top to bottom. Afterwards point is back
 on the headline it started from, and the echo area says what ran:
-"Ran skg-set-editable on 7 children".
+"Ran skg-request-editable on 7 children".
 *** C-c i s : skg-iterate-over-siblings
 The same, at each sibling of the headline at point: each child of its
 parent, the headline at point among them. So C-c i s C-c s e on any
@@ -1969,14 +1979,14 @@ buffer:
 C-c s e, C-c s w, C-c s W, C-c <backspace> (and M-x
 skg-delete-recursive), M-x skg-strip-attribution, C-c s t, C-c s a,
 C-c s n, C-c s l, C-c s s, C-c s S and C-c v b; the folder
-requests (C-c l a, C-c l h, C-c l f, C-c l p, C-c l c, C-c l m,
-C-c l u); and the processed marks (C-c m n, C-c m r, C-c m b and C-c m h, then p or
+requests (C-c l a, C-c l h, C-c l f, C-c l p, C-c l c and
+C-c l m); and the processed marks (C-c m n, C-c m r, C-c m b and C-c m m, then p or
 u). 'skg-iterate--commands' in 'elisp/skg-iterate.el' lists them.
 
 It refuses any other command before anything runs, saying so: one
 that acts on the whole buffer (a save, a search, a diff-view motion),
 opens another buffer (C-c g RET, C-c v m), or asks the server
-(C-c s r, C-c v ?); the follower (C-c m f) and the two link commands
+(C-c s r, C-c h p); the follower (M-x skg-follow-node) and the two link commands
 (C-c m c, C-c m l); and C-c i c and C-c i s themselves.
 *** prompts, and a buffer that changes
 A command that asks something (C-c s s asks for the repo) asks it at
@@ -1989,7 +1999,7 @@ C-c l a, say, that one save draws the aliases folder of each child.
 Each child is found before the first run by its viewnode ID, and found
 again by it before its own run, so a run that changes the buffer
 misdirects none. A child gone when its turn comes
-is skipped, and counted: "Ran skg-set-editable on 5 of 7 children: 2
+is skipped, and counted: "Ran skg-request-editable on 5 of 7 children: 2
 were gone when its turn came". A child pasted since the last save has
 no viewnode ID yet, so C-c i c refuses, asking you to save first.
 
@@ -2202,7 +2212,7 @@ follows a link (C-c C-o), and <backspace> marks a node for deletion
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere:
 - Anywhere, in any buffer: C-c f RET, C-c f i and C-c f l (search),
-  C-c f d (go to where the docs define a term), C-c g i (go to a
+  C-c h d (go to where the docs define a term), C-c g i (go to a
   typed ID) and C-c v l (switch the skgrepo restriction).
 - In magit: C-c g RET, C-c g l, C-c g r, C-c G RET and C-c G r (go
   to the node whose ID is at point), and C-c i n and C-c i p (move

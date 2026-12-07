@@ -16,7 +16,7 @@ body: |2-
   occurrences of a node, ghosts, unknown and restricted viewnodes. A
   folder among them is skipped, its members with it: on a node, C-c i c
   reaches the node's content; on a folder, a followed-and-followers folder say, the
-  folder's members. On the mirrored-content folder (C-c l u), C-c i c
+  folder's members. On the mirrored-content folder (C-c l f), C-c i c
   C-c s e marks every member, passing over the folders of those its note
   hides and of those you keep elsewhere, and one save makes them all editable. Aliases, flags and the diff view's change headlines
   are skipped too. So is a child where the command, typed there by
@@ -27,9 +27,9 @@ body: |2-
   take only a node's occurrence; a second occurrence of a node that
   already requests an editable view here, for C-c s e; a node with no
   change to mark, for a processed mark. Such children are counted:
-  "Ran skg-set-editable on 4 of 7 children; skipped 3 that cannot be
+  "Ran skg-request-editable on 4 of 7 children; skipped 3 that cannot be
   made editable".
 
   The runs go in buffer order, top to bottom. Afterwards point is back
   on the headline it started from, and the echo area says what ran:
-  "Ran skg-set-editable on 7 children".
+  "Ran skg-request-editable on 7 children".

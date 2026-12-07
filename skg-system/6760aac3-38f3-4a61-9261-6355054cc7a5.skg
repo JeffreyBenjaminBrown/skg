@@ -35,8 +35,8 @@ body: |2-
 
   A message has the same words in both clients, and names Neovim's
   keys, its ':Skg*' commands and ':messages' where Emacs's names a
-  chord, an 'M-x' command and '*Messages*' ("SkgSetRepo: ... See
-  :messages" for "skg-set-repo: ... See *Messages*").
+  chord, an 'M-x' command and '*Messages*' ("SkgRequestRepo: ... See
+  :messages" for "skg-request-repo: ... See *Messages*").
 
   A refusal shows as one line in both clients. Emacs signals it as a
   'user-error'; Neovim raises it as a Lua 'error ()', and every key and

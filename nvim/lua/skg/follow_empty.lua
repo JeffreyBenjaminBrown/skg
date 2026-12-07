@@ -1,4 +1,4 @@
--- PURPOSE: 'follow_empty' (':SkgFollowEmpty', '<localleader>me'): follow the
+-- PURPOSE: 'follow_empty' (':SkgFollowEmpty', '<localleader>mf'): follow the
 -- node at the cursor into a new note of yours that has its title and
 -- body but contains and hides nothing, so that all of the node's
 -- content stands under it in the new note's followed-and-followers folder, to take one

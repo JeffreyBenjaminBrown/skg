@@ -14,11 +14,11 @@ body: |2-
     (=C-c <backspace>=). Only an editable occurrence carries it.
   - =(merge ID)= — this node, the acquirer, acquires the node ID by a
     nodeMerge (see =docs/merging.org=). Herald "merge:ID". Written by
-    =skg-set-merge-request= (=C-c s m=). Only an editable occurrence
+    =skg-request-merge= (=C-c s m=). Only an editable occurrence
     carries it.
   - =(relRepo NAME)= — herald "request:~NAME".
     This is the sole explicit relRepo request, written by
-    =skg-set-relRepo= (C-c s r) and consumed at save, where
+    =skg-request-relRepo= (C-c s r) and consumed at save, where
     the server enforces the floor (an offered skgrepo more
     public than the relationship's default is a save error; a skgrepo at the
     default or more private is honored, which is how a stuck relationship's

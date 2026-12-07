@@ -2,8 +2,8 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; The motions of the diff view ('docs/diff-view.org'): C-c r n and
-;;; C-c r p, then 'c' (any), 'u' (unprocessed) or 'p' (processed), move
+;;; The motions of the diff view ('docs/diff-view.org'): C-c d n and
+;;; C-c d p, then 'c' (any), 'u' (unprocessed) or 'p' (processed), move
 ;;; to the next or previous headline with change facts
 ;;; ('skg-diffView-goto-next-change' and its eleven siblings, all
 ;;; through 'skg--diffView-goto-change'); a capital last letter visits
@@ -133,7 +133,7 @@ when it finds none. OTHERS-EXIST non-nil when it skipped some that its
   (let ((kind (concat (if (eq direction 'next) "further" "earlier")
                       (when processed (concat " " (symbol-name processed))))))
     (if others-exist
-        (format "No %s change but ☮ ones in \"(other files)\" folders; C-c r %s %s visits them"
+        (format "No %s change but ☮ ones in \"(other files)\" folders; C-c d %s %s visits them"
                 kind
                 (if (eq direction 'next) "n" "p")
                 (pcase processed

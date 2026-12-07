@@ -5,7 +5,7 @@
 (require 'skg-request-herald-rules) ;; self-heal: skg-herald-rules-ensure
 (require 'skg-request-views)      ;; the view-request gestures
 (require 'skg-request-flag-state) ;; skg--stamp-search-matching-request
-(require 'skg-set-repo)           ;; skg-set-repo, skg-set-repo-recursive
+(require 'skg-request-repo)           ;; skg-request-repo, skg-request-repo-recursive
 (skg-test-install-herald-rules)
 
 ;; (NAME METADATA TEXT STYLES CONTEXT) for each case in the file, which
@@ -254,7 +254,7 @@ no home herald, shows the move as \"⌂:LABEL\" before the save."
                   (lambda ()
                     (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
                                (lambda (_current) "pub")))
-                      (skg-set-repo))))
+                      (skg-request-repo))))
                  '(nil "⌂:public"))))
 
 (ert-deftest test-heralds-a-pending-home-skgrepo-move-shows-on-a-boundary ()
@@ -265,7 +265,7 @@ the new skgrepo's label in place of the old."
                   (lambda ()
                     (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
                                (lambda (_current) "pub")))
-                      (skg-set-repo))))
+                      (skg-request-repo))))
                  '("⌂:m" "⌂:public"))))
 
 (ert-deftest test-heralds-a-pending-recursive-home-skgrepo-move-shows ()
@@ -278,7 +278,7 @@ the new skgrepo's label in place of the old."
     (goto-char (point-min))
     (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
                (lambda (_current) "pub")))
-      (skg-set-repo-recursive))
+      (skg-request-repo-recursive))
     (goto-char (point-min))
     (dolist (_line '(root child))
       (search-forward "(skg")
@@ -302,10 +302,10 @@ the new skgrepo's label in place of the old."
 (ert-deftest test-heralds-a-pending-merge-shows ()
   (test-heralds--shows-after
    (list test-heralds--editable-root test-heralds--child-at-home)
-   (lambda () (skg-set-merge-request "acquiree")) "merge:acquiree"))
+   (lambda () (skg-request-merge "acquiree")) "merge:acquiree"))
 
 (ert-deftest test-heralds-a-pending-relRepo-request-shows ()
-  "The request 'skg-set-relRepo' writes, on a node, an alias and an
+  "The request 'skg-request-relRepo' writes, on a node, an alias and an
 unknown viewnode."
   (let ((write (lambda () (skg--write-edit-request '(relRepo pub)))))
     (test-heralds--shows-after

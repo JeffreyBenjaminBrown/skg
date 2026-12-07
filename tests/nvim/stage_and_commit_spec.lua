@@ -116,18 +116,17 @@ describe('skg stage and commit', function ()
       requests[1])
   end)
 
-  it('commits the processed with rc and everything with rC, the buffer remembering which', function ()
+  it('commits the processed with :SkgStageAndCommit and everything with :SkgStageAndCommitEverything, no key, the buffer remembering which', function ()
     local keymaps = require('skg.keymaps')
-    local by_lhs = {}
     for _, binding in ipairs(keymaps.content_view_bindings) do
-      by_lhs[binding[1]] = binding[2] end
-    for lhs, fn in pairs({ rc = 'stage_and_commit',
-                           rC = 'stage_and_commit_everything' }) do
-      local spec = keymaps.commands[by_lhs[lhs]]
-      assert.is_not_nil(spec, lhs)
-      assert.are.equal('skg.stage_and_commit', spec.module, lhs)
-      assert.are.equal(fn, spec.fn, lhs)
-      assert.is_function(stage_and_commit[spec.fn], lhs)
+      assert.is_nil(binding[2]:match('^StageAndCommit'), binding[1]) end
+    for name, fn in pairs({ StageAndCommit = 'stage_and_commit',
+                            StageAndCommitEverything = 'stage_and_commit_everything' }) do
+      local spec = keymaps.commands[name]
+      assert.is_not_nil(spec, name)
+      assert.are.equal('skg.stage_and_commit', spec.module, name)
+      assert.are.equal(fn, spec.fn, name)
+      assert.is_function(stage_and_commit[spec.fn], name)
     end
     local requests = {}
     vim.fn.input = function () return 'n' end
@@ -209,7 +208,7 @@ describe('skg stage and commit', function ()
           kept = false, line = 'Nothing has changed, so nothing was committed.' },
         { result = '((commits ()) (committed-nodes 0) (left-nodes 5) (waiting ()) (errors ()) (warnings ()))',
           kept = true,
-          line = 'Nothing is processed, so nothing was committed; <localleader>rC'
+          line = 'Nothing is processed, so nothing was committed; :SkgStageAndCommitEverything'
             .. ' commits everything. Your message is kept in skg://skg commit message.' },
         { result = '((commits ()) (committed-nodes 0) (left-nodes 2) (waiting (("a" "Plans" names-new "b" "Seeds"))) (errors ()) (warnings ()))',
           kept = true,
@@ -394,7 +393,7 @@ describe('skg stage and commit', function ()
       "Committed 1 node, in public (9c1e40d). 3 changed nodes are left; 1 of"
       .. " them is processed but waits: 'X' is deleted, but 'Y', which does not"
       .. " go in, still names it; 2 of them changed in ways no mark covers,"
-      .. " which <localleader>rC or Git can commit: 'H' (its file changed in a way the diff view does not show (formatting, say));"
+      .. " which :SkgStageAndCommitEverything or Git can commit: 'H' (its file changed in a way the diff view does not show (formatting, say));"
       .. " 'T' (its file changed in a way the diff view does not show (formatting, say)).",
       stage_and_commit.result_message(read(
         '((commits (("public" "9c1e40d2"))) (committed-nodes 1) (left-nodes 3)'
@@ -404,7 +403,7 @@ describe('skg stage and commit', function ()
         .. ' (errors ()) (warnings ()))')))
     assert.are.equal(
       "Nothing was committed. 1 changed node is left; 1 of them changed in a"
-      .. " way no mark covers, which <localleader>rC or Git can commit: 'S'"
+      .. " way no mark covers, which :SkgStageAndCommitEverything or Git can commit: 'S'"
       .. " (its file changed in a way the diff view does not show (formatting, say)).",
       stage_and_commit.result_message(read(
         '((commits ()) (committed-nodes 0) (left-nodes 1) (waiting ())'

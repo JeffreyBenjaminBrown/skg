@@ -1,7 +1,7 @@
-title: '<localleader>sS : :SkgSetRepoRecursive'
+title: '<localleader>sS : :SkgRequestRepoRecursive'
 pid: 78b42deb-a1eb-4658-b699-370272c53588
 body: |2-
-  Like 'SetRepo', but it also
+  Like 'RequestRepo', but it also
   changes the skgrepo of every content descendent of the node at point
   whose skgrepo matches the original skgrepo of the node at point.
   Only member descendents (those without the 'noClaim' atom) are

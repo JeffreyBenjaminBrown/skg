@@ -4,7 +4,7 @@
 ;;;
 ;;; Every skg key, and which command it runs; what each command does
 ;;; is its own file's. The global keys (C-c f RET, C-c f i, C-c f l,
-;;; C-c f d, C-c g i, C-c v l), the keys in magit, dired, the
+;;; C-c h d, C-c g i, C-c v l), the keys in magit, dired, the
 ;;; minibuffer and shell buffers, and the maps of the skg modes:
 ;;; 'skg-content-view-mode-map' (a view), 'skg-file-minor-mode-map' (a
 ;;; .skg file), 'skg-report-mode-map' (a report buffer),
@@ -41,8 +41,7 @@ and hide INTERNAL from M-x completion."
 ;;
 
 (skg-alias skg-save                   skg-request-save-buffer)
-(skg-alias skg-set-editable         skg-request-editable-view)
-(skg-alias skg-follow                    skg-follow-node)
+(skg-alias skg-request-editable     skg-request-editable-view)
 (skg-alias skg-view-heralds-mode      heralds-minor-mode)
 
 ;;
@@ -53,7 +52,7 @@ and hide INTERNAL from M-x completion."
   (global-set-key (kbd "C-c f RET") #'skg-search)
   (global-set-key (kbd "C-c f i")   #'skg-search-interactive)
   (global-set-key (kbd "C-c f l")   #'skg-search-make-link)
-  (global-set-key (kbd "C-c f d")   #'skg-define) ;; Global because a term is met in any buffer: messages, other docs.
+  (global-set-key (kbd "C-c h d")   #'skg-define) ;; Global because a term is met in any buffer: messages, other docs.
   (global-set-key (kbd "C-c g i")   #'skg-goto-by-id) ;; Global because it works from any buffer: it only reads a typed/pasted ID.
   (global-set-key (kbd "C-c v l")   #'skg-restrict-repo-set))
 
@@ -133,7 +132,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c f RET") #'skg-search)
     (define-key map (kbd "C-c f i")   #'skg-search-interactive)
     (define-key map (kbd "C-c f l")   #'skg-search-make-link)
-    (define-key map (kbd "C-c f d")   #'skg-define)
+    (define-key map (kbd "C-c h d")   #'skg-define)
     (define-key map (kbd "C-c g i")   #'skg-goto-by-id)
     (define-key map (kbd "C-c v l")   #'skg-restrict-repo-set))
   (define-key map (kbd "C-c z")     #'skg-zippy-mode))
@@ -149,12 +148,11 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-a") #'skg-beginning-of-line))
   (progn;; delete (prefix arg => recursive)
     (define-key map (kbd "C-c <backspace>") #'skg-delete))
-  (define-key map (kbd "C-c d a") #'skg-delete-references-to-absent-node)
   (progn;; text search
     (define-key map (kbd "C-c f RET") #'skg-search)
     (define-key map (kbd "C-c f i")   #'skg-search-interactive)
     (define-key map (kbd "C-c f l")   #'skg-search-make-link)
-    (define-key map (kbd "C-c f d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
+    (define-key map (kbd "C-c h d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.
     (define-key map (kbd "C-c g RET") #'skg-goto-most-focused)
@@ -174,42 +172,39 @@ and hide INTERNAL from M-x completion."
     ;; view change the server fulfills on save. No command here saves.
     (define-key map (kbd "C-c l a") #'skg-show-folderOf-aliases)
     (define-key map (kbd "C-c l h") #'skg-show-folderOf-hides)
-    (define-key map (kbd "C-c l f") #'skg-show-folderOf-follows)
     (define-key map (kbd "C-c l p") #'skg-show-folderOf-flags)
     (define-key map (kbd "C-c l c") #'skg-show-folderOf-containers)
     (define-key map (kbd "C-c l m") #'skg-show-folderOf-mentioners)
-    (define-key map (kbd "C-c l u") #'skg-show-folderOf-mirroredContent))
+    (define-key map (kbd "C-c l f") #'skg-show-foldersOf-flock)) ;; the flock folder, then the mirrored-content folder
   (progn;; properties
-    (define-key map (kbd "C-c s e") #'skg-set-editable)
+    (define-key map (kbd "C-c s e") #'skg-request-editable)
     (define-key map (kbd "C-c s w") #'skg-request-write-protected)
     (define-key map (kbd "C-c s W") #'skg-request-write-protected-recursive)
-    (define-key map (kbd "C-c s m") #'skg-set-merge-request)
+    (define-key map (kbd "C-c s m") #'skg-request-merge)
     (define-key map (kbd "C-c s n") #'skg-restore-deleted-node)
     (define-key map (kbd "C-c s l") #'skg-restore-removed-membership)
-    (define-key map (kbd "C-c s r") #'skg-set-relRepo)
-    (define-key map (kbd "C-c s R") #'skg-set-relRepo-recursive)
-    (define-key map (kbd "C-c s x") #'skg-set-flag-search-matching)
-    (define-key map (kbd "C-c s s") #'skg-set-repo)
-    (define-key map (kbd "C-c s S") #'skg-set-repo-recursive)
+    (define-key map (kbd "C-c s r") #'skg-request-relRepo)
+    (define-key map (kbd "C-c s R") #'skg-request-relRepo-recursive)
+    (define-key map (kbd "C-c s x") #'skg-request-flag-search-matching)
+    (define-key map (kbd "C-c s s") #'skg-request-repo)
+    (define-key map (kbd "C-c s S") #'skg-request-repo-recursive)
     (define-key map (kbd "C-c s t") #'skg-detach)
     (define-key map (kbd "C-c s a") #'skg-attach))
-  (progn;; the diff view: extend, stage-and-commit, motions
-    (define-key map (kbd "C-c r u") #'skg-diffView-extend)
-    (define-key map (kbd "C-c r c") #'skg-stage-and-commit)
-    (define-key map (kbd "C-c r C") #'skg-stage-and-commit-everything)
-    (define-key map (kbd "C-c r n c") #'skg-diffView-goto-next-change)
-    (define-key map (kbd "C-c r n u") #'skg-diffView-goto-next-unprocessed-change)
-    (define-key map (kbd "C-c r n p") #'skg-diffView-goto-next-processed-change)
-    (define-key map (kbd "C-c r p c") #'skg-diffView-goto-previous-change)
-    (define-key map (kbd "C-c r p u") #'skg-diffView-goto-previous-unprocessed-change)
-    (define-key map (kbd "C-c r p p") #'skg-diffView-goto-previous-processed-change)
+  (progn;; the diff view: extend, motions. Committing has no key (M-x skg-stage-and-commit).
+    (define-key map (kbd "C-c d e") #'skg-diffView-extend)
+    (define-key map (kbd "C-c d n c") #'skg-diffView-goto-next-change)
+    (define-key map (kbd "C-c d n u") #'skg-diffView-goto-next-unprocessed-change)
+    (define-key map (kbd "C-c d n p") #'skg-diffView-goto-next-processed-change)
+    (define-key map (kbd "C-c d p c") #'skg-diffView-goto-previous-change)
+    (define-key map (kbd "C-c d p u") #'skg-diffView-goto-previous-unprocessed-change)
+    (define-key map (kbd "C-c d p p") #'skg-diffView-goto-previous-processed-change)
     ;; a capital last letter: the same motion, folders of other files included
-    (define-key map (kbd "C-c r n C") #'skg-diffView-goto-next-change-anywhere)
-    (define-key map (kbd "C-c r n U") #'skg-diffView-goto-next-unprocessed-change-anywhere)
-    (define-key map (kbd "C-c r n P") #'skg-diffView-goto-next-processed-change-anywhere)
-    (define-key map (kbd "C-c r p C") #'skg-diffView-goto-previous-change-anywhere)
-    (define-key map (kbd "C-c r p U") #'skg-diffView-goto-previous-unprocessed-change-anywhere)
-    (define-key map (kbd "C-c r p P") #'skg-diffView-goto-previous-processed-change-anywhere))
+    (define-key map (kbd "C-c d n C") #'skg-diffView-goto-next-change-anywhere)
+    (define-key map (kbd "C-c d n U") #'skg-diffView-goto-next-unprocessed-change-anywhere)
+    (define-key map (kbd "C-c d n P") #'skg-diffView-goto-next-processed-change-anywhere)
+    (define-key map (kbd "C-c d p C") #'skg-diffView-goto-previous-change-anywhere)
+    (define-key map (kbd "C-c d p U") #'skg-diffView-goto-previous-unprocessed-change-anywhere)
+    (define-key map (kbd "C-c d p P") #'skg-diffView-goto-previous-processed-change-anywhere))
   (progn;; processed marks, in the diff view: C-c m, what, which way
         ;; (prefix arg => recursive)
     (define-key map (kbd "C-c m n p") #'skg-mark-node-processed)
@@ -218,16 +213,14 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c m r u") #'skg-mark-rel-unprocessed)
     (define-key map (kbd "C-c m b p") #'skg-mark-both-processed)
     (define-key map (kbd "C-c m b u") #'skg-mark-both-unprocessed)
-    (define-key map (kbd "C-c m h p") #'skg-mark-homeSkgrepo-move-processed)
-    (define-key map (kbd "C-c m h u") #'skg-mark-homeSkgrepo-move-unprocessed))
+    (define-key map (kbd "C-c m m p") #'skg-mark-homeSkgrepo-move-processed)
+    (define-key map (kbd "C-c m m u") #'skg-mark-homeSkgrepo-move-unprocessed))
   (progn;; graph modifications
     (define-key map (kbd "C-c m c") #'skg-replace-link-with-content)
-    (define-key map (kbd "C-c m f") #'skg-follow-node)
-    (define-key map (kbd "C-c m e") #'skg-follow-empty) ;; a follower that takes none of the node's content
+    (define-key map (kbd "C-c m f") #'skg-follow-empty) ;; a follower that takes none of the node's content
     (define-key map (kbd "C-c m l") #'skg-replace-content-with-link))
   (progn;; view (buffer-level view state)
     (define-key map (kbd "C-c v b") #'skg-org-body-toggle)
-    (define-key map (kbd "C-c v c") #'skg-toggle-rainbow-headlines)
     (define-key map (kbd "C-c v d") #'skg-diffView-open)
     (define-key map (kbd "C-c v e") #'skg-view-new-empty)
     (define-key map (kbd "C-c v h") #'skg-view-heralds-mode)
@@ -236,12 +229,14 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v m") #'skg-view-metadata)
     (define-key map (kbd "C-c v a") #'skg-view-ancestry)
     (define-key map (kbd "C-c v p") #'skg-cycle-perspective)
-    (define-key map (kbd "C-c v r") #'skg-readable-ids-mode)
-    (define-key map (kbd "C-c v R") #'skg-readable-ids-refresh)
+    (define-key map (kbd "C-c v i") #'skg-readable-ids-mode)
+    (define-key map (kbd "C-c v I") #'skg-readable-ids-refresh)
+    (define-key map (kbd "C-c v r") #'skg-toggle-rainbow-headlines)
     (define-key map (kbd "C-c v s") #'skg-view-linkstack)
     (define-key map (kbd "C-c v u") #'skg-toggle-follow-dedup-overlay)
-    (define-key map (kbd "C-c v w") #'skg-view-without-metadata)
-    (define-key map (kbd "C-c v ?") #'skg-describe-at-point) )
+    (define-key map (kbd "C-c v w") #'skg-view-without-metadata))
+  (progn;; help (skg-define, C-c h d, is with the global keys)
+    (define-key map (kbd "C-c h p") #'skg-describe-at-point))
   (progn;; iterate: run the next command at each child or sibling
     (define-key map (kbd "C-c i c") #'skg-iterate-over-children)
     (define-key map (kbd "C-c i s") #'skg-iterate-over-siblings))
@@ -258,7 +253,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c O i") #'skg-pop-id)
     (define-key map (kbd "C-c O l") #'skg-pop-link))
   (progn;; git history
-    (define-key map (kbd "C-c t r") #'skg-investigate-unknown-node))
+    (define-key map (kbd "C-c t u") #'skg-investigate-unknown-node))
   (progn;; zippy: typing K runs C-c K, in every skg buffer, until z
     (define-key map (kbd "C-c z") #'skg-zippy-mode)))
 
@@ -278,7 +273,7 @@ and hide INTERNAL from M-x completion."
   (progn;; text search
     (define-key map (kbd "C-c f RET") #'skg-search)
     (define-key map (kbd "C-c f i")   #'skg-search-interactive)
-    (define-key map (kbd "C-c f d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
+    (define-key map (kbd "C-c h d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.
     (define-key map (kbd "C-c g RET") #'skg-goto-most-focused)

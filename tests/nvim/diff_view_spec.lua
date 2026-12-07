@@ -114,6 +114,6 @@ describe('skg.diff_view', function ()
     vim.notify = original_notify
     assert.are.same(
       { '1 of 3 changed nodes are processed, 2 changes are not editable'
-        .. ' in this view; <localleader>ru extends the diff view to them' }, notices)
+        .. ' in this view; <localleader>de extends the diff view to them' }, notices)
   end)
 end)

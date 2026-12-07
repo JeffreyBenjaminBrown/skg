@@ -11,7 +11,7 @@ body: |2-
   a higher floor (at least the most public partner on record for them;
   see "hides" under "relation, relationship, member, membership,
   partner", and "floor" below). A
-  =(relRepo NAME)= atom (the =skg-set-relRepo= gesture)
+  =(relRepo NAME)= atom (the =skg-request-relRepo= gesture)
   overrides sticky with any skgrepo at least as private as the relationship's
   default — raising privacy, or moving a stuck skgrepo back to the
   default; a more-public choice is a save error. A legacy or
@@ -23,10 +23,10 @@ body: |2-
   skgrepo it may be recorded in. The save's *floor check*
   ('apply_sticky_relRepos_in_graph') refuses a relRepo request more
   public than the floor, naming the relationship. The relRepo gesture
-  ('skg-set-relRepo', =C-c s r=) offers only the skgrepos at least as
+  ('skg-request-relRepo', =C-c s r=) offers only the skgrepos at least as
   private as the floor when the server can say what the floor is; where it
   cannot (a node not yet saved, or the recursive gesture,
-  'skg-set-relRepo-recursive', =C-c s R=; =<localleader>sR= in Neovim,
+  'skg-request-relRepo-recursive', =C-c s R=; =<localleader>sR= in Neovim,
   whose relationships have different floors), it offers every
   skgrepo, and the floor check is what refuses a choice too public.
 contains:

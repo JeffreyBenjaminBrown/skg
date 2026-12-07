@@ -13,7 +13,7 @@ T.arm_timeout(90)
 
 local content_view = require('skg.single_root_content_view')
 local lock = require('skg.lock')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local perspective = require('skg.perspective')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
@@ -56,7 +56,7 @@ T.check(confirm_buf_1, 'no follow-confirmation for N appeared')
 vim.api.nvim_set_current_buf(confirm_buf_1)
 local clone_line_1 = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
-set_repo.change_repo_at_line(clone_line_1, 'public')
+request_repo.change_repo_at_line(clone_line_1, 'public')
 save_confirmations.approve_follow()
 print('foreign N followed into a public clone')
 
@@ -81,7 +81,7 @@ T.check(confirm_buf_2, 'no follow-confirmation for the clone appeared')
 vim.api.nvim_set_current_buf(confirm_buf_2)
 local clone_line_2 = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
-set_repo.change_repo_at_line(clone_line_2, 'private')
+request_repo.change_repo_at_line(clone_line_2, 'private')
 save_confirmations.approve_follow()
 print('the public clone was followed into a private clone (skgRepos (nodeRepo rotated))')
 

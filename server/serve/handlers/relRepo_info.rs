@@ -2,7 +2,7 @@
 //! one relationship -- recorder id, member id, and the relation
 //! between them -- reply with the relationship's default relRepo and its
 //! current relRepo (when the graph records the relationship). The client's
-//! 'skg-set-relRepo' gesture uses this to offer only
+//! 'skg-request-relRepo' gesture uses this to offer only
 //! Skgrepos the save's default floor can accept, instead of the whole
 //! ladder. The reply is advisory: the save-time floor check in
 //! 'apply_sticky_relRepos_in_graph' stays load-bearing, since buffers go stale

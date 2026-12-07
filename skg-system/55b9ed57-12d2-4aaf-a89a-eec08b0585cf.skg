@@ -40,7 +40,7 @@ body: |2-
   the buffer: where it would (a new empty follower shown only in its
   original's followed-and-followers folder, a change made in another view under a
   write-protected member, a root you deleted, an occurrence you
-  write-protected), it extends the buffer as <localleader>ru does,
+  write-protected), it extends the buffer as <localleader>de does,
   making editable where it stands what it can and appending the missing
   roots last. Otherwise a save makes nothing editable that the buffer
   already shows, and appends no root. Under a skgrepo restriction it
@@ -67,7 +67,7 @@ body: |2-
   valid graph differing from the worktree by exactly the changes left
   out; otherwise nothing is committed. Review with the processed marks
   (<localleader>m), and commit what you have processed with
-  <localleader>rc.
+  :SkgStageAndCommit.
   The merges buffer shows each nodeMerge since HEAD: the acquiree and
   its acquirer, in context. The acquiree's text preserver appears as a
   new member of the acquirer's content. The skgrepo

@@ -1,4 +1,4 @@
--- PURPOSE: <localleader>tr (':SkgInvestigateUnknownNode',
+-- PURPOSE: <localleader>tu (':SkgInvestigateUnknownNode',
 -- 'investigate_unknown_node') asks the server what an unknown node is
 -- ('docs/diff-view.org', "Investigating an unknown graphnode"): the
 -- node its ID resolves to, if any, or else what the git history of

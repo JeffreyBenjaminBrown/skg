@@ -1,4 +1,4 @@
-title: 'C-c s x : skg-set-flag-search-matching'
+title: 'C-c s x : skg-request-flag-search-matching'
 pid: 2028a866-84bf-4468-a415-3c4ea7214f8f
 body: |2-
   Prompts between =search matching= and =no search matching=, with shift-arrow

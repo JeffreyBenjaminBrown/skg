@@ -21,7 +21,7 @@ mod relRepo;
 mod relationship_heralds;
 
 use home_voice::{set_attribution, set_echoed_fields, set_skgrepo_at_boundary};
-use relRepo::set_relRepo;
+use relRepo::request_relRepo;
 use relationship_heralds::set_herald_strings_in_viewnode;
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::echoed_text::title_and_body_of_note_under;
@@ -100,7 +100,7 @@ fn set_viewnodestats_recursive (
         tree, treeid, &node_pid, stands_as_member_here, follow_roles . as_ref (),
         pass );
       set_omitted_body (tree, treeid, &node_pid, pass . graph, pass . restriction);
-      set_relRepo (tree, treeid, stands_as_member_here, follow_roles . as_ref (),
+      request_relRepo (tree, treeid, stands_as_member_here, follow_roles . as_ref (),
                    pass . graph, pass . relRepos, pass . config);
       Some (node_pid)
     } else { None };

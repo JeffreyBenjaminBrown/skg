@@ -50,7 +50,7 @@ removed one's stops the save until its handle is restored or it is
 marked '⟨new⟩'; one whose title resembles a removed one's is a
 question, answered by '--keep-ids' or '--all-new' or on the headline.
 'extend SIDECAR' extends a buffer of the diff view to every change it
-does not make editable, as the clients' 'C-c r u' does, and writes the
+does not make editable, as the clients' 'C-c d e' does, and writes the
 buffer again.
 'perspective SIDECAR [PERSPECTIVE]' switches a view to the
 next perspective, as the clients' 'C-c v p'

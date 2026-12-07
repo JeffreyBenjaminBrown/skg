@@ -695,7 +695,7 @@ So far there are these endpoints:
     where the folder's occurrence of 'X' is write-protected, a member
     is sent to an editable occurrence of 'X', in the buffer or in the
     view of 'X' (C-c g r), and to hide a member, to the
-    mirrored-content folder there (C-c l u). A headline the occurrence check above names is named for
+    mirrored-content folder there (C-c l f). A headline the occurrence check above names is named for
     that alone. A =hiddenMirroredContentFolder= or
     =integratedMirroredContentFolder= standing outside any
     mirrored-content folder (that folder's headline deleted alone,
@@ -1401,7 +1401,7 @@ keeps them as text ('TODO/problems.org').
     exposes the member ID and relationship to that owned skgrepo's
     readers, while avoiding any proposed foreign write. =current= is
     the relationship's relRepo.
-    =skg-set-relRepo= uses the reply to offer only
+    =skg-request-relRepo= uses the reply to offer only
     skgrepos the save can accept. Advisory: the save-time floor check
     in =apply_sticky_relRepos_in_graph= stays load-bearing, since buffers go
     stale and the request is plain text.
@@ -2165,7 +2165,7 @@ no folder unasked but where something changed.
 - =follow= — the explicit =skg-follow-node= gesture: clone this (owned)
   node into a private follower that follows it. Consumed on the save path
   at follow detection (the refresh leaves it alone), then dropped. Emitted
-  by =skg-follow-node= (=C-c m f=).
+  by =skg-follow-node=.
 
 A ghost takes no view request; the parser refuses one there.
 ** Edit requests: (editRequest ...)
@@ -2182,11 +2182,11 @@ one on a ghost:
   (=C-c <backspace>=). Only an editable occurrence carries it.
 - =(merge ID)= — this node, the acquirer, acquires the node ID by a
   nodeMerge (see =docs/merging.org=). Herald "merge:ID". Written by
-  =skg-set-merge-request= (=C-c s m=). Only an editable occurrence
+  =skg-request-merge= (=C-c s m=). Only an editable occurrence
   carries it.
 - =(relRepo NAME)= — herald "request:~NAME".
   This is the sole explicit relRepo request, written by
-  =skg-set-relRepo= (C-c s r) and consumed at save, where
+  =skg-request-relRepo= (C-c s r) and consumed at save, where
   the server enforces the floor (an offered skgrepo more
   public than the relationship's default is a save error; a skgrepo at the
   default or more private is honored, which is how a stuck relationship's
@@ -3180,7 +3180,7 @@ headline's =(leaves ...)= lists. Their recursive forms take a prefix
 argument: =C-u= writes the request on every headline in the subtree
 at point that names some of them, and on each new node in content
 position the letters and =newContent= (with =C-u C-u=, =newOutward=),
-leaving what the walk reaches to the server; =C-c m h p= and =C-c m h
+leaving what the walk reaches to the server; =C-c m m p= and =C-c m m
 u= mark the home-skgrepo move of the node at point, with =C-u= every
 like move below it; see =docs/COMMANDS.org=, "C-c m : processed
 marks, in the diff view". The Neovim keys are in

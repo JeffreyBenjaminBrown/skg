@@ -4,8 +4,8 @@
 ;;; Phase 1: Open the diff view; a's containers, mentioners and
 ;;;          followed-and-followers folders each hold a write-protected member
 ;;;          with change facts.
-;;; Phase 2: C-c r n c visits every headline with change facts but
-;;;          those three members, and C-c r n C visits them too. Each
+;;; Phase 2: C-c d n c visits every headline with change facts but
+;;;          those three members, and C-c d n C visits them too. Each
 ;;;          member's node stands editable elsewhere, with a change
 ;;;          the plain motion visits there (Jeff's requirement).
 ;;; Phase 3: C-c s e on y inside the mentioners folder and save: y's
@@ -143,7 +143,7 @@ viewparent. The skipped lines."
                      skipped-gnids (buffer-string)))
     (unless (> (length visited) 3)
       (skg-test-fail "The plain motion visited too little: %S" visited))
-    (test-pass "C-c r n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's followed-and-followers folder")))
+    (test-pass "C-c d n c skips r2 and y in a's folders, each drawn editable elsewhere, and visits s in a's followed-and-followers folder")))
 
 (defun phase-3-an-editable-member ()
   (setq integration-test-phase "phase-3")
@@ -187,7 +187,7 @@ viewparent. The skipped lines."
     (unless (and (memq old-text-line visited) (memq y-line visited))
       (skg-test-fail "The plain motion missed y (line %d) or its old text (line %d), visiting %S in:\n%s"
                      y-line old-text-line visited (buffer-string)))
-    (test-pass "C-c r n c visits y, made editable in the mentioners folder, and its old text there")))
+    (test-pass "C-c d n c visits y, made editable in the mentioners folder, and its old text there")))
 
 (defun run-integration-test ()
   (condition-case err

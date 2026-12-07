@@ -1,4 +1,4 @@
-title: 'C-c v r : skg-readable-ids-mode'
+title: 'C-c v i : skg-readable-ids-mode'
 pid: 7ecdb87f-9f4f-47b7-9b28-a1b788fc5a72
 body: |2-
   This changes how node IDs are displayed.
@@ -13,4 +13,4 @@ body: |2-
   The ID-to-title map is cached for the whole Emacs session, so a
   magit refresh (e.g. after every staging event) re-requests nothing
   it has already seen; a refresh whose IDs are all cached costs no
-  server round-trip at all. See =C-c v R= for when it goes stale.
+  server round-trip at all. See =C-c v I= for when it goes stale.

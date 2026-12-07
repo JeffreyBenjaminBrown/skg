@@ -1,15 +1,15 @@
-;;; skg-set-repo.el --- Move a node to another skgrepo  -*- lexical-binding: t; -*-
+;;; skg-request-repo.el --- Move a node to another skgrepo  -*- lexical-binding: t; -*-
 ;;;
 ;;; Commentary:
 ;;;
-;;; Move a node to another skgrepo, its home: 'skg-set-repo' (C-c s s)
+;;; Move a node to another skgrepo, its home: 'skg-request-repo' (C-c s s)
 ;;; prompts for the new skgrepo of the node at point, and
-;;; 'skg-set-repo-recursive' (C-c s S; or 'skg-set-repo' with a prefix
+;;; 'skg-request-repo-recursive' (C-c s S; or 'skg-request-repo' with a prefix
 ;;; argument) also moves each member descendant that shared its old
 ;;; one, reached content-ward and through the followed-and-followers folders. Neither
 ;;; saves; each marks the moved headline a home skgrepo boundary, so
 ;;; its herald shows the pending move. On a headline without metadata,
-;;; 'skg-set-repo' writes a node's minimal metadata instead
+;;; 'skg-request-repo' writes a node's minimal metadata instead
 ;;; ('skg--populate-minimal-node-metadata', which
 ;;; 'skg-sexpr-edit.el' also uses). 'skg--change-repo-at-point' is the
 ;;; one edit every move makes (the save's follow confirmation,
@@ -17,7 +17,7 @@
 ;;; prompts are 'skg-picker.el's; reading and editing the metadata is
 ;;; 'skg-metadata.el's; the relRepo gestures are
 ;;; 'skg-request-relRepo-info.el's. Its Neovim twin is
-;;; 'nvim/lua/skg/set_repo.lua'.
+;;; 'nvim/lua/skg/request_repo.lua'.
 ;;;
 ;;; Code:
 
@@ -37,7 +37,7 @@ correctly relative to the existing title."
      `(skg node (skgRepos (nodeRepo ,(intern skgrepo)))))
     skgrepo))
 
-(defun skg-set-repo (&optional recursive)
+(defun skg-request-repo (&optional recursive)
   "Prompt for and change the repo of the node at point.
 Starts with the current repo as minibuffer text.  S-left/S-right cycle
 through owned repos, C-? displays all configured repos and
@@ -76,19 +76,19 @@ Does not save; call `skg-request-save-buffer' afterward."
           (skg--change-repo-and-report
            current-skgrepo new-skgrepo recursive))))))
 
-(defun skg-set-repo-recursive ()
+(defun skg-request-repo-recursive ()
   "Prompt for and recursively change the repo of the node at point.
-This is the recursive form of `skg-set-repo': it changes every
+This is the recursive form of `skg-request-repo': it changes every
 content-descendent whose repo matches the repo at point.
 Only member descendents (no noClaim atom) are traversed, and the followed-and-followers
 folders below them, with the mirrors in them and what stands under
 those.
 Does not save; call `skg-request-save-buffer' afterward."
   (interactive)
-  (skg-set-repo t))
+  (skg-request-repo t))
 
 (defun skg--change-repo-and-report (old-skgrepo new-skgrepo recursive)
-  "The body of `skg-set-repo' once a real move is requested: retarget
+  "The body of `skg-request-repo' once a real move is requested: retarget
 the repos (skipping write-protected occurrences) and report -- loudly,
 when write-protected occurrences were skipped. A recursive move the
 user declines (`skg--change-repo-recursive') changes nothing."
@@ -102,7 +102,7 @@ user declines (`skg--change-repo-recursive') changes nothing."
       (let ((changed-count (car change-result))
             (write-protected-gnids (cdr change-result)))
         (dolist (gnid write-protected-gnids)
-          (message "skg-set-repo: write-protected occurrence not changed (the save would refuse its edit): %s"
+          (message "skg-request-repo: write-protected occurrence not changed (the save would refuse its edit): %s"
                    gnid))
         (message "%s"
                  (concat
@@ -229,4 +229,4 @@ the boundary it computes. Returns 1 if the current line was edited."
          (view (ENSURE repoBoundary))))
   1)
 
-(provide 'skg-set-repo)
+(provide 'skg-request-repo)

@@ -19,7 +19,7 @@
 ;;; it, in '(view (rels ...))') drawn by 'heralds-minor-mode', whose
 ;;; C-x C-s ('skg--save-linkstack-buffer') replaces the stack.
 ;;; 'skg--read-id-or-link' reads an ID or link in a minibuffer where
-;;; C-c o and C-c O paste and pop the stack ('skg-set-merge-request',
+;;; C-c o and C-c O paste and pop the stack ('skg-request-merge',
 ;;; in 'skg-metadata.el', prompts with it).
 ;;; Finding the ID or link at point is 'skg-id-search.el's
 ;;; ('skg--point-in-link-p', 'skg--extract-id-from-metadata-sexp').

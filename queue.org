@@ -22,7 +22,7 @@ as missing, so they too are never re-asked. The cache can go stale
 (a node retitled; the source-set widened, since inactive IDs cache
 as missing): M-x skg-readable-ids-refresh empties it and
 re-annotates. Tested in 'tests/elisp/test-skg-readable-ids.el';
-documented under C-c v r in docs/COMMANDS.org.
+documented under C-c v i in docs/COMMANDS.org.
 * DONE fix the stage-moves generated script
 ** I'm not sure the fixed example below is perfect.
 ** notes (Claude, 2026-07-22)

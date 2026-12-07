@@ -7,7 +7,7 @@ body: |2-
   IDs and hides original children removed by the edit.  The original is
   unchanged.
 
-  =skg-follow-node= (=C-c m f=) explicitly follows an owned node, commonly to
+  =skg-follow-node= explicitly follows an owned node, commonly to
   add a more-private layer such as =D= over =C=.  Following a substituted
   viewnode follows the node shown on screen and therefore deepens the chain.
   Either gesture is refused on a note you already follow, naming your follower

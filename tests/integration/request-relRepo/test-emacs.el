@@ -53,7 +53,7 @@
                  (lambda (_prompt choices &rest _)
                    (setq seen-choices choices)
                    "secret")))
-        (skg-set-relRepo)
+        (skg-request-relRepo)
         (unless (skg-test-wait-for
                  (lambda () (string-match-p "(relRepo secret)"
                                             (test-line-of-k))))

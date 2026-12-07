@@ -24,7 +24,7 @@ DIFF_VIEW_BUFFERS = [ "all changes", "merges", "skgrepo changes",
 
 def command_extend (arguments):
   """Send "extend diff view" for a buffer of the diff view,
-  as the clients' 'C-c r u' does, and write the buffer the server
+  as the clients' 'C-c d e' does, and write the buffer the server
   rerenders over the three files. A client sends it only for a buffer
   with no unsaved changes, so this refuses an edited compact view. The
   server works on the buffer it registered under the view ID, so the

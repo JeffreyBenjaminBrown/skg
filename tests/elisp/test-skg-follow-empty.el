@@ -121,7 +121,7 @@ sends the same request with it."
     (should (null skg--rerender-after-empty-stream))))
 
 (ert-deftest test-follow-empty-is-on-C-c-m-e ()
-  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c m e"))
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c m f"))
               #'skg-follow-empty)))
 
 (provide 'test-skg-follow-empty)

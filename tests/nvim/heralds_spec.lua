@@ -488,14 +488,14 @@ describe('skg.heralds', function ()
   end
 
   it('shows a pending home skgrepo move', function ()
-    local set_repo = require('skg.set_repo')
+    local request_repo = require('skg.request_repo')
     local picker = require('skg.picker')
     local original = picker.prompt_for_repo_change
     picker.prompt_for_repo_change = function () return 'pub' end
     local child_before, child_after = last_line_display_after(
-      { editable_root, child_at_home }, function () set_repo.set_repo() end)
+      { editable_root, child_at_home }, function () request_repo.request_repo() end)
     local root_before, root_after = last_line_display_after(
-      { editable_root }, function () set_repo.set_repo() end)
+      { editable_root }, function () request_repo.request_repo() end)
     picker.prompt_for_repo_change = original
     assert.is_nil(child_before)
     assert.are.equal('⌂:public', child_after)
@@ -506,7 +506,7 @@ describe('skg.heralds', function ()
   -- Mirrors test-heralds-a-pending-recursive-home-skgrepo-move-shows.
   it('shows a pending recursive home skgrepo move on every headline it'
      .. ' moves', function ()
-    local set_repo = require('skg.set_repo')
+    local request_repo = require('skg.request_repo')
     local picker = require('skg.picker')
     local buf = helpers.buffer_with({ editable_root, child_at_home }, 1)
     heralds.enable(buf)
@@ -514,7 +514,7 @@ describe('skg.heralds', function ()
     local original_notify = vim.notify
     picker.prompt_for_repo_change = function () return 'pub' end
     vim.notify = function () end
-    local ok, err = pcall(set_repo.set_repo_recursive)
+    local ok, err = pcall(request_repo.request_repo_recursive)
     picker.prompt_for_repo_change = original
     vim.notify = original_notify
     assert(ok, err)
@@ -550,7 +550,7 @@ describe('skg.heralds', function ()
     local home = { editable_root, child_at_home }
     shows_after(home, metadata.delete, 'delete')
     shows_after(home, metadata.strip_attribution, 'request:strip attribution')
-    shows_after(home, function () metadata.set_merge_request('acquiree') end,
+    shows_after(home, function () metadata.request_merge('acquiree') end,
                 'merge:acquiree')
     shows_after(home, require('skg.detach_attach').detach, 'detach')
     shows_after(home, function ()

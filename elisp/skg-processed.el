@@ -7,7 +7,7 @@
 ;;; and which way: C-c m, then 'n' (the node), 'r' (its relationship
 ;;; to its viewparent) or 'b' (both), then 'p' (processed) or 'u'
 ;;; (unprocessed), as in
-;;; 'skg-mark-node-processed' (C-c m n p); C-c m h then 'p' or 'u'
+;;; 'skg-mark-node-processed' (C-c m n p); C-c m m then 'p' or 'u'
 ;;; ('skg-mark-homeSkgrepo-move-processed') marks a home-skgrepo move.
 ;;; A prefix argument makes a gesture recursive. Each writes processed
 ;;; requests, '(processed OBJECTS)' or '(unprocessed OBJECTS)', into
@@ -16,7 +16,7 @@
 ;;; user to save. The save consumes them, setting or clearing the
 ;;; marks, and answers with the buffer rerendered and the processed
 ;;; summary. Moving between the headlines
-;;; with change facts (C-c r n and C-c r p) is
+;;; with change facts (C-c d n and C-c d p) is
 ;;; 'skg-diff-view-motions.el's, which asks this file whether one is
 ;;; processed ('skg--processed-p').
 ;;;
@@ -434,8 +434,8 @@ it (`skg--metadata-with-processed-request')."
   "The line shown after a save of a buffer of the diff view,
 from SUMMARY, the save response's
 '(processed-summary (processed N) (changed M) (foreign F) (order-only O)
-\(waiting W) (notEditable K))'. It counts nodes, the unit C-c r c
-commits; W of the N processed would wait. \"Commit ready\" means C-c r
+\(waiting W) (notEditable K))'. It counts nodes, the unit M-x skg-stage-and-commit
+commits; W of the N processed would wait. \"Commit ready\" means C-c d
 c would commit every changed node."
   (let* ((count (lambda (key)
                   (or (cadr (assq key (cdr summary))) 0)))
@@ -455,7 +455,7 @@ c would commit every changed node."
                  (if (= waiting 1) "waits" "wait"))
        "")
      (if (> not-editable 0)
-         (format ", %d changes are not editable in this view; C-c r u extends the diff view to them"
+         (format ", %d changes are not editable in this view; C-c d e extends the diff view to them"
                  not-editable)
        "")
      (if (> foreign 0)

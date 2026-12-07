@@ -1,4 +1,4 @@
-title: '<localleader>tr         : :SkgInvestigateUnknownNode'
+title: '<localleader>tu         : :SkgInvestigateUnknownNode'
 pid: 56e90089-90ac-4ef3-9a61-9c561eedd751
 body: |2-
   The twin of Emacs's skg-investigate-unknown-node. Says what git

@@ -494,7 +494,7 @@ impl MirroredContentEdit {
         format! ( "'{}' left {}. {}",
                   title, folder, folder . after_a_member_left (title, *may_move) ),
       MirroredContentEdit::MemberLeftButStandsDeeper { title, folder, holder } =>
-        format! ( "'{}' left the members of {} but still stands under '{}' there, so it was not hidden: deleting a member hides it only where it then stands nowhere in the folder. To hide it, undo; then delete the mirrored-content folder's headline with everything under it, save, ask for the folder again (C-c l u; in skg-for-ai, 'forest mirroredContent'), which draws every member write-protected with nothing under it, and delete '{}' there.",
+        format! ( "'{}' left the members of {} but still stands under '{}' there, so it was not hidden: deleting a member hides it only where it then stands nowhere in the folder. To hide it, undo; then delete the mirrored-content folder's headline with everything under it, save, ask for the folder again (C-c l f; in skg-for-ai, 'forest mirroredContent'), which draws every member write-protected with nothing under it, and delete '{}' there.",
                   title, folder, holder, title ),
       MirroredContentEdit::NotDrawnThere { title, folder, .. } =>
         format! ( "'{}' was not drawn in {}. Nothing typed or moved into these folders is saved.",
@@ -690,7 +690,7 @@ impl MirroredContentFolderName {
         format! ( "To hide '{}', delete it from the folder with everything under it.",
                   title ),
       (NoteOwner::Yours, NoteOccurrence::WriteProtected { editable_elsewhere : true }) =>
-        format! ( "To hide '{}', delete it from the mirrored-content folder under the editable occurrence of '{}' in this buffer (if it has none, ask for one there with C-c l u).",
+        format! ( "To hide '{}', delete it from the mirrored-content folder under the editable occurrence of '{}' in this buffer (if it has none, ask for one there with C-c l f).",
                   title, note ),
       (NoteOwner::Yours, NoteOccurrence::WriteProtected { editable_elsewhere : false }) =>
         self . hide_in_the_view_of_the_note (title),
@@ -703,7 +703,7 @@ impl MirroredContentFolderName {
     &self,
     title : &str,
   ) -> String {
-    format! ( "To hide '{}', open the view of '{}' with its mirrored-content folder (C-c g r on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete '{}' there.",
+    format! ( "To hide '{}', open the view of '{}' with its mirrored-content folder (C-c g r on it, then C-c l f; in skg-for-ai, 'forest mirroredContent') and delete '{}' there.",
               title, self . note, title ) }
 }
 
@@ -822,7 +822,7 @@ impl std::fmt::Display for BufferValidationError {
                gnid, title, headline, changes . join ("; ")),
       BufferValidationError::FlagsSurfaceEdited {
         recorder_gnid, recorder_title, changes, headline } =>
-        write!(f, "The flags surface under node {:?} ({:?}, {}) was edited: {}. It is server-owned and no changes were saved. Use skg-set-flag-search-matching for noSearchMatching; provenance flags have no setter.",
+        write!(f, "The flags surface under node {:?} ({:?}, {}) was edited: {}. It is server-owned and no changes were saved. Use skg-request-flag-search-matching for noSearchMatching; provenance flags have no setter.",
                recorder_gnid, recorder_title, headline, changes . join ("; ")),
       BufferValidationError::FlagEditOnForeignNode (gnid, skgrepo) =>
         write! (f, "Cannot change flags of node {:?} from foreign repo '{}'; this gesture never creates an implicit follower.", gnid, skgrepo),
@@ -1083,7 +1083,7 @@ fn buffer_validation_error_text (
               gnid . 0, title, changes . join ("; ")) },
     BufferValidationError::FlagsSurfaceEdited {
       recorder_gnid, recorder_title, changes, .. } => {
-      format!("Edited server-owned flags surface:\n- Recorder ID: {}\n- Recorder title: {}\n- Changes: {}\n- No changes were saved. Use skg-set-flag-search-matching for noSearchMatching. HadId and WasOverloaded are provenance and have no setter.\n",
+      format!("Edited server-owned flags surface:\n- Recorder ID: {}\n- Recorder title: {}\n- Changes: {}\n- No changes were saved. Use skg-request-flag-search-matching for noSearchMatching. HadId and WasOverloaded are provenance and have no setter.\n",
               recorder_gnid . 0, recorder_title, changes . join ("; ")) },
     BufferValidationError::FlagEditOnForeignNode (gnid, skgrepo) => {
       format!("Cannot change a flag on a foreign node:\n- ID: {}\n- Repo: {}\n- Flag changes never create an implicit follower. Visit an owned node instead.\n",

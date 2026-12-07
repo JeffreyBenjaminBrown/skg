@@ -1,4 +1,4 @@
-title: 'C-c t r         : skg-investigate-unknown-node'
+title: 'C-c t u         : skg-investigate-unknown-node'
 pid: 976a109b-ca57-41eb-8f1b-7a0cbb77731f
 body: |2-
   Says what git history knows of an unknown graphnode: one that an ID

@@ -27,7 +27,7 @@ cleanup_tantivy_index "$TEST_DIR/data/.index.tantivy"
 # Restore the fixtures the saves may rewrite, so reruns start clean.
 restore_fixtures() {
   git -C "$PROJECT_ROOT" checkout -- \
-    "tests/integration/iterate-set-editable/data/owned" 2>/dev/null || true
+    "tests/integration/iterate-request-editable/data/owned" 2>/dev/null || true
   delete_skg_files_except --quiet "$TEST_DIR/data/owned" \
     top mirror a b c
 }

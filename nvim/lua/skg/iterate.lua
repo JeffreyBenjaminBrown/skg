@@ -5,10 +5,10 @@
 -- headline at point; 'iterate_over_siblings' (':SkgIterateOverSiblings',
 -- '<localleader>is') runs it at each sibling, the headline at point
 -- among them. Given a command name (':SkgIterateOverChildren
--- SetEditable'), either runs that command instead of reading keys. So
+-- RequestEditable'), either runs that command instead of reading keys. So
 -- '<localleader>ic<localleader>se' makes every write-protected node
 -- child the editable occurrence of its node at the next save (and
--- extends an editable one's content, as SetEditable there does). The
+-- extends an editable one's content, as RequestEditable there does). The
 -- rules are
 -- docs/COMMANDS.org's, "C-c i c"; in short:
 -- - The targets are the vognode headlines (metadata.vognode_sexp_p)
@@ -16,7 +16,7 @@
 --   folders, aliases and change viewnodes are skipped, not looked
 --   through. On a folder's headline the targets are its members:
 --   '<localleader>ic<localleader>se' on the mirrored-content folder
---   ('<localleader>lu') marks each member, passing over the folder of
+--   ('<localleader>lf') marks each member, passing over the folder of
 --   those the note hides.
 -- - Each target is named by its viewnode ID, found before the first
 --   run and looked for again before each, so that a run that changes
@@ -30,7 +30,7 @@
 --   user.
 -- - A command that refuses at a target as it would by hand, before
 --   editing anything (metadata.refuse_at_this_headline: a ghost for
---   SetEditable, say), skips that target, counted in the closing
+--   RequestEditable, say), skips that target, counted in the closing
 --   message. Any other error, or an interrupt, stops the iteration;
 --   the message says how many ran, of how many.
 -- - While another view has unsaved edits, it refuses when a run's edit

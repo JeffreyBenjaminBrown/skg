@@ -171,7 +171,7 @@ processed request is the viewnode's 'ProcessedRequest'.
 *** gesture
 A *gesture* is a client command that writes requests into headline
 metadata for the server to apply at a save. The relRepo gesture
-(=skg-set-relRepo=), the flag gesture (=skg-set-flag-search-matching=),
+(=skg-request-relRepo=), the flag gesture (=skg-request-flag-search-matching=),
 the follow gesture (=skg-follow-node=) and the processed gestures are
 kinds. The follower and processed gestures save at once; the others leave
 the save to the user.
@@ -202,7 +202,7 @@ so that two occurrences cannot contradict each other. An occurrence
 the view drew write-protected that the buffer holds editable (its
 =writeProtected= mark removed by hand) refuses the save: read from its
 line, it would erase the node's body and content. Make one
-editable with =skg-set-editable= (=C-c s e=), which writes a
+editable with =skg-request-editable= (=C-c s e=), which writes a
 =editableView= view request; make one write-protected with
 =skg-request-write-protected= (=C-c s w=; =C-c s W= for its whole
 content subtree), which writes a =writeProtectedView= or
@@ -389,9 +389,9 @@ membership: its content, its content's content, and so on. A
 folder, a property member, a ghost, an unknown viewnode, a
 restricted viewnode, a tombstone and a child carrying =noClaim= end
 it, with everything under them. The recursive gestures walk it: the
-recursive flag gesture ('skg-set-flag-search-matching' with =C-u=,
+recursive flag gesture ('skg-request-flag-search-matching' with =C-u=,
 =C-u C-c s x=; =<localleader>sX= in Neovim) and the recursive
-skgrepo gesture ('skg-set-repo' with =C-u=, =C-u C-c s s=;
+skgrepo gesture ('skg-request-repo' with =C-u=, =C-u C-c s s=;
 =<localleader>sS=), which also passes through the followed-and-followers folders below
 it, into each editable mirror and its true-content subtree.
 *** partner folder
@@ -639,7 +639,7 @@ is write-protected.
 A folder's *viewparent* is the headline the folder stands under: the
 node whose relationships the folder lists. A gesture on a member of
 the folder that edits the member's relationship (the relRepo
-gesture, 'skg-set-relRepo', =C-c s r=; =<localleader>sr= in Neovim)
+gesture, 'skg-request-relRepo', =C-c s r=; =<localleader>sr= in Neovim)
 edits the relationship between the member and the folder's
 viewparent, and refuses where the folder's viewparent is
 write-protected. Say "the folder's viewparent", never "the folder's
@@ -1240,9 +1240,9 @@ unknown viewnode"), which claims membership, since removing it would
 edit the list. A *dangling partner* is a member of a list whose ID is
 dangling; in the diff view, one the worktree lost is an unknown
 viewnode carrying '(rel removed)'. The command
-'skg-investigate-unknown-node' (=C-c t r=; =<localleader>tr= in
+'skg-investigate-unknown-node' (=C-c t u=; =<localleader>tu= in
 Neovim) says what git history knows of an unknown graphnode, and
-'skg-delete-references-to-absent-node' (=C-c d a=; =<localleader>da=)
+'skg-delete-references-to-absent-node' (=:SkgDeleteReferencesToAbsentNode=)
 removes the references to it.
 *** record, restricted, visible
 A *record* (a term of plan 06, as are *restricted* and *visible*
@@ -1626,7 +1626,7 @@ clamped to be no more public than the recorder's home. Hides have
 a higher floor (at least the most public partner on record for them;
 see "hides" under "relation, relationship, member, membership,
 partner", and "floor" below). A
-=(relRepo NAME)= atom (the =skg-set-relRepo= gesture)
+=(relRepo NAME)= atom (the =skg-request-relRepo= gesture)
 overrides sticky with any skgrepo at least as private as the relationship's
 default — raising privacy, or moving a stuck skgrepo back to the
 default; a more-public choice is a save error. A legacy or
@@ -1638,10 +1638,10 @@ A relationship's default relRepo is its *floor*: the most public
 skgrepo it may be recorded in. The save's *floor check*
 ('apply_sticky_relRepos_in_graph') refuses a relRepo request more
 public than the floor, naming the relationship. The relRepo gesture
-('skg-set-relRepo', =C-c s r=) offers only the skgrepos at least as
+('skg-request-relRepo', =C-c s r=) offers only the skgrepos at least as
 private as the floor when the server can say what the floor is; where it
 cannot (a node not yet saved, or the recursive gesture,
-'skg-set-relRepo-recursive', =C-c s R=; =<localleader>sR= in Neovim,
+'skg-request-relRepo-recursive', =C-c s R=; =<localleader>sR= in Neovim,
 whose relationships have different floors), it offers every
 skgrepo, and the floor check is what refuses a choice too public.
 **** stranded relationship, strandeds
@@ -1680,7 +1680,7 @@ Following spans two gestures, foreign and owned:
 - /implicit/ (foreign N): make N editable (=C-c s e=), edit it, and
   save; any real change to a foreign node is read as a follow request, and
   the save asks you to confirm. N is left untouched on disk.
-- /explicit/ (owned N): =skg-follow-node= (=C-c m f=), for a node you
+- /explicit/ (owned N): =skg-follow-node=, for a node you
   already own — used to deepen a follow chain (D follows C follows
   N, all owned). N keeps its own content; only the clone is added. The
   clone is built from N's saved state, so the command refuses a dirty
@@ -1735,7 +1735,7 @@ left as the graph has it.
 *** nodeMerge ("merge" is always qualified)
 A /nodeMerge/ joins two graphnodes: the acquirer takes the
 acquiree's content and IDs, and the acquiree's text is kept in a
-text preserver. =C-c s m= ('skg-set-merge-request') writes the
+text preserver. =C-c s m= ('skg-request-merge') writes the
 request, =(editRequest (merge ID))=, and a save applies it; the diff
 view's merges buffer shows each nodeMerge since HEAD. In prose, say
 "merge nodes" or "nodeMerge", never a bare "merge"; the bare word
@@ -1805,7 +1805,7 @@ applies the edit to the headline.
 How many editable occurrences' content a view draws at once
 ('initial_node_limit' in the config, 1000 by default). Once it is
 spent, the occurrences a view draws are write-protected, and
-'skg-set-editable' (=C-c s e=) makes one editable. See "extent,
+'skg-request-editable' (=C-c s e=) makes one editable. See "extent,
 extension, node budget" among the terms of the implementation.
 *** non-vognode
 A headline that stands for no graphnode: a folder, a property member
@@ -2035,15 +2035,15 @@ and the save's check of an ID folder refuses only one lacking an ID of
 the node. Marking it marks the leaf of the removed alias or ID.
 **** processed summary
 The line a client shows after every save of a diff-view buffer, after the
-"extend the diff view" command (C-c r u), and before a commit of
-everything (C-c r C) that would take unprocessed changes: "12 of 14
+"extend the diff view" command (C-c d e), and before a commit of
+everything (M-x skg-stage-and-commit-everything) that would take unprocessed changes: "12 of 14
 changed nodes are processed (1 of them waits)", or "Commit ready. All
 14 of 14 changed nodes are processed." It counts nodes, the unit a
 commit takes. A changed node is processed when every change it records
 is marked; a node whose only change is order is processed without
-marks; a processed node waits when the commit of the processed (C-c r
+marks; a processed node waits when the commit of the processed (C-c d
 c) would hold it back, because it needs a node that does not go in.
-"Commit ready" means C-c r c would commit every changed node. The
+"Commit ready" means M-x skg-stage-and-commit would commit every changed node. The
 summary also counts the changed nodes of foreign skgrepos and the
 changes not editable in the view.
 **** already-staged entry
@@ -2062,7 +2062,7 @@ The change-forest leaves recorded by the nodes whose changes a
 buffer does not
 [[*editable in the diff view][make editable]] are the *changes
 not editable in the view*, which the processed summary counts. A
-save never makes them editable; C-c r u extends the buffer to them,
+save never makes them editable; C-c d e extends the buffer to them,
 as does the rerender of a clean buffer after a reload.
 **** processed request, processed gesture
 A *processed request* is a metadata form, '(processed OBJECTS)' or
@@ -2086,7 +2086,7 @@ and consumes them as it does every edit request
 **** headline with change facts
 A headline whose metadata carries a '(leaves ...)' change fact. It
 is processed when its '(processed ...)' names every object its '(leaves ...)' lists,
-and otherwise unprocessed. The navigation commands (C-c r n c and its
+and otherwise unprocessed. The navigation commands (C-c d n c and its
 kin) move between headlines with change facts.
 **** tag
 To *tag* a headline of the diff view with its change is to give it

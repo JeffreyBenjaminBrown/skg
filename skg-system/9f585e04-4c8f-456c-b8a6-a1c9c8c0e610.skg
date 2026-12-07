@@ -1,4 +1,4 @@
-title: 'C-c v ? : skg-describe-at-point'
+title: 'C-c h p : skg-describe-at-point'
 pid: 9f585e04-4c8f-456c-b8a6-a1c9c8c0e610
 body: |2-
   Says in plain sentences what the headline at point is, when it is a

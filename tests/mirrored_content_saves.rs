@@ -932,7 +932,7 @@ async fn making_members_editable_and_write_protected_passes (
 /// The followed-and-followers folder beside it, whose members it drew bare, is drawn
 /// afresh, as in a view that never held the folder (F3 of the final
 /// review): each member editable, with what it shows under it. Asked
-/// for again (C-c l u), the folder lists the members' content again.
+/// for again (C-c l f), the folder lists the members' content again.
 async fn the_folder_deleted_whole_is_dismissed (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -1526,7 +1526,7 @@ async fn refusals_under_a_write_protected_x_send_the_member_to_an_editable_one (
     "N", config, tantivy ) . await ?;
   refused ( &without_subtree (&view, &g ("y")), &view, "N", config, tantivy,
             &[ "To integrate 'y', open the view of 'x' (C-c g r on it; in skg-for-ai, 'view') and move it there directly under 'x'; this occurrence of 'x' is write-protected.",
-               "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g r on it, then C-c l u; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
+               "To hide 'y', open the view of 'x' with its mirrored-content folder (C-c g r on it, then C-c l f; in skg-for-ai, 'forest mirroredContent') and delete 'y' there." ] ) . await ?;
   let refusal : String = refused (
     &moved_under (&view, &g ("y"), line_containing (&view, &g ("x"))), &view, "N", config, tantivy,
     &[ "now stands under 'x', where this view did not draw it. It may move only directly under an editable occurrence of 'x', and this buffer holds none: open the view of 'x' (C-c g r on it; in skg-for-ai, 'view') and move it there." ] ) . await ?;

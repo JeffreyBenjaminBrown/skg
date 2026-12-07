@@ -38,7 +38,7 @@ body: |2-
   the buffer: where it would (a new empty follower shown only in its
   original's followed-and-followers folder, a change made in another view under a
   write-protected member, a root you deleted, an occurrence you
-  write-protected), it extends the buffer as C-c r u does, making
+  write-protected), it extends the buffer as C-c d e does, making
   editable where it stands what it can and appending the missing roots
   last. Otherwise a save makes nothing editable that the buffer
   already shows, and appends no root. Under a skgrepo restriction it
@@ -63,7 +63,7 @@ body: |2-
   committing anything checks that the commit would read back as a
   valid graph differing from the worktree by exactly the changes left
   out; otherwise nothing is committed. Review with the processed marks (C-c m),
-  and commit what you have processed with C-c r c.
+  and commit what you have processed with M-x skg-stage-and-commit.
   The merges buffer shows each nodeMerge since HEAD: the acquiree and
   its acquirer, in context. The acquiree's text preserver appears as a
   new member of the acquirer's content. The skgrepo

@@ -1,7 +1,7 @@
 title: Extending the diff view
 pid: fd486fc0-dbbb-4035-9d02-791686e6609a
 body: |2-
-  C-c r u ('skg-diffView-extend'; Neovim '<localleader>ru',
+  C-c d e ('skg-diffView-extend'; Neovim '<localleader>de',
   ':SkgDiffViewExtend'), on a buffer with no unsaved changes, sends
   "extend diff view", which extends the buffer to the changes it does
   not show. The server brings the straddle up to

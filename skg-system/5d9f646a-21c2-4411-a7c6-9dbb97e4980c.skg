@@ -32,8 +32,8 @@ body: |2-
     follow-confirmation buffer's C-c C-c and C-c C-k, which are
     '<localleader>cc' and '<localleader>ck' there; and the commands
     skg-restore-deleted-node, skg-restore-removed-membership,
-    skg-investigate-unknown-node, skg-set-relRepo and
-    skg-set-flag-search-matching, which become their ':Skg*' twins.
+    skg-investigate-unknown-node, skg-request-relRepo and
+    skg-request-flag-search-matching, which become their ':Skg*' twins.
     Any other Emacs name a message carries stays as it is.
   - The marks of Emacs's mode line are not shown by default: its mode
     names ("SKG", "SKG:the perspective of tracy" in a view shown from a

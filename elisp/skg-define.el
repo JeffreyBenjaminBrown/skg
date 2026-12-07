@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-define' (C-c f d, bound globally) asks for a term, completing
+;;; 'skg-define' (C-c h d, bound globally) asks for a term, completing
 ;;; over every term the docs define, and opens that doc at the line
 ;;; that defines it, its folds opened. The terms
 ;;; ('skg-define--candidates') are each comma-separated name in a

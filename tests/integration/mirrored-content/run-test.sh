@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Integration test for the mirrored-content folder through each
-# client: C-c l u ('skg-show-folderOf-mirroredContent'; Neovim
-# '<localleader>lu'), then C-c i c C-c s e on the folder, a member
+# client: C-c l f ('skg-show-foldersOf-flock'; Neovim
+# '<localleader>lf'), then C-c i c C-c s e on the folder, a member
 # integrated, a member deleted and so hidden, and a deletion of what
 # you keep elsewhere refused ('docs/follows.org', "Mirrored
 # content, in one folder").
@@ -21,7 +21,7 @@
 # - y moved directly under x, then a save: x contains y.
 # - The folder's headline deleted with everything under it, then a
 #   save: the folder is dismissed, and the followed-and-followers folder beside it is
-#   drawn afresh, N and T editable, z under T. C-c l u again draws the
+#   drawn afresh, N and T editable, z under T. C-c l f again draws the
 #   folder again, z in it.
 # - z's line deleted, then a save: x hides z, the save's report saying
 #   so; z stands in the folder of what x hides.

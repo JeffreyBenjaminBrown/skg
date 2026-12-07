@@ -1,4 +1,4 @@
-title: 'C-c s r : skg-set-relRepo'
+title: 'C-c s r : skg-request-relRepo'
 pid: 1c364c9f-b546-46cd-9148-1ebcef78c543
 body: |2-
   Sets the relRepo of the relationship instance the headline at
@@ -59,7 +59,7 @@ body: |2-
   The command only edits the node's metadata in the current buffer.
   Save the view afterward to apply the change.
 
-  Note that the name 'skg-set-relRepo' is somewhat misleading.
+  Note that the name 'skg-request-relRepo' is somewhat misleading.
   Normally, by 'relationship' we mean
   'a relationship between two nodes in the graph'.
   But for this command we need to broaden the definition to
@@ -67,6 +67,6 @@ body: |2-
   (which might be an alias) to what its parent represents (a node in the graph)'.
 
   With a prefix argument (=C-u C-c s r=) it instead runs
-  'skg-set-relRepo-recursive', described next.
+  'skg-request-relRepo-recursive', described next.
 contains:
 - 92759638-d534-480d-a259-5f79f851314c

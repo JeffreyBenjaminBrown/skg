@@ -13,7 +13,7 @@ an ID in magit, are *annotations*, not heralds.) Toggle the compact display with
 need to inspect the exact derived facts or requests.
 To read in plain sentences what each herald of one headline means,
 with its own numbers and letters read out, use 'skg-describe-at-point'
-(=C-c v ?=) in Emacs or ':SkgDescribeAtPoint' (=<localleader>v?=) in
+(=C-c h p=) in Emacs or ':SkgDescribeAtPoint' (=<localleader>hp=) in
 Neovim.
 
 Relationship counts describe the latest rendered graph within the current
@@ -291,7 +291,7 @@ does not own (=foreign= in the config) has its label in the style
 of the user's of someone else's note reads half and half. A skgrepo
 the label table lacks, as a recorded name no loaded skgrepo answers
 to, counts as not the user's. A pending move of the
-node's home skgrepo (=C-c s s=; =:SkgSetRepo=) marks the headline
+node's home skgrepo (=C-c s s=; =:SkgRequestRepo=) marks the headline
 =repoBoundary= too, so until the save it reads =⌂:NEW=, NEW the
 label of the skgrepo it moves to; the save draws the boundaries it
 computes. A =~NAME= immediately

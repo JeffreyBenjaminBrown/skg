@@ -111,9 +111,6 @@ M.commands = {
   ShowFolderOfHides = { module = 'skg.views', fn = 'show_folderOf_hides',
                           desc = 'Request the hide folders',
                           iterate = true },
-  ShowFolderOfFollows = { module = 'skg.views', fn = 'show_folderOf_follows',
-                        desc = 'Request the followed-and-followers folder',
-                        iterate = true },
   ShowFolderOfContainers = { module = 'skg.views', fn = 'show_folderOf_containers',
                              desc = 'Request the container folder',
                              iterate = true },
@@ -123,11 +120,11 @@ M.commands = {
   ShowFolderOfFlags = { module = 'skg.views', fn = 'show_folderOf_flags',
                              desc = 'Request the flags folder',
                              iterate = true },
-  ShowFolderOfMirroredContent = { module = 'skg.views',
-                                  fn = 'show_folderOf_mirroredContent',
-                                  desc = 'Request the mirrored-content folder',
+  ShowFoldersOfFlock = { module = 'skg.views',
+                                  fn = 'show_foldersOf_flock',
+                                  desc = "Request the flock's folders: followed-and-followers, then mirrored content",
                                   iterate = true },
-  SetEditable = { module = 'skg.views', fn = 'request_editable_view',
+  RequestEditable = { module = 'skg.views', fn = 'request_editable_view',
                     desc = 'Make this the editable view of its node',
                     iterate = true },
   RequestWriteProtected = { module = 'skg.views', fn = 'request_write_protected',
@@ -137,7 +134,7 @@ M.commands = {
                                      fn = 'request_write_protected_recursive',
                                      desc = 'Request this view and its content write-protected',
                                      iterate = true },
-  SetMergeRequest = { module = 'skg.metadata', fn = 'set_merge_request',
+  RequestMerge = { module = 'skg.metadata', fn = 'request_merge',
                       desc = 'Request merging another node into this one' },
   RestoreDeletedNode = { module = 'skg.restore_requests', fn = 'restore_deleted_node',
                          desc = 'Request writing back this deleted node (diff view)',
@@ -145,15 +142,15 @@ M.commands = {
   RestoreRemovedMembership = { module = 'skg.restore_requests', fn = 'restore_removed_membership',
                                desc = 'Request re-adding this removed membership (diff view)',
                                iterate = true },
-  SetRepo = { module = 'skg.set_repo', fn = 'set_repo',
+  RequestRepo = { module = 'skg.request_repo', fn = 'request_repo',
                 desc = "Change the node's repo (in-buffer; save applies)",
                 iterate = true },
-  SetRepoRecursive = { module = 'skg.set_repo', fn = 'set_repo_recursive',
+  RequestRepoRecursive = { module = 'skg.request_repo', fn = 'request_repo_recursive',
                          desc = 'Change repo here and in matching descendants',
                          iterate = true },
-  SetRelRepo = { module = 'skg.relRepo_info', fn = 'set_relRepo',
+  RequestRelRepo = { module = 'skg.relRepo_info', fn = 'request_relRepo',
                  desc = 'Request the relRepo of the relationship at point' },
-  SetRelRepoRecursive = { module = 'skg.relRepo_info', fn = 'set_relRepo_recursive',
+  RequestRelRepoRecursive = { module = 'skg.relRepo_info', fn = 'request_relRepo_recursive',
                           desc = 'Request a relRepo for each relationship of a kind in the subtree' },
   Detach = { module = 'skg.detach_attach', fn = 'detach',
              desc = "Write noClaim: the save takes it out of its parent's list",
@@ -161,10 +158,10 @@ M.commands = {
   Attach = { module = 'skg.detach_attach', fn = 'attach',
              desc = "Remove noClaim: the save puts it in its parent's list",
              iterate = true },
-  SetFlagSearchMatching = { module = 'skg.flag_state', fn = 'set_flag_search_matching',
+  RequestFlagSearchMatching = { module = 'skg.flag_state', fn = 'request_flag_search_matching',
                                 desc = 'Stage search matching for this node' },
-  SetFlagSearchMatchingRecursive = { module = 'skg.flag_state',
-                                         fn = 'set_flag_search_matching_recursive',
+  RequestFlagSearchMatchingRecursive = { module = 'skg.flag_state',
+                                         fn = 'request_flag_search_matching_recursive',
                                          desc = 'Stage search matching through true content' },
   ReplaceLinkWithContent = { module = 'skg.modify_graph', fn = 'replace_link_with_content',
                              desc = 'Turn the link at point into content (saves)' },
@@ -456,11 +453,10 @@ end
 M.content_view_bindings = {
   { 'dd', 'Delete' },                    -- C-c <backspace>
   { 'dR', 'DeleteRecursive' },           -- C-u C-c <backspace>
-  { 'da', 'DeleteReferencesToAbsentNode' },
   { 'ff', 'Search' },                    -- C-c f RET
   { 'fi', 'SearchInteractive' },         -- C-c f i
   { 'fl', 'SearchMakeLink' },            -- C-c f l
-  { 'fd', 'Define' },                    -- C-c f d
+  { 'hd', 'Define' },                    -- C-c h d
   { 'gg', 'GotoMostFocused' },           -- C-c g RET
   { '<C-o>', 'GotoMostFocused' },        -- C-c C-o; after gg, which messages name
   { 'GG', 'GotoMostFocusedAndCloseThis' }, -- C-c G RET
@@ -477,40 +473,37 @@ M.content_view_bindings = {
   { 'gv', 'GotoViewnodeId' },            -- C-c g v
   { 'la', 'ShowFolderOfAliases' },       -- C-c l a
   { 'lh', 'ShowFolderOfHides' }, -- C-c l h
-  { 'lf', 'ShowFolderOfFollows' },         -- C-c l f
   { 'lp', 'ShowFolderOfFlags' },         -- C-c l p
   { 'lc', 'ShowFolderOfContainers' },    -- C-c l c
   { 'lm', 'ShowFolderOfMentioners' },    -- C-c l m
-  { 'lu', 'ShowFolderOfMirroredContent' }, -- C-c l u
-  { 'se', 'SetEditable' },             -- C-c s e
+  { 'lf', 'ShowFoldersOfFlock' },          -- C-c l f
+  { 'se', 'RequestEditable' },             -- C-c s e
   { 'sw', 'RequestWriteProtected' },     -- C-c s w
   { 'sW', 'RequestWriteProtectedRecursive' }, -- C-c s W
-  { 'sm', 'SetMergeRequest' },           -- C-c s m
+  { 'sm', 'RequestMerge' },           -- C-c s m
   { 'sn', 'RestoreDeletedNode' },        -- C-c s n
   { 'sl', 'RestoreRemovedMembership' },  -- C-c s l
-  { 'ss', 'SetRepo' },                 -- C-c s s
-  { 'sS', 'SetRepoRecursive' },        -- C-c s S
-  { 'sr', 'SetRelRepo' },                -- C-c s r
-  { 'sR', 'SetRelRepoRecursive' },       -- C-c s R
+  { 'ss', 'RequestRepo' },                 -- C-c s s
+  { 'sS', 'RequestRepoRecursive' },        -- C-c s S
+  { 'sr', 'RequestRelRepo' },                -- C-c s r
+  { 'sR', 'RequestRelRepoRecursive' },       -- C-c s R
   { 'st', 'Detach' },                    -- C-c s t
   { 'sa', 'Attach' },                    -- C-c s a
-  { 'ru', 'DiffViewExtend' },            -- C-c r u
-  { 'rc', 'StageAndCommit' },            -- C-c r c
-  { 'rC', 'StageAndCommitEverything' },  -- C-c r C
-  { 'rnc', 'DiffViewGotoNextChange' },            -- C-c r n c
-  { 'rnu', 'DiffViewGotoNextUnprocessedChange' },     -- C-c r n u
-  { 'rnp', 'DiffViewGotoNextProcessedChange' },       -- C-c r n p
-  { 'rpc', 'DiffViewGotoPreviousChange' },        -- C-c r p c
-  { 'rpu', 'DiffViewGotoPreviousUnprocessedChange' }, -- C-c r p u
-  { 'rpp', 'DiffViewGotoPreviousProcessedChange' },   -- C-c r p p
-  { 'rnC', 'DiffViewGotoNextChangeAnywhere' },            -- C-c r n C
-  { 'rnU', 'DiffViewGotoNextUnprocessedChangeAnywhere' }, -- C-c r n U
-  { 'rnP', 'DiffViewGotoNextProcessedChangeAnywhere' },   -- C-c r n P
-  { 'rpC', 'DiffViewGotoPreviousChangeAnywhere' },        -- C-c r p C
-  { 'rpU', 'DiffViewGotoPreviousUnprocessedChangeAnywhere' }, -- C-c r p U
-  { 'rpP', 'DiffViewGotoPreviousProcessedChangeAnywhere' },   -- C-c r p P
-  { 'sx', 'SetFlagSearchMatching' },
-  { 'sX', 'SetFlagSearchMatchingRecursive' },
+  { 'de', 'DiffViewExtend' },            -- C-c d e
+  { 'dnc', 'DiffViewGotoNextChange' },            -- C-c d n c
+  { 'dnu', 'DiffViewGotoNextUnprocessedChange' },     -- C-c d n u
+  { 'dnp', 'DiffViewGotoNextProcessedChange' },       -- C-c d n p
+  { 'dpc', 'DiffViewGotoPreviousChange' },        -- C-c d p c
+  { 'dpu', 'DiffViewGotoPreviousUnprocessedChange' }, -- C-c d p u
+  { 'dpp', 'DiffViewGotoPreviousProcessedChange' },   -- C-c d p p
+  { 'dnC', 'DiffViewGotoNextChangeAnywhere' },            -- C-c d n C
+  { 'dnU', 'DiffViewGotoNextUnprocessedChangeAnywhere' }, -- C-c d n U
+  { 'dnP', 'DiffViewGotoNextProcessedChangeAnywhere' },   -- C-c d n P
+  { 'dpC', 'DiffViewGotoPreviousChangeAnywhere' },        -- C-c d p C
+  { 'dpU', 'DiffViewGotoPreviousUnprocessedChangeAnywhere' }, -- C-c d p U
+  { 'dpP', 'DiffViewGotoPreviousProcessedChangeAnywhere' },   -- C-c d p P
+  { 'sx', 'RequestFlagSearchMatching' },
+  { 'sX', 'RequestFlagSearchMatchingRecursive' },
   { 'mnp', 'MarkNodeProcessed' },                   -- C-c m n p
   { 'mnP', 'MarkNodeProcessedContentward' },        -- C-u C-c m n p
   { 'Mnp', 'MarkNodeProcessedOutward' },            -- C-u C-u C-c m n p
@@ -529,18 +522,17 @@ M.content_view_bindings = {
   { 'mbu', 'MarkBothUnprocessed' },                 -- C-c m b u
   { 'mbU', 'MarkBothUnprocessedContentward' },      -- C-u C-c m b u
   { 'Mbu', 'MarkBothUnprocessedOutward' },          -- C-u C-u C-c m b u
-  { 'mhp', 'MarkHomeSkgrepoMoveProcessed' },        -- C-c m h p
-  { 'mhP', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-c m h p
-  { 'mhu', 'MarkHomeSkgrepoMoveUnprocessed' },      -- C-c m h u
-  { 'mhU', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-c m h u
-  { 'Mhp', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-u C-c m h p
-  { 'Mhu', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-u C-c m h u
+  { 'mmp', 'MarkHomeSkgrepoMoveProcessed' },        -- C-c m m p
+  { 'mmP', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-c m m p
+  { 'mmu', 'MarkHomeSkgrepoMoveUnprocessed' },      -- C-c m m u
+  { 'mmU', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-c m m u
+  { 'Mmp', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-u C-c m m p
+  { 'Mmu', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-u C-c m m u
   { 'mc', 'ReplaceLinkWithContent' },    -- C-c m c
-  { 'mf', 'Follow' },                      -- C-c m f
-  { 'me', 'FollowEmpty' },                 -- C-c m e
+  { 'mf', 'FollowEmpty' },                 -- C-c m f
   { 'ml', 'ReplaceContentWithLink' },    -- C-c m l
   { 'vb', 'OrgBodyToggle' },             -- C-c v b
-  { 'vc', 'ToggleRainbowHeadlines' },    -- C-c v c
+  { 'vr', 'ToggleRainbowHeadlines' },    -- C-c v r
   { 'vd', 'DiffViewOpen' },              -- C-c v d
   { 've', 'ViewNewEmpty' },              -- C-c v e
   { 'vh', 'HeraldsToggle' },             -- C-c v h
@@ -549,12 +541,12 @@ M.content_view_bindings = {
   { 'vm', 'ViewMetadata' },              -- C-c v m
   { 'va', 'ViewAncestry' },           -- C-c v a
   { 'vp', 'CyclePerspective' },       -- C-c v p
-  { 'vr', 'ReadableIdsToggle' },         -- C-c v r
-  { 'vR', 'ReadableIdsRefresh' },        -- C-c v R
+  { 'vi', 'ReadableIdsToggle' },         -- C-c v i
+  { 'vI', 'ReadableIdsRefresh' },        -- C-c v I
   { 'vs', 'ViewLinkstack' },               -- C-c v s
   { 'vu', 'ToggleFollowDedupOverlay' },      -- C-c v u
   { 'vw', 'ViewWithoutMetadata' },       -- C-c v w
-  { 'v?', 'DescribeAtPoint' },           -- C-c v ?
+  { 'hp', 'DescribeAtPoint' },           -- C-c h p
   { 'ic', 'IterateOverChildren' },       -- C-c i c
   { 'is', 'IterateOverSiblings' },       -- C-c i s
   { 'in', 'IdNext' },                    -- C-c i n
@@ -567,7 +559,7 @@ M.content_view_bindings = {
   { 'Oi', 'PopId' },                     -- C-c O i
   { 'Ol', 'PopLink' },                   -- C-c O l
   { 'On', 'PopNode' },                   -- C-c O n
-  { 'tr', 'InvestigateUnknownNode' },    -- C-c t r
+  { 'tu', 'InvestigateUnknownNode' },    -- C-c t u
   { 'z', 'ZippyMode' },                  -- C-c z
 }
 
@@ -580,7 +572,7 @@ M.follow_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 ---which reads this table and not the global one, reaches them.
 M.file_bindings = {
   { 'ff', 'Search' }, { 'fi', 'SearchInteractive' },
-  { 'fl', 'SearchMakeLink' }, { 'fd', 'Define' },
+  { 'fl', 'SearchMakeLink' }, { 'hd', 'Define' },
   { 'gi', 'GotoById' }, { 'vl', 'RestrictRepoSet' },
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
@@ -594,7 +586,7 @@ M.file_bindings = {
 ---The subset used by read-only report buffers: an unknown node's
 ---investigation and the import result.
 M.report_bindings = {
-  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'fd', 'Define' },
+  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'hd', 'Define' },
   { 'gg', 'GotoMostFocused' }, { '<C-o>', 'GotoMostFocused' },
   { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
@@ -624,7 +616,7 @@ M.global_bindings = {
   { 'ff', 'Search' },             -- C-c f RET
   { 'fi', 'SearchInteractive' },  -- C-c f i
   { 'fl', 'SearchMakeLink' },     -- C-c f l
-  { 'fd', 'Define' },             -- C-c f d
+  { 'hd', 'Define' },             -- C-c h d
   { 'gi', 'GotoById' },           -- C-c g i
   { 'vl', 'RestrictRepoSet' },    -- C-c v l
 }

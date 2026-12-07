@@ -105,7 +105,7 @@ confirmation it stays, and the line says so."
              ("((commits ()) (errors ()) (warnings ()))"
               nil "Nothing has changed, so nothing was committed.")
              ("((commits ()) (committed-nodes 0) (left-nodes 5) (waiting ()) (errors ()) (warnings ()))"
-              t "Nothing is processed, so nothing was committed; C-c r C commits everything. Your message is kept in *skg commit message*.")
+              t "Nothing is processed, so nothing was committed; M-x skg-stage-and-commit-everything commits everything. Your message is kept in *skg commit message*.")
              ("((commits ()) (committed-nodes 0) (left-nodes 2) (waiting ((\"a\" \"Plans\" names-new \"b\" \"Seeds\"))) (errors ()) (warnings ()))"
               t "Nothing was committed. 2 changed nodes are left; 1 of them is processed but waits: 'Plans' names 'Seeds', which is new and does not go in. Your message is kept in *skg commit message*.")
              ("((commits ()) (errors (\"skgrepo private: no git author is configured\")) (warnings ()))"
@@ -160,14 +160,15 @@ confirmation it stays, and the line says so."
        (should-not (get-buffer skg--commit-message-buffer-name))
        (should (string-match-p "Commit canceled" (car messages)))))))
 
-(ert-deftest test-stage-and-commit-the-plain-key-commits-the-processed-and-the-capital-everything ()
-  "C-c r c and C-c r C open one buffer; its C-c C-c commits the
-processed nodes or every changed node, whichever opened it last, and
-its header line says which."
-  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c r c"))
-              #'skg-stage-and-commit))
-  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c r C"))
-              #'skg-stage-and-commit-everything))
+(ert-deftest test-stage-and-commit-and-its-everything-twin-share-one-buffer ()
+  "M-x skg-stage-and-commit and M-x skg-stage-and-commit-everything,
+which no key runs, open one buffer; its C-c C-c commits the processed
+nodes or every changed node, whichever opened it last, and its header
+line says which."
+  (should-not (where-is-internal #'skg-stage-and-commit
+                                 skg-content-view-mode-map))
+  (should-not (where-is-internal #'skg-stage-and-commit-everything
+                                 skg-content-view-mode-map))
   (test--stage-and-commit-run
    nil
    (lambda (sent _handlers _prompts)
@@ -348,10 +349,10 @@ stream in progress; either says nothing was committed."
 with how it changed, and the line says what can commit it."
   (should (equal (skg--stage-and-commit-result-message
                   (read "((commits ((\"public\" \"9c1e40d2\"))) (committed-nodes 1) (left-nodes 3) (waiting ((\"x\" \"X\" still-named \"y\" \"Y\"))) (unmarkable ((\"h\" \"H\" (\"its file changed in a way the diff view does not show (formatting, say)\")) (\"t\" \"T\" (\"its file changed in a way the diff view does not show (formatting, say)\")))) (errors ()) (warnings ()))"))
-                 "Committed 1 node, in public (9c1e40d). 3 changed nodes are left; 1 of them is processed but waits: 'X' is deleted, but 'Y', which does not go in, still names it; 2 of them changed in ways no mark covers, which C-c r C or Git can commit: 'H' (its file changed in a way the diff view does not show (formatting, say)); 'T' (its file changed in a way the diff view does not show (formatting, say))."))
+                 "Committed 1 node, in public (9c1e40d). 3 changed nodes are left; 1 of them is processed but waits: 'X' is deleted, but 'Y', which does not go in, still names it; 2 of them changed in ways no mark covers, which M-x skg-stage-and-commit-everything or Git can commit: 'H' (its file changed in a way the diff view does not show (formatting, say)); 'T' (its file changed in a way the diff view does not show (formatting, say))."))
   (should (equal (skg--stage-and-commit-result-message
                   (read "((commits ()) (committed-nodes 0) (left-nodes 1) (waiting ()) (unmarkable ((\"s\" \"S\" (\"its file changed in a way the diff view does not show (formatting, say)\")))) (errors ()) (warnings ()))"))
-                 "Nothing was committed. 1 changed node is left; 1 of them changed in a way no mark covers, which C-c r C or Git can commit: 'S' (its file changed in a way the diff view does not show (formatting, say)).")))
+                 "Nothing was committed. 1 changed node is left; 1 of them changed in a way no mark covers, which M-x skg-stage-and-commit-everything or Git can commit: 'S' (its file changed in a way the diff view does not show (formatting, say)).")))
 
 (ert-deftest test-stage-and-commit-rerenders-an-emptied-view ()
   "The server writes an empty view as '(content \"\")'; it empties the buffer."

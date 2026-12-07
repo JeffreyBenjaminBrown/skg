@@ -1,4 +1,4 @@
-title: '<localleader>ss : :SkgSetRepo'
+title: '<localleader>ss : :SkgRequestRepo'
 pid: 14b671fa-8c66-4197-a193-8074f3098338
 body: |2-
   Changes the skgrepo of the node at point.

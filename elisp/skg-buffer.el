@@ -78,7 +78,7 @@ background is DEFAULT-BACKGROUND, the weight normal, and so on."
   "Whether a view draws each headline level in its own color, the
 headline_level_N view faces of 'shared/herald-styles.json'. When nil,
 a headline's stars and text take the view's default face; the heralds
-keep their colors. `skg-toggle-rainbow-headlines' (C-c v c) flips it
+keep their colors. `skg-toggle-rainbow-headlines' (C-c v r) flips it
 in every view."
   :type 'boolean
   :group 'faces)

@@ -2,10 +2,10 @@ title: The processed summary
 pid: ba2ef79b-9420-4e80-8c12-7e7617b11101
 body: |2-
   The answer to each "diff view" request for a nonempty buffer, to each
-  save of a buffer of the diff view, and to C-c r u carries the
+  save of a buffer of the diff view, and to C-c d e carries the
   processed summary, as does the answer to a commit of everything that
   asks first. When a buffer of the diff view opens, after every save of
-  one, after C-c r u, and before such a commit, the client shows it.
+  one, after C-c d e, and before such a commit, the client shows it.
   It counts nodes, the unit a commit takes ("Stage and commit"): the
   changed nodes, those processed, those whose only change is the order
   of some list (the order-only buffer's), and the processed nodes
@@ -17,7 +17,7 @@ body: |2-
   once), and the changes not editable in this view: the leaves whose
   recorder the buffer does not make editable (see "What counts as
   editable here"), with the command that extends the buffer to them.
-  The diff view's answer, a save and C-c r u compute it alike
+  The diff view's answer, a save and C-c d e compute it alike
   ('buffer_processed_summary_for' over 'buffer_processed_summary', both
   in 'server/diff_view/processed_summary.rs').
   The waiting count costs no Git and no check: it is the commit's rule

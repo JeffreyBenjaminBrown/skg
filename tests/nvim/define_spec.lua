@@ -199,7 +199,7 @@ describe('skg.define', function ()
                        :find(':SkgGotoMostFocusedAndCloseThis', 1, true))
   end)
 
-  it("is bound to '<localleader>fd' in every buffer, and in views,"
+  it("is bound to '<localleader>hd' in every buffer, and in views,"
      .. ' reports and .skg files, so that zippy reaches it there, as in'
      .. ' Emacs', function ()
     local keymaps = require('skg.keymaps')
@@ -210,7 +210,7 @@ describe('skg.define', function ()
       local by_lhs = {}
       for _, binding in ipairs(bindings) do
         by_lhs[binding[1]] = binding[2] end
-      assert.are.equal('Define', by_lhs['fd'])
+      assert.are.equal('Define', by_lhs['hd'])
     end
     assert.are.equal('define', keymaps.commands.Define.fn)
   end)

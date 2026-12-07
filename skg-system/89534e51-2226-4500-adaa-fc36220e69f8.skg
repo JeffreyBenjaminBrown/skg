@@ -1,7 +1,7 @@
-title: '<localleader>sR : :SkgSetRelRepoRecursive'
+title: '<localleader>sR : :SkgRequestRelRepoRecursive'
 pid: 89534e51-2226-4500-adaa-fc36220e69f8
 body: |2-
-  Like 'SetRelRepo', but applied throughout the subtree at point (the
+  Like 'RequestRelRepo', but applied throughout the subtree at point (the
   node at point's own relationship to its viewparent included).
 
   It first asks, in a menu buffer, which role the view-children should

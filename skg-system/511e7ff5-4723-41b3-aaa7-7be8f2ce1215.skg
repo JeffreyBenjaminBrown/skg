@@ -1,4 +1,4 @@
-title: '<localleader>vR : :SkgReadableIdsRefresh'
+title: '<localleader>vI : :SkgReadableIdsRefresh'
 pid: 511e7ff5-4723-41b3-aaa7-7be8f2ce1215
 body: |2-
   The ID-to-title map is cached for the whole Neovim session, so a

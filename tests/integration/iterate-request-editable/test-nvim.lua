@@ -64,8 +64,8 @@ check_each_child(buf, 3, '(viewRequests editableView)', true,
                  'an editable-view request')
 T.check(vim.api.nvim_get_current_line():find('(gnid mirror)', 1, true),
         'the cursor is back on Mirror')
-T.check(notified[#notified] == 'Ran SetEditable on 3 children',
-        'it said it ran SetEditable on 3 children')
+T.check(notified[#notified] == 'Ran RequestEditable on 3 children',
+        'it said it ran RequestEditable on 3 children')
 
 require('skg.save').request_save_buffer()
 wait_for_saves()

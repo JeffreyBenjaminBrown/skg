@@ -14,7 +14,7 @@ local T = dofile('../test-nvim-lib.lua')
 T.arm_timeout(60)
 
 local content_view = require('skg.single_root_content_view')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local save_confirmations = require('skg.save.confirmations')
 local view_requests = require('skg.views')
 
@@ -73,7 +73,7 @@ print('approve refused until a repo is picked')
 -- Pick the clone's skgrepo, then approve.
 local clone_line = T.goto_line_starting_with('* (skg node (skgRepos (nodeRepo ',
   'could not find the clone-to-be headline')
-set_repo.change_repo_at_line(clone_line, 'owned')
+request_repo.change_repo_at_line(clone_line, 'owned')
 save_confirmations.approve_follow()
 
 -- 5. Reopen Q fresh: the clone, in M's skgrepo, where M stands as

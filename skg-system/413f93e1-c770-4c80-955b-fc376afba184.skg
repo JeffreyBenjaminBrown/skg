@@ -24,7 +24,7 @@ body: |2-
   - /implicit/ (foreign N): make N editable (=C-c s e=), edit it, and
     save; any real change to a foreign node is read as a follow request, and
     the save asks you to confirm. N is left untouched on disk.
-  - /explicit/ (owned N): =skg-follow-node= (=C-c m f=), for a node you
+  - /explicit/ (owned N): =skg-follow-node=, for a node you
     already own — used to deepen a follow chain (D follows C follows
     N, all owned). N keeps its own content; only the clone is added. The
     clone is built from N's saved state, so the command refuses a dirty

@@ -1,4 +1,4 @@
--- PURPOSE: <localleader>ru (':SkgDiffViewExtend', 'diffView_extend')
+-- PURPOSE: <localleader>de (':SkgDiffViewExtend', 'diffView_extend')
 -- extends the current buffer of the diff view to the changes it does
 -- not make editable ('docs/diff-view.org', "Extending the diff
 -- view"). A save never makes an occurrence editable or appends a root

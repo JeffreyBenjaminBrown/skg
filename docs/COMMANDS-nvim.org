@@ -81,7 +81,7 @@ notification, naming each skgrepo and how many of its files it
 reloaded ("skg: reloaded 2 files from repo first"), and rerenders
 every open view showing a changed node that holds no unsaved edits.
 A buffer of the diff view so rerendered is also extended to the
-changes it did not show, as <localleader>ru would extend it.
+changes it did not show, as <localleader>de would extend it.
 When something could not be reloaded (a file it could not read,
 say), the whole notice goes instead to the server-warnings buffer
 (=skg://SKG Server Warnings=), under "Repo changes", which is
@@ -218,7 +218,7 @@ protocol to reuse here the way Emacs's C-u did. Call it directly as
 On a follower, asks the next save to remove its attribution, as
 skg-strip-attribution does in Emacs ('docs/follows.org',
 "Attribution"). No binding; does not save.
-*** <localleader>da : :SkgDeleteReferencesToAbsentNode
+*** :SkgDeleteReferencesToAbsentNode
 On an unknown viewnode, remove that exact raw ID from owned structured
 relationships throughout retained telescopes, then refresh only views which
 show a changed recorder or that exact raw ID.
@@ -226,7 +226,7 @@ The command refuses while a view is dirty.  Text links are reported but left
 unchanged, and require confirmation before the structural cleanup.  If the
 scan changes before confirmation, the command refuses the stale approval;
 run it again to rescan.  The warning ends by naming
-':SkgInvestigateUnknownNode' (<localleader>tr), which shows what git
+':SkgInvestigateUnknownNode' (<localleader>tu), which shows what git
 history knows of the ID.
 Under a skgrepo restriction it refuses ("Deleting the references to an
 absent ID requires no skgrepo restriction"), since it rewrites every
@@ -535,7 +535,11 @@ and a =[[id:X][LABEL]]= link is inserted at point.
 The label is the result's title with any inline links inside
 it reduced to their labels (so the new link's label is plain
 text, never another link inside a link).
-*** <localleader>fd : :SkgDefine
+** <localleader>h : help
+Help with skg itself: where the docs define a term (<localleader>hd),
+and what the headline at point is and what its heralds mean
+(<localleader>hp).
+*** <localleader>hd : :SkgDefine
 Goes to where the docs define a term. It asks for a term,
 completing over every term the docs define: each name in a headline
 of =docs/glossary.org=, each term set in bold there, and each key
@@ -552,6 +556,14 @@ asks again), and none is said.
 
 Bound in every buffer, as in Emacs, and in views, reports and .skg
 files, so that zippy reaches it there.
+*** <localleader>hp : :SkgDescribeAtPoint
+As C-c h p does in Emacs: says in plain sentences what the headline
+at point is, when it is a folder, then what each herald it shows
+means, the most informative first, with its own numbers and letters
+read out. Two screen lines or fewer show as a message, more in the
+buffer 'skg://skg describe', a sentence to a paragraph, shown as Emacs
+shows a help window, without taking the cursor; q there closes it. It
+changes nothing.
 ** <localleader>g : going to a node
 *** <localleader>gg : :SkgGotoMostFocused
 Calling this when the cursor is on a link, a node's metadata,
@@ -696,7 +708,7 @@ that still share a name are numbered: =skg://cooking<2>=.
 ** <localleader>t : git operations
 *** <localleader> (g|G)(m|M) : :SkgGotoInGit*
 These four commands are described elsewhere in this document.
-*** <localleader>tr         : :SkgInvestigateUnknownNode
+*** <localleader>tu         : :SkgInvestigateUnknownNode
 The twin of Emacs's skg-investigate-unknown-node. Says what git
 history knows of an unknown graphnode: one that an ID in some list
 names and no graphnode answers to, which a view shows as an unknown
@@ -718,7 +730,7 @@ metadata of the node at point that, on save, causes the server to
 render the relation's folder viewnodes into the view, populated from
 the graph. Each builds both folders of its relation (but containers and
 mentioners build one, as do aliases and flags, which are no relation,
-and <localleader>lu draws the followsFolder afresh and the
+and <localleader>lf draws the followsFolder afresh and the
 mirroredContentFolder after it).
 Under each member of a partner folder hangs its containerward chain,
 under a member of the followsFolder in a folded containers folder of its
@@ -786,26 +798,56 @@ The hiderFolder and hiddenFolder -- both write-protected (☮). Hiding is edited
 a member as such, the followed-and-followers folder, or the folder of what a note hides
 outside its follow partners, never from these folders. On a node that neither
 hides nor is hidden, nothing appears.
-*** <localleader>lf : :SkgShowFolderOfFollows
-The followsFolder, editable and shown even when empty: first the nodes
-this node follows, in its list's order, each claiming membership (=bK=;
-a mutual, which also follows this node, =bKb=); then the nodes that follow
-this one and that it neither follows nor hides, each claiming nothing
-(=Kb=), by the order of their home skgrepos in your config; then
-every other mirror of this node that it does not hide (a follower of
-what it follows, say), each claiming nothing, nearest first, with no
-'b' flag; last, the folder of what this node hides outside its follow
-partners, when it hides any: what no member of the followed-and-followers folder,
-followee, follower or other mirror, contains (a hide a member contains stands under
-that member instead, in its folder of what this node hides in it).
-The folder is flat: no member shows a followed-and-followers folder of its own unless
-asked (this command, on the member). Typing a member in, or attaching a
-follower (<localleader>sa), makes this node follow it. Deleting a member
-it follows stops the follower; detaching a mutual stops only the follower;
-deleting a mutual, a follower or another mirror also hides it, so that it moves to the
-hidden-outside folder, whence deleting it unhides it. Deleting a
-"restricted" member (one the skgrepo restriction keeps out), in
-either folder, changes nothing, and it is drawn again.
+*** <localleader>lf : :SkgShowFoldersOfFlock
+The node's flock: the notes that follow it and those it follows,
+directly or through others. Two folders: the followsFolder, drawn
+afresh and shown even when empty, and right after it the
+mirroredContentFolder, "Its mirrors contain these.", last among this
+node's folders, right before its content.
+
+The followsFolder lists first the nodes this node follows, in its
+list's order, each claiming membership (=bK=; a mutual, which also
+follows this node, =bKb=); then the nodes that follow this one and
+that it neither follows nor hides, each claiming nothing (=Kb=), by
+the order of their home skgrepos in your config; then every other
+mirror of this node that it does not hide (a follower of what it
+follows, say), each claiming nothing, nearest first, with no 'b'
+flag; last, the folder of what this node hides outside its follow
+partners, when it hides any: what no member of the
+followed-and-followers folder, followee, follower or other mirror,
+contains (a hide a member contains stands under that member instead,
+in its folder of what this node hides in it). Each member is drawn
+write-protected and bare, since what it shows stands in the
+mirroredContentFolder instead; <localleader>se on one draws it editable. The
+folder is flat: no member shows a flock of its own unless asked
+(this command, on the member). Typing a member in, or attaching a
+follower (<localleader>sa), makes this node follow it. Deleting a member it
+follows stops the follower; detaching a mutual stops only the
+follower; deleting a mutual, a follower or another mirror also hides
+it, so that it moves to the hidden-outside folder, whence deleting it
+unhides it. Deleting a "restricted" member (one the skgrepo
+restriction keeps out), in either folder, changes nothing, and it is
+drawn again.
+
+The mirroredContentFolder holds, when this node hides some of them, the folder
+of those it hides; next, when you keep some of them in another note of
+yours, the folder of those you keep elsewhere, write-protected (☮),
+each with a folded containers folder naming where you keep it; then
+every node this node's mirrors show that it
+neither contains nor hides and that you keep in no other note, each
+once, write-protected, in reverse priority order, the most urgent
+author's last, next to this node's content. As in Emacs
+('docs/COMMANDS.org', "C-c l f"): <localleader>se on a member draws it
+editable; <localleader>ic<localleader>se on the folder's headline
+marks every member, passing over the folders of those this node hides
+and of those you keep elsewhere,
+and one ':w' makes them all editable. A save reads two gestures
+there: a member moved directly under this node, which integrates it;
+and a member the folder lists itself deleted with everything under it
+('dd' on its folded line), which this node then hides, the save
+saying so. Every other change in the three folders is refused, and
+nothing is written.
+See 'docs/follows.org', "Mirrored content, in one folder".
 *** <localleader>lp : :SkgShowFolderOfFlags
 Shows the write-protected, true-only flags folder as titleless viewnodes whose
 heralds carry their labels, in canonical order.
@@ -845,30 +887,7 @@ redraw it.
 The mentionerFolder -- the nodes that link to this one. Write-protected
 (☮): a link lives in the linking node's text. On a node nothing links to,
 nothing appears.
-*** <localleader>lu : :SkgShowFolderOfMirroredContent
-The mirroredContentFolder, "Its mirrors contain these.", after the
-followsFolder, which it draws afresh, each mirror there write-protected
-and bare, and last among this node's folders, right before its
-content: first in it, when this node hides some of them, the folder
-of those it hides; next, when you keep some of them in another note of
-yours, the folder of those you keep elsewhere, write-protected (☮),
-each with a folded containers folder naming where you keep it; then
-every node this node's mirrors show that it
-neither contains nor hides and that you keep in no other note, each
-once, write-protected, in reverse priority order, the most urgent
-author's last, next to this node's content. As in Emacs
-('docs/COMMANDS.org', "C-c l u"): <localleader>se on a member draws it
-editable; <localleader>ic<localleader>se on the folder's headline
-marks every member, passing over the folders of those this node hides
-and of those you keep elsewhere,
-and one ':w' makes them all editable. A save reads two gestures
-there: a member moved directly under this node, which integrates it;
-and a member the folder lists itself deleted with everything under it
-('dd' on its folded line), which this node then hides, the save
-saying so. Every other change in the three folders is refused, and
-nothing is written.
-See 'docs/follows.org', "Mirrored content, in one folder".
-** <localleader>s : setting node properties
+** <localleader>s : node properties, requested for the next save
 *** first some vocab: 'editable' and 'write-protected'
 A view of a node can be editable or write-protected.
 Typically the first place in the buffer that depicts a node
@@ -898,7 +917,7 @@ The way out is to make the edit at the node's editable occurrence
 instead, or to undo it, make this occurrence editable
 (<localleader>se on it), save, and edit it then.
 *** PITFALL: Don't make something 'editable' by directly editing its metadata.
-Instead, use 'SetEditable' (<localleader>se), below.
+Instead, use 'RequestEditable' (<localleader>se), below.
 A write-protected occurrence shows none of the node's content,
 and the save reads an editable occurrence's body and children
 as the node's whole body and content.
@@ -908,7 +927,7 @@ write-protected stands editable in the buffer
 read from its line alone, it would erase an owned node's body and content,
 or follow a foreign node empty.
 The refusal names every such headline at once.
-'SetEditable' keeps the mark until the save's redraw
+'RequestEditable' keeps the mark until the save's redraw
 shows the occurrence editable, with its content;
 the metadata editor (<localleader>vm) offers that request in place of the mark.
 An undo past a save or a redraw brings back text the view no longer
@@ -923,7 +942,7 @@ Making a node write-protected is likewise a request
 ('RequestWriteProtected' (<localleader>sw), below), which the server
 performs: the children of the write-protected occurrence then claim
 nothing, since a write-protected occurrence has no content.
-*** <localleader>se : :SkgSetEditable
+*** <localleader>se : :SkgRequestEditable
 If you want to see the editable view of that node
 from a place where it is currently shown in a write-protected form,
 call this function. It will make the current editable view
@@ -988,7 +1007,7 @@ save. It refuses where <localleader>st does, with the same messages,
 and on a headline that claims membership already it says so and
 changes nothing. It does not save. The metadata editor (<localleader>vm) offers
 'noClaim' as well.
-*** <localleader>ss : :SkgSetRepo
+*** <localleader>ss : :SkgRequestRepo
 Changes the skgrepo of the node at point.
 The prompt starts with the current skgrepo as editable command-line
 text. You can type the new skgrepo name directly,
@@ -1020,8 +1039,8 @@ skgrepos, it saves nothing yet: it lists them in
 =skg://SKG Stranded Relationships=, beside the view, and asks
 whether to reset all of them to their new defaults, none, or each in turn;
 then it saves with that answer, or not at all if you quit.
-*** <localleader>sS : :SkgSetRepoRecursive
-Like 'SetRepo', but it also
+*** <localleader>sS : :SkgRequestRepoRecursive
+Like 'RequestRepo', but it also
 changes the skgrepo of every content descendent of the node at point
 whose skgrepo matches the original skgrepo of the node at point.
 Only member descendents (those without the 'noClaim' atom) are
@@ -1038,7 +1057,7 @@ nothing.
 The write-protected warning and the save's handling of relationships
 described under <localleader>ss apply here too, across the whole
 subtree.
-*** <localleader>sr : :SkgSetRelRepo
+*** <localleader>sr : :SkgRequestRelRepo
 Sets the relRepo of the relationship the headline at point represents
 -- =contains= for a content child, the folder's relation for a member
 of an editable partner folder, or the alias membership for an alias
@@ -1071,7 +1090,7 @@ The command only edits the buffer; save the view to apply it.
 **** what <localleader>sr refuses
 It writes nothing, and says why, where the headline at point
 represents no relationship it can set. The messages are those of
-the Emacs client's C-c s r ('skg-set-relRepo').
+the Emacs client's C-c s r ('skg-request-relRepo').
 ***** off a relationship
 "Not on a headline"; "Not on an occurrence, an unknown viewnode or a
 restricted viewnode" (on a folder, a ghost or a tombstone, say);
@@ -1094,8 +1113,8 @@ under an editable folder of a write-protected occurrence.
 "Cannot request a relRepo where a delete, merge or flag request is
 pending": the headline already holds one of those, which takes the
 edit request's one slot.
-*** <localleader>sR : :SkgSetRelRepoRecursive
-Like 'SetRelRepo', but applied throughout the subtree at point (the
+*** <localleader>sR : :SkgRequestRelRepoRecursive
+Like 'RequestRelRepo', but applied throughout the subtree at point (the
 node at point's own relationship to its viewparent included).
 
 It first asks, in a menu buffer, which role the view-children should
@@ -1119,16 +1138,16 @@ non-vognodes entirely. A pending delete, nodeMerge or flag request
 anywhere in the walk refuses the whole gesture before any edit
 ("Cannot request a relRepo where a delete, merge or flag request is
 pending"). Save the view afterward to apply the changes.
-*** <localleader>sx : :SkgSetFlagSearchMatching
+*** <localleader>sx : :SkgRequestFlagSearchMatching
 Prompts between =search matching= and =no search matching= and stages the
 desired state without saving. Foreign/write-protected/unsaved roots and a
 node that already holds an edit request (delete, a nodeMerge or a
 flag) are refused. A processed request stays beside it. A pending
 relRepo request gives way to it, and the message says so: "replaced a
 pending relRepo request". ':SkgDelete' (<localleader>dd) and
-':SkgSetMergeRequest' (<localleader>sm) replace a pending relRepo
+':SkgRequestMerge' (<localleader>sm) replace a pending relRepo
 request too, and a flag request, without saying so.
-*** <localleader>sX : :SkgSetFlagSearchMatchingRecursive
+*** <localleader>sX : :SkgRequestFlagSearchMatchingRecursive
 Applies one selected state uniformly through the true-content
 subtree ('docs/glossary.org', "true-content subtree"),
 deduplicating PIDs and reporting ineligible descendants; the message
@@ -1136,7 +1155,7 @@ counts the pending relRepo requests it replaced. It prunes non-vognodes,
 branches carrying =noClaim=, ghosts, unknown viewnodes and restricted
 viewnodes. Save with
 =:w= afterward.
-*** <localleader>sm : :SkgSetMergeRequest
+*** <localleader>sm : :SkgRequestMerge
 (See [[./merging.org][the docs on merging]] for why would you merge two nodes,
 and what it means to do that.)
 
@@ -1172,11 +1191,11 @@ and on any other headline that is not a removed membership with
 "Only a removed membership can be restored", at once. It does not
 save. Save with =:w= afterward to apply it. A relationship whose other end is still deleted
 is not restored; the save says so.
-** <localleader>r : the diff view: extending, committing, moving between changes
+** <localleader>d : the diff view: extending, committing, moving between changes
 These act on the buffers of the diff view (<localleader>vd). Marking
 its changes processed is <localleader>m ("<localleader>m : processed
 marks, in the diff view").
-*** <localleader>ru : :SkgDiffViewExtend
+*** <localleader>de : :SkgDiffViewExtend
 Extends the buffer of the diff view to every change not editable in it.
 Each changed node with no editable occurrence becomes editable where
 the buffer first shows it, in content or else in a partner folder,
@@ -1190,9 +1209,9 @@ is a buffer after any redraw that would otherwise leave a changed note
 with no definitive occurrence in it (a new empty follower shown only in
 its original's followed-and-followers folder, say): 'docs/diff-view.org', "A redraw
 holds every changed note definitively".
-(Emacs: C-c r u.)
-*** <localleader>rc : :SkgStageAndCommit
-<localleader>rc commits every node whose changes are all processed,
+(Emacs: C-c d e.)
+*** :SkgStageAndCommit
+:SkgStageAndCommit commits every node whose changes are all processed,
 except one that needs a node whose changes are not. A node's changes
 are its own (its text, aliases, extra IDs, flags, home skgrepo, its
 existence) and those of its lists, so a child's ~ is its container's
@@ -1205,10 +1224,10 @@ it is part of a merge whose other parts do not all go in.
 
 A node one of whose files, at HEAD or now, is not what skg writes for
 it (another field order, say, which only a hand edit makes) is not
-processed, so <localleader>rc leaves it out, however many of its
+processed, so :SkgStageAndCommit leaves it out, however many of its
 marks are set: its file may have changed in a way the diff view does
 not show, and no mark covers. Such a node goes in only with
-<localleader>rC, or with Git.
+:SkgStageAndCommitEverything, or with Git.
 
 It opens the buffer 'skg://skg commit message', in which you write
 the commit message, as in magit, and moves the cursor there (to a
@@ -1218,7 +1237,7 @@ with that message, and '<localleader>ck' (':SkgCommitMessageCancel')
 cancels and deletes the buffer; either one gives back its window,
 closing it if it was opened for the buffer. ':w' commits nothing: the
 buffer is no file's. The winbar says which commit '<localleader>cc'
-makes: the buffer remembers whether <localleader>rc or <localleader>rC
+makes: the buffer remembers whether :SkgStageAndCommit or :SkgStageAndCommitEverything
 opened it last. The message is sent as written, less its
 trailing whitespace; a blank one is refused. Nothing is asked. The
 notification afterward says what went in and what is left, and names
@@ -1227,33 +1246,33 @@ nodes, in public (9c1e40d), private (41aa07f). 2 changed nodes are
 left; 1 of them is processed but waits: 'Plans for spring' names 'Seed
 order', which is new and does not go in." It names each node left
 because it changed in a way no mark covers, and how: "...; 1 of them
-changed in a way no mark covers, which <localleader>rC or Git can
+changed in a way no mark covers, which :SkgStageAndCommitEverything or Git can
 commit: 'Spring' (its file changed in a way the diff view does not
 show (formatting, say))." When nothing is processed it says "Nothing is processed,
-so nothing was committed; <localleader>rC commits everything."
+so nothing was committed; :SkgStageAndCommitEverything commits everything."
 
 After sending, the buffer keeps the message until it is moot: once
 something is committed, or nothing had changed and nothing failed,
 the buffer is deleted. When nothing is committed otherwise (nothing
 processed, everything processed waiting, a "yes" declined, a refusal,
-an error), the message stays there, and <localleader>rc or
-<localleader>rC reopens it. What was staged in git by hand never goes
+an error), the message stays there, and :SkgStageAndCommit or
+:SkgStageAndCommitEverything reopens it. What was staged in git by hand never goes
 in, and stays staged: a commit is HEAD's tree plus the committed
 nodes' files. Every open view must be saved or reverted first.
 Afterward the open buffers of the diff view are rerendered: each
 keeps its roots, its folding and what it made editable, and what was
 committed no longer shows as a change. The commit lapses the marks of
 everything it committed; every other mark stays.
-(Emacs: C-c r c.)
-*** <localleader>rC : :SkgStageAndCommitEverything
+(Emacs: M-x skg-stage-and-commit.)
+*** :SkgStageAndCommitEverything
 Commits every changed node of the owned skgrepos, processed or not,
-with a message written in the same buffer as <localleader>rc's, by
+with a message written in the same buffer as :SkgStageAndCommit's, by
 the same commit, so nothing waits. If some changed node is not
 processed, it first shows the processed summary and proceeds only if
 you type the word "yes"; any other answer, or an interrupt, leaves
 everything as it was and says "Not committed; your message is kept in
-skg://skg commit message". (Emacs: C-c r C.)
-*** <localleader>rnc : :SkgDiffViewGotoNextChange
+skg://skg commit message". (Emacs: M-x skg-stage-and-commit-everything.)
+*** <localleader>dnc : :SkgDiffViewGotoNextChange
 Moves the cursor to the next headline with change facts after it: a headline
 whose metadata carries a '(leaves ...)' change fact, the server's count of
 the changes it names. It skips a ☮ occurrence (not a ghost) standing directly in a
@@ -1261,54 +1280,54 @@ folder labelled "... (other files)" (its other containers, mentioners
 or hiders changed), and one standing in the followed-and-followers folder born only of
 following the viewparent ('(birth (follows out 2))'): that member records
 the relationship in its own file, and its change is drawn, and visited,
-where its node stands editable. <localleader>rnC visits those too.
+where its node stands editable. <localleader>dnC visits those too.
 The cursor lands at the start of the headline's
 line. It does not wrap: past the last one it says "No
 further change" and leaves the cursor, or, when only skipped ones are
 left, "No further change but ☮ ones in "(other files)" folders;
-<localleader>rnC visits them". It works in any skg buffer;
+<localleader>dnC visits them". It works in any skg buffer;
 outside the diff view no headline names a change, so it finds none.
 Every redraw of an unrestricted buffer of the diff view draws each
 changed note as an occurrence of its own, never only as such a ☮
-member (a new empty follower, <localleader>me, is at once editable in its
+member (a new empty follower, <localleader>mf, is at once editable in its
 original's followed-and-followers folder), so
 it reaches every change. Under a skgrepo restriction a redraw does not
 extend, so a changed note can stand only as such a member; it skips
-it there too, and <localleader>rnU and its like reach it, as it does
+it there too, and <localleader>dnU and its like reach it, as it does
 once the restriction is lifted (<localleader>vl).
-*** <localleader>rnu : :SkgDiffViewGotoNextUnprocessedChange
+*** <localleader>dnu : :SkgDiffViewGotoNextUnprocessedChange
 The same, visiting only headlines with change facts that are not
 processed: a headline counts as processed when every change it names
 is marked. Past the last
 one it says "No further unprocessed change".
-*** <localleader>rnp : :SkgDiffViewGotoNextProcessedChange
+*** <localleader>dnp : :SkgDiffViewGotoNextProcessedChange
 The same, visiting only processed headlines with change facts. Past the last one it
 says "No further processed change".
-*** <localleader>rpc : :SkgDiffViewGotoPreviousChange
-Like <localleader>rnc, backward: moves the cursor to the previous
+*** <localleader>dpc : :SkgDiffViewGotoPreviousChange
+Like <localleader>dnc, backward: moves the cursor to the previous
 headline with change facts before it. Before the first one it says "No earlier
 change".
-*** <localleader>rpu : :SkgDiffViewGotoPreviousUnprocessedChange
-Like <localleader>rnu, backward. Before the first one it says "No
+*** <localleader>dpu : :SkgDiffViewGotoPreviousUnprocessedChange
+Like <localleader>dnu, backward. Before the first one it says "No
 earlier unprocessed change".
-*** <localleader>rpp : :SkgDiffViewGotoPreviousProcessedChange
-Like <localleader>rnp, backward. Before the first one it says "No
+*** <localleader>dpp : :SkgDiffViewGotoPreviousProcessedChange
+Like <localleader>dnp, backward. Before the first one it says "No
 earlier processed change".
-*** <localleader>rnC : :SkgDiffViewGotoNextChangeAnywhere
-Like <localleader>rnc, visiting the headlines it skips too: every
+*** <localleader>dnC : :SkgDiffViewGotoNextChangeAnywhere
+Like <localleader>dnc, visiting the headlines it skips too: every
 headline with change facts. Each of the six motions has such a twin,
 its last letter capital, ending in 'Anywhere'; at the end each says
 what its plain twin says, naming no other key.
-*** <localleader>rnU : :SkgDiffViewGotoNextUnprocessedChangeAnywhere
-Like <localleader>rnu, skipping nothing.
-*** <localleader>rnP : :SkgDiffViewGotoNextProcessedChangeAnywhere
-Like <localleader>rnp, skipping nothing.
-*** <localleader>rpC : :SkgDiffViewGotoPreviousChangeAnywhere
-Like <localleader>rpc, skipping nothing.
-*** <localleader>rpU : :SkgDiffViewGotoPreviousUnprocessedChangeAnywhere
-Like <localleader>rpu, skipping nothing.
-*** <localleader>rpP : :SkgDiffViewGotoPreviousProcessedChangeAnywhere
-Like <localleader>rpp, skipping nothing.
+*** <localleader>dnU : :SkgDiffViewGotoNextUnprocessedChangeAnywhere
+Like <localleader>dnu, skipping nothing.
+*** <localleader>dnP : :SkgDiffViewGotoNextProcessedChangeAnywhere
+Like <localleader>dnp, skipping nothing.
+*** <localleader>dpC : :SkgDiffViewGotoPreviousChangeAnywhere
+Like <localleader>dpc, skipping nothing.
+*** <localleader>dpU : :SkgDiffViewGotoPreviousUnprocessedChangeAnywhere
+Like <localleader>dpu, skipping nothing.
+*** <localleader>dpP : :SkgDiffViewGotoPreviousProcessedChangeAnywhere
+Like <localleader>dpp, skipping nothing.
 ** <localleader>m : processed marks, in the diff view
 In a buffer of the diff view (<localleader>vd), each change can
 be marked processed. A mark approves the change as it is now:
@@ -1337,13 +1356,13 @@ way again and the mark lapses.
 
 After every save of one of the diff view's buffers, a
 notification shows the processed summary, in nodes, the unit
-<localleader>rc commits: "12 of 14 changed nodes are processed (1 of
+:SkgStageAndCommit commits: "12 of 14 changed nodes are processed (1 of
 them waits)", or "Commit ready. All 14 of 14 changed nodes are
-processed." "Commit ready" means <localleader>rc would commit every
+processed." "Commit ready" means :SkgStageAndCommit would commit every
 changed node. A changed node counts as processed when every change it
-records is marked, its other changes among them; a processed node waits when <localleader>rc
-would hold it back (see <localleader>rc). The summary
-adds how many changes are not editable in this view (<localleader>ru
+records is marked, its other changes among them; a processed node waits when :SkgStageAndCommit
+would hold it back (see :SkgStageAndCommit). The summary
+adds how many changes are not editable in this view (<localleader>de
 extends the diff view to them) and how many nodes changed in foreign
 skgrepos.
 
@@ -1442,18 +1461,18 @@ As <localleader>mbP, new nodes walked along every relationship
 they record. (Emacs: C-u C-u C-c m b p.)
 *** <localleader>Mbu : :SkgMarkBothUnprocessedOutward
 As <localleader>Mbp, but unmarks. (Emacs: C-u C-u C-c m b u.)
-*** <localleader>mhp : :SkgMarkHomeSkgrepoMoveProcessed
+*** <localleader>mmp : :SkgMarkHomeSkgrepoMoveProcessed
 Marks processed the home-skgrepo move of the node at point (or the
-move at point), at the next save. (Emacs: C-c m h p.)
-*** <localleader>mhu : :SkgMarkHomeSkgrepoMoveUnprocessed
-As <localleader>mhp, but unmarks. (Emacs: C-c m h u.)
-*** <localleader>mhP : :SkgMarkHomeSkgrepoMoveProcessedRecursive
+move at point), at the next save. (Emacs: C-c m m p.)
+*** <localleader>mmu : :SkgMarkHomeSkgrepoMoveUnprocessed
+As <localleader>mmp, but unmarks. (Emacs: C-c m m u.)
+*** <localleader>mmP : :SkgMarkHomeSkgrepoMoveProcessedRecursive
 Also marks every descendant whose home skgrepo moved between the same
-two skgrepos. <localleader>Mhp does the same. (Emacs: C-u C-c m h p,
-or C-u C-u C-c m h p.)
-*** <localleader>mhU : :SkgMarkHomeSkgrepoMoveUnprocessedRecursive
-As <localleader>mhP, but unmarks. <localleader>Mhu does the same.
-(Emacs: C-u C-c m h u, or C-u C-u C-c m h u.)
+two skgrepos. <localleader>Mmp does the same. (Emacs: C-u C-c m m p,
+or C-u C-u C-c m m p.)
+*** <localleader>mmU : :SkgMarkHomeSkgrepoMoveUnprocessedRecursive
+As <localleader>mmP, but unmarks. <localleader>Mmu does the same.
+(Emacs: C-u C-c m m u, or C-u C-u C-c m m u.)
 ** <localleader>m : other graph modifications
 *** <localleader>mc : :SkgReplaceLinkWithContent
 Replace the leaf at point with a content relationship to the
@@ -1475,7 +1494,7 @@ write-protected occurrence for the link target. The parent is
 editable, so saving records the dest as content of the
 parent; the replacement child is write-protected, so its own text is
 not rewritten from the link label.
-*** <localleader>mf : :SkgFollow
+*** :SkgFollow
 Follow the node at point that you already own: create a private
 clone that follows it. This is the explicit counterpart to the
 implicit follower (which is triggered by editing a /foreign/ node);
@@ -1506,9 +1525,9 @@ The clone follows the node, and the original
 keeps its own (owned) content. If a note you own already follows
 the node, the save is rejected, naming that follow: edit it instead.
 This guard keeps a second follower from being made by accident; to make
-another follower of the node on purpose, use <localleader>me
+another follower of the node on purpose, use <localleader>mf
 (':SkgFollowEmpty'), which the guard does not stop. See =docs/follows.org=.
-*** <localleader>me : :SkgFollowEmpty
+*** <localleader>mf : :SkgFollowEmpty
 Follow the node at point (yours or someone else's) into a new note of
 yours that takes none of its content: the new note has the node's
 title and body, follows it, and contains and hides nothing. So all of
@@ -1516,7 +1535,7 @@ the node's content that you keep nowhere stands under it in the new
 note's followed-and-followers folder, as unintegrated content, to take one child at a
 time: write in a child there, or move it out of the folder. It is
 what typing the node into a new note's followed-and-followers folder and saving makes,
-with the attribution an ordinary follow records. (Emacs: C-c m e.)
+with the attribution an ordinary follow records. (Emacs: C-c m f.)
 
 It asks for the skgrepo on the command line: "Repo for the clone
 "TITLE" (default SKGREPO): ", over the owned skgrepos the skgrepo
@@ -1528,7 +1547,7 @@ command is the approval. The server makes the follower in one write, a
 notification says what it made, the views that show the node are
 redrawn, and then a view of the new note opens.
 
-Already following the node is no bar, unlike <localleader>mf: it says
+Already following the node is no bar, unlike :SkgFollow: it says
 so, and makes another follower. Refuses while the buffer has unsaved
 edits, which the redraw would replace; other buffers with unsaved
 edits are not redrawn. See =docs/follows.org=, "The empty follower".
@@ -1560,7 +1579,7 @@ called from the body, the cursor moves to the start of the headline.
 A bodyless headline is left alone unless its children need to be
 revealed. A one-line body cannot be folded, since vim cannot close a
 one-line fold; the command says so and leaves it shown.
-*** <localleader>vc : :SkgToggleRainbowHeadlines
+*** <localleader>vr : :SkgToggleRainbowHeadlines
 Turns the rainbow of headline colors off in every view, or back on.
 Off, each headline's stars and title are drawn in the view's default
 face (white on black), whatever their level; the heralds, links and
@@ -1607,7 +1626,7 @@ leaves no changed note of yours without a definitive occurrence in
 the buffer: where it would (a new empty follower shown only in its
 original's followed-and-followers folder, a change made in another view under a
 write-protected member, a root you deleted, an occurrence you
-write-protected), it extends the buffer as <localleader>ru does,
+write-protected), it extends the buffer as <localleader>de does,
 making editable where it stands what it can and appending the missing
 roots last. Otherwise a save makes nothing editable that the buffer
 already shows, and appends no root. Under a skgrepo restriction it
@@ -1634,7 +1653,7 @@ committing anything checks that the commit would read back as a
 valid graph differing from the worktree by exactly the changes left
 out; otherwise nothing is committed. Review with the processed marks
 (<localleader>m), and commit what you have processed with
-<localleader>rc.
+:SkgStageAndCommit.
 The merges buffer shows each nodeMerge since HEAD: the acquiree and
 its acquirer, in context. The acquiree's text preserver appears as a
 new member of the acquirer's content. The skgrepo
@@ -1859,7 +1878,7 @@ shows all that Emacs's mode line shows of skg: "SKG:the perspective
 of tracy ⟪Y⟫", say, in a view with its heralds on, and the marks of
 the other skg modes (" skg-titles" readable IDs, " Linkstack",
 " skg-file" and the like) where they are on.
-*** <localleader>vr : :SkgReadableIdsToggle
+*** <localleader>vi : :SkgReadableIdsToggle
 This changes how node IDs are displayed.
 The ID itself is a kind of special random gibberish called UUID v4.
 When ReadableIdsToggle is on,
@@ -1876,7 +1895,7 @@ right after an ID goes after its title. After neogit refreshes, it
 annotates the neogit buffers it is on in again.
 (It doesn't yet know how to read the git history
 to find titles for deleted files.)
-*** <localleader>vR : :SkgReadableIdsRefresh
+*** <localleader>vI : :SkgReadableIdsRefresh
 The ID-to-title map is cached for the whole Neovim session, so a
 neogit refresh re-requests nothing it has already seen. This empties
 the cache and annotates the current buffer again. Use it after
@@ -1905,14 +1924,6 @@ with the '(skg ...)' metadata stripped from every headline.
 Otherwise it does nothing.
 This is useful for copying a read-only projection of some data
 into another application.
-*** <localleader>v? : :SkgDescribeAtPoint
-As C-c v ? does in Emacs: says in plain sentences what the headline
-at point is, when it is a folder, then what each herald it shows
-means, the most informative first, with its own numbers and letters
-read out. Two screen lines or fewer show as a message, more in the
-buffer 'skg://skg describe', a sentence to a paragraph, shown as Emacs
-shows a help window, without taking the cursor; q there closes it. It
-changes nothing.
 ** <localleader>ic, <localleader>is : run a command at each child or sibling
 *** <localleader>ic : :SkgIterateOverChildren
 <localleader>ic, then another '<localleader>' key of a view, runs that
@@ -1931,10 +1942,10 @@ pasted, a child skipped where the command would refuse by hand, a
 failing run, the refusal while another view is unsaved, and the
 message are as in Emacs
 ('docs/COMMANDS.org', "C-c i c"), with the commands' Neovim names:
-SetEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
+RequestEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
 Delete, DeleteRecursive, StripAttribution, Detach, Attach,
-RestoreDeletedNode, RestoreRemovedMembership, SetRepo,
-SetRepoRecursive and OrgBodyToggle, the
+RestoreDeletedNode, RestoreRemovedMembership, RequestRepo,
+RequestRepoRecursive and OrgBodyToggle, the
 ShowFolderOf commands and every Mark command (the Contentward,
 Outward and Recursive forms too). None of them saves. Their 'iterate' field in
 'M.commands' of 'nvim/lua/skg/keymaps.lua' marks them.
@@ -2132,7 +2143,7 @@ discarding them.
 ** <localleader>z : :SkgZippyMode, typing without <localleader>
 In zippy, typing a key sequence K runs what <localleader>K runs, and
 typing edits nothing: 'mnp' marks the node processed, 'vd' opens the
-diff view, 'icse' runs SetEditable at each child. 'z' leaves zippy
+diff view, 'icse' runs RequestEditable at each child. 'z' leaves zippy
 (':SkgZippyExit').
 
 The mode is global: <localleader>z turns it on in every skg buffer at
@@ -2165,7 +2176,7 @@ Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere; every ':Skg' command works
 anywhere.
 - In every buffer: <localleader>ff, fi and fl (search),
-  <localleader>fd (go to where the docs define a term),
+  <localleader>hd (go to where the docs define a term),
   <localleader>gi (go to a typed ID) and <localleader>vl (switch the
   skgrepo restriction), as global keys, which another plugin's keys
   in a buffer can shadow.

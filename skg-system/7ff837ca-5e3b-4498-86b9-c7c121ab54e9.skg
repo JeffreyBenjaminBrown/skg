@@ -68,7 +68,7 @@ body: |2-
   ("skg: reloaded 2 files from repo first"), and rerenders every open view
   showing a changed node that holds no unsaved edits. A buffer of the
   diff view so rerendered is also extended to the changes it did not
-  show, as C-c r u would extend it. When something
+  show, as C-c d e would extend it. When something
   could not be reloaded (a file it could not read, say), the whole
   notice goes instead to the server-warnings buffer
   (=*SKG Server Warnings*=), under "Repo changes", which is shown. A view with unsaved edits keeps them, and its save

@@ -1,4 +1,4 @@
--- PURPOSE: <localleader>da (':SkgDeleteReferencesToAbsentNode',
+-- PURPOSE: ':SkgDeleteReferencesToAbsentNode' (
 -- 'delete_references_to_absent_node') removes the owned references to
 -- the unknown viewnode at point: the explicit cleanup of one
 -- unknown's raw relationship ID. It refuses while a view has unsaved

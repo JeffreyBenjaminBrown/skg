@@ -7,8 +7,8 @@ body: |2-
   folder, a property member, a ghost, an unknown viewnode, a
   restricted viewnode, a tombstone and a child carrying =noClaim= end
   it, with everything under them. The recursive gestures walk it: the
-  recursive flag gesture ('skg-set-flag-search-matching' with =C-u=,
+  recursive flag gesture ('skg-request-flag-search-matching' with =C-u=,
   =C-u C-c s x=; =<localleader>sX= in Neovim) and the recursive
-  skgrepo gesture ('skg-set-repo' with =C-u=, =C-u C-c s s=;
+  skgrepo gesture ('skg-request-repo' with =C-u=, =C-u C-c s s=;
   =<localleader>sS=), which also passes through the followed-and-followers folders below
   it, into each editable mirror and its true-content subtree.

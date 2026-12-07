@@ -366,7 +366,7 @@ def check_moving_to_another_skgrepo (context):
 def check_marking_like_moves_processed (context):
   """In the diff view, 'processed node subtree' on a home skgrepo move
   marks every move between the same two skgrepos in the moved node's
-  subtree, as 'C-u C-c m h p' does: the branch's and its leaf's, and
+  subtree, as 'C-u C-c m m p' does: the branch's and its leaf's, and
   not the move of the node above them."""
   folder = os . path . join ( context [ "scratch" ], "review", "like-moves" )
   require_tool_run ([ "diff", "--out-dir", folder ])

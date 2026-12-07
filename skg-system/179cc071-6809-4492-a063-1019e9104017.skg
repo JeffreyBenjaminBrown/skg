@@ -1,4 +1,4 @@
-title: '<localleader>sX : :SkgSetFlagSearchMatchingRecursive'
+title: '<localleader>sX : :SkgRequestFlagSearchMatchingRecursive'
 pid: 179cc071-6809-4492-a063-1019e9104017
 body: |2-
   Applies one selected state uniformly through the true-content

@@ -28,13 +28,13 @@ body: |2-
 
   After every save of one of the diff view's buffers, a
   notification shows the processed summary, in nodes, the unit
-  <localleader>rc commits: "12 of 14 changed nodes are processed (1 of
+  :SkgStageAndCommit commits: "12 of 14 changed nodes are processed (1 of
   them waits)", or "Commit ready. All 14 of 14 changed nodes are
-  processed." "Commit ready" means <localleader>rc would commit every
+  processed." "Commit ready" means :SkgStageAndCommit would commit every
   changed node. A changed node counts as processed when every change it
-  records is marked, its other changes among them; a processed node waits when <localleader>rc
-  would hold it back (see <localleader>rc). The summary
-  adds how many changes are not editable in this view (<localleader>ru
+  records is marked, its other changes among them; a processed node waits when :SkgStageAndCommit
+  would hold it back (see :SkgStageAndCommit). The summary
+  adds how many changes are not editable in this view (<localleader>de
   extends the diff view to them) and how many nodes changed in foreign
   skgrepos.
 

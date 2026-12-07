@@ -1,6 +1,6 @@
-;;; test-skg-set-relRepo.el --- Tests for skg-set-relRepo
+;;; test-skg-set-relRepo.el --- Tests for skg-request-relRepo
 ;;;
-;;; skg-set-relRepo (C-c s r; formerly skg-privatize-relationship, see
+;;; skg-request-relRepo (C-c s r; formerly skg-privatize-relationship, see
 ;;; docs/COMMANDS.org) classifies the relationship the headline at point
 ;;; represents, asks the server for that relationship's (default, current)
 ;;; relRepos, and offers the skgrepos at least as private as the default
@@ -401,7 +401,7 @@ unknown does."
    (lambda ()
      (goto-char (point-min))
      (should-error
-      (skg--set-relRepo-recursive-walk 'content "trusted"))
+      (skg--request-relRepo-recursive-walk 'content "trusted"))
      (should-not (string-match-p "relRepo" (test--buffer-line 2))))))
 
 (ert-deftest test-alias-command-derives-default-locally ()
@@ -425,7 +425,7 @@ unknown does."
                  ((symbol-function 'process-send-string)
                   (lambda (&rest _)
                     (ert-fail "alias command must not contact relationship endpoint"))))
-         (skg--set-relRepo-at-point))
+         (skg--request-relRepo-at-point))
        (should (equal seen-choices
                       (list "private" "trusted"
                             skg--relRepo-no-override)))
@@ -453,7 +453,7 @@ its relation, so the server can answer with the relationship's default."
                   (lambda () 'fake-proc))
                  ((symbol-function 'process-send-string)
                   (lambda (_proc string) (push string sent))))
-         (skg--set-relRepo-at-point))
+         (skg--request-relRepo-at-point))
        (should (= 1 (length sent)))
        (let ((request (read (car sent))))
          (should (equal (cdr (assq 'recorder request)) "recorder"))
@@ -463,7 +463,7 @@ its relation, so the server can answer with the relationship's default."
 ;; --- The response handler, network and minibuffer stubbed ---
 
 (defun test--run-info-handler (payload choice-fn)
-  "Run `skg--set-relRepo-from-info' on PAYLOAD against
+  "Run `skg--request-relRepo-from-info' on PAYLOAD against
 the buffer at point, with `run-at-time' made synchronous and
 `completing-read' (which `skg--completing-read-with-cycle' wraps)
 stubbed by CHOICE-FN, which receives (PROMPT CHOICES PREFILL) --
@@ -477,7 +477,7 @@ choice."
                (lambda (prompt choices &optional _pred _req init
                         _hist _def _inherit)
                  (funcall choice-fn prompt choices init))))
-      (skg--set-relRepo-from-info buffer marker payload))))
+      (skg--request-relRepo-from-info buffer marker payload))))
 
 (ert-deftest test-relRepo-handler-slices-and-applies ()
   "A (default, current) reply offers the slice from the default plus
@@ -549,7 +549,7 @@ choices, so the prompt pre-fills with the default instead."
        (should-not (string-match-p "relRepo"
                                    (test--buffer-line 2)))))))
 
-;; --- The recursive walk: skg--set-relRepo-recursive-walk ---
+;; --- The recursive walk: skg--request-relRepo-recursive-walk ---
 
 (defvar test--recursive-content-tree
   (concat
@@ -588,7 +588,7 @@ followee-as-such member are pruned, and folder members are untouched."
    test--config-public-private-trusted
    (lambda ()
      (goto-char (point-min))
-     (let ((count (skg--set-relRepo-recursive-walk
+     (let ((count (skg--request-relRepo-recursive-walk
                    'content "trusted")))
        (should (= count 3)) ;; a, b, e
        (dolist (gnid '("a" "b" "e"))
@@ -606,7 +606,7 @@ children and followee-as-such content untouched."
    test--config-public-private-trusted
    (lambda ()
      (goto-char (point-min))
-     (let ((count (skg--set-relRepo-recursive-walk
+     (let ((count (skg--request-relRepo-recursive-walk
                    'followee "private")))
        (should (= count 1)) ;; g
        (should (string-match-p "(relRepo private)"
@@ -625,7 +625,7 @@ own relationship to its view-parent."
      (goto-char (point-min))
      (search-forward "(gnid a)")
      (beginning-of-line)
-     (let ((count (skg--set-relRepo-recursive-walk
+     (let ((count (skg--request-relRepo-recursive-walk
                    'content "trusted")))
        (should (= count 2)) ;; a and b
        (should (string-match-p "(relRepo trusted)"
@@ -645,7 +645,7 @@ member's content children are not reached."
    test--config-public-private-trusted
    (lambda ()
      (goto-char (point-min))
-     (should (= 0 (skg--set-relRepo-recursive-walk
+     (should (= 0 (skg--request-relRepo-recursive-walk
                    'content "trusted")))
      (dolist (gnid '("s" "sc"))
        (should-not (string-match-p "relRepo"
@@ -664,7 +664,7 @@ folder itself (refused by `skg--folder-viewparent-editable-p')."
      tree test--config-public-private-trusted
      (lambda ()
        (goto-char (point-min))
-       (should (= 0 (skg--set-relRepo-recursive-walk
+       (should (= 0 (skg--request-relRepo-recursive-walk
                      'followee "trusted")))
        (should-not (string-match-p "relRepo"
                                    (test--line-of-id "g")))))
@@ -674,7 +674,7 @@ folder itself (refused by `skg--folder-viewparent-editable-p')."
        (goto-char (point-min))
        (search-forward "followsFolder")
        (beginning-of-line)
-       (should (= 0 (skg--set-relRepo-recursive-walk
+       (should (= 0 (skg--request-relRepo-recursive-walk
                      'followee "trusted")))
        (should-not (string-match-p "relRepo"
                                    (test--line-of-id "g")))))))
@@ -690,7 +690,7 @@ the subtree, while preserving derived facts."
    test--config-public-private-trusted
    (lambda ()
      (goto-char (point-min))
-     (should (= 2 (skg--set-relRepo-recursive-walk
+     (should (= 2 (skg--request-relRepo-recursive-walk
                    'content skg--relRepo-no-override)))
      (dolist (gnid '("a" "b"))
        (should-not (string-match-p "editRequest"
@@ -759,7 +759,7 @@ window plumbing are stubbed as in the other handler tests."
                         (lambda (buffer &rest _) (set-buffer buffer)))
                        ((symbol-function 'completing-read)
                         (lambda (&rest _) "trusted")))
-               (skg-set-relRepo-recursive)
+               (skg-request-relRepo-recursive)
                (test--choose-menu-role "** content"))
              (with-current-buffer view-buffer
                (dolist (gnid '("a" "b" "e"))
@@ -803,7 +803,7 @@ what a move strands, the save decides."
                 (lambda (_prompt)
                   (error "set-repo should ask nothing"))))
        (let ((msgs (cdr (test--messages-during
-                         (lambda () (skg-set-repo t))))))
+                         (lambda () (skg-request-repo t))))))
          (should (seq-find (lambda (m)
                              (and (string-match-p "not changed" m)
                                   (string-match-p ": e" m)
@@ -836,7 +836,7 @@ the node does move."
      (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
                 (lambda (_current) "trusted")))
        (let ((msgs (cdr (test--messages-during
-                         (lambda () (skg-set-repo t))))))
+                         (lambda () (skg-request-repo t))))))
          (should-not (seq-find (lambda (m)
                                  (or (string-match-p "not changed" m)
                                      (string-match-p "WARNING" m)))
@@ -860,7 +860,7 @@ the node does move."
      (cl-letf (((symbol-function 'skg--prompt-for-repo-change)
                 (lambda (_current) "public")))
        (let ((msgs (cdr (test--messages-during
-                         (lambda () (skg-set-repo))))))
+                         (lambda () (skg-request-repo))))))
          (should (seq-find (lambda (m) (string-match-p "WARNING" m))
                            msgs))))
      (should (string-match-p "(skgRepos (nodeRepo private))" (test--line-of-id "x")))
@@ -868,7 +868,7 @@ the node does move."
                                  (test--line-of-id "x"))))))
 
 (ert-deftest test-set-repo-messages-word-for-word ()
-  "Each message `skg-set-repo' shows, whole and in order: a move's
+  "Each message `skg-request-repo' shows, whole and in order: a move's
 summary, singular and plural, with the write-protected ID and the
 WARNING; a repo left as it was; and the refusals of a repo name with
 whitespace and of a node with no repo."
@@ -882,7 +882,7 @@ whitespace and of a node with no repo."
                                       (lambda (_current) answer)))
                              (setq msgs (condition-case err
                                             (cdr (test--messages-during
-                                                  (lambda () (skg-set-repo recursive))))
+                                                  (lambda () (skg-request-repo recursive))))
                                           (user-error (list 'error (cadr err))))))))
                         msgs))))
     (should (equal (funcall moved-with
@@ -891,7 +891,7 @@ whitespace and of a node with no repo."
                              "** (skg node (gnid e) (skgRepos (nodeRepo private)) writeProtected) e\n"
                              "*** (skg node (gnid f) (skgRepos (nodeRepo private))) f\n")
                             t "public")
-                   '("skg-set-repo: write-protected occurrence not changed (the save would refuse its edit): e"
+                   '("skg-request-repo: write-protected occurrence not changed (the save would refuse its edit): e"
                      "Repo changed from private to public on 2 nodes. Save to apply.  WARNING: 1 write-protected node not changed -- the save would refuse their edits. See *Messages* for the ID list.")))
     (should (equal (funcall moved-with
                             "* (skg node (gnid r) (skgRepos (nodeRepo private))) r\n"

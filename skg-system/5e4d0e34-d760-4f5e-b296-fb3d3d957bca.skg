@@ -1,18 +1,18 @@
 title: Stage and commit
 pid: 5e4d0e34-d760-4f5e-b296-fb3d3d957bca
 body: |2-
-  C-c r c ('skg-stage-and-commit') opens a buffer for the message, and
+  M-x skg-stage-and-commit opens a buffer for the message, and
   C-c C-c there sends "stage and commit". The request commits the
   changed nodes of the owned skgrepos, never the foreign ones: with
   '(processed-only . t)' the processed ones, less those that must wait,
   and asking nothing; without it every changed node, by the same
   commit, asking first when some is not processed. The rule a user
-  holds: "C-c r c commits every node whose changes are all processed,
+  holds: "M-x skg-stage-and-commit commits every node whose changes are all processed,
   except one that needs a node whose changes are not", a reorder among
   those changes ("Other changes to a node's file"); and a node one of
   whose files is not what skg writes is not processed ("Changes no mark
-  covers"). C-c r c sends
-  '(processed-only . t)'; C-c r C (Neovim '<localleader>rC', the AI
+  covers"). M-x skg-stage-and-commit sends
+  '(processed-only . t)'; M-x skg-stage-and-commit-everything (Neovim ':SkgStageAndCommitEverything', the AI
   reader's 'commit --all') sends the request without it. The decisions
   behind it, and the alternatives rejected, are in Vic's plan "commit
   only the processed nodes, each whole" (node

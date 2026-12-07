@@ -4,7 +4,7 @@ body: |2-
   A clone is shown in its original's place only from a perspective that
   ranks it first ([[id:e6bc021f-1cb8-4ab0-9a5f-53874e60e14b][mirrors.org]], "Mirror substitution"). Elsewhere the
   original goes on standing after the save that followed it: a note you
-  own and followed with =C-c m f=, in a view drawn from the note's own
+  own and followed with =M-x skg-follow-node=, in a view drawn from the note's own
   skgrepo; a foreign note you edited in a view of another foreign note,
   drawn from that note's skgrepo. There the clone would be out of
   sight, though you surely want to see what you just made.
@@ -21,5 +21,5 @@ body: |2-
   follower of a root re-roots at the clone. Nor does it add one to a member
   of a folder, to a note of a containerward chain, or in the diff view.
   Only the save that makes the follower does this, by asking for the folder
-  as =C-c l f= does; no later redraw adds one, and a buffer opened
+  itself, as a (folder follows) request would; no later redraw adds one, and a buffer opened
   afresh shows what a fresh view shows.

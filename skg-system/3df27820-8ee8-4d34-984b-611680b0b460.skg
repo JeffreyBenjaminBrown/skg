@@ -1,0 +1,9 @@
+title: '<localleader>h : help'
+pid: 3df27820-8ee8-4d34-984b-611680b0b460
+body: |2-
+  Help with skg itself: where the docs define a term (<localleader>hd),
+  and what the headline at point is and what its heralds mean
+  (<localleader>hp).
+contains:
+- 546053b6-7ca8-412c-9e48-9db748bf48a0
+- 48920e2c-3c65-4062-ba56-765d73c4fa3c

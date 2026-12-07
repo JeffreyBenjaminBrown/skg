@@ -5,7 +5,7 @@ body: |2-
   writer's save, a 'git pull'), its "repo-files-reloaded" message names
   every open buffer of the diff view, and the client asks for the
   rerender of each that holds no unsaved edits. That rerender extends
-  the buffer as C-c r u would, so a change made elsewhere appears in it
+  the buffer as C-c d e would, so a change made elsewhere appears in it
   even where the buffer did not show its node. The server marks each
   buffer the message names ('DiffViewBuffer::extend_at_next_rerender_all')
   and the next "rerender all views" that includes the buffer extends it
@@ -13,4 +13,4 @@ body: |2-
   with unsaved edits is not rerendered, so it keeps its edits and is not
   extended; its save is refused if it would write a node the reload
   changed (COMMANDS.org, "Save buffer"). Under a skgrepo restriction,
-  where C-c r u is refused, no buffer is marked.
+  where C-c d e is refused, no buffer is marked.

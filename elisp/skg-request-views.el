@@ -1,4 +1,4 @@
-;;; skg-request-views.el --- View requests: folders, editability, follows  -*- lexical-binding: t; -*-
+;;; skg-request-views.el --- View requests: folders, editability  -*- lexical-binding: t; -*-
 ;;;
 ;;; Commentary:
 ;;;
@@ -8,24 +8,22 @@
 ;;; saves: each leaves the buffer modified, for the user's save. The
 ;;; folder commands ('skg--request-view') are
 ;;; 'skg-show-folderOf-aliases' (C-c l a), 'skg-show-folderOf-hides'
-;;; (C-c l h), 'skg-show-folderOf-follows' (C-c l f),
+;;; (C-c l h), 'skg-show-foldersOf-flock' (C-c l f),
 ;;; 'skg-show-folderOf-flags' (C-c l p),
-;;; 'skg-show-folderOf-containers' (C-c l c),
-;;; 'skg-show-folderOf-mentioners' (C-c l m) and
-;;; 'skg-show-folderOf-mirroredContent' (C-c l u). (folder RELNAME)
-;;; builds both folders of the relation (one for containers,
-;;; mentioners and follows; aliases and flags are no relation and build
-;;; one; mirroredContent builds the followed-and-followers folder, drawn afresh, its
-;;; members write-protected, and right after it the mirrored-content
-;;; folder). A containers folder carries, under each member, that
+;;; 'skg-show-folderOf-containers' (C-c l c) and
+;;; 'skg-show-folderOf-mentioners' (C-c l m). (folder RELNAME)
+;;; builds both folders of the relation (one for containers and
+;;; mentioners; aliases and flags are no relation and build one; the
+;;; flock's request, (folder mirroredContent), builds the
+;;; followed-and-followers folder, drawn afresh, its members
+;;; write-protected, and right after it the mirrored-content folder). A containers folder carries, under each member, that
 ;;; member's containerward chain: its containers, theirs under them,
 ;;; up to the roots. See docs/COMMANDS.org, "C-c l".
 ;;;
 ;;; The others are the editable-view and write-protect requests,
-;;; 'skg-request-editable-view' (C-c s e, alias 'skg-set-editable'),
+;;; 'skg-request-editable-view' (C-c s e, alias 'skg-request-editable'),
 ;;; 'skg-request-write-protected' (C-c s w) and
-;;; 'skg-request-write-protected-recursive' (C-c s W), and the explicit
-;;; follow, 'skg-follow-node' (C-c m f, alias 'skg-follow').
+;;; 'skg-request-write-protected-recursive' (C-c s W).
 ;;; Writing the atom is 'skg-metadata.el's
 ;;; ('skg-edit-metadata-at-point').
 ;;;
@@ -69,8 +67,6 @@ save to fulfill."
     "Ask for the aliases folder of the headline at point.")
   (skg-show-folderOf-hides (folder hides)
     "Ask for the hide folders (hiderFolder + hiddenFolder).")
-  (skg-show-folderOf-follows         (folder follows)
-    "Ask for the followsFolder: the notes this one followers, then those that follow it.")
   (skg-show-folderOf-flags flags
     "Ask for the write-protected flags folder of the node at point.")
   (skg-show-folderOf-containers    (folder containers)
@@ -79,12 +75,12 @@ Under each member hangs its containerward chain: its containers, theirs
 under them, up to the roots.")
   (skg-show-folderOf-mentioners    (folder mentioners)
     "Ask for the write-protected mentionerFolder: the nodes that link to this one.")
-  (skg-show-folderOf-mirroredContent (folder mirroredContent)
-    "Ask for the mirroredContentFolder, right after the followsFolder, which is
-drawn afresh, its members write-protected: what the node's mirrors
-contain that it neither contains nor hides and that you keep nowhere
-else, each node once. Last in it, when any, the folder of those the
-node hides."))
+  (skg-show-foldersOf-flock (folder mirroredContent)
+    "Ask for the node's flock: the followsFolder, drawn afresh even when
+empty, its members write-protected, and right after it the
+mirroredContentFolder, what the node's mirrors contain that it neither
+contains nor hides and that you keep nowhere else, each node once.
+Last in that, when any, the folder of those the node hides."))
 
 (defun skg-request-editable-view ()
   "Edit metadata to request a editable view for the headline at point.

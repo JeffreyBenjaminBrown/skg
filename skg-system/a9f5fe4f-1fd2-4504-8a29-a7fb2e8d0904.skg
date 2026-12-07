@@ -1,10 +1,37 @@
-title: 'C-c l u : skg-show-folderOf-mirroredContent'
+title: 'C-c l f : skg-show-foldersOf-flock'
 pid: a9f5fe4f-1fd2-4504-8a29-a7fb2e8d0904
 body: |2-
-  The mirroredContentFolder, "Its mirrors contain these.", after the
-  followsFolder, which it draws afresh, each mirror there write-protected
-  and bare, and last among this node's folders, right before its
-  content: first in it, when this node hides some of them, the folder
+  The node's flock: the notes that follow it and those it follows,
+  directly or through others. Two folders: the followsFolder, drawn
+  afresh and shown even when empty, and right after it the
+  mirroredContentFolder, "Its mirrors contain these.", last among this
+  node's folders, right before its content.
+
+  The followsFolder lists first the nodes this node follows, in its
+  list's order, each claiming membership (=bK=; a mutual, which also
+  follows this node, =bKb=); then the nodes that follow this one and
+  that it neither follows nor hides, each claiming nothing (=Kb=), by
+  the order of their home skgrepos in your config; then every other
+  mirror of this node that it does not hide (a follower of what it
+  follows, say), each claiming nothing, nearest first, with no 'b'
+  flag; last, the folder of what this node hides outside its follow
+  partners, when it hides any: what no member of the
+  followed-and-followers folder, followee, follower or other mirror,
+  contains (a hide a member contains stands under that member instead,
+  in its folder of what this node hides in it). Each member is drawn
+  write-protected and bare, since what it shows stands in the
+  mirroredContentFolder instead; C-c s e on one draws it editable. The
+  folder is flat: no member shows a flock of its own unless asked
+  (this command, on the member). Typing a member in, or attaching a
+  follower (C-c s a), makes this node follow it. Deleting a member it
+  follows stops the follower; detaching a mutual stops only the
+  follower; deleting a mutual, a follower or another mirror also hides
+  it, so that it moves to the hidden-outside folder, whence deleting it
+  unhides it. Deleting a "restricted" member (one the skgrepo
+  restriction keeps out), in either folder, changes nothing, and it is
+  drawn again.
+
+  The mirroredContentFolder holds, when this node hides some of them, the folder
   of those it hides; next, when you keep some of them in another note of
   yours, the folder of those you keep elsewhere, write-protected (☮),
   each with a folded containers folder naming where you keep it; then

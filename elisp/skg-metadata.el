@@ -6,7 +6,7 @@
 ;;; after its stars, and the commands that are only such an edit, each
 ;;; asking the next save to do something, none saving: 'skg-delete'
 ;;; (C-c <backspace>; with a prefix argument 'skg-delete-recursive'),
-;;; 'skg-strip-attribution' and 'skg-set-merge-request' (C-c s m). Also
+;;; 'skg-strip-attribution' and 'skg-request-merge' (C-c s m). Also
 ;;; 'skg-view-without-metadata' (C-c v w: the region, metadata
 ;;; stripped, in a new buffer), 'skg-beginning-of-line' (C-a: line
 ;;; start or title start), and 'skg--around-org-todo', advice that
@@ -31,12 +31,12 @@
 ;;; Elsewhere: detaching and attaching ('skg-detach', 'skg-attach') and
 ;;; the pending detachment the heralds draw are
 ;;; 'skg-detach-attach.el's; moving a node to another skgrepo
-;;; ('skg-set-repo', 'skg-set-repo-recursive') is 'skg-set-repo.el's;
+;;; ('skg-request-repo', 'skg-request-repo-recursive') is 'skg-request-repo.el's;
 ;;; reading the '(diff ...)' change facts is
 ;;; 'skg-change-facts.el's; the diff view's restore requests
 ;;; ('skg-restore-deleted-node', 'skg-restore-removed-membership') are
-;;; 'skg-restore-requests.el's; the relRepo gestures ('skg-set-relRepo',
-;;; 'skg-set-relRepo-recursive') are 'skg-request-relRepo-info.el's.
+;;; 'skg-restore-requests.el's; the relRepo gestures ('skg-request-relRepo',
+;;; 'skg-request-relRepo-recursive') are 'skg-request-relRepo-info.el's.
 ;;; Marking a change processed is 'skg-processed.el's; editing the
 ;;; metadata as an org tree ('skg-view-metadata') is
 ;;; 'skg-sexpr-edit.el's; drawing it as heralds is
@@ -60,7 +60,7 @@
 (require 'skg-shared)
 
 ;; Defined in skg-linkstack.el, which requires this file, so we cannot
-;; require it back (circular); 'skg-set-merge-request' runs it only
+;; require it back (circular); 'skg-request-merge' runs it only
 ;; when called, after the client has loaded both.
 (declare-function skg--read-id-or-link "skg-linkstack" (prompt))
 
@@ -429,7 +429,7 @@ command that asks whether a headline holds an edit request asks this."
                          (skg--processed-request-p part))))
               values)))
 
-(defun skg-set-merge-request (acquiree-id-or-link)
+(defun skg-request-merge (acquiree-id-or-link)
   "Prompt for ACQUIREE-ID-OR-LINK and mark the node at point to merge it.
 The command is run from the acquirer.  The prompt accepts either a
 bare ID or an org id link like [[id:ID][label]].

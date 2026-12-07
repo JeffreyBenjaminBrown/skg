@@ -4,7 +4,7 @@ body: |2-
   His server owns '/home/ubuntu/host/skg-system/' (a skgrepo of
   'data/jeff/skgconfig.toml'). He edits the notes as any others, runs
   'bash/export-docs.sh', and commits notes and exports together. A
-  commit from Skg ('C-c r c') commits only notes, and only to whatever
+  commit from Skg ('M-x skg-stage-and-commit') commits only notes, and only to whatever
   branch the code repository has checked out; the exports then need a
   commit of their own.
 contains:

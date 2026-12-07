@@ -3,15 +3,16 @@
 -- atom to its metadata, which the next save fulfills. None of them
 -- saves: each leaves the buffer modified, for the user's save. The
 -- folder commands ('request_view') are the 'show_folderOf_*'
--- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lf',
--- 'lp', 'lc', 'lm', 'lu'), each draw the folders of a relation, or the
--- aliases or flags folder, or the followed-and-followers folder afresh with the
+-- functions, ':SkgShowFolderOf*' ('<localleader>la', 'lh', 'lp',
+-- 'lc', 'lm'), each draw the folders of a relation, or the aliases or
+-- flags folder, and 'show_foldersOf_flock' (':SkgShowFoldersOfFlock',
+-- 'lf') the followed-and-followers folder afresh with the
 -- mirrored-content folder after it ('docs/COMMANDS.org', "C-c l"). The
 -- others are the editable-view and write-protect requests,
--- 'request_editable_view' (':SkgSetEditable', '<localleader>se'),
+-- 'request_editable_view' (':SkgRequestEditable', '<localleader>se'),
 -- 'request_write_protected' ('<localleader>sw') and
 -- 'request_write_protected_recursive' ('<localleader>sW'), and the
--- explicit follower, 'follow_node' (':SkgFollow', '<localleader>mf'). The Lua
+-- explicit follower, 'follow_node' (':SkgFollow', ':SkgFollow'). The Lua
 -- port of elisp/skg-request-views.el.
 
 local compare = require('skg.sexpr.compare')
@@ -38,11 +39,10 @@ end
 local command_rows = {
   { 'show_folderOf_aliases', '(folder aliases)' },
   { 'show_folderOf_hides', '(folder hides)' },
-  { 'show_folderOf_follows', '(folder follows)' },
   { 'show_folderOf_flags', 'flags' },
   { 'show_folderOf_containers', '(folder containers)' },
   { 'show_folderOf_mentioners', '(folder mentioners)' },
-  { 'show_folderOf_mirroredContent', '(folder mirroredContent)' },
+  { 'show_foldersOf_flock', '(folder mirroredContent)' },
 }
 for _, row in ipairs(command_rows) do
   local name, form = row[1], row[2]

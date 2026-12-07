@@ -1,4 +1,4 @@
-title: '<localleader>sr : :SkgSetRelRepo'
+title: '<localleader>sr : :SkgRequestRelRepo'
 pid: 853675e9-2c2d-4b0b-b75a-4f97291ddf0e
 body: |2-
   Sets the relRepo of the relationship the headline at point represents

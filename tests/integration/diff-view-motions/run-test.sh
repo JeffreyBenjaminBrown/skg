@@ -3,7 +3,7 @@
 # Integration test: the diff view's motions between changes, end to
 # end ('docs/diff-view.org', "Marking changes processed", the six
 # motions). Jeff's requirement: in a diff view extended to every
-# change, the plain motion (C-c r n c) reaches every change, though it
+# change, the plain motion (C-c d n c) reaches every change, though it
 # skips a write-protected member of a folder of other files'
 # relationships.
 #

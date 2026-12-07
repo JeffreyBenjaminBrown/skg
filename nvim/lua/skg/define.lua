@@ -1,4 +1,4 @@
--- PURPOSE: Go to where the docs define a term. <localleader>fd
+-- PURPOSE: Go to where the docs define a term. <localleader>hd
 -- (':SkgDefine', 'define') asks for a term, completing over every term
 -- the docs define, and opens that doc at the line that defines it, its
 -- folds opened. The terms ('candidates') are each comma-separated name

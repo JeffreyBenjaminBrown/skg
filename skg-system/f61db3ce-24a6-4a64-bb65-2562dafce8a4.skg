@@ -1,4 +1,4 @@
-title: 'C-c m f : skg-follow-node'
+title: 'M-x skg-follow-node'
 pid: f61db3ce-24a6-4a64-bb65-2562dafce8a4
 body: |2-
   Follow the node at point that you already own: create a private
@@ -28,5 +28,5 @@ body: |2-
   clone (=docs/follows.org=, "Where the note goes on standing"). If a note you own already follows
   the node, the save is rejected, naming that follow: edit it instead.
   This guard keeps a second follower from being made by accident; to make
-  another follower of the node on purpose, use =C-c m e= (=skg-follow-empty=),
+  another follower of the node on purpose, use =C-c m f= (=skg-follow-empty=),
   which the guard does not stop. See =docs/follows.org=.

@@ -1,5 +1,5 @@
 -- PURPOSE: 'describe_at_point' (':SkgDescribeAtPoint',
--- '<localleader>v?') -- say in plain sentences what the headline at
+-- '<localleader>hp') -- say in plain sentences what the headline at
 -- point is, when it is a folder, and what each of its heralds means,
 -- with this headline's own numbers and letters read out: in the
 -- message area when they fit in two lines, else in M.buffer_name,

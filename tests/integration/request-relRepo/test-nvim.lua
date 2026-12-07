@@ -33,7 +33,7 @@ picker.completing_read_with_cycle = function (_prompt, choices)
   seen_choices = choices
   return 'secret'
 end
-require('skg.relRepo_info').set_relRepo()
+require('skg.relRepo_info').request_relRepo()
 T.check(T.wait_for(function ()
           return select(2, line_of_k()):find('(relRepo secret)', 1, true)
         end), 'a relRepo request was written: ' .. select(2, line_of_k()))

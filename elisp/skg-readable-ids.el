@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-readable-ids-mode' (C-c v r) annotates skg UUIDs in a buffer
+;;; 'skg-readable-ids-mode' (C-c v i) annotates skg UUIDs in a buffer
 ;;; with their titles: each UUID's tail is shown as an ellipsis (the
 ;;; text is unchanged, so copy-paste still yields the full ID), and the
 ;;; node's title, fetched from the server ("titles by ids") and cached
@@ -11,7 +11,7 @@
 ;;; by itself in every buffer visiting a .skg file
 ;;; ('skg-readable-ids--maybe-enable', on 'find-file-hook') and in the
 ;;; magit buffers 'skg-request-file-path.el' opens, and re-annotates on
-;;; each magit refresh. 'skg-readable-ids-refresh' (C-c v R) forgets
+;;; each magit refresh. 'skg-readable-ids-refresh' (C-c v I) forgets
 ;;; the cached titles and re-annotates the current buffer.
 ;;;
 ;;; PITFALL: The after-string overlays break home/end navigation

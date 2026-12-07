@@ -27,7 +27,7 @@ body: |2-
   write-protected, with their counts and no content.
 
   A fresh view draws neither folder: you ask for it on your note, with
-  =C-c l u= in Emacs, =<localleader>lu= in Neovim, or 'forest
+  =C-c l f= in Emacs, =<localleader>lf= in Neovim, or 'forest
   mirroredContent ID' in skg-for-ai, each of which writes the view
   request =(folder mirroredContent)= on it (skg-for-ai also saves; in an
   editor the save is yours); the metadata

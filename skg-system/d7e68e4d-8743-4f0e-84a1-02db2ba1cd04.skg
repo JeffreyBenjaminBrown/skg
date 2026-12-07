@@ -17,10 +17,10 @@ body: |2-
   failing run, the refusal while another view is unsaved, and the
   message are as in Emacs
   ('docs/COMMANDS.org', "C-c i c"), with the commands' Neovim names:
-  SetEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
+  RequestEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
   Delete, DeleteRecursive, StripAttribution, Detach, Attach,
-  RestoreDeletedNode, RestoreRemovedMembership, SetRepo,
-  SetRepoRecursive and OrgBodyToggle, the
+  RestoreDeletedNode, RestoreRemovedMembership, RequestRepo,
+  RequestRepoRecursive and OrgBodyToggle, the
   ShowFolderOf commands and every Mark command (the Contentward,
   Outward and Recursive forms too). None of them saves. Their 'iterate' field in
   'M.commands' of 'nvim/lua/skg/keymaps.lua' marks them.

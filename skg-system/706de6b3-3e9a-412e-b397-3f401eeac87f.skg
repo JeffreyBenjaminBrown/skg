@@ -28,7 +28,7 @@ body: |2-
   - 'search-interactive''s 'h' option opens docs/COMMANDS-nvim.org,
     Neovim's twin of the COMMANDS.org Emacs opens (falling back to
     COMMANDS.org).
-  - Define (<localleader>fd) offers the terms of COMMANDS.org, as
+  - Define (<localleader>hd) offers the terms of COMMANDS.org, as
     Emacs's does, and those of COMMANDS-nvim.org too: server messages
     name Emacs's keys, and a Neovim user may look either up.
   - The prompts are command-line prompts, and <Esc> plays C-g: it

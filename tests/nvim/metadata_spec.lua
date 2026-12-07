@@ -13,7 +13,7 @@ local picker = require('skg.picker')
 local relRepo_info = require('skg.relRepo_info')
 local restore_requests = require('skg.restore_requests')
 local sexpr = require('skg.sexpr.parse')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local sexpr_cycling = require('skg.sexpr_edit.sexpr_cycling')
 
 local buffer_with = helpers.buffer_with
@@ -192,7 +192,7 @@ describe('skg.metadata commands', function ()
     assert.are.equal(source, vim.api.nvim_get_current_buf())
   end)
 
-  it('set_repo replaces repo and marks the home skgrepo boundary', function ()
+  it('request_repo replaces repo and marks the home skgrepo boundary', function ()
     -- Mirrors test-skg-set-repo.
     buffer_with('* (skg node (gnid 1) (skgRepos (nodeRepo public))) title')
     local original = picker.prompt_for_repo_change
@@ -200,7 +200,7 @@ describe('skg.metadata commands', function ()
       assert.are.equal('public', current)
       return 'private'
     end
-    set_repo.set_repo()
+    request_repo.request_repo()
     picker.prompt_for_repo_change = original
     local result = first_metadata_sexp()
     assert.is_true(subtree_p(result,
@@ -212,14 +212,14 @@ describe('skg.metadata commands', function ()
     assert.is_false(subtree_p(result, '(skg node (skgRepos (nodeRepo public)))'))
   end)
 
-  it('set_repo on a home skgrepo boundary keeps its one repoBoundary',
+  it('request_repo on a home skgrepo boundary keeps its one repoBoundary',
      function ()
     -- Mirrors test-skg-set-repo-keeps-one-repo-boundary.
     buffer_with('* (skg node (gnid 1) (skgRepos (nodeRepo public))'
                 .. ' (view repoBoundary)) title')
     local original = picker.prompt_for_repo_change
     picker.prompt_for_repo_change = function () return 'private' end
-    local ok, err = pcall(set_repo.set_repo)
+    local ok, err = pcall(request_repo.request_repo)
     picker.prompt_for_repo_change = original
     assert(ok, err)
     local result = first_metadata_sexp()
@@ -235,13 +235,13 @@ describe('skg.metadata commands', function ()
     -- Mirrors test-skg-change-repo-at-point-without-skgRepos: the
     -- edit's ENSURE is an instruction, never buffer text.
     buffer_with('* (skg node (gnid a)) a')
-    set_repo.change_repo_at_line(1, 'pub')
+    request_repo.change_repo_at_line(1, 'pub')
     assert.are.equal(
       '* (skg node (gnid a) (skgRepos (nodeRepo pub)) (view repoBoundary)) a',
       buffer_text())
   end)
 
-  it('set_repo_recursive prunes noClaim children', function ()
+  it('request_repo_recursive prunes noClaim children', function ()
     -- Mirrors test-skg-set-repo-recursive-prunes-noClaim-children.
     buffer_with(table.concat({
       '* (skg node (gnid root) (skgRepos (nodeRepo public))) root',
@@ -259,7 +259,7 @@ describe('skg.metadata commands', function ()
       assert.are.equal('public', current)
       return 'private'
     end
-    set_repo.set_repo_recursive()
+    request_repo.request_repo_recursive()
     picker.prompt_for_repo_change = original
     for _, gnid in ipairs({ 'root', 'content-child',
                           'content-grandchild',
@@ -281,7 +281,7 @@ describe('skg.metadata commands', function ()
     end
   end)
 
-  ---Run set_repo (RECURSIVE) with the prompt answering NEW_SKGREPO,
+  ---Run request_repo (RECURSIVE) with the prompt answering NEW_SKGREPO,
   ---and return every message it notified.
   local function notices_of_set_repo (new_skgrepo, recursive)
     local notices = {}
@@ -289,7 +289,7 @@ describe('skg.metadata commands', function ()
     local original_notify = vim.notify
     picker.prompt_for_repo_change = function () return new_skgrepo end
     vim.notify = function (text) table.insert(notices, text) end
-    local ok, err = pcall(set_repo.set_repo, recursive)
+    local ok, err = pcall(request_repo.request_repo, recursive)
     picker.prompt_for_repo_change = original_prompt
     vim.notify = original_notify
     assert(ok, err)
@@ -308,7 +308,7 @@ describe('skg.metadata commands', function ()
     return false
   end
 
-  it('set_repo_recursive warns about a write-protected occurrence', function ()
+  it('request_repo_recursive warns about a write-protected occurrence', function ()
     -- Mirrors test-set-repo-recursive-warns-about-write-protected.
     buffer_with(table.concat({
       '* (skg node (gnid r) (skgRepos (nodeRepo private))) r',
@@ -327,7 +327,7 @@ describe('skg.metadata commands', function ()
     end
   end)
 
-  it('set_repo_recursive lets a repeat follow its editable occurrence', function ()
+  it('request_repo_recursive lets a repeat follow its editable occurrence', function ()
     -- Mirrors test-set-repo-recursive-repeat-follows-its-editable-occurrence.
     buffer_with(table.concat({
       '* (skg node (gnid r) (skgRepos (nodeRepo private))) r',
@@ -345,7 +345,7 @@ describe('skg.metadata commands', function ()
       '(skg node (gnid x) (skgRepos (nodeRepo private)) writeProtected)'))
   end)
 
-  it('set_repo on a write-protected occurrence warns and skips', function ()
+  it('request_repo on a write-protected occurrence warns and skips', function ()
     -- Mirrors test-set-repo-single-write-protected-warns-and-skips.
     buffer_with('* (skg node (gnid x) (skgRepos (nodeRepo private)) writeProtected) x')
     local notices = notices_of_set_repo('public', false)
@@ -356,7 +356,7 @@ describe('skg.metadata commands', function ()
       '(skg node (skgRepos (nodeRepo public)))'))
   end)
 
-  it('set_repo says each message word for word', function ()
+  it('request_repo says each message word for word', function ()
     -- Mirrors test-set-repo-messages-word-for-word. Run as a key runs
     -- it (keymaps.call_showing_refusal), so that a refusal shows as
     -- the user reads it.
@@ -368,13 +368,13 @@ describe('skg.metadata commands', function ()
       local original_notify = vim.notify
       picker.prompt_for_repo_change = function () return new_skgrepo end
       vim.notify = function (message) table.insert(notices, message) end
-      keymaps.call_showing_refusal(set_repo.set_repo, recursive)
+      keymaps.call_showing_refusal(request_repo.request_repo, recursive)
       picker.prompt_for_repo_change = original_prompt
       vim.notify = original_notify
       return notices
     end
     assert.are.same({
-        'SkgSetRepo: write-protected occurrence not changed (the save would'
+        'SkgRequestRepo: write-protected occurrence not changed (the save would'
           .. ' refuse its edit): e',
         'Repo changed from private to public on 2 nodes. Save to apply.'
           .. '  WARNING: 1 write-protected node not changed -- the save'
@@ -398,14 +398,14 @@ describe('skg.metadata commands', function ()
       shown('* (skg node (gnid r)) r', 'public', false))
   end)
 
-  it('set_merge_request does nothing when Esc leaves its prompt', function ()
+  it('request_merge does nothing when Esc leaves its prompt', function ()
     -- As C-g quits Emacs's prompt; an empty answer is refused.
     local real_input = vim.fn.input
     buffer_with('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title')
     vim.fn.input = function (opts) return opts.cancelreturn end
-    local esc_ok, esc_err = pcall(metadata.set_merge_request)
+    local esc_ok, esc_err = pcall(metadata.request_merge)
     vim.fn.input = function () return '' end
-    local empty_ok, empty_err = pcall(metadata.set_merge_request)
+    local empty_ok, empty_err = pcall(metadata.request_merge)
     vim.fn.input = real_input
     assert(esc_ok, esc_err)
     assert.are.equal('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title',
@@ -414,19 +414,19 @@ describe('skg.metadata commands', function ()
     assert.is_truthy(tostring(empty_err):find('Acquiree ID cannot be empty', 1, true))
   end)
 
-  it('set_merge_request accepts a bare id', function ()
+  it('request_merge accepts a bare id', function ()
     buffer_with('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))) title')
-    metadata.set_merge_request('acquiree')
+    metadata.request_merge('acquiree')
     assert.is_true(subtree_p(first_metadata_sexp(),
       '(skg node (gnid acquirer) (skgRepos (nodeRepo public))'
       .. ' (editRequest (merge acquiree)))'))
   end)
 
-  it('set_merge_request accepts a link and replaces old requests',
+  it('request_merge accepts a link and replaces old requests',
      function ()
     buffer_with('* (skg node (gnid acquirer) (skgRepos (nodeRepo public))'
                 .. ' (editRequest delete)) title')
-    metadata.set_merge_request('[[id:acquiree][Acquiree title]]')
+    metadata.request_merge('[[id:acquiree][Acquiree title]]')
     local result = first_metadata_sexp()
     assert.is_true(subtree_p(result,
       '(skg node (editRequest (merge acquiree)))'))
@@ -460,13 +460,13 @@ describe('skg.metadata commands', function ()
         metadata.delete, ' (editRequest delete (processed node))' },
       { 'delete_recursive over a merge', ' (editRequest (merge y))',
         metadata.delete_recursive, ' (editRequest delete)' },
-      { 'merge', '', function () metadata.set_merge_request('z') end,
+      { 'merge', '', function () metadata.request_merge('z') end,
         ' (editRequest (merge z))' },
       { 'merge over a delete', ' (editRequest delete)',
-        function () metadata.set_merge_request('z') end,
+        function () metadata.request_merge('z') end,
         ' (editRequest (merge z))' },
       { 'merge over a merge', ' (editRequest (merge y))',
-        function () metadata.set_merge_request('z') end,
+        function () metadata.request_merge('z') end,
         ' (editRequest (merge z))' },
       { 'the flag stamp', '', function () flag._apply(2, false, false) end,
         ' (editRequest (flag noSearchMatching false))' },
@@ -589,7 +589,7 @@ describe('skg.metadata commands', function ()
         '* (skg node (gnid a) (skgRepos (nodeRepo main))'
         .. ' (editRequest delete (processed node))'
         .. ' (diff (node added) (leaves 1 node))) a',
-        function () metadata.set_merge_request('b') end))
+        function () metadata.request_merge('b') end))
     assert.are.equal('(editRequest restoreNode (unprocessed node))',
       edit_request_after(
         '* (skg ghost (gnid g) (skgRepos (nodeRepo main))'
@@ -843,16 +843,16 @@ describe('skg.metadata keybinding surface', function ()
     assert.are.equal('ShowFolderOfAliases', by_lhs['la'])
     assert.is_nil(by_lhs['lo'])
     assert.is_nil(by_lhs['ls'])
-    assert.are.equal('ShowFolderOfFollows', by_lhs['lf'])
+    assert.are.equal('ShowFoldersOfFlock', by_lhs['lf'])
     assert.are.equal('ShowFolderOfFlags', by_lhs['lp'])
     assert.is_nil(by_lhs['cb'])
     assert.are.equal('ShowFolderOfContainers', by_lhs['lc'])
     assert.are.equal('ShowFolderOfMentioners', by_lhs['lm'])
-    assert.are.equal('ShowFolderOfMirroredContent', by_lhs['lu'])
+    assert.is_nil(by_lhs['lu'])
     for lhs, _ in pairs(by_lhs) do
       assert.is_nil(lhs:match('^p'), lhs)
     end
-    assert.are.equal('SetMergeRequest', by_lhs['sm'])
+    assert.are.equal('RequestMerge', by_lhs['sm'])
     assert.are.equal('RestoreDeletedNode', by_lhs['sn'])
     assert.are.equal('RestoreRemovedMembership', by_lhs['sl'])
     assert.is_nil(by_lhs['rt'])
@@ -1116,7 +1116,7 @@ describe('skg.metadata relRepo gesture', function ()
       '* (skg node (gnid recorder) (skgRepos (nodeRepo public))) recorder',
       '** (skg node (gnid a) (skgRepos (nodeRepo public))) a',
       '** (skg node (gnid b) (skgRepos (nodeRepo public)) (editRequest delete)) b' })
-    refusal(relRepo_info.set_relRepo_recursive_walk, 1, 'content', 'trusted')
+    refusal(relRepo_info.request_relRepo_recursive_walk, 1, 'content', 'trusted')
     assert.is_falsy(metadata.line_text(2):find('relRepo'))
   end)
 
@@ -1135,7 +1135,7 @@ describe('skg.metadata relRepo gesture', function ()
 
   it("walks the kind 'content'", function ()
     buffer_with(recursive_content_tree)
-    assert.are.equal(3, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(3, relRepo_info.request_relRepo_recursive_walk(
       1, 'content', 'trusted'))
     for _, gnid in ipairs({ 'a', 'b', 'e' }) do
       assert.is_truthy(text_of_id(gnid):find('(relRepo trusted)', 1, true))
@@ -1146,7 +1146,7 @@ describe('skg.metadata relRepo gesture', function ()
 
   it("walks the kind 'followee'", function ()
     buffer_with(recursive_content_tree)
-    assert.are.equal(1, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(1, relRepo_info.request_relRepo_recursive_walk(
       1, 'followee', 'private'))
     assert.is_truthy(text_of_id('g'):find('(relRepo private)', 1, true))
     for _, gnid in ipairs({ 'r', 'a', 'b', 'c', 'd', 'e', 'f', 'h' }) do
@@ -1155,7 +1155,7 @@ describe('skg.metadata relRepo gesture', function ()
 
   it("includes the start's own relationship", function ()
     buffer_with(recursive_content_tree)
-    assert.are.equal(2, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(2, relRepo_info.request_relRepo_recursive_walk(
       line_of_id('a'), 'content', 'trusted'))
     assert.is_truthy(text_of_id('a'):find('(relRepo trusted)', 1, true))
     assert.is_truthy(text_of_id('b'):find('(relRepo trusted)', 1, true))
@@ -1167,7 +1167,7 @@ describe('skg.metadata relRepo gesture', function ()
       '** (skg hiderFolder)',
       '*** (skg node (gnid s) (skgRepos (nodeRepo public))) s',
       '**** (skg node (gnid sc) (skgRepos (nodeRepo public))) sc' })
-    assert.are.equal(0, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(0, relRepo_info.request_relRepo_recursive_walk(
       1, 'content', 'trusted'))
     assert.is_falsy(buffer_text():find('relRepo'))
   end)
@@ -1179,11 +1179,11 @@ describe('skg.metadata relRepo gesture', function ()
       '** (skg followsFolder)',
       '*** (skg node (gnid g) (skgRepos (nodeRepo public))) g' }
     buffer_with(tree)
-    assert.are.equal(0, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(0, relRepo_info.request_relRepo_recursive_walk(
       1, 'followee', 'trusted'))
     assert.is_falsy(text_of_id('g'):find('relRepo'))
     buffer_with(tree)
-    assert.are.equal(0, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(0, relRepo_info.request_relRepo_recursive_walk(
       2, 'followee', 'trusted'))
     assert.is_falsy(text_of_id('g'):find('relRepo'))
   end)
@@ -1193,7 +1193,7 @@ describe('skg.metadata relRepo gesture', function ()
       '* (skg node (gnid r) (skgRepos (nodeRepo public))) r',
       '** (skg node (gnid a) (skgRepos (nodeRepo public) (relRepo trusted)) (editRequest (relRepo trusted))) a',
       '*** (skg node (gnid b) (skgRepos (nodeRepo public) (relRepo private)) (editRequest (relRepo private))) b' })
-    assert.are.equal(2, relRepo_info.set_relRepo_recursive_walk(
+    assert.are.equal(2, relRepo_info.request_relRepo_recursive_walk(
       1, 'content', relRepo_info.relRepo_no_override))
     assert.is_falsy(buffer_text():find('editRequest'))
   end)
@@ -1268,7 +1268,7 @@ describe('skg.metadata relRepo gesture', function ()
     local notified = {}
     vim.notify = function (message) table.insert(notified, message) end
     local ok, err = pcall(function ()
-      relRepo_info.set_relRepo_recursive()
+      relRepo_info.request_relRepo_recursive()
       choose_menu_line('** content') end)
     picker.completing_read_with_cycle = original_read
     vim.notify = original_notify

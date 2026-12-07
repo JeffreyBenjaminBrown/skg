@@ -36,7 +36,7 @@ and manually copying the ID from the node's metadata.
 *** Go to the other node, and add a merge request to its metadata.
 We call this other node the 'acquirer'.
 **** the new, easier way
-Run 'skg-set-merge-request' from the acquirer
+Run 'skg-request-merge' from the acquirer
 and enter the acquiree.
 The acquiree can be a link or a raw ID;
 see 'skg-paste-link' and similar commands.

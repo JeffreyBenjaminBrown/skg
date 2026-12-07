@@ -49,13 +49,13 @@ describe('skg.relRepo_info', function ()
 
   ---Run the gesture on line 2 and answer the request with REPLY.
   local function run_with_reply (reply)
-    relRepo_info.set_relRepo_at_line(2)
+    relRepo_info.request_relRepo_at_line(2)
     require('skg.length_prefix').dispatch_by_type(reply)
   end
 
   it('names the recorder, the member and the relation', function ()
     helpers.buffer_with(content_child, 2)
-    relRepo_info.set_relRepo()
+    relRepo_info.request_relRepo()
     assert.are.equal(1, #sent)
     local request = sexpr.read(sent[1])
     local payload = require('skg.payload')
@@ -85,7 +85,7 @@ describe('skg.relRepo_info', function ()
     helpers.buffer_with({ content_child[1], content_child[2],
       '** (skg node (gnid next) (skgRepos (nodeRepo public))) next' }, 2)
     answer = 'private'
-    relRepo_info.set_relRepo_at_line(2)
+    relRepo_info.request_relRepo_at_line(2)
     vim.api.nvim_buf_set_lines(0, 1, 2, false, { content_child[2] .. ', retitled' })
     require('skg.length_prefix').dispatch_by_type(
       '((response-type relRepo-info) (default "public"))')
@@ -100,7 +100,7 @@ describe('skg.relRepo_info', function ()
     local shown = {}
     vim.notify = function (message, level)
       table.insert(shown, { message, level }) end
-    relRepo_info.set_relRepo_at_line(2)
+    relRepo_info.request_relRepo_at_line(2)
     metadata.write_edit_request_at_line(2, sexpr.symbol('delete'), 'node')
     require('skg.length_prefix').dispatch_by_type(
       '((response-type relRepo-info) (default "public"))')
@@ -155,7 +155,7 @@ describe('skg.relRepo_info', function ()
       '** (skg aliasFolder)',
       '*** (skg alias) nickname' }, 3)
     answer = 'trusted'
-    relRepo_info.set_relRepo()
+    relRepo_info.request_relRepo()
     assert.are.equal(0, #sent)
     assert.are.same({ 'private', 'trusted', relRepo_info.relRepo_no_override },
                     prompts[1].choices)

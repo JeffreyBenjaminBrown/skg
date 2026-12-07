@@ -15,7 +15,7 @@
 (require 'skg-request-views)
 (require 'skg-detach-attach)
 (require 'skg-restore-requests)
-(require 'skg-set-repo)
+(require 'skg-request-repo)
 (require 'skg-org-fold)
 (require 'skg-processed)
 (require 'skg-request-text-search)
@@ -114,7 +114,7 @@ C-c i n and C-c i p."
   (dolist (command skg-iterate--commands)
     (should (commandp command))))
 
-(ert-deftest test-skg-iterate-set-editable-on-each-child ()
+(ert-deftest test-skg-iterate-request-editable-on-each-child ()
   "C-c i c C-c s e on the parent writes the editable-view request on
 each of its three node children, not on the followed-and-followers folder, its member,
 the grandchild or the parent; says so; and leaves point on the parent."
@@ -125,7 +125,7 @@ the grandchild or the parent; says so; and leaves point on the parent."
     (dolist (vnid '("p" "f" "m" "g" "q"))
       (should-not (test-skg-iterate--requests-editable-p vnid)))
     (should (equal (car test-skg-iterate--messages)
-                   "Ran skg-set-editable on 3 children"))
+                   "Ran skg-request-editable on 3 children"))
     (should (equal (test-skg-iterate--vnid-at-point) "p"))))
 
 (ert-deftest test-skg-iterate-siblings-include-the-headline-at-point ()
@@ -148,7 +148,7 @@ buffer order, the one at point among them, and leaves point on it."
     (should (test-skg-iterate--requests-editable-p "q"))
     (should-not (test-skg-iterate--requests-editable-p "a"))
     (should (equal (car test-skg-iterate--messages)
-                   "Ran skg-set-editable on 2 siblings"))))
+                   "Ran skg-request-editable on 2 siblings"))))
 
 (ert-deftest test-skg-iterate-folder-children-are-its-members ()
   "On a folder, the children are its members."
@@ -157,10 +157,10 @@ buffer order, the one at point among them, and leaves point on it."
     (test-skg-iterate--type "C-c i c C-c s e")
     (should (test-skg-iterate--requests-editable-p "m"))
     (should (equal (car test-skg-iterate--messages)
-                   "Ran skg-set-editable on 1 child"))))
+                   "Ran skg-request-editable on 1 child"))))
 
-(ert-deftest test-skg-iterate-set-editable-on-the-mirrored-content-folder ()
-  "C-c i c C-c s e on the mirrored-content folder (C-c l u) marks each
+(ert-deftest test-skg-iterate-request-editable-on-the-mirrored-content-folder ()
+  "C-c i c C-c s e on the mirrored-content folder (C-c l f) marks each
 member, passing over the folder of those the note hides and its
 member, as the save after it needs to make every member editable."
   (test-skg-iterate--in-view
@@ -181,7 +181,7 @@ member, as the save after it needs to make every member editable."
     (dolist (vnid '("x" "n" "u" "h" "w" "a"))
       (should-not (test-skg-iterate--requests-editable-p vnid)))
     (should (equal (car test-skg-iterate--messages)
-                   "Ran skg-set-editable on 2 children"))
+                   "Ran skg-request-editable on 2 children"))
     (should (equal (test-skg-iterate--vnid-at-point) "u"))))
 
 (ert-deftest test-skg-iterate-passes-the-prefix-argument-on ()
@@ -287,7 +287,7 @@ iteration refuses before reading a command."
     (should-error (skg-iterate-over-children) :type 'user-error)))
 
 (ert-deftest test-skg-iterate-a-folder-request-on-each-child-saves-nothing ()
-  "C-c i c C-c l f writes the followed-and-followers-folder request on each node child
+  "C-c i c C-c l f writes the flock's folders request on each node child
 and sends no save: the view is left unsaved, for one save by the user."
   (test-skg-iterate--in-view test-skg-iterate--view
     (let ((saves 0))
@@ -296,11 +296,11 @@ and sends no save: the view is left unsaved, for one save by the user."
         (test-skg-iterate--type "C-c i c C-c l f"))
       (should (= saves 0)))
     (dolist (vnid '("a" "b" "c"))
-      (should (string-match-p "(viewRequests (folder follows))"
+      (should (string-match-p "(viewRequests (folder mirroredContent))"
                               (test-skg-iterate--line-of vnid))))
     (should (buffer-modified-p))
     (should (equal (car test-skg-iterate--messages)
-                   "Ran skg-show-folderOf-follows on 3 children"))))
+                   "Ran skg-show-foldersOf-flock on 3 children"))))
 
 (ert-deftest test-skg-iterate-runs-outside-a-view ()
   "In a buffer with view keys that is no view (the follow confirmation,
@@ -398,7 +398,7 @@ keys are replayed at the starting headline."
   "A parent whose children are a write-protected node, an unknown
 viewnode, a ghost, a restricted viewnode, and the first node again.")
 
-(ert-deftest test-skg-iterate-set-editable-skips-what-cannot-be-made-editable ()
+(ert-deftest test-skg-iterate-request-editable-skips-what-cannot-be-made-editable ()
   "C-c i c C-c s e writes the request on the node child only. The
 unknown, ghost and restricted children, which C-c s e refuses by hand,
 are skipped and counted, and so is the second occurrence of a node
@@ -412,7 +412,7 @@ refuse."
       (should (equal (mapcar #'test-skg-iterate--line-of '("u" "h" "r"))
                      others))
       (should (equal (car test-skg-iterate--messages)
-                     "Ran skg-set-editable on 1 of 5 children; skipped 3 that cannot be made editable, 1 whose node already requests an editable view here")))))
+                     "Ran skg-request-editable on 1 of 5 children; skipped 3 that cannot be made editable, 1 whose node already requests an editable view here")))))
 
 (ert-deftest test-skg-iterate-by-hand-view-requests-refuse-a-non-occurrence ()
   "By hand, C-c s e, C-c s w, C-c s W, a folder request and C-c d on an

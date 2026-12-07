@@ -76,7 +76,7 @@ T.check(not (f .. g):find('unchanged>', 1, true),
         "no cover's text reached a file:\n" .. f .. '\n' .. g)
 T.check(f:find('title: Same words', 1, true), "F's title is unchanged:\n" .. f)
 
-print("=== PHASE 4: P's view, C-c l f on G ===")
+print("=== PHASE 4: P's view, (folder follows) on G ===")
 require('skg.single_root_content_view').request_single_root_content_view_from_id('P')
 local p_buf = T.wait_for_buffer('skg://Parent', 15)
 T.check(p_buf, "P's view opened")
@@ -87,7 +87,8 @@ T.check(T.wait_for(function ()
           return vim.deep_equal(covers(p_buf), { "<b's body unchanged>" }) end, 5),
         "in P's view G's body is covered: " .. vim.inspect(covers(p_buf)))
 vim.api.nvim_win_set_cursor(0, { row_showing(p_buf, 'G') + 1, 0 })
-require('skg.views').show_folderOf_follows()
+-- The followed-and-followers folder alone; no command asks for it now.
+require('skg.views').request_view('(folder follows)')
 require('skg.save').request_save_buffer()
 T.check(T.wait_for_response(20), 'the followed-and-followers-folder request got a response')
 print("P's view with G's followed-and-followers folder:\n" .. T.buffer_text(p_buf))

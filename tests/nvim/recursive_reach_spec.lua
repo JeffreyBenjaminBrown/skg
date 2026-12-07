@@ -11,7 +11,7 @@ local metadata = require('skg.metadata')
 local picker = require('skg.picker')
 local processed = require('skg.processed')
 local save = require('skg.save')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local sexpr = require('skg.sexpr.parse')
 
 -- Jeff's example: his x; its followed-and-followers folder; your x', which follows x and
@@ -167,9 +167,9 @@ describe('the recursive reach through followed-and-followers folders', function 
       'Marked 2 notes for deletion; 1 foreign note passed through untouched. This change will only be applied when you save the buffer.'))
   end)
 
-  it('set_repo reaches his mirror through yours', function ()
+  it('request_repo reaches his mirror through yours', function ()
     local after, question, messages =
-      run(example, function () set_repo.set_repo(true) end, 'yes')
+      run(example, function () request_repo.request_repo(true) end, 'yes')
     assert.are.same({ 'x', 'a', 'y2' }, moved(after))
     assert.are.equal(
       'Move 3 notes from mine to private? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one). ',
@@ -177,18 +177,18 @@ describe('the recursive reach through followed-and-followers folders', function 
     assert.is_true(vim.tbl_contains(messages,
       'Repo changed from mine to private on 3 nodes. Save to apply.'))
     local declined, _, declined_messages =
-      run(example, function () set_repo.set_repo(true) end, 'no')
+      run(example, function () request_repo.request_repo(true) end, 'no')
     assert.are.same(example, declined)
     assert.is_true(vim.tbl_contains(declined_messages, 'Nothing moved.'))
   end)
 
-  it('set_repo passes no write-protected mirror', function ()
+  it('request_repo passes no write-protected mirror', function ()
     local after, question, messages = run({
       '* (skg node (gnid x) (skgRepos (nodeRepo mine))) x',
       '** (skg followsFolder)',
       '*** (skg node (gnid z) (skgRepos (nodeRepo mine)) writeProtected) z',
       '**** (skg node (gnid c) (skgRepos (nodeRepo mine)) writeProtected) c' },
-      function () set_repo.set_repo(true) end)
+      function () request_repo.request_repo(true) end)
     assert.is_nil(question)
     assert.are.same({ 'x' }, moved(after))
     local warned_z, warned_c = false, false

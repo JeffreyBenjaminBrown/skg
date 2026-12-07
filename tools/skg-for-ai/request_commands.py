@@ -66,7 +66,7 @@ def command_import (arguments):
 
 def command_delete_references (arguments):
   """Send "delete references to absent node" for an ID the graph lacks,
-  as the clients' 'skg-delete-references-to-absent-node' ('C-c d a')
+  as the clients' 'skg-delete-references-to-absent-node' ('M-x skg-delete-references-to-absent-node')
   does: the server removes it from every owned 'contains', 'follows'
   and 'hides' list, and rerenders
   the views that showed one. Without '--yes' nothing is sent, since the

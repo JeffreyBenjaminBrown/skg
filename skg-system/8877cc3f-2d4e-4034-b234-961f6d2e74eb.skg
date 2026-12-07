@@ -1,7 +1,7 @@
 title: Setting a relationship's skgrepo
 pid: 8877cc3f-2d4e-4034-b234-961f6d2e74eb
 body: |2-
-  =skg-set-relRepo= (=C-c s r=, see =docs/COMMANDS.org=;
+  =skg-request-relRepo= (=C-c s r=, see =docs/COMMANDS.org=;
   formerly =skg-privatize-relationship=) sets the relRepo of the
   relationship the headline at point represents. It asks the server
   for the relationship's default and current relRepos (the "relRepo info"

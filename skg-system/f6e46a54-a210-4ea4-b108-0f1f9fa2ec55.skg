@@ -10,7 +10,7 @@ body: |2-
   this model exists to prevent. The server warns about these
   (=telescope-warnings.org= in your data root) rather than erroring: a
   pull must never brick a skgrepo. Repair one with
-  =skg-set-relRepo= (=C-c s r=), which moves the
+  =skg-request-relRepo= (=C-c s r=), which moves the
   membership into the right section. What no repair can fix: if a
   public skgrepo ever /committed/ a leaked ID, its git history still holds
   it; rewriting history is manual.

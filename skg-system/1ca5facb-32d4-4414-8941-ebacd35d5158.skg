@@ -94,7 +94,7 @@ body: |2-
   of the user's of someone else's note reads half and half. A skgrepo
   the label table lacks, as a recorded name no loaded skgrepo answers
   to, counts as not the user's. A pending move of the
-  node's home skgrepo (=C-c s s=; =:SkgSetRepo=) marks the headline
+  node's home skgrepo (=C-c s s=; =:SkgRequestRepo=) marks the headline
   =repoBoundary= too, so until the save it reads =⌂:NEW=, NEW the
   label of the skgrepo it moves to; the save draws the boundaries it
   computes. A =~NAME= immediately

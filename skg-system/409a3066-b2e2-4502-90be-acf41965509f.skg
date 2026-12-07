@@ -4,7 +4,7 @@ body: |2-
   Editing a foreign node follows it implicitly. To follow a node you *already
   own* — for example a public clone =C= you made above, which you now want
   to layer a /private/ version =D= on top of — there is an explicit
-  command, *=skg-follow-node=* (=C-c m f=, alias =skg-follow=).
+  command, *=skg-follow-node=* (=M-x skg-follow-node=, alias =skg-follow=).
 
   Put point on the node's headline and run it. It marks the node, and
   saves nothing. The clone is built from the node's saved state: where

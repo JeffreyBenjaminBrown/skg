@@ -31,7 +31,7 @@ pub enum TelescopeViolation {
   /// telescope exists to prevent. Only owned files can leak: a
   /// relationship a foreign skgrepo records is never one, whatever it
   /// names. Repair: move the membership's relRepo
-  /// to the target's home or beyond ('skg-set-relRepo',
+  /// to the target's home or beyond ('skg-request-relRepo',
   /// C-c s r). NOTE the git caveat: the leaking file's
   /// history already contains the ID; repair only stops the
   /// bleeding.
@@ -108,7 +108,7 @@ impl fmt::Display for TelescopeViolation {
       TelescopeViolation::LeakShapedMembership {
         relation, relRepo, member, member_home } =>
         write! ( f,
-          "leak-shaped {} membership: relationship at relRepo '{}' names '{}', whose home '{}' is more private. Move the membership with skg-set-relRepo (C-c s r). The leaking file's git history already contains the ID.",
+          "leak-shaped {} membership: relationship at relRepo '{}' names '{}', whose home '{}' is more private. Move the membership with skg-request-relRepo (C-c s r). The leaking file's git history already contains the ID.",
           relation, relRepo, member, member_home ),
       TelescopeViolation::UnconfiguredRelRepo {
         relation, relRepo, member } =>
@@ -118,7 +118,7 @@ impl fmt::Display for TelescopeViolation {
       TelescopeViolation::AbsentTargetLeakShapedMembership {
         relation, relRepo, member, recorder_home } =>
         write! ( f,
-          "leak-shaped {} membership with absent target: relationship at relRepo '{}' names '{}'; because the target is absent, privacy is judged against the extant recorder's home '{}'. Move the membership with skg-set-relRepo (C-c s r).",
+          "leak-shaped {} membership with absent target: relationship at relRepo '{}' names '{}'; because the target is absent, privacy is judged against the extant recorder's home '{}'. Move the membership with skg-request-relRepo (C-c s r).",
           relation, relRepo, member, recorder_home ),
       TelescopeViolation::IllegalEditToForeignNode { illegal } =>
         write! ( f, "{}", illegal_sections_message (illegal) ),

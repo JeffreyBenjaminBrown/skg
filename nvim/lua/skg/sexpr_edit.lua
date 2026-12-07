@@ -29,7 +29,7 @@ local metadata = require('skg.metadata')
 local picker = require('skg.picker')
 local sexpr = require('skg.sexpr.parse')
 local sexpr_cycling = require('skg.sexpr_edit.sexpr_cycling')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local shared = require('skg.shared')
 
 local M = {}
@@ -85,7 +85,7 @@ end
 ---@param line_number integer
 ---@param split table
 function M.open_empty_node_view (source_buf, line_number, split)
-  local skgrepo = set_repo.populate_minimal_node_metadata()
+  local skgrepo = request_repo.populate_minimal_node_metadata()
   if not skgrepo then return end
   local new_split = metadata.split_as_stars_metadata_title(
     metadata.line_text(line_number))
@@ -358,10 +358,10 @@ end
 ---After one of org's insert-heading actions, give the new headline a
 ---skgrepo if it cannot inherit one. Acts only in a content view, on a
 ---new, empty headline, when M.headline_can_inherit_skgrepo_p says no.
----Routes through set_repo.set_repo, which on a metadata-less headline
+---Routes through request_repo.request_repo, which on a metadata-less headline
 ---prompts for an owned skgrepo (picker.prompt_for_owned_repo, no
 ---prompt when only one is owned) and writes minimal node metadata
----(set_repo.populate_minimal_node_metadata) -- the quick path, no edit
+---(request_repo.populate_minimal_node_metadata) -- the quick path, no edit
 ---buffer. (The full metadata view is reserved for an explicit
 ---<localleader>vm.) Mirrors skg-sexp-edit--after-insert-headline.
 function M.after_insert_headline ()
@@ -369,7 +369,7 @@ function M.after_insert_headline ()
   local line = metadata.current_line_number()
   if not metadata.line_text(line):match('^%*+%s*$') then return end
   if M.headline_can_inherit_skgrepo_p(line) then return end
-  require('skg.keymaps').call_showing_refusal(set_repo.set_repo)
+  require('skg.keymaps').call_showing_refusal(request_repo.request_repo)
 end
 
 ---Wrap nvim-orgmode's 'org_insert_heading_respect_content' so that it

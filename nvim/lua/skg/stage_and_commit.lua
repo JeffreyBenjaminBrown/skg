@@ -1,8 +1,8 @@
 -- PURPOSE: Git-commit the changed nodes of the owned skgrepos, with
 -- one message ('docs/diff-view.org', "Stage and commit"):
--- <localleader>rc (':SkgStageAndCommit', 'stage_and_commit')
+-- ':SkgStageAndCommit' ('stage_and_commit')
 -- git-commits every node whose changes are all processed, except one
--- that needs a node whose changes are not; <localleader>rC
+-- that needs a node whose changes are not; :SkgStageAndCommitEverything
 -- (':SkgStageAndCommitEverything', 'stage_and_commit_everything')
 -- git-commits every changed node. Each refuses while a view has
 -- unsaved edits, then opens the commit-message buffer
@@ -46,7 +46,7 @@ local function count_field (response, key)
   return text and tonumber(text) or nil
 end
 
----<localleader>rc commits every node whose changes are all processed,
+---:SkgStageAndCommit commits every node whose changes are all processed,
 ---except one that needs a node whose changes are not. Open the
 ---commit-message buffer for it; nothing is asked, and the line shown
 ---afterward says what went in, what is left, and what waits, and for
@@ -391,7 +391,7 @@ function M.result_message (response)
     table.insert(parts, 'Nothing has changed, so nothing was committed.')
   else
     table.insert(parts, 'Nothing is processed, so nothing was committed;'
-      .. ' <localleader>rC commits everything.') end
+      .. ' :SkgStageAndCommitEverything commits everything.') end
   if left > 0 and (#committed > 0 or #waiting > 0 or #unmarkable > 0) then
     table.insert(parts, ' ' .. M.count_phrase(left, 'changed node')
       .. (left == 1 and ' is left' or ' are left'))
@@ -407,7 +407,7 @@ function M.result_message (response)
       for _, entry in ipairs(unmarkable) do
         table.insert(clauses, M.unmarkable_clause(entry)) end
       table.insert(parts, string.format(
-        '; %d of them changed in %s no mark covers, which <localleader>rC or Git can commit: %s',
+        '; %d of them changed in %s no mark covers, which :SkgStageAndCommitEverything or Git can commit: %s',
         #unmarkable, #unmarkable == 1 and 'a way' or 'ways',
         table.concat(clauses, '; '))) end
     table.insert(parts, '.') end

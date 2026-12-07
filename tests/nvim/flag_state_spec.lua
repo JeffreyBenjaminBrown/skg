@@ -86,7 +86,7 @@ describe('skg.flag_state staging', function ()
     buffer_with({
       '* (skg node (gnid root) (skgRepos (nodeRepo main)) (editRequest (processed node))) root',
       '** (skg node (gnid child) (skgRepos (nodeRepo main)) (editRequest (unprocessed rel)) (diff (rel added))) child' })
-    flag.set_flag_search_matching()
+    flag.request_flag_search_matching()
     assert.is_truthy(sent:find('(request . "flag state")', 1, true))
     flag._apply(1, true, true)
     assert.are.same({
@@ -160,7 +160,7 @@ describe('skg.flag_state staging', function ()
     local handler = state.response_handler_map['flag-state'].handler
     vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, false))
     vim.api.nvim_buf_delete(buf, { force = true })
-    local ok, err = pcall(flag.set_flag_search_matching_from_state,
+    local ok, err = pcall(flag.request_flag_search_matching_from_state,
                           buf, 1, 'root', false, answer)
     assert.is_false(ok)
     assert.are.equal('skg: buffer vanished before the search-matching prompt',
@@ -210,7 +210,7 @@ describe('skg.flag_state staging', function ()
     end
     assert.are.equal('ShowFolderOfFlags', bound['lp'])
     assert.is_nil(bound['lb'])
-    assert.are.equal('SetFlagSearchMatching', bound['sx'])
+    assert.are.equal('RequestFlagSearchMatching', bound['sx'])
   end)
 
   it('refuses off a headline', function ()

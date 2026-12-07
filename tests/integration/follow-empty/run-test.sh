@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Integration test for the empty follower (skg-follow-empty, C-c m e; in
+# Integration test for the empty follower (skg-follow-empty, C-c m f; in
 # Neovim :SkgFollowEmpty). Two owned skgrepos (owned, owned2) plus a
 # foreign one.
 # - The client opens P, in owned2 (whose content is foreign N, holding

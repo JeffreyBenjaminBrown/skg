@@ -105,7 +105,7 @@
     (insert "* (skg node (gnid root) (skgRepos (nodeRepo main))) root\nbody")
     (cl-letf (((symbol-function 'process-send-string)
                (lambda (&rest _) (error "Sent a request"))))
-      (should (equal (cadr (should-error (skg-set-flag-search-matching)
+      (should (equal (cadr (should-error (skg-request-flag-search-matching)
                                          :type 'user-error))
                      "Not on a headline")))))
 
@@ -120,7 +120,7 @@
               #'skg-show-folderOf-flags))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l b")))
   (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c s x"))
-              #'skg-set-flag-search-matching)))
+              #'skg-request-flag-search-matching)))
 
 (ert-deftest test-skg-flag-a-processed-request-takes-the-flag-request ()
   "A headline whose '(editRequest ...)' holds only a processed request

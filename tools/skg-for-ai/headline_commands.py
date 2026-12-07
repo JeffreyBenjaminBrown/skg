@@ -1,5 +1,5 @@
 """The commands about one headline or link, as the clients' 'C-c U',
-'C-c v ?' and 'C-c v s' do: 'chain' (a headline's ancestry as links),
+'C-c h p' and 'C-c v s' do: 'chain' (a headline's ancestry as links),
 'describe' (what its heralds mean) and 'linkstack' (the clients' stack
 of links, kept in a file)."""
 
@@ -251,7 +251,7 @@ def ancestry_sides (metadata, relation, generation):
 # ============================================================
 # What a headline's heralds mean ('describe VIEW HANDLE'): the
 # sentences the server writes ('server/herald_descriptions.rs') for
-# the clients' 'skg-describe-at-point' ('C-c v ?').
+# the clients' 'skg-describe-at-point' ('C-c h p').
 # ============================================================
 
 def command_describe (arguments):

@@ -15,7 +15,7 @@ local messages = require('skg.messages')
 local redraw_whole_view = require('skg.redraw_whole_view')
 local save = require('skg.save')
 local save_confirmations = require('skg.save.confirmations')
-local set_repo = require('skg.set_repo')
+local request_repo = require('skg.request_repo')
 local sexpr = require('skg.sexpr.parse')
 local state = require('skg.state')
 
@@ -924,23 +924,23 @@ describe('skg.save pipeline', function ()
     local messages = require('skg.messages')
     assert.are.equal(
       'set the clone\'s repo (<localleader>ss); visit an editable view'
-      .. ' (<localleader>gr); move it with :SkgSetRelRepo'
+      .. ' (<localleader>gr); move it with :SkgRequestRelRepo'
       .. ' (<localleader>sr)',
       messages.with_neovim_bindings(
         'set the clone\'s repo (C-c s s); visit an editable view'
-        .. ' (C-c g r); move it with skg-set-relRepo (C-c s r)'))
+        .. ' (C-c g r); move it with skg-request-relRepo (C-c s r)'))
   end)
 
-  it('names the Neovim binding of C-c l u, which the refusals of a'
+  it('names the Neovim binding of C-c l f, which the refusals of a'
      .. ' deletion in the mirrored-content folder name', function ()
     local messages = require('skg.messages')
     assert.are.equal(
       "To hide 'y', open the view of 'x' with its mirrored-content folder"
-      .. " (<localleader>gr on it, then <localleader>lu; in skg-for-ai,"
+      .. " (<localleader>gr on it, then <localleader>lf; in skg-for-ai,"
       .. " 'forest mirroredContent') and delete 'y' there.",
       messages.with_neovim_bindings(
         "To hide 'y', open the view of 'x' with its mirrored-content folder"
-        .. " (C-c g r on it, then C-c l u; in skg-for-ai,"
+        .. " (C-c g r on it, then C-c l f; in skg-for-ai,"
         .. " 'forest mirroredContent') and delete 'y' there."))
   end)
 
@@ -966,12 +966,12 @@ describe('skg.save pipeline', function ()
       'restore it first (:SkgRestoreDeletedNode); a removed member'
       .. ' (:SkgRestoreRemovedMembership); run'
       .. ' :SkgInvestigateUnknownNode on it; use'
-      .. ' :SkgSetFlagSearchMatching',
+      .. ' :SkgRequestFlagSearchMatching',
       messages.with_neovim_bindings(
         'restore it first (skg-restore-deleted-node); a removed member'
         .. ' (skg-restore-removed-membership); run'
         .. ' skg-investigate-unknown-node on it; use'
-        .. ' skg-set-flag-search-matching'))
+        .. ' skg-request-flag-search-matching'))
   end)
 
   it('refuses a second save while one streams', function ()
@@ -1305,7 +1305,7 @@ describe('skg.save follow confirmation', function ()
 
   it('refuses approval when the source buffer is gone', function ()
     local source, _, confirm = save_and_get_confirmation()
-    set_repo.change_repo_at_line(2, 'my-repo')
+    request_repo.change_repo_at_line(2, 'my-repo')
     vim.api.nvim_buf_delete(source, { force = true })
     local ok, err = pcall(save_confirmations.approve_follow, confirm)
     assert.is_false(ok)
@@ -1317,7 +1317,7 @@ describe('skg.save follow confirmation', function ()
      .. ' went', function ()
     local source, requests, confirm = save_and_get_confirmation()
     go_to(confirm)
-    set_repo.change_repo_at_line(2, 'my-repo')
+    request_repo.change_repo_at_line(2, 'my-repo')
     save_confirmations.approve_follow()
     assert.is_false(vim.api.nvim_buf_is_valid(confirm))
     assert.are.equal(1, #vim.api.nvim_list_wins())
@@ -1341,7 +1341,7 @@ describe('skg.save follow confirmation', function ()
      function ()
     local _, requests, confirm = save_and_get_confirmation()
     go_to(confirm)
-    set_repo.change_repo_at_line(2, 'my-repo')
+    request_repo.change_repo_at_line(2, 'my-repo')
     vim.api.nvim_feedkeys((vim.g.maplocalleader or '\\') .. 'cc', 'x', false)
     vim.wait(3000, function () return #requests >= 2 end, 10)
     assert.are.equal(2, #requests)

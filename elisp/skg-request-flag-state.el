@@ -3,7 +3,7 @@
 ;;; Commentary:
 ;;;
 ;;; Stage whether the node at point may match text searches, its
-;;; user-mutable noSearchMatching flag. 'skg-set-flag-search-matching'
+;;; user-mutable noSearchMatching flag. 'skg-request-flag-search-matching'
 ;;; (C-c s x) asks the server for the flag's value (a "flag state"
 ;;; request), offers "search matching" or "no search matching", and
 ;;; writes the choice as the headline's edit request, replacing a
@@ -28,7 +28,7 @@
 (defconst skg--search-matching-choices
   '("search matching" "no search matching"))
 
-(defun skg-set-flag-search-matching (&optional recursive)
+(defun skg-request-flag-search-matching (&optional recursive)
   "Stage whether the node at point may match text searches.
 With prefix argument RECURSIVE, apply the selected desired state to the
 true-content subtree.  This modifies metadata but does not save."

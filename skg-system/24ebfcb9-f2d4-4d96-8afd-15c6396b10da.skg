@@ -2,8 +2,8 @@ title: The empty follower
 pid: 24ebfcb9-f2d4-4d96-8afd-15c6396b10da
 body: |2-
   To take someone's note one child at a time, follow it without its
-  content: =skg-follow-empty= (=C-c m e=, on the note's headline; in
-  Neovim =<localleader>me=, =:SkgFollowEmpty=; in skg-for-ai
+  content: =skg-follow-empty= (=C-c m f=, on the note's headline; in
+  Neovim =<localleader>mf=, =:SkgFollowEmpty=; in skg-for-ai
   =follow-empty ID --into REPO=). It makes a new note =F= in a skgrepo you
   own, which follows the note =N=, has =N='s title and body, and contains
   and hides nothing; then it shows =F=. So =N= stands in =F='s followed-and-followers

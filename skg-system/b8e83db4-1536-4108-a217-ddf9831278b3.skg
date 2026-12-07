@@ -11,7 +11,7 @@ body: |2-
   Each child is found before the first run by its viewnode ID, and found
   again by it before its own run, so a run that changes the buffer
   misdirects none. A child gone when its turn comes
-  is skipped, and counted: "Ran skg-set-editable on 5 of 7 children: 2
+  is skipped, and counted: "Ran skg-request-editable on 5 of 7 children: 2
   were gone when its turn came". A child pasted since the last save has
   no viewnode ID yet, so C-c i c refuses, asking you to save first.
 

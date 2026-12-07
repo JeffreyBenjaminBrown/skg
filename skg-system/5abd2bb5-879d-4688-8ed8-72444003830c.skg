@@ -5,7 +5,7 @@ body: |2-
   part of the graph. A few work elsewhere; every ':Skg' command works
   anywhere.
   - In every buffer: <localleader>ff, fi and fl (search),
-    <localleader>fd (go to where the docs define a term),
+    <localleader>hd (go to where the docs define a term),
     <localleader>gi (go to a typed ID) and <localleader>vl (switch the
     skgrepo restriction), as global keys, which another plugin's keys
     in a buffer can shadow.

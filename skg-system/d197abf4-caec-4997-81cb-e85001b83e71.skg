@@ -41,7 +41,7 @@ body: |2-
   buffer draws x, its followed-and-followers folder, xf, y, y's followed-and-followers folder and yf
   (see "the in-folders and out-folders"). A follower of the user's own note
   is drawn the same way, in the followed-and-followers folder of the note it follows: an
-  empty follower (C-c m e) of the user's x stands in x's followed-and-followers folder, and
+  empty follower (C-c m f) of the user's x stands in x's followed-and-followers folder, and
   is no root. A follower with nothing of the user's beyond its mirrors
   stays a root of its own.
 

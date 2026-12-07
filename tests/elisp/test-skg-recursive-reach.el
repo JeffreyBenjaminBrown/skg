@@ -14,7 +14,7 @@
 (require 'ert)
 (require 'org)
 (require 'skg-metadata)
-(require 'skg-set-repo)
+(require 'skg-request-repo)
 (require 'skg-processed)
 
 ;; Jeff's example: his x; its followed-and-followers folder; your x', which follows x and
@@ -192,14 +192,14 @@ contains of his is marked."
 
 ;;; Set repo
 
-(ert-deftest test-skg-set-repo-recursive-reaches-his-mirror-through-yours ()
+(ert-deftest test-skg-request-repo-recursive-reaches-his-mirror-through-yours ()
   "From x, the move takes x, a and y' to the new repo, through x' and
 y, after asking, since y' is reached through a followed-and-followers folder; the
 write-protected repeat of a is not edited, and raises no warning."
   (pcase-let ((`(,lines ,question ,messages)
                (test-skg-recursive-reach--run
                 test-skg-recursive-reach--example
-                (lambda () (skg-set-repo t)) 'yes)))
+                (lambda () (skg-request-repo t)) 'yes)))
     (should (equal (test-skg-recursive-reach--moved lines) '("x" "a" "y2")))
     (should (equal question
                    "Move 3 notes from mine to private? Of them, 1 reached through a followed-and-followers folder (a mirror, or what stands under one). "))
@@ -208,11 +208,11 @@ write-protected repeat of a is not edited, and raises no warning."
   (pcase-let ((`(,lines ,_question ,messages)
                (test-skg-recursive-reach--run
                 test-skg-recursive-reach--example
-                (lambda () (skg-set-repo t)) 'no)))
+                (lambda () (skg-request-repo t)) 'no)))
     (should (equal lines test-skg-recursive-reach--example))
     (should (member "Nothing moved." messages))))
 
-(ert-deftest test-skg-set-repo-recursive-passes-no-write-protected-mirror ()
+(ert-deftest test-skg-request-repo-recursive-passes-no-write-protected-mirror ()
   "A write-protected member of a followed-and-followers folder holds its containerward
 chain: the move warns of the member, by its own rule, and reaches
 nothing under it."
@@ -222,7 +222,7 @@ nothing under it."
                   "** (skg followsFolder)"
                   "*** (skg node (gnid z) (skgRepos (nodeRepo mine)) writeProtected) z"
                   "**** (skg node (gnid c) (skgRepos (nodeRepo mine)) writeProtected) c")
-                (lambda () (skg-set-repo t)))))
+                (lambda () (skg-request-repo t)))))
     (should-not question)
     (should (equal (test-skg-recursive-reach--moved lines) '("x")))
     (should (seq-find (lambda (m) (string-match-p "not changed.*: z" m)) messages))

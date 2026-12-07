@@ -5,8 +5,8 @@ body: |2-
   last commits -- how each worktree differs from HEAD -- with the
   context needed to understand each change, in buffers that are
   ordinary editable views. It lets the user review the changes, mark
-  each one processed, and commit what is processed (C-c r c) or
-  everything (C-c r C). C-c v d
+  each one processed, and commit what is processed (M-x skg-stage-and-commit) or
+  everything (M-x skg-stage-and-commit-everything). C-c v d
   ('skg-diffView-open'; Neovim '<localleader>vd') opens it.
 
   The vocabulary (graph straddle, the three kinds of change, C, R, U,
@@ -22,7 +22,7 @@ body: |2-
   API doc's "Diff view", "Stage and commit", "Extend diff view" and
   "Metadata of the diff view" ('docs/api-and-formats.org'). The
   heralds are 'docs/heralds.org', "Diff heralds". The commands are
-  both COMMANDS files, under C-c v d and C-c r, and the two restore
+  both COMMANDS files, under C-c v d and C-c d, and the two restore
   requests under C-c s. The server's code is
   'server/diff_view/' (its 'mod.rs' lists the files), over the graph
   straddle of 'server/graph_straddle/'.

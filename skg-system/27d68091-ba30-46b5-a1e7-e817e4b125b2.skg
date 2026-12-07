@@ -18,7 +18,7 @@ body: |2-
       exposes the member ID and relationship to that owned skgrepo's
       readers, while avoiding any proposed foreign write. =current= is
       the relationship's relRepo.
-      =skg-set-relRepo= uses the reply to offer only
+      =skg-request-relRepo= uses the reply to offer only
       skgrepos the save can accept. Advisory: the save-time floor check
       in =apply_sticky_relRepos_in_graph= stays load-bearing, since buffers go
       stale and the request is plain text.

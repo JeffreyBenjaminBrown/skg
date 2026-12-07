@@ -7,8 +7,8 @@
 -- buffers it is on in when neogit refreshes
 -- ('annotate_neogit_buffers'); skg.goto_git turns it on in the neogit
 -- and git-diff buffers it opens. The window options it needs
--- (conceal, wrapping) are skg.heralds's 'set_up_window'. ':SkgReadableIdsToggle' ('<localleader>vr', 'toggle') and
--- ':SkgReadableIdsRefresh' ('<localleader>vR', 'refresh', which
+-- (conceal, wrapping) are skg.heralds's 'set_up_window'. ':SkgReadableIdsToggle' ('<localleader>vi', 'toggle') and
+-- ':SkgReadableIdsRefresh' ('<localleader>vI', 'refresh', which
 -- forgets the cached titles first) act on the current buffer. The
 -- Lua port of elisp/skg-readable-ids.el, with extmarks in place of
 -- the display/after-string overlays.

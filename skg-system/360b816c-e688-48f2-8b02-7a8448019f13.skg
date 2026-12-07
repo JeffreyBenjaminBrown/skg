@@ -1,7 +1,7 @@
-title: 'C-c s R : skg-set-relRepo-recursive'
+title: 'C-c s R : skg-request-relRepo-recursive'
 pid: 360b816c-e688-48f2-8b02-7a8448019f13
 body: |2-
-  Like 'skg-set-relRepo', but applied throughout the
+  Like 'skg-request-relRepo', but applied throughout the
   subtree at point (the node at point's own relationship to its viewparent
   included). Also reachable as =C-u C-c s r=.
 
@@ -37,7 +37,7 @@ body: |2-
   pending").
 
   This is the gesture for republicizing a subtree's
-  relationships after 'skg-set-repo-recursive' moved its nodes to a more
+  relationships after 'skg-request-repo-recursive' moved its nodes to a more
   public skgrepo: the sticky rule keeps each relationship at its old, more
   private skgrepo, so the contains relationships stay behind until explicitly
   moved to the new default.

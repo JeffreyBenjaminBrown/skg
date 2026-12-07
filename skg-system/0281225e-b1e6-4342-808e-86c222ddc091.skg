@@ -4,7 +4,7 @@ body: |2-
   Most keys above are bound only in a content view, a buffer showing
   part of the graph. A few work elsewhere:
   - Anywhere, in any buffer: C-c f RET, C-c f i and C-c f l (search),
-    C-c f d (go to where the docs define a term), C-c g i (go to a
+    C-c h d (go to where the docs define a term), C-c g i (go to a
     typed ID) and C-c v l (switch the skgrepo restriction).
   - In magit: C-c g RET, C-c g l, C-c g r, C-c G RET and C-c G r (go
     to the node whose ID is at point), and C-c i n and C-c i p (move

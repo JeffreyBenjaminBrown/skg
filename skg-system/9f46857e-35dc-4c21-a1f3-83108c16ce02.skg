@@ -70,7 +70,7 @@ body: |2-
   reloaded ("skg: reloaded 2 files from repo first"), and rerenders
   every open view showing a changed node that holds no unsaved edits.
   A buffer of the diff view so rerendered is also extended to the
-  changes it did not show, as <localleader>ru would extend it.
+  changes it did not show, as <localleader>de would extend it.
   When something could not be reloaded (a file it could not read,
   say), the whole notice goes instead to the server-warnings buffer
   (=skg://SKG Server Warnings=), under "Repo changes", which is

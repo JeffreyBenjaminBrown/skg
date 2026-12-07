@@ -18,7 +18,7 @@ body: |2-
   the view drew write-protected that the buffer holds editable (its
   =writeProtected= mark removed by hand) refuses the save: read from its
   line, it would erase the node's body and content. Make one
-  editable with =skg-set-editable= (=C-c s e=), which writes a
+  editable with =skg-request-editable= (=C-c s e=), which writes a
   =editableView= view request; make one write-protected with
   =skg-request-write-protected= (=C-c s w=; =C-c s W= for its whole
   content subtree), which writes a =writeProtectedView= or

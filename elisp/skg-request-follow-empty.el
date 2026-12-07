@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-follow-empty' (C-c m e): follow the node at point into a new note
+;;; 'skg-follow-empty' (C-c m f): follow the node at point into a new note
 ;;; of yours that has its title and body but contains and hides
 ;;; nothing, so that all of the node's content stands under it in the
 ;;; new note's followed-and-followers folder, to take one child at a time; then open a

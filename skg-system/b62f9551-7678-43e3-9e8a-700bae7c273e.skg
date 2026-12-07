@@ -1,4 +1,4 @@
-title: '<localleader>vr : :SkgReadableIdsToggle'
+title: '<localleader>vi : :SkgReadableIdsToggle'
 pid: b62f9551-7678-43e3-9e8a-700bae7c273e
 body: |2-
   This changes how node IDs are displayed.

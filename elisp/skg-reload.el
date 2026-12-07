@@ -137,7 +137,7 @@ the old one open beside the one it makes on its next request."
      skg-lock-buffers
      skg-metadata
      skg-detach-attach
-     skg-set-repo
+     skg-request-repo
      skg-change-facts
      skg-restore-requests
      skg-modify-graph

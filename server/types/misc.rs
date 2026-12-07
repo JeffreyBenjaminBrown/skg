@@ -96,7 +96,7 @@ impl RelationshipMemberKey {
 /// section records the relationship). The relRepo is about the
 /// relationship, not the member node (a public node can be the member of a
 /// private membership). Its default comes from the applicable relRepo rule;
-/// 'skg-set-relRepo' may move its privacy anywhere at least as
+/// 'skg-request-relRepo' may move its privacy anywhere at least as
 /// private as that default;
 /// renormalization never lowers its privacy (the sticky rule). See
 /// 'docs/telescopes.org', "Where new relationships land".
