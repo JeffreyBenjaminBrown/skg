@@ -74,7 +74,8 @@ assumes 'termguicolors', since the styles are given as RGB colors.
 | labels               | message     | folder labels, =alias=, =ID=, flag rows                                       |
 |                      | high        | the hiding note's ancestor letter in two folder labels; see below            |
 | requests             | nonstandard | =delete=, =merge:...=, =request:strip attribution=, =detach=, =restore node=, =restore membership=, =request:~NAME=, =request:...= flags, =req:...= views, =request:processed...= |
-| change facts         | nonstandard | =∃+ ∃- M ~+ ~-=, =+ -= on a leaf, ~Δ⌂=a~                                        |
+| change facts         | nonstandard | =∃+ M ~+=, =+= on a leaf, ~Δ⌂=a~                                              |
+|                      | stop        | =∃- ~-=, =-= on a leaf: what was removed                                      |
 |                      | go          | =✓= processed                                                                 |
 |                      | normal      | the skgrepo names in =⌂ -OLD +NEW= and =relationship moved from OLD to NEW=   |
 | diff labels          | message     | =old title=, =body diff=, =its content changed=, =its X changed (this file)=  |

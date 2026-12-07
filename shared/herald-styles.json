@@ -41,7 +41,7 @@
   ],
   "tier_order": [ "normal", "low", "medium", "high", "crucial" ],
   "node_heralds": {
-    "comment": "The style of each styled atom in the server's herald rule table (server/heralds.rs), keyed by atom name. Where one atom takes different styles in different places, a qualified key names the other place: editRequest_X is the atom X under editRequest; homeSkgrepoMove_skgrepo and relRepoMove_skgrepo are the skgrepo names those properties show, as is homeSkgrepoMove_skgrepo in a moved node's own heralds; hiddenInFollowPartnerFolder_hider, hiddenOutsideOfFollowPartnersFolder_hider, hiddenMirroredContentFolder_hider and hiddenByFollowerFolder_hider are the hider's ancestor letter in those folders' labels, and hiddenByFollowerFolder_container the letter of the note containing what it hides; foreignSkgrepo is a skgrepo the user does not own, in a home herald (both parts of '⌂:<HOME/ORIGINAL>' are styled each by its own skgrepo) and in a link annotation. The ☮ on a write-protected label or flag takes writeProtected's style. See docs/heralds.org.",
+    "comment": "The style of each styled atom in the server's herald rule table (server/heralds.rs), keyed by atom name. Where one atom takes different styles in different places, a qualified key names the other place: editRequest_X is the atom X under editRequest; homeSkgrepoMove_skgrepo and relRepoMove_skgrepo are the skgrepo names those properties show, as is homeSkgrepoMove_skgrepo in a moved node's own heralds; hiddenInFollowPartnerFolder_hider, hiddenOutsideOfFollowPartnersFolder_hider, hiddenMirroredContentFolder_hider and hiddenByFollowerFolder_hider are the hider's ancestor letter in those folders' labels, and hiddenByFollowerFolder_container the letter of the note containing what it hides; removedExistence is the removed sign of an existence change fact (∃-, ~-, and - on a leaf), in red so it stands apart from the added sign, which keeps existence's style; foreignSkgrepo is a skgrepo the user does not own, in a home herald (both parts of '⌂:<HOME/ORIGINAL>' are styled each by its own skgrepo) and in a link annotation. The ☮ on a write-protected label or flag takes writeProtected's style. See docs/heralds.org.",
     "writeProtected":                  "crucial",
     "ghost":                           "ghost",
     "ghostWarrant":                    "ghost",
@@ -54,6 +54,7 @@
     "echoed":                        "normal",
     "processed":                       "go",
     "existence":                       "nonstandard",
+    "removedExistence":                "stop",
     "properties":                      "nonstandard",
     "processedRequest":                "nonstandard",
     "unprocessedRequest":              "nonstandard",

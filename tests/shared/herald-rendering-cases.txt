@@ -340,11 +340,11 @@
 ==== diff view: a request to restore a removed membership
 (skg node (gnid x) noClaim writeProtected (editRequest restoreRel) (view noWarrant) (diff (rel removed)))
 ---- text: ⊥☮ restore membership ~-
----- styles: crucial*2 -*1 nonstandard*18 -*1 nonstandard*2
+---- styles: crucial*2 -*1 nonstandard*18 -*1 stop*2
 ==== diff view: a request to restore a deleted node
 (skg ghost (gnid g) (skgRepos (nodeRepo main)) (editRequest restoreNode) (diff (node removed) (rel removed)))
 ---- text: ᗣ☮ restore node ∃- ~-
----- styles: ghost*1 crucial*1 -*1 nonstandard*12 -*1 nonstandard*2 -*1 nonstandard*2
+---- styles: ghost*1 crucial*1 -*1 nonstandard*12 -*1 stop*2 -*1 stop*2
 ==== diff view: a new member whose node object is processed
 (skg node (gnid x) (diff (node added) (rel added) (processed node)))
 ---- text: ∃+✓ ~+
@@ -364,7 +364,7 @@
 ==== diff view: each ✓ follows its own object, whatever the raw order of the parts
 (skg node (gnid x) (diff (processed rel node) (node added) (rel removed)))
 ---- text: ∃+✓ ~-✓
----- styles: nonstandard*2 go*1 -*1 nonstandard*2 go*1
+---- styles: nonstandard*2 go*1 -*1 stop*2 go*1
 ==== diff view: an added alias, processed
 (skg alias (diff (rel added) (processed)))
 ---- text: alias +✓
@@ -372,11 +372,11 @@
 ==== diff view: an alias the worktree lost, which HEAD warrants
 (skg alias noClaim (view ghostWarrant) (diff (rel removed)))
 ---- text: ᗣ alias -
----- styles: ghost*1 -*1 message*5 -*1 nonstandard*1
+---- styles: ghost*1 -*1 message*5 -*1 stop*1
 ==== diff view: a ghost with a request to unmark its existence
 (skg ghost (gnid x) (skgRepos (nodeRepo main)) (editRequest (unprocessed node)) (diff (node removed) (rel removed)))
 ---- text: ᗣ☮ ∃- ~- request:unprocessed:node
----- styles: ghost*1 crucial*1 -*1 nonstandard*2 -*1 nonstandard*2 -*1 nonstandard*24
+---- styles: ghost*1 crucial*1 -*1 stop*2 -*1 stop*2 -*1 nonstandard*24
 ==== diff view: a request to mark both objects of a member
 (skg node (gnid x) (editRequest (processed node rel)))
 ---- text: request:processed:node request:processed:rel
@@ -424,7 +424,7 @@
 ==== diff view: a ghost, its existence processed
 (skg ghost (gnid x) (skgRepos (nodeRepo main)) (diff (node removed) (rel removed) (processed node)))
 ---- text: ᗣ☮ ∃-✓ ~-
----- styles: ghost*1 crucial*1 -*1 nonstandard*2 go*1 -*1 nonstandard*2
+---- styles: ghost*1 crucial*1 -*1 stop*2 go*1 -*1 stop*2
 ==== diff view: the acquired-by folder
 (skg acquiredByFolder)
 ---- text: ☮ it was acquired by

@@ -308,13 +308,13 @@ fn change_fact_rules_for_two_objects (
     rule ("diff", vec! [
       rule ("node", vec! [
         leaf_styled_as ("existence", "added",   "∃+"),
-        leaf_styled_as ("existence", "removed", "∃-") ]),
+        leaf_styled_as ("removedExistence", "removed", "∃-") ]),
       rule ("properties", vec! [
         leaf_styled_as ("properties", "changed", "M") ]),
       rule ("processed", vec! [ leaf_abut_styled_as ("processed", "node", "✓") ]),
       rule ("rel", vec! [
         leaf_styled_as ("existence", "added",   "~+"),
-        leaf_styled_as ("existence", "removed", "~-") ]),
+        leaf_styled_as ("removedExistence", "removed", "~-") ]),
       rule ("processed", vec! [ leaf_abut_styled_as ("processed", "rel", "✓") ]),
       vac ("leaves") ]) ] }
 
@@ -338,7 +338,7 @@ fn change_fact_rules_for_one_object (
   let existence = |object : &'static str| -> RuleChild {
     rule ( object, vec! [
       leaf_styled_as ("existence", "added",   added),
-      leaf_styled_as ("existence", "removed", removed) ] ) };
+      leaf_styled_as ("removedExistence", "removed", removed) ] ) };
   vec! [
     rule ("diff", vec! [
       existence ("node"),
