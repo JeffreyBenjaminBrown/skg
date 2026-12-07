@@ -1262,7 +1262,7 @@ The command only edits metadata in the current buffer.
 Save the view afterward to apply the changes.
 ** C-c d : the diff view: extending, committing, moving between changes
 *** preamble
-These act on the buffers of the diff view (C-c v d). Marking its
+These act on the buffers of the diff view (C-c v D, or C-c v d for one view). Marking its
 changes processed is C-c m ("C-c m : processed marks, in the diff
 view").
 *** C-c d e : skg-diffView-extend
@@ -1392,7 +1392,7 @@ Like C-c d p u, skipping nothing.
 Like C-c d p p, skipping nothing.
 ** C-c m : processed marks, in the diff view
 *** preamble
-In a buffer of the diff view (C-c v d), each change can be
+In a buffer of the diff view (C-c v D, or C-c v d for one view), each change can be
 marked processed. A mark approves the change as it is now: editing
 the changed thing again makes the mark lapse. Marks live on the
 server, in a file beside its config ('<data_root>/processed-marks-CONFIGSTEM.json',
@@ -1641,7 +1641,15 @@ node in it is write-protected, so a save there changes none of them.
 This works from an org buffer outside of skg too, where a headline
 with no metadata stands in the view as a new one would.
 ** C-c v : view changes, global
-*** C-c v d : skg-diffView-open
+*** C-c v d : skg-diffView-transform-view
+If you use git to manage your data, this shows the current view as a
+diff: it becomes a buffer of the diff view, keeping its roots, and
+every node it draws shows its changes since the last commits, as in
+the buffers C-c v D opens. It stays so until you close it. Changes
+elsewhere are not drawn into it. It refuses while the buffer has
+unsaved changes, in a buffer already of the diff view, in a search
+view, and unless the connection is unrestricted.
+*** C-c v D : skg-diffView-open
 If you use git to manage your data,
 this opens the diff view: every change in the owned skgrepos
 since their last commits (how each worktree differs from HEAD), with
@@ -1806,7 +1814,7 @@ skgrepo narrowing made a restricted viewnode (its containers folder, say)
 describe a node it shows nothing of, so they become tombstones,
 holding their members, and stay tombstones after the
 skgrepo widening. A buffer of the diff view follows the same rules
-(see C-c v d, 'skg-diffView-open'). The switch reports none of this: it says only
+(see C-c v D, 'skg-diffView-open'). The switch reports none of this: it says only
 "Skgrepo restriction: " and the name of the skgrepo restriction.
 
 The re-render redraws each open buffer from the view the server last
@@ -2179,7 +2187,7 @@ Each buffer uses its own kind's C-c keymap itself, so a key later
 bound under C-c works in zippy too. Only skg's C-c keys count; org's
 are left out. Digits and - give a prefix argument, any other printable
 key that C-c does not bind just says so, and every other key (C-c
-itself, so C-c C-c and C-c v d still work, C-x, M-x, motion, C-g)
+itself, so C-c C-c and C-c v D still work, C-x, M-x, motion, C-g)
 works as usual. Control keys bound under C-c are zippy keys too: C-o
 follows a link (C-c C-o), and <backspace> marks a node for deletion
 (C-c <backspace>).

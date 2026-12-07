@@ -45,6 +45,7 @@ use crate::serve::handlers::skgrepo_sets::handle_skgrepo_set_request;
 use crate::serve::handlers::extend_diff_view::handle_extend_diff_view_request;
 use crate::serve::handlers::stage_and_commit::handle_stage_and_commit_request;
 use crate::serve::handlers::mark_reply_swaths::handle_mark_reply_swaths_request;
+use crate::serve::handlers::transform_view_to_diff_view::handle_transform_view_to_diff_view_request;
 use crate::serve::handlers::strip_body_whitespace::handle_strip_body_whitespace_request;
 use crate::serve::handlers::text_search::handle_text_search_request;
 use crate::serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with_skgrepo_set;
@@ -254,6 +255,10 @@ fn dispatch_request (
         skgrepo_restriction ),
     Ok (RequestType::MarkReplySwaths) =>
       handle_mark_reply_swaths_request (
+        stream, request_header, env, views_state,
+        skgrepo_restriction ),
+    Ok (RequestType::TransformViewToDiffView) =>
+      handle_transform_view_to_diff_view_request (
         stream, request_header, env, views_state,
         skgrepo_restriction ),
     Ok (RequestType::ExtendDiffView) =>

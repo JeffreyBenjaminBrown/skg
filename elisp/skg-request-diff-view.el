@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-diffView-open' (C-c v d) opens the diff view: every change in
+;;; 'skg-diffView-open' (C-c v D) opens the diff view: every change in
 ;;; the owned skgrepos since their last git-commits, in up to four
 ;;; buffers ('docs/diff-view.org', "The four buffers";
 ;;; 'skg-diffView-buffers'), each named "diff-view: " followed by its

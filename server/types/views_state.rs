@@ -118,19 +118,41 @@ pub enum OccurrenceToReuse {
 }
 
 /// The four buffers of the diff view
-/// ('docs/diff-view.org', "The four buffers").
+/// ('docs/diff-view.org', "The four buffers"), and a view transformed
+/// into one ('docs/diff-view.org', "A view transformed into the diff
+/// view").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DiffViewBufferKind {
   AllChanges,
   Merges,
   SkgrepoChanges,
   OrderOnlyChanges,
+  /// A view, of any roots, that "transform view to diff view" made a
+  /// buffer of the diff view: it shows the changes of the nodes it
+  /// draws, and keeps its own roots.
+  TransformedView,
 }
 
 impl DiffViewBufferKind {
+  /// The buffers a "diff view" request opens.
   pub const ALL : [DiffViewBufferKind; 4] = [
     DiffViewBufferKind::AllChanges, DiffViewBufferKind::Merges,
     DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges ];
+
+  /// Every kind, a transformed view's included.
+  pub const EVERY : [DiffViewBufferKind; 5] = [
+    DiffViewBufferKind::AllChanges, DiffViewBufferKind::Merges,
+    DiffViewBufferKind::SkgrepoChanges, DiffViewBufferKind::OrderOnlyChanges,
+    DiffViewBufferKind::TransformedView ];
+
+  /// Whether a redraw holds every changed note of its C
+  /// ('docs/diff-view.org', "A redraw holds every changed note
+  /// definitively"): every kind but a transformed view, which shows
+  /// only what its own roots lead to.
+  pub fn holds_its_changes (
+    self,
+  ) -> bool {
+    self != DiffViewBufferKind::TransformedView }
 
   /// The '(buffer . "...")' of a "diff view" request; the
   /// client names the buffer "diff-view: " followed by it.
@@ -141,12 +163,13 @@ impl DiffViewBufferKind {
       DiffViewBufferKind::AllChanges       => "all changes",
       DiffViewBufferKind::Merges           => "merges",
       DiffViewBufferKind::SkgrepoChanges   => "skgrepo changes",
-      DiffViewBufferKind::OrderOnlyChanges => "order-only changes", } }
+      DiffViewBufferKind::OrderOnlyChanges => "order-only changes",
+      DiffViewBufferKind::TransformedView  => "transformed view", } }
 
   pub fn from_wire_name (
     name : &str,
   ) -> Option<DiffViewBufferKind> {
-    DiffViewBufferKind::ALL . into_iter ()
+    DiffViewBufferKind::EVERY . into_iter ()
       . find ( |buffer| buffer . wire_name () == name ) }
 }
 
@@ -368,6 +391,15 @@ impl OpenViews {
   ) {
     if let Some (state) = self . views . get_mut (viewforest_id) {
       state . mark_as_diffView_buffer (diffView_buffer_kind); }}
+
+  /// Record that the open view 'viewforest_id' is no buffer of the
+  /// diff view.
+  pub fn unmark_as_diffView_buffer (
+    &mut self,
+    viewforest_id : &ViewforestId,
+  ) {
+    if let Some (state) = self . views . get_mut (viewforest_id) {
+      state . diffView_buffer = None; }}
 
   /// Set whether the next "rerender all views" that rerenders the
   /// open view 'viewforest_id' extends it, if it is a buffer of the

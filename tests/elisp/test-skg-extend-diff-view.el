@@ -65,3 +65,44 @@ the sent requests (newest first) and the handlers."
       (skg--extend-diff-view-handler
        "((errors (\"View x is not a buffer of the diff view.\")) (warnings ()))")
       (should (equal shown "View x is not a buffer of the diff view.")))))
+
+(ert-deftest test-transform-view-sends-the-request-and-names-the-kind ()
+  "C-c v d sends the request for the view, and on success names the
+buffer's kind, which its saves then send; on a refusal it names none."
+  (with-temp-buffer
+    (skg-content-view-mode)
+    (setq-local skg-view-id "content-view:a")
+    (insert "* (skg node (gnid a)) a\n")
+    (set-buffer-modified-p nil)
+    (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v d"))
+                #'skg-diffView-transform-view))
+    (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v D"))
+                #'skg-diffView-open))
+    (test--extend-diff-view-run
+     (lambda (sent handlers)
+       (cl-letf (((symbol-function 'message) #'ignore))
+         (skg-diffView-transform-view)
+         (should (equal (car (funcall sent))
+                        "((request . \"transform view to diff view\") (view-id . \"content-view:a\"))\n"))
+         (funcall (gethash 'transform-view-to-diff-view handlers) 'fake-proc
+                  "((errors (\"View content-view:a is not open here; reopen it, then transform it.\")) (warnings ()))")
+         (should (null skg-diffView-buffer-kind))
+         (funcall (gethash 'transform-view-to-diff-view handlers) 'fake-proc
+                  "((processed-summary (processed 1) (changed 3) (foreign 0) (order-only 0) (notEditable 0)) (errors ()) (warnings ()))")
+         (should (equal skg-diffView-buffer-kind "transformed view")))))))
+
+(ert-deftest test-transform-view-refuses-a-diff-view-buffer-and-a-modified-one ()
+  (with-temp-buffer
+    (skg-content-view-mode)
+    (setq-local skg-view-id "content-view:a")
+    (insert "* (skg node (gnid a)) a\n")
+    (test--extend-diff-view-run
+     (lambda (sent _handlers)
+       (set-buffer-modified-p t)
+       (should (equal (cadr (should-error (skg-diffView-transform-view) :type 'user-error))
+                      "Save the buffer first."))
+       (set-buffer-modified-p nil)
+       (setq-local skg-diffView-buffer-kind "all changes")
+       (should (equal (cadr (should-error (skg-diffView-transform-view) :type 'user-error))
+                      "This buffer is already in the diff view"))
+       (should (null (funcall sent)))))))

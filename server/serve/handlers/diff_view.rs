@@ -51,6 +51,7 @@ pub fn handle_diffView_request (
       let viewforest_id : ViewforestId = viewforest_id_from_request (request) ?;
       let buffer_name : String = value_from_request_sexp ("buffer", request) ?;
       let diffView_buffer_kind : DiffViewBufferKind = DiffViewBufferKind::from_wire_name (&buffer_name)
+        . filter ( |kind| DiffViewBufferKind::ALL . contains (kind) )
         . ok_or_else ( || format! (
           "Unknown diff view buffer: {}", buffer_name )) ?;
       let straddle : Arc<GraphStraddle> = current_graph_straddle_in_slot (

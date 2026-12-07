@@ -100,6 +100,7 @@ pub fn refresh_diffView_buffer_over_current_straddle (
     runtime, &straddle, diffView_buffer_kind, &store, restriction,
     viewforest, viewnode_id_record ) ?;
   if ! extend && restriction . is_unrestricted ()
+     && diffView_buffer_kind . holds_its_changes ()
      && holds_a_changed_note_definitively_nowhere (&straddle, diffView_buffer_kind, viewforest) {
     extend_diffView_buffer (runtime, &straddle, diffView_buffer_kind, restriction, viewforest) ?;
     refresh_diffView_viewforest (

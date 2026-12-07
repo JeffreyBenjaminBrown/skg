@@ -42,6 +42,7 @@ pub mod stage_and_commit;
 pub mod strip_body_whitespace;
 pub mod text_search;
 pub mod titles_by_gnids;
+pub mod transform_view_to_diff_view;
 pub mod diff_view;
 pub mod link_statuses;
 pub mod mark_reply_swaths;

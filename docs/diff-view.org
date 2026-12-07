@@ -9,8 +9,11 @@ last commits -- how each worktree differs from HEAD -- with the
 context needed to understand each change, in buffers that are
 ordinary editable views. It lets the user review the changes, mark
 each one processed, and commit what is processed (M-x skg-stage-and-commit) or
-everything (M-x skg-stage-and-commit-everything). C-c v d
-('skg-diffView-open'; Neovim '<localleader>vd') opens it.
+everything (M-x skg-stage-and-commit-everything). C-c v D
+('skg-diffView-open'; Neovim '<localleader>vD') opens it, and
+C-c v d ('skg-diffView-transform-view'; Neovim '<localleader>vd')
+makes any one view a buffer of it ("A view transformed into the diff
+view").
 
 The vocabulary (graph straddle, the three kinds of change, C, R, U,
 D, change-forest leaf, mark, changeset marker, ...) is the
@@ -25,7 +28,7 @@ graph"; this document says what its diff-view mode adds. The wire forms are the
 API doc's "Diff view", "Stage and commit", "Extend diff view" and
 "Metadata of the diff view" ('docs/api-and-formats.org'). The
 heralds are 'docs/heralds.org', "Diff heralds". The commands are
-both COMMANDS files, under C-c v d and C-c d, and the two restore
+both COMMANDS files, under C-c v D, C-c v d and C-c d, and the two restore
 requests under C-c s. The server's code is
 'server/diff_view/' (its 'mod.rs' lists the files), over the graph
 straddle of 'server/graph_straddle/'.
@@ -84,6 +87,33 @@ changed nodes, by the stems of their changed '.skg' files.
 The diff view compares HEAD with the worktree. The git index never
 enters it: no fact carries a stage, and a commit is built from HEAD's
 tree and the worktree, not from the git index ("Stage and commit").
+* A view transformed into the diff view
+C-c v d ('skg-diffView-transform-view'; Neovim '<localleader>vd',
+':SkgDiffViewTransformView'), in a content view with no unsaved
+changes, sends "transform view to diff view". The server makes the
+view a buffer of the diff view of its own kind
+('DiffViewBufferKind::TransformedView', on the wire "transformed
+view"), and rerenders it so; every later rerender draws it so, until
+it is closed. A search view, and a buffer already of the diff view,
+are refused, as is a restricted connection.
+
+It keeps its roots: it has no D, and a redraw never appends a root to
+it or pulls in a changed note it does not lead to ("A redraw holds
+every changed note definitively" holds of the four buffers alone).
+Its C and U are all of C, the "all changes" buffer's C: every node it
+draws shows its changes, as in any buffer of the diff view ("The
+refresh over the straddle"), a deleted member stands as its ghost
+with its old content, and a changed node newly drawn in editable
+content is editable with its content, while any other newly drawn
+member is write-protected and shown without its content. What it
+already held keeps its editability. Its processed summary counts the
+whole changeset, and the changes not editable in it, as any buffer's
+does. C-c d e there makes each changed node it draws editable where
+it first stands, and appends nothing.
+
+The client then names the buffer's kind ('skg-diffView-buffer-kind',
+'vim.b.skg_diffView_buffer_kind'), so that its saves say what it is
+to a server that does not hold it.
 * The graph straddle
 The graph straddle ('GraphStraddle', 'server/graph_straddle/') holds
 the before-graph (each owned skgrepo read at HEAD, each foreign one at

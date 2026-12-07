@@ -49,7 +49,7 @@ For a task, start with the smallest relevant local source:
 ** [[../docs/README.org][README.org]] for a project introduction and documentation entry points.
 ** [[../docs/api-and-formats.org][api-and-formats.org]] for protocol, view metadata, configuration, and file-format contracts.
 ** [[../docs/glossary.org][glossary.org]], [[../docs/data-model_friendly.org][the conceptual data model]], and [[../docs/data-model_technical.org][the technical data model]] for domain vocabulary and semantics.
-** [[../docs/diff-view.org][diff-view.org]] for the diff view (C-c v d): its buffers, how they are drawn over the graph straddle, processed marks, and stage-and-commit.
+** [[../docs/diff-view.org][diff-view.org]] for the diff view (C-c v D): its buffers, how they are drawn over the graph straddle, processed marks, and stage-and-commit.
 ** The relevant implementation, callers, tests, and focused documentation for the requested behavior.
 Do not read all documentation or TODO material as onboarding; it's too much.
 Consult a plan, open question, or historical note

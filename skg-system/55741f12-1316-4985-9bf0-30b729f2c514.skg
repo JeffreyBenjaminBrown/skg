@@ -1,0 +1,8 @@
+title: '<localleader>vd : :SkgDiffViewTransformView'
+pid: 55741f12-1316-4985-9bf0-30b729f2c514
+body: |2-
+  If you use git to manage your data, this shows the current view as a
+  diff: it becomes a buffer of the diff view, keeping its roots, and
+  every node it draws shows its changes since the last commits, as in
+  the buffers <localleader>vD opens. It stays so until you close it.
+  (Emacs: C-c v d.)

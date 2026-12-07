@@ -1350,6 +1350,24 @@ keeps them as text ('TODO/problems.org').
     ('ensure_editableOccurrences_exist',
     'contentOrigins_missing_from_buffer'), and 'refresh_view' in
     =server/rerender_pass.rs=.
+** Transform view to diff view
+  - Request: =((request . "transform view to diff view") (view-id . "VIEW_ID"))=,
+    where VIEW_ID names an open content view. The client sends it
+    only for a buffer with no unsaved changes, since the server works
+    on the viewforest it registered at the last rerender. The view
+    becomes a buffer of the diff view, of kind "transformed view",
+    which its saves then send as =(diff-view-buffer . "transformed view")=.
+    See =docs/diff-view.org=, "A view transformed into the diff view".
+  - Response: LP response-type "transform-view-to-diff-view", then a
+    rerender stream (rerender-lock, rerender-view*, rerender-done).
+    The response is one of:
+    - =((processed-summary ...) (errors ()) (warnings ()))=, the save
+      response's form, for the view as rerendered; the rerender stream
+      carries it.
+    - =((errors ("REFUSAL")) (warnings ()))= when the connection has a
+      skgrepo restriction, VIEW_ID is a search view, is not open, or is
+      already a buffer of the diff view, or the rerender fails. The
+      view is unchanged, and the rerender stream is empty.
 ** Investigate unknown node
   - Request: =((request . "investigate unknown node") (id . "ID"))=.
   - Response: LP response-type "investigate-unknown-node" with

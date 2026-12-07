@@ -19,7 +19,7 @@ body: |2-
   bound under C-c works in zippy too. Only skg's C-c keys count; org's
   are left out. Digits and - give a prefix argument, any other printable
   key that C-c does not bind just says so, and every other key (C-c
-  itself, so C-c C-c and C-c v d still work, C-x, M-x, motion, C-g)
+  itself, so C-c C-c and C-c v D still work, C-x, M-x, motion, C-g)
   works as usual. Control keys bound under C-c are zippy keys too: C-o
   follows a link (C-c C-o), and <backspace> marks a node for deletion
   (C-c <backspace>).

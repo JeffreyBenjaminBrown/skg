@@ -99,7 +99,7 @@ impl Default for PrunedChangeViewCache {
   ) -> PrunedChangeViewCache {
     PrunedChangeViewCache {
       sets_by_buffer_kind :
-        DiffViewBufferKind::ALL . into_iter ()
+        DiffViewBufferKind::EVERY . into_iter ()
         . map ( |diffView_buffer_kind| (diffView_buffer_kind, OnceLock::new ()) )
         . collect () } }
 }
@@ -107,7 +107,10 @@ impl Default for PrunedChangeViewCache {
 /// The sets of the pruned change view that a buffer of the diff view
 /// renders. The order-only buffer renders no pruned change view: its sets
 /// are empty, so each of its roots is shown with its content as
-/// write-protected members without their content. Computed once per
+/// write-protected members without their content. A transformed view's
+/// C and U are all of C, so that each node it draws shows its changes
+/// and a changed node is editable where it is first drawn, and its R
+/// and D are empty: it keeps the roots it has. Computed once per
 /// straddle ('PrunedChangeViewCache').
 pub fn prunedChangeView_sets_of_buffer (
   straddle             : &GraphStraddle,
@@ -122,7 +125,10 @@ pub fn prunedChangeView_sets_of_buffer (
       DiffViewBufferKind::SkgrepoChanges =>
         prunedChangeView_sets_for_skgrepo_changes (straddle),
       DiffViewBufferKind::OrderOnlyChanges =>
-        PrunedChangeViewSets::default (), } ) }
+        PrunedChangeViewSets::default (),
+      DiffViewBufferKind::TransformedView => {
+        let c : BTreeSet<ID> = straddle . changed_pids () . all ();
+        PrunedChangeViewSets { u : c . clone (), c, .. PrunedChangeViewSets::default () } }, } ) }
 
 /// The sets of the pruned change view over all of C.
 pub fn prunedChangeView_sets (

@@ -48,3 +48,5 @@ mod flock_folder;
 mod through_mirrors;
 #[path = "pruned_change_view/opening_time.rs"]
 mod opening_time;
+#[path = "pruned_change_view/transformed_view.rs"]
+mod transformed_view;

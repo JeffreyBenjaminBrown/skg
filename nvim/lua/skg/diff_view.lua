@@ -1,4 +1,4 @@
--- PURPOSE: <localleader>vd (':SkgDiffViewOpen', 'diffView_open') opens
+-- PURPOSE: <localleader>vD (':SkgDiffViewOpen', 'diffView_open') opens
 -- the diff view: every change in the owned skgrepos since their last
 -- git-commits, in up to four buffers ('docs/diff-view.org', "The four
 -- buffers"; 'M.buffers'), each named "skg://diff-view: " followed by
