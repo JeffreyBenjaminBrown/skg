@@ -122,7 +122,7 @@ foreign = true
     &format! ("* {}", mine . join ("d.skg") . display ()),
     "holds 'overrides_view_of'; these keys were retired in November 2026: run tools/migrate-skg-keys-2026-10/migrate.py, then tools/migrate-forks-2026-11/migrate.py, then tools/migrate-follows-2026-12/migrate.py over your skgrepos",
     &format! ("* {}", mine . join ("e.skg") . display ()),
-    "holds 'forks'; these keys were retired in December 2026: run tools/migrate-follows-2026-12/migrate.py over your skgrepos",
+    "holds 'forks'; these keys were retired in December 2026: run tools/migrate-follows-2026-12/migrate.py over your skgrepos (see the README.org beside each tool), then commit each. Until then, 'keys_before_december_2026 = true' in skgconfig.toml makes the server read and write the old keys",
     &format! ("* {}", theirs . join ("t.skg") . display ()),
     "holds 'overrides'; these keys were retired in November 2026: this skgrepo's owner should run tools/migrate-forks-2026-11/migrate.py, then tools/migrate-follows-2026-12/migrate.py over their skgrepos; until they have, you may remove it from skgconfig.toml",
   ] {

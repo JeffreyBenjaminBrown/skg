@@ -136,6 +136,9 @@ pub struct SkgConfig {
   #[serde (default)]
   pub processed_marks_file : Option<PathBuf>, // The processed store's file, as the config states it; see 'processed_marks_path'.
 
+  #[serde (default, skip_serializing_if = "std::ops::Not::not")]
+  pub keys_before_december_2026 : bool, // Read and write '.skg' files in the keys of before December 2026, for skgrepos not yet migrated; see 'server/types/nodes/keys_before_december_2026.rs'.
+
   #[serde(default = "default_repo_watch_quiet_ms")]
   pub repo_watch_quiet_ms : u64, // How long the skgrepo directories must be quiet before the files changed in them are reloaded; see 'server/repo_watch/watcher.rs'.
 }
@@ -341,6 +344,7 @@ impl SkgConfig {
       beep_when_server_becomes_available : false,
       max_roleTree_depth : default_max_roleTree_depth(),
       processed_marks_file : None,
+      keys_before_december_2026 : false,
       repo_watch_quiet_ms : default_repo_watch_quiet_ms (), }}
 
   /// Creates a SkgConfig with a test-specific Tantivy folder.
@@ -364,6 +368,7 @@ impl SkgConfig {
       beep_when_server_becomes_available : false,
       max_roleTree_depth : default_max_roleTree_depth(),
       processed_marks_file : None,
+      keys_before_december_2026 : false,
       repo_watch_quiet_ms : default_repo_watch_quiet_ms (), }}
 
   pub fn skgrepo_is_owned (

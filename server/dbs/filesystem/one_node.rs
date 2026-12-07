@@ -28,7 +28,6 @@ use std::error::Error;
 use std::io;
 use std::path::Path;
 use std::fs;
-use yaml_serde;
 
 pub fn graphnode_from_gnid (
   config : &SkgConfig,
@@ -469,7 +468,7 @@ pub(super) fn read_graphnode
       return Err ( RetiredKeysInFiles {
         files : vec! [ ( file_path . to_path_buf (), retired ) ] }
         . into_io_error () ); }
-    yaml_serde::from_str (&contents)
+    GraphnodeOnDisk::from_yaml (&contents)
     . map_err (
       |e| io::Error::new (
         io::ErrorKind::InvalidData,

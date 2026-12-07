@@ -2529,6 +2529,7 @@ Pass its path as a command-line argument (default: =data/jeff/skgconfig.toml=) w
 | =default_repo_set= | no | the most private owned skgrepo | The skgrepo restriction when a client connects: the most private owned skgrepo to show, foreign skgrepos shown. It must name an owned skgrepo; a foreign one is refused. The default is no skgrepo restriction. Runtime changes are per connection and are not written back. |
 | =max_roleTree_depth= | no | 20 | Max breadth-first depth of a containerward chain. |
 | =processed_marks_file= | no | =processed-marks-STEM.json= | The diff view's processed marks file (see "Processed marks file"). Relative to data root. |
+| =keys_before_december_2026= | no | false | Read and write every =.skg= file in the keys of before December 2026: =forks= for what is now =follows=, and =follows= for what is now =echoes=. For skgrepos not yet migrated (=tools/migrate-follows-2026-12/=), so that their changes can be reviewed and committed first. A file holding =echoes= is then refused. Remove it once every skgrepo the server reads is migrated. |
 | =repo_watch_quiet_ms= | no | 500 | How long, in milliseconds, the skgrepo directories must be quiet after a =.skg= file changes on disk before the server reloads the changes (see "Repo files reloaded"). A rebuild applies a changed value. |
 
 The retired keys =db_name=, =delete_on_quit=, and =auto_audit_daily= are

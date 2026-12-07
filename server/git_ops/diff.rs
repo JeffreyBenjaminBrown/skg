@@ -132,7 +132,7 @@ fn graphnode_on_disk_as_graphnode_with_default_skgrepo (
       "compute_graphnode_diff: the file holds keys retired in 2026; \
        treating as if file were absent");
     return None; }
-  match yaml_serde::from_str::<GraphnodeOnDisk> (yaml) {
+  match GraphnodeOnDisk::from_yaml (yaml) {
     Ok (node_fs) =>
       Some ( node_fs . into_complete_as_single_section ( SkgrepoName::default ())),
     Err (e) => {

@@ -32,6 +32,7 @@ use crate::consts::UNREACHABLE_ECHOED_TITLE;
 use crate::types::nodes::complete::Graphnode;
 use crate::types::nodes::complete::{Flag, EchoedField, EchoedFields};
 use crate::types::nodes::attribution::Attribution;
+use crate::types::nodes::keys_before_december_2026;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 pub struct GraphnodeOnDisk {
@@ -168,6 +169,14 @@ impl GraphnodeOnDisk {
   /// Falls back to the default `yaml_serde` rendering for body strings
   /// that cannot be losslessly represented in block form (e.g. ones
   /// containing carriage returns or NUL bytes).
+  /// The section 'text' holds, in the keys this process reads
+  /// ('keys_before_december_2026'). Every read of a '.skg' file's
+  /// text goes through here.
+  pub fn from_yaml (
+    text : &str,
+  ) -> Result<GraphnodeOnDisk, yaml_serde::Error> {
+    yaml_serde::from_str ( &keys_before_december_2026::read (text) ) }
+
   pub fn to_yaml (
     &self,
   ) -> Result<String, yaml_serde::Error> {
@@ -190,8 +199,15 @@ impl GraphnodeOnDisk {
         None => {
           // Singleton mapping, so 'yaml_serde::to_string'
           // renders just this one key-value pair.
+          // The key as this process writes it
+          // ('keys_before_december_2026').
+          let written : yaml_serde::Value =
+            match key . as_str () {
+              Some (name) => yaml_serde::Value::String (
+                keys_before_december_2026::written_key (name) . to_string () ),
+              None => key . clone () };
           let singleton : yaml_serde::Mapping =
-            [(key . clone (), val . clone ())]
+            [(written, val . clone ())]
             . into_iter () . collect ();
           out . push_str (
             & yaml_serde::to_string (&singleton)?); } } }

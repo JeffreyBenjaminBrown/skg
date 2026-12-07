@@ -14,6 +14,17 @@ owner's skgrepos.
 Processed marks need no migration: the server reads the old relation
 name 'Forks' in them as 'Follows', and writes 'Follows'.
 
+* Before migrating: today's code on the old keys
+To review and commit a skgrepo's changes before migrating it, so that
+the migration is a commit of its own, add this line to skgconfig.toml:
+#+begin_src toml
+keys_before_december_2026 = true
+#+end_src
+The server then reads and writes every '.skg' file in the old keys
+('server/types/nodes/keys_before_december_2026.rs'), and refuses a file
+holding 'echoes'. Commit, stop the server, migrate (below), remove the
+line, and start the server again.
+
 * How to run it
 From the root of the skg repository, with every server on these
 skgrepos stopped:

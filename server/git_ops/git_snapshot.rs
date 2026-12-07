@@ -6,7 +6,7 @@
 use crate::dbs::filesystem::multiple_nodes::{
   read_skg_sections_from_folder};
 use crate::dbs::filesystem::retired_keys::{
-  migration_tools_for, quoted_keys, retired_keys_held};
+  ECHOES, ECHOES_REFUSED, migration_tools_for, quoted_keys, retired_keys_held};
 use crate::telescope::compose::compose_telescope;
 use crate::telescope::types::{
   Telescope, separate_illegal_sections,
@@ -430,6 +430,11 @@ fn tree_holds_retired_keys (
   let keys : Vec<&str> = retired . iter ()
     . flat_map ( |(_, keys)| keys . iter () . copied () )
     . collect ();
+  if keys . contains (&ECHOES) {
+    return format! (
+      "The {} of skgrepo '{}' holds 'echoes' in {} file(s): {}{}. {}",
+      tree_label, skgrepo_name, retired . len (), named . join ("; "), more,
+      ECHOES_REFUSED ); }
   format! (
     "The {} of skgrepo '{}' holds keys retired in 2026, in {} file(s): {}{}. If you have run {} over the worktree, commit the migration first: git -C {} commit -am 'Migrate to follows'",
     tree_label, skgrepo_name, retired . len (), named . join ("; "), more,
@@ -445,7 +450,7 @@ pub(crate) fn parse_blob_section (
     from_utf8 (bytes) . map_err ( |e| format! (
       "Blob {:?} is not UTF-8: {}", rel_path, e )) ?;
   let node_fs : GraphnodeOnDisk =
-    yaml_serde::from_str (yaml) . map_err ( |e| format! (
+    GraphnodeOnDisk::from_yaml (yaml) . map_err ( |e| format! (
       "Parsing {:?}: {}", rel_path, e )) ?;
   let stem : String =
     rel_path . file_stem ()

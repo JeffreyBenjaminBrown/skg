@@ -19,10 +19,17 @@
 //! 'tools/migrate-forks-2026-11/migrate.py' rewrites old files; its
 //! README.org says how to run it. This check stays until every
 //! skgrepo is migrated.
+//!
+//! A server set to the keys of before December 2026
+//! ('server/types/nodes/keys_before_december_2026.rs') reads 'forks'
+//! and the old 'follows', and refuses 'echoes' instead ('ECHOES'),
+//! a key of after.
 
 use std::error::Error;
 use std::fmt;
 use std::path::PathBuf;
+
+use crate::types::nodes::keys_before_december_2026;
 
 pub const RETIRED_SKG_KEYS : [&str; 6] = [
   "subscribesTo", "overrides", "hidesFromSubs",
@@ -36,6 +43,10 @@ pub const OLD_FOLLOWS : &str = "follows (listing title or body)";
 
 /// The keys retired in December 2026.
 pub const DECEMBER_2026_KEYS : [&str; 2] = [ "forks", OLD_FOLLOWS ];
+
+/// The key of after December 2026 that a server set to the keys of
+/// before refuses.
+pub const ECHOES : &str = "echoes";
 
 pub const FOLLOWS_MIGRATION_TOOL : &str =
   "tools/migrate-follows-2026-12/migrate.py";
@@ -53,6 +64,11 @@ pub const OCTOBER_2026_MIGRATION_TOOL : &str =
 /// The tool, or tools in order, that rewrite a file holding 'keys':
 /// the November one, after the October one where an October key is
 /// among them.
+/// Why a server set to the keys of before December 2026 refuses
+/// 'ECHOES', and what to do.
+pub const ECHOES_REFUSED : &str =
+  "'echoes' is a key of after December 2026, and this server's skgconfig.toml sets 'keys_before_december_2026', so it reads the keys of before: migrate every skgrepo it reads (tools/migrate-follows-2026-12/migrate.py, then commit each), then remove that line from skgconfig.toml";
+
 /// When KEYS were retired, as a clause: 'forks' in December 2026,
 /// the others in November.
 pub fn retired_when (
@@ -79,20 +95,28 @@ pub fn migration_tools_for (
 /// The retired keys among the top-level keys of 'yaml', in
 /// 'RETIRED_SKG_KEYS' order; empty when it holds none, or does not
 /// parse (whose error the ordinary read reports). Parses only a text
-/// that contains a retired key's name somewhere.
+/// that contains a retired key's name somewhere. Set to the keys of
+/// before December 2026 ('keys_before_december_2026'), it holds those
+/// keys unretired, and 'ECHOES' retired.
 pub fn retired_keys_held (
   yaml : &str,
 ) -> Vec<&'static str> {
+  let old_keys : bool = keys_before_december_2026::on ();
   if ! RETIRED_SKG_KEYS . iter () . any ( |key| yaml . contains (key) )
-     && ! yaml . contains ("follows") {
+     && ! yaml . contains ("follows")
+     && ! ( old_keys && yaml . contains (ECHOES) ) {
     return Vec::new (); }
   let Ok (yaml_serde::Value::Mapping (mapping)) =
     yaml_serde::from_str::<yaml_serde::Value> (yaml)
     else { return Vec::new (); };
   let mut held : Vec<&'static str> = RETIRED_SKG_KEYS . into_iter ()
     . filter ( |key| mapping . contains_key (*key) )
+    . filter ( |key| ! ( old_keys && DECEMBER_2026_KEYS . contains (key) ))
     . collect ();
-  if lists_only_fields ( mapping . get ("follows") ) {
+  if old_keys {
+    if mapping . contains_key (ECHOES) {
+      held . push (ECHOES); } }
+  else if lists_only_fields ( mapping . get ("follows") ) {
     held . push (OLD_FOLLOWS); }
   held }
 
@@ -165,9 +189,15 @@ pub fn what_to_do_about_retired_keys (
   owned : Option<bool>,
   keys  : &[&str],
 ) -> String {
+  if keys . contains (&ECHOES) {
+    return ECHOES_REFUSED . to_string (); }
   let retired : &str = retired_when (keys);
   let tools : String = migration_tools_for (keys);
-  match owned {
+  let until_then : &str =
+    if keys . iter () . all ( |key| DECEMBER_2026_KEYS . contains (key) ) {
+      UNTIL_MIGRATED }
+    else { "" };
+  let advice : String = match owned {
     Some (true) => format! (
       "{}: run {} over your skgrepos (see the README.org beside each tool), then commit each",
       retired, tools ),
@@ -176,7 +206,13 @@ pub fn what_to_do_about_retired_keys (
       retired, tools ),
     None => format! (
       "{}: the skgrepo's owner should run {} (see the README.org beside each tool), or, for a foreign skgrepo, you may remove it from skgconfig.toml until its owner has",
-      retired, tools ), }}
+      retired, tools ), };
+  advice + until_then }
+
+/// What a server can do about the keys of December 2026 alone until
+/// every skgrepo it reads is migrated.
+pub const UNTIL_MIGRATED : &str =
+  ". Until then, 'keys_before_december_2026 = true' in skgconfig.toml makes the server read and write the old keys";
 
 #[cfg(test)]
 #[path = "../../../tests/unit/retired_keys.rs"]

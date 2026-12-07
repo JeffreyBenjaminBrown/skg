@@ -287,7 +287,7 @@ pub fn files_hold_more_than_their_node (
 fn section_is_as_skg_writes_it (
   text : &str,
 ) -> bool {
-  yaml_serde::from_str::<GraphnodeOnDisk> (text) . ok ()
+  GraphnodeOnDisk::from_yaml (text) . ok ()
     . and_then ( |section| section . to_yaml () . ok () )
     . is_some_and ( |written| written == text ) }
 

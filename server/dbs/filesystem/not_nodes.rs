@@ -249,6 +249,8 @@ pub(crate) fn config_from_file_before_checking_paths (
   reject_retired_config_keys (&contents) ?;
   let mut config: SkgConfig =
     toml::from_str (&contents) ?;
+  crate::types::nodes::keys_before_december_2026::set (
+    config . keys_before_december_2026 );
   config . skgrepo_order = skgrepo_order_from_toml (&contents);
   let raw_paths : HashMap<SkgrepoName, PathBuf> =
     config . skgrepos . iter ()

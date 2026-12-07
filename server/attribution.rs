@@ -237,7 +237,7 @@ pub fn owned_attributed_files (
       if path . extension () . and_then ( |e| e . to_str () ) != Some ("skg") { continue; }
       let text : String = fs::read_to_string (&path) ?;
       if ! text . contains ("attribution:") { continue; }
-      let node_fs : GraphnodeOnDisk = yaml_serde::from_str (&text)
+      let node_fs : GraphnodeOnDisk = GraphnodeOnDisk::from_yaml (&text)
         . map_err ( |e| io::Error::new ( io::ErrorKind::InvalidData,
                                          format! ("{}: {}", path . display (), e) )) ?;
       if node_fs . attribution . is_some () {
@@ -318,7 +318,7 @@ pub fn followed_original_at_follow_time (
   let attribution : Attribution = config . ordered_skgrepos () . into_iter ()
     . filter_map ( |name| path_from_pid_and_skgrepo (config, &name, follow . clone ()) . ok () )
     . filter_map ( |path| fs::read_to_string (path) . ok () )
-    . filter_map ( |text| yaml_serde::from_str::<GraphnodeOnDisk> (&text) . ok () )
+    . filter_map ( |text| GraphnodeOnDisk::from_yaml (&text) . ok () )
     . find_map ( |node_fs| node_fs . attribution )
     . ok_or_else ( || format! ( "No skgrepo holds a follower '{}' with an attribution.", follow . 0 )) ?;
   let commit : &str = attribution . commit . as_deref ()
