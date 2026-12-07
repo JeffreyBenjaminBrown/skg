@@ -30,19 +30,28 @@
 ;;; Code:
 
 (require 'skg-metadata)
+(require 'skg-buffer)
 (require 'org)
 (require 'org-element)
+
+(defconst skg--diffView-flock-only-message
+  "In the diff view the save draws the flock folder alone, without the mirrored-content folder it would draw elsewhere."
+  "Said when the flock is asked for in a buffer of the diff view.")
 
 (defun skg--request-view (view-request)
   "Request VIEW-REQUEST for the headline at point, which the next save
 fulfills. VIEW-REQUEST is a request form -- (folder RELNAME), or a bare
 symbol such as flags -- spliced into a (viewRequests ...) atom via
-`skg-edit-metadata-at-point'."
+`skg-edit-metadata-at-point'. Asking for the flock in a buffer of the
+diff view says that the save will draw no mirrored-content folder."
   (save-excursion
     (org-back-to-heading t)
     (skg--require-occurrence-at-point "show a folder")
     (skg-edit-metadata-at-point
-     `(skg node (viewRequests ,view-request)))))
+     `(skg node (viewRequests ,view-request))))
+  (when (and skg-diffView-buffer-kind
+             (equal view-request '(folder mirroredContent)))
+    (message "%s" skg--diffView-flock-only-message)))
 
 (defmacro skg--define-view-request-commands (&rest rows)
   "Define a command per ROW. Each ROW is (NAME REQUEST-FORM DOCSTRING):

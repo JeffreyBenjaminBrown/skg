@@ -6,6 +6,7 @@
 (load-file (expand-file-name "../../elisp/skg-test-utils.el"
                              test-skg-diff-view--this-dir))
 (require 'ert)
+(require 'cl-lib)
 (require 'skg-request-diff-view)
 
 (defun test-skg-diff-view--run (answers &optional opener)
@@ -161,5 +162,25 @@ save as (diff-view-buffer . NAME); a content view sends none."
             (setq-local kill-buffer-hook nil)
             (set-buffer-modified-p nil))
           (kill-buffer buffer))))))
+
+(ert-deftest test-skg-diff-view-flock-request-says-no-mirrored-content-is-drawn ()
+  "C-c l f in a buffer of the diff view writes its request and says the
+save draws the flock folder alone; elsewhere it says nothing."
+  (require 'skg-request-views)
+  (dolist (kind '("all changes" nil))
+    (with-temp-buffer
+      (org-mode)
+      (insert "* (skg node (gnid x) (skgRepos (nodeRepo main))) x\n")
+      (goto-char (point-min))
+      (setq skg-diffView-buffer-kind kind)
+      (let ((messages '()))
+        (cl-letf (((symbol-function 'message)
+                   (lambda (format-string &rest args)
+                     (push (apply #'format format-string args) messages))))
+          (skg-show-foldersOf-flock))
+        (should (string-match-p "(viewRequests (folder mirroredContent))"
+                                (buffer-string)))
+        (should (eq (and (member skg--diffView-flock-only-message messages) t)
+                    (and kind t)))))))
 
 (provide 'test-skg-diff-view)

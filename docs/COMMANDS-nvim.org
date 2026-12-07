@@ -803,7 +803,7 @@ directly or through others. Two folders: the flockFolder, drawn
 afresh and shown even when empty, and right after it the
 mirroredContentFolder, "Its mirrors contain these.", last among this
 node's folders, right before its content. In a buffer of the diff
-view it draws the flockFolder alone.
+view it draws the flockFolder alone, and says so when asked.
 
 The flockFolder lists first the nodes this node follows, in its
 list's order, each claiming membership (=bK=; a mutual, which also

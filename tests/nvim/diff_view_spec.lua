@@ -21,6 +21,31 @@ describe('skg.diff_view', function ()
     helpers.wipe_skg_buffers()
   end)
 
+  it('says, at a flock request in a buffer of the diff view, that no mirrored-content folder is drawn',
+    function ()
+      -- Mirrors test-skg-diff-view-flock-request-says-no-mirrored-content-is-drawn.
+      local views = require('skg.views')
+      for _, kind in ipairs({ 'all changes', false }) do
+        local buf = require('skg.buffer').open_org_buffer_from_text(
+          '* (skg node (gnid x) (skgRepos (nodeRepo main))) x',
+          'skg://flock-request', 'flock-request-view_id')
+        vim.api.nvim_set_current_buf(buf)
+        vim.b[buf].skg_diffView_buffer_kind = kind or nil
+        vim.api.nvim_win_set_cursor(0, { 1, 0 })
+        local notified = {}
+        local real_notify = vim.notify
+        vim.notify = function (message) table.insert(notified, message) end
+        local ok, err = pcall(views.show_foldersOf_flock)
+        vim.notify = real_notify
+        if not ok then error(err, 0) end
+        assert.is_truthy(vim.api.nvim_get_current_line():find(
+          '(viewRequests (folder mirroredContent))', 1, true))
+        assert.are.equal(kind and true or false,
+          vim.tbl_contains(notified, views.diffView_flock_only_message), tostring(kind))
+        helpers.wipe_skg_buffers()
+      end
+    end)
+
   it('carries the buffer and the view-id', function ()
     assert.are.equal(
       '((request . "diff view") (buffer . "all changes")'

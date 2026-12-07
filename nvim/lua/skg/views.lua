@@ -24,6 +24,8 @@ local M = {}
 ---Request VIEW_REQUEST_TEXT (e.g. '(folder aliases)', 'flags', 'follow') for the headline owning point, which the next save fulfills.
 ---VERB_PHRASE completes the refusal on a headline that is no node's
 ---occurrence, "Only a node's occurrence can ..."; 'show a folder' if nil.
+---Asking for the flock in a buffer of the diff view says that the save
+---will draw no mirrored-content folder (M.diffView_flock_only_message).
 ---@param view_request_text string
 ---@param verb_phrase string|nil
 function M.request_view (view_request_text, verb_phrase)
@@ -32,7 +34,15 @@ function M.request_view (view_request_text, verb_phrase)
   metadata.require_occurrence_at_line(line, verb_phrase or 'show a folder')
   metadata.edit_metadata_at_line(line, sexpr.read(string.format(
     '(skg node (viewRequests %s))', view_request_text)))
+  if vim.b.skg_diffView_buffer_kind
+     and view_request_text == '(folder mirroredContent)' then
+    vim.notify(M.diffView_flock_only_message, vim.log.levels.WARN) end
 end
+
+---Mirrors skg--diffView-flock-only-message.
+M.diffView_flock_only_message =
+  'In the diff view the save draws the flock folder alone, without the'
+  .. ' mirrored-content folder it would draw elsewhere.'
 
 ---The folder commands, generated like the elisp macro does.
 local command_rows = {
