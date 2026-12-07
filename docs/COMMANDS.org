@@ -1527,36 +1527,6 @@ write-protected occurrence for the link target. The parent is
 editable, so saving records the dest as content of the
 parent; the replacement child is write-protected, so its own text is
 not rewritten from the link label.
-*** M-x skg-follow-node
-Follow the node at point that you already own: create a private
-clone that follows it. This is the explicit counterpart to the
-implicit follower (which is triggered by editing a /foreign/ node);
-use it to deepen a follow chain, e.g. to layer a private =D=
-over a public clone =C= that already follows a foreign =N=.
-
-It stamps the node (herald =req:follow=) and does not save. The next
-save answers with
-the usual follow-confirmation buffer, and Emacs asks at once. The clone
-is the node as it was last saved: where the same save also edits the
-node, the edits go to the node, and the clone has none of them. For each
-clone still showing the placeholder PICK-A-REPO it prompts "Repo for
-the clone "TITLE" (default SKGREPO): ", over the skgrepos you own,
-the default being the skgrepo suggested above the clone, else your
-first-declared owned skgrepo; then it asks "Follow the listed node(s)? ":
-yes approves, no declines (which also strips the follow request so the
-next save does not re-follow). Quitting a prompt with C-g leaves the
-confirmation buffer open: there set a clone's skgrepo with =C-c s s=,
-approve with =C-c C-c=, or decline with =C-c C-k=.
-
-The clone follows the node, and the original
-keeps its own (owned) content. A root you follower is replaced, in that
-buffer, by the clone; wherever else a view goes on showing the
-original, the save draws its followed-and-followers folder there, which lists the
-clone (=docs/follows.org=, "Where the note goes on standing"). If a note you own already follows
-the node, the save is rejected, naming that follow: edit it instead.
-This guard keeps a second follower from being made by accident; to make
-another follower of the node on purpose, use =C-c m f= (=skg-follow-empty=),
-which the guard does not stop. See =docs/follows.org=.
 *** C-c m f : skg-follow-empty
 Follow the node at point (yours or someone else's) into a new note of
 yours that takes none of its content: the new note has the node's
@@ -1576,8 +1546,8 @@ confirmation follows: the command is the approval. The server makes
 the follower in one write, the echo area says what it made, the views
 that show the node are redrawn, and then a view of the new note opens.
 
-Already following the node is no bar, unlike M-x skg-follow-node: it says so, and
-makes another follower. Refuses while the buffer has unsaved edits, which
+Already following the node is no bar, unlike a follow by editing: it
+says so, and makes another follower. Refuses while the buffer has unsaved edits, which
 the redraw would replace; other buffers with unsaved edits are not
 redrawn. See =docs/follows.org=, "The empty follower".
 *** M-x skg-strip-attribution
@@ -1986,7 +1956,7 @@ u). 'skg-iterate--commands' in 'elisp/skg-iterate.el' lists them.
 It refuses any other command before anything runs, saying so: one
 that acts on the whole buffer (a save, a search, a diff-view motion),
 opens another buffer (C-c g RET, C-c v m), or asks the server
-(C-c s r, C-c h p); the follower (M-x skg-follow-node) and the two link commands
+(C-c s r, C-c h p); the two link commands
 (C-c m c, C-c m l); and C-c i c and C-c i s themselves.
 *** prompts, and a buffer that changes
 A command that asks something (C-c s s asks for the repo) asks it at

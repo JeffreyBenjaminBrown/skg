@@ -1,10 +1,8 @@
 // cargo nextest run --test grouped_repos -E 'test(follow_merge_delete_under_a_narrowing::)'
 //
-// Three writes built from the graph rather than the buffer leave alone
+// Two writes built from the graph rather than the buffer leave alone
 // what the skgrepo restriction keeps out ('docs/api-and-formats.org',
 // "Restricted-skgrepo nodes" and "Save buffer"):
-// - a follower copies into its clone only the records the skgrepo
-//   restriction shows, each no more public than the record it copies;
 // - a delete whose propagation would strip records the skgrepo
 //   restriction keeps out stops for the user's choice, the
 //   delete-from confirmation: cancel, the visible records only, or
@@ -25,58 +23,6 @@ use std::collections::BTreeMap;
 use std::error::Error;
 
 const VIEW : &str = "view";
-
-//
-// The follower
-//
-
-/// n contains a by a public record and p by a private one. Under
-/// "public" n is followed, and the follower approved: the clone, in
-/// "public", contains a alone, and no section of it names p.
-#[test]
-fn a_follow_under_a_narrowing_copies_only_the_visible_records (
-) -> Result<(), Box<dyn Error>> {
-  under_public (
-    &[ ("n", "pid: n\ntitle: n\ncontains:\n- a\n"),
-       ("a", "pid: a\ntitle: a\n"),
-       ("p", "pid: p\ntitle: p\n") ],
-    &[ ("n", "pid: n\ncontains:\n- p\n") ],
-    |f, public| {
-      let files_before : BTreeMap<String, String> = skg_files (f) ?;
-      let opened : String = open_content_view (f, "n", VIEW, public) ?;
-      save_cleanly (f, &with_follow_requested (&opened), public) ?;
-      let clone : String = the_clone (f, &files_before) ?;
-      assert_eq! ( list_in (f, &format! ("public/{}.skg", clone), "contains"), vec! ["a"],
-                   "the clone contains a alone" );
-      assert_eq! ( list_in (f, &format! ("public/{}.skg", clone), "follows"), vec! ["n"] );
-      assert! ( ! skg_files (f) ? . contains_key (&format! ("private/{}.skg", clone)),
-                "the clone has no private section" );
-      assert_eq! ( skg_files (f) ? . get ("private/n.skg"), files_before . get ("private/n.skg"),
-                   "n's private section is as it was" );
-      Ok (( )) } ) }
-
-/// The same follower with no skgrepo restriction: the clone copies both
-/// records, and p's stays private, in the clone's private section.
-#[test]
-fn a_follow_keeps_a_private_record_private (
-) -> Result<(), Box<dyn Error>> {
-  under_public (
-    &[ ("n", "pid: n\ntitle: n\ncontains:\n- a\n"),
-       ("a", "pid: a\ntitle: a\n"),
-       ("p", "pid: p\ntitle: p\n") ],
-    &[ ("n", "pid: n\ncontains:\n- p\n") ],
-    |f, _public| {
-      let files_before : BTreeMap<String, String> = skg_files (f) ?;
-      let unrestricted : SkgrepoRestriction =
-        SkgrepoRestriction::unrestricted (&f . config);
-      let opened : String = open_content_view (f, "n", VIEW, &unrestricted) ?;
-      save_cleanly (f, &with_follow_requested (&opened), &unrestricted) ?;
-      let clone : String = the_clone (f, &files_before) ?;
-      assert_eq! ( list_in (f, &format! ("public/{}.skg", clone), "contains"), vec! ["a"],
-                   "the clone's public file contains a alone" );
-      assert_eq! ( list_in (f, &format! ("private/{}.skg", clone), "contains"), vec! ["p"],
-                   "the clone's private section contains p" );
-      Ok (( )) } ) }
 
 //
 // The delete
@@ -229,37 +175,3 @@ fn with_delete_requested (
   edit_line ( view, "* (skg node (gnid x)", |line|
     line . replacen ( "(skg ", "(skg (editRequest delete) ", 1 )) }
 
-/// 'view' with a follow request on its root, n.
-fn with_follow_requested (
-  view : &str,
-) -> String {
-  edit_line ( view, "* (skg node (gnid n)", |line|
-    line . replacen ( "(skg ", "(skg (viewRequests follow) ", 1 )) }
-
-/// The pid of the one graphnode whose public file is new since
-/// 'files_before': the clone.
-fn the_clone (
-  f            : &Fixture,
-  files_before : &BTreeMap<String, String>,
-) -> Result<String, Box<dyn Error>> {
-  let new_public_files : Vec<String> = skg_files (f) ? . into_keys ()
-    . filter ( |path| path . starts_with ("public/") && ! files_before . contains_key (path) )
-    . collect ();
-  assert_eq! ( new_public_files . len (), 1,
-               "one new public file, the clone's: {:?}", new_public_files );
-  Ok ( new_public_files [0] . trim_start_matches ("public/")
-       . trim_end_matches (".skg") . to_string () ) }
-
-/// Save 'text' as VIEW under 'restriction', its follow operations approved; it
-/// must save without errors.
-fn save_cleanly (
-  f           : &mut Fixture,
-  text        : &str,
-  restriction : &SkgrepoRestriction,
-) -> Result<SaveResponse, Box<dyn Error>> {
-  let response : SaveResponse =
-    save_under (f, VIEW, text, restriction, true, DeleteFrom::NotChosen) ?;
-  assert! ( response . errors . is_empty (),
-            "the buffer must save without errors, got {:?}\n\nbuffer:\n{}",
-            response . errors, text );
-  Ok (response) }

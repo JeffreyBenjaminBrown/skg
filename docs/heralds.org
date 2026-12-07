@@ -314,7 +314,7 @@ Folder labels, =alias=, =ID= and the flag rows describe their view
 positions. The flags folder spells out =had ID before import=, =was
 overloaded during org-roam import=, and =no search matching= when true.
 =req:folder:...=, =req:flags=, =req:editable=,
-=req:write-protected=, =req:write-protected-subtree= and =req:follow=
+=req:write-protected= and =req:write-protected-subtree=
 request a view.
 =delete=, =merge:...=, =request:strip attribution=, =request:no search matching=
 or =request:search matching=, and in the diff view =restore membership=

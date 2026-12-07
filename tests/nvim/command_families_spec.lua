@@ -343,33 +343,6 @@ describe('skg.views', function ()
       '(viewRequests writeProtectedSubtreeView)', 1, true))
     assert.are.equal(0, saved_count)
   end)
-
-  it('follow stamps the request without saving, in a modified buffer too',
-     function ()
-    local buf = buffer_with('* (skg node (gnid n4)) title')
-    vim.bo[buf].modified = true
-    view_requests.follow_node()
-    assert.is_truthy(buffer_text():find('(viewRequests follow)', 1, true))
-    assert.are.equal(0, saved_count)
-    vim.bo[buf].modified = false
-  end)
-
-  -- Mirrors test-skg-follow-refuses-a-folder.
-  it('follow refuses a folder, writing nothing and not saving', function ()
-    local buf = buffer_with(table.concat({
-      '* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent',
-      '** (skg (vnid f) aliasFolder) its aliases' }, '\n'))
-    vim.bo[buf].modified = false
-    vim.api.nvim_win_set_cursor(0, { 2, 0 })
-    local before = buffer_text()
-    local ok, err = pcall(view_requests.follow_node)
-    assert.is_false(ok)
-    assert.is_truthy(tostring(err):find(
-      "Only a node's occurrence can be followed; this headline's kind is folder",
-      1, true))
-    assert.are.equal(before, buffer_text())
-    assert.are.equal(0, saved_count)
-  end)
 end)
 
 describe('skg.sexpr_edit', function ()

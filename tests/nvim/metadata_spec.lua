@@ -676,7 +676,7 @@ describe('skg.metadata commands', function ()
     local sexpr_edit = require('skg.sexpr_edit')
     local view_requests = { 'none (default)', 'editableView',
                             'writeProtectedView', 'writeProtectedSubtreeView',
-                            'follow', 'flags', 'folder' }
+                            'flags', 'folder' }
     local atom_values = { 'false (default)', 'true' }
     for _, case in ipairs({
       { '* (skg node (gnid x) (skgRepos (nodeRepo main))) x',
@@ -736,7 +736,7 @@ describe('skg.metadata commands', function ()
           '* (skg unknown (gnid u) (editRequest (relRepo r)))' },
         { '* (skg ghost (gnid g) (skgRepos (nodeRepo main))) g', 'editRequest', 1,
           '* (skg ghost (gnid g) (skgRepos (nodeRepo main)) (editRequest restoreNode)) g' },
-        { '* (skg node (gnid x) (skgRepos (nodeRepo main))) x', 'viewRequests', 6,
+        { '* (skg node (gnid x) (skgRepos (nodeRepo main))) x', 'viewRequests', 5,
           '* (skg node (gnid x) (skgRepos (nodeRepo main)) (viewRequests (folder containers))) x' },
         { '* (skg node (gnid x) (skgRepos (nodeRepo main))) x', 'editRequest', 4,
           '* (skg node (gnid x) (skgRepos (nodeRepo main)) (editRequest (flag noSearchMatching true))) x' } }) do

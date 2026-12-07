@@ -554,7 +554,7 @@ body: |2-
       attempt: neither =save-relax-lock=, =collateral-view=, nor
       =save-result= follows it.
     - The second alternative terminal message: a save that detects follows
-      (edited foreign nodes, or explicit follow requests) and does not
+      (edited foreign nodes) and does not
       carry =(approved-follows . "true")= skgsave-commits nothing and replies, in
       place of save-result,
       =((response-type follow-confirmation) (content "...") (to-minibuffer "..."))=,

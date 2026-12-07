@@ -137,7 +137,7 @@
 ---- with it set: (skg (vnid 0c) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView))
 
 ==== occurrence: write-protected, an editable view asked for, beside another request
----- metadata: (skg (vnid 0d) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView follow))
+---- metadata: (skg (vnid 0d) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView flags))
 ---- fill-in:
 * skg
 ** vnid
@@ -155,10 +155,10 @@
 ** editRequest
 *** none (default)
 ** viewRequests
-*** follow
----- strip: (skg (vnid 0d) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView follow))
+*** flags
+---- strip: (skg (vnid 0d) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests editableView flags))
 ---- set: writeProtected true
----- with it set: (skg (vnid 0d) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests follow))
+---- with it set: (skg (vnid 0d) node (gnid w) (skgRepos (nodeRepo main)) writeProtected (viewRequests flags))
 
 ==== occurrence: a processed request alone
 ---- metadata: (skg node (gnid r) (skgRepos (nodeRepo main)) (editRequest (processed node rel)) (diff (node added) (leaves 2 node rel)))

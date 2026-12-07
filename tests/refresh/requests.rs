@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::types::nodes::complete::Flag;
-use crate::types::viewnode::{NodeEditRequest, Occurrence, ViewRequest};
+use crate::types::viewnode::{NodeEditRequest, Occurrence};
 use indoc::formatdoc;
 
 /// p contains c and d; c contains c1; q contains p, and top contains q.
@@ -342,14 +342,6 @@ node p
   aliasFolder
     alias b
     alias a" ); }
-
-#[test]
-fn a_follow_request_stays_for_the_save () {
-  let graph : InRustGraph = graph (&[ node ("p") ]);
-  let input : String = format! ( "* {} p\n", occurrence_metadata ("p", "(viewRequests follow)") );
-  let run : Run = run_asserting_fixpoint (&input, &graph);
-  assert_eq! ( occurrence_at (&run, &[]) . view_requests,
-               HashSet::from ([ ViewRequest::Follow ]) ); }
 
 #[test]
 fn an_edit_request_is_carried_through () {

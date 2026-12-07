@@ -25,8 +25,7 @@
 ;;; request (for 'skg-processed.el');
 ;;; 'skg--ancestor-headline-starts-on-line' and
 ;;; 'skg--descendant-headline-starts-on-line' find the headlines around
-;;; one; 'skg-strip-follow-requests-in-buffer' serves the save's follow
-;;; confirmation.
+;;; one.
 ;;;
 ;;; Elsewhere: detaching and attaching ('skg-detach', 'skg-attach') and
 ;;; the pending detachment the heralds draw are
@@ -711,41 +710,6 @@ write-protected."
   "Return non-nil if the view omits a body the node has: if
 METADATA-SEXP carries '(view omittedBody)'."
   (skg-sexp-subtree-p metadata-sexp '(skg (view omittedBody))))
-
-(defun skg--remove-follow-from-viewrequests (host-sexp)
-  "Return HOST-SEXP with the `follow' symbol removed from its
-\(viewRequests ...) form, dropping that form entirely if it becomes empty.
-HOST-SEXP is a (skg ...) sexp. The result is `equal' to
-HOST-SEXP when there was no follow request, so callers can detect a no-op."
-  (cons
-   'skg
-   (delq nil
-         (mapcar
-          (lambda (elem)
-            (if (and (consp elem) (eq (car elem) 'viewRequests))
-                (let ((kept (delq 'follow (copy-sequence (cdr elem)))))
-                  (and kept (cons 'viewRequests kept)))
-              elem))
-          (cdr host-sexp)))))
-
-(defun skg-strip-follow-requests-in-buffer ()
-  "Remove every (viewRequests ... follow ...) follow request from the headlines
-of the current buffer, narrowed or not, since a save sends the whole
-view. Used on follow-decline so a lingering explicit-follow atom does not
-silently re-follow on the next save."
-  (save-restriction
-    (widen)
-    (save-excursion
-      (goto-char (point-min))
-      (while (re-search-forward org-heading-regexp nil t)
-        (beginning-of-line)
-        (let ((sexp (skg--metadata-sexp-at-point-or-nil)))
-          (when sexp
-            (let ((stripped (skg--remove-follow-from-viewrequests sexp)))
-              (unless (equal stripped sexp)
-                (skg--rewrite-metadata-at-point
-                 (lambda (_metadata-sexp) stripped))))))
-        (forward-line 1)))))
 
 (defun skg-edit-metadata-at-point (edits)
   "Use EDITS to edit the metadata of the headline at point.

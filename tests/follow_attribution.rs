@@ -44,13 +44,10 @@ fn all_tests
       reset_then_run_subtest! (s . reset (fixtures),
         a_follow_records_and_shows_its_attribution ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
-        a_follow_of_a_follow_records_the_note_it_followed ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset (fixtures),
         a_plain_child_of_an_attributed_follow_says_its_home ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         stripping_an_attribution_removes_it_and_its_herald ( &s . config, &mut s . tantivy ) . await);
       Ok (( )) } )) }
-
 
 /// The owned note that follows 'original', as on disk.
 fn follow_of (
@@ -105,33 +102,6 @@ async fn a_follow_records_and_shows_its_attribution (
   assert! ( clone_line . contains ("(attribution foreign) repoBoundary)"),
     "the clone, under a note of its own skgrepo, names the skgrepo it was followed from:\n{}",
     p_view );
-  Ok (( )) }
-
-/// Following the clone C (in 'owned') into 'owned2' records C, and C's
-/// skgrepo, not N's: the note actually followed.
-async fn a_follow_of_a_follow_records_the_note_it_followed (
-  config  : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
-  let clone : Graphnode = follow_n (config, tantivy, &graph) . await ?;
-  let explicit_follow : String = format! (
-    "* (skg node (gnid {}) (skgRepos (nodeRepo owned)) (viewRequests follow)) {}\n",
-    clone . pid . 0, clone . title );
-  let (mut stream, _read_end) : (TcpStream, TcpStream) = mk_test_tcp_stream_pair ();
-  let response = update_from_and_rerender_buffer_with_follow_skgrepos_test (
-    &mut stream, &explicit_follow, config, tantivy, &graph,
-    &Err ( String::new () ), &mut empty_views_state (), true,
-    &HashMap::from ([ ( clone . pid . clone (), SkgrepoName::from ("owned2") ) ]) ) . await ?;
-  assert! ( response . errors . is_empty (), "the second follower must save: {:?}", response . errors );
-  let second : Graphnode = follow_of (config, &clone . pid . 0) ?;
-  assert_eq! ( second . home_skgrepo, SkgrepoName::from ("owned2") );
-  let attribution : Attribution = second . attribution . expect ("the second follower is attributed");
-  assert_eq! ( ( attribution . original, attribution . skgrepo ),
-               ( clone . pid . clone (), SkgrepoName::from ("owned") ) );
-  assert_eq! ( follow_of (config, "N") ? . attribution . map ( |a| a . skgrepo ),
-               Some ( SkgrepoName::from ("foreign") ),
-               "the first follower keeps its own attribution" );
   Ok (( )) }
 
 /// A child typed under the clone, in the clone's skgrepo 'owned' but

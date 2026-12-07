@@ -654,8 +654,8 @@ async fn typing_and_editing_in_the_folder_are_refused (
                "Move 'z', which holds it, directly under 'x' first" ] ) . await ?;
   Ok (( )) }
 
-/// On a member: a relRepo request, a delete request, a home skgrepo
-/// move and a follow request. Each is refused, by this check or one
+/// On a member: a relRepo request, a delete request and a home skgrepo
+/// move. Each is refused, by this check or one
 /// before it.
 async fn requests_on_a_member_that_write_are_refused (
   config  : &SkgConfig,
@@ -670,8 +670,7 @@ async fn requests_on_a_member_that_write_are_refused (
   for (base, change) in [
     ( &view,     "(editRequest (relRepo main))" ),
     ( &editable, "(editRequest (relRepo main))" ),
-    ( &editable, "(editRequest delete)" ),
-    ( &editable, "(viewRequests follow)" ), ]
+    ( &editable, "(editRequest delete)" ), ]
   { refused ( &with_line_changed ( base, &g ("z"), &|line : &str| after_repos (line, change) ),
               base, "x", config, tantivy, &[] ) . await ?; }
   refused ( &with_line_changed ( &editable, &g ("z"),

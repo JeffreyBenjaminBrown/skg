@@ -365,12 +365,7 @@ unknown viewnode."
              (skg-show-folderOf-flags . "req:flags")))
     (test-heralds--shows-after
      (list test-heralds--editable-root test-heralds--child-at-home)
-     (car gesture-and-text) (cdr gesture-and-text)))
-  ;; 'skg-follow-node' writes the request and leaves the save to the user.
-  (test-heralds--shows-after
-   (list test-heralds--editable-root test-heralds--child-at-home)
-   #'skg-follow-node
-   "req:follow"))
+     (car gesture-and-text) (cdr gesture-and-text))))
 
 (ert-deftest test-heralds-minor-mode-toggle ()
   "Test that heralds-minor-mode properly adds and removes overlays."

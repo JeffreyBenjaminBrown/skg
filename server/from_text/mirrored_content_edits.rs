@@ -75,7 +75,7 @@ use crate::types::misc::ID;
 use crate::types::tree::forest::ViewForest;
 use crate::types::viewnode::folder::Folder;
 use crate::types::viewnode::{
-  FoldAndFocus, GraphnodeStats, NodeEditRequest, ViewRequest, Viewnode,
+  FoldAndFocus, GraphnodeStats, NodeEditRequest, Viewnode,
   ViewnodeKind, ViewnodeStats, Vognode, Warrant};
 
 use ego_tree::{NodeId, NodeRef};
@@ -971,8 +971,7 @@ fn subtree_of (
 /// fold and focus atoms, which the client writes and the view keeps;
 /// its viewnode ID; its stats, which the refresh derives (and the
 /// parser leaves at their defaults but for a relRepo it reads, also
-/// derived); and its view requests but 'Follow', which only draw, where a
-/// follow request makes a clone. Everything else a headline carries
+/// derived); and its view requests, which only draw. Everything else a headline carries
 /// stays: its title, body, claim, editability, home skgrepo, edit and
 /// relationship requests.
 fn as_compared (
@@ -985,7 +984,7 @@ fn as_compared (
     ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) => {
       occurrence . graphStats = GraphnodeStats::default ();
       occurrence . viewStats  = ViewnodeStats::default ();
-      occurrence . view_requests . retain ( |request| *request == ViewRequest::Follow ); },
+      occurrence . view_requests . clear (); },
     ViewnodeKind::Vognode (Vognode::GnidOnly (gnid_only)) => {
       gnid_only . relRepo = None;
       gnid_only . warrant = Warrant::ByGraph; },

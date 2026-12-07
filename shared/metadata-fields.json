@@ -31,7 +31,6 @@
             { "value": "editableView" },
             { "value": "writeProtectedView" },
             { "value": "writeProtectedSubtreeView" },
-            { "value": "follow" },
             { "value": "flags" },
             { "value": "folder",
               "arguments": [ { "one_of": [ "aliases",

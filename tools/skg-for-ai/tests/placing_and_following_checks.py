@@ -1,6 +1,6 @@
 """The checks of 'test_skg_for_ai.py' on the third scratch server:
 placing existing nodes with '⟨node:ID⟩', 'editable', follows by an
-edit and by 'follow', 'stripAttribution', and a followed-and-followers folder."""
+edit, 'stripAttribution', and a followed-and-followers folder."""
 
 import os
 import re
@@ -16,8 +16,8 @@ from harness import (
 # Placing and following: on a fresh fixture, existing nodes are placed
 # under others with '⟨node:ID⟩', a placed foreign node is followed by an
 # edit (declined, then approved), a write-protected foreign node is
-# made editable with 'editable', and an owned node is followed with
-# 'follow', and a follower's attribution is stripped with 'stripAttribution'.
+# made editable with 'editable', and a follower's attribution is
+# stripped with 'stripAttribution'.
 # The cases run in order on one server.
 # ============================================================
 
@@ -34,7 +34,6 @@ def failures_of_placing_and_following (scratch, data_root):
                 check_write_protected_foreign_edit_refused,
                 check_making_a_foreign_node_editable, check_implicit_follow_declined,
                 check_implicit_follow_approved, check_stripping_an_attribution,
-                check_explicit_follow,
                 check_following_and_hiding_by_placing ]:
     try:
       case (context)
@@ -141,7 +140,7 @@ def check_placement_errors (context):
     "Its body line.\n"
     "*** With a child ⟨node:followee-id⟩\n"
     "**** Its child\n"
-    "*** With a word ⟨node:follower-id follow⟩\n" ) ])
+    "*** With a word ⟨node:follower-id editable⟩\n" ) ])
   graph_before = skg_files (context)
   completed = run_save (folder, "--yes")
   require_output (
@@ -154,10 +153,10 @@ def check_placement_errors (context):
     "a placed node is saved write-protected, under which nothing claims "
     "membership. Save the placement first, then add them.\n"
     "Error: ⟨node:follower-id⟩ on line 14 of the compact view carries "
-    "'follow'; it takes no other word.\n",
+    "'editable'; it takes no other word.\n",
     expected_returncode = 1 )
   edit_compact ( folder, [ ( "Its body line.\n", "" ), ( "**** Its child\n", "" ),
-                           ( "⟨node:follower-id follow⟩", "⟨node:follower-id⟩" ) ])
+                           ( "⟨node:follower-id editable⟩", "⟨node:follower-id⟩" ) ])
   require_output (
     run_save (folder, "--yes"),
     REPORT_HEAD +
@@ -308,38 +307,6 @@ def check_stripping_an_attribution (context):
   if "attribution:" in clone_text:
     raise CaseFailure ( f"the clone still records an attribution:\n{clone_text}" )
   require_in_compact ( folder, "*** An aside of Fred's ⟨0h C1 Kĥ1⟩\n" )
-
-def check_explicit_follow (context):
-  """'follow' on an owned node, as the clients' 'skg-follow-node' marks
-  it: approved with '--yes', making a
-  clone in 'main' that follows it. The original, in 'main' too, stands
-  as itself there, the follower in its followed-and-followers folder; the save warns of
-  nothing."""
-  folder = fresh_root_view (context, "follow-explicit")
-  shared = compact_line_starting (folder, "*** Contained twice ⟨0l ")
-  edit_compact ( folder, [ ( shared, shared [ : -1 ] + " follow⟩" ) ])
-  files_before = set ( skg_files (context) )
-  require_output (
-    run_save (folder, "--yes"),
-    REPORT_HEAD +
-    "Follow: ⟨0l⟩ 'Contained twice', by request: a new clone of it follows "
-    "it.\n" + FOLLOW_INTO_MAIN +
-    "Server: follow confirmation: the save follows 1 node, and writes nothing "
-    "until that is approved.\n"
-    "Clone-to-be: 'Contained twice', in 'main' (the server suggests "
-    "'main').\n"
-    "  It follows 'Contained twice' (shared-id), of the skgrepo 'main'.\n"
-    "Approved: the save is sent again with the followers approved.\n"
-    + saved_line (0)
-    + written_paths (folder) )
-  [ clone_file ] = set ( skg_files (context) ) - files_before
-  clone_id = clone_file [ : - len (".skg") ]
-  require_equal ( "the explicit clone's title", skg_title (context, clone_id),
-                  "Contained twice" )
-  require_equal ( "what the explicit clone follows",
-                  skg_list (context, clone_id, "follows"), [ "shared-id" ] )
-  require_equal ( "the followed node's title", skg_title (context, "shared-id"),
-                  "Contained twice" )
 
 def check_following_and_hiding_by_placing (context):
   """First Fred's detail is taken out of the first child, so that of

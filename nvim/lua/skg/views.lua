@@ -11,8 +11,7 @@
 -- others are the editable-view and write-protect requests,
 -- 'request_editable_view' (':SkgRequestEditable', '<localleader>se'),
 -- 'request_write_protected' ('<localleader>sw') and
--- 'request_write_protected_recursive' ('<localleader>sW'), and the
--- explicit follower, 'follow_node' (':SkgFollow', ':SkgFollow'). The Lua
+-- 'request_write_protected_recursive' ('<localleader>sW'). The Lua
 -- port of elisp/skg-request-views.el.
 
 local compare = require('skg.sexpr.compare')
@@ -115,15 +114,6 @@ function M.request_write_protected_recursive ()
   metadata.require_occurrence_at_line(line, 'be write-protected')
   metadata.edit_metadata_at_line(line,
     sexpr.read('(skg node (viewRequests writeProtectedSubtreeView))'))
-end
-
----Follow the (owned) node at point: create a private clone that
----follows it. Stamps (viewRequests follow); the next save answers with
----the usual follow-confirmation buffer. The clone is the node as it
----was last saved: edits of the node that the same save carries go to
----the node, not to its clone.
-function M.follow_node ()
-  M.request_view('follow', 'be followed')
 end
 
 return M

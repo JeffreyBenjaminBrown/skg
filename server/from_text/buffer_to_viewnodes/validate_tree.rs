@@ -12,7 +12,6 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::mirrors::{
   is_mirror_of, mirror_shown, perspective_skgrepo_of_tree_containing};
 use crate::dbs::node_lookup::graphnode_from_graph;
-use crate::from_text::follow::existing_owned_follow_of;
 use crate::types::config::SkgConfig;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::viewnode::{RelationshipEditRequest, NodeEditRequest, PropertyMember, ViewRequest};
@@ -92,8 +91,6 @@ pub fn find_buffer_errors_for_saving_in_graph (
         BufferValidationError::Other (error_msg)); }}
   validate_editable_view_requests(
     viewforest, &mut errors);
-  validate_follow_view_requests(
-    viewforest, graph, config, &mut errors);
   idFolder_membership_errors (
     viewforest, graph, &mut errors );
   inPlaceOf_part_errors (
@@ -253,41 +250,6 @@ fn inPlaceOf_part_errors (
         BufferValidationError::InPlaceOf_Mismatch (
           Some (bearer), original, effective,
           node_ref . value () . headline_name () )); }}}
-
-/// For each node carrying a Follow view request (the explicit
-/// 'skg-follow-node' gesture):
-/// - at most one follow request per id ('FollowRequestMultiple');
-/// - the id must exist in the graph -- you cannot follow an unsaved
-///   headline ('FollowRequestOnUnknownNode'); a new headline got a fresh
-///   pid from the parse, which is not in the graph;
-/// - if the user already owns a follower of the node, 'FollowAlreadyExists',
-///   naming it: the follow operation's guard ('validate_follow_specs_in_graph'
-///   says why).
-/// These checks use the explicit save-planning graph.
-#[allow(non_snake_case)]
-fn validate_follow_view_requests (
-  viewforest : &ViewForest,
-  graph      : &InRustGraph,
-  config     : &SkgConfig,
-  errors     : &mut Vec<BufferValidationError>,
-) {
-  for (gnid, headlines) in
-    occurrences_requesting (viewforest, &ViewRequest::Follow)
-  { if headlines . len () > 1 {
-      errors . push (
-        BufferValidationError::FollowRequestMultiple (
-          gnid . clone (), headlines . clone () )); }
-    if graph . pid_of (&gnid) . is_none () {
-      // Not in the graph: an unsaved headline cannot be followed.
-      errors . push (
-        BufferValidationError::FollowRequestOnUnknownNode (
-          gnid, headlines [0] . clone () ));
-      continue; }
-    if let Some (existing) =
-      existing_owned_follow_of (config, graph, &gnid) {
-      errors . push (
-        BufferValidationError::FollowAlreadyExists (
-          gnid, existing )); }} }
 
 fn validate_view_roots (
   viewforest : &ViewForest,

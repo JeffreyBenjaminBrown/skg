@@ -92,21 +92,6 @@ const FOLLOW_WITH_EXPLICIT_FOREIGN_NEW_CHILD_BUFFER : &str = indoc! {"
   ** (skg node (skgRepos (nodeRepo foreign))) Can I add to this?
   "};
 
-/// The explicit 'skg-follow-node' gesture: an owned node (P) carries
-/// (viewRequests follow). Unlike the implicit foreign follower, P keeps its
-/// own save; saving adds a clone C that follows P, built from P's disk
-/// snapshot.
-const EXPLICIT_FOLLOW_BUFFER : &str = indoc! {"
-  * (skg node (gnid P) (skgRepos (nodeRepo owned)) (viewRequests follow)) P-container
-  ** (skg node (gnid N) (skgRepos (nodeRepo foreign)) writeProtected) N-original
-  "};
-
-/// An explicit follow request on a brand-new (id-less) headline: the parse
-/// mints a fresh pid that is not in the graph, so the follower is rejected.
-const EXPLICIT_FOLLOW_UNKNOWN_BUFFER : &str = indoc! {"
-  * (skg node (skgRepos (nodeRepo owned)) (viewRequests follow)) Brand New
-  "};
-
 fn clone_following_on_disk (
   config : &SkgConfig,
   target : &str,
@@ -186,18 +171,8 @@ fn all_tests
         &s . config ) . await ?;
       reset_then_run_subtest! (s . reset (two_owned),
         clone_skgrepo_inferred_from_a_moved_writeProtected_ancestor ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset (fixtures), explicit_follow_save_instruction ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset (fixtures), explicit_follow_on_unknown_node_errors ( &s . config ) . await);
-      reset_then_run_subtest! (s . reset (fixtures),
-        explicit_follow_round_trip_and_refollow_refusal ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset (fixtures),
-        an_explicit_follow_beside_an_edit_clones_the_note_as_last_saved ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset (fixtures),
-        each_view_of_a_new_followee_gains_a_follows_folder ( &s . config, &mut s . tantivy ) . await);
       reset_then_run_subtest! (s . reset (fixtures),
         a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder ( &s . config, &mut s . tantivy ) . await);
-      reset_then_run_subtest! (s . reset (fixtures),
-        the_save_that_follows_consumes_the_follow_request ( &s . config, &mut s . tantivy ) . await);
       let mail : &str = "tests/follow/fixtures-mail";
       reset_then_run_subtest! (s . reset (mail),
         a_reply_under_an_unread_message_integrates_it ( &s . config, &mut s . tantivy ) . await);
@@ -518,192 +493,6 @@ async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_follows_fold
     response . warnings );
   Ok (( )) }
 
-/// The explicit follower of an owned node P: the SavePlan carries one
-/// Followspec whose clone copies P's disk snapshot (title/contains),
-/// follows=[P], in the first-declared owned
-/// skgrepo. P itself keeps its own (owned) save -- it is not dropped like
-/// a foreign follower's original.
-async fn explicit_follow_save_instruction (
-  config : &SkgConfig,
-) -> Result<(), Box<dyn Error>> {
-  let follow_specs : Vec<Followspec> =
-    follow_specs_from (EXPLICIT_FOLLOW_BUFFER, config) . await ?;
-  assert_eq! ( follow_specs . len (), 1,
-    "exactly one explicit follower (of P): {:?}", follow_specs );
-  let spec : &Followspec = &follow_specs[0];
-  assert_eq! ( spec . original_gnid, ID::from ("P") );
-  let c : &Graphnode = &spec . clone . 0;
-  assert_eq! ( c . title, "P-container",
-    "clone copies P's disk title (not a buffer edit)" );
-  assert_eq! ( members_of (& c . contains), vec! [ ID::from ("N") ],
-    "clone copies P's disk contains (shallow)" );
-  assert_eq! ( members_of ( c . follows . or_default () ), vec! [ ID::from ("P") ],
-    "clone follows P" );
-  assert_eq! ( c . home_skgrepo, SkgrepoName::from ("owned"),
-    "clone defaults to the first-declared owned repo; got {:?}",
-    c . home_skgrepo );
-  assert_ne! ( c . pid, ID::from ("P"),
-    "clone has a fresh pid, not P's" );
-  Ok (( )) }
-
-/// An explicit follow request on a node not in the graph (a brand-new
-/// headline, whose minted pid is unknown) is rejected with
-/// 'FollowRequestOnUnknownNode' -- you can only follower a saved node.
-async fn explicit_follow_on_unknown_node_errors (
-  config : &SkgConfig,
-) -> Result<(), Box<dyn Error>> {
-  let result = buffer_to_validated_saveplan (
-    EXPLICIT_FOLLOW_UNKNOWN_BUFFER, config, &SkgrepoRestriction::unrestricted (config) ) ;
-  match result {
-    Err ( SaveError::BufferValidationErrors { errors, .. } ) => {
-      assert! ( errors . iter () . any ( |e| matches! ( e,
-        BufferValidationError::FollowRequestOnUnknownNode (_, _) )),
-        "expected FollowRequestOnUnknownNode, got {:?}", errors ); }
-    other => panic! (
-      "expected FollowRequestOnUnknownNode, got {:?}", other ), }
-  Ok (( )) }
-
-/// The clients' follow command only writes its request, so the save that
-/// carries it may carry an edit of the same note: here P asks to be
-/// followed and is retitled. The edit goes to P; the clone is P as it
-/// was last saved, with the old title.
-async fn an_explicit_follow_beside_an_edit_clones_the_note_as_last_saved (
-  config  : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let (mut stream, _read_end) : (TcpStream, TcpStream) =
-    mk_test_tcp_stream_pair ();
-  let buffer : String = EXPLICIT_FOLLOW_BUFFER . replace ("P-container", "P-edited");
-  let response = update_from_and_rerender_buffer_with_follow_approval_test (
-    &mut stream, &buffer, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state,
-    /* approved_follows = */ true ) . await ?;
-  assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  assert_eq! ( node_from_disk (config, "P") ? . title, "P-edited",
-    "the edit goes to the note" );
-  assert_eq! ( clone_following_on_disk (config, "P") ? . title, "P-container",
-    "the clone is the note as it was last saved" );
-  Ok (( )) }
-
-/// The explicit follower skgsave-commits a clone following the owned P (mirror
-/// substitution then shows it in P's place), and a second explicit follower
-/// of the now-followed P is rejected with 'FollowAlreadyExists'.
-async fn explicit_follow_round_trip_and_refollow_refusal (
-  config : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle =
-    ( graph_handle_from_config (config) ? );
-  let mut views_state : ViewsState = empty_views_state ();
-  let (mut stream, _read_end) : (TcpStream, TcpStream) =
-    mk_test_tcp_stream_pair ();
-  let response = update_from_and_rerender_buffer_with_follow_approval_test (
-    &mut stream, EXPLICIT_FOLLOW_BUFFER, config, tantivy, &graph,
-     &Err ( String::new () ), &mut views_state,
-    /* approved_follows = */ true ) . await ?;
-  assert! ( response . errors . is_empty (),
-    "the approved explicit follower must skgsave-commit: {:?}", response . errors );
-  let clone : Graphnode = clone_following_on_disk (config, "P") ?;
-  assert_eq! ( members_of ( clone . follows . or_default () ), vec! [ ID::from ("P") ],
-    "the clone follows P" );
-  assert! ( config . skgrepo_is_owned (& clone . home_skgrepo),
-    "the clone lives in an owned repo" );
-  // P is untouched (still owns its container role).
-  assert_eq! ( members_of (& node_from_disk (config, "P") ? . contains),
-               vec! [ ID::from ("N") ],
-    "P keeps its own contains; the explicit follower does not rewrite it" );
-
-  // Following P again is rejected: the user already follows it.
-  let result = buffer_to_validated_saveplan (
-    EXPLICIT_FOLLOW_BUFFER, config, &SkgrepoRestriction::unrestricted (config) ) ;
-  match result {
-    Err ( SaveError::BufferValidationErrors { errors, .. } ) => {
-      assert! ( errors . iter () . any ( |e| matches! ( e,
-        BufferValidationError::FollowAlreadyExists (orig, existing)
-          if *orig == ID::from ("P") && *existing == clone . pid )),
-        "expected FollowAlreadyExists(P, {}), got {:?}",
-        clone . pid . 0, errors ); }
-    other => panic! (
-      "expected FollowAlreadyExists rejecting the re-follow, got {:?}",
-      other ), }
-  Ok (( )) }
-
-/// The lines of 'view' from the first followed-and-followers folder to the end of its
-/// subtree: the folder's own line, then every deeper line after it.
-fn first_follows_folder_with_its_members (
-  view : &str,
-) -> Vec<&str> {
-  let depth = |line : &str| -> usize {
-    line . chars () . take_while ( |c| *c == '*' ) . count () };
-  let mut lines = view . lines ()
-    . skip_while ( |line| ! line . contains ("followsFolder") );
-  let Some (folder) = lines . next () else { return Vec::new (); };
-  once (folder)
-    . chain ( lines . take_while ( |line| depth (line) > depth (folder) ))
-    . collect () }
-
-/// ('docs/follows.org', "Where the note goes on standing"): the explicit
-/// follower of owned P re-roots the saved view at the clone, which the
-/// user therefore sees, and which gains no followed-and-followers folder. Another open
-/// view of P, which the save redraws as a collateral view, goes on
-/// showing P: the clone lands in P's own skgrepo, which shows P
-/// itself. P had no follow partner, so that view held no followed-and-followers folder;
-/// after the save it holds one, listing the clone.
-async fn each_view_of_a_new_followee_gains_a_follows_folder (
-  config  : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
-  let ( text, pids, p_view ) = single_root_view (
-    config, Some (tantivy), &ID::from ("P") ) ?;
-  assert! ( ! text . contains ("followsFolder"),
-    "before the follower P has no follow partner, so no followed-and-followers folder:\n{}", text );
-  let saved_viewforest_id : ViewforestId =
-    ViewforestId::ContentView ("saved-P" . to_string ());
-  let collateral_viewforest_id : ViewforestId =
-    ViewforestId::ContentView ("another-P" . to_string ());
-  let mut views_state : ViewsState = empty_views_state ();
-  let graph_snap = graph . load_full ();
-  for viewforest_id in [ &saved_viewforest_id, &collateral_viewforest_id ] {
-    views_state . open_views . register_view (
-      &graph_snap, viewforest_id . clone (), p_view . clone (), &pids,
-      &SkgrepoRestriction::unrestricted (config) ); }
-  let (mut stream, _read_end) : (TcpStream, TcpStream) =
-    mk_test_tcp_stream_pair ();
-  let buffer : String = { // the view as drawn, P asking to be followed
-    let p_line : &str = text . lines () . next () . unwrap ();
-    assert! ( p_line . contains ("(gnid P)"), "{}", text );
-    text . replacen (
-      p_line, &p_line . replacen ("(gnid P)", "(gnid P) (viewRequests follow)", 1), 1 ) };
-  let response = update_from_and_rerender_buffer_with_follow_approval_test (
-    &mut stream, &buffer, config, tantivy, &graph,
-    &Ok (saved_viewforest_id), &mut views_state,
-    /* approved_follows = */ true ) . await ?;
-  assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  let clone : Graphnode = clone_following_on_disk (config, "P") ?;
-  assert! ( response . saved_view . lines () . next () . unwrap ()
-              . contains (& format! ("(gnid {})", clone . pid . 0))
-            && ! response . saved_view . contains ("followsFolder"),
-    "the saved view is re-rooted at the clone, and draws no followed-and-followers folder:\n{}",
-    response . saved_view );
-  let collateral_text : String = viewforest_to_string (
-    views_state . open_views . viewforest_id_to_view (&collateral_viewforest_id)
-      . ok_or ("the other view of P must remain open") ? ) ?;
-  let root_line : &str = collateral_text . lines () . next () . unwrap ();
-  assert! ( root_line . starts_with ("* ") && root_line . contains ("(gnid P)")
-            && ! root_line . contains ("inPlaceOf"),
-    "the other view goes on showing P itself:\n{}", collateral_text );
-  let folder : Vec<&str> = first_follows_folder_with_its_members (&collateral_text);
-  assert! ( folder . first () . is_some_and ( |line| line . starts_with ("** ") ),
-    "the other view's P holds a followed-and-followers folder:\n{}", collateral_text );
-  assert! ( folder . iter () . any ( |line|
-              line . starts_with ("*** ")
-              && line . contains (& format! ("(gnid {})", clone . pid . 0)) ),
-    "its followed-and-followers folder lists the clone {}:\n{}", clone . pid . 0, collateral_text );
-  Ok (( )) }
-
 /// ('docs/follows.org', "Where the note goes on standing"): a view of
 /// foreign N is drawn from N's skgrepo, so its foreign child N1,
 /// followed by an edit, goes on standing there as itself, unedited. It
@@ -748,61 +537,6 @@ async fn a_followed_note_the_saved_view_goes_on_showing_gains_a_follows_folder (
               && line . contains (& format! ("(gnid {})", clone . pid . 0))
               && line . ends_with ("N1-edited") ),
     "its followed-and-followers folder lists the clone, which holds the edit:\n{}", saved );
-  Ok (( )) }
-
-/// The explicit follower of an owned note that is no root: P's new child,
-/// in P's skgrepo, which holds the clone too, so the child goes on
-/// standing in the saved view. The save has made the follower, so the
-/// redrawn child no longer asks for one, and the buffer saves again
-/// as it is; a request left there would make every later save of the
-/// buffer ask to follow the child again, which the follow operation's
-/// guard refuses ('FollowAlreadyExists'). The child, a new followee, holds
-/// its followed-and-followers folder, which lists the clone.
-async fn the_save_that_follows_consumes_the_follow_request (
-  config  : &SkgConfig,
-  tantivy : &mut TantivyIndex,
-) -> Result<(), Box<dyn Error>> {
-  let graph : InRustGraphHandle = graph_handle_from_config (config) ?;
-  let mut views_state : ViewsState = empty_views_state ();
-  let with_child : String = { // P gains a child of its own
-    let text : String = single_root_view_text (
-      config, Some (tantivy), &ID::from ("P") ) ?;
-    save_ignoring_streamed_messages (
-      & format! ("{}** owned child\n", text), config, tantivy, &graph,
-      &Err ( String::new () ), &mut views_state ) . await ? . saved_view };
-  let child_line : &str = with_child . lines ()
-    . find ( |line| line . ends_with (" owned child") )
-    . ok_or_else ( || format! ("the new child is shown:\n{}", with_child) ) ?;
-  let asking_to_follow : String = with_child . replacen (
-    child_line, & child_line . replacen (" node (gnid ", " node (viewRequests follow) (gnid ", 1), 1 );
-  assert! ( asking_to_follow . contains ("(viewRequests follow)"), "{}", with_child );
-  let (mut stream, _read_end) : (TcpStream, TcpStream) =
-    mk_test_tcp_stream_pair ();
-  let response = update_from_and_rerender_buffer_with_follow_approval_test (
-    &mut stream, &asking_to_follow, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state,
-    /* approved_follows = */ true ) . await ?;
-  assert! ( response . errors . is_empty (), "{:?}", response . errors );
-  let saved : &str = & response . saved_view;
-  assert! ( ! saved . contains ("(viewRequests follow)"),
-    "the follower is made, so nothing asks for it any more:\n{}", saved );
-  let from_child : Vec<&str> = saved . lines ()
-    . skip_while ( |line| ! ( line . starts_with ("** ")
-                              && line . ends_with (" owned child") ))
-    . collect ();
-  assert! ( from_child . first () . is_some_and ( |line| ! line . contains ("inPlaceOf") )
-            && from_child . get (1) . is_some_and ( |line|
-                 line . starts_with ("*** ") && line . contains ("followsFolder") )
-            && from_child . get (2) . is_some_and ( |line|
-                 line . starts_with ("**** ") && line . ends_with (" owned child") ),
-    "the child goes on standing, and holds its followed-and-followers folder, which lists the clone:\n{}",
-    saved );
-  let again = update_from_and_rerender_buffer_with_follow_approval_test (
-    &mut stream, saved, config, tantivy, &graph,
-    &Err ( String::new () ), &mut views_state,
-    /* approved_follows = */ false ) . await ?;
-  assert! ( again . errors . is_empty (),
-    "the redrawn buffer saves again as it is: {:?}", again . errors );
   Ok (( )) }
 
 /// Under a restricted skgrepo-set, the clone-repo default must prefer an

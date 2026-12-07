@@ -181,29 +181,17 @@ A foreign echoing follower shown in a followed-and-followers folder, whose text 
 does not write, may show what was drawn or what it reads as: neither
 is an edit. Nor is a write-protected occurrence of an echoing follower
 that shows what it reads as.
-** The explicit gesture: following a node you own
-Editing a foreign node follows it implicitly. To follow a node you *already
-own* — for example a public clone =C= you made above, which you now want
-to layer a /private/ version =D= on top of — there is an explicit
-command, *=skg-follow-node=* (=M-x skg-follow-node=, alias =skg-follow=).
-
-Put point on the node's headline and run it. It marks the node, and
-saves nothing. The clone is built from the node's saved state: where
-the same save also edits the node, the edits go to the node, and the
-clone has none of them. At your next save you get the *same follow-confirmation
-buffer* as the implicit follower: pick the clone's skgrepo at the prompt —
-e.g. your /private/ skgrepo — (or set it with =C-c s s=), then approve
-with =C-c C-c=, or decline with =C-c C-k= (which here also strips the
-follow request so the next save does not re-follow).
-
-Two differences from the implicit follower:
-
-- The original is *yours*, so it is /not/ dropped — your edits to it
-  still save normally; the gesture only /adds/ the clone that follows
-  it.
-- The *suggested* skgrepo is your *first-declared* owned skgrepo (the
-  first =[[repos]]= you own in =skgconfig.toml=), since there is no
-  foreign ancestor to infer from.
+** Following a node you own
+Editing a foreign node follows it implicitly. Editing a node you own
+is just an edit: it follows nothing. To follow a node you *already
+own* — for example a public clone =C= you made above, which you now
+want to layer a /private/ version =D= on top of — make an empty
+follower of it (=C-c m f=, =skg-follow-empty=; in Neovim
+=<localleader>mf=; see [[*The empty follower][The empty follower]]). =D= has =C='s title and body,
+and =C='s content stands under =C= in =D='s followed-and-followers
+folder, to take one child at a time. The suggested skgrepo is your
+first-declared owned skgrepo (the first =[[repos]]= you own in
+=skgconfig.toml=) the skgrepo restriction shows.
 
 The result is a *follow chain*: =D follows C follows N=. Chains
 of any length are legal, and so are cycles (see
@@ -213,21 +201,20 @@ the chain's end =D=, where =N= is not in that skgrepo (in its own
 skgrepo =N= itself stands; see [[./mirrors.org][mirrors.org]],
 "Which mirror stands"); restrict the skgrepo-set to hide =D='s
 skgrepo and the same view shows =C=, where =C='s skgrepo is declared
-before =N='s — either way =N= stays in the container's contents. If you point
-=skg-follow-node= at a node that is /itself/ a shown substitute (one
-carrying an =inPlaceOf= part), it follows the node on screen — the
-follower shown — deepening the chain, never re-following the node it stands for.
+before =N='s — either way =N= stays in the container's contents. Made
+at a node that is /itself/ a shown substitute (one carrying an
+=inPlaceOf= part), the empty follower follows the node on screen —
+the follower shown — deepening the chain, never re-following the
+node it stands for.
 
-If you already follow the node, =skg-follow-node= is rejected by the same
-guard (below); deepen the chain by following your /follower/, not the
-already-followed node.
+Already following the node is no bar: you are told so, and =D= is
+another follower of it.
 ** Where the note goes on standing
 A clone is shown in its original's place only from a perspective that
 ranks it first ([[./mirrors.org][mirrors.org]], "Mirror substitution"). Elsewhere the
-original goes on standing after the save that followed it: a note you
-own and followed with =M-x skg-follow-node=, in a view drawn from the note's own
-skgrepo; a foreign note you edited in a view of another foreign note,
-drawn from that note's skgrepo. There the clone would be out of
+original goes on standing after the save that followed it: a foreign
+note you edited in a view of another foreign note, drawn from that
+note's skgrepo. There the clone would be out of
 sight, though you surely want to see what you just made.
 
 So the save gives each view of the followed note its followed-and-followers folder (the

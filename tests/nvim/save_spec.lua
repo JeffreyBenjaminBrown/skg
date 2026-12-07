@@ -1232,8 +1232,7 @@ describe('skg.save follow confirmation', function ()
       end
     end)
     local source = open_view(
-      '* (skg node (gnid foreign-1)'
-      .. ' (viewRequests follow)) the original edited',
+      '* (skg node (gnid foreign-1)) the original edited',
       'skg://source', 'view_id-origin')
     save.request_save_buffer()
     vim.wait(3000, function ()
@@ -1409,8 +1408,6 @@ describe('skg.save follow confirmation', function ()
     assert.are.equal(0, asked)
     assert.are.equal(1, #requests)
     assert.is_true(vim.api.nvim_buf_is_valid(confirm))
-    assert.is_truthy(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1]
-                       :find('(viewRequests follow)', 1, true))
   end)
 
   it('leaves the confirmation open, declining nothing, when the follower'
@@ -1422,8 +1419,6 @@ describe('skg.save follow confirmation', function ()
     vim.wait(100, function () return false end)
     assert.are.equal(1, #requests)
     assert.is_true(vim.api.nvim_buf_is_valid(confirm))
-    assert.is_truthy(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1]
-                       :find('(viewRequests follow)', 1, true))
     assert.is_falsy(vim.tbl_contains(notified, 'Follow declined; nothing was'
       .. ' saved. This buffer is left open for reference.'))
   end)
@@ -1488,7 +1483,7 @@ describe('skg.save follow confirmation', function ()
   it('records the source on the confirmation, whose \'<localleader>ck\''
      .. ' declines', function ()
     local source = open_view(
-      '* (skg node (gnid N) (viewRequests follow)) N edited',
+      '* (skg node (gnid N)) N edited',
       'skg://follow-origin', 'view_id-follow-origin')
     local confirm = save_confirmations.show_follow_confirmation(
       '# FOLLOW CONFIRMATION\n'
@@ -1505,8 +1500,6 @@ describe('skg.save follow confirmation', function ()
     vim.api.nvim_feedkeys((vim.g.maplocalleader or '\\') .. 'ck', 'x', false)
     assert.are.equal('Follow declined; nothing was saved. This buffer is left'
                      .. ' open for reference.', notified[#notified])
-    assert.is_falsy(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1]
-                      :find('follow', 1, true))
     assert.is_true(vim.api.nvim_buf_is_valid(confirm))
   end)
 

@@ -16,7 +16,7 @@ check (=org-fold-core--fix-folded-region= →
 Either way, the visible behavior is "the headline vanishes and the
 fold's text is destroyed." This is extra dangerous because the
 edit is the client's, not the user's: it can fire with no keystroke
-of theirs (stripping a follow request from a folded headline, say),
+of theirs (a metadata rewrite on a folded headline, say),
 leaving the buffer in a corrupted state that the user cannot recover
 from.
 
@@ -41,7 +41,6 @@ surrounding fold state. Currently, every such call site in the
 skg client goes through =skg-replace-current-line=:
 
 - =skg-edit-metadata-at-point= — merge or create metadata
-- =skg-strip-follow-requests-in-buffer= — remove follow requests
 - =skg--around-org-todo= — lift the metadata off while =org-todo= runs
 
 If you add another metadata-editing function, route it through

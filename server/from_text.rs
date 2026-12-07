@@ -54,7 +54,6 @@ use buffer_to_viewnodes::add_missing_info::WhatTheParseSupplied;
 use follow::{
   CloneSkgrepoInputs,
   explicit_new_child_skgrepos_for_foreign_vognodes,
-  follow_spec_from_buffer_node,
   new_foreign_nodes_adopting_clone_skgrepos,
   owned_ancestor_skgrepos_for_foreign_vognodes,
   validate_follow_specs_in_graph};
@@ -65,9 +64,8 @@ use validate::{
   validate_no_simultaneous_delete_and_nodeMerge,
   validate_no_simultaneous_move_and_nodeMerge};
 
-use crate::dbs::node_lookup::graphnode_by_gnid;
 use crate::types::nodes::complete::Graphnode;
-use crate::types::viewnode::{ViewnodeKind, Vognode, ViewRequest};
+use crate::types::viewnode::{ViewnodeKind, Vognode};
 use ego_tree::iter::Edge;
 use std::collections::{HashMap, HashSet};
 use crate::types::misc::SkgrepoName;
@@ -225,21 +223,6 @@ pub fn buffer_to_validated_saveplan_with_follow_skgrepos_in_graph (
   validate_no_simultaneous_delete_and_nodeMerge (
     &node_instructions, &nodeMerge_pairs, graph, skgrepo_restriction )
     . map_err (refusal) ?;
-  let follow_specs : Vec<Followspec> = {
-    // Explicit 'skg-follow-node' gesture: a node carrying ViewRequest::Follow
-    // is an owned node the user asked to follow. Unlike the implicit
-    // foreign follower (where N's own save is dropped), N keeps its own save
-    // (it is owned); we only add the clone C, which follows N. C copies N's
-    // saved state on disk: edits of N that this save carries go to N,
-    // not to C. These specs join the implicit ones
-    // for the shared confirmation / skgsave-commit pipeline below.
-    let mut specs : Vec<Followspec> = follow_specs;
-    specs . extend (
-      explicit_follow_specs_from_viewforest (
-        &viewforest, graph, config, &clone_skgrepo_inputs,
-        skgrepo_restriction )
-      . map_err (refusal) ? );
-    specs };
   refuse_unless_empty (
     // Reject follows the follow operation's guard or the skgrepo restriction
     // forbids (before any skgsave-commit). The guard reads the live
@@ -534,47 +517,3 @@ fn dead_link_warnings (
         node . pid . 0, link . gnid . 0, link . label )); }}
   warnings }
 
-/// Build a Followspec for each node carrying 'ViewRequest::Follow' (the
-/// explicit 'skg-follow-node' gesture, for an owned node). The clone C is
-/// built from N's current disk/graph snapshot (not the buffer): the
-/// clients' follow command only writes the request, so the save may carry
-/// edits of N too, which N's own owned save takes, separately; C has
-/// none of them. The clone skgrepo resolves
-/// user-set-else-first-declared-owned: the shared 'CloneSkgrepoInputs'
-/// carries the explicit-child and inferred-ancestor maps too, but both
-/// are keyed by foreign pids, so an owned follow target never hits them.
-/// 'validate_follow_view_requests' has already rejected an unsaved
-/// or already-followed target, and a second request for one, so this
-/// only builds.
-fn explicit_follow_specs_from_viewforest (
-  viewforest           : &ViewForest,
-  graph                : &crate::dbs::in_rust_graph::InRustGraph,
-  config               : &SkgConfig,
-  clone_skgrepo_inputs : &CloneSkgrepoInputs,
-  skgrepo_restriction  : &SkgrepoRestriction,
-) -> Result<Vec<Followspec>, Vec<BufferValidationError>> {
-  let mut specs  : Vec<Followspec> = Vec::new ();
-  let mut errors : Vec<BufferValidationError> = Vec::new ();
-  for node in viewforest . nodes () {
-    let ViewnodeKind::Vognode (Vognode::Occurrence (t)) = & node . value () . kind
-      else { continue; };
-    if ! t . view_requests . contains (& ViewRequest::Follow) { continue; }
-    let pid : &ID = & t . gnid;
-    let graph_snapshot : Graphnode =
-      match graphnode_by_gnid (graph, pid) {
-        Ok (nc) => nc,
-        Err (e) => {
-          errors . push ( BufferValidationError::Other ( format! (
-            "Cannot follow node {}: {}", pid . 0, e )));
-          continue; }};
-    match follow_spec_from_buffer_node (
-      // The graph snapshot serves as both the clone template and the disk
-      // state, so the disk-contains diff is empty: an explicit follower
-      // deletes nothing, hence hides nothing.
-      & graph_snapshot, & graph_snapshot . title,
-      & graph_snapshot . contains,
-      clone_skgrepo_inputs, config, skgrepo_restriction )
-    { Ok (spec) => specs . push (spec),
-      Err (e)   => errors . push (e), }}
-  if ! errors . is_empty () { return Err (errors); }
-  Ok (specs) }

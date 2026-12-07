@@ -173,10 +173,6 @@
 (skg node (gnid 4) (viewRequests (folder aliases) (folder containers) flags))
 ---- text: req:folder:aliases req:folder:containers req:flags
 ---- styles: nonstandard*18 -*1 nonstandard*21 -*1 nonstandard*9
-==== view requests: follow
-(skg node (gnid 1) (viewRequests follow))
----- text: req:follow
----- styles: nonstandard*10
 ==== flags: had ID before import
 (skg (flag hadId))
 ---- text: ☮ had ID before import

@@ -695,7 +695,6 @@ fn parse_viewrequests_sexp (
         if atom == "editableView" { ViewRequest::Editable }
         else if atom == "writeProtectedView" { ViewRequest::WriteProtected }
         else if atom == "writeProtectedSubtreeView" { ViewRequest::WriteProtectedSubtree }
-        else if atom == "follow" { ViewRequest::Follow }
         else if atom == "flags" { ViewRequest::Flags }
         else { return Err ( format! (
           "Invalid view request atom: {}", atom )); } },

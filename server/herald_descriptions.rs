@@ -896,8 +896,6 @@ fn view_request_sentence (
     "writeProtectedSubtreeView" => "req:write-protected-subtree: a pending \
       view request: the next save makes it and its whole content subtree \
       write-protected here." . to_string (),
-    "follow" => "req:follow: a pending view request: the next save makes a \
-               private copy of it that follows it." . to_string (),
     other => format! ("No description yet for viewRequests/{}.", other), }}
 
 //

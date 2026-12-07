@@ -118,8 +118,6 @@ pub enum BufferValidationError {
                                   String,       // the relation, as the file names it ("contains")
                                   String,       // the member's ID
                                   SkgrepoName), // the relRepo the graph holds the record at, which the skgrepo restriction keeps out
-  FollowRequestOnUnknownNode       (ID, HeadlineName),  // An explicit 'skg-follow-node' request on a node whose id is not in the graph (an unsaved headline): nothing exists to clone.
-  FollowRequestMultiple            (ID, Vec<HeadlineName>),  // Two headlines for the same id both carry an explicit follow request; at most one is allowed.
   FollowRuleViolation              (String),
   ChangedSinceRendered {
     gnid      : ID, // the node's pid
@@ -796,10 +794,6 @@ impl std::fmt::Display for BufferValidationError {
         write!(f, "Cannot save node {:?}: its {} record of {} would leave repo '{}', which the skgrepo restriction keeps out. Activate it first; a record you cannot see is never moved silently.", recorder, relation, member, skgrepo),
       BufferValidationError::FollowskgrepoNotOwned(gnid, skgrepo) =>
         write!(f, "Cannot follow node {:?}: the clone's repo '{}' is not one you own. Choose an owned repo for the clone (C-c s s in the confirmation buffer).", gnid, skgrepo),
-      BufferValidationError::FollowRequestOnUnknownNode(gnid, headline) =>
-        write!(f, "Cannot follow node {:?} ({}): it is not in the graph. Only a saved node can be followed; save it first, then follow.", gnid, headline),
-      BufferValidationError::FollowRequestMultiple(gnid, headlines) =>
-        write!(f, "Multiple follow requests for the same node {:?} ({}). At most one follow request per node is allowed.", gnid, name_headlines (headlines)),
       BufferValidationError::FollowRuleViolation(msg) =>
         write!(f, "{}", msg),
       BufferValidationError::MultipleEditableViewRequestsForSameId (gnid, headlines) =>
@@ -859,7 +853,6 @@ impl BufferValidationError {
   ) -> Vec<&HeadlineName> {
     match self {
       BufferValidationError::Body_of_NonVognode (_, _, headline)
-        | BufferValidationError::FollowRequestOnUnknownNode (_, headline)
         | BufferValidationError::WriteProtectAndEditableViewRequestsOnOneOccurrence (_, headline)
         | BufferValidationError::LocalStructureViolation (_, _, headline)
         | BufferValidationError::EditRequestOnWriteProtectedOccurrence (_, headline)
@@ -872,7 +865,6 @@ impl BufferValidationError {
       BufferValidationError::Multiple_Defining_Viewnodes (_, headlines)
         | BufferValidationError::AmbiguousDeletion (_, headlines)
         | BufferValidationError::ContradictoryProcessedRequests (_, headlines)
-        | BufferValidationError::FollowRequestMultiple (_, headlines)
         | BufferValidationError::MultipleEditableViewRequestsForSameId (_, headlines)
         | BufferValidationError::ChangedSinceRendered { headlines, .. } =>
         headlines . iter () . collect (),
@@ -1051,12 +1043,6 @@ fn buffer_validation_error_text (
     BufferValidationError::FollowskgrepoNotOwned(gnid, skgrepo) => {
       format!("Cannot follow into a repo you do not own:\n- Foreign node: {}\n- Clone's chosen repo: {}\n- Pick an owned repo for the clone (C-c s s in the confirmation buffer).\n",
               gnid . 0, skgrepo) },
-    BufferValidationError::FollowRequestOnUnknownNode(gnid, _) => {
-      format!("Cannot follow an unsaved node:\n- Node: {}\n- It is not in the graph. Only a saved node can be followed; save it first, then follow.\n",
-              gnid . 0) },
-    BufferValidationError::FollowRequestMultiple(gnid, _) => {
-      format!("Multiple follow requests for the same node:\n- Node: {}\n- At most one follow request per node is allowed.\n",
-              gnid . 0) },
     BufferValidationError::FollowRuleViolation(msg) => {
       format!("{}\n", msg) },
     BufferValidationError::MultipleEditableViewRequestsForSameId (gnid, _) => {

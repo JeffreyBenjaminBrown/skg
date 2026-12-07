@@ -511,9 +511,6 @@ impl RelationshipEditRequest {
 ///   so that its children claim nothing.
 /// - 'WriteProtectedSubtree' does that to the node and its whole
 ///   content subtree.
-/// - 'Follow' is the explicit 'skg-follow-node' gesture: clone this (owned)
-///   node into a private clone that follows it. Consumed on the save
-///   path (follow detection), not by the refresh.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ViewRequest {
   Folder (FolderRelation),
@@ -521,7 +518,6 @@ pub enum ViewRequest {
   Editable,
   WriteProtected,
   WriteProtectedSubtree,
-  Follow,
 }
 
 //
@@ -655,9 +651,9 @@ impl ViewRequest {
   /// herald's ANY/IT), so they are deliberately absent -- like IDs and
   /// counts elsewhere. Enumerated for the herald conformance test
   /// (server/heralds.rs).
-  pub const EMITTABLE_MATCH_ATOMS : [&'static str; 6] =
+  pub const EMITTABLE_MATCH_ATOMS : [&'static str; 5] =
     [ "folder", "flags", "editableView",
-      "writeProtectedView", "writeProtectedSubtreeView", "follow" ];
+      "writeProtectedView", "writeProtectedSubtreeView" ];
 }
 
 impl ViewnodeId {
@@ -919,8 +915,7 @@ impl fmt::Display for ViewRequest {
       ViewRequest::Flags   => write! (f, "flags"),
       ViewRequest::Editable    => write! (f, "editableView"),
       ViewRequest::WriteProtected        => write! (f, "writeProtectedView"),
-      ViewRequest::WriteProtectedSubtree => write! (f, "writeProtectedSubtreeView"),
-      ViewRequest::Follow        => write! (f, "follow"), } } }
+      ViewRequest::WriteProtectedSubtree => write! (f, "writeProtectedSubtreeView"), } } }
 
 //
 // Defaults

@@ -37,11 +37,11 @@ handle ask for edit requests: 'delete', 'processed' or 'unprocessed'
 with 'node', 'rel' or 'both' (and 'outward' for the clients' C-u C-u),
 'restoreNode', 'restoreRel', 'stripAttribution', 'merge:ID',
 'relRepo:NAME', 'noSearchMatching', 'searchMatching'; for view requests: 'editable',
-'follow', 'write-protect'; 'detach' and 'attach' write or remove
+'write-protect'; 'detach' and 'attach' write or remove
 'noClaim'; 'repo:NAME' moves the node; 'subtree' asks for the
 clients' prefix-argument forms. A headline ending in '⟨node:ID⟩'
 places that existing node there, as the clients' paste does. A save
-that follows a node (an edited foreign node, or 'follow') is approved by
+that follows a node (an edited foreign node) is approved by
 '--yes', the clone going to '--follow-into REPO' or the one owned
 skgrepo. The server's other questions are answered by '--hoist',
 '--delete-from', '--strandeds' and '--show-overPrivateText'; '--yes'

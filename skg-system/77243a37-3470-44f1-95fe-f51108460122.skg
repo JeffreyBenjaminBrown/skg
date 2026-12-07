@@ -154,9 +154,5 @@ body: |2-
     their friendly visible label comes from the herald. Deleting the entire
     folder dismisses this optional viewbranch and has no persistence meaning;
     edits within a retained folder are rejected rather than silently ignored.
-  - =follow= — the explicit =skg-follow-node= gesture: clone this (owned)
-    node into a private follower that follows it. Consumed on the save path
-    at follow detection (the refresh leaves it alone), then dropped. Emitted
-    by =skg-follow-node=.
 
   A ghost takes no view request; the parser refuses one there.

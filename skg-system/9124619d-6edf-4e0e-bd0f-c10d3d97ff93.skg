@@ -3,10 +3,9 @@ pid: 9124619d-6edf-4e0e-bd0f-c10d3d97ff93
 body: |2-
   A clone is shown in its original's place only from a perspective that
   ranks it first ([[id:e6bc021f-1cb8-4ab0-9a5f-53874e60e14b][mirrors.org]], "Mirror substitution"). Elsewhere the
-  original goes on standing after the save that followed it: a note you
-  own and followed with =M-x skg-follow-node=, in a view drawn from the note's own
-  skgrepo; a foreign note you edited in a view of another foreign note,
-  drawn from that note's skgrepo. There the clone would be out of
+  original goes on standing after the save that followed it: a foreign
+  note you edited in a view of another foreign note, drawn from that
+  note's skgrepo. There the clone would be out of
   sight, though you surely want to see what you just made.
 
   So the save gives each view of the followed note its followed-and-followers folder (the

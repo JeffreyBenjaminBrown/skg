@@ -80,8 +80,7 @@ In order, it:
   write-protected foreign node, makes it editable with 'editable',
   follows a placed foreign node by adding a child to it (declined
   without '--yes', approved with it: the clone follows it, and records
-  its attribution, which 'stripAttribution' removes), follows an owned node with 'follow' (refused beside
-  another edit, then approved), and follows and hides by editing a
+  its attribution, which 'stripAttribution' removes), and follows and hides by editing a
   followed-and-followers folder;
 - on a fourth scratch server, writes the words of a handle:
   'detach' and 'attach', 'write-protect' (and 'subtree'),

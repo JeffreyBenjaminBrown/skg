@@ -13,7 +13,7 @@ body: |2-
   - [[file:../server/refresh/requests.rs][on-demand folder construction ('fulfill_view_requests')]]
   - [[file:../server/serve/handlers/text_search.rs][search suppression]]
   - [[file:../server/serve/handlers/text_search.rs][the search results' folders ('draw_search_buffer')]]
-  - [[file:../server/from_text/follow.rs][implicit and explicit follower construction]]
+  - [[file:../server/from_text/follow.rs][follower construction]]
   - [[file:../server/nodeMerge/nodeMergeInstructionTriple.rs][merge list combination]]
   - [[file:../server/dbs/in_rust_graph/prepared_update.rs][the graph validation of a save or a nodeMerge]]
   - [[file:../server/save/delete_propagation.rs][delete propagation]]

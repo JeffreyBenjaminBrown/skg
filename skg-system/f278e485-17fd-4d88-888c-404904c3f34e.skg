@@ -7,10 +7,11 @@ body: |2-
   IDs and hides original children removed by the edit.  The original is
   unchanged.
 
-  =skg-follow-node= explicitly follows an owned node, commonly to
-  add a more-private layer such as =D= over =C=.  Following a substituted
-  viewnode follows the node shown on screen and therefore deepens the chain.
-  Either gesture is refused on a note you already follow, naming your follower
-  of it ('docs/follows.org', "Once followed: the follow operation's guard");
+  =skg-follow-empty= follows a node, owned or not, with a new note
+  that takes none of its content, commonly to add a more-private layer
+  such as =D= over =C=.  Following a substituted viewnode follows the
+  node shown on screen and therefore deepens the chain.
+  The implicit follower is refused on a note you already follow, naming
+  your follower of it ('docs/follows.org', "Once followed: the follow operation's guard");
   a second owned follower made otherwise (by a nodeMerge, in a followed-and-followers
   folder, or in a note's file) is saved.

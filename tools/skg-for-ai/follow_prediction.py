@@ -7,7 +7,7 @@ from views import node_occurrence_metadata
 from outline_words import described_handle
 
 # ============================================================
-# Following: an edit of a foreign node, or the word 'follow'
+# Following: an edit of a foreign node
 # ============================================================
 
 class PredictedFollows:
@@ -28,11 +28,8 @@ def predicted_follows (edited, original, headline_of_handle, ownership,
   """The followers the edited compact view asks for, as the server detects
   them ('apply_foreign_policy' in 'server/from_text/validate.rs'): an
   editable occurrence of a foreign node whose title, body or content
-  differs from the full view's, and a node whose handle carries
-  'follow', as the clients' 'skg-follow-node' marks one. OWNERSHIP is
-  {SKGREPO: OWNED}; FOLLOW_INTO the '--follow-into' skgrepo or None. A
-  'follow' may stand beside other edits, as in the clients: the clone
-  is the node as it was last saved, and the edits go to the node. An
+  differs from the full view's. OWNERSHIP is
+  {SKGREPO: OWNED}; FOLLOW_INTO the '--follow-into' skgrepo or None. An
   edit of a write-protected occurrence of a
   foreign node is an error: the server refuses a changed title,
   ignores a body, and claims nothing for a child there, so it follows
@@ -55,11 +52,6 @@ def predicted_follows (edited, original, headline_of_handle, ownership,
       continue
     described = described_handle ( headline . handle, headline_of_handle )
     gnid = headline_gnid (metadata)
-    if "follow" in headline . view_request_words ():
-      follows . lines . append (
-        f"Follow: {described}, by request: a new clone of it follows it." )
-      follows . gnids . append (gnid)
-      continue
     skgrepo = headline_node_repo (metadata)
     if ( ownership . get (skgrepo) is not False
          or not in_content_position (edited, index, headline_of_handle) ):

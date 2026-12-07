@@ -183,12 +183,10 @@ pub fn update_views_after_save (
   replace_saved_view_follow_roots (
     &mut saved . viewforest, follow_specs, &context . runtime . graph, skgrepo_restriction ) ?;
   // The skgsave-commit has happened, so every `(editRequest ...)` in the
-  // submitted view is now consumed input, and so is every follow request,
-  // which the save fulfilled. Clear all request carriers at this
+  // submitted view is now consumed input. Clear all request carriers at this
   // one boundary before the refresh can echo any of them into the response.
   // The other `viewRequests` remain: those are fulfilled by the refresh below.
   saved . viewforest . consume_edit_requests_after_save ();
-  saved . viewforest . consume_follow_requests_after_save ();
   // Gate the occurrences already in the forests before rendering, so even a
   // rendering error cannot echo protected title/body text. A second decision
   // below covers nodes introduced by the refresh.

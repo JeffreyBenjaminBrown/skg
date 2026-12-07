@@ -165,8 +165,6 @@ M.commands = {
                                          desc = 'Stage search matching through true content' },
   ReplaceLinkWithContent = { module = 'skg.modify_graph', fn = 'replace_link_with_content',
                              desc = 'Turn the link at point into content (saves)' },
-  Follow = { module = 'skg.views', fn = 'follow_node',
-           desc = 'Follow the owned node at point into a private clone' },
   FollowEmpty = { module = 'skg.follow_empty', fn = 'follow_empty',
                 desc = "Follow the node at point taking none of its content, and show the follower" },
   ReplaceContentWithLink = { module = 'skg.modify_graph', fn = 'replace_content_with_link',

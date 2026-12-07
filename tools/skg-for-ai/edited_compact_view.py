@@ -56,11 +56,10 @@ SEARCH_MATCHING_TOKENS = { "noSearchMatching" : "true",
                            "searchMatching"   : "false" }
 # The handle tokens that ask for view requests, each with the request
 # the rebuild writes into the headline's '(viewRequests ...)':
-# 'editable' the clients' 'skg-request-editable' ('C-c s e'), 'follow' their
-# 'skg-follow-node', 'write-protect' their
+# 'editable' the clients' 'skg-request-editable' ('C-c s e'), 'write-protect' their
 # 'skg-request-write-protected' ('C-c s w'; with 'subtree', 'C-c s W'
 # and its request 'writeProtectedSubtreeView').
-VIEW_REQUEST_TOKENS = [ ( "editable", "editableView" ), ( "follow", "follow" ),
+VIEW_REQUEST_TOKENS = [ ( "editable", "editableView" ),
                         ( "write-protect", "writeProtectedView" ) ]
 WRITE_PROTECT_SUBTREE_REQUEST = "writeProtectedSubtreeView"
 # The handle words that change whether a headline claims membership of

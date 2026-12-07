@@ -3,7 +3,6 @@ pid: ba2e6c82-a5b9-4a26-bf12-9cb0dcb7d64a
 body: |2-
   A *gesture* is a client command that writes requests into headline
   metadata for the server to apply at a save. The relRepo gesture
-  (=skg-request-relRepo=), the flag gesture (=skg-request-flag-search-matching=),
-  the follow gesture (=skg-follow-node=) and the processed gestures are
-  kinds. The follower and processed gestures save at once; the others leave
-  the save to the user.
+  (=skg-request-relRepo=), the flag gesture (=skg-request-flag-search-matching=)
+  and the processed gestures are kinds. The processed gestures save at
+  once; the others leave the save to the user.

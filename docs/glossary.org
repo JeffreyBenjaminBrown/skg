@@ -171,10 +171,9 @@ processed request is the viewnode's 'ProcessedRequest'.
 *** gesture
 A *gesture* is a client command that writes requests into headline
 metadata for the server to apply at a save. The relRepo gesture
-(=skg-request-relRepo=), the flag gesture (=skg-request-flag-search-matching=),
-the follow gesture (=skg-follow-node=) and the processed gestures are
-kinds. The follower and processed gestures save at once; the others leave
-the save to the user.
+(=skg-request-relRepo=), the flag gesture (=skg-request-flag-search-matching=)
+and the processed gestures are kinds. The processed gestures save at
+once; the others leave the save to the user.
 *** occurrence
 One appearance of a graphnode in a view: the vognode standing for a
 node the truth has ('Vognode::Occurrence', the struct 'Occurrence' in
@@ -1680,11 +1679,10 @@ Following spans two gestures, foreign and owned:
 - /implicit/ (foreign N): make N editable (=C-c s e=), edit it, and
   save; any real change to a foreign node is read as a follow request, and
   the save asks you to confirm. N is left untouched on disk.
-- /explicit/ (owned N): =skg-follow-node=, for a node you
-  already own — used to deepen a follow chain (D follows C follows
-  N, all owned). N keeps its own content; only the clone is added. The
-  clone is built from N's saved state, so the command refuses a dirty
-  buffer.
+- /owned/ (owned N): editing N follows nothing. An empty follower
+  (=C-c m f=, =skg-follow-empty=) follows it, to deepen a follow
+  chain (D follows C follows N, all owned); it is not a clone, so
+  the follow operation's guard does not apply.
 
 See =docs/follows.org= and =docs/sharing-model.org=.
 *** follows, echoed field, echoing follower, kept, unreachable-text placeholder

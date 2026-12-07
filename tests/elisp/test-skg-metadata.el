@@ -150,24 +150,6 @@ the folder commands are the way to show a node's partners."
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c l s")))
   (should-not (lookup-key skg-content-view-mode-map (kbd "C-c p"))))
 
-(ert-deftest test-skg-follow-refuses-a-folder ()
-  "M-x skg-follow-node on a folder refuses, as on any headline that is no node's
-occurrence: it writes no follow request and does not save."
-  (with-temp-buffer
-    (org-mode)
-    (insert "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) parent\n"
-            "** (skg (vnid f) aliasFolder) its aliases\n")
-    (set-buffer-modified-p nil)
-    (let ((before (buffer-string))
-          (saved nil))
-      (cl-letf (((symbol-function 'skg-request-save-buffer)
-                 (lambda () (setq saved t))))
-        (should (equal
-                 (cadr (should-error (skg-follow-node) :type 'user-error))
-                 "Only a node's occurrence can be followed; this headline's kind is folder")))
-      (should (equal (buffer-string) before))
-      (should-not saved))))
-
 (ert-deftest test-skg-folder-change-processed ()
   "A folder is changed when a member carries a change of its
 relationship to the folder's viewparent, and processed when every such
@@ -838,7 +820,7 @@ unchanged."
   (require 'skg-sexpr-edit)
   (let ((view-requests '("none (default)" "editableView"
                          "writeProtectedView" "writeProtectedSubtreeView"
-                         "follow" "flags" "folder"))
+                         "flags" "folder"))
         (atom-values '("false (default)" "true")))
     (dolist (case
              `(("* (skg node (gnid x) (skgRepos (nodeRepo main))) x"
@@ -889,7 +871,7 @@ the value as a list; an untouched default is stripped on every kind."
               "* (skg unknown (gnid u) (editRequest (relRepo r)))")
              ("* (skg ghost (gnid g) (skgRepos (nodeRepo main))) g" ("editRequest") 1
               "* (skg ghost (gnid g) (skgRepos (nodeRepo main)) (editRequest restoreNode)) g")
-             ("* (skg node (gnid x) (skgRepos (nodeRepo main))) x" ("viewRequests") 6
+             ("* (skg node (gnid x) (skgRepos (nodeRepo main))) x" ("viewRequests") 5
               "* (skg node (gnid x) (skgRepos (nodeRepo main)) (viewRequests (folder containers))) x")
              ("* (skg node (gnid x) (skgRepos (nodeRepo main))) x" ("editRequest") 4
               "* (skg node (gnid x) (skgRepos (nodeRepo main)) (editRequest (flag noSearchMatching true))) x")))

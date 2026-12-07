@@ -838,7 +838,7 @@ So far there are these endpoints:
     attempt: neither =save-relax-lock=, =collateral-view=, nor
     =save-result= follows it.
   - The second alternative terminal message: a save that detects follows
-    (edited foreign nodes, or explicit follow requests) and does not
+    (edited foreign nodes) and does not
     carry =(approved-follows . "true")= skgsave-commits nothing and replies, in
     place of save-result,
     =((response-type follow-confirmation) (content "...") (to-minibuffer "..."))=,
@@ -2162,10 +2162,6 @@ no folder unasked but where something changed.
   their friendly visible label comes from the herald. Deleting the entire
   folder dismisses this optional viewbranch and has no persistence meaning;
   edits within a retained folder are rejected rather than silently ignored.
-- =follow= — the explicit =skg-follow-node= gesture: clone this (owned)
-  node into a private follower that follows it. Consumed on the save path
-  at follow detection (the refresh leaves it alone), then dropped. Emitted
-  by =skg-follow-node=.
 
 A ghost takes no view request; the parser refuses one there.
 ** Edit requests: (editRequest ...)

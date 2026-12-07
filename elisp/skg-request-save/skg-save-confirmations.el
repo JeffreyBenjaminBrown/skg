@@ -59,11 +59,6 @@ FOLLOW_REPO_PLACEHOLDER in server/from_text/follow.rs.")
 followers. `skg-approve-follow' re-saves it (approved); `skg-decline-follow'
 leaves things untouched.")
 
-(defvar-local skg--follow-suppress-strip-on-kill nil
-  "When non-nil, `skg--follow-confirmation-on-kill' does not strip the
-source's follow atom. `skg-approve-follow' sets it before killing this
-buffer, because its re-save still needs the atom to skgsave-commit the follower.")
-
 (defvar-local skg--follow-delete-from nil
   "In a follow-confirmation buffer, the delete-from choice the following save
 carried, which `skg-approve-follow' carries again.")
@@ -77,19 +72,6 @@ carried, for `skg-approve-follow' to carry again.")
 alist ((N . SKGREPO) ...) it carries: each followed node's ID and the
 owned skgrepo its clone goes into.  The save-result handler reports the
 save's outcome against them.")
-
-(defun skg--follow-confirmation-on-kill ()
-  "`kill-buffer-hook' for a follow-confirmation buffer: dismissing it
-without approving strips the lingering (viewRequests follow) atom from the
-source buffer, so the next save does not silently re-follow. This covers
-killing the buffer directly (C-x k, q, etc.); `skg-decline-follow' already
-strips explicitly, and `skg-approve-follow' suppresses this (its re-save
-needs the atom, and the server drops it on re-render). Stripping is
-idempotent, so a redundant call after a decline is a harmless no-op."
-  (unless skg--follow-suppress-strip-on-kill
-    (when (buffer-live-p skg--follow-source-buffer)
-      (with-current-buffer skg--follow-source-buffer
-        (skg-strip-follow-requests-in-buffer)))))
 
 (defun skg--follows-phrase (follow-skgrepos)
   "Describe FOLLOW-SKGREPOS, an alist ((N . SKGREPO) ...), as in
@@ -482,10 +464,6 @@ its id-less clone-to-be parents would create bare nodes. Only C-c C-c
       ;; rejects M-x skg-request-save-buffer on it.
       (setq skg-view-id nil)
       (setq skg--follow-source-buffer save-buffer)
-      (setq skg--follow-suppress-strip-on-kill nil)
-      ;; Dismissing this buffer without approving (killing it directly,
-      ;; not via C-c C-k) must still strip the source's follow atom.
-      (add-hook 'kill-buffer-hook #'skg--follow-confirmation-on-kill nil t)
       ;; Copy the mode map first so these overrides stay buffer-local --
       ;; local-set-key mutates (current-local-map) in place, which is the
       ;; shared skg-content-view-mode-map; rebinding C-x C-s on the shared
@@ -565,26 +543,15 @@ hand (C-c s s)."
                     follow-skgrepos)
       (user-error
        "Pick a repo for each clone first: point on a clone-to-be headline, then C-c s s"))
-    ;; The atom must survive to the re-save (which skgsave-commits the follower; the
-    ;; server then drops it on re-render), so suppress the kill-hook strip.
-    (setq skg--follow-suppress-strip-on-kill t)
     (skg--close-follow-confirmation (current-buffer) source follow-skgrepos)
     (with-current-buffer source
       (skg-request-save-buffer t follow-skgrepos nil strandeds-review
                                delete-from))))
 
 (defun skg-decline-follow ()
-  "Decline the followers; nothing was written. Strip any lingering explicit
-\(viewRequests follow) atom from the source buffer -- otherwise the next save
-of that buffer would silently re-follow -- then leave this confirmation
-buffer open (it is navigable -- search it for relevant IDs).
-
-Stripping is a no-op for an implicit (foreign) follower, whose source headline
-carries no follow atom."
+  "Decline the followers; nothing was written. Leave this confirmation
+buffer open (it is navigable -- search it for relevant IDs)."
   (interactive)
-  (when (buffer-live-p skg--follow-source-buffer)
-    (with-current-buffer skg--follow-source-buffer
-      (skg-strip-follow-requests-in-buffer)))
   (message
    "Follow declined; nothing was saved. This buffer is left open for reference."))
 

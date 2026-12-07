@@ -1253,9 +1253,7 @@ without '--yes' the report shows the follower and nothing is sent, and a
 '--follow-into' naming a foreign skgrepo is refused; with '--yes' the
 server's confirmation is printed and approved, and the '.skg' files
 show a clone in the owned skgrepo that contains the new child and
-follows the original, which is unchanged. Then
-'follow' on an owned node is refused beside another edit, and alone is
-approved, making a clone that follows it. Last, a foreign
+follows the original, which is unchanged. Last, a foreign
 node's detail is taken out of the first child, so that only the
 second child keeps it, and that node, placed in the followed-and-followers folder
 'forest follows' draws, is followed: it shows the detail in its folder
@@ -1455,7 +1453,7 @@ position come from the edited compact view. The rest of the handle
 nothing, except for the words that ask for something: 'delete' (see
 "A deleted node"), 'processed' and 'unprocessed' with 'node', 'rel'
 or 'both' and perhaps 'outward', 'restoreNode' and 'restoreRel' (see
-"Reviewing and committing"), 'editable' and 'follow'
+"Reviewing and committing"), 'editable'
 (see "Following"), and those of "Words in a handle": 'merge:ID',
 'relRepo:NAME', 'noSearchMatching', 'searchMatching',
 'write-protect', 'detach', 'attach', 'repo:NAME' and 'subtree'. No
@@ -1466,7 +1464,7 @@ headline's '(editRequest ...)', which holds one ('delete',
 'restoreNode', 'restoreRel', '(merge ID)', '(relRepo NAME)' or
 '(flag noSearchMatching true|false)') and one processed request
 after it; the view requests into its '(viewRequests ...)', as
-'editableView', 'follow', 'writeProtectedView' or
+'editableView', 'writeProtectedView' or
 'writeProtectedSubtreeView'; 'detach' and 'attach' as the atom
 'noClaim', written or removed; and 'repo:NAME' into its '(skgRepos
 (nodeRepo NAME))'. A headline without a handle, or with the handle
@@ -1626,7 +1624,7 @@ Not saved. Run again with '--yes' to save.
 An 'Error:' line names a handle that names no headline of the full
 view, or whose request words make no one '(editRequest ...)' (two edit requests, both 'processed' and 'unprocessed', 'processed' without one of 'node', 'rel' and 'both', one of those or 'outward' without 'processed' or 'unprocessed'),
 or whose processed words name nothing there (see "Marking changes processed"),
-or that carries a word its kind does not take ('editable', 'follow',
+or that carries a word its kind does not take ('editable',
 'write-protect', 'repo:NAME', 'merge:ID' or a flag word on anything
 but a node, say), or a word that cannot stand where it is (see "Words
 in a handle"); or a '⟨new⟩' or '⟨node:ID⟩' carrying another word, a
@@ -1949,16 +1947,9 @@ not read as the follower's own words: its handle carries
 handle removes the record, as the clients' 'skg-strip-attribution'
 does.
 *** Following a node you own
-'follow' in the handle of a node you own followers it, as the clients'
-'skg-follow-node' does: '⟨0d aC1 follow⟩'. Its clone
-follows it, and the original keeps its own
-content; a chain of followers deepens this way. The clone is the node
-as it was last saved: where the same save edits the node too, the
-edits go to the node, and the clone has none of them, as in the
-clients, whose follow command only writes the request. The confirmation and its
-approval are those of an implicit follower. A root followed this way is
-replaced in the view by its clone; anywhere else the original stands
-as before, and gains its followed-and-followers folder, which lists the clone.
+An edit of a node you own is just an edit: it follows nothing. To
+follow a node you own, make an empty follower of it ("The empty
+follower"), as the clients do; a chain of followers deepens this way.
 ** The empty follower
 'follow-empty ID --into REPO' makes a new note in the owned skgrepo REPO
 that follows ID, with ID's title and body, and contains and hides
@@ -2291,7 +2282,6 @@ round and its answer reads as it is.
 | M-x skg-stage-and-commit-everything                    | skg-stage-and-commit-everything                  | 'commit MESSAGE --all'                                                                                                                                        |
 | C-c d n/p c,u,p,C,U,P      | skg-diffView-goto-next/previous-*                | Emacs-only by nature; the change facts are in the handles                                                                                                     |
 | C-c m c                    | skg-replace-link-with-content                    | remove the leaf, write '⟨node:ID⟩' in its place                                                                                                               |
-| M-x skg-follow-node                    | skg-follow-node                                    | 'follow' in the handle (see "Following")                                                                                                                          |
 | C-c m l                    | skg-replace-content-with-link                    | remove the branch, type a headline titled '[[id:ID][title]]'                                                                                                  |
 | C-c v b                    | skg-org-body-toggle                              | Emacs-only by nature                                                                                                                                          |
 | C-c v m                    | skg-view-metadata                                | Emacs-only by nature: the full view shows the metadata; its requests are handle words                                                                         |

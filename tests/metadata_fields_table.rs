@@ -167,15 +167,13 @@ fn view_request_wire_name (
     ViewRequest::Flags                  => "flags",
     ViewRequest::Editable               => "editableView",
     ViewRequest::WriteProtected         => "writeProtectedView",
-    ViewRequest::WriteProtectedSubtree  => "writeProtectedSubtreeView",
-    ViewRequest::Follow                   => "follow", } }
+    ViewRequest::WriteProtectedSubtree  => "writeProtectedSubtreeView", } }
 
 fn every_view_request (
 ) -> Vec<ViewRequest> {
   vec! [ ViewRequest::Folder (FolderRelation::Aliases),
          ViewRequest::Flags, ViewRequest::Editable,
-         ViewRequest::WriteProtected, ViewRequest::WriteProtectedSubtree,
-         ViewRequest::Follow ] }
+         ViewRequest::WriteProtected, ViewRequest::WriteProtectedSubtree ] }
 
 /// A minimal headline metadata of the kind whose head atom is 'atom'.
 fn example_of_kind (

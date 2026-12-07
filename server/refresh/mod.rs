@@ -106,8 +106,7 @@ pub fn refresh_content_viewforest (
 /// 'viewnode_id_record' assigns the vnids of the viewnodes the refresh
 /// draws. Edit requests pass through, but for
 /// one a headline's new kind or new write-protection has no slot for,
-/// which is dropped; view requests are fulfilled and dropped, but for
-/// a follow request, which stays for the save.
+/// which is dropped; view requests are fulfilled and dropped.
 pub fn refresh_viewforest (
   viewforest         : &mut ViewForest,
   viewnode_id_record : &mut ViewnodeIdRecord,

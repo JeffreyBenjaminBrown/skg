@@ -23,8 +23,7 @@ use std::error::Error;
 /// The diff view, which draws no mirrored-content folder, drops that
 /// request and draws nothing for it. An editable-view request stays
 /// for the child's own visit to consume
-/// ('consume_editableView_request'), and a follow request is the save's:
-/// it stays too.
+/// ('consume_editableView_request').
 pub(super) fn fulfill_view_requests (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
@@ -56,7 +55,7 @@ pub(super) fn fulfill_view_requests (
         ViewRequest::Folder (relation) =>
           folders . extend ( folders_of_relation (*relation) ),
         ViewRequest::Flags => folders . push (Folder::flags ()),
-        ViewRequest::Editable | ViewRequest::Follow => {}, }}
+        ViewRequest::Editable => {}, }}
     add_folders (tree, child, &folders, walk);
     if let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =
       &mut tree . get_mut (child) . unwrap () . value () . kind
@@ -66,7 +65,7 @@ pub(super) fn fulfill_view_requests (
 fn request_stays (
   request : &ViewRequest,
 ) -> bool {
-  matches! ( request, ViewRequest::Editable | ViewRequest::Follow ) }
+  matches! ( request, ViewRequest::Editable ) }
 
 /// Where the folders a request adds stand among those added at one
 /// visit, first first: the containers folder, the mentioners, the
@@ -86,8 +85,7 @@ fn folder_request_rank (
     ViewRequest::Folder (FolderRelation::Hides) => 5,
     ViewRequest::Flags                                  => 6,
     ViewRequest::Editable | ViewRequest::WriteProtected
-      | ViewRequest::WriteProtectedSubtree
-      | ViewRequest::Follow                               => 7, } }
+      | ViewRequest::WriteProtectedSubtree                => 7, } }
 
 fn write_protect_content_subtree (
   tree   : &mut Tree<Viewnode>,

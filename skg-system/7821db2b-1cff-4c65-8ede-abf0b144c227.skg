@@ -20,7 +20,7 @@ body: |2-
   notification says what it made, the views that show the node are
   redrawn, and then a view of the new note opens.
 
-  Already following the node is no bar, unlike :SkgFollow: it says
-  so, and makes another follower. Refuses while the buffer has unsaved
+  Already following the node is no bar, unlike a follow by editing: it
+  says so, and makes another follower. Refuses while the buffer has unsaved
   edits, which the redraw would replace; other buffers with unsaved
   edits are not redrawn. See =docs/follows.org=, "The empty follower".

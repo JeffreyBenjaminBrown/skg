@@ -151,25 +151,4 @@ affecting its parent."
     (skg-edit-metadata-at-point
      `(skg node (viewRequests writeProtectedSubtreeView)))))
 
-(defun skg-follow-node ()
-  "Follow the (owned) node at point: create a private clone that follows it.
-This is the explicit counterpart to the implicit foreign follower: it follows a
-node you already own, deepening a chain of followers (e.g. E follows D follows C
-follows N).
-
-Refuses a headline that is no node's occurrence (a folder, say).
-Otherwise stamps (viewRequests follow) into the headline's own (skg node ...) --
-targeting the headline's own id, never an (inPlaceOf N) fact it may
-carry. The next save answers with the usual follow-confirmation buffer;
-Emacs prompts for the clone's repo (unless already specified), then
-approve with C-c C-c or decline with C-c C-k. The clone is the node as
-it was last saved: edits of the node that the same save carries go to
-the node, not to its clone."
-  (interactive)
-  (save-excursion
-    (org-back-to-heading t)
-    (skg--require-occurrence-at-point "be followed")
-    (skg-edit-metadata-at-point
-     `(skg node (viewRequests follow)))))
-
 (provide 'skg-request-views)

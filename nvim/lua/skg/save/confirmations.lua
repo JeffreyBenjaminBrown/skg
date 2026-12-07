@@ -475,9 +475,7 @@ end
 ---editable content view (so the user can rotate each clone's skgrepo),
 ---but not an ordinary save target: it has no view ID (tripping the
 ---nil-view_id save guard) and its ':w' refuses. Only approve
----(<localleader>cc) and decline (<localleader>ck) act on it. Dismissing
----it without approving strips the source's lingering follow atom, so the
----next save does not silently re-follow.
+---(<localleader>cc) and decline (<localleader>ck) act on it.
 ---@param content string
 ---@param save_buf integer
 ---@return integer bufnr
@@ -493,7 +491,6 @@ function M.show_follow_confirmation (content, save_buf)
   vim.b[buf].skg_view_id = nil -- not a registered view
   vim.b[buf].skg_content_view = true -- but skg's, as close-all counts
   vim.b[buf].skg_follow_source = save_buf
-  vim.b[buf].skg_follow_suppress_strip = false
   require('skg.heralds').enable(buf)
   require('skg.keymaps').attach_content_view(buf)
   local keymaps = require('skg.keymaps')
@@ -516,17 +513,6 @@ function M.show_follow_confirmation (content, save_buf)
           error(string.format('This is the follow-confirmation buffer;'
                               .. ' use %s to approve or %s to decline',
                               approve_key, decline_key), 0) end)
-      end })
-    vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
-      buffer = buf,
-      callback = function ()
-        if not vim.b[buf].skg_follow_suppress_strip then
-          local source = vim.b[buf].skg_follow_source
-          if source and vim.api.nvim_buf_is_valid(source) then
-            vim.api.nvim_buf_call(source, function ()
-              metadata.strip_follow_requests_in_buffer() end)
-          end
-        end
       end })
   end
   vim.bo[buf].modified = false
@@ -594,10 +580,6 @@ function M.approve_follow (buf)
       error('Pick a repo for each clone first: point on a'
             .. ' clone-to-be headline, then <localleader>ss') end
   end
-  -- The follow atom must survive to the re-save (which skgsave-commits the
-  -- follow; the server drops it on re-render): suppress the kill-hook
-  -- strip.
-  vim.b[buf].skg_follow_suppress_strip = true
   M.close_follow_confirmation(buf, source, follow_skgrepos)
   vim.api.nvim_buf_call(source, function ()
     save.request_save_buffer(true, follow_skgrepos, nil, strandeds_review,
@@ -605,17 +587,10 @@ function M.approve_follow (buf)
 end
 
 ---Decline the followers of the follow-confirmation buffer BUF (default the
----current one); nothing was written. Strips any lingering explicit
----follow atom from the source buffer and leaves this confirmation buffer
+---current one); nothing was written. Leaves this confirmation buffer
 ---open for reference.
 ---@param buf integer|nil
 function M.decline_follow (buf)
-  buf = buf or vim.api.nvim_get_current_buf()
-  local source = vim.b[buf].skg_follow_source
-  if source and vim.api.nvim_buf_is_valid(source) then
-    vim.api.nvim_buf_call(source, function ()
-      metadata.strip_follow_requests_in_buffer() end)
-  end
   vim.notify('Follow declined; nothing was saved. This buffer is left'
              .. ' open for reference.')
 end
