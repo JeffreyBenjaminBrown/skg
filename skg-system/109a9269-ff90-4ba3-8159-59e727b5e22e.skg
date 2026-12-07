@@ -38,8 +38,9 @@ body: |2-
   '(leaves ...)' can list there: 'node' and 'rel' on a vognode, 'rel'
   on a changeset marker or an unknown viewnode, the one leaf elsewhere.
 
-  The walks, 'newContent' and 'newOutward', name leaves of the new
-  nodes reached from the headline's node, and the letters beside a walk
+  The walks, 'newContent' and 'newOutward' (which the editors' gestures
+  no longer write), name leaves of the new nodes reached from the
+  headline's node, and the letters beside a walk
   filter them: 'node' each new node's existence, 'rel' the
   relationships it records that the walk follows, neither both. Each
   letter also names its own object on the headline, which the walk

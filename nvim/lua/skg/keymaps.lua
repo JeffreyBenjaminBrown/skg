@@ -242,56 +242,38 @@ M.commands = {
   MarkNodeProcessed = { module = 'skg.processed', fn = 'mark_node_processed',
     desc = 'Mark the node at point (its own leaves, not its relationship) processed, and save',
     iterate = true },
-  MarkNodeProcessedContentward = { module = 'skg.processed', fn = 'mark_node_processed_contentward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached contentward in the graph, processed, and save",
-    iterate = true },
-  MarkNodeProcessedOutward = { module = 'skg.processed', fn = 'mark_node_processed_outward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached along every relationship they record, processed, and save",
+  MarkNodeProcessedRecursive = { module = 'skg.processed', fn = 'mark_node_processed_recursive',
+    desc = "Mark the node of every headline in the subtree, processed, and save",
     iterate = true },
   MarkNodeUnprocessed = { module = 'skg.processed', fn = 'mark_node_unprocessed',
     desc = 'Mark the node at point (its own leaves, not its relationship) unprocessed, and save',
     iterate = true },
-  MarkNodeUnprocessedContentward = { module = 'skg.processed', fn = 'mark_node_unprocessed_contentward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached contentward in the graph, unprocessed, and save",
-    iterate = true },
-  MarkNodeUnprocessedOutward = { module = 'skg.processed', fn = 'mark_node_unprocessed_outward',
-    desc = "Mark the node of every headline in the subtree, and new nodes reached along every relationship they record, unprocessed, and save",
+  MarkNodeUnprocessedRecursive = { module = 'skg.processed', fn = 'mark_node_unprocessed_recursive',
+    desc = "Mark the node of every headline in the subtree, unprocessed, and save",
     iterate = true },
   MarkRelProcessed = { module = 'skg.processed', fn = 'mark_rel_processed',
     desc = 'Mark the relationship of the headline at point to its viewparent processed, and save',
     iterate = true },
-  MarkRelProcessedContentward = { module = 'skg.processed', fn = 'mark_rel_processed_contentward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached contentward in the graph, processed, and save",
-    iterate = true },
-  MarkRelProcessedOutward = { module = 'skg.processed', fn = 'mark_rel_processed_outward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached along every relationship they record, processed, and save",
+  MarkRelProcessedRecursive = { module = 'skg.processed', fn = 'mark_rel_processed_recursive',
+    desc = "Mark every headline's relationship to its viewparent in the subtree, processed, and save",
     iterate = true },
   MarkRelUnprocessed = { module = 'skg.processed', fn = 'mark_rel_unprocessed',
     desc = 'Mark the relationship of the headline at point to its viewparent unprocessed, and save',
     iterate = true },
-  MarkRelUnprocessedContentward = { module = 'skg.processed', fn = 'mark_rel_unprocessed_contentward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached contentward in the graph, unprocessed, and save",
-    iterate = true },
-  MarkRelUnprocessedOutward = { module = 'skg.processed', fn = 'mark_rel_unprocessed_outward',
-    desc = "Mark every headline's relationship to its viewparent in the subtree, and new nodes reached along every relationship they record, unprocessed, and save",
+  MarkRelUnprocessedRecursive = { module = 'skg.processed', fn = 'mark_rel_unprocessed_recursive',
+    desc = "Mark every headline's relationship to its viewparent in the subtree, unprocessed, and save",
     iterate = true },
   MarkBothProcessed = { module = 'skg.processed', fn = 'mark_both_processed',
     desc = 'Mark the node at point and its relationship to its viewparent processed, and save',
     iterate = true },
-  MarkBothProcessedContentward = { module = 'skg.processed', fn = 'mark_both_processed_contentward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached contentward in the graph, processed, and save",
-    iterate = true },
-  MarkBothProcessedOutward = { module = 'skg.processed', fn = 'mark_both_processed_outward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached along every relationship they record, processed, and save",
+  MarkBothProcessedRecursive = { module = 'skg.processed', fn = 'mark_both_processed_recursive',
+    desc = "Mark the node and relationship of every headline in the subtree, processed, and save",
     iterate = true },
   MarkBothUnprocessed = { module = 'skg.processed', fn = 'mark_both_unprocessed',
     desc = 'Mark the node at point and its relationship to its viewparent unprocessed, and save',
     iterate = true },
-  MarkBothUnprocessedContentward = { module = 'skg.processed', fn = 'mark_both_unprocessed_contentward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached contentward in the graph, unprocessed, and save",
-    iterate = true },
-  MarkBothUnprocessedOutward = { module = 'skg.processed', fn = 'mark_both_unprocessed_outward',
-    desc = "Mark the node and relationship of every headline in the subtree, and new nodes reached along every relationship they record, unprocessed, and save",
+  MarkBothUnprocessedRecursive = { module = 'skg.processed', fn = 'mark_both_unprocessed_recursive',
+    desc = "Mark the node and relationship of every headline in the subtree, unprocessed, and save",
     iterate = true },
   MarkHomeSkgrepoMoveProcessed = { module = 'skg.processed', fn = 'mark_homeSkgrepo_move_processed',
     desc = "Mark the node's home-skgrepo move processed, and save",
@@ -513,23 +495,23 @@ M.content_view_bindings = {
   { 'sx', 'RequestFlagSearchMatching' },
   { 'sX', 'RequestFlagSearchMatchingRecursive' },
   { 'mnp', 'MarkNodeProcessed' },                   -- C-c m n p
-  { 'mnP', 'MarkNodeProcessedContentward' },        -- C-u C-c m n p
-  { 'Mnp', 'MarkNodeProcessedOutward' },            -- C-u C-u C-c m n p
+  { 'mnP', 'MarkNodeProcessedRecursive' },        -- C-u C-c m n p
+  { 'Mnp', 'MarkNodeProcessedRecursive' }, -- C-u C-u C-c m n p, as C-u
   { 'mnu', 'MarkNodeUnprocessed' },                 -- C-c m n u
-  { 'mnU', 'MarkNodeUnprocessedContentward' },      -- C-u C-c m n u
-  { 'Mnu', 'MarkNodeUnprocessedOutward' },          -- C-u C-u C-c m n u
+  { 'mnU', 'MarkNodeUnprocessedRecursive' },      -- C-u C-c m n u
+  { 'Mnu', 'MarkNodeUnprocessedRecursive' }, -- C-u C-u C-c m n u, as C-u
   { 'mrp', 'MarkRelProcessed' },                    -- C-c m r p
-  { 'mrP', 'MarkRelProcessedContentward' },         -- C-u C-c m r p
-  { 'Mrp', 'MarkRelProcessedOutward' },             -- C-u C-u C-c m r p
+  { 'mrP', 'MarkRelProcessedRecursive' },         -- C-u C-c m r p
+  { 'Mrp', 'MarkRelProcessedRecursive' }, -- C-u C-u C-c m r p, as C-u
   { 'mru', 'MarkRelUnprocessed' },                  -- C-c m r u
-  { 'mrU', 'MarkRelUnprocessedContentward' },       -- C-u C-c m r u
-  { 'Mru', 'MarkRelUnprocessedOutward' },           -- C-u C-u C-c m r u
+  { 'mrU', 'MarkRelUnprocessedRecursive' },       -- C-u C-c m r u
+  { 'Mru', 'MarkRelUnprocessedRecursive' }, -- C-u C-u C-c m r u, as C-u
   { 'mbp', 'MarkBothProcessed' },                   -- C-c m b p
-  { 'mbP', 'MarkBothProcessedContentward' },        -- C-u C-c m b p
-  { 'Mbp', 'MarkBothProcessedOutward' },            -- C-u C-u C-c m b p
+  { 'mbP', 'MarkBothProcessedRecursive' },        -- C-u C-c m b p
+  { 'Mbp', 'MarkBothProcessedRecursive' }, -- C-u C-u C-c m b p, as C-u
   { 'mbu', 'MarkBothUnprocessed' },                 -- C-c m b u
-  { 'mbU', 'MarkBothUnprocessedContentward' },      -- C-u C-c m b u
-  { 'Mbu', 'MarkBothUnprocessedOutward' },          -- C-u C-u C-c m b u
+  { 'mbU', 'MarkBothUnprocessedRecursive' },      -- C-u C-c m b u
+  { 'Mbu', 'MarkBothUnprocessedRecursive' }, -- C-u C-u C-c m b u, as C-u
   { 'mmp', 'MarkHomeSkgrepoMoveProcessed' },        -- C-c m m p
   { 'mmP', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-c m m p
   { 'mmu', 'MarkHomeSkgrepoMoveUnprocessed' },      -- C-c m m u

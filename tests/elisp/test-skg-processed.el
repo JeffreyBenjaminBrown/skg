@@ -240,12 +240,11 @@ it lists, its members naming their own leaves."
     (should (equal (test-skg-processed--run (list (nth 1 lines)) 1 #'skg-mark-both-processed '(4))
                    '("** (skg (changesetMarker content) (editRequest (processed node rel)) (diff (leaves 2 rel))) ")))))
 
-;; At a new node in content position, the recursive gesture names the
-;; letters and 'newContent' (one C-u) or 'newOutward' (two), which the
-;; server expands from the graph, and skips the rest of that node's
-;; subtree; it walks on past it. A new node in a folder is no content;
-;; the walk treats it as any other headline.
-(ert-deftest test-skg-mark-processed-recursively-hands-new-nodes-to-the-server ()
+;; The recursive gesture reads the buffer alone: it writes a request on
+;; every headline in the subtree that names one of its letters, a new
+;; node's content included, and marks nothing the buffer does not show.
+;; One C-u and two do the same.
+(ert-deftest test-skg-mark-processed-recursively-marks-only-what-the-buffer-shows ()
   (let ((lines '("* (skg node (gnid r) (skgRepos (nodeRepo r)) (diff (properties changed) (leaves 1 node))) r"
                  "** (skg node (gnid n) (skgRepos (nodeRepo r)) (diff (node added) (rel added) (leaves 2 node rel))) n"
                  "*** (skg node (gnid n2) (skgRepos (nodeRepo r)) (diff (node added) (rel added) (leaves 2 node rel))) n2"
@@ -253,43 +252,31 @@ it lists, its members naming their own leaves."
                  "** (skg hiderFolder)"
                  "*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (diff (node added) (rel added) (leaves 2 node rel))) s"
                  "** (skg node (gnid c) (skgRepos (nodeRepo r)) (diff (rel added) (leaves 1 rel))) c")))
-    (dolist (case '(((4) . "newContent") ((16) . "newOutward")))
-      (should (equal (test-skg-processed--run lines 1 #'skg-mark-both-processed (car case))
+    (dolist (prefix '((4) (16)))
+      (should (equal (test-skg-processed--run lines 1 #'skg-mark-both-processed prefix)
                      (list
                       "* (skg node (gnid r) (skgRepos (nodeRepo r)) (editRequest (processed node)) (diff (properties changed) (leaves 1 node))) r"
-                      (format "** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed node rel %s)) (diff (node added) (rel added) (leaves 2 node rel))) n"
-                              (cdr case))
-                      (nth 2 lines)
-                      (nth 3 lines)
+                      "** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) n"
+                      "*** (skg node (gnid n2) (skgRepos (nodeRepo r)) (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) n2"
+                      "*** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node rel)) (diff (rel added) (properties changed) (leaves 3 node rel))) m"
                       (nth 4 lines)
                       "*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) s"
                       "** (skg node (gnid c) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (rel added) (leaves 1 rel))) c"))))
-    ;; The letter filters the walk, and the headlines walked in the buffer.
+    ;; The letter filters what each headline's request names.
     (should (equal (test-skg-processed--run lines 1 #'skg-mark-rel-processed '(4))
                    (list
                     (nth 0 lines)
-                    "** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed rel newContent)) (diff (node added) (rel added) (leaves 2 node rel))) n"
-                    (nth 2 lines)
-                    (nth 3 lines)
+                    "** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (node added) (rel added) (leaves 2 node rel))) n"
+                    "*** (skg node (gnid n2) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (node added) (rel added) (leaves 2 node rel))) n2"
+                    "*** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed rel)) (diff (rel added) (properties changed) (leaves 3 node rel))) m"
                     (nth 4 lines)
                     "*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed rel)) (diff (node added) (rel added) (leaves 2 node rel))) s"
                     "** (skg node (gnid c) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (rel added) (leaves 1 rel))) c")))
-    ;; At a new start, the letter names the headline's own objects too.
-    (should (equal (test-skg-processed--run (cdr lines) 1 #'skg-mark-node-processed '(4))
-                   (cons "** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed node newContent)) (diff (node added) (rel added) (leaves 2 node rel))) n"
-                         (cddr lines))))
-    ;; The letter goes whole beside the walk, even where the headline
-    ;; does not list it: without it the walk would name every kind.
+    ;; A new node with nothing under it in the buffer marks itself alone.
     (should (equal (test-skg-processed--run
-                    '("* (skg node (gnid n) (skgRepos (nodeRepo r)) (diff (node added) (leaves 1 node))) n")
-                    1 #'skg-mark-rel-processed '(4))
-                   '("* (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed rel newContent)) (diff (node added) (leaves 1 node))) n")))
-    ;; Unmarking at a new start asks first, since the client cannot
-    ;; count what the server will reach.
-    (should (equal (test-skg-processed--run
-                    '("* (skg node (gnid n) (skgRepos (nodeRepo r)) (diff (node added) (rel added) (leaves 2 node rel) (processed node))) n")
-                    1 #'skg-mark-node-unprocessed '(4) 'yes)
-                   '("* (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (unprocessed node newContent)) (diff (node added) (rel added) (leaves 2 node rel) (processed node))) n")))))
+                    '("* (skg node (gnid n) (skgRepos (nodeRepo r)) writeProtected (diff (node added) (leaves 1 node))) n")
+                    1 #'skg-mark-node-processed '(4))
+                   '("* (skg node (gnid n) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node)) (diff (node added) (leaves 1 node))) n")))))
 
 (ert-deftest test-skg-mark-homeSkgrepo-move-processed ()
   (let ((lines '("* (skg node (gnid a) (skgRepos (nodeRepo b)) (diff (leaves 1 node))) a"

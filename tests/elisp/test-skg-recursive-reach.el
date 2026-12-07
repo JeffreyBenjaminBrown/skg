@@ -247,11 +247,10 @@ nothing under it."
     (should (string-match-p "(editRequest (processed node))" (nth 0 after)))
     (should (string-match-p "(editRequest (processed node))" (nth 5 after)))))
 
-(ert-deftest test-skg-mark-processed-recursively-walks-flock-folders-the-server-does-not ()
-  "Under a new node handed to the server, the walk skips its content,
-which the server marks, but walks its flock folder, which the
-server's walk does not follow: there it marks his new follower m, and
-hands m's new content to the server in turn."
+(ert-deftest test-skg-mark-processed-recursively-walks-everything-the-buffer-shows ()
+  "The walk marks every headline of the subtree, a new node's content
+and its flock folder alike: n2, the follower m in n's flock folder, and
+m's content."
   (let ((after (test-skg-recursive-reach--mark
                 '("* (skg node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x"
                   "** (skg node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n"
@@ -260,10 +259,8 @@ hands m's new content to the server in turn."
                   "**** (skg node (gnid m) (skgRepos (nodeRepo mine)) noClaim (diff (node added) (rel added) (leaves 2 node rel))) m"
                   "***** (skg node (gnid m2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m2"
                   "****** (skg node (gnid m3) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m3"))))
-    (should (string-match-p "(processed node rel newContent)" (nth 1 after)))
-    (should-not (string-match-p "editRequest" (nth 2 after)))
-    (should (string-match-p "(editRequest (processed node rel))" (nth 4 after)))
-    (should (string-match-p "(processed node rel newContent)" (nth 5 after)))
-    (should-not (string-match-p "editRequest" (nth 6 after)))))
+    (dolist (line '(1 2 4 5 6))
+      (should (string-match-p "(editRequest (processed node rel))" (nth line after))))
+    (should-not (string-match-p "newContent" (string-join after "\n")))))
 
 ;;; test-skg-recursive-reach.el ends here

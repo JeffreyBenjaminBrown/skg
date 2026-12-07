@@ -256,7 +256,7 @@ local function expect_processed (needle, processed_text, what)
     T.check(not line:find('(processed', 1, true), what .. ': ' .. line) end
 end
 
-mark_at('(gnid xm)', processed.mark_both_processed_contentward, 'mbP on xm')
+mark_at('(gnid xm)', processed.mark_both_processed_recursive, 'mbP on xm')
 expect_processed('(gnid ym)', '(processed node rel))',
                  'mbP on xm marks ym, reached through xt and yt')
 
@@ -270,14 +270,21 @@ mark_at('ghost (gnid d)', processed.mark_rel_processed, 'mrp on d')
 expect_processed('ghost (gnid d)', '(processed node rel))', 'mrp on d')
 mark_at('ghost (gnid d)', processed.mark_both_unprocessed, 'mbu on d')
 expect_processed('ghost (gnid d)', nil, 'mbu on d')
--- The walks, on the new node n: outward naming relationships, then
--- contentward naming nodes; n3, three deep, echoes both.
-mark_at('(gnid n)', processed.mark_rel_processed_outward, 'Mrp on n')
-expect_processed('(gnid n)', '(processed rel))', 'Mrp on n')
+-- The recursive gestures, on the new node n where the buffer shows its
+-- content (its first occurrence, write-protected, shows none): each
+-- marks every headline under n, n3, three deep, among them.
+local n_with_content = '(gnid n) (skgRepos (nodeRepo alpha)) (view'
+mark_at(n_with_content, processed.mark_rel_processed_recursive, 'Mrp on n')
+expect_processed(n_with_content, '(processed rel))', 'Mrp on n')
 expect_processed('(gnid n3)', '(processed rel))', 'Mrp on n, at n3')
-mark_at('(gnid n)', processed.mark_node_processed_contentward, 'mnP on n')
-expect_processed('(gnid n)', '(processed node rel))', 'mnP on n')
+mark_at(n_with_content, processed.mark_node_processed_recursive, 'mnP on n')
+expect_processed(n_with_content, '(processed node rel))', 'mnP on n')
 expect_processed('(gnid n3)', '(processed node rel))', 'mnP on n, at n3')
+-- t, edited, not new, is shown under n, so the gesture marked it too;
+-- unmark it, for the commit to leave it.
+expect_processed('(gnid t)', '(processed node))', 'mnP on n, at t')
+mark_at('(gnid t)', processed.mark_node_unprocessed, 'mnu on t')
+expect_processed('(gnid t)', nil, 'mnu on t')
 -- m's home skgrepo move.
 mark_at('(gnid m)', processed.mark_homeSkgrepo_move_processed, 'mhp on m')
 expect_processed('(homeSkgrepoMove (old alpha) (new beta))', '(processed)', 'mhp on m')
@@ -405,7 +412,7 @@ for i = 1, #root_lines() do
   if root_holds_a_change(root_lines()[i]) then
     local before = #notified
     vim.api.nvim_win_set_cursor(0, { root_lines()[i], 0 })
-    processed.mark_both_processed_contentward()
+    processed.mark_both_processed_recursive()
     require('skg.save').request_save_buffer()
     T.check(T.wait_for(function ()
       for j = before + 1, #notified do

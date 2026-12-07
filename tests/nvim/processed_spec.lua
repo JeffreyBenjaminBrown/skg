@@ -151,7 +151,7 @@ describe('skg.processed', function ()
     for command, text in pairs({
         mark_node_processed = 'Headline has no skg metadata',
         mark_both_unprocessed = 'Headline has no skg metadata',
-        mark_node_processed_contentward = 'Its node has no change to mark here' }) do
+        mark_node_processed_recursive = 'Its node has no change to mark here' }) do
       local buf = vim.api.nvim_create_buf(true, false)
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '* plain' })
       vim.api.nvim_set_current_buf(buf)
@@ -254,7 +254,7 @@ describe('skg.processed', function ()
       '** (skg node (gnid c) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed rel)) (diff (rel added) (leaves 1 rel))) c',
       '** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed rel)) (diff (rel added) (properties changed) (leaves 3 node rel))) m',
       lines[7], lines[8] },
-      run(lines, 1, processed.mark_rel_processed_contentward))
+      run(lines, 1, processed.mark_rel_processed_recursive))
     assert.are.same({
       '* (skg node (gnid r) (skgRepos (nodeRepo r)) (editRequest (processed node)) (diff (properties changed) (leaves 1 node))) r',
       lines[2],
@@ -263,7 +263,7 @@ describe('skg.processed', function ()
       '** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node)) (diff (rel added) (properties changed) (leaves 3 node rel))) m',
       '*** (skg (oldText title) (editRequest (processed)) (diff (leaves 1))) m',
       lines[8] },
-      run(lines, 1, processed.mark_node_processed_contentward))
+      run(lines, 1, processed.mark_node_processed_recursive))
     assert.are.same({
       '* (skg node (gnid r) (skgRepos (nodeRepo r)) (editRequest (processed node)) (diff (properties changed) (leaves 1 node))) r',
       '** (skg (changesetMarker content) (editRequest (processed rel)) (diff (leaves 2 rel))) ',
@@ -273,17 +273,15 @@ describe('skg.processed', function ()
       '** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node rel)) (diff (rel added) (properties changed) (leaves 3 node rel))) m',
       '*** (skg (oldText title) (editRequest (processed)) (diff (leaves 1))) m',
       lines[8] },
-      run(lines, 1, processed.mark_both_processed_contentward))
+      run(lines, 1, processed.mark_both_processed_recursive))
     -- At point, a changeset marker takes the letters as they are.
     assert.are.same(
       { '** (skg (changesetMarker content) (editRequest (processed node rel)) (diff (leaves 2 rel))) ' },
-      run({ lines[2] }, 1, processed.mark_both_processed_contentward))
+      run({ lines[2] }, 1, processed.mark_both_processed_recursive))
   end)
 
-  it('hands new nodes in content position to the server, skipping their subtrees', function ()
-    -- The request names the letters and 'newContent' (contentward) or
-    -- 'newOutward' (outward), which the server expands from the graph;
-    -- the walk goes on past it. A new node in a folder is no content.
+  it('marks recursively only what the buffer shows, a request on each headline', function ()
+    -- Mirrors test-skg-mark-processed-recursively-marks-only-what-the-buffer-shows.
     local lines = {
       '* (skg node (gnid r) (skgRepos (nodeRepo r)) (diff (properties changed) (leaves 1 node))) r',
       '** (skg node (gnid n) (skgRepos (nodeRepo r)) (diff (node added) (rel added) (leaves 2 node rel))) n',
@@ -292,42 +290,30 @@ describe('skg.processed', function ()
       '** (skg hiderFolder)',
       '*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (diff (node added) (rel added) (leaves 2 node rel))) s',
       '** (skg node (gnid c) (skgRepos (nodeRepo r)) (diff (rel added) (leaves 1 rel))) c' }
-    for command, walk in pairs({ mark_both_processed_contentward = 'newContent',
-                                 mark_both_processed_outward = 'newOutward' }) do
-      assert.are.same({
-        '* (skg node (gnid r) (skgRepos (nodeRepo r)) (editRequest (processed node)) (diff (properties changed) (leaves 1 node))) r',
-        '** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed node rel ' .. walk
-          .. ')) (diff (node added) (rel added) (leaves 2 node rel))) n',
-        lines[3], lines[4], lines[5],
-        '*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) s',
-        '** (skg node (gnid c) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (rel added) (leaves 1 rel))) c' },
-        run(lines, 1, processed[command]), command)
-    end
-    -- The letter filters the walk, and the headlines walked in the buffer.
+    assert.are.same({
+      '* (skg node (gnid r) (skgRepos (nodeRepo r)) (editRequest (processed node)) (diff (properties changed) (leaves 1 node))) r',
+      '** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) n',
+      '*** (skg node (gnid n2) (skgRepos (nodeRepo r)) (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) n2',
+      '*** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node rel)) (diff (rel added) (properties changed) (leaves 3 node rel))) m',
+      lines[5],
+      '*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node rel)) (diff (node added) (rel added) (leaves 2 node rel))) s',
+      '** (skg node (gnid c) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (rel added) (leaves 1 rel))) c' },
+      run(lines, 1, processed.mark_both_processed_recursive))
+    -- The letter filters what each headline's request names.
     assert.are.same({
       lines[1],
-      '** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed rel newContent)) (diff (node added) (rel added) (leaves 2 node rel))) n',
-      lines[3], lines[4], lines[5],
+      '** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (node added) (rel added) (leaves 2 node rel))) n',
+      '*** (skg node (gnid n2) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (node added) (rel added) (leaves 2 node rel))) n2',
+      '*** (skg node (gnid m) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed rel)) (diff (rel added) (properties changed) (leaves 3 node rel))) m',
+      lines[5],
       '*** (skg node (gnid s) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed rel)) (diff (node added) (rel added) (leaves 2 node rel))) s',
       '** (skg node (gnid c) (skgRepos (nodeRepo r)) (editRequest (processed rel)) (diff (rel added) (leaves 1 rel))) c' },
-      run(lines, 1, processed.mark_rel_processed_contentward))
-    -- At a new start, the letter names the headline's own objects too.
-    local from_n = { unpack(lines, 2) }
-    local expected = vim.deepcopy(from_n)
-    expected[1] = '** (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed node newContent)) (diff (node added) (rel added) (leaves 2 node rel))) n'
-    assert.are.same(expected, run(from_n, 1, processed.mark_node_processed_contentward))
-    -- The letter goes whole beside the walk, even where the headline
-    -- does not list it: without it the walk would name every kind.
+      run(lines, 1, processed.mark_rel_processed_recursive))
+    -- A new node with nothing under it in the buffer marks itself alone.
     assert.are.same(
-      { '* (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (processed rel newContent)) (diff (node added) (leaves 1 node))) n' },
-      run({ '* (skg node (gnid n) (skgRepos (nodeRepo r)) (diff (node added) (leaves 1 node))) n' }, 1,
-          processed.mark_rel_processed_contentward))
-    -- Unmarking at a new start asks first: the client cannot count what
-    -- the server will reach.
-    assert.are.same(
-      { '* (skg node (gnid n) (skgRepos (nodeRepo r)) (editRequest (unprocessed node newContent)) (diff (node added) (rel added) (leaves 2 node rel) (processed node))) n' },
-      run({ '* (skg node (gnid n) (skgRepos (nodeRepo r)) (diff (node added) (rel added) (leaves 2 node rel) (processed node))) n' }, 1,
-          processed.mark_node_unprocessed_contentward, 'yes'))
+      { '* (skg node (gnid n) (skgRepos (nodeRepo r)) writeProtected (editRequest (processed node)) (diff (node added) (leaves 1 node))) n' },
+      run({ '* (skg node (gnid n) (skgRepos (nodeRepo r)) writeProtected (diff (node added) (leaves 1 node))) n' }, 1,
+          processed.mark_node_processed_recursive))
   end)
 
   it('marks home skgrepo moves, recursively only those like the first', function ()
@@ -388,7 +374,7 @@ describe('skg.processed', function ()
     assert.are.same({
       '* (skg ghost (gnid d) (skgRepos (nodeRepo r)) (editRequest (unprocessed node rel)) (diff (node removed) (rel removed) (leaves 2 node rel) (processed node rel))) d',
       '** (skg (oldText title) (editRequest (unprocessed)) (diff (leaves 1) (processed))) d' },
-      run(lines, 1, processed.mark_both_unprocessed_contentward, 'yes'))
+      run(lines, 1, processed.mark_both_unprocessed_recursive, 'yes'))
     -- Unmarking a modified node unmarks every leaf it names: two here.
     local modified = {
       '* (skg node (gnid txt) (skgRepos (nodeRepo r)) (diff (properties changed) (leaves 2 node) (processed node))) txt',
@@ -1172,7 +1158,7 @@ describe('skg.processed moving between headlines with change facts', function ()
 
   it("binds each mark as m, what, which way; capitals for the walks; no toggles", function ()
     -- '<localleader>m{n,r,b,h}{p,u}'; a capital last letter for
-    -- contentward (Emacs's C-u), a capital 'M' for outward (C-u C-u).
+    -- recursive (Emacs's C-u), and a capital 'M' too (C-u C-u, the same).
     local keymaps = require('skg.keymaps')
     local by_lhs = {}
     for _, binding in ipairs(keymaps.content_view_bindings) do
@@ -1190,8 +1176,8 @@ describe('skg.processed moving between headlines with change facts', function ()
                      .. adjective:sub(1, 1):upper() .. adjective:sub(2)
         local fn = 'mark_' .. word .. '_' .. adjective
         check('m' .. letter .. way, name, fn)
-        check('m' .. letter .. way:upper(), name .. 'Contentward', fn .. '_contentward')
-        check('M' .. letter .. way, name .. 'Outward', fn .. '_outward')
+        check('m' .. letter .. way:upper(), name .. 'Recursive', fn .. '_recursive')
+        check('M' .. letter .. way, name .. 'Recursive', fn .. '_recursive')
       end
     end
     check('mmp', 'MarkHomeSkgrepoMoveProcessed', 'mark_homeSkgrepo_move_processed')

@@ -21,8 +21,8 @@ body: |2-
   Delete, DeleteRecursive, StripAttribution, Detach, Attach,
   RestoreDeletedNode, RestoreRemovedMembership, RequestRepo,
   RequestRepoRecursive and OrgBodyToggle, the
-  ShowFolderOf commands and every Mark command (the Contentward,
-  Outward and Recursive forms too). None of them saves. Their 'iterate' field in
+  ShowFolderOf commands and every Mark command (the Recursive
+  forms too). None of them saves. Their 'iterate' field in
   'M.commands' of 'nvim/lua/skg/keymaps.lua' marks them.
 
   DEVIATION: Neovim has no prefix argument to pass on; the recursive

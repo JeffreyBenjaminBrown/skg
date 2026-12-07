@@ -1,4 +1,4 @@
-title: '<localleader>Mbu : :SkgMarkBothUnprocessedOutward'
+title: '<localleader>Mbu : :SkgMarkBothUnprocessedRecursive'
 pid: a3d81718-dfa7-4485-87c2-092062b56d5d
 body: |2-
-  As <localleader>Mbp, but unmarks. (Emacs: C-u C-u C-c m b u.)
+  As <localleader>mbU, the same command. (Emacs: C-u C-u C-c m b u, as C-u.)

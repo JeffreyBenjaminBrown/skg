@@ -243,6 +243,10 @@ or, when that is nil, carries no '(processed ...)'."
       (skg-test-fail "After %s: %s" what line))
     (test-pass "%s" what)))
 
+(defconst test-n-with-content "(gnid n) (skgRepos (nodeRepo alpha)) (view"
+  "The editable occurrence of the new node n, under which the buffer
+shows n2 and n3.")
+
 (defun phase-2-mark-and-unmark ()
   (setq integration-test-phase "phase-2")
   (switch-to-buffer (all-changes-buffer))
@@ -253,14 +257,20 @@ or, when that is nil, carries no '(processed ...)'."
   (expect-processed "ghost (gnid d)" "(processed node rel))" "C-c m r p on d")
   (mark-at "ghost (gnid d)" #'skg-mark-both-unprocessed)
   (expect-processed "ghost (gnid d)" nil "C-c m b u on d")
-  ;; The walks, on the new node n: outward naming relationships, then
-  ;; contentward naming nodes; n3, three deep, echoes both.
-  (mark-at "(gnid n)" #'skg-mark-rel-processed '(16))
-  (expect-processed "(gnid n)" "(processed rel))" "C-u C-u C-c m r p on n")
+  ;; The recursive gestures, on the new node n where the buffer shows
+  ;; its content (its first occurrence, write-protected, shows none):
+  ;; each marks every headline under n, n3, three deep, among them.
+  (mark-at test-n-with-content #'skg-mark-rel-processed '(16))
+  (expect-processed test-n-with-content "(processed rel))" "C-u C-u C-c m r p on n")
   (expect-processed "(gnid n3)" "(processed rel))" "C-u C-u C-c m r p on n, at n3")
-  (mark-at "(gnid n)" #'skg-mark-node-processed '(4))
-  (expect-processed "(gnid n)" "(processed node rel))" "C-u C-c m n p on n")
+  (mark-at test-n-with-content #'skg-mark-node-processed '(4))
+  (expect-processed test-n-with-content "(processed node rel))" "C-u C-c m n p on n")
   (expect-processed "(gnid n3)" "(processed node rel))" "C-u C-c m n p on n, at n3")
+  ;; t, edited, not new, is shown under n, so the gesture marked it too;
+  ;; unmark it, for the commit to leave it.
+  (expect-processed "(gnid t)" "(processed node))" "C-u C-c m n p on n, at t")
+  (mark-at "(gnid t)" #'skg-mark-node-unprocessed)
+  (expect-processed "(gnid t)" nil "C-c m n u on t")
   ;; m's home skgrepo move.
   (mark-at "(gnid m)" #'skg-mark-homeSkgrepo-move-processed)
   (expect-processed "(homeSkgrepoMove (old alpha) (new beta))" "(processed)"

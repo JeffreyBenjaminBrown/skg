@@ -1,7 +1,7 @@
 -- PURPOSE: Say what the diff view shows changed at a headline, and
 -- whether the user marked that change processed, by reading its
 -- change facts, the '(diff ...)' part of its metadata: what changed
--- ('processed_form', 'processed_leaves', 'processed_node_added_p') and
+-- ('processed_form', 'processed_leaves') and
 -- whether it is processed ('objects_processed_p'); and whether a
 -- folder is changed, by its members' relationships, and processed
 -- ('folder_change_processed_in_lines', '..._at_line'). The heralds,
@@ -46,14 +46,6 @@ function M.processed_leaves (metadata_sexp)
   if #atoms == 0 then return nil end
   return { count = tonumber(atoms[1]) or 0,
            objects = vim.list_slice(atoms, 2) }
-end
-
----@param metadata_sexp any
----@return boolean is the headline with METADATA_SEXP a new node? Its
----'(diff ...)' says '(node added)'.
-function M.processed_node_added_p (metadata_sexp)
-  return metadata.arguments(M.processed_form(metadata_sexp, 'node'))[1]
-         == 'added'
 end
 
 ---@param metadata_sexp any

@@ -1424,26 +1424,21 @@ No mark saves: each writes its request on the headline, which shows a
 marks. So many may be marked before one save.
 *** C-c m n p : skg-mark-node-processed
 Marks the node at point processed, at the next save: the changes of the node
-itself, not its relationship to the headline above it. With C-u, the
-node of every headline in the subtree; with C-u C-u, the same, the
-server walking outward from new nodes (see the preamble).
+itself, not its relationship to the headline above it. With C-u (or
+C-u C-u), the node of every headline in the subtree.
 *** C-c m n u : skg-mark-node-unprocessed
 As C-c m n p, but unmarks.
 *** C-c m r p : skg-mark-rel-processed
 Marks processed the relationship of the headline at point to the
-headline above it (its ~), at the next save. With C-u, that of every
-headline in the subtree, and the content relationships of the new
-nodes the server walks to; with C-u C-u, every relationship they
-record.
+headline above it (its ~), at the next save. With C-u (or C-u C-u),
+that of every headline in the subtree.
 *** C-c m r u : skg-mark-rel-unprocessed
 As C-c m r p, but unmarks.
 *** C-c m b p : skg-mark-both-processed
 Marks processed both the node at point and its relationship to the
 headline above it, at the next save: everything the headline shows. With
-C-u (or C-u C-u), everything in the subtree, as above. Below a new
-node only the server's walk marks, and it reaches new nodes alone: an
-existing node drawn there keeps its own changes unmarked until marked
-where it stands.
+C-u (or C-u C-u), everything every headline of the subtree shows, a
+request written on each, and nothing the buffer does not show.
 *** C-c m b u : skg-mark-both-unprocessed
 As C-c m b p, but unmarks.
 *** C-c m m p : skg-mark-homeSkgrepo-move-processed

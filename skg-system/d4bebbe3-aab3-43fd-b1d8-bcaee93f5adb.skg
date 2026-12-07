@@ -9,10 +9,9 @@ body: |2-
   processed, =u= unprocessed): =C-c m n p= writes =(processed node)=,
   =C-c m b u= =(unprocessed node rel)=, each naming those objects the
   headline's =(leaves ...)= lists. Their recursive forms take a prefix
-  argument: =C-u= writes the request on every headline in the subtree
-  at point that names some of them, and on each new node in content
-  position the letters and =newContent= (with =C-u C-u=, =newOutward=),
-  leaving what the walk reaches to the server; =C-c m m p= and =C-c m m
+  argument: =C-u= (or =C-u C-u=) writes the request on every headline
+  in the subtree at point that names some of them, and on nothing the
+  buffer does not show; =C-c m m p= and =C-c m m
   u= mark the home-skgrepo move of the node at point, with =C-u= every
   like move below it; see =docs/COMMANDS.org=, "C-c m : processed
   marks, in the diff view". The Neovim keys are in

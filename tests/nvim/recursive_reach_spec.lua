@@ -202,7 +202,7 @@ describe('the recursive reach through flock folders', function ()
 
   local function mark (lines)
     return (run(lines, function ()
-      processed.mark({ 'node', 'rel' }, true, 'newContent') end))
+      processed.mark({ 'node', 'rel' }, true, true) end))
   end
 
   it('a recursive mark reaches his mirror through yours', function ()
@@ -217,7 +217,8 @@ describe('the recursive reach through flock folders', function ()
     assert.is_truthy(after[6]:find('(editRequest (processed node))', 1, true))
   end)
 
-  it('a recursive mark walks the flock folders the server does not', function ()
+  it('a recursive mark walks everything the buffer shows', function ()
+    -- Mirrors test-skg-mark-processed-recursively-walks-everything-the-buffer-shows.
     local after = mark({
       '* (skg node (gnid x) (skgRepos (nodeRepo mine)) (diff (properties changed) (leaves 1 node))) x',
       '** (skg node (gnid n) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) n',
@@ -226,11 +227,10 @@ describe('the recursive reach through flock folders', function ()
       '**** (skg node (gnid m) (skgRepos (nodeRepo mine)) noClaim (diff (node added) (rel added) (leaves 2 node rel))) m',
       '***** (skg node (gnid m2) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m2',
       '****** (skg node (gnid m3) (skgRepos (nodeRepo mine)) (diff (node added) (rel added) (leaves 2 node rel))) m3' })
-    assert.is_truthy(after[2]:find('(processed node rel newContent)', 1, true))
-    assert.is_falsy(after[3]:find('editRequest', 1, true))
-    assert.is_truthy(after[5]:find('(editRequest (processed node rel))', 1, true))
-    assert.is_truthy(after[6]:find('(processed node rel newContent)', 1, true))
-    assert.is_falsy(after[7]:find('editRequest', 1, true))
+    for _, line in ipairs({ 2, 3, 5, 6, 7 }) do
+      assert.is_truthy(after[line]:find('(editRequest (processed node rel))', 1, true), line)
+    end
+    assert.is_falsy(table.concat(after, '\n'):find('newContent', 1, true))
   end)
 
 end)

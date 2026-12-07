@@ -36,7 +36,9 @@ body: |2-
   =(processed rel newContent)= marks the headline's relationship to its
   viewparent and the content relationships of the new nodes reached. The
   server reads all this from the change forest; what the buffer shows,
-  or write-protects, does not matter. No change fact lists either
+  or write-protects, does not matter. The editors no longer write
+  either: their recursive gestures write a request on each headline
+  they mark instead, so that nothing is marked unseen. No change fact lists either
   object. Since which leaves they name only the change forest can
   tell, validation takes such a request to share a leaf with every
   request of the opposite kind in the same save that can name a leaf of

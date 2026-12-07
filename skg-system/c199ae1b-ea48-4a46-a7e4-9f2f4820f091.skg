@@ -17,7 +17,8 @@ body: |2-
     ':SkgRequestFlagSearchMatchingRecursive' on '<localleader>sX', and the
     processed gestures' take a capital last letter ('<localleader>mnP'
     for 'C-u C-c m n p', '<localleader>mmU' for 'C-u C-c m m u'), and
-    those Emacs runs with 'C-u C-u' a capital 'M' ('<localleader>Mnp').
+    a capital 'M' runs the same ('<localleader>Mnp'), as Emacs's 'C-u
+    C-u' does what 'C-u' does.
   - Extra vim-idiomatic surfaces beyond the Emacs set: ']i' / '[i' as
     id-next/prev motions; '^' plays the C-a title toggle; '<Tab>'
     toggles the fold at point and '<S-Tab>' global visibility.

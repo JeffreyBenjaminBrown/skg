@@ -66,39 +66,37 @@ end
 ---Mark (PROCESSED true) or unmark what LETTER_OBJECTS, {'node'},
 ---{'rel'} or {'node', 'rel'}, name on the headline at point, at the
 ---next save. On a changed folder, act on each headline one level down.
----With WALK_OBJECT, 'newContent' or 'newOutward', act on every headline
----in the subtree at point, except that at a new node in content
----position the server walks the graph instead of the buffer, the
----letters filtering what the walk marks ('requests_for_subtree_at_line').
----Before unmarking more than one leaf, ask. Works on write-protected
+---With RECURSIVE, act on every headline in the subtree at point
+---('requests_for_subtree_at_line'): what the buffer shows, and nothing
+---it does not, each request written where it can be seen. Before
+---unmarking more than one leaf, ask. Works on write-protected
 ---occurrences too.
 ---@param letter_objects string[]
 ---@param processed boolean
----@param walk_object string|nil
-function M.mark (letter_objects, processed, walk_object)
+---@param recursive boolean|nil
+function M.mark (letter_objects, processed, recursive)
   if not metadata.at_headline_p() then error('Not on a headline', 0) end
   local line_number = metadata.current_line_number()
   local requests
-  if walk_object then
+  if recursive then
     requests = M.requests_for_subtree_at_line(
-      line_number, letter_objects, processed, walk_object)
+      line_number, letter_objects, processed)
   else
     requests = M.requests_at_line(line_number, letter_objects, processed) end
   write_if_confirmed(requests, letter_objects)
 end
 
 -- The commands: mark_{node,rel,both}_{processed,unprocessed}, each
--- also '_contentward' (Emacs's C-u) and '_outward' (C-u C-u).
+-- also '_recursive' (Emacs's C-u).
 do
   local letters = { node = { 'node' }, rel = { 'rel' },
                     both = { 'node', 'rel' } }
-  local walks = { [''] = false, _contentward = 'newContent',
-                  _outward = 'newOutward' }
+  local walks = { [''] = false, _recursive = true }
   for letter, letter_objects in pairs(letters) do
     for way, processed in pairs({ processed = true, unprocessed = false }) do
-      for suffix, walk_object in pairs(walks) do
+      for suffix, recursive in pairs(walks) do
         M['mark_' .. letter .. '_' .. way .. suffix] = function ()
-          M.mark(letter_objects, processed, walk_object or nil)
+          M.mark(letter_objects, processed, recursive)
         end
       end
     end
@@ -311,65 +309,23 @@ end
 
 ---The requests of the recursive gesture with LETTER_OBJECTS on the
 ---headline at LINE_NUMBER, marking (PROCESSED true) or unmarking: one
----on every headline in the subtree that names some of them. At a new
----node in content position ('hands_to_the_server_p'), the request names
----LETTER_OBJECTS and WALK_OBJECT, 'newContent' or 'newOutward', which
----the server expands from the graph, through new nodes only, whatever
----the buffer shows or write-protects, the letters naming both the
----headline's own objects and the kinds of leaf the walk marks; so the
----walk skips the rest of that node's subtree, but for each flock
----folder in it (metadata.recursive_reach_enters_mirror_p), which the
----server's walk does not follow, and which it walks as it walks the
----subtree. The letters are sent whole there even where the headline
----lists fewer, since without them the walk would name every kind.
+---on every headline in the subtree that names some of them. It reads
+---the buffer alone, so it marks only what the buffer shows, a request
+---on each headline it marks.
 ---@param line_number integer
 ---@param letter_objects string[]
 ---@param processed boolean
----@param walk_object string
 ---@return table[]
-function M.requests_for_subtree_at_line (line_number, letter_objects,
-                                         processed, walk_object)
+function M.requests_for_subtree_at_line (line_number, letter_objects, processed)
   local requests = {}
-  local handed_over = {} -- { { level, 'handed' or 'resumed' }, ... }, nearest last
   for _, line in ipairs(M.subtree_lines(line_number)) do
-    local level = metadata.outline_level(line) or 0
     local headline = metadata.metadata_sexp_at_line_or_nil(line)
-    while #handed_over > 0 and handed_over[#handed_over][1] >= level do
-      table.remove(handed_over) end
-    local within_handed = #handed_over > 0
-                          and handed_over[#handed_over][2] == 'handed'
-    if not (within_handed
-            and not metadata.recursive_reach_enters_mirror_p(headline, nil)) then
-      if within_handed then table.insert(handed_over, { level, 'resumed' }) end
-      local at_root = line == line_number
-      local hands_over = false
-      if headline then
-        if at_root then hands_over = change_facts.processed_node_added_p(headline)
-        else hands_over = M.hands_to_the_server_p(line, headline) end end
-      local named = nil
-      if hands_over then
-        named = vim.list_extend(vim.deepcopy(letter_objects), { walk_object })
-      elseif headline then
-        named = M.objects_named_by_letters(headline, letter_objects, at_root) end
-      if named then
-        table.insert(requests, M.request_at_line(line, processed, named)) end
-      if hands_over then table.insert(handed_over, { level, 'handed' }) end
-    end
+    local named = headline and M.objects_named_by_letters(
+      headline, letter_objects, line == line_number)
+    if named then
+      table.insert(requests, M.request_at_line(line, processed, named)) end
   end
   return requests
-end
-
----Does the recursive gesture hand the headline at LINE_NUMBER, with
----METADATA_SEXP, to the server? It does a new node whose viewparent is
----not a folder, so that it stands in its viewparent's content.
----@param line_number integer
----@param metadata_sexp any
----@return boolean
-function M.hands_to_the_server_p (line_number, metadata_sexp)
-  if not change_facts.processed_node_added_p(metadata_sexp) then return false end
-  local parent = metadata.parent_line(line_number)
-  return parent ~= nil and metadata.folder_atom(
-    metadata.metadata_sexp_at_line_or_nil(parent)) == nil
 end
 
 ---A request on the headline at LINE_NUMBER, with how many leaves it

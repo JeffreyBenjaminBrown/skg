@@ -106,11 +106,9 @@ every headline in the subtree (`skg--mark-processed')."
 '(rel) or '(node rel), name on the headline at point, at the next
 save. On a
 changed folder, act on each headline one level down. With a prefix
-argument RECURSIVE, act on every headline in the subtree at point,
-except that at a new node in content position the server walks the
-graph instead of the buffer: with one C-u contentward, with two along
-every relationship each new node records, the letters filtering what
-the walk marks (`skg--processed-requests-for-subtree'). Before
+argument RECURSIVE, act on every headline in the subtree at point
+\(`skg--processed-requests-for-subtree'): what the buffer shows, and
+nothing it does not, each request written where it can be seen. Before
 unmarking more than one leaf, ask. Works on write-protected
 occurrences too."
   (unless (org-at-heading-p)
@@ -118,8 +116,7 @@ occurrences too."
   (let ((requests (save-excursion
                     (if recursive
                         (skg--processed-requests-for-subtree
-                         letter-objects processed
-                         (if (equal recursive '(16)) 'newOutward 'newContent))
+                         letter-objects processed)
                       (skg--processed-requests-at-point
                        letter-objects processed)))))
     (unless requests
@@ -305,64 +302,27 @@ one on each child that names some of them."
            (when child-named
              (skg--processed-request-at-point processed (car child-named))))))))))
 
-(defun skg--processed-requests-for-subtree (letter-objects processed walk-object)
+(defun skg--processed-requests-for-subtree (letter-objects processed)
   "The requests of the recursive gesture with LETTER-OBJECTS on the
 headline at point, marking (PROCESSED non-nil) or unmarking: one on
-every headline in the subtree that names some of them. At a new node
-in content position (`skg--processed-hands-to-the-server-p'), the
-request names LETTER-OBJECTS and WALK-OBJECT, `newContent' or
-`newOutward', which the server expands from the graph, through new
-nodes only, whatever the buffer shows or write-protects, the letters
-naming both the headline's own objects and the kinds of leaf the walk
-marks; so the walk skips the rest of that node's subtree, but for each
-flock folder in it (`skg--recursive-reach-enters-mirror-p'), which the
-server's walk does not follow, and which it walks as it walks the
-subtree. The letters are sent whole there even where the headline
-lists fewer, since without them the walk would name every kind."
+every headline in the subtree that names some of them. It reads the
+buffer alone, so it marks only what the buffer shows, a request on
+each headline it marks."
   (org-back-to-heading t)
   (let ((root (point))
         (end (save-excursion (org-end-of-subtree t t) (point)))
-        (requests '())
-        (handed-over '())) ;; ((LEVEL . handed-or-resumed) ...), nearest first
+        (requests '()))
     (while (< (point) end)
-      (let ((level (org-outline-level))
-            (headline-sexp (skg--metadata-sexp-at-point-or-nil)))
-        (while (and handed-over (>= (caar handed-over) level))
-          (pop handed-over))
-        (unless (and (eq (cdar handed-over) 'handed)
-                     (not (skg--recursive-reach-enters-mirror-p
-                           headline-sexp nil)))
-          (when (eq (cdar handed-over) 'handed)
-            (push (cons level 'resumed) handed-over))
-          (let* ((at-root (= (point) root))
-                 (hands-over (and headline-sexp
-                                  (if at-root
-                                      (skg--processed-node-added-p headline-sexp)
-                                    (skg--processed-hands-to-the-server-p
-                                     headline-sexp))))
-                 (named (cond (hands-over
-                               (list (append letter-objects (list walk-object))))
-                              (headline-sexp
-                               (skg--processed-objects-named-by-letters
-                                headline-sexp letter-objects at-root)))))
-            (when named
-              (push (save-excursion
-                      (skg--processed-request-at-point processed (car named)))
-                    requests))
-            (when hands-over
-              (push (cons level 'handed) handed-over)))))
+      (let* ((headline-sexp (skg--metadata-sexp-at-point-or-nil))
+             (named (and headline-sexp
+                         (skg--processed-objects-named-by-letters
+                          headline-sexp letter-objects (= (point) root)))))
+        (when named
+          (push (save-excursion
+                  (skg--processed-request-at-point processed (car named)))
+                requests)))
       (outline-next-heading))
     (nreverse requests)))
-
-(defun skg--processed-hands-to-the-server-p (metadata-sexp)
-  "Non-nil when the recursive gesture hands the headline at point, with
-METADATA-SEXP, to the server: a new node whose viewparent is not a
-folder, so that it stands in its viewparent's content."
-  (and (skg--processed-node-added-p metadata-sexp)
-       (save-excursion
-         (and (org-up-heading-safe)
-              (not (skg--folder-atom
-                    (skg--metadata-sexp-at-point-or-nil)))))))
 
 (defun skg--processed-request-at-point (processed objects)
   "A request that marks (PROCESSED non-nil) or unmarks the leaves on

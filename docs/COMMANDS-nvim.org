@@ -1364,46 +1364,40 @@ Marks the node at point processed, at the next save: the changes of the node
 itself, not its relationship to the headline above it. (Emacs: C-c m n p.)
 *** <localleader>mnu : :SkgMarkNodeUnprocessed
 As <localleader>mnp, but unmarks. (Emacs: C-c m n u.)
-*** <localleader>mnP : :SkgMarkNodeProcessedContentward
-As <localleader>mnp, on the subtree, new nodes walked contentward
-(see the preamble). (Emacs: C-u C-c m n p.)
-*** <localleader>mnU : :SkgMarkNodeUnprocessedContentward
+*** <localleader>mnP : :SkgMarkNodeProcessedRecursive
+As <localleader>mnp, on every headline of the subtree. (Emacs: C-u C-c m n p.)
+*** <localleader>mnU : :SkgMarkNodeUnprocessedRecursive
 As <localleader>mnP, but unmarks. (Emacs: C-u C-c m n u.)
-*** <localleader>Mnp : :SkgMarkNodeProcessedOutward
-As <localleader>mnP, new nodes walked along every relationship
-they record. (Emacs: C-u C-u C-c m n p.)
-*** <localleader>Mnu : :SkgMarkNodeUnprocessedOutward
-As <localleader>Mnp, but unmarks. (Emacs: C-u C-u C-c m n u.)
+*** <localleader>Mnp : :SkgMarkNodeProcessedRecursive
+As <localleader>mnP, the same command. (Emacs: C-u C-u C-c m n p, as C-u.)
+*** <localleader>Mnu : :SkgMarkNodeUnprocessedRecursive
+As <localleader>mnU, the same command. (Emacs: C-u C-u C-c m n u, as C-u.)
 *** <localleader>mrp : :SkgMarkRelProcessed
 Marks processed the relationship of the headline at point to the
 headline above it (its ~), at the next save. (Emacs: C-c m r p.)
 *** <localleader>mru : :SkgMarkRelUnprocessed
 As <localleader>mrp, but unmarks. (Emacs: C-c m r u.)
-*** <localleader>mrP : :SkgMarkRelProcessedContentward
-As <localleader>mrp, on the subtree, new nodes walked contentward
-(see the preamble). (Emacs: C-u C-c m r p.)
-*** <localleader>mrU : :SkgMarkRelUnprocessedContentward
+*** <localleader>mrP : :SkgMarkRelProcessedRecursive
+As <localleader>mrp, on every headline of the subtree. (Emacs: C-u C-c m r p.)
+*** <localleader>mrU : :SkgMarkRelUnprocessedRecursive
 As <localleader>mrP, but unmarks. (Emacs: C-u C-c m r u.)
-*** <localleader>Mrp : :SkgMarkRelProcessedOutward
-As <localleader>mrP, new nodes walked along every relationship
-they record. (Emacs: C-u C-u C-c m r p.)
-*** <localleader>Mru : :SkgMarkRelUnprocessedOutward
-As <localleader>Mrp, but unmarks. (Emacs: C-u C-u C-c m r u.)
+*** <localleader>Mrp : :SkgMarkRelProcessedRecursive
+As <localleader>mrP, the same command. (Emacs: C-u C-u C-c m r p, as C-u.)
+*** <localleader>Mru : :SkgMarkRelUnprocessedRecursive
+As <localleader>mrU, the same command. (Emacs: C-u C-u C-c m r u, as C-u.)
 *** <localleader>mbp : :SkgMarkBothProcessed
 Marks processed both the node at point and its relationship to the
 headline above it, at the next save: everything the headline shows. (Emacs: C-c m b p.)
 *** <localleader>mbu : :SkgMarkBothUnprocessed
 As <localleader>mbp, but unmarks. (Emacs: C-c m b u.)
-*** <localleader>mbP : :SkgMarkBothProcessedContentward
-As <localleader>mbp, on the subtree, new nodes walked contentward
-(see the preamble). (Emacs: C-u C-c m b p.)
-*** <localleader>mbU : :SkgMarkBothUnprocessedContentward
+*** <localleader>mbP : :SkgMarkBothProcessedRecursive
+As <localleader>mbp, on every headline of the subtree. (Emacs: C-u C-c m b p.)
+*** <localleader>mbU : :SkgMarkBothUnprocessedRecursive
 As <localleader>mbP, but unmarks. (Emacs: C-u C-c m b u.)
-*** <localleader>Mbp : :SkgMarkBothProcessedOutward
-As <localleader>mbP, new nodes walked along every relationship
-they record. (Emacs: C-u C-u C-c m b p.)
-*** <localleader>Mbu : :SkgMarkBothUnprocessedOutward
-As <localleader>Mbp, but unmarks. (Emacs: C-u C-u C-c m b u.)
+*** <localleader>Mbp : :SkgMarkBothProcessedRecursive
+As <localleader>mbP, the same command. (Emacs: C-u C-u C-c m b p, as C-u.)
+*** <localleader>Mbu : :SkgMarkBothUnprocessedRecursive
+As <localleader>mbU, the same command. (Emacs: C-u C-u C-c m b u, as C-u.)
 *** <localleader>mmp : :SkgMarkHomeSkgrepoMoveProcessed
 Marks processed the home-skgrepo move of the node at point (or the
 move at point), at the next save. (Emacs: C-c m m p.)
@@ -1886,8 +1880,8 @@ RequestEditable, RequestWriteProtected, RequestWriteProtectedRecursive,
 Delete, DeleteRecursive, StripAttribution, Detach, Attach,
 RestoreDeletedNode, RestoreRemovedMembership, RequestRepo,
 RequestRepoRecursive and OrgBodyToggle, the
-ShowFolderOf commands and every Mark command (the Contentward,
-Outward and Recursive forms too). None of them saves. Their 'iterate' field in
+ShowFolderOf commands and every Mark command (the Recursive
+forms too). None of them saves. Their 'iterate' field in
 'M.commands' of 'nvim/lua/skg/keymaps.lua' marks them.
 
 DEVIATION: Neovim has no prefix argument to pass on; the recursive

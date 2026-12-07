@@ -846,8 +846,9 @@ so a client cannot count from it how many leaves 'node' there names. A request w
 '(leaves ...)' can list there: 'node' and 'rel' on a vognode, 'rel'
 on a changeset marker or an unknown viewnode, the one leaf elsewhere.
 
-The walks, 'newContent' and 'newOutward', name leaves of the new
-nodes reached from the headline's node, and the letters beside a walk
+The walks, 'newContent' and 'newOutward' (which the editors' gestures
+no longer write), name leaves of the new nodes reached from the
+headline's node, and the letters beside a walk
 filter them: 'node' each new node's existence, 'rel' the
 relationships it records that the walk follows, neither both. Each
 letter also names its own object on the headline, which the walk
@@ -881,19 +882,14 @@ point the letters go as they are, 'n' naming its members' own leaves
 (above, "What a request names"). On a changed folder the gesture acts
 on its children, one level down, each as above.
 
-With a prefix argument it acts on every headline of the subtree that
-names some of the letter's objects, a changeset marker below the
-headline at point naming only what it lists, since its members name
-their own leaves under their own headlines. At a new node (=(node
-added)=) in content position (not in a folder), and at the headline
-at point when it is a new node wherever it stands, it names the
-letters and =newContent= (with two prefix
-arguments, =newOutward=) and skips the rest of the node's subtree: the
-server then walks the graph from it through new nodes only, shown or
-not, write-protected or not, contentward or along every relationship
-each records, the letters naming the node's own objects and filtering
-what the walk marks. The letters go there whole, even where the
-headline lists fewer, since a walk without a letter names every kind.
+With a prefix argument (one C-u or two, alike) it acts on every
+headline of the subtree that names some of the letter's objects, a
+changeset marker below the headline at point naming only what it
+lists, since its members name their own leaves under their own
+headlines. It reads the buffer alone: it writes a request on each
+headline it marks, where the request can be seen, and marks nothing
+the buffer does not show, write-protected headlines included. A new
+node whose content is not drawn below it marks only itself.
 
 C-c m m p and C-c m m u ('skg-mark-homeSkgrepo-move-processed',
 '-unprocessed') act on the home skgrepo move of the node at point, and
@@ -902,8 +898,8 @@ between the same two skgrepos. Every gesture works on write-protected
 occurrences. A gesture that would unmark more than one leaf first
 asks for a typed "yes". It counts as the server does where it can: N
 of '(leaves N ...)' for every listed object, one for 'rel' alone, N
-less one for 'node' alone; an object the headline does not list (a
-walk, 'node' on a changeset marker) counts two, so that unmarking it
+less one for 'node' alone; an object the headline does not list
+('node' on a changeset marker) counts two, so that unmarking it
 always asks, since the client cannot count what the server will
 reach.
 
@@ -949,10 +945,8 @@ nothing but its capital would, it says so and names the capital's key.
 A reply is a new note, homed in one skgrepo, that follows a note
 homed in another, as a note written in answer to someone else's
 does. Its swath is the reply and every new node homed where the
-reply is that is reached from it through new content, recursively:
-the nodes 'newContent' would reach from it ("Processed requests and
-gestures"), except that the walk goes through no node homed
-elsewhere. New means what it
+reply is that is reached from it through new content, recursively,
+the walk going through no node homed elsewhere. New means what it
 means everywhere in the diff view: in the worktree and not at HEAD.
 
 C-c m s ('skg-mark-reply-swaths-processed'; Neovim <localleader>ms,
