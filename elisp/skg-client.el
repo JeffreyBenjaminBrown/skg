@@ -53,6 +53,7 @@
 (require 'skg-request-repo-sets)
 (require 'skg-request-extend-diff-view)
 (require 'skg-request-stage-and-commit)
+(require 'skg-request-mark-reply-swaths)
 (require 'skg-request-strip-body-whitespace)
 (require 'skg-search-make-link)
 (require 'skg-request-single-root-content-view)

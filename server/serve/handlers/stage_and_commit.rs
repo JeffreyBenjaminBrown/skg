@@ -108,12 +108,14 @@ fn commit_message_from_request (
   Ok ( extract_string_list_from_sexp (&parsed, "message-lines") ?
        . join ("\n") ) }
 
-/// After a git-commit: rerender each open buffer of the diff view as
-/// any rerender does, over the graph straddle the commit rebuilt. Its
+/// After a git-commit, or reply swaths marked
+/// ('server/serve/handlers/mark_reply_swaths.rs'): rerender each open
+/// buffer of the diff view as any rerender does, over the connection's
+/// graph straddle, which a commit rebuilt. Its
 /// roots stay ('docs/diff-view.org', "What the refresh keeps"), and
-/// what the commit made unchanged loses its decorations. The commit requires an unrestricted connection, so no text is
+/// what the commit made unchanged loses its decorations. Both require an unrestricted connection, so no text is
 /// withheld and no release is asked for.
-fn stream_rerender_diffView_views (
+pub(crate) fn stream_rerender_diffView_views (
   stream              : &mut TcpStream,
   env                 : &SkgEnv,
   views_state         : &mut ViewsState,

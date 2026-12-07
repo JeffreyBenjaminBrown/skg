@@ -95,6 +95,9 @@
 ;;;   facts.
 ;;; - 'skg-restore-requests.el': ask a save to restore what was removed.
 ;;; - 'skg-request-stage-and-commit.el': git-commit the changed nodes.
+;;; - 'skg-request-mark-reply-swaths.el': mark processed the new
+;;;   notes of one skgrepo that follow notes of another, with their
+;;;   new content.
 ;;;
 ;;; Import and export:
 ;;; - 'skg-request-export-org.el': export skg data to plain .org files.

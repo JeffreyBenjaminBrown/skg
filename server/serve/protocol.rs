@@ -37,6 +37,7 @@ pub enum RequestType {
   DiffView,
   StageAndCommit,
   ExtendDiffView,
+  MarkReplySwaths,
   InvestigateUnknownNode,
   ServerWarnings,
   Repos,
@@ -75,6 +76,7 @@ impl RequestType {
       "diff view"                => Ok (RequestType::DiffView),
       "stage and commit"         => Ok (RequestType::StageAndCommit),
       "extend diff view"         => Ok (RequestType::ExtendDiffView),
+      "mark reply swaths processed" => Ok (RequestType::MarkReplySwaths),
       "investigate unknown node" => Ok (RequestType::InvestigateUnknownNode),
       "server warnings"          => Ok (RequestType::ServerWarnings),
       "repos"                    => Ok (RequestType::Repos),
@@ -128,6 +130,7 @@ pub enum TcpToClient {
   DiffView, // One buffer of the diff view, or '(empty . t)' when that buffer would show nothing.
   StageAndCommit, // The per-skgrepo git-commits, or the processed summary with '(needs-confirmation . t)'. A rerender stream follows.
   ExtendDiffView, // The processed summary of the buffer of the diff view rerendered with every change editable, or a refusal. A rerender stream follows.
+  MarkReplySwaths, // How many replies, swath nodes and newly marked leaves, with the processed summary, or a refusal. A rerender stream follows.
   InvestigateUnknownNode, // What git history says an unknown node used to be, or the node an ID resolves to, as Org text.
   Repos, // The configured skgrepos in privacy order, and the connection's skgrepo restriction.
   ServerWarnings, // What the server warned about as it started, '(warnings ("..." ...))'. Each client asks once per connection.
@@ -184,6 +187,7 @@ impl TcpToClient {
       TcpToClient::DiffView         => "diff-view",
       TcpToClient::StageAndCommit   => "stage-and-commit",
       TcpToClient::ExtendDiffView => "extend-diff-view",
+      TcpToClient::MarkReplySwaths => "mark-reply-swaths",
       TcpToClient::InvestigateUnknownNode => "investigate-unknown-node",
       TcpToClient::ServerWarnings   => "server-warnings",
       TcpToClient::Repos            => "repos",

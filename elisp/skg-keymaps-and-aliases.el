@@ -214,7 +214,9 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c m b p") #'skg-mark-both-processed)
     (define-key map (kbd "C-c m b u") #'skg-mark-both-unprocessed)
     (define-key map (kbd "C-c m m p") #'skg-mark-homeSkgrepo-move-processed)
-    (define-key map (kbd "C-c m m u") #'skg-mark-homeSkgrepo-move-unprocessed))
+    (define-key map (kbd "C-c m m u") #'skg-mark-homeSkgrepo-move-unprocessed)
+    ;; every new reply from one skgrepo to another, with its new content
+    (define-key map (kbd "C-c m s") #'skg-mark-reply-swaths-processed))
   (progn;; graph modifications
     (define-key map (kbd "C-c m c") #'skg-replace-link-with-content)
     (define-key map (kbd "C-c m f") #'skg-follow-empty) ;; a follower that takes none of the node's content

@@ -855,6 +855,31 @@ member they still visit its relRepo move, a change of the member's
 file seen from the other side. The same six keys with a capital last
 letter (C-c d n C, ...) skip nothing. When a plain motion finds
 nothing but its capital would, it says so and names the capital's key.
+** Marking reply swaths
+A reply is a new note, homed in one skgrepo, that follows a note
+homed in another, as a note written in answer to someone else's
+does. Its swath is the reply and every new node reached from it
+through new content, recursively: the nodes 'newContent' would
+reach from it ("Processed requests and gestures"). New means what it
+means everywhere in the diff view: in the worktree and not at HEAD.
+
+C-c m s ('skg-mark-reply-swaths-processed'; Neovim <localleader>ms,
+':SkgMarkReplySwathsProcessed') asks for the two skgrepos, the
+replies' home (an owned one) and the followees' (foreign ones offered
+first), and marks processed, at once, every leaf each node of every
+such swath records ("mark reply swaths processed", in the API). So
+each is processed, and M-x skg-stage-and-commit then commits them,
+with nothing else. It writes no request into a buffer: the server
+sets the marks in its store, and rerenders the open buffers of the
+diff view. The answer counts the replies, the nodes of their swaths
+and the changes newly marked, and gives the processed summary.
+
+It is for notes that are safe to commit without review, such as
+replies to another person's notes. The content need not be homed
+where the reply is. A change another node records about a node of a
+swath, such as an old container's 'contains', is not marked; nor is
+anything the reply follows. Nothing unmarks a swath at once; the
+gestures do, one headline or subtree at a time.
 ** The processed summary
 The answer to each "diff view" request for a nonempty buffer, to each
 save of a buffer of the diff view, and to C-c d e carries the

@@ -171,6 +171,7 @@ the old one open beside the one it makes on its next request."
      skg-request-follow-empty
      skg-request-extend-diff-view
      skg-request-stage-and-commit
+     skg-request-mark-reply-swaths
      skg-request-strip-body-whitespace
      skg-request-text-search
      skg-define

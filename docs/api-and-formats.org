@@ -1295,6 +1295,26 @@ keeps them as text ('TODO/problems.org').
     =server/git_ops/changed_skg_paths.rs=, the choice of nodes in
     =server/diff_view/commit_choice.rs=, and the commit of them and
     its check in =server/diff_view/commit.rs=.
+** Mark reply swaths processed
+  - Request: =((request . "mark reply swaths processed") (follower-skgrepo . "SKGREPO") (followee-skgrepo . "SKGREPO"))=.
+    Marks processed every leaf recorded by the nodes of the reply
+    swaths from the first skgrepo to the second: each new node homed
+    in the first that follows a node homed in the second, and every
+    new node reached from it through new content. See
+    =docs/diff-view.org=, "Marking reply swaths".
+  - Response: LP response-type "mark-reply-swaths", then a rerender
+    stream (rerender-lock, rerender-view*, rerender-done). The
+    response is one of:
+    - =((replies R) (nodes N) (marked M) (processed-summary ...) (errors ()) (warnings (...)))=.
+      R counts the replies, N the nodes of their swaths, M the leaves
+      newly marked. The summary has the save response's form, with
+      =(notEditable 0)=. With no reply, one warning says so. The
+      rerender stream carries every open buffer of the diff view when M
+      is positive, and is empty otherwise.
+    - =((errors ("REFUSAL")) (warnings ()))= when the connection has a
+      skgrepo restriction, a skgrepo is not configured, the first is
+      not owned, or the graph straddle cannot be built. Nothing is
+      marked, and the rerender stream is empty.
 ** Extend diff view
   - Request: =((request . "extend diff view") (view-id . "VIEW_ID"))=,
     where VIEW_ID names a buffer of the diff view. The client

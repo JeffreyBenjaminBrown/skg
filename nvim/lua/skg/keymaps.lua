@@ -302,6 +302,8 @@ M.commands = {
     module = 'skg.extend_diff_view',
     fn = 'diffView_extend',
     desc = 'Extend this diff-view buffer to the changes it does not show, appending roots as needed' },
+  MarkReplySwathsProcessed = { module = 'skg.mark_reply_swaths', fn = 'mark_reply_swaths_processed',
+    desc = 'Mark processed every new note homed in one skgrepo that follows a note homed in another, with its new content, recursively' },
   StageAndCommit = { module = 'skg.stage_and_commit', fn = 'stage_and_commit',
                      desc = 'Commit every node whose changes are all processed, except one that needs a node whose changes are not' },
   StageAndCommitEverything = { module = 'skg.stage_and_commit', fn = 'stage_and_commit_everything',
@@ -526,6 +528,7 @@ M.content_view_bindings = {
   { 'mmU', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-c m m u
   { 'Mmp', 'MarkHomeSkgrepoMoveProcessedRecursive' }, -- C-u C-u C-c m m p
   { 'Mmu', 'MarkHomeSkgrepoMoveUnprocessedRecursive' }, -- C-u C-u C-c m m u
+  { 'ms', 'MarkReplySwathsProcessed' },     -- C-c m s
   { 'mc', 'ReplaceLinkWithContent' },    -- C-c m c
   { 'mf', 'FollowEmpty' },                 -- C-c m f
   { 'ml', 'ReplaceContentWithLink' },    -- C-c m l

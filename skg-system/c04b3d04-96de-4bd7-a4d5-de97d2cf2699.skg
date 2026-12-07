@@ -1,0 +1,22 @@
+title: 'Mark reply swaths processed'
+pid: c04b3d04-96de-4bd7-a4d5-de97d2cf2699
+body: |2-
+    - Request: =((request . "mark reply swaths processed") (follower-skgrepo . "SKGREPO") (followee-skgrepo . "SKGREPO"))=.
+      Marks processed every leaf recorded by the nodes of the reply
+      swaths from the first skgrepo to the second: each new node homed
+      in the first that follows a node homed in the second, and every
+      new node reached from it through new content. See
+      =docs/diff-view.org=, "Marking reply swaths".
+    - Response: LP response-type "mark-reply-swaths", then a rerender
+      stream (rerender-lock, rerender-view*, rerender-done). The
+      response is one of:
+      - =((replies R) (nodes N) (marked M) (processed-summary ...) (errors ()) (warnings (...)))=.
+        R counts the replies, N the nodes of their swaths, M the leaves
+        newly marked. The summary has the save response's form, with
+        =(notEditable 0)=. With no reply, one warning says so. The
+        rerender stream carries every open buffer of the diff view when M
+        is positive, and is empty otherwise.
+      - =((errors ("REFUSAL")) (warnings ()))= when the connection has a
+        skgrepo restriction, a skgrepo is not configured, the first is
+        not owned, or the graph straddle cannot be built. Nothing is
+        marked, and the rerender stream is empty.

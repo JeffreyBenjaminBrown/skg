@@ -1473,6 +1473,10 @@ or C-u C-u C-c m m p.)
 *** <localleader>mmU : :SkgMarkHomeSkgrepoMoveUnprocessedRecursive
 As <localleader>mmP, but unmarks. <localleader>Mmu does the same.
 (Emacs: C-u C-c m m u, or C-u C-u C-c m m u.)
+*** <localleader>ms : :SkgMarkReplySwathsProcessed
+Asks for two skgrepos, and marks processed, at once, every new note
+homed in the first that follows a note homed in the second, with
+every new node in its content, recursively. (Emacs: C-c m s.)
 ** <localleader>m : other graph modifications
 *** <localleader>mc : :SkgReplaceLinkWithContent
 Replace the leaf at point with a content relationship to the

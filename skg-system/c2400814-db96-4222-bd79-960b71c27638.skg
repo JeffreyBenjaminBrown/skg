@@ -1,0 +1,7 @@
+title: 'C-c m s : skg-mark-reply-swaths-processed'
+pid: c2400814-db96-4222-bd79-960b71c27638
+body: |2-
+  Asks for two skgrepos, and marks processed, at once, every new note
+  homed in the first that follows a note homed in the second, with
+  every new node in its content, recursively ("Marking reply swaths",
+  in docs/diff-view.org). Then M-x skg-stage-and-commit commits them.

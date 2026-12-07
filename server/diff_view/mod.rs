@@ -19,6 +19,9 @@
 //! - 'processed_store.rs': the marks the user set;
 //! - 'processed_requests.rs': where the store meets a viewforest;
 //! - 'named_leaf_set.rs': what a processed request names;
+//! - 'reply_swaths.rs': the new notes of one skgrepo that follow
+//!   notes of another, with their new content, which one request marks
+//!   processed;
 //! - 'restore_requests.rs': what a save writes for the two restore
 //!   requests.
 
@@ -33,6 +36,7 @@ pub mod pruned_change_view;
 pub mod processed_requests;
 pub mod processed_store;
 pub mod processed_summary;
+pub mod reply_swaths;
 pub mod restore_requests;
 pub mod root_walk;
 pub mod other_changes;

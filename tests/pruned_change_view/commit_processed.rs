@@ -16,6 +16,8 @@ use skg::diff_view::commit_choice::WaitReason;
 use skg::graph_straddle::types::GraphStraddle;
 use skg::git_ops::changed_skg_paths::{ChangedPathBlobs, ChangedSkgPath, changed_skg_paths_by_stem};
 use skg::git_ops::stage_and_commit::{PreparedCommits, commit_prepared, prepare_commits};
+use skg::serve::handlers::mark_reply_swaths::{
+  MarkedReplySwaths, mark_reply_swaths_processed};
 use skg::serve::handlers::stage_and_commit::{
   CommitScope, stage_and_commit, stage_and_commit_response_sexp};
 use skg::diff_view::commit::{CommitReport, StageAndCommitAnswer, check_candidate, commit_nodes};
@@ -914,4 +916,94 @@ fn the_blobs_of_changed_paths_are_those_of_head_and_the_worktree () -> TestResul
       assert! ( blobs . at_head_and_in_worktree ( &ChangedSkgPath {
         skgrepo : SkgrepoName::from ("absent"), path : PathBuf::from ("x.skg"),
         in_worktree : true } ) . is_err () );
+      Ok (( )) }) }
+
+/// 'yaml', with a 'follows' list.
+fn yaml_following (
+  pid      : &str,
+  title    : &str,
+  contains : &[&str],
+  follows  : &[&str],
+) -> String {
+  let mut text : String = yaml (pid, title, contains);
+  text . push_str ("follows:\n");
+  for followee in follows { text . push_str ( &format! ("- {}\n", followee) ); }
+  text }
+
+fn mark_reply_swaths (
+  f        : &mut Fixture,
+  env      : &SkgEnv,
+  follower : &str,
+  followee : &str,
+) -> Result<MarkedReplySwaths, String> {
+  let all : SkgrepoRestriction = SkgrepoRestriction::unrestricted (&f . config);
+  mark_reply_swaths_processed (
+    env, &mut f . views_state, &all,
+    &SkgrepoName::from (follower), &SkgrepoName::from (followee) ) }
+
+/// Of public's new notes, r follows their t, and contains the new c,
+/// which contains the new d and the old o; e, also new, follows
+/// nothing; private's new p follows t too. Marking the reply swaths
+/// from public to theirs marks r, c and d, whole, and nothing else;
+/// the commit of the processed then takes those three alone. Marking
+/// again marks nothing new.
+#[test]
+fn the_reply_swaths_from_one_skgrepo_to_another_are_marked_and_go_in () -> TestResult {
+  let skgrepos : &[(&str, &str)] =
+    &[ ("public", "public"), ("private", "private"), ("theirs", "theirs") ];
+  let t : String = yaml ("t", "their note", &[]);
+  let o : String = yaml ("o", "old", &[]);
+  with_scratch ( skgrepos, &[
+    ("theirs",  "t", Some (&t), Some (&t)),
+    ("public",  "o", Some (&o), Some (&o)),
+    ("public",  "r", None, Some (&yaml_following ("r", "a reply", &["c"], &["t"]))),
+    ("public",  "c", None, Some (&yaml ("c", "in the reply", &["d", "o"]))),
+    ("public",  "d", None, Some (&yaml ("d", "deeper", &[]))),
+    ("public",  "e", None, Some (&yaml ("e", "no reply", &[]))),
+    ("private", "p", None, Some (&yaml_following ("p", "a private reply", &[], &["t"]))), ],
+    |f, env| {
+      let marked : MarkedReplySwaths =
+        mark_reply_swaths (f, env, "public", "theirs") ?;
+      assert_eq! ( (marked . replies, marked . nodes), (1, 3) );
+      assert! ( marked . warnings . is_empty (), "{:?}", marked . warnings );
+      let straddle : GraphStraddle = graph_straddle (f) ?;
+      let expected : HashSet<LeafKey> = [ "r", "c", "d" ] . iter ()
+        . flat_map ( |pid| straddle . change_leaves () . leaves_under ( &ID::from (*pid) ))
+        . map ( |leaf| leaf . key . clone () )
+        . collect ();
+      assert_eq! ( marked . marked, expected . len () );
+      assert_eq! ( marked_keys (env), expected );
+      assert_eq! ( marked . summary . processed_nodes, 3 );
+      let again : MarkedReplySwaths =
+        mark_reply_swaths (f, env, "public", "theirs") ?;
+      assert_eq! ( (again . replies, again . nodes, again . marked), (1, 3, 0) );
+      let answer : StageAndCommitAnswer = commit_processed (f, env);
+      assert_eq! ( report (&answer) . committed_nodes, 3 );
+      let head : BTreeMap<String, String> = head_files (f, "public") ?;
+      assert_eq! ( head . keys () . collect::<Vec<_>> (),
+                   vec! [ "c.skg", "d.skg", "o.skg", "r.skg" ] );
+      assert! ( ! head_files (f, "private") ? . contains_key ("p.skg") );
+      Ok (( )) }) }
+
+/// No reply: a warning, and nothing marked. An unknown skgrepo, or a
+/// foreign one for the replies, is refused.
+#[test]
+fn marking_reply_swaths_without_replies_warns_and_a_bad_skgrepo_is_refused () -> TestResult {
+  let skgrepos : &[(&str, &str)] = &[ ("public", "public"), ("theirs", "theirs") ];
+  let t : String = yaml ("t", "their note", &[]);
+  with_scratch ( skgrepos, &[
+    ("theirs", "t", Some (&t), Some (&t)),
+    ("public", "e", None, Some (&yaml ("e", "no reply", &[]))), ],
+    |f, env| {
+      let marked : MarkedReplySwaths =
+        mark_reply_swaths (f, env, "public", "theirs") ?;
+      assert_eq! ( (marked . replies, marked . nodes, marked . marked), (0, 0, 0) );
+      assert_eq! ( marked . warnings,
+                   vec! [ "No new note homed in public follows a note homed in theirs."
+                          . to_string () ] );
+      assert! ( marked_keys (env) . is_empty () );
+      assert_eq! ( mark_reply_swaths (f, env, "public", "nowhere") . unwrap_err (),
+                   "No skgrepo is named nowhere." );
+      assert_eq! ( mark_reply_swaths (f, env, "theirs", "public") . unwrap_err (),
+                   "theirs is not yours, so nothing in it is new." );
       Ok (( )) }) }

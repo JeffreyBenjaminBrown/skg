@@ -283,6 +283,13 @@ impl ChangeLeaves {
             queue . push_back ( member . clone () ); }} }}
     new_nodes }
 
+  /// The new nodes that record a leaf: those the after-graph holds
+  /// and the before-graph lacks.
+  pub fn new_pids (
+    &self,
+  ) -> &BTreeSet<ID> {
+    &self . new_pids }
+
   /// The members of the relationship leaves whose relationship
   /// exists in one graph only.
   pub fn members_of_relationships_in_one_graph (
