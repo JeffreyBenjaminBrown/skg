@@ -41,6 +41,8 @@
 /tests/results
 /tests/results
 /worktree-specific
+# Claude's linked worktrees, inside the container's mount so their target/ survives a rebuild.
+/.worktrees/
 
 TAGS
 __pycache__
