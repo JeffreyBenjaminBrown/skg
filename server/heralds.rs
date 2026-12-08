@@ -20,15 +20,24 @@
 //!
 //! GRAMMAR (mirrored one-to-one by 'HeraldRule'; full display
 //! semantics are documented in 'heralds/Skg/Herald/Rule.hs'):
-//!   RULE        ::= WHEN-BODY | [STYLE] (INTERC-BODY | SIMPLE-BODY)
-//!   INTERC-BODY ::= INTERC SEP [LABEL] CHILDREN...
-//!   WHEN-BODY   ::= WHEN LABEL... CHILDREN...
-//!   SIMPLE-BODY ::= LABEL [ABUT] CHILDREN...
-//! where each child is a literal string, the IT directive, or a
-//! nested RULE. The special label ANY matches any leaf; IT echoes
+//!   rule        ::= when-body | [style] (interc-body | simple-body)
+//!   interc-body ::= INTERC sep [label] [child...]
+//!   when-body   ::= WHEN label... [child...]
+//!   simple-body ::= label [ABUT] [child...]
+//!   child       ::= "literal" | IT | rule
+//! Capitals are keywords, written as shown, as bare atoms (INTERC, WHEN,
+//! ABUT, IT; ANY is a label that matches anything). A lowercase name
+//! stands for what its own line, or this paragraph, says: a style is
+//! a style's name in capitals (MESSAGE), as a bare atom; a sep and a
+//! literal are quoted strings; a label is a bare atom. "a | b" is one
+//! of a and b; "[x]" is x or nothing; "x..." is one x or more, so
+//! "[x...]" is any number of them; parentheses group. A rule is a list
+//! of what its body says, in that order:
+//! (MESSAGE INTERC "; " otherChanges (contentOrder "...") ...).
+//! The special label ANY matches any leaf; IT echoes
 //! the matched value(s). A WHEN rule applies its children to the
 //! object it stands in when that object holds an element labeled
-//! one of its LABELs (an atom, or a list headed by one): the table
+//! one of its labels (an atom, or a list headed by one): the table
 //! keys a headline's parts on its kind atom, since every part
 //! stands beside the kind at the top level of '(skg ...)'. The WHEN
 //! directive stays because '(view ...)' and '(diff ...)' are the only

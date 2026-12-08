@@ -6,21 +6,31 @@
 -- The grammar (each rule a list in the s-expression the table prints
 -- as, 'ruleSexp'):
 --
--- >  RULE        ::= WHEN-BODY | [STYLE] (INTERC-BODY | SIMPLE-BODY)
--- >  INTERC-BODY ::= INTERC SEP [LABEL] CHILDREN...
--- >  WHEN-BODY   ::= WHEN LABEL... CHILDREN...
--- >  SIMPLE-BODY ::= LABEL [ABUT] CHILDREN...
+-- >  rule        ::= when-body | [style] (interc-body | simple-body)
+-- >  interc-body ::= INTERC sep [label] [child...]
+-- >  when-body   ::= WHEN label... [child...]
+-- >  simple-body ::= label [ABUT] [child...]
+-- >  child       ::= "literal" | IT | rule
 --
--- where each child is a literal string, 'It', or a nested rule. A
--- simple rule whose children hold no rule is a leaf: it emits its
--- literals, joined by ":", once per atom LABEL among the children of
--- the list it is applied to (with LABEL "ANY", once per child, 'It'
--- standing for that child, or once in all when it has no 'It'). A
+-- Capitals are keywords, written as shown, as bare atoms (INTERC, WHEN,
+-- ABUT, IT; ANY is a label that matches anything). A lowercase name
+-- stands for what its own line, or this paragraph, says: a style is
+-- a style's name in capitals (MESSAGE), as a bare atom; a sep and a
+-- literal are quoted strings; a label is a bare atom. "a | b" is one
+-- of a and b; "[x]" is x or nothing; "x..." is one x or more, so
+-- "[x...]" is any number of them; parentheses group. A rule is a list
+-- of what its body says, in that order:
+-- (MESSAGE INTERC "; " otherChanges (contentOrder "...") ...).
+--
+-- A simple rule whose children hold no rule is a leaf: it emits its
+-- literals, joined by ":", once per atom 'label' among the children of
+-- the list it is applied to (with the label ANY, once per child, IT
+-- ('It') standing for that child, or once in all when it has no IT). A
 -- simple rule with nested rules applies them to each child list
--- labeled LABEL, its literals a prefix to each token they emit. An
+-- labeled 'label', its literals a prefix to each token they emit. An
 -- INTERC rule makes one token of its children's outputs, joined by
--- SEP. A WHEN rule applies its children to the list itself when that
--- list holds an element labeled one of its LABELs. ABUT joins a token
+-- 'sep'. A WHEN rule applies its children to the list itself when that
+-- list holds an element labeled one of its labels. ABUT joins a token
 -- to the one before it with no space.
 --
 -- A rule's style is named by a key of 'node_heralds' in

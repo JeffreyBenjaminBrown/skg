@@ -118,11 +118,13 @@ end
 
 ---Parse RULE once and classify it.
 ---Grammar:
----  RULE        ::= WHEN-BODY | [STYLE] (INTERC-BODY | SIMPLE-BODY)
----  WHEN-BODY   ::= WHEN LABEL... CHILDREN...
----  INTERC-BODY ::= INTERC SEP [LABEL] CHILDREN...
----  SIMPLE-BODY ::= LABEL [ABUT] CHILDREN...
----A WHEN body's LABELs are the symbols after WHEN, up to the first
+---  rule        ::= when-body | [style] (interc-body | simple-body)
+---  interc-body ::= INTERC sep [label] [child...]
+---  when-body   ::= WHEN label... [child...]
+---  simple-body ::= label [ABUT] [child...]
+---  child       ::= "literal" | IT | rule
+---The notation is explained in 'heralds/Skg/Herald/Rule.hs'.
+---A WHEN body's labels are the symbols after WHEN, up to the first
 ---list or string; its kind is 'when' (see 'apply_when').
 ---Classification for simple bodies: 'non_leaf' if any child is a
 ---list; 'any_leaf' if the label is ANY (and it is a leaf);

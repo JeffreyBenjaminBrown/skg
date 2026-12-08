@@ -332,11 +332,12 @@ def lens_tokens (sexp, rules):
 
 def lens_rule_header (rule):
   """RULE parsed:
-    RULE        ::= WHEN-BODY | [STYLE] (INTERC-BODY | SIMPLE-BODY)
-    WHEN-BODY   ::= WHEN LABEL... CHILDREN...
-    INTERC-BODY ::= INTERC SEP [LABEL] CHILDREN...
-    SIMPLE-BODY ::= LABEL [ABUT] CHILDREN...
-  A simple body is 'non_leaf' when a child is a list, else 'any_leaf'
+    rule        ::= when-body | [style] (interc-body | simple-body)
+    interc-body ::= INTERC sep [label] [child...]
+    when-body   ::= WHEN label... [child...]
+    simple-body ::= label [ABUT] [child...]
+    child       ::= "literal" | IT | rule
+  The notation is explained in 'heralds/Skg/Herald/Rule.hs'. A simple body is 'non_leaf' when a child is a list, else 'any_leaf'
   when its label is ANY, else 'atomic_leaf'."""
   index = 0
   if is_symbol_named ( rule [index], "WHEN" ):
