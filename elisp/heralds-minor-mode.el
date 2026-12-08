@@ -10,7 +10,10 @@
 ;;; 'heralds-apply-to-line' draws one headline's heralds, an overlay
 ;;; whose 'display' is the string 'heralds-from-metadata' builds;
 ;;; 'heralds-after-change' redraws the lines an edit touches, and the
-;;; folders above them ('heralds--refresh-folders-above'). The faces of
+;;; folders above them ('heralds--refresh-folders-above'), never letting
+;;; a quit or an error escape, since Emacs answers that by dropping all
+;;; of a buffer's change hooks; 'heralds-ensure-intact', run after each
+;;; command, restores them if anything else's failure did. The faces of
 ;;; the herald styles, from 'shared/herald-styles.json', are defined
 ;;; here ('heralds--define-style-faces').
 ;;;
@@ -264,10 +267,14 @@ levels (a member's '(relRepoMove ...)' child counts)."
          #'heralds-after-change nil t)
         (add-hook ;; In this case, re-render the entire file. (This might never happen, since a skg view corresponds to no file on disk.)
          'after-revert-hook
-         #'heralds-apply-to-buffer nil t))
+         #'heralds-apply-to-buffer nil t)
+        (setq heralds--change-hooks (copy-sequence after-change-functions))
+        (add-hook 'post-command-hook #'heralds-ensure-intact nil t))
     (progn
       (remove-hook 'after-change-functions #'heralds-after-change t)
       (remove-hook 'after-revert-hook #'heralds-apply-to-buffer t)
+      (remove-hook 'post-command-hook #'heralds-ensure-intact t)
+      (setq heralds--change-hooks nil)
       (heralds-clear-overlays)
       (skg-follow-dedup--clear (point-min) (point-max)))))
 
@@ -281,6 +288,51 @@ what flock-folder members restate (`skg-follow-dedup-refresh-buffer')."
       (forward-line 1)))
   (skg-follow-dedup-refresh-buffer))
 
+(defvar-local heralds--change-hooks nil
+  "The buffer's `after-change-functions' as `heralds-minor-mode' left
+them on turning on, which `heralds-ensure-intact' restores.")
+
+(defun heralds-ensure-intact ()
+  "Restore the buffer's change hooks if Emacs dropped them, and redraw
+the heralds. When a function on `after-change-functions' exits by an
+error or a quit, Emacs sets the buffer's list to nil, taking every
+other function with it: the heralds stopped following edits, and
+looked turned off, after a C-g during a save's redraw. Run after each
+command (`post-command-hook'); does nothing while the hook is in place."
+  (when (and heralds-minor-mode
+             (not (memq #'heralds-after-change after-change-functions)))
+    (dolist (hook (reverse heralds--change-hooks))
+      (unless (eq hook t)
+        (add-hook 'after-change-functions hook nil t)))
+    (when (and (memq t heralds--change-hooks) ;; the global hooks run too
+               (not (memq t after-change-functions)))
+      (setq after-change-functions (append after-change-functions '(t))))
+    (heralds--redraw-buffer)
+    (message "Heralds: an edit hook failed, so Emacs had dropped this buffer's edit hooks; restored them and redrew the heralds.")))
+
+(defun heralds--redraw-buffer ()
+  "Redraw every herald of the buffer, the overlays first cleared. A
+quit or an error stops it without escaping (it runs from a change
+hook's repair, where escaping would drop the hooks again); the heralds
+it did not reach are redrawn at the next idle moment."
+  (condition-case err
+      (let ((inhibit-quit nil))
+        (heralds-clear-overlays)
+        (heralds-apply-to-buffer))
+    (quit (heralds--redraw-when-idle))
+    (error (message "Heralds: could not redraw: %S" err))))
+
+(defun heralds--redraw-when-idle ()
+  "Redraw the current buffer's heralds whole at the next idle moment
+\(`heralds--redraw-buffer'), if the mode is still on then."
+  (let ((buffer (current-buffer)))
+    (run-with-idle-timer
+     0.2 nil
+     (lambda ()
+       (when (buffer-live-p buffer)
+         (with-current-buffer buffer
+           (when heralds-minor-mode (heralds--redraw-buffer))))))))
+
 (defun heralds-after-change (beg end _len)
   "Refresh overlays only on lines touched by the edit from BEG to END.
 It keeps the match data, as a function of `after-change-functions'
@@ -288,22 +340,35 @@ must: the command that made the edit may go on to use its own.
 `replace-match' does, to give its replacement the case of what it
 replaced: org-todo replaces a keyword so, and with the match data
 changed under it, it upcased the buffer from its start to the
-keyword."
+keyword. A quit or an error ends it without escaping, since Emacs
+answers an escape from a change hook by dropping every change hook of
+the buffer; a quit leaves the redraw to the next idle moment
+\(`heralds--redraw-when-idle'), and an error is reported."
   (when heralds-minor-mode
-    (save-match-data
-      (save-excursion
-        (let* ((lbeg (progn (goto-char beg) (line-beginning-position)) )
-               (lend (progn (goto-char end) (line-end-position)) ) )
-          (heralds-clear-overlays-in-region lbeg lend)
-          (goto-char lbeg)
-          ;; Each line from LBEG's to LEND's, counted by moving through
-          ;; them, not by line numbers, which count from the buffer's
-          ;; start at every edit.
-          (while (progn (heralds-apply-to-line)
-                        (and (< (line-end-position) lend)
-                             (zerop (forward-line 1)))))
-          (heralds--refresh-folders-above lbeg)
-          (skg-follow-dedup-refresh-region lbeg lend) )) )))
+    (condition-case err
+        (let ((inhibit-quit nil))
+          (heralds--redraw-lines beg end))
+      (quit (heralds--redraw-when-idle))
+      (error (message "Heralds: could not redraw the edited lines: %S" err)
+             (heralds--redraw-when-idle)))))
+
+(defun heralds--redraw-lines (beg end)
+  "Redraw the heralds of the lines from BEG's to END's, and of the
+folders above them."
+  (save-match-data
+    (save-excursion
+      (let* ((lbeg (progn (goto-char beg) (line-beginning-position)) )
+             (lend (progn (goto-char end) (line-end-position)) ) )
+        (heralds-clear-overlays-in-region lbeg lend)
+        (goto-char lbeg)
+        ;; Each line from LBEG's to LEND's, counted by moving through
+        ;; them, not by line numbers, which count from the buffer's
+        ;; start at every edit.
+        (while (progn (heralds-apply-to-line)
+                      (and (< (line-end-position) lend)
+                           (zerop (forward-line 1)))))
+        (heralds--refresh-folders-above lbeg)
+        (skg-follow-dedup-refresh-region lbeg lend) )) ))
 
 (defun heralds--refresh-folders-above (pos)
   "Re-apply the herald of each folder headline among the two headlines

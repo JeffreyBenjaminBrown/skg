@@ -615,6 +615,48 @@ nothing."
     (should (string-match-p "'relations.json'" (car warnings)))
     (should-not (string-match-p "herald-styles" (car warnings)))))
 
+(ert-deftest test-heralds-a-quit-in-the-change-hook-keeps-the-hooks ()
+  "Emacs drops every change hook of a buffer when one exits by a quit
+or an error; a C-g while a save redrew a view so left its heralds
+dead, the mode still on. The heralds' change hook keeps a quit from
+escaping, so the hooks stay, and redraws when Emacs is next idle."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid x) (view (rels (mentions (out 1 (ancestors 1)))))) x\n")
+    (heralds-minor-mode 1)
+    (let ((hooks after-change-functions)
+          (idle-redraws 0))
+      (cl-letf (((symbol-function 'heralds-apply-to-line)
+                 (lambda (&rest _) (signal 'quit nil)))
+                ((symbol-function 'heralds--redraw-when-idle)
+                 (lambda () (setq idle-redraws (1+ idle-redraws)))))
+        (insert "* (skg node (gnid y)) y\n"))
+      (should (equal after-change-functions hooks))
+      (should (= idle-redraws 1)))))
+
+(ert-deftest test-heralds-dropped-change-hooks-are-restored-after-a-command ()
+  "Whatever dropped the buffer's change hooks (any hook's error or quit
+does), the check after each command restores them, org's with the
+heralds', and redraws the heralds; while they stand it does nothing."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* (skg node (gnid x) (view (rels (mentions (out 1 (ancestors 1)))))) x\n")
+    (heralds-minor-mode 1)
+    (let ((hooks after-change-functions)
+          (heralded (lambda ()
+                      (cl-some (lambda (ov) (overlay-get ov 'display))
+                               (overlays-in (point-min) (point-max))))))
+      (should (memq #'heralds-ensure-intact post-command-hook))
+      (setq after-change-functions nil) ;; as Emacs leaves them
+      (heralds-clear-overlays)
+      (should-not (funcall heralded))
+      (run-hooks 'post-command-hook)
+      (should (equal after-change-functions hooks))
+      (should (funcall heralded))
+      (heralds-clear-overlays)
+      (run-hooks 'post-command-hook) ;; intact: nothing to do
+      (should-not (funcall heralded)))))
+
 (ert-deftest test-heralds-redrawing-everywhere-uses-the-new-labels ()
   (let ((heralds--skgrepo-labels '(("pub" . "public")))
         (heralds--foreign-skgrepos nil))

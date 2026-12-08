@@ -101,3 +101,17 @@ return point to column 0.
 - =cursor-intangible=: magit only uses this on collapsed
   (invisible) sections.
 - =front-advance= on the overlay: irrelevant to point movement.
+
+* A change hook must not let a quit or an error escape
+When a function on =after-change-functions= (or
+=before-change-functions=) exits by an error or a quit, Emacs sets
+the buffer's list to nil, dropping every other function on it, org's
+included, with no message. A C-g while a save redrew a view so left
+its heralds dead with =heralds-minor-mode= still on.
+** What to use instead
+Catch both inside the hook function, as =heralds-after-change= does
+(=condition-case= with =quit= and =error= clauses, around a body run
+with =inhibit-quit= nil), and finish the work later
+(=heralds--redraw-when-idle=). Since any other package's hook can
+still drop the list, =heralds-ensure-intact= runs after each command
+and restores the hooks =heralds-minor-mode= recorded on turning on.
