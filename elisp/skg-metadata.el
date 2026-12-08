@@ -513,18 +513,6 @@ headline levels by their stars, so it works in any buffer."
           (push nil ancestor-starts)))
       (nreverse ancestor-starts))))
 
-(defun skg--folder-ancestor-starts-on-line ()
-  "Where the folders among the two nearest ancestor headlines of the
-headline on the line at point begin: the folders whose herald reads
-that headline's metadata."
-  (save-excursion
-    (seq-filter
-     (lambda (ancestor-start)
-       (and ancestor-start
-            (progn (goto-char ancestor-start)
-                   (skg--folder-atom (skg--metadata-sexp-at-point-or-nil)))))
-     (skg--ancestor-headline-starts-on-line 2))))
-
 (defun skg--descendant-headline-starts-on-line (depth)
   "Where the headlines at most DEPTH levels below the headline on the
 line at point begin, in buffer order: those of its subtree, which ends

@@ -1185,7 +1185,7 @@ end
 ---The indices in LINES of the folders, read from their metadata,
 ---among the two nearest ancestor headlines of the headline
 ---LINES[INDEX], nearest first: the folders whose herald reads that
----headline's metadata. Mirrors skg--folder-ancestor-starts-on-line.
+---headline's metadata.
 ---@param lines string[]
 ---@param index integer
 ---@return integer[]
