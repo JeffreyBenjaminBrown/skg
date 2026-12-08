@@ -19,6 +19,11 @@ A request for a review, diagnosis, discussion, or plan ends with that
 deliverable; it does not authorize implementing the proposed changes.
 When asked to implement, continue through the agreed work and verification.
 The detailed execution and stop rules are in [[file:when-to-stop.org]].
+A queue of tasks, or a night's list, is agreed work: when one item is
+done and shipped, start the next in the same turn. Do not end a turn
+to report progress, to hand over a finished item, or to wait for an
+approval nobody asked for; end it only when every item is done or at
+a real blocker as that file defines one.
 ** Edit conservatively
 If I ask for code changes and have not mentioned version control,
 ask if I want commits. When I want them, I want them granular
