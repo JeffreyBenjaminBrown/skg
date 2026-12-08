@@ -234,8 +234,8 @@ describe('skg.linkstack trees', function ()
     for _, case in ipairs({
         { { 'contains', 'in' }, '/', 'aC' },
         { { 'contains', 'out' }, '\\', 'Ca' },
-        { { 'mentions', 'in' }, '->', 'aL' },
-        { { 'mentions', 'out' }, '<-', 'La' },
+        { { 'mentions', 'in' }, '->', 'aM' },
+        { { 'mentions', 'out' }, '<-', 'Ma' },
         { { 'follows', 'in' }, '~', 'aK' },
         { { 'follows', 'out' }, '~', 'Ka' },
         { { 'follows', 'in', 'out' }, '~', 'aKa' },

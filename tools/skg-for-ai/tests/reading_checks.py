@@ -45,7 +45,7 @@ def check_describe (scratch):
   require_output (
     run_tool ([ "describe", view_files, "0a" ]),
     "1C2: 1 note contains this one; this note contains 2 notes.\n"
-    "L2: this note mentions 2 notes.\n"
+    "M2: this note mentions 2 notes.\n"
     "⌂:main: it lives in your skgrepo 'main'.\n" )
   folder_lines = run_tool ([ "describe", view_files, "0b" ]) . stdout
   if not folder_lines . startswith ("☮ These also contain it.: the other notes"):
@@ -127,7 +127,7 @@ def check_view_since (scratch):
        or "# Nodes in the view 8 (the containers folders not counted), "
           "changed 8.\n" not in digest
        or "Above the root" in digest
-       or not digest_tree [0] . startswith ("* The fixture root ⟨0a 1C2 L2 ⌂:main⟩ ◆ 20")
+       or not digest_tree [0] . startswith ("* The fixture root ⟨0a 1C2 M2 ⌂:main⟩ ◆ 20")
        or digest_tree [1] != "The root links to [[id:child-b-id][its second child]]⟦→ Second child, a follower ⌂:main⟧,"
        or "*** ⟨0g Its mirrors are these.⟩" not in digest_tree ):
     raise CaseFailure ( f"the digest since 2000 is:\n{digest}" )

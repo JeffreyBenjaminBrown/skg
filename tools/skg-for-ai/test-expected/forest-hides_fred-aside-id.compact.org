@@ -1,9 +1,9 @@
 * An aside of Fred's ⟨0a 1H ⌂:fred⟩
 ** ⟨0b ☮ These hide it from their followers.⟩
-*** Second child, a follower ⟨0c ☮ 1C 1/L K1 H2b ⌂:main⟩
+*** Second child, a follower ⟨0c ☮ 1C 1/M K1 H2b ⌂:main⟩
 **** ⟨0d Its mirrors are these.⟩
-***** Fred's note ⟨0e ☮ C1 1/L bK ⌂:fred⟩
+***** Fred's note ⟨0e ☮ C1 1/M bK ⌂:fred⟩
 ***** ⟨0f b hides these, but no follow partner shown contains them.⟩
 ****** An aside of Fred's ⟨0g ☮ cH ⟳ ⌂:fred folded⟩
-**** The fixture root ⟨0h ☮B 1C2a L2a⟩
+**** The fixture root ⟨0h ☮B 1C2a M2a⟩
 ***** Above the root ⟨0i ☮ Ca⟩

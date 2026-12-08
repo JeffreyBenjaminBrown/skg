@@ -3,7 +3,7 @@ pid: 9d5c26de-509f-490a-89c9-a74b283670ac
 body: |2-
   | Kind                 | Style       | Glyphs                                                                        |
   |----------------------+-------------+-------------------------------------------------------------------------------|
-  | relationship letters | normal      | =C L K H=                                                                     |
+  | relationship letters | normal      | =C M K H=                                                                     |
   | the birth letter     | low         | the letter of a relation that put this occurrence here                       |
   | relationship sides   | their tier  | counts and ancestor flags; see [[id:8df96460-1785-4df5-bc3b-c814c9fe266d][Relationship heralds]]                     |
   | property counts      | boring      | =A3= aliases, =I1= extra IDs, =F2= true flags                                 |

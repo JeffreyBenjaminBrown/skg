@@ -90,9 +90,9 @@ def fetch_search_view (connection, terms, options = (),
                        show_overPrivateText = False,
                        title_length_threshold = None):
   """The search buffer for TERMS, searched with the OPTIONS named
-  (among SEARCH_OPTIONS), as 'skg-search-advanced' asks, or, when
+  (among SEARCH_OPTIONS), as 'skg-find-advanced' asks, or, when
   OPTIONS is just DEFAULT_SEARCH, by the server's default search, as
-  'skg-search-menu' asks; and with TITLE_LENGTH_THRESHOLD, digits, when
+  'skg-find-menu' asks; and with TITLE_LENGTH_THRESHOLD, digits, when
   given (else the server's default). Under a skgrepo restriction the
   server may first ask
   whether to include overPrivateText telescopes: SHOW_OVERPRIVATETEXT

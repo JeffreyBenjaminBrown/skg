@@ -101,7 +101,7 @@ the nonstandard herald style."
 
 (ert-deftest test-skg-title-act-searches-a-title-several-nodes-share ()
   (let ((searched nil))
-    (cl-letf (((symbol-function 'skg-search-menu) (lambda (terms) (setq searched terms))))
+    (cl-letf (((symbol-function 'skg-find-menu) (lambda (terms) (setq searched terms))))
       (test-skg-title--with-answers
           '(((response-type complete-title) (completed "ax") (exact-ids ("g0" "g1"))
              (exact-title "ax") (listed ()) (offered-count "0")))
@@ -135,9 +135,9 @@ default, makes the node, links to it, and goes there."
 
 (ert-deftest test-skg-title-keys ()
   (dolist (map (list global-map skg-content-view-mode-map))
-    (should (eq (lookup-key map (kbd "C-c f RET")) #'skg-search-fast))
-    (should (eq (lookup-key map (kbd "C-c f m")) #'skg-search-menu))
-    (should (eq (lookup-key map (kbd "C-c f a")) #'skg-search-advanced))
+    (should (eq (lookup-key map (kbd "C-c f RET")) #'skg-find-fast))
+    (should (eq (lookup-key map (kbd "C-c f m")) #'skg-find-menu))
+    (should (eq (lookup-key map (kbd "C-c f a")) #'skg-find-advanced))
     (should (eq (lookup-key map (kbd "C-c e RET")) #'skg-mention-fast))
     (should (eq (lookup-key map (kbd "C-c e l")) #'skg-mention-menu)))
   (should (eq (lookup-key skg--title-completion-map (kbd "TAB")) #'skg-title-complete))

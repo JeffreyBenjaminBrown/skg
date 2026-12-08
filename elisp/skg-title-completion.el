@@ -4,7 +4,7 @@
 ;;;
 ;;; The fast search, beside the menu search (C-c f m): type a title in
 ;;; the minibuffer, completing it with TAB, and RET goes to its node
-;;; ('skg-search-fast', C-c f RET) or inserts a link to it where point
+;;; ('skg-find-fast', C-c f RET) or inserts a link to it where point
 ;;; was ('skg-mention-fast', C-c e RET). See docs/COMMANDS.org,
 ;;; "C-c f RET".
 ;;;
@@ -74,7 +74,7 @@ title holds it.")
 
 ;;;; Commands
 
-(defun skg-search-fast ()
+(defun skg-find-fast ()
   "Read a title, completing with TAB, and go to its node; see
 docs/COMMANDS.org, \"C-c f RET\"."
   (interactive)
@@ -195,7 +195,7 @@ link to it there."
           (with-current-buffer (car link-target)
             (save-excursion (goto-char (cdr link-target))
                             (skg-mention-menu text)))
-        (skg-search-menu text)))
+        (skg-find-menu text)))
      (t
       (let ((gnid (skg--title-create-node text)))
         (when link-target

@@ -1,14 +1,14 @@
-title: 'C-c f a   : skg-search-advanced'
+title: 'C-c f a   : skg-find-advanced'
 pid: d513adcd-cbed-4c71-9d29-d6b29a075c85
 body: |2-
-  Same as skg-search-menu, but after the search terms it prompts:
+  Same as skg-find-menu, but after the search terms it prompts:
 
   : Type a character for each search option: (r)egex, (b)ody, (t)antivy syntax, title le(n)gth threshold, (h)elp:
 
   Type one character for each option you want, in any order,
   then RET. An option not typed is off: an empty answer is the
   literal search of titles and aliases, and =rt= the pattern search;
-  =skg-search-menu= shows the first's hits, then the second's others.
+  =skg-find-menu= shows the first's hits, then the second's others.
   Either way the default title-length threshold, 8, applies unless
   =n= redefines it. Unrecognized characters are ignored. Typing =h=
   opens this documentation (unfolded, with point on this headline)
@@ -17,7 +17,7 @@ body: |2-
   leave off to search them literally. Quotes mean phrases only with
   =t=: with no option, ="love and happiness"= finds a title holding any
   of the three words, as the unquoted words do; with =t= or =rt=, the
-  titles holding the phrase, as =skg-search-menu= finds them (above), the
+  titles holding the phrase, as =skg-find-menu= finds them (above), the
   phrase searched literally even with =r=.
 
   - =r= (*regex*) — per-token regex instead of phrase search.

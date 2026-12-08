@@ -50,9 +50,9 @@ and hide INTERNAL from M-x completion."
 ;;
 
   (progn ;; Global
-  (global-set-key (kbd "C-c f RET") #'skg-search-fast)
-  (global-set-key (kbd "C-c f m")   #'skg-search-menu)
-  (global-set-key (kbd "C-c f a")   #'skg-search-advanced)
+  (global-set-key (kbd "C-c f RET") #'skg-find-fast)
+  (global-set-key (kbd "C-c f m")   #'skg-find-menu)
+  (global-set-key (kbd "C-c f a")   #'skg-find-advanced)
   (global-set-key (kbd "C-c e RET") #'skg-mention-fast)
   (global-set-key (kbd "C-c e l")   #'skg-mention-menu)
   (global-set-key (kbd "C-c h d")   #'skg-define) ;; Global because a term is met in any buffer: messages, other docs.
@@ -133,9 +133,9 @@ and hide INTERNAL from M-x completion."
   (define-key map (kbd "C-c O i")   #'skg-pop-id)
   (define-key map (kbd "C-c O l")   #'skg-pop-link)
   (progn;; The global keys, here so that zippy mode reaches them: it reads this map, not the global one.
-    (define-key map (kbd "C-c f RET") #'skg-search-fast)
-    (define-key map (kbd "C-c f m")   #'skg-search-menu)
-    (define-key map (kbd "C-c f a")   #'skg-search-advanced)
+    (define-key map (kbd "C-c f RET") #'skg-find-fast)
+    (define-key map (kbd "C-c f m")   #'skg-find-menu)
+    (define-key map (kbd "C-c f a")   #'skg-find-advanced)
     (define-key map (kbd "C-c e RET") #'skg-mention-fast)
     (define-key map (kbd "C-c e l")   #'skg-mention-menu)
     (define-key map (kbd "C-c h d")   #'skg-define)
@@ -156,9 +156,9 @@ and hide INTERNAL from M-x completion."
   (progn;; delete (prefix arg => recursive)
     (define-key map (kbd "C-c <backspace>") #'skg-delete))
   (progn;; text search
-    (define-key map (kbd "C-c f RET") #'skg-search-fast)
-    (define-key map (kbd "C-c f m")   #'skg-search-menu)
-    (define-key map (kbd "C-c f a")   #'skg-search-advanced)
+    (define-key map (kbd "C-c f RET") #'skg-find-fast)
+    (define-key map (kbd "C-c f m")   #'skg-find-menu)
+    (define-key map (kbd "C-c f a")   #'skg-find-advanced)
     (define-key map (kbd "C-c e RET") #'skg-mention-fast)
     (define-key map (kbd "C-c e l")   #'skg-mention-menu)
     (define-key map (kbd "C-c h d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
@@ -287,9 +287,9 @@ and hide INTERNAL from M-x completion."
 (let ((map skg-report-mode-map))
   (setcdr map nil)
   (progn;; text search
-    (define-key map (kbd "C-c f RET") #'skg-search-fast)
-    (define-key map (kbd "C-c f m")   #'skg-search-menu)
-    (define-key map (kbd "C-c f a")   #'skg-search-advanced) ;; not C-c e: a report takes no link
+    (define-key map (kbd "C-c f RET") #'skg-find-fast)
+    (define-key map (kbd "C-c f m")   #'skg-find-menu)
+    (define-key map (kbd "C-c f a")   #'skg-find-advanced) ;; not C-c e: a report takes no link
     (define-key map (kbd "C-c h d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.

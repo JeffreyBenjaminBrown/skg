@@ -256,7 +256,7 @@ unbound key are refused before anything runs."
   (test-skg-iterate--in-view test-skg-iterate--view
     (let ((before (buffer-string)))
       (should (string-match-p
-               "C-c i c does not run skg-search-fast"
+               "C-c i c does not run skg-find-fast"
                (cadr (should-error (test-skg-iterate--type "C-c i c C-c f RET")
                                    :type 'user-error))))
       (should (string-match-p

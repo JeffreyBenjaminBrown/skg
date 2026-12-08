@@ -263,8 +263,8 @@ def check_marking_a_subtree_processed (context):
   them, asking first. 'processed rel subtree', where no relationship
   there changed, names nothing, and is refused, as the clients refuse it."""
   folder = run_diff (context, "subtree-processed")
-  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 L2 M⟩",
-                             "** The fixture root, retitled ⟨0b aC2 L2 M processed "
+  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 M2 M⟩",
+                             "** The fixture root, retitled ⟨0b aC2 M2 M processed "
                              "rel subtree⟩" ) ], DIFF_BASE_NAME )
   require_output (
     run_tool ([ "save", sidecar_of_diff (folder), "--yes" ]),
@@ -284,8 +284,8 @@ def check_marking_a_subtree_processed (context):
     saved_line (0) + "Processed: Commit ready. All 2 of 2 changed nodes are processed.\n" +
     diff_written_paths (folder),
     ignoring_view_ids = True )
-  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 L2 M✓⟩",
-                             "** The fixture root, retitled ⟨0b aC2 L2 M✓ "
+  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 M2 M✓⟩",
+                             "** The fixture root, retitled ⟨0b aC2 M2 M✓ "
                              "unprocessed both subtree⟩" ) ], DIFF_BASE_NAME )
   require_output (
     run_tool ([ "save", sidecar_of_diff (folder), "--yes" ]),
@@ -399,7 +399,7 @@ EXPECTED_DIFF_COMPACT = (
   "** ⟨0b its content changed⟩\n"
   "** Contained twice ⟨0c ᗣ☮ ∃- ~-⟩\n"
   "* Above the root ⟨0d C1 ⌂:main⟩\n"
-  "** The fixture root ⟨0e aC2 L2⟩\n"
+  "** The fixture root ⟨0e aC2 M2⟩\n"
   "The root links to [[id:child-b-id][its second child]]⟦→ Second child, "
   "a follower ⌂:main⟧,\n"
   "to [[id:fred-note-id][Fred's note]]⟦→ Fred's note ⌂:fred⟧ in the "
@@ -414,4 +414,4 @@ EXPECTED_DIFF_COMPACT = (
   # container stands above it, so no containers folder is drawn; its
   # '~+' says the change.
   "**** A new grandchild ⟨0j ∃+ ~+⟩\n"
-  "*** Second child, a follower ⟨0k ☮ a/L K1 H2⟩\n" )
+  "*** Second child, a follower ⟨0k ☮ a/M K1 H2⟩\n" )

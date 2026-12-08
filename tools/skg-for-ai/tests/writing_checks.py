@@ -219,8 +219,8 @@ def check_deletion (context):
 
 def check_bad_handles (context):
   folder = fresh_root_view (context, "bad-handle")
-  edit_compact ( folder, [ ( "⟨0a 1C2 L2 ⌂:main⟩",
-                             "⟨0a 1C2 L2 ⌂:main both delete restoreNode⟩" ),
+  edit_compact ( folder, [ ( "⟨0a 1C2 M2 ⌂:main⟩",
+                             "⟨0a 1C2 M2 ⌂:main both delete restoreNode⟩" ),
                            ( "** First child, renamed ⟨0d⟩",
                              "** First child, renamed ⟨0s⟩" ),
                            ( "⟨0c ☮ Cb⟩", "⟨zz ☮ Cb⟩" ) ])

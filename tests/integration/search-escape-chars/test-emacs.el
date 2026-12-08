@@ -37,7 +37,7 @@
 search buffer is (gnid EXPECTED-GNID)."
   (message "=== Searching by default: %s ===" query)
   (setq integration-test-phase (format "searching %s by default" query))
-  (skg-search-menu query)
+  (skg-find-menu query)
   (skg-test-wait-for-buffer (skg-search-buffer-name query))
   (skg-test-wait-for-response)
   (let ((search-buffer (get-buffer (skg-search-buffer-name query))))

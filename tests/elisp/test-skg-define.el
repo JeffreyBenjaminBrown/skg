@@ -25,13 +25,13 @@ at the line that defines it."
   (let (( stale (test-skg-define--candidate "stale (glossary.org)") )
         ( key (test-skg-define--candidate "C-c f a (COMMANDS.org)") )
         ( command (test-skg-define--candidate
-                   "skg-search-advanced (COMMANDS.org)") )
+                   "skg-find-advanced (COMMANDS.org)") )
         ( bold (test-skg-define--candidate "clean baseline (glossary.org)") ))
     (should stale)
     (should (equal (test-skg-define--line-of stale)
                    "*** baseline, stale, edited, unedited"))
     (should key)
-    (should (string-match-p "\\`\\*+ C-c f a +: skg-search-advanced"
+    (should (string-match-p "\\`\\*+ C-c f a +: skg-find-advanced"
                             (test-skg-define--line-of key)))
     (should (equal (skg-define--term-line key)
                    (skg-define--term-line command)))

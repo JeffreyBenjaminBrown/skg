@@ -7,7 +7,7 @@
       "recorded_by": "container",
       "folders": { "container": null, "content": null } },
     { "name": "mentions",
-      "letter": "L", "display_position": 1,
+      "letter": "M", "display_position": 1,
       "roles": [ "mentioner", "mentioned" ],
       "recorded_by": "mentioner",
       "folders": { "mentioner": null, "mentioned": null } },

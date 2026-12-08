@@ -27,57 +27,57 @@
 # beside the rules; there 'theirs' is foreign, and a skgrepo the table
 # lacks counts as foreign too.
 
-==== links: substantive fraction, both sides
+==== mentions: substantive fraction, both sides
 (skg node (gnid x) (view (rels (mentions (in 5 (substantive 2)) (out 3)))))
----- text: 2/5L3
+---- text: 2/5M3
 ---- styles: high*1 medium*2 normal*2
-==== links: no substantive mentioner
+==== mentions: no substantive mentioner
 (skg node (gnid x) (view (rels (mentions (in 5 (substantive 0)) (out 3)))))
----- text: 5L3
+---- text: 5M3
 ---- styles: medium*1 normal*2
-==== links: in-side only
+==== mentions: in-side only
 (skg node (gnid x) (view (rels (mentions (in 5 (substantive 2))))))
----- text: 2/5L
+---- text: 2/5M
 ---- styles: high*1 medium*2 normal*1
-==== links: out-side only
+==== mentions: out-side only
 (skg node (gnid x) (view (rels (mentions (out 3)))))
----- text: L3
+---- text: M3
 ---- styles: normal*2
-==== links: every mentioner substantive
+==== mentions: every mentioner substantive
 (skg node (gnid x) (view (rels (mentions (in 5 (substantive 5))))))
----- text: 5/L
+---- text: 5/M
 ---- styles: high*1 medium*1 normal*1
-==== links: the parent is the only, substantive mentioner
+==== mentions: the parent is the only, substantive mentioner
 (skg node (gnid x) (view (rels (mentions (in 1 (ancestors 1) (substantive 1 (ancestors 1)))))))
----- text: a/L
+---- text: a/M
 ---- styles: high*1 medium*1 normal*1
-==== links: the substantive parent and a grandparent
+==== mentions: the substantive parent and a grandparent
 (skg node (gnid x) (view (rels (mentions (in 2 (ancestors 1 2) (substantive 1 (ancestors 1)))))))
----- text: a/bL
+---- text: a/bM
 ---- styles: high*1 medium*2 normal*1
-==== links: the substantive parent among five
+==== mentions: the substantive parent among five
 (skg node (gnid x) (view (rels (mentions (in 5 (ancestors 1) (substantive 1 (ancestors 1)))))))
----- text: a/5L
+---- text: a/5M
 ---- styles: high*1 medium*2 normal*1
-==== links: one substantive mentioner, the parent among five
+==== mentions: one substantive mentioner, the parent among five
 (skg node (gnid x) (view (rels (mentions (in 5 (ancestors 1) (substantive 1))))))
----- text: 1/5aL
+---- text: 1/5aM
 ---- styles: high*1 medium*2 low*1 normal*1
-==== links: the parent, not substantive
+==== mentions: the parent, not substantive
 (skg node (gnid x) (view (rels (mentions (in 1 (ancestors 1) (substantive 0))))))
----- text: aL
+---- text: aM
 ---- styles: medium*1 normal*1
-==== links: links to the parent
+==== mentions: mentions the parent
 (skg node (gnid x) (view (rels (mentions (out 1 (ancestors 1))))))
----- text: La
+---- text: Ma
 ---- styles: normal*1 low*1
-==== links: links to the parent and two more
+==== mentions: mentions the parent and two more
 (skg node (gnid x) (view (rels (mentions (out 3 (ancestors 1))))))
----- text: L3a
+---- text: M3a
 ---- styles: normal*2 low*1
-==== links: a generation beyond z
+==== mentions: a generation beyond z
 (skg node (gnid x) (view (rels (mentions (in 1 (ancestors 27) (substantive 1 (ancestors 27)))))))
----- text: {27}/L
+---- text: {27}/M
 ---- styles: high*4 medium*1 normal*1
 ==== contains: unintegrated fraction
 (skg node (gnid x) (view (rels (contains (in 2) (out 8 (unintegrated 2))))))
@@ -117,7 +117,7 @@
 ---- styles: normal*1 crucial*1 medium*1
 ==== birth: links and follows
 (skg node (gnid x) (view (rels (mentions (in 5 (substantive 2)) (out 3)) (follows (out 1))) (birth (follows out 2))))
----- text: 2/5L3 K1
+---- text: 2/5M3 K1
 ---- styles: high*1 medium*2 normal*2 -*1 low*1 medium*1
 ==== birth: contains
 (skg node (gnid x) (view (rels (contains (in 1) (out 2))) (birth (contains in 1))))
@@ -125,7 +125,7 @@
 ---- styles: medium*1 low*1 normal*1
 ==== birth: mentions, a mentioners folder's member
 (skg node (gnid x) (view (rels (mentions (in 5 (substantive 2)) (out 3))) (birth (mentions out 2))))
----- text: 2/5L3
+---- text: 2/5M3
 ---- styles: high*1 medium*2 low*1 normal*1
 ==== birth: contains, unintegrated
 (skg node (gnid x) (view (rels (contains (out 8 (unintegrated 2)))) (birth (contains in 1))))

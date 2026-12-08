@@ -55,9 +55,9 @@ describe('skg.define', function ()
     -- Emacs's terms too, as Emacs's define offers them.
     local emacs_key = candidate(candidates, 'C-c f a (COMMANDS.org)')
     assert.is_not_nil(emacs_key)
-    assert.is_truthy(line_of(emacs_key):find('skg-search-advanced', 1, true))
+    assert.is_truthy(line_of(emacs_key):find('skg-find-advanced', 1, true))
     assert.is_not_nil(candidate(candidates,
-                                'skg-search-advanced (COMMANDS.org)'))
+                                'skg-find-advanced (COMMANDS.org)'))
     -- A section title is not a candidate: only keys and commands are.
     assert.is_nil(candidate(candidates, 'text search (COMMANDS-nvim.org)'))
   end)

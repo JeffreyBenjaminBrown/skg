@@ -106,7 +106,7 @@ fn an_ordinary_headline_with_several_heralds () {
      here, though the note may be yours and editable elsewhere in the view.",
     "B: it has a body, which this write-protected occurrence leaves out; \
      visit the note to read it.",
-    "2/5L: 5 notes mention this one; 2 of them are substantive (they have a \
+    "2/5M: 5 notes mention this one; 2 of them are substantive (they have a \
      body, content, or mention other notes too).",
     "aK: the headline above it (a) follows this one.",
     "delete: a pending request: the next save deletes this note.",

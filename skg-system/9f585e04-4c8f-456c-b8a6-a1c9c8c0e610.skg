@@ -5,7 +5,7 @@ body: |2-
   folder (what that kind of folder holds, and how its members relate to
   the note above it), then what each herald it shows means, one
   sentence each, the most informative first, with this headline's own
-  numbers and letters read out: for =2/5L=, "5 notes mention this one;
+  numbers and letters read out: for =2/5M=, "5 notes mention this one;
   2 of them are substantive (they have a body, content, or mention
   other notes too)". It works from the headline or its body, with
   heralds shown or hidden. Two lines or fewer show in the echo area,

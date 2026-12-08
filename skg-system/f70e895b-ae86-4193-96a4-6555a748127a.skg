@@ -1,4 +1,4 @@
-title: 'C-c f RET : skg-search-fast'
+title: 'C-c f RET : skg-find-fast'
 pid: f70e895b-ae86-4193-96a4-6555a748127a
 body: |2-
   Go to a node by typing its title, completing it with TAB: the fast

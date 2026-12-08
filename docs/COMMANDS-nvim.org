@@ -1969,7 +1969,7 @@ each headline's metadata (left out here; see ViewLinkstack) naming
 its note and, below the first, its one relation to the note above
 it, which the heralds draw with 'a' standing for that note: b's
 =aC=, a contains it; c's =aK=, b follows it. Likewise =Ca= says this
-one contains the note above, =L= links to, =aKa= each follows the
+one contains the note above, =M= mentions, =aKa= each follows the
 other, and =H= hides.
 
 PasteLink (<localleader>ol) pastes it as a chain of links, the top

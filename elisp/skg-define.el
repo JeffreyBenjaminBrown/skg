@@ -8,7 +8,7 @@
 ;;; ('skg-define--candidates') are each comma-separated name in a
 ;;; headline of 'docs/glossary.org', each term set in bold there
 ;;; ('*stale*'), and each key and command name in a headline of
-;;; 'docs/COMMANDS.org' ('C-c f a', 'skg-search-advanced', 'M-x
+;;; 'docs/COMMANDS.org' ('C-c f a', 'skg-find-advanced', 'M-x
 ;;; skg-reload'). Typed
 ;;; text that is no candidate is matched ignoring case: a term equal
 ;;; to it, or else one containing it, is visited; several are offered

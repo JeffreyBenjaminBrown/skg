@@ -8,7 +8,7 @@ body: |2-
   content, or links to more than one distinct visible target. In =2/5L3=,
   five visible nodes link here, two are substantive, and this node links
   to three distinct visible targets. Whitespace-only bodies, repeated
-  links and alternate IDs for the same target do not count. =5L= has no
+  links and alternate IDs for the same target do not count. =5M= has no
   resolved outgoing target. A self-link counts when visible.
 
   On a member as such of a flock folder (a followee, a follower-only or an
@@ -41,10 +41,10 @@ body: |2-
 
   The numerator gets its own carrier, chosen the same way from its
   glyphs; the side's carrier is chosen from the denominator's. The slash
-  shows the side's tier. =1/5aL= shows the 1 high, the 5 medium and the
-  'a' low. =a/5L= shows the 'a' high, because it carries the subset's
-  tier, and the 5 medium. In =5/L= the denominator shows nothing, so only
+  shows the side's tier. =1/5aM= shows the 1 high, the 5 medium and the
+  'a' low. =a/5M= shows the 'a' high, because it carries the subset's
+  tier, and the 5 medium. In =5/M= the denominator shows nothing, so only
   the slash shows the side's tier. An ancestor appears once: before the
   slash if it belongs to the numerator, otherwise after the denominator's
-  numeral. =a/bL= says both ancestors link here and only 'a' is
+  numeral. =a/bM= says both ancestors mention it and only 'a' is
   substantive.

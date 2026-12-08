@@ -18,7 +18,7 @@ body: |2-
     ("what a search leaves out: long titles"). A regex scores
     every match alike, so regex hits rank by coverage times
     prominence. In
-    =skg-search-menu= the literal hits rank first, by their own score.
+    =skg-find-menu= the literal hits rank first, by their own score.
   - Regex distance is tokenwise: a pattern never spans
     whitespace, because we split the query on whitespace before
     handing the pieces to RegexQuery. A true whole-title regex

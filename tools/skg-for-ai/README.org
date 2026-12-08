@@ -38,12 +38,12 @@ for reading only: the nodes whose files changed after TIME ('36h',
 
 A handle is '⟨ID HERALDS⟩'. ID names the headline, not its node; the
 heralds are short codes, mostly counts of the notes related to it.
-Take '⟨4w ☮B 1C9b 3/L ⌂:claude-public folded⟩': it is write-protected
+Take '⟨4w ☮B 1C9b 3/M ⌂:claude-public folded⟩': it is write-protected
 here (☮) and has a body not shown here (B); one note contains it and
 it contains nine, among them 'b', the headline two levels up (1C9b);
-three notes mention it, all substantive (3/L); its home skgrepo is
+three notes mention it, all substantive (3/M); its home skgrepo is
 'claude-public'; an editor would show it collapsed. Most common first:
-- 'C', 'L', 'K', 'H': contains, mentions, follows, hides. A count
+- 'C', 'M', 'K', 'H': contains, mentions, follows, hides. A count
   before the letter counts the notes that do it to this one, one after
   it those this one does it to: '2C3', two contain it, it contains
   three; 'C3', nothing contains it. Only a token that would read just
@@ -53,9 +53,9 @@ three notes mention it, all substantive (3/L); its home skgrepo is
   '2aC', two contain it, the parent one of them; 'Ca', it contains its
   parent; letters without a count are the whole side ('bdC').
 - '/': a fraction; the count before it is a part of the side, and
-  nothing after it means all. '3/7L', seven notes mention it, three of
+  nothing after it means all. '3/7M', seven notes mention it, three of
   them substantive (with a body, content, or mentions of other notes
-  too); '3/L', three, all substantive; '3L', none. Before 'C' or 'H'
+  too); '3/M', three, all substantive; '3M', none. Before 'C' or 'H'
   the part is the foreign notes, those of skgrepos you do not own:
   '1/3C', three contain it, one of them foreign; '3C', none is, so
   your own notes show no slash; 'a/C', its only container, the parent,
@@ -82,7 +82,7 @@ follows, 'Kb' one that follows it. A member there whose title is the
 folder's note's carries 'title=b'; one whose body is, 'body=b', and
 its body is left out of the compact file: read b's (see "Restated
 titles and bodies"). So a count before C beyond 'a' says
-the note is filed elsewhere too ('contains ID'), one before L who
+the note is filed elsewhere too ('contains ID'), one before M who
 cites it ('links-here ID'), 'K' that it follows or is followed ('forest
 follows ID'), '1H' that a note hides it, so that its flock folder no
 longer shows it. That ID is the node's: the '(gnid ID)' on the line
@@ -464,7 +464,7 @@ no stack: write what it prints where the chain is wanted.
 'describe VIEW HANDLE' prints, a sentence a line, what the headline
 HANDLE in VIEW is, when it is a folder, and what each of its heralds
 means, the most informative first, with its own counts, ancestor
-letters and skgrepos read out: '2/5L: 5 notes mention this one; 2 of
+letters and skgrepos read out: '2/5M: 5 notes mention this one; 2 of
 them are substantive (...)'. These are the sentences the clients'
 'skg-describe-at-point' ('C-c h p') shows; the server the view's
 sidecar names writes them ('docs/api-and-formats.org', "Describe
@@ -577,7 +577,7 @@ client shows them, the heralds are:
 *** The relationship heralds
 The relationship heralds are rendered as the clients render them;
 'docs/heralds.org', "Relationship heralds", explains them. In display
-order: 'C' contains, 'L' links to, 'K' follows (the K of follow; 'F' is
+order: 'C' contains, 'M' mentions, 'K' follows (the K of follow; 'F' is
 the flags count), 'H' hides (the hider keeps the hidden node out of
 what it shows of the members of its flock folder). A count before a
 letter counts the nodes on the relation's in-side ("two nodes contain
@@ -596,7 +596,7 @@ grandparent is the note whose folder it is, so a followee shows 'bK', a
 note that follows it 'Kb', a mutual 'bKb', and an indirect member,
 joined to it only through other followers, neither 'b'.
 
-A fraction marks a subset, on four sides. Before 'L' the numerator
+A fraction marks a subset, on four sides. Before 'M' the numerator
 counts the substantive mentioners: those with a nonblank body, a
 visible content, or links to more than one distinct visible target
 ('mentioner_is_substantive' in 'server/dbs/in_rust_graph/stats.rs').
@@ -607,7 +607,7 @@ folder's note neither contains nor hides, and that no owned note but
 the member contains ('docs/glossary.org', "what a member shows"); in
 the diff view, it counts those an owned note contains too. 'C2/8',
 eight contents, two of them unintegrated. A numerator equal to the
-whole side drops the denominator: '5/L', five mentioners, all
+whole side drops the denominator: '5/M', five mentioners, all
 substantive; 'C1/', one content, unintegrated. A numerator of none
 drops the slash: '5L', no mentioner substantive; 'C8', nothing
 unintegrated. Before 'C' and before 'H' the numerator counts the
@@ -635,7 +635,7 @@ A headline whose home skgrepo herald would say something other than
 what its nearest node occurrence above it says, or a root, carries
 '⌂:LABEL' after its relationship heralds, LABEL the skgrepo's label
 from the table the server sends beside its herald rules: '⟨0h ☮ C1
-1/L bK ⌂:fred⟩' is a note of the 'fred' skgrepo under a node of
+1/M bK ⌂:fred⟩' is a note of the 'fred' skgrepo under a node of
 another. A follower that records where it was followed from (an
 attribution, see "Following") says '⌂:<MINE/THEIRS>': its home
 skgrepo's label, then the label of the skgrepo it was followed from, or
