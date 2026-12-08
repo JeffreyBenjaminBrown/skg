@@ -18,9 +18,10 @@
 //! folder ('after_drawing' in 'server/refresh/reinstate.rs'), and never
 //! reinstates a chain node once drawn; no request extends a chain,
 //! and a request on a chain node for its containers draws a
-//! containers folder under it like any other. A chain node carries no
-//! change facts and takes no processed marker
-//! ('stands_in_containerward_chain').
+//! containers folder under it like any other. In the diff view a chain
+//! node carries only its node's existence, when new or deleted, and
+//! the containment it stands for ('tag_children'), and a processed
+//! marker there names those ('leaves_named_at').
 
 use crate::dbs::in_rust_graph::containerward_role_tree::{
   ContainerwardRoleTree, containers_in_inRustGraph, full_containerward_role_tree};

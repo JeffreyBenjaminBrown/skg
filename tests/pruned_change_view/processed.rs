@@ -111,13 +111,13 @@ fn a_gesture_on_a_modified_folder_member_marks_its_file (
       assert! ( saved . contains (line), "{:?} in:\n{}", line, saved ); }
     Ok (( )) }) }
 
-/// A node of the containerward chain carries no change facts and
-/// takes no processed gesture: d, which contained c at HEAD only,
-/// stands in the chain under c, in x's container folder, with no
-/// '(diff ...)' part. A gesture typed on it names nothing, so c, as
-/// d's removed member, stays unprocessed.
+/// A node of the containerward chain shows the containment it stands
+/// for, and a mark there marks it: d, which contained c at HEAD only,
+/// stands in the chain under c, in x's container folder, as '(rel
+/// removed)'. Marking its 'rel' marks the relationship "d contains c",
+/// which c, as d's removed member, shows too: both show processed.
 #[test]
-fn a_chain_node_carries_no_change_and_takes_no_gesture (
+fn a_chain_node_shows_and_takes_the_containment_it_stands_for (
 ) -> Result<(), Box<dyn Error>> {
   with_fixture ("removed_partners", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
@@ -125,19 +125,56 @@ fn a_chain_node_carries_no_change_and_takes_no_gesture (
       "***** (skg node (gnid d) (skgRepos (nodeRepo main)) writeProtected";
     let marked : String = edit_line (
       &buffer, chain_node,
-      |line| { assert! ( ! line . contains ("(diff"), "{}", line );
+      |line| { assert! ( line . ends_with ("(diff (rel removed) (leaves 1 rel))) d"), "{}", line );
                format! ( "{} (editRequest (processed rel))) d", // beside the node's parts
                          line . strip_suffix (") d") . unwrap () ) } );
     assert_ne! ( marked, buffer, "the gesture was typed:\n{}", buffer );
     let saved : String = without_viewnode_ids (
       & save_cleanly (f, &all_changes_view (), &marked) ? . saved_view );
     assert! ( saved . lines () . any ( |line|
-                without_viewnode_ids (line) . starts_with (chain_node) && ! line . contains ("(diff") ),
-              "the chain node shows no change:\n{}", saved );
+                without_viewnode_ids (line) . starts_with (chain_node)
+                && line . ends_with ("(diff (rel removed) (leaves 1 rel) (processed rel))) d") ),
+              "the chain node shows its containment processed:\n{}", saved );
     assert! ( saved . lines () . any ( |line|
                 without_viewnode_ids (line) . starts_with ("** (skg node (gnid c) (skgRepos (nodeRepo main)) noClaim")
-                && line . ends_with ("(diff (rel removed) (leaves 1 rel))) c") ),
-              "c, as d's removed member, is not processed:\n{}", saved );
+                && line . ends_with ("(diff (rel removed) (leaves 1 rel) (processed rel))) c") ),
+              "c, as d's removed member, is processed too:\n{}", saved );
+    Ok (( )) }) }
+
+/// A deleted node standing in the containerward chain shows its
+/// deletion and the containment it stood for, and one mark on its ghost
+/// marks both: d, deleted, contained c at HEAD, and stands in the chain
+/// under c, in x's container folder. Marking 'node' and 'rel' on its
+/// ghost marks its existence and "d contains c", which c, as d's
+/// removed member, shows too.
+#[test]
+fn a_ghost_in_the_chain_takes_its_deletion_and_its_containment (
+) -> Result<(), Box<dyn Error>> {
+  with_fixture ("ghost_in_chain", &["main"], |f| {
+    let buffer : String = open_all_changes_buffer (f) ?;
+    let chain_ghost : &str = "***** (skg ghost (gnid d) (skgRepos (nodeRepo main))";
+    let marked : String = edit_line (
+      &buffer, chain_ghost,
+      |line| { assert! ( line . ends_with (
+                 "(diff (node removed) (rel removed) (leaves 2 node rel))) d"), "{}", line );
+               format! ( "{} (editRequest (processed node rel))) d",
+                         line . strip_suffix (") d") . unwrap () ) } );
+    assert_ne! ( marked, buffer, "the gesture was typed:\n{}", buffer );
+    let saved : String = without_viewnode_ids (
+      & save_cleanly (f, &all_changes_view (), &marked) ? . saved_view );
+    assert! ( saved . lines () . any ( |line|
+                without_viewnode_ids (line) . starts_with (chain_ghost)
+                && line . ends_with (
+                  "(diff (node removed) (rel removed) (leaves 2 node rel) (processed node rel))) d") ),
+              "the ghost shows its deletion and containment processed:\n{}", saved );
+    assert! ( saved . lines () . any ( |line|
+                without_viewnode_ids (line) . starts_with ("** (skg node (gnid c) (skgRepos (nodeRepo main))")
+                && line . ends_with ("(diff (rel removed) (leaves 1 rel) (processed rel))) c") ),
+              "c, as d's removed member, is processed too:\n{}", saved );
+    assert! ( saved . lines () . any ( |line|
+                line . starts_with ("* (skg ghost (gnid d)")
+                && line . ends_with ("(processed node))) d") ),
+              "d's own ghost shows its deletion processed:\n{}", saved );
     Ok (( )) }) }
 
 /// Marking a removed alias or a removed ID marks its leaf: ali's lost

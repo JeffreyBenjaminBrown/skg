@@ -125,8 +125,11 @@ pub fn processed_requests_in_viewforest (
 /// leaves of the members of the relationships it gathers. Beside a
 /// walk, 'node' and 'rel' also filter what it reaches
 /// ('LeafKinds::named_by_letters_among').
-/// None for a viewnode that names no leaf, among them a node of the
-/// containerward chain, which shows no change.
+/// On a node of the containerward chain ('stands_in_containerward_chain'),
+/// which shows only those two facts, 'node' names its node's existence
+/// alone, when it is new or deleted, and 'rel' the containment the line
+/// stands for: its node containing the line above it.
+/// None for a viewnode that names no leaf.
 fn leaves_named_at (
   node    : NodeRef<Viewnode>,
   objects : &BTreeSet<DiffObject>,
@@ -134,8 +137,23 @@ fn leaves_named_at (
 ) -> Option<NamedLeaves> {
   let mut named : NamedLeaves = Vec::new ();
   match &node . value () . kind {
-    ViewnodeKind::Vognode (_) if stands_in_containerward_chain (node, true) =>
-      return None,
+    ViewnodeKind::Vognode (vognode) if stands_in_containerward_chain (node, true) => {
+      let pid : ID = vognode_leaf_pid (node . value (), pid_of) ?;
+      let is_gnid_only : bool = matches! (vognode, Vognode::GnidOnly (_));
+      let objects : Vec<DiffObject> =
+        if ! objects . is_empty () { objects . iter () . copied () . collect () }
+        else if is_gnid_only { vec! [ DiffObject::Rel ] }
+        else { vec! [ DiffObject::Node, DiffObject::Rel ] };
+      for object in objects {
+        match object {
+          DiffObject::Node if ! is_gnid_only =>
+            named . push ( NamedLeafSet::Leaf ( LeafKey::Node {
+              pid : pid . clone (), aspect : NodeAspect::Existence } )),
+          DiffObject::Rel =>
+            named . extend ( relationships_to_viewparent (
+              node, &pid, pid_of, RelationshipAspect::Existence )
+              . into_iter () . map (NamedLeafSet::Leaf) ),
+          _ => {}, }} },
     ViewnodeKind::Vognode (vognode) => {
       let pid : ID = vognode_leaf_pid (node . value (), pid_of) ?;
       let is_gnid_only : bool = // no node it shows, one relationship
@@ -416,9 +434,9 @@ pub fn apply_processed_requests (
 /// folder's viewparent; under a flock folder, both sides of 'follows'
 /// (the viewparent following it, and it following the viewparent), so that
 /// the leaf of whichever side changed, or of both, is the member's.
-/// None for a node of the containerward chain
-/// ('stands_in_containerward_chain'), which stands for no relationship
-/// the diff view tracks, at a root, or under anything else.
+/// For a node of the containerward chain ('stands_in_containerward_chain'),
+/// the containment it stands for: it contains its viewparent. None at
+/// a root, or under anything else.
 pub(crate) fn relationships_to_viewparent (
   node   : NodeRef<Viewnode>,
   pid    : &ID,
@@ -443,7 +461,9 @@ fn relationship_keys_to_viewparent (
       relationship : RelationshipKey { relation : role . relation, recorder, member },
       aspect } };
   match &parent . value () . kind {
-    ViewnodeKind::Vognode (_) if stands_in_containerward_chain (node, true) => None,
+    ViewnodeKind::Vognode (_) if stands_in_containerward_chain (node, true) => {
+      let viewparent : ID = vognode_leaf_pid (parent . value (), pid_of) ?;
+      Some ( vec! [ key_for_role (RelationRole::CONTAINER, viewparent) ] ) },
     ViewnodeKind::Vognode (_) => {
       let viewparent : ID = vognode_leaf_pid (parent . value (), pid_of) ?;
       Some ( vec! [ key_for_role (RelationRole::CONTENT, viewparent) ] ) },

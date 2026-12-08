@@ -489,7 +489,8 @@ fn change_key (
 /// node's removal and its relationship's; an unknown or a property
 /// member with its relationship's. A root, and an occurrence the goal
 /// does not name, are tagged as a node only; a node of the
-/// containerward chain carries no change. And under each
+/// containerward chain only with its node's existence and the
+/// containment it stands for, its relationship's. And under each
 /// member whose relationship moved to another skgrepo, its relRepo
 /// move.
 pub(crate) fn tag_children (
@@ -512,7 +513,10 @@ pub(crate) fn tag_children (
       let viewnode : &mut Viewnode = child_mut . value ();
       let change : Option<DiffChange> = match &viewnode . kind {
         ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =>
-          if chain { Some (DiffChange::default ()) }
+          if chain { Some ( DiffChange {
+            node : straddle . node_existence (&occurrence . gnid)
+                   . map (NodeChange::Existence),
+            rel } ) }
           else { Some ( straddle . node_change (&occurrence . gnid, rel) ) },
         ViewnodeKind::Vognode (Vognode::Ghost (_)) =>
           Some ( DiffChange { node : Some (NodeChange::Existence (Existence::Removed)),

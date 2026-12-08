@@ -107,7 +107,9 @@ body: |2-
   write-protected occurrence, where nothing claims), and, being no
   member, no =(birth ...)= in its =(view ...)= (see "Stats metadata"
   below). It is known by where it stands, so it is still one after a
-  save. A chain node carries no change facts.
+  save. In the diff view a chain node carries only two change facts: its
+  node's existence, when it is new or deleted, and the containment it
+  stands for.
 contains:
 - 77243a37-3470-44f1-95fe-f51108460122
 - 56d5e1f1-2600-48ec-9529-9b6065be9e7c

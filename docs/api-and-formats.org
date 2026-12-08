@@ -2078,7 +2078,9 @@ viewparent (see "View requests" below) -- carries =writeProtected=, no =noClaim=
 write-protected occurrence, where nothing claims), and, being no
 member, no =(birth ...)= in its =(view ...)= (see "Stats metadata"
 below). It is known by where it stands, so it is still one after a
-save. A chain node carries no change facts.
+save. In the diff view a chain node carries only two change facts: its
+node's existence, when it is new or deleted, and the containment it
+stands for.
 ** View requests: (viewRequests ...)
 =(viewRequests ...)= carries client→server requests for viewbranches
 (unlike =(view ...)= and the stats below, which are server→client). On save

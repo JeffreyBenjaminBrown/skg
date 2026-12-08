@@ -39,6 +39,9 @@ body: |2-
   two graphs ('ContainerwardChainPartners::GraphStraddle'). The refresh
   draws a chain under a member it draws, and never reinstates a chain
   node. A ghost member holds no chain. A chain node
-  carries no change facts and takes no processed marker; only
-  the folder's members show change. Before the chain, where the
+  shows two changes, and a processed marker there names them: its
+  node's existence, when that node is new or deleted ('∃+', '∃-'),
+  and the containment it stands for, its node containing the line
+  above it ('~+', '~-'). Every other change shows on the folder's
+  members and elsewhere. Before the chain, where the
   member's relationship moved to another skgrepo, hangs that move.

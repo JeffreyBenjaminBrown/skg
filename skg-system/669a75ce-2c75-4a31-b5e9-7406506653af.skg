@@ -40,6 +40,8 @@ body: |2-
   partners in the folder's own role are not drawn below it: a folder
   request on the member draws them. No request extends a chain; a
   folder request on a chain node draws a folder under it. A chain node
-  carries no change facts and takes no processed marker; a
-  folder's member does both. Nothing in a chain node's metadata says
+  shows, and takes a processed marker for, only its node's existence
+  (when it is new or deleted) and the containment it stands for (its
+  node containing the line above it); a folder's member shows and
+  takes every change it is drawn for. Nothing in a chain node's metadata says
   that it is one: it is known by where it stands.

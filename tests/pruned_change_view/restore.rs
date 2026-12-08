@@ -272,7 +272,8 @@ fn restoreRel_is_refused_on_a_chain_node_under_a_flock_folders_follower (
 
 /// A restoreRel stands where it may by position: on a node of the
 /// containerward chain (d, under c in x's containers folder) it is
-/// refused, with or without a '(rel removed)' typed beside it, while
+/// refused, though the line shows its containment '(rel removed)' (a
+/// processed mark there takes it), while
 /// on a containers folder's member carrying '(rel removed)' (e in x's
 /// containers folder) it saves.
 #[test]
@@ -281,12 +282,11 @@ fn restoreRel_is_refused_on_a_chain_node_and_taken_by_a_folder_member (
   with_fixture ("removed_partners", &["main"], |f| {
     let buffer : String = open_all_changes_buffer (f) ?;
     let files_before : BTreeMap<String, String> = skg_files (f) ?;
-    for parts in [ "(editRequest restoreRel) (diff (rel removed))",
-                   "(editRequest restoreRel)" ] {
+    for parts in [ "(editRequest restoreRel)" ] {
       let requested : String = edit_line (
         &buffer, D_IN_THE_CHAIN_UNDER_C,
         |line : &str| line . replacen (
-          "(view ghostWarrant))", &format! ("{} (view ghostWarrant))", parts), 1 ));
+          "(view ghostWarrant)", &format! ("{} (view ghostWarrant)", parts), 1 ));
       assert_ne! ( requested, buffer );
       let refusal : String = match save (f, &requested) {
         Err (e) => match e . downcast_ref::<SaveError> () {
