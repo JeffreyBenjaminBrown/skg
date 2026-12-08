@@ -556,6 +556,44 @@ buffer you started in, at the position you were at; and a
 The label is the result's title with any inline links inside
 it reduced to their labels (so the new link's label is plain
 text, never another link inside a link).
+*** C-c f t   : skg-goto-by-title
+Go to a node by typing its title, completing it with TAB: an
+alternative to the text search, for a title you know.
+
+TAB extends what you typed as far as every title it is part of
+agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
+starting with =a=, to =ax=, whether or not =ax= is itself a title.
+It then lists the other titles it is part of, one per line, in the
+buffer =*skg titles*=; RET or a click on one there puts it in the
+minibuffer. A title is offered when the text stands in it starting
+where one of its words starts, case ignored: so it completes
+rightward within a word (=lo= to =love=), and finds the text in both
+directions across words (=love= offers =justice & love=), never
+leftward within a word (=as= does not offer =nmas=). Titles of more
+than five words are never offered, though typing one whole still
+finds its node; neither are those of nodes flagged
+=NoSearchMatching=, or those the skgrepo restriction keeps out. At
+most 100 are listed, with how many more there are.
+
+After the text TAB writes =(does not exist yet)= when no node has it
+as its title, or =(superstring titles exist too; C-c f to see them)=
+when one does and longer titles hold it too; =C-c f= in the minibuffer
+lists those again. Typing erases the note.
+
+RET:
+- when one node has the text as its title (case ignored), goes
+  there, as =C-c g i= does;
+- when several do, runs the text search (=C-c f RET=) on it;
+- when none does, asks for the skgrepo, as the clone does ("Repo for
+  the new node "TITLE" (default SKGREPO): "), makes a node with that
+  title and nothing else, and goes there.
+*** C-c f k   : skg-link-by-title
+As =C-c f t=, but inserts at point a =[[id:X][TITLE]]= link to the
+node, labelled with its title as the node spells it, instead of going
+there. When several nodes have the title, it runs =C-c f l='s search,
+whose =C-c C-c= picks one. When none does, it makes the node, inserts
+the link, then goes to the new node. As with =C-c f l=, the buffer is
+not saved.
 ** C-c h : help
 Help with skg itself: where the docs define a term (C-c h d), and
 what the headline at point is and what its heralds mean (C-c h p).

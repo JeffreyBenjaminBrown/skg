@@ -37,3 +37,6 @@ mod viewnode_ids;
 
 #[path = "containerward_chain.rs"]
 mod containerward_chain;
+
+#[path = "title_completion.rs"]
+mod title_completion;

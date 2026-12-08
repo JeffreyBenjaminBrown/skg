@@ -221,6 +221,27 @@ So far there are these endpoints:
       of hits, and was removed for its complexity
       ('TODO/simplify-refresh/bench-search-enrichment.org' holds the
       measurements).
+** Title completion
+  - Request: =((request . "complete title") (text . "TEXT") (extend .
+    "true"))=. Answer, of type =complete-title=: =(completed TEXT2)
+    (exact-ids (ID ...)) (exact-title TITLE) (listed (TITLE ...))
+    (offered-count N)=. TEXT2 is TEXT extended as far as every title
+    offered agrees when =extend= is ="true"=, else TEXT. =exact-ids=
+    are the nodes whose title is TEXT2, case ignored; =exact-title=,
+    present when there is one, the first one's title as it spells it.
+    =listed= are the titles offered other than TEXT2, at most 100,
+    those TEXT2 begins first, then those it stands later in, each
+    group shortest first; =offered-count= counts them all. Which
+    titles are offered: =docs/COMMANDS.org=, "C-c f t"
+    ('server/title_completion.rs').
+  - Request: =((request . "create titled node") (title . "TITLE")
+    (into . "SKGREPO"))= makes a node titled TITLE, homed in SKGREPO,
+    with nothing else. Answer, of type =create-titled-node=: =(node-id
+    ID)=. Without =into=, or with a skgrepo that is not an owned one
+    the skgrepo restriction shows, it makes nothing and answers
+    =(refusal TEXT)=, without =into= also =(choose-skgrepo (SKGREPO
+    ...)) (suggested-skgrepo SKGREPO)=, for the client to ask among
+    and send again.
 ** Single-root content view from ID
   - Request: =((request . "single root content view")
     (id . "NODE_ID") (view-id . "VIEW_ID")

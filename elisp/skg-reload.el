@@ -177,6 +177,7 @@ the old one open beside the one it makes on its next request."
      skg-define
      skg-request-verify-connection
      skg-search-make-link
+     skg-title-completion
      skg-request-views
      skg-sexpr-dsl-for-edits
      skg-sexpr-cycling

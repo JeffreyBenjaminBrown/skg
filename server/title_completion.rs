@@ -52,6 +52,8 @@ pub struct TitleCompletion {
   pub completed      : String,
   /// The nodes whose title is 'completed', case ignored.
   pub exact_gnids    : Vec<ID>,
+  /// The title of the first of them, as it spells it.
+  pub exact_title    : Option<String>,
   /// The titles offered other than 'completed', at most
   /// 'MAX_LISTED_TITLES': first those the text begins, then those it
   /// stands later in, each group shortest first.
@@ -86,12 +88,13 @@ pub fn complete_title (
   let completed : String =
     typed . iter () . chain (extension . iter ()) . collect ();
   let completed_lower : Vec<char> = lowered ( &completed . chars () . collect::<Vec<char>> () );
-  let exact_gnids : Vec<ID> = entries . iter ()
+  let exact : Vec<&TitleEntry> = entries . iter ()
     . filter ( |entry| ! completed . trim () . is_empty ()
                && lowered ( &entry . title . chars () . collect::<Vec<char>> () )
                   == completed_lower )
-    . map ( |entry| entry . gnid . clone () )
     . collect ();
+  let exact_gnids : Vec<ID> = exact . iter () . map ( |entry| entry . gnid . clone () ) . collect ();
+  let exact_title : Option<String> = exact . first () . map ( |entry| entry . title . clone () );
   let mut others : Vec<(bool, Vec<char>)> = offered . into_iter ()
     . filter ( |(_, title)| lowered (title) != completed_lower )
     . collect ();
@@ -106,7 +109,7 @@ pub fn complete_title (
     . take (MAX_LISTED_TITLES)
     . map ( |(_, title)| title . into_iter () . collect () )
     . collect ();
-  TitleCompletion { completed, exact_gnids, listed, offered_count } }
+  TitleCompletion { completed, exact_gnids, exact_title, listed, offered_count } }
 
 /// Where 'typed' stands in 'title', both lowered, starting where a
 /// word of 'title' starts.

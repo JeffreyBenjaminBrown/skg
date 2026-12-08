@@ -163,6 +163,7 @@
   (require 'skg-linkstack)
   (require 'skg-push-ancestry)
   (require 'skg-request-text-search)
+  (require 'skg-title-completion)
   (require 'skg-define)
   (require 'skg-request-views)
   (require 'skg-sexpr-edit)

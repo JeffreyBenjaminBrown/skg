@@ -1,0 +1,33 @@
+title: 'C-c f t   : skg-goto-by-title'
+pid: f70e895b-ae86-4193-96a4-6555a748127a
+body: |2-
+  Go to a node by typing its title, completing it with TAB: an
+  alternative to the text search, for a title you know.
+
+  TAB extends what you typed as far as every title it is part of
+  agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
+  starting with =a=, to =ax=, whether or not =ax= is itself a title.
+  It then lists the other titles it is part of, one per line, in the
+  buffer =*skg titles*=; RET or a click on one there puts it in the
+  minibuffer. A title is offered when the text stands in it starting
+  where one of its words starts, case ignored: so it completes
+  rightward within a word (=lo= to =love=), and finds the text in both
+  directions across words (=love= offers =justice & love=), never
+  leftward within a word (=as= does not offer =nmas=). Titles of more
+  than five words are never offered, though typing one whole still
+  finds its node; neither are those of nodes flagged
+  =NoSearchMatching=, or those the skgrepo restriction keeps out. At
+  most 100 are listed, with how many more there are.
+
+  After the text TAB writes =(does not exist yet)= when no node has it
+  as its title, or =(superstring titles exist too; C-c f to see them)=
+  when one does and longer titles hold it too; =C-c f= in the minibuffer
+  lists those again. Typing erases the note.
+
+  RET:
+  - when one node has the text as its title (case ignored), goes
+    there, as =C-c g i= does;
+  - when several do, runs the text search (=C-c f RET=) on it;
+  - when none does, asks for the skgrepo, as the clone does ("Repo for
+    the new node "TITLE" (default SKGREPO): "), makes a node with that
+    title and nothing else, and goes there.

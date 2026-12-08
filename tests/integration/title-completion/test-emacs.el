@@ -1,0 +1,69 @@
+;;; Integration test: title completion (C-c f t, C-c f k).
+
+(load-file "../../../elisp/skg-init.el")
+(load-file "../../../elisp/skg-test-utils.el")
+(load-file "../test-wait.el")
+(require 'cl-lib)
+
+(defvar integration-test-phase "starting")
+
+(defun test-title--view-showing (needle)
+  "A view buffer whose text holds NEEDLE, or nil."
+  (cl-find-if (lambda (buffer)
+                (with-current-buffer buffer
+                  (and (bound-and-true-p skg-view-id)
+                       (string-match-p (regexp-quote needle) (buffer-string)))))
+              (buffer-list)))
+
+(defun test-title--check (ok what &rest args)
+  (if ok (message "✓ PASS: %s" (apply #'format what args))
+    (skg-test-fail "%s" (apply #'format what args))))
+
+(defun integration-test-title-completion ()
+  (message "=== SKG Title Completion Integration Test ===")
+  (skg-test-use-test-port)
+  (setq integration-test-phase "TAB")
+  (with-temp-buffer
+    (add-hook 'after-change-functions #'skg--title-clear-note nil t)
+    (insert "a")
+    (skg-title-complete)
+    (test-title--check (equal (buffer-string) "ax") "TAB completes a to ax: %S" (buffer-string))
+    (test-title--check
+     (equal (string-trim (overlay-get skg--title-note-overlay 'after-string))
+            skg--title-superstrings-note)
+     "ax is a title, and longer ones exist")
+    (test-title--check
+     (equal (with-current-buffer skg--title-completion-list-buffer (buffer-string))
+            "axb\nnj ax\n")
+     "the longer titles are listed one per line"))
+  (setq integration-test-phase "RET on a title")
+  (skg--title-act "AX" nil)
+  (skg-test-wait-for (lambda () (test-title--view-showing "(gnid ax)")))
+  (test-title--check (test-title--view-showing "(gnid ax)") "RET on AX visits ax")
+  (setq integration-test-phase "RET on a new title")
+  (let ((source (generate-new-buffer "link source")))
+    (with-current-buffer source (insert "see "))
+    (cl-letf (((symbol-function 'skg--completing-read-with-cycle)
+               (lambda (&rest _) "")))
+      (skg--title-act "a brand new note" (cons source 5)))
+    (let* ((text (with-current-buffer source (buffer-string)))
+           (gnid (and (string-match "\\`see \\[\\[id:\\([^]]+\\)\\]\\[a brand new note\\]\\]\\'" text)
+                      (match-string 1 text))))
+      (test-title--check gnid "the new node is linked to: %S" text)
+      (skg-test-wait-for (lambda () (test-title--view-showing (format "(gnid %s)" gnid))))
+      (test-title--check (test-title--view-showing (format "(gnid %s)" gnid))
+                         "RET on a new title visits the node it made")
+      (test-title--check
+       (file-exists-p (expand-file-name (concat gnid ".skg") "data/owned/skg-data"))
+       "the new node is on disk")))
+  (message "✓ PASS: title completion")
+  (kill-emacs 0))
+
+(progn
+  (run-at-time
+   30 nil
+   (lambda ()
+     (message "TIMEOUT: integration test timed out at phase: %s"
+              integration-test-phase)
+     (kill-emacs 1)))
+  (integration-test-title-completion))

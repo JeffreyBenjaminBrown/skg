@@ -135,8 +135,8 @@ any depth: KEYS as `key-description' writes them (\"f d\")."
 each key skg binds globally under C-c is bound again in the map of
 each kind of skg buffer: typed in zippy it runs the same command in a
 content view, in a report, and in a buffer visiting a .skg file. The
-one exception is C-c f l in a report, which is read-only and so takes
-no link."
+exceptions are C-c f l and C-c f k in a report, which is read-only and
+so takes no link."
   (test-skg-zippy--with-buffers
       ((view (skg-content-view-mode))
        (report (progn (org-mode) (skg-report-mode 1)))
@@ -150,7 +150,7 @@ no link."
       (dolist (buffer (list view report skg-file))
         (switch-to-buffer buffer)
         (dolist (key global-keys)
-          (unless (and (eq buffer report) (equal (car key) "f l"))
+          (unless (and (eq buffer report) (member (car key) '("f l" "f k")))
             (should (equal (list (buffer-name buffer) (car key)
                                  (key-binding (kbd (car key))))
                            (list (buffer-name buffer) (car key)

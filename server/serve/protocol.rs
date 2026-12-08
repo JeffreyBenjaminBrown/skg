@@ -43,6 +43,8 @@ pub enum RequestType {
   ServerWarnings,
   Repos,
   FollowEmpty,
+  CompleteTitle,
+  CreateTitledNode,
 }
 
 impl RequestType {
@@ -83,6 +85,8 @@ impl RequestType {
       "server warnings"          => Ok (RequestType::ServerWarnings),
       "repos"                    => Ok (RequestType::Repos),
       "follow-empty"               => Ok (RequestType::FollowEmpty),
+      "complete title"             => Ok (RequestType::CompleteTitle),
+      "create titled node"         => Ok (RequestType::CreateTitledNode),
       other => Err (format! ("Unsupported request type: {}", other)), }} }
 
 /// IN DETAIL: See docs/api-and-formats.org
@@ -138,6 +142,8 @@ pub enum TcpToClient {
   Repos, // The configured skgrepos in privacy order, and the connection's skgrepo restriction.
   ServerWarnings, // What the server warned about as it started, '(warnings ("..." ...))'. Each client asks once per connection.
   FollowEmpty, // The answer to "follow-empty": what the empty follower writes (or, for a preview, would write), '(lines (...))' with the follower's ID, or '(refusal ...)' with the skgrepos to choose among and the one suggested. A rerender stream follows, empty for a preview or a refusal.
+  CompleteTitle, // The answer to "complete title": the completed text, the IDs of the nodes it is the title of, and the titles offered ('title_completion.rs').
+  CreateTitledNode, // The answer to "create titled node": '(node-id ID)', or '(refusal ...)' with the skgrepos to choose among and the one suggested.
   RepoFilesReloaded, // Unprompted, between requests: what the repo watcher reloaded, '(reloaded ((SKGREPO N) ...)) (warnings ("..." ...)) (view-ids (ID ...))', the views naming the connection's open views that show a changed node.
   Error,
 }
@@ -196,5 +202,7 @@ impl TcpToClient {
       TcpToClient::ServerWarnings   => "server-warnings",
       TcpToClient::Repos            => "repos",
       TcpToClient::FollowEmpty        => "follow-empty",
+      TcpToClient::CompleteTitle      => "complete-title",
+      TcpToClient::CreateTitledNode   => "create-titled-node",
       TcpToClient::RepoFilesReloaded => "repo-files-reloaded",
       TcpToClient::Error            => "error", }} }
