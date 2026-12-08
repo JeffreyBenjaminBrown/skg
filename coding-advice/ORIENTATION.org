@@ -45,6 +45,13 @@ live" in 'nvim/README.org', or the module list in
 'tools/skg-for-ai/skg_for_ai.py'. Each module's header then says what
 it holds and, for a parent, what each child holds.
 
+Neovim development is paused until someone uses the Neovim client
+(Jeff, 2026-12-08): a new feature or change goes into the server and
+Emacs only. Do not port it to 'nvim/', and do not write its Neovim
+tests or docs. Change 'nvim/' only to keep its existing tests passing
+when shared data or the protocol changes under it. The Neovim client
+will be brought level with Emacs in one batch, when it is asked for.
+
 For a task, start with the smallest relevant local source:
 ** [[../docs/README.org][README.org]] for a project introduction and documentation entry points.
 ** [[../docs/api-and-formats.org][api-and-formats.org]] for protocol, view metadata, configuration, and file-format contracts.
