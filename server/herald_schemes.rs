@@ -23,6 +23,7 @@ use crate::shared_data::SHARED_FILES;
 use crate::types::config::SkgConfig;
 
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
@@ -193,7 +194,9 @@ fn build (
   let program : PathBuf = build_dir . join ("heralds");
   let source_dir : PathBuf = source . parent () . map (Path::to_path_buf)
     . unwrap_or_else ( || PathBuf::from (".") );
-  let output = Command::new ( ghc_program () )
+  let mut ghc : Command = Command::new ( ghc_program () );
+  dies_with_this_thread (&mut ghc);
+  let output = ghc
     . arg ("-O1") . arg ("-v0")
     . arg ( format! ( "-i{}:{}", source_dir . display (),
                       herald_library_dir () . display () ))
@@ -213,6 +216,28 @@ fn build (
     std::fs::metadata (&program) . and_then ( |m| m . modified () ) . ok ();
   tracing::info! ("Built the herald script {}", source . display ());
   Ok ( Built { program, modified } ) }
+
+/// Have the command's process killed when the thread that spawns it
+/// ends, as it does when the server exits. Without this, GHC outlived
+/// a server stopped mid-build and wrote its build folder back into a
+/// run folder already deleted (a test's, say). Only for a process the
+/// spawning thread waits on: the script, started by whichever thread
+/// first asks for it, instead ends when the server's end of its
+/// standard input closes.
+fn dies_with_this_thread (
+  command : &mut Command,
+) {
+  let parent : libc::pid_t = std::process::id () as libc::pid_t;
+  // SAFETY: the closure runs in the child between fork and exec, and
+  // makes only async-signal-safe system calls.
+  unsafe {
+    command . pre_exec ( move || {
+      if libc::prctl ( libc::PR_SET_PDEATHSIG, libc::SIGKILL ) != 0 {
+        return Err ( std::io::Error::last_os_error () ); }
+      // The server may have died before the prctl took hold.
+      if libc::getppid () != parent {
+        return Err ( std::io::Error::other ("the server has exited") ); }
+      Ok (()) } ); }}
 
 /// Start the built program, its answers read line by line in a thread
 /// of their own and its standard error logged.

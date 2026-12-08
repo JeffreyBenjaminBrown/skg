@@ -68,3 +68,6 @@ export/
 # skg rewrites it at each start, from the config of the server
 # that owns skg-system/, which differs between servers
 /skg-system/OTHER_SKGREPO_DEPENDENCIES.toml
+# The herald script's build, in a config's run folder
+# ('server/herald_schemes.rs')
+.heralds-build/
