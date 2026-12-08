@@ -102,13 +102,13 @@ search that makes a link."
                          " (default . \"true\"))\n")))
     (should (equal default
                    (test-skg-search--sent-by
-                    (lambda () (skg-search "dog")) '())))
+                    (lambda () (skg-search-menu "dog")) '())))
     (should (equal default
                    (test-skg-search--sent-by
-                    (lambda () (skg-search-make-link "dog")) '())))
+                    (lambda () (skg-mention-menu "dog")) '())))
     (setq skg--link-from-search-pending nil)))
 
-(ert-deftest test-skg-search-interactive-option-n-asks-for-the-threshold ()
+(ert-deftest test-skg-search-advanced-option-n-asks-for-the-threshold ()
   "Option n asks for the threshold until the answer is a whole number,
 0 or more, and sends its digits; without n no threshold is sent."
   (should (equal
@@ -117,14 +117,14 @@ search that makes a link."
                    " (operators . \"true\")"
                    " (title-length-threshold . \"12\"))\n")
            (test-skg-search--sent-by
-            (lambda () (call-interactively 'skg-search-interactive))
+            (lambda () (call-interactively 'skg-search-advanced))
             '("dog" "rtn" "twelve" "-1" "2.5" "" " 12 "))))
   (should (equal
            (concat "((request . \"text search\") (terms . \"dog\")"
                    " (regex . \"false\") (body . \"true\")"
                    " (operators . \"false\"))\n")
            (test-skg-search--sent-by
-            (lambda () (call-interactively 'skg-search-interactive))
+            (lambda () (call-interactively 'skg-search-advanced))
             '("dog" "b")))))
 
 (ert-deftest test-skg-search-asked-about-overPrivateText-keeps-its-threshold ()

@@ -1,9 +1,9 @@
-title: 'C-c f k   : skg-link-by-title'
+title: 'C-c e RET : skg-mention-fast'
 pid: 6f7667f1-a7b7-4844-ac09-e1ec2ad0c472
 body: |2-
-  As =C-c f t=, but inserts at point a =[[id:X][TITLE]]= link to the
+  As =C-c f RET=, but inserts at point a =[[id:X][TITLE]]= link to the
   node, labelled with its title as the node spells it, instead of going
-  there. When several nodes have the title, it runs =C-c f l='s search,
+  there. When several nodes have the title, it runs =C-c e l='s search,
   whose =C-c C-c= picks one. When none does, it makes the node, inserts
-  the link, then goes to the new node. As with =C-c f l=, the buffer is
+  the link, then goes to the new node. As with =C-c e l=, the buffer is
   not saved.

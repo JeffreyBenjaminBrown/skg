@@ -1,8 +1,8 @@
-title: 'C-c f t   : skg-goto-by-title'
+title: 'C-c f RET : skg-search-fast'
 pid: f70e895b-ae86-4193-96a4-6555a748127a
 body: |2-
-  Go to a node by typing its title, completing it with TAB: an
-  alternative to the text search, for a title you know.
+  Go to a node by typing its title, completing it with TAB: the fast
+  search, beside the menu search (=C-c f m=), for a title you know.
 
   TAB extends what you typed as far as every title it is part of
   agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
@@ -19,15 +19,16 @@ body: |2-
   =NoSearchMatching=, or those the skgrepo restriction keeps out. At
   most 100 are listed, with how many more there are.
 
-  After the text TAB writes =(does not exist yet)= when no node has it
-  as its title, or =(superstring titles exist too; C-c f to see them)=
-  when one does and longer titles hold it too; =C-c f= in the minibuffer
-  lists those again. Typing erases the note.
+  After the text TAB writes, in the nonstandard herald style, =(Matched.
+  C-f for yet more.)= when a node has it as its title and longer titles
+  hold it too, =(No match. C-f for yet more.)= when no node has it but
+  longer titles hold it, and =(No match.)= when no title does; =C-f= in
+  the minibuffer lists those titles again. Typing erases the note.
 
   RET:
   - when one node has the text as its title (case ignored), goes
     there, as =C-c g i= does;
-  - when several do, runs the text search (=C-c f RET=) on it;
+  - when several do, runs the menu search (=C-c f m=) on it;
   - when none does, asks for the skgrepo, as the clone does ("Repo for
     the new node "TITLE" (default SKGREPO): "), makes a node with that
     title and nothing else, and goes there.

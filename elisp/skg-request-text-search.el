@@ -2,10 +2,10 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; Text search. 'skg-search' (C-c f RET) asks the server for its
+;;; Text search. 'skg-search-menu' (C-c f m) asks the server for its
 ;;; default search (docs/COMMANDS.org, "the default search": the
 ;;; literal search of the titles, then their pattern search's other
-;;; hits, leaving out long titles); 'skg-search-interactive' (C-c f i)
+;;; hits, leaving out long titles); 'skg-search-advanced' (C-c f a)
 ;;; first asks for options: regex, body text, Tantivy syntax, a
 ;;; title-length threshold, or help (which opens docs/COMMANDS.org).
 ;;; Both send the request through 'skg--request-text-search', which
@@ -34,11 +34,11 @@
       (file-name-directory
        (or load-file-name buffer-file-name)))))
   "Repo root, derived from this file's location at load time.
-Used to locate docs/COMMANDS.org for `skg-search-interactive' help.")
+Used to locate docs/COMMANDS.org for `skg-search-advanced' help.")
 
-(defun skg-search (search-terms)
+(defun skg-search-menu (search-terms)
   "The default text search, which the server defines: titles only
-(no body), first as `skg-search-interactive' with no option searches
+(no body), first as `skg-search-advanced' with no option searches
 them (literally), then the other hits of searching them as regex
 with Tantivy syntax; text that is no pattern is searched literally
 only, and a notice says why. Each balanced pair of double quotes,
@@ -54,7 +54,7 @@ their prominence multiplier."
   (interactive "sSearch terms: ")
   (skg--request-text-search search-terms 'default))
 
-(defun skg-search-interactive (search-terms options
+(defun skg-search-advanced (search-terms options
                                             &optional title-length-threshold)
   "Text search, choosing axes by typing option characters.
 After the terms, type one character per desired option:
@@ -102,7 +102,7 @@ number, 0 or more; return its digits, as the request sends them."
 
 (defun skg--search-interactive-help ()
   "Open docs/COMMANDS.org, unfold it, and put point on the
-headline documenting `skg-search-interactive'."
+headline documenting `skg-search-advanced'."
   (unless skg--project-root
     (user-error "Cannot locate the repo root to find docs/COMMANDS.org"))
   (let ((doc (expand-file-name "docs/COMMANDS.org" skg--project-root)))
@@ -111,10 +111,10 @@ headline documenting `skg-search-interactive'."
     (find-file doc)
     (org-fold-show-all)
     (goto-char (point-min))
-    (if (re-search-forward "^\\*+.*skg-search-interactive" nil t)
+    (if (re-search-forward "^\\*+.*skg-search-advanced" nil t)
         (goto-char (match-beginning 0))
       (message
-       "Couldn't find the skg-search-interactive headline; showing the whole file."))))
+       "Couldn't find the skg-search-advanced headline; showing the whole file."))))
 
 (defun skg--bool-to-string (b)
   "Serialize B as the wire-format \"true\" or \"false\"."
@@ -209,7 +209,7 @@ and the response it was counted as."
 Each function is called with no arguments, with the search buffer
 as `current-buffer', and may return a string to show the user, which
 `skg--display-search-results' shows with the search's notices. Used
-by `skg-search-make-link' to upgrade the buffer to link-creation
+by `skg-mention-menu' to upgrade the buffer to link-creation
 mode.")
 
 (defun skg--display-search-results (payload search-terms)

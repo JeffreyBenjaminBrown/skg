@@ -233,6 +233,7 @@ pub fn tantivy_commit_with_status (
     { let _span : tracing::span::EnteredSpan = tracing::info_span!(
         "tantivy_reader_reload" ). entered();
       tantivy_index . reader . reload () ? ; }
+    crate::title_completion::refresh_titles_in_background (tantivy_index);
   } else {
     tracing::debug!("No documents to process found."); }
   Ok (( )) }

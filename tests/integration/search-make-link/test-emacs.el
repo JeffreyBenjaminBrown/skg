@@ -1,7 +1,7 @@
-;;; Integration test for skg-search-make-link.
+;;; Integration test for skg-mention-menu (C-c e l).
 ;;;
 ;;; With point between headlines a and b,
-;;; upon running skg-search-make-link, buffer goes from
+;;; upon running skg-mention-menu, buffer goes from
 ;;;     * a
 ;;;
 ;;;     * b
@@ -68,11 +68,11 @@ park point on that blank line. Return the point position."
     pos))
 
 (defun invoke-search-make-link (search-terms)
-  (message "=== PHASE 2: Invoking skg-search-make-link ===")
+  (message "=== PHASE 2: Invoking skg-mention-menu ===")
   (setq integration-test-phase "invoking-search-make-link")
   (condition-case err
-      (skg-search-make-link search-terms)
-    (error (skg-test-fail "skg-search-make-link signalled: %S" err))))
+      (skg-mention-menu search-terms)
+    (error (skg-test-fail "skg-mention-menu signalled: %S" err))))
 
 (defun pick-target-and-finish (search-terms)
   (message "=== PHASE 3: Picking target result ===")

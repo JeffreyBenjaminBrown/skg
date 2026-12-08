@@ -2,10 +2,11 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; An alternative to the text search (C-c f RET): type a title in the
-;;; minibuffer, completing it with TAB, and RET goes to its node
-;;; ('skg-goto-by-title', C-c f t) or inserts a link to it where point
-;;; was ('skg-link-by-title', C-c f k). See docs/COMMANDS.org, "C-c f t".
+;;; The fast search, beside the menu search (C-c f m): type a title in
+;;; the minibuffer, completing it with TAB, and RET goes to its node
+;;; ('skg-search-fast', C-c f RET) or inserts a link to it where point
+;;; was ('skg-mention-fast', C-c e RET). See docs/COMMANDS.org,
+;;; "C-c f RET".
 ;;;
 ;;; TAB asks the server to complete the text ("complete title",
 ;;; 'server/title_completion.rs'): it extends the text as far as every
@@ -15,13 +16,15 @@
 ;;; stands in it starting where one of its words starts, case ignored:
 ;;; rightward within a word, in both directions across words. Titles
 ;;; of more than five words are never offered. After the text TAB
-;;; writes "(does not exist yet)" when no node has it as its title, or
-;;; "(superstring titles exist too; C-c f to see them)" when one does
-;;; and longer ones are offered; C-c f lists them again.
+;;; writes, in the nonstandard herald style, "(Matched. C-f for yet
+;;; more.)" when a node has it as its title and longer titles are
+;;; offered, "(No match. C-f for yet more.)" when no node has it and
+;;; others are offered, and "(No match.)" when none are; C-f lists
+;;; them again.
 ;;;
 ;;; RET: when one node has the text as its title, it goes there (or
 ;;; links to it, labelled with its title); when several do, it runs
-;;; the text search on it (C-c f RET, or for a link C-c f l); when none
+;;; the menu search on it (C-c f m, or for a link C-c e l); when none
 ;;; does, it asks for a skgrepo and makes a node with that title
 ;;; ("create titled node"), then goes there (or links to it, then goes
 ;;; there). The requests are answered at once; this file waits for each
@@ -36,13 +39,18 @@
 (require 'skg-search-make-link)
 (require 'skg-request-text-search)
 (require 'skg-picker)
+(require 'heralds-minor-mode) ; for heralds-nonstandard-face
 
-(defconst skg--title-does-not-exist-note "(does not exist yet)"
-  "Written after a completed text no node has as its title.")
-
-(defconst skg--title-superstrings-note
-  "(superstring titles exist too; C-c f to see them)"
+(defconst skg--title-matched-note "(Matched. C-f for yet more.)"
   "Written after a completed title when longer titles are offered too.")
+
+(defconst skg--title-no-match-note "(No match. C-f for yet more.)"
+  "Written after a completed text no node has as its title, when titles
+holding it are offered.")
+
+(defconst skg--title-no-match-alone-note "(No match.)"
+  "Written after a completed text no node has as its title, when no
+title holds it.")
 
 (defconst skg--title-completion-list-buffer "*skg titles*"
   "Where TAB lists the titles offered.")
@@ -54,7 +62,7 @@
   (let ((map (make-sparse-keymap)))
     (set-keymap-parent map minibuffer-local-map)
     (define-key map (kbd "TAB") #'skg-title-complete)
-    (define-key map (kbd "C-c f") #'skg-title-show-offered)
+    (define-key map (kbd "C-f") #'skg-title-show-offered)
     map)
   "The minibuffer's keys while a title is read.")
 
@@ -66,15 +74,15 @@
 
 ;;;; Commands
 
-(defun skg-goto-by-title ()
+(defun skg-search-fast ()
   "Read a title, completing with TAB, and go to its node; see
-docs/COMMANDS.org, \"C-c f t\"."
+docs/COMMANDS.org, \"C-c f RET\"."
   (interactive)
   (skg--title-act (skg--read-title "Go to title: ") nil))
 
-(defun skg-link-by-title ()
+(defun skg-mention-fast ()
   "Read a title, completing with TAB, and insert at point a link to its
-node; see docs/COMMANDS.org, \"C-c f t\"."
+node; see docs/COMMANDS.org, \"C-c e RET\"."
   (interactive)
   (let ((target (cons (current-buffer) (point))))
     (skg--title-act (skg--read-title "Link to title: ") target)))
@@ -109,11 +117,12 @@ agrees; list the others; say whether a node has the result as its title."
       (insert completed))
     (setq skg--title-offered (cons listed count))
     (skg--title-set-note
-     (cond ((null exact) skg--title-does-not-exist-note)
-           ((> count 0) skg--title-superstrings-note)))
+     (cond ((and (null exact) (> count 0)) skg--title-no-match-note)
+           ((null exact) skg--title-no-match-alone-note)
+           ((> count 0) skg--title-matched-note)))
     (if listed (skg--title-show-list listed count)
       (when-let* ((window (get-buffer-window skg--title-completion-list-buffer)))
-        (quit-window nil window))
+        (save-current-buffer (quit-window nil window))) ; it can change the current buffer
       (when (and exact (equal completed text))
         (minibuffer-message "Sole completion")))))
 
@@ -159,7 +168,7 @@ agrees; list the others; say whether a node has the result as its title."
   (when note
     (setq skg--title-note-overlay (make-overlay (point-max) (point-max) nil t t))
     (overlay-put skg--title-note-overlay 'after-string
-                 (propertize (concat " " note) 'face 'shadow))))
+                 (concat " " (propertize note 'face 'heralds-nonstandard-face)))))
 
 (defun skg--title-clear-note (&rest _)
   "Erase the note, which spoke of text since changed."
@@ -185,8 +194,8 @@ link to it there."
       (if link-target
           (with-current-buffer (car link-target)
             (save-excursion (goto-char (cdr link-target))
-                            (skg-search-make-link text)))
-        (skg-search text)))
+                            (skg-mention-menu text)))
+        (skg-search-menu text)))
      (t
       (let ((gnid (skg--title-create-node text)))
         (when link-target

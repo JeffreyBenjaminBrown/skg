@@ -161,7 +161,7 @@ def check_search_options (scratch):
   """'--body' finds a word only a body holds, '--regex' reads a term as
   a regular expression over the lowercased words, and '--operators'
   keeps Tantivy's syntax, which here narrows what the same words find
-  without it. '--default' searches as 'C-c f RET' does: literally,
+  without it. '--default' searches as 'C-c f m' does: literally,
   then as a pattern, and alone. '--title-length-threshold N' leaves
   out titles with N words more than the search, says so on standard
   error, and refuses a negative N. A search with no match writes

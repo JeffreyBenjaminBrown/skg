@@ -1,4 +1,4 @@
-;;; Integration test: title completion (C-c f t, C-c f k).
+;;; Integration test: the fast search and mention (C-c f RET, C-c e RET).
 
 (load-file "../../../elisp/skg-init.el")
 (load-file "../../../elisp/skg-test-utils.el")
@@ -30,7 +30,7 @@
     (test-title--check (equal (buffer-string) "ax") "TAB completes a to ax: %S" (buffer-string))
     (test-title--check
      (equal (string-trim (overlay-get skg--title-note-overlay 'after-string))
-            skg--title-superstrings-note)
+            skg--title-matched-note)
      "ax is a title, and longer ones exist")
     (test-title--check
      (equal (with-current-buffer skg--title-completion-list-buffer (buffer-string))

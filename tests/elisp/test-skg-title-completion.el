@@ -41,22 +41,33 @@ longer titles exist too."
       (insert "a")
       (skg-title-complete)
       (should (equal (buffer-string) "ax"))
-      (should (equal (test-skg-title--note) skg--title-superstrings-note))
+      (should (equal (test-skg-title--note) "(Matched. C-f for yet more.)"))
       (should (equal (test-skg-title--listed) '("axb" "axc")))
       (should (equal (alist-get 'extend (car requests)) "true"))
       ;; Typing erases the note.
       (insert "b")
       (should-not (test-skg-title--note)))))
 
-(ert-deftest test-skg-title-complete-says-a-text-does-not-exist-yet ()
+(ert-deftest test-skg-title-complete-says-no-match ()
+  "A text no node has as its title: \"(No match. C-f for yet more.)\" when
+titles holding it are offered, \"(No match.)\" when none are; drawn in
+the nonstandard herald style."
   (test-skg-title--with-answers
       '(((response-type complete-title) (completed "ax") (exact-ids ())
-         (listed ("axb" "axc")) (offered-count "2")))
+         (listed ("axb" "axc")) (offered-count "2"))
+        ((response-type complete-title) (completed "qq") (exact-ids ())
+         (listed ()) (offered-count "0")))
     (with-temp-buffer
       (insert "a")
       (skg-title-complete)
       (should (equal (buffer-string) "ax"))
-      (should (equal (test-skg-title--note) skg--title-does-not-exist-note)))))
+      (should (equal (test-skg-title--note) "(No match. C-f for yet more.)"))
+      (let ((note (overlay-get skg--title-note-overlay 'after-string)))
+        (should (eq (get-text-property 1 'face note) 'heralds-nonstandard-face)))
+      (erase-buffer)
+      (insert "qq")
+      (skg-title-complete)
+      (should (equal (test-skg-title--note) "(No match.)")))))
 
 (ert-deftest test-skg-title-complete-says-how-many-more-there-are ()
   (test-skg-title--with-answers
@@ -90,7 +101,7 @@ longer titles exist too."
 
 (ert-deftest test-skg-title-act-searches-a-title-several-nodes-share ()
   (let ((searched nil))
-    (cl-letf (((symbol-function 'skg-search) (lambda (terms) (setq searched terms))))
+    (cl-letf (((symbol-function 'skg-search-menu) (lambda (terms) (setq searched terms))))
       (test-skg-title--with-answers
           '(((response-type complete-title) (completed "ax") (exact-ids ("g0" "g1"))
              (exact-title "ax") (listed ()) (offered-count "0")))
@@ -124,10 +135,13 @@ default, makes the node, links to it, and goes there."
 
 (ert-deftest test-skg-title-keys ()
   (dolist (map (list global-map skg-content-view-mode-map))
-    (should (eq (lookup-key map (kbd "C-c f t")) #'skg-goto-by-title))
-    (should (eq (lookup-key map (kbd "C-c f k")) #'skg-link-by-title)))
+    (should (eq (lookup-key map (kbd "C-c f RET")) #'skg-search-fast))
+    (should (eq (lookup-key map (kbd "C-c f m")) #'skg-search-menu))
+    (should (eq (lookup-key map (kbd "C-c f a")) #'skg-search-advanced))
+    (should (eq (lookup-key map (kbd "C-c e RET")) #'skg-mention-fast))
+    (should (eq (lookup-key map (kbd "C-c e l")) #'skg-mention-menu)))
   (should (eq (lookup-key skg--title-completion-map (kbd "TAB")) #'skg-title-complete))
-  (should (eq (lookup-key skg--title-completion-map (kbd "C-c f"))
+  (should (eq (lookup-key skg--title-completion-map (kbd "C-f"))
               #'skg-title-show-offered)))
 
 (provide 'test-skg-title-completion)

@@ -1,4 +1,4 @@
-title: 'C-c f RET : skg-search'
+title: 'C-c f m   : skg-search-menu'
 pid: fb6d5697-c196-401d-ac02-543711ad146b
 body: |2-
   Text search across titles and aliases, returning every
@@ -62,7 +62,7 @@ body: |2-
   says why:
   : Searched only literally: the terms cannot be read as a pattern (operator syntax: '-' needs a pattern attached).
   The answer is that of
-  =skg-search-interactive= (below) with no option, followed by what it
+  =skg-search-advanced= (below) with no option, followed by what it
   adds with options =rt=; nothing marks where the literal hits end. The
   two searches are one when the words hold only letters, digits and
   spaces, and no =AND=, =OR= or =NOT=. Read as patterns, the words match

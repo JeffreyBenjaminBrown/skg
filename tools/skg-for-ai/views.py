@@ -78,21 +78,21 @@ def fetch_single_root_view (connection, node_id, show_overPrivateText = False):
     errors   = response_field (response, "errors") or [],
     warnings = response_field (response, "warnings") or [] )
 
-# The boolean search options of 'C-c f i', each a flag of 'search'.
+# The boolean search options of 'C-c f a', each a flag of 'search'.
 # Its option n is the flag '--title-length-threshold N'.
 SEARCH_OPTIONS = ( "regex", "body", "operators" )
 
 # The option of 'search' that asks for the server's default search, as
-# 'C-c f RET' does; it takes none of SEARCH_OPTIONS.
+# 'C-c f m' does; it takes none of SEARCH_OPTIONS.
 DEFAULT_SEARCH = "default"
 
 def fetch_search_view (connection, terms, options = (),
                        show_overPrivateText = False,
                        title_length_threshold = None):
   """The search buffer for TERMS, searched with the OPTIONS named
-  (among SEARCH_OPTIONS), as 'skg-search-interactive' asks, or, when
+  (among SEARCH_OPTIONS), as 'skg-search-advanced' asks, or, when
   OPTIONS is just DEFAULT_SEARCH, by the server's default search, as
-  'skg-search' asks; and with TITLE_LENGTH_THRESHOLD, digits, when
+  'skg-search-menu' asks; and with TITLE_LENGTH_THRESHOLD, digits, when
   given (else the server's default). Under a skgrepo restriction the
   server may first ask
   whether to include overPrivateText telescopes: SHOW_OVERPRIVATETEXT

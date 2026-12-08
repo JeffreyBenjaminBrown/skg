@@ -303,7 +303,39 @@ quotes as phrases: "the interactive search's option n changes the 8
 pattern)". When it
 leaves out every hit, that is the whole answer, after "No hit has a
 short enough title."
-*** C-c f RET : skg-search
+*** C-c f RET : skg-search-fast
+Go to a node by typing its title, completing it with TAB: the fast
+search, beside the menu search (=C-c f m=), for a title you know.
+
+TAB extends what you typed as far as every title it is part of
+agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
+starting with =a=, to =ax=, whether or not =ax= is itself a title.
+It then lists the other titles it is part of, one per line, in the
+buffer =*skg titles*=; RET or a click on one there puts it in the
+minibuffer. A title is offered when the text stands in it starting
+where one of its words starts, case ignored: so it completes
+rightward within a word (=lo= to =love=), and finds the text in both
+directions across words (=love= offers =justice & love=), never
+leftward within a word (=as= does not offer =nmas=). Titles of more
+than five words are never offered, though typing one whole still
+finds its node; neither are those of nodes flagged
+=NoSearchMatching=, or those the skgrepo restriction keeps out. At
+most 100 are listed, with how many more there are.
+
+After the text TAB writes, in the nonstandard herald style, =(Matched.
+C-f for yet more.)= when a node has it as its title and longer titles
+hold it too, =(No match. C-f for yet more.)= when no node has it but
+longer titles hold it, and =(No match.)= when no title does; =C-f= in
+the minibuffer lists those titles again. Typing erases the note.
+
+RET:
+- when one node has the text as its title (case ignored), goes
+  there, as =C-c g i= does;
+- when several do, runs the menu search (=C-c f m=) on it;
+- when none does, asks for the skgrepo, as the clone does ("Repo for
+  the new node "TITLE" (default SKGREPO): "), makes a node with that
+  title and nothing else, and goes there.
+*** C-c f m   : skg-search-menu
 Text search across titles and aliases, returning every
 matching node.
 
@@ -365,7 +397,7 @@ searched literally only, and the notice (Emacs in the echo area)
 says why:
 : Searched only literally: the terms cannot be read as a pattern (operator syntax: '-' needs a pattern attached).
 The answer is that of
-=skg-search-interactive= (below) with no option, followed by what it
+=skg-search-advanced= (below) with no option, followed by what it
 adds with options =rt=; nothing marks where the literal hits end. The
 two searches are one when the words hold only letters, digits and
 spaces, and no =AND=, =OR= or =NOT=. Read as patterns, the words match
@@ -378,15 +410,15 @@ counted by whichever reading counts more.
 
 Run 'skg-goto-most-focused' (below) from one of the links in the search
 results to open the view from that node.
-*** C-c f i   : skg-search-interactive
-Same as skg-search, but after the search terms it prompts:
+*** C-c f a   : skg-search-advanced
+Same as skg-search-menu, but after the search terms it prompts:
 
 : Type a character for each search option: (r)egex, (b)ody, (t)antivy syntax, title le(n)gth threshold, (h)elp:
 
 Type one character for each option you want, in any order,
 then RET. An option not typed is off: an empty answer is the
 literal search of titles and aliases, and =rt= the pattern search;
-=skg-search= shows the first's hits, then the second's others.
+=skg-search-menu= shows the first's hits, then the second's others.
 Either way the default title-length threshold, 8, applies unless
 =n= redefines it. Unrecognized characters are ignored. Typing =h=
 opens this documentation (unfolded, with point on this headline)
@@ -395,7 +427,7 @@ in that syntax are an error, which ends by saying which options to
 leave off to search them literally. Quotes mean phrases only with
 =t=: with no option, ="love and happiness"= finds a title holding any
 of the three words, as the unquoted words do; with =t= or =rt=, the
-titles holding the phrase, as =skg-search= finds them (above), the
+titles holding the phrase, as =skg-search-menu= finds them (above), the
 phrase searched literally even with =r=.
 
 - =r= (*regex*) — per-token regex instead of phrase search.
@@ -422,7 +454,7 @@ phrase searched literally even with =r=.
   leaves out: long titles", above.
 **** Query syntax of the literal search (phrase/operators=false, regex=false)
 Queries are literal. This is the search an empty answer to the
-options asks for, and the first half of =skg-search=. The query string is split on whitespace,
+options asks for, and the first half of =skg-search-menu=. The query string is split on whitespace,
 and any word containing a Tantivy operator character
 (=+ - & | ! ( ) { } [ ] ^ " ~ * ? : \=) or the bare keyword
 =AND= / =OR= / =NOT= is wrapped as a phrase so its contents
@@ -430,7 +462,7 @@ are searched literally. Words without specials pass through.
 - *OR between words*. "dog cat" matches titles containing
   either word; a title with both outranks one with only one.
 - *Quotes are text*. ="love and happiness"= matches what the
-  unquoted words match: each word alone, not the phrase. (=skg-search=
+  unquoted words match: each word alone, not the phrase. (=skg-search-menu=
   reads quotes as phrases.)
 - *Literal special characters*. A title like "C++ tips",
   "[draft] plan", or "cat:dog" is findable by typing its
@@ -495,7 +527,7 @@ over the pieces:
   precedence. A paren attached to a pattern is regex syntax
   inside that piece, so =(cat|dog).*= still works. Groups nest.
 - *Phrases*: a balanced pair of double quotes (which pair, see
-  =skg-search=, above) encloses one operand: its words adjacent and
+  =skg-search-menu=, above) encloses one operand: its words adjacent and
   in order, searched literally, nothing in it a regex. A paren
   attached to its quote groups, =-"x y"= excludes it and =+"x y"=
   requires it.
@@ -532,21 +564,31 @@ Examples:
   ("what a search leaves out: long titles"). A regex scores
   every match alike, so regex hits rank by coverage times
   prominence. In
-  =skg-search= the literal hits rank first, by their own score.
+  =skg-search-menu= the literal hits rank first, by their own score.
 - Regex distance is tokenwise: a pattern never spans
   whitespace, because we split the query on whitespace before
   handing the pieces to RegexQuery. A true whole-title regex
   (one pattern that matches across spaces) would need a
   separate non-tokenized =raw_title= field. Not done yet.
-*** C-c f l   : skg-search-make-link
+** C-c e : mention
+Insert at point a link to a node found by its title. Mentioning
+takes the place of the search's going there.
+*** C-c e RET : skg-mention-fast
+As =C-c f RET=, but inserts at point a =[[id:X][TITLE]]= link to the
+node, labelled with its title as the node spells it, instead of going
+there. When several nodes have the title, it runs =C-c e l='s search,
+whose =C-c C-c= picks one. When none does, it makes the node, inserts
+the link, then goes to the new node. As with =C-c e l=, the buffer is
+not saved.
+*** C-c e l   : skg-mention-menu
 Search-then-link: pick a result, return here, get a link.
 
-Like =skg-search= but tailored for inserting a link to a node
+Like =skg-search-menu= but tailored for inserting a link to a node
 you don't yet know the ID of. The current buffer is not saved
 first: the position of point is remembered, and a detour through
 the search results' links works against your unsaved edits. Save
 the buffer afterwards. The same default search options as
-=skg-search= apply.
+=skg-search-menu= apply.
 
 In the resulting search buffer, find the result you want and
 press =C-c C-c=. The search buffer closes; you return to the
@@ -556,44 +598,6 @@ buffer you started in, at the position you were at; and a
 The label is the result's title with any inline links inside
 it reduced to their labels (so the new link's label is plain
 text, never another link inside a link).
-*** C-c f t   : skg-goto-by-title
-Go to a node by typing its title, completing it with TAB: an
-alternative to the text search, for a title you know.
-
-TAB extends what you typed as far as every title it is part of
-agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
-starting with =a=, to =ax=, whether or not =ax= is itself a title.
-It then lists the other titles it is part of, one per line, in the
-buffer =*skg titles*=; RET or a click on one there puts it in the
-minibuffer. A title is offered when the text stands in it starting
-where one of its words starts, case ignored: so it completes
-rightward within a word (=lo= to =love=), and finds the text in both
-directions across words (=love= offers =justice & love=), never
-leftward within a word (=as= does not offer =nmas=). Titles of more
-than five words are never offered, though typing one whole still
-finds its node; neither are those of nodes flagged
-=NoSearchMatching=, or those the skgrepo restriction keeps out. At
-most 100 are listed, with how many more there are.
-
-After the text TAB writes =(does not exist yet)= when no node has it
-as its title, or =(superstring titles exist too; C-c f to see them)=
-when one does and longer titles hold it too; =C-c f= in the minibuffer
-lists those again. Typing erases the note.
-
-RET:
-- when one node has the text as its title (case ignored), goes
-  there, as =C-c g i= does;
-- when several do, runs the text search (=C-c f RET=) on it;
-- when none does, asks for the skgrepo, as the clone does ("Repo for
-  the new node "TITLE" (default SKGREPO): "), makes a node with that
-  title and nothing else, and goes there.
-*** C-c f k   : skg-link-by-title
-As =C-c f t=, but inserts at point a =[[id:X][TITLE]]= link to the
-node, labelled with its title as the node spells it, instead of going
-there. When several nodes have the title, it runs =C-c f l='s search,
-whose =C-c C-c= picks one. When none does, it makes the node, inserts
-the link, then goes to the new node. As with =C-c f l=, the buffer is
-not saved.
 ** C-c h : help
 Help with skg itself: where the docs define a term (C-c h d), and
 what the headline at point is and what its heralds mean (C-c h p).
@@ -2254,7 +2258,8 @@ follows a link (C-c C-o), and <backspace> marks a node for deletion
 ** keys outside content views
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere:
-- Anywhere, in any buffer: C-c f RET, C-c f i and C-c f l (search),
+- Anywhere, in any buffer: C-c f RET, C-c f m and C-c f a (search),
+  C-c e RET and C-c e l (insert a link),
   C-c h d (go to where the docs define a term), C-c g i and C-c g I (go to a
   typed ID, or open it as a root) and C-c v l (switch the skgrepo restriction).
 - In magit: C-c g RET, C-c g l, C-c g r, C-c G RET and C-c G r (go
@@ -2274,7 +2279,7 @@ part of the graph. A few work elsewhere:
   C-c O n), and C-c z. The keys of any buffer, above, are bound here
   again, so that zippy reaches them: 'f d', 'g i'.
 - In a read-only report (an unknown graphnode's investigation, the import
-  result; skg-report-mode): search (C-c f RET, C-c f i), C-c C-o and
+  result; skg-report-mode): search (C-c f RET, C-c f m, C-c f a), C-c C-o and
   the C-c g / C-c G keys but C-c g b and C-c g v, C-c v e, C-c v l,
   C-c v s, C-c n i, C-c p i, and the linkstack keys (C-c u, C-c o i,
   C-c o l, C-c o n, C-c O i, C-c O l, C-c O n).

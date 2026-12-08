@@ -1118,7 +1118,7 @@ the client redraws the whole buffer. The rule, and when the delta is
 "whole", are in 'docs/api-and-formats.org', "The redraw delta"; the
 server computes it in 'server/view_text_delta.rs'.
 *** text search, search view, enrichment
-A *text search* (=C-c f=) answers with one message, which opens a
+A *text search* (=C-c f m=, =C-c f a=) answers with one message, which opens a
 *search view*: an ordinary view, named by its query (=search:TERMS=),
 whose roots are the hits, best first, each a write-protected
 occurrence of its node. Its buffer is the *search buffer*, a synonym

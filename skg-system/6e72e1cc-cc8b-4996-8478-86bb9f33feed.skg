@@ -1,0 +1,8 @@
+title: 'C-c e : mention'
+pid: 6e72e1cc-cc8b-4996-8478-86bb9f33feed
+body: |2-
+  Insert at point a link to a node found by its title. Mentioning
+  takes the place of the search's going there.
+contains:
+- 6f7667f1-a7b7-4844-ac09-e1ec2ad0c472
+- ece55f5a-d1e0-4556-a298-00f18d03d964

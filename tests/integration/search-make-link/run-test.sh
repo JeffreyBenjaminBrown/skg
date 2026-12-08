@@ -1,10 +1,10 @@
 #!/bin/bash
 
-# Integration test for skg-search-make-link.
+# Integration test for skg-mention-menu (C-c e l).
 # Verifies that, from a content view buffer (which is not visiting a
 # file), the user can:
 #   1. Position point somewhere inside the buffer.
-#   2. Run skg-search-make-link with some search terms.
+#   2. Run skg-mention-menu with some search terms.
 #   3. Pick a result with C-c C-c.
 #   4. Find a [[id:X][LABEL]] link inserted at the original point.
 

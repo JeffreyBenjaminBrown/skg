@@ -2,10 +2,10 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; 'skg-search-make-link' (C-c f l) searches for text and inserts a
+;;; 'skg-mention-menu' (C-c e l) searches for text and inserts a
 ;;; link to one of the results. Run from any buffer, typically a
 ;;; content view, it records the buffer object and point and runs the
-;;; same search as C-c f RET ('skg-search'). In the search buffer
+;;; same search as C-c f m ('skg-search-menu'). In the search buffer
 ;;; 'skg-search-make-link-mode' is on; its C-c C-c
 ;;; ('skg-search-make-link-finish') picks the result at point, kills
 ;;; the search buffer, returns to the source buffer at the saved
@@ -35,7 +35,7 @@
 ;; NOTE: deliberately not requiring skg-request-text-search here.
 ;; skg-request-text-search requires skg-client, and skg-client requires
 ;; this file — a real require cycle. The symbols we touch from there
-;; (`skg-search', `skg--search-buffer-setup-hook') are referenced only
+;; (`skg-search-menu', `skg--search-buffer-setup-hook') are referenced only
 ;; at runtime, not load time, and the hook lookup tolerates an
 ;; as-yet-undefined hook variable.
 
@@ -60,15 +60,15 @@ is turned on by `skg--maybe-activate-link-from-search-mode'.")
 
 (define-minor-mode skg-search-make-link-mode
   "Search-buffer mode for picking a result and inserting a link.
-Active only in search buffers opened by `skg-search-make-link'.
+Active only in search buffers opened by `skg-mention-menu'.
 The active binding is C-c C-c, which calls
 `skg-search-make-link-finish'."
   :keymap skg-search-make-link-mode-map
   :lighter " skg-link")
 
-(defun skg-search-make-link (search-terms)
+(defun skg-mention-menu (search-terms)
   "Search; then pick a result with C-c C-c to insert a link here.
-SEARCH-TERMS is the same prompt as `skg-search'. On C-c C-c
+SEARCH-TERMS is the same prompt as `skg-search-menu'. On C-c C-c
 in the search buffer, a [[id:X][LABEL]] link is inserted in
 this buffer at the position point currently has."
   (interactive "sSearch terms (for link insertion): ")
@@ -80,10 +80,10 @@ this buffer at the position point currently has."
   ;; commentary at the top of this file.
   (setq skg--link-from-search-pending
         (cons (current-buffer) (point)))
-  (skg-search search-terms))
+  (skg-search-menu search-terms))
 
 (defun skg--maybe-activate-link-from-search-mode ()
-  "If a `skg-search-make-link' was pending, configure this buffer for it.
+  "If a `skg-mention-menu' was pending, configure this buffer for it.
 Called from `skg--display-search-results' immediately after the
 search buffer is set up. Sets the buffer-local target and turns
 on `skg-search-make-link-mode'; clears the pending var so a later

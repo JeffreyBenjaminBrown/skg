@@ -47,7 +47,7 @@ body: |2-
     precedence. A paren attached to a pattern is regex syntax
     inside that piece, so =(cat|dog).*= still works. Groups nest.
   - *Phrases*: a balanced pair of double quotes (which pair, see
-    =skg-search=, above) encloses one operand: its words adjacent and
+    =skg-search-menu=, above) encloses one operand: its words adjacent and
     in order, searched literally, nothing in it a regex. A paren
     attached to its quote groups, =-"x y"= excludes it and =+"x y"=
     requires it.

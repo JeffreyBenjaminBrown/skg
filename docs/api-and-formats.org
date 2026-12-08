@@ -232,7 +232,7 @@ So far there are these endpoints:
     =listed= are the titles offered other than TEXT2, at most 100,
     those TEXT2 begins first, then those it stands later in, each
     group shortest first; =offered-count= counts them all. Which
-    titles are offered: =docs/COMMANDS.org=, "C-c f t"
+    titles are offered: =docs/COMMANDS.org=, "C-c f RET"
     ('server/title_completion.rs').
   - Request: =((request . "create titled node") (title . "TITLE")
     (into . "SKGREPO"))= makes a node titled TITLE, homed in SKGREPO,

@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# Integration test: title completion (C-c f t, C-c f k). TAB completes
+# Integration test: the fast search and mention (C-c f RET, C-c e RET),
+# which complete titles. TAB completes
 # "a" to "ax" and lists the longer titles; RET on "AX" goes to the
 # node ax; RET on a title no node has makes the node, in the skgrepo
 # asked for, links to it, and goes there.

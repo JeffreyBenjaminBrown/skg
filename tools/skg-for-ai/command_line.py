@@ -138,7 +138,7 @@ def parse_command_line (argv):
   search_parser . add_argument ( "terms", nargs = "+" )
   search_parser . add_argument (
     "--default", action = "store_true",
-    help = ( "search as the clients' default search ('C-c f RET') does: "
+    help = ( "search as the clients' menu search ('C-c f m') does: "
              "literally, then the other hits of the terms read as regex with "
              "Tantivy syntax; each balanced pair of double quotes, around all "
              "of the terms or a part, encloses a phrase, searched literally in "
@@ -147,7 +147,7 @@ def parse_command_line (argv):
              "takes none of --regex, --body, --operators" ))
   search_parser . add_argument (
     "--regex", action = "store_true",
-    help = "read each term as a regular expression ('C-c f i' option r)" )
+    help = "read each term as a regular expression ('C-c f a' option r)" )
   search_parser . add_argument (
     "--body", action = "store_true",
     help = "search the bodies too, not only titles and aliases (option b)" )

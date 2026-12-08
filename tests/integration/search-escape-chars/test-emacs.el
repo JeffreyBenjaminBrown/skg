@@ -1,5 +1,5 @@
 ;;; Integration test: literal search of titles with Tantivy operator
-;;; chars, and the default search (C-c f RET) of punctuated text, which
+;;; chars, and the menu search (C-c f m) of punctuated text, which
 ;;; finds the literal hit first.
 
 (load-file "../../../elisp/skg-init.el")
@@ -37,7 +37,7 @@
 search buffer is (gnid EXPECTED-GNID)."
   (message "=== Searching by default: %s ===" query)
   (setq integration-test-phase (format "searching %s by default" query))
-  (skg-search query)
+  (skg-search-menu query)
   (skg-test-wait-for-buffer (skg-search-buffer-name query))
   (skg-test-wait-for-response)
   (let ((search-buffer (get-buffer (skg-search-buffer-name query))))

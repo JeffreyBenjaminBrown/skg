@@ -53,11 +53,11 @@ describe('skg.define', function ()
     assert.is_not_nil(command)
     assert.are.equal(key.line, command.line)
     -- Emacs's terms too, as Emacs's define offers them.
-    local emacs_key = candidate(candidates, 'C-c f i (COMMANDS.org)')
+    local emacs_key = candidate(candidates, 'C-c f a (COMMANDS.org)')
     assert.is_not_nil(emacs_key)
-    assert.is_truthy(line_of(emacs_key):find('skg-search-interactive', 1, true))
+    assert.is_truthy(line_of(emacs_key):find('skg-search-advanced', 1, true))
     assert.is_not_nil(candidate(candidates,
-                                'skg-search-interactive (COMMANDS.org)'))
+                                'skg-search-advanced (COMMANDS.org)'))
     -- A section title is not a candidate: only keys and commands are.
     assert.is_nil(candidate(candidates, 'text search (COMMANDS-nvim.org)'))
   end)

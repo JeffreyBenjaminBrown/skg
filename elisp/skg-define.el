@@ -8,12 +8,12 @@
 ;;; ('skg-define--candidates') are each comma-separated name in a
 ;;; headline of 'docs/glossary.org', each term set in bold there
 ;;; ('*stale*'), and each key and command name in a headline of
-;;; 'docs/COMMANDS.org' ('C-c f i', 'skg-search-interactive', 'M-x
+;;; 'docs/COMMANDS.org' ('C-c f a', 'skg-search-advanced', 'M-x
 ;;; skg-reload'). Typed
 ;;; text that is no candidate is matched ignoring case: a term equal
 ;;; to it, or else one containing it, is visited; several are offered
 ;;; again; none is said. The repo root is 'skg--project-root'
-;;; ('skg-request-text-search.el'), which the search's help (C-c f i,
+;;; ('skg-request-text-search.el'), which the search's help (C-c f a,
 ;;; option h) uses too. The Neovim twin is 'nvim/lua/skg/define.lua'.
 ;;;
 ;;; Code:

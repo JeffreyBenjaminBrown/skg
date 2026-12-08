@@ -23,15 +23,15 @@
 names, a bold glossary term, and a COMMANDS.org key and command, each
 at the line that defines it."
   (let (( stale (test-skg-define--candidate "stale (glossary.org)") )
-        ( key (test-skg-define--candidate "C-c f i (COMMANDS.org)") )
+        ( key (test-skg-define--candidate "C-c f a (COMMANDS.org)") )
         ( command (test-skg-define--candidate
-                   "skg-search-interactive (COMMANDS.org)") )
+                   "skg-search-advanced (COMMANDS.org)") )
         ( bold (test-skg-define--candidate "clean baseline (glossary.org)") ))
     (should stale)
     (should (equal (test-skg-define--line-of stale)
                    "*** baseline, stale, edited, unedited"))
     (should key)
-    (should (string-match-p "\\`\\*+ C-c f i +: skg-search-interactive"
+    (should (string-match-p "\\`\\*+ C-c f a +: skg-search-advanced"
                             (test-skg-define--line-of key)))
     (should (equal (skg-define--term-line key)
                    (skg-define--term-line command)))
@@ -66,7 +66,7 @@ names containing it; else every candidate containing it matches."
          ( stale (funcall make "stale" "docs/glossary.org") )
          ( stale-graphnode (funcall make "edited stale graphnode"
                                     "docs/glossary.org") )
-         ( search (funcall make "C-c f i" "docs/COMMANDS.org") )
+         ( search (funcall make "C-c f a" "docs/COMMANDS.org") )
          ( candidates (list stale stale-graphnode search) ))
     (should (equal (skg-define--matches "stale (glossary.org)" candidates)
                    (list stale)))

@@ -1,14 +1,14 @@
-title: 'C-c f l   : skg-search-make-link'
+title: 'C-c e l   : skg-mention-menu'
 pid: ece55f5a-d1e0-4556-a298-00f18d03d964
 body: |2-
   Search-then-link: pick a result, return here, get a link.
 
-  Like =skg-search= but tailored for inserting a link to a node
+  Like =skg-search-menu= but tailored for inserting a link to a node
   you don't yet know the ID of. The current buffer is not saved
   first: the position of point is remembered, and a detour through
   the search results' links works against your unsaved edits. Save
   the buffer afterwards. The same default search options as
-  =skg-search= apply.
+  =skg-search-menu= apply.
 
   In the resulting search buffer, find the result you want and
   press =C-c C-c=. The search buffer closes; you return to the

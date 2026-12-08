@@ -4,8 +4,8 @@
 -- folds opened. The terms ('candidates') are each comma-separated name
 -- in a headline of docs/glossary.org, each term set in bold there
 -- ('*stale*'), and each key and command name in a headline of
--- docs/COMMANDS.org, the terms Emacs offers ('C-c f i',
--- 'skg-search-interactive'), then of its Neovim twin,
+-- docs/COMMANDS.org, the terms Emacs offers ('C-c f a',
+-- 'skg-search-advanced'), then of its Neovim twin,
 -- docs/COMMANDS-nvim.org ('<localleader>fi', ':SkgSearchInteractive').
 -- Typed text that is no candidate is matched ignoring case: a term
 -- equal to it, or else one containing it, is visited; several are

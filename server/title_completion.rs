@@ -163,17 +163,28 @@ pub fn title_entries (
     . cloned ()
     . collect () }
 
+/// Read the titles again, in a thread of their own, after a commit
+/// changed the index ('tantivy_commit_with_status'), so the next TAB
+/// finds them read.
+pub fn refresh_titles_in_background (
+  tantivy_index : &TantivyIndex,
+) {
+  let tantivy_index : TantivyIndex = tantivy_index . clone ();
+  std::thread::spawn ( move || { all_title_entries (&tantivy_index); } ); }
+
 /// Every primary title the index holds that may match a search, read
-/// once per generation of the index.
+/// once per generation of the index. The searcher is taken under the
+/// lock, so a refresh that waited for it never replaces newer titles
+/// with older ones.
 fn all_title_entries (
   tantivy_index : &TantivyIndex,
 ) -> Arc<Vec<TitleEntry>> {
   static CACHE : Mutex<Option<((usize, u64), Arc<Vec<TitleEntry>>)>> =
     Mutex::new (None);
+  let mut cache = CACHE . lock () . unwrap_or_else ( |poisoned| poisoned . into_inner () );
   let searcher : Searcher = tantivy_index . reader . searcher ();
   let key : (usize, u64) = ( Arc::as_ptr (&tantivy_index . index) as usize,
                              searcher . generation () . generation_id () );
-  let mut cache = CACHE . lock () . unwrap_or_else ( |poisoned| poisoned . into_inner () );
   if let Some ((cached_key, entries)) = cache . as_ref () {
     if *cached_key == key { return entries . clone (); }}
   let entries : Arc<Vec<TitleEntry>> =
