@@ -152,6 +152,35 @@ to mark changes processed or unprocessed (`heralds--request-texts')."
     ((pred consp) (concat "request:" (mapconcat (lambda (x) (format "%s" x)) part ":")))
     (_ (format "request:%s" part))))
 
+(defun heralds--view-request-texts (sexp)
+  "The text of each request in SEXP's '(viewRequests ...)', SEXP a
+headline's metadata, as the default scheme draws it: \"req:folder:NAME\",
+\"req:flags\", \"req:editable\", ..."
+  (mapcan
+   (lambda (part)
+     (pcase part
+       (`(folder . ,names) (mapcar (lambda (name) (format "req:folder:%s" name)) names))
+       ('flags (list "req:flags"))
+       ('editableView (list "req:editable"))
+       ('writeProtectedView (list "req:write-protected"))
+       ('writeProtectedSubtreeView (list "req:write-protected-subtree"))
+       (_ (list (format "req:%s" part)))))
+   (cdr (assq 'viewRequests (cdr-safe sexp)))))
+
+(declare-function skg--pending-detachment-at-point-p "skg-detach-attach" ())
+
+(defun heralds--requests-on-line (sexp)
+  "The requests SEXP, the metadata of the headline at point, makes, as
+the default scheme draws them: \"detach\" when it is a pending
+detachment (`skg--pending-detachment-at-point-p'), its edit requests
+and its view requests."
+  (append (and (memq 'noClaim (cdr-safe sexp))
+               (fboundp 'skg--pending-detachment-at-point-p)
+               (skg--pending-detachment-at-point-p)
+               (list "detach"))
+          (heralds--request-texts sexp)
+          (heralds--view-request-texts sexp)))
+
 (defun heralds--without-text (display text)
   "DISPLAY, a herald's display string, without its first TEXT and the
 space beside it; DISPLAY when it lacks TEXT."
@@ -165,20 +194,23 @@ space beside it; DISPLAY when it lacks TEXT."
               (t (concat before after)))))))
 
 (defun heralds--while-edited (text sexp)
-  "What a headline whose metadata the user changed to TEXT, reading as
-SEXP, shows until the server draws it anew: the herald it last had, its
-old requests taken out and its current ones appended, in the style
-nonstandard. Nil, to show the metadata, when it had none and asks
-nothing."
+  "What the headline at point, whose metadata the user changed to TEXT,
+reading as SEXP, shows until the server draws it anew: the herald it
+last had, its old requests taken out and its current ones appended
+\(`heralds--requests-on-line'), in the style nonstandard. Nil, to show
+the metadata, when it had none and asks nothing."
   (let* ((vnid (heralds--vnid-of-text text))
          (old (and vnid heralds--by-vnid (gethash vnid heralds--by-vnid)))
          (base (or (cdr old) ""))
-         (requests (heralds--request-texts sexp))
+         (requests (heralds--requests-on-line sexp))
          (face (heralds--style-face "nonstandard")))
     (when old
       (condition-case nil
-          (dolist (request (heralds--request-texts (car (read-from-string (car old)))))
-            (setq base (heralds--without-text base request)))
+          (let ((old-sexp (car (read-from-string (car old)))))
+            (dolist (request (append (and (memq 'noClaim (cdr-safe old-sexp)) (list "detach"))
+                                     (heralds--request-texts old-sexp)
+                                     (heralds--view-request-texts old-sexp)))
+              (setq base (heralds--without-text base request))))
         (error nil)))
     (let ((shown (string-join
                   (seq-remove #'string-empty-p

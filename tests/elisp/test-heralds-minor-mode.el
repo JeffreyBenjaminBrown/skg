@@ -569,6 +569,22 @@ that replaced it."
                    "request:unprocessed:node" "request:processed:node"
                    "request:processed:rel" "request:processed"))))
 
+(ert-deftest test-heralds-view-requests-and-detachments-show-at-once ()
+  "A view request shows at once on an edited headline, and so does a
+detachment under an editable parent."
+  (require 'skg-detach-attach)
+  (test-heralds--in-a-view '("* (skg (vnid 1) node (gnid p)) p"
+                             "** (skg (vnid 2) node (gnid a)) a")
+    (test-heralds--send '((view "v") (complete t) (heralds ("1" (("P" nil))) ("2" (("2C" nil))))))
+    (let ((heralds-edit-drawer #'ignore))
+      (goto-char (point-min))
+      (search-forward "(gnid a)")
+      (insert " (viewRequests (folder aliases) flags)")
+      (should (equal (test-heralds--displays) '("P" "2C req:folder:aliases req:flags")))
+      (insert " noClaim")
+      (should (equal (test-heralds--displays)
+                     '("P" "2C detach req:folder:aliases req:flags"))))))
+
 (ert-deftest test-heralds-a-processed-request-shows-at-once ()
   "Marking a change processed shows its request at once, after the
 herald the headline had, until the server draws it anew."

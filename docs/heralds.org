@@ -563,8 +563,9 @@ other way.
 While the user edits, a headline whose metadata changed keeps the
 herald it had, its requests made current: Emacs takes out the
 requests the old metadata made and appends those the new one makes,
-as the default scheme writes them ("request:delete"), in the style
-=nonstandard=. Once Emacs is idle, the server draws the edited
+as the default scheme writes them, in the style =nonstandard=: edit
+requests ("request:delete", "request:processed:rel"), view requests
+("req:flags") and a pending detachment ("detach"). Once Emacs is idle, the server draws the edited
 metadata in place of the old, with the headlines around it as last
 saved ("draw edited"), and the headline shows that herald until the
 save. Metadata that is no headline's, as the old text a diff view
