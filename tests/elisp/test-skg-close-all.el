@@ -106,6 +106,36 @@ module was not unloaded and therefore `require' declined to load it again."
         (when old-definition
           (fset 'skg-request-flag-search-matching old-definition))))))
 
+(ert-deftest test-skg-reload-runs-the-reload-on-disk ()
+  "A session's reload code may be older than the files on disk, and
+call what is gone: a reload once failed calling the removed
+`heralds-install-rules', so the user had to load `skg-reload.el' by
+hand first. `skg-reload' must run the reload on disk, not the one in
+memory; and a stale `skg-reload' that only reloads the modules, as
+one predating this did, must leave the current one installed."
+  (load-file (expand-file-name
+              "../../elisp/skg-reload.el"
+              test-skg-close-all--this-dir))
+  (let* ((elisp-dir (file-name-directory (symbol-file 'skg-reload 'defun)))
+         (stale-reload (lambda () (error "the stale reload code ran")))
+         (stale-command (lambda ()
+                          (interactive)
+                          (skg--reload-modules elisp-dir))))
+    (fset 'skg--reload-everything stale-reload)
+    (skg-reload)
+    (should-not (eq (symbol-function 'skg--reload-everything) stale-reload))
+    (fset 'skg-reload stale-command)
+    ;; The stale command carries nothing across the unload, so the
+    ;; test puts back what `skg-reload' would have kept (the herald
+    ;; renderer the tests run under, say).
+    (let ((kept (mapcar (lambda (sym)
+                          (cons sym (and (boundp sym) (symbol-value sym))))
+                        skg--reload-preserved-vars)))
+      (unwind-protect (skg-reload)
+        (dolist (pair kept) (set (car pair) (cdr pair)))))
+    (should-not (eq (symbol-function 'skg-reload) stale-command))
+    (should (fboundp 'skg--reload-read-self))))
+
 (ert-deftest test-skg-close-all-spares-org-buffer-with-skg-heading ()
   "A real file the user is editing must survive `skg-close-all-skg-buffers',
 even when it is an org file whose first headline begins with `(skg'

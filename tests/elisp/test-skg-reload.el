@@ -23,7 +23,8 @@ wiping the labels and signalling.  `skg-reload' must still surface the
 error and leave the captured labels installed."
   (let ((heralds--skgrepo-labels '(("main" . "m")))
         (heralds--foreign-skgrepos '("theirs")))
-    (cl-letf (((symbol-function 'skg--reload-modules)
+    (cl-letf (((symbol-function 'skg--reload-read-self) #'ignore)
+              ((symbol-function 'skg--reload-modules)
                (lambda (&rest _)
                  (setq heralds--skgrepo-labels nil
                        heralds--foreign-skgrepos nil)
@@ -51,7 +52,8 @@ signals."
           (skg-config-dir "/x/")
           (skg-linkstack '(("id1" "title 1")))
           (heralds--skgrepo-labels nil))
-      (cl-letf (((symbol-function 'skg--reload-modules)
+      (cl-letf (((symbol-function 'skg--reload-read-self) #'ignore)
+		((symbol-function 'skg--reload-modules)
                  (lambda (&rest _)
                    (setq skg-port nil
                          skg-config-file-path nil

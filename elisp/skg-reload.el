@@ -3,9 +3,12 @@
 ;;; Commentary:
 ;;;
 ;;; 'skg-reload' (M-x skg-reload) reloads every skg module from disk,
-;;; to pick up code changes without restarting Emacs. Nothing in the
-;;; client requires this file; load it with 'load-file' first (as
-;;; docs/setup.org does). It closes the connection first
+;;; to pick up code changes without restarting Emacs. 'skg-init.el'
+;;; loads this file (so does docs/setup.org, before the client is
+;;; loaded). The command first reads this file again
+;;; ('skg--reload-read-self') and then runs the reload it defines
+;;; ('skg--reload-everything'), so that a reload never runs the reload
+;;; code of an older session: code that might call what is gone. It closes the connection first
 ;;; ('skg-connection-end'), unloads every feature the session loaded
 ;;; from the client's folder ('skg--reload-loaded-client-features'),
 ;;; then loads 'skg-init.el' again ('skg--reload-modules').
@@ -36,6 +39,13 @@ test may have set. See `skg-reload'.")
 
 (defun skg-reload ()
   "Unload *almost* all skg features and reload from disk.
+
+It reads this file, `skg-reload.el', again before anything else
+\(`skg--reload-read-self'), and runs the reload that defines
+\(`skg--reload-everything'): the code of a reload is always the code
+on disk, never an older session's, which might call what is gone.
+`skg-init.el' loads this file, so that even a session whose
+`skg-reload' predates this loads the current one by reloading once.
 
 Two files are deliberately absent from the unload list:
 
@@ -88,6 +98,21 @@ The open connection to the server is closed first
 \(`skg-connection-end'), so that the reloaded client does not leave
 the old one open beside the one it makes on its next request."
   (interactive)
+  (skg--reload-read-self)
+  (skg--reload-everything))
+
+(defun skg--reload-read-self ()
+  "Load `skg-reload.el' from disk, redefining the reload's code.
+The source, not a compiled copy, which could be older; a separate
+function so that a test that stubs the reload's parts can keep this
+from redefining them."
+  (load (expand-file-name "skg-reload.el"
+                          (file-name-directory
+                           (symbol-file 'skg-reload 'defun)))
+        nil t t))
+
+(defun skg--reload-everything ()
+  "The reload `skg-reload' runs, once it has read this file anew."
   (when (fboundp 'skg-connection-end)
     (skg-connection-end))
   (let* ((client-settings

@@ -172,4 +172,12 @@
   (require 'skg-readable-ids)
   (require 'skg-file-minor-mode)
   (require 'skg-zippy-mode)
-  (require 'skg-iterate) )
+  (require 'skg-iterate)
+  ;; Loaded, not required: the session may hold an older copy, whose
+  ;; 'skg-reload' would run old code. Loading it here, which every
+  ;; reload does, lets the next reload run the current code
+  ;; ('skg-reload'). The source, since 'skg-reload' reads that too.
+  (load (expand-file-name
+         "skg-reload.el"
+         (file-name-directory (or load-file-name buffer-file-name)))
+        nil t t) )

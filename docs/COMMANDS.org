@@ -2746,9 +2746,11 @@ notice first).
 Unloads all skg elisp modules and reloads them from disk.
 Useful when you've changed elisp code
 and want to pick up the changes without restarting Emacs.
-An Emacs session started before a commit that adds a client file
-needs 'skg-reload.el' loaded again (or a restart)
-to pick up later edits to that file.
+It reads its own file, 'skg-reload.el', again first, so the reload
+that runs is always the one on disk, never an older session's.
+A session whose 'skg-reload' predates that (2026-12-08) may need to
+run it twice: the first run loads the current one, and may end in
+an error from its own old code.
 * TODO edits for the above
 alternatives
 ** C-c g -> git, C-c v -> visit, C-c s -> show
