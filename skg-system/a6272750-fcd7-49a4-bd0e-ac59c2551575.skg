@@ -1,0 +1,8 @@
+title: '<localleader>e : mention'
+pid: a6272750-fcd7-49a4-bd0e-ac59c2551575
+body: |2-
+  Insert at the cursor a link to a node found by its title. Mentioning
+  takes the place of the search's going there.
+contains:
+- dd2e5548-5b49-455d-8b05-36100d47efaa
+- 7c01b1f7-bc63-45d1-a8ca-57076204d2b1

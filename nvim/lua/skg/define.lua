@@ -6,7 +6,7 @@
 -- ('*stale*'), and each key and command name in a headline of
 -- docs/COMMANDS.org, the terms Emacs offers ('C-c f a',
 -- 'skg-search-advanced'), then of its Neovim twin,
--- docs/COMMANDS-nvim.org ('<localleader>fi', ':SkgSearchInteractive').
+-- docs/COMMANDS-nvim.org ('<localleader>fa', ':SkgSearchAdvanced').
 -- Typed text that is no candidate is matched ignoring case: a term
 -- equal to it, or else one containing it, is visited; several are
 -- offered again, a choice among them required; none is said. The Lua

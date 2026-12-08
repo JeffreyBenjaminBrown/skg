@@ -1,8 +1,8 @@
--- PURPOSE: Text search. <localleader>ff (':SkgSearch', 'search')
+-- PURPOSE: Text search. <localleader>fm (':SkgSearchMenu', 'search')
 -- asks the server for its default search (docs/COMMANDS-nvim.org, "the
 -- default search": the literal search of the titles, then their
 -- pattern search's other hits, leaving out long titles);
--- <localleader>fi (':SkgSearchInteractive', 'search_interactive')
+-- <localleader>fa (':SkgSearchAdvanced', 'search_interactive')
 -- first asks for options: regex, body text, Tantivy syntax, a
 -- title-length threshold, or help. Both send the request through
 -- 'request_text_search', which asks again when the server asks
@@ -116,7 +116,7 @@ end
 
 ---Open docs/COMMANDS-nvim.org, Neovim's twin of the docs/COMMANDS.org
 ---Emacs opens (falling back to that), unfolded, with the cursor on
----the first headline documenting the search-interactive command.
+---the first headline documenting the advanced search's command.
 function M.search_interactive_help ()
   local repo_root = M.repo_root()
   local doc = repo_root .. '/docs/COMMANDS-nvim.org'
@@ -127,9 +127,9 @@ function M.search_interactive_help ()
   vim.cmd('edit ' .. vim.fn.fnameescape(doc))
   vim.cmd('silent! %foldopen!')
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
-  local found = vim.fn.search('^\\*\\+.*search.interactive', 'cW')
+  local found = vim.fn.search('^\\*\\+.*search.advanced', 'cW')
   if found == 0 then
-    vim.notify("Couldn't find the search-interactive headline;"
+    vim.notify("Couldn't find the advanced search's headline;"
                .. ' showing the whole file.')
   end
 end

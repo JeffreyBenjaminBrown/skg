@@ -1,0 +1,13 @@
+title: '<localleader>ff : :SkgSearchFast'
+pid: 259132b3-1821-4357-9d65-d76d179ac65b
+body: |2-
+  Go to a node by typing its title, completing it with <Tab>: the fast
+  search, beside the menu search (<localleader>fm). As Emacs's =C-c f
+  RET= (=docs/COMMANDS.org=), but the title is typed in a small input
+  window of its own, and the titles <Tab> lists show in a window above
+  it, where <C-n> and <C-p> step through them, each putting its title
+  in the input. After the text <Tab> writes, in the nonstandard herald
+  style, =(Matched. C-f for yet more.)=, =(No match. C-f for yet more.)=
+  or =(No match.)=; <C-f> shows the list again. <CR> goes there, runs
+  the menu search when several nodes have the title, and makes the node,
+  asking for its skgrepo, when none does. <Esc> or <C-c> abandons it.

@@ -46,9 +46,9 @@ describe('skg.define', function ()
     assert.is_truthy(line_of(bold):find('*clean baseline*', 1, true))
     assert.are.equal('*', line_of(bold):sub(bold.column + 1,
                                             bold.column + 1))
-    local key = candidate(candidates, '<localleader>fi (COMMANDS-nvim.org)')
+    local key = candidate(candidates, '<localleader>fa (COMMANDS-nvim.org)')
     local command = candidate(candidates,
-                              ':SkgSearchInteractive (COMMANDS-nvim.org)')
+                              ':SkgSearchAdvanced (COMMANDS-nvim.org)')
     assert.is_not_nil(key)
     assert.is_not_nil(command)
     assert.are.equal(key.line, command.line)

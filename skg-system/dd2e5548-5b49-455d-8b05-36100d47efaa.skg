@@ -1,0 +1,7 @@
+title: '<localleader>ee : :SkgMentionFast'
+pid: dd2e5548-5b49-455d-8b05-36100d47efaa
+body: |2-
+  As <localleader>ff, but inserts at the cursor a =[[id:X][TITLE]]= link
+  to the node instead of going there. When several nodes have the title,
+  it runs <localleader>el's search; when none does, it makes the node,
+  inserts the link, then goes to the new node.

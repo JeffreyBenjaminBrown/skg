@@ -55,12 +55,16 @@ M.commands = {
   DeleteReferencesToAbsentNode = { module = 'skg.delete_references_to_absent_node',
                                    fn = 'delete_references_to_absent_node',
                                    desc = 'Remove owned references to the unknown viewnode at point' },
-  Search = { module = 'skg.text_search', fn = 'search',
-             desc = 'Text search: literal hits, then pattern hits; no body, no long titles' },
-  SearchInteractive = { module = 'skg.text_search', fn = 'search_interactive',
-                        desc = 'Text search choosing r/b/t/n options' },
-  SearchMakeLink = { module = 'skg.search_make_link', fn = 'search_make_link',
-                     desc = 'Search, pick a result, insert a link to it' },
+  SearchFast = { module = 'skg.title_completion', fn = 'search_fast',
+                 desc = 'Go to a node by its title, <Tab> completing it' },
+  SearchMenu = { module = 'skg.text_search', fn = 'search',
+                 desc = 'Text search: literal hits, then pattern hits; no body, no long titles' },
+  SearchAdvanced = { module = 'skg.text_search', fn = 'search_interactive',
+                     desc = 'Text search choosing r/b/t/n options' },
+  MentionFast = { module = 'skg.title_completion', fn = 'mention_fast',
+                  desc = 'Insert a link to a node found by its title, <Tab> completing it' },
+  MentionMenu = { module = 'skg.search_make_link', fn = 'search_make_link',
+                  desc = 'Search, pick a result, insert a link to it' },
   Define = { module = 'skg.define', fn = 'define',
              desc = 'Go to where the docs define a term' },
   GotoMostFocused = { module = 'skg.id_search', fn = 'goto_most_focused',
@@ -442,9 +446,11 @@ end
 M.content_view_bindings = {
   { 'dd', 'Delete' },                    -- C-c <backspace>
   { 'dR', 'DeleteRecursive' },           -- C-u C-c <backspace>
-  { 'ff', 'Search' },                    -- C-c f RET
-  { 'fi', 'SearchInteractive' },         -- C-c f i
-  { 'fl', 'SearchMakeLink' },            -- C-c f l
+  { 'ff', 'SearchFast' },                -- C-c f RET
+  { 'fm', 'SearchMenu' },                -- C-c f m
+  { 'fa', 'SearchAdvanced' },            -- C-c f a
+  { 'ee', 'MentionFast' },               -- C-c e RET
+  { 'el', 'MentionMenu' },               -- C-c e l
   { 'hd', 'Define' },                    -- C-c h d
   { 'gg', 'GotoMostFocused' },           -- C-c g RET
   { '<C-o>', 'GotoMostFocused' },        -- C-c C-o; after gg, which messages name
@@ -563,11 +569,11 @@ M.content_view_bindings = {
 M.follow_confirmation_bindings = { approve = 'cc', decline = 'ck' }
 
 ---The subset used by .skg file buffers (the file-minor-mode analog).
----The seven keys of 'M.global_bindings' are here too, so that zippy,
+---The nine keys of 'M.global_bindings' are here too, so that zippy,
 ---which reads this table and not the global one, reaches them.
 M.file_bindings = {
-  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' },
-  { 'fl', 'SearchMakeLink' }, { 'hd', 'Define' },
+  { 'ff', 'SearchFast' }, { 'fm', 'SearchMenu' }, { 'fa', 'SearchAdvanced' },
+  { 'ee', 'MentionFast' }, { 'el', 'MentionMenu' }, { 'hd', 'Define' },
   { 'gi', 'GotoById' }, { 'gI', 'GotoByIdAsRoot' }, { 'vl', 'RestrictRepoSet' },
   { 'gg', 'GotoMostFocused' }, { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
@@ -581,7 +587,8 @@ M.file_bindings = {
 ---The subset used by read-only report buffers: an unknown node's
 ---investigation and the import result.
 M.report_bindings = {
-  { 'ff', 'Search' }, { 'fi', 'SearchInteractive' }, { 'hd', 'Define' },
+  { 'ff', 'SearchFast' }, { 'fm', 'SearchMenu' }, { 'fa', 'SearchAdvanced' },
+  { 'hd', 'Define' }, -- not ee or el: a report takes no link
   { 'gg', 'GotoMostFocused' }, { '<C-o>', 'GotoMostFocused' },
   { 'GG', 'GotoMostFocusedAndCloseThis' },
   { 'gl', 'GotoLeastFocused' },
@@ -608,9 +615,11 @@ M.terminal_bindings = {
 ---The keys of every buffer, bound globally by plugin/skg.lua, as
 ---Emacs binds them with 'global-set-key'.
 M.global_bindings = {
-  { 'ff', 'Search' },             -- C-c f RET
-  { 'fi', 'SearchInteractive' },  -- C-c f i
-  { 'fl', 'SearchMakeLink' },     -- C-c f l
+  { 'ff', 'SearchFast' },         -- C-c f RET
+  { 'fm', 'SearchMenu' },         -- C-c f m
+  { 'fa', 'SearchAdvanced' },     -- C-c f a
+  { 'ee', 'MentionFast' },        -- C-c e RET
+  { 'el', 'MentionMenu' },        -- C-c e l
   { 'hd', 'Define' },             -- C-c h d
   { 'gi', 'GotoById' },           -- C-c g i
   { 'gI', 'GotoByIdAsRoot' },     -- C-c g I

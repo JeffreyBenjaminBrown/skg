@@ -1,4 +1,4 @@
--- PURPOSE: <localleader>fl (':SkgSearchMakeLink', 'search_make_link')
+-- PURPOSE: <localleader>el (':SkgMentionMenu', 'search_make_link')
 -- searches for text and inserts a link to one of the results: run from
 -- any buffer, it records the buffer and cursor, searches, and in the
 -- search buffer a pick (<localleader>cc, Emacs's C-c C-c, bound by

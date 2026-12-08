@@ -1,4 +1,4 @@
-title: '<localleader>ff : :SkgSearch'
+title: '<localleader>fm : :SkgSearchMenu'
 pid: 12f1e0d1-53fb-487c-b2ff-cbc72e3547bc
 body: |2-
   Text search across titles and aliases, returning every
@@ -59,7 +59,7 @@ body: |2-
   egret= work too; =(foo= and =Foo - Bar= are no patterns, so are
   searched literally only, and the notice (a notification) says why:
   : Searched only literally: the terms cannot be read as a pattern (operator syntax: '-' needs a pattern attached).
-  The answer is that of ':SkgSearchInteractive' (below) with no
+  The answer is that of ':SkgSearchAdvanced' (below) with no
   option, followed by what it adds with options =rt=; nothing marks
   where the literal hits end. The two searches are one when the words
   hold only letters, digits and spaces, and no =AND=, =OR= or =NOT=.

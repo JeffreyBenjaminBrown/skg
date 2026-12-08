@@ -4,7 +4,8 @@ body: |2-
   Most keys above are bound only in a content view, a buffer showing
   part of the graph. A few work elsewhere; every ':Skg' command works
   anywhere.
-  - In every buffer: <localleader>ff, fi and fl (search),
+  - In every buffer: <localleader>ff, fm and fa (search), ee and el
+    (insert a link),
     <localleader>hd (go to where the docs define a term),
     <localleader>gi and <localleader>gI (go to a typed ID, or open it as a root) and <localleader>vl (switch the
     skgrepo restriction), as global keys, which another plugin's keys
@@ -27,7 +28,7 @@ body: |2-
     keys of every buffer, above, are in this buffer's own table too, so
     that zippy reaches them: 'fd', 'gi'.
   - In a read-only report (an unknown graphnode's investigation, the import
-    result): <localleader>ff, fi and fd, <localleader><C-o> and the
+    result): <localleader>ff, fm, fa and hd, <localleader><C-o> and the
     <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,
     <localleader>ni and ip, the linkstack keys (<localleader>u, U, oi,
     ol, on, Oi, Ol, On), and <localleader>z.

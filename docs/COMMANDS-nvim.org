@@ -283,7 +283,18 @@ quotes as phrases: "the interactive search's option n changes the 8
 pattern)". When it
 leaves out every hit, that is the whole answer, after "No hit has a
 short enough title."
-*** <localleader>ff : :SkgSearch
+*** <localleader>ff : :SkgSearchFast
+Go to a node by typing its title, completing it with <Tab>: the fast
+search, beside the menu search (<localleader>fm). As Emacs's =C-c f
+RET= (=docs/COMMANDS.org=), but the title is typed in a small input
+window of its own, and the titles <Tab> lists show in a window above
+it, where <C-n> and <C-p> step through them, each putting its title
+in the input. After the text <Tab> writes, in the nonstandard herald
+style, =(Matched. C-f for yet more.)=, =(No match. C-f for yet more.)=
+or =(No match.)=; <C-f> shows the list again. <CR> goes there, runs
+the menu search when several nodes have the title, and makes the node,
+asking for its skgrepo, when none does. <Esc> or <C-c> abandons it.
+*** <localleader>fm : :SkgSearchMenu
 Text search across titles and aliases, returning every
 matching node. Prominent nodes (roots, cycle members,
 mentioned nodes, and nodes that had an org-roam ID before import)
@@ -342,7 +353,7 @@ pasted title find their notes first, and =histor.*= and =heron OR
 egret= work too; =(foo= and =Foo - Bar= are no patterns, so are
 searched literally only, and the notice (a notification) says why:
 : Searched only literally: the terms cannot be read as a pattern (operator syntax: '-' needs a pattern attached).
-The answer is that of ':SkgSearchInteractive' (below) with no
+The answer is that of ':SkgSearchAdvanced' (below) with no
 option, followed by what it adds with options =rt=; nothing marks
 where the literal hits end. The two searches are one when the words
 hold only letters, digits and spaces, and no =AND=, =OR= or =NOT=.
@@ -374,7 +385,7 @@ arrives whole, in one answer, and is an ordinary view.
 
 Run 'GotoMostFocused' (<localleader>gg, below) from one of the links in the
 search results to open the view from that node.
-*** <localleader>fi : :SkgSearchInteractive (search-interactive)
+*** <localleader>fa : :SkgSearchAdvanced (search-advanced)
 Same as Search, but after the search terms it prompts:
 
 : Type a character for each search option: (r)egex, (b)ody, (t)antivy syntax, title le(n)gth threshold, (h)elp:
@@ -382,7 +393,7 @@ Same as Search, but after the search terms it prompts:
 Type one character for each option you want, in any order,
 then press Enter. An option not typed is off: an empty answer is
 the literal search of titles and aliases, and =rt= the pattern
-search; ':SkgSearch' shows the first's hits, then the second's
+search; ':SkgSearchMenu' shows the first's hits, then the second's
 others. Either way the default title-length threshold, 8, applies
 unless =n= redefines it. Unrecognized characters are ignored. With
 =r= or =t=, words that cannot be read in that syntax are an error,
@@ -390,7 +401,7 @@ which ends by saying which options to leave off to search them
 literally. Quotes mean phrases only with =t=: with no option,
 ="love and happiness"= finds a title holding any of the three words,
 as the unquoted words do; with =t= or =rt=, the titles holding the
-phrase, as ':SkgSearch' finds them (above), the phrase searched
+phrase, as ':SkgSearchMenu' finds them (above), the phrase searched
 literally even with =r=.
 Typing =h= opens this documentation (docs/COMMANDS-nvim.org,
 falling back to docs/COMMANDS.org if that file is missing), with
@@ -419,7 +430,7 @@ is still shown, with a notice that the search failed.
   none out. See "what a search leaves out: long titles", above.
 **** Query syntax of the literal search (phrase/operators=false, regex=false)
 Queries are literal. This is the search an empty answer to the
-options asks for, and the first half of ':SkgSearch'. The query string is split on whitespace,
+options asks for, and the first half of ':SkgSearchMenu'. The query string is split on whitespace,
 and any word containing a Tantivy operator character
 (=+ - & | ! ( ) { } [ ] ^ " ~ * ? : \=) or the bare keyword
 =AND= / =OR= / =NOT= is wrapped as a phrase so its contents
@@ -427,7 +438,7 @@ are searched literally. Words without specials pass through.
 - *OR between words*. "dog cat" matches titles containing
   either word; a title with both outranks one with only one.
 - *Quotes are text*. ="love and happiness"= matches what the
-  unquoted words match: each word alone, not the phrase. (':SkgSearch'
+  unquoted words match: each word alone, not the phrase. (':SkgSearchMenu'
   reads quotes as phrases.)
 - *Literal special characters*. A title like "C++ tips",
   "[draft] plan", or "cat:dog" is findable by typing its
@@ -481,7 +492,7 @@ at the document level:
 - =+poli.* -bio.*= — same as above, without the keywords.
 - =poli.* OR sci.*= — explicit OR, same as the default.
 - ="love and happiness" -diet.*= — a balanced pair of double quotes
-  (which pair, see ':SkgSearch', above) encloses one operand: its
+  (which pair, see ':SkgSearchMenu', above) encloses one operand: its
   words adjacent and in order, searched literally, nothing in it a
   regex; =-"x y"= excludes it and =+"x y"= requires it.
 Keywords are consumed rather than matched as patterns. An
@@ -505,19 +516,27 @@ to MUST.
   ("what a search leaves out: long titles"). A regex scores
   every match alike, so regex hits rank by coverage times
   prominence. In
-  ':SkgSearch' the literal hits rank first, by their own score.
+  ':SkgSearchMenu' the literal hits rank first, by their own score.
 - Regex distance is tokenwise: a pattern never spans
   whitespace, because we split the query on whitespace before
   handing the pieces to RegexQuery. A true whole-title regex
   (one pattern that matches across spaces) would need a
   separate non-tokenized =raw_title= field. Not done yet.
-*** <localleader>fl : :SkgSearchMakeLink
+** <localleader>e : mention
+Insert at the cursor a link to a node found by its title. Mentioning
+takes the place of the search's going there.
+*** <localleader>ee : :SkgMentionFast
+As <localleader>ff, but inserts at the cursor a =[[id:X][TITLE]]= link
+to the node instead of going there. When several nodes have the title,
+it runs <localleader>el's search; when none does, it makes the node,
+inserts the link, then goes to the new node.
+*** <localleader>el : :SkgMentionMenu
 Search-then-link: pick a result, return here, get a link.
 
-Like ':SkgSearch' but tailored for inserting a link to a node
+Like ':SkgSearchMenu' but tailored for inserting a link to a node
 you don't yet know the ID of. The buffer and cursor position you
 called it from are remembered. The same default search options
-as ':SkgSearch' apply.
+as ':SkgSearchMenu' apply.
 
 As in the Emacs client, the source buffer is not saved before
 the search runs -- only its position is recorded. (Saving first
@@ -2172,7 +2191,8 @@ zippy's or unbound while it is on, as Emacs's printable keys are.
 Most keys above are bound only in a content view, a buffer showing
 part of the graph. A few work elsewhere; every ':Skg' command works
 anywhere.
-- In every buffer: <localleader>ff, fi and fl (search),
+- In every buffer: <localleader>ff, fm and fa (search), ee and el
+  (insert a link),
   <localleader>hd (go to where the docs define a term),
   <localleader>gi and <localleader>gI (go to a typed ID, or open it as a root) and <localleader>vl (switch the
   skgrepo restriction), as global keys, which another plugin's keys
@@ -2195,7 +2215,7 @@ anywhere.
   keys of every buffer, above, are in this buffer's own table too, so
   that zippy reaches them: 'fd', 'gi'.
 - In a read-only report (an unknown graphnode's investigation, the import
-  result): <localleader>ff, fi and fd, <localleader><C-o> and the
+  result): <localleader>ff, fm, fa and hd, <localleader><C-o> and the
   <localleader>g / G keys but gb and gv, <localleader>ve, vl and vs,
   <localleader>ni and ip, the linkstack keys (<localleader>u, U, oi,
   ol, on, Oi, Ol, On), and <localleader>z.
