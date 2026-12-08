@@ -119,9 +119,10 @@ body: |2-
   =req:folder:...=, =req:flags=, =req:editable=,
   =req:write-protected= and =req:write-protected-subtree=
   request a view.
-  =delete=, =merge:...=, =request:strip attribution=, =request:no search matching=
-  or =request:search matching=, and in the diff view =restore membership=
-  and =restore node=, are save requests.
+  =request:delete=, =request:merge:...=, =request:strip attribution=,
+  =request:no search matching= or =request:search matching=, and in the
+  diff view =request:restore membership= and =request:restore node=, are
+  save requests.
 
   An unknown viewnode, standing for an unknown graphnode, is labeled
   =Reference to unknown node.=. A

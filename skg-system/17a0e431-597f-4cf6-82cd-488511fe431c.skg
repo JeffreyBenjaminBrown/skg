@@ -6,7 +6,7 @@ body: |2-
   as HEAD had it: its file in its home skgrepo, its own relationships
   included, and its place in each list that recorded it at HEAD (at its
   index there, in the skgrepo that recorded it), unless that recorder is
-  itself deleted. The headline shows =restore node= until the save. On
+  itself deleted. The headline shows =request:restore node= until the save. On
   any other headline it refuses at once, with "Only a node deleted
   since HEAD can be restored; restoreNode belongs on a ghost
   (skg-restore-deleted-node)". It does not save. Save the view

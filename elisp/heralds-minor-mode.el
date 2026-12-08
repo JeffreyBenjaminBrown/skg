@@ -109,22 +109,97 @@ headline each belongs to, a string: each a display string, or nil for
 a headline drawn as its metadata. Nil until the first come.")
 (put 'heralds--drawn 'permanent-local t)
 
+(defvar-local heralds--by-vnid nil
+  "The last herald the server drew for each headline of this buffer
+with a viewnode ID: a hash table from the ID, a string, to (METADATA .
+DISPLAY), METADATA the text it was drawn for. A headline whose metadata
+the user changed keeps it, with its requests made current
+\(`heralds--while-edited'), until the server draws it anew.")
+(put 'heralds--by-vnid 'permanent-local t)
+
+(defun heralds--vnid-of-text (text)
+  "The viewnode ID in TEXT, a headline's metadata, as a string, or nil."
+  (and (string-match "(vnid \"?\\([^ )\"]+\\)" text)
+       (match-string 1 text)))
+
+(defun heralds--request-texts (sexp)
+  "The text of each request in SEXP's '(editRequest ...)', SEXP a
+headline's metadata, as the default scheme draws it: \"request:delete\",
+\"request:~REPO\", ..."
+  (mapcar
+   (lambda (part)
+     (pcase part
+       ('delete "request:delete")
+       ('restoreRel "request:restore membership")
+       ('restoreNode "request:restore node")
+       ('stripAttribution "request:strip attribution")
+       (`(merge ,id) (format "request:merge:%s" id))
+       (`(relRepo ,repo) (format "request:~%s" repo))
+       (`(flag noSearchMatching true) "request:no search matching")
+       (`(flag noSearchMatching false) "request:search matching")
+       ((pred consp) (concat "request:" (mapconcat (lambda (x) (format "%s" x)) part ":")))
+       (_ (format "request:%s" part))))
+   (seq-remove (lambda (part) (eq (car-safe part) 'processed))
+               (cdr (assq 'editRequest (cdr-safe sexp))))))
+
+(defun heralds--without-text (display text)
+  "DISPLAY, a herald's display string, without its first TEXT and the
+space beside it; DISPLAY when it lacks TEXT."
+  (let ((at (string-search text display)))
+    (if (not at)
+        display
+      (let ((before (substring display 0 at))
+            (after (substring display (+ at (length text)))))
+        (cond ((string-suffix-p " " before) (concat (substring before 0 -1) after))
+              ((string-prefix-p " " after) (concat before (substring after 1)))
+              (t (concat before after)))))))
+
+(defun heralds--while-edited (text sexp)
+  "What a headline whose metadata the user changed to TEXT, reading as
+SEXP, shows until the server draws it anew: the herald it last had, its
+old requests taken out and its current ones appended, in the style
+nonstandard. Nil, to show the metadata, when it had none and asks
+nothing."
+  (let* ((vnid (heralds--vnid-of-text text))
+         (old (and vnid heralds--by-vnid (gethash vnid heralds--by-vnid)))
+         (base (or (cdr old) ""))
+         (requests (heralds--request-texts sexp))
+         (face (heralds--style-face "nonstandard")))
+    (when old
+      (condition-case nil
+          (dolist (request (heralds--request-texts (car (read-from-string (car old)))))
+            (setq base (heralds--without-text base request)))
+        (error nil)))
+    (let ((shown (string-join
+                  (seq-remove #'string-empty-p
+                              (cons base (mapcar (lambda (r) (if face (propertize r 'face face) r))
+                                                 requests)))
+                  " ")))
+      (and (not (string-empty-p shown)) shown))))
+
 (defvar heralds--failures-reported nil
   "The failure messages already shown, so that each shows once.")
 
-(defun heralds-install (buffer drawn &optional complete)
+(defun heralds-install (buffer drawn &optional complete of-headlines)
   "Keep DRAWN, an alist of (METADATA . RUNS), as heralds of BUFFER, and
 redraw its heralds. METADATA is a headline's metadata as a string, and
 RUNS its herald's runs, each (TEXT STYLE), STYLE nil for plain text,
 or nil for a headline drawn as its metadata. With COMPLETE, DRAWN
-replaces every herald BUFFER had."
+replaces every herald BUFFER had. With OF-HEADLINES, DRAWN is of
+headlines of a view, each kept by its viewnode ID too, for while the
+user edits it (`heralds--by-vnid')."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
       (when (or complete (not heralds--drawn))
         (setq heralds--drawn (make-hash-table :test 'equal)
+              heralds--by-vnid (make-hash-table :test 'equal)
               heralds--edits-asked nil))
       (dolist (entry drawn)
-        (puthash (car entry) (heralds--display-string (cdr entry)) heralds--drawn))
+        (let ((display (heralds--display-string (cdr entry)))
+              (vnid (heralds--vnid-of-text (car entry))))
+          (puthash (car entry) display heralds--drawn)
+          (when (and vnid of-headlines)
+            (puthash vnid (cons (car entry) display) heralds--by-vnid))))
       (when (bound-and-true-p heralds-minor-mode)
         (heralds--redraw-buffer)))))
 
@@ -153,7 +228,8 @@ the buffer's metadata shown."
               (lambda (vnid metadata)
                 (let ((runs (gethash vnid by-vnid 'absent)))
                   (unless (eq runs 'absent) (cons metadata runs))))))
-           (eq (cadr (assq 'complete message)) t)))))))
+           (eq (cadr (assq 'complete message)) t)
+           t))))))
 
 (defvar skg-view-id) ;; skg-buffer.el
 
@@ -206,10 +282,13 @@ text.")
 
 (declare-function skg-request-draw-edited "skg-request-view-heralds" (buffer edits))
 
-(defun heralds--note-edited (text sexp)
-  "Note that the headline whose metadata is TEXT, reading as SEXP, has
-no herald, and ask for it once Emacs is idle (`heralds-flush-edits')."
-  (let ((vnid (cadr (assq 'vnid (cdr-safe sexp)))))
+(defun heralds--note-edited (text sexp headline)
+  "Note that the metadata TEXT, reading as SEXP, has no herald, and ask
+for it once Emacs is idle (`heralds-flush-edits'). HEADLINE is non-nil
+when TEXT is a headline's; other metadata, as the old text a diff
+view quotes in a body, is drawn alone, never as the headline whose
+viewnode ID it repeats."
+  (let ((vnid (and headline (cadr (assq 'vnid (cdr-safe sexp))))))
     (unless heralds--edited
       (setq heralds--edited (make-hash-table :test 'equal)))
     (puthash text (and vnid (format "%s" vnid)) heralds--edited)
@@ -474,7 +553,9 @@ the buffer; a quit leaves the redraw to the next idle moment
 overlay, tagged with the property `heralds', over its metadata. Until
 the server's first heralds for the buffer come, a pending overlay
 hides the metadata; after, metadata the server drew no herald for, as
-when the user edited it, shows as it is."
+when the user edited it, shows the line's last herald with its
+requests made current (`heralds--while-edited'), or itself when there
+is none."
   (save-excursion
     (let ((bol (line-beginning-position))
           (eol (line-end-position)))
@@ -488,9 +569,15 @@ when the user edited it, shows as it is."
                    (found (if heralds--drawn
                               (gethash text heralds--drawn 'absent)
                             'pending))
-                   (herald (if (eq found 'absent) nil found)))
+                   (headline (eql start (save-excursion
+                                        (goto-char bol)
+                                        (and (looking-at "\\*+ +(skg")
+                                             (- (match-end 0) 4)))))
+                   (herald (if (eq found 'absent)
+                               (and headline (heralds--while-edited text (nth 2 metadata)))
+                             found)))
               (when (eq found 'absent)
-                (heralds--note-edited text (nth 2 metadata)))
+                (heralds--note-edited text (nth 2 metadata) headline))
               (when herald
                 (let ((ov (make-overlay start end)))
                   (overlay-put ov 'display (if (eq herald 'pending) "" herald))

@@ -3,7 +3,7 @@ pid: 876f5afe-a155-4b18-83ac-9f8daa0e796a
 body: |2-
   C-c s n ('skg-restore-deleted-node'; Neovim '<localleader>sn',
   ':SkgRestoreDeletedNode') writes it into a ghost, the only
-  headline that accepts it (herald "restore node"). The save writes the
+  headline that accepts it (herald "request:restore node"). The save writes the
   node's file from the before-graph's copy of it (title, body, aliases,
   extra IDs, flags, home skgrepo, and its four relationship lists with
   their relRepos), as it writes any node. An out-link to a node still

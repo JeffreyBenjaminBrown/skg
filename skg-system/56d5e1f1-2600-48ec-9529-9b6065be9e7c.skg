@@ -10,10 +10,10 @@ body: |2-
   heralds are nonstandard. The six requests on a node, and the
   one on a ghost:
 
-  - =delete= — delete the node. Herald "delete". Written by =skg-delete=
+  - =delete= — delete the node. Herald "request:delete". Written by =skg-delete=
     (=C-c <backspace>=). Only an editable occurrence carries it.
   - =(merge ID)= — this node, the acquirer, acquires the node ID by a
-    nodeMerge (see =docs/merging.org=). Herald "merge:ID". Written by
+    nodeMerge (see =docs/merging.org=). Herald "request:merge:ID". Written by
     =skg-request-merge= (=C-c s m=). Only an editable occurrence
     carries it.
   - =(relRepo NAME)= — herald "request:~NAME".
@@ -51,7 +51,7 @@ body: |2-
     stands for, as HEAD recorded it: on a removed member, its content
     relationship to its viewparent; on a member of a partner folder carrying
     =(rel removed)=, the folder's relationship between it and the folder's
-    viewparent. Herald "restore membership". Written by
+    viewparent. Herald "request:restore membership". Written by
     =skg-restore-removed-membership= (=C-c s l=). Like the relRepo request it
     concerns that relationship, so a write-protected occurrence carries it
     too. On a ghost it is a parse error, "This node is deleted; restore
@@ -63,7 +63,7 @@ body: |2-
     relationship HEAD records is dropped with a warning.
   - =restoreNode=, on a ghost — in the diff view, write
     back the node this ghost stands for, as HEAD had it.
-    Herald "restore node". Written by =skg-restore-deleted-node=
+    Herald "request:restore node". Written by =skg-restore-deleted-node=
     (=C-c s n=). The only edit request a ghost accepts; =restoreNode= on
     anything else is a parse error.
 

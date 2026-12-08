@@ -496,10 +496,11 @@ keeps the rest; one with '(complete t)' replaces them all."
     (test-heralds--send '((view "w") (complete t) (heralds ("1" (("one" nil))))))
     (should (equal (test-heralds--displays) '(pending)))))
 
-(ert-deftest test-heralds-edited-metadata-shows-until-its-herald-comes ()
-  "A headline whose metadata the user edited shows it as it is, and
-asks the server, once Emacs is idle, for the herald of the edited
-metadata; an undo brings the old herald back."
+(ert-deftest test-heralds-edited-metadata-keeps-its-herald-until-the-new-one-comes ()
+  "A headline whose metadata the user edited keeps its herald, with the
+request it now makes appended in the style nonstandard, and asks the
+server, once Emacs is idle, for the herald of the edited metadata; an
+undo brings the old herald back."
   (test-heralds--in-a-view '("* (skg (vnid 1) node (gnid a)) a")
     (test-heralds--send '((view "v") (complete t) (heralds ("1" (("old" nil))))))
     (let ((asked nil))
@@ -507,16 +508,65 @@ metadata; an undo brings the old herald back."
         (goto-char (point-min))
         (search-forward "(gnid a)")
         (insert " (editRequest delete)")
-        (should (null (test-heralds--displays)))
+        (should (equal (test-heralds--displays) '("old request:delete")))
+        (let ((display (overlay-get (seq-find (lambda (ov) (overlay-get ov 'heralds))
+                                              (overlays-in (point-min) (point-max)))
+                                    'display)))
+          (should (eq (get-text-property (- (length display) 1) 'face display)
+                      'heralds-nonstandard-face)))
         (heralds-flush-edits)
         (should (equal asked `((,(current-buffer)
                                 (("1" . "(skg (vnid 1) node (gnid a) (editRequest delete))"))))))
         (heralds-flush-edits) ;; asked once
         (should (= (length asked) 1)))
-      (test-heralds--send '((view "v") (complete nil) (heralds ("1" (("delete" stop))))))
-      (should (equal (test-heralds--displays) '("delete")))
+      (test-heralds--send '((view "v") (complete nil) (heralds ("1" (("new" stop))))))
+      (should (equal (test-heralds--displays) '("new")))
       (delete-region (- (point) (length " (editRequest delete)")) (point))
       (should (equal (test-heralds--displays) '("old"))))))
+
+(ert-deftest test-heralds-metadata-quoted-in-a-body-is-drawn-alone ()
+  "A diff view's old text quotes old lines, metadata and all, in a
+body, repeating the viewnode IDs of the view's own headlines. That
+metadata is drawn alone, never as the headline whose ID it repeats,
+and does not take the headline's herald."
+  (test-heralds--in-a-view '("* (skg (vnid 1) flockFolder)"
+                             "  ** (skg (vnid 1) forksFolder)")
+    (test-heralds--send '((view "v") (complete t)
+                          (heralds ("1" (("Its mirrors are these." nil))))))
+    (should (equal (test-heralds--displays) '("Its mirrors are these.")))
+    (let ((asked nil))
+      (let ((heralds-edit-drawer (lambda (_buffer edits) (push edits asked))))
+        (heralds-flush-edits))
+      (should (equal asked '(((nil . "(skg (vnid 1) forksFolder)"))))))))
+
+(ert-deftest test-heralds-a-withdrawn-request-leaves-the-kept-herald ()
+  "When the user takes a request away, the herald the headline keeps
+until the server draws it anew loses that request, and gains the one
+that replaced it."
+  (test-heralds--in-a-view '("* (skg (vnid 1) node (gnid a) (editRequest delete)) a")
+    (test-heralds--send '((view "v") (complete t)
+                          (heralds ("1" (("2C" nil) (" " nil) ("request:delete" nonstandard))))))
+    (let ((heralds-edit-drawer #'ignore))
+      (goto-char (point-min))
+      (search-forward "(editRequest delete)")
+      (replace-match "(editRequest (merge b))")
+      (should (equal (test-heralds--displays) '("2C request:merge:b")))
+      (search-backward " (editRequest (merge b))")
+      (delete-region (point) (+ (point) (length " (editRequest (merge b))")))
+      (should (equal (test-heralds--displays) '("2C"))))))
+
+(ert-deftest test-heralds-the-request-texts ()
+  "Each request reads as the default scheme draws it."
+  (should (equal (heralds--request-texts
+                  '(skg node (gnid a)
+                        (editRequest delete (merge b) restoreRel restoreNode stripAttribution
+                                     (relRepo priv) (flag noSearchMatching true)
+                                     (flag noSearchMatching false) (unprocessed node)
+                                     (processed node))))
+                 '("request:delete" "request:merge:b" "request:restore membership"
+                   "request:restore node" "request:strip attribution" "request:~priv"
+                   "request:no search matching" "request:search matching"
+                   "request:unprocessed:node"))))
 
 (ert-deftest test-heralds-a-failure-shows-the-metadata-and-says-why-once ()
   "When the script cannot draw (it failed to build, say), each headline
@@ -549,7 +599,7 @@ default."
             (should (equal (test-heralds--displays) '("C3"))))
           (with-current-buffer two
             (heralds-minor-mode 1)
-            (should (equal (test-heralds--displays) '("C3 delete")))))
+            (should (equal (test-heralds--displays) '("C3 request:delete")))))
       (kill-buffer one)
       (kill-buffer two))))
 
@@ -571,7 +621,7 @@ the view by it."
         (setq-local skg-view-id "v")
         (insert "* (skg node (gnid x) (editRequest delete) (view (rels (contains (out 3))))) x\n")
         (heralds-minor-mode 1)
-        (should (equal (test-heralds--displays) '("C3 delete")))
+        (should (equal (test-heralds--displays) '("C3 request:delete")))
         (skg-heralds-cycle-scheme)
         (should (equal heralds-scheme "relationships"))
         (should (equal (car sent) '((request . "set herald scheme") (view . "v")

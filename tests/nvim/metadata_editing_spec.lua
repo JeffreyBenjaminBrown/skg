@@ -158,7 +158,7 @@ describe('the metadata editor', function ()
         table.insert(texts, heralds.chunks_text(mark[4].virt_text)) end
       return texts
     end
-    assert.is_true(vim.tbl_contains(hints(), ' (delete)'))
+    assert.is_true(vim.tbl_contains(hints(), ' (request:delete)'))
     local lines = vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false)
     for row, line in ipairs(lines) do
       if line == '*** delete' then
@@ -169,7 +169,7 @@ describe('the metadata editor', function ()
     local cursor = vim.api.nvim_win_get_cursor(0)
     vim.api.nvim_exec_autocmds('TextChanged', { buffer = edit_buf })
     assert.are.same(cursor, vim.api.nvim_win_get_cursor(0))
-    assert.is_false(vim.tbl_contains(hints(), ' (delete)'))
+    assert.is_false(vim.tbl_contains(hints(), ' (request:delete)'))
     assert.is_true(vim.tbl_contains(hints(), ' (\u{262e})'))
   end)
 end)

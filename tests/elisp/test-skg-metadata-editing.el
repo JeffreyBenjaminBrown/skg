@@ -77,7 +77,7 @@ applying it untouched leaves the headline as it was."
         (lambda (a b) (< (car a) (car b)))))
 
 (ert-deftest test-sexp-edit-herald-hints-follow-the-values ()
-  "Cycling editRequest from delete to none removes the delete hint
+  "Cycling editRequest from delete to none removes the request:delete hint
 once the command ends; point does not move, and an unchanged buffer
 is not redrawn."
   (skg-test-install-herald-script)
@@ -93,7 +93,7 @@ is not redrawn."
           (forward-line 1)
           (skg-view-metadata)
           (let ((edit-buffer (current-buffer)))
-            (should (rassoc " (delete)" (test-sexp-edit--herald-hints)))
+            (should (rassoc " (request:delete)" (test-sexp-edit--herald-hints)))
             (goto-char (point-min))
             (search-forward "*** delete")
             (skg-sexp-edit-cycle-left)
@@ -102,7 +102,7 @@ is not redrawn."
             (let ((point-after-cycling (point)))
               (run-hooks 'post-command-hook)
               (should (equal (point) point-after-cycling)))
-            (should-not (rassoc " (delete)" (test-sexp-edit--herald-hints)))
+            (should-not (rassoc " (request:delete)" (test-sexp-edit--herald-hints)))
             (should (rassoc " (\u262e)" (test-sexp-edit--herald-hints)))
             (let ((hint-overlays-before
                    (seq-filter (lambda (o) (overlay-get o 'skg-sexp-edit-herald))

@@ -109,7 +109,7 @@ byKind t sexp obj k = case k of
     ++ viewRequests t obj ++ twoObjectChanges t obj ++ processedRequests t obj
   "ghost" ->
     abutting t "writeProtected" "ghost" "☮" obj
-    ++ inEach "editRequest" (say t "restoreNode" "restoreNode" "restore node")
+    ++ inEach "editRequest" (say t "restoreNode" "restoreNode" "request:restore node")
     ++ viewRequests t obj ++ twoObjectChanges t obj ++ processedRequests t obj
   "unknown" -> gnidOnly "Reference to unknown node."
   "restricted" -> gnidOnly "restricted"
@@ -181,9 +181,9 @@ byKind t sexp obj k = case k of
     values' o key l prefix =
       concat [ [tok t key (prefix ++ x) | x <- valuesOf f] | f <- childrenLabeled l o ]
     nodeRequests r =
-      say t "delete" "delete" "delete" r
-      ++ values' r "merge" "merge" "merge:"
-      ++ say t "restoreRel" "restoreRel" "restore membership" r
+      say t "delete" "delete" "request:delete" r
+      ++ values' r "merge" "merge" "request:merge:"
+      ++ say t "restoreRel" "restoreRel" "request:restore membership" r
       ++ say t "stripAttribution" "stripAttribution" "request:strip attribution" r
       ++ relRepos t "editRequest_relRepo" "request:~" r
       ++ concat [ say t "editRequest_flag" "true" "request:no search matching" f

@@ -141,8 +141,8 @@
 ---- styles: medium*1 low*1 normal*1
 ==== node: unwarranted, a cycle, a delete request, contained by the parent and another
 (skg node (gnid 123) noClaim (editRequest delete) (view (rels (contains (in 2 (ancestors 1)))) (birth (contains in 1)) noWarrant cycle))
----- text: ⊥ 2aC ⟳ delete
----- styles: crucial*1 -*1 medium*1 low*2 -*1 medium*1 -*1 nonstandard*6
+---- text: ⊥ 2aC ⟳ request:delete
+---- styles: crucial*1 -*1 medium*1 low*2 -*1 medium*1 -*1 nonstandard*14
 ==== node: unwarranted and write-protected, with a hidden body
 (skg node (gnid x) noClaim writeProtected (view omittedBody noWarrant))
 ---- text: ⊥☮B
@@ -331,20 +331,20 @@
 ---- styles: normal*1
 ==== node: a merge request
 (skg node (gnid x) (editRequest (merge y)))
----- text: merge:y
----- styles: nonstandard*7
+---- text: request:merge:y
+---- styles: nonstandard*15
 ==== node: a relRepo request
 (skg node (gnid x) (editRequest (relRepo priv)))
 ---- text: request:~priv
 ---- styles: nonstandard*13
 ==== diff view: a request to restore a removed membership
 (skg node (gnid x) noClaim writeProtected (editRequest restoreRel) (view noWarrant) (diff (rel removed)))
----- text: ⊥☮ restore membership ~-
----- styles: crucial*2 -*1 nonstandard*18 -*1 stop*2
+---- text: ⊥☮ request:restore membership ~-
+---- styles: crucial*2 -*1 nonstandard*26 -*1 stop*2
 ==== diff view: a request to restore a deleted node
 (skg ghost (gnid g) (skgRepos (nodeRepo main)) (editRequest restoreNode) (diff (node removed) (rel removed)))
----- text: ᗣ☮ restore node ∃- ~-
----- styles: ghost*1 crucial*1 -*1 nonstandard*12 -*1 stop*2 -*1 stop*2
+---- text: ᗣ☮ request:restore node ∃- ~-
+---- styles: ghost*1 crucial*1 -*1 nonstandard*20 -*1 stop*2 -*1 stop*2
 ==== diff view: a new member whose node object is processed
 (skg node (gnid x) (diff (node added) (rel added) (processed node)))
 ---- text: ∃+✓ ~+

@@ -93,10 +93,15 @@ body: |2-
   when the view itself changed, or its scheme, or the graph changed some
   other way.
 
-  While the user edits, a headline whose metadata changed shows its
-  metadata; once Emacs is idle, the server draws the edited metadata in
-  place of the old, with the headlines around it as last saved ("draw
-  edited"), and the headline shows that herald until the save. The
+  While the user edits, a headline whose metadata changed keeps the
+  herald it had, its requests made current: Emacs takes out the
+  requests the old metadata made and appends those the new one makes,
+  as the default scheme writes them ("request:delete"), in the style
+  =nonstandard=. Once Emacs is idle, the server draws the edited
+  metadata in place of the old, with the headlines around it as last
+  saved ("draw edited"), and the headline shows that herald until the
+  save. Metadata that is no headline's, as the old text a diff view
+  quotes in a body, is drawn alone. The
   metadata editor's hints are heralds of metadata no view holds ("draw
   metadata"), and so is every herald of a buffer that shows no view, as
   the linkstack does.

@@ -611,7 +611,7 @@ pub fn herald_rule_table () -> HeraldRule {
           rule ("skgRepos", vec! [ vac ("nodeRepo") ]),
           // Its one edit request, beside its change facts.
           rule ("editRequest", vec! [
-            leaf ("restoreNode", "restore node") ]),
+            leaf ("restoreNode", "request:restore node") ]),
           view_request_rules () ],
         change_fact_rules_for_two_objects (),
         processed_request_rules () ] . concat () ),
@@ -701,10 +701,10 @@ pub fn herald_rule_table () -> HeraldRule {
             any (vec! [ s ("Δ⌂="), RuleChild::It ]) ]) ]),
         pending_detachment_rule (),
         rule ("editRequest", vec! [
-          leaf ("delete", "delete"),
+          leaf ("delete", "request:delete"),
           crule ("merge", vec! [
-            any ( vec! [ s ("merge:"), RuleChild::It ] ) ]),
-          leaf ("restoreRel", "restore membership"),
+            any ( vec! [ s ("request:merge:"), RuleChild::It ] ) ]),
+          leaf ("restoreRel", "request:restore membership"),
           leaf ("stripAttribution", "request:strip attribution"),
           crule_styled_as ("editRequest_relRepo", "relRepo", vec! [
             any (vec! [ s ("request:~"), RuleChild::It ]) ]),
