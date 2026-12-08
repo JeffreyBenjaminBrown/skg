@@ -40,6 +40,24 @@
   (skg--title-act "AX" nil)
   (skg-test-wait-for (lambda () (test-title--view-showing "(gnid ax)")))
   (test-title--check (test-title--view-showing "(gnid ax)") "RET on AX visits ax")
+  (setq integration-test-phase "point on the occurrence")
+  (let ((view (test-title--view-showing "(gnid ax)")))
+    (switch-to-buffer view)
+    (goto-char (point-max))
+    (skg--title-act "axb" nil)
+    (skg-test-wait-for
+     (lambda () (string-match-p "(gnid axb)" (or (thing-at-point 'line t) ""))))
+    (test-title--check (and (eq (current-buffer) view)
+                            (string-match-p "(gnid axb)" (thing-at-point 'line t)))
+                       "RET on axb puts point on its occurrence in ax's view: %S"
+                       (thing-at-point 'line t))
+    (skg--title-act "ax" nil)
+    (skg-test-wait-for
+     (lambda () (string-match-p "(gnid ax)" (or (thing-at-point 'line t) ""))))
+    (test-title--check (and (eq (current-buffer) view)
+                            (string-match-p "(gnid ax)" (thing-at-point 'line t)))
+                       "RET on ax, the view's root, puts point on the root: %S"
+                       (thing-at-point 'line t)))
   (setq integration-test-phase "RET on a new title")
   (let ((source (generate-new-buffer "link source")))
     (with-current-buffer source (insert "see "))
