@@ -2,7 +2,7 @@
 //! a Haskell script ('heralds/Main.hs' unless the config's
 //! 'herald_schemes' names another) built on the library in
 //! 'heralds/Skg/Herald/'. The server builds the script with GHC into
-//! 'CONFIG.running/heralds-build/', runs it, and relays the clients'
+//! 'CONFIG.running/.heralds-build/', runs it, and relays the clients'
 //! render requests to it ('server/serve/handlers/render_heralds.rs').
 //!
 //! The script reads one s-expression a line on its standard input and
@@ -86,14 +86,15 @@ impl HeraldSchemes {
                     state : Arc::new ( Mutex::new ( ScriptState::default () )) } }
 
   /// The config's script ('SkgConfig::herald_schemes_path'), built in
-  /// 'heralds-build/' of the config's run folder.
+  /// '.heralds-build/' of the config's run folder: hidden, so that it
+  /// is never taken for the newest run's log folder.
   pub fn for_config (
     config : &SkgConfig,
   ) -> HeraldSchemes {
     let logs_dir : PathBuf = config . logs_dir ();
     let run_folder : &Path = logs_dir . parent () . unwrap_or (&logs_dir);
     HeraldSchemes::new ( config . herald_schemes_path (),
-                         run_folder . join ("heralds-build") ) }
+                         run_folder . join (".heralds-build") ) }
 
   pub fn source (&self) -> &Path { &self . source }
 

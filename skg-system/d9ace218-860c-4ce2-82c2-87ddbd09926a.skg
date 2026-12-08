@@ -22,7 +22,7 @@ body: |2-
 
   The script is 'heralds/Main.hs' in skg's source tree, unless the
   config's =herald_schemes= names another (relative to the data
-  root). The server builds it into =CONFIG.running/heralds-build/=,
+  root). The server builds it into =CONFIG.running/.heralds-build/=,
   with the library 'heralds/Skg/Herald/' on its search path, and the
   script's own folder, so a script can keep helper modules beside it.
   It needs =ghc= on the PATH (or =$SKG_GHC=). Its =main= is
