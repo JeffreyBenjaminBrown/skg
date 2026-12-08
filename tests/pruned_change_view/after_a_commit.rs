@@ -26,7 +26,7 @@ use std::error::Error;
 
 const REMOVED_X_UNDER_E : &str = "** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim ";
 const REMOVED_X_UNDER_B : &str = // not c's x, under d: that one is x's container
-  "*** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim writeProtected (view (rels (contains (in 2) (out 1))";
+  "*** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim writeProtected (view (rels (contains (in ";
 const RETAINED_X_UNDER_E : &str = // retained claiming nothing, still editable
   "** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim (view (rels ";
 

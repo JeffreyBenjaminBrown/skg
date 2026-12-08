@@ -280,10 +280,10 @@ pub fn folder_sentence (
        its own flock folder. Write-protected here; a hide is edited in the \
        hider's view.",
     Folder::Hidden =>
-      "☮ It hides these from its followers.: the notes the note above hides from \
-       its followers: it keeps them out of what it shows of every member of its \
-       flock folder. Write-protected here; edit those hides in its followers \
-       folder.",
+      "☮ the nodes it hides, each with its containerward forest: the notes the note above hides from \
+       its followers, each with its containers, theirs, and so on: it keeps \
+       them out of what it shows of every member of its flock folder. \
+       Write-protected here; edit those hides in its followers folder.",
     Folder::IntegratedElsewhere =>
       "☮ It contains these, and you keep them elsewhere.: what the flock-folder \
        member above contains that you already keep in another note of yours, \

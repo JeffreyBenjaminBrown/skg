@@ -49,19 +49,19 @@ fn ghosts_of (
 const X_REMOVED_FROM_B : &str =
   "** (skg node (gnid x) (skgRepos (nodeRepo main)) noClaim (view (rels";
 const E_REMOVED_AS_XS_CONTAINER : &str =
-  "**** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (view ghostWarrant)";
+  "**** (skg node (gnid e) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 1 (ancestors 2)))) ghostWarrant)";
 const S_REMOVED_AS_S2S_FOLLOWER : &str =
   "*** (skg node (gnid s) (skgRepos (nodeRepo main)) noClaim writeProtected";
 /// d, a node of the containerward chain under c, a member of x's
 /// containers folder.
 const D_IN_THE_CHAIN_UNDER_C : &str =
-  "***** (skg node (gnid d) (skgRepos (nodeRepo main)) writeProtected (view ghostWarrant)";
+  "***** (skg node (gnid d) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 1 (ancestors 1)))) ghostWarrant)";
 const G_UNDER_Q : &str =
   "** (skg ghost (gnid g)";
 const GC_UNDER_G : &str =
   "*** (skg node (gnid gc) (skgRepos (nodeRepo main)) writeProtected";
 const GC_REMOVED_FROM_R : &str =
-  "** (skg node (gnid gc) (skgRepos (nodeRepo main)) noClaim (view ghostWarrant) (diff";
+  "** (skg node (gnid gc) (skgRepos (nodeRepo main)) noClaim (view (rels (contains (in 1 (ancestors 1)))) ghostWarrant) (diff";
 
 /// g's file at HEAD, as the save writes a node.
 const G_AT_HEAD : &str =
@@ -286,7 +286,7 @@ fn restoreRel_is_refused_on_a_chain_node_and_taken_by_a_folder_member (
       let requested : String = edit_line (
         &buffer, D_IN_THE_CHAIN_UNDER_C,
         |line : &str| line . replacen (
-          "(view ghostWarrant)", &format! ("{} (view ghostWarrant)", parts), 1 ));
+          "(view (rels", &format! ("{} (view (rels", parts), 1 ));
       assert_ne! ( requested, buffer );
       let refusal : String = match save (f, &requested) {
         Err (e) => match e . downcast_ref::<SaveError> () {

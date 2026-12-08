@@ -1433,6 +1433,10 @@ relationship to the headline above it, b both), then which way (p
 processed, u unprocessed). In zippy mode (C-c z) that is 'm n p'. A
 headline shows two things that can change: its node (∃+ new, ∃- deleted,
 Δ modified) and its relationship to the headline above it (~+, ~-).
+A removed relationship still counts in the headline's relationship
+heralds, with its ancestor letter, as if the worktree kept it, so
+that the ~- can be read: "1C3a ~-" on a node of a containerward forest
+says it contained the headline above it and no longer does.
 On a modified node, n marks the changes of the node itself: its text,
 home skgrepo, aliases, extra IDs, flags and other changes, not the containment of its
 children, which each child's own ~ shows and r marks. A headline that

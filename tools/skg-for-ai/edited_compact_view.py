@@ -258,7 +258,7 @@ def parse_edited_compact_view (compact_text):
 # leave out: the labels of the hider and hidden folders hold 'follows',
 # a word for the follow operation, which no folder takes.
 HERALD_PHRASES_HOLDING_HANDLE_WORDS = (
-  "It hides these from its followers.",
+  "the nodes it hides, each with its containerward forest",
   "These hide it from their followers.",
   "hides these, but no follow partner shown contains them." )
 

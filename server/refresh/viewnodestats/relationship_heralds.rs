@@ -23,7 +23,9 @@ use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
 use crate::types::misc::ID;
 use crate::types::viewnode::{
-  GraphnodeStats, Viewnode, ViewnodeKind, Vognode};
+  GraphnodeStats, RelationCounts, Viewnode, ViewnodeKind, Vognode};
+use crate::types::viewnode::diff::Existence;
+use crate::refresh::extent::is_chain_parent;
 use crate::types::viewnode::folder::Folder;
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, required_ancestors};
@@ -61,12 +63,15 @@ pub(super) fn set_herald_strings_in_viewnode (
       & tree . get (treeid) . unwrap () . value () . kind
     else { return; };
     ( t . graphStats . clone (), t . in_place_of . clone () ) };
-  let counts = match & gstats . rels {
+  let mut counts = match & gstats . rels {
     Some (c) => c . clone (),
     None => return, }; // no stats -> no heralds
   let parent_kind : ParentKind = parent_kind_of (tree, treeid);
   // Gather tracked ancestors (pid, generation), then flag relations.
   let mut flags : AncestorFlags = AncestorFlags::default ();
+  if is_diff_view {
+    if let Some (removed) = removed_relationship_to_its_place (tree, treeid, &parent_kind) {
+      count_and_flag_removed_relationship (&mut counts, &mut flags, &removed); }}
   let ancestors : Vec<(ID, usize)> = tracked_ancestors (tree, &parent_kind);
   for (anc_pid, generation) in &ancestors {
     flag_ancestor_relations (
@@ -94,6 +99,65 @@ pub(super) fn set_herald_strings_in_viewnode (
     &flags, &birth_facts, unintegrated, &foreign );
   set_viewStats_of_occurrence (
     tree, treeid, |stats| stats . rel_heralds = rel_heralds ); }
+
+/// In the diff view, the relationship that put the occurrence at
+/// 'treeid' where it stands, when the worktree removed it ('(diff (rel
+/// removed))'): a member of the containerward chain contains its
+/// viewparent, other content is contained by it, and a folder's
+/// member is related as the folder says ('birth_facts_for_folder').
+/// The graph the stats read lacks it, so without it the herald could
+/// not say which relationship the '~-' is of.
+fn removed_relationship_to_its_place (
+  tree        : &Tree<Viewnode>,
+  treeid      : NodeId,
+  parent_kind : &ParentKind,
+) -> Option<BirthFact> {
+  let node : ego_tree::NodeRef<Viewnode> = tree . get (treeid) ?;
+  if node . value () . change_facts . change . rel != Some (Existence::Removed) {
+    return None; }
+  match parent_kind {
+    ParentKind::Vognode (_) => {
+      let parent : NodeId = node . parent () ? . id ();
+      Some ( BirthFact::new (
+        NodeRelation::Contains,
+        if is_chain_parent (tree, parent, true) { Side::Out } else { Side::In },
+        Some (1) )) },
+    ParentKind::Folder (folder, folder_treeid) =>
+      birth_facts_for_folder (tree, folder, *folder_treeid) . into_iter ()
+      . find ( |fact| fact . ancestor_generation . is_some () ),
+    ParentKind::Other => None, } }
+
+/// Count the relationship 'removed' among the occurrence's
+/// relationships, and flag its ancestor, as if the worktree kept it:
+/// the herald then shows it beside its '~-' ("3aC ~-": it contained
+/// the node above it, and no longer does). Links count skgrepos, not
+/// nodes, so a removed link only flags its ancestor.
+fn count_and_flag_removed_relationship (
+  counts  : &mut RelationCounts,
+  flags   : &mut AncestorFlags,
+  removed : &BirthFact,
+) {
+  let Some (generation) = removed . ancestor_generation else { return; };
+  let inbound : bool = removed . side == Side::In;
+  let already : bool = match (removed . relation, inbound) {
+    (NodeRelation::Contains, true)  => flags . contains_in  . contains (&generation),
+    (NodeRelation::Contains, false) => flags . contains_out . contains (&generation),
+    (NodeRelation::Hides,    true)  => flags . hides_in     . contains (&generation),
+    (NodeRelation::Hides,    false) => flags . hides_out    . contains (&generation),
+    (NodeRelation::Follows,  true)  => flags . follows_in   . contains (&generation),
+    (NodeRelation::Follows,  false) => flags . follows_out  . contains (&generation),
+    (NodeRelation::Mentions, true)  => flags . mentions_in  . contains (&generation),
+    (NodeRelation::Mentions, false) => flags . mentions_out . contains (&generation), };
+  if already { return; }
+  flags . record (removed . relation, inbound, generation);
+  match (removed . relation, inbound) {
+    (NodeRelation::Contains, true)  => counts . containers += 1,
+    (NodeRelation::Contains, false) => counts . contents   += 1,
+    (NodeRelation::Hides,    true)  => counts . hiders     += 1,
+    (NodeRelation::Hides,    false) => counts . hides      += 1,
+    (NodeRelation::Follows,  true)  => counts . followers  += 1,
+    (NodeRelation::Follows,  false) => counts . followees  += 1,
+    (NodeRelation::Mentions, _)     => (), } }
 
 /// The generation, above a child of a member as such, of the note
 /// whose flock folder shows that member: the member is 1, the flock

@@ -211,7 +211,7 @@ folderWords =
       , ("hiddenMirroredContentFolder", "hides these, which its mirrors contain.") ])
   , writeProtectedFolder "integratedElsewhereFolder" "It contains these, and you keep them elsewhere."
   , writeProtectedFolder "integratedMirroredContentFolder" "Its mirrors contain these, and you keep them elsewhere."
-  , writeProtectedFolder "hiddenFolder" "It hides these from its followers."
+  , writeProtectedFolder "hiddenFolder" "the nodes it hides, each with its containerward forest"
   , writeProtectedFolder "hiderFolder" "These hide it from their followers."
   , writeProtectedFolder "containerFolder" "These also contain it."
   , writeProtectedFolder "mentionerFolder" "These mention it."

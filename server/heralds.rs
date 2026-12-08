@@ -556,7 +556,7 @@ pub fn herald_rule_table () -> HeraldRule {
       write_protected_leaves (Folder::IntegratedMirroredContent . repr_in_client (),
             "Its mirrors contain these, and you keep them elsewhere."),
       write_protected_leaves (Folder::Hidden . repr_in_client (),
-            "It hides these from its followers."),
+            "the nodes it hides, each with its containerward forest"),
       write_protected_leaves (Folder::Hider . repr_in_client (),
             "These hide it from their followers."),
       write_protected_leaves (Folder::Container . repr_in_client (),
