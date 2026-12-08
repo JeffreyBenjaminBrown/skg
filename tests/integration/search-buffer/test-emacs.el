@@ -24,8 +24,8 @@
       (skg-test-fail "leaf-b search root is false: %S" line))
     (when (string-match-p "noClaim writeProtected (view (rels (contains (out 1 (ancestors 1)))) (birth (contains out 1)))" line)
       (skg-test-fail "leaf-b search root is content: %S" line))
-    (when (string-match-p "noClaim writeProtected (view (rels (linksTo (out (ancestors 1)))) (birth (linksTo out 1)))" line)
-      (skg-test-fail "leaf-b search root is linksToParent: %S" line))))
+    (when (string-match-p "noClaim writeProtected (view (rels (mentions (out (ancestors 1)))) (birth (mentions out 1)))" line)
+      (skg-test-fail "leaf-b search root is mentionsParent: %S" line))))
 
 (defun integration-test-search-buffer ()
   (message "=== SKG Search In One Message Integration Test ===")

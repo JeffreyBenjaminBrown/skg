@@ -76,11 +76,11 @@ def command_linkstack (arguments):
 # them when no birth fact chooses one; and what each reads as in a
 # chain, between a note (first) and the one below it, by side: 'in'
 # where the note above relates to the one below, 'out' the reverse.
-ANCESTRY_RELATIONS = ( "contains", "follows", "linksTo", "hides" )
+ANCESTRY_RELATIONS = ( "contains", "follows", "mentions", "hides" )
 ANCESTRY_EDGE_TEXTS = {
   "contains" : { "in" : "/",     "out" : "\\" },
   "follows"    : { "in" : "~",     "out" : "~" },
-  "linksTo"  : { "in" : "->",    "out" : "<-" },
+  "mentions" : { "in" : "->",    "out" : "<-" },
   "hides"    : { "in" : "hides", "out" : "is hidden by" } }
 
 def command_chain (arguments):

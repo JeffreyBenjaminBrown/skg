@@ -95,7 +95,7 @@ pub fn add_restore_instructions (
       else { at_head };
     for key in keys {
       let refusal : Option<&str> =
-        if key . relation == NodeRelation::LinksTo {
+        if key . relation == NodeRelation::Mentions {
           Some ("is a link, which lives in its mentioner's text") }
         else if ! exists_after_the_save (&key . recorder)
                 || ! exists_after_the_save (&key . member) {
@@ -277,7 +277,7 @@ fn add_relationship (
     NodeRelation::Contains      => &mut recorder . contains,
     NodeRelation::Follows         => specified (&mut recorder . follows, live_list),
     NodeRelation::Hides => specified (&mut recorder . hides, live_list),
-    NodeRelation::LinksTo       => return Ok (( )), };
+    NodeRelation::Mentions      => return Ok (( )), };
   let member_of = |stored : &ID| -> ID {
     if restored_pids . contains (stored) { stored . clone () }
     else { live . pid_else_raw_id (stored) } };

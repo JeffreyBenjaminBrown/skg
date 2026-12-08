@@ -18,7 +18,7 @@ body: |2-
   | =follows= | =MSV<RelPartner<ID>>= | Ordered nodes this node follows, with relRepos: their content it does not contain or hide, and the user keeps in no other owned note, shows under it, and each is its mirror.  Stored under the '.skg' key 'follows'. |
   | =hides= | =MSV<RelPartner<ID>>= | Nodes suppressed when reached through what this node follows, with relRepos. |
   | =flags= | =Vec<Flag>= | Node flags: import provenance (=Had_ID_Before_Import=, =Was_Overloaded=) and behavior settings such as =NoSearchMatching=. |
-  | =linksTo= | =Vec<ID>= on =GraphnodeInRust= | Outbound Org =id:= links parsed from title/body text.  Derived rather than serialized as a graph field. |
+  | =mentions= | =Vec<ID>= on =GraphnodeInRust= | Outbound Org =id:= links parsed from title/body text.  Derived rather than serialized as a graph field. |
 
   =MSV<T>= means “maybe specified vector.”  =Unspecified= says a file or edit
   has no opinion about the field; =Specified([])= explicitly supplies an empty

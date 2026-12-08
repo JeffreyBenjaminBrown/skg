@@ -136,8 +136,8 @@ to p: the push is refused, naming both."
   "Each relation, each way, read from the sides' ancestors."
   (dolist (case '( ((contains (in 1 (ancestors 1)))  1 (contains in))
                    ((contains (out 1 (ancestors 2))) 2 (contains out))
-                   ((linksTo (in 3 (ancestors 1) (substantive 1 (ancestors 1)))) 1 (linksTo in))
-                   ((linksTo (out 1 (ancestors 2))) 2 (linksTo out))
+                   ((mentions (in 3 (ancestors 1) (substantive 1 (ancestors 1)))) 1 (mentions in))
+                   ((mentions (out 1 (ancestors 2))) 2 (mentions out))
                    ((follows (in 1 (ancestors 2)))     2 (follows in))
                    ((follows (out 1 (ancestors 2)))    2 (follows out))
                    ((follows (in 1 (ancestors 2)) (out 1 (ancestors 2))) 2 (follows in out))
@@ -162,10 +162,10 @@ fact chooses contains over the relation order."
   (should (equal (skg--ancestry-edge
                   '(skg node (gnid x)
                         (view (rels (contains (in 1 (ancestors 1)))
-                                    (linksTo (in 1 (ancestors 1))))
-                              (birth (linksTo in 1))))
+                                    (mentions (in 1 (ancestors 1))))
+                              (birth (mentions in 1))))
                   1)
-                 '(linksTo in))))
+                 '(mentions in))))
 
 (ert-deftest test-skg-linkstack-edge-text-and-metadata ()
   "Each edge's text in a paste, and the ordinary metadata the stack
@@ -174,8 +174,8 @@ heralds draw as the edge's herald."
   (skg-test-install-herald-rules)
   (dolist (case '( ((contains in)     "/"            "aC")
                    ((contains out)    "\\"           "Ca")
-                   ((linksTo in)      "->"           "aL")
-                   ((linksTo out)     "<-"           "La")
+                   ((mentions in)      "->"           "aL")
+                   ((mentions out)     "<-"           "La")
                    ((follows in)        "~"            "aK")
                    ((follows out)       "~"            "Ka")
                    ((follows in out)    "~"            "aKa")
@@ -306,14 +306,14 @@ recording no relation is read, with no edge."
                   "* (skg node (gnid a)) a\nbody\n"                  ;; text below a headline
                   "* (skg node (gnid a))\n"                          ;; no label
                   "* (skg folded) a\n"                               ;; names no note
-                  "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1))) (linksTo (in 1 (ancestors 1)))))) b\n"))
+                  "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1))) (mentions (in 1 (ancestors 1)))))) b\n"))
     (with-temp-buffer
       (insert text)
       (should (eq (car (skg-validate-linkstack-buffer)) 'error))))
   (with-temp-buffer ;; a relation no paste prints, which a hand edit can write
     (insert "* (skg node (gnid a)) a\n** (skg node (gnid b) (view (rels (contain (in 1 (ancestors 1)))))) b\n")
     (should (equal (skg-validate-linkstack-buffer)
-                   '(error "headline 'b' records the relation contain to the headline above it; a chain's relation is one of contains, follows, linksTo, hides"))))
+                   '(error "headline 'b' records the relation contain to the headline above it; a chain's relation is one of contains, follows, mentions, hides"))))
   (with-temp-buffer
     (insert "* (skg node (gnid a)) a\n** (skg node (gnid b)) b\n")
     (should (equal (skg-validate-linkstack-buffer)

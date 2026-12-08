@@ -92,7 +92,7 @@ Trailing nils are dropped, so a tree of one note is (GNID LABEL)."
   "The last note of TREE's chain: the one its push started from."
   (car (last (skg--linkstack-tree-chain tree))))
 
-(defconst skg--ancestry-relations '(contains follows linksTo hides)
+(defconst skg--ancestry-relations '(contains follows mentions hides)
   "The relations an ancestry edge can be, in the order
 `skg--ancestry-edge' prefers them when no birth fact chooses one:
 those `skg--linkstack-edge-text' has a text for.")
@@ -108,7 +108,7 @@ the child hides the parent."
     (pcase (car edge)
       ('contains (if in "/" "\\"))
       ('follows    "~")
-      ('linksTo  (if in "->" "<-"))
+      ('mentions (if in "->" "<-"))
       ('hides    (if in "hides" "is hidden by"))
       (_ (error "No text for the relation %s" (car edge))) )))
 

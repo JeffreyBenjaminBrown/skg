@@ -173,8 +173,8 @@ describe('skg.push_ancestry', function ()
     for _, case in ipairs({
         { '(contains (in 1 (ancestors 1)))', 1, { 'contains', 'in' } },
         { '(contains (out 1 (ancestors 2)))', 2, { 'contains', 'out' } },
-        { '(linksTo (in 3 (ancestors 1) (substantive 1 (ancestors 1))))', 1, { 'linksTo', 'in' } },
-        { '(linksTo (out 1 (ancestors 2)))', 2, { 'linksTo', 'out' } },
+        { '(mentions (in 3 (ancestors 1) (substantive 1 (ancestors 1))))', 1, { 'mentions', 'in' } },
+        { '(mentions (out 1 (ancestors 2)))', 2, { 'mentions', 'out' } },
         { '(follows (in 1 (ancestors 2)))', 2, { 'follows', 'in' } },
         { '(follows (out 1 (ancestors 2)))', 2, { 'follows', 'out' } },
         { '(follows (in 1 (ancestors 2)) (out 1 (ancestors 2)))', 2, { 'follows', 'in', 'out' } },
@@ -196,9 +196,9 @@ describe('skg.push_ancestry', function ()
                             .. ' (hides (in 1 (ancestors 4)))) (birth (hides in 4) (contains in 2))))')
     assert.are.same({ 'contains', 'in' }, push_ancestry.ancestry_edge(sexp, 2))
     assert.are.same({ 'hides', 'in' }, push_ancestry.ancestry_edge(sexp, 4))
-    assert.are.same({ 'linksTo', 'in' }, push_ancestry.ancestry_edge(
+    assert.are.same({ 'mentions', 'in' }, push_ancestry.ancestry_edge(
       sexpr.read('(skg node (gnid x) (view (rels (contains (in 1 (ancestors 1)))'
-                 .. ' (linksTo (in 1 (ancestors 1)))) (birth (linksTo in 1))))'), 1))
+                 .. ' (mentions (in 1 (ancestors 1)))) (birth (mentions in 1))))'), 1))
   end)
 
   it('binds <localleader>U to PushAncestry where <localleader>u pushes',
@@ -234,8 +234,8 @@ describe('skg.linkstack trees', function ()
     for _, case in ipairs({
         { { 'contains', 'in' }, '/', 'aC' },
         { { 'contains', 'out' }, '\\', 'Ca' },
-        { { 'linksTo', 'in' }, '->', 'aL' },
-        { { 'linksTo', 'out' }, '<-', 'La' },
+        { { 'mentions', 'in' }, '->', 'aL' },
+        { { 'mentions', 'out' }, '<-', 'La' },
         { { 'follows', 'in' }, '~', 'aK' },
         { { 'follows', 'out' }, '~', 'Ka' },
         { { 'follows', 'in', 'out' }, '~', 'aKa' },
@@ -377,7 +377,7 @@ describe('skg.linkstack trees', function ()
         { '* (skg folded) a' },                       -- names no note
         { '* (skg node (gnid a)) a',
           '** (skg node (gnid b) (view (rels (contains (in 1 (ancestors 1)))'
-          .. ' (linksTo (in 1 (ancestors 1)))))) b' } }) do
+          .. ' (mentions (in 1 (ancestors 1)))))) b' } }) do
       local ok = linkstack.validate_linkstack_buffer(helpers.buffer_with(lines))
       assert.is_false(ok, vim.inspect(lines))
     end
@@ -386,7 +386,7 @@ describe('skg.linkstack trees', function ()
       '** (skg node (gnid b) (view (rels (contain (in 1 (ancestors 1)))))) b' }))
     assert.is_false(ok)
     assert.are.equal("headline 'b' records the relation contain to the headline above it;"
-                     .. " a chain's relation is one of contains, follows, linksTo, hides",
+                     .. " a chain's relation is one of contains, follows, mentions, hides",
                      message)
     local result
     ok, result = linkstack.validate_linkstack_buffer(helpers.buffer_with({

@@ -2363,7 +2363,7 @@ no assembled glyphs, omitted numerals or colors. For example:
   (rels
     (contains (in 2 (ancestors 1))
               (out 8 (ancestors 2) (unintegrated 3 (ancestors 2))))
-    (linksTo (in 5 (ancestors 1 2)
+    (mentions (in 5 (ancestors 1 2)
                    (substantive 2 (ancestors 1)))
              (out 3 (ancestors 2)))
     (follows (out 1 (ancestors 1))))
@@ -2377,8 +2377,8 @@ omitted, and =(rels ...)= is absent when no relation has anything to
 say; =COUNT= is the complete distinct visible node count even when
 ancestor flags let the client omit its numeral. =GEN= is an ancestor
 generation: 1 is the viewparent, 2 the grandparent, counting
-non-vognode levels. Relation keys are =contains=, =linksTo=,
-=follows=, and =hides=. The =linksTo=
+non-vognode levels. Relation keys are =contains=, =mentions=,
+=follows=, and =hides=. The =mentions=
 incoming side adds =(substantive COUNT (ancestors GEN...))= for the
 subset whose skgrepo has a nonempty body, visible direct content, or
 more than one distinct visible resolved target. Its outgoing side
@@ -2441,7 +2441,7 @@ through others) in neither, and carry none.
 | hidden-folder member             | =(hides in 2)=                                |
 | hider-folder member              | =(hides out 2)=                               |
 | container-folder member          | =(contains out 2)=                            |
-| mentioner-folder member          | =(linksTo out 2)=                             |
+| mentioner-folder member          | =(mentions out 2)=                             |
 | integrated-elsewhere member      | =(contains in 2)=                             |
 | hidden-in-follow-partner member    | =(hides in 4) (contains in 2)=                |
 | hidden-by-follow-partner member    | =(hides in 2) (contains in 4)=                |
@@ -2814,7 +2814,7 @@ or ={"Flag": FLAG}=; or a relationship aspect ={"Relationship":
 {"relation": ..., "recorder": ..., "member": ..., "aspect": ...}}=
 (the leaf's 'RelationshipKey', flattened, beside its aspect), where
 the relation is named by its 'NodeRelation' variant (="Contains"=,
-="LinksTo"=, ="Follows"= or ="Hides"=) and the aspect is ="Existence"=
+="Mentions"=, ="Follows"= or ="Hides"=) and the aspect is ="Existence"=
 or ="RelRepo"=. N is the fingerprint
 of the change the mark approved, a hash of the leaf's before and after
 values; a mark whose fingerprint no longer matches the current change

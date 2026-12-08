@@ -29,7 +29,7 @@ derived text links.
 | =follows= | =MSV<RelPartner<ID>>= | Ordered nodes this node follows, with relRepos: their content it does not contain or hide, and the user keeps in no other owned note, shows under it, and each is its mirror.  Stored under the '.skg' key 'follows'. |
 | =hides= | =MSV<RelPartner<ID>>= | Nodes suppressed when reached through what this node follows, with relRepos. |
 | =flags= | =Vec<Flag>= | Node flags: import provenance (=Had_ID_Before_Import=, =Was_Overloaded=) and behavior settings such as =NoSearchMatching=. |
-| =linksTo= | =Vec<ID>= on =GraphnodeInRust= | Outbound Org =id:= links parsed from title/body text.  Derived rather than serialized as a graph field. |
+| =mentions= | =Vec<ID>= on =GraphnodeInRust= | Outbound Org =id:= links parsed from title/body text.  Derived rather than serialized as a graph field. |
 
 =MSV<T>= means “maybe specified vector.”  =Unspecified= says a file or edit
 has no opinion about the field; =Specified([])= explicitly supplies an empty
@@ -48,7 +48,7 @@ that hand-authored or temporarily incomplete graphs remain representable.
 | =contains= | container | contained | Ordered document/content nesting. |
 | =follows= | follower | followee | The follower shows the followee's content that the follower neither contains nor hides, nor the user keeps in another owned note, and the two are mirrors: either may stand in the other's place where mirror substitution acts.  The follow operation's clone follows its original. |
 | =hides= | hider | hidden | Suppresses the hidden node only when it would be reached through what the hider follows. |
-| =linksTo= | mentioner | mentioned | Plain Org ID links derived from text. |
+| =mentions= | mentioner | mentioned | Plain Org ID links derived from text. |
 
 Home skgrepo and which node carries each extra ID are node properties, not separate runtime
 relationship entities.  Relationship relRepo remains part of every stored

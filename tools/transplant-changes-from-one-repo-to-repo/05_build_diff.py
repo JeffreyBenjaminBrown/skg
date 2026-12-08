@@ -139,7 +139,7 @@ def render_added_file(mangled_text: str, mangled_node: dict,
         "subscribesTo",
         "hidesFromSubs",
         "overrides",
-        "linksTo",
+        "mentions",
     ):
         v = node.get(field)
         if isinstance(v, list):

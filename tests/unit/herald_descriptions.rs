@@ -96,7 +96,7 @@ fn an_ordinary_headline_with_several_heralds () {
           (skgRepos (nodeRepo mine)) \
           (view omittedBody repoBoundary (attribution theirs) \
                 (rels (contains (in 2 (ancestors 1)) (out 3)) \
-                      (linksTo (in 5 (substantive 2))) \
+                      (mentions (in 5 (substantive 2))) \
                       (follows (in 1 (ancestors 1)))) \
                 (props (aliases 2)) (birth (contains in 1))) \
           (editRequest delete))",
@@ -106,8 +106,8 @@ fn an_ordinary_headline_with_several_heralds () {
      here, though the note may be yours and editable elsewhere in the view.",
     "B: it has a body, which this write-protected occurrence leaves out; \
      visit the note to read it.",
-    "2/5L: 5 notes link to this one; 2 of them are substantive (they have a \
-     body, content, or link to other notes too).",
+    "2/5L: 5 notes mention this one; 2 of them are substantive (they have a \
+     body, content, or mention other notes too).",
     "aK: the headline above it (a) follows this one.",
     "delete: a pending request: the next save deletes this note.",
     "2aC3: 2 notes, among them the headline above it (a), contain this one; \

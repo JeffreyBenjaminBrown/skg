@@ -41,9 +41,9 @@ heralds are short codes, mostly counts of the notes related to it.
 Take '⟨4w ☮B 1C9b 3/L ⌂:claude-public folded⟩': it is write-protected
 here (☮) and has a body not shown here (B); one note contains it and
 it contains nine, among them 'b', the headline two levels up (1C9b);
-three notes link to it, all substantive (3/L); its home skgrepo is
+three notes mention it, all substantive (3/L); its home skgrepo is
 'claude-public'; an editor would show it collapsed. Most common first:
-- 'C', 'L', 'K', 'H': contains, links to, follows, hides. A count
+- 'C', 'L', 'K', 'H': contains, mentions, follows, hides. A count
   before the letter counts the notes that do it to this one, one after
   it those this one does it to: '2C3', two contain it, it contains
   three; 'C3', nothing contains it. Only a token that would read just
@@ -53,8 +53,8 @@ three notes link to it, all substantive (3/L); its home skgrepo is
   '2aC', two contain it, the parent one of them; 'Ca', it contains its
   parent; letters without a count are the whole side ('bdC').
 - '/': a fraction; the count before it is a part of the side, and
-  nothing after it means all. '3/7L', seven notes link to it, three of
-  them substantive (with a body, content, or links to other notes
+  nothing after it means all. '3/7L', seven notes mention it, three of
+  them substantive (with a body, content, or mentions of other notes
   too); '3/L', three, all substantive; '3L', none. Before 'C' or 'H'
   the part is the foreign notes, those of skgrepos you do not own:
   '1/3C', three contain it, one of them foreign; '3C', none is, so
@@ -464,7 +464,7 @@ no stack: write what it prints where the chain is wanted.
 'describe VIEW HANDLE' prints, a sentence a line, what the headline
 HANDLE in VIEW is, when it is a folder, and what each of its heralds
 means, the most informative first, with its own counts, ancestor
-letters and skgrepos read out: '2/5L: 5 notes link to this one; 2 of
+letters and skgrepos read out: '2/5L: 5 notes mention this one; 2 of
 them are substantive (...)'. These are the sentences the clients'
 'skg-describe-at-point' ('C-c h p') shows; the server the view's
 sidecar names writes them ('docs/api-and-formats.org', "Describe

@@ -372,7 +372,7 @@ unknown viewnode."
   (with-temp-buffer
     (progn ;; Insert test text with heralds
       (insert "Test line with (skg node (gnid 123) (view (rels (contains (out 2))) cycle)) herald\n")
-      (insert "Another line (skg node (gnid 456) (editRequest delete) (view (rels (linksTo (in 3 (substantive 3)))))) more text\n")
+      (insert "Another line (skg node (gnid 456) (editRequest delete) (view (rels (mentions (in 3 (substantive 3)))))) more text\n")
       (insert "Plain line without heralds\n"))
     (progn ;; what happens upon enabling heralds-minor-mode
       (heralds-minor-mode 1)

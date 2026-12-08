@@ -28,7 +28,7 @@ local function search_root_line (buf)
 end
 
 ---Assert BUF's leaf-b search-root line exists and carries none of the
----special-origin birth facts (false / content / linksToParent):
+---special-origin birth facts (false / content / mentionsParent):
 ---a plain search result should just be a content-type root.
 ---@param buf integer
 local function assert_leaf_b_root_is_content (buf)
@@ -40,8 +40,8 @@ local function assert_leaf_b_root_is_content (buf)
             'noClaim writeProtected (view (rels (contains (out 1 (ancestors 1)))) (birth (contains out 1))', 1, true),
     'leaf-b search root is not content-birthed')
   T.check(not line:find(
-            'noClaim writeProtected (view (rels (linksTo (out (ancestors 1)))) (birth (linksTo out 1))', 1, true),
-    'leaf-b search root is not linksToParent-birthed')
+            'noClaim writeProtected (view (rels (mentions (out (ancestors 1)))) (birth (mentions out 1))', 1, true),
+    'leaf-b search root is not mentionsParent-birthed')
 end
 
 print('=== SKG Search In One Message Integration Test ===')

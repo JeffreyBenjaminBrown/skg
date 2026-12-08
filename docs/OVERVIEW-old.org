@@ -109,7 +109,7 @@ Special glyphs on a node indicate when
 its relationship to its parent is not the default.
 **** Nodes link to each other.
 ***** language
-a 'mentioner' node 'linksTo' a 'mentioned' node.
+a 'mentioner' node 'mentions' a 'mentioned' node.
 ***** link representation
 These are encoded 'inline' in the text,
 just as in org-roam.

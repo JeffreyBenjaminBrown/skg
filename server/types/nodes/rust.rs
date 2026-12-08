@@ -1,7 +1,7 @@
 //! GraphnodeInRust: the projection held in the in-Rust graph.
 //!
 //! Wide enough to match everything Graphnode carries (except
-//! derived fields), plus linksTo — derived from body parsing at
+//! derived fields), plus mentions — derived from body parsing at
 //! GraphnodeInRust construction time.
 //!
 //! It holds a node as its files read back: an empty list is
@@ -33,14 +33,14 @@ pub struct GraphnodeInRust {
   // PITFALL: derived from the text.
   // Parsed from title+body via 'links_from_node' during
   // construction; never read from disk.
-  pub linksTo                  : Vec<ID>,
+  pub mentions                 : Vec<ID>,
 }
 
 impl From<&Graphnode> for GraphnodeInRust {
-  /// Derive 'linksTo' by parsing title+body; copy everything else, an
+  /// Derive 'mentions' by parsing title+body; copy everything else, an
   /// empty list as 'MSV::Unspecified' (see the module comment).
   fn from (c: &Graphnode) -> Self {
-    let linksTo : Vec<ID> =
+    let mentions : Vec<ID> =
       links_from_node (c)
       . into_iter ()
       . map ( |tl| tl . gnid )
@@ -59,13 +59,13 @@ impl From<&Graphnode> for GraphnodeInRust {
       hides                        : unspecified_if_empty (&c . hides),
       flags                        : c . flags . clone (),
       attribution                  : c . attribution . clone (),
-      linksTo,
+      mentions,
     }
   }
 }
 
 impl From<&GraphnodeInRust> for Graphnode {
-  /// Copy every field but the derived 'linksTo', verbatim: an
+  /// Copy every field but the derived 'mentions', verbatim: an
   /// unspecified list stays unspecified.
   fn from (rust: &GraphnodeInRust) -> Self {
     Graphnode {

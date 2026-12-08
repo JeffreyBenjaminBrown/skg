@@ -40,7 +40,7 @@ or the relationship between their parent and their children,
 or maybe something else.
 
 The Skg graph contains a few (currently five) formal relationships -- =contains=,
-=linksTo=, etc. In the graph, there is no concept of parent or child;
+=mentions=, etc. In the graph, there is no concept of parent or child;
 those are only meaningful in a view.
 Where the code says "child" or "parent", it means the relationship between viewnodes
 -- e.g., in Emacs, the relationship between headlines in an Org buffer
@@ -208,8 +208,8 @@ content subtree), which writes a =writeProtectedView= or
 =writeProtectedSubtreeView= view request.
 *** relation, relationship, member, membership, partner
 As in TypeDB, a *relation* is a kind of relationship: =contains=,
-=linksTo=, =follows=, =hides=. Each names its two roles:
-container contains content, mentioner linksTo mentioned, follower follows
+=mentions=, =follows=, =hides=. Each names its two roles:
+container contains content, mentioner mentions mentioned, follower follows
 followee, hider hides hidden. A followers B says two things: A shows
 B's content that A neither contains nor hides, nor the user keeps in
 another note of theirs (see "followee as such" and "integrated"), and A
@@ -2123,7 +2123,7 @@ almost certainly need not read this section.
 *** update-relevant neighborhood
 For a set of IDs in one graph snapshot, the *update-relevant
 neighborhood* contains the IDs themselves, their immediate neighbors in
-both directions along =contains=, =linksTo=, =follows=, and
+both directions along =contains=, =mentions=, =follows=, and
 =hides=, and every mirror of each ID, whatever any skgrepo
 restriction shows (see "mirror"): a change to any relationship among a
 note's mirrors can change which of them stands where another is
@@ -2132,7 +2132,7 @@ ordinary neighbor. Thus it includes no mixed ordinary/mirror path
 and no two-hop ordinary path. Saves compute this
 neighborhood independently in the before and after graph snapshots.
 The collateral redraw of clean views uses the whole neighborhood;
-the dirty-view conflict check uses it without =linksTo=, in both
+the dirty-view conflict check uses it without =mentions=, in both
 directions ('update_relevant_neighborhood_over' in
 'server/dbs/in_rust_graph/relation_accessors.rs').
 *** vognode, non-vognode

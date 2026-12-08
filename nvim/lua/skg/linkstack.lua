@@ -111,7 +111,7 @@ end
 ---The relations an ancestry edge can be, in the order
 ---skg.push_ancestry's 'ancestry_edge' prefers them when no birth fact
 ---chooses one: those M.edge_text has a text for.
-M.ancestry_relations = { 'contains', 'follows', 'linksTo', 'hides' }
+M.ancestry_relations = { 'contains', 'follows', 'mentions', 'hides' }
 
 ---What EDGE, joining a tree-parent (written first) to its child, reads
 ---as between their links in a pasted chain: "/" the parent contains
@@ -126,7 +126,7 @@ function M.edge_text (edge)
   local relation = edge[1]
   if relation == 'contains' then return in_side and '/' or '\\' end
   if relation == 'follows' then return '~' end
-  if relation == 'linksTo' then return in_side and '->' or '<-' end
+  if relation == 'mentions' then return in_side and '->' or '<-' end
   if relation == 'hides' then
     return in_side and 'hides' or 'is hidden by' end
   error('No text for the relation ' .. tostring(relation), 0)

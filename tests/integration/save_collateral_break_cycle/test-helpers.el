@@ -7,13 +7,13 @@ RELS-BODY is the cdr of the (view (rels ...)) form -- a list of relation
 sub-forms like (contains (in ...) (out ...)). A chain node (a
 node of the containerward chain) relates outbound to a tracked
 ancestor: it has a relation with an (out ... (ancestors ...)) side.
-That relation names the role: contains -> container, linksTo ->
+That relation names the role: contains -> container, mentions ->
 mentioner, follows -> follower, hides -> hider. Only meaningful
 for a node already known by its position to be a chain node; an
 ordinary content child can carry
 the same outbound ancestor (e.g. a cycle) yet is not a chain node."
   (cl-loop for (rel . role) in '((contains    . container)
-                                 (linksTo . mentioner)
+                                 (mentions . mentioner)
                                  (follows . follower)
                                  (hides . hider))
            for form = (assq rel rels-body)

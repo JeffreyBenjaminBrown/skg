@@ -69,7 +69,7 @@ pub enum DeleteFrom {
 /// - extra_ids of referencers: per the data model, an id can only
 ///   be an extra_id of one node, so a referencer cannot legitimately
 ///   carry a deleted node's id in its extra_ids.
-/// - linksTo: lives in body text; stripping requires body
+/// - mentions: lives in body text; stripping requires body
 ///   rewriting. Dangling link targets render as Unknown
 ///   placeholders when followed, so this is non-fatal.
 pub(crate) fn apply_delete_propagation_cleanup (

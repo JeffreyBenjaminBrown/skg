@@ -86,7 +86,7 @@ describe('skg.heralds', function ()
       'Test line with (skg node (gnid 123) (view (rels (contains (out 2)))'
       .. ' cycle)) herald',
       'Another line (skg node (gnid 456) (editRequest delete)'
-      .. ' (view (rels (linksTo (in 3 (substantive 3)))))) more text',
+      .. ' (view (rels (mentions (in 3 (substantive 3)))))) more text',
       'Plain line without heralds' })
     assert.is_true(heralds.enable(buf))
     local marks = herald_extmarks(buf)

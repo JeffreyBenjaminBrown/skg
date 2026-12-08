@@ -49,7 +49,7 @@ impl SaveAffectedIds {
       prepared . final_write_identities () . clone ();
     let ordinary_relations_without_links : Vec<NodeRelation> =
       UPDATE_RELEVANT_ORDINARY_RELATIONS . iter () . copied ()
-      . filter (|relation| *relation != NodeRelation::LinksTo)
+      . filter (|relation| *relation != NodeRelation::Mentions)
       . collect ();
     SaveAffectedIds {
       neighborhood : NeighborhoodBeforeAndAfter::of_touched (

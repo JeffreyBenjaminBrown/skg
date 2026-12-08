@@ -180,7 +180,7 @@ of birth facts (RELATION SIDE [GEN]), already accounts for."
 containers or hiders, whose numerator shows the side's own tier."
   (pcase (list rel side)
     ('(contains out) 'unintegrated)
-    ('(linksTo in) 'substantive)
+    ('(mentions in) 'substantive)
     ((or '(contains in) '(hides in)) 'foreign)))
 
 (defun heralds--rel-token (rel form birth write-protected in-place-of)

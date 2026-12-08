@@ -212,7 +212,7 @@ CHAIN_VIEW = """* (skg (vnid 0a) node (gnid a)) a
 **** (skg (vnid 0d) node (gnid c) (view (rels (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) c
 **** (skg (vnid 0e) node (gnid m) (view (rels (follows (in 1))))) m
 *** (skg (vnid 0f) mentionerFolder)
-**** (skg (vnid 0g) node (gnid r) (view (rels (contains (out 1 (ancestors 2))) (linksTo (out 1 (ancestors 2)))) (birth (linksTo out 2)))) r
+**** (skg (vnid 0g) node (gnid r) (view (rels (contains (out 1 (ancestors 2))) (mentions (out 1 (ancestors 2)))) (birth (mentions out 2)))) r
 ***** (skg (vnid 0h) node (gnid h) (view (rels (hides (out 1 (ancestors 1)))))) h
 *** (skg (vnid 0m) node (gnid n2) (inPlaceOf n) (view (rels (follows (out 1))) (birth (follows out)))) n's follower
 **** (skg (vnid 0n) node (gnid k) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) k

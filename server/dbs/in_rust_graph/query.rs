@@ -39,9 +39,9 @@ pub fn find_related_nodes (
         if let Some (n) = graph . nodes . get (&pid) {
           out . extend ( members_of ( n . hides . or_default () )
                          . iter () . map (&pid_or_self) ); },
-      ("linksTo",                      "mentioner",   "mentioned")  =>
+      ("mentions",                     "mentioner",   "mentioned")  =>
         if let Some (n) = graph . nodes . get (&pid) {
-          out . extend ( n . linksTo
+          out . extend ( n . mentions
                          . iter () . map (&pid_or_self) ); },
       // Inverse lookups: consult the recorderward relmap.
       ("contains",                     "content",   "container")   =>
@@ -53,7 +53,7 @@ pub fn find_related_nodes (
       ("hides",                "hidden",      "hider")       =>
         if let Some (s) = graph . hiders_of . get (&pid) {
           out . extend ( s . iter () . cloned () ); },
-      ("linksTo",                      "mentioned",   "mentioner")  =>
+      ("mentions",                     "mentioned",   "mentioner")  =>
         if let Some (s) = graph . mentioners_of . get (&pid) {
           out . extend ( s . iter () . cloned () ); },
       // Unknown (relation, input, output) combination: a caller's

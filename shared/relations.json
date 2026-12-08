@@ -6,7 +6,7 @@
       "roles": [ "container", "content" ],
       "recorded_by": "container",
       "folders": { "container": null, "content": null } },
-    { "name": "linksTo",
+    { "name": "mentions",
       "letter": "L", "display_position": 1,
       "roles": [ "mentioner", "mentioned" ],
       "recorded_by": "mentioner",

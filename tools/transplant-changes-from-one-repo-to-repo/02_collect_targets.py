@@ -98,7 +98,7 @@ def all_refs(node: dict) -> list[str]:
         "hidesFromSubs",
         "overrides",
         "extra_ids",
-        "linksTo",
+        "mentions",
     ):
         v = node.get(k)
         if not v:

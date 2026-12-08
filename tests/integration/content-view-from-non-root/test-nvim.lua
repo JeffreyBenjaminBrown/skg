@@ -57,7 +57,7 @@ T.check(not root_line:find(
     'contained view-root should be content, not content; line: %s',
     root_line))
 T.check(not root_line:find(
-    'noClaim writeProtected (view (rels (linksTo (out (ancestors 1)))) (birth (linksTo out 1))', 1, true),
+    'noClaim writeProtected (view (rels (mentions (out (ancestors 1)))) (birth (mentions out 1))', 1, true),
   string.format(
     'contained view-root should be content, not line: %s', root_line))
 

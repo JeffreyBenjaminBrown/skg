@@ -163,7 +163,7 @@ fn relationship_keys (
       . into_iter () . map (|raw| canonical (&raw)) . collect ()),
     ("hiders_of", members_of (node . hides . or_default ())
       . into_iter () . map (|raw| canonical (&raw)) . collect ()),
-    ("mentioners_of", node . linksTo . iter ()
+    ("mentioners_of", node . mentions . iter ()
       . map (canonical) . collect ()),
   ])
 }
@@ -226,7 +226,7 @@ pub fn validate_internal_indexes (
       record (&mut followers_of, &member, &node . pid); }
     for member in members_of (node . hides . or_default ()) {
       record (&mut hiders_of, &member, &node . pid); }
-    for member in &node . linksTo {
+    for member in &node . mentions {
       record (&mut mentioners_of, member, &node . pid); }}
 
   let mut result : Vec<InternalIndexMismatch> = Vec::new ();

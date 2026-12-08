@@ -133,7 +133,7 @@ fn fetch_all_graphnodestats_in_rust (
       inbound_shown (NodeRelation::Follows) . len ();
     let followees : usize =
       outbound_shown (NodeRelation::Follows) . len ();
-    let mentioners : HashSet<ID> = inbound_shown (NodeRelation::LinksTo);
+    let mentioners : HashSet<ID> = inbound_shown (NodeRelation::Mentions);
     let link_total : usize = mentioners . len ();
     let link_substantive : usize = mentioners . iter ()
       . filter (|mentioner| {
@@ -175,7 +175,7 @@ fn fetch_all_graphnodestats_in_rust (
   } }
 
 /// Distinct visible resolved link targets, and whether the mentioner is substantive.
-/// The graph already parsed title and body into linksTo.
+/// The graph already parsed title and body into mentions.
 fn link_facts_for_mentioner (
   graph  : &InRustGraph,
   restriction : &SkgrepoRestriction,
@@ -187,7 +187,7 @@ fn link_facts_for_mentioner (
     return (HashSet::new (), false); };
   let targets : HashSet<ID> =
     graph . outbound_pids_for_relation_gated (
-      pid, NodeRelation::LinksTo, restriction )
+      pid, NodeRelation::Mentions, restriction )
     . into_iter ()
     . filter (|target| graph . node_is_shown (target, restriction))
     . collect ();

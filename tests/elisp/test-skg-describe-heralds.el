@@ -26,7 +26,7 @@ the sent requests (newest first) and the handlers by response type."
 (ert-deftest test-describe-sends-the-metadata-of-the-headline-whose-body-point-is-in ()
   (with-temp-buffer
     (insert "* (skg (vnid 1) node (gnid p)) p\n"
-            "** (skg (vnid 2) node (gnid c) (view (rels (linksTo (in 5 (substantive 2)))))) c\n"
+            "** (skg (vnid 2) node (gnid c) (view (rels (mentions (in 5 (substantive 2)))))) c\n"
             "its body\n")
     (org-mode)
     (goto-char (point-max))
@@ -37,7 +37,7 @@ the sent requests (newest first) and the handlers by response type."
        (should (equal (funcall sent)
                       (list (concat
                              "((request . \"describe heralds\") (metadata . "
-                             "\"(skg (vnid 2) node (gnid c) (view (rels (linksTo "
+                             "\"(skg (vnid 2) node (gnid c) (view (rels (mentions "
                              "(in 5 (substantive 2))))))\"))\n"))))
        (should (gethash 'describe-heralds handlers))))))
 

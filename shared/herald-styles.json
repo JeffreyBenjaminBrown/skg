@@ -139,7 +139,7 @@
       "contains":                     { "in": "medium", "out": "normal",
                                         "out_write_protected": "low",
                                         "out_unintegrated": "medium" },
-      "linksTo":                     { "in": "medium", "out": "normal",
+      "mentions":                     { "in": "medium", "out": "normal",
                                         "in_substantive": "high" },
       "follows":                       { "in": "high",   "out": "medium" },
       "hides":               { "in": "medium", "out": "normal" }

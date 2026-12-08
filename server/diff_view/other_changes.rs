@@ -42,7 +42,7 @@ pub const FILE_NOT_AS_SKG_WRITES_IT : &str =
 /// The other leaves record its text, its home skgrepo, which aliases,
 /// extra IDs and flags it has, and each relationship of its three
 /// lists that was added, removed or moved to another skgrepo;
-/// 'linksTo' follows from its text. Everything else is here: which of
+/// 'mentions' follows from its text. Everything else is here: which of
 /// its title and body it echoes, recorded in its file and nowhere
 /// else, counts as 'OtherChange::OtherInGraph'.
 pub fn other_changes_between (
@@ -52,7 +52,7 @@ pub fn other_changes_between (
   after        : &GraphnodeInRust,
 ) -> Vec<OtherChange> {
   let GraphnodeInRust {
-    pid : _, home_skgrepo : _, title : _, body : _, linksTo : _,
+    pid : _, home_skgrepo : _, title : _, body : _, mentions : _,
     echoed_fields : echoed_before,
     extra_ids : extra_ids_before,
     overPrivateText_telescope : overPrivateText_before,
@@ -63,7 +63,7 @@ pub fn other_changes_between (
     flags : flags_before,
     attribution : attribution_before, } = before;
   let GraphnodeInRust {
-    pid : _, home_skgrepo : _, title : _, body : _, linksTo : _,
+    pid : _, home_skgrepo : _, title : _, body : _, mentions : _,
     echoed_fields : echoed_after,
     extra_ids : extra_ids_after,
     overPrivateText_telescope : overPrivateText_after,

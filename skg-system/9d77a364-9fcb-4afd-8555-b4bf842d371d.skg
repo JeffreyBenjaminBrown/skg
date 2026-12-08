@@ -3,7 +3,7 @@ pid: 9d77a364-9fcb-4afd-8555-b4bf842d371d
 body: |2-
   Four sides can show a subset as a fraction.
 
-  On the linksTo in-side, the numerator counts substantive mentioners. A
+  On the mentions in-side, the numerator counts substantive mentioners. A
   mentioner is substantive if it has nonempty body text, visible direct
   content, or links to more than one distinct visible target. In =2/5L3=,
   five visible nodes link here, two are substantive, and this node links

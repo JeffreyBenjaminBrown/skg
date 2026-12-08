@@ -1,4 +1,4 @@
-//! The four stored relations (contains, linksTo, follows, hides) as
+//! The four stored relations (contains, mentions, follows, hides) as
 //! values ('NodeRelation', 'RelationRole', 'OUTBOUND_RELATIONSHIP_TYPES'),
 //! and the 'InRustGraph' methods that answer who is related to whom:
 //! outbound and inbound partners, pids or gnids, each with a '_gated'
@@ -31,7 +31,7 @@ thread_local! {
 /// This is domain vocabulary; storage adapters consume it rather than own it.
 pub const OUTBOUND_RELATIONSHIP_TYPES : &[(&str, &str, &str)] = &[
   ("contains",                      "container",  "content"),
-  ("linksTo",                       "mentioner",  "mentioned"),
+  ("mentions",                      "mentioner",  "mentioned"),
   ("follows",                         "follower",     "followee"),
   ("hides",                 "hider",      "hidden"),
 ];
@@ -39,7 +39,7 @@ pub const OUTBOUND_RELATIONSHIP_TYPES : &[(&str, &str, &str)] = &[
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum NodeRelation {
   Contains,
-  LinksTo,
+  Mentions,
   #[serde(alias = "Forks")] // its name until 2026-12, in processed marks written then
   Follows, // "follower follows followee": the follower shows the followee's content it neither contains nor hides, and the two are mirrors ('server/dbs/in_rust_graph/mirrors.rs').
   Hides, // "hides from its followers": the hider keeps the hidden node out of what it shows of every member its flock folder shows ('flock_folder_members_shown').
@@ -50,7 +50,7 @@ pub enum NodeRelation {
 /// hop in either direction from a seed.
 pub const UPDATE_RELEVANT_ORDINARY_RELATIONS : &[NodeRelation] = &[
   NodeRelation::Contains,
-  NodeRelation::LinksTo,
+  NodeRelation::Mentions,
   NodeRelation::Follows,
   NodeRelation::Hides,
 ];
@@ -86,7 +86,7 @@ pub struct RelationshipKey {
 
 impl NodeRelation {
   pub const ALL : [NodeRelation; 4] = [
-    NodeRelation::Contains, NodeRelation::LinksTo,
+    NodeRelation::Contains, NodeRelation::Mentions,
     NodeRelation::Follows, NodeRelation::Hides ];
 
   /// The inverse of 'relation_name'.
@@ -100,8 +100,8 @@ impl NodeRelation {
     match self {
       Self::Contains =>
         "contains",
-      Self::LinksTo =>
-        "linksTo",
+      Self::Mentions =>
+        "mentions",
       Self::Follows =>
         "follows",
       Self::Hides =>
@@ -168,10 +168,10 @@ impl RelationRole {
     RelationRole { relation : NodeRelation::Contains,
                    position : BinaryRolePosition::Second };
   pub const MENTIONER : RelationRole =
-    RelationRole { relation : NodeRelation::LinksTo,
+    RelationRole { relation : NodeRelation::Mentions,
                    position : BinaryRolePosition::First };
   pub const MENTIONED : RelationRole =
-    RelationRole { relation : NodeRelation::LinksTo,
+    RelationRole { relation : NodeRelation::Mentions,
                    position : BinaryRolePosition::Second };
   pub const HIDER : RelationRole =
     RelationRole { relation : NodeRelation::Hides,
@@ -358,7 +358,7 @@ impl InRustGraph {
         node . follows . or_default () . to_vec (),
       NodeRelation::Hides =>
         node . hides . or_default () . to_vec (),
-      NodeRelation::LinksTo =>
+      NodeRelation::Mentions =>
         Vec::new (), }}
 
   /// The members 'pid' records under 'relation', each with its relRepo
@@ -390,9 +390,9 @@ impl InRustGraph {
     relation    : NodeRelation,
   ) -> Vec<RelPartner<RelationshipMemberKey>> {
     let rel_partners : Vec<RelPartner<ID>> =
-      if relation == NodeRelation::LinksTo {
+      if relation == NodeRelation::Mentions {
         self . nodes . get (pid) . map ( |node|
-          node . linksTo . iter ()
+          node . mentions . iter ()
           . map ( |member| RelPartner::at_relRepo (
             node . home_skgrepo . clone (), member . clone () ))
           . collect () )
@@ -413,7 +413,7 @@ impl InRustGraph {
     relation : NodeRelation,
     restriction : &SkgrepoRestriction,
   ) -> Vec<ID> {
-    if relation == NodeRelation::LinksTo {
+    if relation == NodeRelation::Mentions {
       return self . outbound_gnids_for_relation (pid, relation); }
     self . outbound_rel_partners_for_relation_gated (
       pid, relation, restriction ) . into_iter ()
@@ -446,7 +446,7 @@ impl InRustGraph {
   /// What 'relRepo' answers for each target of RECORDER's list under
   /// RELATION, keyed by the target's pid, built in one pass over the
   /// list: the first member that resolves to a pid gives that pid's
-  /// relRepo. None for LinksTo, whose relRepo is the recorder's home
+  /// relRepo. None for Mentions, whose relRepo is the recorder's home
   /// whatever the target, or for a recorder the graph lacks. Built
   /// once per recorder, it spares a caller that asks of every member
   /// a scan of the list per member.
@@ -464,7 +464,7 @@ impl InRustGraph {
         relRepos . entry (pid) . or_insert_with ( || member . relRepo . clone () ); }}
     Some (relRepos) }
 
-  /// RECORDER's stored list under RELATION, or, for LinksTo, its home:
+  /// RECORDER's stored list under RELATION, or, for Mentions, its home:
   /// links derive from the body, which is home-only, so their skgrepo
   /// is the recorder's home by construction. None for a recorder the
   /// graph lacks.
@@ -483,7 +483,7 @@ impl InRustGraph {
         StoredRelPartners::Listed (node . follows . or_default ()),
       NodeRelation::Hides =>
         StoredRelPartners::Listed (node . hides . or_default ()),
-      NodeRelation::LinksTo =>
+      NodeRelation::Mentions =>
         StoredRelPartners::AllAtHome (node . home_skgrepo . clone ()), } ) }
 
   /// The relRepo of one exact, stored outbound member ID.
@@ -631,8 +631,8 @@ fn outbound_gnids_from_node (
   match relation {
     NodeRelation::Contains =>
       members_of ( &node . contains ),
-    NodeRelation::LinksTo =>
-      node . linksTo . clone (),
+    NodeRelation::Mentions =>
+      node . mentions . clone (),
     NodeRelation::Follows =>
       members_of ( node . follows . or_default () ),
     NodeRelation::Hides =>
@@ -649,7 +649,7 @@ fn inbound_pid_set (
       graph . contained_by . get (pid)
       . map ( |s| s . iter () . cloned () . collect () )
       . unwrap_or_default (),
-    NodeRelation::LinksTo =>
+    NodeRelation::Mentions =>
       graph . mentioners_of . get (pid)
       . map ( |s| s . iter () . cloned () . collect () )
       . unwrap_or_default (),
@@ -673,11 +673,11 @@ mod tests {
   /// here until it is listed.
   fn every_node_relation () -> Vec<NodeRelation> {
     let every : Vec<NodeRelation> = vec! [
-      NodeRelation::Contains, NodeRelation::LinksTo,
+      NodeRelation::Contains, NodeRelation::Mentions,
       NodeRelation::Follows, NodeRelation::Hides ];
     for relation in &every {
       match relation {
-        NodeRelation::Contains | NodeRelation::LinksTo
+        NodeRelation::Contains | NodeRelation::Mentions
           | NodeRelation::Follows
           | NodeRelation::Hides => (), } }
     every }

@@ -86,7 +86,7 @@ assumes 'termguicolors', since the styles are given as RGB colors.
 |                      | ugly        | =[⌂:restricted]=, =[⌂:…]=, =[⌂:lookup failed]=, a dangling link's label           |
 ** Relationship heralds
 *** Letters and sides
-The relations, in display order, are =C= contains, =L= links to, =K=
+The relations, in display order, are =C= contains, =L= mentions, =K=
 follows (the K of follow; =F= is the flags count), and =H= hides (from
 its followers). A relation's token has an in-side before its letter and
 an out-side after it. The in-side counts nodes that relate to this node
@@ -100,8 +100,8 @@ Each side has a tier, which says how much it deserves attention.
 | Relation | in-side                           | out-side                                                                   |
 |----------+-----------------------------------+----------------------------------------------------------------------------|
 | contains | medium, its foreign numerator too | normal; low on a write-protected occurrence; unintegrated numerator medium |
-| links to | medium; substantive subset high   | normal                                                                     |
-| follows    | high                              | medium                                                                     |
+| mentions | medium; substantive subset high   | normal                                                                     |
+| follows  | high                              | medium                                                                     |
 | hides    | medium, its foreign numerator too | normal                                                                     |
 
 Most normal sides are normal because their members are usually visible
@@ -126,7 +126,7 @@ numeral, so its 'a' carries the tier and is shown high.
 *** Fractions
 Four sides can show a subset as a fraction.
 
-On the linksTo in-side, the numerator counts substantive mentioners. A
+On the mentions in-side, the numerator counts substantive mentioners. A
 mentioner is substantive if it has nonempty body text, visible direct
 content, or links to more than one distinct visible target. In =2/5L3=,
 five visible nodes link here, two are substantive, and this node links

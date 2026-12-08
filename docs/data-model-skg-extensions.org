@@ -12,7 +12,7 @@ This is [[./data-model-trees-with-links.org][the data model that almost all seri
 Each document is a curated view of data defined by the =contains= relation. Any document that includes the node N also includes every node that descends from N via =contains=.
 
 As described in the [[./data-model_technical.org][technical data model]], nodes can
-be connected by =contains=, =linksTo=, and several other relationships.
+be connected by =contains=, =mentions=, and several other relationships.
 Containment and links differ in two ways:
 
 - Links are defined by the text in a node, whereas containment is defined by nodes' spatial relationships to each other in a tree (the document containing them).

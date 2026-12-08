@@ -210,7 +210,7 @@ fn update_relevant_neighborhood_over_relations_without_links_omits_link_partners
   ]);
   let ordinary_relations_without_links : Vec<NodeRelation> =
     UPDATE_RELEVANT_ORDINARY_RELATIONS . iter () . copied ()
-    . filter (|relation| *relation != NodeRelation::LinksTo)
+    . filter (|relation| *relation != NodeRelation::Mentions)
     . collect ();
   assert_eq! (
     graph . update_relevant_neighborhood_over (

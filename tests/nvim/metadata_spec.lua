@@ -1208,7 +1208,7 @@ describe('skg.metadata relRepo gesture', function ()
       for _, role in ipairs(relation.roles) do
         if role.kind then table.insert(kinds, role.kind) end end
     end
-    assert.are.same({ 'contains', 'linksTo', 'follows',
+    assert.are.same({ 'contains', 'mentions', 'follows',
                       'hides' }, relations)
     assert.are.same({ 'content', 'followee' }, kinds)
   end)

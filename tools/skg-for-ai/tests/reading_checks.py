@@ -45,7 +45,7 @@ def check_describe (scratch):
   require_output (
     run_tool ([ "describe", view_files, "0a" ]),
     "1C2: 1 note contains this one; this note contains 2 notes.\n"
-    "L2: this note links to 2 notes.\n"
+    "L2: this note mentions 2 notes.\n"
     "⌂:main: it lives in your skgrepo 'main'.\n" )
   folder_lines = run_tool ([ "describe", view_files, "0b" ]) . stdout
   if not folder_lines . startswith ("☮ These also contain it.: the other notes"):

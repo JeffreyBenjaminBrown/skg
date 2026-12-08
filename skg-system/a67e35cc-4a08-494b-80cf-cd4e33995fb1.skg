@@ -14,7 +14,7 @@ body: |2-
   or maybe something else.
 
   The Skg graph contains a few (currently five) formal relationships -- =contains=,
-  =linksTo=, etc. In the graph, there is no concept of parent or child;
+  =mentions=, etc. In the graph, there is no concept of parent or child;
   those are only meaningful in a view.
   Where the code says "child" or "parent", it means the relationship between viewnodes
   -- e.g., in Emacs, the relationship between headlines in an Org buffer

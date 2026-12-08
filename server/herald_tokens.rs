@@ -13,7 +13,7 @@
 //!                        (out COUNT (ancestors GEN...)))
 //!     (follows            (in ...) (out ...))
 //!     (hides (in ...) (out ...))
-//!     (linksTo          (in COUNT (ancestors GEN...)
+//!     (mentions         (in COUNT (ancestors GEN...)
 //!                            (substantive COUNT (ancestors GEN...)))
 //!                        (out COUNT (ancestors GEN...))))
 //!   (props (aliases K) (extraIds K) (flags K))
@@ -77,8 +77,8 @@ pub struct AncestorFlags {
   pub contains_in    : Vec<usize>, pub contains_out    : Vec<usize>,
   pub contents_unintegrated_out : Vec<usize>,
   pub containers_foreign_in : Vec<usize>, pub hiders_foreign_in : Vec<usize>,
-  pub links_in       : Vec<usize>, pub links_substantive_in : Vec<usize>,
-  pub links_out      : Vec<usize>,
+  pub mentions_in      : Vec<usize>, pub mentions_substantive_in : Vec<usize>,
+  pub mentions_out     : Vec<usize>,
   pub hides_in       : Vec<usize>, pub hides_out       : Vec<usize>,
   pub follows_in       : Vec<usize>, pub follows_out       : Vec<usize>,
 }
@@ -96,8 +96,8 @@ impl AncestorFlags {
     let slot : Option<&mut Vec<usize>> = match (rel, inbound) {
       (NodeRelation::Contains,                  true ) => Some (&mut self . contains_in),
       (NodeRelation::Contains,                  false) => Some (&mut self . contains_out),
-      (NodeRelation::LinksTo,               true ) => Some (&mut self . links_in),
-      (NodeRelation::LinksTo,               false) => Some (&mut self . links_out),
+      (NodeRelation::Mentions,              true ) => Some (&mut self . mentions_in),
+      (NodeRelation::Mentions,              false) => Some (&mut self . mentions_out),
       (NodeRelation::Hides, true )             => Some (&mut self . hides_in),
       (NodeRelation::Hides, false)             => Some (&mut self . hides_out),
       (NodeRelation::Follows,                     true ) => Some (&mut self . follows_in),
@@ -213,7 +213,7 @@ fn contains_sexp (
     side_sexp ("out", counts . contents, &flags . contains_out, None) };
   relation_form ("contains", inb, out) }
 
-/// The linksTo relation reports the substantive inbound subset and
+/// The mentions relation reports the substantive inbound subset and
 /// distinct resolved outbound targets. All counts are complete facts.
 fn links_sexp (
   total             : usize,
@@ -232,7 +232,7 @@ fn links_sexp (
     parts . push (format! ("(substantive {})", subset . join (" ")));
     Some ( format! ("(in {})", parts . join (" ")) ) };
   let out : Option<String> = side_sexp ("out", targets, out_flags, None);
-  relation_form ("linksTo", inb, out) }
+  relation_form ("mentions", inb, out) }
 
 /// The three semantic forms of a node's relationship heralds, each
 /// None when it has nothing to say.
@@ -272,8 +272,8 @@ pub fn relationship_heralds_sexp (
   { parts . push (s); }
   if let Some (s) = links_sexp (
     counts . link_total, counts . link_substantive,
-    &flags . links_in, &flags . links_substantive_in,
-    counts . link_targets, &flags . links_out) { parts . push (s); }
+    &flags . mentions_in, &flags . mentions_substantive_in,
+    counts . link_targets, &flags . mentions_out) { parts . push (s); }
   if let Some (s) = relation_sexp (
     NodeRelation::Follows . relation_name (), counts . followers, &flags . follows_in,
     None, counts . followees, &flags . follows_out) { parts . push (s); }

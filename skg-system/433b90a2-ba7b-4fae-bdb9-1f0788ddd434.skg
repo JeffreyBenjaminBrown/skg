@@ -8,7 +8,7 @@ body: |2-
     - overrides: an overrider node is drawn in place of the
       overridden node wherever it would appear as recursive content
       (override substitution; see docs/glossary.org and docs/sharing-model.org)
-    - linksTo: org-roam style [[id:...]] hyperlinks
+    - mentions: org-roam style [[id:...]] hyperlinks
 
     The view system is ephemeral non-vognode viewnodes rebuilt every save:
     - UnrestrictedVognode: corresponds to an Graphnode, can be Editable (editable) or Write-protected

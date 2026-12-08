@@ -456,7 +456,7 @@ fn subset_of_side (
 ) -> Option<(&'static str, Option<&'static str>)> {
   match (relation, side) {
     ("contains", "out") => Some (( "unintegrated", Some ("out_unintegrated") )),
-    ("linksTo",  "in")  => Some (( "substantive",  Some ("in_substantive") )),
+    ("mentions", "in")  => Some (( "substantive",  Some ("in_substantive") )),
     ("contains", "in") | ("hides", "in") => Some (( "foreign", None )),
     _ => None, }}
 
@@ -554,7 +554,7 @@ fn part_text (
             else { count . to_string () },
             gens . iter () . map ( |g| ancestor_flag (*g) ) . collect::<String> () ) }
 
-/// "5 notes link to this one; 2 of them are substantive (...)", for
+/// "5 notes mention this one; 2 of them are substantive (...)", for
 /// one side.
 fn side_clause (
   relation : &str,
@@ -563,7 +563,7 @@ fn side_clause (
 ) -> String {
   let (verb_one, verb_many) : (&str, &str) = match relation {
     "contains" => ("contains", "contain"),
-    "linksTo"  => ("links to", "link to"),
+    "mentions" => ("mentions", "mention"),
     "follows"    => ("follows", "follow"),
     _          => ("hides", "hide"), };
   let hides : bool = relation == "hides";
@@ -585,11 +585,11 @@ fn side_clause (
               among . map ( |names| format! (", among them {}", names) )
                 . unwrap_or_default () ) };
   match ( relation, &facts . subset ) {
-    ( "linksTo", Some ((numerator, gens)) ) => format! (
+    ( "mentions", Some ((numerator, gens)) ) => format! (
       "{}; {}", main, subset_clause (
         facts . count, *numerator, gens,
-        "substantive (it has a body, content, or links to other notes too)",
-        "substantive (they have a body, content, or link to other notes too)" )),
+        "substantive (it has a body, content, or mentions other notes too)",
+        "substantive (they have a body, content, or mention other notes too)" )),
     ( _, Some ((numerator, gens)) ) if side == "in" => format! (
       "{}; {}", main, subset_clause (
         facts . count, *numerator, gens,

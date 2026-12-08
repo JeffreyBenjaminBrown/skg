@@ -27,7 +27,7 @@ end
 ---side, mapped to its role. Port of headline--role-of-chain-node-from-rels.
 local function role_of_chain_node_from_rels (rels_body)
   if not rels_body then return nil end
-  local roles = { { 'contains', 'container' }, { 'linksTo', 'mentioner' },
+  local roles = { { 'contains', 'container' }, { 'mentions', 'mentioner' },
                   { 'follows', 'follower' },
                   { 'hides', 'hider' } }
   for _, pair in ipairs(roles) do

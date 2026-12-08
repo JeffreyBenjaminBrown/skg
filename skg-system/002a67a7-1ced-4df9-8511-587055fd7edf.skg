@@ -21,7 +21,7 @@ body: |2-
   - ordinary relationship folders, the containerward chain, herald counts, and
     ancestor heralds use the generic gated accessors for every stored
     node-to-node relationship;
-  - =linksTo= has no independently movable relationship skgrepo: it is
+  - =mentions= has no independently movable relationship skgrepo: it is
     derived from the skgrepo node's title and body, so its effective relRepo is
     that node's home skgrepo.
 

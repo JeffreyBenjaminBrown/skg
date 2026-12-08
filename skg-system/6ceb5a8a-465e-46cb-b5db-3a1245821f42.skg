@@ -6,8 +6,8 @@ body: |2-
   | Relation | in-side                           | out-side                                                                   |
   |----------+-----------------------------------+----------------------------------------------------------------------------|
   | contains | medium, its foreign numerator too | normal; low on a write-protected occurrence; unintegrated numerator medium |
-  | links to | medium; substantive subset high   | normal                                                                     |
-  | follows    | high                              | medium                                                                     |
+  | mentions | medium; substantive subset high   | normal                                                                     |
+  | follows  | high                              | medium                                                                     |
   | hides    | medium, its foreign numerator too | normal                                                                     |
 
   Most normal sides are normal because their members are usually visible

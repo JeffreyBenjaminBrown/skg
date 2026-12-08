@@ -215,7 +215,7 @@ fn relation_list_mut (
     NodeRelation::Contains      => node . contains . as_mut_slice (),
     NodeRelation::Follows         => msv_list (&mut node . follows),
     NodeRelation::Hides => msv_list (&mut node . hides),
-    NodeRelation::LinksTo       => &mut [], } }
+    NodeRelation::Mentions      => &mut [], } }
 
 /// A relationship's default relRepo, given its recorder's home, its
 /// member's home ('home_of'), and, for a hide, the recorder's

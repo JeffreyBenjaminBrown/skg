@@ -12,7 +12,7 @@ body: |2-
   headlines. Saving refuses what it cannot read as notes: text before
   the first headline or below one, a headline naming no note, or one
   recording two relations to the headline above it, or a relation no
-  paste prints (one other than contains, follows, linksTo and hides). A
+  paste prints (one other than contains, follows, mentions and hides). A
   tree that is no chain it keeps, saying which and why no paste would
   take it, and a paste refuses (see PasteLink). Neovim has no
   narrowing: a save reads the whole stack, whatever is folded. Opening

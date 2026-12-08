@@ -159,7 +159,7 @@ pub(crate) fn changed_partner_folder_kinds (
         || recorders_changed (kind, NodeRelation::Follows),
       Some (role) if role . opposite_role () . is_first_role () =>
         records_changed (role . relation),
-      Some (role) if role . relation == NodeRelation::LinksTo =>
+      Some (role) if role . relation == NodeRelation::Mentions =>
         aspects . mentioners,
       Some (role) => recorders_changed (kind, role . relation), } )
     . collect () }

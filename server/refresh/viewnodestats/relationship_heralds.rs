@@ -38,7 +38,7 @@ use std::iter::once;
 /// the in-Rust graph (contains, the fourth, is checked via the
 /// containment maps).
 const GRAPH_RELATIONS : [NodeRelation; 3] = [
-  NodeRelation::LinksTo,
+  NodeRelation::Mentions,
   NodeRelation::Hides,
   NodeRelation::Follows, ];
 
@@ -275,9 +275,9 @@ fn flag_ancestor_relations (
       graph, restriction, relRepos, node_pid, anc_pid,
       RelationRole::new (rel, BinaryRolePosition::First) ) {
       flags . record (rel, true, generation);
-      if rel == NodeRelation::LinksTo
+      if rel == NodeRelation::Mentions
         && mentioner_is_substantive (graph, restriction, anc_pid) {
-        flags . links_substantive_in . push (generation); } }
+        flags . mentions_substantive_in . push (generation); } }
     // outbound: node R's ancestor (ancestor plays the second role).
     if relationship_is_visible (
       graph, restriction, relRepos, node_pid, anc_pid,

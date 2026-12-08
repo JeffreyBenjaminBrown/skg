@@ -193,7 +193,7 @@ impl Graphnode {
       NodeRelation::Contains => Some ( &self . contains ),
       NodeRelation::Follows    => Some ( self . follows . or_default () ),
       NodeRelation::Hides    => Some ( self . hides . or_default () ),
-      NodeRelation::LinksTo  => None, } }
+      NodeRelation::Mentions => None, } }
 
   pub fn all_gnids (&self) -> impl Iterator<Item = &ID> {
     std::iter::once (&self . pid)

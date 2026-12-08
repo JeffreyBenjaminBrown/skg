@@ -2,8 +2,8 @@ title: relation, relationship, member, membership, partner
 pid: 219e8379-cf65-4821-8269-f32f6b12fc00
 body: |2-
   As in TypeDB, a *relation* is a kind of relationship: =contains=,
-  =linksTo=, =follows=, =hides=. Each names its two roles:
-  container contains content, mentioner linksTo mentioned, follower follows
+  =mentions=, =follows=, =hides=. Each names its two roles:
+  container contains content, mentioner mentions mentioned, follower follows
   followee, hider hides hidden. A followers B says two things: A shows
   B's content that A neither contains nor hides, nor the user keeps in
   another note of theirs (see "followee as such" and "integrated"), and A

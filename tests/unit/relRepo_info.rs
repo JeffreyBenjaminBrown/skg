@@ -105,7 +105,7 @@ fn only_atom_bearing_relations_are_accepted (
   assert! ( relation_from_client_string (
     "hides") . is_err (),
     "hides have no explicit-repo path" );
-  assert! ( relation_from_client_string ("linksTo") . is_err () );
+  assert! ( relation_from_client_string ("mentions") . is_err () );
 }
 
 #[test]

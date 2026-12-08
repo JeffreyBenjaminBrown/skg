@@ -35,7 +35,7 @@
         (when (string-match-p "noClaim writeProtected (view (rels (contains (out 1 (ancestors 1)))) (birth (contains out 1)))" root-line)
           (skg-test-fail "contained view-root should be content, not content; line: %S"
                          root-line))
-        (when (string-match-p "noClaim writeProtected (view (rels (linksTo (out (ancestors 1)))) (birth (linksTo out 1)))" root-line)
+        (when (string-match-p "noClaim writeProtected (view (rels (mentions (out (ancestors 1)))) (birth (mentions out 1)))" root-line)
           (skg-test-fail "contained view-root should be content, not line: %S"
                          root-line)))
       (unless (string-match-p "^\\* (skg node (gnid child) .*\n\\*\\* (skg containerFolder" text)

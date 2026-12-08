@@ -27,7 +27,7 @@ body: |2-
   {"relation": ..., "recorder": ..., "member": ..., "aspect": ...}}=
   (the leaf's 'RelationshipKey', flattened, beside its aspect), where
   the relation is named by its 'NodeRelation' variant (="Contains"=,
-  ="LinksTo"=, ="Follows"= or ="Hides"=) and the aspect is ="Existence"=
+  ="Mentions"=, ="Follows"= or ="Hides"=) and the aspect is ="Existence"=
   or ="RelRepo"=. N is the fingerprint
   of the change the mark approved, a hash of the leaf's before and after
   values; a mark whose fingerprint no longer matches the current change

@@ -83,7 +83,7 @@ save to fulfill."
 Under each member hangs its containerward chain: its containers, theirs
 under them, up to the roots.")
   (skg-show-folderOf-mentioners    (folder mentioners)
-    "Ask for the write-protected mentionerFolder: the nodes that link to this one.")
+    "Ask for the write-protected mentionerFolder: the nodes that mention this one.")
   (skg-show-foldersOf-flock (folder mirroredContent)
     "Ask for the node's flock: the flockFolder, drawn afresh even when
 empty, its members write-protected, and right after it the

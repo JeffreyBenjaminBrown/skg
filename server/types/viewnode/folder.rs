@@ -330,7 +330,7 @@ impl Folder {
           NodeRelation::Contains, BinaryRolePosition::First)),
       Folder::Mentioner =>
         Some (RelationRole::new (
-          NodeRelation::LinksTo, BinaryRolePosition::First)),
+          NodeRelation::Mentions, BinaryRolePosition::First)),
       Folder::IntegratedElsewhere |
       Folder::HiddenInFollowPartner |
       Folder::HiddenByFollower |

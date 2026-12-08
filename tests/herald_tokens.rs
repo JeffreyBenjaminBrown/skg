@@ -99,7 +99,7 @@ fn contextual_content_distinguishes_applicable_zero_from_absent () {
 #[test]
 fn foreign_members_are_a_subset_of_the_in_sides_of_contains_and_hides () {
   // a/2C3 1/H: the parent, foreign, and a note of the user's contain
-  // it, and a foreign note hides it. Follows and linksTo never say so,
+  // it, and a foreign note hides it. Follows and mentions never say so,
   // nor does an out-side; none foreign says nothing.
   let c = RelationCounts { containers : 2, contents : 1, hiders : 1,
                            hides : 1, followers : 1, .. counts () };
@@ -162,11 +162,11 @@ fn link_counts_and_interesting_subset () {
       .. counts () };
     emit (&cc, 0, 0, &AncestorFlags::default (), &[]) };
   assert_eq! ( mk (3, 1, 2) . as_deref (),
-    Some ("(rels (linksTo (in 3 (substantive 1)) (out 2)))") );
+    Some ("(rels (mentions (in 3 (substantive 1)) (out 2)))") );
   assert_eq! ( mk (3, 0, 0) . as_deref (),
-    Some ("(rels (linksTo (in 3 (substantive 0))))") );
+    Some ("(rels (mentions (in 3 (substantive 0))))") );
   assert_eq! ( mk (0, 0, 2) . as_deref (),
-    Some ("(rels (linksTo (out 2)))") );
+    Some ("(rels (mentions (out 2)))") );
   assert_eq! ( mk (0, 0, 0), None );
 }
 
@@ -175,12 +175,12 @@ fn mentioner_birth_out_only () {
   // La: it links to its parent (out, gen 1), born of links.
   let c = RelationCounts { link_targets : 1, .. counts () };
   let mut f = AncestorFlags::default ();
-  f . record (NodeRelation::LinksTo, false, 1);
+  f . record (NodeRelation::Mentions, false, 1);
   assert_eq! (
     emit (&c, 0, 0, &f,
-          &[BirthFact::new (NodeRelation::LinksTo, Side::Out, Some (1))])
+          &[BirthFact::new (NodeRelation::Mentions, Side::Out, Some (1))])
       . as_deref (),
-    Some ("(rels (linksTo (out 1 (ancestors 1)))) (birth (linksTo out 1))") );
+    Some ("(rels (mentions (out 1 (ancestors 1)))) (birth (mentions out 1))") );
 }
 
 #[test]
@@ -189,12 +189,12 @@ fn link_ancestor_membership_includes_interesting_subset () {
     link_total : 2, link_substantive : 1, link_targets : 3,
     .. counts () };
   let mut f = AncestorFlags::default ();
-  f . record (NodeRelation::LinksTo, true, 1);
-  f . links_substantive_in . push (1);
-  f . record (NodeRelation::LinksTo, false, 2);
+  f . record (NodeRelation::Mentions, true, 1);
+  f . mentions_substantive_in . push (1);
+  f . record (NodeRelation::Mentions, false, 2);
   assert_eq! (
     emit (&c, 0, 0, &f, &[]) . as_deref (),
-    Some ("(rels (linksTo (in 2 (ancestors 1) (substantive 1 (ancestors 1))) (out 3 (ancestors 2))))") );
+    Some ("(rels (mentions (in 2 (ancestors 1) (substantive 1 (ancestors 1))) (out 3 (ancestors 2))))") );
 }
 
 #[test]

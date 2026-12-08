@@ -41,7 +41,7 @@ PROPERTY_COUNT_LETTERS = [ ( "aliases", "A" ), ( "extraIds", "I" ),
                            ( "flags", "F" ) ]
 # The subset a fraction on a side counts, by (relation, side).
 SUBSET_OF_SIDE = { ( "contains", "out" ) : "unintegrated",
-                   ( "linksTo", "in" )   : "substantive",
+                   ( "mentions", "in" )   : "substantive",
                    ( "contains", "in" )  : "foreign",
                    ( "hides", "in" )     : "foreign" }
 

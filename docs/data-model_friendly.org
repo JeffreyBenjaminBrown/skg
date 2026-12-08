@@ -57,7 +57,7 @@ Each parent-child relationship in an initial view like the one above is the 'con
 
 The third and fourth viewnodes represent graphnodes that link to the first. The second viewnode *does not represent a graphnode* at all; it just introduces the 'hyperlinks' relationships from nodes 3 and 4 to node 1.
 
-It bears repeating that in the graph, there is no concept of parent or child. There are instead explicit relationships: the contains relation from container to content, the linksTo relation from mentioner to mentioned, etc. Parent and child only mean something in a tree view. The relationship from parent to child is containment unless otherwise indicated.
+It bears repeating that in the graph, there is no concept of parent or child. There are instead explicit relationships: the contains relation from container to content, the mentions relation from mentioner to mentioned, etc. Parent and child only mean something in a tree view. The relationship from parent to child is containment unless otherwise indicated.
 ** Followers of foreign data require two more relationships.
 The two relations are called 'follows' and 'hides' (as in "hides from its followers").
 

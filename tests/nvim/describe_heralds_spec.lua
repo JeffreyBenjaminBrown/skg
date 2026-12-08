@@ -17,11 +17,11 @@ describe('skg.describe_heralds', function ()
   it('sends the metadata of the headline whose body the line is in', function ()
     helpers.buffer_with({
       '* (skg (vnid 1) node (gnid p)) p',
-      '** (skg (vnid 2) node (gnid c) (view (rels (linksTo (in 5 (substantive 2)))))) c',
+      '** (skg (vnid 2) node (gnid c) (view (rels (mentions (in 5 (substantive 2)))))) c',
       'its body' })
     assert.are.equal(
       '((request . "describe heralds") (metadata . '
-        .. '"(skg (vnid 2) node (gnid c) (view (rels (linksTo '
+        .. '"(skg (vnid 2) node (gnid c) (view (rels (mentions '
         .. '(in 5 (substantive 2))))))"))\n',
       describe_heralds.request_at_line(3))
   end)

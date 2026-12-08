@@ -52,7 +52,7 @@ pub type RecorderwardRelmap = im::HashMap<ID, im::HashSet<ID>>;
 /// The in-Rust-graph projection of the graph.
 ///
 /// Values are 'GraphnodeInRust' — everything a 'Graphnode' has, plus
-/// 'linksTo' parsed from the title and body.
+/// 'mentions' parsed from the title and body.
 ///
 /// One recorderward relmap per relation, plus 'extra_id_to_pid'. Together
 /// they are the graph indexes.
@@ -65,7 +65,7 @@ pub struct InRustGraph {
   pub followers_of       : RecorderwardRelmap,
   /// 'X → {pids of nodes whose hides includes X}'
   pub hiders_of        : RecorderwardRelmap,
-  /// 'X → {pids of nodes whose linksTo includes X}'
+  /// 'X → {pids of nodes whose mentions includes X}'
   pub mentioners_of    : RecorderwardRelmap,
   /// Maps any of a node's extra_ids to that node's pid. Invariant:
   /// an extra_id is on at most one node at any visible graph snapshot.
@@ -183,7 +183,7 @@ fn add_relationship_contributions (
   for second_member in members_of ( node . hides . or_default () ) {
     let key : ID = canonical_key (identity, &second_member);
     add_to_inverse_map (&mut graph . hiders_of, &key, pid); }
-  for second_member in &node . linksTo {
+  for second_member in &node . mentions {
     let key : ID = canonical_key (identity, second_member);
     add_to_inverse_map (&mut graph . mentioners_of, &key, pid); } }
 
@@ -208,7 +208,7 @@ fn remove_relationship_contributions (
   for second_member in members_of ( node . hides . or_default () ) {
     let key : ID = canonical_key (identity, &second_member);
     remove_from_inverse_map (&mut graph . hiders_of, &key, pid); }
-  for second_member in &node . linksTo {
+  for second_member in &node . mentions {
     let key : ID = canonical_key (identity, second_member);
     remove_from_inverse_map (&mut graph . mentioners_of, &key, pid); } }
 

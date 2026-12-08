@@ -449,9 +449,9 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
   let link_skgrepos : HashSet<ID> =
     find_related_nodes (
       &graph_snap, &input_acquirer,
-      "linksTo", "mentioned", "mentioner" );
+      "mentions", "mentioned", "mentioner" );
   assert!( link_skgrepos . contains (&ID::from ("links-to-1")),
-           "inverse linksTo under pid 2 should include \
+           "inverse mentions under pid 2 should include \
             links-to-1 (its body has a link to id 1, which aliases 2)" );
 
   // === Forward queries: neighbors' outbound should resolve 1 → 2 ===
@@ -487,7 +487,7 @@ async fn test_inrustgraph_queries_resolve_aliases_after_merge (
   let destinations_of_l1 : HashSet<ID> =
     find_related_nodes (
       &graph_snap, &vec![ID::from ("links-to-1")],
-      "linksTo", "mentioner", "mentioned" );
+      "mentions", "mentioner", "mentioned" );
   assert!( destinations_of_l1 . contains (&ID::from ("2")),
            "links-to-1's forward links should resolve to \
             canonical pid 2" );
