@@ -88,6 +88,7 @@ pub mod sexp_string;
 pub mod skgrepo_sets;
 pub mod subcommands;
 pub mod test_utils;
+pub mod title_completion;
 pub mod types;
 pub mod update_buffer;
 pub mod util;

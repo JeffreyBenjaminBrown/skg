@@ -1,0 +1,210 @@
+//! Completing a node's title as it is typed ('docs/COMMANDS.org',
+//! "C-c f t"). A title is offered for the typed text when the text
+//! stands in it starting where one of its words starts: so the text
+//! extends rightward within a word ("lo" offers "love") and in both
+//! directions across words ("love" offers "justice & love"), never
+//! leftward within a word ("as" does not offer "nmas"). Case is
+//! ignored. Titles of more than 'MAX_COMPLETED_TITLE_WORDS'
+//! whitespace-separated words are never offered, though typing one
+//! whole still finds its node.
+//!
+//! The completion ('complete_title') extends the text by what every
+//! offered title continues it with, the mandatory extension; lists
+//! the titles offered, other than the completed text itself; and
+//! names the nodes whose title the completed text is.
+//!
+//! The titles come from the search index ('title_entries'), each
+//! node's primary title with its links reduced to their labels,
+//! leaving out nodes that must not match a search, and those the
+//! skgrepo restriction keeps out, and under a restriction, the
+//! overPrivateText telescopes, as a search does before the user lets
+//! it reveal them. They are read once per generation of the index.
+
+use crate::dbs::tantivy::{bool_field_eq_true, string_field};
+use crate::skgrepo_sets::SkgrepoRestriction;
+use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
+
+use std::sync::{Arc, Mutex};
+use tantivy::collector::DocSetCollector;
+use tantivy::query::TermQuery;
+use tantivy::schema::IndexRecordOption;
+use tantivy::{Searcher, TantivyDocument, Term};
+
+/// Titles longer than this many words are never offered.
+pub const MAX_COMPLETED_TITLE_WORDS : usize = 5;
+
+/// At most this many titles are listed.
+pub const MAX_LISTED_TITLES : usize = 100;
+
+/// One node's title, as completion reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TitleEntry {
+  pub gnid                    : ID,
+  pub title                   : String,
+  pub skgrepo                 : SkgrepoName,
+  pub overPrivateText_telescope : bool,
+}
+
+/// What a completion found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TitleCompletion {
+  /// The typed text and its mandatory extension.
+  pub completed      : String,
+  /// The nodes whose title is 'completed', case ignored.
+  pub exact_gnids    : Vec<ID>,
+  /// The titles offered other than 'completed', at most
+  /// 'MAX_LISTED_TITLES': first those the text begins, then those it
+  /// stands later in, each group shortest first.
+  pub listed         : Vec<String>,
+  /// How many titles other than 'completed' are offered, listed or not.
+  pub offered_count  : usize,
+}
+
+/// Complete 'text' over 'entries'. Without 'extend', 'completed' is
+/// 'text' itself.
+pub fn complete_title (
+  entries : &[TitleEntry],
+  text    : &str,
+  extend  : bool,
+) -> TitleCompletion {
+  let typed : Vec<char> = text . chars () . collect ();
+  let typed_lower : Vec<char> = lowered (&typed);
+  let mut offered : Vec<(bool, Vec<char>)> = Vec::new (); // (text begins it, title)
+  let mut continuations : Vec<Vec<char>> = Vec::new ();
+  if ! text . trim () . is_empty () {
+    for entry in entries {
+      if entry . title . split_whitespace () . count () > MAX_COMPLETED_TITLE_WORDS {
+        continue; }
+      let title : Vec<char> = entry . title . chars () . collect ();
+      let starts : Vec<usize> = word_aligned_starts (&lowered (&title), &typed_lower);
+      if starts . is_empty () { continue; }
+      for start in &starts {
+        continuations . push ( title [ start + typed . len () .. ] . to_vec () ); }
+      offered . push ( (starts [0] == 0, title) ); }}
+  let extension : Vec<char> =
+    if extend { common_prefix (&continuations) } else { Vec::new () };
+  let completed : String =
+    typed . iter () . chain (extension . iter ()) . collect ();
+  let completed_lower : Vec<char> = lowered ( &completed . chars () . collect::<Vec<char>> () );
+  let exact_gnids : Vec<ID> = entries . iter ()
+    . filter ( |entry| ! completed . trim () . is_empty ()
+               && lowered ( &entry . title . chars () . collect::<Vec<char>> () )
+                  == completed_lower )
+    . map ( |entry| entry . gnid . clone () )
+    . collect ();
+  let mut others : Vec<(bool, Vec<char>)> = offered . into_iter ()
+    . filter ( |(_, title)| lowered (title) != completed_lower )
+    . collect ();
+  others . sort_by ( |(a_begins, a), (b_begins, b)|
+    b_begins . cmp (a_begins)
+      . then ( a . len () . cmp (&b . len ()) )
+      . then ( lowered (a) . cmp (&lowered (b)) )
+      . then ( a . cmp (b) ));
+  others . dedup_by ( |(_, a), (_, b)| a == b );
+  let offered_count : usize = others . len ();
+  let listed : Vec<String> = others . into_iter ()
+    . take (MAX_LISTED_TITLES)
+    . map ( |(_, title)| title . into_iter () . collect () )
+    . collect ();
+  TitleCompletion { completed, exact_gnids, listed, offered_count } }
+
+/// Where 'typed' stands in 'title', both lowered, starting where a
+/// word of 'title' starts.
+fn word_aligned_starts (
+  title : &[char],
+  typed : &[char],
+) -> Vec<usize> {
+  if typed . is_empty () || typed . len () > title . len () { return Vec::new (); }
+  ( 0 ..= title . len () - typed . len () )
+    . filter ( |&start| start == 0 || title [start - 1] . is_whitespace () )
+    . filter ( |&start| ! title [start] . is_whitespace () )
+    . filter ( |&start| title [ start .. start + typed . len () ] == *typed )
+    . collect () }
+
+/// The longest prefix every one of 'texts' shares, case ignored,
+/// spelled as the first spells it. Empty when 'texts' is.
+fn common_prefix (
+  texts : &[Vec<char>],
+) -> Vec<char> {
+  let Some (first) = texts . first () else { return Vec::new (); };
+  let mut length : usize = first . len ();
+  for text in &texts [1..] {
+    length = length . min (
+      first . iter () . zip (text . iter ())
+        . take_while ( |(a, b)| lower_char (**a) == lower_char (**b) )
+        . count () ); }
+  first [ .. length ] . to_vec () }
+
+fn lowered (
+  chars : &[char],
+) -> Vec<char> {
+  chars . iter () . map ( |c| lower_char (*c) ) . collect () }
+
+/// One char lowered to one char, so that positions agree.
+fn lower_char (
+  c : char,
+) -> char {
+  c . to_lowercase () . next () . unwrap_or (c) }
+
+/// The titles completion offers from, as the skgrepo restriction
+/// shows them.
+pub fn title_entries (
+  tantivy_index : &TantivyIndex,
+  restriction   : &SkgrepoRestriction,
+) -> Vec<TitleEntry> {
+  all_title_entries (tantivy_index) . iter ()
+    . filter ( |entry| ! SkgrepoRestriction::node_is_restricted (
+                           restriction, &entry . skgrepo ))
+    . filter ( |entry| restriction . is_unrestricted ()
+                       || ! entry . overPrivateText_telescope )
+    . cloned ()
+    . collect () }
+
+/// Every primary title the index holds that may match a search, read
+/// once per generation of the index.
+fn all_title_entries (
+  tantivy_index : &TantivyIndex,
+) -> Arc<Vec<TitleEntry>> {
+  static CACHE : Mutex<Option<((usize, u64), Arc<Vec<TitleEntry>>)>> =
+    Mutex::new (None);
+  let searcher : Searcher = tantivy_index . reader . searcher ();
+  let key : (usize, u64) = ( Arc::as_ptr (&tantivy_index . index) as usize,
+                             searcher . generation () . generation_id () );
+  let mut cache = CACHE . lock () . unwrap_or_else ( |poisoned| poisoned . into_inner () );
+  if let Some ((cached_key, entries)) = cache . as_ref () {
+    if *cached_key == key { return entries . clone (); }}
+  let entries : Arc<Vec<TitleEntry>> =
+    Arc::new ( read_title_entries (tantivy_index, &searcher) );
+  *cache = Some ((key, entries . clone ()));
+  entries }
+
+fn read_title_entries (
+  tantivy_index : &TantivyIndex,
+  searcher      : &Searcher,
+) -> Vec<TitleEntry> {
+  let query : TermQuery = TermQuery::new (
+    Term::from_field_text (tantivy_index . is_title_field, "true"),
+    IndexRecordOption::Basic );
+  let addresses = match searcher . search (&query, &DocSetCollector) {
+    Ok (addresses) => addresses,
+    Err (e) => {
+      tracing::warn! ("title completion could not read the index: {}", e);
+      return Vec::new (); }};
+  let mut entries : Vec<TitleEntry> = addresses . into_iter ()
+    . filter_map ( |address| searcher . doc::<TantivyDocument> (address) . ok () )
+    . filter ( |doc| ! bool_field_eq_true (doc, tantivy_index . no_search_matching_field) )
+    . filter_map ( |doc| Some ( TitleEntry {
+        gnid    : ID::new ( &string_field (&doc, tantivy_index . id_field) ? ),
+        title   : string_field (&doc, tantivy_index . title_or_alias_field)
+                  . filter ( |title| ! title . trim () . is_empty () ) ?,
+        skgrepo : SkgrepoName::from ( string_field (
+                    &doc, tantivy_index . skgrepo_field ) . unwrap_or_default () . as_str () ),
+        overPrivateText_telescope : bool_field_eq_true (
+          &doc, tantivy_index . overPrivateText_telescope_field ), }))
+    . collect ();
+  entries . sort_by ( |a, b| a . gnid . 0 . cmp (&b . gnid . 0) );
+  entries }
+
+#[cfg(test)]
+#[path = "../tests/unit/title_completion.rs"]
+mod tests;
